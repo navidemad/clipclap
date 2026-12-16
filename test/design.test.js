@@ -386,11 +386,11 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
     expect(detail).toMatch(/sticky/);
     // Miniature et fichiers ne s'intercalent pas entre la frise et la scène
     expect(read('src/components/produce/Deliverables.svelte')).toContain('id="job-mini"');
-    expect(at('<SceneInspector')).toBeLessThan(at('<Deliverables'));
+    expect(at('<SceneInspector')).toBeLessThan(at('<Deliverables {chars} {mini} late={!!late} {outLabel} {onview} />'));
   });
   test('les planches prêtes passent sous le film : elles ne repoussent plus la frise', () => {
-    expect(at('{#if !d1 && !d3}<SheetList')).toBeLessThan(at('id="tFilm"'));
-    expect(at('{#if d1 || d3}<SheetList')).toBeGreaterThan(at('<SceneInspector'));
+    expect(at('{#if !d1}<SheetList')).toBeLessThan(at('id="tFilm"'));
+    expect(at('<details bind:open={sheetsOpen}')).toBeGreaterThan(at('<SceneInspector'));
   });
 });
 

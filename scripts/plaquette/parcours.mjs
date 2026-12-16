@@ -161,7 +161,14 @@ export async function parcours(page, photo) {
   await clic(/^La Robe Volée/);
   // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
   await bouton('Contrôle qualité · 3 vidéos à vérifier').waitFor();
-  await photo('M01', 'Montage du film', 'ProduceView', page.locator('[aria-current=step]').filter({ hasText: 'Montage' }));
+  await photo('M01', 'Montage du film', 'MontageView', page.locator('[aria-current=step]').filter({ hasText: 'Montage' }));
+  assert.equal(await bouton(/^Contrôle qualité/).count(), 1);
+  assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
+  for (const action of [bouton('Lire le film'), page.locator('#nextStep')]) {
+    const rect = await action.boundingBox();
+    assert.ok(rect.y >= 0 && rect.y + rect.height <= 1000);
+  }
+  await clic(/terminée 3 Production/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await dialogue(/^Voir les prises/, 'P08', 'Historique des prises', 'TakeHistory');
   await clic('Comparer une variante');
@@ -173,7 +180,8 @@ export async function parcours(page, photo) {
   });
   await photo('Q01', 'Comparaison des images', 'CompareImages', bouton('Utiliser la variante'));
   await fermer('Comparer une variante');
-  await clic('Contrôle qualité');
+  await clic('Retour au montage');
+  await clic(/^Contrôle qualité/);
   for (const [id, onglet] of [
     ['Q02', 'Scènes'],
     ['Q03', 'Raccords'],
@@ -182,7 +190,7 @@ export async function parcours(page, photo) {
     await clic(onglet);
     await photo(id, `Contrôle · ${onglet}`, 'QualityReview', page.locator('dialog[open] [aria-pressed=true]').filter({ hasText: onglet }));
   }
-  await fermer('Contrôle qualité');
+  await fermer(/^Contrôle qualité/);
   await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
   await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
   await dialogue('Musique et sous-titres', 'M03', 'Mixage et texte', 'MixEditor');

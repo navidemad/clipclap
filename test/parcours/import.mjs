@@ -680,8 +680,24 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     await window.seed('state', id, { imagesApproved: true, jobs: {} });
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
   const finish = page.getByRole('region', { name: 'Finitions' });
-  for (const name of ['Contrôle qualité', 'Caler les sous-titres du film']) {
+  assert.equal(await page.getByRole('button', { name: /^Contrôle qualité/ }).count(), 1);
+  assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
+  const player = page.getByRole('region', { name: 'Lecture du montage' });
+  const play = player.getByRole('button', { name: 'Lire le film' });
+  for (const action of [play, page.locator('#nextStep')]) {
+    const rect = await action.boundingBox();
+    assert.ok(rect.y >= 0 && rect.y + rect.height < 800);
+  }
+  await play.click();
+  await player.getByRole('button', { name: 'Pause' }).waitFor();
+  await player.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: /terminée 3 Production/ }).press('Enter');
+  await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
+  await page.getByRole('button', { name: 'Retour au montage' }).press('Enter');
+  await play.waitFor();
+  for (const name of [/^Contrôle qualité/, 'Caler les sous-titres du film']) {
     const btn = finish.getByRole('button', { name, exact: true });
     const hint = await btn.getAttribute('aria-describedby');
     assert.ok(hint);
@@ -706,7 +722,7 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
   await inspector.getByText('Sous-titres · temps estimés').click();
   const save = inspector.getByRole('button', { name: 'Enregistrer les temps' });
   await save.scrollIntoViewIfNeeded();
-  const scene = await strip.getByRole('button', { pressed: true }).boundingBox();
+  const scene = await player.locator('figure').boundingBox();
   const button = await save.boundingBox();
   assert.ok(scene.y >= 0 && scene.y + scene.height <= 760, 'la scène reste visible');
   assert.ok(button.y >= 0 && button.y + button.height <= 760, 'le calage reste accessible');

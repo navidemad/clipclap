@@ -6,7 +6,12 @@ import { production } from '@/lib/production.svelte';
 import DialogueEditor from './DialogueEditor.svelte';
 import Button from './ui/Button.svelte';
 
-let { scenes, pending = false, demo = false }: { demo?: boolean; scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[]; pending?: boolean } = $props();
+let {
+  scenes,
+  pending = false,
+  demo = false,
+  showRhythm = true,
+}: { showRhythm?: boolean; demo?: boolean; scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[]; pending?: boolean } = $props();
 const hint = $props.id();
 const rows = $derived(scenes.map(dialogueCheck));
 const warnings = $derived(rows.filter((r) => r.issues.length).length);
@@ -22,6 +27,7 @@ async function align() {
   }
 }
 </script>
+{#if showRhythm}
 <details class="rounded-control bg-input p-3 text-sm">
   <summary class="cursor-pointer font-semibold">Rythme des dialogues · <span class="text-fg-muted">{warnings ? warnings+(warnings===1?' scène':' scènes')+' hors du rythme conseillé' : '✓ Aucun écart détecté'}</span></summary>
   <p class="mt-2 text-xs text-fg-muted">Repères pour un dialogue rapide. Tu peux corriger chaque réplique avant de demander sa vidéo. Les pauses volontaires sont possibles.</p>
@@ -38,6 +44,7 @@ async function align() {
     </div>
   {/each}
 </details>
+{/if}
 {#if pending||controller||message}
   <div class="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
     {#if controller}

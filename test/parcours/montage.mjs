@@ -57,7 +57,7 @@ async function exportFilm(dir, music = false) {
     );
     {
       // Contrôler les prises avant que le remplissage audio masque la scène muette.
-      await page.getByRole('button', { name: 'Contrôle qualité', exact: true }).click();
+      await page.getByRole('button', { name: /^Contrôle qualité/ }).click();
       const review = page.getByRole('dialog', { name: 'Contrôle qualité' });
       await review.getByText('Analyse en cours…').first().waitFor({ state: 'hidden' });
       const rows = await review.locator('article').allTextContents();

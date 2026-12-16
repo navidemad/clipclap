@@ -38,7 +38,7 @@ function go(n: number) {
 </script>
 
 <div class="flex flex-wrap items-center gap-3 text-sm">
-  <Button size="sm" aria-describedby={hint} aria-haspopup="dialog" onclick={open}>Contrôle qualité</Button>
+  <Button size="sm" aria-describedby={hint} aria-haspopup="dialog" onclick={open}>Contrôle qualité{flagged && !pending ? ` · ${flagged} vidéo${flagged > 1 ? 's' : ''} à vérifier` : ''}</Button>
   <div class="min-w-36 flex-1 text-xs text-fg-muted">
     <p id={hint}>Vérifie les vidéos, les raccords et les dialogues.</p>
     <p role="status">{#if pending}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}</p>

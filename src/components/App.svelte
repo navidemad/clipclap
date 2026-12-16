@@ -59,6 +59,7 @@ const project = $derived(projects.list.find((p) => p.key === current));
 const projectTitle = $derived(project?.title);
 let createView: CreateView | undefined = $state();
 let review = $state<number | null>(null);
+let produceView = $state<ProduceView>();
 function reviewStep(index: number) {
   if (view === 'create') return createView?.showSource();
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
@@ -66,9 +67,7 @@ function reviewStep(index: number) {
     review = index;
     return;
   }
-  const heading = document.getElementById('tFilm');
-  heading?.focus({ preventScroll: true });
-  heading?.scrollIntoView({ block: 'start' });
+  produceView?.switchMode(true);
 }
 const title = $derived(
   projectTitle ||
@@ -82,9 +81,7 @@ const title = $derived(
 );
 const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!production.pkg)));
 // Le brouillon et le film ouverts peuvent être deux projets différents.
-const step = $derived(
-  view === 'create' ? (draft.d.phase === 'source' && !draft.live ? 0 : 1) : production.hasStep(3) && production.stepDone(3) ? 3 : 2,
-);
+const step = $derived(view === 'create' ? (draft.d.phase === 'source' && !draft.live ? 0 : 1) : produceView?.inMontage() ? 3 : 2);
 
 // Le défilement appartient au projet et à la vue. Changer de scène ou écrire dans le brouillon garde la position.
 $effect(() => {
@@ -227,7 +224,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           {/key}
         {:else if view === 'prod'}
           {#key production.pkg?.id}
-          <ProduceView
+          <ProduceView bind:this={produceView}
             onview={(src, video) => {
               viewVideo = video;
               viewSrc = src;

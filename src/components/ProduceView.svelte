@@ -12,6 +12,7 @@ import { safe } from '@/lib/util';
 import DialogueCheck from './DialogueCheck.svelte';
 import FilmStrip from './FilmStrip.svelte';
 import MixEditor from './MixEditor.svelte';
+import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import ProblemList from './produce/ProblemList.svelte';
@@ -89,7 +90,18 @@ const pill = (id: string) => {
   const s = j ? production.st(j) : undefined;
   return stateOf(!!j, !!j && !!production.ready[j.out], s?.st, s?.pendingResult, s?.collectionFailed);
 };
-let review = $state<QualityReview>();
+let sheetsOpen = $state(false);
+let editing = $derived.by(() => d3 && !!late);
+export function inMontage() {
+  return d3 && !editing && !late;
+}
+export function switchMode(value: boolean) {
+  editing = value;
+  requestAnimationFrame(() => {
+    window.scrollTo(0, 0);
+    document.querySelector<HTMLElement>('#nextStep, h1')?.focus({ preventScroll: true });
+  });
+}
 const quality = new Quality();
 const dialogues = new Dialogues();
 const clips = $derived(
@@ -146,11 +158,14 @@ $effect(() => {
   };
 });
 function show(j: Job) {
+  if (j.group !== 'scene' && d3) editing = true;
+  if (j.group === 'char') sheetsOpen = true;
   if (j.group === 'scene' && j.n) sel = j.n;
   requestAnimationFrame(() => {
     const target = document.getElementById(j.group === 'scene' ? 'detail' : `job-${j.id}`);
     target?.scrollIntoView({ block: 'center' });
     const action = document.getElementById(`action-${j.id}`) ?? document.getElementById(`thumb-${j.id}`);
+    if (!action) target?.focus({ preventScroll: true });
     action?.scrollIntoView({ block: 'nearest' });
     action?.focus({ preventScroll: true });
   });
@@ -159,63 +174,75 @@ function show(j: Job) {
 
 {#if P}
   {#if historyJob}<TakeHistory job={historyJob} onclose={()=>historyJob=undefined}/>{/if}
-  <ProduceStatus {rendu} {d1} {d3} {late} {problems} {reviewed} onquality={() => review?.open()} {onview} onshow={show} onselect={(n) => (sel = n)}>
-    <ProblemList {problems} late={production.running ? undefined : late} onshow={show} />
-  </ProduceStatus>
-  {#key P.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
+  {#snippet status()}
+    <ProduceStatus {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>switchMode(false):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
+      <ProblemList {problems} late={production.running ? undefined : late} onshow={show} />
+    </ProduceStatus>
+    {#key P?.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
 
-  {#if absent.length}
-    <Notice tone="danger" title="Il manque {absent.length > 1 ? 'des images' : 'une image'}">
-      <p>{absent.map(production.refLabel).join(', ')}. Ce scénario les réutilise sans les recréer. Importe d'abord la partie précédente, ou ajoute l'image avec
-      « Remplacer par un fichier » sur une tâche qui en a besoin.</p>
-    </Notice>
-  {/if}
-
-  <!-- Les planches sont la première étape : en tête tant qu'il en manque, sous le film ensuite -->
-  {#if !d1 && !d3}<SheetList {chars} reuse={!d1} late={!!late} {onview} />{/if}
-
-  <!-- Deux colonnes : le film à gauche, la scène choisie à droite. Cliquer dans la frise change l'inspecteur
-       sans déplacer la page. Les livrables passent sous le film. -->
-  <div class="grid grid-cols-[minmax(0,1fr)_336px] items-start gap-5">
-      <!-- Au montage, garder le cadre vertical même pour les clips les plus courts. -->
-      <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">
-        <div class={sectionHead}>
-          <h2 id="tFilm" tabindex="-1" class="scroll-mt-8 text-lg font-semibold">Le film</h2>
-          <span class="grow text-sm text-fg-muted">{sceneCount(timeline.length)}, {totalDur}</span>
-          <Button variant="secondary" size={d3 ? 'md' : 'sm'} onclick={() => (tiktok = true)}>Aperçu TikTok</Button>
-        </div>
-        <FilmStrip {shots} montage={d3} bind:selected={sel} />
-        <div class="flex flex-wrap items-center gap-3">
-          {#key P.id}<MixEditor/>{/key}
-          <span class="text-xs text-fg-muted">{production.mix.music && production.mix.volume ? 'Musique à '+production.mix.volume+' %' : 'Sans musique ajoutée'} · {production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
-        </div>
-      </section>
-
-      {#if scene}
-        {#key scene.n}
-          <SceneInspector {scene} {alerts} late={!!late} {onview} onhistory={(j) => (historyJob = j)} />
-        {/key}
-      {/if}
-
+  {/snippet}
+  {#snippet finish()}
     <section class="col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
       <h2 id="tFinish" class="{sectionHead} text-lg font-semibold">Finitions</h2>
-  {#key P.id}
-    <DialogueCheck scenes={P.scenes} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
-  {/key}
-  {#if reviewed.some(c=>c.url)}
-    {#key P.id}
-      <QualityReview bind:this={review} {dialogues} clips={reviewed}
-        onretry={production.running || production.blockedReason(3) || rendu?.etape || production.progress.montage ? undefined : n => production.runOne(`vid:${n}`)}
-        onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
-    {/key}
-    {#if reviewed.some(c=>c.url && c.line)}
-      <p class="text-xs text-fg-muted">Pour le calage et la vérification des dialogues, ClipClap écoute le français sur ton ordinateur. La première écoute télécharge le modèle.</p>
+      {#key P?.id}
+        <DialogueCheck scenes={P?.scenes ?? []} showRhythm={!inMontage()} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
+      {/key}
+      {#if reviewed.some(c=>c.url)}
+        {#key P?.id}
+          <QualityReview {dialogues} clips={reviewed}
+            onretry={production.running || production.blockedReason(3) || rendu?.etape || production.progress.montage ? undefined : n => production.runOne(`vid:${n}`)}
+            onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
+        {/key}
+        {#if reviewed.some(c=>c.url && c.line)}
+          <p class="text-xs text-fg-muted">Pour le calage et la vérification des dialogues, ClipClap écoute le français sur ton ordinateur. La première écoute télécharge le modèle.</p>
+        {/if}
+      {/if}
+    </section>
+  {/snippet}
+  {#if inMontage()}
+    <MontageView {status} {finish} {shots} bind:selected={sel} onpreview={()=>tiktok=true} {onview}/>
+    <Deliverables {chars} {mini} late={!!late} {outLabel} {onview} montage />
+  {:else}
+    {@render status()}
+    {#if absent.length}
+      <Notice tone="danger" title="Il manque {absent.length > 1 ? 'des images' : 'une image'}">
+        <p>{absent.map(production.refLabel).join(', ')}. Ce scénario les réutilise sans les recréer. Importe d'abord la partie précédente, ou ajoute l'image avec
+        « Remplacer par un fichier » sur une tâche qui en a besoin.</p>
+      </Notice>
+    {/if}
+
+    {#if !d1}<SheetList {chars} reuse={!d1} late={!!late} {onview} />{/if}
+
+    <div class="grid grid-cols-[minmax(0,1fr)_336px] items-start gap-5">
+        <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">
+          <div class={sectionHead}>
+            <h2 id="tFilm" tabindex="-1" class="scroll-mt-8 text-lg font-semibold">Le film</h2>
+            <span class="grow text-sm text-fg-muted">{sceneCount(timeline.length)}, {totalDur}</span>
+            <Button variant="secondary" size="sm" onclick={() => (tiktok = true)}>Aperçu TikTok</Button>
+          </div>
+          <FilmStrip {shots} montage={false} bind:selected={sel} />
+          <div class="flex flex-wrap items-center gap-3">
+            {#key P?.id}<MixEditor/>{/key}
+            <span class="text-xs text-fg-muted">{production.mix.music && production.mix.volume ? 'Musique à '+production.mix.volume+' %' : 'Sans musique ajoutée'} · {production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
+          </div>
+        </section>
+
+        {#if scene}
+          {#key scene.n}
+            <SceneInspector {scene} {alerts} late={!!late} {onview} onhistory={(j) => (historyJob = j)} />
+          {/key}
+        {/if}
+
+      {@render finish()}
+      <Deliverables {chars} {mini} late={!!late} {outLabel} {onview} />
+    </div>
+    {#if d1 && chars.length}
+      <details bind:open={sheetsOpen}>
+        <summary class="cursor-pointer text-sm font-semibold">Planches des personnages ({chars.length})</summary>
+        <SheetList {chars} reuse={false} late={!!late} {onview} />
+      </details>
     {/if}
   {/if}
-    </section>
-    <Deliverables {chars} {mini} late={!!late} {outLabel} {onview} />
-  </div>
-  {#if d1 || d3}<SheetList {chars} reuse={!d1} late={!!late} {onview} />{/if}
 {/if}
 
 <TikTokPreview
