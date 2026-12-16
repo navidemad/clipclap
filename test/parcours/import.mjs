@@ -588,6 +588,39 @@ test('à 1180 px les actions restent dans leur carte et le menu de scène reste 
   assert.ok(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth), 'les trois scènes tiennent côte à côte');
 });
 
+test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un accord', async (page) => {
+  await page.setViewportSize({ width: 1180, height: 800 });
+  const title = 'La robe volée et le mystère des trois témoins qui avaient tout vu depuis leur fenêtre';
+  await importFilm(page, film.replace('La Robe Volée', title));
+  await seedImages(page);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const video = await window.studioDemo.video(undefined, undefined, 0.5);
+    for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
+    await window.seed('state', id, { imagesApproved: true, jobs: {} });
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  const verify = page.getByRole('button', { name: 'Vérifier 3 vidéos' });
+  await verify.waitFor();
+  const strip = page.getByRole('group', { name: 'Frise du film' });
+  assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
+  const h1 = page.locator('h1');
+  assert.match(await h1.innerText(), /fenêtre/);
+  assert.ok(
+    await h1.evaluate((el) => el.clientWidth >= el.scrollWidth && el.clientHeight > parseFloat(getComputedStyle(el).lineHeight)),
+    'le titre se lit sur plusieurs lignes',
+  );
+  await verify.click();
+  await page.getByRole('button', { name: 'Refaire la vidéo de la scène 2' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Nouvelle génération' });
+  assert.match(await confirm.innerText(), /Vidéo, scène 2/);
+  assert.match(await confirm.innerText(), /une génération de plus/);
+  await page.keyboard.press('Escape');
+  await confirm.waitFor({ state: 'hidden' });
+  await page.getByRole('dialog', { name: 'Contrôle qualité' }).waitFor();
+});
+
 test('ouvrir le dépannage depuis le bas du film ramène aux premières consignes', async (page) => {
   await page.setViewportSize({ width: 1180, height: 800 });
   await importFilm(page, film);

@@ -1,11 +1,25 @@
 <script lang="ts">
+import { tick } from 'svelte';
 import type { Dialogues } from '@/lib/dialogues.svelte';
 import type { Reviewed } from '@/lib/quality';
+import GenerationDialog from './GenerationDialog.svelte';
 import { segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-let { clips, onscene, dialogues }: { dialogues?: Dialogues; clips: Reviewed[]; onscene: (n: number) => void } = $props();
+let {
+  clips,
+  onscene,
+  dialogues,
+  onretry,
+}: { onretry?: (n: number) => void; dialogues?: Dialogues; clips: Reviewed[]; onscene: (n: number) => void } = $props();
+let confirmation = $state<GenerationDialog>();
+let selected = $state<number>();
+async function retry(n: number) {
+  selected = n;
+  await tick();
+  confirmation?.open();
+}
 let dialog = $state<HTMLDialogElement>();
 let tab = $state('Scènes');
 const spoken = $derived(clips.filter((c) => c.line && c.url));
@@ -25,9 +39,8 @@ function go(n: number) {
 
 <div class="flex flex-wrap items-center gap-3 text-sm">
   <Button size="sm" aria-haspopup="dialog" onclick={open}>Contrôle qualité</Button>
-  <span role="status" class={flagged?'text-warning':'text-fg-muted'}>
-    {#if flagged}{flagged} {flagged>1?'vidéos à vérifier':'vidéo à vérifier'}{/if}
-    {#if pending}{flagged?' · ':''}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
+  <span role="status" class="text-fg-muted">
+    {#if pending}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
   </span>
 </div>
 
@@ -121,10 +134,20 @@ function go(n: number) {
                 {:else}<p class="text-success">Aucune alerte</p>{/each}
               {/if}
             </div>
-            <Button size="sm" class="shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
+            <div class="grid shrink-0 gap-2">
+              <Button size="sm" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
+              {#if clip.report?.warnings.length && onretry}
+                <Button size="sm" aria-haspopup="dialog" aria-label="Refaire la vidéo de la scène {clip.n}" onclick={()=>retry(clip.n)}>Refaire la vidéo</Button>
+              {/if}
+            </div>
           </article>
         {/each}
       {/if}
     </section>
   </div>
 </Dialog>
+
+{#if selected !== undefined && onretry}
+  <GenerationDialog bind:this={confirmation} label="Vidéo, scène {selected}" video ready pending={false}
+    onconfirm={()=>{if(selected !== undefined && onretry){dialog?.close();onretry(selected)}}}/>
+{/if}

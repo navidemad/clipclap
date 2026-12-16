@@ -199,7 +199,9 @@ function show(j: Job) {
   {/key}
   {#if reviewed.some(c=>c.url)}
     {#key P.id}
-      <QualityReview bind:this={review} {dialogues} clips={reviewed} onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
+      <QualityReview bind:this={review} {dialogues} clips={reviewed}
+        onretry={production.running || production.blockedReason(3) || rendu?.etape || production.progress.montage ? undefined : n => production.runOne(`vid:${n}`)}
+        onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
     {/key}
   {/if}
     </section>
