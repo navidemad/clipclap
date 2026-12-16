@@ -278,6 +278,12 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   await importFilm(page, film);
   const [other] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('link', { name: 'Kit UI' }).click()]);
   await other.waitForURL('studio://app/kit.html');
+  // Un ancien contexte en cours de fermeture peut retenir brièvement le verrou.
+  await other.evaluate(() => {
+    void navigator.locks.request('studio-local', () => new Promise((ok) => setTimeout(ok, 500)));
+  });
+  await page.reload();
+  await page.locator('nav [data-project]').first().waitFor({ timeout: 3000 });
   // La seconde fenêtre partage la session sans recevoir le pont privilégié. Elle prend le verrou au rechargement.
   await other.evaluate(() => {
     void navigator.locks.request('studio-local', () => new Promise(() => {}));

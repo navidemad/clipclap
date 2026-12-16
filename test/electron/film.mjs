@@ -64,7 +64,10 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await app.evaluate(({ app }) => app.emit('second-instance', {}, [], process.cwd(), {}));
     page = await nouvelle;
     win = await app.browserWindow(page);
-    await page.locator('nav [data-project]').first().click();
+    const projet = page.locator('nav [data-project]').first();
+    await projet.or(page.getByRole('alert')).first().waitFor();
+    assert.ok(await projet.isVisible(), (await page.locator('body').innerText()).slice(0, 200));
+    await projet.click();
     const message = page.getByRole('status', { name: 'Dernier montage' });
     await message.waitFor({ timeout: 60000 });
     assert.match(await message.innerText(), /Dernier MP4 vérifié/);
