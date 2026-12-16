@@ -39,7 +39,7 @@ import QualityReview from './QualityReview.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
-import { card, field, fieldInline, hint, label, segment, segmentGroup } from './ui';
+import { card, dialogActions, field, fieldInline, hint, label, segment, segmentGroup } from './ui';
 import StatusBadge from './ui/StatusBadge.svelte';
 import VideoDrop from './VideoDrop.svelte';
 import WritingProgress from './WritingProgress.svelte';
@@ -173,7 +173,7 @@ let scene = $state(2);
     <div class="flex flex-wrap items-center gap-2">
       <Button variant="primary">Valider</Button>
       <Button size="sm">Récupérer le résultat</Button>
-      <Button variant="ghost">Annuler</Button>
+      <Button>Annuler</Button>
       <Button variant="danger-ghost">Supprimer</Button>
       <Button disabled title="Colle d’abord le texte">Analyser le texte</Button>
       <Button loading>Envoi</Button>
@@ -188,11 +188,11 @@ let scene = $state(2);
   <div class="grid grid-cols-2 gap-5">
     <section class="{card} grid content-start gap-4" aria-labelledby="kBtn">
       <h2 id="kBtn" class="text-lg font-semibold">Boutons</h2>
-      <div class="flex flex-wrap items-center gap-2">
-        <Button variant="primary">Générer les vidéos</Button>
-        <Button>Refaire</Button>
-        <Button variant="ghost">Annuler</Button>
-      </div>
+      {@render motif('Pied de dialogue')}
+      <footer class={dialogActions}>
+        <Button>Annuler</Button>
+        <Button variant="primary">Confirmer la génération</Button>
+      </footer>
       <div class="flex flex-wrap items-center gap-2">
         <Button size="sm">Aperçu TikTok</Button>
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>

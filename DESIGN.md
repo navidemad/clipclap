@@ -39,7 +39,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `accent-soft` | `#211E39` | sélection douce : élément choisi, bulle de l’utilisateur |
 | `magenta` | `#E25BEE` | contour du style choisi, fin du dégradé |
 | `on-accent` | `#070B14` | texte sur accent, lien ou dégradé |
-| `disabled-bg` | `#1E2538` | fond inactif |
+| `disabled-bg` | `#0B101B` | fond inactif |
 | `disabled-fg` | `#98A4C4` | texte inactif |
 | `success` | `#22C55E` | prêt, enregistré |
 | `success-soft` | `#123528` | fond prêt |
@@ -143,7 +143,7 @@ Autres motifs du studio :
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
   Le chevron de l’en-tête « Avancé » pivote à l’ouverture.
 - **Section repliable** : `<details>` + `<summary>` sans marqueur, titre, résumé tronqué en `fg-muted`, « Modifier » en `link`.
-- **Dialogue**. Le cadre commun utilise un `<dialog>` natif, `bg-raised rounded-card`, une bordure `border-strong` et un voile `backdrop:bg-black/60`. L’import utilise `backdrop:bg-black/70 backdrop:backdrop-blur-xs`, une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
+- **Dialogue**. Le cadre commun utilise un `<dialog>` natif, `bg-raised rounded-card`, une bordure `border-strong` et un voile `backdrop:bg-black/60`. L’import garde une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
 - **Message éphémère** : `Toast.svelte`, en bas au centre, seul élément clair (`bg-fg text-app`). La dernière confirmation reste lisible 3,5 s dans l’onglet visible. Une erreur à corriger reste dans la page.
 - **Menu « ⋯ »** : `<details>` qui se ferme au clic extérieur et sur Échap ; son panneau flotte (`border-border-strong`, `shadow-lg`).
 - **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé, s'agrandit au clic quand prête.
@@ -193,7 +193,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-L’étape active porte `shadow-sm`, les dialogues personnalisés peuvent utiliser `shadow-2xl`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus cyan
+L’étape active porte `shadow-sm`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus cyan
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
@@ -301,4 +301,5 @@ la recherche de la copie, l’ajout manuel et la génération payante. Une relan
 
 Le composant `src/components/ui/Dialog.svelte` conserve le dialogue natif, son focus et la touche Échap. Il partage le fond
 surélevé, le voile et les marges. La bordure délimite la fenêtre sans ombre. La largeur dépend du contenu. Le titre utilise Unbounded en gras.
+En lecture, « Fermer » reste à droite du titre. Dans le pied commun `dialogActions`, « Annuler » précède l’action qui engage, toujours en dernier à droite.
 La confirmation de génération dans le Kit montre ce cadre. Le volet d’activité garde son ouverture latérale.

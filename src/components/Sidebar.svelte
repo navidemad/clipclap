@@ -7,7 +7,7 @@ import { type Project, production, projects } from '@/lib/production.svelte';
 import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import ProjectRow from './ProjectRow.svelte';
-import { field } from './ui';
+import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -146,10 +146,10 @@ async function submit(e: SubmitEvent) {
       <p class="text-xs text-fg-muted">Seul le nom dans le studio change. Le dossier des fichiers garde son nom.</p>
     {/if}
     {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
-    <div class="flex justify-end gap-2">
+    <footer class={dialogActions}>
       <Button disabled={saving} onclick={() => dialog?.close()}>Annuler</Button>
       <Button type="submit" variant={deleting ? 'danger-ghost' : 'primary'} loading={saving}
         disabled={!deleting && !name.trim()} title={!name.trim() ? 'Indique un nom' : undefined}>{deleting ? 'Supprimer' : 'Enregistrer'}</Button>
-    </div>
+    </footer>
   </form>
 </Dialog>

@@ -367,7 +367,7 @@ test('le Studio conserve uniquement la référence du dossier choisi et refuse u
   assert.deepEqual(await readFile(resolve(dossierFilm, 'A/image.png')), Buffer.from([1, 2, 3]));
   await page.reload();
   await page.getByText('Réglages', { exact: true }).click();
-  assert.match(await page.getByLabel('Chemin du film').inputValue(), /^Mes films\//);
+  assert.match(await page.getByLabel('Exemple de chemin pour un film', { exact: true }).inputValue(), /^Mes films\//);
   await page.getByRole('button', { name: 'Revenir à Téléchargements' }).click();
   await page.getByRole('button', { name: 'Revenir à Téléchargements' }).waitFor({ state: 'hidden' });
   await assert.rejects(
@@ -564,6 +564,19 @@ test('à 1180 px les actions restent dans leur carte et le menu de scène reste 
   const more = await mini.locator('summary').boundingBox();
   assert.ok(more.x + more.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
   const strip = page.getByRole('group', { name: 'Frise du film' });
+  const first = strip.getByRole('button').first();
+  await first.focus();
+  await page.keyboard.press('End');
+  assert.equal(await strip.getByRole('button').last().getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Tab');
+  assert.ok(await strip.evaluate((el) => !el.contains(document.activeElement)));
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(
+    await strip
+      .getByRole('button')
+      .last()
+      .evaluate((el) => el === document.activeElement),
+  );
   assert.ok(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth), 'les trois scènes tiennent côte à côte');
 });
 
@@ -705,7 +718,7 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
 });
 test('les délais restent en minutes et le choix des planches survit au rechargement', async (page) => {
   await page.getByText('Réglages', { exact: true }).click();
-  const path = page.getByLabel('Chemin du film');
+  const path = page.getByLabel('Exemple de chemin pour un film', { exact: true });
   assert.equal(await path.inputValue(), 'Téléchargements/Studio/<titre du film>');
   assert.equal(await path.isEditable(), false);
   const image = page.getByRole('spinbutton', { name: /Délai par image en minutes/ });
@@ -727,7 +740,7 @@ test('les délais restent en minutes et le choix des planches survit au recharge
   assert.equal(await raccord.isChecked(), false);
   await page.locator('summary').filter({ hasText: 'Avancé' }).press('Enter');
   assert.equal(await page.locator('#sRules').count(), 0);
-  assert.ok(await page.getByLabel(/Message envoyé à Grok pour chaque scène/).isVisible());
+  assert.ok(await page.getByRole('textbox', { name: 'Message envoyé à Grok pour chaque scène', exact: true }).isVisible());
   // L'application ne doit pas obtenir d'accès direct aux sites des agents.
   assert.deepEqual(await page.evaluate(() => Object.keys(window.studio.liaison)), ['demander']);
   const violation = await page.evaluate(async () => {
@@ -903,7 +916,10 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     assert.deepEqual(await studioData(page), source);
     await fresh.reload();
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
-    assert.equal(await fresh.getByLabel('Chemin du film').inputValue(), 'Téléchargements/Travail/<titre du film>');
+    assert.equal(
+      await fresh.getByLabel('Exemple de chemin pour un film', { exact: true }).inputValue(),
+      'Téléchargements/Travail/<titre du film>',
+    );
     assert.equal(await fresh.getByText(/Studio restauré/).count(), 0);
   } finally {
     await app.close();

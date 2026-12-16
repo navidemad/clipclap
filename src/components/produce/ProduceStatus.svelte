@@ -7,7 +7,7 @@ import { voiceSample } from '@/lib/voice';
 import GenerationDialog from '../GenerationDialog.svelte';
 import MediaProgress from '../MediaProgress.svelte';
 import QualityReview from '../QualityReview.svelte';
-import { card } from '../ui';
+import { card, dialogActions } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
 import FileButton from '../ui/FileButton.svelte';
@@ -115,7 +115,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
             </div>
             {#if missing}
               <div class="flex flex-wrap items-center gap-3 border-t border-border-subtle pt-3">
-                <span class="grow text-sm"><b>{missing.label}</b> · Ajoute cette image pour garder la demande en attente.</span>
+                <span class="basis-64 grow text-sm"><b>{missing.label}</b> · Ajoute cette image sans abandonner la demande.</span>
                 <FileButton size="sm" accept="image/*" onpick={file=>production.replaceMedia(missing.out,file)}>Ajouter l’image manquante</FileButton>
                 <Button size="sm" aria-haspopup="dialog" onclick={()=>discard?.showModal()}>Reprendre la création des images</Button>
               </div>
@@ -123,14 +123,14 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
                 <div class="grid gap-4">
                   <h2 id="discardTitle" class="font-display text-lg font-bold">Abandonner la demande en attente ?</h2>
                   <p id="discardDetail">Le Studio ne cherchera plus la copie de « {task.label} ». Tu pourras ensuite créer « {missing.label} ». Rien ne sera envoyé automatiquement.</p>
-                  <div class="flex justify-end gap-3">
+                  <footer class={dialogActions}>
                     <Button onclick={()=>discard?.close()}>Annuler</Button>
                     <Button variant="danger" onclick={async () => {
                       discard?.close();
                       await production.keepPrevious(task.id);
                       if (J.includes(missing) && !production.awaitingResult(task)) onshow(missing);
                     }}>Abandonner et voir l’image</Button>
-                  </div>
+                  </footer>
                 </div>
               </Dialog>
             {:else if task.kind === 'video' && production.imagesReady && !production.state.imagesApproved}

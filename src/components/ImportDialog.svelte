@@ -7,12 +7,13 @@ import { unpackFilm } from '@/lib/backup';
 import { type Preview, previewPackage } from '@/lib/parse';
 import { modKey } from '@/lib/platform';
 import { durationLabel, sceneCount } from '@/lib/text';
-import { field } from './ui';
+import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 import Notice from './ui/Notice.svelte';
 
 let { open = $bindable(false), onimport }: { open: boolean; onimport: (text: string, files?: FilmFiles) => Promise<boolean> } = $props();
-let dlg: HTMLDialogElement;
+let dlg = $state<HTMLDialogElement>();
 let picker = $state<HTMLInputElement>();
 function close() {
   if (!saving) open = false;
@@ -22,11 +23,11 @@ let over = $state(false);
 let pv = $state<Preview | null>(null);
 
 $effect(() => {
-  if (open && !dlg.open) {
-    dlg.showModal();
-    dlg.querySelector('textarea')?.focus();
+  if (open && dlg && !dlg.open) {
+    dlg?.showModal();
+    dlg?.querySelector('textarea')?.focus();
   }
-  if (!open && dlg.open) dlg.close();
+  if (!open && dlg?.open) dlg?.close();
 });
 let revision = 0;
 let saving = $state(false);
@@ -108,7 +109,7 @@ function ondrop(e: DragEvent) {
   e.preventDefault();
   if (document.querySelector('dialog[open]:not([aria-labelledby=tImport])')) return;
   const file = e.dataTransfer?.files[0];
-  if (file && (e.target === dlg.querySelector('#importText') || packageFile.test(file.name))) {
+  if (file && (e.target === dlg?.querySelector('#importText') || packageFile.test(file.name))) {
     e.stopPropagation();
     void readFile(file);
   }
@@ -151,11 +152,13 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
   </div>
 {/if}
 
-<dialog
+<Dialog width="archive"
   aria-modal="true"
   oncancel={(e) => { e.preventDefault(); close(); }}
-  onclick={(e) => { if (e.target === dlg) close(); }}
-  bind:this={dlg}
+  onclick={(e) => { if (e.target !== dlg || !dlg) return;
+    const rect = dlg.getBoundingClientRect();
+    if (!rect.width || e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) close(); }}
+  bind:element={dlg}
   onclose={() => {
     revision++;
     error = '';
@@ -166,9 +169,8 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
     text = raw = '';
   }}
   aria-labelledby="tImport"
-  class="m-auto w-full max-w-[680px] rounded-2xl border border-border-subtle bg-surface p-0 text-fg shadow-2xl backdrop:bg-black/70 backdrop:backdrop-blur-xs"
 >
-  <div class="grid gap-4 p-6">
+  <div class="grid gap-4">
     <header class="flex items-center justify-between gap-3">
       <h2 id="tImport" class="font-display text-lg font-bold">Importer un package</h2>
       <Button variant="ghost" size="sm" aria-label="Fermer" title={busy ?? 'Fermer'} disabled={saving} onclick={close}>
@@ -202,12 +204,11 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
           </Notice>
         {/if}
       </section>
-      <div class="flex items-center gap-2">
+      <footer class={dialogActions}>
+        {#if !files}<Button variant="ghost" disabled={saving} title={busy} onclick={() => { revision++; pv = null; error = ''; }}>Modifier le texte</Button>{/if}
+        <Button disabled={saving} title={busy} onclick={close}>Annuler</Button>
         <Button variant="primary" disabled={saving} title={busy} onclick={confirm}>{files ? 'Restaurer une copie' : 'Importer ce package'}</Button>
-        {#if !files}<Button variant="secondary" disabled={saving} title={busy} onclick={() => { revision++; pv = null; error = ''; }}>Modifier le texte</Button>{/if}
-        <span class="grow"></span>
-        <Button variant="ghost" disabled={saving} title={busy} onclick={close}>Annuler</Button>
-      </div>
+      </footer>
     {:else}
       <label for="importText" class="text-fg-muted">
         Colle la réponse complète de l’IA ({modKey()} + V) ou dépose un fichier .md, .html, .txt ou une sauvegarde .studio. Tu pourras vérifier les scènes avant l’import.
@@ -236,13 +237,11 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
       {#if pv && !pv.ok}
         <Notice tone="danger" id="importErr"><p>{pv.error} Corrige le texte ci-dessus ou colle une nouvelle version.</p></Notice>
       {/if}
-      <div class="flex items-center gap-2">
-        <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du package"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>
+      <footer class={dialogActions}>
         <input bind:this={picker} type="file" accept=".html,.htm,.md,.markdown,.txt,.studio" hidden onchange={onfile} />
         <Button variant="secondary" onclick={() => picker?.click()}><Upload size={16} aria-hidden="true" />Choisir un fichier</Button>
-        <span class="grow"></span>
-        <Button variant="ghost" onclick={close}>Fermer</Button>
-      </div>
+        <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du package"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>
+      </footer>
     {/if}
   </div>
-</dialog>
+</Dialog>

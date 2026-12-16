@@ -43,7 +43,7 @@
   --color-magenta: #e25bee;
   --color-on-accent: #070b14;
   --background-image-drama: linear-gradient(112deg, var(--color-link), var(--color-accent) 52%, var(--color-magenta));
-  --color-disabled-bg: #1e2538;
+  --color-disabled-bg: #0b101b;
   --color-disabled-fg: #98a4c4;
 
   /* États : prêt (vert), en cours (bleu), à surveiller (ambre), échec (rouge) ; fond doux pour un bloc.

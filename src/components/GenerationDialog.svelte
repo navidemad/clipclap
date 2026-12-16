@@ -1,4 +1,5 @@
 <script lang="ts">
+import { dialogActions } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -32,9 +33,9 @@ export function open() {
       {#if ready && video}<p>La vidéo actuelle restera dans les prises. Si tu la remplaces, il faudra refaire le montage et recaler les sous-titres de cette scène.</p>
       {:else if ready}<p>L’image actuelle restera dans les prises. Vérifie les éléments qui en dépendent après son remplacement.</p>{/if}
     </div>
-    <div class="flex flex-wrap justify-end gap-3">
+    <footer class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>
       <Button variant="primary" onclick={() => {dialog?.close();onconfirm();}}>Confirmer la génération</Button>
-    </div>
+    </footer>
   </div>
 </Dialog>

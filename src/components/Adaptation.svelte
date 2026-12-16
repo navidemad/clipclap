@@ -13,7 +13,7 @@ import { type Direction, directions, instructions } from '@/lib/adaptation';
 import { characterStyle } from '@/lib/characterStyles';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CharacterLibrary from './CharacterLibrary.svelte';
-import { field, label } from './ui';
+import { dialogActions, field, label } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -137,10 +137,10 @@ function choose(ids: Direction[]) {
       <textarea class="{field} font-normal" rows="3" placeholder="Ex. Un flacon de parfum en costume de soirée" bind:value={idea}></textarea>
     </label>
     <CharacterIdeas value={idea} {busy} onpick={(value) => idea = value} />
-    <div class="flex items-center justify-between gap-2">
+    <footer class={dialogActions}>
       <Button onclick={() => description?.close()}>Annuler</Button>
       <Button variant="primary" disabled={!!busy || !idea.trim()} title={busy || (!idea.trim() ? 'Décris ton personnage ou choisis une idée' : undefined)}
         onclick={() => { pick(undefined, idea.trim()); description?.close(); }}>Utiliser ma description</Button>
-    </div>
+    </footer>
   </div>
 </Dialog>
