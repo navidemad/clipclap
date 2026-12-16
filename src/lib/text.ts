@@ -68,7 +68,7 @@ export function renderMd(md: string): string {
     } else if (h) {
       flushPara();
       closeList();
-      out.push(`<h4>${inline(h[1])}</h4>`);
+      out.push(`<h3>${inline(h[1])}</h3>`);
     } else if (meta) {
       flushPara();
       closeList();

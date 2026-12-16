@@ -72,7 +72,7 @@ function choose(ids: Direction[]) {
           {#if selectedStyle || ctype.trim()}<Check size={15} aria-hidden="true" />{/if}
           {selectedStyle ? 'Style choisi' : ctype.trim() ? 'Description libre' : 'Personnage par défaut'}
         </p>
-        <p class="line-clamp-2 font-semibold wrap-anywhere">{selectedStyle?.name || ctype.trim() || 'Fruit humanoïde'}</p>
+        <p class="line-clamp-2 font-semibold wrap-anywhere">{selectedStyle?.label || ctype.trim() || 'Fruit humanoïde'}</p>
         {#if selectedStyle}
           {@const current = selectedStyle}
           <button type="button" class="text-xs text-link hover:underline" aria-haspopup="dialog" onclick={() => library.show(current)}>Voir le détail</button>
@@ -81,7 +81,7 @@ function choose(ids: Direction[]) {
         {/if}
       </div>
       {#if selectedStyle || ctype.trim()}
-        {@const reset = selectedStyle && ctype.trim() ? 'Revenir au type libre' : 'Revenir au fruit humanoïde'}
+        {@const reset = selectedStyle && ctype.trim() ? 'Revenir au type libre' : 'Rétablir le personnage par défaut · Fruit humanoïde'}
         <button type="button" class="p-1 text-link hover:text-fg" disabled={!!busy} title={busy || reset} onclick={() => pick(undefined, selectedStyle ? ctype : '')}>
           <RotateCcw size={17} aria-hidden="true" /><span class="sr-only">{reset}</span>
         </button>
@@ -97,7 +97,7 @@ function choose(ids: Direction[]) {
 {/snippet}
 
 {#if besideVideo}
-  <section class="{card} grid min-w-0 gap-3">
+  <section class="{card} sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 gap-3">
     <h2 class="text-lg font-semibold">Ton adaptation</h2>
     {@render besideVideo()}
     {@render choice()}
@@ -142,7 +142,7 @@ function choose(ids: Direction[]) {
       <details class="border-t border-border-strong pt-3">
         <summary class="cursor-pointer text-xs text-link">Voir ma demande</summary>
         <div class="mt-2 grid gap-2 text-xs text-fg-muted">
-          <p class="font-semibold wrap-anywhere text-fg">{selectedStyle?.name || ctype.trim() || 'Fruit humanoïde'}</p>
+          <p class="font-semibold wrap-anywhere text-fg">{selectedStyle?.label || ctype.trim() || 'Fruit humanoïde'}</p>
           {#if selectedStyle}<p>{selectedStyle.prompt}</p>{/if}
           {#if options.length}<p class="whitespace-pre-line">{instructions(options)}</p>{/if}
           {#if changes.trim()}<p class="wrap-anywhere whitespace-pre-wrap">{changes}</p>{/if}

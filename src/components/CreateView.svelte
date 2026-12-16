@@ -8,6 +8,7 @@ import SourceAcquire from './create/SourceAcquire.svelte';
 import SourcePanel from './create/SourcePanel.svelte';
 import Transcript from './create/Transcript.svelte';
 import { card } from './ui';
+import EditSection from './ui/EditSection.svelte';
 import Notice from './ui/Notice.svelte';
 import WritingProgress from './WritingProgress.svelte';
 
@@ -84,14 +85,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
       {#if chat}
         <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
         <Proposal {writer} {writingStatus} {ondone} />
-        <details class="{card} group min-w-0">
-          <summary class="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
-            <h2 class="text-lg font-semibold">Transcription</h2>
-            <span class="min-w-0 grow truncate text-sm text-fg-muted">{D.transcript || 'Pas de transcription'}</span>
-            <span class="text-sm text-link group-open:hidden">Modifier</span>
-          </summary>
-          <div class="mt-3">{@render said()}</div>
-        </details>
+        <EditSection title="Transcription" summary={D.transcript || 'Pas de transcription'}>{@render said()}</EditSection>
       {:else}
         <section class="{card} grid gap-3">
           <div class="flex items-baseline justify-between gap-2">
@@ -107,14 +101,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
     {/if}
   </div>
   {#if chat}
-    <details class="{card} group min-w-0">
-      <summary class="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
-        <h2 class="text-lg font-semibold">Ton adaptation</h2>
-        <span class="min-w-0 grow truncate text-sm text-fg-muted">{draft.characterType}{D.changes ? `. ${D.changes}` : ''}</span>
-        <span class="text-sm text-link group-open:hidden">Modifier</span>
-      </summary>
-      <div class="mt-3">{@render adapt()}</div>
-    </details>
+    <EditSection title="Ton adaptation" summary={draft.characterType+(D.changes ? '. '+D.changes : '')}>{@render adapt()}</EditSection>
   {:else if !besideVideo}
     <section class="{card} grid gap-3.5">
       <h2 class="text-lg font-semibold">Ton adaptation</h2>

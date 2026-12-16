@@ -1167,6 +1167,10 @@ test('les 48 styles restent illustrés hors ligne et agrandir la planche ne vali
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   const library = page.getByRole('region', { name: 'Bibliothèque de personnages' });
   const thumbnails = library.locator('button[aria-pressed] img');
+  assert.equal(await thumbnails.count(), 7);
+  await library.getByRole('button', { name: 'Sélection', exact: true }).press('Enter');
+  assert.equal(await thumbnails.count(), 20);
+  await library.getByRole('button', { name: 'Tous', exact: true }).click();
   assert.equal(await thumbnails.count(), 48);
   const files = await thumbnails.evaluateAll((images) =>
     Promise.all(

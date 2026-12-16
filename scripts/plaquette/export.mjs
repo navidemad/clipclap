@@ -76,6 +76,14 @@ async function capturer(width) {
         assert.equal(await bar.getAttribute('aria-valuetext'), now + ' sur ' + max);
       }
     }
+    if (['A03', 'A04', 'D04'].includes(id)) {
+      const edits = page.getByRole('button', { name: /^Modifier · / });
+      assert.equal(await edits.count(), id === 'D04' ? 1 : 2, id);
+      if (id !== 'D04') {
+        assert.ok(await page.locator('#turns h3').count());
+        assert.equal(await page.locator('#turns h4').count(), 0);
+      }
+    }
     if (ouvert) {
       // ariaSnapshot parcourt aussi le DOM derrière showModal. Vérifier d’abord l’arbre fourni par Chromium.
       assert.ok(await modal.evaluate((el) => el.matches(':modal')), id);
