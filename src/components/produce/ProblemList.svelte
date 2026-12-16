@@ -46,7 +46,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
             {@const label = retryScene ? (j.kind === 'image' ? 'Réessayer l’image ' : 'Réessayer la vidéo ') + j.n
               : fix.action === 'collect' ? recoveryLabel(j.kind,production.st(j).collectionFailed) : fix.short ?? fix.label}
             <Button
-              size="sm" class="shrink-0"
+              id={fix.action === 'collect' ? `recover-${j.id}` : undefined} size="sm" class="shrink-0"
               disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : undefined} aria-label={retryScene ? undefined : `${label} · ${j.label}`}
               title={fix.action === 'collect' && production.running ? 'Une production est en cours : attends la fin, ou clique sur Arrêter' : fix.label}
               onclick={() => applyRemedy(j, fix)}>{label}</Button>

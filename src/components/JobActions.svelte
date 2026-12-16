@@ -7,7 +7,7 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
-import { accountError, discardLabel, recoveryLabel, remedies } from '@/lib/refs';
+import { accountError, discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import CompareImages from './CompareImages.svelte';
@@ -109,9 +109,7 @@ const copy = async () => {
 {#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : s.err}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if late && s.request && !busy}
-  {@const action = recoveryLabel(job.kind,s.collectionFailed)}
-  <Button size="sm" id="action-{job.id}" aria-label="{action} · {job.label}"
-    onclick={() => production.collectOne(job.id)}>{action}</Button>
+  <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
 {/if}
 {#if !collect && ((ready && job.kind === 'image') || (!blocked && !late))}
 {#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}

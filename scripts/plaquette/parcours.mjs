@@ -91,18 +91,16 @@ export async function parcours(page, photo) {
   await photo('I04', 'Début de production', 'ProduceView', '#tChars');
 
   const film = await page.evaluate(() => studioDemo.seedProduction({ importer: false }));
-  // Au retour, le panneau est ouvert. P01 conserve la vue compacte de référence.
-  const panneau = page.locator('details[aria-label="À régler"]');
-  await panneau.locator('summary').waitFor();
-  if (await panneau.evaluate((el) => el.open)) await panneau.locator('summary').click();
+  // P01 montre le véritable état à l’arrivée. P02 cadre le détail des autres causes.
+  const panneau = page.locator('details[aria-label="À régler"][open]');
+  await panneau.waitFor();
   await photo(
     'P01',
     'Vidéo à récupérer',
     'produce/ProduceStatus',
     page.getByRole('region', { name: 'Avancement' }).getByRole('button', { name: /^Récupérer la vidéo/ }),
   );
-  await page.locator('summary').filter({ hasText: 'À régler' }).click();
-  await photo('P02', 'Blocages et reprises', 'produce/ProblemList', page.locator('details[open] summary').filter({ hasText: 'À régler' }));
+  await photo('P02', 'Blocages et reprises', 'produce/ProblemList', panneau, 'section');
   await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
   await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');

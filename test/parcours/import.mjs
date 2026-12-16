@@ -1568,7 +1568,7 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page
-    .locator('#detail')
+    .getByRole('region', { name: 'Avancement' })
     .getByRole('button', { name: /Récupérer la vidéo/ })
     .click();
   await page.getByText(/Dernière recherche/).waitFor();
@@ -1633,11 +1633,16 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
           pendingResult: true,
           request: { id: 'initiale' },
         },
+        'img:3': { st: 'err', err: 'Compte déconnecté.' },
       },
     });
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.setViewportSize({ width: 1180, height: 720 });
+  const top = page.getByRole('region', { name: 'Avancement' });
+  await top.getByText('Compte déconnecté.').waitFor({ timeout: 3000 });
+  assert.equal(await page.getByRole('button', { name: /^Récupérer la vidéo/ }).count(), 1);
+  assert.equal(await top.locator('button.bg-drama').count(), 1);
   const menu = page.getByRole('button', { name: 'Plus d’actions · Vidéo, scène 2' });
   assert.equal(await menu.count(), 1);
   assert.equal(await menu.getAttribute('aria-expanded'), 'false');
@@ -1674,7 +1679,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   await page.keyboard.press('Escape');
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page
-    .locator('#detail')
+    .getByRole('region', { name: 'Avancement' })
     .getByRole('button', { name: /Récupérer la vidéo/ })
     .waitFor();
   await menu.click();
