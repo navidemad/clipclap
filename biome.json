@@ -11,10 +11,6 @@
       "*.ts",
       "*.json",
       "!src/public/lib",
-      "!src/entrypoints/studio/studio.js",
-      "!src/entrypoints/studio/create.js",
-      "!src/entrypoints/studio/studio.css",
-      "!src/entrypoints/studio/index.html",
       "!test/fixtures"
     ]
   },

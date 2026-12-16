@@ -2,7 +2,7 @@
 // Construit deux vraies versions d'essai (0.1.0 puis 0.1.1) liées à un dépôt local et à une clé jetable,
 // installe la première, attend qu'elle télécharge et vérifie la seconde, la ferme comme un utilisateur,
 // puis contrôle que la seconde a pris sa place et démarre.
-// Prérequis : `bun run build` à la racine (contenu WXT) et `bun install` dans desktop/. Lancement : bun essai/mise-a-jour.ts
+// Prérequis : `bun run build` à la racine (contenu Vite) et `bun install` dans desktop/. Lancement : bun essai/mise-a-jour.ts
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// Ouvre la coquille Electron réelle (desktop/) sur le build WXT et vérifie ce dont le studio a besoin
+// Ouvre la coquille Electron réelle (desktop/) sur le build Vite et vérifie ce dont le studio a besoin
 // hors de Chrome : origine stable, verrou, IndexedDB, réglages, téléchargements, Whisper, sécurité.
 // Prérequis : `bun run build` puis `cd desktop && bun install && bun run build`. Sous Linux sans écran : xvfb-run.
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { after, before, test } from 'node:test';
 import { _electron } from 'playwright';
 
 const racine = resolve(import.meta.dirname, '..', '..');
-const contenu = join(racine, '.output', 'chrome-mv3');
+const contenu = join(racine, '.output', 'studio');
 const electron = createRequire(join(racine, 'desktop', 'package.json'))('electron');
 const donnees = mkdtempSync(join(tmpdir(), 'studio-app-'));
 const telechargements = join(donnees, 'Téléchargements');

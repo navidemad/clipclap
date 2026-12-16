@@ -28,7 +28,7 @@ Deux numéros :
 | Changement | Version |
 |---|---|
 | Correctif, retouche d'interface, texte | patch (0.7.3 → 0.7.4) |
-| Nouvelle fonction, nouvel écran, nouvelle permission Chrome | mineure (0.7.3 → 0.8.0) |
+| Nouvelle fonction, nouvel écran, nouvel accès système | mineure (0.7.3 → 0.8.0) |
 | Documentation, skills, tests seuls | inchangée |
 
 Une PR par version : deux PR qui montent au même numéro, la seconde ne publie rien.
@@ -39,7 +39,7 @@ Une PR par version : deux PR qui montent au même numéro, la seconde ne publie 
 - Commit en français : titre court, puis une ligne par changement visible et la raison.
 - Description de PR (`gh pr create --body-file`) :
   - ce qui change, du point de vue de l'utilisateur ;
-  - toute nouvelle `permission` ou `host_permission` (Chrome la redemande à la mise à jour) ;
+  - tout nouvel accès au réseau, au disque ou aux fonctions du système ;
   - **Vérifié** : les gates, les tests ajoutés (et qu'ils échouent sans le changement), les écrans regardés ;
   - **Pas vérifié** : ce qui demande l'app installée (notifications, dossier, mise à jour réelle, vraie production).
 - Plusieurs sujets indépendants : plusieurs PR, chacune avec sa version.

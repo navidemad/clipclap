@@ -59,7 +59,7 @@
   }
   /** Importe un package de test/fixtures par la fenêtre d'import (aperçu puis confirmation) */
   async function importFixture(name = 'conforme') {
-    const md = await (await fetch(`/__preview/fixtures/${name}.md`)).text();
+    const md = await (await fetch(`/test/fixtures/${name}.md`)).text();
     button('Importer un package')?.click();
     await wait(300);
     const dt = new DataTransfer();

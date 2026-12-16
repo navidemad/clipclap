@@ -1,4 +1,4 @@
-/* bun run preview : construit l'extension puis sert ses pages avec un faux chrome.* (stub.js)
+/* bun run preview : construit le studio puis sert ses pages avec un faux chrome.* (stub.js)
    et des données de démonstration (demo.js), pour voir et capturer l'interface hors de Chrome.
    Port : PORT=4173 par défaut. Sans reconstruire : bun run preview --no-build */
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -9,16 +9,16 @@ const out = join(root, '.output', 'preview');
 const port = Number(process.env.PORT || 4173);
 
 if (!process.argv.includes('--no-build')) {
-  const b = Bun.spawnSync(['bunx', 'wxt', 'build'], { cwd: root, stdout: 'inherit', stderr: 'inherit' });
+  const b = Bun.spawnSync(['bun', 'run', 'build'], { cwd: root, stdout: 'inherit', stderr: 'inherit' });
   if (b.exitCode !== 0) process.exit(b.exitCode ?? 1);
 }
-const built = join(root, '.output', 'chrome-mv3');
+const built = join(root, '.output', 'studio');
 if (!existsSync(built)) throw new Error('Pas de build : lance bun run build');
 rmSync(out, { recursive: true, force: true });
 cpSync(built, out, { recursive: true });
 cpSync(join(import.meta.dir, 'stub.js'), join(out, '__preview', 'stub.js'));
 cpSync(join(import.meta.dir, 'demo.js'), join(out, '__preview', 'demo.js'));
-cpSync(join(root, 'test', 'fixtures'), join(out, '__preview', 'fixtures'), { recursive: true });
+cpSync(join(root, 'test', 'fixtures'), join(out, 'test', 'fixtures'), { recursive: true });
 
 // Le faux chrome.* doit exister avant les modules de la page
 const inject = '<script src="/__preview/stub.js"></script><script src="/__preview/demo.js"></script>';

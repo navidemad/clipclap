@@ -1,5 +1,5 @@
 // Coquille Electron du Studio local : sert la page du studio sous studio://app et lui donne un pont restreint.
-// Le contenu (build WXT) reste celui de l'extension ; ce fichier ne contient aucune logique métier.
+// Vite construit les deux pages. Seule la fenêtre principale reçoit le pont.
 import { createReadStream, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -48,7 +48,7 @@ function sourceLiaison() {
 function racineContenu() {
   if (!app.isPackaged && process.env.STUDIO_CONTENU) return resolve(process.env.STUDIO_CONTENU);
   if (app.isPackaged) return join(process.resourcesPath, 'contenu');
-  return resolve(ici, '..', '..', '.output', 'chrome-mv3');
+  return resolve(ici, '..', '..', '.output', 'studio');
 }
 
 // Origine stable : IndexedDB, réglages et verrou restent attachés à studio://app quelle que soit la version servie.

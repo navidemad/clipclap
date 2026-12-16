@@ -6,7 +6,7 @@ import { lancer, testStudio as test } from './app.mjs';
 const film = await readFile('test/fixtures/conforme.md', 'utf8');
 
 test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l’application', async (page) => {
-  const script = (await readdir('.output/chrome-mv3/assets')).find((file) => file.startsWith('asr.worker-'));
+  const script = (await readdir('.output/studio/assets')).find((file) => file.startsWith('asr.worker-'));
   assert.ok(script);
   const warnings = [];
   page.on('console', (message) => {
@@ -1065,7 +1065,7 @@ test('les 48 styles restent illustrés hors ligne et agrandir la planche ne vali
   assert.equal(await library.locator('button[aria-pressed=true] img').count(), 0);
 });
 
-test('essayer les personnages du Kit UI dans un autre onglet préserve le brouillon du studio', async (page) => {
+test('essayer les personnages du Kit UI dans une autre fenêtre préserve le brouillon du studio', async (page, _downloads, app) => {
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   await page.locator('#cTr').fill('Un train entre en gare.');
   const link = page.getByRole('complementary').getByRole('link', { name: 'Kit UI' });
@@ -1074,6 +1074,13 @@ test('essayer les personnages du Kit UI dans un autre onglet préserve le brouil
   kit.setDefaultTimeout(5000);
   await kit.waitForURL(new URL('/kit.html', page.url()).href);
   assert.equal(await kit.evaluate(() => typeof window.studioBridge), 'undefined');
+  for (const screen of [page, kit]) {
+    const win = await app.browserWindow(screen);
+    await win.evaluate((w) => w.setContentSize(1180, 900));
+    await screen.waitForFunction(() => innerWidth === 1180);
+    await screen.evaluate(() => document.fonts.ready);
+    assert.ok(await screen.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), screen.url());
+  }
   const examples = kit.getByRole('region', { name: 'Adaptation' });
   const library = examples.getByRole('region', { name: 'Bibliothèque de personnages' });
   const selected = examples.getByRole('region', { name: 'Personnage choisi' });

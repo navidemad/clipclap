@@ -51,7 +51,7 @@ export async function lancer(dir) {
     env: {
       ...process.env,
       STUDIO_DONNEES: resolve(dir, 'profil'),
-      STUDIO_CONTENU: resolve('.output/chrome-mv3'),
+      STUDIO_CONTENU: resolve('.output/studio'),
       STUDIO_TELECHARGEMENTS: downloads,
       STUDIO_OUTILS: outils,
       STUDIO_LIAISON: resolve(dir, 'absent'),
