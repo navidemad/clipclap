@@ -1,0 +1,4 @@
+interface:
+  display_name: "Revue de ClipClap"
+  short_description: "Évaluer la plaquette avec le modèle courant"
+  default_prompt: "Utilise $revue pour évaluer la plaquette ClipClap et comparer les résultats."

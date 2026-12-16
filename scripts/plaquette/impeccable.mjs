@@ -39,4 +39,4 @@ else {
     rmSync(temp, { recursive: true, force: true });
   }
 }
-console.log('Impeccable prêt dans .claude/skills. Lance /impeccable critique ou /impeccable audit dans Claude Code.');
+console.log('Impeccable prêt dans .agents/skills/impeccable.');
