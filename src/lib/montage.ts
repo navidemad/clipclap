@@ -1,18 +1,16 @@
-import { audioMap, checkedMix, defaultMix, type Mix } from './mix';
+import { defaultMix, type Mix } from './mix';
 /** Zones de l'écran que l'application recouvre sur le téléphone (en % du cadre 9:16, approximatives) :
     bandeau du haut, légende et barre du bas, colonne d'icônes à droite entre deux hauteurs. */
 export const PHONE_ZONES = { top: 9, bottom: 20, right: 15, rightFrom: 30, rightTo: 80 };
-/** Style des sous-titres incrustés. Pour un SRT, libass dessine sur 384 × 288 : taille, contour et marge basse
-    en 288es de la hauteur, marges de côté en 384es de la largeur. Marges de côté égales pour rester centré,
-    assez larges pour passer à gauche de la colonne d'icônes ; marge basse au-dessus de la légende.
-    L'aperçu TikTok s'en sert pour placer les sous-titres comme dans le film. */
-export const SUB_STYLE = { ...defaultMix, marginL: 60, marginR: 60, refWidth: 384, refHeight: 288 };
+export { SUB_STYLE } from './planMontage';
+
+import { planMontage } from './planMontage';
 /** Les noms viennent des tâches du film. Aucune recherche par motif dans le dossier. */
 export function montage(files: string[], subtitles = true, options: Mix = defaultMix, seconds = 0) {
-  const mix = checkedMix(options);
-  const mapping = audioMap(mix, seconds);
-  const SUBS = `subtitles=sous-titres.srt:force_style='FontName=Arial,FontSize=${mix.font},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;
-
+  const plan = planMontage(options, seconds);
+  const { mix, SUBS, level } = plan;
+  // Seuls les arguments produits par la recette fermée sont mis entre guillemets dans les scripts.
+  const mapping = plan.mapping.map((v) => (v.includes('[') || v.startsWith('musique.') ? `"${v}"` : v)).join(' ');
   if (!files.length || files.some((f) => !/^\d{2,}-scene\.(mp4|webm)$/.test(f)) || new Set(files).size !== files.length)
     throw new Error('Liste de scènes incorrecte. Vérifie les vidéos.');
   // Avec apad et -shortest, le son peut dépasser la dernière image. Deux segments AAC
@@ -26,14 +24,12 @@ export function montage(files: string[], subtitles = true, options: Mix = defaul
   const separate = '[4/4] Ajout des sous-titres sur une piste séparée';
   const embed = '[4/4] Incrustation des sous-titres dans la vidéo';
   const fallback = 'Sous-titres séparés dans film-sous-titres-separes.mp4. TikTok ne les affichera pas. Installe FFmpeg avec libass.';
-  const normalise =
-    '-map 0:V:0 -an -vf "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p" -c:v libx264 -crf 18 -preset medium';
+  const normalise = plan.preparation.map((v, i) => (i === 4 ? `"${v}"` : v)).join(' ');
   const measure = 'ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0';
   const probe = 'ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0';
   const silent = '-f lavfi -i anullsrc=r=48000:cl=stereo';
   // Réduire les écarts entre prises avant le remplissage. Le silence synthétique
   // est infini, il ne doit jamais passer par le filtre de normalisation.
-  const level = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad';
   const sound = (duration: string, filter = 'apad') => `-map 0:a:0 -af ${filter} -t "${duration}" -ar 48000 -ac 2 -c:a pcm_s16le`;
   // Toutes les sorties restent dans le dossier temporaire du film jusqu'au contrôle final.
   const raw = 'film-sans-sous-titres.mp4';
@@ -45,8 +41,7 @@ export function montage(files: string[], subtitles = true, options: Mix = defaul
     `${ffmpeg} -xerror -f concat -i "${dir}/liste.txt" -f concat -i "${dir}/son.txt" ${mapping} -c:v copy -c:a aac -b:a 192k "${dir}/${raw}"`;
   const mux = (dir: string) =>
     `${ffmpeg} -xerror -i "${dir}/${raw}" -i sous-titres.srt -map 0 -map 1 -c copy -c:s mov_text "${dir}/${separateFile}"`;
-  const burn = (dir: string) =>
-    `${ffmpeg} -xerror -i "${dir}/${raw}" -vf "${SUBS}" -c:v libx264 -crf 18 -preset medium -c:a copy "${dir}/film.mp4"`;
+  const burn = (dir: string) => `${ffmpeg} -xerror -i "${dir}/${raw}" -vf "${SUBS}" ${plan.video.join(' ')} -c:a copy "${dir}/film.mp4"`;
   const decode = (path: string) => `ffmpeg -v error -xerror -abort_on empty_output_stream -i "${path}" -map 0:v:0 -map 0:a:0 -f null -`;
   // SHA-256 des octets, sans démultiplexage. Aucun chemin ni commande lus dans le cache.
   const hash = (file: string) => `ffmpeg -v error -nostdin -xerror -f data -i "${file}" -map 0 -c copy -f hash -hash sha256 -`;

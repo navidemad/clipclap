@@ -58,7 +58,7 @@ export async function checkTrack(blob: Blob) {
   return format;
 }
 export function audioMap(mix: Mix, seconds: number) {
-  if (!mix.music || !mix.volume) return '-map 0:v:0 -map 1:a:0';
+  if (!mix.music || !mix.volume) return ['-map', '0:v:0', '-map', '1:a:0'];
   if (!Number.isFinite(seconds) || seconds <= 0) throw new Error('Durée du film inconnue. Vérifie tes vidéos.');
   const fade = Math.min(1, seconds / 2);
   const fades = mix.fade ? `,afade=t=in:d=${fade},afade=t=out:st=${(seconds - fade).toFixed(3)}:d=${fade}` : '';
@@ -66,5 +66,18 @@ export function audioMap(mix: Mix, seconds: number) {
   const duck = mix.duck
     ? ';[1:a]asplit[voice][key];[bg][key]sidechaincompress=threshold=0.025:ratio=8:attack=15:release=450[quiet];[voice][quiet]'
     : ';[1:a][bg]';
-  return `-stream_loop -1 -f ${mix.music} -i "musique.${mix.music}" -filter_complex "${music}${duck}amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=0:latency=1[mix]" -map 0:v:0 -map "[mix]"`;
+  return [
+    '-stream_loop',
+    '-1',
+    '-f',
+    mix.music,
+    '-i',
+    `musique.${mix.music}`,
+    '-filter_complex',
+    `${music}${duck}amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95:level=0:latency=1[mix]`,
+    '-map',
+    '0:v:0',
+    '-map',
+    '[mix]',
+  ];
 }

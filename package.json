@@ -1,7 +1,7 @@
 {
   "name": "studio-local",
   "description": "Transforme une vidéo TikTok en scénario, images et vidéos avec Claude Code, Codex et Grok Imagine.",
-  "version": "0.59.0",
+  "version": "0.59.1",
   "private": true,
   "type": "module",
   "scripts": {
