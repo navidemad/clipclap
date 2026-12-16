@@ -43,16 +43,17 @@ const navigateur = await chromium.connectOverCDP('http://127.0.0.1:' + readFileS
 const contexte = navigateur.contexts()[0];
 contexte.setDefaultTimeout(20000);
 let page = contexte.pages().find((p) => p.url().startsWith('studio://app/studio.html'));
-const texte = (t) => page.getByText(t, { exact: true });
+// Le détail d’une étape peut reprendre mot pour mot le libellé de son bouton.
+const bouton = (name) => page.getByRole('button', { name, exact: true });
 try {
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   await page.locator('input[accept="video/*"]').first().setInputFiles(ici('source.mp4'));
-  await texte('Transcrire la vidéo').click();
+  await bouton('Transcrire la vidéo').click();
   await page.waitForFunction(() => document.querySelector('#cTr')?.value.trim().length > 5, {}, { timeout: 180000 });
   console.log('✔ MP4 importé et transcrit dans le paquet');
   await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
   await page.getByRole('button', { name: /Valider l.adaptation/ }).click();
-  await texte('Générer les planches').click();
+  await bouton('Générer les planches').click();
   for (let i = 0; i < 200 && !existsSync(ici('premiere')); i++) await attendre(100);
   const premier = readFileSync(ici('premiere'), 'utf8');
   await page.locator('nav [data-project]').filter({ hasText: 'La clé oubliée' }).click();
@@ -72,17 +73,17 @@ try {
     .getByRole('region', { name: 'Avancement' })
     .getByRole('button', { name: /^Récupérer l’image/ })
     .click();
-  await texte('Générer les planches').click();
-  await texte('Générer 3 images et la miniature').click();
-  await texte('Valider les images').waitFor({ timeout: 60000 });
+  await bouton('Générer les planches').click();
+  await bouton('Générer 3 images et la miniature').click();
+  await bouton('Valider les images').waitFor({ timeout: 60000 });
   assert.ok(commandes().some((c) => c.id === premier && c.phase === 'lecture'));
   assert.ok(!commandes().some((c) => c.agent === 'grok'));
-  assert.equal(await texte('Générer les vidéos').count(), 0);
-  await texte('Valider les images').click();
-  await texte('Générer les vidéos').click();
-  await texte('Créer le MP4').waitFor({ timeout: 60000 });
-  await texte('Créer le MP4').click();
-  await texte('Regarder le film').waitFor({ timeout: 90000 });
+  assert.equal(await bouton('Générer les vidéos').count(), 0);
+  await bouton('Valider les images').click();
+  await bouton('Générer les vidéos').click();
+  await bouton('Créer le MP4').waitFor({ timeout: 60000 });
+  await bouton('Créer le MP4').click();
+  await bouton('Regarder le film').waitFor({ timeout: 90000 });
   assert.deepEqual(
     commandes()
       .slice(0, 2)
@@ -94,7 +95,7 @@ try {
   assert.equal(envois.filter((c) => c.agent === 'grok').length, 3);
   assert.equal(envois.filter((c) => c.agent === 'codex').length, 6);
   console.log('✔ Après coupure, récupération sans nouvel envoi', JSON.stringify(commandes()));
-  await texte('Regarder le film').click();
+  await bouton('Regarder le film').click();
   await page.waitForFunction(() => document.querySelector('dialog[open] video')?.readyState >= 2);
   assert.deepEqual(
     await page.locator('dialog[open] video').evaluate((v) => [v.videoWidth, v.videoHeight, Math.round(v.duration)]),
@@ -102,7 +103,7 @@ try {
   );
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Réglages' }).click();
-  await texte('Sauvegarder tout le studio').click();
+  await bouton('Sauvegarder tout le studio').click();
   await page.getByText(/Sauvegarde créée/).waitFor();
   const copie = readdirSync(ici('sortie')).find((n) => n.endsWith('.clipclap'));
   writeFileSync(ici('sauvegarde'), ici(join('sortie', copie)));
