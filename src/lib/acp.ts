@@ -19,7 +19,7 @@ const absent = 'Liaison locale indisponible. Redémarre le Studio, puis ouvre D�
 function rupture(message?: string): string {
   switch (message) {
     case 'Outils en cours d’installation':
-      return 'Le Studio installe ses outils IA (environ 400 Mo, une seule fois). Réessaie dans quelques minutes.';
+      return 'Le Studio installe ses outils IA et de montage. Suis l’avancement dans Dépannage. Réessaie dans quelques minutes.';
     case 'Outils indisponibles':
       return 'Outils IA indisponibles. Vérifie ta connexion Internet : le Studio réessaie tout seul.';
     case 'Failed to start native messaging host.':

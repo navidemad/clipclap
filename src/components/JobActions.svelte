@@ -37,7 +37,7 @@ const others = $derived(fixes.filter((r) => r.action !== 'collect'));
 // Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
 const late = $derived(production.awaitingResult(job));
 const what = $derived(job.kind === 'video' ? 'vidéo' : 'image');
-// Copie refusée par Chrome : le texte s'affiche ici, sélectionné, au lieu d'un message qui disparaît
+// Presse-papiers indisponible : le texte s'affiche ici, sélectionné, au lieu d'un message qui disparaît
 let manualCopy = $state(false);
 let promptBox = $state<HTMLTextAreaElement>();
 $effect(() => {
@@ -45,15 +45,15 @@ $effect(() => {
 });
 let menu: HTMLDetailsElement;
 const close = () => menu.removeAttribute('open');
-const copy = () => {
+const copy = async () => {
   close();
-  navigator.clipboard.writeText(job.prompt).then(
-    () => {
-      manualCopy = false;
-      toast('Prompt copié');
-    },
-    () => (manualCopy = true),
-  );
+  try {
+    await navigator.clipboard.writeText(job.prompt);
+    manualCopy = false;
+    toast('Prompt copié');
+  } catch {
+    manualCopy = true;
+  }
 };
 </script>
 
@@ -142,7 +142,7 @@ const copy = () => {
 {/if}
 {#if manualCopy}
   <div class="grid gap-1.5" role="alert">
-    <label class="text-xs text-err" for="prompt-{job.id}">Chrome a refusé la copie. Le texte est sélectionné : copie-le avec {modKey()} + C.</label>
+    <label class="text-xs text-err" for="prompt-{job.id}">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</label>
     <textarea id="prompt-{job.id}" bind:this={promptBox} readonly rows="4" class="{field} text-sm" value={job.prompt}></textarea>
     <Button variant="ghost" size="sm" onclick={() => (manualCopy = false)}>Masquer le texte</Button>
   </div>

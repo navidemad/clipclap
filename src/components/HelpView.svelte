@@ -32,11 +32,11 @@ const outils = $derived(desktop.outils);
     {#if desktop.disponible}
       <p class="text-sm text-fg-muted">Connecte chaque compte une fois avec ton abonnement : un terminal s’ouvre, suis ses instructions, puis clique sur « Vérifier les comptes » dans la barre latérale. Codex utilise ton compte ChatGPT. Claude Code ne sert que si tu l’as choisi dans Réglages.</p>
       {#if outils?.etat === 'installation'}
-        <p class="text-sm" role="status">Installation des outils IA : {outils.progression} %. Une seule fois, environ 400 Mo.</p>
+        <p class="text-sm" role="status">Installation des outils IA et de montage à {outils.progression} %. Garde le Studio ouvert.</p>
       {:else if outils?.etat === 'erreur'}
-        <p class="text-sm" role="status">Outils IA non installés. Vérifie ta connexion Internet : le Studio réessaie tout seul.</p>
+        <p class="text-sm" role="status">Outils IA et de montage non installés. Vérifie ta connexion Internet. Le Studio réessaie tout seul.</p>
       {:else if !desktop.prets}
-        <p class="text-sm" role="status">Préparation des outils IA…</p>
+        <p class="text-sm" role="status">Préparation des outils IA et de montage…</p>
       {/if}
       <div class="flex flex-wrap gap-2">
         {#each comptes as [agent, nom] (agent)}

@@ -1,7 +1,9 @@
 # Installer Studio local sur Mac ou Windows
 
 Studio local est une application de bureau pour **Mac** (Apple Silicon ou Intel) et **Windows 64 bits (x64)**.
-Elle se met à jour toute seule. Tes films restent sur ton ordinateur.
+Elle se met à jour toute seule. Tes projets restent sur cet ordinateur. Les services IA reçoivent les éléments que tu leur envoies.
+
+Les commandes de montage intégré et le travail en arrière-plan décrits ici correspondent à la prochaine version de l’application. Si tu ne les vois pas encore, tu peux toujours [préparer le montage avec un script](#utiliser-un-script-de-montage).
 
 ## Installer l’application
 
@@ -29,15 +31,26 @@ Tes films de l’extension restent dans le navigateur : l’application démarre
 
 Garde l’extension et ta sauvegarde tant que tout n’est pas vérifié. Le fichier `.studio-local` contient tes données privées et n’est pas chiffré.
 
+## Retrouver tes films après la mise à jour
+
+Si tu utilises déjà l’application, sauvegarde tes projets avant de changer de version. À la première ouverture, laisse le Studio copier tes médias et tes projets sur le même ordinateur. Prévois assez de place pour une deuxième copie des originaux. Si le Studio signale un manque de place, libère de l’espace et rouvre-le. Garde tes données d’origine.
+
+Dans **Réglages**, vérifie le dossier des films. Si tu avais choisi un dossier, sélectionne-le de nouveau ou clique sur **Revenir à Téléchargements**. Le Studio attend ton choix avant de pouvoir y créer le MP4.
+
+Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir avec → Studio local**. Vérifie l’aperçu avant de confirmer.
+
+- Un fichier `.studio` crée une copie du film. Pour le choisir depuis l’app, clique sur **Importer un package**.
+- Un fichier `.studio-local` restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages**. Conserve les MP4 de montage exportés à part.
+
 ## Mises à jour
 
-L’application vérifie les nouvelles versions au lancement, puis toutes les 30 minutes. Quand une version est prête, une notification l’annonce. La mise à jour s’installe quand tu fermes le Studio. Clique sur la notification pour redémarrer tout de suite.
+L’application vérifie les nouvelles versions au lancement, puis toutes les 30 minutes. Quand une version est prête, une notification l’annonce. Clique sur la notification pour redémarrer après les opérations en cours. Tu peux aussi attendre la fin de tes travaux et choisir **Quitter le Studio** pour installer la mise à jour.
 
-Chaque version est signée. L’application refuse un fichier qui ne correspond pas à la signature, et ne revient jamais à une version plus ancienne.
+Le Studio vérifie la signature de la liste des mises à jour, la taille et l’empreinte du fichier avant de l’installer. Il refuse les versions plus anciennes.
 
 ## Relier le Studio aux abonnements
 
-Au premier lancement, le Studio télécharge ses outils IA : environ 400 Mo, une seule fois. Laisse-le ouvert le temps de l’installation ; **Dépannage** affiche l’avancement.
+Au premier lancement et quand les outils changent, le Studio télécharge environ 500 à 550 Mo pour l’IA et le montage. Laisse-le ouvert. **Dépannage et journal** affiche l’avancement et l’espace libre.
 
 1. Ouvre **Dépannage**. Dans **Comptes reliés au Studio**, clique sur **Connecter Codex (ChatGPT)**.
 2. Un terminal s’ouvre. Suis ses instructions et connecte-toi avec ton compte ChatGPT, sans clé API. Ferme le terminal à la fin.
@@ -52,7 +65,7 @@ Sous Mac, le terminal peut demander l’accord pour ouvrir le fichier `connexion
 | --- | --- |
 | macOS dit que l’app est endommagée ou ne peut pas être ouverte | Ouvre **Réglages Système › Confidentialité et sécurité** et clique sur **Ouvrir quand même**. |
 | Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
-| « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (environ 1,5 Go pendant l’installation), puis ferme et rouvre le Studio : il reprend le téléchargement. |
+| « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
 | Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/Studio local app/journal.log` (Mac) ou `%LOCALAPPDATA%\Studio local app\journal.log` (Windows). |
 
 ## Utiliser le Studio après installation
@@ -67,6 +80,12 @@ Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par éta
 
 Tu peux aussi choisir une IA différente pour chaque étape. À la prochaine demande, l’IA choisie reçoit les échanges précédents et les images cochées. Si tu changes de réglage pendant la rédaction du package, l’IA qui a commencé le termine. En cas d’échec, le Studio ne passe jamais tout seul à l’autre service.
 
+### Continuer pendant la production
+
+Tu peux ouvrir un autre film pendant que le Studio crée les images ou les vidéos du premier. Le Studio traite un film à la fois. Si tu fermes la fenêtre pendant une production, tu peux la retrouver depuis l’icône du Studio dans la barre des menus sur Mac ou près de l’horloge sur Windows, même si les notifications sont désactivées.
+
+Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’application, choisis **Quitter le Studio**. Si tu interromps une demande déjà envoyée, elle peut compter dans ton quota. À la réouverture, essaie de récupérer la copie locale avant de relancer une génération.
+
 ### Choisir le moteur vidéo
 
 Les vidéos du film passent par **Grok Imagine**. Le mode zéro rétention de Grok Build bloque les vidéos. Vérifie `/privacy` dans Grok Build. Si tu désactives ce mode, Grok pourra conserver les données envoyées. Le Studio ne modifie jamais ce réglage. Tu peux conserver ce mode et importer des MP4 à la main.
@@ -79,12 +98,18 @@ Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vid
 
 ## Pour assembler le film sur ton ordinateur
 
-Le montage utilise FFmpeg et son outil de lecture des pistes audio, ffprobe. Les commandes ci-dessous installent les deux.
+1. Quand toutes les vidéos sont prêtes, vérifie les alertes, la musique et les sous-titres.
+2. Clique sur **Créer le MP4**. Le Studio utilise les outils qu’il a téléchargés et vérifie le résultat avant de remplacer le film précédent.
+3. Clique sur **Regarder le film** pour le contrôler, puis sur **Montrer le fichier** pour retrouver le MP4. Tu peux lancer **Recréer le MP4** après une correction.
+
+### Utiliser un script de montage
+
+Pour assembler le film séparément, utilise **Préparer le montage**. Les scripts ont besoin de FFmpeg et de ffprobe sur l’ordinateur qui les exécute.
 
 - **Windows** — dans le terminal, lance `winget install Gyan.FFmpeg`. Dans le dossier du film, double-clique ensuite sur `montage.bat`.
 - **Mac** — si tu utilises Homebrew, lance `brew install ffmpeg`. Dans le dossier du film, lance ensuite `bash montage.sh`.
 
-Clique sur **Exporter le montage** après chaque changement de vidéo. Le studio réécrit les clips du film et les scripts dans le dossier indiqué. Garde les fichiers ensemble, sans les renommer. Le montage adapte les clips au format vertical 720 × 1 280 à 30 images par seconde. Prévois de la place pour les copies temporaires.
+Prépare à nouveau le montage après chaque changement de vidéo. Le studio réécrit les clips du film et les scripts dans le dossier indiqué. Garde les fichiers ensemble, sans les renommer. Le montage adapte les clips au format vertical 720 × 1 280 à 30 images par seconde. Prévois de la place pour les copies temporaires.
 
 Pour incruster les sous-titres dans l’image, il faut une version de FFmpeg avec libass. Si le script produit `film-sous-titres-separes.mp4`, tu peux aussi importer `sous-titres.srt` dans ton logiciel de montage.
 

@@ -188,6 +188,27 @@ async function importFilm(page, text) {
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).waitFor();
 }
 
+test('la copie manuelle reste utilisable quand le presse-papiers est indisponible', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  const details = page.locator('#detail details').filter({ hasText: 'Copier le prompt' }).first();
+  await details.locator('summary').first().click();
+  await details.getByText('Copier le prompt', { exact: true }).click();
+  const zone = page.locator('#detail textarea[id^=prompt-]').first();
+  await zone.waitFor();
+  assert.ok(await zone.evaluate((el) => el.value.length > 0 && el.selectionStart === 0 && el.selectionEnd === el.value.length));
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-copie.png' });
+});
+
+test('la progression des outils de montage explique pourquoi les comptes restent indisponibles', async (page, _sortie, app) => {
+  const w = await app.browserWindow(page);
+  await w.evaluate((b) => b.webContents.send('studio:outils', { etat: 'installation', progression: 57 }));
+  await page.getByText('Dépannage et journal', { exact: true }).click();
+  await page.getByText(/outils IA et de montage à 57 %/).waitFor();
+  assert.ok(await page.getByRole('button', { name: /Connecter Codex/ }).isDisabled());
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-outils.png' });
+});
+
 test('la scène de l’aperçu survit à la fermeture mais ne passe pas dans un autre film', async (page) => {
   await importFilm(page, film);
   const preview = page.getByRole('button', { name: 'Aperçu TikTok', exact: true });
