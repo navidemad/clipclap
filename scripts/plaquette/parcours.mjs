@@ -80,10 +80,13 @@ export async function parcours(page, photo) {
     ]);
   }, fixture('concepts'));
   await accueil();
+  await clic('Projets');
   await clic(/^Le concert/);
   await photo('A02', 'Vidéo et images clés', 'create/SourcePanel', 'main video');
+  await clic('Projets');
   await clic(/^Trois idées/);
   await photo('A03', 'Choix du concept', 'create/Proposal', '#turns');
+  await clic('Projets');
   await clic(/^Le piano fantôme/);
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
@@ -143,6 +146,7 @@ export async function parcours(page, photo) {
     film,
   );
   await accueil();
+  await clic('Projets');
   await clic(/^La Robe Volée/);
   await photo('P09', 'Copie introuvable', 'produce/ProduceStatus', bouton('Ajouter le fichier à la main'));
   await page.getByText('Refaire cette vidéo · 1 génération de plus', { exact: true }).click();
@@ -163,6 +167,7 @@ export async function parcours(page, photo) {
     ]);
   }, film);
   await accueil();
+  await clic('Projets');
   await clic(/^La Robe Volée/);
   // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
   await bouton('Contrôle qualité · 3 vidéos à vérifier').waitFor();
@@ -230,11 +235,13 @@ export async function parcours(page, photo) {
   await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');
   await fermer('Aperçu TikTok');
   const actions = /^Actions pour La Robe/;
+  await clic('Projets');
   await clic(actions);
-  await photo('F01', 'Actions du projet', 'ProjectRow', ':popover-open');
-  await dialogue('Renommer', 'F02', 'Renommer le projet', 'Sidebar');
+  await photo('F01', 'Actions du projet', 'ProjectRow', 'nav :popover-open');
+  await dialogue('Renommer', 'F02', 'Renommer le projet', 'ProjectBar');
+  await clic('Projets');
   await clic(actions);
-  await dialogue('Supprimer', 'F03', 'Confirmation de suppression', 'Sidebar');
+  await dialogue('Supprimer', 'F03', 'Confirmation de suppression', 'ProjectBar');
   await clic('Réglages');
   await photo('R01', 'Réglages', 'SettingsView', '#tWriters');
   await page.locator('summary').filter({ hasText: 'Avancé' }).click();
@@ -279,6 +286,7 @@ export async function parcours(page, photo) {
     ]);
   });
   await accueil();
+  await clic('Projets');
   await clic(/^La Robe Volée en douze scènes/);
   await clic('Voir la scène · Image de départ, scène 9');
   await photo('P11', 'Film long · Scène 9 sur 12', 'FilmStrip', page.locator('#tScene').filter({ hasText: 'Scène 9' }));

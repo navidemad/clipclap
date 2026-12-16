@@ -14,6 +14,22 @@
 /* La page ouverte, sur un bouton de navigation (`aria-current="page"`). */
 @custom-variant current (&[aria-current="page"]);
 
+@layer base {
+  :where(
+    button,
+    a[href],
+    summary,
+    select,
+    [role="button"],
+    [role="menuitem"],
+    [role="switch"],
+    input:is([type="checkbox"], [type="radio"], [type="range"]),
+    label:has(input:is([type="checkbox"], [type="radio"], [type="file"]))
+  ):not(:disabled, [aria-disabled="true"], :has(input:disabled)) {
+    cursor: pointer;
+  }
+}
+
 @theme {
   --animate-spin: spin 700ms linear infinite;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);

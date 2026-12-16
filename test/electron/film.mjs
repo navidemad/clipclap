@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { lancer } from '../parcours/app.mjs';
-import { ouvrirImport, verifierDiscretion } from './lancement.mjs';
+import { ouvrirImport, ouvrirProjets, verifierDiscretion } from './lancement.mjs';
 
 const lot = process.env.STUDIO_OUTILS_REELS;
 test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film contrôlé', { skip: !lot, timeout: 120000 }, async () => {
@@ -65,6 +65,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await app.evaluate(({ app }) => app.emit('second-instance', {}, [], process.cwd(), {}));
     page = await nouvelle;
     win = await app.browserWindow(page);
+    await ouvrirProjets(page);
     const projet = page.locator('nav [data-project]').first();
     await projet.or(page.getByRole('alert')).first().waitFor();
     assert.ok(await projet.isVisible(), (await page.locator('body').innerText()).slice(0, 200));

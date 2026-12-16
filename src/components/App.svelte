@@ -16,9 +16,9 @@ import HelpView from './HelpView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import ProduceView from './ProduceView.svelte';
+import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
 import SettingsView from './SettingsView.svelte';
-import Sidebar, { type View } from './Sidebar.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
 import Notice from './ui/Notice.svelte';
@@ -200,20 +200,22 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
-  {#if ready}
-    <Sidebar onremove={removeProject} {view} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
-  {:else if !failure}
-    <LoadingSkeleton part="sidebar" />
-  {/if}
   <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-16" style:--bandeau="{bandeau}px">
     <Bandeau title={ready ? title : 'ClipClap'} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
+      {#snippet navigation()}
+        {#if ready}
+          <ProjectBar onremove={removeProject} {view} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
+        {:else if !failure}
+          <LoadingSkeleton part="header" />
+        {/if}
+      {/snippet}
       {#snippet actions()}
         {#if ready && view === 'prod' && production.pkg}
           <ActivityDrawer {title} onread={markRead} entries={activity.entries.filter(e => e.filmId === production.pkg?.id)} />
         {/if}
       {/snippet}
     </Bandeau>
-    <div class="mx-auto mt-6 grid max-w-[calc(1180px+5rem)] gap-6 px-10">
+    <div class="mx-auto mt-4 grid max-w-[calc(1180px+5rem)] gap-4 px-10">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if failure}
         <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>

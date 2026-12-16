@@ -121,6 +121,7 @@
       t.objectStore('state').put(st, id);
       t.oncomplete = r;
     });
+    button('Projets').click();
     [...document.querySelectorAll('nav[aria-label=Projets] [data-project]')].find((b) => b.textContent.includes('Robe'))?.click();
     await wait(800);
     scene(2).click();
