@@ -1,9 +1,17 @@
 ---
 name: studio-verifier-interface
-description: Voir et capturer une page de ClipClap construite, hors d’Electron, avec un faux pont Studio et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à 1440 × 1000, produire une plaquette de revue UX/UI/DX ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
+description: Voir et capturer une page de ClipClap construite, hors d’Electron, avec un faux pont Studio et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à 1180 et 1440 px, choisir le parcours Electron complémentaire, produire une plaquette de revue UX/UI/DX ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
 ---
 
 # Vérifier l'interface
+
+## Choisir la vérification
+
+| Changement | Preuve à recueillir |
+|---|---|
+| Texte, disposition, état | Même état de démonstration aux deux largeurs dans l’aperçu construit. |
+| Clavier, dialogue, changement de fenêtre ou appel du pont | Ajouter un parcours Electron ciblé. Lire les [règles Chromium](../../rules/chromium.md) pour le focus, l’inertie et les appels système simulés. |
+| Notification native, ouverture d’un dossier ou mise à jour | Distinguer l’appel vérifié sur un double du résultat observé dans l’application installée. |
 
 ## Lancer l'aperçu
 
@@ -43,7 +51,10 @@ un profil vierge.
   (Playwright, navigateur intégré), même principe.
 - Regarde chaque capture : texte coupé ou qui passe à la ligne, deux boutons principaux, état sans mot, contraste,
   message éphémère qui masque une zone, action principale sous la ligne de flottaison.
-- Lis aussi les erreurs de la console.
+- À 1180 px, vérifie les débordements horizontaux et les actions masquées par un pied fixe.
+  À 1440 px, compare l’ordre des actions et le cadrage du même état. Pour une opération longue,
+  capture aussi l’arrêt et la reprise si le double les reproduit.
+- Lis aussi les erreurs de la console. Rapporte les deux largeurs et nomme les états non reproduits.
 
 ## Contrôler un comportement dans Electron
 

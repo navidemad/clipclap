@@ -88,6 +88,19 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
    Pour mesurer le gain, comparer les durées totales et les étapes de restauration sur deux essais du même commit.
 4. Fusion seulement sur demande.
 
+### Après un conflit ou un changement de base
+
+- Relis la base et la tête avec `gh pr view <n> --json baseRefName,headRefOid,mergeable`.
+  Après résolution, vérifie le diff contre la nouvelle base, notamment la version, le verrou
+  et le changelog. Reprends la préparation dédiée si la branche est celle de release.
+- Réévalue les contrôles du § 1 sur l’état final et note le commit testé. Après envoi,
+  vérifie la nouvelle tête et les contrôles de PR. Pour une qualification manuelle, compare
+  `gh run view <id> --json headSha,event,conclusion,url` au commit attendu et vérifie aussi
+  l’entrée `revision` si elle a été fournie. Relance les qualifications nécessaires devenues
+  obsolètes. Dans une pile, réévalue la PR suivante après chaque changement de base.
+- Sépare les résultats locaux, les contrôles GitHub et la qualification Windows. Indique les
+  vérifications encore en cours si la fusion est demandée sans attente.
+
 ## 5. Publier sur demande explicite
 
 - Sur un Mac Apple Silicon avec Git, Node, Bun 1.4.5, les outils de développement Apple et une version
@@ -111,3 +124,16 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
 
 `releases/latest` doit désigner la coquille la plus récente : le README y envoie pour l'installation.
 Les releases de canal (`canal-*`) ne sont jamais « Latest ».
+
+## 6. Vérifier la page publique
+
+Après publication de la coquille ou modification de la page, ouvre
+[la page de téléchargement](https://navidemad.github.io/clipclap/) et attends la réponse GitHub.
+Compare la version affichée et les deux liens directs (DMG arm64, EXE x64) aux fichiers de
+`gh release view --json tagName,assets`. Vérifie les destinations sans lancer les installateurs.
+
+Si seul le lien de secours apparaît ou si un fichier manque, distingue une erreur de l’API,
+un fichier absent et un décalage entre `site/` et la branche publiée. Consulte les
+[règles de distribution](../../rules/distribution.md) et cible `bun run test test/telechargement.test.js`.
+Signale séparément l’état de la page et du canal signé. La mise en ligne de la page nécessite
+une demande explicite.
