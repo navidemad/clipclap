@@ -2,7 +2,7 @@
   "name": "studio-local-desktop",
   "productName": "Studio local",
   "description": "Application de bureau du Studio local (coquille Electron).",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "main": "out/main.js",
@@ -82,6 +82,13 @@
       "allowElevation": false,
       "deleteAppDataOnUninstall": false,
       "differentialPackage": false
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "grantFileProtocolExtraPrivileges": false
     }
   }
 }
