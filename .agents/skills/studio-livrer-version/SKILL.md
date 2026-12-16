@@ -17,12 +17,13 @@ par la skill `studio-verifier-interface`.
 ## 2. Version
 
 Deux numéros :
-- `desktop/package.json` : la coquille de l'app. Toute modification livrée de `desktop/` monte ce numéro.
+- `desktop/package.json` : la version que reçoivent les apps. Tout changement livré dans l'app (`src/`, scripts de
+  `scripts/acp`, `desktop/src`, `desktop/ressources`, configuration de la coquille) monte ce numéro ; la CI le vérifie.
   Rien ne part au push : après la fusion, et seulement si on te le demande, lance
   `gh workflow run desktop.yml --ref main`. Il publie `coquille-v<version>` et l'index signé `canal-coquille`,
   et refuse une version que l'index annonce déjà.
 - `package.json` : le contenu du studio (`src/`, `scripts/acp/`). La CI exige qu'il monte quand ces fichiers changent.
-  Le contenu part aujourd'hui avec la coquille ; son canal de mise à jour séparé arrive ensuite.
+  Le contenu part avec la coquille : sans nouvelle version de `desktop/package.json`, il n'atteint personne.
 
 | Changement | Version |
 |---|---|
