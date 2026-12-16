@@ -837,7 +837,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.locator('dialog[open]').getByLabel('Couleur').selectOption({ label: 'Jaune' });
   await page.getByText('Enregistrer les réglages').click();
   await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
-  await page.getByText('Sauvegarder le film', { exact: true }).click();
+  await page.getByText('Sauvegarder le projet (.studio)', { exact: true }).click();
   await page
     .getByText(/Sauvegarde créée/)
     .first()

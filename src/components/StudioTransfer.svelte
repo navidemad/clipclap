@@ -1,4 +1,5 @@
 <script lang="ts">
+import { backupLabel } from '@/lib/delivery';
 import { BACKUP_ACCEPT, type StudioCopy, unpackStudio } from '@/lib/studioArchive';
 import { canRestore, exportStudio, inventory, restoreStudio } from '@/lib/studioTransfer';
 import { card, dialogActions, hint } from './ui';
@@ -98,7 +99,7 @@ async function restore() {
 <section class="{card} grid gap-3" aria-labelledby="tStudioCopy">
   <h2 class="text-lg font-semibold" id="tStudioCopy">Sauvegarde complète</h2>
   <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète exige un Studio sans projets ni réglages.</p>
-  <p class="text-sm text-fg-muted">Pour reprendre un seul film ici, utilise « Sauvegarder le film » dans « Fichiers du film », puis importe le fichier obtenu.</p>
+  <p class="text-sm text-fg-muted">Pour reprendre un seul film ici, utilise « {backupLabel} » dans « Fichiers du film », puis importe le fichier obtenu.</p>
   <div class="flex flex-wrap gap-3">
     <Button onclick={() => start()}>Sauvegarder tout le studio</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>

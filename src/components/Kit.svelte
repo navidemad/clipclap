@@ -21,6 +21,7 @@ let exampleLog = $state<Entry[]>([
 let joinBoards = $state(false);
 let attached = $state(true);
 
+import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
 import { STATES, type StateKey } from '@/lib/states';
 import { filmDuration } from '@/lib/text';
@@ -329,6 +330,11 @@ let longScene = $state(2);
         <div class="grid max-w-[720px] gap-3">
           <div class={sectionHead}><span class="text-lg font-semibold">Le film</span><span class="grow text-sm text-fg-muted">3 scènes · {filmDuration(22,18,1,3)}</span><Button size="sm" onclick={()=>toast('Aperçu TikTok')}>Aperçu TikTok</Button></div>
           <p class="text-sm text-fg-muted">Le contenu suit sans cadre. Les cartes restent pour ce qui se manipule.</p>
+        </div>
+        {@render motif('Fichiers du film')}
+        <div class="flex flex-wrap gap-2">
+          <Button size="sm" onclick={()=>toast(copyFailure(''))}>{downloadMediaLabel}</Button>
+          <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>
         </div>
         {@render motif('Étapes du film')}
         <div class="max-w-[720px]"><FilmSteps current={2} onreview={(index)=>toast(index === 0 ? 'Revoir la source' : 'Revoir l’adaptation')} /></div>
