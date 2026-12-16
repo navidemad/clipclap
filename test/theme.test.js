@@ -93,3 +93,10 @@ test('une classe de couleur ne nomme que des jetons du thème', () => {
 test('un bouton indisponible ne doit pas sembler survolé à côté d’une action possible', () => {
   expect(lum(tokens['disabled-bg'])).toBeLessThanOrEqual(lum(tokens.card));
 });
+
+test('le bord des champs se distingue du fond intérieur et des surfaces qui l’entourent', () => {
+  expect(read('src/components/ui.ts')).toContain('border-border-field');
+  for (const bg of ['input', 'card', 'raised', 'card-hover']) {
+    expect(ratio(tokens['border-field'], tokens[bg]), bg).toBeGreaterThanOrEqual(3);
+  }
+});

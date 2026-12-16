@@ -1472,3 +1472,20 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await top.getByText('Générer les images et la miniature').waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), []);
 });
+
+test('un délai vidéo hors limites garde le dernier réglage valide, même en enregistrant une image', async (page) => {
+  await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  const video = page.locator('#delay-video');
+  await video.fill('24');
+  await video.press('Tab');
+  for (const value of ['', '0', '61', '3.5']) {
+    await video.fill(value);
+    await video.press('Tab');
+    assert.equal(await video.getAttribute('aria-invalid'), 'true');
+    assert.match(await page.locator('#delay-video-hint').innerText(), /24 min/);
+  }
+  await page.locator('#delay-image').fill('12');
+  await page.locator('#delay-image').press('Tab');
+  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings?.imgTimeout === 12);
+  assert.equal(await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings.botTimeout), 24);
+});

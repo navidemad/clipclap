@@ -29,7 +29,8 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `card-hover` | `#1F1B2E` | carte survolée, choix courant |
 | `raised` | `#1B1728` | dialogues, panneaux au-dessus de la page |
 | `border-subtle` | `blanc à 8 %` | contour des cartes |
-| `border-strong` | `blanc à 14 %` | traits, contour des boutons secondaires et des champs |
+| `border-strong` | `blanc à 14 %` | traits, contour des boutons secondaires |
+| `border-field` | `#756D90` | contour des champs, contraste de 3:1 au minimum |
 | `fg` | `#F4F1FF` | texte principal |
 | `fg-muted` | `#AEA8C7` | texte secondaire, aide, horodatage |
 | `fg-subtle` | `#A49EBF` | texte discret, repères |
@@ -99,7 +100,7 @@ Les éléments natifs liés à une valeur gardent leur balise et prennent une cl
 
 | Classe | Usage |
 |---|---|
-| `field` / `fieldInline` | champs et listes, 40 px comme un bouton, fond `input`, contour `border-strong`, anneau de focus `accent` |
+| `field` / `fieldInline` | champs et listes, 40 px comme un bouton, fond `input`, contour `border-field`, anneau de focus `accent` |
 | `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `fg-muted`) |
 | `card` | fond `card`, coins `rounded-card`, 20 px de marge intérieure, bordure `border-subtle` |
 | `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed`, 40 px comme un bouton |

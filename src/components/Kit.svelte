@@ -55,6 +55,7 @@ const COLORS: [string, string][] = [
   ['raised', 'dialogues'],
   ['border-subtle', 'contour discret'],
   ['border-strong', 'traits'],
+  ['border-field', 'contour des champs'],
   ['fg', 'texte'],
   ['fg-muted', 'texte secondaire'],
   ['fg-subtle', 'texte discret'],

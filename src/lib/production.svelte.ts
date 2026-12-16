@@ -20,7 +20,7 @@ import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliq
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
 import { accountError, projectStatus, refLabel } from './refs';
-import { flushSettings, files as prompts, settings, usesWriter } from './settings.svelte';
+import { delayMinutes, flushSettings, files as prompts, settings, usesWriter } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
 import { cleanTitle, sceneCount } from './text';
@@ -598,7 +598,7 @@ class Production {
       await this.saveState();
       if (this.stopFlag) throw new Error('Arrêté');
       submission = { sent, request, pendingResult: true };
-      const minutes = j.lane === 'grok' ? +settings.botTimeout : +settings.imgTimeout;
+      const minutes = delayMinutes(j.lane === 'grok' ? 'botTimeout' : 'imgTimeout');
       const resp = await this.requestMedia(j, {
         cmd: 'run',
         requestId: request.id,
