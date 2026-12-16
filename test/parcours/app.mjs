@@ -84,6 +84,29 @@ export function testStudio(name, run) {
       const page = await app.firstWindow();
       page.setDefaultTimeout(7500);
       await page.getByText('Importer un package', { exact: true }).first().waitFor();
+      await page.evaluate(() => {
+        window.seed = async (store, key, value) => {
+          const p = window.studio.projets;
+          let v = JSON.stringify(value);
+          if (store === 'media') {
+            const data = await value.arrayBuffer();
+            const sum = async (v) => crypto.subtle.digest('SHA-256', v);
+            const id = new Uint8Array(await sum(await sum(data))).toHex();
+            v = {
+              id,
+              taille: value.size,
+              type: value.type,
+              ...(value instanceof File && { nom: value.name, modifie: value.lastModified }),
+            };
+            const cle = await p.ouvrir(v);
+            if (cle) {
+              await p.bloc(cle, new Uint8Array(data));
+              await p.terminer(cle, false);
+            }
+          }
+          await p.valider([[store, key, v]], 'save', []);
+        };
+      });
       await simulerAgents(app, page);
       await run(page, downloads, app);
     } catch (error) {

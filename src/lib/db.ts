@@ -1,119 +1,141 @@
-/* Stockage de l'extension (IndexedDB) : pkgs (packages importés), media (fichiers générés), state (avancement, brouillons). */
-export type Store = 'pkgs' | 'media' | 'state';
-let db: IDBDatabase;
+import type { Store, StudioRow } from './indexed';
+import * as historique from './indexed';
+import { cause } from './platform/electron';
+import { BLOC } from './platform/fichiers';
+import type { Ligne, Media, Mode, Projets } from './platform/projets';
+import { digest, pendingSettings } from './studioArchive';
 
-export const openDB = () =>
-  new Promise<void>((res, rej) => {
-    const q = indexedDB.open('studio-local', 1);
-    q.onupgradeneeded = () => {
-      for (const n of ['pkgs', 'media', 'state']) q.result.createObjectStore(n);
-    };
-    q.onsuccess = () => {
-      db = q.result;
-      res();
-    };
-    q.onerror = () => rej(q.error);
+export { projectNameKey } from './indexed';
+export type { Store, StudioRow };
+
+let bureau: Projets | undefined;
+const references = new WeakMap<Blob, Media>();
+
+async function decrire(blob: Blob): Promise<Media> {
+  const connu = references.get(blob);
+  if (connu) return connu;
+  if (!(blob instanceof Blob)) throw new Error('Un média est illisible. Garde ton ancienne installation.');
+  const id = Array.from(await digest(blob), (n) => n.toString(16).padStart(2, '0')).join('');
+  const meta = { id, taille: blob.size, type: blob.type, ...(blob instanceof File && { nom: blob.name, modifie: blob.lastModified }) };
+  references.set(blob, meta);
+  return meta;
+}
+
+async function copier(p: Projets, m: Media, blob: Blob) {
+  const cle = await p.ouvrir(m);
+  if (!cle) return;
+  try {
+    for (let n = 0; n < m.taille; n += BLOC) await p.bloc(cle, new Uint8Array(await blob.slice(n, n + BLOC).arrayBuffer()));
+    await p.terminer(cle, false);
+  } catch (e) {
+    await p.terminer(cle, true).catch(() => {});
+    throw e;
+  }
+}
+
+// Capturer les métadonnées synchroniquement, avant que l'interface ne puisse modifier la scène.
+function instantane(lignes: StudioRow[]) {
+  return lignes.map(([magasin, cle, v]) => {
+    if (magasin === 'media') return [magasin, cle, v as Blob] as const;
+    const valeur = cle === '__outDir' && v ? { name: (v as { name: string }).name } : v;
+    const texte = JSON.stringify(valeur);
+    if (texte === undefined) throw new Error('Données de projet illisibles.');
+    return [magasin, cle, texte] as const;
   });
+}
 
-export function get<T = unknown>(st: Store, k: string) {
-  return read<T | undefined>(st, (store) => store.get(k));
+async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits: string[] = []) {
+  const contenu = instantane(lignes);
+  const plan: Ligne[] = [];
+  const copies = new Map<string, [Media, Blob]>();
+  for (const [magasin, cle, v] of contenu) {
+    if (magasin === 'media') {
+      const meta = await decrire(v);
+      plan.push(['media', cle, meta]);
+      copies.set(meta.id, [meta, v]);
+    } else plan.push([magasin, cle, v]);
+  }
+  const manquants = mode === 'migration' ? await p.preparer(plan) : copies.keys();
+  for (const id of manquants) {
+    const copie = copies.get(id);
+    if (!copie) throw new Error('Inventaire de médias incomplet. Recharge le Studio.');
+    await copier(p, ...copie);
+  }
+  await p.valider(plan, mode, retraits);
+}
+
+export async function openDB() {
+  const p = globalThis.window?.studio?.projets;
+  if (!p) {
+    if (globalThis.location?.protocol === 'studio:') throw new Error('Le moteur ne répond pas. Redémarre le Studio.');
+    return historique.openDB();
+  }
+  if (!(await p.active())) {
+    await historique.openDB();
+    try {
+      const lignes = await historique.snapshotStudio();
+      const attente = lignes.find(([s, k]) => s === 'state' && k === pendingSettings)?.[2] as
+        | { local: Record<string, unknown> }
+        | undefined;
+      if (attente) await window.studio.stockage.ecrire(attente.local);
+      await enregistrer(p, lignes, 'migration');
+    } catch (e) {
+      throw cause(e);
+    } finally {
+      historique.fermer();
+    }
+  }
+  bureau = p;
+}
+
+async function decoder(valeur: Media | string | undefined) {
+  if (valeur === undefined) return;
+  if (typeof valeur === 'string') return JSON.parse(valeur);
+  const m = valeur;
+  const reponse = await fetch('/media/' + m.id);
+  if (!reponse.ok) throw new Error('Média absent. Vérifie le disque.');
+  const source = await reponse.blob();
+  if (source.size !== m.taille) throw new Error('Média incomplet. Vérifie le disque.');
+  const blob =
+    m.nom !== undefined ? new File([source], m.nom, { type: m.type, lastModified: m.modifie }) : source.slice(0, m.taille, m.type);
+  references.set(blob, m);
+  return blob;
+}
+
+export function get<T = unknown>(st: Store, k: string): Promise<T | undefined> {
+  const p = bureau;
+  return p ? suite.then(() => p.lire(st, k)).then(decoder) : historique.get<T>(st, k);
 }
 export function keys(st: Store) {
-  return read<IDBValidKey[]>(st, (store) => store.getAllKeys()).then((list) => list.map(String));
+  const p = bureau;
+  return p ? suite.then(() => p.cles(st)) : historique.keys(st);
 }
-function read<T>(st: Store, query: (store: IDBObjectStore) => IDBRequest<T>) {
-  return new Promise<T>((resolve, reject) => {
-    const tx = db.transaction(st);
-    const q = query(tx.objectStore(st));
-    tx.oncomplete = () => resolve(q.result);
-    tx.onabort = () => reject(tx.error ?? new Error('Lecture interrompue'));
-    q.onerror = () => reject(q.error);
-  });
+export function deleteProject(cle: string) {
+  const p = bureau;
+  if (!p) return historique.deleteProject(cle);
+  return serialiser(() => p.supprimer(cle));
 }
-
-type Write = [Store, string, unknown];
 export const put = (st: Store, k: string, v: unknown) => commit([[st, k, v]]);
-/** Le fichier et l’avancement deviennent visibles ensemble, après validation de la transaction. */
-export function commit(writes: Write[], mode: 'save' | 'restore' = 'save', removeMedia: string[] = []) {
-  return new Promise<void>((resolve, reject) => {
-    const restore = mode === 'restore';
-    const tx = restore
-      ? db.transaction(stores, 'readwrite', { durability: 'strict' })
-      : db.transaction([...new Set<Store>([...writes.map(([store]) => store), ...removeMedia.map(() => 'media' as const)])], 'readwrite');
-    tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error ?? new Error('Enregistrement interrompu'));
-    tx.onerror = (event) => reject((event.target as IDBRequest).error ?? tx.error ?? new Error('Enregistrement impossible'));
-    try {
-      // Les comptages passent avant les ajouts dans la même transaction exclusive.
-      if (restore)
-        for (const store of stores) {
-          const q = tx.objectStore(store).count();
-          q.onsuccess = () => {
-            if (q.result) tx.abort();
-          };
-        }
-      for (const key of removeMedia) tx.objectStore('media').delete(key);
-      for (const [store, key, value] of writes) {
-        if (restore) tx.objectStore(store).add(value, key);
-        else tx.objectStore(store).put(value, key);
-      }
-    } catch (error) {
-      tx.abort();
-      reject(error);
-    }
+
+let suite: Promise<void> = Promise.resolve();
+export const attendreEcritures = () => suite;
+function serialiser(f: () => Promise<void>) {
+  const resultat = suite.then(f).catch((e) => {
+    throw cause(e);
   });
+  suite = resultat.catch(() => {});
+  return resultat;
 }
-
-export type StudioRow = Write;
-const stores: Store[] = ['pkgs', 'state', 'media'];
-
-/** Une seule vue cohérente, y compris si une génération termine pendant la lecture. */
-export function snapshotStudio() {
-  return new Promise<StudioRow[]>((resolve, reject) => {
-    const rows: StudioRow[] = [];
-    const tx = db.transaction(stores);
-    tx.onabort = () => reject(tx.error ?? new Error('Lecture interrompue'));
-    tx.oncomplete = () => resolve(rows);
-    for (const store of stores) {
-      const cursor = tx.objectStore(store).openCursor();
-      cursor.onsuccess = () => {
-        const entry = cursor.result;
-        if (!entry) return;
-        if (typeof entry.key !== 'string') return tx.abort();
-        rows.push([store, entry.key, entry.value]);
-        entry.continue();
-      };
-    }
-  });
+export function commit(lignes: StudioRow[], mode: 'save' | 'restore' = 'save', retraits: string[] = []) {
+  const p = bureau;
+  if (!p) return historique.commit(lignes, mode, retraits);
+  const copie = structuredClone(lignes);
+  return serialiser(() => enregistrer(p, copie, mode, retraits));
 }
-
-/** Le nom d’affichage reste indépendant du package, du chemin d’export et du brouillon. */
-export const projectNameKey = (key: string) => `__name:${key}`;
-
-export function deleteProject(key: string) {
-  return new Promise<void>((resolve, reject) => {
-    const match = /^(pkg|draft):([^:]+)$/.exec(key);
-    if (!match) throw new Error('Projet inconnu. Recharge le studio.');
-    const [, kind, id] = match;
-    const tx = db.transaction(['pkgs', 'state', 'media'], 'readwrite');
-    tx.oncomplete = () => resolve();
-    tx.onabort = () => reject(tx.error ?? new Error('Suppression interrompue'));
-    try {
-      const state = tx.objectStore('state');
-      const media = tx.objectStore('media');
-      state.delete(projectNameKey(key));
-      if (kind === 'draft') {
-        state.delete(key);
-        media.delete(`${key}:video`);
-      } else {
-        tx.objectStore('pkgs').delete(id);
-        state.delete(id);
-        // Le séparateur fait partie du préfixe pour préserver les films dont l'id commence pareil.
-        media.delete(IDBKeyRange.bound(`${id}:`, `${id}:\uffff`));
-      }
-    } catch (error) {
-      tx.abort();
-      reject(error);
-    }
-  });
+export async function snapshotStudio(): Promise<StudioRow[]> {
+  if (!bureau) return historique.snapshotStudio();
+  await suite;
+  const lignes: StudioRow[] = [];
+  for (const [s, k, v] of await bureau.instantane()) lignes.push([s, k, await decoder(v)]);
+  return lignes;
 }

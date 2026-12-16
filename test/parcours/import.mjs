@@ -45,26 +45,24 @@ test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l
   assert.deepEqual(warnings, []);
 });
 
-test('aucun import ne peut partir avant l’ouverture de la base de projets', async (page) => {
-  await page.addInitScript(() => {
-    const open = indexedDB.open.bind(indexedDB);
-    indexedDB.open = (...args) => {
-      const delayed = {};
-      window.startDB = () => {
-        const request = open(...args);
-        request.onsuccess = () => {
-          delayed.result = request.result;
-          delayed.onsuccess();
-        };
-      };
-      return delayed;
-    };
-  });
+test('aucun import ne peut partir avant l’ouverture de la base de projets', async (page, _downloads, app) => {
+  const win = await app.browserWindow(page);
+  await win.evaluate((w) =>
+    w.webContents.ipc.handleOnce(
+      'studio:projets:active',
+      () =>
+        new Promise((ok) => {
+          w.startDB = ok;
+        }),
+    ),
+  );
   await page.reload();
-  await page.waitForFunction(() => !!window.startDB);
+  await win.evaluate(async (w) => {
+    while (!w.startDB) await new Promise((r) => setTimeout(r, 20));
+  });
   await page.getByText('Ouverture des projets…').waitFor();
   assert.equal(await page.getByText('Importer un package', { exact: true }).count(), 0);
-  await page.evaluate(() => window.startDB());
+  await win.evaluate((w) => w.startDB(true));
   await importFilm(page, film);
 });
 
@@ -141,18 +139,16 @@ test('la fin de lecture d’un ancien fichier ne remplace pas une correction plu
   assert.equal(await page.locator('#importText').inputValue(), 'Nouveau texte');
 });
 
-test('un abandon IndexedDB conserve le package pour un nouvel essai sans double import', async (page) => {
+test('une écriture refusée conserve le package pour un nouvel essai sans double import', async (page, _downloads, app) => {
   await page.getByText('Importer un package', { exact: true }).first().click();
   await page.locator('#importText').fill(film);
   await page.getByText('Analyser le texte').click();
-  await page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put;
-    IDBObjectStore.prototype.put = function (...args) {
-      if (this.name !== 'pkgs') return put.apply(this, args);
-      IDBObjectStore.prototype.put = put;
-      this.transaction.abort();
-    };
-  });
+  const win = await app.browserWindow(page);
+  await win.evaluate((w) =>
+    w.webContents.ipc.handleOnce('studio:projets:valider', () => {
+      throw new Error('Écriture interrompue');
+    }),
+  );
   const confirm = page.getByText('Importer ce package');
   await confirm.click();
   await page.locator('dialog [role=alert]').waitFor();
@@ -162,17 +158,7 @@ test('un abandon IndexedDB conserve le package pour un nouvel essai sans double 
   await confirm.click();
   await page.locator('dialog[open]').waitFor({ state: 'hidden' });
   await page.locator('#tChars').waitFor();
-  const count = await page.evaluate(
-    () =>
-      new Promise((resolve) => {
-        const db = indexedDB.open('studio-local');
-        db.onsuccess = () => {
-          const request = db.result.transaction('pkgs').objectStore('pkgs').count();
-          request.onsuccess = () => resolve(request.result);
-          db.result.close();
-        };
-      }),
-  );
+  const count = await page.evaluate(async () => (await window.studio.projets.cles('pkgs')).length);
   assert.equal(count, 1);
 });
 
@@ -217,20 +203,23 @@ test('la scène de l’aperçu survit à la fermeture mais ne passe pas dans un 
   assert.match(await page.locator('dialog[open]').innerText(), /Travailler sur la scène 1/);
 });
 
-test('remplacer une planche ne doit pas relire tous les packages de la bibliothèque', async (page) => {
+test('remplacer une planche ne doit pas relire tous les packages de la bibliothèque', async (page, _downloads, app) => {
   await importFilm(page, film);
   await page.locator('#tChars').waitFor();
+  const win = await app.browserWindow(page);
+  await win.evaluate((w) => {
+    w.scans = 0;
+    w.webContents.ipc.handle('studio:projets:cles', (_e, nom) => {
+      if (nom === 'pkgs') w.scans++;
+      return [];
+    });
+  });
   await page.evaluate(async () => {
     const canvas = document.createElement('canvas');
     const blob = await new Promise((r) => canvas.toBlob(r));
     const dataTransfer = new DataTransfer();
     dataTransfer.items.add(new File([blob], 'planche.png', { type: 'image/png' }));
-    const keys = IDBObjectStore.prototype.getAllKeys;
-    window.scans = 0;
-    IDBObjectStore.prototype.getAllKeys = function (...args) {
-      if (this.name === 'pkgs') window.scans++;
-      return keys.apply(this, args);
-    };
+
     document
       .querySelector('#tChars')
       .closest('section')
@@ -238,7 +227,7 @@ test('remplacer une planche ne doit pas relire tous les packages de la biblioth�
       .dispatchEvent(new DragEvent('drop', { dataTransfer, bubbles: true }));
   });
   await page.getByText('ajoutée à la main', { exact: true }).first().waitFor();
-  assert.equal(await page.evaluate(() => window.scans), 0);
+  assert.equal(await win.evaluate((w) => w.scans), 0);
 });
 
 test('deux imports au même titre et au même stade restent identifiables sans survol', async (page) => {
@@ -263,17 +252,7 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.locator('h1', { hasText: 'Ma version courte' }).waitFor();
   await page.evaluate(async () => {
-    const db = await new Promise((resolve) => {
-      const q = indexedDB.open('studio-local');
-      q.onsuccess = () => resolve(q.result);
-    });
-    const tx = db.transaction(['pkgs', 'media'], 'readwrite');
-    const ids = tx.objectStore('pkgs').getAllKeys();
-    ids.onsuccess = () => {
-      for (const id of ids.result) tx.objectStore('media').put(new Blob(['clip']), `${id}:video:1`);
-    };
-    await new Promise((resolve) => (tx.oncomplete = resolve));
-    db.close();
+    for (const id of await window.studio.projets.cles('pkgs')) await window.seed('media', id + ':video:1', new Blob(['clip']));
   });
   await page.reload();
   await rows.filter({ hasText: 'Ma version courte' }).click();
@@ -291,16 +270,7 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   await page.locator('#tFilm').waitFor();
   assert.equal(await rows.count(), 1);
   assert.match(await rows.first().getAttribute('title'), /1 vidéo sur 3/);
-  const media = await page.evaluate(async () => {
-    const db = await new Promise((resolve) => {
-      const q = indexedDB.open('studio-local');
-      q.onsuccess = () => resolve(q.result);
-    });
-    const q = db.transaction('media').objectStore('media').getAllKeys();
-    const keys = await new Promise((resolve) => (q.onsuccess = () => resolve(q.result)));
-    db.close();
-    return keys;
-  });
+  const media = await page.evaluate(() => window.studio.projets.cles('media'));
   assert.equal(media.length, 1);
 });
 
@@ -406,18 +376,8 @@ test('une confirmation tardive ne masque pas un échec plus récent et le nouvel
 test('la lecture se poursuit entre deux clips consécutifs même si le premier lecteur est remplacé', async (page) => {
   await importFilm(page, film);
   await page.evaluate(async () => {
-    const db = await new Promise((r) => {
-      const q = indexedDB.open('studio-local');
-      q.onsuccess = () => r(q.result);
-    });
-    const [id] = await new Promise((r) => {
-      const q = db.transaction('pkgs').objectStore('pkgs').getAllKeys();
-      q.onsuccess = () => r(q.result);
-    });
-    const tx = db.transaction('media', 'readwrite');
-    for (const n of [1, 2]) tx.objectStore('media').put(new Blob(['clip']), `${id}:video:${n}`);
-    await new Promise((r) => (tx.oncomplete = r));
-    db.close();
+    const [id] = await window.studio.projets.cles('pkgs');
+    for (const n of [1, 2]) await window.seed('media', id + ':video:' + n, new Blob(['clip' + n]));
     window.played = [];
     HTMLMediaElement.prototype.play = function () {
       window.played.push(this.src);
@@ -461,19 +421,9 @@ test('un film à une scène reste au singulier de l’import à la frise', async
 test('la frise et le détail suivent le clip reçu après réouverture, les scènes restantes gardent la durée prévue', async (page) => {
   await importFilm(page, film);
   await page.evaluate(async () => {
-    const db = await new Promise((resolve) => {
-      const q = indexedDB.open('studio-local');
-      q.onsuccess = () => resolve(q.result);
-    });
-    const tx = db.transaction(['pkgs', 'media', 'state'], 'readwrite');
-    const keys = tx.objectStore('pkgs').getAllKeys();
-    keys.onsuccess = () => {
-      const [id] = keys.result;
-      tx.objectStore('media').put(new Blob(['clip']), `${id}:video:1`);
-      tx.objectStore('state').put({ jobs: {}, exported: true, clipSeconds: { 'video:1': 4.25 } }, id);
-    };
-    await new Promise((resolve) => (tx.oncomplete = resolve));
-    db.close();
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('media', id + ':video:1', new Blob(['clip']));
+    await window.seed('state', id, { jobs: {}, exported: true, clipSeconds: { 'video:1': 4.25 } });
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#detail video').first().waitFor({ state: 'attached' });
@@ -599,19 +549,10 @@ test('ouvrir le dépannage depuis le bas du film ramène aux premières consigne
 
 async function seedImages(page) {
   await page.evaluate(async () => {
-    const db = await new Promise((resolve) => {
-      const q = indexedDB.open('studio-local');
-      q.onsuccess = () => resolve(q.result);
-    });
+    const [id] = await window.studio.projets.cles('pkgs');
     const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
-    const tx = db.transaction(['pkgs', 'media'], 'readwrite');
-    const keys = tx.objectStore('pkgs').getAllKeys();
-    keys.onsuccess = () => {
-      for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'])
-        tx.objectStore('media').put(blob, `${keys.result[0]}:${key}`);
-    };
-    await new Promise((resolve) => (tx.oncomplete = resolve));
-    db.close();
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'])
+      await window.seed('media', id + ':' + key, blob);
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
 }
@@ -620,22 +561,11 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
   await importFilm(page, film);
   await seedImages(page);
   await page.evaluate(async () => {
-    const db = await new Promise((resolve) => {
-      const q = indexedDB.open('studio-local');
-      q.onsuccess = () => resolve(q.result);
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('state', id, {
+      imagesApproved: true,
+      jobs: { 'vid:1': { st: 'run', sent: 123, request: { id: 'ancienne', tab: 42 } } },
     });
-    const tx = db.transaction(['pkgs', 'state'], 'readwrite');
-    const keys = tx.objectStore('pkgs').getAllKeys();
-    keys.onsuccess = () =>
-      tx.objectStore('state').put(
-        {
-          imagesApproved: true,
-          jobs: { 'vid:1': { st: 'run', sent: 123, request: { id: 'ancienne', tab: 42 } } },
-        },
-        keys.result[0],
-      );
-    await new Promise((resolve) => (tx.oncomplete = resolve));
-    db.close();
     window.attempts = [];
     window.simuler = (q) => {
       window.attempts.push(q);
@@ -708,16 +638,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.getByText('Restaurer une copie', { exact: true }).click();
   await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor();
   const restored = await page.evaluate(async () => {
-    const db = await new Promise((r) => {
-      const q = indexedDB.open('studio-local');
-      q.onsuccess = () => r(q.result);
-    });
-    const tx = db.transaction(['media', 'pkgs']);
-    const all = (store) =>
-      new Promise((r) => {
-        const q = tx.objectStore(store).getAllKeys();
-        q.onsuccess = () => r(q.result);
-      });
+    const all = (store) => window.studio.projets.cles(store);
     const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
     return pkgs.map((id) => media.includes(id + ':scene:1'));
   });
@@ -792,26 +713,10 @@ test('les délais restent en minutes et le choix des planches survit au recharge
 test('l’aide des comptes reste visible avec le filtre et effacer les erreurs préserve les autres lignes', async (page) => {
   await page.evaluate(async () => {
     await window.studio.stockage.ecrire({ settings: { grokTab: true }, cal_grok: { send: '#bouton' } });
-    await new Promise((resolve, reject) => {
-      const request = indexedDB.open('studio-local');
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => {
-        const db = request.result;
-        const tx = db.transaction('state', 'readwrite');
-        tx.objectStore('state').put(
-          [
-            { at: Date.now(), text: 'Vidéo refusée', error: true },
-            { at: Date.now(), text: 'Image reçue' },
-          ],
-          '__activity',
-        );
-        tx.oncomplete = () => {
-          db.close();
-          resolve();
-        };
-        tx.onabort = () => reject(tx.error);
-      };
-    });
+    await window.seed('state', '__activity', [
+      { at: Date.now(), text: 'Vidéo refusée', error: true },
+      { at: Date.now(), text: 'Image reçue' },
+    ]);
   });
   const button = (name) => page.getByRole('button', { name, exact: true });
   const help = async () => {
@@ -864,31 +769,19 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
 
 async function studioData(page) {
   return page.evaluate(async () => {
-    const read = (q) =>
-      new Promise((resolve) => {
-        q.onsuccess = () => resolve(q.result);
-      });
-    const db = await read(indexedDB.open('studio-local'));
-    const data = {};
-    for (const store of ['pkgs', 'state', 'media']) {
-      const tx = db.transaction(store).objectStore(store);
-      const [keys, values] = await Promise.all([read(tx.getAllKeys()), read(tx.getAll())]);
-      data[store] = {};
-      for (const [i, key] of keys.entries()) {
-        if (key === '__restoreSettings' && values[i] === null) continue;
-        const value = values[i];
-        data[store][key] =
-          store === 'media'
-            ? {
-                name: value.name,
-                lastModified: value.lastModified,
-                type: value.type,
-                bytes: [...new Uint8Array(await value.arrayBuffer())],
-              }
-            : value;
-      }
+    const data = { pkgs: {}, state: {}, media: {} };
+    for (const [store, key, value] of await window.studio.projets.instantane()) {
+      if (key === '__restoreSettings' && value === 'null') continue;
+      data[store][key] =
+        store === 'media'
+          ? {
+              name: value.nom,
+              lastModified: value.modifie,
+              type: value.type,
+              bytes: [...new Uint8Array(await (await fetch('/media/' + value.id)).arrayBuffer())],
+            }
+          : JSON.parse(value);
     }
-    db.close();
     data.local = await window.studio.stockage.lire(null);
     return data;
   });
@@ -900,22 +793,17 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
   await importFilm(page, film);
   await page.evaluate(async () => {
-    const db = await new Promise((r) => {
-      const q = indexedDB.open('studio-local');
-      q.onsuccess = () => r(q.result);
+    await window.seed('state', '__name:draft:ancien', 'Titre personnalisé');
+    await window.seed('state', 'draft:ancien', {
+      id: 'ancien',
+      desc: 'Montagne',
+      transcript: 'Bonjour',
+      turns: [],
+      frames: [],
+      phase: 'source',
     });
-    const tx = db.transaction(['state', 'media'], 'readwrite');
-    tx.objectStore('state').put('Titre personnalisé', '__name:draft:ancien');
-    tx.objectStore('state').put(
-      { id: 'ancien', desc: 'Montagne', transcript: 'Bonjour', turns: [], frames: [], phase: 'source' },
-      'draft:ancien',
-    );
-    tx.objectStore('media').put(new File(['vidéo'], 'Ma vidéo.mp4', { type: 'video/mp4', lastModified: 42 }), 'draft:ancien:video');
-    tx.objectStore('media').put(new Blob(['planche'], { type: 'image/png' }), 'partagée');
-    await new Promise((resolve) => {
-      tx.oncomplete = resolve;
-    });
-    db.close();
+    await window.seed('media', 'draft:ancien:video', new File(['vidéo'], 'Ma vidéo.mp4', { type: 'video/mp4', lastModified: 42 }));
+    await window.seed('media', 'partagée', new Blob(['planche'], { type: 'image/png' }));
     await window.studio.stockage.ecrire({
       settings: { folder: 'Travail', imgTimeout: 14, botTemplate: 'Test {prompt}' },
       cal_gpt: { composer: '#abc' },
@@ -943,21 +831,17 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByText(/Ce studio contient déjà des données/).waitFor();
     assert.equal((await studioData(fresh)).local.settings.folder, 'Ne pas remplacer');
     await fresh.evaluate(() => window.studio.stockage.retirer('settings'));
-    await fresh.evaluate(() => {
-      const add = IDBObjectStore.prototype.add;
-      IDBObjectStore.prototype.add = function (...args) {
-        if (this.name === 'media') {
-          IDBObjectStore.prototype.add = add;
-          throw new DOMException('Disque plein', 'QuotaExceededError');
-        }
-        return add.apply(this, args);
-      };
-    });
+    const win = await app.browserWindow(fresh);
+    await win.evaluate((w) =>
+      w.webContents.ipc.handleOnce('studio:projets:bloc', () => {
+        throw new Error('ENOSPC');
+      }),
+    );
     await restore.click();
-    await fresh.getByText(/Copie interrompue/).waitFor();
+    await fresh.getByText('Espace disque insuffisant. Libère de la place puis réessaie.', { exact: true }).waitFor();
     assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
     // Le premier redémarrage ne peut pas écrire les réglages. Le suivant doit les reprendre sans l’archive.
-    const win = await app.browserWindow(fresh);
+
     await win.evaluate((w) => {
       w.webContents.ipc.handleOnce('studio:stockage:ecrire', () => {
         throw new Error('Indisponible');
@@ -1182,7 +1066,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     await dialog.getByLabel('Titre sur l’image').fill(title);
     await dialog.getByLabel('Badge').selectOption({ value: part });
     await dialog.getByText('Enregistrer', { exact: true }).click();
-    const before = await image.getAttribute('src');
+    const before = await image.evaluate((img) => img.src);
     await page.getByText('Refaire la miniature', { exact: true }).click();
     await page.waitForFunction((url) => document.querySelector('#job-mini img')?.src !== url, before);
     const pixels = await image.evaluate(async (img) => {

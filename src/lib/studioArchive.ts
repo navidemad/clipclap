@@ -14,7 +14,7 @@ type Progress = (percent: number) => void;
 
 // Empreinte de la suite ordonnée des empreintes de blocs. Même un gros MP4
 // ne demande que 8 Mio à la fois, sans conversion en texte.
-async function digest(blob: Blob, progress?: Progress) {
+export async function digest(blob: Blob, progress?: Progress) {
   const block = 8 * 1024 * 1024;
   const hashes = new Uint8Array(32 * Math.ceil(blob.size / block));
   for (let i = 0; i < blob.size; i += block) {
