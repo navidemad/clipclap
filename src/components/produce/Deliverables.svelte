@@ -23,9 +23,10 @@ let {
       <div class="grid min-w-0 gap-2 {mini ? '' : 'col-span-2'}">
         <h2 id="tMini" class="text-lg font-semibold">Miniature TikTok</h2>
         {#if mini?.thumbnail}
-          <p class="text-sm text-fg-muted">Prochaine image · {mini.thumbnail.title}{mini.thumbnail.part ? ` · Partie ${mini.thumbnail.part}` : ''}</p>
+          <p class="text-sm text-fg-muted">{production.ready.mini?'Réglages de la prochaine prise':'Prochaine image'} · {mini.thumbnail.title}{mini.thumbnail.part ? ` · Partie ${mini.thumbnail.part}` : ''}</p>
         {/if}
         {#if mini?.refs.length}<p class="text-xs text-fg-muted">Avec {mini.refs.map(production.refLabel).join(', ')}</p>{/if}
+        <div class="flex flex-wrap items-center gap-2">
         {#key production.pkg?.id}
           <ThumbnailEditor initial={production.thumbnail} sheets={chars} onsave={value=>production.setThumbnail(value)}
             missing={!mini} ready={production.ready.mini}
@@ -34,6 +35,7 @@ let {
         {#if mini}
           <JobActions awaitingResult={late} job={mini} />
         {/if}
+        </div>
       </div>
     </section>
   {/if}
