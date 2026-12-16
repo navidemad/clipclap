@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ComponentProps, Snippet } from 'svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
-import { downloadMediaLabel, type Job, production } from '@/lib/production.svelte';
+import { type Job, production } from '@/lib/production.svelte';
 import { type problemGroups, remaining, verdict } from '@/lib/refs';
 import { voiceSample } from '@/lib/voice';
 import GenerationDialog from '../GenerationDialog.svelte';
@@ -204,15 +204,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     </Notice>
   {/if}
   {#if production.state.copyMissing}
-    <Notice tone="warning" title="Copie à terminer">
-      ClipClap n’a pas pu écrire dans le dossier. Tes médias restent dans le Studio.
-      {#snippet aside()}
-        <div class="flex gap-2">
-          <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={() => production.chooseOutDir()}>Choisir un autre dossier</Button>
-          <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
-        </div>
-      {/snippet}
-    </Notice>
+    <p class="flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-warning">Copie à terminer</span>
+      <a href="#tFiles" class="text-link underline">Voir les fichiers du film</a>
+    </p>
   {/if}
   {#if pilot && !production.running && !late && !problems.length}
     {@const clip = production.urls[pilot.out]}
