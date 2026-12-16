@@ -100,25 +100,6 @@ describe('téléchargements', () => {
   });
 });
 
-test('les fichiers du studio et les réglages passent par la coquille', async () => {
-  const { pont, appels } = fauxPont();
-  const chrome = chromeDeBureau(pont, 'studio://app');
-  // Whisper et le metaprompt sont lus depuis l'origine de l'app.
-  expect(chrome.runtime.getURL('/lib/')).toBe('studio://app/lib/');
-  expect(await chrome.storage.local.get('settings')).toEqual({ settings: { folder: 'Films' } });
-  await chrome.storage.local.set({ settings: { folder: 'B' } });
-  await chrome.storage.local.remove(['metaprompt', 'cal_grok']);
-  chrome.notifications.create({ type: 'basic', iconUrl: '', title: 'Studio local', message: 'Images prêtes' });
-  chrome.notifications.create('id', { type: 'basic', iconUrl: '', title: 'Studio local', message: 'Vidéos prêtes' });
-  await Promise.resolve();
-  expect(appels.slice(1)).toEqual([
-    ['ecrire', { settings: { folder: 'B' } }],
-    ['retirer', ['metaprompt', 'cal_grok']],
-    ['notifier', 'Studio local', 'Images prêtes'],
-    ['notifier', 'Studio local', 'Vidéos prêtes'],
-  ]);
-});
-
 describe('liaison locale', () => {
   // acp.ts poste sa demande juste après connectNative : rien ne doit se perdre pendant le lancement de l'hôte.
   test('une demande postée avant l’ouverture part une fois l’hôte lancé, et la réponse arrive à acp.ts', async () => {

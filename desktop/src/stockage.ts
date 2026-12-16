@@ -1,4 +1,4 @@
-// Équivalent de chrome.storage.local : un fichier JSON dans le dossier de l'app.
+// Réglages du Studio dans le dossier de l'application.
 // Écriture atomique (fichier temporaire puis renommage) : une coupure ne laisse jamais un JSON tronqué.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -35,21 +35,24 @@ export class Stockage {
     if (!objet || typeof objet !== 'object' || Array.isArray(objet)) throw new Error('Réglages invalides');
     // Refuser ce que JSON ne sait pas relire : chrome.storage fait de même.
     const copie = JSON.parse(JSON.stringify(objet)) as Valeurs;
-    return this.enregistrer({ ...this.valeurs, ...copie });
+    return this.enregistrer((actuel) => ({ ...actuel, ...copie }));
   }
 
   retirer(cles: unknown) {
     const liste = typeof cles === 'string' ? [cles] : Array.isArray(cles) ? cles : [];
-    const suivant = { ...this.valeurs };
-    for (const cle of liste) if (typeof cle === 'string') delete suivant[cle];
-    return this.enregistrer(suivant);
+    return this.enregistrer((actuel) => {
+      const suivant = { ...actuel };
+      for (const cle of liste) if (typeof cle === 'string') delete suivant[cle];
+      return suivant;
+    });
   }
 
-  private enregistrer(suivant: Valeurs) {
-    const texte = JSON.stringify(suivant);
-    if (texte.length > MAX) throw new Error('Réglages trop volumineux');
-    // Les écritures se suivent dans l'ordre des appels, comme dans le navigateur.
+  private enregistrer(modifier: (actuel: Valeurs) => Valeurs) {
+    // Lire l'état au moment de l'écriture. Une autre rubrique a pu être enregistrée depuis l'appel.
     const ecriture = this.file.then(() => {
+      const suivant = modifier(this.valeurs);
+      const texte = JSON.stringify(suivant);
+      if (Buffer.byteLength(texte) > MAX) throw new Error('Réglages trop volumineux');
       mkdirSync(dirname(this.fichier), { recursive: true });
       const temporaire = `${this.fichier}.${process.pid}.tmp`;
       try {

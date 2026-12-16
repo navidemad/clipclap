@@ -1,43 +1,12 @@
-/* Dans l'application de bureau, remplace les API chrome.* dont le studio se sert par le pont de la coquille
-   (desktop/src/preload.ts). Seuls les contrats réellement utilisés sont reproduits : le reste du studio
-   ne change pas entre l'extension et l'app. Dans l'extension, ce module ne fait rien. */
+// Adaptateur transitoire pour les transferts de fichiers et les ports ACP.
+import type { Pont } from './contrat';
+
+export type { AgentCompte, EtatOutils } from './contrat';
 
 /** Même valeur que EXTENSION_ID côté coquille : le montage refuse un script venu d'ailleurs. */
 export const APP_ID = 'studio-desktop';
 /** Taille des blocs envoyés à la coquille : une sauvegarde de plusieurs Go ne passe jamais en un seul message. */
 export const BLOC = 8 * 1024 * 1024;
-
-/** État des outils IA (Node, Claude Code, Codex, Grok Build), téléchargés une fois par l'app. */
-export type EtatOutils =
-  { etat: 'absents' } | { etat: 'installation'; progression: number } | { etat: 'prets' } | { etat: 'erreur'; message: string };
-type Evenement = { message: unknown } | { fin: true; erreur?: string };
-export type AgentCompte = 'claude' | 'codex' | 'grok';
-
-export interface Pont {
-  pont: number;
-  liaison: {
-    ouvrir(rappel: (e: Evenement) => void): Promise<string>;
-    poster(id: string, message: unknown): Promise<void>;
-    fermer(id: string): Promise<void>;
-  };
-  outils: { etat(): Promise<EtatOutils>; ecouter(f: (etat: EtatOutils) => void): () => void };
-  comptes: { connecter(agent: AgentCompte): Promise<void> };
-  fermeture: { preparer(f: () => Promise<void>): void };
-  stockage: {
-    lire(cles?: unknown): Promise<Record<string, unknown>>;
-    ecrire(objet: Record<string, unknown>): Promise<void>;
-    retirer(cles: unknown): Promise<void>;
-  };
-  telechargements: {
-    ouvrir(demande: { chemin: string; conflit?: string; taille: number }): Promise<string>;
-    bloc(id: string, donnees: Uint8Array): Promise<void>;
-    terminer(id: string): Promise<number>;
-    annuler(id: string): Promise<void>;
-    chercher(id: number): Promise<chrome.downloads.DownloadItem | null>;
-    montrer(id: number): Promise<void>;
-  };
-  notifier(titre: string, message: string): Promise<void>;
-}
 
 // Electron préfixe les erreurs de la coquille (« Error invoking remote method … ») : l'utilisateur ne voit que la cause.
 function cause(e: unknown) {
@@ -128,15 +97,9 @@ function portNatif(pont: Pont, runtime: { lastError?: { message: string } }) {
   return port;
 }
 
-export function chromeDeBureau(pont: Pont, origine: string): typeof chrome {
-  const local = {
-    get: (cles?: unknown) => pont.stockage.lire(cles ?? null),
-    set: (objet: Record<string, unknown>) => pont.stockage.ecrire(objet),
-    remove: (cles: unknown) => pont.stockage.retirer(cles),
-  };
-  const runtime: { id: string; getURL(chemin: string): string; lastError?: { message: string }; connectNative(nom: string): unknown } = {
+export function chromeDeBureau(pont: Pont): typeof chrome {
+  const runtime: { id: string; lastError?: { message: string }; connectNative(nom: string): unknown } = {
     id: APP_ID,
-    getURL: (chemin: string) => `${origine}/${String(chemin).replace(/^\/+/, '')}`,
     lastError: undefined,
     connectNative(nom: string) {
       if (nom !== 'fr.studio.acp') throw new Error('Liaison inconnue');
@@ -145,7 +108,6 @@ export function chromeDeBureau(pont: Pont, origine: string): typeof chrome {
   };
   const api = {
     runtime,
-    storage: { local },
     downloads: {
       download: (options: chrome.downloads.DownloadOptions) => telecharger(pont, options),
       search: async ({ id }: chrome.downloads.DownloadQuery) => {
@@ -154,18 +116,12 @@ export function chromeDeBureau(pont: Pont, origine: string): typeof chrome {
       },
       show: (id: number) => void pont.telechargements.montrer(id),
     },
-    notifications: {
-      create(...args: unknown[]) {
-        const options = (typeof args[0] === 'string' ? args[1] : args[0]) as chrome.notifications.NotificationOptions;
-        void pont.notifier(options?.title ?? 'Studio local', options?.message ?? '').catch(() => {});
-      },
-    },
   };
   return api as unknown as typeof chrome;
 }
 
-const pont = (globalThis as { studioBridge?: Pont }).studioBridge;
-if (pont) (globalThis as { chrome?: typeof chrome }).chrome = chromeDeBureau(pont, location.origin);
+const pont = globalThis.window?.studio;
+if (pont?.liaison) (globalThis as { chrome?: typeof chrome }).chrome = chromeDeBureau(pont);
 
 /** Services propres à l'app de bureau (outils IA, connexion des comptes) ; absents ailleurs. */
 export const bureau = pont?.outils && pont.comptes ? { outils: pont.outils, comptes: pont.comptes, fermeture: pont.fermeture } : undefined;
