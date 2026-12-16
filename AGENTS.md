@@ -57,6 +57,7 @@ bun run dev          # Vite sur 127.0.0.1, /studio.html et /kit.html avec les do
 bun run build        # .output/studio : le contenu que la coquille desktop/ sert et embarque
 bun run preview      # construit puis sert les pages avec un faux pont Studio : http://127.0.0.1:4173/studio.html et /kit.html
 bun run ci           # suite complète locale avant de pousser une PR
+bun run ci --montage # ajoute l’export et le rendu avec les scripts de secours
 bun run lint         # Biome (lint + format) ; bun run format pour corriger
 bun run check        # svelte-check, avertissements comptés comme erreurs
 bun run test         # Vitest
@@ -140,9 +141,10 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 
 ### Export et sites réels (vérifié le 14 décembre 2026)
 
-- Après une modification de l’export, des durées ou des scripts, lancer
-  `bun run build && bun run --cwd=desktop build && bun run test:montage` avec Electron de Playwright,
-  Bash ou cmd.exe sous Windows, FFmpeg (libx264, libvpx-vp9, AAC) et ffprobe dans le PATH.
+- Pour un changement d’export, de découpage du package, de production, de durées ou de scripts,
+  lance `bun run ci --montage` avec Bash ou cmd.exe sous Windows et FFmpeg système (libx264, libvpx-vp9,
+  AAC) et ffprobe dans le PATH. Après une construction déjà vérifiée, `bun run test:montage` suffit.
+  Vérifié le 16 décembre 2026, le FFmpeg minimal du Studio ne fournit pas `-hash` aux scripts de secours.
   Le test exporte les fichiers dans un dossier jetable et y exécute le script créé par le Studio.
   Il vérifie les raccords sonores et la sortie selon
   la présence du filtre `subtitles`. Il lance le BAT sous Windows, le SH ailleurs, sans contacter les sites IA.

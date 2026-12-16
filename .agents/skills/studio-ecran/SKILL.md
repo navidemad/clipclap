@@ -31,7 +31,7 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 
 ## Après
 
-1. `bun run ci` (svelte-check échoue aussi sur les avertissements a11y).
+1. `bun run ci`, avec `--montage` pour la production et l’export (svelte-check échoue aussi sur les avertissements a11y).
 2. Vérifie l'écran à 1440 × 1000 avec la skill `studio-verifier-interface` : une capture de chaque état touché
    (vide, rempli, erreur, en cours si possible). Regarde la capture, ne te contente pas du DOM.
 3. Si un motif nouveau apparaît (composant, état, couleur), ajoute-le à `DESIGN.md` et à la page Kit UI

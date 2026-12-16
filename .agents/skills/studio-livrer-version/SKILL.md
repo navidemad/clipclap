@@ -13,6 +13,9 @@ bun run ci
 
 Lance la commande dans le worktree. Elle installe les dépendances verrouillées et vérifie le code, le contenu
 construit, la coquille et les parcours Electron. En cas d’échec, consulte `test-results/`, corrige et rejoue.
+Pour un changement d’export, de découpage, de production, de durées ou de scripts de montage, utilise
+`bun run ci --montage` avec FFmpeg et ffprobe système. Indique si l’incrustation a été testée. Sur Linux,
+`gh workflow run montage.yml --ref <branche>` permet de vérifier les scripts avec le filtre `subtitles`.
 Pour une interface, utilise aussi `studio-verifier-interface`. Indique le résultat local dans la PR.
 
 ## 2. Version réservée à la release
