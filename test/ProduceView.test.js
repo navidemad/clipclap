@@ -24,7 +24,7 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     for (const action of ['Allonger le délai', 'une génération de plus', 'Demander une nouvelle image']) {
       expect(menu.textContent).toContain(action);
     }
-    const buttons = [...card.querySelectorAll('button')].filter((b) => !b.closest('details') && b.textContent.includes('Récupérer'));
+    const buttons = [...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'));
     expect(buttons).toHaveLength(1);
     buttons[0].click();
     expect(collect).toHaveBeenCalledWith(id);
@@ -37,6 +37,7 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(panel.querySelector('button[aria-label="Voir · Planche de Inès"]')).toBeTruthy();
     expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelectorAll('li')).toHaveLength(2);
+    expect([...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'))).toHaveLength(1);
     expect(panel.querySelector('summary').textContent).toContain('À régler (2)');
     delete production.state.jobs[id];
     await tick();
@@ -117,6 +118,40 @@ test('pendant une nouvelle préparation, les anciens scripts et les boutons de g
     production.running = false;
     production.montageError = '';
     production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
+test('une copie disque manquante se répare au-dessus du film sans la confondre avec une génération', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.buildJobs();
+  production.ready = {};
+  production.state = {
+    jobs: { 'vid:2': { st: 'err', pendingResult: true, collectionFailed: true, request: { id: 'demande' } } },
+    copyMissing: true,
+  };
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const save = vi.spyOn(production, 'saveAll').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  try {
+    const top = target.querySelector('[aria-label="Avancement"]');
+    expect(top.textContent).toContain('Copie à terminer');
+    const buttons = [...top.querySelectorAll('button')];
+    buttons.find((b) => b.textContent.includes('Télécharger les médias')).click();
+    expect(save).toHaveBeenCalledOnce();
+    expect(top.textContent).not.toContain('Rythme des dialogues');
+    const video = buttons.find((b) => b.textContent.includes('Nouvelle vidéo'));
+    expect(video.disabled).toBe(true);
+    expect(top.querySelector('#' + video.getAttribute('aria-describedby')).textContent).toContain('planches');
+    expect(top.textContent).toContain('Planche de Maëlle');
+    production.state.copyMissing = false;
+    await tick();
+    expect(top.textContent).not.toContain('Copie à terminer');
+    expect(production.state.jobs['vid:2'].request.id).toBe('demande');
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
     production.state = { jobs: {} };
   }
 });

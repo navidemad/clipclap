@@ -83,7 +83,7 @@ function arrows(event: KeyboardEvent) {
             </span>
           {/if}
         </span>
-        {#if shot.warning}<span class="rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning">À vérifier</span>{/if}
+        {#if shot.warning}<span class="rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning">Qualité à vérifier</span>{/if}
         <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted [overflow-wrap:anywhere] {montage ? 'line-clamp-3' : 'line-clamp-2 rounded-sm bg-input px-2 py-1'}">{shot.line || 'Pas de réplique'}</span>
       </button>
     {/each}

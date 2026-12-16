@@ -40,7 +40,7 @@ let {
   <section aria-labelledby="tFiles" class="col-span-2 grid min-w-0 gap-3 rounded-card border border-border-subtle bg-card p-4">
     <h2 id="tFiles" class="text-lg font-semibold">Fichiers du film</h2>
     {#if production.state.copyMissing}
-      <Notice tone="danger" title="Copie incomplète">Tes médias restent dans le Studio. Vérifie le dossier de sortie puis clique sur « {downloadMediaLabel} ».</Notice>
+      <Notice tone="warning" title="Copie incomplète">Tes médias restent dans le Studio. Vérifie le dossier de sortie puis clique sur « {downloadMediaLabel} ».</Notice>
     {/if}
     <p class="select-text font-mono text-xs text-fg-muted wrap-anywhere">{outLabel}</p>
     <div class="flex flex-wrap gap-2">

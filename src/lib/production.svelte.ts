@@ -804,6 +804,12 @@ class Production {
       if (!this.state.imagesApproved) return 'Valide les images en haut de la page.';
     }
   }
+  /** Même ordre que blockedReason. Un ajout manuel garde la demande, une génération exige de l’abandonner. */
+  missingImage(j: Job) {
+    if (j.group === 'char') return;
+    const missing = (step: number) => this.jobs.find((other) => this.steps[step].f(other) && !this.ready[other.out]);
+    return missing(1) ?? (j.kind === 'video' ? missing(2) : undefined);
+  }
   blockedJob(j: Job) {
     return this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
   }

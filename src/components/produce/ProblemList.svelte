@@ -6,7 +6,7 @@ import { applyRemedy } from '@/lib/remedy';
 import Button from '../ui/Button.svelte';
 
 // Tâches en échec ou bloquées, une ligne par cause, avec le geste qui la règle.
-let { problems, onshow }: { problems: ReturnType<typeof problemGroups<Job>>; onshow: (job: Job) => void } = $props();
+let { late, problems, onshow }: { late?: Job; problems: ReturnType<typeof problemGroups<Job>>; onshow: (job: Job) => void } = $props();
 </script>
 
 
@@ -36,11 +36,11 @@ let { problems, onshow }: { problems: ReturnType<typeof problemGroups<Job>>; ons
           <!-- Le geste qui règle la cause, sur la ligne : pas besoin d'ouvrir la scène pour le trouver -->
           {#if fix?.action === 'connect'}
             {@const checking = Object.values(production.conn).includes('checking')}
-            <Button size="sm" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(j.lane); if (production.conn[j.lane]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
+            <Button size="sm" aria-label="{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)} · {j.label}" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(j.lane); if (production.conn[j.lane]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
               {checking ? 'Vérification…' : 'Vérifier ' + production.service(j)}
             </Button>
           {/if}
-          {#if fix}
+          {#if fix && !(fix.action === 'collect' && late?.id === j.id)}
             <Button
               size="sm" class="shrink-0"
               disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : undefined} aria-label="{fix.short ?? fix.label} · {j.label}"
