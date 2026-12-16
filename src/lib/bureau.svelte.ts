@@ -1,7 +1,8 @@
 // État propre à l'application de bureau : installation des outils IA et connexion des comptes.
 // Hors de l'app (aperçu, tests Chromium), `disponible` reste faux et rien n'est appelé.
-import { toast } from './feedback.svelte';
+import { flushActivity, toast } from './feedback.svelte';
 import { type AgentCompte, bureau, type EtatOutils } from './platform/electron';
+import { flushSettings } from './settings.svelte';
 
 class Bureau {
   readonly disponible = !!bureau;
@@ -14,6 +15,11 @@ class Bureau {
     });
     bureau.outils.ecouter((etat) => {
       this.outils = etat;
+    });
+    // Le journal attend 500 ms avant d'être enregistré : fermer l'app ne doit pas en perdre la fin.
+    bureau.fermeture?.preparer(async () => {
+      await flushActivity().catch(() => {});
+      await flushSettings().catch(() => {});
     });
   }
 

@@ -1,7 +1,7 @@
 {
   "name": "studio-local",
   "description": "Transforme une vidéo TikTok en scénario, images et vidéos avec Claude Code, Codex et Grok Imagine.",
-  "version": "0.57.0",
+  "version": "0.57.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,7 @@
     "test": "vitest run",
     "test:montage": "node --test test/chromium/montage.mjs",
     "test:chromium": "node --test test/chromium/import.mjs",
-    "test:electron": "node --test --test-concurrency=1 test/electron/studio.mjs test/electron/liaison.mjs",
+    "test:electron": "node --test --test-concurrency=1 --test-timeout=120000 test/electron/studio.mjs test/electron/liaison.mjs",
     "app": "bun run build && bun install --cwd desktop && bun run --cwd=desktop start",
     "postinstall": "wxt prepare"
   },
