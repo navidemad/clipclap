@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { checkVersion } from './versions.mjs';
+import { checkDesktopVersion, checkVersion } from './versions.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 const base = process.argv[2];
@@ -16,3 +16,9 @@ const current = JSON.parse(readFileSync('package.json', 'utf8'));
 // Comparer la fusion testée à sa base réelle, y compris pour les PR empilées et les suppressions.
 const files = git('diff', '--name-only', '--no-renames', '-z', base, 'HEAD').split('\0');
 console.log(`tag=${checkVersion(previous, current, files)}`);
+// La coquille n'existait pas avant l'importation : rien à comparer.
+let coquille;
+try {
+  coquille = JSON.parse(git('show', `${base}:desktop/package.json`));
+} catch {}
+if (coquille) console.log(`coquille=${checkDesktopVersion(coquille, JSON.parse(readFileSync('desktop/package.json', 'utf8')), files)}`);

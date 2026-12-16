@@ -155,7 +155,8 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   et lance `bun essai/mise-a-jour.ts` sur chaque système, à chaque PR qui touche `desktop/`. Il ne publie que lancé
   à la main sur `main` (`gh workflow run desktop.yml --ref main`) : release `coquille-v<version>` de ce dépôt public,
   puis index `canal-coquille/coquille.json`. Il refuse d'emblée une version que l'index annonce déjà.
-  Toute modification livrée de `desktop/` monte la version de `desktop/package.json`.
+  Tout changement livré dans l'app (`src/`, scripts de `scripts/acp`, `desktop/src`, `desktop/ressources`,
+  configuration de la coquille) monte la version de `desktop/package.json` : `scripts/ci/versions.mjs` le vérifie.
 - Sans compte Apple : electron-builder 26.18.1 avec `identity: '-'` et `hardenedRuntime: false` produit une signature
   ad hoc qui passe `codesign --verify --deep --strict`. Sur une PR, electron-builder saute cette signature sauf avec
   `CSC_FOR_PULL_REQUEST=true` : l'app modifiée échoue alors à codesign (« code has no resources but signature indicates
@@ -188,6 +189,13 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - Hors paquet : `STUDIO_OUTILS` (dossier assemblé, rien n'est téléchargé) et `STUDIO_LIAISON` (scripts).
   `STUDIO_OUTILS_REELS=<dossier> node --test test/electron/liaison.mjs` lance le vrai hôte avec le vrai Codex.
 
+### Fusibles Electron (vérifié le 16 décembre 2026)
+
+`build.electronFuses` coupe dans l'app livrée `RunAsNode`, `NODE_OPTIONS` et `--inspect`, et n'accepte que
+`app.asar` : le binaire signé ne peut plus servir à lancer un autre programme. La signature ad hoc reste valide
+(`codesign --verify --deep --strict`). `@electron/fuses read --app <app>` relit l'état. electronegativity n'est pas
+utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binaire de `node_modules`, sans fusibles.
+
 ### Fermeture de l'app (vérifié le 16 décembre 2026)
 
 - Fermer la fenêtre pendant une génération (port de liaison ouvert) ou un enregistrement demande confirmation
@@ -206,9 +214,12 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 - Travaille dans un worktree depuis `origin/main`, jamais directement sur `main`.
 - Messages de commit et descriptions de PR **en français** : un titre court, puis ce qui change et pourquoi.
-- Toute PR qui change l'extension monte la version dans `package.json` (correctif ou retouche : patch ; nouveauté : mineure).
-  Une PR de documentation seule ne la change pas. Détails : skill `studio-livrer-version`.
-- La description de PR finit par « Vérifié » (commandes et contrôles faits) et « Pas vérifié » (ce qui demande l'extension chargée).
+- Toute PR qui livre un changement dans l'app monte `desktop/package.json` (la version que reçoivent les apps) et,
+  si le contenu change (`src/`, `scripts/acp`), `package.json` : correctif ou retouche, patch ; nouveauté, mineure.
+  Une PR de documentation ou de tests seuls ne les change pas. La CI vérifie les deux. Détails : skill `studio-livrer-version`.
+- La description de PR finit par « Vérifié » (commandes et contrôles faits) et « Pas vérifié » (ce qui demande l'app installée).
+- Electron est épinglé (`desktop/package.json`). À chaque version de sécurité de sa branche, une PR qui ne monte que
+  lui, avec une nouvelle version de coquille ; la CI rejoue la mise à jour de bout en bout sur Mac et Windows.
 
 ## Skills
 
