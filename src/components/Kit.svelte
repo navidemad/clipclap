@@ -230,7 +230,7 @@ let longScene = $state(2);
         <label class="flex items-center gap-2">Langue <select class={fieldInline}><option>français</option><option>anglais</option></select></label>
         <label class="flex items-center gap-2"><input type="checkbox" class="size-5 accent-link" checked /> Les envoyer à ChatGPT</label>
       </div>
-      <label class={label}>Précisions <textarea rows="2" class="{field} font-normal"></textarea><span class={hint}>Aide sous le champ, en {@render name('hint')}.</span></label>
+      <label class={label}>Précisions <textarea aria-describedby="kHelp" rows="2" class="{field} font-normal"></textarea></label><p id="kHelp" class={hint}>Aide sous le champ, en {@render name('hint')}.</p>
     </section>
   </div>
 
@@ -385,7 +385,7 @@ let longScene = $state(2);
       {@render motif("Compteur d'avancement")}
       <div>
         <div class="flex justify-between text-xs"><span class="text-fg-muted">Vidéos</span><b class="tabular-nums">1 sur 3</b></div>
-        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1}>
+        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1} aria-valuetext="1 sur 3">
           <i class="block h-full origin-left bg-success move [transform:scaleX(0.33333)]"></i>
         </div>
       </div>

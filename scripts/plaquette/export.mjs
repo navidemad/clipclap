@@ -61,6 +61,21 @@ async function capturer(width) {
     const aria = `${id}-${width}.aria.yml`;
     const modal = page.locator('dialog[open]');
     const ouvert = await modal.count();
+    if (['I01', 'I02'].includes(id)) assert.equal(await page.getByRole('textbox', { name: 'Scénario IA', exact: true }).count(), 1, id);
+    if (['S01', 'S02', 'A03', 'A04', 'I04', 'P01', 'M01', 'D04'].includes(id))
+      assert.equal(await page.locator('li[aria-current=step]').count(), 1, id);
+    if (['P01', 'R01', 'R03', 'D01'].includes(id)) assert.equal(await page.locator('aside [aria-current=page]').count(), 1, id);
+    if (['A03', 'A04'].includes(id)) assert.equal(await page.getByRole('img', { name: /^Image clé/ }).count(), 6, id);
+    if (id === 'I04' || id === 'P01') {
+      const bars = page.getByRole('progressbar');
+      assert.equal(await bars.count(), 4, id);
+      for (const bar of await bars.all()) {
+        const now = await bar.getAttribute('aria-valuenow');
+        const max = await bar.getAttribute('aria-valuemax');
+        assert.ok(now !== null && Number(max) > 0 && Number(now) <= Number(max));
+        assert.equal(await bar.getAttribute('aria-valuetext'), now + ' sur ' + max);
+      }
+    }
     if (ouvert) {
       // ariaSnapshot parcourt aussi le DOM derrière showModal. Vérifier d’abord l’arbre fourni par Chromium.
       assert.ok(await modal.evaluate((el) => el.matches(':modal')), id);
