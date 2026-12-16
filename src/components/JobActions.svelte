@@ -54,7 +54,7 @@ const copy = async () => {
   try {
     await navigator.clipboard.writeText(job.prompt);
     manualCopy = false;
-    toast('Prompt copié');
+    toast('Consigne copiée');
   } catch {
     manualCopy = true;
   }
@@ -106,7 +106,7 @@ const copy = async () => {
           {ready ? 'Garder le fichier précédent' : 'Oublier cette demande'}
         </button>
       {/if}
-      <button type="button" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier le prompt</button>
+      <button type="button" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier la consigne</button>
       <label class="{item} cursor-pointer">
         <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
         <input

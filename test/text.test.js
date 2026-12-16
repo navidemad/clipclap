@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { cleanTitle, renderMd } from '../src/lib/text';
+import { cleanTitle, filmInfo, renderMd } from '../src/lib/text';
 
 describe('titre tiré de la description TikTok', () => {
   // La description sert de titre de page et de nom de projet : emoji et hashtags y font du bruit
@@ -32,4 +32,10 @@ describe('réponse de Claude mise en forme', () => {
     expect(h).not.toMatch(/<img|<script|<b>/);
     expect(h).toContain('&lt;script&gt;');
   });
+});
+
+test('la relecture explique les métadonnées du film sans réécrire les répliques ni les titres', () => {
+  expect(filmInfo('Parties : STANDALONE')).toBe('Film en une seule partie');
+  expect(filmInfo('Moteur : Trahison')).toBe('Thème du film · Trahison');
+  expect(filmInfo('Elle dit STANDALONE')).toBe('Elle dit STANDALONE');
 });

@@ -195,9 +195,9 @@ async function importFilm(page, text) {
 test('la copie manuelle reste utilisable quand le presse-papiers est indisponible', async (page) => {
   await importFilm(page, film);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
-  const details = page.locator('#detail details').filter({ hasText: 'Copier le prompt' }).first();
+  const details = page.locator('#detail details').filter({ hasText: 'Copier la consigne' }).first();
   await details.locator('summary').first().click();
-  await details.getByText('Copier le prompt', { exact: true }).click();
+  await details.getByText('Copier la consigne', { exact: true }).click();
   const zone = page.locator('#detail textarea[id^=prompt-]').first();
   await zone.waitFor();
   assert.ok(await zone.evaluate((el) => el.value.length > 0 && el.selectionStart === 0 && el.selectionEnd === el.value.length));

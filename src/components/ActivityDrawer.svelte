@@ -26,7 +26,7 @@ let drawer: HTMLDialogElement;
   <div class="flex h-full flex-col">
     <div use:slideDrawer class="grid cursor-grab touch-pan-y select-none gap-1 active:cursor-grabbing border-b border-border-subtle p-5">
       <div class="flex items-center justify-between">
-        <h2 id="activityTitle" class="text-lg font-semibold">Activité du projet</h2>
+        <h2 id="activityTitle" class="font-display text-lg font-bold">Activité du projet</h2>
         <Button size="sm" variant="ghost" aria-label="Fermer l’activité" onclick={()=>drawer.close()}><X size={18} aria-hidden="true" /></Button>
       </div>
       <p class="truncate text-sm text-fg-muted">{title}</p>

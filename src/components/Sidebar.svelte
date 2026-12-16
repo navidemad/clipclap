@@ -9,6 +9,7 @@ import Accounts from './Accounts.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import { field } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 
 export type View = 'create' | 'prod' | 'settings' | 'help';
 let {
@@ -43,7 +44,7 @@ const numbers = $derived.by(() => {
 const writingStatus = $derived(draft.live ? `${writerName(draft.live.writer)} ${draft.live.text ? 'écrit' : 'prépare'}…` : '');
 const draftProgress = $derived(draft.asr ? 'Transcription…' : writingStatus);
 const activeStatus = $derived(production.currentStatus());
-let dialog: HTMLDialogElement;
+let dialog = $state<HTMLDialogElement>();
 let target = $state<Project>();
 let name = $state('');
 let deleting = $state(false);
@@ -61,8 +62,8 @@ async function edit(project: Project, action: 'rename' | 'delete' | 'variant') {
   name = deleting && number ? `${project.title} · ${number}` : project.title;
   error = '';
   await tick();
-  dialog.showModal();
-  dialog.querySelector('input')?.select();
+  dialog?.showModal();
+  dialog?.querySelector('input')?.select();
 }
 async function submit(e: SubmitEvent) {
   e.preventDefault();
@@ -70,7 +71,7 @@ async function submit(e: SubmitEvent) {
   saving = true;
   try {
     const ok = deleting ? await onremove(target.key) : await production.renameProject(target.key, name);
-    if (ok) dialog.close();
+    if (ok) dialog?.close();
     else error = 'Modification impossible. Vérifie le journal et réessaie.';
   } finally {
     saving = false;
@@ -135,10 +136,9 @@ async function submit(e: SubmitEvent) {
     </a>
   </div>
 </aside>
-<dialog bind:this={dialog} aria-labelledby="projectEdit" oncancel={(e)=>{if(saving)e.preventDefault()}}
-  class="m-auto w-full max-w-[440px] rounded-card border border-border-subtle bg-card p-5 text-fg shadow-2xl backdrop:bg-black/60">
+<Dialog width="compact" bind:element={dialog} aria-labelledby="projectEdit" oncancel={(e)=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4" onsubmit={submit}>
-    <h2 class="text-lg font-semibold" id="projectEdit">{deleting ? 'Supprimer ce projet ?' : 'Renommer le projet'}</h2>
+    <h2 class="font-display text-lg font-bold" id="projectEdit">{deleting ? 'Supprimer ce projet ?' : 'Renommer le projet'}</h2>
     {#if deleting}
       <p class="[overflow-wrap:anywhere]">« {name} » et ses médias seront définitivement supprimés du studio. Les fichiers téléchargés resteront sur ton ordinateur.</p>
     {:else}
@@ -147,9 +147,9 @@ async function submit(e: SubmitEvent) {
     {/if}
     {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
     <div class="flex justify-end gap-2">
-      <Button disabled={saving} onclick={() => dialog.close()}>Annuler</Button>
+      <Button disabled={saving} onclick={() => dialog?.close()}>Annuler</Button>
       <Button type="submit" variant={deleting ? 'danger-ghost' : 'primary'} loading={saving}
         disabled={!deleting && !name.trim()} title={!name.trim() ? 'Indique un nom' : undefined}>{deleting ? 'Supprimer' : 'Enregistrer'}</Button>
     </div>
   </form>
-</dialog>
+</Dialog>

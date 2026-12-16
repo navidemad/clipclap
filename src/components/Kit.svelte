@@ -320,7 +320,7 @@ let scene = $state(2);
           <details class="relative">
             <summary aria-label="Autres actions" class="grid size-8 cursor-pointer list-none place-items-center rounded-control border border-border-strong hover:bg-card-hover [&::-webkit-details-marker]:hidden"><Ellipsis size={16} /></summary>
             <div class="floating-menu origin-top-left absolute left-0 z-20 mt-1 grid w-56 gap-0.5 rounded-md border border-border-strong bg-raised p-1 shadow-lg">
-              <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Copier le prompt</button>
+              <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Copier la consigne</button>
               <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Remplacer par un fichier</button>
             </div>
           </details>

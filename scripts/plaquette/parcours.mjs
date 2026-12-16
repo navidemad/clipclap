@@ -35,7 +35,7 @@ export async function parcours(page, photo) {
           r.onload = () => resolve(r.result);
           r.readAsDataURL(fichier);
         });
-        return { t: i / 3, data };
+        return { t: Math.round((i * 10) / 3) / 10, data };
       }),
     );
     const base = { at: Date.now(), transcript: 'Bravo ! Mais comment le piano joue-t-il encore tout seul ?', frames, duration: 2 };

@@ -296,3 +296,9 @@ les fichiers et les scripts de secours accessibles séparément.
 Sur une prise prête ou une demande en attente, `GenerationDialog` annonce le coût avant tout nouvel envoi.
 Annuler et Échap conservent la prise et la demande. Après un échec de récupération, garder au même endroit
 la recherche de la copie, l’ajout manuel et la génération payante. Une relance ne contourne pas les prérequis.
+
+### Dialogues de création et de reprise
+
+Le composant `ui/Dialog.svelte` conserve le dialogue natif, son focus et la touche Échap. Il partage le fond
+surélevé, le voile et les marges. La largeur dépend du contenu. Le titre utilise Unbounded en gras.
+La confirmation de génération dans le Kit montre ce cadre. Le volet d’activité garde son ouverture latérale.
