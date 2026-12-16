@@ -1962,3 +1962,29 @@ test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute 
   await page.locator('nav [data-project]').first().click();
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
 });
+
+test('les chaînes restent sur le poste après rechargement et une correction invalide conserve les liens', async (page) => {
+  const ouvrir = page.getByRole('button', { name: 'Chaînes TikTok' });
+  await ouvrir.click();
+  const fenetre = page.getByRole('dialog', { name: 'Chaînes TikTok' });
+  await fenetre.locator('input[type=file]').setInputFiles({
+    name: 'chaines.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('FR @Pomme\nEN @orange'),
+  });
+  await page.waitForFunction(() => document.querySelector('dialog[open] textarea')?.value.includes('@orange'));
+  await fenetre.getByText('Enregistrer la liste').click();
+  await fenetre.getByRole('link', { name: '@pomme' }).waitFor();
+  await page.reload();
+  await ouvrir.click();
+  const lien = fenetre.getByRole('link', { name: '@pomme' });
+  assert.equal(await lien.getAttribute('href'), 'https://www.tiktok.com/@pomme');
+  assert.equal(await lien.getAttribute('target'), '_blank');
+  await fenetre.getByText('Modifier la liste').click();
+  await fenetre.locator('textarea').fill('FR https://exemple.net');
+  await fenetre.getByText('Enregistrer la liste').click();
+  await fenetre.getByRole('alert').waitFor();
+  await page.keyboard.press('Escape');
+  await ouvrir.click();
+  assert.equal(await fenetre.getByRole('link').count(), 2);
+});

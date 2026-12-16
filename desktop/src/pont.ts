@@ -215,7 +215,7 @@ export function brancherPont({
     pageVidee?.();
     pageVidee = undefined;
   });
-  const permises = new Set(['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques', 'metaprompt']);
+  const permises = new Set(['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques', 'metaprompt', 'chaines']);
   function clesValides(cles: unknown) {
     const liste = Array.isArray(cles) ? cles : [cles];
     if (liste.some((cle) => typeof cle !== 'string' || !permises.has(cle))) throw new Error('Clé de réglage inconnue');
