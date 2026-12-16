@@ -260,6 +260,10 @@ utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binair
 
 ## Git et livraison
 
+- Vérifié le 16 décembre 2026 sur la pile de la plaquette, `pull_request.base.sha` peut rester sur l’ancienne
+  base après la mise à jour des branches. Dans la CI des PR, comparer la version au premier parent
+  du commit de fusion testé (`HEAD^1`). Sur un push, conserver `github.event.before`.
+
 - Travaille dans un worktree depuis `origin/main`, jamais directement sur `main`.
 - Vérifié le 16 décembre 2026, ce dépôt Git utilise SHA-256. Garder les 64 caractères des identifiants de commit
   pour la préparation et la vérification des releases. Le dépôt jetable de test doit aussi utiliser ce format.
