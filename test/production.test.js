@@ -217,6 +217,7 @@ test('si la copie locale est absente, la tâche reste à régler avec la marche 
     st: 'err',
     err: 'La copie est indisponible.',
     collectionFailed: true,
+    lastCollection: expect.any(Number),
     pendingResult: true,
     request: { id: 'unique' },
   });

@@ -1405,12 +1405,16 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
     };
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
-  await page.getByRole('button', { name: /^Récupérer : Vidéo/ }).click();
+  await page
+    .locator('#detail')
+    .getByRole('button', { name: /Récupérer la vidéo/ })
+    .click();
+  await page.getByText(/Dernière recherche/).waitFor();
   await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
   await page.getByRole('button', { name: 'Ajouter le fichier à la main' }).waitFor();
   const paid = page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ });
   assert.equal(await paid.isVisible(), false);
-  await page.getByText('Créer une autre vidéo · 1 génération de plus').click();
+  await page.getByText('Refaire cette vidéo · 1 génération de plus').click();
   await paid.click();
   await page.getByRole('dialog', { name: 'Nouvelle génération' }).waitFor();
   await page.keyboard.press('Escape');
@@ -1462,10 +1466,6 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const top = page.getByRole('region', { name: 'Avancement' });
   await top.getByText('Image de départ, scène 3', { exact: true }).waitFor();
-  const shortcut = page.locator('#detail').getByRole('button', { name: /Voir la récupération/ });
-  await shortcut.focus();
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.activeElement?.id === 'recover-vid:2');
   const choose = page.waitForEvent('filechooser');
   await page
     .locator('#detail')
@@ -1476,7 +1476,7 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await picker.setFiles([]);
   await top.getByText('Voir l’image à ajouter').click();
   await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:3');
-  await top.getByText('Terminer les images').click();
+  assert.equal(await top.locator('details').evaluate((el) => el.open), true);
   const resume = top.getByRole('button', { name: 'Abandonner la demande pour créer l’image' });
   await resume.click();
   await page.keyboard.press('Escape');

@@ -6,7 +6,7 @@ import { applyRemedy } from '@/lib/remedy';
 import Button from '../ui/Button.svelte';
 
 // Tâches en échec ou bloquées, une ligne par cause, avec le geste qui la règle.
-let { late, problems, onshow }: { late?: Job; problems: ReturnType<typeof problemGroups<Job>>; onshow: (job: Job) => void } = $props();
+let { problems, onshow }: { problems: ReturnType<typeof problemGroups<Job>>; onshow: (job: Job) => void } = $props();
 </script>
 
 
@@ -40,12 +40,13 @@ let { late, problems, onshow }: { late?: Job; problems: ReturnType<typeof proble
               {checking ? 'Vérification…' : 'Vérifier ' + production.service(j)}
             </Button>
           {/if}
-          {#if fix && !(fix.action === 'collect' && late?.id === j.id)}
+          {#if fix}
+            {@const label = fix.action === 'collect' ? (j.kind === 'video' ? 'Récupérer la vidéo' : 'Récupérer l’image') : fix.short ?? fix.label}
             <Button
               size="sm" class="shrink-0"
-              disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : undefined} aria-label="{fix.short ?? fix.label} · {j.label}"
+              disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : undefined} aria-label="{label} · {j.label}"
               title={fix.action === 'collect' && production.running ? 'Une production est en cours : attends la fin, ou clique sur Arrêter' : fix.label}
-              onclick={() => applyRemedy(j, fix)}>{fix.short ?? fix.label}</Button>
+              onclick={() => applyRemedy(j, fix)}>{label}</Button>
           {/if}
           <Button variant="ghost" size="sm" class="shrink-0" aria-label="{j.n ? 'Voir la scène' : 'Voir'} · {j.label}" onclick={() => onshow(j)}>{j.n ? 'Voir la scène' : 'Voir'}</Button>
         </li>

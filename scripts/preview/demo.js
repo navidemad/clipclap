@@ -111,7 +111,7 @@
       sent: Date.now() - 16 * 60000,
       request: { id: 'demo' },
       pendingResult: true,
-      err: 'Vidéo non reçue après 15 min. Essaie de récupérer la copie locale.',
+      err: 'Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération.',
     };
     st.jobs['img:3'] = { st: 'err', err: 'Compte Codex déconnecté. Reconnecte-le pour créer l’image.' };
     st.jobs['vid:3'] = { st: 'blocked', err: '« Image de départ, scène 3 » est en échec ou bloquée. Corrige-la d’abord.' };

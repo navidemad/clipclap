@@ -32,7 +32,7 @@ export function accountError(err: string) {
 export function remedies(err: string, site: string, pending = false, verified = false): Remedy[] {
   const out: Remedy[] = [];
   err = reasonOnly(err);
-  if (pending) out.push({ label: `Récupérer la copie locale de ${site}`, short: 'Récupérer', action: 'collect' });
+  if (pending) out.push({ label: `Récupérer le résultat de ${site}`, short: 'Récupérer', action: 'collect' });
   if (accountError(err)) {
     if (!verified) out.push({ label: `Reconnecter ${site}`, action: 'connect' });
     else if (!pending) out.push({ label: 'Réessayer', action: 'retry' });
