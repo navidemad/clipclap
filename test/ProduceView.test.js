@@ -312,14 +312,23 @@ test('réparer la scène 9 ne lance pas les douze images et la miniature du lot'
     retry.click();
     expect(one).toHaveBeenCalledExactlyOnceWith('img:9');
     expect(batch).not.toHaveBeenCalled();
-    const group = top.querySelector('button[aria-describedby="stepRetry"]');
+    const group = top.querySelector('#nextStep');
     expect(group.textContent).toContain('Générer 12 images et la miniature');
+    expect(top.querySelector('#stepRetry').textContent).toContain('13 générations sur ChatGPT');
     group.click();
+    expect(batch).not.toHaveBeenCalled();
+    const dialog = top.querySelector('dialog[open]');
+    expect(dialog.textContent).toContain('13 générations sur ChatGPT');
+    dialog.querySelector('button').click();
+    expect(batch).not.toHaveBeenCalled();
+    group.click();
+    top.querySelector('dialog[open]').querySelectorAll('button')[2].click();
     expect(batch).toHaveBeenCalledExactlyOnceWith(2);
     expect(one).toHaveBeenCalledOnce();
     production.ready = { ...production.ready, mini: true, 'scene:2': true };
     await tick();
     expect(group.textContent.trim()).toBe('Générer 11 images');
+    expect(top.querySelector('#stepRetry').textContent).toContain('11 générations sur ChatGPT');
   } finally {
     await unmount(app);
     vi.restoreAllMocks();

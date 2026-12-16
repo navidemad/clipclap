@@ -759,18 +759,19 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const discard = page.getByRole('region', { name: 'Avancement' }).getByText('Abandonner la demande de vidéo', { exact: true });
   await discard.waitFor();
-  assert.equal(await page.getByText('Générer les vidéos', { exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Générer les vidéos', exact: true }).count(), 0);
   await discard.click();
   await page.keyboard.press('Escape');
   await discard.click();
+  assert.match(await page.getByRole('dialog').innerText(), /quota Grok[\s\S]*sans relancer/);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmer l’abandon' }).click();
-  await page.getByText('Générer les vidéos', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Générer les vidéos', exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.attempts), []);
 });
 
 test('les vidéos Grok attendent la validation des images et la voix reste testable', async (page) => {
   await importFilm(page, film);
-  const generate = page.getByText('Générer les vidéos', { exact: true });
+  const generate = page.getByRole('button', { name: 'Générer les vidéos', exact: true });
   const individual = page.locator('#detail').getByText('Générer', { exact: true });
   assert.equal(await individual.count(), 0);
   await seedImages(page);
@@ -783,6 +784,12 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await validate.click();
   await pilot.waitFor();
   await generate.waitFor();
+  await generate.press('Enter');
+  const batch = page.getByRole('dialog', { name: 'Confirmer le lot' });
+  assert.match(await batch.innerText(), /3 générations sur Grok/);
+  await page.keyboard.press('Escape');
+  await batch.waitFor({ state: 'hidden' });
+  assert.ok(await generate.evaluate((el) => document.activeElement === el));
   assert.equal(await individual.count(), 1);
   // Un seul moteur vidéo : plus de choix à afficher.
   assert.equal(await page.getByRole('group', { name: 'Moteur vidéo' }).count(), 0);

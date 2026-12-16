@@ -76,11 +76,9 @@ const next = $derived.by(() => {
   return { label: 'Générer les vidéos', run: () => production.runStep(3), n: 3 };
 });
 // Le moteur reprend uniquement les fichiers manquants de l’étape lancée.
-const retries = $derived(
-  next.n && !(next.n === 2 && d2)
-    ? J.filter((j) => production.steps[next.n].f(j) && !production.ready[j.out] && production.st(j).st === 'err')
-    : [],
-);
+const batch = $derived(next.n && !(next.n === 2 && d2) ? J.filter((j) => production.steps[next.n].f(j) && !production.ready[j.out]) : []);
+const retries = $derived(batch.filter((j) => production.st(j).st === 'err'));
+let approval = $state<GenerationDialog>();
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
 const { pending, flagged, total } = $derived(qualitySummary(reviewed));
@@ -181,9 +179,16 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if next.n && !needsApproval && !problems.length}
         <div class="w-full"><AccountGuide site={next.n===3?'grok':'gpt'} target="nextStep" /></div>
       {/if}
-      <Button id="nextStep" variant="primary" aria-describedby={retries.length ? "stepRetry" : undefined} onclick={next.run}>{next.label}</Button>
-      {#if retries.length}
-        <p id="stepRetry" class="text-sm">Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.</p>
+      <Button id="nextStep" variant="primary" aria-haspopup={batch.length>=3?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>batch.length>=3?approval?.open():next.run()}>{next.label}</Button>
+      {#if batch.length}
+        <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · Durée variable selon le service.
+          {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
+        </p>
+        {#if batch.length>=3}
+          {#key batch.map(j=>j.id).join(',')}
+            <GenerationDialog bind:this={approval} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
+          {/key}
+        {/if}
       {/if}
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
@@ -232,7 +237,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
       {:else}
         <Button onclick={() => { if (!pilot) return; if (pilot.n) onselect(pilot.n); production.runOne(pilot.id); }}>Tester la voix sur la scène {pilot.n}</Button>
-        <span class="text-sm text-fg-muted">Génère uniquement cette scène de {pilot.duration} s pour vérifier la prononciation.</span>
+        <span class="text-sm text-fg-muted">1 génération sur Grok · Cette scène dure {pilot.duration} s. Vérifie la prononciation.</span>
       {/if}
     </div>
   {/if}

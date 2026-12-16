@@ -119,9 +119,10 @@ const copy = async () => {
     <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
   {/if}
 </div>
+{#if !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">1 génération sur {production.service(job)}</p>{/if}
 {/if}
 {#if ready && job.kind === 'image' && job.group === 'scene'}
   {#key production.urls[job.out]}

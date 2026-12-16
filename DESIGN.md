@@ -311,6 +311,8 @@ les fichiers et les scripts de secours accessibles séparément.
 
 ### Confirmer une nouvelle génération
 
+Afficher le nombre de demandes manquantes et le service. Dès trois demandes, confirmer le lot. Ne pas promettre de délai.
+
 Sur une prise prête ou une demande en attente, `GenerationDialog` annonce le coût avant tout nouvel envoi.
 Annuler et Échap conservent la prise et la demande. Après un échec de récupération, garder au même endroit
 la recherche du résultat, l’ajout manuel et l’abandon avec confirmation (`DiscardDialog`, y compris dans le menu).

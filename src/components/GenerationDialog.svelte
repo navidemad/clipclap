@@ -4,12 +4,14 @@ import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
 let {
+  count = 1,
   label,
   video,
   pending,
   ready,
   onconfirm,
 }: {
+  count?: number;
   label: string;
   video: boolean;
   pending: boolean;
@@ -23,18 +25,18 @@ export function open() {
 }
 </script>
 
-<Dialog heading="Nouvelle génération" width="short" bind:element={dialog} aria-labelledby={id} aria-describedby="{id}-detail">
+<Dialog heading={count>1?'Confirmer le lot':'Nouvelle génération'} width="short" bind:element={dialog} aria-labelledby={id} aria-describedby="{id}-detail">
   <div class="grid gap-4">
     <div id="{id}-detail" class="grid gap-2 text-sm">
       <p class="font-semibold">{label}</p>
-      <p>Cette demande compte pour une génération de plus. Une fois envoyée, elle ne peut plus être annulée.</p>
+      <p>{#if count>1}{count} générations sur {video?'Grok':'ChatGPT'}. Chaque demande envoyée peut compter dans ton quota.{:else}Cette demande compte pour une génération de plus sur {video?'Grok':'ChatGPT'}. Une fois envoyée, elle ne peut plus être annulée.{/if}</p>
       {#if pending}<p>Le résultat précédent peut encore arriver. Une nouvelle demande remplacera celle à récupérer.</p>{/if}
       {#if ready && video}<p>La vidéo actuelle restera dans les prises. Si tu la remplaces, il faudra refaire le montage et recaler les sous-titres de cette scène.</p>
       {:else if ready}<p>L’image actuelle restera dans les prises. Vérifie les éléments qui en dépendent après son remplacement.</p>{/if}
     </div>
     <div class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>
-      <Button variant="primary" onclick={() => {dialog?.close();onconfirm();}}>Confirmer la génération</Button>
+      <Button variant="primary" onclick={() => {dialog?.close();onconfirm();}}>{count>1?'Confirmer les '+count+' générations':'Confirmer la génération'}</Button>
     </div>
   </div>
 </Dialog>
