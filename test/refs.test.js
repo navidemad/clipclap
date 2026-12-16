@@ -1,7 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
 import { montageSteps } from '../src/lib/platform';
-import { problemGroups, projectStage, projectStatus, refLabel, remaining, remedies, verdict } from '../src/lib/refs';
+import {
+  foldDone,
+  groupProjects,
+  problemGroups,
+  projectStage,
+  projectStatus,
+  refLabel,
+  remaining,
+  remedies,
+  verdict,
+} from '../src/lib/refs';
 import { read } from './load.js';
 
 describe('libellés des références', () => {
@@ -254,5 +264,35 @@ describe('état d’un projet dans la liste', () => {
       count: '4/7',
     });
     expect(projectStage('Source · adaptation à demander')).toEqual({ group: 'todo', tone: 'wait' });
+  });
+});
+
+describe('projets rangés par ce qu’ils attendent', () => {
+  const rows = [
+    { key: 'a', status: 'Montage préparé' },
+    { key: 'b', status: 'À régler · 1 vidéo sur 3' },
+    { key: 'c', status: 'En production' },
+    { key: 'd', status: 'Package à importer' },
+    { key: 'e', status: 'Montage préparé' },
+  ];
+  const group = (list) => groupProjects(list, (r) => projectStage(r.status).group);
+  // Avec la liste par date, un film bloqué descendait sous les films finis et sortait de l'écran.
+  test('ce qui demande un geste passe devant, les films finis en dernier, sans changer l’ordre par date', () => {
+    expect(group(rows).map((g) => [g.label, g.rows.map((r) => r.key).join('')])).toEqual([
+      ['À toi de jouer', 'bd'],
+      ['En cours', 'c'],
+      ['Terminés', 'ae'],
+    ]);
+  });
+  test('un groupe vide ne laisse pas de titre orphelin', () => {
+    expect(group(rows.slice(0, 1)).map((g) => g.id)).toEqual(['done']);
+    expect(group([])).toEqual([]);
+  });
+  // Replier « Terminés » ne doit jamais faire disparaître le film sur lequel on travaille.
+  test('« Terminés » replié garde les plus récents et le film ouvert', () => {
+    const done = ['a', 'b', 'c', 'd', 'e'];
+    expect(foldDone(done, false, (k) => k === 'e')).toEqual(['a', 'b', 'c', 'e']);
+    expect(foldDone(done, false, () => false)).toEqual(['a', 'b', 'c']);
+    expect(foldDone(done, true, () => false)).toEqual(done);
   });
 });

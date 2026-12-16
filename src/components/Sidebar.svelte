@@ -5,6 +5,7 @@ import Settings from '@lucide/svelte/icons/settings';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { type Project, production, projects } from '@/lib/production.svelte';
+import { foldDone, groupProjects, projectStage } from '@/lib/refs';
 import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import Brand from './Brand.svelte';
@@ -50,6 +51,16 @@ const numbers = $derived.by(() => {
 const writingStatus = $derived(draft.live ? `${writerName(draft.live.writer)} ${draft.live.text ? 'écrit' : 'prépare'}…` : '');
 const draftProgress = $derived(draft.asr ? 'Transcription…' : writingStatus);
 const activeStatus = $derived(production.currentStatus());
+// L'état affiché de chaque projet : le travail du moteur d'abord, puis le film chargé ou le brouillon en cours.
+const rows = $derived(
+  projects.list.map((p) => {
+    const loaded = p.key === `pkg:${production.pkg?.id}`;
+    const live = loaded ? activeStatus : draftProgress && p.key === `draft:${draft.d.id}` ? draftProgress : p.status;
+    return { p, loaded, status: production.statutTravail(p.key) ?? live };
+  }),
+);
+const groups = $derived(groupProjects(rows, (r) => projectStage(r.status).group));
+let allDone = $state(false);
 let dialog = $state<HTMLDialogElement>();
 let target = $state<Project>();
 let name = $state('');
@@ -95,15 +106,21 @@ async function submit(e: SubmitEvent) {
     </div>
   </div>
   <nav aria-label="Projets" class="flex min-h-28 flex-1 flex-col gap-1 overflow-y-auto border-t border-border-subtle pt-3">
-    <p class="mb-1 flex items-baseline justify-between px-2 text-xs font-semibold text-fg-muted">
-      Mes projets{#if projects.list.length}<span class="font-normal tabular-nums">{projects.list.length}</span>{/if}
-    </p>
-    {#each projects.list as p (p.key)}
-      {@const loaded = p.key === `pkg:${production.pkg?.id}`}
-      <ProjectRow project={p} number={numbers.get(p.key)} active={p.key === current}
-        status={production.statutTravail(p.key) ?? (loaded ? activeStatus : draftProgress && p.key === `draft:${draft.d.id}` ? draftProgress : p.status)}
-        preview={loaded ? (production.ready.mini ? production.urls.mini : null) : undefined}
-        busy={draft.busy || !!production.statutTravail(p.key) || (loaded && production.running)} onopen={() => onopen(p.key)} onaction={(action) => edit(p,action)} />
+    {#each groups as g (g.id)}
+      {@const shown = g.id === 'done' ? foldDone(g.rows, allDone, (r) => r.p.key === current) : g.rows}
+      <p class="mt-2 mb-1 flex items-baseline justify-between px-2 text-xs font-semibold text-fg-muted first:mt-0">
+        {g.label}<span class="font-normal tabular-nums">{g.rows.length}</span>
+      </p>
+      {#each shown as { p, loaded, status } (p.key)}
+        <ProjectRow project={p} number={numbers.get(p.key)} active={p.key === current} {status}
+          preview={loaded ? (production.ready.mini ? production.urls.mini : null) : undefined}
+          busy={draft.busy || !!production.statutTravail(p.key) || (loaded && production.running)} onopen={() => onopen(p.key)} onaction={(action) => edit(p,action)} />
+      {/each}
+      {#if g.id === 'done' && g.rows.length > shown.length || (g.id === 'done' && allDone && g.rows.length > 3)}
+        <Button variant="ghost" size="sm" align="start" onclick={() => (allDone = !allDone)}>
+          {allDone ? 'Réduire' : g.rows.length - shown.length === 1 ? 'Voir l’autre film terminé' : `Voir les ${g.rows.length - shown.length} autres`}
+        </Button>
+      {/if}
     {:else}
       <p class="px-2 text-xs text-fg-muted">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
     {/each}
