@@ -113,7 +113,7 @@ Autres motifs du studio :
 - **Miniature TikTok** — Dans Produire, un dialogue règle le titre, le badge facultatif, le moment et les planches de la prochaine image. Enregistrer ne déclenche aucune génération.
 - **Projet** — Miniature 9:16 ou pictogramme, titre et état court. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans la barre latérale, une carte `card` avec une ligne par service avec son état en clair. Le bouton de vérification tourne pendant le diagnostic.
+- **Comptes** — Dans le pied de la barre latérale, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Le pire état l’emporte (`accountsSummary`). Il ouvre au-dessus de lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Désactivé ou en cours d’envoi, il garde un fond transparent pour une action discrète. Sinon il utilise
@@ -178,10 +178,12 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 5. Mise en page
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
-- Le lien « Kit UI » en bas de la barre latérale ouvre une fenêtre isolée pour préserver le projet en cours.
+- Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
 - Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque, « Nouveau projet » et l’import,
-  « Mes projets » avec leur nombre, la carte des comptes, puis Réglages, Dépannage et Kit UI. Une ligne choisie (projet ou page)
-  prend `bg-accent/12` et un contour `accent/25`. Contenu à 40 px des bords, 1 180 px au plus.
+  « Mes projets » avec leur nombre, puis un pied fixe d’une rangée : le résumé des comptes à gauche, la roue dentée des
+  Réglages et, dans le coin, le Dépannage. Ces deux icônes ont une infobulle et un nom accessible. Un projet choisi
+  prend `bg-accent/12` et un contour `accent/25`, l’icône de la page ouverte `bg-accent/12` et le lilas `link`
+  (variante `current:` de `Button`). Contenu à 40 px des bords, 1 180 px au plus.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (320 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte, 20 (`gap-5`) entre cartes.

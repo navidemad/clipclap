@@ -15,7 +15,7 @@ Laisse le Studio télécharger ses outils (500 à 550 Mo). Tu peux suivre l’av
 1. Dans **Dépannage → Comptes reliés au Studio**, clique sur **Connecter Codex (ChatGPT)**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
 3. Recommence avec **Connecter Grok Build** pour les vidéos et **Connecter Claude Code** si tu utilises Claude.
-4. Dans la barre latérale, clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
+4. En bas de la barre latérale, ouvre **Comptes**, puis clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
 
 Sur Mac, le terminal peut te demander d’ouvrir le fichier `connexion-….command` que le Studio vient de créer.
 
