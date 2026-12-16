@@ -247,6 +247,7 @@ function show(j: Job) {
 
 <TikTokPreview
   bind:open={tiktok}
+  onthumbnail={() => (editing = true)}
   onscene={(n) => {
     sel = n;
     requestAnimationFrame(() => {

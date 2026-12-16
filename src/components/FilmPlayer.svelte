@@ -3,6 +3,7 @@ import Check from '@lucide/svelte/icons/check';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
+import Storyboard from './Storyboard.svelte';
 import Button from './ui/Button.svelte';
 
 let {
@@ -148,7 +149,7 @@ $effect(() => {
     {:else if img}
       <img src={img} alt="Image de départ de la scène {scene?.n}" />
     {:else}
-      <div class="grid size-full place-items-center text-center text-sm text-fg-muted">Scène {scene?.n}<br />à venir</div>
+      {#if scene}<Storyboard {scene} />{/if}
     {/if}
   </PhonePreview>
   <div class="grid content-start gap-4">
@@ -162,7 +163,7 @@ $effect(() => {
       <p class="text-sm text-fg-muted tabular-nums">{fmt(t)} / {fmt(total)}, {readyVideos} vidéo{readyVideos > 1 ? 's' : ''} prête{readyVideos > 1 ? 's' : ''} sur {scenes.length}</p>
       {/if}
       {#if scene && !vid}
-        <p class="text-sm text-warning">{img ? "Pas encore de vidéo : l'image de départ s'affiche pendant la durée de la scène." : 'Ni image ni vidéo pour cette scène.'}</p>
+        <p class="text-sm text-warning">{img ? "Pas encore de vidéo : l'image de départ s'affiche pendant la durée de la scène." : 'Storyboard provisoire · Les répliques suivent la durée prévue.'}</p>
       {/if}
     </div>
     <div class="flex items-center gap-2 {inline?'order-first':''}">
@@ -191,7 +192,7 @@ $effect(() => {
           >
             <span class="w-16 shrink-0 text-fg-muted tabular-nums">{fmt(starts[i])}</span>
             <span class="min-w-0 grow truncate">Scène {s.n} : {s.title}</span>
-            <span class="text-xs text-fg-muted">{#if media(jobOut(`vid:${s.n}`))}vidéo <Check size={14} class="inline" aria-hidden="true" />{:else}{media(jobOut(`img:${s.n}`)) ? 'image seule' : 'à venir'}{/if}</span>
+            <span class="text-xs text-fg-muted">{#if media(jobOut(`vid:${s.n}`))}vidéo <Check size={14} class="inline" aria-hidden="true" />{:else}{media(jobOut(`img:${s.n}`)) ? 'image seule' : 'storyboard'}{/if}</span>
           </button>
         </li>
       {/each}

@@ -63,6 +63,7 @@ import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import QualityReview from './QualityReview.svelte';
+import Storyboard from './Storyboard.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
@@ -469,7 +470,7 @@ let longScene = $state(2);
     </div>
     <div class="flex items-start gap-6">
       <PhonePreview subtitle="Ma robe ?! Qui a fait ça ?" caption="La Robe Volée : elle découvre qui a volé sa robe le jour J" {safe} chrome={chromeOn}>
-        <div class="size-full bg-linear-to-b from-link to-sunk"></div>
+        <Storyboard scene={{n:1,title:'La robe disparue',change:'Maëlle découvre le cintre vide.'}} />
       </PhonePreview>
       <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
         <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes dans le montage, sans l’interface TikTok. Le lecteur partage la musique et les sous-titres avec l’aperçu.</p>
