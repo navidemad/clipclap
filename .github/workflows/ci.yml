@@ -37,9 +37,6 @@ jobs:
           else
             node scripts/ci/check-version.mjs "$BASE"
           fi
-          if ! git diff --quiet "$BASE" HEAD -- CHANGELOG.md .github/workflows/ci.yml scripts/ci/; then
-            echo "complet=true" >> "$GITHUB_OUTPUT"
-          fi
       # Les agents lancent la suite dans leur worktree. Rejouer les releases, les changements de CI et les PR externes.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         if: &suite github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.fork || steps.version.outputs.complet == 'true'

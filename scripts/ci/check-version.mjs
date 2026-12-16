@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { changelog, checkVersion, manifest } from './versions.mjs';
+import { appendFileSync } from 'node:fs';
+import { changelog, checkVersion, manifest, needsFullSuite } from './versions.mjs';
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
 const [base, branch] = process.argv.slice(2);
@@ -15,3 +16,6 @@ checkVersion({
   notes: files.includes(changelog) ? read('HEAD', changelog) : '',
   previous: git('ls-tree', '--name-only', base, '--', changelog) ? read(base, changelog) : '',
 });
+
+// Sur une PR, le champ before de l’événement peut être vide ou désigner une autre branche.
+if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `complet=${needsFullSuite(files)}\n`);
