@@ -65,7 +65,8 @@ describe('téléchargements', () => {
       recolle.set(b, pos);
       pos += b.byteLength;
     }
-    expect(recolle).toEqual(octets);
+    // Comparaison octet à octet sans le diff de toEqual, trop lent sur 16 Mo pour un runner de CI.
+    expect(Buffer.compare(recolle, octets)).toBe(0);
     expect(appels.at(-1)).toEqual(['terminer', 'transfert']);
   });
 
