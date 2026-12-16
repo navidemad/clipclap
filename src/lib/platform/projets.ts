@@ -1,0 +1,18 @@
+// Les identifiants de média ne sont jamais des chemins. Les objets File conservent leur nom et leur date.
+export type Media = { id: string; taille: number; type: string; nom?: string; modifie?: number };
+export type Magasin = 'state' | 'media' | 'pkgs';
+export type Ligne = ['state' | 'pkgs', string, string] | ['media', string, Media];
+export type Mode = 'save' | 'restore' | 'migration';
+
+export interface Projets {
+  active(): Promise<boolean>;
+  preparer(lignes: Ligne[]): Promise<string[]>;
+  valider(lignes: Ligne[], mode: Mode, retraits: string[]): Promise<void>;
+  lire(magasin: Magasin, cle: string): Promise<string | Media | undefined>;
+  cles(magasin: Magasin): Promise<string[]>;
+  instantane(): Promise<Ligne[]>;
+  supprimer(cle: string): Promise<void>;
+  ouvrir(media: Media): Promise<string | null>;
+  bloc(cle: string, bloc: Uint8Array): Promise<void>;
+  terminer(cle: string, annuler: boolean): Promise<void>;
+}

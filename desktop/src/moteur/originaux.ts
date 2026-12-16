@@ -17,7 +17,9 @@ import {
 import { join } from 'node:path';
 
 export const BLOC = 8 * 1024 * 1024;
-export type Media = { id: string; taille: number; type: string; nom?: string; modifie?: number };
+
+import type { Media } from '../../../src/lib/platform/projets.ts';
+
 const identifiant = /^[0-9a-f]{64}$/;
 export function mediaValide(m: Media) {
   return (

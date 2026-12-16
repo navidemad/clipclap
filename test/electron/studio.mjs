@@ -287,3 +287,54 @@ test('Whisper transcrit en français puis fonctionne hors ligne', { skip: !proce
     }
   }
 });
+
+test('une vidéo reste inaccessible avant validation, puis accepte la lecture partielle sans exposer de chemin', async () => {
+  const profil = 'originaux';
+  let { app, page } = await lancer({ profil });
+  let id;
+  try {
+    await assert.rejects(
+      page.evaluate(() => window.studio.projets.lire('secret', 'film')),
+      /Clé de projet invalide/,
+    );
+    const obtenu = await page.evaluate(async () => {
+      const p = window.studio.projets;
+      if (!(await p.active())) {
+        await p.preparer([]);
+        await p.valider([], 'migration', []);
+      }
+      const octets = new TextEncoder().encode('abcdefgh');
+      const somme = async (v) => crypto.subtle.digest('SHA-256', v);
+      const id = new Uint8Array(await somme(await somme(octets))).toHex();
+      const media = { id, taille: 8, type: 'video/mp4' };
+      const cle = await p.ouvrir(media);
+      await p.bloc(cle, octets);
+      await p.terminer(cle, false);
+      const url = '/media/' + id;
+      const avant = (await fetch(url)).status;
+      await p.valider([['media', 'a:video:1', media]], 'save', []);
+      const extrait = await fetch(url, { headers: { Range: 'bytes=2-4' } });
+      const fin = await fetch(url, { headers: { Range: 'bytes=-2' } });
+      const refuse = await fetch(url, { headers: { Range: 'bytes=10-' } });
+      return {
+        id,
+        avant,
+        extrait: [extrait.status, extrait.headers.get('content-range'), await extrait.text()],
+        fin: await fin.text(),
+        refuse: refuse.status,
+      };
+    });
+    id = obtenu.id;
+    assert.deepEqual(obtenu, { id, avant: 404, extrait: [206, 'bytes 2-4/8', 'cde'], fin: 'gh', refuse: 416 });
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer({ profil }));
+  try {
+    assert.equal(await page.evaluate(async (id) => (await fetch('/media/' + id)).text(), id), 'abcdefgh');
+    await page.evaluate(() => window.studio.projets.supprimer('pkg:a'));
+    assert.equal(await page.evaluate(async (id) => (await fetch('/media/' + id)).status, id), 404);
+  } finally {
+    await app.close();
+  }
+});

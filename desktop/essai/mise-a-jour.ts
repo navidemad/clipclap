@@ -185,6 +185,11 @@ try {
   etape('Fusibles vérifiés. Relance de la 0.1.1');
   const second = lancer(app);
   await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('Studio local 0.1.1 démarré'), 60_000);
+  await jusqua(
+    'moteur SQLite du paquet installé',
+    () => readFileSync(journal, 'utf8').includes('Moteur 0.1.1 disponible') && existsSync(join(profil, 'studio.sqlite')),
+    60_000,
+  );
   const version = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).devDependencies.electron;
   const lancement = readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].split('\n')[0];
   if (!lancement.includes(`(Electron ${version},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
