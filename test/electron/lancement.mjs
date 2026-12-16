@@ -2,13 +2,28 @@ import assert from 'node:assert/strict';
 import { _electron } from 'playwright';
 
 // Seuls les essais de fermeture et de réouverture ont besoin d'une vraie transition isVisible().
-export function lancerElectron({ env, reouverture = false, ...options }) {
+export async function lancerElectron({ env, reouverture = false, ...options }) {
   const mode = process.env.STUDIO_VISIBLE === '1' ? 'visible' : reouverture ? 'inactive' : 'masquee';
-  return _electron.launch({
+  const app = await _electron.launch({
     ...options,
     // Une liaison encore en cours à la fin du test ne doit pas ouvrir un dialogue système.
     env: { ...process.env, STUDIO_FERMETURE: 'quitter', ...env, STUDIO_FENETRES_ESSAI: mode },
   });
+  try {
+    // Même une fenêtre masquée peut lancer Terminal ou cmd.exe hors du profil jetable.
+    await app.evaluate(({ shell }) => {
+      const ouvertures = [];
+      shell.openPath = async (chemin) => {
+        ouvertures.push(chemin);
+        return '';
+      };
+      shell.openPath.ouvertures = ouvertures;
+    });
+    return app;
+  } catch (error) {
+    await app.close();
+    throw error;
+  }
 }
 
 // Si le lancement échoue avant de rendre l’app au test, son bloc finally ne peut pas libérer le profil Windows.
