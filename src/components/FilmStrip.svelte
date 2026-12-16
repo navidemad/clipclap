@@ -92,7 +92,7 @@ function arrows(event: KeyboardEvent) {
           {:else}
             <span class="relative flex flex-wrap gap-1 whitespace-nowrap [&_.badge]:max-w-full [&_.badge]:whitespace-normal [&_.badge]:gap-0.5 [&_.badge]:px-0.5" aria-hidden="true">
               {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
-                <span class="max-w-full rounded-control bg-sunk"><StatusBadge status={STATES[key].status} label={['late','err','blocked','run'].includes(key) ? `${name} · ${STATES[key].word}` : name}/></span>
+                <span class="max-w-full rounded-control bg-sunk"><StatusBadge status={STATES[key].status} label={['late','unfound','err','blocked','run'].includes(key) ? `${name} · ${STATES[key].word}` : name}/></span>
               {/each}
             </span>
           {/if}

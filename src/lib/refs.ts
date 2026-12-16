@@ -20,6 +20,13 @@ export type Remedy = { label: string; short?: string } & (
 function reasonOnly(err: string) {
   return err.replace(/\. Vérifie le compte et son quota dans Dépannage\.$/i, '');
 }
+export function recoveryLabel(kind: 'image' | 'video', failed?: boolean) {
+  if (failed) return 'Réessayer la récupération';
+  return kind === 'video' ? 'Récupérer la vidéo' : 'Récupérer l’image';
+}
+export function discardLabel(kind: 'image' | 'video') {
+  return kind === 'video' ? 'Abandonner la demande de vidéo' : 'Abandonner la demande d’image';
+}
 export function accountError(err: string) {
   // La liaison ajoute parfois ce conseil à une erreur sans rapport avec le compte.
   const reason = reasonOnly(err);

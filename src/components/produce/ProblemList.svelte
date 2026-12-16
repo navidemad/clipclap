@@ -1,7 +1,7 @@
 <script lang="ts">
 import { desktop } from '@/lib/bureau.svelte';
 import { type Job, production } from '@/lib/production.svelte';
-import { accountError, type problemGroups, remedies } from '@/lib/refs';
+import { accountError, type problemGroups, recoveryLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import Button from '../ui/Button.svelte';
 
@@ -41,7 +41,7 @@ let { problems, onshow }: { problems: ReturnType<typeof problemGroups<Job>>; ons
             </Button>
           {/if}
           {#if fix}
-            {@const label = fix.action === 'collect' ? (j.kind === 'video' ? 'Récupérer la vidéo' : 'Récupérer l’image') : fix.short ?? fix.label}
+            {@const label = fix.action === 'collect' ? recoveryLabel(j.kind,production.st(j).collectionFailed) : fix.short ?? fix.label}
             <Button
               size="sm" class="shrink-0"
               disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : undefined} aria-label="{label} · {j.label}"

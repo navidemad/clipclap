@@ -303,7 +303,8 @@ les fichiers et les scripts de secours accessibles séparément.
 
 Sur une prise prête ou une demande en attente, `GenerationDialog` annonce le coût avant tout nouvel envoi.
 Annuler et Échap conservent la prise et la demande. Après un échec de récupération, garder au même endroit
-la recherche de la copie, l’ajout manuel et la génération payante. Une relance ne contourne pas les prérequis.
+la recherche du résultat, l’ajout manuel et l’abandon avec confirmation (`DiscardDialog`, y compris dans le menu).
+Indiquer que les autres générations attendent. Lister les prérequis ensemble et garder la relance payante repliée.
 
 ### Dialogues de création et de reprise
 

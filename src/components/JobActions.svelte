@@ -8,19 +8,21 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
-import { accountError, remedies } from '@/lib/refs';
+import { accountError, discardLabel, recoveryLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import CompareImages from './CompareImages.svelte';
+import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
 import { field } from './ui';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
 let { job, awaitingResult }: { job: Job; awaitingResult: boolean } = $props();
+let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
-const key = $derived(cardState(ready, s.st, s.pendingResult));
+const key = $derived(cardState(ready, s.st, s.pendingResult, s.collectionFailed));
 const generating = $derived(job.kind === 'video' ? 'Grok génère' : 'Codex génère');
 const item =
   'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
@@ -102,8 +104,8 @@ const copy = async () => {
         <button type="button" class={item} disabled={production.running} title={busy} onclick={() => {close(); production.approveImages();}}>Valider les images</button>
       {/if}
       {#if late && !s.collectionFailed && (ready || blocked)}
-        <button type="button" class={item} disabled={production.running} title={busy ?? 'Vérifie le résultat avant d’oublier la demande.'} onclick={() => {close(); production.keepPrevious(job.id);}}>
-          {ready ? 'Garder le fichier précédent' : 'Oublier cette demande'}
+        <button type="button" class="{item} text-danger" aria-haspopup="dialog" disabled={production.running} title={busy} onclick={() => {close();menu?.querySelector('summary')?.focus();discard?.open();}}>
+          {discardLabel(job.kind)}
         </button>
       {/if}
       <button type="button" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier la consigne</button>
@@ -124,11 +126,12 @@ const copy = async () => {
     </div>
   </details>
 </div>
+{#if late}<DiscardDialog bind:this={discard} {job}/>{/if}
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
-{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : s.err}</p>{/if}
+{#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : s.err}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if late && s.request && !busy}
-  {@const action = job.kind === 'video' ? 'Récupérer la vidéo' : 'Récupérer l’image'}
+  {@const action = recoveryLabel(job.kind,s.collectionFailed)}
   <Button size="sm" id="action-{job.id}" aria-label="{action} · {job.label}"
     onclick={() => production.collectOne(job.id)}>{action}</Button>
 {/if}
