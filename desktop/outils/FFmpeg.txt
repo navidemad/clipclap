@@ -1,0 +1,35 @@
+Studio local utilise FFmpeg pour la lecture et le montage, sans garantie.
+FFmpeg est une marque de Fabrice Bellard. https://ffmpeg.org
+
+Lecture avec Electron 46.0.0-beta.4, Chromium 160.0.8195.20
+Copyright (c) the FFmpeg developers et auteurs cités dans CREDITS.chromium.
+La bibliothèque dynamique libffmpeg.dylib (Mac) ou ffmpeg.dll (Windows) est
+sous GNU LGPL version 2.1 ou ultérieure. Voir COPYING.LGPLv2.1, CREDITS.chromium
+et LICENSES.chromium.txt dans ce dossier. Le Studio ne limite ni les modifications
+pour ton usage ni l’ingénierie inverse nécessaire au débogage de ces modifications.
+
+Les sources correspondantes sont proposées sans frais au même endroit que le
+programme, dans le fichier sources-ffmpeg-electron-46.0.0-beta.4.tar.gz de la
+version téléchargée sur https://github.com/navidemad/studio-tiktok/releases.
+Révision Chromium FFmpeg 69fcec9338cdd9f1c48ee80851c2edbb337328b7.
+L’archive contient l’arbre d’origine, les configurations et le correctif Electron
+du 2 août 2022 qui règle le chemin de chargement sur Mac. Pour appliquer ce
+correctif sur l’arbre seul, exécuter dans ffmpeg la commande suivante.
+  git apply ../link_with_loader_path.patch
+
+Pour reconstruire dans l’environnement Electron, suivre
+https://www.electronjs.org/docs/latest/development/build-instructions-gn
+avec la révision v46.0.0-beta.4. La synchronisation applique déjà le correctif.
+Le dossier src/third_party/ffmpeg correspond aux sources ci-dessus.
+Conserver ffmpeg_branding="Chrome" et is_component_ffmpeg=true.
+La bibliothèque peut être remplacée par une version compatible dans une copie
+de l’application. Sous Windows, elle se trouve à côté du programme. Sous Mac,
+elle est dans Contents/Frameworks/Electron Framework.framework/Libraries.
+Après remplacement sur Mac, la copie doit être signée de nouveau pour être lancée.
+
+Montage avec FFmpeg et ffprobe 8.1.4
+Les deux programmes sont exécutés séparément et distribués sous GNU GPL version 3
+ou ultérieure. Tu peux les modifier et les redistribuer sous cette licence.
+Dans le dossier des outils et dans chaque archive téléchargée, video/sources
+contient le code complet et la procédure de compilation, y compris les dépendances.
+Les licences se trouvent dans video/licences, dont COPYING.GPLv3.
