@@ -42,12 +42,12 @@ onMount(() => {
   if (custom) catalogs.load();
   return () => catalogs.clear();
 });
-const path = $derived(production.outDir?.name ?? `Téléchargements/${safe(settings.folder)}`);
+const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(settings.folder)}`}/${production.folder || '<titre du film>'}`);
 </script>
 
 {#snippet ok(section: string)}
   <span class="text-sm font-semibold text-success fade {confirmation.saved === section ? 'opacity-100' : 'opacity-0'}" aria-live="polite"
-    >{#if confirmation.saved === section}Réglages enregistrés <Check size={16} class="inline" aria-hidden="true" />{/if}</span
+    >{#if confirmation.saved === section}{section === 'writers' ? 'Profil enregistré' : 'Enregistré'} <Check size={16} class="inline" aria-hidden="true" />{/if}</span
   >
 {/snippet}
 
@@ -169,8 +169,9 @@ const path = $derived(production.outDir?.name ?? `Téléchargements/${safe(setti
 
   <section class="{card} grid gap-4" aria-labelledby="tOut">
     <h2 id="tOut" class="text-lg font-semibold">Dossier des films</h2>
+    <label class={label} for="projectPath">{production.folder?'Chemin du film ouvert':'Exemple de chemin pour un film'}</label>
     <div class="flex items-center gap-3">
-      <input readonly aria-label="Chemin du film" title={path} value={path}
+      <input id="projectPath" readonly aria-label="Chemin du film" title={path} value={path}
         class="min-w-0 flex-1 truncate rounded-control border border-border-subtle bg-input px-3 py-2 font-mono text-xs" />
       <Button variant="secondary" size="sm" title="Par exemple, {exampleDir()}" onclick={() => production.chooseOutDir()}>
         <FolderOpen size={16} aria-hidden="true" />Choisir un dossier

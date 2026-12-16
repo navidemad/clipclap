@@ -156,7 +156,7 @@ export async function parcours(page, photo) {
   await page.locator('summary').filter({ hasText: 'Avancé' }).click();
   await photo('R02', 'Options avancées', 'SettingsView', '#tTech', 'section');
   await clic('Personnalisé');
-  await photo('R03', 'Choix des modèles', 'SettingsView', bouton(/Actualiser les modèles/));
+  await photo('R03', 'Choix des modèles', 'SettingsView', page.getByText('Liste des modèles indisponible', { exact: true }));
   await page
     .locator('input[accept=".studio-local"]')
     .setInputFiles({ name: 'exemple.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
