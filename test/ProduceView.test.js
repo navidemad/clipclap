@@ -21,6 +21,8 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(target.querySelector('[aria-label="À régler"]')).toBeNull();
     expect(target.querySelector('[aria-label="Avancement"]').textContent).toContain('Récupérer l’image · Planche de Maëlle');
     expect(target.textContent).not.toContain('Récupère d’abord le résultat de');
+    expect(target.querySelector('#detail').textContent).toContain('On découvre que la robe a disparu.');
+    expect(production.pkg.scenes[0].change).toBe('on découvre que la robe a disparu.');
     const card = target.querySelector('article');
     expect(card.textContent).toContain('À récupérer');
     expect(card.querySelector('a').getAttribute('href')).toBe('#recover-char:MAELLE');
@@ -47,7 +49,7 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(cause.compareDocumentPosition(recover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     panel.open = true;
     expect(target.querySelector('[aria-label="Avancement"] [role="status"]').classList.contains('sr-only')).toBe(false);
-    expect(panel.querySelector('button[aria-label="Voir · Planche de Inès"]')).toBeTruthy();
+    expect(panel.querySelector('button[aria-label="Voir · Planche d’Inès"]')).toBeTruthy();
     expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelectorAll('li')).toHaveLength(2);
     // Le bandeau traite déjà cette demande. La ligne garde la navigation et les autres récupérations.

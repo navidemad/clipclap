@@ -350,7 +350,11 @@ describe('Kit UI (DESIGN.md, section 4)', () => {
       .find((s) => s.startsWith('4. Composants'));
     const motifs = [...section.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);
     expect(motifs.length).toBeGreaterThan(15);
-    expect(motifs.filter((m) => !kit.includes(`motif('${m}')`) && !kit.includes(`motif("${m}")`))).toEqual([]);
+    // Le composant intégré porte déjà son propre titre. Le parcours D04 en vérifie l’unicité.
+    const library = 'Bibliothèque de personnages';
+    expect(kit).toContain('<Adaptation');
+    expect(read(`${DIR}/CharacterLibrary.svelte`)).toContain(`${library}</h3>`);
+    expect(motifs.filter((m) => m !== library && !kit.includes(`motif('${m}')`) && !kit.includes(`motif("${m}")`))).toEqual([]);
   });
   test('chaque classe de ui.ts y est montrée', () => {
     const exported = [...read(`${DIR}/ui.ts`).matchAll(/export const (\w+)/g)].map((m) => m[1]);

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
-import { durationLabel } from '@/lib/text';
+import { durationLabel, sentenceStart } from '@/lib/text';
 import JobActions from '../JobActions.svelte';
 import SubtitleEditor from '../SubtitleEditor.svelte';
 import Thumb from '../Thumb.svelte';
@@ -41,7 +41,7 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
       {#each alerts as alert (alert)}<p>{alert}</p>{/each}
     </Notice>
   {/if}
-  {#if scene.change}<p class="text-sm text-fg-muted">{scene.change}</p>{/if}
+  {#if scene.change}<p class="text-sm text-fg-muted">{sentenceStart(scene.change)}</p>{/if}
   {#each [[im, "Image · ChatGPT"], [vi, 'Vidéo · Grok']] as const as [j, title] (title)}
     {#if j}
       {@const count=production.takesFor(j.out).length}
