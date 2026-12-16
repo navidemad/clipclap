@@ -340,9 +340,14 @@ Dans `.agents/skills/` (lus par Codex, et par Claude Code via `.claude/skills`) 
 
 ### Revue de la plaquette avec Claude Code
 
-`bun run revue` installe Impeccable pour ce projet, reconstruit la plaquette puis ouvre Claude Code avec Fable.
-Dans la session, lance séparément `/impeccable critique src/components/App.svelte` et
-`/impeccable audit src/components/App.svelte`. Pour ces deux commandes, évalue les écrans du Studio
+`bun run revue` installe Impeccable dans le projet et reconstruit la plaquette. Le lanceur transmet
+`scripts/plaquette/prompt.md` à deux sessions Claude Fable indépendantes, une par commande Impeccable
+(`critique` puis `audit`, cible `src/components/App.svelte`). Le lanceur exécute lui-même `context` et
+`detect` et archive les résultats dans `~/.clipclap/revues/`. `bun run revue:historique` affiche les écarts
+sans appeler Claude. Vérifié le 16 décembre 2026, une critique avec deux évaluations déléguées a émis
+trois événements `result` dans le même flux Claude. Attends la fin du processus pour retenir la synthèse.
+
+Pour les deux commandes, évalue les écrans du Studio
 réunis dans `.output/plaquette/`. Le HTML est la visionneuse. Lis `REVUE.md` et `manifest.json` dans ce dossier,
 ouvre les PNG individuels aux deux largeurs et cite les références (ex. `P02-1180`).
 Pour l’audit, confronte les fichiers `.aria.yml` aux composants du manifeste, à `DESIGN.md` et aux tests.

@@ -74,11 +74,19 @@ les médias, les échanges IA et l’état du disque sont simulés.
   ou `Studio.png` pour la planche fixe. Cite les retours avec la référence et la largeur, par exemple `P02-1180`.
 - Pour un agent, joins `REVUE.md`, `manifest.json`, `Studio.png` et les PNG et fichiers ARIA concernés.
   Pour une revue complète, transmets le dossier.
-- Dans Claude Code, `bun run revue` prépare la plaquette et ouvre Fable depuis le terminal.
-  Si l’export est déjà à jour et la skill installée, ouvre directement `claude --model fable`.
-  Lance `/impeccable critique src/components/App.svelte` pour le parcours, puis
-  `/impeccable audit src/components/App.svelte` pour les contrôles techniques. Dans Codex, le préfixe est
-  `$impeccable`. La cible est le Studio et ses vues référencées dans le manifeste.
+- Avec Claude Code installé et connecté, `bun run revue` vérifie Impeccable, refait les captures et lance
+  deux évaluations Fable sans intervention. Le prompt de `scripts/plaquette/prompt.md` et la plaquette
+  sont destinés à Claude. Cette commande consomme du quota. Utilise `bun run plaquette` pour les captures seules.
+- Ouvre `~/.clipclap/revues/historique.md` ou lance `bun run revue:historique` pour comparer les itérations
+  de tous les worktrees de cette machine, sans nouvel appel à Claude. Chaque dossier daté conserve la
+  plaquette HTML autonome, le manifeste, les consignes, les preuves Impeccable, `critique.md`, `audit.md`
+  et `resultats.json` (notes, modèles, refus et PNG lus avec succès). Le HTML contient les images.
+- Si une session échoue, l’autre rapport est conservé et la commande signale l’échec. La comparaison
+  garde la dernière paire complète comme référence. Un rapport sans lecture confirmée d’un PNG individuel
+  reste dans le dossier, sans note dans la comparaison. Vérifie aussi les différences de couverture et les
+  limites indiquées par Fable avant de conclure à une régression.
+- Pour une revue interactive sans archivage, ouvre `claude --model fable` puis utilise
+  `/impeccable critique src/components/App.svelte` ou `/impeccable audit src/components/App.svelte`.
 
 Dans `manifest.json`, chaque référence donne le composant principal et, pour chaque largeur (1 440 et 1 180 px),
 le PNG et la représentation accessible Playwright (`.aria.yml`, page ou dialogue actif).
