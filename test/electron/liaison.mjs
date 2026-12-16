@@ -45,7 +45,11 @@ const morceaux = [];
 for await (const m of process.stdin) { morceaux.push(m); const b = Buffer.concat(morceaux); if (b.length >= 4 && b.length >= 4 + b.readUInt32LE(0)) break; }
 const q = JSON.parse(Buffer.concat(morceaux).toString('utf8', 4));
 if(q.agent==='codex' && !q.check) appendFileSync(${JSON.stringify(join(donnees, 'envois.log'))},(q.collect?'collect':'envoi')+' '+(q.collect??q.id)+'\\n');
-if(q.text==='interrompre') {
+if(q.agent==='codex'&&q.text?.length>45){
+ process.stdout.write(t({started:true}));
+ await new Promise(ok=>setTimeout(ok,1600));
+ process.stdout.write(Buffer.concat([t({part:readFileSync(${JSON.stringify(join(racine, 'src/public/icon128.png'))}).toString('base64')}),t({done:true})]));
+}else if(q.text==='interrompre') {
   process.stdout.write(t({started:true}));
   process.exitCode=1;
 } else if (q.text === 'bloque') {
@@ -69,7 +73,14 @@ async function lancer(env) {
     args: [join(racine, 'desktop'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     // Une réponse peut arriver avant la fermeture effective du port. Ne jamais bloquer le nettoyage
     // de Playwright sur un dialogue natif si le dernier hôte est encore en train de sortir.
-    env: { ...process.env, STUDIO_FERMETURE: 'quitter', STUDIO_DONNEES: join(donnees, 'profil'), STUDIO_CONTENU: contenu, ...env },
+    env: {
+      ...process.env,
+      STUDIO_FERMETURE: 'quitter',
+      STUDIO_DONNEES: join(donnees, 'profil'),
+      STUDIO_CONTENU: contenu,
+      STUDIO_TELECHARGEMENTS: join(donnees, 'sortie'),
+      ...env,
+    },
   });
   const page = await app.firstWindow();
   await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
@@ -297,6 +308,73 @@ test('après rupture, le moteur recherche la copie locale sans reposter la consi
     const fin = Date.now() + 7000;
     while (journal().length < 2 && Date.now() < fin) await new Promise((r) => setTimeout(r, 50));
     assert.deepEqual(journal(), ['envoi ' + id, 'collect ' + id]);
+  } finally {
+    await app.close();
+  }
+});
+
+test('une planche reste au bon film après destruction de la fenêtre, la pause empêche le second envoi', async () => {
+  const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_DONNEES: join(donnees, 'atelier') });
+  try {
+    page.setDefaultTimeout(7500);
+    await page.getByText('Importer un package', { exact: true }).first().click();
+    await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
+    await page.getByText('Importer ce package').click();
+    await page.getByText('Générer les planches', { exact: true }).waitFor();
+    const ordre = await page.evaluate(async () => {
+      const [projet] = await window.studio.projets.cles('pkgs');
+      const t = window.studio.travaux;
+      window.retour = [];
+      t.ecouter((e) => window.retour.push(e));
+      return { projet, revision: await t.revision(projet), action: { etape: 1 } };
+    });
+    await assert.rejects(
+      page.evaluate((o) => window.studio.travaux.lancer({ ...o, revision: 'ancienne' }), ordre),
+      /changé/,
+    );
+    await page.evaluate((o) => window.studio.travaux.lancer(o), ordre);
+    try {
+      await page.waitForFunction(() => window.retour.some((s) => s.progres?.gpt?.stage.includes('Demande envoyée')));
+    } catch (e) {
+      console.log(await page.evaluate(() => window.retour));
+      throw e;
+    }
+    await assert.rejects(
+      page.evaluate((o) => window.studio.projets.supprimer('pkg:' + o.projet), ordre),
+      /production/,
+    );
+    await page.evaluate((o) => window.studio.travaux.arreter(o.projet, false), ordre);
+    const win = await app.browserWindow(page);
+    await win.evaluate((b) => b.destroy());
+    const retour = app.waitForEvent('window', { timeout: 12000 });
+    await app.evaluate(({ app }) => app.emit('second-instance', {}, [], process.cwd(), {}));
+    const suite = await retour;
+    await suite.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
+    await suite.evaluate(
+      () =>
+        new Promise((ok, non) => {
+          const t = window.studio.travaux;
+          const limite = setTimeout(() => non(new Error('Production encore active')), 15000);
+          const terminer = () => {
+            clearTimeout(limite);
+            retirer();
+            ok();
+          };
+          const retirer = t.ecouter((s) => {
+            if (s.etat === 'termine') terminer();
+          });
+          void t.liste().then((l) => {
+            if (!l.length) terminer();
+          });
+        }),
+    );
+    const medias = await suite.evaluate(() => window.studio.projets.cles('media'));
+    assert.equal(medias.length, 1);
+    assert.ok(medias[0].startsWith(ordre.projet + ':'));
+    await assert.rejects(
+      suite.evaluate((o) => window.studio.travaux.lancer(o), ordre),
+      /changé/,
+    );
   } finally {
     await app.close();
   }

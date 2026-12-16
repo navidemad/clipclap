@@ -16,6 +16,7 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 export function log(text: string, error = false, filmId?: string) {
   activity.entries.unshift({ at: Date.now(), text, error, filmId });
   if (activity.entries.length > 400) activity.entries.length = 400;
+  if (globalThis.window?.atelier) return; // La fenêtre garde la main sur le journal partagé.
   // Gardé entre deux ouvertures du studio : une production dure souvent plus longtemps que l'onglet
   scheduleSave();
 }

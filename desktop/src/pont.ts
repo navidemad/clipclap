@@ -4,10 +4,12 @@ import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notificat
 import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
 import type { DemandeMontage } from '../../src/lib/platform/montage.ts';
 import type { Projets } from '../../src/lib/platform/projets.ts';
+import type { Avancement, OrdreProduction } from '../../src/lib/platform/travaux.ts';
 import { montageCommand } from './commande.ts';
 import type { Dossiers } from './dossiers.ts';
 import type { Generations } from './generations.ts';
 import type { Liaisons } from './liaison.ts';
+import type { Atelier } from './moteur/atelier.ts';
 import type { Operation } from './moteur/commandes.ts';
 import type { Montages } from './moteur/montages.ts';
 import type { Moteur } from './moteur/supervision.ts';
@@ -39,6 +41,7 @@ export function brancherPont({
   moteur,
   generations,
   montages,
+  atelier,
   stockage,
   telechargements,
   dossiers,
@@ -52,6 +55,7 @@ export function brancherPont({
   moteur: Moteur;
   generations: Generations;
   montages: Montages;
+  atelier: Atelier;
   stockage: Stockage;
   telechargements: Telechargements;
   dossiers: Dossiers;
@@ -61,11 +65,79 @@ export function brancherPont({
   outils: Outils;
   connecter: (agent: unknown) => Promise<void>;
 }) {
+  const commandes = new Set([
+    'projets:active',
+    'projets:lire',
+    'projets:ouvrir',
+    'projets:bloc',
+    'projets:terminer',
+    'projets:valider',
+    'liaison:ouvrir',
+    'liaison:poster',
+    'liaison:fermer',
+    'stockage:lire',
+    'dossier:actuel',
+    'dossier:verifier',
+    'telechargements:ouvrir',
+    'telechargements:bloc',
+    'telechargements:terminer',
+    'telechargements:annuler',
+  ]);
+  // Un rechargement de la fenêtre ne doit jamais interrompre l’écriture d’une prise de l’atelier.
+  const copies = new Map<string, () => void>();
   const gerer = (canal: string, f: (...args: unknown[]) => unknown) =>
     ipcMain.handle(`studio:${canal}`, (event, ...args) => {
-      if (!appelValide(event, fenetre())) throw new Error('Appel refusé');
+      const interne = atelier.autorise(event);
+      if (interne ? !commandes.has(canal) && !canal.startsWith('atelier:') : canal.startsWith('atelier:') || !appelValide(event, fenetre()))
+        throw new Error('Appel refusé');
+      if (canal === 'projets:supprimer' && atelier.occupe(String(args[0]).replace(/^pkg:/, '')))
+        throw new Error('Arrête la production de ce film avant de le supprimer.');
+      if (canal === 'projets:valider') {
+        const [lignes, mode, retraits] = args;
+        const verifier = (magasin: string, cle: string) => {
+          const id = magasin === 'media' ? cle.split(':')[0] : cle;
+          if (interne ? id !== atelier.projet || magasin === 'pkgs' : atelier.occupe(id))
+            throw new Error('Le film est en cours de production.');
+        };
+        if (interne && mode !== 'save') throw new Error('Écriture refusée');
+        for (const [m, c] of lignes) verifier(m, c);
+        for (const c of retraits ?? []) verifier('media', c);
+      }
+      if (canal === 'projets:ouvrir') {
+        const source = event.sender;
+        return moteur.projets({ nom: 'ouvrir', args: [args[0]] }).then((cle) => {
+          if (typeof cle !== 'string') return cle;
+          const annuler = () => {
+            copies.get(cle)?.();
+            void moteur.projets({ nom: 'terminer', args: [cle, true] }).catch(() => {});
+          };
+          const navigation = (d: { isMainFrame: boolean; isSameDocument: boolean }) => {
+            if (d.isMainFrame && !d.isSameDocument) annuler();
+          };
+          if (source.isDestroyed()) annuler();
+          else {
+            source.once('destroyed', annuler);
+            source.on('did-start-navigation', navigation);
+            copies.set(cle, () => {
+              copies.delete(cle);
+              source.removeListener('destroyed', annuler);
+              source.removeListener('did-start-navigation', navigation);
+            });
+          }
+          return cle;
+        });
+      }
+      if (canal === 'projets:terminer') copies.get(args[0])?.();
+      if (canal === 'liaison:ouvrir') args.push(event.sender);
       return f(...args);
     });
+  gerer('travaux:revision', (p) => atelier.revision(String(p)));
+  gerer('travaux:liste', () => atelier.liste());
+  gerer('travaux:lancer', (o) => atelier.lancer(o as OrdreProduction));
+  gerer('travaux:arreter', (p, i) => atelier.arreter(String(p), i === true));
+  gerer('atelier:debut', () => atelier.debut());
+  gerer('atelier:fin', (m, e) => atelier.fin(String(m), e === true));
+  gerer('atelier:progres', (p) => atelier.progres(p as Avancement));
   gerer('montage:lancer', (d) => montages.lancer(d as DemandeMontage));
   gerer('montage:annuler', (p) => montages.annuler(String(p)));
   gerer('montage:etat', (p) => montages.etat(String(p)));
@@ -86,9 +158,12 @@ export function brancherPont({
   ] satisfies (keyof Projets)[];
   for (const nom of operations) gerer('projets:' + nom, (...args) => moteur.projets({ nom, args } as Operation));
   // Les messages de l'hôte ne partent que vers la page du studio qui a ouvert le port.
-  gerer('liaison:ouvrir', (id) => {
-    const destinataire = fenetre()?.webContents;
+  gerer('liaison:ouvrir', (id, cible) => {
+    const destinataire = cible as Electron.WebContents;
+    const detruire = () => liaisons.fermer(String(id), 0);
+    destinataire.once('destroyed', detruire);
     liaisons.ouvrir(String(id), (e) => {
+      if ('fin' in e) destinataire.removeListener('destroyed', detruire);
       generations.evenement(String(id), e);
       if (destinataire && !destinataire.isDestroyed()) destinataire.send('studio:liaison', id, e);
     });

@@ -32,6 +32,7 @@ import { Generations } from './generations.ts';
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
+import { Atelier } from './moteur/atelier.ts';
 import { Montages } from './moteur/montages.ts';
 import { Moteur } from './moteur/supervision.ts';
 import { Outils } from './outils.ts';
@@ -90,7 +91,6 @@ let fermetureEnDemande = false;
 let masquee = false;
 let arrierePlan = false;
 let auPremierPlan = () => {};
-let navigation = () => {};
 let actualiser = () => {};
 
 // Hors paquet, STUDIO_FERMETURE (attendre ou quitter) répond à la place de l'utilisateur dans les tests.
@@ -283,9 +283,6 @@ function ouvrir() {
   ouverte.once('ready-to-show', () => {
     if (!masquee && fenetre === ouverte) ouverte.show();
   });
-  ouverte.webContents.on('did-start-navigation', (details) => {
-    if (details.isMainFrame && !details.isSameDocument) navigation();
-  });
   fenetre.on('close', (event) => {
     if (fermetureAutorisee) return;
     event.preventDefault();
@@ -457,7 +454,12 @@ void app.whenReady().then(() => {
     actualiser();
   });
   servir(racine, moteur, montages);
+  const atelier = new Atelier(moteur, join(ici, 'preload.cjs'), (suivi) => {
+    actualiser();
+    if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:travaux', suivi);
+  });
   brancherPont({
+    atelier,
     montages,
     generations,
     moteur,
@@ -479,7 +481,7 @@ void app.whenReady().then(() => {
       if (erreur) throw new Error(`Impossible d’ouvrir le terminal : ${erreur}`);
     },
   });
-  occupation = () => ({ liaisons: liaisons.nombre, montage: montages.actif, transferts: telechargements.actifs });
+  occupation = () => ({ liaisons: liaisons.nombre + Number(atelier.actif), montage: montages.actif, transferts: telechargements.actifs });
   // L'app installée prépare ses outils dès le premier lancement, puis réessaie toutes les 30 minutes si besoin.
   if (app.isPackaged) {
     setTimeout(installerOutils, 3000);
@@ -487,9 +489,6 @@ void app.whenReady().then(() => {
       if (!outils.prets()) void installerOutils();
     }, __CONFIG__.intervalle);
   }
-  navigation = () => {
-    void moteur.projets({ nom: 'abandonner', args: [] }).catch(() => {});
-  };
   auPremierPlan = () => {
     if (fermetureAutorisee) return;
     masquee = false;
@@ -546,6 +545,7 @@ void app.whenReady().then(() => {
     arretEnCours = true;
     actualiser = () => {};
     veille.liberer();
+    atelier.fermer();
     icone?.destroy();
     void Promise.allSettled([
       liaisons.toutArreter(),
