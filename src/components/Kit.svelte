@@ -4,6 +4,7 @@ import GenerationDialog from './GenerationDialog.svelte';
 import ActionMenu from './ui/ActionMenu.svelte';
 
 let generation: GenerationDialog;
+let batch: GenerationDialog;
 
 import DialogueCheck from './DialogueCheck.svelte';
 import MixEditor from './MixEditor.svelte';
@@ -173,6 +174,8 @@ let longScene = $state(2);
     </div>
     {@render motif('Nouvelle génération')}
     <div><Button onclick={()=>generation.open()}>Refaire la vidéo</Button></div>
+    <div><Button onclick={()=>batch.open()}>Générer les images et la miniature</Button> <span class={hint}>13 générations sur ChatGPT · Durée variable selon le service.</span></div>
+    <GenerationDialog bind:this={batch} count={13} label="Générer les images et la miniature" video={false} ready={false} pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     <GenerationDialog bind:this={generation} label="Vidéo, scène 2" video ready pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     {@render motif('Activité du projet')}
     <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>

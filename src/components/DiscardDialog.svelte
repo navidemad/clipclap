@@ -24,6 +24,7 @@ async function confirm() {
       <strong>{job.label}</strong>
       <p>ClipClap ne cherchera plus ce résultat, même s’il arrive plus tard. Cette action est définitive.</p>
       <p>{production.ready[job.out] ? 'Tu gardes le fichier précédent.' : 'Cette tâche reviendra à « À faire ».'}</p>
+      <p>La demande a peut-être déjà compté dans ton quota {production.service(job)}. Si le résultat apparaît plus tard, télécharge-le et ajoute le fichier à la main sans relancer la génération.</p>
       <p>Tu devras relancer la production toi-même. Chaque nouvelle demande comptera pour une génération de plus.</p>
     </div>
     <div class={dialogActions}>

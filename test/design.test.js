@@ -436,7 +436,7 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     const bar = read('src/components/produce/ProduceStatus.svelte');
     expect(bar).toContain('aria-label="Avancement"');
     expect(bar.indexOf('{:else if late}')).toBeGreaterThan(-1);
-    expect(bar.indexOf('{:else if late}')).toBeLessThan(bar.indexOf('onclick={next.run}'));
+    expect(bar.indexOf('{:else if late}')).toBeLessThan(bar.indexOf('id="nextStep"'));
     // Même commande pour la recherche et son nouvel essai, ou démarrage de l’étape.
     expect(bar.match(/<Button[^>]*variant="primary"/g)).toHaveLength(2);
     // Les autres blocs de l'écran n'ajoutent pas une seconde action principale

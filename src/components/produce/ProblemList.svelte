@@ -30,6 +30,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
             {#if fix?.action === 'connect'}
               <span class="text-xs text-fg-muted">{desktop.instructions[agent] || 'Déjà reconnecté ? Vérifie ton compte avant de réessayer.'}</span>
             {/if}
+            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">1 génération sur {production.service(j)}</span>{/if}
             {#if inactive || wait}<span id="wait-{j.id}">{inactive?'Attends la fin de la production.':wait}</span>{/if}
             {#if waiting.length}
               <span class="text-xs text-fg-muted">En attente · {waiting.map((w) => w.label).join(', ')}</span>
@@ -48,7 +49,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
               : fix.action === 'collect' ? recoveryLabel(j.kind,production.st(j).collectionFailed) : fix.short ?? fix.label}
             <Button
               id={fix.action === 'collect' ? `recover-${j.id}` : undefined} size="sm" class="shrink-0"
-              disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : undefined} aria-label={retryScene ? undefined : `${label} · ${j.label}`}
+              disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : fix.action==="retry"?`retryCost-${j.id}`:undefined} aria-label={retryScene ? undefined : `${label} · ${j.label}`}
               title={fix.action === 'collect' && production.running ? 'Une production est en cours : attends la fin, ou clique sur Arrêter' : fix.label}
               onclick={() => applyRemedy(j, fix)}>{label}</Button>
           {/if}
