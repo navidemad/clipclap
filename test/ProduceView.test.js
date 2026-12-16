@@ -202,7 +202,7 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
     expect(choose).toHaveBeenCalledOnce();
     expect(save).not.toHaveBeenCalled();
     const buttons = [...top.querySelectorAll('button')];
-    inFiles.find((b) => b.textContent.includes('Enregistrer les médias dans le dossier')).click();
+    inFiles.find((b) => b.textContent.includes('Copier les images et vidéos')).click();
     expect(save).toHaveBeenCalledOnce();
     expect(top.textContent).not.toContain('Rythme des dialogues');
     // Tant qu’il manque une image, aucune nouvelle vidéo ne doit être proposée.

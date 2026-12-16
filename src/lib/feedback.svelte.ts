@@ -1,6 +1,8 @@
 /* Fil d'activité (par film dans le tiroir, complet dans Dépannage), message éphémère et notification
    système quand l'onglet du studio n'est pas au premier plan. */
+
 import { get, put } from './db';
+import { restoreCopyMessage } from './delivery';
 export interface Entry {
   at: number;
   text: string;
@@ -68,7 +70,10 @@ export async function flushActivity() {
 }
 export async function loadActivity() {
   const saved = await get<Entry[]>('state', '__activity').catch(() => undefined);
-  if (Array.isArray(saved)) activity.entries = [...activity.entries, ...saved].slice(0, 400);
+  if (Array.isArray(saved)) {
+    for (const entry of saved) if (entry.error) entry.text = restoreCopyMessage(entry.text);
+    activity.entries = [...activity.entries, ...saved].slice(0, 400);
+  }
 }
 /** Prévient l'utilisateur hors de l'onglet (production longue laissée tourner) */
 export function notify(text: string) {

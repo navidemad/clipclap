@@ -440,6 +440,21 @@ test('un délai dépassé ne perd pas sa demande en continuant la file ou en rel
   await p.runStep(1);
   expect(codex).toHaveBeenCalledTimes(1);
 });
+test('la reprise de copie reste compréhensible dans le Studio, même dans un ancien journal', async () => {
+  const { copyFailure, restoreCopyMessage } = await import('../src/lib/delivery');
+  const stale = 'Ouvre le Studio pour enregistrer ce fichier.';
+  const message = copyFailure(stale);
+  expect(message).not.toContain('Ouvre le Studio');
+  expect(message).toContain('« Copier les images et vidéos »');
+  expect(copyFailure('Accès refusé.')).toContain('Accès refusé. Vérifie');
+  expect(copyFailure('Accès refusé.')).not.toMatch(/\.\)|\.\./);
+  expect(
+    restoreCopyMessage(
+      `Fichier gardé dans le Studio. Vérifie le dossier puis clique sur « Enregistrer les médias dans le dossier » dans « Fichiers du film » (${stale}).`,
+    ),
+  ).toBe(message);
+  expect(restoreCopyMessage('Autre erreur.')).toBe('Autre erreur.');
+});
 test('si le dossier refuse la copie, le film garde sa vidéo et le journal désigne le bouton de reprise', async () => {
   const { activity } = await import('../src/lib/feedback.svelte');
   const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue(6);
@@ -449,7 +464,7 @@ test('si le dossier refuse la copie, le film garde sa vidéo et le journal dési
     expect(await (await p.media('video:1')).text()).toBe('clip');
     const incident = activity.entries.find((e) => e.filmId === p.pkg.id && e.error);
     expect(incident?.text).toContain('Accès refusé');
-    expect(incident.text).toContain('« Enregistrer les médias dans le dossier »');
+    expect(incident.text).toContain('« Copier les images et vidéos »');
     await p.open(p.pkg.id);
     expect(p.state.copyMissing).toBe(true);
     output.mockResolvedValue(undefined);

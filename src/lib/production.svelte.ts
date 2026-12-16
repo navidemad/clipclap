@@ -12,6 +12,7 @@ import { takeKey, takeSource } from './takes';
 
 import { type FilmFiles, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
+import { copyFailure } from './delivery';
 import type { Draft } from './draft.svelte';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
 import { mediaResponse, validateMedia } from './media';
@@ -87,8 +88,6 @@ export interface StoredPkg {
   origin: string;
 }
 export type Conn = 'unknown' | 'checking' | 'ok' | 'bad';
-
-export const downloadMediaLabel = 'Enregistrer les médias dans le dossier';
 
 class Production {
   private logFilm(text: string, error = false) {
@@ -583,7 +582,7 @@ class Production {
       if (!manual) this.stage(j, 'Copie de la vidéo dans le dossier du film');
       await this.saveFile(j, blob);
     } catch (e) {
-      this.deliveryError = `Fichier gardé dans le Studio. Vérifie le dossier puis clique sur « ${downloadMediaLabel} » dans « Fichiers du film » (${errText(e)}).`;
+      this.deliveryError = copyFailure(errText(e));
       this.logFilm(this.deliveryError, true);
       await this.markCopyMissing(true);
     }
