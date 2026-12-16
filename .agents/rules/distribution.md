@@ -1,0 +1,91 @@
+# Distribution de ClipClap
+
+## Qualification et publication
+
+- Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
+  commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
+  dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.
+- Si le changement touche Windows, son installateur ou des outils et chemins communs aux deux systèmes,
+  lance aussi `gh workflow run desktop.yml --ref <branche>` avant fusion. Ce workflow manuel qualifie
+  Windows sans publier. Aucun runner Mac n’est requis. Les PR ordinaires d’interface restent sur `bun run ci`.
+- Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
+  vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
+  Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
+  Vérifié en décembre 2026 avec Bun 1.4.5, `--frozen-lockfile` accepte une version du workspace périmée.
+  La préparation de release régénère donc `bun.lock` hors ligne. La CI n’y accepte que la nouvelle version du bureau.
+  Elle refuse aussi une base périmée. Voir la skill `studio-livrer-version`.
+- Garde `scripts/acp` hors des workspaces avec son propre verrou.
+- Vérifié en décembre 2026 sous Windows, le processus Bun de qualification a résolu Electron dans son cache
+  global sans `dist/LICENSE`. Résoudre le paquet depuis `desktop/` dans un nouveau processus Node après installation.
+- La fusion ne publie rien. `bun run release publish` retrouve le commit de fusion de la dernière
+  PR de release sur le premier parent de `origin/main`. Il vérifie la PR, sa CI, son changelog et le canal signé.
+  Construire dans la copie isolée de ce commit. Ne jamais substituer la tête de main.
+  `publier.yml` attend le commit complet et l’empreinte des fichiers testés. Il réserve la clé à la signature
+  après les tests Windows et publie le canal en dernier. Ne pas déclencher ce workflow à la main.
+- Vérifié le 16 décembre 2026, définir `STUDIO_OUTILS_REELS` pour inclure le film complet dans l’essai de mise à jour.
+  Les deux paquets utilisent la version d’Electron épinglée dans `desktop/package.json`.
+  Le [parcours installé](../../docs/architecture/qualification-46.md) restaure un film avant de lancer la production d’un autre.
+  Vérifié en décembre 2026 sous Windows, le dialogue d’import peut se fermer avant l’écriture de `__activity`.
+  Attendre l’entrée du film dans le journal avant de comparer les instantanés lors du refus du fichier suivant.
+- Sans compte Apple : electron-builder 26.18.1 avec `identity: '-'` et `hardenedRuntime: false` produit une signature
+  ad hoc qui passe `codesign --verify --deep --strict`. Sur une PR, electron-builder saute cette signature sauf avec
+  `CSC_FOR_PULL_REQUEST=true` : l'app modifiée échoue alors à codesign (« code has no resources but signature indicates
+  they must be present »). Sous Windows, Bun ne crée pas `node_modules/.bin/*.cmd` : appeler `bun run electron-builder`. Un zip téléchargé par Node n'a pas d'attribut de quarantaine :
+  la nouvelle app se lance sans nouvel accord de Gatekeeper.
+- L'index est signé en ed25519 (clés publiques dans `desktop/src/cles.ts`, privées seulement dans les secrets
+  `STUDIO_UPDATE_KEY` et `STUDIO_UPDATE_KEY_SECOURS`) et donne taille et SHA-256 de chaque paquet. La coquille refuse
+  un index non signé, une version égale ou plus ancienne, un fichier dont la taille ou l'empreinte diffère.
+- La version prête s'installe à la fermeture (SIGTERM sous Mac, WM_CLOSE sous Windows déclenchent `will-quit`).
+  Pour modifier `desktop/src/mise-a-jour.ts`, `installer.ts` ou `index-signe.ts`, relancer l'essai de bout en bout :
+  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts`. Seuls les deux installateurs jetables
+  de cet essai sont sans compression. Conserver la compression des paquets de distribution.
+
+## Page de téléchargement
+
+- Vérifié le 16 décembre 2026, le dépôt s'appelle `navidemad/clipclap` (ex `studio-tiktok`, dont GitHub redirige
+  les liens git et de release, pas la page). La page de téléchargement `navidemad.github.io/clipclap` est servie
+  en mode « legacy » depuis la branche `codex/studio-pages`, copie manuelle du contenu de `site/` : fusionner `site/`
+  sur main ne la met pas en ligne. `site/telechargement.js` compare `browser_download_url` à l'adresse du dépôt :
+  après un renommage, la page publiée n'affiche plus que le lien de secours tant que cette branche n'est pas mise à jour.
+
+## Caches de qualification
+
+- Les caches d’essai de `desktop.yml` sont distincts des lots publiés. Vérifier les entrées
+  de `scripts/release/cache-essai.mjs` et les chemins du déclencheur sur `main` quand la recette change.
+  Une modification du lot IA peut laisser FFmpeg réutilisable.
+- En mode rapide, le paquet Windows d’essai peut être sans compression. Pour vérifier le paquet
+  compressé, suivre le mode complet de [studio-livrer-version](../skills/studio-livrer-version/SKILL.md).
+
+## Assemblage des outils
+
+- Les outils (Node 26, Claude Code, Codex, Grok Build, FFmpeg et ffprobe) dépassent 1 Go par système.
+  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sur Mac ou, pour l’essai Windows, sous Ubuntu
+  (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
+  (des liens, que le tar de Windows refuse). Ils sont distribués dans la release `outils-<empreinte>`
+  avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
+  Les seules cibles de l’application et des outils sont `darwin-arm64` et `win32-x64`.
+- Depuis la recette 3, l’empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `CIBLES`, les fichiers
+  `package.json` et `bun.lock` de `scripts/acp` ainsi que `construire.sh`, `sources.txt`, `NOTICE.txt` et
+  `unicode.txt` de `desktop/outils/video`. Monter `RECETTE` si l’assemblage change sans modifier ces fichiers.
+  Vérifié le 16 décembre 2026, garder ces fichiers en LF dans `.gitattributes`. Avec CRLF l’empreinte
+  Windows diffère du lot Linux. Un essai avec des outils assemblés sur la machine cible masque cette panne.
+  Sous Windows, Meson a besoin de windres et libvpx de CROSS et LD pour utiliser MinGW jusqu’à la liaison.
+- Pour chaque changement d’Electron, mettre à jour `desktop/outils/sources-electron.sh` et `FFmpeg.txt` ensemble.
+  Vérifié le 16 décembre 2026, les dates de l’archive Gitiles peuvent varier. Contrôler l’arbre Git et le correctif.
+
+## Fusibles Electron (vérifié le 16 décembre 2026)
+
+`build.electronFuses` coupe dans l'app livrée `RunAsNode`, `NODE_OPTIONS` et `--inspect`, et n'accepte que
+`app.asar` : le binaire signé ne peut plus servir à lancer un autre programme. La signature ad hoc reste valide
+(`codesign --verify --deep --strict`). `@electron/fuses read --app <app>` relit l'état. electronegativity n'est pas
+utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binaire de `node_modules`, sans fusibles.
+
+## Versions et historique Git
+
+- Vérifié le 16 décembre 2026 sur la pile de la plaquette, `pull_request.base.sha` peut rester sur l’ancienne
+  base après la mise à jour des branches. Dans la CI des PR, comparer la version au premier parent
+  du commit de fusion testé (`HEAD^1`). Sur un push, conserver `github.event.before`.
+- Vérifié le 16 décembre 2026, ce dépôt Git utilise SHA-256. Garder les 64 caractères des identifiants de commit
+  pour la préparation et la vérification des releases. Le dépôt jetable de test doit aussi utiliser ce format.
+- Electron est épinglé (`desktop/package.json`). À chaque version de sécurité de sa branche, une PR qui ne monte que
+  lui. Rejouer la mise à jour sur Mac et Windows. La version du Studio attend la PR de release.

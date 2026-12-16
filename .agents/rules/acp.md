@@ -1,0 +1,53 @@
+# Liaison locale et agents IA
+
+## Comptes et génération
+
+- **ACP** (vérifié le 14 décembre 2026) : le port natif de `src/lib/acp.ts` lance `scripts/acp/hote.mjs`.
+  Conserver le contrôle des abonnements après `session/new` (Codex peut répondre `unknown` avant).
+  Pour tester le metaprompt complet, prévoir plus de trois minutes et vérifier les résultats avant toute relance.
+  Vérifié le 15 décembre 2026, Claude peut annoncer `default` malgré la demande de Sonnet à l’ouverture.
+  Confirmer la sélection via `session/set_config_option` et relire les niveaux de réflexion renvoyés,
+  qui dépendent du modèle chez Codex.
+  Grok Build 1.0.112 (vérifié le 15 décembre 2026) peut terminer avec `end_turn` après un refus vidéo
+  en mode zéro rétention. Contrôler la confidentialité avant envoi et attendre l’outil terminé et le MP4.
+  Limiter la permission à `allow-once` pour l’appel vidéo de la scène et ses fichiers temporaires.
+  Les clés de stockage historiques `gpt` désignent désormais la voie Codex.
+- **Vidéo Grok** (vérifié le 15 décembre 2026) : la génération passe uniquement par ACP.
+- **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
+  (`scripts/acp/tiktok.mjs`), sans ouvrir d’onglet ni injecter de script dans la page. Le serveur vidéo exige
+  les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module n’utilise que Node :
+  l’application de bureau l’appelle tel quel.
+
+Dans `scripts/acp/gardes.mjs`, conserver la distinction entre compte incertain,
+dépassement payant possible et quota inclus indisponible. Un contrôle incomplet ne permet
+pas d’envoyer la consigne. Pour Codex, conserver le mode `read-only` de la session.
+
+## Installation et fermeture
+
+- L'app télécharge les outils au premier lancement et les extrait avec le tar du système dans
+  `userData/outils/<empreinte>`. Chaque port de la page lance `node hote.mjs studio://app/` dans
+  `userData/liaison/<version>-<empreinte>` : scripts de cette version, lien (jonction sous Windows) vers les
+  `node_modules` des outils, `installation.json`. Les ruptures reprennent les messages de Chrome, que `acp.ts` traduit.
+- Vérifié le 16 décembre 2026, préparer les scripts une seule fois par lancement. Recréer ce dossier entre
+  deux demandes rapprochées supprime le répertoire de travail de l’hôte précédent, encore utilisé sous Windows.
+  Pour servir un profil temporaire Windows, comparer la racine obtenue par `realpathSync.native` aux fichiers
+  résolus par `fs.promises.realpath` afin de traiter pareillement les alias courts du dossier temporaire.
+- Fermer un port ferme l'entrée de l'hôte, puis arrête son groupe de processus (Mac) ou son arbre (`taskkill /t`).
+- « Connecter » écrit `connexion-<agent>.command` (Mac) ou `.cmd` (Windows) et l'ouvre avec `shell.openPath` :
+  la page ne choisit que le service. Dans un `.cmd`, `%` se double même entre guillemets.
+- Hors paquet : `STUDIO_OUTILS` (dossier assemblé, rien n'est téléchargé) et `STUDIO_LIAISON` (scripts).
+  `STUDIO_OUTILS_REELS=<dossier> node --test test/electron/liaison.mjs` lance le vrai hôte avec le vrai Codex.
+
+Lors de la fermeture de l’application, suivre aussi les [règles Electron](chromium.md).
+Pour changer le lot d’outils ou ses dépendances, lire [Distribution](distribution.md).
+
+## Récupération et essais réels
+
+- Après une rupture, chercher d’abord la copie locale de la tentative du film concerné.
+  Une demande à récupérer ne doit jamais provoquer un nouvel envoi automatique.
+  Conserver le résultat si le dernier appel a épuisé le quota.
+  Voir les scénarios de `test/electron/liaison.mjs`.
+- Pour un essai demandé sur les sites IA, utiliser un film et des conversations dédiés. En cas d’échec,
+  vérifier le dernier tour et les pièces jointes avant toute relance. Rejouer localement le HTML reçu
+  ou récupérer les médias déjà générés quand ils suffisent. Ne versionner que des reproductions réduites
+  et anonymisées. Distinguer dans la PR le ZIP essayé, les reprises manuelles et les étapes rejouées sur le correctif.
