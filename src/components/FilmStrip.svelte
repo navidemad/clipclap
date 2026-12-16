@@ -49,14 +49,14 @@ function arrows(event: KeyboardEvent) {
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div bind:this={strip} bind:clientWidth={available} class="relative overflow-x-auto p-1 pb-2" role="group" tabindex="0" aria-label="Frise du film">
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:offsetWidth={content} style:min-width={montage ? undefined : `calc(${shots.length} * 9rem + ${Math.max(0,shots.length-1)} * 0.375rem)`} class="flex items-start {montage ? 'w-max min-w-full' : ''} {montage ? 'gap-4' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
+  <div bind:offsetWidth={content} style:min-width={montage ? undefined : `calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * 0.375rem)`} class="flex items-start {montage ? 'w-max min-w-full' : ''} {montage ? 'gap-4' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
     {#each shots as shot (shot.n)}
       {@const duration = durationLabel(shot.dur)}
       {@const status = `Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`}
       <button type="button" aria-pressed={selected === shot.n}
         aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
         aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
-        class="grid gap-2 rounded-md text-left {montage ? 'w-44 shrink-0' : 'min-w-36'}"
+        class="grid grid-cols-1 gap-2 rounded-md text-left {montage ? 'w-44 shrink-0' : 'min-w-34'}"
         style:flex={montage ? undefined : `${Math.max(shot.dur,1)} 1 0`}
         onclick={(e)=>{selected = shot.n; reveal(e.currentTarget)}}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
