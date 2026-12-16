@@ -76,7 +76,7 @@ le pilote de panne. Les paquets ordinaires du Studio 0.9.2 puis 0.9.3 sont const
 ## Rejouer sur une branche
 
 Depuis un worktree de la branche à vérifier, après les [contrôles communs](README.md#contrôles-communs),
-lancer le workflow sur la révision poussée. Il faut une branche de travail. Sur `main`, la même opération publie.
+lancer le workflow sur la révision poussée. Ce workflow de qualification ne publie jamais, même sur `main`.
 
 ```sh
 branche=$(git branch --show-current)
@@ -129,10 +129,28 @@ bun desktop/outils/assembler.ts assembler "$(node -p 'process.platform + "-" + p
   accepte une demande de connexion de Codex ou une vérification réussie. Aucun test de qualité des fournisseurs, de quota réel ou de publication TikTok.
 - L’essai des notifications vérifie le menu et la réouverture en cas de refus. L’affichage par le système, le consentement
   au premier démarrage, les effets de la veille matérielle et l’ouverture par double-clic physique restent à observer.
-- Les outils assemblés localement pour les trois cibles occupent environ 1,2 à 1,3 Gio par dossier, 504 à 541 Mo
-  par archive compressée. Avant publication, contrôler les obligations de redistribution et les sources correspondantes
-  des bibliothèques liées à FFmpeg. Les binaires, les sources Jellyfin et la licence sont contrôlés par empreinte.
+- Les mesures historiques des outils (504 à 541 Mo par archive) incluaient les exécutables Jellyfin des essais.
+  La qualification avant diffusion en 0.9.3 utilise la [recette de montage](../../desktop/outils/video/NOTICE.txt)
+  et les [sources de lecture](../../desktop/outils/sources-electron.sh) décrites ci-dessous.
 - Le retour arrière préserve l’ancienne base avant bascule. Après bascule, conserver SQLite et les originaux.
   Sauvegarder et vérifier une restauration dans un autre profil avant tout changement de moteur. Ne jamais remettre
   l’ancien IndexedDB en service pour contourner une erreur de lecture. Les originaux renommés devenus orphelins
   sont conservés. Une suppression de projet ne garantit donc pas la récupération immédiate de l’espace disque.
+
+## Redistribution de FFmpeg pour la 0.9.3
+
+- **Montage** — Les archives de test Jellyfin ne suffisaient pas à reconstruire toutes les dépendances.
+  La version Windows activait aussi FDK-AAC. La CI construit FFmpeg et ffprobe 8.1.4 avec libx264,
+  l’encodeur AAC interne et libass, sans réseau ni option `nonfree`. Le moteur lance les deux exécutables
+  séparément. Conserver les huit archives d’origine, les configurations par cible, les licences et le script
+  de construction avec les exécutables et dans la même release. Voir la [licence de FFmpeg](https://ffmpeg.org/legal.html)
+  et les sections 1 et 6 de la [GPL 3](https://www.gnu.org/licenses/gpl-3.0.html).
+- **Lecture** — La bibliothèque dynamique d’Electron est distincte. Préserver son remplacement par une version
+  compatible, les avis et les [sources correspondantes](../../desktop/outils/FFmpeg.txt) avec le correctif Electron.
+  Les trois configurations Chromium doivent annoncer LGPL 2.1 ou ultérieure. Voir les sections 4 et 6 de la
+  [LGPL 2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html).
+- [L’exemple electron-ffmpeg](https://github.com/mnm89/electron-ffmpeg/blob/c48d8808d0a0cf9c838c00ab745fd10b6dd4589e/app/services/ffmpeg.service.ts)
+  utilise aussi un programme externe. Son installateur ne fournit pas ffprobe et [fluent-ffmpeg est abandonné](https://github.com/fluent-ffmpeg/node-fluent-ffmpeg).
+  Conserver l’appel direct et les tests de rendu avec les programmes distribués.
+- Préserver l’accès gratuit aux sources aussi longtemps que les binaires restent disponibles.
+  Ces contrôles ne tranchent pas les questions de brevets selon le pays et l’usage.

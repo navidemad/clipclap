@@ -4,6 +4,14 @@ name: Application de bureau
 on:
   workflow_dispatch:
     inputs:
+      revision:
+        description: Facultatif, SHA complet déjà intégré à la branche (renseigner aussi la version)
+        type: string
+        required: false
+      version_attendue:
+        description: Refuser toute autre version de l’application
+        type: string
+        required: false
       mesures:
         description: Comparer la transcription à froid et hors ligne sur des sources de test
         type: boolean
@@ -23,7 +31,134 @@ env:
   CSC_FOR_PULL_REQUEST: 'true'
 
 jobs:
+  version:
+    # Une révision antérieure doit appartenir à la branche de lancement et porter la version demandée.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: desktop
+      - name: Vérifier la révision et la version avant de construire
+        id: choix
+        env:
+          REVISION: ${{ inputs.revision }}
+          ATTENDUE: ${{ inputs.version_attendue }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$REVISION" ]]; then
+            [[ -n "$ATTENDUE" && "$REVISION" =~ ^[0-9a-f]+$ ]] || exit 1
+            test "$(git rev-parse --verify "$REVISION^{commit}")" = "$REVISION"
+            git merge-base --is-ancestor "$REVISION" "$GITHUB_SHA"
+          fi
+          cible=${REVISION:-$GITHUB_SHA}
+          version=$(git show "$cible:desktop/package.json" | jq -er .version)
+          echo "Studio local $version ($cible)"
+          if [[ -n "$ATTENDUE" ]]; then test "$version" = "$ATTENDUE"; fi
+
+  video:
+    name: FFmpeg (${{ matrix.cible }})
+    needs: version
+    if: ${{ !failure() && !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cible: darwin-arm64, os: macos-latest }
+          - { cible: darwin-x64, os: macos-latest }
+          - { cible: win32-x64, os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+      - name: Compiler les programmes et conserver leurs sources
+        shell: bash
+        env:
+          CIBLE: ${{ matrix.cible }}
+        run: |
+          set -euo pipefail
+          if [[ $RUNNER_OS == Linux ]]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64 nasm pkg-config
+          else
+            brew install nasm pkgconf
+          fi
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install meson==1.12.1 ninja==1.13.2
+          bash desktop/outils/video/construire.sh "$CIBLE" "$CIBLE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: video-${{ matrix.cible }}
+          path: ${{ matrix.cible }}
+          if-no-files-found: error
+          compression-level: 1
+
+  outils:
+    # Outils IA (Node, Claude Code, Codex, Grok Build) : publiés une fois par empreinte de scripts/acp/bun.lock.
+    needs: [version, video]
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      empreinte: ${{ steps.empreinte.outputs.empreinte }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.revision || github.sha }}
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Rassembler les sources du FFmpeg de lecture et les avis pour chaque paquet
+        run: bash desktop/outils/sources-electron.sh lecture
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lecture
+          path: |
+            lecture/avis/*
+            lecture/sources-ffmpeg-electron-*.tar.gz
+          if-no-files-found: error
+      - name: Identifier les outils à vérifier
+        id: empreinte
+        run: echo "empreinte=$(bun desktop/outils/assembler.ts empreinte)" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: video-*
+          path: video
+      - name: Assembler les outils des trois plateformes
+        env:
+          EMPREINTE: ${{ steps.empreinte.outputs.empreinte }}
+        run: |
+          set -euo pipefail
+          export STUDIO_VIDEO="$PWD/video"
+          for cible in darwin-arm64 darwin-x64 win32-x64; do
+            mv "video/video-$cible" "video/$cible"
+            bun desktop/outils/assembler.ts assembler "$cible" "$RUNNER_TEMP/outils"
+            bun desktop/outils/assembler.ts archiver "$RUNNER_TEMP/outils" "outils/outils-$EMPREINTE-$cible.tar.gz"
+            rm -rf "$RUNNER_TEMP/outils"
+          done
+          # Un seul téléchargement pour étudier ou reconstruire les programmes sans installer les outils IA.
+          tar czf outils/sources-ffmpeg-montage-8.1.4.tar.gz -C video/darwin-arm64 sources licences \
+            -C "$PWD/video" darwin-x64/sources/{config.h,config_components.h,config.mak} \
+            win32-x64/sources/{config.h,config_components.h,config.mak,ffmpeg-dll.txt,ffprobe-dll.txt}
+          ls -la outils
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: outils
+          path: outils/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
   paquets:
+    needs: [version, outils]
+    # Essai natif sur Mac arm64 et Windows x64.
+    if: ${{ !failure() && !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -42,6 +177,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -50,6 +186,13 @@ jobs:
       - name: Construire le contenu du studio
         run: bun run build
       - run: bun install --frozen-lockfile --cwd desktop
+      - name: Vérifier que l’application demandera le lot d’outils construit sous Linux
+        env:
+          EMPREINTE: ${{ needs.outils.outputs.empreinte }}
+        run: |
+          locale=$(bun desktop/outils/assembler.ts empreinte)
+          echo "Empreinte de l’application $locale, empreinte du lot $EMPREINTE"
+          test "$locale" = "$EMPREINTE"
       - name: Relire un profil Electron 45 et tester la fermeture sous charge
         env:
           STUDIO_PROFIL_45: '1'
@@ -65,11 +208,22 @@ jobs:
         env:
           STUDIO_VOIX: '1'
         run: node --test test/electron/transcription.mjs
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: outils
+          path: outils-archives
       - name: Préparer et démarrer les outils de ce système
+        # Avant publication : l'archive assemblée sous Linux, extraite par le tar du système comme le fera l'app.
+        env:
+          EMPREINTE: ${{ needs.outils.outputs.empreinte }}
         run: |
           set -euo pipefail
           cible=$(node -p 'process.platform + "-" + process.arch')
-          bun desktop/outils/assembler.ts assembler "$cible" "$RUNNER_TEMP/outils"
+          archive="outils-archives/outils-$EMPREINTE-$cible.tar.gz"
+          tar_systeme=/usr/bin/tar
+          [ "$RUNNER_OS" = Windows ] && tar_systeme="$SYSTEMROOT/System32/tar.exe"
+          mkdir -p "$RUNNER_TEMP/outils"
+          "$tar_systeme" -xzf "$archive" -C "$RUNNER_TEMP/outils"
           bun desktop/outils/assembler.ts verifier "$RUNNER_TEMP/outils"
       - name: Monter un film avec les outils de ce système
         env:
@@ -92,10 +246,36 @@ jobs:
         env:
           STUDIO_OUTILS_REELS: ${{ github.ref != 'refs/heads/main' && format('{0}/outils', runner.temp) || '' }}
         run: bun essai/mise-a-jour.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lecture
+          path: lecture
+      - name: Joindre les licences à l’application
+        run: |
+          set -euo pipefail
+          dossier=.output/studio/licences
+          mkdir -p "$dossier"
+          cp lecture/avis/{COPYING.LGPLv2.1,CREDITS.chromium,FFmpeg.txt} "$dossier/"
+          cp desktop/node_modules/electron/dist/LICENSE "$dossier/Electron.txt"
+          cp desktop/node_modules/electron/dist/LICENSES.chromium.html "$dossier/LICENSES.chromium.txt"
       - name: Construire les paquets
         working-directory: desktop
         # Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder partout.
         run: bun run build && bun run electron-builder ${{ matrix.cibles }} --publish never
+      - name: Vérifier les licences des deux applications Mac et de l’application Windows
+        run: |
+          set -euo pipefail
+          attendus=1
+          if [[ $RUNNER_OS == macOS ]]; then attendus=2; fi
+          total=0
+          while IFS= read -r dossier; do
+            for avis in FFmpeg.txt COPYING.LGPLv2.1 CREDITS.chromium LICENSES.chromium.txt Electron.txt; do
+              test -s "$dossier/$avis"
+              cmp ".output/studio/licences/$avis" "$dossier/$avis"
+            done
+            total=$((total+1))
+          done < <(find desktop/paquets -type d -path '*/contenu/licences')
+          test "$total" -eq "$attendus"
       - name: Ouvrir la liaison de l'app avec les vrais outils
         # Page → coquille → hôte (scripts/acp) → vrai Codex : sans compte, l'hôte doit répondre « Connexion requise ».
         env:
