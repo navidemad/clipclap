@@ -74,6 +74,12 @@ const next = $derived.by(() => {
   if (needsApproval) return { label: 'Valider les images', run: () => production.approveImages(), n: 2 };
   return { label: 'Générer les vidéos', run: () => production.runStep(3), n: 3 };
 });
+// Le moteur reprend uniquement les fichiers manquants de l’étape lancée.
+const retries = $derived(
+  next.n && !(next.n === 2 && d2)
+    ? J.filter((j) => production.steps[next.n].f(j) && !production.ready[j.out] && production.st(j).st === 'err')
+    : [],
+);
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
 const flagged = $derived(reviewed.filter((c) => c.report?.warnings.length).length);
@@ -168,7 +174,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         {/if}
       </div>
     {:else}
-      <Button variant="primary" onclick={next.run}>{next.label}</Button>
+      <Button variant="primary" aria-describedby={retries.length ? "stepRetry" : undefined} onclick={next.run}>{next.label}</Button>
+      {#if retries.length}
+        <p id="stepRetry" class="text-sm">Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.</p>
+      {/if}
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
       {:else if d3 && flagged}
