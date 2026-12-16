@@ -156,7 +156,7 @@ function close() {
     </div>
 
     {#if !P}
-      <p class="text-fg-muted">Importe ou génère d'abord un package.</p>
+      <p class="text-fg-muted">Importe ou génère d'abord un scénario.</p>
     {:else if mode === 'film'}
       <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6">
         <PhonePreview mix={production.mix} {subtitle} {safe} caption={P.title} chrome>

@@ -3,6 +3,8 @@ import Check from '@lucide/svelte/icons/check';
 import Copy from '@lucide/svelte/icons/copy';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
+import { settings } from '@/lib/settings.svelte';
+import AccountGuide from '../AccountGuide.svelte';
 import Adaptation from '../Adaptation.svelte';
 import { segment, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
@@ -55,13 +57,14 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
       <p class="text-xs text-fg-muted">Pour appliquer ces choix à une nouvelle proposition, clique sur « Recommencer avec {writer} ».</p>
     {/if}
     <div class="grid grid-cols-1 gap-2">
+      {#if canAsk && !dis && !chat}<AccountGuide writing site={settings.adaptationWriter==='claude'?'claude':'gpt'} target="askAdaptation" />{/if}
       {#if draft.busy && writingStatus && !chat}
         <Button onclick={() => draft.abort()}>Arrêter</Button>
       {:else if chat}
         <!-- La proposition existe : repartir de zéro n'est plus l'action principale -->
         <Button disabled={dis || !canAsk} title={dis ? draft.status : !canAsk ? 'Ajoute une transcription ou des images' : undefined} onclick={() => draft.startAdaptation()}>Recommencer avec {writer}</Button>
       {:else}
-        <Button variant="primary" fullWidth disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
+        <Button id="askAdaptation" variant="primary" fullWidth disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
           <span>{D.reinvent ? 'Demander trois concepts' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span></span>
         </Button>
       {/if}

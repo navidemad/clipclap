@@ -114,7 +114,7 @@ Autres motifs du studio :
 - **Miniature TikTok** — Dans Produire, un dialogue règle le titre, le badge facultatif, le moment et les planches de la prochaine image. Enregistrer ne déclenche aucune génération.
 - **Projet** — Miniature 9:16 ou pictogramme, titre et état court : une icône colorée, le mot et, pendant la production, les vidéos prêtes sur le total (« 3/7 »). L’icône tourne quand le Studio travaille sur le projet. `projectStage` (`refs.ts`) lit l’état. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans le pied de la barre latérale, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Le pire état l’emporte (`accountsSummary`). Il ouvre au-dessus de lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
+- **Comptes** — Dans le pied de la barre latérale, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`). Il ouvre au-dessus de lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Une action discrète indisponible garde son fond transparent avec un contour en pointillés. Un autre bouton indisponible utilise
@@ -165,7 +165,7 @@ Autres motifs du studio :
 - **Pastille de durée** : `rounded-full bg-sunk text-xs font-bold tabular-nums` (« 6 s »).
 - **Compteur d'avancement** : catégories présentes uniquement, libellé, « 1 sur 3 », barre `role="progressbar"` en `bg-success` sur `bg-sunk`.
 - **Alerte** : `<Notice tone="danger">` (annoncée avec `role="alert"`), pour ce qui empêche de continuer ; dit quoi faire.
-  `tone="warning"` pour ce qui demande un regard sans bloquer (« À vérifier », « Package incomplet »).
+  `tone="warning"` pour ce qui demande un regard sans bloquer (« À vérifier », « Scénario incomplet »).
 - **États partagés** : `src/lib/states.ts` (`STATES`, `stateOf`) donne symbole, mot et classes ; ne pas les redéfinir.
   Les badges de la frise et les libellés lus par un lecteur d'écran en sortent aussi.
 - **Ligne de journal** — Dans Dépannage, heure fixe et message en chasse fixe. Un cercle barré, un liseré et
@@ -229,9 +229,9 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 8. Texte
 
-- Français, tutoiement, phrases courtes, mots de l'utilisateur (« planche », « image de départ », « Grok Build »),
+- Français, tutoiement, phrases courtes, mots de l'utilisateur (« planche », « image de départ », « Grok »),
   pas ceux du code (« job », « lane », « calibrage » sauf dans Dépannage).
-- Un bouton nomme l'action : « Générer les scènes et la miniature », « Importer ce package ».
+- Un bouton nomme l'action : « Générer les scènes et la miniature », « Importer ce scénario ».
   Le message qui suit reprend le même verbe (« Importé : 3 scènes, 2 personnages »).
 - Une erreur dit ce qui s'est passé et quoi faire : « Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération. »
 - « Récupérer » retrouve le résultat d’une demande envoyée. « Enregistrer les médias dans le dossier » écrit les fichiers sur le disque. Réserver « Copie à terminer » à cet enregistrement. Le bandeau renvoie au détail unique dans « Fichiers du film ».

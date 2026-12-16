@@ -9,7 +9,7 @@ export interface MediaProgress {
 }
 
 export function mediaTitle(job: Job, jobs: Job[]) {
-  if (job.group === 'mini') return 'Miniature · Codex';
+  if (job.group === 'mini') return 'Miniature · ChatGPT';
   const group = jobs.filter((j) => j.group === job.group && j.kind === job.kind);
   if (job.group === 'char') return `Planche ${group.findIndex((j) => j.id === job.id) + 1} sur ${group.length} · ${job.name}`;
   // Un ancien package peut avoir des trous dans les numéros de scène.

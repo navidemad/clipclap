@@ -5,6 +5,7 @@ import { draft } from '@/lib/draft.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
 import { selectedWriter, settings, writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
+import AccountGuide from '../AccountGuide.svelte';
 import { field } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -87,20 +88,23 @@ async function sendAsk() {
         <textarea id="cAsk" rows="2" class="{field} min-w-0 flex-1 resize-none" placeholder="Ex. Change la fin, rends le dragon plus drôle…" disabled={dis} bind:value={ask}></textarea>
         <Button size="sm" disabled={dis || !ask.trim()} title={dis ? draft.status : !ask.trim() ? "Écris d’abord ce que tu veux changer" : undefined} onclick={sendAsk}>Envoyer la modification</Button>
       </div>
+      {#if !dis && D.phase!=='import' && settings.packageWriter!==settings.adaptationWriter}
+        <AccountGuide writing site={settings.packageWriter==='claude'?'claude':'gpt'} target="writeFilm" />
+      {/if}
       <div class="flex flex-wrap items-center justify-end gap-3">
         {#if !dis}
           <p class="mr-auto text-xs text-fg-muted">
             {#if D.phase === 'import'}
               Modifications avec {writerName(editor)}
             {:else if editor === settings.packageWriter}
-              Modifications et package avec {writerName(editor)}
+              Modifications et scénario avec {writerName(editor)}
             {:else}
-              Modifications avec {writerName(editor)} · Package avec {writerName(settings.packageWriter)}
+              Modifications avec {writerName(editor)} · Scénario avec {writerName(settings.packageWriter)}
             {/if}
           </p>
         {/if}
-        <Button variant="primary" disabled={dis} title={dis ? draft.status : undefined} onclick={generate}>
-          {D.phase === 'import' ? 'Reprendre l’import du package' : 'Valider l’adaptation et passer en production'}
+        <Button id="writeFilm" variant="primary" disabled={dis} title={dis ? draft.status : undefined} onclick={generate}>
+          {D.phase === 'import' ? 'Reprendre l’import du scénario' : 'Valider l’adaptation et passer en production'}
           <ArrowRight size={18} aria-hidden="true" />
         </Button>
       </div>

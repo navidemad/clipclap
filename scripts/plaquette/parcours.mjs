@@ -86,8 +86,8 @@ export async function parcours(page, photo) {
   await photo('I02', 'Texte refusé', 'ImportDialog', '#importErr');
   await page.locator('#importText').fill(fixture('conforme'));
   await clic('Analyser le texte');
-  await photo('I03', 'Vérification du package', 'ImportDialog', '[aria-label="Aperçu du package"]');
-  await clic('Importer ce package');
+  await photo('I03', 'Vérification du scénario', 'ImportDialog', '[aria-label="Aperçu du scénario"]');
+  await clic('Importer ce scénario');
   await photo('I04', 'Début de production', 'ProduceView', '#tChars');
 
   const film = await page.evaluate(() => studioDemo.seedProduction({ importer: false }));
@@ -218,7 +218,7 @@ export async function parcours(page, photo) {
   await clic('Importer un film ou un scénario IA');
   await page.locator('#importText').fill(filmLong(fixture('conforme')));
   await clic('Analyser le texte');
-  await clic('Importer ce package');
+  await clic('Importer ce scénario');
   await page.locator('[aria-label="Scènes"] button').nth(11).waitFor();
   await page.evaluate(async () => {
     const id = await new Promise((resolve, reject) => {

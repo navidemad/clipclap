@@ -7,7 +7,7 @@ import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import { takeKey, takeSource } from './takes';
-/* Production d'un package : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
+/* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
 import { type FilmFiles, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
@@ -218,7 +218,7 @@ class Production {
     this.jobs = J;
   }
   private thumbnailJob(P: Package): Job | undefined {
-    // Miniature : section dédiée du package, sinon dernier prompt du bloc unique
+    // Miniature : section dédiée du scénario, sinon dernier prompt du bloc unique
     const mini = P.others.find((o) => /MINIATURE/i.test(o.title) && o.prompts.length);
     let prompt = mini?.prompts[0];
     let refs = mini ? this.refsFrom(mini.lines.find((l) => /R[ée]f[ée]rences|Planches à joindre/i.test(l)) || '') : [];
@@ -292,7 +292,7 @@ class Production {
       delete this.urls[k];
     }
   }
-  /** Références attendues que ce package ne fabrique pas et qui manquent (partie précédente non importée) */
+  /** Références attendues que ce scénario ne fabrique pas et qui manquent (partie précédente non importée) */
   async absent() {
     const out: string[] = [];
     for (const r of new Set(this.jobs.flatMap((j) => j.refs.filter((x) => !this.producer(x))))) if (!(await this.has(r))) out.push(r);
@@ -637,7 +637,7 @@ class Production {
       return await send(command, this.mediaRequest.signal, (phase) => {
         if (phase === 'receiving') this.stage(j, video ? 'Réception de la vidéo' : 'Réception de l’image');
         else if (command.cmd === 'run')
-          this.stage(j, `Demande envoyée à ${video ? 'Grok Build' : 'Codex'} · Délai réglé à ${command.timeout / 60000} min`);
+          this.stage(j, `Demande envoyée à ${this.service(j)} · Délai réglé à ${command.timeout / 60000} min`);
       });
     } finally {
       this.mediaRequest = undefined;
@@ -1434,7 +1434,7 @@ class Production {
     this.ready = next.ready;
     this.synchroniser();
   }
-  /** Importe un package (HTML ou Markdown). Renvoie son id, ou null s'il n'est pas lisible. */
+  /** Importe un scénario (HTML ou Markdown). Renvoie son id, ou null s'il n'est pas lisible. */
   async importText(input: string, origin = 'fichier', draft?: Draft, files?: FilmFiles) {
     const save = async (activate: boolean) => {
       const pv = previewPackage(input);
@@ -1447,7 +1447,7 @@ class Production {
       p.id = `f-${crypto.randomUUID()}`;
       const stored: StoredPkg = {
         id: p.id,
-        title: p.title || 'Package sans titre',
+        title: p.title || 'Scénario sans titre',
         html: src,
         scenes: p.scenes.map((s) => s.n),
         added: Date.now(),
@@ -1473,11 +1473,11 @@ class Production {
       } catch (error) {
         // Le package est déjà enregistré. Le soumettre de nouveau créerait un deuxième film.
         log(`« ${p.title} » enregistré mais non ouvert (${errText(error)})`, true, p.id);
-        toast('Package enregistré. Ouvre-le dans Projets pour continuer.');
+        toast('Scénario enregistré. Ouvre-le dans Projets pour continuer.');
         return p.id;
       }
       toast(`Importé : ${sceneCount(p.scenes.length)}, ${p.chars.length} personnage${p.chars.length > 1 ? 's' : ''}`);
-      log(`Package importé : ${p.title}`, false, p.id);
+      log(`Scénario importé : ${p.title}`, false, p.id);
       return p.id;
     };
     if (this.occupied && (origin === 'claude' || origin === 'chatgpt')) return save(false);

@@ -12,16 +12,17 @@ import Notice from './ui/Notice.svelte';
 import Switch from './ui/Switch.svelte';
 
 const demoStart = Date.now() - 15000;
-let exampleSite = $state('Codex');
+let exampleSite = $state('ChatGPT');
 let exampleLog = $state<Entry[]>([
-  { at: new Date().setHours(13, 31), text: 'Vidéo, scène 2. Grok Build n’a pas rendu la vidéo en 15 min.', error: true },
-  { at: new Date().setHours(13, 14), text: 'Package importé · La Robe Volée' },
+  { at: new Date().setHours(13, 31), text: 'Vidéo, scène 2. Grok n’a pas rendu la vidéo en 15 min.', error: true },
+  { at: new Date().setHours(13, 14), text: 'Scénario importé · La Robe Volée' },
 ]);
 let joinBoards = $state(false);
 let attached = $state(true);
 
 import { type Entry, toast } from '@/lib/feedback.svelte';
 import { STATES, type StateKey } from '@/lib/states';
+import AccountGuide from './AccountGuide.svelte';
 import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
@@ -178,6 +179,7 @@ let scene = $state(2);
     {@render motif('Infobulle')}
     <p class={hint}>Survole un compte pour lire le détail de son état. Dans le Studio, clique pour ouvrir son aide.</p>
     {@render motif('Comptes')}
+    <AccountGuide site="claude" writing demo />
     <div class="w-56 bg-surface">
       <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
@@ -243,7 +245,7 @@ let scene = $state(2);
       <div class="grid content-start gap-2">
         {@render motif('États partagés')}
         <div class="flex flex-wrap items-center gap-2">
-          <StatusBadge status="running" label="Codex génère" size="md" />
+          <StatusBadge status="running" label="ChatGPT génère" size="md" />
           <StatusBadge status="ready" />
           <StatusBadge status="unfound" size="strip" label="Vidéo" detail={STATES.unfound.word} />
           <span class="text-xs text-fg-muted">ajoutée à la main</span>
@@ -254,7 +256,7 @@ let scene = $state(2);
     <div class="grid grid-cols-3 gap-4">
       <div class="grid content-start gap-2">
         {@render motif("Bloc d'avancement")}
-        <WritingProgress label="ChatGPT poursuit le package…" live={{
+        <WritingProgress label="ChatGPT poursuit le scénario…" live={{
           writer: 'chatgpt', since: demoStart, phase: 'waiting',
           package: { total: 3, retry: 'Relance automatique 1/6 après 1 scène repérée sur 3. La réponse indique « SUITE ».' },
           text: '## SCÈNE 2 — La boutique — 6 secondes\n### PROMPT IMAGE\nMaëlle entre dans la boutique.'
@@ -275,8 +277,8 @@ let scene = $state(2);
         {@render motif('Remède')}
         <p class="text-xs text-danger">Zone de texte introuvable : es-tu connecté ?</p>
         <div class="flex flex-wrap gap-2">
-          <Button size="sm">Vérifier Codex</Button>
-          <Button size="sm">Voir le compte Codex</Button>
+          <Button size="sm">Vérifier ChatGPT</Button>
+          <Button size="sm">Voir le compte ChatGPT</Button>
         </div>
       </div>
     </div>
@@ -327,7 +329,7 @@ let scene = $state(2);
         {@render motif('Sélecteur segmenté')}
         <div class="justify-self-start">
           <div class={segmentGroup} role="group" aria-label="Service">
-            {#each ['Codex', 'Grok Build', 'Claude'] as site (site)}
+            {#each ['ChatGPT', 'Grok', 'Claude'] as site (site)}
               <button type="button" class={segment} aria-pressed={exampleSite === site} onclick={() => exampleSite = site}>{site}</button>
             {/each}
           </div>

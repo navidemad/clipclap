@@ -98,7 +98,7 @@ async function restore() {
 <section class="{card} grid gap-3" aria-labelledby="tStudioCopy">
   <h2 class="text-lg font-semibold" id="tStudioCopy">Sauvegarde complète</h2>
   <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète exige un Studio sans projets ni réglages.</p>
-  <p class="text-sm text-fg-muted">Pour reprendre un seul film ici, utilise « Sauvegarder le film » dans « Fichiers du film », puis importe son fichier .studio.</p>
+  <p class="text-sm text-fg-muted">Pour reprendre un seul film ici, utilise « Sauvegarder le film » dans « Fichiers du film », puis importe le fichier obtenu.</p>
   <div class="flex flex-wrap gap-3">
     <Button onclick={() => start()}>Sauvegarder tout le studio</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
@@ -123,7 +123,7 @@ async function restore() {
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
       <p class="text-sm">Essaie une autre copie du fichier. Si tu n’en as pas, refais la sauvegarde sur l’ordinateur d’origine.</p>
-      <p class="text-sm">Studio complet · <b>.clipclap</b> ou <b>.studio-local</b><br />Un seul film · <b>.studio</b></p>
+      <p class="text-sm">Choisis une sauvegarde complète du Studio ou le fichier d’un seul film.</p>
     {/if}
     {#if !progress}
       {#if copy && !error}
@@ -134,7 +134,7 @@ async function restore() {
           {/if}
         {:else}
           <p class="text-sm text-fg-muted">Tes projets et tes réglages restent intacts. Pour tout restaurer, ouvre cette sauvegarde dans une autre session de cet ordinateur ou sur un autre ordinateur où ClipClap n’a jamais servi.</p>
-          <p class="text-sm text-fg-muted">Pour ajouter un film ici, choisis « Nouveau projet », puis « Importer un film ou un scénario IA » avec son fichier .studio.</p>
+          <p class="text-sm text-fg-muted">Pour ajouter un film ici, choisis « Nouveau projet », puis « Importer un film ou un scénario IA » avec le fichier du film.</p>
         {/if}
       {/if}
       <footer class={dialogActions}>

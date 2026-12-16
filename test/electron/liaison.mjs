@@ -318,7 +318,7 @@ test('une planche reste au bon film après destruction de la fenêtre, la pause 
     page.setDefaultTimeout(7500);
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
-    await page.getByText('Importer ce package').click();
+    await page.getByText('Importer ce scénario').click();
     await page.getByText('Générer les planches', { exact: true }).waitFor();
     const ordre = await page.evaluate(async () => {
       const [projet] = await window.studio.projets.cles('pkgs');
@@ -400,7 +400,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       await page
         .locator('dialog[open] input[type=file]')
         .setInputFiles({ name: 'film.md', mimeType: 'text/markdown', buffer: Buffer.from(source.replace('La Robe Volée', titre)) });
-      await page.getByText('Importer ce package').click();
+      await page.getByText('Importer ce scénario').click();
       await generer.waitFor();
     }
     const a = lignes.filter({ hasText: 'La plume bleue' }),

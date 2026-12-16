@@ -3,7 +3,7 @@ export const writerName = (writer: Writer) => (writer === 'chatgpt' ? 'ChatGPT' 
 export const steps = [
   ['adaptationWriter', 'Adaptation'],
   ['changeWriter', 'Modifications'],
-  ['packageWriter', 'Rédaction du package'],
+  ['packageWriter', 'Rédaction du scénario'],
 ] as const;
 export type Step = (typeof steps)[number][0];
 export const profiles = {
@@ -66,7 +66,7 @@ export function setChoice(step: Step, model: string, effort = '') {
   settings.writingChoices = { ...settings.writingChoices, [choiceKey(step)]: { model, effort } };
 }
 
-// Un instantané par tâche. Les suites du package doivent conserver les mêmes choix.
+// Un instantané par tâche. Les suites du scénario doivent conserver les mêmes choix.
 export function writingTask(step: Step) {
   const writer = selectedWriter(step);
   const profile = settings.profile;

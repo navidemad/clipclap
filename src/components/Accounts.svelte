@@ -6,26 +6,22 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { accountsSummary } from '@/lib/accounts';
 import type { Conn } from '@/lib/production.svelte';
 import { usesWriter } from '@/lib/settings.svelte';
-import type { Site } from '@/lib/tabs';
+import { type Site, siteName } from '@/lib/tabs';
 
 import { tooltip } from './tooltip';
 import Button from './ui/Button.svelte';
 
 let { conn, oncheck, onaccount }: { onaccount?: (site: Site) => void; conn: Record<Site, Conn>; oncheck: () => void } = $props();
 const checking = $derived(Object.values(conn).includes('checking'));
-const services = [
-  ['claude', 'Claude Code'],
-  ['gpt', 'Codex'],
-  ['grok', 'Grok Build'],
-] as const;
-const active = $derived(services.filter(([site]) => site !== 'claude' || usesWriter('claude')));
+const services: Site[] = ['claude', 'gpt', 'grok'];
+const active = $derived(services.filter((site) => site !== 'claude' || usesWriter('claude')));
 const states: Record<Conn, [string, string, string]> = {
   unknown: ['Non vérifié', 'Le compte sera vérifié au lancement.', 'border border-fg-muted'],
   checking: ['Vérif…', 'Vérification en cours.', 'bg-info'],
   ok: ['Prêt', 'Connecté et prêt à recevoir ta demande.', 'bg-success'],
   bad: ['À reconnecter', 'Consulte Dépannage, puis vérifie à nouveau.', 'bg-danger'],
 };
-const summary = $derived(accountsSummary(active.map(([site]) => conn[site])));
+const summary = $derived(accountsSummary(active.map((site) => conn[site])));
 const Icon = $derived({ ok: CircleCheck, bad: CircleX, checking: RefreshCw, unknown: CircleDashed }[summary.tone]);
 const color = $derived({ ok: 'text-success', bad: 'text-danger', checking: 'text-info', unknown: 'text-fg-muted' }[summary.tone]);
 const panelId = $props.id();
@@ -52,7 +48,8 @@ function place(button: HTMLButtonElement) {
         </Button>
       </div>
       <div class="grid">
-        {#each active as [site, name] (site)}
+        {#each active as site (site)}
+          {@const name=siteName(site)}
           {@const [label, detail, dot] = states[conn[site]]}
           <div use:tooltip={detail} data-tip-right>
             <Button variant="ghost" size="sm" align="start" fullWidth aria-label="{name} · {label} · Aide à la connexion" onclick={() => { panel.hidePopover(); if (onaccount) onaccount(site); else oncheck(); }}>

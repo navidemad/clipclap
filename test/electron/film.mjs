@@ -24,7 +24,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     page.setDefaultTimeout(16000);
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
-    await page.getByText('Importer ce package').click();
+    await page.getByText('Importer ce scénario').click();
     for (let i = 1; i <= 3; i++) {
       const chemin = join(dir, i + '.mp4');
       execFileSync(ffmpeg, [

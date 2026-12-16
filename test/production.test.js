@@ -13,9 +13,6 @@ vi.mock('../src/lib/db', () => ({
   }),
   keys: vi.fn(async () => []),
 }));
-vi.mock('../src/lib/tabs', () => ({
-  siteName: (s) => (s === 'gpt' ? 'Codex' : 'Grok Build'),
-}));
 vi.mock('../src/lib/tiktok', async (original) => ({ ...(await original()), readTikTok: vi.fn() }));
 
 vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
@@ -734,7 +731,7 @@ test('le suivi distingue la connexion de l’envoi à Codex et disparaît même 
     return { ok: false, error: 'Interrompu' };
   });
   await p.runOne('char:MAELLE');
-  expect(stages).toEqual(['Connexion à Codex', expect.stringContaining('Demande envoyée à Codex')]);
+  expect(stages).toEqual(['Connexion à ChatGPT', expect.stringContaining('Demande envoyée à ChatGPT')]);
   expect(p.progress.gpt).toBeUndefined();
 });
 

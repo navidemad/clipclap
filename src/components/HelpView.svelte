@@ -20,9 +20,9 @@ const bloques = $derived(
 );
 let filter = $state<LogFilter>('all');
 const comptes = [
-  ['codex', 'Codex', 'Compte ChatGPT pour écrire et créer les images.'],
-  ['claude', 'Claude Code', 'Pour écrire si tu l’as choisi dans Réglages.'],
-  ['grok', 'Grok Build', 'Compte Grok pour créer les vidéos.'],
+  ['codex', 'ChatGPT', 'Compte ChatGPT pour écrire et créer les images.'],
+  ['claude', 'Claude', 'Pour écrire si tu l’as choisi dans Réglages.'],
+  ['grok', 'Grok', 'Compte Grok pour créer les vidéos.'],
 ] as const;
 const outils = $derived(desktop.outils);
 </script>
@@ -74,10 +74,10 @@ const outils = $derived(desktop.outils);
     <p id="limites" tabindex="-1" class="text-sm text-fg-muted">Si tu as atteint la limite de ton abonnement, attends son renouvellement. Le Studio refuse les demandes qui pourraient entraîner des frais supplémentaires.</p>
   </section>
   <section class="{card} grid gap-2" aria-labelledby="tGrok">
-    <h2 id="tGrok" tabindex="-1" class="text-lg font-semibold">Vidéos avec Grok Build</h2>
+    <h2 id="tGrok" tabindex="-1" class="text-lg font-semibold">Vidéos avec Grok</h2>
     <p class="text-sm text-fg-muted">Si Grok ne peut pas conserver tes données, il ne peut pas créer la vidéo. Tu peux garder ce réglage et ajouter tes MP4 à la main.</p>
     <details class="text-sm"><summary class="cursor-pointer text-link">Voir le réglage de confidentialité de Grok</summary>
-      <p class="mt-2">Dans Grok Build, saisis /privacy pour vérifier le mode zéro rétention. Si tu le désactives, Grok pourra conserver les données envoyées.</p>
+      <p class="mt-2">Dans Grok, saisis /privacy pour vérifier le mode zéro rétention. Si tu le désactives, Grok pourra conserver les données envoyées.</p>
     </details>
   </section>
   <TroubleshootingLog entries={activity.entries} onclear={clearActivity} bind:filter />

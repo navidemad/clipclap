@@ -57,7 +57,7 @@
     el.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
     el.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
   }
-  /** Importe un package de test/fixtures par la fenêtre d'import (aperçu puis confirmation) */
+  /** Importe un scénario de test/fixtures par la fenêtre d'import (aperçu puis confirmation) */
   async function importFixture(name = 'conforme') {
     const md = await (await fetch(`/test/fixtures/${name}.md`)).text();
     button('Importer un film ou un scénario IA')?.click();
@@ -68,7 +68,7 @@
       .querySelector('dialog textarea')
       .dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
     await wait(400);
-    [...document.querySelectorAll('dialog button')].find((b) => b.textContent.includes('Importer ce package'))?.click();
+    [...document.querySelectorAll('dialog button')].find((b) => b.textContent.includes('Importer ce scénario'))?.click();
     await wait(1000);
   }
   /** Production à mi-chemin : planches et scène 1 prêtes, vidéo 2 non reçue à temps, image 3 en échec, vidéo 3 qui l'attend */
@@ -110,7 +110,7 @@
       pendingResult: true,
       err: 'Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération.',
     };
-    st.jobs['img:3'] = { st: 'err', err: 'Compte Codex déconnecté. Reconnecte-le pour créer l’image.' };
+    st.jobs['img:3'] = { st: 'err', err: 'Compte ChatGPT déconnecté. Reconnecte-le pour créer l’image.' };
     st.jobs['vid:3'] = { st: 'blocked', err: '« Image de départ, scène 3 » est en échec ou bloquée. Corrige-la d’abord.' };
     await new Promise((r) => {
       const t = db.transaction('state', 'readwrite');

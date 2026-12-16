@@ -90,7 +90,7 @@ test('l’import se ferme au clavier, par la croix et au clic extérieur sans co
 });
 
 test('un fichier déposé sur la page reste modifiable, même après un refus', async (page) => {
-  const overlay = page.getByText('Dépose ton package .md ou .html');
+  const overlay = page.getByText('Dépose ton scénario');
   const drag = (event, name, type) =>
     page.evaluate(
       ([event, name, type]) => {
@@ -155,7 +155,7 @@ test('une écriture refusée conserve le package pour un nouvel essai sans doubl
       throw new Error('Écriture interrompue');
     }),
   );
-  const confirm = page.getByText('Importer ce package');
+  const confirm = page.getByText('Importer ce scénario');
   await confirm.click();
   await page.locator('dialog [role=alert]').waitFor();
   await page.getByText('Modifier le texte').click();
@@ -168,7 +168,7 @@ test('une écriture refusée conserve le package pour un nouvel essai sans doubl
   assert.equal(count, 1);
 });
 
-test('coller une correction au milieu du package conserve le reste du texte', async (page) => {
+test('coller une correction au milieu du scénario conserve le reste du texte', async (page) => {
   await ouvrirImport(page);
   const field = page.locator('#importText');
   await field.fill(film);
@@ -189,7 +189,7 @@ async function importFilm(page, text) {
   await ouvrirImport(page);
   await page.locator('#importText').fill(text);
   await page.getByText('Analyser le texte').click();
-  await page.getByText('Importer ce package').click();
+  await page.getByText('Importer ce scénario').click();
   await page.locator('dialog[open]').waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).waitFor();
 }
@@ -222,7 +222,7 @@ test('la progression des outils de montage explique pourquoi les comptes restent
   await page.getByText(/outils IA et de montage à 57 %/).waitFor();
   const bar = page.getByRole('progressbar', { name: 'Installation des outils' });
   assert.equal(await bar.evaluate((el) => el.position, undefined, { timeout: 2000 }), 0.57);
-  assert.ok(await page.getByRole('button', { name: /Connecter Codex/ }).isDisabled());
+  assert.ok(await page.getByRole('button', { name: /Connecter ChatGPT/ }).isDisabled());
   if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-outils.png' });
 });
 
@@ -453,7 +453,7 @@ test('la lecture se poursuit entre deux clips consécutifs même si le premier l
 test('un film à une scène reste au singulier de l’import à la frise', async (page) => {
   await ouvrirImport(page);
   await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/claude-decembre.html');
-  const confirm = page.getByText('Importer ce package');
+  const confirm = page.getByText('Importer ce scénario');
   await confirm.waitFor();
   assert.match(await page.locator('dialog[open]').innerText(), /1 scène, 6 s/);
   await confirm.click();
@@ -552,14 +552,14 @@ test('le tiroir ne mélange pas deux films et rend le focus au projet à la ferm
   assert.equal(await drawer.count(), 0);
   await button.click();
   const log = drawer.getByRole('list');
-  assert.match(await log.innerText(), /Package importé : Un autre film/);
+  assert.match(await log.innerText(), /Scénario importé : Un autre film/);
   assert.doesNotMatch(await log.innerText(), /La Robe Volée/);
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'hidden' });
   assert.equal(await button.evaluate((el) => document.activeElement === el), true);
   await page.locator('nav [data-project]').last().click();
   await button.click();
-  assert.match(await log.innerText(), /Package importé : La Robe Volée/);
+  assert.match(await log.innerText(), /Scénario importé : La Robe Volée/);
   assert.doesNotMatch(await log.innerText(), /Un autre film/);
   await page.mouse.click(15, 100);
   await drawer.waitFor({ state: 'hidden' });
@@ -1325,7 +1325,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
 
 test('les deux choix ChatGPT survivent au rechargement et permettent de passer en production sans Claude', async (page) => {
   await page.getByRole('button', { name: 'Réglages' }).click();
-  for (const name of ['Adaptation', 'Rédaction du package']) {
+  for (const name of ['Adaptation', 'Rédaction du scénario']) {
     const field = page.getByRole('combobox', { name });
     assert.equal(await field.inputValue(), 'claude');
     await field.selectOption('chatgpt');
@@ -1335,7 +1335,7 @@ test('les deux choix ChatGPT survivent au rechargement et permettent de passer e
   await page.getByText('Partir d’une transcription').click();
   const comptes = page.getByRole('region', { name: 'Comptes' });
   await comptes.getByRole('button', { name: /^Comptes · / }).click();
-  assert.match(await comptes.innerText(), /Codex/);
+  assert.match(await comptes.innerText(), /ChatGPT/);
   assert.doesNotMatch(await comptes.innerText(), /Claude/);
   await page.keyboard.press('Escape');
   await page.evaluate((pkg) => {
@@ -1350,7 +1350,7 @@ test('les deux choix ChatGPT survivent au rechargement et permettent de passer e
   await page.locator('#cTr').fill('Au bord de la mer');
   await page.getByRole('button', { name: /Demander l.adaptation à ChatGPT/ }).click();
   await page.getByText('La proposition de ChatGPT').waitFor();
-  await page.getByText(/package avec ChatGPT/).waitFor();
+  await page.getByText(/scénario avec ChatGPT/).waitFor();
   await page.getByRole('button', { name: /Valider l.adaptation/ }).click();
   await page.locator('#tChars').waitFor();
   assert.deepEqual(await page.evaluate(() => window.requests), ['codex-text', 'codex-text']);
@@ -1387,7 +1387,7 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
   await page.reload();
   await button('Réglages').click();
   await select('Adaptation').selectOption('chatgpt');
-  await select('Rédaction du package').selectOption('chatgpt');
+  await select('Rédaction du scénario').selectOption('chatgpt');
   await button('Personnalisé').click();
   const model = select('Modèle pour Modifications');
   const effort = select('Réflexion pour Modifications');
@@ -1612,9 +1612,9 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const panel = page.getByLabel('À régler', { exact: true });
-  await panel.getByRole('button', { name: /Reconnecter Codex/ }).click();
+  await panel.getByRole('button', { name: /Reconnecter ChatGPT/ }).click();
   await panel.getByText(/Termine la connexion/).waitFor();
-  await panel.getByRole('button', { name: 'Vérifier Codex' }).click();
+  await panel.getByRole('button', { name: 'Vérifier ChatGPT' }).click();
   await panel.getByRole('button', { name: /Réessayer/ }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex', check: true }]);
 });
@@ -1776,4 +1776,25 @@ test('arrêter la vérification d’une archive laisse le film intact et permet 
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
   await picker.setInputFiles(archive);
   await dialog.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
+});
+
+test('vérifier le compte avant l’adaptation conserve le brouillon sans rien envoyer à l’IA', async (page) => {
+  await page.getByText('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('La clé du jardin');
+  await page.evaluate(() => {
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      window.envois.push(q);
+      reply({ done: true });
+    };
+  });
+  const guide = page.getByRole('group', { name: 'Écriture (Claude)' });
+  assert.equal(await guide.count(), 1);
+  await guide.getByRole('button', { name: 'Connecter Claude' }).press('Enter');
+  await guide.getByText(/Termine la connexion/).waitFor();
+  await guide.getByRole('button', { name: 'Vérifier Claude' }).press('Enter');
+  await guide.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#cTr').inputValue(), 'La clé du jardin');
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'claude', check: true }]);
+  assert.equal(await page.locator('#askAdaptation').evaluate((el) => document.activeElement === el), true);
 });

@@ -108,7 +108,7 @@ async function submit(e: SubmitEvent) {
 <aside aria-label="Projets, comptes et réglages" class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border-subtle bg-surface px-3 pt-4 pb-3">
   <div class="flex items-center justify-between gap-2 px-1.5">
     <Brand />
-    <div use:tooltip={draft.busy ? 'Attends la fin de la tâche en cours.' : 'Nouveau projet ou import d’un package'}>
+    <div use:tooltip={draft.busy ? 'Attends la fin de la tâche en cours.' : 'Nouveau projet ou import d’un scénario'}>
       <Button variant="halo" aria-label="Nouveau projet" disabled={draft.busy} onclick={onnew}>
         <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
       </Button>

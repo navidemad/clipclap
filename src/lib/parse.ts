@@ -396,7 +396,7 @@ export function previewPackage(input: string): Preview {
   if (!src.trim() || !/<(h2|pre)/i.test(src))
     return {
       ok: false,
-      error: 'Je ne trouve pas de package dans ce texte. Copie toute la page (tout sélectionner, puis copier), ou dépose le fichier .md.',
+      error: 'Je ne trouve pas de scénario dans ce texte. Copie toute la page ou dépose le fichier du scénario.',
     };
   const pkg = parsePackage(src);
   if (!pkg.scenes.length)

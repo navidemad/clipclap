@@ -39,7 +39,7 @@ test('la relecture garde le texte original et ouvre la production seulement apr�
     expect(ondone).toHaveBeenCalledOnce();
     draft.d.phase = 'import';
     await tick();
-    expect(button('Reprendre l’import du package')).toBeTruthy();
+    expect(button('Reprendre l’import du scénario')).toBeTruthy();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
@@ -170,7 +170,7 @@ test('pendant une suite, le repère suit la scène en cours et garde le motif de
   draft.reset();
   draft.d.turns = [{ who: 'claude', text: 'Proposition' }];
   draft.busy = true;
-  draft.status = 'Claude poursuit le package…';
+  draft.status = 'Claude poursuit le scénario…';
   draft.live = {
     writer: 'claude',
     since: Date.now(),
@@ -215,7 +215,7 @@ test('changer d’IA pour la suite ne réattribue pas les propositions déjà re
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
     expect(target.querySelector('#tChat').textContent).toContain('La proposition de Claude');
-    expect(target.querySelector('footer').textContent).toContain('Modifications avec ChatGPT · Package avec Claude');
+    expect(target.querySelector('footer').textContent).toContain('Modifications avec ChatGPT · Scénario avec Claude');
     draft.d.turns.push({ who: 'me', text: 'Change le décor' }, { who: 'chatgpt', text: 'La gare' });
     await tick();
     const replies = [...target.querySelectorAll('#turns li.md')].map((el) => el.textContent);
@@ -264,7 +264,7 @@ test('un portrait et les réglages cochés suivent la copie sans effacer la cons
   }
 });
 
-test('le choix du concept remplace la validation du package et disparaît après le découpage', async () => {
+test('le choix du concept remplace la validation du scénario et disparaît après le découpage', async () => {
   draft.reset();
   draft.d.transcript = 'Une clé';
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
