@@ -225,6 +225,7 @@ describe('profondeur (DESIGN.md, section 6)', () => {
   // L’étape active se détache du rail. Les cartes restent sans ombre.
   const FLOATING = {
     'ProjectRow.svelte': 'shadow-lg',
+    'Accounts.svelte': 'shadow-lg',
     'Sidebar.svelte': 'shadow-2xl',
     'FilmSteps.svelte': 'shadow-sm',
     'FilmReview.svelte': 'shadow-2xl',

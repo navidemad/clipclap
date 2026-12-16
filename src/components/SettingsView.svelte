@@ -251,6 +251,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
           </label>
         </div>
       </section>
+      <p class={hint}>Pour qui développe le Studio : <a class="text-link underline" href="/kit.html" target="_blank" rel="noopener noreferrer">ouvrir le Kit UI</a> dans une nouvelle fenêtre.</p>
     </div>
   </details>
 </div>

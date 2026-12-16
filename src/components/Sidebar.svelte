@@ -1,6 +1,6 @@
 <script lang="ts">
-import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
-import PanelsTopLeft from '@lucide/svelte/icons/panels-top-left';
+import LifeBuoy from '@lucide/svelte/icons/life-buoy';
+import Settings from '@lucide/svelte/icons/settings';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { type Project, production, projects } from '@/lib/production.svelte';
@@ -8,11 +8,17 @@ import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import Brand from './Brand.svelte';
 import ProjectRow from './ProjectRow.svelte';
+import { tooltip } from './tooltip';
 import { field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
 export type View = 'create' | 'prod' | 'settings' | 'help';
+// Le dépannage ferme la rangée, dans le coin : c'est là qu'on le cherche quand quelque chose bloque.
+const pages = [
+  ['settings', 'Réglages', Settings],
+  ['help', 'Dépannage et journal', LifeBuoy],
+] as const;
 let {
   view,
   current,
@@ -106,32 +112,20 @@ async function submit(e: SubmitEvent) {
       <p class="px-2 text-xs text-fg-muted">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
     {/each}
   </nav>
-  <Accounts onaccount={async (site) => {
-    onnav('help');
-    await tick();
-    const row = document.getElementById('guide-' + (site === 'gpt' ? 'codex' : site));
-    row?.focus();
-  }} conn={production.conn} oncheck={() => production.checkConnections()} />
-  <div class="grid gap-0.5">
-    {#each [['settings', 'Réglages'], ['help', 'Dépannage et journal']] as [v, name] (v)}
-      <button
-        type="button"
-        onclick={() => onnav(v as View)}
-        aria-current={view === v ? 'page' : undefined}
-        class="flex items-center gap-3 rounded-control border px-2 py-2 text-left {view === v ? 'border-accent/25 bg-accent/12 font-semibold' : 'border-transparent hover:bg-card-hover'}">
-        <svg aria-hidden="true" class={view === v ? 'text-link' : 'text-fg-muted'} width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-          {#if v === 'settings'}<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
-          {:else}<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.1"/>{/if}
-        </svg>
-        {name}</button
-      >
+  <div class="flex items-center gap-1 border-t border-border-subtle pt-3">
+    <Accounts onaccount={async (site) => {
+      onnav('help');
+      await tick();
+      const row = document.getElementById('guide-' + (site === 'gpt' ? 'codex' : site));
+      row?.focus();
+    }} conn={production.conn} oncheck={() => production.checkConnections()} />
+    {#each pages as [v, name, Icon] (v)}
+      <div use:tooltip={name}>
+        <Button variant="ghost" size="sm" aria-label={name} aria-current={view === v ? 'page' : undefined} onclick={() => onnav(v)}>
+          <Icon size={18} aria-hidden="true" />
+        </Button>
+      </div>
     {/each}
-    <a href="/kit.html" target="_blank" rel="noopener noreferrer" title="Ouvrir le Kit UI dans une nouvelle fenêtre"
-      class="flex items-center gap-3 rounded-control border border-transparent px-2 py-2 hover:bg-card-hover">
-      <PanelsTopLeft size={19} strokeWidth={1.8} class="text-fg-muted" aria-hidden="true" />
-      Kit UI
-      <ArrowUpRight size={16} class="ml-auto text-fg-muted" aria-hidden="true" />
-    </a>
   </div>
 </aside>
 <Dialog width="compact" bind:element={dialog} aria-labelledby="projectEdit" oncancel={(e)=>{if(saving)e.preventDefault()}}>

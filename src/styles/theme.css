@@ -11,6 +11,9 @@
   }
 }
 
+/* La page ouverte, sur un bouton de navigation (`aria-current="page"`). */
+@custom-variant current (&[aria-current="page"]);
+
 @theme {
   --animate-spin: spin 700ms linear infinite;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
