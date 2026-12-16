@@ -1406,3 +1406,29 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
   await panel.getByRole('button', { name: /Réessayer/ }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex', check: true }]);
 });
+
+test('une vidéo sans copie ne bloque plus les images après abandon explicite, sans achat automatique', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'mini']) await window.seed('media', id + ':' + key, blob);
+    await window.seed('state', id, {
+      jobs: { 'vid:2': { st: 'err', pendingResult: true, request: { id: 'initiale' }, sent: 123, collectionFailed: true } },
+    });
+    window.envois = [];
+    window.simuler = (q) => window.envois.push(q);
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  const top = page.getByRole('region', { name: 'Avancement' });
+  await top.getByText('Image de départ, scène 3', { exact: true }).waitFor();
+  const resume = top.getByRole('button', { name: 'Reprendre la création des images' });
+  await resume.click();
+  await page.keyboard.press('Escape');
+  await top.getByText('Réessayer la récupération').waitFor();
+  await resume.click();
+  await page.getByRole('button', { name: 'Abandonner et voir l’image' }).click();
+  await page.waitForFunction(() => document.activeElement?.id === 'action-img:3');
+  await top.getByText('Générer les images et la miniature').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), []);
+});

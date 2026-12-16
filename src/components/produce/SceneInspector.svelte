@@ -29,13 +29,13 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
 </script>
 
 <!-- Inspecteur de la scène : il suit la page tant que la frise est à l'écran -->
-<section id="detail" aria-labelledby="tScene" class="{card} sticky top-4 col-start-2 row-span-2 row-start-1 grid gap-3">
+<section id="detail" aria-labelledby="tScene" class="{card} sticky top-4 col-start-2 row-span-3 row-start-1 grid gap-3">
   <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
     <h2 id="tScene" class="text-lg font-semibold">Scène {scene.n} : {scene.title}</h2>
     <span class="rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold">{durationLabel(scene.dur)}</span>
   </header>
   {#if alerts.length}
-    <Notice tone="warning" title="À vérifier">
+    <Notice tone="warning" title="Qualité à vérifier">
       {#each alerts as alert (alert)}<p>{alert}</p>{/each}
     </Notice>
   {/if}
