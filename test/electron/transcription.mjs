@@ -10,7 +10,7 @@ import { lancerElectron } from './lancement.mjs';
 // silence jusqu’à 5 s, puis concaténées en MP3 mono 16 kHz 48 kb/s. Les erreurs sont mesurées,
 // le test exige l'identité entre les deux lectures et ne présume pas d'une transcription parfaite.
 const reference = 'Bonjour et bienvenue dans le studio. Aujourd’hui nous allons faire un film ensemble.';
-const ordre = { projet: 'voix', model: 'onnx-community/whisper-base', language: 'french' };
+const ordre = { projet: 'voix', model: 'Qwen3-ASR 1.7B', language: 'french' };
 const cle = 'draft:voix';
 const initial = 'Première correction';
 const electron = createRequire(resolve('desktop/package.json'))('electron');
@@ -24,6 +24,12 @@ async function ouvrir(dir, reseau) {
     ],
     env: { STUDIO_DONNEES: dir, STUDIO_CONTENU: resolve('.output/studio') },
   });
+  if (!reseau)
+    await app.evaluate(() => {
+      globalThis.fetch = async () => {
+        throw new Error('Hors ligne');
+      };
+    });
   const page = await app.firstWindow();
   await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
   return { app, page };
@@ -79,6 +85,14 @@ test('annuler ne perd pas le dernier texte et une page ne peut substituer son mo
   const { app, page } = await ouvrir(dir, false);
   try {
     await preparer(page);
+    await page.reload();
+    await ouvrirSource(page);
+    await page.getByText('Transcrire à nouveau sur cet ordinateur').click();
+    assert.equal(await page.getByLabel('Modèle', { exact: true }).count(), 0);
+    await page
+      .getByText(/automatiquement .*2,55 Go/)
+      .first()
+      .waitFor({ timeout: 3000 });
     await assert.rejects(
       page.evaluate((o) => window.studio.transcription.lancer({ ...o, model: 'autre/whisper' }), ordre),
       /inconnus/,
@@ -103,9 +117,9 @@ test('annuler ne perd pas le dernier texte et une page ne peut substituer son mo
     await rm(dir, { recursive: true, force: true, maxRetries: 5 });
   }
 });
-test('Whisper sans fenêtre puis sans réseau retrouve les mêmes mots et horaires', {
+test('Qwen sans fenêtre puis sans réseau retrouve les mêmes mots et horaires', {
   skip: !process.env.STUDIO_VOIX,
-  timeout: 300000,
+  timeout: 1900000,
 }, async () => {
   const dir = await mkdtemp(join(tmpdir(), 'studio-voix-'));
   let precedent;
@@ -156,7 +170,7 @@ test('Whisper sans fenêtre puis sans réseau retrouve les mêmes mots et horair
         const suivi = await page.evaluate(async () => {
           const t = window.studio.transcription;
           return new Promise((ok, non) => {
-            const timer = setTimeout(() => non(new Error('Transcription sans réponse')), 125000);
+            const timer = setTimeout(() => non(new Error('Transcription sans réponse')), 1800000);
             const verifier = (s) => {
               if (s?.fin) {
                 clearTimeout(timer);

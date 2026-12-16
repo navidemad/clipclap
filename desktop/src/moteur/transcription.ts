@@ -1,15 +1,18 @@
+import { join } from 'node:path';
 import { type IpcMainInvokeEvent, WebContentsView } from 'electron';
-import { type Choix, langues, type SuiviVoix, type Texte } from '../../../src/lib/platform/transcription.ts';
+import { type Choix, langues, QWEN, type SuiviVoix, type Texte } from '../../../src/lib/platform/transcription.ts';
+import { Qwen } from './qwen.ts';
 import type { Moteur } from './supervision.ts';
 
 const PAGE = 'studio://app/transcription.html';
 const panne = 'Transcription interrompue. Vérifie la vidéo et réessaie.';
-type Tache = { s: SuiviVoix; vue?: WebContentsView; limite?: NodeJS.Timeout };
+type Tache = { s: SuiviVoix; vue?: WebContentsView; qwen?: Qwen; limite?: NodeJS.Timeout };
 export class Transcriptions {
   private courante?: Tache;
   private derniere?: SuiviVoix;
   constructor(
     private moteur: Moteur,
+    private donnees: string,
     private preload: string,
     private informer: (s: SuiviVoix) => void,
   ) {}
@@ -25,6 +28,7 @@ export class Transcriptions {
   }
   private fin(t: Tache, fin: SuiviVoix['fin'], stage: string) {
     if (this.courante !== t) return;
+    t.qwen?.fermer();
     this.courante = undefined;
     clearTimeout(t.limite);
     this.derniere = { ...t.s, fin, stage, saving: false, loadedMB: undefined };
@@ -37,7 +41,7 @@ export class Transcriptions {
     if (
       typeof projet !== 'string' ||
       !/^[^:\0]{1,256}$/.test(projet) ||
-      !['onnx-community/whisper-base', 'onnx-community/whisper-small'].includes(model) ||
+      model !== QWEN ||
       typeof language !== 'string' ||
       !Object.hasOwn(langues, language)
     )
@@ -89,6 +93,42 @@ export class Transcriptions {
         if (typeof stage === 'string') {
           t.s = { ...t.s, stage: stage.slice(0, 200), loadedMB: Number.isFinite(loadedMB) ? loadedMB : undefined };
           this.informer(t.s);
+        }
+      });
+      wc.ipc.handle('studio:voix:passage', async (e, pcm) => {
+        verifier(e);
+        const stage = t.s.stage;
+        let pret = false;
+        t.qwen ??= new Qwen(
+          join(this.donnees, 'qwen'),
+          language,
+          (loadedMB) => {
+            if (this.courante !== t) return;
+            clearTimeout(t.limite);
+            t.limite = setTimeout(echec, 15 * 60 * 1000);
+            t.s = { ...t.s, stage: 'Chargement du modèle Qwen3-ASR', loadedMB };
+            this.informer(t.s);
+          },
+          fetch,
+        );
+        try {
+          return await t.qwen.passage(pcm, () => {
+            pret = true;
+            if (t.s.stage !== stage) {
+              t.s = { ...t.s, stage, loadedMB: undefined };
+              this.informer(t.s);
+            }
+          });
+        } catch {
+          if (this.courante === t)
+            this.fin(
+              t,
+              'erreur',
+              pret
+                ? 'Transcription interrompue. Vérifie le pilote graphique ou importe les sous-titres.'
+                : 'Chargement impossible. Vérifie ta connexion et l’espace libre, puis réessaie.',
+            );
+          return '';
         }
       });
       wc.ipc.handle('studio:voix:fin', async (e, resultat?: Texte, erreur?: string) => {

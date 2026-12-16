@@ -141,7 +141,9 @@ Ouvre un nouveau projet avec le bouton **+**. Dans **Importer un film ou un scé
 
 ## Transcrire la vidéo source
 
-Tu peux choisir un fichier de sous-titres SRT ou VTT et retrouver chaque passage dans la vidéo. Ces repères concernent uniquement la source. Pour transcrire sans sous-titres, choisis la langue puis **Transcrire la vidéo**. Le studio télécharge le modèle depuis Hugging Face au premier usage. Whisper fonctionne sur ton ordinateur et tu peux l’arrêter sans perdre le texte précédent.
+Tu peux choisir un fichier de sous-titres SRT ou VTT et retrouver chaque passage dans la vidéo. Ces repères concernent uniquement la source. Pour transcrire sans sous-titres, choisis la langue puis **Transcrire la vidéo**. Au premier usage, ClipClap télécharge automatiquement Qwen3-ASR 1.7B depuis Hugging Face et son moteur depuis GitHub (environ 2,55 Go au total). Prévois 3 Go libres. Ensuite, tu peux transcrire hors ligne. Le son reste sur ton ordinateur. Les repères marquent le début des passages, pas chaque mot. Tu peux arrêter la transcription sans perdre ton texte précédent.
+
+ClipClap utilise Metal sur Mac Apple Silicon et Vulkan sur Windows x64. Sous Windows, mets à jour le pilote de ta carte graphique si la transcription échoue.
 
 <details>
 <summary>Comparer une variante et choisir la meilleure image</summary>

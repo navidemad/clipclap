@@ -1,5 +1,5 @@
 <script lang="ts">
-import { draft, LANGS, MODELS } from '@/lib/draft.svelte';
+import { draft, LANGS } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
 import MediaProgress from '../MediaProgress.svelte';
 import { field, fieldInline, label } from '../ui';
@@ -56,12 +56,6 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
         {#each Object.entries(LANGS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
       </select>
     </label>
-    <label class="{label}"
-      >Modèle
-      <select class={fieldInline} disabled={dis} bind:value={draft.model}>
-        {#each MODELS as m (m.id)}<option value={m.id}>{m.label}</option>{/each}
-      </select>
-    </label>
     <Button disabled={dis || !draft.videoUrl} title={draft.videoUrl ? '' : "Il faut d'abord la vidéo"} onclick={() => draft.transcribe()}
       >Transcrire la vidéo</Button>
   </div>
@@ -75,7 +69,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
     </div>
   {:else}
     <p class="text-xs text-fg-muted">
-      Le son reste sur ton ordinateur. Le premier téléchargement du modèle prend {modelSize}.
+      Le son reste sur ton ordinateur. Au premier usage, ClipClap télécharge automatiquement {modelSize}.
     </p>
   {/if}
   {/if}

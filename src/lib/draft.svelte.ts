@@ -1,4 +1,4 @@
-/* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Whisper local si besoin)
+/* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Qwen local si besoin)
    -> images clés -> brief -> conversation avec metaprompt.txt (mode 3) -> package Markdown -> import. */
 
 import { acp } from './acp';
@@ -13,7 +13,7 @@ import { modifierMusiques, retenirSon } from './musiques';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
 import { mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
 import { cause } from './platform/electron';
-import { langues, type SuiviVoix, type Transcription } from './platform/transcription';
+import { langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
 import { type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { BASE_MODEL, recognize } from './speech';
@@ -73,11 +73,6 @@ const EMPTY = (): Draft => ({
   pkgHtml: '',
 });
 export const LANGS: Record<string, string> = langues;
-export const MODELS = [
-  { id: BASE_MODEL, label: 'Rapide (≈ 80 Mo)' },
-  { id: 'onnx-community/whisper-small', label: 'Plus précis (≈ 250 Mo)' },
-];
-
 export const FILM_SCRIPT = 'Scénario du film';
 const TT = /^https?:\/\/([a-z]+\.)?tiktok\.com\//i;
 const GEN_MSG =
@@ -112,7 +107,7 @@ class DraftStore {
   videoUrl = $state<string | null>(null);
   busy = $state(false);
   status = $state('');
-  model = $state(MODELS[0].id);
+
   stop = false;
   private writingRequest?: AbortController;
   canAsk = () => !!this.d.transcript.trim() || (this.d.useFrames && this.d.frames.length > 0);
@@ -271,7 +266,7 @@ class DraftStore {
         this.tiktokRequest = undefined;
       }
     });
-    // Le brouillon est enregistré et le verrou de l'import libéré avant de démarrer Whisper.
+    // Le brouillon est enregistré et le verrou de l'import libéré avant de démarrer la transcription.
     if (needsSpeech && !this.stop) await this.transcribe();
   }
   private newSource(): Draft {
@@ -430,7 +425,7 @@ class DraftStore {
     });
   }
 
-  /* ---------- 3. Transcription locale (Whisper dans le moteur, ou worker local dans l’aperçu) ---------- */
+  /* ---------- 3. Transcription locale (Qwen dans le moteur, ou worker local dans l’aperçu) ---------- */
   async importCaptions(file: File) {
     return this.job('Lecture des sous-titres…', async () => {
       if (file.size > 2_000_000) throw new Error('Choisis un fichier de sous-titres de moins de 2 Mo.');
@@ -448,9 +443,8 @@ class DraftStore {
   private async suivreVoix(service: Transcription, lancer: boolean) {
     const projet = this.d.id;
     this.asrError = '';
-    const titre = (model: string, lang: string) =>
-      `Transcription locale · ${LANGS[lang] ?? lang} · ${model === BASE_MODEL ? 'Whisper Base' : 'Whisper Small'}`;
-    const model = this.model,
+    const titre = (model: string, lang: string) => `Transcription locale · ${LANGS[lang] ?? lang} · ${model}`;
+    const model = QWEN,
       language = this.d.lang || 'french';
     const title = titre(model, language);
     this.asr = { id: 'source', title, since: Date.now(), stage: 'Ouverture de la vidéo…' };
@@ -509,10 +503,10 @@ class DraftStore {
   async transcribe() {
     await this.job('Transcription locale…', async () => {
       if (window.studio?.transcription) return this.suivreVoix(window.studio.transcription, true);
-      const model = this.model;
+      const model = BASE_MODEL;
       const language = this.d.lang || 'french';
       const lang = LANGS[language] || language;
-      const title = `Transcription locale · ${lang} · ${model === BASE_MODEL ? 'Whisper Base' : 'Whisper Small'}`;
+      const title = `Transcription locale · ${lang} · Whisper Base`;
       this.asrError = '';
       this.asr = { id: 'source', title, since: Date.now(), stage: 'Ouverture de la vidéo…' };
       const live = this.asr;

@@ -440,7 +440,7 @@ let longScene = $state(2);
         <Notice tone="info" title="Montage · 70 %" class="grow"><p>Assemblage des images et du son</p></Notice>
         <Button>Arrêter le montage</Button>
       </div>
-      <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Whisper Base', stage: 'Chargement du modèle Whisper', since: demoStart }} detail="42 Mo lus" />
+      <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Qwen3-ASR 1.7B', stage: 'Chargement du modèle Qwen3-ASR', since: demoStart }} detail="42 Mo lus" />
       <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'En attente de la vidéo de Grok · Délai réglé à 15 min', references: 2, since: demoStart }} />
       <MediaProgress live={{ id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6 · 02-scene.webm', since: demoStart }} />
     </section>

@@ -557,7 +557,7 @@ void app.whenReady().then(() => {
     if (!fermetureAutorisee) bureau.production(suivi);
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:travaux', suivi);
   });
-  const transcription = new Transcriptions(moteur, join(ici, 'preload.cjs'), (suivi) => {
+  const transcription = new Transcriptions(moteur, donnees, join(ici, 'preload.cjs'), (suivi) => {
     actualiser();
     if (!fermetureAutorisee) bureau.transcription(suivi);
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:transcription', suivi);

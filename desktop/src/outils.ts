@@ -29,7 +29,7 @@ export interface ReglagesOutils {
 
 export const urlOutils = (depot: string, empreinte: string, nom: string) => `${depot}/releases/download/outils-${empreinte}/${nom}`;
 
-const tarSysteme = () =>
+export const tarSysteme = () =>
   process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : '/usr/bin/tar';
 
 /**

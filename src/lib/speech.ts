@@ -14,21 +14,8 @@ export async function recognize(
   const { language = 'french', model = BASE_MODEL, timestamps = false, signal } = options;
   signal.throwIfAborted();
   progress('Lecture de la piste audio…');
-  const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
-  let audio: AudioBuffer;
-  try {
-    audio = await ctx.decodeAudioData(await blob.arrayBuffer());
-  } catch {
-    throw new Error('Son illisible. Vérifie la piste audio de la vidéo.');
-  } finally {
-    await ctx.close();
-  }
+  const pcm = await decodeMono(blob);
   signal.throwIfAborted();
-  const pcm = new Float32Array(audio.length);
-  for (let ch = 0; ch < audio.numberOfChannels; ch++) {
-    const channel = audio.getChannelData(ch);
-    for (let i = 0; i < pcm.length; i++) pcm[i] += channel[i] / audio.numberOfChannels;
-  }
   const worker = new Worker(new URL('./asr.worker.ts', import.meta.url), { type: 'module' });
   try {
     return await new Promise<Recognition>((resolve, reject) => {
@@ -49,4 +36,22 @@ export async function recognize(
   } finally {
     worker.terminate();
   }
+}
+
+export async function decodeMono(blob: Blob) {
+  const ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
+  let audio: AudioBuffer;
+  try {
+    audio = await ctx.decodeAudioData(await blob.arrayBuffer());
+  } catch {
+    throw new Error('Son illisible. Vérifie la piste audio de la vidéo.');
+  } finally {
+    await ctx.close();
+  }
+  const pcm = new Float32Array(audio.length);
+  for (let ch = 0; ch < audio.numberOfChannels; ch++) {
+    const channel = audio.getChannelData(ch);
+    for (let i = 0; i < pcm.length; i++) pcm[i] += channel[i] / audio.numberOfChannels;
+  }
+  return pcm;
 }
