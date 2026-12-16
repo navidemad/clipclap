@@ -1,7 +1,7 @@
 // État propre à l'application de bureau : installation des outils IA et connexion des comptes.
 // Hors de l'app (aperçu, tests Chromium), `disponible` reste faux et rien n'est appelé.
 import { attendreEcritures } from './db';
-import { flushActivity, toast } from './feedback.svelte';
+import { flushActivity, reportIssue } from './feedback.svelte';
 import { type AgentCompte, bureau, type EtatOutils } from './platform/electron';
 import { flushSettings } from './settings.svelte';
 
@@ -41,7 +41,7 @@ class Bureau {
         message === 'Outils en cours d’installation'
           ? 'Les outils IA s’installent encore. Réessaie dans quelques minutes.'
           : 'Le terminal ne s’est pas ouvert. Redémarre le Studio puis réessaie.';
-      toast(this.instructions[agent]);
+      reportIssue(this.instructions[agent]);
     }
   }
 }

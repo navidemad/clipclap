@@ -1,6 +1,6 @@
 <script lang="ts">
 import { draft, LANGS, MODELS } from '@/lib/draft.svelte';
-import { toast } from '@/lib/feedback.svelte';
+import { reportIssue } from '@/lib/feedback.svelte';
 import MediaProgress from '../MediaProgress.svelte';
 import { field, fieldInline, label } from '../ui';
 import Button from '../ui/Button.svelte';
@@ -18,7 +18,7 @@ const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 // Réglages de la transcription locale : montrés quand ils servent (pas de texte encore, ou demande explicite)
 let asrOpen = $state(false);
-const save = () => draft.save().catch(() => toast('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
 </script>
 
 <div class="grid gap-3">

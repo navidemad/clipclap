@@ -3,7 +3,7 @@ import { onMount, tick } from 'svelte';
 import type { FilmFiles } from '@/lib/backup';
 import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
-import { activity, loadActivity, markRead, toast } from '@/lib/feedback.svelte';
+import { activity, loadActivity, markRead, reportIssue, toast } from '@/lib/feedback.svelte';
 import { loadProjects, production, projects } from '@/lib/production.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
@@ -122,7 +122,7 @@ $effect(() => {
           if (!entree) return;
           const reponse = await fetch('/import/' + entree.id);
           if (!reponse.ok) {
-            toast('Fichier introuvable. Vérifie la sauvegarde et réessaie.');
+            reportIssue('Fichier introuvable. Vérifie la sauvegarde et réessaie.');
             continue;
           }
           attente = new File([await reponse.blob()], entree.nom);
@@ -142,14 +142,14 @@ $effect(() => {
     const cle = await bureau?.destination();
     if (!cle) return;
     if (document.querySelector('dialog[open]') || production.occupied || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
-      toast('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
+      reportIssue('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
       return;
     }
     if (!projects.list.some((p) => p.key === cle)) await loadProjects();
-    if (!projects.list.some((p) => p.key === cle)) return toast('Ce projet a été supprimé.');
+    if (!projects.list.some((p) => p.key === cle)) return reportIssue('Ce projet a été supprimé.');
     if (cle !== current) await openProject(cle);
   }
-  const signal = () => void ouvrir().catch(() => toast('Ouvre ton projet dans la liste des projets.'));
+  const signal = () => void ouvrir().catch(() => reportIssue('Ouvre ton projet dans la liste des projets.'));
   const retirer = bureau.ecouter(signal);
   signal();
   document.addEventListener('close', signal, true);
@@ -184,7 +184,7 @@ async function importText(text: string, files?: FilmFiles) {
     await loadProjects();
     if (!active) toast('Package enregistré. Ouvre-le dans Projets pour continuer.');
   } catch {
-    toast('Package enregistré. Redémarre le Studio pour actualiser les projets.');
+    reportIssue('Package enregistré. Redémarre le Studio pour actualiser les projets.');
   }
   return true;
 }

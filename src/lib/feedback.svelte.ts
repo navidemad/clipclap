@@ -12,6 +12,14 @@ export interface Entry {
 export const activity = $state<{ entries: Entry[] }>({ entries: [] });
 export const toastState = $state<{ text: string; on: boolean }>({ text: '', on: false });
 
+// Une confirmation plus récente ne doit pas masquer une consigne à corriger.
+export const issue = $state<{ text: string; filmId?: string }>({ text: '' });
+export function reportIssue(text: string, filmId?: string) {
+  if (issue.text === text && issue.filmId === filmId) return;
+  issue.text = text;
+  issue.filmId = filmId;
+  log(text, true, filmId);
+}
 let clearing = false;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 export function log(text: string, error = false, filmId?: string) {

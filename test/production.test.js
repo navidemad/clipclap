@@ -575,9 +575,9 @@ test('un clip plus court décale les répliques suivantes dans le SRT et l’ape
 });
 
 test('sans sélecteur de dossier, indiquer comment garder ensemble les fichiers du montage', async () => {
-  const { toastState } = await import('../src/lib/feedback.svelte');
+  const { issue } = await import('../src/lib/feedback.svelte');
   await p.chooseOutDir();
-  expect(toastState.text).toContain('Téléchargements');
+  expect(issue.text).toContain('Téléchargements');
 });
 
 test('Codex reçoit les références du film rouvert pour les planches, scènes et miniatures, sans onglet partagé', async () => {
