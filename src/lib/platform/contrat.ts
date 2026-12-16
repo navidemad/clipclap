@@ -1,6 +1,8 @@
 // Contrat de la page et du preload. Aucune dépendance à Node, Electron ou Svelte.
+
 import type { Montage } from './montage.ts';
 import type { Projets } from './projets.ts';
+import type { Travaux } from './travaux.ts';
 
 declare global {
   interface Window {
@@ -27,6 +29,7 @@ export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
 export interface Pont {
   projets: Projets;
+  travaux?: Travaux;
   montage: Montage;
   pont: 3;
   version(): Promise<{ coquille: string; pont: 3; plateforme: string }>;

@@ -4,7 +4,15 @@ import { checkDesktopVersion, checkVersion } from '../scripts/ci/versions.mjs';
 const base = { version: '0.11.4', description: 'Studio' };
 
 test('les changements livrés par Vite ne doivent pas disparaître derrière un tag existant', () => {
-  for (const path of ['src/public/metaprompt.txt', 'src/lib/messages.ts', 'vite.config.ts', 'kit.html', 'studio.html', 'bun.lock']) {
+  for (const path of [
+    'src/public/metaprompt.txt',
+    'src/lib/messages.ts',
+    'vite.config.ts',
+    'kit.html',
+    'studio.html',
+    'atelier.html',
+    'bun.lock',
+  ]) {
     expect(() => checkVersion(base, base, [path])).toThrow('0.11.4');
   }
   expect(() => checkVersion(base, { ...base, description: 'Autre' }, ['package.json'])).toThrow('0.11.4');
@@ -32,6 +40,7 @@ test('un changement livré dans l’app sans nouvelle version de la coquille n�
     'vite.config.ts',
     'kit.html',
     'studio.html',
+    'atelier.html',
     'src/lib/acp.ts',
     'scripts/acp/hote.mjs',
     'desktop/src/main.ts',

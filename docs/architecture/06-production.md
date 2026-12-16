@@ -22,3 +22,13 @@ Aucun processus orphelin et aucun second envoi implicite. Vérifier la réouvert
 
 **Repli.** Limiter le moteur à un seul film, conserver le journal des tentatives et protéger la fermeture.
 Ne jamais réactiver deux files pour les mêmes demandes.
+
+## Choix d’exécution du 16 décembre 2026
+
+Le superviseur du moteur réserve une révision du projet et exécute la production dans une
+`WebContentsView` isolée sans fenêtre. Elle réutilise les dépendances, le contrôle des vidéos,
+le dessin du titre et les raccords du modèle de production. Elle est détruite à la fin de la commande.
+Son pont ne peut ni ouvrir de dossier, ni changer les réglages, ni supprimer un projet.
+Le processus utilitaire conserve les originaux et le registre durable des tentatives. Une fermeture
+forcée laisse les demandes incertaines à récupérer. Les ordres en attente ne sont jamais rejoués
+au redémarrage. La file commence par un seul film en production à la fois pour respecter les quotas.

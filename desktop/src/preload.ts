@@ -5,6 +5,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { EtatOutils, Evenement, Pont } from '../../src/lib/platform/contrat.ts';
 
 import type { EtatMontage } from '../../src/lib/platform/montage.ts';
+import type { TravailProduction } from '../../src/lib/platform/travaux.ts';
 import { liaison } from './demande.ts';
 
 const appel =
@@ -55,7 +56,21 @@ const ecouteursMontage = new Set<(e: EtatMontage) => void>();
 ipcRenderer.on('studio:montage', (_event, etat: EtatMontage) => {
   for (const f of ecouteursMontage) f(etat);
 });
+const ecouteursProduction = new Set<(e: TravailProduction) => void>();
+ipcRenderer.on('studio:travaux', (_event, etat: TravailProduction) => {
+  for (const f of ecouteursProduction) f(etat);
+});
 const studio = {
+  travaux: {
+    revision: appel('travaux:revision'),
+    lancer: appel('travaux:lancer'),
+    liste: appel('travaux:liste'),
+    arreter: appel('travaux:arreter'),
+    ecouter(f: (e: TravailProduction) => void) {
+      ecouteursProduction.add(f);
+      return () => ecouteursProduction.delete(f);
+    },
+  },
   montage: {
     lancer: appel('montage:lancer'),
     etat: appel('montage:etat'),
@@ -116,4 +131,25 @@ const studio = {
 } satisfies Pont;
 if (process.isMainFrame && location.href.split('#')[0] === 'studio://app/studio.html') {
   contextBridge.exposeInMainWorld('studio', studio);
+}
+
+if (process.isMainFrame && location.href === 'studio://app/atelier.html') {
+  const { active, lire, ouvrir, bloc, terminer, valider } = studio.projets;
+  const { script: _, ...telechargements } = studio.telechargements;
+  contextBridge.exposeInMainWorld('studio', {
+    projets: { active, lire, ouvrir, bloc, terminer, valider },
+    liaison: studio.liaison,
+    telechargements,
+    stockage: { lire: studio.stockage.lire },
+    dossier: { actuel: studio.dossier.actuel, verifier: studio.dossier.verifier },
+    notifier: () => Promise.resolve(),
+  });
+  contextBridge.exposeInMainWorld('atelier', {
+    debut: appel('atelier:debut'),
+    fin: appel('atelier:fin'),
+    progres: appel('atelier:progres'),
+    interruption(f: (immediat: boolean) => void) {
+      ipcRenderer.on('studio:interruption', (_event, i) => f(i));
+    },
+  });
 }

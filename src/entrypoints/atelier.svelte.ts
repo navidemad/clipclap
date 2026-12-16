@@ -1,0 +1,46 @@
+// Ce contexte Chromium du moteur est indépendant de la fenêtre. Il possède le DOM nécessaire
+// aux raccords, au contrôle des médias, à la lecture des packages et au dessin de la miniature.
+import { attendreEcritures, openDB } from '@/lib/db';
+import { activity, toastState } from '@/lib/feedback.svelte';
+import { production } from '@/lib/production.svelte';
+import { loadSettings } from '@/lib/settings.svelte';
+
+async function travailler(atelier: NonNullable<Window['atelier']>) {
+  let arret = false;
+  atelier.interruption((immediat) => {
+    arret = true;
+    if (immediat) void production.stopAll();
+    else production.pauseAfter();
+  });
+  const { projet, action } = await atelier.debut();
+  await openDB();
+  await loadSettings();
+  await production.loadOutDir();
+  await production.open(projet);
+  if (production.pkg?.id !== projet) throw new Error('Film indisponible');
+  const nettoyer = $effect.root(() => {
+    $effect(() => {
+      const { gpt, grok } = production.progress;
+      void atelier.progres($state.snapshot({ gpt, grok })).catch(() => {});
+    });
+  });
+  try {
+    if (!arret) {
+      if ('etape' in action) await production.runStep(action.etape);
+      else if (action.recuperer) await production.collectOne(action.tache);
+      else await production.runOne(action.tache);
+    }
+    await attendreEcritures();
+    const dernier = activity.entries[0];
+    const erreur = Boolean(dernier?.error || production.jobs.some((j) => production.awaitingResult(j) || production.st(j).st === 'err'));
+    const message = arret ? 'Production arrêtée.' : toastState.text || dernier?.text || 'Vérifie le résultat du film.';
+    await atelier.fin(message, erreur);
+  } finally {
+    nettoyer();
+  }
+}
+const atelier = window.atelier;
+if (atelier)
+  void travailler(atelier).catch(() =>
+    atelier.fin('Production interrompue. Vérifie les résultats avant de relancer.', true).catch(() => {}),
+  );
