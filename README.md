@@ -4,7 +4,7 @@ Studio local transforme une vidéo TikTok en court film d’animation 3D. Garde 
 
 ## Installer
 
-Télécharge la dernière version dans les [Releases](https://github.com/navidemad/studio-tiktok/releases/latest) :
+[Télécharge Studio local pour Mac ou Windows](https://navidemad.github.io/studio-tiktok/) ou consulte la [dernière version sur GitHub](https://github.com/navidemad/studio-tiktok/releases/latest).
 
 - **Mac** (Apple Silicon ou Intel) : ouvre le `.dmg` et glisse **Studio local** dans **Applications**. La première fois, ouvre **Réglages Système › Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**. L’app n’est pas signée par Apple.
 - **Windows** (x64) : lance le `.exe`. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
@@ -33,6 +33,11 @@ Pour préparer une release depuis le terminal, utilise Git et `gh` connecté au 
 propose les notes depuis la dernière publication. `bun run release patch` ou `bun run release minor`
 ouvre ou actualise la même PR brouillon sur `origin/main`. Relis les notes dans `CHANGELOG.md` et
 relance la commande si la base a changé. Aucune de ces commandes ne fusionne ni ne publie.
+
+La [page de téléchargement](site/) interroge `releases/latest` à chaque ouverture et ne liste que les installateurs de cette version.
+Une nouvelle release ne demande aucune modification du site. Pour modifier la page elle-même, tester avec
+`python3 -m http.server 48121 --bind 127.0.0.1 --directory site`. GitHub Pages sert la racine de la branche
+`codex/studio-pages`, qui contient uniquement le dossier `site/` publié avec `git subtree push --prefix=site origin codex/studio-pages`.
 
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 

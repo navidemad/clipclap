@@ -7,7 +7,7 @@ Le montage intégré et le travail en arrière-plan sont disponibles à partir d
 
 ## Installer l’application
 
-Télécharge la dernière version dans les [Releases](https://github.com/navidemad/studio-tiktok/releases/latest).
+Ouvre la [page de téléchargement](https://navidemad.github.io/studio-tiktok/) et choisis le fichier pour ton ordinateur. Si la page est indisponible, retrouve [les installateurs sur GitHub](https://github.com/navidemad/studio-tiktok/releases/latest).
 
 **Mac**
 
