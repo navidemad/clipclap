@@ -53,6 +53,18 @@ const transport = {
 const studio = {
   pont: 3,
   liaison: liaison(transport),
+  projets: {
+    active: appel('projets:active'),
+    preparer: appel('projets:preparer'),
+    valider: appel('projets:valider'),
+    lire: appel('projets:lire'),
+    cles: appel('projets:cles'),
+    instantane: appel('projets:instantane'),
+    supprimer: appel('projets:supprimer'),
+    ouvrir: appel('projets:ouvrir'),
+    bloc: appel('projets:bloc'),
+    terminer: appel('projets:terminer'),
+  },
   outils: {
     etat: appel('outils:etat'),
     ecouter(f: (etat: EtatOutils) => void) {

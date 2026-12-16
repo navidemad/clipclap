@@ -1,0 +1,149 @@
+import { existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { Ligne, Magasin, Media, Mode } from '../../../src/lib/platform/projets.ts';
+import type { Base } from './base.ts';
+import { mediaValide, Originaux } from './originaux.ts';
+
+function verifier(magasin: Magasin, cle: string) {
+  if (!['state', 'media', 'pkgs'].includes(magasin) || typeof cle !== 'string' || !cle || cle.includes('\0'))
+    throw new Error('Clé de projet invalide');
+}
+function verifierLigne([magasin, cle, valeur]: Ligne) {
+  verifier(magasin, cle);
+  if (magasin === 'media') {
+    if (!mediaValide(valeur)) throw new Error('Média invalide');
+  } else {
+    if (typeof valeur !== 'string') throw new Error('Donnée invalide');
+    JSON.parse(valeur);
+  }
+}
+
+export class Bibliotheque {
+  private base: Base;
+  private temoin: string;
+  readonly fichiers: Originaux;
+  constructor(base: Base, dossier: string) {
+    this.base = base;
+    this.temoin = join(dossier, 'bibliotheque-active');
+    this.fichiers = new Originaux(dossier);
+    const version = base.sql.prepare('PRAGMA user_version').get()?.user_version;
+    if (version !== 0 && version !== 1) throw new Error('Mets à jour le Studio pour ouvrir ces projets.');
+    base.transaction(() =>
+      base.sql.exec(`
+   CREATE TABLE IF NOT EXISTS projets(magasin TEXT, cle TEXT, valeur TEXT NOT NULL, PRIMARY KEY(magasin,cle)) STRICT;
+   CREATE TABLE IF NOT EXISTS migration(magasin TEXT, cle TEXT, valeur TEXT NOT NULL, PRIMARY KEY(magasin,cle)) STRICT;
+   CREATE TABLE IF NOT EXISTS profil(id INTEGER PRIMARY KEY CHECK(id=1)) STRICT;
+   PRAGMA user_version=1;
+  `),
+    );
+    if (!this.active() && existsSync(this.temoin)) throw new Error('Base de projets absente. Restaure ta sauvegarde dans un profil vide.');
+    if (this.active() && !existsSync(this.temoin)) this.marquer();
+  }
+  private marquer() {
+    writeFileSync(this.temoin, '1', { flush: true });
+  }
+  active() {
+    return !!this.base.sql.prepare('SELECT id FROM profil').get();
+  }
+  private exigerActive() {
+    if (!this.active()) throw new Error('Migration en cours.');
+  }
+
+  // Réconcilier aussi les copies renommées juste avant une coupure, sans compter deux fois une prise partagée.
+  preparer(lignes: Ligne[]) {
+    if (this.active()) throw new Error('Studio déjà migré');
+    const manquants = new Map<string, number>();
+    const db = this.base.sql;
+    this.base.transaction(() => {
+      db.exec('DELETE FROM migration');
+      const inserer = db.prepare('INSERT INTO migration VALUES(?,?,?)');
+      for (const ligne of lignes) {
+        verifierLigne(ligne);
+        const [magasin, cle, v] = ligne;
+        inserer.run(magasin, cle, JSON.stringify(v));
+        if (magasin === 'media' && !this.fichiers.contient(v, true)) manquants.set(v.id, v.taille);
+      }
+      this.fichiers.place([...manquants.values()].reduce((a, b) => a + b, 0));
+    });
+    return [...manquants.keys()];
+  }
+
+  valider(lignes: Ligne[], mode: Mode = 'save', retraits: string[] = []) {
+    const db = this.base.sql;
+    if (!['migration', 'save', 'restore'].includes(mode) || !Array.isArray(lignes) || !Array.isArray(retraits))
+      throw new Error('Écriture invalide');
+    this.base.transaction(() => {
+      if (mode === 'migration') {
+        if (this.active() || retraits.length || db.prepare('SELECT COUNT(*) AS n FROM migration').get()?.n !== lignes.length)
+          throw new Error('Migration incohérente');
+      } else this.exigerActive();
+      if (mode !== 'save' && (retraits.length || db.prepare('SELECT 1 FROM projets LIMIT 1').get()))
+        throw new Error('Utilise un studio vide.');
+      const retirer = db.prepare("DELETE FROM projets WHERE magasin='media' AND cle=?");
+      for (const cle of retraits) {
+        verifier('media', cle);
+        retirer.run(cle);
+      }
+      const inserer = db.prepare(mode === 'save' ? 'INSERT OR REPLACE INTO projets VALUES(?,?,?)' : 'INSERT INTO projets VALUES(?,?,?)');
+      const compare = db.prepare('SELECT valeur FROM migration WHERE magasin=? AND cle=?');
+      for (const ligne of lignes) {
+        verifierLigne(ligne);
+        const [magasin, cle, v] = ligne;
+        const texte = JSON.stringify(v);
+        if (mode === 'migration' && compare.get(magasin, cle)?.valeur !== texte) throw new Error('Inventaire modifié. Recharge le Studio.');
+        if (magasin === 'media' && !this.fichiers.contient(v, mode === 'migration'))
+          throw new Error('Copie manquante. Recharge le Studio.');
+        inserer.run(magasin, cle, texte);
+      }
+      if (mode === 'migration') db.exec('INSERT INTO profil VALUES(1); DELETE FROM migration');
+    });
+    if (mode === 'migration') this.marquer();
+  }
+
+  apercu(id: string): Media | undefined {
+    this.exigerActive();
+    const row = this.base.sql.prepare("SELECT valeur FROM projets WHERE magasin='media' AND json_extract(valeur,'$.id')=? LIMIT 1").get(id);
+    if (!row) return;
+    const m = JSON.parse(String(row.valeur));
+    if (this.fichiers.contient(m)) return m;
+  }
+  lire(m: Magasin, k: string) {
+    verifier(m, k);
+    this.exigerActive();
+    const row = this.base.sql.prepare('SELECT valeur FROM projets WHERE magasin=? AND cle=?').get(m, k);
+    return row ? JSON.parse(String(row.valeur)) : undefined;
+  }
+  cles(m: Magasin) {
+    verifier(m, '_');
+    this.exigerActive();
+    return this.base.sql
+      .prepare('SELECT cle FROM projets WHERE magasin=? ORDER BY cle')
+      .all(m)
+      .map((r) => String(r.cle));
+  }
+  instantane(): Ligne[] {
+    this.exigerActive();
+    return this.base.sql
+      .prepare('SELECT * FROM projets ORDER BY magasin,cle')
+      .all()
+      .map((r) => [r.magasin, r.cle, JSON.parse(String(r.valeur))] as Ligne);
+  }
+  supprimer(cle: string) {
+    this.exigerActive();
+    const match = /^(pkg|draft):([^:]+)$/.exec(cle);
+    if (!match) throw new Error('Projet inconnu');
+    const [, type, id] = match;
+    this.base.transaction(() => {
+      const retirer = this.base.sql.prepare('DELETE FROM projets WHERE magasin=? AND cle=?');
+      retirer.run('state', '__name:' + cle);
+      if (type === 'draft') {
+        retirer.run('state', cle);
+        retirer.run('media', cle + ':video');
+      } else {
+        retirer.run('pkgs', id);
+        retirer.run('state', id);
+        this.base.sql.prepare("DELETE FROM projets WHERE magasin='media' AND instr(cle,?)=1").run(id + ':');
+      }
+    });
+  }
+}

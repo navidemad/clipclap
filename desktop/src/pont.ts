@@ -2,9 +2,12 @@
 // chargé depuis studio://app : une page tierce ou un cadre intégré ne peut rien demander.
 import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notification, shell } from 'electron';
 import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
+import type { Projets } from '../../src/lib/platform/projets.ts';
 import { montageCommand } from './commande.ts';
 import type { Dossiers } from './dossiers.ts';
 import type { Liaisons } from './liaison.ts';
+import type { Operation } from './moteur/commandes.ts';
+import type { Moteur } from './moteur/supervision.ts';
 import type { Outils } from './outils.ts';
 import type { Stockage } from './stockage.ts';
 import type { Telechargements } from './telechargements.ts';
@@ -30,6 +33,7 @@ export function appelValide(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFr
 
 export function brancherPont({
   fenetre,
+  moteur,
   stockage,
   telechargements,
   dossiers,
@@ -40,6 +44,7 @@ export function brancherPont({
   connecter,
 }: {
   fenetre: () => BrowserWindow | null;
+  moteur: Moteur;
   stockage: Stockage;
   telechargements: Telechargements;
   dossiers: Dossiers;
@@ -55,6 +60,20 @@ export function brancherPont({
       return f(...args);
     });
   gerer('version', () => ({ coquille: version, pont: 3, plateforme: process.platform }));
+  // Seules ces opérations sont appelables depuis la page. Le moteur valide chaque valeur avant écriture.
+  const operations = [
+    'active',
+    'preparer',
+    'valider',
+    'lire',
+    'cles',
+    'instantane',
+    'supprimer',
+    'ouvrir',
+    'bloc',
+    'terminer',
+  ] satisfies (keyof Projets)[];
+  for (const nom of operations) gerer('projets:' + nom, (...args) => moteur.projets({ nom, args } as Operation));
   // Les messages de l'hôte ne partent que vers la page du studio qui a ouvert le port.
   gerer('liaison:ouvrir', (id) => {
     const destinataire = fenetre()?.webContents;

@@ -153,6 +153,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - Le dossier de données s'appelle `Studio local app` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows) :
   `Studio local` appartient à l'installateur de l'extension (liaison ACP, programme de mise à jour).
 
+### Essai du moteur (vérifié le 16 décembre 2026)
+
+- Dans le point d’entrée ESM de l’essai, utiliser `void app.whenReady().then(...)`. Avec Electron 46 bêta 4
+  sous macOS, `await app.whenReady()` au niveau du module a bloqué le démarrage jusqu’au délai de 40 s.
+
 ### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
 
 - `.github/workflows/desktop.yml` ne part jamais seul : les PR et `main` ne lancent que `ci.yml`, rapide.
