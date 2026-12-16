@@ -18,6 +18,7 @@ const config = {
 if (essai) console.warn(`Construction d’essai : mises à jour depuis ${config.depot}`);
 
 const constructions: Bun.BuildConfig[] = [
+  { entrypoints: ['src/moteur/processus.ts'], format: 'esm', packages: 'external', naming: 'processus.js' },
   { entrypoints: ['src/main.ts'], format: 'esm', packages: 'external', naming: 'main.js' },
   { entrypoints: ['src/preload.ts'], format: 'cjs', external: ['electron'], naming: 'preload.cjs' },
 ];
