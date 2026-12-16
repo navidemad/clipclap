@@ -140,14 +140,14 @@ $effect(() => {
     const cle = await bureau?.destination();
     if (!cle) return;
     if (document.querySelector('dialog[open]') || production.occupied || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
-      toast('Termine l’opération en cours puis retrouve ton film dans Mes projets.');
+      toast('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
       return;
     }
     if (!projects.list.some((p) => p.key === cle)) await loadProjects();
     if (!projects.list.some((p) => p.key === cle)) return toast('Ce projet a été supprimé.');
     if (cle !== current) await openProject(cle);
   }
-  const signal = () => void ouvrir().catch(() => toast('Ouvre ton projet dans Mes projets.'));
+  const signal = () => void ouvrir().catch(() => toast('Ouvre ton projet dans la liste des projets.'));
   const retirer = bureau.ecouter(signal);
   signal();
   document.addEventListener('close', signal, true);
