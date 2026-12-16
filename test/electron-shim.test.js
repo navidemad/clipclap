@@ -3,11 +3,23 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { acp } from '../src/lib/acp';
 import { BLOC, chromeDeBureau } from '../src/lib/platform/electron';
 
-function fauxPont({ echec } = {}) {
+function fauxPont({ echec, ouverture } = {}) {
   const appels = [];
   const recus = [];
+  const liaison = { rappel: undefined, postes: [], fermes: [] };
   const pont = {
-    pont: 1,
+    pont: 2,
+    liaison: {
+      ouvrir: async (rappel) => {
+        liaison.rappel = rappel;
+        await ouverture;
+        return 'port-1';
+      },
+      poster: async (id, message) => void liaison.postes.push([id, message]),
+      fermer: async (id) => void liaison.fermes.push(id),
+    },
+    outils: { etat: async () => ({ etat: 'prets' }), ecouter: () => () => {} },
+    comptes: { connecter: async () => {} },
     stockage: {
       lire: async (cles) => {
         appels.push(['lire', cles]);
@@ -35,7 +47,7 @@ function fauxPont({ echec } = {}) {
     },
     notifier: async (titre, message) => void appels.push(['notifier', titre, message]),
   };
-  return { pont, appels, recus };
+  return { pont, appels, recus, liaison };
 }
 
 afterEach(() => {
@@ -107,8 +119,55 @@ test('les fichiers du studio et les réglages passent par la coquille', async ()
   ]);
 });
 
-// Tant que la liaison locale n'est pas dans l'app, une demande d'IA échoue tout de suite avec un message clair.
-test('sans liaison locale, une demande d’IA s’arrête avec le message habituel', async () => {
-  vi.stubGlobal('chrome', chromeDeBureau(fauxPont().pont, 'studio://app'));
-  await expect(acp('codex', { check: true })).rejects.toThrow('Liaison locale indisponible');
+describe('liaison locale', () => {
+  // acp.ts poste sa demande juste après connectNative : rien ne doit se perdre pendant le lancement de l'hôte.
+  test('une demande postée avant l’ouverture part une fois l’hôte lancé, et la réponse arrive à acp.ts', async () => {
+    let ouvrir;
+    const { pont, liaison } = fauxPont({ ouverture: new Promise((r) => (ouvrir = r)) });
+    vi.stubGlobal('chrome', chromeDeBureau(pont, 'studio://app'));
+    const reponse = acp('codex-text', { text: 'Bonjour', images: [] });
+    await Promise.resolve();
+    expect(liaison.postes).toEqual([]);
+    ouvrir();
+    await vi.waitFor(() => expect(liaison.postes).toEqual([['port-1', { agent: 'codex-text', text: 'Bonjour', images: [] }]]));
+    liaison.rappel({ message: { started: true, stream: true } });
+    liaison.rappel({ message: { part: 'Salut' } });
+    liaison.rappel({ message: { done: true } });
+    expect(await reponse).toEqual({ data: 'Salut', cut: false });
+    // acp.ts ferme son port après la fin : l'hôte reçoit la fin de son entrée.
+    expect(liaison.fermes).toEqual(['port-1']);
+  });
+
+  test('une rupture renseigne chrome.runtime.lastError le temps des écouteurs, puis l’efface', async () => {
+    const { pont, liaison } = fauxPont();
+    const chrome = chromeDeBureau(pont, 'studio://app');
+    const port = chrome.runtime.connectNative('fr.studio.acp');
+    const vus = [];
+    port.onDisconnect.addListener(() => vus.push(chrome.runtime.lastError?.message));
+    await vi.waitFor(() => expect(liaison.rappel).toBeTypeOf('function'));
+    liaison.rappel({ fin: true, erreur: 'Native host has exited.' });
+    expect(vus).toEqual(['Native host has exited.']);
+    expect(chrome.runtime.lastError).toBeUndefined();
+    expect(() => port.postMessage({})).toThrow('disconnected');
+  });
+
+  test('des outils encore en téléchargement donnent un message d’attente, pas « liaison indisponible »', async () => {
+    const { pont } = fauxPont();
+    pont.liaison.ouvrir = async () => {
+      throw new Error("Error invoking remote method 'studio:liaison:ouvrir': Error: Outils en cours d’installation");
+    };
+    vi.stubGlobal('chrome', chromeDeBureau(pont, 'studio://app'));
+    await expect(acp('codex', { check: true })).rejects.toThrow(/installe ses outils IA.*Réessaie dans quelques minutes/);
+  });
+
+  test('un port fermé avant la fin du lancement ferme aussi l’hôte, sans lui envoyer la demande', async () => {
+    let ouvrir;
+    const { pont, liaison } = fauxPont({ ouverture: new Promise((r) => (ouvrir = r)) });
+    const port = chromeDeBureau(pont, 'studio://app').runtime.connectNative('fr.studio.acp');
+    port.postMessage({ agent: 'codex', check: true });
+    port.disconnect();
+    ouvrir();
+    await vi.waitFor(() => expect(liaison.fermes).toEqual(['port-1']));
+    expect(liaison.postes).toEqual([]);
+  });
 });

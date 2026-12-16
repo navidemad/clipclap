@@ -80,13 +80,14 @@ test('la récupération native ne contient ni prompt ni images', async () => {
 });
 
 test.each([
-  ['Specified native messaging host not found.', /introuvable.*choix 1/],
-  ['Access to the specified native messaging host is forbidden.', /accès refusé.*dossier/i],
-  ['Failed to start native messaging host.', /démarrer.*installation/i],
+  // Premier lancement : les outils IA se téléchargent encore, l'utilisateur doit juste patienter.
+  ['Outils en cours d’installation', /installe ses outils IA.*Réessaie dans quelques minutes/],
+  ['Outils indisponibles', /connexion Internet.*réessaie tout seul/],
+  ['Failed to start native messaging host.', /démarrer la liaison.*Redémarre le Studio/],
   ['Native host has exited.', /interrompue.*Vérifier les comptes/],
-  ['Error when communicating with the native messaging host.', /réponse illisible.*installation/i],
+  ['Error when communicating with the native messaging host.', /réponse illisible.*Redémarre/],
   ['détail privé dans une erreur inconnue', /Liaison locale indisponible/],
-])('la vérification doit orienter vers la bonne réparation sans publier le détail brut de Chrome (%s)', async (message, attendu) => {
+])('la vérification doit orienter vers la bonne réparation sans publier le détail brut de la coquille (%s)', async (message, attendu) => {
   const p = liaison();
   const r = acp('claude', { check: true });
   const lastError = Object.getOwnPropertyDescriptor(chrome.runtime, 'lastError');
@@ -124,19 +125,19 @@ test.each([true, undefined])('le studio reconnaît aussi une ancienne liaison et
   expect(await result).toEqual({ data: 'fin', cut: false });
 });
 
-test('une liaison trop ancienne pour le texte Codex indique comment la mettre à jour sans redemander une image', async () => {
+test('un échec d’écriture Codex renvoie vers le compte sans redemander une image', async () => {
   const p = liaison();
   const result = acp('codex-text', { text: 'texte', images: [] });
   p.update({ error: 'Échec de la liaison ACP' });
-  await expect(result).rejects.toThrow(/installateur.*choix 1/);
+  await expect(result).rejects.toThrow(/Écriture indisponible.*Dépannage/);
   expect(p.postMessage).toHaveBeenCalledOnce();
 });
 
-test.each(['claude-write', 'codex-write'])('une ancienne liaison ne doit pas ignorer les préférences de %s', async (agent) => {
+test.each(['claude-write', 'codex-write'])('un refus des préférences de %s s’arrête avant tout envoi', async (agent) => {
   const p = liaison();
   const result = acp(agent, { check: true, writing: { model: '' } });
   p.update({ error: 'Échec de la liaison ACP' });
-  await expect(result).rejects.toThrow(/installateur.*choix 1/);
+  await expect(result).rejects.toThrow(/Écriture indisponible/);
   expect(p.postMessage).toHaveBeenCalledOnce();
 });
 
@@ -160,20 +161,19 @@ test('la scène et ses références passent par Grok Build, la reprise ne contie
   expect(await recovery).toEqual({ ok: true, results: [{ url: 'data:video/mp4;base64,AAABAAAA' }] });
 });
 
-test('une liaison antérieure à Grok indique le choix 1 sans relancer la scène', async () => {
+test('une liaison Grok qui échoue avant l’envoi demande de connecter Grok Build sans relancer la scène', async () => {
   const p = liaison();
   const result = acp('grok', { check: true });
   p.update({ error: 'Échec de la liaison ACP' });
-  await expect(result).rejects.toThrow(/installateur.*choix 1.*Grok Build/);
+  await expect(result).rejects.toThrow(/Connecte Grok Build dans Dépannage/);
   expect(p.postMessage).toHaveBeenCalledOnce();
 });
 
-test('une liaison antérieure à la lecture TikTok demande de relancer l’installateur, pas de vérifier un compte', async () => {
+test('un échec générique de la lecture TikTok propose le MP4, pas de vérifier un compte', async () => {
   const p = liaison();
   const r = acp('tiktok', { url: 'https://www.tiktok.com/@a/video/1', essai: 0 });
-  // Un ancien hôte refuse le destinataire inconnu avec ce message générique.
   p.update({ error: 'Échec de la liaison ACP' });
-  await expect(r).rejects.toThrow(/Relance le dernier installateur/);
+  await expect(r).rejects.toThrow(/dépose le MP4/);
 });
 
 test('une source TikTok sans vidéo se termine après sa description, sans fragment', async () => {

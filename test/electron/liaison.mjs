@@ -1,0 +1,149 @@
+// La liaison locale dans la vraie coquille : la page ouvre un port comme dans Chrome, la coquille lance l'hôte
+// avec les outils, relaie les trames, et l'arrête quand la page ferme le port.
+// Prérequis : comme studio.mjs. Avec STUDIO_OUTILS_REELS=<dossier assemblé par desktop/outils/assembler.ts>,
+// un dernier test lance le vrai hôte (scripts/acp) avec le vrai Codex.
+import assert from 'node:assert/strict';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { after, before, test } from 'node:test';
+import { _electron } from 'playwright';
+
+const racine = resolve(import.meta.dirname, '..', '..');
+const contenu = join(racine, '.output', 'chrome-mv3');
+const electron = createRequire(join(racine, 'desktop', 'package.json'))('electron');
+const donnees = mkdtempSync(join(tmpdir(), 'studio-liaison-app-'));
+
+// Faux outils : un « node » qui lance le Node de ce test, et des exécutables factices.
+function fauxOutils() {
+  const d = join(donnees, 'outils');
+  mkdirSync(join(d, 'node_modules'), { recursive: true });
+  writeFileSync(join(d, 'node'), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} "$@"\n`, { mode: 0o755 });
+  for (const f of ['claude', 'codex', 'grok']) writeFileSync(join(d, f), '#!/bin/sh\n', { mode: 0o755 });
+  const chemins = { node: 'node', claude: 'claude', codex: 'codex', grok: 'grok' };
+  writeFileSync(join(d, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
+  return d;
+}
+
+// Faux hôte : répond à la demande en deux fragments, ou lance un agent qui ne s'arrête pas seul.
+function fauxHote() {
+  const d = join(donnees, 'scripts');
+  mkdirSync(d, { recursive: true });
+  writeFileSync(
+    join(d, 'hote.mjs'),
+    `import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+const t = (m) => { const c = Buffer.from(JSON.stringify(m)); const n = Buffer.alloc(4); n.writeUInt32LE(c.length); return Buffer.concat([n, c]); };
+const cfg = JSON.parse(readFileSync(join(import.meta.dirname, 'installation.json'), 'utf8'));
+if (process.argv[2] !== cfg.origin) process.exit(3);
+const morceaux = [];
+for await (const m of process.stdin) { morceaux.push(m); const b = Buffer.concat(morceaux); if (b.length >= 4 && b.length >= 4 + b.readUInt32LE(0)) break; }
+const q = JSON.parse(Buffer.concat(morceaux).toString('utf8', 4));
+if (q.agent === 'bloque') {
+  const agent = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  writeFileSync(${JSON.stringify(join(donnees, 'pids.json'))}, JSON.stringify({ hote: process.pid, agent: agent.pid }));
+  process.stdout.write(t({ started: true }));
+  process.on('SIGTERM', () => {});
+  setInterval(() => {}, 1000);
+} else {
+  process.stdout.write(Buffer.concat([t({ started: true, stream: true }), t({ part: q.text + ' ' }), t({ part: 'réponse' })]));
+  process.stdout.write(t({ done: true }));
+}
+`,
+  );
+  return d;
+}
+
+async function lancer(env) {
+  const app = await _electron.launch({
+    executablePath: electron,
+    args: [join(racine, 'desktop'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    env: { ...process.env, STUDIO_DONNEES: join(donnees, 'profil'), STUDIO_CONTENU: contenu, ...env },
+  });
+  const page = await app.firstWindow();
+  await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
+  return { app, page };
+}
+
+// Ouvre un port depuis la page, poste une demande et rend les messages reçus jusqu'à la déconnexion.
+const echange = (page, demande, { fermerApres } = {}) =>
+  page.evaluate(
+    ([demande, fermerApres]) =>
+      new Promise((ok) => {
+        const recus = [];
+        const port = chrome.runtime.connectNative('fr.studio.acp');
+        port.onMessage.addListener((m) => {
+          recus.push(m);
+          if (m.done || (fermerApres && m[fermerApres])) {
+            port.disconnect();
+            ok({ recus });
+          }
+        });
+        port.onDisconnect.addListener(() => ok({ recus, rupture: chrome.runtime.lastError?.message }));
+        port.postMessage(demande);
+      }),
+    [demande, fermerApres],
+  );
+
+const vivant = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+before(() => {
+  assert.ok(existsSync(join(contenu, 'studio.html')), 'Lance d’abord bun run build');
+  assert.ok(existsSync(join(racine, 'desktop', 'out', 'main.js')), 'Lance d’abord bun run build dans desktop/');
+});
+after(() => rmSync(donnees, { recursive: true, force: true }));
+
+test('la page reçoit toutes les trames de l’hôte, dans l’ordre, puis la fin', { skip: process.platform === 'win32' }, async () => {
+  const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote() });
+  try {
+    const { recus, rupture } = await echange(page, { agent: 'codex-text', text: 'Bonjour', images: [] });
+    assert.equal(rupture, undefined);
+    assert.deepEqual(recus, [{ started: true, stream: true }, { part: 'Bonjour ' }, { part: 'réponse' }, { done: true }]);
+  } finally {
+    await app.close();
+  }
+});
+
+test('fermer le port arrête l’hôte et l’agent qu’il a lancé', { skip: process.platform === 'win32' }, async () => {
+  const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote() });
+  try {
+    await echange(page, { agent: 'bloque' }, { fermerApres: 'started' });
+    const { hote, agent } = JSON.parse(readFileSync(join(donnees, 'pids.json'), 'utf8'));
+    const fin = Date.now() + 15000;
+    while ((vivant(hote) || vivant(agent)) && Date.now() < fin) await new Promise((r) => setTimeout(r, 100));
+    assert.ok(!vivant(hote) && !vivant(agent), 'L’hôte ou son agent tourne encore après la fermeture du port');
+  } finally {
+    await app.close();
+  }
+});
+
+test('sans outils, la page apprend qu’ils s’installent au lieu d’une liaison indisponible', async () => {
+  const { app, page } = await lancer({ STUDIO_OUTILS: join(donnees, 'absent') });
+  try {
+    const { rupture } = await echange(page, { agent: 'codex', check: true });
+    assert.equal(rupture, 'Outils en cours d’installation');
+  } finally {
+    await app.close();
+  }
+});
+
+test('le vrai hôte répond avec le vrai Codex', { skip: !process.env.STUDIO_OUTILS_REELS }, async () => {
+  const { app, page } = await lancer({ STUDIO_OUTILS: resolve(process.env.STUDIO_OUTILS_REELS) });
+  try {
+    const { recus, rupture } = await echange(page, { agent: 'codex', check: true });
+    // Sans compte connecté (CI), l'hôte répond « Connexion requise » ; connecté, il termine la vérification.
+    const dernier = recus.at(-1);
+    assert.ok(dernier?.done || /^Connexion requise • codex$/.test(dernier?.error ?? ''), JSON.stringify({ recus, rupture }));
+  } finally {
+    await app.close();
+  }
+});

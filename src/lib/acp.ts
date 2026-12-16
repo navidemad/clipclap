@@ -15,21 +15,22 @@ type Options = {
   info?: (message: Record<string, unknown>) => void;
 };
 type Result = { data: string; cut: boolean; catalog?: Catalog };
-const absent = 'Liaison locale indisponible. Ouvre Dépannage et vérifie l’installation ACP.';
+const absent = 'Liaison locale indisponible. Redémarre le Studio, puis ouvre Dépannage si le problème continue.';
 
-// Garder les détails inconnus du navigateur hors du journal partagé.
+// Garder les détails inconnus hors du journal partagé. Les trois derniers messages sont ceux de Chrome,
+// que la coquille de l'app reproduit (desktop/src/liaison.ts).
 function rupture(message?: string): string {
   switch (message) {
-    case 'Specified native messaging host not found.':
-      return 'Liaison ACP introuvable. Relance le dernier installateur avec le choix 1 et ton dossier actuel.';
-    case 'Access to the specified native messaging host is forbidden.':
-      return 'Liaison ACP • accès refusé. Vérifie que le dossier chargé dans le navigateur est celui choisi dans l’installateur.';
+    case 'Outils en cours d’installation':
+      return 'Le Studio installe ses outils IA (environ 400 Mo, une seule fois). Réessaie dans quelques minutes.';
+    case 'Outils indisponibles':
+      return 'Outils IA indisponibles. Vérifie ta connexion Internet : le Studio réessaie tout seul.';
     case 'Failed to start native messaging host.':
-      return 'Impossible de démarrer la liaison ACP. Vérifie l’installation dans Dépannage.';
+      return 'Impossible de démarrer la liaison. Redémarre le Studio, puis ouvre Dépannage si le problème continue.';
     case 'Native host has exited.':
-      return 'Liaison ACP interrompue. Clique sur « Vérifier les comptes » dans la barre latérale.';
+      return 'Liaison interrompue. Clique sur « Vérifier les comptes » dans la barre latérale.';
     case 'Error when communicating with the native messaging host.':
-      return 'Liaison ACP • réponse illisible. Vérifie l’installation dans Dépannage.';
+      return 'Liaison • réponse illisible. Redémarre le Studio.';
     default:
       return absent;
   }
@@ -77,27 +78,20 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
     port.onMessage.addListener((msg) => {
       if (finished) return;
       if (agent === 'tiktok' && msg?.error)
-        // Une liaison antérieure à la lecture TikTok refuse ce destinataire sans plus de détail.
-        finish(
-          msg.error === 'Échec de la liaison ACP'
-            ? 'Lecture TikTok indisponible. Relance le dernier installateur avec le choix 1 et ton dossier actuel, ou dépose le MP4.'
-            : msg.error,
-        );
+        finish(msg.error === 'Échec de la liaison ACP' ? 'Lecture TikTok indisponible. Réessaie, ou dépose le MP4.' : msg.error);
       else if (agent === 'tiktok' && msg?.info && !described) {
         described = true;
         opts.info?.(msg);
       } else if (msg?.error?.startsWith('Copie locale indisponible')) finish(msg.error);
       else if (msg?.error?.startsWith('Modèle ou niveau')) finish(msg.error);
       else if ((agent === 'codex-text' || agent.endsWith('-write')) && msg?.error === 'Échec de la liaison ACP' && !started)
-        finish(
-          `${title} • Écriture indisponible. Vérifie la liaison et relance le dernier installateur avec le choix 1 et ton dossier actuel.`,
-        );
+        finish(`${title} • Écriture indisponible. Vérifie le compte dans Dépannage, puis réessaie.`);
       else if (agent === 'grok' && msg?.error)
         finish(
           msg.error === 'Échec de la liaison ACP'
             ? started
               ? 'Grok n’a pas confirmé la vidéo. Vérifie la copie locale avant de relancer.'
-              : 'Liaison Grok indisponible. Relance le dernier installateur avec le choix 1 et connecte Grok Build.'
+              : 'Liaison Grok indisponible. Connecte Grok Build dans Dépannage.'
             : `Grok Build • ${msg.error}`,
         );
       else if (msg?.error) finish(`${title} • ${msg.error}. Vérifie le compte et son quota dans Dépannage.`);

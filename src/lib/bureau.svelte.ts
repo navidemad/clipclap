@@ -1,0 +1,38 @@
+// État propre à l'application de bureau : installation des outils IA et connexion des comptes.
+// Hors de l'app (aperçu, tests Chromium), `disponible` reste faux et rien n'est appelé.
+import { toast } from './feedback.svelte';
+import { type AgentCompte, bureau, type EtatOutils } from './platform/electron';
+
+class Bureau {
+  readonly disponible = !!bureau;
+  outils = $state<EtatOutils | undefined>();
+
+  constructor() {
+    if (!bureau) return;
+    void bureau.outils.etat().then((etat) => {
+      this.outils ??= etat;
+    });
+    bureau.outils.ecouter((etat) => {
+      this.outils = etat;
+    });
+  }
+
+  get prets() {
+    return this.outils?.etat === 'prets';
+  }
+
+  async connecter(agent: AgentCompte) {
+    try {
+      await bureau?.comptes.connecter(agent);
+    } catch (e) {
+      const message = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '') : '';
+      toast(
+        message === 'Outils en cours d’installation'
+          ? 'Les outils IA s’installent encore. Réessaie dans quelques minutes.'
+          : 'Le terminal ne s’est pas ouvert. Redémarre le Studio puis réessaie.',
+      );
+    }
+  }
+}
+
+export const desktop = new Bureau();

@@ -48,6 +48,6 @@ $effect.pre(() => {
     <div bind:this={preview} role="region" tabindex="0" aria-label="Réponse en cours de {writerName(live.writer)}"
       class="max-h-32 overflow-y-auto rounded-md bg-input px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{live.text}</div>
   {:else if live.phase === 'legacy'}
-    <p class="text-xs">La réponse s’affichera en une fois. Pour suivre la prochaine en direct, relance le dernier installateur avec le choix 1 après la génération.</p>
+    <p class="text-xs">La réponse s’affichera en une fois.</p>
   {/if}
 </div>

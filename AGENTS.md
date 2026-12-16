@@ -38,7 +38,7 @@ src/
   public/               servi tel quel : metaprompt.txt, prompt-imagine.txt, icônes, lib/ (transformers.js)
 test/                   Vitest ; fixtures/ = packages d'exemple ; chromium/ = test de l'extension chargée (Playwright)
 scripts/preview/        aperçu de la page hors extension (faux chrome.*)
-scripts/acp/            liaison locale en Node (ACP, lecture TikTok), lancée par native messaging
+scripts/acp/            liaison locale en Node (ACP, lecture TikTok), lancée par la coquille à chaque port ouvert
 desktop/                coquille Electron (en construction) : sert le build WXT sous studio://app, pont restreint
 src/lib/platform/electron.ts  remplace chrome.* par ce pont dans l'app ; inerte dans l'extension
 ```
@@ -167,6 +167,26 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - La version prête s'installe à la fermeture (SIGTERM sous Mac, WM_CLOSE sous Windows déclenchent `will-quit`).
   Pour modifier `desktop/src/mise-a-jour.ts`, `installer.ts` ou `index-signe.ts`, relancer l'essai de bout en bout :
   `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts` (deux constructions, environ 3 minutes sur Mac).
+
+### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
+
+- Les outils (Node 26, Claude Code, Codex, Grok Build) pèsent environ 1 Go par système, 416 Mo en `.tar.gz` :
+  ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sous Ubuntu
+  (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
+  (des liens, que le tar de Windows refuse). `desktop.yml` les publie dans la release `outils-<empreinte>`
+  avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
+  darwin-x64 n'est démarré nulle part.
+- L'empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `scripts/acp/package.json` et `bun.lock`.
+  Monter `RECETTE` si l'assemblage change sans que le verrou change, sinon les apps gardent les anciens outils.
+- L'app télécharge les outils au premier lancement et les extrait avec le tar du système dans
+  `userData/outils/<empreinte>`. Chaque port de la page lance `node hote.mjs studio://app/` dans
+  `userData/liaison/<version>-<empreinte>` : scripts de cette version, lien (jonction sous Windows) vers les
+  `node_modules` des outils, `installation.json`. Les ruptures reprennent les messages de Chrome, que `acp.ts` traduit.
+- Fermer un port ferme l'entrée de l'hôte, puis arrête son groupe de processus (Mac) ou son arbre (`taskkill /t`).
+- « Connecter » écrit `connexion-<agent>.command` (Mac) ou `.cmd` (Windows) et l'ouvre avec `shell.openPath` :
+  la page ne choisit que le service. Dans un `.cmd`, `%` se double même entre guillemets.
+- Hors paquet : `STUDIO_OUTILS` (dossier assemblé, rien n'est téléchargé) et `STUDIO_LIAISON` (scripts).
+  `STUDIO_OUTILS_REELS=<dossier> node --test test/electron/liaison.mjs` lance le vrai hôte avec le vrai Codex.
 
 ## Ne pas toucher sans raison
 

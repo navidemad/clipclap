@@ -1,16 +1,39 @@
 <script lang="ts">
+import { desktop } from '@/lib/bureau.svelte';
 import { activity, clearActivity } from '@/lib/feedback.svelte';
 import type { LogFilter } from '@/lib/logs/filterLogs';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
-import { card } from './ui';
+import { btn, card } from './ui';
 
 let filter = $state<LogFilter>('all');
+const comptes = [
+  ['codex', 'Codex (ChatGPT)'],
+  ['claude', 'Claude Code'],
+  ['grok', 'Grok Build'],
+] as const;
+const outils = $derived(desktop.outils);
 </script>
 
 <div class="grid min-w-0 gap-5">
   <section class="{card} grid gap-2" aria-labelledby="tAcp">
     <h2 id="tAcp" class="text-lg font-semibold">Comptes reliés au Studio</h2>
-    <p class="text-sm text-fg-muted">La connexion de Codex (ton compte ChatGPT), de Claude Code et de Grok Build arrive dans une prochaine version de l’application. D’ici là, utilise l’extension pour l’adaptation et la production.</p>
+    {#if desktop.disponible}
+      <p class="text-sm text-fg-muted">Connecte chaque compte une fois avec ton abonnement : un terminal s’ouvre, suis ses instructions, puis clique sur « Vérifier les comptes » dans la barre latérale. Codex utilise ton compte ChatGPT. Claude Code ne sert que si tu l’as choisi dans Réglages.</p>
+      {#if outils?.etat === 'installation'}
+        <p class="text-sm" role="status">Installation des outils IA : {outils.progression} %. Une seule fois, environ 400 Mo.</p>
+      {:else if outils?.etat === 'erreur'}
+        <p class="text-sm" role="status">Outils IA non installés. Vérifie ta connexion Internet : le Studio réessaie tout seul.</p>
+      {:else if !desktop.prets}
+        <p class="text-sm" role="status">Préparation des outils IA…</p>
+      {/if}
+      <div class="flex flex-wrap gap-2">
+        {#each comptes as [agent, nom] (agent)}
+          <button type="button" class={btn} disabled={!desktop.prets} title={desktop.prets ? undefined : 'Disponible une fois les outils IA installés'} onclick={() => desktop.connecter(agent)}>Connecter {nom}</button>
+        {/each}
+      </div>
+    {:else}
+      <p class="text-sm text-fg-muted">Ouvre l’application de bureau Studio local pour connecter Codex (ton compte ChatGPT), Claude Code et Grok Build.</p>
+    {/if}
     <p class="text-xs text-fg-muted">Une clé API, un quota épuisé ou des crédits supplémentaires disponibles bloquent l’envoi. Consulte le journal ci-dessous pour connaître la cause.</p>
   </section>
   <section class="{card} grid gap-2" aria-labelledby="tGrok">

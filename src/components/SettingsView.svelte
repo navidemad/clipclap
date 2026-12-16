@@ -144,9 +144,6 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     {#if !usesWriter('claude')}
       <p class={hint}>Tu peux travailler sans compte Claude.</p>
     {/if}
-    {#if !custom && (usesWriter('chatgpt') || settings.profile !== 'balanced')}
-      <p class={hint}>Tu utilisais déjà le Studio avant la version 0.43 ? Relance une fois le dernier installateur avec le choix 1 et ton dossier actuel.</p>
-    {/if}
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="tOut">

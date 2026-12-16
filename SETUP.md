@@ -37,7 +37,14 @@ Chaque version est signée. L’application refuse un fichier qui ne correspond 
 
 ## Relier le Studio aux abonnements
 
-La connexion de Codex (ton compte ChatGPT), de Claude Code et de Grok Build arrive dans une prochaine version de l’application. D’ici là, garde l’extension pour l’adaptation et la production.
+Au premier lancement, le Studio télécharge ses outils IA : environ 400 Mo, une seule fois. Laisse-le ouvert le temps de l’installation ; **Dépannage** affiche l’avancement.
+
+1. Ouvre **Dépannage**. Dans **Comptes reliés au Studio**, clique sur **Connecter Codex (ChatGPT)**.
+2. Un terminal s’ouvre. Suis ses instructions et connecte-toi avec ton compte ChatGPT, sans clé API. Ferme le terminal à la fin.
+3. Fais de même avec **Connecter Grok Build** pour les vidéos, et avec **Connecter Claude Code** si tu as choisi Claude dans **Réglages**.
+4. Clique sur **Vérifier les comptes** dans la barre latérale. Chaque compte connecté affiche **Prêt**.
+
+Sous Mac, le terminal peut demander l’accord pour ouvrir le fichier `connexion-….command` : accepte-le. Tes connexions sont gardées par Codex, Claude Code et Grok Build eux-mêmes, pas par le Studio.
 
 ## Dépannage
 
@@ -45,6 +52,7 @@ La connexion de Codex (ton compte ChatGPT), de Claude Code et de Grok Build arri
 | --- | --- |
 | macOS dit que l’app est endommagée ou ne peut pas être ouverte | Ouvre **Réglages Système › Confidentialité et sécurité** et clique sur **Ouvrir quand même**. |
 | Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
+| « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (environ 1,5 Go pendant l’installation), puis ferme et rouvre le Studio : il reprend le téléchargement. |
 | Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/Studio local app/journal.log` (Mac) ou `%LOCALAPPDATA%\Studio local app\journal.log` (Windows). |
 
 ## Utiliser le Studio après installation
