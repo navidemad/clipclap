@@ -34,6 +34,7 @@ import EtatBureau from './EtatBureau.svelte';
 import FilmSteps from './FilmSteps.svelte';
 import FilmStrip from './FilmStrip.svelte';
 import ImportDialog from './ImportDialog.svelte';
+import LoadingSkeleton from './LoadingSkeleton.svelte';
 import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
@@ -290,6 +291,14 @@ let scene = $state(2);
         {@render motif('Ligne de journal')}
         <TroubleshootingLog entries={exampleLog} onclear={async (rows) => {exampleLog = exampleLog.filter(e => !rows.includes(e));}} />
       </div>
+    </div>
+  </section>
+
+  <section class="{card} grid gap-4" aria-labelledby="kLoading">
+    <h2 id="kLoading" class="text-lg font-semibold">Ouverture des projets</h2>
+    <div class="flex h-[560px] overflow-hidden rounded-card border border-border-subtle bg-app [&>div:first-child]:h-full">
+      <LoadingSkeleton part="sidebar" />
+      <div class="min-w-0 flex-1 p-6"><LoadingSkeleton part="main" /></div>
     </div>
   </section>
 
