@@ -29,11 +29,7 @@
     c.width = 270;
     c.height = 480;
     const g = c.getContext('2d');
-    const rec = new MediaRecorder(c.captureStream(30), { mimeType: 'video/webm' });
-    const chunks = [];
-    rec.ondataavailable = (e) => chunks.push(e.data);
-    rec.start();
-    for (let i = 0; i < secs * 20; i++) {
+    const draw = (i) => {
       const gr = g.createLinearGradient(0, 0, 0, 480);
       gr.addColorStop(0, from);
       gr.addColorStop(1, to);
@@ -43,6 +39,14 @@
       g.beginPath();
       g.arc(80 + i * 3, 300, 40, 0, 7);
       g.fill();
+    };
+    if (window.studioDemo.encode) return window.studioDemo.encode(c, draw, secs, from);
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: 'video/webm' });
+    const chunks = [];
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.start();
+    for (let i = 0; i < secs * 20; i++) {
+      draw(i);
       await wait(50);
     }
     rec.stop();

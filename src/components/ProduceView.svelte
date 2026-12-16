@@ -7,7 +7,7 @@ import { Quality } from '@/lib/quality.svelte';
 import { problemGroups } from '@/lib/refs';
 import { settings } from '@/lib/settings.svelte';
 import { stateOf } from '@/lib/states';
-import { durationLabel, sceneCount } from '@/lib/text';
+import { sceneCount } from '@/lib/text';
 import { safe } from '@/lib/util';
 import DialogueCheck from './DialogueCheck.svelte';
 import FilmStrip from './FilmStrip.svelte';
@@ -58,7 +58,6 @@ $effect(() => {
 const chars = $derived(J.filter((j) => j.group === 'char'));
 const mini = $derived(J.find((j) => j.group === 'mini'));
 const timeline = $derived(production.timeline);
-const totalDur = $derived(durationLabel(timeline.reduce((a, s) => a + s.dur, 0)));
 const outLabel = $derived(
   `${production.outDir ? production.outDir.name : `Téléchargements/${safe(settings.folder)}`}/${production.folder}`,
 );
@@ -217,7 +216,7 @@ function show(j: Job) {
         <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">
           <div class={sectionHead}>
             <h2 id="tFilm" tabindex="-1" class="scroll-mt-8 text-lg font-semibold">Le film</h2>
-            <span class="grow text-sm text-fg-muted">{sceneCount(timeline.length)}, {totalDur}</span>
+            <span class="grow text-sm text-fg-muted">{sceneCount(timeline.length)} · {production.durationSummary}</span>
             <Button variant="secondary" size="sm" onclick={() => (tiktok = true)}>Aperçu TikTok</Button>
           </div>
           <FilmStrip {shots} montage={false} bind:selected={sel} />

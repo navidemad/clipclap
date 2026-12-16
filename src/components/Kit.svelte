@@ -23,6 +23,7 @@ let attached = $state(true);
 
 import { type Entry, toast } from '@/lib/feedback.svelte';
 import { STATES, type StateKey } from '@/lib/states';
+import { filmDuration } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
 import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
@@ -326,7 +327,7 @@ let longScene = $state(2);
         <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
         {@render motif('Section')}
         <div class="grid max-w-[720px] gap-3">
-          <div class={sectionHead}><span class="text-lg font-semibold">Le film</span><span class="grow text-sm text-fg-muted">3 scènes, 18 s</span><Button size="sm" onclick={()=>toast('Aperçu TikTok')}>Aperçu TikTok</Button></div>
+          <div class={sectionHead}><span class="text-lg font-semibold">Le film</span><span class="grow text-sm text-fg-muted">3 scènes · {filmDuration(22,18,1,3)}</span><Button size="sm" onclick={()=>toast('Aperçu TikTok')}>Aperçu TikTok</Button></div>
           <p class="text-sm text-fg-muted">Le contenu suit sans cadre. Les cartes restent pour ce qui se manipule.</p>
         </div>
         {@render motif('Étapes du film')}

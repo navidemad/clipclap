@@ -1,3 +1,28 @@
+// Compteur propre au parcours, conservé entre deux navigations du même onglet.
+crypto.randomUUID = () => {
+  const id = Number(sessionStorage.numero ?? 0) + 1;
+  sessionStorage.numero = String(id);
+  return `${id.toString(16).padStart(8, '0')}-aaaa-4000-8000-000000000000`;
+};
+
+// Horodater chaque image indépendamment du temps de rendu. Le contrôle qualité lit le vrai WebM.
+window.studioDemo.encode = async (canvas, draw, seconds, color) => {
+  const file = (bytes) => new File([bytes], 'demo.webm', { type: 'video/webm' });
+  if (sessionStorage[color]) return file(Uint8Array.fromBase64(sessionStorage[color]));
+  const { Output, WebMOutputFormat, BufferTarget, CanvasSource } = await import('/encodeur.mjs');
+  const output = new Output({ format: new WebMOutputFormat(), target: new BufferTarget() });
+  const source = new CanvasSource(canvas, { codec: 'vp8', bitrate: 500000 });
+  output.addVideoTrack(source);
+  await output.start();
+  for (let i = 0; i < seconds * 20; i++) {
+    draw(i);
+    await source.add(i / 20, 1 / 20);
+  }
+  await output.finalize();
+  sessionStorage[color] = new Uint8Array(output.target.buffer).toBase64();
+  return file(output.target.buffer);
+};
+
 // Le faux pont précède le chargement des modules, comme le preload dans Electron.
 window.studio.outils = {
   etat: async () => ({ etat: 'prets' }),

@@ -24,7 +24,7 @@ import { accountError, projectStatus, refLabel } from './refs';
 import { delayMinutes, flushSettings, files as prompts, settings } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
-import { cleanTitle, sceneCount } from './text';
+import { cleanTitle, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
 import { renderThumbnail } from './thumbnailRender';
 import { alignSpeech, fits, type Timing } from './timing';
@@ -259,6 +259,16 @@ class Production {
   // Le package conserve la durée demandée à Grok, même si le clip reçu est plus court.
   get timeline() {
     return this.timedScenes(this.state.clipSeconds);
+  }
+  get durationSummary() {
+    const scenes = this.pkg?.scenes ?? [];
+    const measured = scenes.filter(({ n }) => this.ready[`video:${n}`] && this.state.clipSeconds?.[`video:${n}`]);
+    return filmDuration(
+      scenes.reduce((t, s) => t + s.dur, 0),
+      this.timeline.reduce((t, s) => t + s.dur, 0),
+      measured.length,
+      scenes.length,
+    );
   }
   private timedScenes(seconds: PkgState['clipSeconds']) {
     return (this.pkg?.scenes ?? []).map((scene) => {
