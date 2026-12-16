@@ -15,7 +15,6 @@ on:
       - scripts/acp/package.json
       - scripts/acp/bun.lock
       - bun.lock
-      - desktop/bun.lock
       - test/electron/temoin/bun.lock
   workflow_dispatch:
     inputs:
@@ -174,7 +173,7 @@ jobs:
       - name: Retrouver les téléchargements de Bun et des deux versions d’Electron
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: &dependances
-          key: deps-win32-x64-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock', 'desktop/bun.lock', 'test/electron/temoin/bun.lock') }}
+          key: deps-win32-x64-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock', 'test/electron/temoin/bun.lock') }}
           path: |
             ~/.bun/install/cache
             ~/AppData/Local/electron/Cache

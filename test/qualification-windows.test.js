@@ -19,6 +19,9 @@ vi.mock('node:fs', () => ({
 }));
 
 beforeEach(() => {
+  execFileSync.mockImplementation((bin, args) => {
+    if (bin === 'node' && args[0] === '-p') return join('projet', 'node_modules', 'electron', 'package.json');
+  });
   vi.stubGlobal('process', { ...process, platform: 'win32', arch: 'x64', env: { SystemRoot: 'Windows' } });
 });
 afterEach(() => {
