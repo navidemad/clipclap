@@ -1616,10 +1616,43 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   await importFilm(page, film);
   await page.evaluate(async () => {
     const [id] = await window.studio.projets.cles('pkgs');
-    await window.seed('state', id, { jobs: { 'vid:2': { st: 'err', pendingResult: true, request: { id: 'initiale' } } } });
+    const sheet = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2']) await window.seed('media', id + ':' + key, sheet);
+    await window.seed('state', id, {
+      jobs: {
+        'vid:2': {
+          st: 'err',
+          err: 'Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération.',
+          pendingResult: true,
+          request: { id: 'initiale' },
+        },
+      },
+    });
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.setViewportSize({ width: 1180, height: 720 });
   const menu = page.locator('#detail summary[aria-label*="Vidéo"]');
+  await page.locator('#detail').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  // Le champ invisible peut recevoir le focus même si le libellé est coupé par le bas de l’inspecteur.
+  const entries = page.locator('#detail details[open] .floating-menu').locator('button, input');
+  const count = await entries.count();
+  for (let i = 0; i < count; i++) await page.keyboard.press('Tab');
+  const upload = page.locator('#detail details[open] label');
+  assert.ok(await upload.evaluate((el) => el.contains(document.activeElement)));
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('#detail details[open] label');
+      if (!el) return false;
+      const { left, right, bottom } = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint((left + right) / 2, bottom - 2));
+    },
+    undefined,
+    { timeout: 2000 },
+  );
+  await page.keyboard.press('Escape');
+  assert.ok(await menu.evaluate((el) => el === document.activeElement));
   await menu.click();
   const action = page
     .locator('#detail details[open]')
@@ -1637,7 +1670,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   await menu.click();
   await action.click();
   await dialog.getByRole('button', { name: 'Confirmer l’abandon' }).click();
-  await page.getByText('Générer les planches', { exact: true }).first().waitFor();
+  await page.getByText('Générer les images et la miniature', { exact: true }).first().waitFor();
 });
 
 test('une vidéo sans copie ne bloque plus les images après abandon explicite, sans achat automatique', async (page) => {
