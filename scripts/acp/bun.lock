@@ -11,12 +11,10 @@
       },
       "optionalDependencies": {
         "@xai-official/grok-darwin-arm64": "1.0.112",
-        "@xai-official/grok-darwin-x64": "1.0.112",
         "@xai-official/grok-linux-x64": "1.0.112",
         "@xai-official/grok-win32-arm64": "1.0.112",
         "@xai-official/grok-win32-x64": "1.0.112",
         "node-bin-darwin-arm64": "26.15.0",
-        "node-darwin-x64": "26.15.0",
         "node-linux-x64": "26.15.0",
         "node-win-arm64": "26.15.0",
         "node-win-x64": "26.15.0",
@@ -75,8 +73,6 @@
     "@stablelib/base64": ["@stablelib/base64@1.0.1", "", {}, "sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ=="],
 
     "@xai-official/grok-darwin-arm64": ["@xai-official/grok-darwin-arm64@1.0.112", "", { "os": "darwin", "cpu": "arm64" }, "sha512-puiw+zmtQmxPM22Rs/plpa+XsjnXaI3jOx78nn0YIl4TtrREpr83IyvsuKJ3YC6wnB3QkqTT42Z6X+W3LMTZTQ=="],
-
-    "@xai-official/grok-darwin-x64": ["@xai-official/grok-darwin-x64@1.0.112", "", { "os": "darwin", "cpu": "x64" }, "sha512-SePaMRZDW05Kq109Nzl7gBT22cyVFMQSLjvOrT0aKqJEVQvrESEJxiaLiONc0Bjj/5cEFg4qDDZgCmxq4E6/Cg=="],
 
     "@xai-official/grok-linux-x64": ["@xai-official/grok-linux-x64@1.0.112", "", { "os": "linux", "cpu": "x64" }, "sha512-9FQNq6CW/OLjnAho9XJ9ttJpCgkuGuI+1s4vL8topM1tZ9Q3HVnqrEqtGuB4GTeYJfqDoTwD8ZrLsYbUNQl9OQ=="],
 
@@ -219,8 +215,6 @@
     "negotiator": ["negotiator@1.1.0", "", { "dependencies": { "content-type": "^2.1.0" } }, "sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg=="],
 
     "node-bin-darwin-arm64": ["node-bin-darwin-arm64@26.15.0", "", { "os": "darwin", "cpu": "arm64", "bin": { "node": "bin/node" } }, "sha512-oTps+hjJT01y18CUZHzFKz+jd25e1PCuSvu6FX1KHfqLE2vvUhzo/6OI6afOQ+VFwhTLh6x1h4drt16/BD6ttw=="],
-
-    "node-darwin-x64": ["node-darwin-x64@26.15.0", "", { "os": "darwin", "cpu": "x64", "bin": { "node": "bin/node" } }, "sha512-D2LGACttPdsuubexGv4AAxrDEvz9eG4/QoPP4cDKIg3no/Idcz2ixR1N7p36vOvl+++63Jw2P0TAD3z3Z6lZhg=="],
 
     "node-linux-x64": ["node-linux-x64@26.15.0", "", { "os": "linux", "cpu": "x64", "bin": { "node": "bin/node" } }, "sha512-vNSjNltzqGz+qrKUUnPfss+HztbcJUzS4FRLlC+FDiiZ+jIxBkUwqr4yyFlSuop2fKQIdmUPTsssIs+gHT3x9Q=="],
 

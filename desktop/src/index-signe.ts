@@ -42,7 +42,7 @@ export function plusRecente(a: string, b: string) {
   return (x[0] - y[0] || x[1] - y[1] || x[2] - y[2]) > 0;
 }
 
-/** Clé de `fichiers` pour cette machine : darwin-arm64, darwin-x64 ou win32-x64. */
+/** Clé de `fichiers` pour cette machine : darwin-arm64 ou win32-x64. */
 export const cible = (plateforme: string, arch: string) => `${plateforme}-${arch}`;
 
 export function signerIndex(corps: Corps, clePrivee: KeyObject | string, idCle: string): string {

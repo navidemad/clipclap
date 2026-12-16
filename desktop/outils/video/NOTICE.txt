@@ -14,7 +14,6 @@ dans la copie locale de sources.txt. Aucun compte ni clé du Studio n’est néc
 Depuis sources, avec Python 3, Meson 1.12.1, Ninja 1.13.2, make, pkg-config, Perl,
 tar, xz, shasum et NASM, lancer dans Bash (choisir une cible, dossier neuf) :
   bash construire.sh darwin-arm64 /tmp/video-arm
-  bash construire.sh darwin-x64 /tmp/video-intel
   bash construire.sh win32-x64 /tmp/video-win
 Mac : Xcode sur Apple Silicon. Windows : Ubuntu avec g++-mingw-w64-x86-64.
 Pour refaire le lien après modification d’une bibliothèque, relancer la construction

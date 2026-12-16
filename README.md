@@ -6,7 +6,7 @@ Studio local transforme une vidéo TikTok en court film d’animation 3D. Garde 
 
 [Télécharge Studio local pour Mac ou Windows](https://navidemad.github.io/studio-tiktok/) ou consulte la [dernière version sur GitHub](https://github.com/navidemad/studio-tiktok/releases/latest).
 
-- **Mac** (Apple Silicon ou Intel) : ouvre le `.dmg` et glisse **Studio local** dans **Applications**. La première fois, ouvre **Réglages Système › Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**. L’app n’est pas signée par Apple.
+- **Mac** (Apple Silicon, M1 et suivants) : ouvre le `.dmg` arm64 et glisse **Studio local** dans **Applications**. La première fois, ouvre **Réglages Système › Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**. L’app n’est pas signée par Apple.
 - **Windows** (x64) : lance le `.exe`. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 
 L’app se met à jour seule. Elle vérifie la signature de l’index et l’empreinte du fichier avant de l’installer.
@@ -33,6 +33,13 @@ Pour préparer une release depuis le terminal, utilise Git et `gh` connecté au 
 propose les notes depuis la dernière publication. `bun run release patch` ou `bun run release minor`
 ouvre ou actualise la même PR brouillon sur `origin/main`. Relis les notes dans `CHANGELOG.md` et
 relance la commande si la base a changé. Aucune de ces commandes ne fusionne ni ne publie.
+
+Après fusion de la PR de release et réussite de sa CI sur `main`, lance **`bun run release publish`** sur un Mac Apple Silicon.
+La commande construit le ZIP et le DMG pour Mac Apple Silicon depuis le commit de fusion, même si d’autres PR sont passées depuis.
+Elle teste la mise à jour locale et conserve les paquets en cas de panne. Elle lance et suit les contrôles Windows
+et la signature dans GitHub Actions. Les sources et licences de FFmpeg accompagnent les paquets.
+En cas d’échec, vérifie `bun run release status` et relance `publish` pour cette même version.
+Voir la [procédure de livraison](.agents/skills/studio-livrer-version/SKILL.md) pour les prérequis et la reprise.
 
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 

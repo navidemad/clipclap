@@ -64,6 +64,7 @@ bun run test:montage # après les deux builds, export réel dans Electron puis m
 bun run release status   # état de la release et du canal signé
 bun run release preview  # notes proposées sans pousser
 bun run release patch    # sur demande, préparer la PR de release (minor pour une nouveauté)
+bun run release publish  # uniquement sur demande de publication, depuis un Mac Apple Silicon
 bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
 bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright) ; la CI le lance
 bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)
@@ -182,6 +183,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
   Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
   La CI vérifie leur cohérence et refuse une base périmée. Voir la skill `studio-livrer-version`.
+- La fusion ne publie rien. `bun run release publish` retrouve le commit de fusion de la dernière
+  PR de release sur le premier parent de `origin/main`. Il vérifie la PR, sa CI, son changelog et le canal signé.
+  Construire dans la copie isolée de ce commit. Ne jamais substituer la tête de main.
+  `publier.yml` attend le commit complet et l’empreinte des fichiers testés. Il réserve la clé à la signature
+  après les tests Windows et publie le canal en dernier. Ne pas déclencher ce workflow à la main.
 - Vérifié le 16 décembre 2026, définir `STUDIO_OUTILS_REELS` pour inclure le film complet dans l’essai de mise à jour.
   Après la migration du témoin 45, le pilote choisit « Revenir à Téléchargements » dans le profil jetable.
   Sans ce choix, l’ancien dossier sans autorisation bloque le rendu. Voir le [parcours installé](docs/architecture/qualification-46.md).
@@ -200,16 +206,15 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 ### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
 
 - Les outils (Node 26, Claude Code, Codex, Grok Build, FFmpeg et ffprobe) dépassent 1 Go par système.
-  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sous Ubuntu
+  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sur le Mac de publication ou sous Ubuntu en qualification
   (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
   (des liens, que le tar de Windows refuse). Ils sont distribués dans la release `outils-<empreinte>`
   avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
-  darwin-x64 n'est démarré nulle part.
-- L'empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `VIDEO`, `scripts/acp/package.json` et `bun.lock`.
-  Vérifié le 16 décembre 2026, la recette 2 de la 0.9.3 conserve les anciennes valeurs de `VIDEO` comme entrée
-  de hachage uniquement. Les programmes sont compilés depuis `desktop/outils/video/sources.txt` par `construire.sh`.
-  Au prochain changement, monter `RECETTE` et remplacer `VIDEO` par l’empreinte des fichiers de construction.
-  Vérifié le 16 décembre 2026, laisser les deux fichiers ACP en LF dans `.gitattributes`. Avec CRLF l’empreinte
+  Les seules cibles de l’application et des outils sont `darwin-arm64` et `win32-x64`.
+- Depuis la recette 3, l’empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `CIBLES`, les fichiers
+  `package.json` et `bun.lock` de `scripts/acp` ainsi que `construire.sh`, `sources.txt`, `NOTICE.txt` et
+  `unicode.txt` de `desktop/outils/video`. Monter `RECETTE` si l’assemblage change sans modifier ces fichiers.
+  Vérifié le 16 décembre 2026, garder ces fichiers en LF dans `.gitattributes`. Avec CRLF l’empreinte
   Windows diffère du lot Linux. Un essai avec des outils assemblés sur la machine cible masque cette panne.
   Sous Windows, Meson a besoin de windres et libvpx de CROSS et LD pour utiliser MinGW jusqu’à la liaison.
 - Pour chaque changement d’Electron, mettre à jour `desktop/outils/sources-electron.sh` et `FFmpeg.txt` ensemble.
@@ -251,7 +256,7 @@ utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binair
 ## Ne pas toucher sans raison
 
 - `src/public/lib/` (transformers.js embarqué), `.output/`, `bun.lock` à la main.
-- Les clés de signature et le canal de mise à jour des utilisateurs.
+- `.github/workflows/publier.yml`, les clés de signature et le canal de mise à jour des utilisateurs.
 
 ## Git et livraison
 

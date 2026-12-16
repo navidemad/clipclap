@@ -16,7 +16,7 @@ Un essai utilise le workflow sur branche et les clés jetables du test de mise �
 
 **Sortie.** Relever `process.versions` dans l’app lancée. Tester l’ouverture d’un profil de test créé sous Electron 45,
 la fermeture sous charge, la mise à jour signée, le refus d’une signature invalide et les fusibles du paquet.
-Vérifier Mac arm64 et Windows x64. Produire aussi le paquet Mac Intel et préciser où il a été démarré.
+Construire et vérifier les paquets Mac arm64 et Windows x64.
 
 **Repli.** Restaurer le verrou et le binaire précédents sur un profil témoin préservé.
 Après diffusion, corriger avec une version Studio supérieure. Tester la compatibilité des données avant tout retour de moteur.

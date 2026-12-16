@@ -171,6 +171,14 @@ describe('recherche et téléchargement', () => {
     expect(await recuperer('u', { nom: 'a.zip', taille: CONTENU.length, sha256: sha(CONTENU) }, d, f)).toBe(join(d, 'a.zip'));
   });
 
+  test('un Mac Intel ne tente jamais d’installer le ZIP Apple Silicon après la fin des builds Intel', async () => {
+    const { r } = reglages('0.1.0', {});
+    r.plateforme = 'darwin';
+    r.arch = 'x64';
+    r.fetch = async () => new Response(index(corps()));
+    expect(await chercher(r)).toBeNull();
+  });
+
   test('sans index publié, ou sans fichier pour cette machine, rien ne se passe', async () => {
     const { r } = reglages('0.1.0', {});
     expect(await chercher(r)).toBeNull();

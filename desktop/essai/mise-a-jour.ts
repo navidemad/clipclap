@@ -13,7 +13,8 @@ import { cible, signerIndex } from '../src/index-signe.ts';
 
 const ici = resolve(import.meta.dirname, '..');
 const mac = process.platform === 'darwin';
-if (!mac && process.platform !== 'win32') throw new Error('Essai prévu pour Mac et Windows');
+if (!(mac && process.arch === 'arm64') && !(process.platform === 'win32' && process.arch === 'x64'))
+  throw new Error('Essai prévu pour Mac Apple Silicon ou Windows x64.');
 const travail = mkdtempSync(join(tmpdir(), 'studio-maj-'));
 const lot = process.env.STUDIO_OUTILS_REELS;
 const profil = join(travail, 'profil');
@@ -72,7 +73,7 @@ function construire(version: string) {
   // CSC_FOR_PULL_REQUEST : sans lui, electron-builder ne signe pas sur une PR et codesign refuserait la nouvelle app.
   const env = { ...process.env, STUDIO_ESSAI_CONFIG: config, CSC_FOR_PULL_REQUEST: 'true' };
   execFileSync('bun', ['construire.ts'], { cwd: ici, env, stdio: 'inherit' });
-  const cibleBuilder = mac ? ['--mac', 'zip', `--${process.arch}`] : ['--win', 'nsis', '--x64'];
+  const cibleBuilder = mac ? ['--mac', 'zip', '--arm64'] : ['--win', 'nsis', '--x64'];
   const sortie = join(travail, `v${version}`);
   // La page du témoin 45 ne doit pas migrer une bibliothèque vide avant la mise à jour.
   const options = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).build;

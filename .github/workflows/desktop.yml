@@ -12,6 +12,10 @@ on:
         description: Refuser toute autre version de l’application
         type: string
         required: false
+      video_seule:
+        description: Compiler seulement les deux lots FFmpeg pour la préparation sur Mac
+        type: boolean
+        default: false
       mesures:
         description: Comparer la transcription à froid et hors ligne sur des sources de test
         type: boolean
@@ -67,7 +71,6 @@ jobs:
       matrix:
         include:
           - { cible: darwin-arm64, os: macos-latest }
-          - { cible: darwin-x64, os: macos-latest }
           - { cible: win32-x64, os: ubuntu-latest }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
@@ -102,7 +105,7 @@ jobs:
   outils:
     # Outils IA (Node, Claude Code, Codex, Grok Build) : publiés une fois par empreinte de scripts/acp/bun.lock.
     needs: [version, video]
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !inputs.video_seule && !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -131,13 +134,13 @@ jobs:
         with:
           pattern: video-*
           path: video
-      - name: Assembler les outils des trois plateformes
+      - name: Assembler les outils pour Mac et Windows
         env:
           EMPREINTE: ${{ steps.empreinte.outputs.empreinte }}
         run: |
           set -euo pipefail
           export STUDIO_VIDEO="$PWD/video"
-          for cible in darwin-arm64 darwin-x64 win32-x64; do
+          for cible in darwin-arm64 win32-x64; do
             mv "video/video-$cible" "video/$cible"
             bun desktop/outils/assembler.ts assembler "$cible" "$RUNNER_TEMP/outils"
             bun desktop/outils/assembler.ts archiver "$RUNNER_TEMP/outils" "outils/outils-$EMPREINTE-$cible.tar.gz"
@@ -145,7 +148,7 @@ jobs:
           done
           # Un seul téléchargement pour étudier ou reconstruire les programmes sans installer les outils IA.
           tar czf outils/sources-ffmpeg-montage-8.1.4.tar.gz -C video/darwin-arm64 sources licences \
-            -C "$PWD/video" darwin-x64/sources/{config.h,config_components.h,config.mak} \
+            -C "$PWD/video" \
             win32-x64/sources/{config.h,config_components.h,config.mak,ffmpeg-dll.txt,ffprobe-dll.txt}
           ls -la outils
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -158,14 +161,14 @@ jobs:
   paquets:
     needs: [version, outils]
     # Essai natif sur Mac arm64 et Windows x64.
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !inputs.video_seule && !failure() && !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: macos-latest
             nom: mac
-            cibles: --mac zip dmg --arm64 --x64
+            cibles: --mac zip dmg --arm64
           - os: windows-latest
             nom: windows
             cibles: --win nsis --x64
@@ -262,11 +265,9 @@ jobs:
         working-directory: desktop
         # Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder partout.
         run: bun run build && bun run electron-builder ${{ matrix.cibles }} --publish never
-      - name: Vérifier les licences des deux applications Mac et de l’application Windows
+      - name: Vérifier les licences dans le paquet de cette plateforme
         run: |
           set -euo pipefail
-          attendus=1
-          if [[ $RUNNER_OS == macOS ]]; then attendus=2; fi
           total=0
           while IFS= read -r dossier; do
             for avis in FFmpeg.txt COPYING.LGPLv2.1 CREDITS.chromium LICENSES.chromium.txt Electron.txt; do
@@ -275,7 +276,7 @@ jobs:
             done
             total=$((total+1))
           done < <(find desktop/paquets -type d -path '*/contenu/licences')
-          test "$total" -eq "$attendus"
+          test "$total" -eq 1
       - name: Ouvrir la liaison de l'app avec les vrais outils
         # Page → coquille → hôte (scripts/acp) → vrai Codex : sans compte, l'hôte doit répondre « Connexion requise ».
         env:
