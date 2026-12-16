@@ -214,14 +214,15 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
         <Button variant="primary" disabled={saving} title={busy} onclick={confirm}>{files ? 'Restaurer une copie' : 'Importer ce scénario'}</Button>
       </div>
     {:else}
-      <label for="importText" class="text-fg-muted">
+      <label for="importText" class="font-semibold">Scénario IA</label>
+      <p id="importHelp" class="text-fg-muted">
         Colle la réponse complète de l’IA ({modKey()} + V) ou dépose ton scénario, ton film ou ta sauvegarde complète. Tu vérifieras le contenu avant de confirmer.
-      </label>
+      </p>
       <textarea
         id="importText"
         rows="8"
         placeholder="Colle ici le texte du scénario"
-        aria-describedby={pv && !pv.ok ? 'importErr importCount' : 'importCount'}
+        aria-describedby={pv && !pv.ok ? 'importErr importHelp importCount' : 'importHelp importCount'}
         bind:value={text}
         oninput={(e) => { revision++; raw = e.currentTarget.value; error = ''; }}
         {onpaste}

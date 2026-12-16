@@ -56,18 +56,27 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
   {#if D.frames.length}
     <div class="grid gap-2">
       <p class="text-sm font-semibold">Images clés</p>
-      {#if draft.videoUrl && !chat}
+      {#if chat || !draft.videoUrl}
+        <p class="text-xs text-fg-muted">{chat?'Images déjà envoyées. Tu peux les modifier à l’étape 1 · Source avant une nouvelle adaptation.':'Ajoute la vidéo pour changer les images.'}</p>
+      {:else}
         <p class="text-xs text-fg-muted">Mets la vidéo en pause, puis clique sur l’image à remplacer par ce moment.</p>
       {/if}
       <div class="grid grid-cols-6 gap-1.5">
         {#each D.frames as f, i (i)}
-          <button type="button" class="min-w-0 rounded-sm enabled:hover:ring-2 enabled:hover:ring-link"
-            title={chat ? "Images déjà envoyées" : dis ? "Attends la fin de la tâche" : !draft.videoUrl ? "Ajoute la vidéo pour changer les images" : "Utiliser le moment affiché dans la vidéo"}
-            aria-label={draft.videoUrl && !chat ? `Remplacer l’image ${i+1} à ${durationLabel(f.t)}` : `Image ${i+1} à ${durationLabel(f.t)}`}
-            disabled={dis || !draft.videoUrl || chat} onclick={() => video && draft.replaceFrame(i,video)}>
+          {#snippet frame()}
             <img src={f.data} alt="Image clé {i + 1} à {durationLabel(f.t)}" class="aspect-[9/16] w-full rounded-sm object-cover {D.useFrames ? '' : 'opacity-40'}" />
             <span class="mt-0.5 block text-center text-xs text-fg-muted tabular-nums">{durationLabel(f.t)}</span>
+          {/snippet}
+          {#if chat || !draft.videoUrl}
+            <div class="min-w-0">{@render frame()}</div>
+          {:else}
+          <button type="button" class="min-w-0 rounded-sm enabled:hover:ring-2 enabled:hover:ring-link"
+            title={dis ? "Attends la fin de la tâche" : "Utiliser le moment affiché dans la vidéo"}
+            aria-label="Remplacer l’image {i+1} à {durationLabel(f.t)}"
+            disabled={dis} onclick={() => video && draft.replaceFrame(i,video)}>
+            {@render frame()}
           </button>
+          {/if}
         {/each}
       </div>
       <Switch label="Joindre les images à la demande" bind:checked={draft.d.useFrames} onchange={save} />
