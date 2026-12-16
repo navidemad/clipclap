@@ -830,7 +830,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   await page.getByText(/réservée à une installation vide/).waitFor();
   assert.doesNotMatch(await page.getByRole('dialog').innerText(), /cassé\.studio-local/);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Importer un film ou un package', exact: true }).click();
+  await ouvrirImport(page);
   await page.locator('dialog[open] input[type=file]').setInputFiles(archive);
   await page.getByText(/réservée à une installation vide/).waitFor();
   assert.equal(await page.locator('dialog[open]').count(), 1);
