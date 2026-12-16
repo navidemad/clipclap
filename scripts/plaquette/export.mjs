@@ -71,7 +71,7 @@ async function capturer(width) {
 try {
   const vues = catalogue(await capturer(1440), await capturer(1180));
   const manifeste = {
-    version: JSON.parse(readFileSync('package.json', 'utf8')).version,
+    version: JSON.parse(readFileSync('desktop/package.json', 'utf8')).version,
     revision: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(),
     modifie: !!execFileSync('git', ['status', '--porcelain']).length,
     navigateur: browser.version(),
