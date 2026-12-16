@@ -2,6 +2,7 @@
 import { checkTrack, defaultMix, type Mix } from '@/lib/mix';
 import { repliques } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
+import MusicLibrary from './MusicLibrary.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import { dialogActions, fieldInline, hint } from './ui';
 import Button from './ui/Button.svelte';
@@ -16,6 +17,7 @@ const line = $derived.by(() => {
   }
   return { subtitle: 'Exemple de sous-titres', image: production.urls['scene:1'] };
 });
+let library = $state<MusicLibrary>();
 let dialog = $state<HTMLDialogElement>();
 let draft = $state<Mix>({ ...defaultMix });
 let busy = $state(false);
@@ -83,6 +85,7 @@ async function save() {
     <div class="grid min-w-0 gap-4 text-sm">
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
         <legend class="mb-1 font-semibold">Musique de fond</legend>
+        <Button class="justify-self-start" size="sm" aria-haspopup="dialog" onclick={()=>library?.ouvrir()}>Explorer les musiques TikTok</Button>
         <FileButton size="sm" class="justify-self-start" accept=".mp3,.wav" disabled={busy} title={wait} onpick={choose}>
           {draft.music?'Changer la musique':'Choisir une musique'} · MP3 ou WAV
         </FileButton>
@@ -122,3 +125,4 @@ async function save() {
     </div>
   </form>
 </Dialog>
+<MusicLibrary bind:this={library} {demo}/>

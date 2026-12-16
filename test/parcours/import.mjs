@@ -843,6 +843,19 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
   await page.getByText('Voir les prises (2)').waitFor();
   await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
+  // Le choix TikTok persiste sans ajouter de piste au MP4.
+  const ouvrirSons = page.getByRole('button', { name: 'Explorer les musiques TikTok' });
+  await ouvrirSons.click();
+  const sons = page.getByRole('dialog', { name: 'Musiques TikTok', exact: true });
+  await sons.getByLabel('Titre ou artiste').fill('Kamin');
+  await sons.getByRole('button', { name: /Favori/ }).click();
+  await sons.getByText('Choisir', { exact: true }).click();
+  await sons.getByText(/Pour ce film/).waitFor();
+  await sons.getByText('Fermer').click();
+  await ouvrirSons.click();
+  await sons.getByLabel('Filtrer les musiques').selectOption({ label: 'Favoris' });
+  await sons.getByText('Retirer', { exact: true }).waitFor();
+  await sons.getByText('Fermer').click();
   await page.locator('dialog[open]').getByLabel('Couleur').selectOption({ label: 'Jaune' });
   await page.getByText('Enregistrer les réglages').click();
   await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();

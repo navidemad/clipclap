@@ -345,3 +345,5 @@ La confirmation de génération dans le Kit montre ce cadre. Le volet d’activi
   sont le logo seul. Les PNG se régénèrent avec `rsvg-convert`.
 - **Couleurs de marque** : nuit prune (`app`) pour le fond, ultraviolet (`accent`) et pêche (`spark`) pour le dégradé du logo
   et de l’action principale. `test/marque.test.js` vérifie que le logo garde les couleurs du thème.
+
+Dans « Musique et sous-titres », la bibliothèque TikTok conserve le choix du film et les favoris dès le clic. Le lien du titre ouvre TikTok. Seul le fichier local entre dans le mixage.
