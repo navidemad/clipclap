@@ -28,7 +28,13 @@ jobs:
         id: version
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: node scripts/ci/check-version.mjs "$BASE"
+          BRANCHE: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main' && github.head_ref || 'ordinaire' }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            node scripts/ci/check-version.mjs "$BASE" "$BRANCHE"
+          else
+            node scripts/ci/check-version.mjs "$BASE"
+          fi
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5

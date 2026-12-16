@@ -18,7 +18,10 @@ L’app se met à jour seule. Elle vérifie la signature de l’index et l’emp
 Electron 46 bêta supervise la production, la transcription et le montage. Le processus utilitaire gère les projets SQLite, les médias et les tentatives de génération. L’interface Svelte 5 accède aux fonctions de l’application par `window.studio`. Voir les [décisions d’architecture et les contrôles](docs/architecture/README.md).
 
 Après `bun install` et `bun install --cwd desktop`, ouvre l’app avec `bun run app`. Pour travailler sur une page, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
-Avant toute publication, vérifie la version dans `desktop/package.json` et les contrôles de la branche. Lance ensuite le [workflow de l’app](.github/workflows/desktop.yml) à la main sur `main` (Actions › Application de bureau › Run workflow, ou `gh workflow run desktop.yml --ref main`). Il construit et teste l’app sur Mac et Windows, puis la publie dans les Releases de ce dépôt, avec l’index signé que lisent les apps installées. Un push ne publie rien, et les PR ne lancent que la CI rapide (`ci.yml`). Pour essayer une branche sur Mac et Windows sans rien publier : `gh workflow run desktop.yml --ref <branche>`.
+
+Les PR de développement ne modifient ni la version ni le changelog. Seule la PR de release les met à jour.
+Le [workflow de qualification](.github/workflows/desktop.yml) teste les paquets Mac et Windows sans publier,
+même sur `main` (`gh workflow run desktop.yml --ref <branche>`).
 
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 

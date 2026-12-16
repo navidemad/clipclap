@@ -1,64 +1,55 @@
 import { isDeepStrictEqual } from 'node:util';
 
+export const releaseBranch = 'codex/release-studio';
+export const manifest = 'desktop/package.json';
+export const changelog = 'CHANGELOG.md';
+
 function parts(version) {
-  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
-    throw new Error(`Version invalide « ${version} ». Utilise trois nombres, par exemple 0.11.4.`);
+  if (typeof version !== 'string' || !/^(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/.test(version)) {
+    throw new Error(`Version invalide « ${version} ».`);
   }
   return version.split('.').map(Number);
 }
 
-export function compare(a, b) {
-  const x = parts(a);
-  const y = parts(b);
-  return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+export function nextVersion(version, kind) {
+  const [major, minor, patch] = parts(version);
+  if (kind === 'minor') return `${major}.${minor + 1}.0`;
+  if (kind === 'patch') return `${major}.${minor}.${patch + 1}`;
+  throw new Error('Choisis patch ou minor.');
 }
 
-// Les scripts de test peuvent changer seuls.
-function buildInputs(pkg) {
-  return [pkg.name, pkg.description, pkg.dependencies, pkg.scripts?.build];
+// Le premier parent de la fusion doit être celui dont on a relu les changements.
+export function releaseNotes(version, base, notes, previous = '') {
+  parts(version);
+  const marker = `## ${version}\n\n<!-- base ${base} canal `;
+  const suffix = previous ? `\n\n${previous}` : '\n';
+  if (!notes.startsWith(marker) || !notes.endsWith(suffix)) throw new Error('Changelog périmé. Relance la préparation.');
+  const latest = notes.slice(marker.length, -suffix.length);
+  const [channel, ...body] = latest.split(' -->\n\n');
+  parts(channel);
+  const text = body.join(' -->\n\n').trim();
+  if (!text || /^## /m.test(text)) throw new Error('Complète les notes de cette version.');
+  return { channel, text };
 }
 
-// Ce que l'app installée reçoit : le contenu (build Vite), les scripts de la liaison et la coquille elle-même.
-// Les essais, l'assemblage des outils et la signature des index ne tournent qu'en CI.
-const interfaceStudio = (path) =>
-  path.startsWith('src/') ||
-  [
-    'studio.html',
-    'atelier.html',
-    'transcription.html',
-    'kit.html',
-    'vite.config.ts',
-    'svelte.config.js',
-    'tsconfig.json',
-    'bun.lock',
-  ].includes(path);
-const livreDansLApp = (path) =>
-  interfaceStudio(path) ||
-  /^scripts\/acp\/(?:[^/]+\.mjs|package\.json|bun\.lock)$/.test(path) ||
-  /^desktop\/(?:src\/|ressources\/|construire\.ts$|bun\.lock$)/.test(path);
-const coquille = (pkg) => [pkg.name, pkg.productName, pkg.main, pkg.dependencies, pkg.devDependencies?.electron, pkg.build];
-
-/**
- * Les apps ne se mettent à jour que vers une version plus récente de desktop/package.json, et le lancement manuel
- * refuse une version déjà publiée : un changement livré sans nouvelle version n'atteindrait jamais personne.
- */
-export function checkDesktopVersion(base, current, files) {
-  const change = compare(current.version, base.version);
-  const livre = files.some(livreDansLApp) || !isDeepStrictEqual(coquille(base), coquille(current));
-  if (change < 0 || (change === 0 && livre)) {
-    throw new Error(
-      `Augmente la version de desktop/package.json au-delà de ${base.version} : sans elle, l'app installée ne reçoit pas ces changements.`,
-    );
+// Dans la CI des PR, branch désigne uniquement une branche du dépôt vers main.
+// Sur un push, on vérifie aussi la forme de la livraison sans supposer le mode de fusion.
+export function checkVersion({ branch, root = {}, before, after, files, base, notes, previous }) {
+  if ('version' in root) throw new Error('Le package à la racine est privé. Retire sa version.');
+  parts(after.version);
+  const changed = before.version !== after.version || files.includes(changelog);
+  if (branch !== releaseBranch && (branch !== undefined || !changed)) {
+    if (changed) throw new Error('PR ordinaire : conserve la version de base et laisse CHANGELOG.md à la PR de release.');
+    return;
   }
-  return current.version;
-}
-
-export function checkVersion(base, current, files) {
-  const change = compare(current.version, base.version);
-  const contenu = files.some(interfaceStudio) || !isDeepStrictEqual(buildInputs(base), buildInputs(current));
-  const acp = files.some((path) => /^scripts\/acp\/(?:[^/]+\.mjs|package\.json|bun\.lock)$/.test(path));
-  if (change < 0 || (change === 0 && (contenu || acp))) {
-    throw new Error(`Augmente la version de package.json au-delà de ${base.version} pour publier ces changements.`);
-  }
-  return `v${current.version}`;
+  if (
+    files.length !== 2 ||
+    !files.includes(changelog) ||
+    !files.includes(manifest) ||
+    !isDeepStrictEqual({ ...before, version: after.version }, after) ||
+    !['minor', 'patch'].some((kind) => nextVersion(before.version, kind) === after.version)
+  )
+    throw new Error('Une release modifie uniquement la version (patch ou minor) et CHANGELOG.md.');
+  releaseNotes(after.version, base, notes, previous);
+  return after.version;
 }
