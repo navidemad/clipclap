@@ -1,0 +1,18 @@
+<script lang="ts">
+import type { Snippet } from 'svelte';
+import { card } from '../ui';
+import Button from './Button.svelte';
+
+let { title, summary, children }: { title: string; summary: string; children: Snippet } = $props();
+let open = $state(false);
+const id = $props.id();
+</script>
+
+<section class="{card} min-w-0">
+  <div class="flex items-center gap-3">
+    <h2 class="text-lg font-semibold">{title}</h2>
+    <p class="min-w-0 grow truncate text-sm text-fg-muted">{open?'':summary}</p>
+    <Button size="sm" aria-label="{open?'Replier':'Modifier'} · {title}" aria-controls={id} aria-expanded={open} onclick={()=>open=!open}>{open?'Replier':'Modifier'}</Button>
+  </div>
+  <div {id} hidden={!open} class="mt-3">{@render children()}</div>
+</section>

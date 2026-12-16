@@ -23,7 +23,7 @@ describe('titre tiré de la description TikTok', () => {
 describe('réponse de Claude mise en forme', () => {
   test('listes, titres et gras deviennent du HTML', () => {
     const h = renderMd('## Déroulé\n1. La robe disparue\n2. Le témoin\n\n**Hook** : la housse vide');
-    expect(h).toContain('<h4>Déroulé</h4>');
+    expect(h).toContain('<h3>Déroulé</h3>');
     expect(h).toContain('<ol><li>La robe disparue</li><li>Le témoin</li></ol>');
     expect(h).toContain('<strong>Hook</strong>');
   });

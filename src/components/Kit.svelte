@@ -45,6 +45,7 @@ import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import { card, dialogActions, field, fieldInline, hint, label, sectionHead, segment, segmentGroup } from './ui';
+import EditSection from './ui/EditSection.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 import VideoDrop from './VideoDrop.svelte';
 import WritingProgress from './WritingProgress.svelte';
@@ -404,12 +405,7 @@ let longScene = $state(2);
     <section class="{card} grid content-start gap-4" aria-labelledby="kMore">
       <h2 id="kMore" class="text-lg font-semibold">Repliables, dialogue, message</h2>
       {@render motif('Section repliable')}
-      <details class="group rounded-md bg-app p-3">
-        <summary class="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
-          <b>Ce qui est dit</b><span class="min-w-0 grow truncate text-sm text-fg-muted">Ma robe ?! Qui a fait ça ?</span><span class="text-sm text-link group-open:hidden">Modifier</span>
-        </summary>
-        <p class="mt-2 text-sm">Contenu déplié.</p>
-      </details>
+      <EditSection title="Ce qui est dit" summary="Ma robe ?! Qui a fait ça ?"><p class="text-sm">Contenu déplié.</p></EditSection>
       <div class="flex gap-8">
         <div class="grid gap-2">
           {@render motif('Dialogue')}

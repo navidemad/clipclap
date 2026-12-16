@@ -43,7 +43,7 @@ async function sendAsk() {
   <ol id="turns" class="grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere]" aria-label={mixed ? "Échange avec Claude et ChatGPT" : `Échange avec ${author}`}>
     {#each D.turns as t, i (i)}
       {#if t.who !== 'me'}
-        <li class="md min-w-0 scroll-mt-5 [&_h4]:text-lg">
+        <li class="md min-w-0 scroll-mt-5 [&_h3]:text-lg">
           {#if mixed}<p class="mb-1 text-xs font-semibold text-fg-muted">{writerName(t.who)}</p>{/if}
           {@html renderMd(sanitizeClaudeProposal(t.text))}
         </li>
@@ -106,11 +106,11 @@ async function sendAsk() {
 </section>
 
 <style>
-  .md :global(h4) {
+  .md :global(h3) {
     font-weight: 700;
     margin: 1.3em 0 0.5em;
   }
-  .md :global(h4:first-child) {
+  .md :global(h3:first-child) {
     margin-top: 0;
   }
   .md :global(p) {

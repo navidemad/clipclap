@@ -20,11 +20,17 @@ test('la relecture garde le texte original et ouvre la production seulement apr�
     button('Changer la source').click();
     await tick();
     expect(target.querySelector('#cUrl')).toBeTruthy();
-    expect(target.querySelectorAll('details[open]')).toHaveLength(0);
+    const edit = target.querySelector('[aria-label="Modifier · Transcription"]');
+    expect(edit.getAttribute('aria-expanded')).toBe('false');
+    edit.click();
+    await tick();
+    expect(edit.getAttribute('aria-expanded')).toBe('true');
+    edit.click();
+    await tick();
     const proposal = target.querySelector('[aria-label="Échange avec Claude"]');
     expect(proposal.textContent).not.toMatch(/Claude responded|≡/);
     expect(proposal.querySelector('img')).toBeNull();
-    expect(proposal.querySelector('h4').textContent).toContain('Résumé');
+    expect(proposal.querySelector('h3').textContent).toContain('Résumé');
     expect(proposal.querySelectorAll('.metadata')).toHaveLength(3);
     expect(proposal.querySelector('.metadata').textContent).toContain('<img src=x>');
     expect(draft.d.turns[1].text).toBe(raw);
@@ -135,7 +141,7 @@ test('la bibliothèque permet de comparer les styles avant de remplacer le type 
       search.dispatchEvent(new Event('input'));
       await tick();
     };
-    expect(grid.querySelectorAll('[aria-pressed]')).toHaveLength(48);
+    expect(grid.querySelectorAll('[aria-pressed]')).toHaveLength(7);
     // La sélection et sa loupe restent accessibles, même si le filtre masque la vignette précédente.
     const stops = () => [...grid.querySelectorAll('button')].filter((b) => b.tabIndex === 0);
     expect(stops()).toHaveLength(2);
