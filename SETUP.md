@@ -1,24 +1,35 @@
-# Installer Studio local sur Mac ou Windows
-
-Studio local est une application de bureau pour **Mac** (Apple Silicon, M1 et suivants) et **Windows 64 bits (x64)**.
-Elle se met à jour toute seule. Tes projets restent sur cet ordinateur. Les services IA reçoivent les éléments que tu leur envoies.
-
-Le montage intégré et le travail en arrière-plan sont disponibles à partir de la version 0.9.3. Si tu ne les vois pas encore, tu peux toujours [préparer le montage avec un script](#utiliser-un-script-de-montage).
+# Bien démarrer avec Studio local
 
 ## Installer l’application
 
-Ouvre la [page de téléchargement](https://navidemad.github.io/studio-tiktok/) et choisis le fichier pour ton ordinateur. Si la page est indisponible, retrouve [les installateurs sur GitHub](https://github.com/navidemad/studio-tiktok/releases/latest).
+**[Télécharge le Studio et suis les trois étapes d’installation](https://navidemad.github.io/studio-tiktok/#installation)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
 
-**Mac**
+- Si la page ne s’ouvre pas, [télécharge la dernière version sur GitHub](https://github.com/navidemad/studio-tiktok/releases/latest). Choisis le fichier qui finit par `-mac-arm64.dmg` sur Mac ou `-windows-x64.exe` sur Windows.
+- Si tu viens de l’extension, [récupère tes films avant de modifier les réglages](#passer-de-lextension-à-lapplication).
+- Si tu utilises déjà le Studio, [retrouve tes films après la mise à jour](#retrouver-tes-films-après-la-mise-à-jour).
 
-1. Ouvre le fichier qui se termine par `-mac-arm64.dmg`. Les Mac Intel ne reçoivent plus de nouvelles versions.
-2. Glisse **Studio local** dans **Applications**, puis ouvre-le depuis **Applications**. Ne le lance pas depuis l’image disque : il ne pourrait pas se mettre à jour.
-3. La première fois, macOS bloque l’app, car elle n’est pas signée par Apple. Ouvre **Réglages Système › Confidentialité et sécurité**, descends jusqu’au message sur Studio local, clique sur **Ouvrir quand même** et confirme. Tu ne le fais qu’une fois.
+## Relier le Studio aux abonnements
 
-**Windows**
+Laisse le Studio télécharger ses outils (500 à 550 Mo). Tu peux suivre l’avancement dans **Dépannage et journal**.
 
-1. Lance le fichier `.exe`. Il installe Studio local pour ta session, sans droits d’administrateur.
-2. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+1. Dans **Dépannage → Comptes reliés au Studio**, clique sur **Connecter Codex (ChatGPT)**.
+2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
+3. Recommence avec **Connecter Grok Build** pour les vidéos et **Connecter Claude Code** si tu utilises Claude.
+4. Dans la barre latérale, clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
+
+Sur Mac, le terminal peut te demander d’ouvrir le fichier `connexion-….command` que le Studio vient de créer.
+
+Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et reçoit les éléments que tu lui envoies.
+
+## Dépannage
+
+| Ce que tu vois | Que faire |
+| --- | --- |
+| macOS ou Windows ne reconnaît pas le Studio | Ouvre le [guide d’installation](https://navidemad.github.io/studio-tiktok/#installation) et déplie l’aide sous les étapes de ton système. |
+| macOS signale une app endommagée ou malveillante | Ne l’ouvre pas. Consulte [l’aide Apple](https://support.apple.com/fr-fr/102445). |
+| Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
+| « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
+| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/Studio local app/journal.log` (Mac) ou `%LOCALAPPDATA%\Studio local app\journal.log` (Windows). |
 
 ## Passer de l’extension à l’application
 
@@ -48,27 +59,10 @@ L’application vérifie les nouvelles versions au lancement, puis toutes les 30
 
 Le Studio vérifie la signature de la liste des mises à jour, la taille et l’empreinte du fichier avant de l’installer. Il refuse les versions plus anciennes.
 
-## Relier le Studio aux abonnements
-
-Au premier lancement et quand les outils changent, le Studio télécharge environ 500 à 550 Mo pour l’IA et le montage. Laisse-le ouvert. **Dépannage et journal** affiche l’avancement et l’espace libre.
-
-1. Ouvre **Dépannage**. Dans **Comptes reliés au Studio**, clique sur **Connecter Codex (ChatGPT)**.
-2. Un terminal s’ouvre. Suis ses instructions et connecte-toi avec ton compte ChatGPT, sans clé API. Ferme le terminal à la fin.
-3. Fais de même avec **Connecter Grok Build** pour les vidéos, et avec **Connecter Claude Code** si tu as choisi Claude dans **Réglages**.
-4. Clique sur **Vérifier les comptes** dans la barre latérale. Chaque compte connecté affiche **Prêt**.
-
-Sous Mac, le terminal peut demander l’accord pour ouvrir le fichier `connexion-….command` : accepte-le. Tes connexions sont gardées par Codex, Claude Code et Grok Build eux-mêmes, pas par le Studio.
-
-## Dépannage
-
-| Ce que tu vois | Que faire |
-| --- | --- |
-| macOS dit que l’app est endommagée ou ne peut pas être ouverte | Ouvre **Réglages Système › Confidentialité et sécurité** et clique sur **Ouvrir quand même**. |
-| Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
-| « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
-| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/Studio local app/journal.log` (Mac) ou `%LOCALAPPDATA%\Studio local app\journal.log` (Windows). |
-
 ## Utiliser le Studio après installation
+
+<details>
+<summary>Choisir entre Claude et ChatGPT, régler le niveau de réflexion</summary>
 
 ### Choisir qui écrit
 
@@ -80,11 +74,21 @@ Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par éta
 
 Tu peux aussi choisir une IA différente pour chaque étape. À la prochaine demande, l’IA choisie reçoit les échanges précédents et les images cochées. Si tu changes de réglage pendant la rédaction du package, l’IA qui a commencé le termine. En cas d’échec, le Studio ne passe jamais tout seul à l’autre service.
 
+</details>
+
+<details>
+<summary>Travailler sur un autre film, mettre en pause ou quitter</summary>
+
 ### Continuer pendant la production
 
 Tu peux ouvrir un autre film pendant que le Studio crée les images ou les vidéos du premier. Le Studio traite un film à la fois. Si tu fermes la fenêtre pendant une production, tu peux la retrouver depuis l’icône du Studio dans la barre des menus sur Mac ou près de l’horloge sur Windows, même si les notifications sont désactivées.
 
 Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’application, choisis **Quitter le Studio**. Si tu interromps une demande déjà envoyée, elle peut compter dans ton quota. À la réouverture, essaie de récupérer la copie locale avant de relancer une génération.
+
+</details>
+
+<details>
+<summary>Animer les scènes avec Grok ou importer tes vidéos</summary>
 
 ### Choisir le moteur vidéo
 
@@ -95,6 +99,8 @@ Valide les images, puis teste la voix sur une scène ou clique sur **Générer l
 Dans **Réglages**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. Le Studio conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, le Studio joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. Le Studio rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
 
 Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
+
+</details>
 
 ## Pour assembler le film sur ton ordinateur
 
@@ -109,6 +115,9 @@ Le Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, 
 - **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions du Studio](https://github.com/navidemad/studio-tiktok/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `Contents/Resources/contenu/licences` dans l’application Mac ou dans `resources/contenu/licences` sous Windows.
 - **Montage** — Le Studio lance FFmpeg et ffprobe séparément sous GNU GPL 3 ou ultérieure. Suis le lien du Studio vers le lot d’outils correspondant à ta version. Télécharge `sources-ffmpeg-montage-8.1.4.tar.gz` pour obtenir le code, les bibliothèques et la procédure de compilation sans les outils IA. Chaque archive des outils contient également `video/sources` et `video/licences`.
 
+<details>
+<summary>Préparer un montage séparé avec FFmpeg et les sous-titres</summary>
+
 ### Utiliser un script de montage
 
 Pour assembler le film séparément, utilise **Préparer le montage**. Les scripts ont besoin de FFmpeg et de ffprobe sur l’ordinateur qui les exécute.
@@ -122,6 +131,8 @@ Pour incruster les sous-titres dans l’image, il faut une version de FFmpeg ave
 
 Si tu utilises le dossier Téléchargements, le studio peut te montrer le script dans son dossier. Sur Mac, clique sur **Copier la commande de montage**, colle-la dans le Terminal et appuie sur Entrée. Sur Windows, double-clique sur le fichier **montage.bat** sélectionné. Si tu as choisi un autre dossier dans les réglages du studio, suis les étapes manuelles ci-dessus.
 
+</details>
+
 ## Sauvegarder un film ou le transférer
 
 Dans **Production**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
@@ -132,8 +143,13 @@ Dans **Importer un package**, choisis le fichier `.studio`, vérifie l’aperçu
 
 Tu peux choisir un fichier de sous-titres SRT ou VTT et retrouver chaque passage dans la vidéo. Ces repères concernent uniquement la source. Pour transcrire sans sous-titres, choisis la langue puis **Transcrire la vidéo**. Le studio télécharge le modèle depuis Hugging Face au premier usage. Whisper fonctionne sur ton ordinateur et tu peux l’arrêter sans perdre le texte précédent.
 
+<details>
+<summary>Comparer une variante et choisir la meilleure image</summary>
+
 ## Comparer deux images avant de faire les vidéos
 
 Dans la scène, clique sur **Comparer une variante** et choisis une image de ton ordinateur. Si plusieurs planches sont disponibles, sélectionne la référence à gauche. **Garder l’image actuelle** ferme la comparaison sans changer le film. **Utiliser la variante** remplace l’image. Il faudra revalider les images et refaire les plans qui en dépendent.
 
 Pour départager deux outils déjà inclus dans tes abonnements, garde les mêmes références et le même texte avec **Copier le prompt**. Essaie trois plans du même personnage, un portrait, un plan avec deux personnages et un changement de décor. Pour chaque plan et chaque outil, compte les essais jusqu’à la première image utilisable. Accorde un point pour le visage, un pour la tenue et un pour le décor. Note aussi si le cadrage vertical coupe un élément important. À qualité égale, privilégie celui qui demande le moins de reprises.
+
+</details>
