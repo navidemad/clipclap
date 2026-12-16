@@ -22,7 +22,14 @@ async function diagnostics(context, messages) {
   await context.tracing.stop({ path: `${dir}/trace.zip` });
 }
 
+// Chaque test lance son propre Chromium, avec un profil à lui : la CI les répartit en parties lancées en parallèle.
+// STUDIO_PARTIE=2/3 garde un test sur trois, à partir du deuxième ; sans elle, tous les tests tournent.
+const [partie, parties] = (process.env.STUDIO_PARTIE ?? '1/1').split('/').map(Number);
+if (!(parties >= 1 && partie >= 1 && partie <= parties)) throw new Error(`STUDIO_PARTIE invalide : ${process.env.STUDIO_PARTIE}`);
+let rang = 0;
+
 export function testExtension(name, run, { nativeDownloads = false, offline = false } = {}) {
+  if (rang++ % parties !== partie - 1) return;
   test(name, { timeout: 40_000 }, async (t) => {
     const extension = resolve('.output/chrome-mv3');
     const dir = nativeDownloads ? await mkdtemp(resolve(tmpdir(), 'studio-image-')) : '';
