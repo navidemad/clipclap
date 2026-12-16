@@ -71,8 +71,7 @@ bun install --cwd desktop --frozen-lockfile
 ```
 
 - Appliquer les [règles du dépôt](../../AGENTS.md), notamment les versions, les tests de régression et la vérification visuelle.
-  Exécuter `bun run lint && bun run check && bun run test && bun run build` pour chaque unité.
-- Vérifier le bureau avec `bun run --cwd=desktop check && bun run --cwd=desktop build && bun run test:electron`.
+  Exécuter `bun run ci` pour chaque unité, y compris les tests du bureau et les parcours Electron.
   Maintenir les commandes valides pendant la migration ou documenter leur remplacement dans la même PR.
 - Pour les changements de bureau, de liaison ou d’outils, lancer `desktop.yml` sur la branche de travail poussée
   et conserver le lien du run et son SHA. Ce workflow ne publie jamais. Distinguer compilation et exécution réelle.

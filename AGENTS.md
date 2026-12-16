@@ -56,6 +56,7 @@ bun install --cwd desktop  # installe Electron et les outils de construction
 bun run dev          # Vite sur 127.0.0.1, /studio.html et /kit.html avec les doubles de l’aperçu
 bun run build        # .output/studio : le contenu que la coquille desktop/ sert et embarque
 bun run preview      # construit puis sert les pages avec un faux pont Studio : http://127.0.0.1:4173/studio.html et /kit.html
+bun run ci           # suite complète locale avant de pousser une PR
 bun run lint         # Biome (lint + format) ; bun run format pour corriger
 bun run check        # svelte-check, avertissements comptés comme erreurs
 bun run test         # Vitest
@@ -66,11 +67,14 @@ bun run release preview  # notes proposées sans pousser
 bun run release patch    # sur demande, préparer la PR de release (minor pour une nouveauté)
 bun run release publish  # uniquement sur demande de publication, depuis un Mac Apple Silicon
 bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
-bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright) ; la CI le lance
+bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright)
 bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)
 ```
 
-Avant de rendre un travail : `bun run lint && bun run check && bun run test && bun run build`.
+Avant de pousser, lance `bun run ci` dans le worktree et vérifie son résultat. La commande installe les dépendances
+avec les verrous, lance le lint, les contrôles de types et Vitest, construit et vérifie le contenu et la coquille,
+puis exécute les tests Electron et tous les parcours. En cas d’échec, corrige puis rejoue la suite.
+Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
 Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
 
 ## Svelte 5
@@ -127,7 +131,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   les composants restent minces.
 - Ce qui ne se teste pas hors de l’app installée (notifications, dossier choisi) se signale dans la PR,
   rubrique « Pas vérifié ».
-- La CI répartit les parcours Electron en trois jobs parallèles (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
+- `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
 - Avant de simuler un site IA avec Playwright, lis [les règles Chromium](.agents/rules/chromium.md)
   pour éviter que le premier onglet contacte le site réel.
@@ -295,4 +299,4 @@ comparer le texte obtenu sur le même audio. Un repli sur erreur ne suffit pas.
 
 Les fichiers servis sous `src/public/lib/` sont Transformers.js 3.8.1 et le moteur WebAssembly
 ONNX Runtime Web. Le worker les charge depuis l’application. Les poids Whisper Base et Small
-proviennent de onnx-community sur Hugging Face. La CI compare le contenu construit aux sources.
+proviennent de onnx-community sur Hugging Face. `bun run ci` compare le contenu construit aux sources.

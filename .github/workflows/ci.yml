@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -13,7 +14,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Les parcours lancent chacun leur app Electron dans un profil temporaire.
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -25,6 +25,7 @@ jobs:
           # Pour une PR, la base est le premier parent de la fusion. Un push peut regrouper plusieurs commits.
           fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
       - name: Vérifier la version par rapport à la branche de base
+        if: github.event_name != 'workflow_dispatch'
         id: version
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -35,65 +36,22 @@ jobs:
           else
             node scripts/ci/check-version.mjs "$BASE"
           fi
+          if ! git diff --quiet "$BASE" HEAD -- CHANGELOG.md .github/workflows/ci.yml scripts/ci/; then
+            echo "complet=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Les agents lancent la suite dans leur worktree. Rejouer les releases, les changements de CI et les PR externes.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: &suite github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.fork || steps.version.outputs.complet == 'true'
         with:
           bun-version: 1.4.5
-      - run: bun install --frozen-lockfile
-      - name: Installer la coquille Electron
-        id: electron
-        background: true
-        # Télécharge le binaire Electron épinglé par desktop/bun.lock.
-        run: bun install --frozen-lockfile --cwd desktop
-      - run: bun run lint
-      - run: bun run check
-      - run: bun run test
-      - run: bun run build
-      - name: Comparer le contenu construit aux sources, y compris le moteur Whisper
-        # La coquille embarque .output/studio tel quel : un fichier altéré par la construction partirait chez les utilisateurs.
-        shell: bash
-        run: |
-          for file in metaprompt.txt prompt-imagine.txt prompt-miniature.txt lib/transformers.min.js lib/ort-wasm-simd-threaded.jsep.{mjs,wasm}; do
-            cmp "src/public/$file" ".output/studio/$file"
-          done
-      - wait: electron
-      - name: Vérifier et construire la coquille Electron
-        run: bun run --cwd=desktop check && bun run --cwd=desktop build
-      - name: Ouvrir le studio dans la coquille Electron
-        # Sans écran sur le runner : xvfb fournit un affichage virtuel.
-        run: xvfb-run -a bun run test:electron
-
-  parcours:
-    name: parcours (${{ matrix.partie }}/3)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        partie: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-      - run: bun install --frozen-lockfile
-      - name: Installer Electron
-        id: desktop
-        background: true
-        run: bun install --cwd desktop --frozen-lockfile
-      - run: bun run build
-      - wait: desktop
-      - run: bun run --cwd=desktop build
-      - name: Tester le studio dans Electron (partie ${{ matrix.partie }} sur 3)
-        id: parcours
-        env:
-          STUDIO_PARTIE: ${{ matrix.partie }}/3
-        run: xvfb-run -a bun run test:parcours
+      - name: Vérifier le Studio et ses parcours Electron
+        if: *suite
+        id: suite
+        run: xvfb-run -a bun run ci
       - name: Conserver les diagnostics Electron
-        if: failure() && steps.parcours.outcome == 'failure'
+        if: failure() && steps.suite.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: diagnostics-parcours-${{ matrix.partie }}-${{ github.run_attempt }}
+          name: diagnostics-parcours-${{ github.run_attempt }}
           path: test-results/
           retention-days: 7

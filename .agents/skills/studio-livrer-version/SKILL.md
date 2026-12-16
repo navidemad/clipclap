@@ -5,14 +5,15 @@ description: Vérifier une PR du Studio et préparer une release sur demande. Ne
 
 # Livrer une version
 
-## 1. Gates
+## 1. Vérifier en local avant chaque envoi
 
 ```bash
-bun run lint && bun run check && bun run test && bun run build
+bun run ci
 ```
 
-Toutes doivent passer ; `check` compte les avertissements comme des erreurs. Un changement d'interface passe aussi
-par la skill `studio-verifier-interface`.
+Lance la commande dans le worktree. Elle installe les dépendances verrouillées et vérifie le code, le contenu
+construit, la coquille et les parcours Electron. En cas d’échec, consulte `test-results/`, corrige et rejoue.
+Pour une interface, utilise aussi `studio-verifier-interface`. Indique le résultat local dans la PR.
 
 ## 2. Version réservée à la release
 
@@ -53,7 +54,9 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
 
 ## 4. CI et fusion
 
-1. `gh pr checks <n> --watch` une fois (en arrière-plan si possible), pas de boucle de `sleep`.
+1. Vérifie `gh pr checks <n>`. Les PR ordinaires du dépôt n’ont généralement que le contrôle de version.
+   La suite Linux se rejoue sur les releases, les modifications de la CI et les PR externes. Pour la demander
+   explicitement, lance `gh workflow run ci.yml --ref <branche>`. Ne lance pas de code externe non relu sur le Mac.
 2. Fusion seulement si on te l’a demandé. `gh workflow run desktop.yml --ref <branche>` vérifie
    les paquets Mac et Windows sans publier, même sur `main`.
 3. Si l’installation change, mets à jour `SETUP.md`.
