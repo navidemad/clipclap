@@ -1,7 +1,7 @@
 import type { StudioRow } from './db';
 import { checkedMix } from './mix';
 
-export const preferences = ['settings', 'cal_gpt', 'cal_grok', 'cal_claude'];
+export const preferences = ['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques'];
 export const pendingSettings = '__restoreSettings';
 export interface StudioCopy {
   rows: StudioRow[];
