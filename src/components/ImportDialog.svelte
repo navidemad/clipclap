@@ -12,7 +12,11 @@ import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 import Notice from './ui/Notice.svelte';
 
-let { open = $bindable(false), onimport }: { open: boolean; onimport: (text: string, files?: FilmFiles) => Promise<boolean> } = $props();
+let {
+  open = $bindable(false),
+  onimport,
+  onstudio,
+}: { open: boolean; onstudio?: (file: File) => Promise<void>; onimport: (text: string, files?: FilmFiles) => Promise<boolean> } = $props();
 let dlg = $state<HTMLDialogElement>();
 let picker = $state<HTMLInputElement>();
 function close() {
@@ -62,16 +66,23 @@ function onpaste(e: ClipboardEvent) {
 }
 export async function readFile(file: File) {
   if (saving) return;
+  if (/\.studio-local$/i.test(file.name)) {
+    if (!onstudio) {
+      open = true;
+      error = 'Ouvre cette sauvegarde dans le Studio.';
+      return;
+    }
+    revision++;
+    close();
+    await onstudio(file);
+    return;
+  }
   open = true;
   pv = null;
   error = '';
   files = undefined;
   const current = ++revision;
   try {
-    if (/\.studio-local$/i.test(file.name)) {
-      error = 'Ouvre Réglages pour vérifier une sauvegarde complète du studio.';
-      return;
-    }
     if (/\.studio$/i.test(file.name)) {
       const copy = await unpackFilm(file);
       if (current === revision && open) {
@@ -87,7 +98,7 @@ export async function readFile(file: File) {
   }
 }
 let dragging = $state(false);
-const packageFile = /\.(html?|md|markdown|studio)$/i;
+const packageFile = /\.(html?|md|markdown|txt|studio|studio-local)$/i;
 function drag(e: DragEvent) {
   e.preventDefault();
   const data = e.dataTransfer;
@@ -147,7 +158,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
   <div role="status" class="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-app/85">
     <div class="grid justify-items-center gap-4 rounded-card border-2 border-dashed border-accent bg-card p-10 text-lg font-semibold">
       <FileUp size={32} aria-hidden="true" class="text-link" />
-      Dépose ton package .md ou .html
+      Dépose ton package .md ou .html, ou ta sauvegarde
     </div>
   </div>
 {/if}
@@ -211,7 +222,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
       </footer>
     {:else}
       <label for="importText" class="text-fg-muted">
-        Colle la réponse complète de l’IA ({modKey()} + V) ou dépose un fichier .md, .html, .txt ou une sauvegarde .studio. Tu pourras vérifier les scènes avant l’import.
+        Colle la réponse complète de l’IA ({modKey()} + V) ou dépose un fichier .md, .html, .txt ou une sauvegarde. Le Studio reconnaît un film (.studio) et une sauvegarde complète (.studio-local). Tu vérifieras le contenu avant de confirmer.
       </label>
       <textarea
         id="importText"
@@ -238,7 +249,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
         <Notice tone="danger" id="importErr"><p>{pv.error} Corrige le texte ci-dessus ou colle une nouvelle version.</p></Notice>
       {/if}
       <footer class={dialogActions}>
-        <input bind:this={picker} type="file" accept=".html,.htm,.md,.markdown,.txt,.studio" hidden onchange={onfile} />
+        <input bind:this={picker} type="file" accept=".html,.htm,.md,.markdown,.txt,.studio,.studio-local" hidden onchange={onfile} />
         <Button variant="secondary" onclick={() => picker?.click()}><Upload size={16} aria-hidden="true" />Choisir un fichier</Button>
         <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du package"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>
       </footer>

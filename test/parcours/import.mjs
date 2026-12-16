@@ -677,8 +677,11 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     .first()
     .waitFor();
   const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
-  await page.getByText('Importer un package', { exact: true }).first().click();
-  await page.locator('dialog[open] input[type=file]').setInputFiles(resolve(downloads, file));
+  // Même depuis les réglages, un film isolé reste une copie à confirmer, sans remplacer le studio.
+  await page.getByText('Réglages', { exact: true }).click();
+  await page.locator('input[accept=".studio-local,.studio"]').setInputFiles(resolve(downloads, file));
+  await page.getByText('Restaurer une copie', { exact: true }).waitFor();
+  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
   await page.getByText('Restaurer une copie', { exact: true }).click();
   await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor();
   const restored = await page.evaluate(async () => {
@@ -806,18 +809,23 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   const archive = await saveStudio(page, downloads);
   // Un fichier tronqué ne doit ni écraser le film ni obliger à quitter le dialogue pour reprendre.
   await page
-    .locator('input[accept=".studio-local"]')
+    .locator('input[accept=".studio-local,.studio"]')
     .setInputFiles({ name: 'cassé.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
   const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await dialog.getByRole('alert').waitFor();
   assert.match(await dialog.innerText(), /cassé\.studio-local/);
-  assert.match(await dialog.innerText(), /Importer un package/);
+  assert.match(await dialog.innerText(), /films .studio/);
   const next = page.waitForEvent('filechooser');
   await dialog.getByRole('button', { name: 'Choisir un autre fichier' }).click();
   await (await next).setFiles(archive);
   await page.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
   await page.getByText(/réservée à une installation vide/).waitFor();
   assert.doesNotMatch(await page.getByRole('dialog').innerText(), /cassé\.studio-local/);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Importer un package', exact: true }).click();
+  await page.locator('dialog[open] input[type=file]').setInputFiles(archive);
+  await page.getByText(/réservée à une installation vide/).waitFor();
+  assert.equal(await page.locator('dialog[open]').count(), 1);
   assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
 });
@@ -876,7 +884,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
     assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
-    const picker = fresh.locator('input[accept=".studio-local"]');
+    const picker = fresh.locator('input[accept=".studio-local,.studio"]');
     await picker.setInputFiles(archive);
     await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
     const restore = fresh.getByText('Restaurer tout le studio');
