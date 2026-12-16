@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Job, production } from '@/lib/production.svelte';
+import { downloadMediaLabel, type Job, production } from '@/lib/production.svelte';
 import JobActions from '../JobActions.svelte';
 import Thumb from '../Thumb.svelte';
 import ThumbnailEditor from '../ThumbnailEditor.svelte';
@@ -44,7 +44,7 @@ let {
     <p class="select-text font-mono text-xs text-fg-muted wrap-anywhere">{outLabel}</p>
     <div class="flex flex-wrap gap-2">
       <Button size="sm" onclick={() => production.chooseOutDir()}>{production.outDir ? 'Changer le dossier de sortie' : 'Choisir le dossier de sortie'}</Button>
-      <Button size="sm" onclick={() => production.saveAll()}>Télécharger les médias</Button>
+      <Button size="sm" onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
     </div>
     <div class="grid justify-items-start gap-2 border-t border-border-strong pt-3">
       <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}>Sauvegarder le film</Button>
