@@ -131,12 +131,12 @@ async function restore() {
             <p class="text-sm text-fg-muted">Tu devras choisir à nouveau le dossier « {copy.folder} » dans Réglages.</p>
           {/if}
         {:else}
-          <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide. Pour ajouter un seul film ici, choisis son fichier .studio.</p>
+          <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide. Ouvre cette sauvegarde dans ClipClap sur un autre ordinateur sans projets ni réglages. Pour ajouter un seul film ici, importe son fichier .studio.</p>
         {/if}
       {/if}
       <footer class={dialogActions}>
-        <Button onclick={() => dialog?.close()}>Fermer</Button>
-        {#if reading && (!copy || !empty)}
+        <Button variant={copy && !empty ? 'primary' : 'secondary'} onclick={() => dialog?.close()}>Fermer</Button>
+        {#if reading && !copy}
           <Button variant="primary" onclick={() => picker.click()}>Choisir un autre fichier</Button>
         {/if}
         {#if copy && empty}

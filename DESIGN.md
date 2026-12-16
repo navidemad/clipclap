@@ -219,7 +219,8 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
   pas ceux du code (« job », « lane », « calibrage » sauf dans Dépannage).
 - Un bouton nomme l'action : « Générer les scènes et la miniature », « Importer ce package ».
   Le message qui suit reprend le même verbe (« Importé : 3 scènes, 2 personnages »).
-- Une erreur dit ce qui s'est passé et quoi faire : « Vidéo non reçue après 15 min. Essaie de récupérer la copie locale. »
+- Une erreur dit ce qui s'est passé et quoi faire : « Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération. »
+- « Récupérer » retrouve le résultat d’une demande envoyée. « Enregistrer les médias dans le dossier » écrit les fichiers sur le disque. Réserver « Copie à terminer » à cet enregistrement. Le bandeau renvoie au détail unique dans « Fichiers du film ».
 - Un écran vide invite à agir (« Dépose le MP4 ici »).
 - Ponctuation française : espace avant `: ; ? !`, guillemets « ».
 

@@ -87,7 +87,7 @@ export interface StoredPkg {
 }
 export type Conn = 'unknown' | 'checking' | 'ok' | 'bad';
 
-export const downloadMediaLabel = 'Télécharger les médias';
+export const downloadMediaLabel = 'Enregistrer les médias dans le dossier';
 
 class Production {
   private logFilm(text: string, error = false) {
@@ -561,7 +561,7 @@ class Production {
       if (!manual) this.stage(j, 'Copie de la vidéo dans le dossier du film');
       await this.saveFile(j, blob);
     } catch (e) {
-      this.deliveryError = `Fichier gardé dans le Studio. Vérifie le dossier de sortie puis clique sur « ${downloadMediaLabel} » dans « Fichiers du film » (${errText(e)}).`;
+      this.deliveryError = `Fichier gardé dans le Studio. Vérifie le dossier puis clique sur « ${downloadMediaLabel} » dans « Fichiers du film » (${errText(e)}).`;
       this.logFilm(this.deliveryError, true);
       await this.markCopyMissing(true);
     }
@@ -1323,7 +1323,7 @@ class Production {
         throw e;
       }
       await this.markCopyMissing(false);
-      toast('Fichiers téléchargés dans le dossier');
+      toast('Médias enregistrés dans le dossier');
     });
   }
 

@@ -134,7 +134,7 @@ test('pendant une nouvelle préparation, les anciens scripts et les boutons de g
   }
 });
 
-test('une copie disque manquante se répare au-dessus du film sans la confondre avec une génération', async () => {
+test('le rappel de copie mène au seul endroit où choisir le dossier et enregistrer les médias', async () => {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.buildJobs();
   production.ready = {};
@@ -158,14 +158,17 @@ test('une copie disque manquante se répare au-dessus du film sans la confondre 
     const status = top.querySelector('[role=status]');
     expect(status.textContent).toContain('1 tâche');
     expect(status.compareDocumentPosition(top.querySelector('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(top.textContent).toContain('écrire dans le dossier');
+    const files = target.querySelector('[aria-labelledby="tFiles"]');
+    expect([...target.querySelectorAll('[role=status]')].filter((el) => el.textContent.includes('Copie à terminer'))).toHaveLength(1);
+    expect(top.querySelector('a[href="#tFiles"]').textContent).toContain('Voir les fichiers');
+    expect(top.textContent).not.toContain('Choisir un dossier');
     const choose = vi.spyOn(production, 'chooseOutDir').mockResolvedValue();
-    const directory = [...top.querySelectorAll('button')].find((b) => b.textContent.includes('dossier'));
-    directory.click();
+    const inFiles = [...files.querySelectorAll('button')];
+    inFiles.find((b) => b.textContent.includes('Choisir un dossier')).click();
     expect(choose).toHaveBeenCalledOnce();
     expect(save).not.toHaveBeenCalled();
     const buttons = [...top.querySelectorAll('button')];
-    buttons.find((b) => b.textContent.includes('Télécharger les médias')).click();
+    inFiles.find((b) => b.textContent.includes('Enregistrer les médias dans le dossier')).click();
     expect(save).toHaveBeenCalledOnce();
     expect(top.textContent).not.toContain('Rythme des dialogues');
     // Tant qu’il manque une image, aucune nouvelle vidéo ne doit être proposée.
