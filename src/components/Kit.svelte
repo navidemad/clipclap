@@ -1,5 +1,9 @@
 <script lang="ts">
 import Ellipsis from '@lucide/svelte/icons/ellipsis';
+import GenerationDialog from './GenerationDialog.svelte';
+
+let generation: GenerationDialog;
+
 import DialogueCheck from './DialogueCheck.svelte';
 import MixEditor from './MixEditor.svelte';
 import Button from './ui/Button.svelte';
@@ -150,6 +154,9 @@ let scene = $state(2);
       <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Adaptation',at:0}} active status="Adaptation"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     </div>
+    {@render motif('Nouvelle génération')}
+    <div><Button onclick={()=>generation.open()}>Refaire la vidéo</Button></div>
+    <GenerationDialog bind:this={generation} label="Vidéo, scène 2" video ready pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     {@render motif('Activité du projet')}
     <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
     <div><ActivityDrawer title="La Robe Volée" entries={[{at:0, text:'Vidéo reçue'},{at:0, text:'Délai dépassé',error:true}]} /></div>

@@ -7,10 +7,12 @@ import { type Job, production } from '@/lib/production.svelte';
 import { type problemGroups, remaining, verdict } from '@/lib/refs';
 import { voiceSample } from '@/lib/voice';
 import DialogueCheck from '../DialogueCheck.svelte';
+import GenerationDialog from '../GenerationDialog.svelte';
 import MediaProgress from '../MediaProgress.svelte';
 import QualityReview from '../QualityReview.svelte';
 import { card } from '../ui';
 import Button from '../ui/Button.svelte';
+import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
 
 // Barre d'état de Produire : où en est le film, et la seule action principale de l'écran.
@@ -40,6 +42,7 @@ let {
   onshow: (job: Job) => void;
   onselect: (scene: number) => void;
 } = $props();
+let confirmation = $state<GenerationDialog>();
 const P = $derived(production.pkg);
 const J = $derived(production.jobs);
 const montage = window.studio?.montage;
@@ -100,8 +103,24 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <Button disabled={production.running} onclick={() => production.keepPrevious(late.id)}>Oublier l’ancienne demande</Button>
         <span class="text-sm text-fg-muted">{late.label} · Ajoute le fichier à la main si tu l’as déjà reçu.</span>
       {:else}
-      <div class="min-w-0 max-w-full"><Button variant="primary" fullWidth title={late.label} onclick={() => production.collectOne(late.id)}><span class="truncate">Récupérer : {late.label}</span></Button></div>
-      <span class="text-sm text-fg-muted">Recherche la copie locale avant de redemander une {late.kind === 'image' ? 'image' : 'vidéo'}.</span>
+      <div class="min-w-0 max-w-full"><Button variant="primary" fullWidth title={late.label} onclick={() => production.collectOne(late.id)}><span class="truncate">{production.st(late).collectionFailed ? 'Réessayer la récupération' : 'Récupérer'} : {late.label}</span></Button></div>
+      {#if production.st(late).collectionFailed}
+        {@const task = late}
+        {@const reason = production.blockedJob(task)}
+        <div class="grid w-full gap-2">
+          <Notice tone="warning" title="Récupération impossible">{production.st(task).err} Ta demande est conservée.</Notice>
+          <div class="flex flex-wrap gap-2">
+            <FileButton size="sm" accept={task.kind === 'video' ? 'video/*' : 'image/*'} onpick={(file) => production.replaceMedia(task.out, file)}>Ajouter le fichier à la main</FileButton>
+            <Button size="sm" disabled={!!reason} title={reason} onclick={() => confirmation?.open()}>Nouvelle {task.kind === 'video' ? 'vidéo' : 'image'} · 1 génération de plus</Button>
+            {#if reason}<p class="text-sm text-fg-muted">{reason}</p>{/if}
+          </div>
+          {#key task}
+            <GenerationDialog bind:this={confirmation} label={task.label} video={task.kind === 'video'} pending ready={!!production.ready[task.out]} onconfirm={() => production.runOne(task.id)} />
+          {/key}
+        </div>
+      {:else}
+        <span class="text-sm text-fg-muted">Recherche la copie locale avant de redemander une {late.kind === 'image' ? 'image' : 'vidéo'}.</span>
+      {/if}
       {/if}
     {:else}
       <Button variant="primary" onclick={next.run}>{next.label}</Button>
