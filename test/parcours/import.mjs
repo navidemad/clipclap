@@ -686,7 +686,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     .waitFor();
   const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
   // Même depuis les réglages, un film isolé reste une copie à confirmer, sans remplacer le studio.
-  await page.getByText('Réglages', { exact: true }).click();
+  await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.locator('input[accept=".clipclap,.studio-local,.studio"]').setInputFiles(resolve(downloads, file));
   await page.getByText('Restaurer une copie', { exact: true }).waitFor();
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
