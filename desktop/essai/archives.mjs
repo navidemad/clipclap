@@ -14,10 +14,10 @@ if (mac) {
     }),
   );
   const suffixes = types.flatMap((type) => type.CFBundleTypeExtensions);
-  for (const suffixe of ['studio', 'studio-local']) assert.ok(suffixes.includes(suffixe));
+  for (const suffixe of ['studio', 'clipclap']) assert.ok(suffixes.includes(suffixe));
 } else {
   for (const type of ['Film', 'Sauvegarde']) {
-    const commande = execFileSync('reg', ['query', 'HKCU\\Software\\Classes\\StudioLocal.' + type + '\\shell\\open\\command', '/ve'], {
+    const commande = execFileSync('reg', ['query', 'HKCU\\Software\\Classes\\ClipClap.' + type + '\\shell\\open\\command', '/ve'], {
       encoding: 'utf8',
     });
     assert.ok(commande.toLowerCase().includes(('"' + app + '" "%1"').toLowerCase()), commande);

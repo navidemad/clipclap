@@ -136,7 +136,7 @@ function versionInstallee(app: string) {
 }
 
 function lancer(app: string, args: string[] = [], profilEssai = profil) {
-  const executable = mac ? join(app, 'Contents', 'MacOS', 'Studio local') : app;
+  const executable = mac ? join(app, 'Contents', 'MacOS', 'ClipClap') : app;
   for (const d of [profilEssai, join(profilEssai, 'session')]) rmSync(join(d, 'DevToolsActivePort'), { force: true });
   const p = spawn(executable, [`--user-data-dir=${profilEssai}`, ...args], { stdio: 'ignore', detached: !mac });
   return p;
@@ -197,13 +197,13 @@ try {
     const applications = join(travail, 'Applications');
     mkdirSync(applications);
     execFileSync('/usr/bin/ditto', ['-x', '-k', ancienne, applications]);
-    app = join(applications, 'Studio local.app');
+    app = join(applications, 'ClipClap.app');
   } else {
     execFileSync(ancienne, ['/S'], { stdio: 'inherit' });
     const programmes = join(process.env.LOCALAPPDATA as string, 'Programs');
-    const dossier = readdirSync(programmes).find((n) => existsSync(join(programmes, n, 'Studio local.exe')));
+    const dossier = readdirSync(programmes).find((n) => existsSync(join(programmes, n, 'ClipClap.exe')));
     if (!dossier) throw new Error(`Installation introuvable dans ${programmes}`);
-    app = join(programmes, dossier, 'Studio local.exe');
+    app = join(programmes, dossier, 'ClipClap.exe');
   }
   if (versionInstallee(app) !== '0.1.0') throw new Error(`Version installée : ${versionInstallee(app)}`);
 
@@ -230,7 +230,7 @@ try {
   await jusqua('version 0.1.1 installée', () => versionInstallee(app) === '0.1.1');
   if (mac) {
     execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
-    const restes = readdirSync(join(app, '..')).filter((n) => n !== 'Studio local.app');
+    const restes = readdirSync(join(app, '..')).filter((n) => n !== 'ClipClap.app');
     if (restes.length) throw new Error(`Fichiers laissés à côté de l’app : ${restes.join(', ')}`);
   }
 
@@ -269,14 +269,14 @@ try {
     writeFileSync(join(dossier, 'outils.json'), JSON.stringify(m));
   }
   const second = lancer(app, ['--remote-debugging-port=0', film]);
-  await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('Studio local 0.1.1 démarré'), 60_000);
+  await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('ClipClap 0.1.1 démarré'), 60_000);
   await jusqua(
     'moteur SQLite du paquet installé',
     () => readFileSync(journal, 'utf8').includes('Moteur 0.1.1 disponible') && existsSync(join(profil, 'studio.sqlite')),
     60_000,
   );
   const version = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).devDependencies.electron;
-  const lancement = readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].split('\n')[0];
+  const lancement = readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].split('\n')[0];
   if (!lancement.includes(`(Electron ${version},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
   console.log(lancement);
   try {
@@ -288,7 +288,7 @@ try {
   }
   // Rien de plus récent : la 0.1.1 ne doit rien retélécharger.
   await attendre(3000);
-  if (readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
+  if (readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
   fermer(second.pid as number);
   await jusqua('fermeture de la 0.1.1', () => !enVie(second.pid as number), 60_000);
   if (lot) {

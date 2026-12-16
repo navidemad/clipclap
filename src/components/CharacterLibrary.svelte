@@ -117,7 +117,7 @@ function filter(name: string) {
       {@const selected = value === style.id}
       <div class="group/tile relative min-w-0 {style.portrait ? '' : 'col-span-2'}">
         <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} onkeydown={navigate}
-          class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-magenta aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-magenta"
+          class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-spark aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-spark"
           aria-pressed={selected} title={busy || style.text} disabled={!!busy} onclick={() => onpick(style.id)}>
           <img src={style.image} alt="" loading="lazy" class="w-full {boardsOnly ? 'h-[27cqw]' : 'h-[26cqw] @min-[610px]:h-[19cqw]'} {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
           <span class="my-auto p-2 text-xs leading-tight font-semibold wrap-anywhere">{style.name}</span>

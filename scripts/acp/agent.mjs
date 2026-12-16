@@ -104,7 +104,7 @@ export async function lancer(
       },
     );
     const flux = ndJsonStream(Writable.toWeb(proc.stdin), Readable.toWeb(proc.stdout), { maxMessageBytes: 64 * 1024 * 1024 });
-    const acp = client({ name: 'studio-local' });
+    const acp = client({ name: 'clipclap' });
     let texte = '',
       image,
       appel,

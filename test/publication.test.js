@@ -42,7 +42,7 @@ test('un main plus récent ou une PR ordinaire verte ne donne pas le droit de pu
 const file = (name) => ({ name, state: 'uploaded', size: 10, digest: `sha256:${sha}` });
 
 test('la reprise Windows est liée au commit, aux deux paquets Mac et aux sources des deux FFmpeg', () => {
-  expect(macNames(version)).toEqual(['Studio-local-0.10.0-mac-arm64.zip', 'Studio-local-0.10.0-mac-arm64.dmg']);
+  expect(macNames(version)).toEqual(['ClipClap-0.10.0-mac-arm64.zip', 'ClipClap-0.10.0-mac-arm64.dmg']);
   const plan = { sha, mac: [...macNames(version), sourceName('.')], tools: ['lot.tgz', montage], appTag: 'app', toolsTag: 'tools' };
   const expected = proof(plan, () => `sha256:${sha}`);
   const app = { target_commitish: sha, draft: true, assets: plan.mac.map(file) };

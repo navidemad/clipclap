@@ -71,7 +71,7 @@ test('le studio s’ouvre dans l’app avec une origine stable et sécurisée', 
     assert.deepEqual(etat, {
       url: 'studio://app/studio.html',
       securise: true,
-      verrou: ['studio-local'],
+      verrou: ['clipclap'],
       alerte: null,
       pont: 3,
     });

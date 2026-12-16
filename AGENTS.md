@@ -1,4 +1,4 @@
-# AGENTS.md — Studio local
+# AGENTS.md — ClipClap
 
 Consignes pour tout agent de code (Claude Code, Codex…) qui travaille dans ce dépôt.
 `CLAUDE.md` est un lien symbolique vers ce fichier, et `.claude/skills` pointe sur `.agents/skills` :
@@ -8,7 +8,7 @@ L’introduction du README présente le studio aux utilisateurs et `SETUP.md` le
 
 ## Projet
 
-Application de bureau « Studio local » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
+Application de bureau « ClipClap » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
 à refaire une vidéo TikTok virale avec des personnages IA (fruits, parfums, objets humanoïdes…).
 Vite construit le Studio, le Kit, l’atelier de production et la transcription dans `.output/studio`. Electron les sert depuis
 `desktop/` sous `studio://app`. L'ancienne extension reste figée dans le dépôt privé d'origine : on ne la maintient plus ici.
@@ -185,8 +185,16 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - La page ne transmet jamais un chemin absolu ni un programme : la coquille choisit les dossiers et refuse les appels
   qui ne viennent pas du cadre principal de sa fenêtre.
 - Déclarer toute commande de `window.studio` dans `src/lib/platform/contrat.ts`, valider ses arguments côté bureau et tester le refus.
-- Le dossier de données s'appelle `Studio local app` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows) :
-  `Studio local` appartient à l'installateur de l'extension (liaison ACP, programme de mise à jour).
+- Le dossier de données s'appelle `ClipClap` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows).
+  Vérifié le 16 décembre 2026, `desktop/src/donnees.ts` renomme au premier lancement l'ancien `Studio local app`
+  (nom d'avant ClipClap). Les médias y sont rangés par chemin relatif et la liaison recrée son lien quand les chemins changent.
+- Depuis le passage à ClipClap (`productName`, `appId` `fr.clipclap.app`, `ClipClap.app`, fichiers `ClipClap-<version>-…`),
+  les versions « Studio local » déjà installées ne se mettent plus à jour seules : `preparerMac` refuse un autre nom de bundle
+  ou d'identifiant. Seule la base IndexedDB `studio-local` garde l'ancien nom : c'est celle des anciens profils, que
+  `src/lib/db.ts` copie une fois dans SQLite. Les sauvegardes s'écrivent en `.clipclap` au format `clipclap/1` ;
+  l'extension `.studio-local` et le format `studio-local/1` se restaurent toujours. Vérifié le 16 décembre 2026,
+  `desktop/outils/video/NOTICE.txt` nomme ClipClap : l'empreinte des outils a changé, la prochaine release assemble
+  et publie un nouveau lot d'outils.
 
 ### Migration des projets (vérifié le 16 décembre 2026)
 
@@ -203,6 +211,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 ### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
 
+- Vérifié le 16 décembre 2026, le dépôt s'appelle `navidemad/clipclap` (ex `studio-tiktok`, dont GitHub redirige
+  les liens git et de release, pas la page). La page de téléchargement `navidemad.github.io/clipclap` est servie
+  en mode « legacy » depuis la branche `codex/studio-pages`, copie manuelle du contenu de `site/` : fusionner `site/`
+  sur main ne la met pas en ligne. `site/telechargement.js` compare `browser_download_url` à l'adresse du dépôt :
+  après un renommage, la page publiée n'affiche plus que le lien de secours tant que cette branche n'est pas mise à jour.
 - Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
   commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
   dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.

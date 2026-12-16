@@ -1,4 +1,4 @@
-const depot = 'https://github.com/navidemad/studio-tiktok/releases';
+const depot = 'https://github.com/navidemad/clipclap/releases';
 const systemes = [
   ['Mac Apple Silicon', 'mac-arm64.dmg'],
   ['Windows 64 bits', 'windows-x64.exe'],
@@ -10,7 +10,10 @@ function installateurs(publication) {
   if (!version || publication.draft || publication.prerelease || !Array.isArray(publication.assets)) return;
   const fichiers = [];
   for (const [nom, suffixe] of systemes) {
-    const fichier = `Studio-local-${version}-${suffixe}`;
+    // Les versions publiées avant ClipClap portent encore le nom « Studio local ».
+    const fichier = [`ClipClap-${version}-${suffixe}`, `Studio-local-${version}-${suffixe}`].find((nom) =>
+      publication.assets.some((a) => a?.name === nom),
+    );
     const url = `${depot}/download/${tag}/${fichier}`;
     const asset = publication.assets.find((a) => a?.name === fichier && a.browser_download_url === url);
     if (asset?.state !== 'uploaded' || !Number.isSafeInteger(asset.size) || asset.size <= 0) continue;
@@ -24,11 +27,11 @@ export function afficher(publication) {
   const lien = document.querySelector('#version');
   const resultat = installateurs(publication);
   liste.replaceChildren();
-  const guide = `https://github.com/navidemad/studio-tiktok/blob/${resultat?.tag ?? 'main'}/SETUP.md`;
+  const guide = `https://github.com/navidemad/clipclap/blob/${resultat?.tag ?? 'main'}/SETUP.md`;
   document.querySelector('#licences').href = guide + '#ffmpeg-et-ses-licences';
   lien.hidden = !resultat;
   document.querySelector('#secours').hidden = !!resultat;
-  document.querySelector('#etat').textContent = resultat ? '' : 'Les liens directs sont indisponibles. Télécharge le Studio sur GitHub.';
+  document.querySelector('#etat').textContent = resultat ? '' : 'Les liens directs sont indisponibles. Télécharge ClipClap sur GitHub.';
   if (!resultat) return;
 
   lien.href = `${depot}/tag/${resultat.tag}`;

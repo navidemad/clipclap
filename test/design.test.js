@@ -206,7 +206,7 @@ describe('typographie (DESIGN.md, section 3)', () => {
   test('Unbounded seulement sur les titres de dialogue et le nom du studio', () => {
     const allowed = (name, line) =>
       (/<h2[\s>]/.test(line) && /<[dD]ialog\s/.test(read(`${DIR}/${name}`))) ||
-      (name === 'Sidebar.svelte' && />Studio</.test(line)) ||
+      name === 'Brand.svelte' ||
       // Le kit montre la police elle-même
       (name === 'Kit.svelte' && /Unbounded, nom du studio/.test(line));
     expect(hits(/font-display/g, (name, line) => !allowed(name, line))).toEqual([]);

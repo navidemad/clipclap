@@ -131,14 +131,14 @@ const problems = $derived(
 $effect(() => {
   const t = P?.title || '';
   document.title = !t
-    ? 'Studio local'
+    ? 'ClipClap'
     : problems.length && !production.running
       ? `À régler · ${t}`
       : production.running
         ? `En cours · ${t}`
         : t;
   return () => {
-    document.title = 'Studio local';
+    document.title = 'ClipClap';
   };
 });
 function show(j: Job) {

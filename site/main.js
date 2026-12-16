@@ -1,4 +1,4 @@
-import { afficher } from './telechargement.js?v=2';
+import { afficher } from './telechargement.js?v=3';
 
 if (navigator.platform.startsWith('Win')) {
   document.querySelector('input[value="windows"]').checked = true;
@@ -9,7 +9,7 @@ window.addEventListener('pageshow', async () => {
   document.querySelector('#etat').textContent = 'Recherche de la dernière version…';
   let publication;
   try {
-    const reponse = await fetch('https://api.github.com/repos/navidemad/studio-tiktok/releases/latest', {
+    const reponse = await fetch('https://api.github.com/repos/navidemad/clipclap/releases/latest', {
       cache: 'no-cache',
       credentials: 'omit',
       signal: AbortSignal.timeout(8000),

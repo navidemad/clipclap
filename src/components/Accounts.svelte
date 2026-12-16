@@ -23,7 +23,7 @@ const states: Record<Conn, [string, string, string]> = {
 };
 </script>
 
-<section class="grid gap-2 border-y border-border-subtle px-2 py-3" aria-label="Comptes">
+<section class="grid gap-2 rounded-card border border-border-subtle bg-card px-3 py-2.5" aria-label="Comptes">
   <div class="flex items-center justify-between">
     <h2 class="text-xs font-medium uppercase tracking-wider text-fg-subtle">Comptes</h2>
     <Button variant="ghost" size="sm" aria-label="Vérifier les comptes" title={checking ? 'Vérification en cours' : 'Vérifier les comptes'} disabled={checking} onclick={oncheck}>

@@ -1,4 +1,4 @@
-// Coquille Electron du Studio local : sert la page du studio sous studio://app et lui donne un pont restreint.
+// Coquille Electron de ClipClap : sert la page du studio sous studio://app et lui donne un pont restreint.
 // Vite construit les deux pages. Seule la fenêtre principale reçoit le pont.
 import { createReadStream, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
@@ -27,6 +27,7 @@ import { apercu, lireVideo } from './apercu.ts';
 import { Bureau } from './bureau.ts';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
+import { dossierDonnees } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
 import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
@@ -66,11 +67,11 @@ if (discret) {
 const ici = dirname(fileURLToPath(import.meta.url));
 const PAGE = `${ORIGINE}/studio.html`;
 
-// « Studio local » est déjà pris par l'installateur de l'extension (liaison ACP, programme de mise à jour) :
-// l'app range ses projets à part. Sous Windows, dans LOCALAPPDATA, car les vidéos ne doivent pas suivre un profil itinérant.
+// Sous Windows, les données vont dans LOCALAPPDATA, car les vidéos ne doivent pas suivre un profil itinérant.
+// L'ancien dossier « Studio local app » est repris au premier lancement de ClipClap (donnees.ts).
 if (!app.commandLine.hasSwitch('user-data-dir')) {
   const base = process.platform === 'win32' && process.env.LOCALAPPDATA ? process.env.LOCALAPPDATA : app.getPath('appData');
-  app.setPath('userData', join(base, 'Studio local app'));
+  app.setPath('userData', dossierDonnees(base));
 }
 // Hors paquet (développement, tests), on peut isoler les données et choisir le contenu servi.
 if (!app.isPackaged && process.env.STUDIO_DONNEES) app.setPath('userData', resolve(process.env.STUDIO_DONNEES));
@@ -222,7 +223,7 @@ function ouvrirKit(parent: BrowserWindow) {
     height: 1000,
     minWidth: 1180,
     minHeight: 700,
-    backgroundColor: '#070b14',
+    backgroundColor: '#0a0911',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   kit.once('closed', () => {
@@ -281,15 +282,15 @@ function menu() {
   // Sous Mac, copier, coller et annuler passent par le menu : sans lui, ⌘C et ⌘V ne font rien.
   const modele: MenuItemConstructorOptions[] = [
     {
-      label: 'Studio local',
+      label: 'ClipClap',
       submenu: [
-        { role: 'about', label: 'À propos du Studio local' },
+        { role: 'about', label: 'À propos de ClipClap' },
         { type: 'separator' },
-        { role: 'hide', label: 'Masquer le Studio local' },
+        { role: 'hide', label: 'Masquer ClipClap' },
         { role: 'hideOthers', label: 'Masquer les autres' },
         { role: 'unhide', label: 'Tout afficher' },
         { type: 'separator' },
-        { role: 'quit', label: 'Quitter le Studio local' },
+        { role: 'quit', label: 'Quitter ClipClap' },
       ],
     },
     {
@@ -337,8 +338,8 @@ function ouvrir() {
     height: 1000,
     minWidth: 1180,
     minHeight: 700,
-    title: 'Studio local',
-    backgroundColor: '#070b14',
+    title: 'ClipClap',
+    backgroundColor: '#0a0911',
     show: false,
     focusable: !discret,
     ...(inactiveEnTest ? { opacity: 0, skipTaskbar: true } : {}),
@@ -427,7 +428,7 @@ function surveillerMisesAJour(donnees: string): () => void {
       prete = { version: trouvee.version, chemin: trouvee.chemin, nouvelle };
       log.info(`Mise à jour ${trouvee.version} prête`);
       const avis = new Notification({
-        title: `Studio local ${trouvee.version} est prêt`,
+        title: `ClipClap ${trouvee.version} est prêt`,
         body: 'Il s’installera quand tu fermeras le Studio. Clique ici pour redémarrer maintenant.',
       });
       avis.on('click', () => {
@@ -620,7 +621,7 @@ void app.whenReady().then(() => {
       log.warn('Icône du Studio indisponible');
     }
   }
-  if (process.platform === 'win32') app.setAppUserModelId('fr.studio.local');
+  if (process.platform === 'win32') app.setAppUserModelId('fr.clipclap.app');
   bureau.brancher(icone);
   arrierePlan = Boolean(icone) || process.platform !== 'win32';
   const veille = new Veille(powerSaveBlocker);
@@ -636,7 +637,7 @@ void app.whenReady().then(() => {
   });
   ouvrir();
   log.info(
-    `Studio local ${app.getVersion()} démarré (Electron ${process.versions.electron}, Node ${process.versions.node}, Chromium ${process.versions.chrome})`,
+    `ClipClap ${app.getVersion()} démarré (Electron ${process.versions.electron}, Node ${process.versions.node}, Chromium ${process.versions.chrome})`,
   );
   const installerMiseAJour = surveillerMisesAJour(donnees);
   // Après la fermeture de la fenêtre (qui a pu demander confirmation) : arrêter les hôtes encore ouverts, en forçant
