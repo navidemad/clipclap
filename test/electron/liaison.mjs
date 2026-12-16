@@ -411,6 +411,22 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
           .split('\n')
           .filter((l) => l.startsWith('envoi ')).length
       : 0;
+    const natif = process.platform !== 'linux';
+    if (natif)
+      await app.evaluate(({ Tray, BrowserWindow, Notification }) => {
+        const menu = Tray.prototype.setContextMenu;
+        const progression = BrowserWindow.prototype.setProgressBar;
+        Notification.isSupported = () => false;
+        globalThis.barres = [];
+        Tray.prototype.setContextMenu = function (m) {
+          globalThis.dernierMenu = m;
+          return menu.call(this, m);
+        };
+        BrowserWindow.prototype.setProgressBar = function (n, ...args) {
+          globalThis.barres.push(n);
+          return progression.call(this, n, ...args);
+        };
+      });
     const erreurs = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await generer.click();
@@ -422,11 +438,19 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     await b.click();
     await generer.waitFor();
     assert.match(await a.innerText(), /En production/);
-    await a.click();
+    if (natif) {
+      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+      assert.equal(await app.evaluate(() => globalThis.barres.some((n) => n > 1)), true);
+      await app.evaluate(() => globalThis.dernierMenu.getMenuItemById('ouvrir-production').click());
+      assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), true);
+    } else await a.click();
     const pause = page.getByRole('button', { name: 'Arrêter après cette tâche' });
     await pause.waitFor();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-production.png' });
-    await pause.click();
+    if (natif) {
+      await app.evaluate(() => globalThis.dernierMenu.getMenuItemById('pause').click());
+      await page.getByText('Arrêt après cette tâche…', { exact: true }).waitFor();
+    } else await pause.click();
     await b.click();
     await generer.waitFor();
     writeFileSync(signal, 'ok');
@@ -448,7 +472,17 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     assert.ok(fin.length > 1 && fin.every((k) => k.startsWith(projet + ':')));
     const journal = readFileSync(join(donnees, 'envois.log'), 'utf8').trim().split('\n');
     assert.equal(journal.filter((l) => l.startsWith('envoi ')).length, fin.length + avant);
+    const espace = await page.evaluate(() => window.studio.bureau.espace());
+    assert.equal(
+      espace.originaux,
+      readFileSync(join(racine, 'src/public/icon128.png')).length,
+      'Deux planches identiques ne comptent qu’une fois',
+    );
+    await page.getByText('Dépannage et journal', { exact: true }).first().click();
+    await page.getByText('Médias originaux', { exact: true }).waitFor();
+    assert.doesNotMatch(await page.locator('section[aria-labelledby=titreBureau] dl div').nth(1).innerText(), /0 Go/);
     assert.deepEqual(erreurs, []);
+    if (natif) assert.equal(await app.evaluate(() => globalThis.barres.at(-1)), -1);
   } finally {
     await app.close();
   }

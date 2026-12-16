@@ -69,6 +69,17 @@ if (process.isMainFrame && location.href === 'studio://app/transcription.html') 
   contextBridge.exposeInMainWorld('voix', { source: appel('voix:source'), progression: appel('voix:progression'), fin: appel('voix:fin') });
 }
 const studio = {
+  bureau: {
+    espace: appel('espace'),
+    destination: appel('destination'),
+    ecouter(f: () => void) {
+      const signal = () => f();
+      ipcRenderer.on('studio:destination', signal);
+      return () => {
+        ipcRenderer.off('studio:destination', signal);
+      };
+    },
+  },
   transcription: {
     lancer: appel('transcription:lancer'),
     annuler: appel('transcription:annuler'),

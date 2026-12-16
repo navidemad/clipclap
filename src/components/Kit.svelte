@@ -20,6 +20,10 @@ import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
+/* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
+   les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
+   montrer aux agents ce qu'il faut réutiliser. */
+import EtatBureau from './EtatBureau.svelte';
 import FilmSteps from './FilmSteps.svelte';
 import FilmStrip from './FilmStrip.svelte';
 import ImportDialog from './ImportDialog.svelte';
@@ -29,9 +33,6 @@ import ProjectRow from './ProjectRow.svelte';
 import QualityReview from './QualityReview.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
-/* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
-   les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
-   montrer aux agents ce qu'il faut réutiliser. */
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import { btn, btnPri, btnQuiet, btnSm, card, field, fieldInline, hint, label, segment, segmentGroup } from './ui';
 import StatusBadge from './ui/StatusBadge.svelte';
@@ -252,6 +253,8 @@ let scene = $state(2);
         </div>
       </div>
       <div class="grid content-start gap-2">
+        {@render motif('État du Studio')}
+        <EtatBureau espace={Promise.resolve({libre:52900000000,originaux:2100000000,cache:400000000})} prets={true} bloques={[{key:'a',title:'La Robe Volée'}]} ouvrir={()=>toast('Exemple de film à vérifier.')} />
         {@render motif('Ligne de journal')}
         <TroubleshootingLog entries={exampleLog} onclear={async (rows) => {exampleLog = exampleLog.filter(e => !rows.includes(e));}} />
       </div>

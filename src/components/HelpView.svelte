@@ -2,9 +2,20 @@
 import { desktop } from '@/lib/bureau.svelte';
 import { activity, clearActivity } from '@/lib/feedback.svelte';
 import type { LogFilter } from '@/lib/logs/filterLogs';
+import { production, projects } from '@/lib/production.svelte';
+import EtatBureau from './EtatBureau.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import { btn, card } from './ui';
 
+let { ouvrir }: { ouvrir: (cle: string) => void } = $props();
+const espace = window.studio?.bureau?.espace();
+const bloques = $derived(
+  projects.list.filter(
+    (p) =>
+      !production.statutTravail(p.key) &&
+      (p.key === 'pkg:' + production.pkg?.id ? production.currentStatus() : p.status).startsWith('À régler'),
+  ),
+);
 let filter = $state<LogFilter>('all');
 const comptes = [
   ['codex', 'Codex (ChatGPT)'],
@@ -15,6 +26,7 @@ const outils = $derived(desktop.outils);
 </script>
 
 <div class="grid min-w-0 gap-5">
+  {#if espace}<EtatBureau {espace} prets={desktop.prets} {bloques} {ouvrir} />{/if}
   <section class="{card} grid gap-2" aria-labelledby="tAcp">
     <h2 id="tAcp" class="text-lg font-semibold">Comptes reliés au Studio</h2>
     {#if desktop.disponible}
