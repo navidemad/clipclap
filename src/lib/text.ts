@@ -3,6 +3,18 @@ export function elapsed(since: number, now: number) {
   return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`;
 }
 
+// L’orthographe seule ne distingue pas le h muet du h aspiré. Couvrir les noms courants de personnages.
+const aspirated = /^(?:hache|hamster|haricot|harpe|hérisson|héros|hibou|homard|honte|houx|huit)(?:$|[ -])/iu;
+export function deNom(name: string) {
+  const initial = name.trim().normalize('NFC');
+  const elide = /^[aeiouyhæœ]/iu.test(initial.normalize('NFD')) && !aspirated.test(initial);
+  return elide ? `d’${initial}` : `de ${initial}`;
+}
+
+export function sentenceStart(summary: string) {
+  return summary.replace(/[\p{L}\p{N}]/u, (letter) => letter.toLocaleUpperCase('fr'));
+}
+
 export function filmInfo(line: string) {
   if (/^Parties?\s*:\s*STANDALONE$/i.test(line)) return 'Film en une seule partie';
   return line.replace(/^Moteur\s*:\s*/i, 'Thème du film · ');
