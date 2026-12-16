@@ -76,7 +76,7 @@ le pilote de panne. Les paquets ordinaires du Studio 0.9.2 puis 0.9.3 sont const
 ## Rejouer sur une branche
 
 Depuis un worktree de la branche à vérifier, après les [contrôles communs](README.md#contrôles-communs),
-lancer le workflow sur la révision poussée. Il faut une branche de travail. Sur `main`, la même opération publie.
+lancer le workflow sur la révision poussée. Ce workflow de qualification ne publie jamais, même sur `main`.
 
 ```sh
 branche=$(git branch --show-current)

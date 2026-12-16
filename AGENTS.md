@@ -173,15 +173,12 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 ### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
 
-- `.github/workflows/desktop.yml` ne part jamais seul : les PR et `main` ne lancent que `ci.yml`, rapide.
-  Lancé à la main, il construit sur macOS (arm64 et x64, zip et dmg) et Windows (NSIS par utilisateur), lance
-  `bun essai/mise-a-jour.ts` et ouvre la liaison avec les vrais outils sur chaque système. Sur `main`
-  (`gh workflow run desktop.yml --ref main`), il publie ensuite : release `coquille-v<version>` de ce dépôt public,
-  puis index `canal-coquille/coquille.json`. Il refuse d'emblée une version que l'index annonce déjà.
-  Sur une autre branche (`--ref <branche>`), il vérifie Mac et Windows sans rien publier : à lancer avant de fusionner
-  un changement de `desktop/`, de `scripts/acp` ou des outils.
-  Tout changement livré dans l'app (`src/`, scripts de `scripts/acp`, `desktop/src`, `desktop/ressources`,
-  configuration de la coquille) monte la version de `desktop/package.json` : `scripts/ci/versions.mjs` le vérifie.
+- `gh workflow run desktop.yml --ref <branche>` vérifie Mac et Windows sans publier, même sur `main`.
+  Le lancer avant de fusionner un changement de `desktop/`, de `scripts/acp` ou des outils.
+- Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
+  vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
+  Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
+  La CI vérifie leur cohérence et refuse une base périmée. Voir la skill `studio-livrer-version`.
 - Vérifié le 16 décembre 2026, définir `STUDIO_OUTILS_REELS` pour inclure le film complet dans l’essai de mise à jour.
   Après la migration du témoin 45, le pilote choisit « Revenir à Téléchargements » dans le profil jetable.
   Sans ce choix, l’ancien dossier sans autorisation bloque le rendu. Voir le [parcours installé](docs/architecture/qualification-46.md).
@@ -202,7 +199,7 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - Les outils (Node 26, Claude Code, Codex, Grok Build, FFmpeg et ffprobe) dépassent 1 Go par système.
   Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sous Ubuntu
   (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
-  (des liens, que le tar de Windows refuse). `desktop.yml` les publie dans la release `outils-<empreinte>`
+  (des liens, que le tar de Windows refuse). Ils sont distribués dans la release `outils-<empreinte>`
   avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
   darwin-x64 n'est démarré nulle part.
 - L'empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `VIDEO`, `scripts/acp/package.json` et `bun.lock`.
@@ -251,18 +248,17 @@ utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binair
 ## Ne pas toucher sans raison
 
 - `src/public/lib/` (transformers.js embarqué), `.output/`, `bun.lock` à la main.
-- `.github/workflows/desktop.yml` : lancé à la main sur `main`, il publie la coquille chez les utilisateurs.
+- Les clés de signature et le canal de mise à jour des utilisateurs.
 
 ## Git et livraison
 
 - Travaille dans un worktree depuis `origin/main`, jamais directement sur `main`.
 - Messages de commit et descriptions de PR **en français** : un titre court, puis ce qui change et pourquoi.
-- Toute PR qui livre un changement dans l'app monte `desktop/package.json` (la version que reçoivent les apps) et,
-  si le contenu change (`src/`, `scripts/acp`), `package.json` : correctif ou retouche, patch ; nouveauté, mineure.
-  Une PR de documentation ou de tests seuls ne les change pas. La CI vérifie les deux. Détails : skill `studio-livrer-version`.
+- Ne monte jamais la version du Studio dans une PR ordinaire. Ne modifie pas non plus le changelog.
+  Pour préparer une release sur demande, suis la skill `studio-livrer-version`.
 - La description de PR finit par « Vérifié » (commandes et contrôles faits) et « Pas vérifié » (ce qui demande l'app installée).
 - Electron est épinglé (`desktop/package.json`). À chaque version de sécurité de sa branche, une PR qui ne monte que
-  lui, avec une nouvelle version de coquille ; la CI rejoue la mise à jour de bout en bout sur Mac et Windows.
+  lui. Rejouer la mise à jour sur Mac et Windows. La version du Studio attend la PR de release.
 
 ## Skills
 

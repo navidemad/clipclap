@@ -75,6 +75,6 @@ bun install --cwd desktop --frozen-lockfile
 - Vérifier le bureau avec `bun run --cwd=desktop check && bun run --cwd=desktop build && bun run test:electron`.
   Maintenir les commandes valides pendant la migration ou documenter leur remplacement dans la même PR.
 - Pour les changements de bureau, de liaison ou d’outils, lancer `desktop.yml` sur la branche de travail poussée
-  et conserver le lien du run et son SHA. **Sur `main`, ce workflow publie.** Distinguer compilation et exécution réelle.
+  et conserver le lien du run et son SHA. Ce workflow ne publie jamais. Distinguer compilation et exécution réelle.
 - Conserver une application utilisable à chaque étape. Si une décision change, consigner le motif et la preuve
   dans l’ADR concerné. Ne jamais présenter comme validé un scénario ignoré, simulé à une autre couche ou non exécuté.

@@ -1,66 +1,45 @@
 import { expect, test } from 'vitest';
-import { checkDesktopVersion, checkVersion } from '../scripts/ci/versions.mjs';
+import { checkVersion, nextVersion } from '../scripts/ci/versions.mjs';
 
-const base = { version: '0.11.4', description: 'Studio' };
+const base = 'a'.repeat(40);
+const before = { version: '0.9.9', build: { appId: 'fr.studio.local' } };
+const after = { ...before, version: '0.10.0' };
+const previous = '## 0.9.0\n\n- Ancienne note.\n';
+const notes = `## 0.10.0\n\n<!-- base ${base} canal 0.9.0 -->\n\n- Retrouve tes films.\n\n${previous}`;
+const release = { base, before, after, notes, previous, files: ['CHANGELOG.md', 'desktop/package.json'], branch: 'codex/release-studio' };
 
-test('les changements livrés par Vite ne doivent pas disparaître derrière un tag existant', () => {
-  for (const path of [
-    'src/public/metaprompt.txt',
-    'src/lib/messages.ts',
-    'vite.config.ts',
-    'kit.html',
-    'studio.html',
-    'atelier.html',
-    'bun.lock',
-  ]) {
-    expect(() => checkVersion(base, base, [path])).toThrow('0.11.4');
+test('deux PR de contenu, de liaison ou de bureau peuvent partir de la même version', () => {
+  for (const file of ['src/lib/messages.ts', 'scripts/acp/hote.mjs', 'desktop/src/main.ts', 'desktop/package.json']) {
+    expect(() => checkVersion({ before, after: { ...before, build: {} }, files: [file], branch: 'codex/fix' })).not.toThrow();
   }
-  expect(() => checkVersion(base, { ...base, description: 'Autre' }, ['package.json'])).toThrow('0.11.4');
-  expect(checkVersion(base, { ...base, version: '0.12.0' }, ['src/lib/messages.ts'])).toBe('v0.12.0');
 });
 
-test('une correction de la liaison seule doit parvenir aux installations existantes', () => {
-  for (const file of ['agent.mjs', 'hote.mjs', 'bun.lock', 'package.json']) {
-    expect(() => checkVersion(base, base, [`scripts/acp/${file}`])).toThrow('0.11.4');
+test('une PR ordinaire ne réserve ni numéro ni notes, même dans une pile', () => {
+  for (const branch of ['codex/fix', 'codex/release-studio-autre']) {
+    expect(() => checkVersion({ ...release, branch })).toThrow(/ordinaire/);
+    expect(() => checkVersion({ ...release, branch, after: before })).toThrow(/ordinaire/);
   }
-  expect(checkVersion(base, base, ['scripts/acp/README.md'])).toBe('v0.11.4');
+  expect(() => checkVersion({ ...release, root: { version: '0.64.8' } })).toThrow(/racine/);
 });
 
-test('les tests, la documentation et la CI ne demandent pas de version et ne peuvent pas la faire reculer', () => {
-  const files = ['package.json', 'SETUP.md', 'test/parcours/import.mjs', '.github/workflows/ci.yml'];
-  expect(checkVersion(base, { ...base, scripts: { test: 'vitest' } }, files)).toBe('v0.11.4');
-  expect(() => checkVersion(base, { ...base, version: '0.11.3' }, files)).toThrow('0.11.4');
-  expect(() => checkVersion(base, { version: '0.11.5-beta' }, files)).toThrow('invalide');
+test('la PR de release et son commit sur main portent exactement la même livraison', () => {
+  expect(nextVersion('0.9.9', 'patch')).toBe('0.9.10');
+  expect(nextVersion('0.9.9', 'minor')).toBe('0.10.0');
+  expect(checkVersion(release)).toBe('0.10.0');
+  expect(checkVersion({ ...release, branch: undefined })).toBe('0.10.0');
 });
 
-const coquille = { name: 'studio-local-desktop', version: '0.2.0', build: { appId: 'fr.studio.local' } };
-
-test('un changement livré dans l’app sans nouvelle version de la coquille n’atteindrait aucune app installée', () => {
-  for (const path of [
-    'vite.config.ts',
-    'kit.html',
-    'studio.html',
-    'atelier.html',
-    'src/lib/acp.ts',
-    'scripts/acp/hote.mjs',
-    'desktop/src/main.ts',
-    'desktop/ressources/icon.png',
-    'bun.lock',
-  ]) {
-    expect(() => checkDesktopVersion(coquille, coquille, [path])).toThrow('desktop/package.json');
-  }
-  expect(() => checkDesktopVersion(coquille, { ...coquille, build: { appId: 'autre' } }, ['desktop/package.json'])).toThrow('0.2.0');
-  expect(checkDesktopVersion(coquille, { ...coquille, version: '0.2.1' }, ['desktop/src/main.ts'])).toBe('0.2.1');
-});
-
-test('les essais, l’assemblage des outils, la signature et la documentation ne demandent pas de version de coquille', () => {
-  const files = [
-    'desktop/essai/mise-a-jour.ts',
-    'desktop/outils/assembler.ts',
-    'desktop/publier.ts',
-    'AGENTS.md',
-    'test/electron/liaison.mjs',
-  ];
-  expect(checkDesktopVersion(coquille, coquille, files)).toBe('0.2.0');
-  expect(() => checkDesktopVersion(coquille, { ...coquille, version: '0.1.9' }, files)).toThrow('0.2.0');
+test('refuser une release périmée, sans notes, mêlée à du code ou qui réécrit le passé', () => {
+  for (const change of [
+    { base: 'b'.repeat(40) },
+    { notes: notes.replace('0.10.0', '0.10.1') },
+    { notes: notes.replace('- Retrouve tes films.', '') },
+    { notes: notes.replace('Ancienne', 'Nouvelle') },
+    { files: [...release.files, 'src/lib/draft.ts'] },
+    { after: { ...after, build: {} } },
+    { after: before },
+    { after: { ...after, version: '0.9.8' } },
+    { after: { ...after, version: '0.10.0-beta' } },
+  ])
+    expect(() => checkVersion({ ...release, ...change })).toThrow();
 });
