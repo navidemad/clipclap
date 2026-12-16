@@ -40,7 +40,7 @@ export async function showSource() {
 
 const transcriptSource = $derived(D.tsource || (D.transcript ? 'Collée à la main' : ''));
 // L'avancement s'affiche à côté de l'action qui l'a lancé
-const writingStatus = $derived(draft.asr ? '' : draft.status);
+const writingStatus = $derived(draft.asr || draft.translating ? '' : draft.status);
 const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match(/≈\s*\d+\s*Mo/)?.[0] || '');
 </script>
 
