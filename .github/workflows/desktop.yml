@@ -8,6 +8,14 @@ name: Application de bureau
 on:
   workflow_dispatch:
     inputs:
+      revision:
+        description: Facultatif, SHA complet déjà intégré à la branche (renseigner aussi la version)
+        type: string
+        required: false
+      version_attendue:
+        description: Refuser toute autre version de l’application
+        type: string
+        required: false
       mesures:
         description: Comparer la transcription à froid et hors ligne sur des sources de test
         type: boolean
@@ -28,22 +36,41 @@ env:
 
 jobs:
   version:
-    # Avant 30 minutes de constructions : refuser tout de suite une version déjà publiée.
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    # Une révision antérieure doit appartenir à la branche de lancement et porter la version demandée.
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
           sparse-checkout: desktop
-      - name: Refuser une version déjà publiée
+      - name: Vérifier la révision et la version avant de construire
+        id: choix
         env:
+          REVISION: ${{ inputs.revision }}
+          ATTENDUE: ${{ inputs.version_attendue }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$REVISION" ]]; then
+            [[ -n "$ATTENDUE" && "$REVISION" =~ ^[0-9a-f]+$ ]] || exit 1
+            test "$(git rev-parse --verify "$REVISION^{commit}")" = "$REVISION"
+            git merge-base --is-ancestor "$REVISION" "$GITHUB_SHA"
+          fi
+          cible=${REVISION:-$GITHUB_SHA}
+          version=$(git show "$cible:desktop/package.json" | jq -er .version)
+          echo "Studio local $version ($cible)"
+          if [[ -n "$ATTENDUE" ]]; then test "$version" = "$ATTENDUE"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Refuser une version déjà publiée
+        if: github.ref == 'refs/heads/main'
+        env:
+          VERSION: ${{ steps.choix.outputs.version }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          version=$(jq -r .version desktop/package.json)
+          version="$VERSION"
           annoncee=$(gh release download canal-coquille -p coquille.json -O - 2> /dev/null | jq -r '.corps | fromjson | .version' || true)
           annoncee=${annoncee:-0.0.0}
           # Une publication interrompue avant l'index se complète : seule une version déjà annoncée est refusée.
@@ -69,6 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
       - name: Compiler les programmes et conserver leurs sources
         shell: bash
@@ -105,6 +133,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -163,7 +192,7 @@ jobs:
 
   paquets:
     needs: [version, outils]
-    # Hors de main, la version est ignorée. Essai natif sur Mac arm64 et Windows x64.
+    # Essai natif sur Mac arm64 et Windows x64.
     if: ${{ !failure() && !cancelled() }}
     strategy:
       fail-fast: false
@@ -183,6 +212,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
@@ -310,6 +340,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
           sparse-checkout: desktop
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -351,9 +382,10 @@ jobs:
         run: |
           set -euo pipefail
           bun desktop/publier.ts outils outils "$EMPREINTE"
+          REVISION=$(git rev-parse HEAD)
           tag="outils-$EMPREINTE"
           if ! gh release view "$tag" > /dev/null 2>&1; then
-            gh release create "$tag" --target "$GITHUB_SHA" --title "Outils IA $EMPREINTE" --latest=false \
+            gh release create "$tag" --target "$REVISION" --title "Outils IA $EMPREINTE" --latest=false \
               --notes "Chaque lot d’outils contient FFmpeg et ffprobe 8.1.4, © les développeurs de FFmpeg, sous GPL v3 ou ultérieure, sans garantie. Le fichier sources-ffmpeg-montage-8.1.4.tar.gz permet de télécharger le code seul. Les sources correspondantes, y compris les bibliothèques et le script de construction, sont dans video/sources. Les licences sont dans video/licences. Pour installer le Studio, prends la dernière version."
           fi
           # Les archives d'abord, l'index ensuite : il ne pointe jamais vers un fichier absent.
@@ -372,6 +404,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          REVISION=$(git rev-parse HEAD)
           tag="coquille-v$VERSION"
           shopt -s nullglob
           paquets=(paquets/*.zip paquets/*.dmg paquets/*.exe lecture/sources-ffmpeg-electron-*.tar.gz)
@@ -390,10 +423,10 @@ jobs:
             gh release upload "$tag" --clobber "${paquets[@]}"
             gh release edit "$tag" --notes-file notes.md --latest
           else
-            gh release create "$tag" --target "$GITHUB_SHA" --title "Studio local $VERSION" --notes-file notes.md --latest "${paquets[@]}"
+            gh release create "$tag" --target "$REVISION" --title "Studio local $VERSION" --notes-file notes.md --latest "${paquets[@]}"
           fi
           if ! gh release view canal-coquille > /dev/null 2>&1; then
-            gh release create canal-coquille --target "$GITHUB_SHA" --title "Canal de mise à jour de la coquille" \
+            gh release create canal-coquille --target "$REVISION" --title "Canal de mise à jour de la coquille" \
               --notes "Index signé lu par l'application installée. Pour installer, prends la dernière version." --latest=false
           fi
           # Un vieux workflow relancé après une version plus récente ne fait pas reculer les apps installées.

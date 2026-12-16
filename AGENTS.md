@@ -206,6 +206,8 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   Vérifié le 16 décembre 2026, la recette 2 de la 0.9.3 conserve les anciennes valeurs de `VIDEO` comme entrée
   de hachage uniquement. Les programmes sont compilés depuis `desktop/outils/video/sources.txt` par `construire.sh`.
   Au prochain changement, monter `RECETTE` et remplacer `VIDEO` par l’empreinte des fichiers de construction.
+  Vérifié le 16 décembre 2026, laisser les deux fichiers ACP en LF dans `.gitattributes`. Avec CRLF l’empreinte
+  Windows diffère du lot Linux. Un essai avec des outils assemblés sur la machine cible masque cette panne.
   Sous Windows, Meson a besoin de windres et libvpx de CROSS et LD pour utiliser MinGW jusqu’à la liaison.
 - Pour chaque changement d’Electron, mettre à jour `desktop/outils/sources-electron.sh` et `FFmpeg.txt` ensemble.
   Vérifié le 16 décembre 2026, les dates de l’archive Gitiles peuvent varier. Contrôler l’arbre Git et le correctif.
