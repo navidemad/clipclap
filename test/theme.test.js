@@ -31,7 +31,7 @@ const pairs = [
   ...['link', 'success', 'info', 'warning', 'danger'].flatMap((fg) => ['app', 'card', 'raised'].map((bg) => [fg, bg])),
   ['on-accent', 'accent'],
   ['on-accent', 'link'],
-  ['on-accent', 'magenta'],
+  ['on-accent', 'spark'],
   ['on-accent', 'fg-subtle'],
   ['accent', 'accent-soft'],
   ['link', 'accent-soft'],

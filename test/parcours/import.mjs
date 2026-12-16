@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { verifierDiscretion } from '../electron/lancement.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
 const film = await readFile('test/fixtures/conforme.md', 'utf8');
@@ -305,13 +306,13 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   await other.waitForURL('studio://app/kit.html');
   // Un ancien contexte en cours de fermeture peut retenir brièvement le verrou.
   await other.evaluate(() => {
-    void navigator.locks.request('studio-local', () => new Promise((ok) => setTimeout(ok, 500)));
+    void navigator.locks.request('clipclap', () => new Promise((ok) => setTimeout(ok, 500)));
   });
   await page.reload();
   await page.locator('nav [data-project]').first().waitFor({ timeout: 3000 });
   // La seconde fenêtre partage la session sans recevoir le pont privilégié. Elle prend le verrou au rechargement.
   await other.evaluate(() => {
-    void navigator.locks.request('studio-local', () => new Promise(() => {}));
+    void navigator.locks.request('clipclap', () => new Promise(() => {}));
   });
   await page.reload();
   assert.match(await page.getByRole('alert').innerText(), /autre fenêtre/);
@@ -784,7 +785,7 @@ async function saveStudio(page, downloads) {
   await page.locator('dialog[open]').getByText('Fermer').click();
   return resolve(
     downloads,
-    (await readdir(downloads)).find((name) => name.endsWith('.studio-local')),
+    (await readdir(downloads)).find((name) => name.endsWith('.clipclap')),
   );
 }
 
@@ -793,7 +794,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   const archive = await saveStudio(page, downloads);
   // Un fichier tronqué ne doit ni écraser le film ni obliger à quitter le dialogue pour reprendre.
   await page
-    .locator('input[accept=".studio-local"]')
+    .locator('input[accept=".clipclap,.studio-local"]')
     .setInputFiles({ name: 'cassé.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
   const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await dialog.getByRole('alert').waitFor();
@@ -863,7 +864,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
     assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
-    const picker = fresh.locator('input[accept=".studio-local"]');
+    const picker = fresh.locator('input[accept=".clipclap,.studio-local"]');
     await picker.setInputFiles(archive);
     await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
     const restore = fresh.getByText('Restaurer tout le studio');
@@ -1049,6 +1050,7 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await library.getByRole('button', { name: 'Voir les 48 styles' }).click();
   assert.equal(await library.locator('button[aria-pressed] img').count(), 48);
   assert.equal(await library.locator('button[aria-pressed=true]:has(img)').innerText(), 'Robots de récupération');
+  await verifierDiscretion(app, 2);
   await kit.close();
   assert.equal(await page.locator('#cTr').inputValue(), 'Un train entre en gare.');
   assert.equal(await page.locator('button[aria-pressed=true] img').count(), 0);

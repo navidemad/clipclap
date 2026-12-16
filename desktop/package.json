@@ -1,7 +1,7 @@
 {
-  "name": "studio-local-desktop",
-  "productName": "Studio local",
-  "description": "Application de bureau du Studio local (coquille Electron).",
+  "name": "clipclap-desktop",
+  "productName": "ClipClap",
+  "description": "Application de bureau ClipClap (coquille Electron).",
   "version": "0.9.9",
   "private": true,
   "type": "module",
@@ -25,8 +25,8 @@
     "typescript": "6.0.3"
   },
   "build": {
-    "appId": "fr.studio.local",
-    "productName": "Studio local",
+    "appId": "fr.clipclap.app",
+    "productName": "ClipClap",
     "directories": {
       "output": "paquets",
       "buildResources": "ressources"
@@ -56,12 +56,12 @@
       "fileAssociations": [
         {
           "ext": "studio",
-          "name": "Film Studio local",
+          "name": "Film ClipClap",
           "role": "Viewer"
         },
         {
-          "ext": "studio-local",
-          "name": "Sauvegarde Studio local",
+          "ext": "clipclap",
+          "name": "Sauvegarde ClipClap",
           "role": "Viewer"
         }
       ],
@@ -83,7 +83,7 @@
       "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "artifactName": "Studio-local-${version}-mac-${arch}.${ext}"
+      "artifactName": "ClipClap-${version}-mac-${arch}.${ext}"
     },
     "dmg": {
       "writeUpdateInfo": false
@@ -97,7 +97,7 @@
           ]
         }
       ],
-      "artifactName": "Studio-local-${version}-windows-${arch}.${ext}"
+      "artifactName": "ClipClap-${version}-windows-${arch}.${ext}"
     },
     "nsis": {
       "include": "ressources/associations.nsh",

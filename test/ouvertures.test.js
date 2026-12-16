@@ -25,3 +25,12 @@ test('La page ne peut ni énumérer le disque ni réutiliser le jeton après un 
   expect((await file.lire(entree.id)).status).toBe(404);
   expect(file.suivante()).toBeUndefined();
 });
+
+test('une sauvegarde ClipClap et une sauvegarde d’avant le changement de nom s’ouvrent toutes les deux', ({ onTestFinished }) => {
+  const dir = mkdtempSync(join(tmpdir(), 'archives-'));
+  onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+  const file = new Ouvertures();
+  const fichiers = ['tout.clipclap', 'ancienne.studio-local'].map((nom) => join(dir, nom));
+  expect(file.proposer(fichiers)).toBe(true);
+  expect(file.suivante().nom).toBe('copie.clipclap');
+});

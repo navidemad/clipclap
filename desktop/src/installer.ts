@@ -19,9 +19,8 @@ export function bundleMac(executable: string) {
 export function obstacleMac(bundle: string, ecriture: (dossier: string) => boolean = modifiable) {
   // Gatekeeper lance une app non déplacée depuis une copie en lecture seule : la remplacer n'aurait aucun effet.
   if (bundle.includes('/AppTranslocation/'))
-    return 'Glisse Studio local dans le dossier Applications, puis rouvre-le : la mise à jour se fera ensuite.';
-  if (bundle.startsWith('/Volumes/'))
-    return 'Studio local tourne depuis l’image disque. Glisse-le dans Applications, puis ouvre-le depuis là.';
+    return 'Glisse ClipClap dans le dossier Applications, puis rouvre-le : la mise à jour se fera ensuite.';
+  if (bundle.startsWith('/Volumes/')) return 'ClipClap tourne depuis l’image disque. Glisse-le dans Applications, puis ouvre-le depuis là.';
   if (!ecriture(dirname(bundle))) return `Le dossier ${dirname(bundle)} est protégé. Télécharge la nouvelle version à la main.`;
   return null;
 }

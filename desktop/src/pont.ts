@@ -261,7 +261,7 @@ export function brancherPont({
     if (typeof message !== 'string' || !message.trim()) throw new Error('Notification invalide');
     if (!Notification.isSupported()) return;
     new Notification({
-      title: 'Studio local',
+      title: 'ClipClap',
       body: message.slice(0, 500),
       icon: icone,
     }).show();

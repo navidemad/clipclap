@@ -1,5 +1,5 @@
 !macro studioAssocier EXT CLASSE
-  WriteRegStr HKCU "Software\Classes\${CLASSE}" "" "Sauvegarde Studio local"
+  WriteRegStr HKCU "Software\Classes\${CLASSE}" "" "Sauvegarde ClipClap"
   WriteRegStr HKCU "Software\Classes\${CLASSE}\shell\open\command" "" '"$appExe" "%1"'
   WriteRegNone HKCU "Software\Classes\.${EXT}\OpenWithProgids" "${CLASSE}"
   ReadRegStr $0 HKCR ".${EXT}" ""
@@ -18,11 +18,11 @@
 !macroend
 
 !macro customInstall
-  !insertmacro studioAssocier studio StudioLocal.Film
-  !insertmacro studioAssocier studio-local StudioLocal.Sauvegarde
+  !insertmacro studioAssocier studio ClipClap.Film
+  !insertmacro studioAssocier clipclap ClipClap.Sauvegarde
   System::Call 'shell32::SHChangeNotify(i, i, i, i) v (0x08000000, 0, 0, 0)'
 !macroend
 !macro customUnInstall
-  !insertmacro studioRetirer studio StudioLocal.Film
-  !insertmacro studioRetirer studio-local StudioLocal.Sauvegarde
+  !insertmacro studioRetirer studio ClipClap.Film
+  !insertmacro studioRetirer clipclap ClipClap.Sauvegarde
 !macroend

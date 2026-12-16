@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { _electron } from 'playwright';
+import { lancerElectron, verifierDiscretion } from './lancement.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
 const contenu = join(racine, '.output', 'studio');
@@ -69,15 +69,12 @@ if(q.agent==='codex'&&q.text?.length>45){
   return d;
 }
 
-async function lancer(env) {
-  const app = await _electron.launch({
+async function lancer(env, { reouverture } = {}) {
+  const app = await lancerElectron({
     executablePath: electron,
+    reouverture,
     args: [join(racine, 'desktop'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    // Une réponse peut arriver avant la fermeture effective du port. Ne jamais bloquer le nettoyage
-    // de Playwright sur un dialogue natif si le dernier hôte est encore en train de sortir.
     env: {
-      ...process.env,
-      STUDIO_FERMETURE: 'quitter',
       STUDIO_DONNEES: join(donnees, 'profil'),
       STUDIO_CONTENU: contenu,
       STUDIO_TELECHARGEMENTS: join(donnees, 'sortie'),
@@ -152,9 +149,9 @@ test('fermer le port arrête l’hôte et l’agent qu’il a lancé', async () 
 });
 
 // Une génération en cours : fermer la fenêtre demande d'abord (réponse simulée par STUDIO_FERMETURE).
-async function ouvrirBloque(reponse) {
+async function ouvrirBloque(reponse, options) {
   rmSync(join(donnees, 'pids.json'), { force: true });
-  const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_FERMETURE: reponse });
+  const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_FERMETURE: reponse }, options);
   await page.evaluate(
     () =>
       new Promise((ok) => {
@@ -165,8 +162,9 @@ async function ouvrirBloque(reponse) {
 }
 
 test('la croix masque le Studio, une seconde ouverture le retrouve et « Attendre la fin » préserve l’hôte', async () => {
-  const { app, hote, agent } = await ouvrirBloque('attendre');
+  const { app, hote, agent } = await ouvrirBloque('attendre', { reouverture: true });
   try {
+    await verifierDiscretion(app, 1, { reouverture: true });
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
     assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), false);
     assert.equal(
@@ -177,6 +175,7 @@ test('la croix masque le Studio, une seconde ouverture le retrouve et « Attendr
       }),
       true,
     );
+    await verifierDiscretion(app, 1, { reouverture: true });
     await app.evaluate(({ app }) => app.quit());
     await new Promise((r) => setTimeout(r, 1500));
     assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
@@ -384,12 +383,15 @@ test('une planche reste au bon film après destruction de la fenêtre, la pause 
 
 test('ouvrir un autre film pendant les planches, reprendre le premier sans modifier le second', async () => {
   const signal = join(donnees, 'liberer');
-  const { app, page } = await lancer({
-    STUDIO_OUTILS: fauxOutils(),
-    STUDIO_LIAISON: fauxHote(),
-    STUDIO_DONNEES: join(donnees, 'films'),
-    STUDIO_RETENIR: signal,
-  });
+  const { app, page } = await lancer(
+    {
+      STUDIO_OUTILS: fauxOutils(),
+      STUDIO_LIAISON: fauxHote(),
+      STUDIO_DONNEES: join(donnees, 'films'),
+      STUDIO_RETENIR: signal,
+    },
+    { reouverture: true },
+  );
   try {
     page.setDefaultTimeout(12000);
     const generer = page.getByText('Générer les planches', { exact: true });

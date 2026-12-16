@@ -5,18 +5,25 @@ description: Vérifier une PR du Studio et préparer une release sur demande. Ne
 
 # Livrer une version
 
-## 1. Vérifier en local avant chaque envoi
+## 1. Choisir une seule suite complète avant envoi
 
-```bash
-bun run ci
-```
+Pendant les retouches, lance les tests ciblés indiqués dans `AGENTS.md` et les skills du sujet.
+Pour une simple lecture, une capture ou une revue sans changement, ne lance pas toute la suite par défaut.
+Pour l’interface, utilise aussi `studio-verifier-interface`.
 
-Lance la commande dans le worktree. Elle installe les dépendances verrouillées et vérifie le code, le contenu
-construit, la coquille et les parcours Electron. En cas d’échec, consulte `test-results/`, corrige et rejoue.
-Pour un changement d’export, de découpage, de production, de durées ou de scripts de montage, utilise
-`bun run ci --montage` avec FFmpeg et ffprobe système. Indique si l’incrustation a été testée. Sur Linux,
-`gh workflow run montage.yml --ref <branche>` permet de vérifier les scripts avec le filtre `subtitles`.
-Pour une interface, utilise aussi `studio-verifier-interface`. Indique le résultat local dans la PR.
+Avant de pousser, vérifie l’état final une seule fois dans le worktree. Si le contrôle adapté a déjà réussi
+sur cet état, réutilise son résultat. En cas d’échec, consulte `test-results/`, corrige et rejoue.
+
+| Changement | Commande |
+|---|---|
+| Bureau, liaison, outils ou distribution sur Mac Apple Silicon | Après commit propre, directement `bun run ci:mac` (inclut `bun run ci`, voir § 4) |
+| Export, découpage, production, durées ou scripts de montage | `bun run ci --montage` |
+| Autres changements | `bun run ci` |
+
+Si le changement exige aussi le montage, complète `ci:mac` avec `bun run test:montage` après les deux builds
+du worktree. Même complément si `ci` a déjà réussi sur le même état. Les scripts de secours utilisent FFmpeg
+et ffprobe système. Indique si l’incrustation a été testée. Sur Linux, `gh workflow run montage.yml --ref <branche>`
+permet de vérifier les scripts avec le filtre `subtitles`. Indique le résultat local dans la PR.
 
 ## 2. Version réservée à la release
 
@@ -60,15 +67,19 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
 1. Vérifie `gh pr checks <n>`. Les PR ordinaires du dépôt n’ont généralement que le contrôle de version.
    La suite Linux se rejoue sur les releases, les modifications de la CI et les PR externes. Pour la demander
    explicitement, lance `gh workflow run ci.yml --ref <branche>`. Ne lance pas de code externe non relu sur le Mac.
-2. Pour le bureau, la liaison, les outils ou la distribution, lance `bun run ci:mac` après commit sur
-   Apple Silicon dans un worktree propre. La copie isolée inclut `bun run ci`, le témoin Electron 45,
-   le rendu et la mise à jour avec les vrais outils. Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`.
+2. Pour la qualification Mac du § 1, la copie isolée teste aussi le témoin Electron 45, le rendu et la mise
+   à jour avec les vrais outils. Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`.
    Prévois Python 3, les outils de développement Apple, `pkg-config` et une connexion. Meson et Ninja
    sont installés dans un environnement temporaire. `STUDIO_VIDEO` peut fournir le dossier `darwin-arm64`
-   sous sa racine. Aucune clé et aucun lancement Actions pour cet essai.
+   sous sa racine et court-circuite les deux caches. Aucune clé et aucun lancement Actions pour cet essai.
+   Les worktrees partagent `~/Library/Caches/studio-ci`. Pour refaire une qualification à froid,
+   déplace ce dossier avant de lancer la commande. Le lot complet évite aussi de restaurer FFmpeg.
+   Après un changement des agents, seul FFmpeg reste réutilisable.
 3. Si le changement concerne Windows ou des outils et chemins communs, ajoute après envoi
    `gh workflow run desktop.yml --ref <branche>`. Il vérifie Windows sans publier. Note le commit et
    les résultats distincts dans la PR. Si l’installation change, mets à jour `SETUP.md`.
+   Le job Ubuntu réutilise le lot Windows ou, à défaut, la compilation FFmpeg de la recette.
+   Pour mesurer le gain, relance sur la même branche. Les caches d’essai ne servent jamais à publier.
 4. Fusion seulement sur demande.
 
 ## 5. Publier sur demande explicite

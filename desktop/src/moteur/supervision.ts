@@ -17,7 +17,7 @@ export class Moteur {
   private lancer: () => void;
   constructor(dossier: string, accomplir: Accomplir, module = join(import.meta.dirname, 'processus.js')) {
     this.lancer = () => {
-      const enfant = utilityProcess.fork(module, [dossier], { serviceName: 'Studio local · Moteur', stdio: 'ignore' });
+      const enfant = utilityProcess.fork(module, [dossier], { serviceName: 'ClipClap · Moteur', stdio: 'ignore' });
       this.processus = enfant;
       let controle: AbortController | undefined;
       enfant.on('message', (m: Reponse) => {

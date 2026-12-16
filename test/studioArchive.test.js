@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { packStudio, unpackStudio } from '../src/lib/studioArchive';
+import { digest, packStudio, unpackStudio } from '../src/lib/studioArchive';
 
 test('les homonymes, le brouillon et les réglages gardent leurs identifiants, mais pas les onglets du profil source', async () => {
   const film = { title: 'Été', html: '✨', scenes: [1] };
@@ -45,4 +45,24 @@ test('une archive même intacte ne peut pas écraser une clé, imposer un dossie
   ])
     await expect(unpackStudio(await packStudio({ rows, local: {} }))).rejects.toThrow();
   await expect(unpackStudio(await packStudio({ rows: [], local: { unrelated: {} } }))).rejects.toThrow();
+});
+
+// Avant ClipClap, les sauvegardes portaient le format « studio-local/1 » : elles doivent encore se restaurer.
+async function legacy(copy) {
+  const archive = new Uint8Array(await (await packStudio(copy)).arrayBuffer());
+  const length = new DataView(archive.buffer).getUint32(32);
+  const header = new TextDecoder().decode(archive.slice(36, 36 + length));
+  expect(JSON.parse(header).format).toBe('clipclap/1');
+  const ancien = new TextEncoder().encode(header.replace('"clipclap/1"', '"studio-local/1"'));
+  const taille = new DataView(new ArrayBuffer(4));
+  taille.setUint32(0, ancien.byteLength);
+  const payload = new Blob([taille, ancien, archive.slice(36 + length)]);
+  return new Blob([await digest(payload), payload]);
+}
+
+test('une sauvegarde faite avant ClipClap se restaure toujours', async () => {
+  const rows = [['pkgs', '1', { id: '1', title: 'Été', html: '✨', scenes: [1] }]];
+  const copy = await unpackStudio(await legacy({ rows, local: { settings: { folder: 'Films' } } }));
+  expect(copy.rows).toEqual(rows);
+  expect(copy.local).toEqual({ settings: { folder: 'Films' } });
 });
