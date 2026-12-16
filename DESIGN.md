@@ -156,7 +156,7 @@ Autres motifs du studio :
 - **Contrôle qualité** — Dans Produire, les alertes sur les vidéos restent indicatives. La frise repère les scènes à vérifier. Le dialogue juxtapose la fin et le début des plans voisins dans l’ordre du film, même si une vidéo manque. Dans Dialogues, juxtaposer le texte prévu et la transcription locale avec la piste à réécouter. Fermer le dialogue interrompt l’écoute.
 - **Frise du film** — `FilmStrip` conserve les deux états en production. Au montage, l’image ou le clip est cadré en haut, avec numéro, durée, état de la vidéo et trois lignes de répliques. La scène choisie porte `ring-2 ring-link` et `aria-pressed`.
 - **Activité du projet** — `ActivityDrawer` ouvre à droite un dialogue de 420 px. Glisser l’en-tête vers la droite le ferme au-delà du tiers de sa largeur ou sur un geste rapide. La liste reste sélectionnable. Les événements portent l’identifiant du film. Dépannage conserve aussi les anciens événements sans identifiant.
-- **Étapes du film** — Dans `FilmSteps.svelte`, le segment encadré porte `aria-current="step"`. Une coche verte signale les étapes consultables. Les étapes à venir ne sont pas interactives. Revoir une étape conserve la progression du film.
+- **Étapes du film** — `FilmSteps.svelte` occupe le bas du bandeau, une colonne par étape posée sur une ligne de 3 px : lilas (`accent`) pour une étape terminée, dégradé Drama pour l’étape en cours (`aria-current="step"`, texte en gras), `border-strong` pour la suite. Une coche verte signale les étapes consultables. Les étapes à venir ne sont pas interactives. Revoir une étape conserve la progression du film.
 - **Sélecteur segmenté** — Dépannage utilise `segmentGroup` et `segment` avec `aria-pressed`. Dans l’aperçu, rangée `bg-sunk p-1`, le choix courant en `bg-raised text-fg` (`aria-current` ou
   `aria-pressed`) : « Le film / La miniature ».
 - **Pastille de durée** : `rounded-full bg-sunk text-xs font-bold tabular-nums` (« 6 s »).
@@ -196,11 +196,15 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
+- **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre, Activité
+  et, pour un projet, les étapes du film. Les pages sans étapes le bordent d’un trait `border-subtle`. Sa hauteur, publiée
+  en `--bandeau`, règle `scroll-padding-top` : un bloc collant du contenu se place à `top-[calc(var(--bandeau,0px)+…)]`
+  pour ne jamais passer dessous (`test/design.test.js`).
 
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-L’étape active porte `shadow-sm`, les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » de la barre latérale porte la seule lueur, `shadow-halo`. Contour de focus lilas
+Les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » de la barre latérale porte la seule lueur, `shadow-halo`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
