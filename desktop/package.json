@@ -2,7 +2,7 @@
   "name": "clipclap-desktop",
   "productName": "ClipClap",
   "description": "Application de bureau ClipClap (coquille Electron).",
-  "version": "0.9.9",
+  "version": "0.10.0",
   "private": true,
   "type": "module",
   "main": "out/main.js",
