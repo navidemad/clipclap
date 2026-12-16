@@ -100,9 +100,9 @@ async function submit(e: SubmitEvent) {
     {#each projects.list as p (p.key)}
       {@const loaded = p.key === `pkg:${production.pkg?.id}`}
       <ProjectRow project={p} number={numbers.get(p.key)} active={p.key === current}
-        status={loaded ? activeStatus : draftProgress && p.key === `draft:${draft.d.id}` ? draftProgress : p.status}
+        status={production.statutTravail(p.key) ?? (loaded ? activeStatus : draftProgress && p.key === `draft:${draft.d.id}` ? draftProgress : p.status)}
         preview={loaded ? (production.ready.mini ? production.urls.mini : null) : undefined}
-        busy={draft.busy || production.running} onopen={() => onopen(p.key)} onaction={(action) => edit(p,action)} />
+        busy={draft.busy || !!production.statutTravail(p.key) || (loaded && production.running)} onopen={() => onopen(p.key)} onaction={(action) => edit(p,action)} />
     {:else}
       <p class="ml-2 text-xs text-mut">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
     {/each}

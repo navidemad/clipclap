@@ -29,6 +29,7 @@ let importOpen = $state(false);
 let viewSrc = $state<string | null>(null);
 let viewVideo = $state(false);
 
+onMount(() => production.suivre());
 onMount(async () => {
   try {
     await openDB();
@@ -127,7 +128,7 @@ function newProject() {
   view = 'create';
 }
 function onbeforeunload(e: BeforeUnloadEvent) {
-  if (production.running) e.preventDefault();
+  if (production.running && (!window.studio?.travaux || production.progress.montage)) e.preventDefault();
 }
 </script>
 

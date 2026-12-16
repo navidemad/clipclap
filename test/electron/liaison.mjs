@@ -36,7 +36,7 @@ function fauxHote() {
   writeFileSync(
     join(d, 'hote.mjs'),
     `import { spawn } from 'node:child_process';
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const t = (m) => { const c = Buffer.from(JSON.stringify(m)); const n = Buffer.alloc(4); n.writeUInt32LE(c.length); return Buffer.concat([n, c]); };
 const cfg = JSON.parse(readFileSync(join(import.meta.dirname, 'installation.json'), 'utf8'));
@@ -47,7 +47,9 @@ const q = JSON.parse(Buffer.concat(morceaux).toString('utf8', 4));
 if(q.agent==='codex' && !q.check) appendFileSync(${JSON.stringify(join(donnees, 'envois.log'))},(q.collect?'collect':'envoi')+' '+(q.collect??q.id)+'\\n');
 if(q.agent==='codex'&&q.text?.length>45){
  process.stdout.write(t({started:true}));
- await new Promise(ok=>setTimeout(ok,1600));
+ if (process.env.STUDIO_RETENIR) {
+   for(let i=0;i<600&&!existsSync(process.env.STUDIO_RETENIR);i++) await new Promise(ok=>setTimeout(ok,50));
+ } else await new Promise(ok=>setTimeout(ok,1600));
  process.stdout.write(Buffer.concat([t({part:readFileSync(${JSON.stringify(join(racine, 'src/public/icon128.png'))}).toString('base64')}),t({done:true})]));
 }else if(q.text==='interrompre') {
   process.stdout.write(t({started:true}));
@@ -375,6 +377,78 @@ test('une planche reste au bon film après destruction de la fenêtre, la pause 
       suite.evaluate((o) => window.studio.travaux.lancer(o), ordre),
       /changé/,
     );
+  } finally {
+    await app.close();
+  }
+});
+
+test('ouvrir un autre film pendant les planches, reprendre le premier sans modifier le second', async () => {
+  const signal = join(donnees, 'liberer');
+  const { app, page } = await lancer({
+    STUDIO_OUTILS: fauxOutils(),
+    STUDIO_LIAISON: fauxHote(),
+    STUDIO_DONNEES: join(donnees, 'films'),
+    STUDIO_RETENIR: signal,
+  });
+  try {
+    page.setDefaultTimeout(12000);
+    const generer = page.getByText('Générer les planches', { exact: true });
+    const lignes = page.locator('nav [data-project]');
+    const source = readFileSync(join(racine, 'test/fixtures/conforme.md'), 'utf8');
+    for (const titre of ['Le livre perdu', 'La plume bleue']) {
+      await page.getByText('Importer un package', { exact: true }).first().click();
+      await page
+        .locator('dialog[open] input[type=file]')
+        .setInputFiles({ name: 'film.md', mimeType: 'text/markdown', buffer: Buffer.from(source.replace('La Robe Volée', titre)) });
+      await page.getByText('Importer ce package').click();
+      await generer.waitFor();
+    }
+    const a = lignes.filter({ hasText: 'La plume bleue' }),
+      b = lignes.filter({ hasText: 'Le livre perdu' });
+    const cles = () => page.evaluate(() => window.studio.projets.cles('media'));
+    const avant = existsSync(join(donnees, 'envois.log'))
+      ? readFileSync(join(donnees, 'envois.log'), 'utf8')
+          .split('\n')
+          .filter((l) => l.startsWith('envoi ')).length
+      : 0;
+    const erreurs = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await generer.click();
+    await page
+      .locator('[role=status]')
+      .getByText(/Demande envoyée/)
+      .first()
+      .waitFor();
+    await b.click();
+    await generer.waitFor();
+    assert.match(await a.innerText(), /En production/);
+    await a.click();
+    const pause = page.getByRole('button', { name: 'Arrêter après cette tâche' });
+    await pause.waitFor();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-production.png' });
+    await pause.click();
+    await b.click();
+    await generer.waitFor();
+    writeFileSync(signal, 'ok');
+    await a.filter({ hasText: /Pause demandée|En production/ }).waitFor({ state: 'hidden' });
+    assert.equal(await b.getAttribute('aria-current'), 'page');
+    const debut = await cles();
+    assert.equal(debut.length, 1);
+    const projet = debut[0].split(':')[0];
+    const film = await page.evaluate((p) => window.studio.projets.lire('pkgs', p), projet);
+    assert.match(film, /La plume bleue/);
+    await a.click();
+    await page
+      .getByRole('heading', { name: /La plume bleue/ })
+      .first()
+      .waitFor();
+    await generer.click();
+    await page.getByText('Générer les images et la miniature', { exact: true }).waitFor();
+    const fin = await cles();
+    assert.ok(fin.length > 1 && fin.every((k) => k.startsWith(projet + ':')));
+    const journal = readFileSync(join(donnees, 'envois.log'), 'utf8').trim().split('\n');
+    assert.equal(journal.filter((l) => l.startsWith('envoi ')).length, fin.length + avant);
+    assert.deepEqual(erreurs, []);
   } finally {
     await app.close();
   }

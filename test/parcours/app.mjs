@@ -117,24 +117,32 @@ export function testStudio(name, run) {
   });
 }
 
-// Doubler le destinataire des commandes de cette fenêtre, en gardant le vrai preload isolé.
-// N'injecter aucune commande de simulation dans le code livré.
+// Garder les preloads réels et renvoyer les réponses au contexte qui a envoyé la demande,
+// même quand le dessin de la miniature se fait dans la vue isolée du moteur.
 async function simulerAgents(app, page) {
   const win = await app.browserWindow(page);
-  await page.exposeFunction('repondre', (id, message) =>
-    win.evaluate(
-      (w, [id, message]) => {
-        w.webContents.send('studio:liaison', id, { message });
+  await page.exposeFunction('repondre', (cible, id, message) =>
+    app.evaluate(
+      ({ webContents }, [cible, id, message]) => {
+        webContents.fromId(cible)?.send('studio:liaison', id, { message });
       },
-      [id, message],
+      [cible, id, message],
     ),
   );
-  await win.evaluate((w) => {
-    const ipc = w.webContents.ipc;
-    ipc.handle('studio:liaison:ouvrir', () => {});
-    ipc.handle('studio:liaison:fermer', () => {});
-    ipc.handle('studio:liaison:poster', (_e, id, q) =>
-      w.webContents.executeJavaScript(`window.simuler(${JSON.stringify(q)}, m=>window.repondre(${JSON.stringify(id)},m))`),
-    );
-  });
+  await app.evaluate(
+    ({ app, webContents }, idPage) => {
+      const principale = webContents.fromId(idPage);
+      function brancher(cible) {
+        const ipc = cible.ipc;
+        ipc.handle('studio:liaison:ouvrir', () => {});
+        ipc.handle('studio:liaison:fermer', () => {});
+        ipc.handle('studio:liaison:poster', (_e, id, q) =>
+          principale.executeJavaScript(`window.simuler(${JSON.stringify(q)}, m=>window.repondre(${cible.id},${JSON.stringify(id)},m))`),
+        );
+      }
+      brancher(principale);
+      app.on('web-contents-created', (_e, cible) => brancher(cible));
+    },
+    await win.evaluate((w) => w.webContents.id),
+  );
 }
