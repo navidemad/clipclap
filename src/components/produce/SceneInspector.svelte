@@ -49,7 +49,10 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
           <h3 class="text-sm font-semibold">{title}</h3>
           <JobActions awaitingResult={late} job={j} />
           {#if count}
-            <Button size="sm" disabled={production.running||late} title={late?'Récupère la demande en attente.':production.running?'Attends la fin de la production.':undefined} onclick={()=>onhistory(j)}>Voir les prises ({count+Number(!!production.ready[j.out])})</Button>
+            {#if production.running || late}
+              <p class="text-xs text-fg-muted" id="takes-{j.id}">{late?'Récupère la demande en attente pour voir les prises.':'Attends la fin de la production pour voir les prises.'}</p>
+            {/if}
+            <Button size="sm" aria-describedby={production.running||late?`takes-${j.id}`:undefined} disabled={production.running||late} title={late?'Récupère la demande en attente.':production.running?'Attends la fin de la production.':undefined} onclick={()=>onhistory(j)}>Voir les prises ({count+Number(!!production.ready[j.out])})</Button>
           {/if}
           {#if j.kind === 'image' && j.refs.length}<p class="text-xs text-fg-muted">Avec : {j.refs.map(production.refLabel).join(', ')}</p>{/if}
         </div>

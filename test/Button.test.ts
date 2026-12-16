@@ -24,7 +24,10 @@ test.each(['primary', 'secondary', 'ghost', 'danger-ghost'] as const)(
     const button = target.querySelector('button');
     assert(button);
     expect(button.disabled).toBe(true);
-    expect(button.className).toContain('bg-disabled-bg text-disabled-fg');
+    expect(button.classList.contains('text-disabled-fg')).toBe(true);
+    // Garder les actions discrètes en retrait et permettre le survol du motif d'indisponibilité.
+    expect(button.classList.contains('bg-disabled-bg')).toBe(!variant.endsWith('ghost'));
+    expect(button.classList.contains('pointer-events-none')).toBe(false);
     expect(button.className).not.toContain('bg-drama');
     button.click();
     expect(onclick).not.toHaveBeenCalled();

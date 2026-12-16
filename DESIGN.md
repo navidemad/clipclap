@@ -115,12 +115,12 @@ Autres motifs du studio :
 - **Comptes** — Dans la barre latérale sur fond `surface`, une ligne par service avec son état en clair. Le bouton de vérification tourne pendant le diagnostic.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
-- **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Désactivé ou en cours d’envoi, il utilise
+- **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Désactivé ou en cours d’envoi, il garde un fond transparent pour une action discrète. Sinon il utilise
   `disabled-fg` sur `disabled-bg`. `Switch` annonce son état au clavier avec `aria-checked`.
 
 - **Étiquette d'état** — `StatusBadge` associe une icône Lucide et un mot. La frise affiche le type de fichier
   et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. Les états viennent de `STATES`.
-- **Bibliothèque de personnages** — Dans le Kit et dans Créer, une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
+- **Bibliothèque de personnages** — Dans le Kit et dans Créer, une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
 - **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le cyan `link` sur `bg-accent/15` pour rester lisible.
 - **Pastille d'origine** : `rounded-full bg-success-soft text-success text-xs` (« Sous-titres TikTok », « Collée à la main »).
@@ -179,7 +179,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « Kit UI » en bas de la barre latérale ouvre une fenêtre isolée pour préserver le projet en cours.
 - Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), contenu à 40 px des bords, 1 180 px au plus.
-- Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (240 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
+- Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (320 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte, 20 (`gap-5`) entre cartes.
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite

@@ -787,7 +787,15 @@ async function saveStudio(page, downloads) {
 test('la sauvegarde complète se vérifie dans le studio source sans dupliquer le film', async (page, downloads) => {
   await importFilm(page, film);
   const archive = await saveStudio(page, downloads);
-  await page.locator('input[accept=".studio-local"]').setInputFiles(archive);
+  // Un fichier tronqué ne doit ni écraser le film ni obliger à quitter le dialogue pour reprendre.
+  await page
+    .locator('input[accept=".studio-local"]')
+    .setInputFiles({ name: 'cassé.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
+  const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
+  await dialog.getByRole('alert').waitFor();
+  const next = page.waitForEvent('filechooser');
+  await dialog.getByRole('button', { name: 'Choisir un autre fichier' }).click();
+  await (await next).setFiles(archive);
   await page.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
   await page.getByText(/réservée à une installation vide/).waitFor();
   assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
@@ -1297,4 +1305,30 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   assert.match(await page.evaluate(() => window.lastRequest), /Je choisis le concept 2.*Le piano fantôme/);
   await button(/^La Robe Volée/).click();
   await page.locator('#tChars').waitFor();
+});
+
+test('le personnage par défaut laisse la demande à portée de clavier, les autres styles restent explorables', async (page) => {
+  await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
+  await page.locator('#cTr').fill('Tu as vraiment joué tout ça ?');
+  const current = () => page.locator(':focus');
+  const ask = page.getByRole('button', { name: /^Demander l’adaptation/ });
+  for (let i = 0; i < 8 && !(await ask.evaluate((b) => b.matches(':focus'))); i++) {
+    await page.keyboard.press('Tab');
+    if ((await current().textContent()).includes('Passer la bibliothèque')) await page.keyboard.press('Enter');
+  }
+  assert.ok(await ask.evaluate((b) => b.matches(':focus')));
+  const grid = page.getByRole('group', { name: 'Styles de personnages' });
+  const choices = grid.locator('button[aria-pressed]');
+  await choices.first().focus();
+  await page.keyboard.press('ArrowRight');
+  assert.ok(await choices.nth(1).evaluate((b) => b.matches(':focus')));
+  assert.equal(await choices.nth(1).getAttribute('aria-pressed'), 'false');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.locator('dialog[open]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.ok(await current().evaluate((b) => b.getAttribute('aria-label')?.startsWith('Agrandir')));
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  assert.equal(await choices.nth(1).getAttribute('aria-pressed'), 'true');
 });

@@ -37,6 +37,11 @@ let {
 const selectedStyle = $derived(characterStyle(styleId));
 const icons = { france: MapPin, trash: MessageSquare, drama: Flame, humour: Smile, twist: Shuffle, suite: SkipForward, longue: Clock };
 let library: CharacterLibrary;
+let optionsPanel: HTMLDivElement;
+function skipLibrary() {
+  const first = optionsPanel.querySelector<HTMLElement>('button:enabled, textarea:enabled, summary');
+  first?.focus();
+}
 let description: HTMLDialogElement;
 let idea = $state('');
 function describe() {
@@ -54,6 +59,7 @@ function choose(ids: Direction[]) {
 }
 </script>
 
+<button type="button" class="sr-only focus:not-sr-only focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
 <div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-5">
   <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
   <div class="sticky top-3 grid min-w-0 grid-cols-1 gap-3">
@@ -81,7 +87,8 @@ function choose(ids: Direction[]) {
         </button>
       {/if}
     </section>
-    <div class="grid grid-cols-1 gap-3 rounded-card border border-border-strong bg-surface p-4">
+    <div bind:this={optionsPanel} class="grid grid-cols-1 gap-3 rounded-card border border-border-strong bg-surface p-4">
+      {@render actions?.()}
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-lg font-semibold">Les réglages</h3>
         {#if options.length}
@@ -117,7 +124,6 @@ function choose(ids: Direction[]) {
           {#if changes.trim()}<p class="wrap-anywhere whitespace-pre-wrap">{changes}</p>{/if}
         </div>
       </details>
-      {@render actions?.()}
     </div>
   </div>
 </div>
