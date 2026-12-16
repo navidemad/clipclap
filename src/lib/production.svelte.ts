@@ -98,6 +98,7 @@ class Production {
   state = $state<PkgState>({ jobs: {} });
   jobs = $state<Job[]>([]);
   /** Fichier présent par clé de sortie (job.out) */
+  recu = $state<string>();
   ready = $state<Record<string, boolean>>({});
   /** Adresse d'aperçu par clé de sortie */
   urls = $state<Record<string, string>>({});
@@ -589,6 +590,7 @@ class Production {
     }
     this.ready[j.out] = true;
     this.urls[j.out] = URL.createObjectURL(blob);
+    if (window.atelier) this.recu = j.id;
     // Les références restent dans le studio. Seules les vidéos rejoignent automatiquement le montage.
     if (j.kind === 'image') return;
     try {
@@ -905,7 +907,17 @@ class Production {
         this.aRelire.add(cle);
         this.relire();
       } else {
+        const recu = s.progres?.recu;
+        const nouveau = recu && recu !== this.travaux[cle]?.progres?.recu;
         this.travaux[cle] = s;
+        // L’atelier signale la transaction terminée. Les simples changements de phase
+        // ne doivent ni recharger les vignettes ni doubler les lignes du journal.
+        if (nouveau) {
+          const job = cle === this.pkg?.id && this.jobs.find((j) => j.id === recu);
+          if (job) log(job.label + ' · Fichier reçu', false, cle);
+          this.aRelire.add(cle);
+          this.relire();
+        }
         if (cle === this.pkg?.id) this.synchroniser();
       }
     };

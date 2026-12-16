@@ -21,7 +21,7 @@ async function travailler(atelier: NonNullable<Window['atelier']>) {
   const nettoyer = $effect.root(() => {
     $effect(() => {
       const { gpt, grok } = production.progress;
-      void atelier.progres($state.snapshot({ gpt, grok })).catch(() => {});
+      void atelier.progres($state.snapshot({ gpt, grok, recu: production.recu })).catch(() => {});
     });
   });
   try {

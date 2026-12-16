@@ -62,7 +62,7 @@ const staleScenes = $derived(
           <h2 class="text-lg font-semibold">Dernier MP4 vérifié</h2>
           <p role="status" class="text-sm text-fg-muted [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
         </div>
-        <Button onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</Button>
+        {#if rendu.erreur || !d3}<Button onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</Button>{/if}
         <Button variant="ghost" onclick={showFilm}>Montrer le fichier</Button>
       </div>
       {#if film.mode==='separes'}<p class="text-warning">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
@@ -74,7 +74,9 @@ const staleScenes = $derived(
     <p>{production.montageError}</p>
     <p>Une fois le problème réglé, relance « Préparer le montage ».</p>
   </Notice>
-{:else if production.state.exported && !production.progress.montage}
+{:else if production.state.exported && !production.progress.montage && !rendu?.etape}
+  <details open={!d3 || !!rendu?.erreur}>
+  <summary class="text-sm font-semibold text-link">Montage manuel avec FFmpeg</summary>
   <section aria-labelledby="tMontage" class="{card} grid gap-2">
     <!-- Le titre dit l'état réel : des fichiers de montage périmés ne sont pas « prêts » -->
     <h2 id="tMontage" class="text-lg font-semibold">{d3 ? 'Assemble ton film sur ton ordinateur' : 'Prépare à nouveau le montage'}</h2>
@@ -96,4 +98,5 @@ const staleScenes = $derived(
       </ol>
     {/if}
   </section>
+  </details>
 {/if}

@@ -23,7 +23,7 @@ let { job, awaitingResult }: { job: Job; awaitingResult: boolean } = $props();
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
-const key = $derived(cardState(ready, s.st, s.pendingResult, s.collectionFailed));
+const key = $derived(cardState(ready, production.progress[job.lane]?.id === job.id ? 'run' : s.st, s.pendingResult, s.collectionFailed));
 const generating = $derived(job.kind === 'video' ? 'Grok génère' : 'ChatGPT génère');
 const item =
   'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
@@ -84,7 +84,7 @@ const copy = async () => {
       <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.downloadImage(job.id);}}>Télécharger le fichier précédent</button>
     {/if}
     {#if late && blocked && production.imagesReady && !production.state.imagesApproved}
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.approveImages();}}>Valider les images</button>
+      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { document.querySelector<HTMLDialogElement>('#imageReview')?.showModal();}}>Valider les images</button>
     {/if}
     {#if late && !s.collectionFailed && (ready || blocked)}
       <button type="button" role="menuitem" tabindex="-1" class="{item} text-danger" aria-haspopup="dialog" disabled={production.running} title={busy} onclick={() => {discard?.open();}}>
