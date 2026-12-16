@@ -33,6 +33,9 @@ function commands(mode) {
   execFileSync.mockClear();
   copyFileSync.mockClear();
   qualify('projet', 'lot', '1.2.3', mode);
+  // Chaque poste doit installer le workspace une seule fois, à partir du verrou commun.
+  const installs = execFileSync.mock.calls.filter(([bin, args]) => bin === 'bun' && args[0] === 'install');
+  expect(installs.map(([, args, { cwd }]) => [cwd, ...args])).toEqual([['projet', 'install', '--frozen-lockfile']]);
   return execFileSync.mock.calls.map(([bin, args]) => [bin, ...args].join(' '));
 }
 
@@ -47,13 +50,12 @@ test('la publication exécute tous les contrôles avec la compression du manifes
   expect(measures).toEqual(expect.arrayContaining(full));
 });
 
-test('les deux postes de développement couvrent ensemble la qualification sans attendre le lot pour la migration', () => {
+test('les deux postes de développement couvrent ensemble la qualification sans attendre le lot pour tester Electron', () => {
   const full = commands();
   const electron = commands('--electron');
   expect(electron).toContain('bun run test:electron');
   expect(electron).toContain('bun run check');
   expect(electron.join(' ')).not.toMatch(/outils|mise-a-jour|electron-builder/);
-  expect(execFileSync.mock.calls.find(([, args]) => args.includes('test:electron'))[2].env.STUDIO_PROFIL_45).toBe('1');
   const install = commands('--installation');
   expect(install).toContain('bun essai/mise-a-jour.ts');
   expect(install).not.toContain('bun run test:electron');

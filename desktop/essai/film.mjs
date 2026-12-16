@@ -45,6 +45,7 @@ contexte.setDefaultTimeout(20000);
 let page = contexte.pages().find((p) => p.url().startsWith('studio://app/studio.html'));
 const texte = (t) => page.getByText(t, { exact: true });
 try {
+  await page.getByRole('button', { name: 'Nouveau projet' }).click();
   await page.locator('input[accept="video/*"]').first().setInputFiles(ici('source.mp4'));
   await texte('Transcrire la vidéo').click();
   await page.waitForFunction(() => document.querySelector('#cTr')?.value.trim().length > 5, {}, { timeout: 180000 });
@@ -54,8 +55,8 @@ try {
   await texte('Générer les planches').click();
   for (let i = 0; i < 200 && !existsSync(ici('premiere')); i++) await attendre(100);
   const premier = readFileSync(ici('premiere'), 'utf8');
-  await page.locator('nav [data-project]').filter({ hasText: 'Même titre' }).first().click();
-  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'Même titre' }).waitFor();
+  await page.locator('nav [data-project]').filter({ hasText: 'La clé oubliée' }).click();
+  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor();
   const ferme = page.waitForEvent('close');
   writeFileSync(ici('couper'), '1');
   await ferme;
@@ -80,11 +81,6 @@ try {
   await texte('Valider les images').click();
   await texte('Générer les vidéos').click();
   await texte('Créer le MP4').waitFor({ timeout: 60000 });
-  // Le dossier de l'ancien profil n'est plus autorisé. Choisir la sortie isolée de l'essai.
-  await page.getByRole('button', { name: 'Réglages' }).click();
-  await texte('Revenir à Téléchargements').click();
-  await texte('Revenir à Téléchargements').waitFor({ state: 'detached' });
-  await page.locator('nav [data-project]').filter({ hasText: 'La Robe Volée' }).first().click();
   await texte('Créer le MP4').click();
   await texte('Regarder le film').waitFor({ timeout: 90000 });
   assert.deepEqual(

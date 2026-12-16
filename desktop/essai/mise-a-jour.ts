@@ -68,8 +68,8 @@ async function piloter(app: string, script: string, profilEssai = profil) {
   if (await pilote.exited) throw new Error('Échec du pilote ' + script);
 }
 
-const temoin = join(ici, '../test/electron/temoin');
-const version45 = JSON.parse(readFileSync(join(temoin, 'package.json'), 'utf8')).devDependencies.electron;
+const electron = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).devDependencies.electron;
+
 function construire(version: string) {
   etape(`Construction de la version d’essai ${version}`);
   const debut = performance.now();
@@ -83,14 +83,6 @@ function construire(version: string) {
   const options = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).build;
   // Ces ZIP et NSIS ne quittent pas la machine. La construction finale relit le manifeste inchangé.
   options.compression = 'store';
-  // La page du témoin 45 ne doit pas migrer une bibliothèque vide avant la mise à jour.
-  if (version === '0.1.0') {
-    const contenu = join(travail, 'contenu');
-    mkdirSync(contenu);
-    writeFileSync(join(contenu, 'studio.html'), '<meta charset="utf-8"><h1>Profil témoin</h1>');
-    options.extraResources[0].from = contenu;
-    options.electronVersion = version45;
-  }
   if (lot) options.extraResources[1].from = join(ici, 'essai', 'simulation');
   const construction = join(travail, 'construction.json');
   writeFileSync(construction, JSON.stringify(options));
@@ -207,16 +199,15 @@ try {
   }
   if (versionInstallee(app) !== '0.1.0') throw new Error(`Version installée : ${versionInstallee(app)}`);
 
-  etape('Créer le profil dans le paquet Electron 45 et refuser le téléchargement altéré');
-  const debut45 = lancer(app, ['--remote-debugging-port=0']);
+  etape('Refuser le téléchargement altéré');
+  const essai = lancer(app);
   try {
     await jusqua('refus du paquet', () => existsSync(journal) && readFileSync(journal, 'utf8').includes('Empreinte SHA-256 différente'));
     const log = readFileSync(journal, 'utf8');
-    if (!log.includes('(Electron ' + version45 + ',') || log.includes('Mise à jour 0.1.1 prête')) throw new Error(log);
-    await piloter(app, 'temoin.mjs');
+    if (!log.includes(`(Electron ${electron},`) || log.includes('Mise à jour 0.1.1 prête')) throw new Error(log);
   } finally {
-    fermer(debut45.pid as number);
-    await jusqua('fermeture du témoin', () => !enVie(debut45.pid as number), 60000);
+    fermer(essai.pid as number);
+    await jusqua('fermeture après refus', () => !enVie(essai.pid as number), 60000);
   }
   if (versionInstallee(app) !== '0.1.0') throw new Error('Un paquet altéré a été installé');
   fichiers.set(url, nouvelle);
@@ -249,7 +240,7 @@ try {
   etape('Fusibles vérifiés. Relance de la 0.1.1');
   const film = join(travail, 'Film du jour.studio');
   const debut = Buffer.from(
-    JSON.stringify({ version: 1, items: [], html: readFileSync(join(ici, '../test/fixtures/conforme.md'), 'utf8') }),
+    JSON.stringify({ version: 1, items: [], html: readFileSync(join(ici, '../test/fixtures/miniature.md'), 'utf8') }),
   );
   const taille = Buffer.alloc(4);
   taille.writeUInt32BE(debut.length);
@@ -269,28 +260,25 @@ try {
     writeFileSync(join(dossier, 'outils.json'), JSON.stringify(m));
   }
   const second = lancer(app, ['--remote-debugging-port=0', film]);
-  await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('ClipClap 0.1.1 démarré'), 60_000);
-  await jusqua(
-    'moteur SQLite du paquet installé',
-    () => readFileSync(journal, 'utf8').includes('Moteur 0.1.1 disponible') && existsSync(join(profil, 'studio.sqlite')),
-    60_000,
-  );
-  const version = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).devDependencies.electron;
-  const lancement = readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].split('\n')[0];
-  if (!lancement.includes(`(Electron ${version},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
-  console.log(lancement);
   try {
+    await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('ClipClap 0.1.1 démarré'), 60_000);
+    await jusqua(
+      'moteur SQLite du paquet installé',
+      () => readFileSync(journal, 'utf8').includes('Moteur 0.1.1 disponible') && existsSync(join(profil, 'studio.sqlite')),
+      60_000,
+    );
+    const lancement = readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].split('\n')[0];
+    if (!lancement.includes(`(Electron ${electron},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
+    console.log(lancement);
     await piloter(app, 'archives.mjs');
     if (lot) await piloter(app, 'film.mjs');
-  } catch (e) {
+    // Rien de plus récent : la 0.1.1 ne doit rien retélécharger.
+    await attendre(3000);
+    if (readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
+  } finally {
     fermer(second.pid as number);
-    throw e;
+    await jusqua('fermeture de la 0.1.1', () => !enVie(second.pid as number), 60_000);
   }
-  // Rien de plus récent : la 0.1.1 ne doit rien retélécharger.
-  await attendre(3000);
-  if (readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
-  fermer(second.pid as number);
-  await jusqua('fermeture de la 0.1.1', () => !enVie(second.pid as number), 60_000);
   if (lot) {
     const vierge = join(travail, 'vierge');
     const sauvegarde = readFileSync(join(profil, 'sauvegarde'), 'utf8');

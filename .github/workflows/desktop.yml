@@ -15,7 +15,6 @@ on:
       - scripts/acp/package.json
       - scripts/acp/bun.lock
       - bun.lock
-      - test/electron/temoin/bun.lock
   workflow_dispatch:
     inputs:
       revision:
@@ -170,14 +169,14 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
-      - name: Retrouver les téléchargements de Bun et des deux versions d’Electron
+      - name: Retrouver les téléchargements de Bun et d’Electron
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: &dependances
-          key: deps-win32-x64-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock', 'test/electron/temoin/bun.lock') }}
+          key: deps-win32-x64-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
           path: |
             ~/.bun/install/cache
             ~/AppData/Local/electron/Cache
-      - name: Vérifier les types, la migration depuis Electron 45 et la coquille
+      - name: Vérifier les types et la coquille Electron
         run: bun scripts/release/qualifier.mjs lot --electron
 
   paquets:

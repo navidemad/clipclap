@@ -6,8 +6,8 @@ Les nouvelles API d’Electron doivent démontrer leur intérêt sur le parcours
 **Décision.** Intégrer le scénario suivant aux essais sur branches, en profil jetable, avec agents simulés
 et données synthétiques. Conserver les preuves de chaque étape, le commit testé et l’empreinte du paquet.
 
-1. Installer la version témoin, créer deux films homonymes, un brouillon, une prise et une tentative incertaine.
-   Appliquer une mise à jour de test signée, migrer et comparer les données. Refuser un paquet altéré.
+1. Installer la première version du Studio, refuser un paquet altéré puis appliquer la mise à jour signée.
+   Vérifier la même version d’Electron dans les deux paquets. Restaurer un film au lancement et refuser un fichier invalide.
 2. Importer une source, transcrire, adapter, produire les images, attendre leur validation, produire les vidéos.
    Pendant ce parcours, changer de film, détruire la fenêtre, couper le moteur puis récupérer un résultat.
    Comparer les compteurs d’envois par tentative et vérifier l’absence de commande en double.

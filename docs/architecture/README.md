@@ -64,8 +64,7 @@ La file reste interne jusqu’à ce que le moteur sache conserver les résultats
 
 Depuis la racine, `bun install --frozen-lockfile` installe l’interface et le workspace `desktop/`
 avant le contrôle des types. Les deux utilisent le même `bun.lock`.
-Les outils IA (`scripts/acp/`) et le témoin Electron 45 (`test/electron/temoin/`) conservent
-leurs installations et leurs verrous indépendants pour la distribution et les tests de migration.
+Les outils IA (`scripts/acp/`) conservent leur installation et leur verrou indépendants pour la distribution.
 
 - Appliquer les [règles du dépôt](../../AGENTS.md), notamment les versions, les tests de régression et la vérification visuelle.
   Exécuter `bun run ci` pour chaque unité, y compris les tests du bureau et les parcours Electron.
