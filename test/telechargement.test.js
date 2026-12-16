@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test } from 'vitest';
 import { afficher } from '../site/telechargement.js';
 
-const depot = 'https://github.com/navidemad/studio-tiktok/releases';
+const depot = 'https://github.com/navidemad/clipclap/releases';
 function publication(version, prefixe = 'ClipClap') {
   const tag = `coquille-v${version}`;
   return {

@@ -211,6 +211,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 ### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
 
+- Vérifié le 16 décembre 2026, le dépôt s'appelle `navidemad/clipclap` (ex `studio-tiktok`, dont GitHub redirige
+  les liens git et de release, pas la page). La page de téléchargement `navidemad.github.io/clipclap` est servie
+  en mode « legacy » depuis la branche `codex/studio-pages`, copie manuelle du contenu de `site/` : fusionner `site/`
+  sur main ne la met pas en ligne. `site/telechargement.js` compare `browser_download_url` à l'adresse du dépôt :
+  après un renommage, la page publiée n'affiche plus que le lien de secours tant que cette branche n'est pas mise à jour.
 - Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
   commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
   dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.

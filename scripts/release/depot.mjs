@@ -6,7 +6,7 @@ import { CLES } from '../../desktop/src/cles.ts';
 import { verifierIndex } from '../../desktop/src/index-signe.ts';
 import { changelog, manifest, releaseBranch } from '../ci/versions.mjs';
 
-export const repo = 'navidemad/studio-tiktok';
+export const repo = 'navidemad/clipclap';
 export const gitAt =
   (cwd) =>
   (...args) =>

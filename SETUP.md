@@ -2,9 +2,9 @@
 
 ## Installer l’application
 
-**[Télécharge le Studio et suis les trois étapes d’installation](https://navidemad.github.io/studio-tiktok/#installation)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
+**[Télécharge le Studio et suis les trois étapes d’installation](https://navidemad.github.io/clipclap/#installation)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
 
-- Si la page ne s’ouvre pas, [télécharge la dernière version sur GitHub](https://github.com/navidemad/studio-tiktok/releases/latest). Choisis le fichier qui finit par `-mac-arm64.dmg` sur Mac ou `-windows-x64.exe` sur Windows.
+- Si la page ne s’ouvre pas, [télécharge la dernière version sur GitHub](https://github.com/navidemad/clipclap/releases/latest). Choisis le fichier qui finit par `-mac-arm64.dmg` sur Mac ou `-windows-x64.exe` sur Windows.
 - Si tu viens de l’extension, [récupère tes films avant de modifier les réglages](#passer-de-lextension-à-lapplication).
 - Si tu utilises déjà le Studio, [retrouve tes films après la mise à jour](#retrouver-tes-films-après-la-mise-à-jour).
 
@@ -25,7 +25,7 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 
 | Ce que tu vois | Que faire |
 | --- | --- |
-| macOS ou Windows ne reconnaît pas le Studio | Ouvre le [guide d’installation](https://navidemad.github.io/studio-tiktok/#installation) et déplie l’aide sous les étapes de ton système. |
+| macOS ou Windows ne reconnaît pas le Studio | Ouvre le [guide d’installation](https://navidemad.github.io/clipclap/#installation) et déplie l’aide sous les étapes de ton système. |
 | macOS signale une app endommagée ou malveillante | Ne l’ouvre pas. Consulte [l’aide Apple](https://support.apple.com/fr-fr/102445). |
 | Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
 | « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
@@ -112,7 +112,7 @@ Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vid
 
 Le Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Tu n’as rien à installer pour monter ton film dans le Studio. Tu peux consulter, modifier et redistribuer ces composants dans les conditions de leurs licences.
 
-- **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions du Studio](https://github.com/navidemad/studio-tiktok/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `Contents/Resources/contenu/licences` dans l’application Mac ou dans `resources/contenu/licences` sous Windows.
+- **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions du Studio](https://github.com/navidemad/clipclap/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `Contents/Resources/contenu/licences` dans l’application Mac ou dans `resources/contenu/licences` sous Windows.
 - **Montage** — Le Studio lance FFmpeg et ffprobe séparément sous GNU GPL 3 ou ultérieure. Suis le lien du Studio vers le lot d’outils correspondant à ta version. Télécharge `sources-ffmpeg-montage-8.1.4.tar.gz` pour obtenir le code, les bibliothèques et la procédure de compilation sans les outils IA. Chaque archive des outils contient également `video/sources` et `video/licences`.
 
 <details>

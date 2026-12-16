@@ -1,4 +1,4 @@
-const depot = 'https://github.com/navidemad/studio-tiktok/releases';
+const depot = 'https://github.com/navidemad/clipclap/releases';
 const systemes = [
   ['Mac Apple Silicon', 'mac-arm64.dmg'],
   ['Windows 64 bits', 'windows-x64.exe'],
@@ -27,7 +27,7 @@ export function afficher(publication) {
   const lien = document.querySelector('#version');
   const resultat = installateurs(publication);
   liste.replaceChildren();
-  const guide = `https://github.com/navidemad/studio-tiktok/blob/${resultat?.tag ?? 'main'}/SETUP.md`;
+  const guide = `https://github.com/navidemad/clipclap/blob/${resultat?.tag ?? 'main'}/SETUP.md`;
   document.querySelector('#licences').href = guide + '#ffmpeg-et-ses-licences';
   lien.hidden = !resultat;
   document.querySelector('#secours').hidden = !!resultat;

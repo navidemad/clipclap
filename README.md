@@ -4,9 +4,9 @@ ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’
 
 ## Installer
 
-**[Télécharger ClipClap](https://navidemad.github.io/studio-tiktok/)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
+**[Télécharger ClipClap](https://navidemad.github.io/clipclap/)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
 
-[Guide d’installation](https://navidemad.github.io/studio-tiktok/#installation) · [Connecter tes comptes](SETUP.md#relier-le-studio-aux-abonnements) · [Reprendre tes films de l’extension](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
+[Guide d’installation](https://navidemad.github.io/clipclap/#installation) · [Connecter tes comptes](SETUP.md#relier-le-studio-aux-abonnements) · [Reprendre tes films de l’extension](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
 
 Le Studio utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ultérieure) et le montage (GPL 3 ou ultérieure). [Consulter les licences et télécharger les sources](SETUP.md#ffmpeg-et-ses-licences).
 
