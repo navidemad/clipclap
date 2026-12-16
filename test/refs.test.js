@@ -218,6 +218,9 @@ describe('une demande partie sans résultat reçu a son propre état', () => {
     expect(stateOf(true, false, 'err', false)).toBe('err');
     expect(cardState(false, 'err', true)).toBe('late');
     expect(STATES.late.word).toBe('à récupérer');
+    // La frise et la carte distinguent la première recherche d’une recherche infructueuse.
+    expect(STATES[stateOf(true, false, 'err', true, true)].word).toBe('introuvable');
+    expect(cardState(true, 'err', true, true)).toBe('unfound');
   });
   test('un ancien fichier ne masque pas une nouvelle demande à récupérer', async () => {
     const { stateOf } = await import('../src/lib/states');

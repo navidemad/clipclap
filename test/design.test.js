@@ -400,8 +400,8 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     expect(bar).toContain('aria-label="Avancement"');
     expect(bar.indexOf('{:else if late}')).toBeGreaterThan(-1);
     expect(bar.indexOf('{:else if late}')).toBeLessThan(bar.indexOf('onclick={next.run}'));
-    // Récupération initiale, nouvel essai après échec ou démarrage de l’étape.
-    expect(bar.match(/<Button[^>]*variant="primary"/g)).toHaveLength(3);
+    // Même commande pour la recherche et son nouvel essai, ou démarrage de l’étape.
+    expect(bar.match(/<Button[^>]*variant="primary"/g)).toHaveLength(2);
     // Les autres blocs de l'écran n'ajoutent pas une seconde action principale
     const others = files.filter(
       (f) => f.name === 'ProduceView.svelte' || (f.name.startsWith('produce/') && f.name !== 'produce/ProduceStatus.svelte'),

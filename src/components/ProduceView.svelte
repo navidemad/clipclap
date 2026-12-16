@@ -87,7 +87,7 @@ const jobOf = (id: string) => J.find((j) => j.id === id);
 const pill = (id: string) => {
   const j = jobOf(id);
   const s = j ? production.st(j) : undefined;
-  return stateOf(!!j, !!j && !!production.ready[j.out], s?.st, s?.pendingResult);
+  return stateOf(!!j, !!j && !!production.ready[j.out], s?.st, s?.pendingResult, s?.collectionFailed);
 };
 let review = $state<QualityReview>();
 const quality = new Quality();

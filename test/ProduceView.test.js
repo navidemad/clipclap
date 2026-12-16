@@ -17,7 +17,7 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
     expect(target.querySelector('[aria-label="À régler"]')).toBeNull();
-    expect(target.querySelector('[aria-label="Avancement"]').textContent).toContain('Récupérer : Planche de Maëlle');
+    expect(target.querySelector('[aria-label="Avancement"]').textContent).toContain('Récupérer l’image · Planche de Maëlle');
     expect(target.textContent).not.toContain('Récupère d’abord le résultat de');
     const card = target.querySelector('article');
     expect(card.textContent).toContain('À récupérer');
@@ -159,7 +159,14 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
     expect(target.querySelector('[aria-labelledby="tFiles"]').textContent).toContain('Copie à terminer');
     expect(target.querySelector('[aria-pressed=true][aria-label^="Scène"]').getAttribute('aria-label')).toMatch(/^Scène 2,/);
     expect(target.querySelector('#detail [aria-label^="Ajouter la vidéo"]').textContent).toContain('Ajouter');
-    expect(top.querySelector('details').open).toBe(true);
+    expect(top.querySelector('details').open).toBe(false);
+    expect(top.textContent).toContain('autres générations');
+    expect(top.textContent).toContain('Miniature TikTok');
+    expect(top.textContent).toContain('Image de départ, scène 3');
+    expect(top.textContent).toContain('valider les images');
+    expect(production.missingImages(production.jobs.find((j) => j.id === 'vid:2')).map((j) => j.out)).toEqual(
+      expect.arrayContaining(['scene:3', 'mini', 'char:MAELLE']),
+    );
     expect(top.querySelector('summary').textContent).toMatch(/Refaire cette vidéo.*1 génération/);
     expect(top.textContent).toContain('dans quelques minutes');
     const status = top.querySelector('[role=status]');

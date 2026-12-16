@@ -674,10 +674,13 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
     };
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
-  const discard = page.getByText('Oublier l’ancienne demande', { exact: true });
+  const discard = page.getByRole('region', { name: 'Avancement' }).getByText('Abandonner la demande de vidéo', { exact: true });
   await discard.waitFor();
   assert.equal(await page.getByText('Générer les vidéos', { exact: true }).count(), 0);
   await discard.click();
+  await page.keyboard.press('Escape');
+  await discard.click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmer l’abandon' }).click();
   await page.getByText('Générer les vidéos', { exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.attempts), []);
 });
@@ -1461,7 +1464,10 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
     .getByRole('button', { name: /Récupérer la vidéo/ })
     .click();
   await page.getByText(/Dernière recherche/).waitFor();
-  await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
+  await page
+    .getByRole('region', { name: 'Avancement' })
+    .getByRole('button', { name: /^Réessayer la récupération/ })
+    .waitFor();
   await page.getByRole('button', { name: 'Ajouter le fichier à la main' }).waitFor();
   const paid = page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ });
   assert.equal(await paid.isVisible(), false);
@@ -1473,7 +1479,10 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
   await page.getByRole('button', { name: /Activité.*erreur non lue/ }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Activité', exact: true }).waitFor();
-  await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
+  await page
+    .getByRole('region', { name: 'Avancement' })
+    .getByRole('button', { name: /^Réessayer la récupération/ })
+    .waitFor();
 });
 
 test('une reconnexion revient à la tâche sans générer avant un clic sur Réessayer', async (page, _sortie, app) => {
@@ -1502,6 +1511,34 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex', check: true }]);
 });
 
+test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur Échap', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('state', id, { jobs: { 'vid:2': { st: 'err', pendingResult: true, request: { id: 'initiale' } } } });
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  const menu = page.locator('#detail summary[aria-label*="Vidéo"]');
+  await menu.click();
+  const action = page
+    .locator('#detail details[open]')
+    .getByRole('button', { name: /Oublier cette demande|Abandonner la demande de vidéo/ });
+  await action.click();
+  const dialog = page.getByRole('dialog', { name: /Abandonner la demande/ });
+  assert.ok(await dialog.isVisible(), 'le menu doit demander confirmation');
+  assert.match(await dialog.innerText(), /Vidéo, scène 2/);
+  await page.keyboard.press('Escape');
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page
+    .locator('#detail')
+    .getByRole('button', { name: /Récupérer la vidéo/ })
+    .waitFor();
+  await menu.click();
+  await action.click();
+  await dialog.getByRole('button', { name: 'Confirmer l’abandon' }).click();
+  await page.getByText('Générer les planches', { exact: true }).first().waitFor();
+});
+
 test('une vidéo sans copie ne bloque plus les images après abandon explicite, sans achat automatique', async (page) => {
   await importFilm(page, film);
   await page.evaluate(async () => {
@@ -1525,15 +1562,17 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   const picker = await choose;
   assert.equal(await picker.element().getAttribute('accept'), 'video/*');
   await picker.setFiles([]);
+  assert.equal(await top.locator('details').evaluate((el) => el.open), false);
+  await top.getByText(/Refaire cette vidéo/).click();
   await top.getByText('Voir l’image à ajouter').click();
   await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:3');
   assert.equal(await top.locator('details').evaluate((el) => el.open), true);
-  const resume = top.getByRole('button', { name: 'Abandonner la demande pour créer l’image' });
+  const resume = top.getByRole('button', { name: 'Abandonner la demande de vidéo' });
   await resume.click();
   await page.keyboard.press('Escape');
-  await top.getByText('Réessayer la récupération').waitFor();
+  await top.getByText(/Réessayer la récupération/).waitFor();
   await resume.click();
-  await page.getByRole('button', { name: 'Abandonner et voir l’image' }).click();
+  await page.getByRole('button', { name: 'Confirmer l’abandon' }).click();
   await page.waitForFunction(() => document.activeElement?.id === 'action-img:3');
   await top.getByText('Générer les images et la miniature').waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), []);
