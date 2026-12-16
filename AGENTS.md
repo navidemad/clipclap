@@ -145,6 +145,8 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   sur Mac, le zoom au clavier et les captures fonctionnent même avec une fenêtre masquée et non activable.
   Seuls les tests de réouverture utilisent `reouverture: true` pour vérifier la visibilité native sans prendre le focus.
   La CI Linux garde les fenêtres ordinaires sur l’écran virtuel Xvfb.
+  Vérifié le 16 décembre 2026, `open -a` active le paquet sur Mac même sans fenêtre visible. Garder `open -g -a`
+  dans le test d’association de fichiers.
 - `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
 - Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
