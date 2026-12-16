@@ -124,7 +124,10 @@ export class Liaisons {
   private ouverts = new Map<string, Ouvert>();
 
   /** `lancement` rend le programme Node et le dossier préparé, ou lève une erreur lisible (outils absents…). */
-  constructor(private lancement: () => { node: string; dossier: string }) {}
+  constructor(
+    private lancement: () => { node: string; dossier: string },
+    private signaler: () => void = () => {},
+  ) {}
 
   get nombre() {
     return this.ouverts.size;
@@ -146,6 +149,7 @@ export class Liaisons {
     });
     const ouvert: Ouvert = { proc };
     this.ouverts.set(id, ouvert);
+    this.signaler();
     const decodeur = new Decodeur();
     let rupture: string | undefined;
     proc.stdout?.on('data', (morceau: Buffer) => {
@@ -163,6 +167,7 @@ export class Liaisons {
       termine = true;
       clearTimeout(ouvert.minuteur);
       this.ouverts.delete(id);
+      this.signaler();
       if (!rupture && decodeur.incomplet) rupture = RUPTURES.illisible;
       emettre({ fin: true, erreur: rupture ?? RUPTURES.sortie });
     };

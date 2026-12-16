@@ -151,10 +151,20 @@ async function ouvrirBloque(reponse) {
   return { app, page, ...JSON.parse(readFileSync(join(donnees, 'pids.json'), 'utf8')) };
 }
 
-test('fermer pendant une génération, puis « Attendre la fin » : l’app et l’hôte continuent', async () => {
+test('la croix masque le Studio, une seconde ouverture le retrouve et « Attendre la fin » préserve l’hôte', async () => {
   const { app, hote, agent } = await ouvrirBloque('attendre');
   try {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+    assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), false);
+    assert.equal(
+      await app.evaluate(({ app, BrowserWindow, powerMonitor }) => {
+        powerMonitor.emit('resume');
+        app.emit('second-instance', {}, [], process.cwd(), {});
+        return BrowserWindow.getAllWindows()[0].isVisible();
+      }),
+      true,
+    );
+    await app.evaluate(({ app }) => app.quit());
     await new Promise((r) => setTimeout(r, 1500));
     assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
     assert.ok(vivant(hote), 'L’hôte a été arrêté alors que l’utilisateur attend la fin');
@@ -168,10 +178,10 @@ test('fermer pendant une génération, puis « Attendre la fin » : l’app et l
   assert.ok(!vivant(hote) && !vivant(agent), 'Le nettoyage après attente doit arrêter le faux hôte et son agent');
 });
 
-test('fermer pendant une génération, puis « Quitter quand même » : l’app se ferme et arrête l’hôte', async () => {
+test('quitter pendant une génération, puis « Quitter quand même » : l’app se ferme et arrête l’hôte', async () => {
   const { app, hote, agent } = await ouvrirBloque('quitter');
   const fermee = new Promise((ok) => app.process().once('exit', ok));
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await app.evaluate(({ app }) => app.quit());
   await fermee;
   const fin = Date.now() + 15000;
   while ((vivant(hote) || vivant(agent)) && Date.now() < fin) await new Promise((r) => setTimeout(r, 100));

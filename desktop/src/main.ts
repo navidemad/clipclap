@@ -5,7 +5,21 @@ import { realpath, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, Menu, type MenuItemConstructorOptions, Notification, protocol, session, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  Menu,
+  type MenuItemConstructorOptions,
+  Notification,
+  nativeImage,
+  powerMonitor,
+  powerSaveBlocker,
+  protocol,
+  session,
+  shell,
+  Tray,
+} from 'electron';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
 import type { Media } from '../../src/lib/platform/projets.ts';
@@ -13,7 +27,7 @@ import { apercu, lireVideo } from './apercu.ts';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { Dossiers } from './dossiers.ts';
-import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee } from './fermeture.ts';
+import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
@@ -73,6 +87,11 @@ let fenetre: BrowserWindow | null = null;
 let occupation: () => Occupation = () => ({ liaisons: 0, transferts: 0 });
 let fermetureAutorisee = false;
 let fermetureEnDemande = false;
+let masquee = false;
+let arrierePlan = false;
+let auPremierPlan = () => {};
+let navigation = () => {};
+let actualiser = () => {};
 
 // Hors paquet, STUDIO_FERMETURE (attendre ou quitter) répond à la place de l'utilisateur dans les tests.
 async function confirmerFermeture(raison: string) {
@@ -260,10 +279,21 @@ function ouvrir() {
       spellcheck: true,
     },
   });
-  fenetre.once('ready-to-show', () => fenetre?.show());
+  const ouverte = fenetre;
+  ouverte.once('ready-to-show', () => {
+    if (!masquee && fenetre === ouverte) ouverte.show();
+  });
+  ouverte.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) navigation();
+  });
   fenetre.on('close', (event) => {
     if (fermetureAutorisee) return;
     event.preventDefault();
+    if (raisonOccupee(occupation()) && arrierePlan) {
+      masquee = true;
+      ouverte.hide();
+      return;
+    }
     void demanderFermeture();
   });
   fenetre.on('closed', () => {
@@ -273,13 +303,11 @@ function ouvrir() {
   void fenetre.loadURL(PAGE);
 }
 
-app.on('second-instance', () => {
-  if (!fenetre) return;
-  if (fenetre.isMinimized()) fenetre.restore();
-  fenetre.focus();
+app.on('second-instance', () => auPremierPlan());
+app.on('activate', () => auPremierPlan());
+app.on('window-all-closed', () => {
+  if (!fermetureAutorisee && !raisonOccupee(occupation())) app.quit();
 });
-
-app.on('window-all-closed', () => app.quit());
 
 // Vérifie le canal « coquille » au lancement puis toutes les 30 minutes. Une version prête s'installe
 // à la fermeture de l'app, ou tout de suite si l'utilisateur clique sur la notification.
@@ -402,19 +430,22 @@ void app.whenReady().then(() => {
   };
   // Deux ports peuvent se chevaucher. Sous Windows, un hôte retient son répertoire jusqu’à sa sortie.
   let dossierLiaison: string | undefined;
-  const liaisons = new Liaisons(() => {
-    const chemins = executables();
-    dossierLiaison ??= preparerLiaison({
-      source: sourceLiaison(),
-      outils: outils.dossier,
-      chemins,
-      donnees,
-      cle: `${app.getVersion()}-${surcharge ? 'local' : __CONFIG__.outils}`,
-      // En développement, les scripts changent sans que la version change.
-      toujours: !app.isPackaged,
-    });
-    return { node: chemins.node, dossier: dossierLiaison };
-  });
+  const liaisons = new Liaisons(
+    () => {
+      const chemins = executables();
+      dossierLiaison ??= preparerLiaison({
+        source: sourceLiaison(),
+        outils: outils.dossier,
+        chemins,
+        donnees,
+        cle: `${app.getVersion()}-${surcharge ? 'local' : __CONFIG__.outils}`,
+        // En développement, les scripts changent sans que la version change.
+        toujours: !app.isPackaged,
+      });
+      return { node: chemins.node, dossier: dossierLiaison };
+    },
+    () => actualiser(),
+  );
   const generations = new Generations(liaisons);
   const moteur = new Moteur(donnees, (t, signal) => generations.executer(t, signal));
   void moteur.projets({ nom: 'active', args: [] }).then(
@@ -423,6 +454,7 @@ void app.whenReady().then(() => {
   );
   const montages = new Montages(donnees, moteur, telechargements, executables, (etat) => {
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:montage', etat);
+    actualiser();
   });
   servir(racine, moteur, montages);
   brancherPont({
@@ -455,10 +487,50 @@ void app.whenReady().then(() => {
       if (!outils.prets()) void installerOutils();
     }, __CONFIG__.intervalle);
   }
-  ouvrir();
-  fenetre?.webContents.on('did-start-navigation', (details) => {
-    if (details.isMainFrame && !details.isSameDocument) void moteur.projets({ nom: 'abandonner', args: [] }).catch(() => {});
+  navigation = () => {
+    void moteur.projets({ nom: 'abandonner', args: [] }).catch(() => {});
+  };
+  auPremierPlan = () => {
+    if (fermetureAutorisee) return;
+    masquee = false;
+    if (!fenetre) return ouvrir();
+    if (fenetre.isMinimized()) fenetre.restore();
+    fenetre.show();
+    fenetre.focus();
+  };
+  let icone: Tray | undefined;
+  if (process.platform === 'darwin' || process.platform === 'win32') {
+    try {
+      const image = nativeImage.createFromPath(join(racine, 'icon128.png'));
+      if (!image.isEmpty()) {
+        icone = new Tray(image.resize({ width: 18, height: 18 }));
+        icone.setToolTip('Studio local');
+        icone.on('click', () => auPremierPlan());
+        icone.setContextMenu(
+          Menu.buildFromTemplate([
+            { label: 'Ouvrir le Studio', click: () => auPremierPlan() },
+            { type: 'separator' },
+            { label: 'Quitter le Studio', click: () => app.quit() },
+          ]),
+        );
+      }
+    } catch {
+      log.warn('Icône du Studio indisponible');
+    }
+  }
+  arrierePlan = Boolean(icone) || process.platform !== 'win32';
+  const veille = new Veille(powerSaveBlocker);
+  actualiser = () => veille.suivre(occupation());
+  powerMonitor.on('resume', () => {
+    actualiser();
+    void moteur.projets({ nom: 'active', args: [] }).catch(() => log.warn('Vérifie le moteur après la veille.'));
   });
+  app.on('before-quit', (e) => {
+    if (fermetureAutorisee) return;
+    e.preventDefault();
+    void demanderFermeture();
+  });
+  ouvrir();
   log.info(
     `Studio local ${app.getVersion()} démarré (Electron ${process.versions.electron}, Node ${process.versions.node}, Chromium ${process.versions.chrome})`,
   );
@@ -472,6 +544,9 @@ void app.whenReady().then(() => {
     event.preventDefault();
     if (arretEnCours) return;
     arretEnCours = true;
+    actualiser = () => {};
+    veille.liberer();
+    icone?.destroy();
     void Promise.allSettled([
       liaisons.toutArreter(),
       moteur.fermer(),

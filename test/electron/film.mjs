@@ -12,8 +12,8 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
   const { app, downloads } = await lancer(dir, lot);
   try {
     const ffmpeg = join(lot, JSON.parse(await readFile(join(lot, 'outils.json'), 'utf8')).chemins.ffmpeg);
-    const page = await app.firstWindow();
-    const win = await app.browserWindow(page);
+    let page = await app.firstWindow();
+    let win = await app.browserWindow(page);
     const capture = async (nom, w = 1440) => {
       if (!process.env.STUDIO_CAPTURES) return;
       await win.evaluate((b, w) => b.setContentSize(w, 1000), w);
@@ -58,6 +58,13 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await page.getByRole('button', { name: 'Créer le MP4', exact: true }).click();
     await page.getByText(/Montage · \d+ %/).waitFor();
     await capture('cours');
+    // Le montage doit continuer même si le contexte JavaScript visible disparaît complètement.
+    await win.evaluate((b) => b.destroy());
+    const nouvelle = app.waitForEvent('window', { timeout: 15000 });
+    await app.evaluate(({ app }) => app.emit('second-instance', {}, [], process.cwd(), {}));
+    page = await nouvelle;
+    win = await app.browserWindow(page);
+    await page.locator('nav [data-project]').first().click();
     const message = page.getByRole('status', { name: 'Dernier montage' });
     await message.waitFor({ timeout: 60000 });
     assert.match(await message.innerText(), /Dernier MP4 vérifié/);
