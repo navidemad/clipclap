@@ -217,7 +217,8 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   un index non signé, une version égale ou plus ancienne, un fichier dont la taille ou l'empreinte diffère.
 - La version prête s'installe à la fermeture (SIGTERM sous Mac, WM_CLOSE sous Windows déclenchent `will-quit`).
   Pour modifier `desktop/src/mise-a-jour.ts`, `installer.ts` ou `index-signe.ts`, relancer l'essai de bout en bout :
-  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts` (deux constructions, environ 3 minutes sur Mac).
+  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts`. Seuls les deux installateurs jetables
+  de cet essai sont sans compression. Conserver la compression des paquets de distribution.
 
 ### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
 
