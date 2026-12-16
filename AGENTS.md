@@ -227,7 +227,7 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   Vérifié en décembre 2026 avec Bun 1.4.5, `--frozen-lockfile` accepte une version du workspace périmée.
   La préparation de release régénère donc `bun.lock` hors ligne. La CI n’y accepte que la nouvelle version du bureau.
   Elle refuse aussi une base périmée. Voir la skill `studio-livrer-version`.
-- Garde `scripts/acp` et `test/electron/temoin` hors des workspaces, chacun avec son propre verrou.
+- Garde `scripts/acp` hors des workspaces avec son propre verrou.
 - Vérifié en décembre 2026 sous Windows, le processus Bun de qualification a résolu Electron dans son cache
   global sans `dist/LICENSE`. Résoudre le paquet depuis `desktop/` dans un nouveau processus Node après installation.
 - La fusion ne publie rien. `bun run release publish` retrouve le commit de fusion de la dernière
@@ -236,8 +236,8 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   `publier.yml` attend le commit complet et l’empreinte des fichiers testés. Il réserve la clé à la signature
   après les tests Windows et publie le canal en dernier. Ne pas déclencher ce workflow à la main.
 - Vérifié le 16 décembre 2026, définir `STUDIO_OUTILS_REELS` pour inclure le film complet dans l’essai de mise à jour.
-  Après la migration du témoin 45, le pilote choisit « Revenir à Téléchargements » dans le profil jetable.
-  Sans ce choix, l’ancien dossier sans autorisation bloque le rendu. Voir le [parcours installé](docs/architecture/qualification-46.md).
+  Les deux paquets utilisent la version d’Electron épinglée dans `desktop/package.json`.
+  Le [parcours installé](docs/architecture/qualification-46.md) restaure un film avant de lancer la production d’un autre.
 - Sans compte Apple : electron-builder 26.18.1 avec `identity: '-'` et `hardenedRuntime: false` produit une signature
   ad hoc qui passe `codesign --verify --deep --strict`. Sur une PR, electron-builder saute cette signature sauf avec
   `CSC_FOR_PULL_REQUEST=true` : l'app modifiée échoue alors à codesign (« code has no resources but signature indicates

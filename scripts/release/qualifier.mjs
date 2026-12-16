@@ -90,15 +90,14 @@ export function qualify(dir, output, version, measures = false) {
   if (installed.empreinte !== id || installed.cible !== `${process.platform}-${process.arch}`)
     throw new Error('Lot incompatible avec cette application.');
   run(dir, ['bun', 'desktop/outils/assembler.ts', 'verifier', tools]);
-  run(join(dir, 'test/electron/temoin'), ['bun', 'install', '--frozen-lockfile']);
   if (mac) {
-    run(dir, ['bun', 'run', 'ci'], { STUDIO_PROFIL_45: '1' });
+    run(dir, ['bun', 'run', 'ci']);
   } else {
     run(dir, ['bun', 'install', '--frozen-lockfile']);
     run(dir, ['bun', 'run', 'build']);
     run(desktop, ['bun', 'run', 'check']);
     run(desktop, ['bun', 'run', 'build']);
-    run(dir, ['bun', 'run', 'test:electron'], { STUDIO_PROFIL_45: '1' });
+    run(dir, ['bun', 'run', 'test:electron']);
   }
   run(dir, ['node', '--test', 'test/electron/sources.mjs']);
   run(dir, ['node', '--test', 'test/electron/rendu.mjs', 'test/electron/film.mjs'], real);
