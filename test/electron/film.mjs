@@ -90,7 +90,10 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     assert.ok((await realpath(fichier)).startsWith(await realpath(downloads)) && fichier.endsWith('film.mp4'));
     const original = await readFile(fichier);
     await page.getByText('Recréer le MP4', { exact: true }).click();
-    await page.getByText('Arrêter le montage', { exact: true }).click();
+    // Sur ce film court, le rendu peut finir avant que le bouton cesse de bouger sous la souris.
+    const arret = page.getByRole('button', { name: 'Arrêter le montage', exact: true });
+    await arret.waitFor({ state: 'visible' });
+    await arret.press('Enter');
     await page.getByText(/Montage arrêté/).waitFor();
     await capture('arret');
     assert.deepEqual(await readFile(fichier), original);

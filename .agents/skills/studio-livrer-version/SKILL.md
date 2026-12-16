@@ -80,7 +80,12 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
    `gh workflow run desktop.yml --ref <branche>`. Il vérifie Windows sans publier. Note le commit et
    les résultats distincts dans la PR. Si l’installation change, mets à jour `SETUP.md`.
    Le job Ubuntu réutilise le lot Windows ou, à défaut, la compilation FFmpeg de la recette.
-   Pour mesurer le gain, relance sur la même branche. Les caches d’essai ne servent jamais à publier.
+   Sur deux postes Windows distincts, vérifier les jobs `electron` (types, témoin et tests de la coquille) et
+   `paquets` (rendu, mise à jour, licences, installateur sans compression conservé un jour et liaison).
+   Pour rejouer en série avec compression, ajouter `-f complet=true`. C’est aussi le parcours des mesures,
+   des révisions explicites et de la branche de release. La publication ne lit aucun de ces caches d’essai.
+   Sur `main`, les changements des entrées du cache lancent le workflow pour alimenter les branches.
+   Pour mesurer le gain, comparer les durées totales et les étapes de restauration sur deux essais du même commit.
 4. Fusion seulement sur demande.
 
 ## 5. Publier sur demande explicite
