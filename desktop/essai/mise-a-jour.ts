@@ -84,9 +84,13 @@ function versionInstallee(app: string) {
       ? execFileSync('/usr/bin/plutil', ['-extract', 'CFBundleShortVersionString', 'raw', '-o', '-', join(app, 'Contents', 'Info.plist')])
           .toString()
           .trim()
-      : execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Item -LiteralPath '${app}').VersionInfo.ProductVersion`])
+      : // electron-builder écrit une version Windows en quatre parties (0.1.0.0) : seules les trois premières comptent.
+        execFileSync('powershell', ['-NoProfile', '-Command', `(Get-Item -LiteralPath '${app}').VersionInfo.ProductVersion`])
           .toString()
-          .trim();
+          .trim()
+          .split('.')
+          .slice(0, 3)
+          .join('.');
   } catch {
     return '';
   }
