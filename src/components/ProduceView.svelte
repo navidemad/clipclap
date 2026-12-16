@@ -21,7 +21,7 @@ import SheetList from './produce/SheetList.svelte';
 import QualityReview from './QualityReview.svelte';
 import TakeHistory from './TakeHistory.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
-import { card } from './ui';
+import { sectionHead } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
@@ -178,8 +178,8 @@ function show(j: Job) {
        sans déplacer la page. Les livrables passent sous le film. -->
   <div class="grid grid-cols-[minmax(0,1fr)_336px] items-start gap-5">
       <!-- Au montage, garder le cadre vertical même pour les clips les plus courts. -->
-      <section aria-labelledby="tFilm" class="{card} grid min-w-0 grid-cols-1 gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
+      <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">
+        <div class={sectionHead}>
           <h2 id="tFilm" tabindex="-1" class="scroll-mt-8 text-lg font-semibold">Le film</h2>
           <span class="grow text-sm text-fg-muted">{sceneCount(timeline.length)}, {totalDur}</span>
           <Button variant="secondary" size={d3 ? 'md' : 'sm'} onclick={() => (tiktok = true)}>Aperçu TikTok</Button>
@@ -197,8 +197,8 @@ function show(j: Job) {
         {/key}
       {/if}
 
-    <section class="{card} col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
-      <h2 id="tFinish" class="text-lg font-semibold">Finitions</h2>
+    <section class="col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
+      <h2 id="tFinish" class="{sectionHead} text-lg font-semibold">Finitions</h2>
   {#key P.id}
     <DialogueCheck scenes={P.scenes} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
   {/key}

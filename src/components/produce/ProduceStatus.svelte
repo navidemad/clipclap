@@ -8,7 +8,7 @@ import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import MediaProgress from '../MediaProgress.svelte';
 import QualityReview from '../QualityReview.svelte';
-import { card } from '../ui';
+import { sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -43,6 +43,16 @@ let {
 let discard = $state<DiscardDialog>();
 let confirmation = $state<GenerationDialog>();
 const P = $derived(production.pkg);
+// Le titre dit ce que la section attend de toi : un geste, de la patience ou la suite.
+const heading = $derived(
+  late || problems.length
+    ? 'À faire maintenant'
+    : production.progress.montage || rendu?.etape
+      ? 'Suivi du montage'
+      : production.running
+        ? 'Suivi de la production'
+        : 'Prochaine étape',
+);
 const J = $derived(production.jobs);
 const montage = window.studio?.montage;
 const counts = $derived.by(() => {
@@ -87,7 +97,8 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
 
 {#if P}
-<section aria-label="Avancement" class="{card} grid gap-4">
+<section aria-label="Avancement" class="grid gap-4">
+  <h2 class="{sectionHead} text-lg font-semibold">{heading}</h2>
   <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
@@ -227,7 +238,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     </div>
   {/if}
 
-  <div class="grid auto-cols-fr grid-flow-col gap-5">
+  <div class="grid auto-cols-fr grid-flow-col gap-5 border-t border-border-subtle pt-4">
     {#each counts as [name, [a, b]] (name)}
       <div>
         <div class="flex justify-between text-xs"><span class="text-fg-muted">{name}</span><b class="tabular-nums">{a} sur {b}</b></div>

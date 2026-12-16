@@ -2,7 +2,7 @@
 import { type Job, production, projects } from '@/lib/production.svelte';
 import JobActions from '../JobActions.svelte';
 import Thumb from '../Thumb.svelte';
-import { fieldInline } from '../ui';
+import { fieldInline, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 
 // Planches des personnages : en tête de Produire tant qu'il en manque, sous le film ensuite.
@@ -23,7 +23,7 @@ const previous = $derived(projects.list.filter((item) => item.key.startsWith('pk
 
 {#if chars.length}
   <section aria-labelledby="tChars" class="grid gap-3">
-    <div class="flex flex-wrap items-baseline gap-3">
+    <div class={sectionHead}>
       <h2 id="tChars" class="text-lg font-semibold">Personnages</h2>
       <p class="text-sm text-fg-muted">Chaque film garde ses propres planches.</p>
     </div>
