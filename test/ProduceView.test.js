@@ -27,7 +27,7 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     shortcut.click();
     expect(collect).toHaveBeenCalledExactlyOnceWith(id);
     collect.mockClear();
-    const menu = card.querySelector('details');
+    const menu = card.querySelector('[role=menu]');
     for (const action of ['Allonger le délai', 'une génération de plus', 'Demander une nouvelle image']) {
       expect(menu.textContent).toContain(action);
     }
