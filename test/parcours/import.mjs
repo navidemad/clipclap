@@ -66,14 +66,14 @@ test('aucun import ne peut partir avant l’ouverture de la base de projets', as
     while (!w.startDB) await new Promise((r) => setTimeout(r, 20));
   });
   await page.getByText('Ouverture des projets…').waitFor();
-  assert.equal(await page.getByText('Importer un package', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Importer un film ou un package', { exact: true }).count(), 0);
   await win.evaluate((w) => w.startDB(true));
   await importFilm(page, film);
 });
 
 test('l’import se ferme au clavier, par la croix et au clic extérieur sans conserver le texte abandonné', async (page) => {
-  const open = page.getByRole('button', { name: 'Importer un package', exact: true });
-  const modal = page.getByRole('dialog', { name: 'Importer un package' });
+  const open = page.getByRole('button', { name: 'Importer un film ou un package', exact: true });
+  const modal = page.getByRole('dialog', { name: 'Importer un film ou un package' });
   for (const method of ['escape', 'croix', 'voile']) {
     await open.click();
     const text = modal.locator('textarea');
@@ -99,7 +99,7 @@ test('un fichier déposé sur la page reste modifiable, même après un refus', 
       },
       [event, name, type],
     );
-  assert.equal(await page.getByRole('button', { name: 'Importer un package', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Importer un film ou un package', exact: true }).count(), 1);
   await drag('dragenter', 'video.mp4', 'video/mp4');
   assert.equal(await overlay.count(), 0);
   await drag('dragenter', 'film.html', 'text/html');
@@ -128,7 +128,7 @@ test('un fichier déposé sur la page reste modifiable, même après un refus', 
 });
 
 test('la fin de lecture d’un ancien fichier ne remplace pas une correction plus récente', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   await page.evaluate(() => {
     File.prototype.text = () =>
       new Promise((resolve) => {
@@ -145,7 +145,7 @@ test('la fin de lecture d’un ancien fichier ne remplace pas une correction plu
 });
 
 test('une écriture refusée conserve le package pour un nouvel essai sans double import', async (page, _downloads, app) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   await page.locator('#importText').fill(film);
   await page.getByText('Analyser le texte').click();
   const win = await app.browserWindow(page);
@@ -168,7 +168,7 @@ test('une écriture refusée conserve le package pour un nouvel essai sans doubl
 });
 
 test('coller une correction au milieu du package conserve le reste du texte', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   const field = page.locator('#importText');
   await field.fill(film);
   const nativePaste = await field.evaluate((input) => {
@@ -185,7 +185,7 @@ test('coller une correction au milieu du package conserve le reste du texte', as
 });
 
 async function importFilm(page, text) {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   await page.locator('#importText').fill(text);
   await page.getByText('Analyser le texte').click();
   await page.getByText('Importer ce package').click();
@@ -316,7 +316,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   });
   await page.reload();
   assert.match(await page.getByRole('alert').innerText(), /autre fenêtre/);
-  assert.equal(await page.getByText('Importer un package', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Importer un film ou un package', { exact: true }).count(), 0);
   await other.close();
   await page.reload();
   await page.locator('nav[aria-label=Projets] [data-project]').click();
@@ -439,7 +439,7 @@ test('la lecture se poursuit entre deux clips consécutifs même si le premier l
 });
 
 test('un film à une scène reste au singulier de l’import à la frise', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/claude-decembre.html');
   const confirm = page.getByText('Importer ce package');
   await confirm.waitFor();
@@ -823,7 +823,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   await page.getByText(/réservée à une installation vide/).waitFor();
   assert.doesNotMatch(await page.getByRole('dialog').innerText(), /cassé\.studio-local/);
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Importer un package', exact: true }).click();
+  await page.getByRole('button', { name: 'Importer un film ou un package', exact: true }).click();
   await page.locator('dialog[open] input[type=file]').setInputFiles(archive);
   await page.getByText(/réservée à une installation vide/).waitFor();
   assert.equal(await page.locator('dialog[open]').count(), 1);
@@ -963,7 +963,7 @@ test('le tiroir suit la poignée, revient après une hésitation et se ferme apr
 });
 
 test('la touche Entrée ouvre directement l’import et le mouvement réduit conserve seulement le fondu', async (page) => {
-  const button = page.getByRole('button', { name: 'Importer un package', exact: true });
+  const button = page.getByRole('button', { name: 'Importer un film ou un package', exact: true });
   const modal = page.getByRole('dialog');
   await button.press('Enter');
   assert.equal(await modal.evaluate((el) => el.getAnimations().length), 0);
@@ -1461,6 +1461,8 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   const picker = await choose;
   assert.equal(await picker.element().getAttribute('accept'), 'video/*');
   await picker.setFiles([]);
+  await top.getByText('Voir l’image à ajouter').click();
+  await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:3');
   await top.getByText('Terminer les images').click();
   const resume = top.getByRole('button', { name: 'Abandonner la demande pour créer l’image' });
   await resume.click();

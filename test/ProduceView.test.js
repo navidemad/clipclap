@@ -146,6 +146,15 @@ test('une copie disque manquante se répare au-dessus du film sans la confondre 
     expect(target.querySelector('[aria-pressed=true][aria-label^="Scène"]').getAttribute('aria-label')).toMatch(/^Scène 2,/);
     expect(target.querySelector('#detail [aria-label^="Ajouter un fichier"]').textContent).toContain('Ajouter');
     expect(top.querySelector('details').open).toBe(false);
+    const status = top.querySelector('[role=status]');
+    expect(status.textContent).toContain('1 tâche');
+    expect(status.compareDocumentPosition(top.querySelector('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(top.textContent).toContain('écrire dans le dossier');
+    const choose = vi.spyOn(production, 'chooseOutDir').mockResolvedValue();
+    const directory = [...top.querySelectorAll('button')].find((b) => b.textContent.includes('dossier'));
+    directory.click();
+    expect(choose).toHaveBeenCalledOnce();
+    expect(save).not.toHaveBeenCalled();
     const buttons = [...top.querySelectorAll('button')];
     buttons.find((b) => b.textContent.includes('Télécharger les médias')).click();
     expect(save).toHaveBeenCalledOnce();

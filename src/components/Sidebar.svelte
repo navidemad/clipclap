@@ -87,9 +87,8 @@ async function submit(e: SubmitEvent) {
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"></path></svg>
       Nouveau projet
     </Button>
-    <Button variant="ghost" onclick={onimport}>
-      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-      Importer un package
+    <Button variant="ghost" size="sm" onclick={onimport}>
+      Importer un film ou un package
     </Button>
   </div>
   <nav aria-label="Projets" class="flex min-h-28 flex-1 flex-col gap-1 overflow-y-auto border-t border-border-subtle pt-3">

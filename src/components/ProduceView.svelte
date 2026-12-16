@@ -150,7 +150,7 @@ function show(j: Job) {
   requestAnimationFrame(() => {
     const target = document.getElementById(j.group === 'scene' ? 'detail' : `job-${j.id}`);
     target?.scrollIntoView({ block: 'center' });
-    document.getElementById(`action-${j.id}`)?.focus({ preventScroll: true });
+    (document.getElementById(`action-${j.id}`) ?? document.getElementById(`thumb-${j.id}`))?.focus({ preventScroll: true });
   });
 }
 </script>

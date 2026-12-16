@@ -25,7 +25,7 @@ async function exportFilm(dir, music = false) {
   try {
     const page = await app.firstWindow();
     page.setDefaultTimeout(10000);
-    await page.getByText('Importer un package', { exact: true }).first().click();
+    await page.getByText('Importer un film ou un package', { exact: true }).first().click();
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce package').click();
     for (const [i, file] of clips.entries()) {
