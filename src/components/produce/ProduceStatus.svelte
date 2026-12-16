@@ -130,7 +130,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
       {:else if d3 && reviewed.some(c=>c.report?.warnings.length)}
-        <span class="text-sm text-fg-muted">Vidéos disponibles. Vérifie les alertes avant le montage.</span>
+        <span role="status" class="text-sm text-fg-muted">Vidéos disponibles. Vérifie les alertes avant le montage.</span>
       {:else if d3 && left}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left}
@@ -151,9 +151,14 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
   </div>
   <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
     {#if !production.progress.montage && (!active.length || problems.length)}
-      {d3 && !production.running && !problems.length ? 'Vidéos disponibles. Consulte le contrôle qualité avant le montage.' : verdict(production.running, [], problems.length)}
+      {d3 && !production.running && !problems.length ? '' : verdict(production.running, [], problems.length)}
     {/if}
   </p>
+  {#if production.operationError}
+    <Notice tone="danger">{production.operationError}
+      {#snippet aside()}<Button size="sm" onclick={()=>production.operationError=''}>Fermer</Button>{/snippet}
+    </Notice>
+  {/if}
   {@render children()}
   {#if pilot && !production.running && !late && !problems.length}
     {@const clip = production.urls[pilot.out]}

@@ -58,6 +58,6 @@ export async function finishRestore() {
     await put('state', pendingSettings, null);
     return pending.summary;
   } catch {
-    throw new Error('Tes projets sont copiés. Recharge la page pour terminer la restauration des réglages');
+    throw new Error('Tes projets sont copiés. Redémarre le Studio pour terminer la restauration des réglages');
   }
 }

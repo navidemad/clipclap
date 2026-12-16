@@ -314,7 +314,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
     void navigator.locks.request('studio-local', () => new Promise(() => {}));
   });
   await page.reload();
-  assert.match(await page.getByRole('alert').innerText(), /autre onglet/);
+  assert.match(await page.getByRole('alert').innerText(), /autre fenêtre/);
   assert.equal(await page.getByText('Importer un package', { exact: true }).count(), 0);
   await other.close();
   await page.reload();
@@ -797,11 +797,14 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
     .setInputFiles({ name: 'cassé.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
   const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await dialog.getByRole('alert').waitFor();
+  assert.match(await dialog.innerText(), /cassé\.studio-local/);
+  assert.match(await dialog.innerText(), /Importer un package/);
   const next = page.waitForEvent('filechooser');
   await dialog.getByRole('button', { name: 'Choisir un autre fichier' }).click();
   await (await next).setFiles(archive);
   await page.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
   await page.getByText(/réservée à une installation vide/).waitFor();
+  assert.doesNotMatch(await page.getByRole('dialog').innerText(), /cassé\.studio-local/);
   assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
 });
@@ -919,10 +922,14 @@ test('le tiroir suit la poignée, revient après une hésitation et se ferme apr
     await page.mouse.move(x, y + 10);
     await page.mouse.down();
     await page.mouse.move(x + distance, y + 10);
-    assert.ok(Math.abs((await heading.boundingBox()).x - x - distance) < 1);
+    // Electron peut livrer le dernier pointermove à la trame suivante, en particulier en CI parallèle.
+    await page.waitForFunction(
+      (expected) => Math.abs(document.querySelector('dialog[open] h2').getBoundingClientRect().x - expected) < 1,
+      x + distance,
+    );
     await page.mouse.up();
     if (distance === 4) {
-      await heading.hover();
+      await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
       assert.ok(Math.abs((await heading.boundingBox()).x - x) < 1);
     }
   }
@@ -1366,6 +1373,9 @@ test('une copie vidéo absente laisse les trois issues visibles sans renvoyer de
   await page.getByRole('dialog', { name: 'Nouvelle génération' }).waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'grok', collect: 'initiale' }]);
+  await page.getByRole('button', { name: /Activité.*erreur non lue/ }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Activité', exact: true }).waitFor();
   await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
 });
 

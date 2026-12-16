@@ -127,7 +127,7 @@ async function submit(e: SubmitEvent) {
         {name}</button
       >
     {/each}
-    <a href="/kit.html" target="_blank" rel="noopener noreferrer" title="Ouvrir le Kit UI dans un nouvel onglet"
+    <a href="/kit.html" target="_blank" rel="noopener noreferrer" title="Ouvrir le Kit UI dans une nouvelle fenêtre"
       class="flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-sunk">
       <PanelsTopLeft size={19} strokeWidth={1.8} class="text-fg-muted" aria-hidden="true" />
       Kit UI
