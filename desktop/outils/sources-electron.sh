@@ -32,7 +32,7 @@ git -C "$travail/code" -c core.autocrlf=false add -f -A
 test "$(git -C "$travail/code" write-tree)" = "$arbre"
 git -C "$travail/code" apply --check "$PWD/link_with_loader_path.patch"
 git -C "$travail/code" archive --prefix=ffmpeg/ "$arbre" | tar xf -
-for cible in mac/arm64 mac/x64 win/x64; do
+for cible in mac/arm64 win/x64; do
   h="ffmpeg/chromium/config/Chrome/$cible/config.h"
   grep -Fx '#define FFMPEG_LICENSE "LGPL version 2.1 or later"' "$h"
   grep -Fx '#define CONFIG_NONFREE 0' "$h"

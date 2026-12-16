@@ -1,0 +1,102 @@
+name: Publier le Studio
+run-name: Publier le Studio depuis ${{ inputs.commit }}
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit complet de fusion de la PR de release
+        type: string
+        required: true
+      empreinte:
+        description: Empreinte du lot qualifié par bun run release publish
+        type: string
+        required: true
+
+concurrency:
+  group: studio-coquille
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  COMMIT: ${{ inputs.commit }}
+  EMPREINTE: ${{ inputs.empreinte }}
+
+jobs:
+  controler:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions: &publication
+      actions: read
+      contents: write # Lire les brouillons
+      pull-requests: read
+    steps:
+      - &sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - &selection
+        name: Garder la dernière PR de release fusionnée, même si main a avancé
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$COMMIT"
+          test "$(git log -1 --first-parent --format=%H -- CHANGELOG.md)" = "$COMMIT"
+          git checkout --detach "$COMMIT"
+      - &bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Vérifier la PR, le canal et les empreintes, puis extraire le lot Windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun scripts/release/ci.mjs windows lot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: outils-windows
+          path: lot/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  windows:
+    needs: controler
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - *sources
+      - *selection
+      - *bun
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: outils-windows
+          path: lot
+      - run: bun scripts/release/qualifier.mjs lot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installateur
+          path: lot/*.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  signer:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions: *publication
+    steps:
+      - *sources
+      - *selection
+      - *bun
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: installateur
+          path: lot
+      - name: Signer les index, publier les outils puis les paquets et mettre à jour le canal en dernier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STUDIO_UPDATE_KEY: ${{ secrets.STUDIO_UPDATE_KEY }}
+        run: bun scripts/release/ci.mjs publier lot

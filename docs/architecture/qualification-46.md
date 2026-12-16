@@ -26,8 +26,8 @@ expliquent les choix de moteur et de chargement des fichiers.
 ## Vérifier les révisions
 
 La colonne « Paquets » donne le commit testé sur la branche et ouvre son rapport macOS arm64 et Windows x64.
-La dernière colonne donne le commit de fusion et la CI sur `main`. Les paquets Intel sont construits sans exécution
-sur un Mac Intel. La [PR #6](https://github.com/navidemad/studio-tiktok/pull/6) de parallélisation est antérieure aux fusions de cette série.
+La dernière colonne donne le commit de fusion et la CI sur `main`. Lors de ces essais, les paquets Intel ont été construits
+sans être exécutés sur un Mac Intel. La [PR #6](https://github.com/navidemad/studio-tiktok/pull/6) de parallélisation est antérieure aux fusions de cette série.
 
 | Phase | PR | Contrôle principal | Paquets | CI après fusion |
 | --- | --- | --- | --- | --- |

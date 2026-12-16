@@ -1,6 +1,6 @@
 # Installer Studio local sur Mac ou Windows
 
-Studio local est une application de bureau pour **Mac** (Apple Silicon ou Intel) et **Windows 64 bits (x64)**.
+Studio local est une application de bureau pour **Mac** (Apple Silicon, M1 et suivants) et **Windows 64 bits (x64)**.
 Elle se met à jour toute seule. Tes projets restent sur cet ordinateur. Les services IA reçoivent les éléments que tu leur envoies.
 
 Le montage intégré et le travail en arrière-plan sont disponibles à partir de la version 0.9.3. Si tu ne les vois pas encore, tu peux toujours [préparer le montage avec un script](#utiliser-un-script-de-montage).
@@ -11,7 +11,7 @@ Télécharge la dernière version dans les [Releases](https://github.com/navidem
 
 **Mac**
 
-1. Ouvre le fichier `.dmg` de ton Mac : `arm64` pour un Mac Apple Silicon (M1 et suivants), `x64` pour un Mac Intel.
+1. Ouvre le fichier qui se termine par `-mac-arm64.dmg`. Les Mac Intel ne reçoivent plus de nouvelles versions.
 2. Glisse **Studio local** dans **Applications**, puis ouvre-le depuis **Applications**. Ne le lance pas depuis l’image disque : il ne pourrait pas se mettre à jour.
 3. La première fois, macOS bloque l’app, car elle n’est pas signée par Apple. Ouvre **Réglages Système › Confidentialité et sécurité**, descends jusqu’au message sur Studio local, clique sur **Ouvrir quand même** et confirme. Tu ne le fais qu’une fois.
 
@@ -107,7 +107,7 @@ Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vid
 Le Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Tu n’as rien à installer pour monter ton film dans le Studio. Tu peux consulter, modifier et redistribuer ces composants dans les conditions de leurs licences.
 
 - **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions du Studio](https://github.com/navidemad/studio-tiktok/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `Contents/Resources/contenu/licences` dans l’application Mac ou dans `resources/contenu/licences` sous Windows.
-- **Montage** — Le Studio lance FFmpeg et ffprobe séparément sous GNU GPL 3 ou ultérieure. Le lien dans ta version du Studio mène au [lot des outils de la 0.9.3](https://github.com/navidemad/studio-tiktok/releases/tag/outils-2fe6489efd051bc3). Télécharge `sources-ffmpeg-montage-8.1.4.tar.gz` pour obtenir le code, les bibliothèques et la procédure de compilation sans les outils IA. Chaque archive des outils contient également `video/sources` et `video/licences`.
+- **Montage** — Le Studio lance FFmpeg et ffprobe séparément sous GNU GPL 3 ou ultérieure. Suis le lien du Studio vers le lot d’outils correspondant à ta version. Télécharge `sources-ffmpeg-montage-8.1.4.tar.gz` pour obtenir le code, les bibliothèques et la procédure de compilation sans les outils IA. Chaque archive des outils contient également `video/sources` et `video/licences`.
 
 ### Utiliser un script de montage
 
