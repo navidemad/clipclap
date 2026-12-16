@@ -216,6 +216,9 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
   Les transitions CSS utilisent `--ease-out` à l’ouverture et `--ease-in-out` pour déplacer un contrôle déjà visible (160 ms).
   Animer seulement l’opacité et les transformations. En mouvement réduit, conserver les fondus et le suivi direct du geste.
 - Lien d'évitement « Aller au contenu » en tête de page.
+- Pendant l’ouverture des projets, `LoadingSkeleton` dessine la barre latérale et la page en blocs `bg-fg/10`
+  (pulsation d’opacité `.skeleton`, figée en mouvement réduit), masqués aux lecteurs d’écran : « Ouverture des projets… »
+  reste annoncé par `ProjectStatus`. La fenêtre de l’app s’ouvre agrandie (pas en plein écran).
 
 ## 8. Texte
 

@@ -14,6 +14,7 @@ import FilmReview from './FilmReview.svelte';
 import FilmSteps from './FilmSteps.svelte';
 import HelpView from './HelpView.svelte';
 import ImportDialog from './ImportDialog.svelte';
+import LoadingSkeleton from './LoadingSkeleton.svelte';
 import ProduceView from './ProduceView.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
 import SettingsView from './SettingsView.svelte';
@@ -202,6 +203,8 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <div class="flex min-h-screen bg-app">
   {#if ready}
     <Sidebar onremove={removeProject} {view} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
+  {:else if !failure}
+    <LoadingSkeleton part="sidebar" />
   {/if}
   <main id="main" tabindex="-1" class="min-w-0 flex-1 px-10 pt-7 pb-16">
     <div class="mx-auto grid max-w-[1180px] gap-6">
@@ -239,6 +242,8 @@ function onbeforeunload(e: BeforeUnloadEvent) {
         {:else}
           <HelpView ouvrir={openProject} />
         {/if}
+      {:else}
+        <LoadingSkeleton part="main" />
       {/if}
     </div>
   </main>

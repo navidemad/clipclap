@@ -355,7 +355,11 @@ function ouvrir() {
   const ouverte = fenetre;
   if (inactiveEnTest) ouverte.setIgnoreMouseEvents(true);
   ouverte.once('ready-to-show', () => {
-    if (!masquee && fenetre === ouverte) montrer(ouverte);
+    if (masquee || fenetre !== ouverte) return;
+    // Agrandie à tout l'écran, sans plein écran : 1440 × 1000 reste la taille rendue quand on la rétrécit.
+    // Après le premier rendu, car maximize() montre aussi une fenêtre cachée. Les tests gardent la taille fixe.
+    if (!discret) ouverte.maximize();
+    montrer(ouverte);
   });
   fenetre.on('close', (event) => {
     if (fermetureAutorisee) return;
