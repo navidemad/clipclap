@@ -438,7 +438,7 @@ let longScene = $state(2);
     </div>
   </section>
 <section class="{card}">{@render motif('Rythme des dialogues')}
-    <DialogueCheck scenes={[{n:1,dur:6,vid:'RÉPLIQUE 1 — PAUL : "Reviens ici !"'}]}/>
+    <DialogueCheck demo scenes={[{n:1,dur:6,vid:'RÉPLIQUE 1 — PAUL : "Reviens ici !"'}]}/>
   </section>
 <section class="{card} grid gap-3">{@render motif('Historique des prises')}
     <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">✓ Prise retenue</div><div class="rounded-control bg-input p-3">Prise précédente</div></div>

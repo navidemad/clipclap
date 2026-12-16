@@ -3,9 +3,10 @@ import { onDestroy } from 'svelte';
 import { dialogueCheck } from '@/lib/dialogueCheck';
 import type { Scene } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
+import DialogueEditor from './DialogueEditor.svelte';
 import Button from './ui/Button.svelte';
 
-let { scenes, pending = false }: { scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[]; pending?: boolean } = $props();
+let { scenes, pending = false, demo = false }: { demo?: boolean; scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[]; pending?: boolean } = $props();
 const hint = $props.id();
 const rows = $derived(scenes.map(dialogueCheck));
 const warnings = $derived(rows.filter((r) => r.issues.length).length);
@@ -23,13 +24,16 @@ async function align() {
 </script>
 <details class="rounded-control bg-input p-3 text-sm">
   <summary class="cursor-pointer font-semibold">Rythme des dialogues · <span class="text-fg-muted">{warnings ? warnings+(warnings===1?' scène':' scènes')+' hors du rythme conseillé' : '✓ Aucun écart détecté'}</span></summary>
-  <p class="mt-2 text-xs text-fg-muted">Repères pour un dialogue rapide. Si besoin, corrige le texte avant de produire les vidéos. Les pauses volontaires sont possibles.</p>
+  <p class="mt-2 text-xs text-fg-muted">Repères pour un dialogue rapide. Tu peux corriger chaque réplique avant de demander sa vidéo. Les pauses volontaires sont possibles.</p>
   {#each rows as row (row.n)}
     <div class="mt-3 grid grid-cols-[150px_1fr] gap-3">
       <strong>Scène {row.n} · {row.dur} s<br/>{row.count} mots</strong>
       <div class="min-w-0 [overflow-wrap:anywhere]">
         {#each row.issues as issue (issue)}<p class="text-warning">{issue}</p>{/each}
         <p class="text-fg-muted">{row.lines.join(' / ')}</p>
+        {#if row.lines.length}
+          <DialogueEditor scene={scenes.find(s=>s.n===row.n)!} {demo}/>
+        {/if}
       </div>
     </div>
   {/each}

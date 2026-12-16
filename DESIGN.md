@@ -302,6 +302,8 @@ avant de publier.
   fond noir), comme l'application imitée. Ses textes suivent la taille du cadre (`cqh`) et sa barre de navigation est
   en 11 px : l'échelle de la section 3 ne s'y applique pas. `TikTokPreview.svelte`, autour, reste aux jetons. **Ni logo, ni nom de marque, ni couleurs de la marque** dans l'aperçu : icônes génériques.
 
+Une réplique reste modifiable avant la demande vidéo. Afficher le rythme recalculé et préserver les indications de jeu.
+
 ### Montage intégré
 
 Dans le bandeau d’avancement, « Créer le MP4 » devient l’action principale une fois les vidéos prêtes.

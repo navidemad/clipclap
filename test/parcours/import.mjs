@@ -1854,3 +1854,15 @@ test('vérifier le compte avant l’adaptation conserve le brouillon sans rien e
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex-text', check: true }]);
   assert.equal(await page.locator('#askAdaptation').evaluate((el) => document.activeElement === el), true);
 });
+
+test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute vidéo', async (page) => {
+  await importFilm(page, film);
+  await page.getByText('Rythme des dialogues', { exact: false }).first().click();
+  await page.getByRole('button', { name: 'Corriger les répliques · Scène 2' }).press('Enter');
+  const input = page.getByRole('textbox', { name: 'Réplique 1', exact: true });
+  await input.fill('Jamais !');
+  await page.getByText('1 mot · 0,2 mot/s', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
+  await page.locator('nav [data-project]').first().click();
+  await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
+});
