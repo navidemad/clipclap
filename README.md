@@ -23,6 +23,7 @@ Après `bun install` et `bun install --cwd desktop`, ouvre l’app avec `bun run
 
 Avant de pousser, lance `bun run ci` dans ton worktree. Une seule construction alimente les tests Electron
 et trois groupes de parcours en parallèle. En cas d’échec, consulte `test-results/`.
+Pour les changements de montage, lance `bun run ci --montage` avec FFmpeg et ffprobe système.
 GitHub contrôle toujours la version et le changelog. Il rejoue la suite sur Linux pour les releases,
 les changements de CI, les contributions externes et sur demande (`gh workflow run ci.yml --ref <branche>`).
 

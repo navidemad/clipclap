@@ -34,5 +34,5 @@ l'extension envoie « SUITE » en boucle à Claude. Rien ne plante : le film est
 5. Texte du metaprompt : il est lu par Claude, pas par l'utilisateur. Garde son ton et sa numérotation (RULE n) ;
    un renvoi « voir … » doit pointer vers une section qui existe encore. Il ne sert que le mode 3 (refaire une vidéo
    virale) : `test/metaprompt.test.js` échoue si une consigne des modes 1 et 2 revient.
-6. Lance `bun run ci`. Dans la PR, « Pas vérifié » : un vrai package écrit par
+6. Lance `bun run ci` et ajoute `--montage` si le découpage du package change. Dans la PR, « Pas vérifié » : un vrai package écrit par
    Claude avec le nouveau metaprompt, s'il n'a pas été essayé.
