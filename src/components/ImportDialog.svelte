@@ -159,7 +159,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
   <div role="status" class="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-app/85">
     <div class="grid justify-items-center gap-4 rounded-card border-2 border-dashed border-accent bg-card p-10 text-lg font-semibold">
       <FileUp size={32} aria-hidden="true" class="text-link" />
-      Dépose ton scénario, ou ta sauvegarde
+      Dépose ton scénario ou ta sauvegarde
     </div>
   </div>
 {/if}

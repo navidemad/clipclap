@@ -90,7 +90,7 @@ test('l’import se ferme au clavier, par la croix et au clic extérieur sans co
 });
 
 test('un fichier déposé sur la page reste modifiable, même après un refus', async (page) => {
-  const overlay = page.getByText('Dépose ton scénario');
+  const overlay = page.getByText('Dépose ton scénario ou ta sauvegarde', { exact: true });
   const drag = (event, name, type) =>
     page.evaluate(
       ([event, name, type]) => {
