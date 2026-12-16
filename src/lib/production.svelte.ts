@@ -38,6 +38,7 @@ export interface Job {
   group: 'char' | 'scene' | 'mini';
   n?: number;
   name?: string;
+  description?: string;
   lane: Lane;
   kind: 'image' | 'video';
   label: string;
@@ -179,6 +180,7 @@ class Production {
         lane: 'gpt',
         kind: 'image',
         name: cap(c.name),
+        description: c.desc,
         label: `Planche ${deNom(cap(c.name))}`,
         prompt: c.sheet,
         refs: [],
@@ -1343,11 +1345,15 @@ class Production {
     return this.exclusive(async () => {
       if (this.running) return;
       try {
-        await this.dirReady();
+        let copied = false;
         for (const j of this.jobs) {
           const b = await this.media(j.out);
-          if (b) await this.saveFile(j, b);
+          if (!b) continue;
+          if (!copied) await this.dirReady();
+          await this.saveFile(j, b);
+          copied = true;
         }
+        if (!copied) return toast('Aucun média à copier. Ajoute ou génère une image ou une vidéo.');
       } catch (e) {
         await this.markCopyMissing(true);
         throw e;

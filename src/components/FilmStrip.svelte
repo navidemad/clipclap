@@ -1,4 +1,5 @@
 <script lang="ts">
+import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import { STATES, type StateKey } from '@/lib/states';
 import { durationLabel } from '@/lib/text';
 import { tooltip } from './tooltip';
@@ -8,6 +9,7 @@ import StatusBadge from './ui/StatusBadge.svelte';
 
 interface Shot {
   n: number;
+  title?: string;
   dur: number;
   img: StateKey;
   vid: StateKey;
@@ -105,6 +107,12 @@ function arrows(event: KeyboardEvent) {
             <span class="rounded-sm bg-sunk/85 px-1">Scène {shot.n}</span>
             <span class="rounded-sm bg-sunk/85 px-1 font-bold whitespace-nowrap tabular-nums">{duration}</span>
           </span>
+          {#if !montage && !shot.image && shot.title}
+            <span class="flex min-w-0 items-center justify-center gap-2 px-1 text-xs text-fg-muted">
+              <Clapperboard size={16} class="shrink-0" aria-hidden="true" />
+              <span class="line-clamp-2 wrap-anywhere">{shot.title}</span>
+            </span>
+          {/if}
           {#if montage}
             <span class="relative flex bg-sunk/95 px-2.5 pt-1 pb-2.5">
               <StatusBadge status={STATES[shot.vid].status} size="sm" />

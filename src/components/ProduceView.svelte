@@ -130,6 +130,7 @@ const shots = $derived(
   timeline.map((sc, i) => ({
     warning: !!reviewed[i]?.report?.warnings.length,
     n: sc.n,
+    title: sc.title,
     dur: sc.dur,
     img: pill(`img:${sc.n}`),
     vid: pill(`vid:${sc.n}`),
@@ -200,7 +201,7 @@ function show(j: Job) {
   {/snippet}
   {#if inMontage()}
     <MontageView {status} {finish} {shots} bind:selected={sel} onpreview={()=>tiktok=true} {onview}/>
-    <Deliverables {chars} {mini} late={!!late} {outLabel} {onview} montage />
+    <Deliverables filmReady={!!rendu?.film} {chars} {mini} late={!!late} {outLabel} {onview} montage />
   {:else}
     {@render status()}
     {#if absent.length}
@@ -233,7 +234,7 @@ function show(j: Job) {
         {/if}
 
       {@render finish()}
-      <Deliverables {chars} {mini} late={!!late} {outLabel} {onview} />
+      <Deliverables filmReady={!!rendu?.film} {chars} {mini} late={!!late} {outLabel} {onview} />
     </div>
     {#if d1 && chars.length}
       <details bind:open={sheetsOpen}>

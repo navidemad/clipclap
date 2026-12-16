@@ -6,9 +6,11 @@ import Thumb from '../Thumb.svelte';
 import ThumbnailEditor from '../ThumbnailEditor.svelte';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
+import ProductionCounts from './ProductionCounts.svelte';
 
 // Sous le film : la miniature TikTok et les fichiers à garder.
 let {
+  filmReady,
   chars,
   montage = false,
   mini,
@@ -17,12 +19,14 @@ let {
   onview,
 }: {
   montage?: boolean;
+  filmReady: boolean;
   chars: Job[];
   mini?: Job;
   late: boolean;
   outLabel: string;
   onview: (src: string, video: boolean) => void;
 } = $props();
+const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out]));
 </script>
 
 <aside class="col-start-1 grid grid-cols-[minmax(250px,1fr)_minmax(0,1fr)] items-start gap-5 [overflow-wrap:anywhere]" aria-label="Fichiers et miniature">
@@ -54,13 +58,19 @@ let {
   {/if}
   <section aria-labelledby="tFiles" class="col-span-2 grid min-w-0 gap-3 rounded-card border border-border-subtle bg-card p-4">
     <h2 id="tFiles" tabindex="-1" class="text-lg font-semibold">Fichiers du film</h2>
+    <dl class="grid grid-cols-2 gap-x-6 gap-y-2 rounded-control bg-input p-3 text-xs text-fg-muted">
+      <div class="flex justify-between gap-2"><dt>Scénario</dt><dd class="text-fg">Disponible</dd></div>
+      <ProductionCounts compact />
+      <div class="flex justify-between gap-2"><dt>Film MP4</dt><dd class="text-fg">{filmReady ? 'Prêt' : 'À créer au montage'}</dd></div>
+    </dl>
+    {#if !hasMedia}<p class="text-sm text-fg-muted">Tu pourras copier les images et les vidéos dès que tu en auras ajouté ou généré une.</p>{/if}
     {#if production.state.copyMissing}
       <Notice tone="warning" title="Copie à terminer">ClipClap n’a pas pu écrire dans le dossier. Tes médias restent dans le Studio. Vérifie l’espace libre et les droits d’écriture ou choisis un autre dossier.</Notice>
     {/if}
     <p class="select-text font-mono text-xs text-fg-muted wrap-anywhere">{outLabel}</p>
     <div class="flex flex-wrap gap-2">
       <Button size="sm" onclick={() => production.chooseOutDir()}>Choisir un dossier de destination</Button>
-      <Button size="sm" disabled={production.running} aria-describedby={production.running?'mediaBusy':undefined} onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
+      {#if hasMedia}<Button size="sm" disabled={production.running} aria-describedby={production.running?'mediaBusy':undefined} onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>{/if}
     </div>
     {#if production.running}<p id="mediaBusy" class="text-xs text-fg-muted">Attends la fin de la production pour enregistrer les médias.</p>{/if}
     <div class="grid justify-items-start gap-2 border-t border-border-strong pt-3">

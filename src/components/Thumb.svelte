@@ -1,4 +1,5 @@
 <script lang="ts">
+import UserRound from '@lucide/svelte/icons/user-round';
 import { type Job, production } from '@/lib/production.svelte';
 
 let { job, onview }: { job: Job; onview: (src: string, video: boolean) => void } = $props();
@@ -47,6 +48,10 @@ function ondrop(e: DragEvent) {
       <img {src} alt="" class="size-full object-cover" />
     {/if}
   {:else}
+    {#if job.group === 'char'}
+      <span class="grid justify-items-center gap-2"><UserRound size={32} strokeWidth={1.25} aria-hidden="true" />Ajouter l’image</span>
+    {:else}
     Ajouter<br />{job.kind === 'video' ? 'la vidéo' : 'l’image'}
+    {/if}
   {/if}
 </button>

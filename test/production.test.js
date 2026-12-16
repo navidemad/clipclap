@@ -1076,3 +1076,15 @@ test('la correction ne peut pas désynchroniser une prise ou une vidéo en atten
   expect(await p.editDialogue(2, before, ['Trop tard'])).toBeFalsy();
   expect(p.producer('video:2').prompt).toBe(before);
 });
+
+test('sans média, la copie ne demande pas de dossier et ne confirme aucune écriture', async () => {
+  const { toastState } = await import('../src/lib/feedback.svelte');
+  const folder = vi.spyOn(p, 'dirReady').mockResolvedValue();
+  try {
+    await p.saveAll();
+    expect(folder).not.toHaveBeenCalled();
+    expect(toastState.text).toContain('Aucun média à copier');
+  } finally {
+    folder.mockRestore();
+  }
+});
