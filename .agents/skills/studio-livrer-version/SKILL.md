@@ -26,6 +26,20 @@ Seule la PR dédiée `codex/release-studio` vers `main` change le numéro (patch
 et ajoute ses notes en français à `CHANGELOG.md`. Elle ne livre aucun autre changement.
 La préparation, la fusion et la publication sont des décisions distinctes, sur demande explicite.
 
+### Préparer une release sur demande
+
+- Depuis le dépôt officiel, avec Bun, Git et `gh` connecté, lance `bun run release status`
+  puis `bun run release preview`. Ces deux commandes ne publient et ne poussent rien.
+- Vérifie les changements depuis le tag `coquille-v…` du canal signé. Le prochain numéro part de
+  la version du bureau sur `origin/main`, qui peut être plus avancée que le canal lors de la transition.
+- `bun run release patch` pour des corrections ou `bun run release minor` pour des nouveautés.
+  Le script utilise une copie Git temporaire, pousse la branche réservée et crée une PR brouillon
+  ou actualise la même PR. Une release fusionnée en attente bloque la suivante.
+- Dans la PR, réécris les titres techniques en français simple pour le créateur. Retire les détails internes.
+  Conserve le titre, le commentaire de base et les notes des versions précédentes.
+  Si `main` avance avant la fusion, relance la même commande. Les retouches sont conservées et les
+  nouveaux changements ajoutés. Regroupe les rubriques répétées et vérifie le dernier diff avant fusion.
+
 ## 3. Commit et PR
 
 - Branche depuis `origin/main` dans un worktree ; jamais de commit direct sur `main`.
