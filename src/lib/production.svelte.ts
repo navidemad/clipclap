@@ -1,6 +1,7 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { castFor, continuitySource } from './continuity';
+import { editScript } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
 import type { Dossier } from './platform/contrat';
@@ -451,6 +452,29 @@ class Production {
         log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
       }
     }
+  }
+  dialogueLock(n: number) {
+    const job = this.producer('video:' + n);
+    if (!job || this.running) return 'Attends la fin de la production.';
+    if (this.awaitingResult(job) || this.st(job).st === 'run')
+      return 'Une vidéo a déjà été demandée. Termine la recherche avant de modifier le texte.';
+    if (this.ready[job.out] || this.state.stale?.[job.out] || this.takesFor(job.out).length)
+      return 'Une vidéo existe déjà pour cette scène. Son texte est figé.';
+  }
+  async editDialogue(n: number, before: string, lines: string[]) {
+    return this.exclusive(async () => {
+      if (!this.pkg || this.dialogueLock(n)) return false;
+      const stored = await get<StoredPkg>('pkgs', this.pkg.id);
+      const scene = this.pkg.scenes.find((s) => s.n === n);
+      const job = this.producer('video:' + n);
+      if (!stored || !scene || !job || scene.vid !== before || job.prompt !== before) return false;
+      const updated = editScript(stored.html, n, before, lines);
+      if (!updated || this.dialogueLock(n)) return false;
+      await put('pkgs', stored.id, { ...stored, html: updated.html });
+      scene.vid = updated.after;
+      job.prompt = updated.after;
+      return true;
+    });
   }
   takesFor(out: string) {
     return this.state.takes?.filter((key) => takeSource(key) === out) ?? [];

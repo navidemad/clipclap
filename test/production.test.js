@@ -1037,3 +1037,27 @@ test('un délai effacé ne doit pas faire expirer une demande dès son envoi', a
     settings.imgTimeout = previous;
   }
 });
+
+test('corriger une réplique avant la vidéo met à jour la demande et les sous-titres sans lancer de génération', async () => {
+  const { buildSrt } = await import('../src/lib/parse');
+  const id = p.pkg.id;
+  const before = p.pkg.scenes[1].vid;
+  const text = 'Non, <personne> & moi !';
+  expect(await p.editDialogue(2, before, [text])).toBe(true);
+  expect(p.producer('video:2').prompt).toContain(text);
+  await p.open(null);
+  await p.open(id);
+  expect(buildSrt(p.timeline)).toContain(text);
+  expect(p.pkg.scenes[0].vid).toContain('question choquée');
+  expect(await p.editDialogue(2, before, ['Écrasement'])).toBeFalsy();
+  expect(codex).not.toHaveBeenCalled();
+});
+test('la correction ne peut pas désynchroniser une prise ou une vidéo en attente', async () => {
+  const before = p.pkg.scenes[1].vid;
+  p.state.jobs['vid:2'] = { st: 'err', pendingResult: true };
+  expect(await p.editDialogue(2, before, ['Trop tard'])).toBeFalsy();
+  p.state.jobs = {};
+  p.ready['video:2'] = true;
+  expect(await p.editDialogue(2, before, ['Trop tard'])).toBeFalsy();
+  expect(p.producer('video:2').prompt).toBe(before);
+});

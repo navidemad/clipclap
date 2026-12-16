@@ -332,8 +332,9 @@ export const looksMd = (s: string) => !/<(h[1-3]|pre)\b/i.test(s) && /^\s{0,3}#{
 /* ---------- sous-titres ---------- */
 /* Répliques dites dans un prompt vidéo (« RÉPLIQUE n — ÉTIQUETTE (…) : "texte" »),
    sans les indications de jeu entre parenthèses : le SRT est incrusté dans le film. */
+export const dialoguePattern = /R[ÉE]PLIQUE\s+\d+\s*[—–-][^:]*:\s*["“«]\s*([\s\S]+?)\s*["”»]\s*$/gm;
 export function repliques(vid: string): string[] {
-  return [...String(vid || '').matchAll(/R[ÉE]PLIQUE\s+\d+\s*[—–-][^:]*:\s*["“«]\s*([\s\S]+?)\s*["”»]\s*$/gm)]
+  return [...String(vid || '').matchAll(dialoguePattern)]
     .map((m) =>
       m[1]
         .replace(/\([^)]*\)/g, ' ')
