@@ -29,16 +29,19 @@ class Bureau {
     return this.outils?.etat === 'prets';
   }
 
+  instructions = $state<Partial<Record<AgentCompte, string>>>({});
   async connecter(agent: AgentCompte) {
+    delete this.instructions[agent];
     try {
       await bureau?.comptes.connecter(agent);
+      this.instructions[agent] = 'Termine la connexion dans la fenêtre ouverte, puis vérifie ton compte ici.';
     } catch (e) {
       const message = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '') : '';
-      toast(
+      this.instructions[agent] =
         message === 'Outils en cours d’installation'
           ? 'Les outils IA s’installent encore. Réessaie dans quelques minutes.'
-          : 'Le terminal ne s’est pas ouvert. Redémarre le Studio puis réessaie.',
-      );
+          : 'Le terminal ne s’est pas ouvert. Redémarre le Studio puis réessaie.';
+      toast(this.instructions[agent]);
     }
   }
 }

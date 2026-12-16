@@ -161,10 +161,10 @@ let scene = $state(2);
     <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
     <div><ActivityDrawer title="La Robe Volée" entries={[{at:0, text:'Vidéo reçue'},{at:0, text:'Délai dépassé',error:true}]} /></div>
     {@render motif('Infobulle')}
-    <p class={hint}>Survole un compte puis passe au suivant pour voir le détail de chaque état.</p>
+    <p class={hint}>Survole un compte pour lire le détail de son état. Dans le Studio, clique pour ouvrir son aide.</p>
     {@render motif('Comptes')}
     <div class="w-56 bg-surface">
-      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir d’onglet')} />
+      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
   </section>
 

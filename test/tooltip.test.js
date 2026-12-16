@@ -7,7 +7,7 @@ test('un passage furtif ne masque rien, puis les comptes voisins se comparent sa
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const target = document.createElement('div');
   const app = mount(Accounts, { target, props: { conn: { claude: 'ok', gpt: 'bad', grok: 'bad' }, oncheck: vi.fn() } });
-  const [first, second] = target.querySelectorAll('[aria-live] > div');
+  const [first, second] = target.querySelectorAll('[data-tip-right]');
   const tip = () => document.querySelector('[role=tooltip]');
   try {
     await tick();
