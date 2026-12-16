@@ -2,97 +2,25 @@
 
 <!-- base 11253a9ae4a13df5b927e6bdfa3a578538bd345c97749a988f8e91501edac87f canal 0.9.3 -->
 
-### Améliorations
+### Studio local devient ClipClap
 
-- Guider l’import et expliquer les listes vides du Studio (#123)
-- Prévisualiser le scénario et la miniature avant génération (#122)
-- Présenter le film avant la première génération (#121)
-- Choisir la musique TikTok du film avec trois suggestions de ChatGPT (#119)
-- Montrer où apparaîtront les projets dans la barre latérale vide (#118)
-- Structurer le Kit et distinguer les surfaces en creux (#116)
-- Clarifier le scénario et la suppression d’une prise (#115)
-- Distinguer la copie des médias de la sauvegarde du projet (#114)
-- Prévisualiser les sous-titres avec une réplique du film (#113)
-- Stabiliser la plaquette et clarifier les durées du film (#112)
-- P1-1 · Séparer le montage de la production (#111)
-- P1-6 · Corriger les répliques avant de demander une vidéo (#110)
-- P1-5 · Simplifier le choix du style et la modification des sections (#109)
-- P1-3 · Confirmer les lots dès trois générations (#108)
-- P1-4 · Préciser les repères et les aides des champs (#107)
-- P1-2 · Filtrer les scènes à régler dans les films longs (#106)
-- Retirer Claude de la liaison et des outils Mac et Windows (#105)
-- Confier toute l’écriture à ChatGPT via Codex (#104)
-- P0-4 · Unifier les dialogues et vérifier leur navigation au clavier (#100)
-- P0-3 · Guider la connexion aux comptes IA dans le projet (#99)
-- P0-2 · Regrouper les reprises et expliquer la validation du film (#98)
-- P0-1 · Rendre les menus des tâches accessibles au clavier (#97)
-- Clarifier les reprises et le contrôle qualité après la revue de ClipClap (#96)
-- Confier la revue de la plaquette au modèle courant (#95)
-- Automatiser et comparer les revues Impeccable avec Claude Fable (#94)
-- Découper Produire en sections sans cartes imbriquées (#93)
-- Guider la reprise des réglages et montrer l’installation des outils (#91)
-- Distinguer les commandes indisponibles et garder les états lisibles (#90)
-- Garder la scène en vue pendant le calage sur une fenêtre basse (#89)
-- Préciser quelle scène sera relancée avec les autres (#88)
-- Expliquer l’arrêt avant la récupération et isoler la nouvelle génération (#87)
-- Retirer le témoin Electron 45 et ses tests de migration (#71)
-- Gabarit pendant l'ouverture des projets et fenêtre agrandie (#86)
-- Garder le titre et les étapes visibles dans un bandeau (#92)
-- Séparer les outils de finition et regrouper les commandes de miniature (#85)
-- Garder la scène sélectionnée visible dans les films longs (#84)
-- Distinguer le transfert du Studio et la reprise d’un film (#83)
-- Garder la demande d’adaptation visible avec une vidéo (#82)
-- Garder les erreurs à corriger à l’écran et dans le journal (#81)
-- Confirmer chaque abandon et expliquer les générations en attente (#80)
-- Rendre les annonces et les commandes accessibles au clavier (#76)
-- Refaire une vidéo depuis le contrôle qualité avant montage (#75)
-- Regrouper la copie dans Fichiers du film et clarifier la restauration (#74)
-- Récupérer directement une vidéo et comprendre pourquoi elle manque (#73)
-- Chercher un projet par son titre (#79)
-- Ranger les projets par ce qu'ils attendent (#78)
-- Dire où en est le film sur chaque ligne de projet (#77)
-- Bouton « + » près du logo pour créer ou importer (#72)
-- Pied de barre fixe : comptes, Réglages et Dépannage (#70)
-- Rapprocher le choix du fichier ou du dossier de la reprise du film (#68)
-- Conserver des délais valides et rendre les contours des champs lisibles (#66)
-- Rejoindre la récupération depuis la scène et simplifier la reprise (#65)
-- Unifier les dialogues et simplifier la navigation au clavier (#61)
-- Débloquer les images sans relance et signaler les copies incomplètes (#60)
-- Installer l’interface et Electron en une seule commande avec Bun (#69)
-- Identité visuelle : ClipClap, logo et palette (#56)
-- Tester le Studio en arrière-plan sans prendre le focus (#63)
-- Désactiver la compression des deux installateurs d’essai (#59)
-- Harmoniser les dialogues et les consignes du Studio (#57)
-- Distinguer les blocages des erreurs passées et guider la reprise (#55)
-- Reprendre une tâche depuis le film après reconnexion (#54)
-- Confirmer les générations et proposer une issue si la copie manque (#53)
-- Qualifier les paquets Mac en local et réserver les runners à Windows (#50)
-- Indiquer le bon bouton après un refus de copie (#52)
-- Exécuter la CI des PR dans le worktree de l’agent (#47)
-- Mémoriser le zoom du Studio et du Kit sur cet ordinateur (#51)
-- Raccourcir la création au clavier et expliquer les réglages indisponibles (#49)
-- Reprendre une production sans relancer la mauvaise tâche (#48)
-- Partager la plaquette interactive et le guide de revue UX, UI et DX (#37)
-- Capturer les écrans du Studio avec des références stables (#35)
-- Simplifier le téléchargement et l’installation de Studio local (#46)
-- Construire sur Mac et piloter depuis le terminal la publication du commit relu (#45)
-- Préparer en local une PR de release et son changelog (#44)
-- Réserver la version et le changelog à la PR de release (#43)
-- Fournir les sources FFmpeg et les avis avec chaque version (#34)
-- Construire FFmpeg et livrer les sources du montage (#33)
-- Dire le ton d'un encart à une seule primitive, et aligner les champs sur les boutons (#42)
-- Dire « en cours » en bleu partout (#41)
-- Découper les écrans Produire et Créer en blocs (#40)
-- Faire vérifier les lois de design partout, primitives comprises (#39)
-- N'avoir qu'un seul bouton dans tout le studio (#38)
-- Donner un seul nom à chaque couleur du thème (#36)
+- Retrouve tes projets dans la barre latérale, classés selon ce qui reste à faire. Tu peux aussi les chercher par titre.
+- ClipClap est disponible sur Mac Apple Silicon et Windows x64. Cette version ne prend plus en charge les Mac Intel.
+- ChatGPT prend en charge toute l’écriture. Tu peux vérifier tes comptes depuis le projet avant de lancer une génération.
 
-### Nouveautés
+### Prépare ton film avant de générer les images
 
-- Ajouter à la bibliothèque les sons crédités sur les vidéos TikTok importées (#120)
-- Permettre d’arrêter une sauvegarde et expliquer quand restaurer (#67)
-- Ouvrir chaque sauvegarde dans la bonne fenêtre de vérification (#62)
+- Lis le storyboard scène par scène avec les répliques et les durées prévues. Les images puis les vidéos prennent le relais dès qu’elles arrivent.
+- Vérifie le titre et le badge de ta miniature sur le téléphone et dans la grille du profil, puis ajuste-les sans lancer de génération.
+- Corrige les répliques avant de demander une vidéo. Sur les films longs, filtre les scènes qui demandent ton attention.
 
-### Corrections
+### Musique et montage
 
-- Corriger l’élision des noms et les majuscules des résumés (#117)
+- Retrouve les sons crédités sur tes vidéos TikTok importées. Tu peux demander trois suggestions à ChatGPT et garder un titre à ajouter dans TikTok à la publication.
+- Le montage a son propre écran. Prévisualise les sous-titres avec une réplique du film et ajoute un MP3 ou un WAV pour intégrer la musique au fichier final.
+
+### Reprends ton travail
+
+- Récupère une génération en attente depuis la scène concernée. ClipClap précise ce qui sera relancé et demande confirmation à partir de trois générations.
+- Consulte les fichiers disponibles et sauvegarde ton projet même sans média. ClipClap ne confirme plus la copie d’un dossier vide.
+- À l’import, consulte un exemple de scénario et retrouve les planches réutilisables de tes autres films.
