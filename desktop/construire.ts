@@ -19,7 +19,12 @@ if (essai) console.warn(`Construction d’essai : mises à jour depuis ${config.
 
 const constructions: Bun.BuildConfig[] = [
   { entrypoints: ['src/moteur/processus.ts'], format: 'esm', packages: 'external', naming: 'processus.js' },
-  { entrypoints: ['src/main.ts'], format: 'esm', packages: 'external', naming: 'main.js' },
+  {
+    entrypoints: [essai && config.parcours ? '../test/electron/pilote-paquet.mjs' : 'src/main.ts'],
+    format: 'esm',
+    packages: 'external',
+    naming: 'main.js',
+  },
   { entrypoints: ['src/preload.ts'], format: 'cjs', external: ['electron'], naming: 'preload.cjs' },
 ];
 for (const options of constructions) {

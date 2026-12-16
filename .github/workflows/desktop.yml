@@ -190,6 +190,8 @@ jobs:
       - name: Vérifier la mise à jour de bout en bout
         # Deux versions d'essai, un dépôt local et une clé jetable : installe, met à jour, relance.
         working-directory: desktop
+        env:
+          STUDIO_OUTILS_REELS: ${{ github.ref != 'refs/heads/main' && format('{0}/outils', runner.temp) || '' }}
         run: bun essai/mise-a-jour.ts
       - name: Construire les paquets
         working-directory: desktop
