@@ -99,6 +99,7 @@ const FILM: { n: number; dur: number; img: StateKey; vid: StateKey; line: string
   { n: 3, dur: 10, img: 'blocked', vid: 'todo', line: "C'était toi. Depuis le début." },
 ];
 let scene = $state(2);
+let longScene = $state(2);
 </script>
 
 {#snippet name(text: string)}
@@ -312,7 +313,7 @@ let scene = $state(2);
     <div class="grid justify-items-start gap-4 [&>*:first-child]:justify-self-stretch">
       <div class="grid content-start gap-2">
         {@render motif('Frise du film')}
-        <FilmStrip shots={FILM} montage={false} bind:selected={scene} />
+        <FilmStrip shots={[...FILM,...Array.from({length:4},(_,i)=>({...FILM[0],n:i+4}))]} montage={false} bind:selected={longScene} />
         <p class={hint}>Au montage, les plans gardent leur format vertical.</p>
         <FilmStrip shots={FILM.map(shot=>({...shot,vid:'ready' as const,image:'/affiche.svg'}))} montage bind:selected={scene} />
       </div>
