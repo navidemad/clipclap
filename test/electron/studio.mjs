@@ -1,6 +1,6 @@
 // Ouvre la coquille Electron réelle (desktop/) sur le build Vite et vérifie ce dont le studio a besoin
 // hors de Chrome : origine stable, verrou, IndexedDB, réglages, téléchargements, Whisper, sécurité.
-// Prérequis : `bun run build` puis `cd desktop && bun install && bun run build`. Sous Linux sans écran : xvfb-run.
+// Prérequis : `bun run build` puis `bun run --cwd=desktop build`. Sous Linux sans écran : xvfb-run.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';

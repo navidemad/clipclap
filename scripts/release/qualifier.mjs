@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { CIBLES, empreinteOutils } from '../../desktop/src/outils-recette.ts';
 
 export const montage = 'sources-ffmpeg-montage-8.1.4.tar.gz';
@@ -52,10 +52,19 @@ function notices(dir, output, tar) {
   const dest = join(dir, '.output/studio/licences');
   mkdirSync(dest, { recursive: true });
   run(dir, [tar, 'xzf', source, '-C', dest, '--strip-components=1', 'avis']);
-  const dist = join(dir, 'desktop/node_modules/electron/dist');
+  copyElectronNotices(dir, dest);
+  return dest;
+}
+
+export function copyElectronNotices(dir, dest) {
+  // Le processus Bun démarre avant l’installation. Résoudre à neuf avec le même Node que les tests Electron.
+  const manifest = execFileSync('node', ['-p', "require.resolve('electron/package.json')"], {
+    cwd: join(dir, 'desktop'),
+    encoding: 'utf8',
+  });
+  const dist = join(dirname(manifest.trim()), 'dist');
   copyFileSync(join(dist, 'LICENSE'), join(dest, 'Electron.txt'));
   copyFileSync(join(dist, 'LICENSES.chromium.html'), join(dest, 'LICENSES.chromium.txt'));
-  return dest;
 }
 
 export function verifyNotices(desktop, expected, mac) {
@@ -85,7 +94,7 @@ export function qualify(dir, output, version, measures = false) {
   if (mac) {
     run(dir, ['bun', 'run', 'ci'], { STUDIO_PROFIL_45: '1' });
   } else {
-    for (const sub of ['.', 'desktop']) run(join(dir, sub), ['bun', 'install', '--frozen-lockfile']);
+    run(dir, ['bun', 'install', '--frozen-lockfile']);
     run(dir, ['bun', 'run', 'build']);
     run(desktop, ['bun', 'run', 'check']);
     run(desktop, ['bun', 'run', 'build']);
