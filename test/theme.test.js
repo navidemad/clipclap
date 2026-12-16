@@ -89,3 +89,7 @@ test('une classe de couleur ne nomme que des jetons du thème', () => {
       if (!known.has(m[1]) && !known.has(m[0]) && !other.test(m[1]) && !/^(?:\d|\[)/.test(m[1])) found.push(`${f}  ${m[0]}`);
   expect([...new Set(found)]).toEqual([]);
 });
+
+test('un bouton indisponible ne doit pas sembler survolé à côté d’une action possible', () => {
+  expect(lum(tokens['disabled-bg'])).toBeLessThanOrEqual(lum(tokens.card));
+});

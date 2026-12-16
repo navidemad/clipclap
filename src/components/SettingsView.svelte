@@ -171,8 +171,8 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     <h2 id="tOut" class="text-lg font-semibold">Dossier des films</h2>
     <label class={label} for="projectPath">{production.folder?'Chemin du film ouvert':'Exemple de chemin pour un film'}</label>
     <div class="flex items-center gap-3">
-      <input id="projectPath" readonly aria-label="Chemin du film" title={path} value={path}
-        class="min-w-0 flex-1 truncate rounded-control border border-border-subtle bg-input px-3 py-2 font-mono text-xs" />
+      <input id="projectPath" readonly title={path} value={path}
+        class="{field} min-w-0 flex-1 truncate font-mono text-xs" />
       <Button variant="secondary" size="sm" title="Par exemple, {exampleDir()}" onclick={() => production.chooseOutDir()}>
         <FolderOpen size={16} aria-hidden="true" />Choisir un dossier
       </Button>
@@ -230,14 +230,13 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
           <h3 id="tGrok" class="font-semibold">Grok Build</h3>
           {@render ok('grok')}
         </div>
-        <label class={label}
-          >Message envoyé à Grok pour chaque scène
-          <textarea rows="3" class="{field} font-normal" bind:value={settings.botTemplate} onchange={() => changed('grok')}></textarea>
-          <span class={hint}
+        <div class="grid gap-1.5">
+          <label class={label} for="grokMessage">Message envoyé à Grok pour chaque scène</label>
+          <textarea id="grokMessage" aria-describedby="grokHelp" rows="3" class="{field} text-xs" bind:value={settings.botTemplate} onchange={() => changed('grok')}></textarea>
+          <span id="grokHelp" class={hint}
             >{'{prompt}'} = consigne vidéo du scénario, {'{duree}'} = durée, {'{scene}'} = numéro de scène. Par défaut : « Scène {'{scene}'} — durée {'{duree}'} s »
-            puis la consigne, pour que Grok connaisse la durée.</span
-          >
-        </label>
+            puis la consigne, pour que Grok connaisse la durée.</span>
+        </div>
       </section>
       <section class="grid gap-3" aria-labelledby="tTech">
         <div class="flex items-baseline gap-3">

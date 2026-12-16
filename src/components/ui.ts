@@ -5,6 +5,7 @@ export const field = `w-full ${fieldBase}`;
 /** Champ à sa largeur naturelle (listes courtes dans une rangée) */
 export const fieldInline = fieldBase;
 export const card = 'rounded-card border border-border-subtle bg-card p-5';
+export const dialogActions = 'flex flex-wrap items-center justify-end gap-3';
 export const label = 'grid gap-1.5 text-xs font-semibold';
 export const hint = 'text-xs font-normal text-fg-muted';
 

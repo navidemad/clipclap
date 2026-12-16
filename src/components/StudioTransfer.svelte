@@ -1,7 +1,7 @@
 <script lang="ts">
 import { BACKUP_ACCEPT, type StudioCopy, unpackStudio } from '@/lib/studioArchive';
 import { canRestore, exportStudio, inventory, restoreStudio } from '@/lib/studioTransfer';
-import { card, hint } from './ui';
+import { card, dialogActions, hint } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 import Notice from './ui/Notice.svelte';
@@ -94,15 +94,15 @@ async function restore() {
           <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide. Ouvre cette sauvegarde dans le Studio sur un autre ordinateur sans projets ni réglages. Pour ajouter un seul film ici, utilise « Importer un package » avec son fichier .studio.</p>
         {/if}
       {/if}
-      <div class="flex justify-end gap-3">
-        <Button variant="ghost" onclick={() => dialog?.close()}>Fermer</Button>
+      <footer class={dialogActions}>
+        <Button onclick={() => dialog?.close()}>Fermer</Button>
         {#if error && reading && !copy}
           <Button variant="primary" onclick={() => picker.click()}>Choisir un autre fichier</Button>
         {/if}
         {#if copy && empty}
           <Button variant="primary" onclick={restore}>Restaurer tout le studio</Button>
         {/if}
-      </div>
+      </footer>
     {/if}
   </div>
 </Dialog>

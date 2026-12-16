@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Thumbnail } from '@/lib/thumbnail';
-import { field, hint, label } from './ui';
+import { dialogActions, field, hint, label } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -88,9 +88,9 @@ async function save() {
       <p class={hint}>{ready ? 'Tu gardes l’image actuelle jusqu’à la prochaine génération.' : 'Enregistrer ne lance aucune génération.'}</p>
       {#if error}<p class="text-sm text-danger" role="alert">{error}</p>{/if}
     </div>
-    <div class="flex justify-end gap-2">
-      <Button variant="ghost" onclick={()=>dialog?.close()}>Annuler</Button>
+    <footer class={dialogActions}>
+      <Button onclick={()=>dialog?.close()}>Annuler</Button>
       <Button type="submit" variant="primary" disabled={saving} title={saving?'Enregistrement en cours':undefined}>Enregistrer</Button>
-    </div>
+    </footer>
   </form>
 </Dialog>

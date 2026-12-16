@@ -161,13 +161,12 @@ describe('un écran assemble des blocs (DESIGN.md, section 4)', () => {
 describe('couleurs (DESIGN.md, section 2)', () => {
   const NAMED =
     /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|accent|caret|divide|shadow)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?:\/\d+)?/g;
-  // L’import isole la saisie avec un voile plus dense que les autres dialogues.
-  const veil = (name) => (name === 'ImportDialog.svelte' ? 'backdrop:bg-black/70' : 'backdrop:bg-black/60');
+  const veil = 'backdrop:bg-black/60';
 
   test('aucune couleur Tailwind fixe hors de PhonePreview : un jeton du thème à la place', () => {
     const found = files.flatMap(({ name, lines }) =>
       outsidePhone(name)
-        ? lines.flatMap((l, i) => [...l.matchAll(NAMED)].filter((m) => m[0] !== veil(name)).map((m) => `${name}:${i + 1}  ${m[0]}`))
+        ? lines.flatMap((l, i) => [...l.matchAll(NAMED)].filter((m) => m[0] !== veil).map((m) => `${name}:${i + 1}  ${m[0]}`))
         : [],
     );
     expect(found).toEqual([]);
@@ -177,9 +176,7 @@ describe('couleurs (DESIGN.md, section 2)', () => {
   });
   test('chaque dialogue garde le voile prévu pour sa vue', () => {
     const count = (text, part) => text.split(part).length - 1;
-    const odd = files
-      .map(({ name, lines }) => [name, lines.join('\n')])
-      .filter(([name, text]) => count(text, '<dialog') !== count(text, veil(name)));
+    const odd = files.map(({ name, lines }) => [name, lines.join('\n')]).filter(([, text]) => count(text, '<dialog') !== count(text, veil));
     expect(odd.map(([name]) => name)).toEqual([]);
   });
 });
@@ -225,16 +222,9 @@ describe('profondeur (DESIGN.md, section 6)', () => {
   // L’étape active se détache du rail. Les cartes restent sans ombre.
   const FLOATING = {
     'ProjectRow.svelte': 'shadow-lg',
-    'Sidebar.svelte': 'shadow-2xl',
     'FilmSteps.svelte': 'shadow-sm',
-    'FilmReview.svelte': 'shadow-2xl',
     'Toast.svelte': 'shadow-lg',
     'JobActions.svelte': 'shadow-lg',
-    'CompareImages.svelte': 'shadow-2xl',
-    'TakeHistory.svelte': 'shadow-2xl',
-    'ImportDialog.svelte': 'shadow-2xl',
-    'TikTokPreview.svelte': 'shadow-2xl',
-    'Viewer.svelte': 'shadow-2xl',
     'Kit.svelte': 'shadow-2xl|shadow-lg',
   };
   test('une ombre seulement sur l’étape active, les dialogues, le menu flottant et le message éphémère', () => {
@@ -302,7 +292,7 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
   });
   test('une zone qui défile a un nom, et le focus du clavier si elle ne contient pas que des boutons', () => {
     // La barre latérale ne contient que des boutons : le focus la fait défiler, un arrêt de tabulation en plus gênerait
-    const BUTTONS_ONLY = ['Sidebar.svelte', 'CharacterLibrary.svelte'];
+    const BUTTONS_ONLY = ['Sidebar.svelte', 'CharacterLibrary.svelte', 'FilmStrip.svelte'];
     const scrolling = markup.filter((t) => /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/.test(t.attrs));
     expect(scrolling.length).toBeGreaterThan(0);
     const bad = scrolling
@@ -445,4 +435,17 @@ test('les fenêtres de création et de reprise partagent le même cadre et le m�
     expect(source).toMatch(/<Dialog\s.*?<h2[^>]+font-display text-lg font-bold/s);
   }
   expect(read('src/components/ui/Dialog.svelte')).toContain('backdrop:bg-black/60');
+});
+
+test('les fenêtres gardent les mêmes marges et la même bordure, seul le tiroir coulisse sur le côté', () => {
+  expect(files.filter((f) => f.lines.some((line) => /<dialog\b/.test(line))).map((f) => f.name)).toEqual(['ActivityDrawer.svelte']);
+  for (const name of ['Adaptation', 'GenerationDialog', 'ImportDialog', 'MixEditor', 'Sidebar', 'StudioTransfer', 'ThumbnailEditor']) {
+    const source = read('src/components/' + name + '.svelte');
+    const actions = [...source.matchAll(/<footer class=\{dialogActions\}>([\s\S]*?)<\/footer>/g)];
+    expect(actions.length, name).toBeGreaterThan(0);
+    for (const [, body] of actions) {
+      const last = body.slice(body.lastIndexOf('<Button'));
+      expect(last, name).toMatch(/primary|danger/);
+    }
+  }
 });

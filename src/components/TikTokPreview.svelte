@@ -7,10 +7,11 @@ import { cueAt, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 
 // onscene : quitter l'aperçu pour travailler sur la scène qu'on regarde
 let { open = $bindable(false), onscene }: { open: boolean; onscene?: (n: number) => void } = $props();
-let dlg: HTMLDialogElement;
+let dlg = $state<HTMLDialogElement>();
 let mode = $state<'film' | 'mini'>('film');
 let safe = $state(false);
 let idx = $state(0);
@@ -20,8 +21,8 @@ let local = $state(0);
 let videoEl = $state<HTMLVideoElement>();
 
 $effect(() => {
-  if (open && !dlg.open) dlg.showModal();
-  if (!open && dlg.open) dlg.close();
+  if (open && dlg && !dlg.open) dlg?.showModal();
+  if (!open && dlg?.open) dlg?.close();
 });
 
 const P = $derived(production.pkg);
@@ -129,13 +130,12 @@ function close() {
 }
 </script>
 
-<dialog
-  bind:this={dlg}
+<Dialog width="gallery"
+  bind:element={dlg}
   onclose={close}
   aria-labelledby="tTik"
-  class="m-auto w-full max-w-[880px] rounded-2xl bg-raised p-0 text-fg shadow-2xl backdrop:bg-black/60"
 >
-  <div class="grid gap-5 p-6">
+  <div class="grid gap-5">
     <div class="flex items-center gap-3">
       <h2 id="tTik" class="font-display text-lg font-bold">Aperçu TikTok</h2>
       <div class="flex rounded-md bg-sunk p-1" role="group" aria-label="Que montrer">
@@ -152,7 +152,7 @@ function close() {
         {/each}
       </div>
       <span class="grow"></span>
-      <Button onclick={close}>Fermer</Button>
+      <Button size="sm" onclick={close}>Fermer</Button>
     </div>
 
     {#if !P}
@@ -252,4 +252,4 @@ function close() {
       </div>
     {/if}
   </div>
-</dialog>
+</Dialog>
