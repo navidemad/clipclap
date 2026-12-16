@@ -11,7 +11,7 @@ let { part }: { part: 'sidebar' | 'main' } = $props();
 {/snippet}
 
 {#if part === 'sidebar'}
-  <div aria-hidden="true" class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-4 border-r border-border-subtle bg-surface px-3 pt-4 pb-3">
+  <div aria-hidden="true" class="flex h-screen w-64 shrink-0 flex-col gap-4 border-r border-border-subtle bg-surface px-3 pt-4 pb-3">
     <div class="flex items-center justify-between gap-2 px-1.5">
       <Brand />
       {@render bar('size-9 rounded-control')}
