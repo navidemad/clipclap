@@ -20,18 +20,19 @@ import ProductionCounts from './ProductionCounts.svelte';
 // Barre d'état de Produire : où en est le film, et la seule action principale de l'écran.
 let {
   children,
+  onmontage,
   rendu,
   d1,
   d3,
   late,
   problems,
   reviewed,
-  onquality,
   onview,
   onshow,
   onselect,
 }: {
   children: Snippet;
+  onmontage?: () => void;
   rendu?: EtatMontage;
   d1: boolean;
   d3: boolean;
@@ -39,7 +40,6 @@ let {
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
   reviewed: ComponentProps<typeof QualityReview>['clips'];
-  onquality: () => void;
   onview: (src: string, video: boolean) => void;
   onshow: (job: Job) => void;
   onselect: (scene: number) => void;
@@ -68,6 +68,7 @@ const needsApproval = $derived(production.imagesReady && !production.state.image
 // Une seule action principale : la prochaine étape du film
 const next = $derived.by(() => {
   // Un film peut déjà avoir tous ses clips sans planches ni miniature (import manuel).
+  if (d3 && onmontage) return { label: 'Retour au montage', run: onmontage, n: 0 };
   if (d3 && montage) return { label: rendu?.film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
   if (d3) return { label: 'Préparer le montage', run: () => production.exportMontage(), n: 0 };
   if (has1 && !d1) return { label: 'Générer les planches', run: () => production.runStep(1), n: 1 };
@@ -194,10 +195,8 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
       {:else if d3 && pending}
         <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
-        <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Voir le contrôle qualité</Button>
       {:else if d3 && flagged}
         <span class="text-sm text-fg-muted">Tu peux monter malgré les alertes.</span>
-        <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Contrôle qualité · {flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier</Button>
       {:else if d3 && left}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left}
@@ -209,7 +208,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         {/if}
       {/if}
       <span class="grow"></span>
-      {#if d3 && montage}
+      {#if d3 && montage && !onmontage}
         <!-- Le montage assemble les vidéos : sans elles, l'export ne sert à rien -->
         <Button variant="ghost" onclick={() => production.exportMontage()}
           >Préparer le montage</Button>
@@ -242,7 +241,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     </div>
   {/if}
 
-  <ProductionCounts />
+  {#if !d3 || onmontage}<ProductionCounts />{/if}
   {#each active as live (live.id)}
     <MediaProgress {live} />
   {/each}

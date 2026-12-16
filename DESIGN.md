@@ -306,6 +306,8 @@ Une réplique reste modifiable avant la demande vidéo. Afficher le rythme recal
 
 ### Montage intégré
 
+Une fois les vidéos disponibles, montrer le lecteur continu à côté des commandes de montage, du calage et du contrôle qualité unique. « 3 Production » retrouve les tâches et la scène sélectionnée. « Retour au montage » ne lance aucun rendu.
+
 Dans le bandeau d’avancement, « Créer le MP4 » devient l’action principale une fois les vidéos prêtes.
 Pendant le rendu, afficher le pourcentage et l’étape dans le fond de progression avec « Arrêter le montage ».
 La carte « Dernier MP4 vérifié » reste disponible après une interruption. « Préparer le montage » garde

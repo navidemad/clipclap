@@ -2,6 +2,7 @@ import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import ProduceView from '../src/components/ProduceView.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
+import QualityReview from '../src/components/QualityReview.svelte';
 import { production } from '../src/lib/production.svelte';
 import { filmLong } from './fixtures/film-long.mjs';
 import { fixture, parse } from './load';
@@ -84,6 +85,9 @@ test('les vidéos suffisent au montage même si les planches et la miniature son
   try {
     await tick();
     const action = target.querySelector('[aria-label="Avancement"] button');
+    expect(target.querySelector('#tChars')).toBeNull();
+    expect(target.querySelector('[role=progressbar]')).toBeNull();
+    expect(target.querySelector('[aria-label="Lecture du montage"]')).toBeTruthy();
     expect(action.textContent).toContain('Préparer le montage');
     action.click();
     expect(prepare).toHaveBeenCalledOnce();
@@ -242,26 +246,18 @@ test('une alerte de montage mène au contrôle sans lancer le montage', async ()
   production.state = { jobs: {} };
   production.buildJobs();
   production.ready = { 'video:1': true, 'video:2': true, 'video:3': true };
-  const quality = vi.fn();
   const prepare = vi.spyOn(production, 'exportMontage').mockResolvedValue();
   const target = document.createElement('div');
-  const app = mount(ProduceStatus, {
+  const app = mount(QualityReview, {
     target,
-    props: {
-      d1: false,
-      d3: true,
-      problems: [],
-      reviewed: [{ n: 1, url: 'clip', report: { warnings: ['Durée'] } }],
-      onquality: quality,
-      children: createRawSnippet(() => ({ render: () => '<span></span>' })),
-    },
+    props: { clips: [{ n: 1, title: 'Essai', url: 'clip', report: { warnings: ['Durée'] } }], onscene: vi.fn() },
   });
   try {
+    await tick();
     const button = target.querySelector('[aria-haspopup="dialog"]');
-    expect(target.textContent).toContain('Tu peux monter malgré les alertes');
     expect(button.textContent).toContain('Contrôle qualité · 1 vidéo à vérifier');
     button.click();
-    expect(quality).toHaveBeenCalledOnce();
+    expect(target.querySelector('dialog[open]')).toBeTruthy();
     expect(prepare).not.toHaveBeenCalled();
   } finally {
     await unmount(app);

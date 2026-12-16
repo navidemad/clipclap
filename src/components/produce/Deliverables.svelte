@@ -9,23 +9,34 @@ import Notice from '../ui/Notice.svelte';
 // Sous le film : la miniature TikTok et les fichiers à garder.
 let {
   chars,
+  montage = false,
   mini,
   late,
   outLabel,
   onview,
-}: { chars: Job[]; mini?: Job; late: boolean; outLabel: string; onview: (src: string, video: boolean) => void } = $props();
+}: {
+  montage?: boolean;
+  chars: Job[];
+  mini?: Job;
+  late: boolean;
+  outLabel: string;
+  onview: (src: string, video: boolean) => void;
+} = $props();
 </script>
 
 <aside class="col-start-1 grid grid-cols-[minmax(250px,1fr)_minmax(0,1fr)] items-start gap-5 [overflow-wrap:anywhere]" aria-label="Fichiers et miniature">
   {#if production.thumbnail}
     <section id="job-mini" aria-labelledby="tMini" class="grid col-span-2 grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-4">
-      {#if mini}<Thumb job={mini} {onview} />{/if}
+      {#if mini && (!montage || production.ready.mini)}<Thumb job={mini} {onview} />{/if}
       <div class="grid min-w-0 gap-2 {mini ? '' : 'col-span-2'}">
         <h2 id="tMini" class="text-lg font-semibold">Miniature TikTok</h2>
         {#if mini?.thumbnail}
           <p class="text-sm text-fg-muted">{production.ready.mini?'Réglages de la prochaine prise':'Prochaine image'} · {mini.thumbnail.title}{mini.thumbnail.part ? ` · Partie ${mini.thumbnail.part}` : ''}</p>
         {/if}
         {#if mini?.refs.length}<p class="text-xs text-fg-muted">Avec {mini.refs.map(production.refLabel).join(', ')}</p>{/if}
+        {#if montage}
+          <p class="text-sm text-fg-muted">Pour modifier la miniature, reviens à l’étape 3 · Production.</p>
+        {:else}
         <div class="flex flex-wrap items-center gap-2">
         {#key production.pkg?.id}
           <ThumbnailEditor initial={production.thumbnail} sheets={chars} onsave={value=>production.setThumbnail(value)}
@@ -36,6 +47,7 @@ let {
           <JobActions awaitingResult={late} job={mini} />
         {/if}
         </div>
+        {/if}
       </div>
     </section>
   {/if}
