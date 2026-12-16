@@ -75,3 +75,10 @@ export async function ouvrirImport(page) {
   if (!(await bouton.isVisible())) await page.getByRole('button', { name: 'Nouveau projet', exact: true }).click();
   await bouton.click();
 }
+
+export async function ouvrirProjets(page) {
+  const menu = page.getByRole('navigation', { name: 'Projets' });
+  if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Projets', exact: true }).click();
+  await menu.waitFor();
+  return menu;
+}

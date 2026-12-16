@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { ouvrirImport, verifierDiscretion } from '../electron/lancement.mjs';
+import { ouvrirImport, ouvrirProjets, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
@@ -278,6 +278,7 @@ test('remplacer une planche ne doit pas relire tous les packages de la biblioth�
 test('deux imports au même titre et au même stade restent identifiables sans survol', async (page) => {
   await importFilm(page, film);
   await importFilm(page, film);
+  await ouvrirProjets(page);
   const labels = await page.locator('nav[aria-label=Projets] [data-project]').allInnerTexts();
   assert.equal(labels.length, 2);
   assert.notEqual(labels[0], labels[1]);
@@ -310,10 +311,20 @@ test('consulter la structure ne remplit pas le scénario et la reprise exige une
 });
 
 test('les repères de la liste vide expliquent le classement sans proposer de faux projets', async (page) => {
-  const nav = page.getByRole('navigation', { name: 'Projets' });
+  const picker = page.getByRole('button', { name: 'Projets', exact: true });
+  assert.equal(await page.locator('nav[aria-label=Projets]').isVisible(), false);
+  assert.equal(await picker.evaluate((el) => getComputedStyle(el).cursor), 'pointer');
+  assert.notEqual(
+    await page.getByRole('button', { name: 'Récupérer', exact: true }).evaluate((el) => getComputedStyle(el).cursor),
+    'pointer',
+  );
+  const nav = await ouvrirProjets(page);
   assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['À toi de jouer', 'En cours', 'Terminés']);
   assert.equal(await nav.getByRole('button').count(), 0);
+  await page.keyboard.press('Escape');
+  await nav.waitFor({ state: 'hidden' });
   await importFilm(page, film);
+  await ouvrirProjets(page);
   await nav.locator('[data-project]').waitFor();
   assert.doesNotMatch(await nav.innerText(), /En cours|Terminés/);
 });
@@ -324,6 +335,7 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   const nav = page.locator('nav[aria-label=Projets]');
   const rows = nav.locator('[data-project]');
   const actions = nav.getByRole('button', { name: /Actions pour/ });
+  await ouvrirProjets(page);
   await actions.first().click();
   await nav.getByRole('button', { name: 'Renommer', exact: true }).click();
   await page.getByLabel('Nom du projet').fill('Ma version courte');
@@ -333,9 +345,11 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
     for (const id of await window.studio.projets.cles('pkgs')) await window.seed('media', id + ':video:1', new Blob(['clip']));
   });
   await page.reload();
+  await ouvrirProjets(page);
   await rows.filter({ hasText: 'Ma version courte' }).click();
   await page.locator('h1', { hasText: 'Ma version courte' }).waitFor();
   for (const choice of ['Annuler', 'Supprimer']) {
+    await ouvrirProjets(page);
     await actions.first().click();
     await nav.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await page.locator('dialog[open]').getByRole('button', { name: choice }).click();
@@ -344,6 +358,7 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   }
   await page.locator('#cUrl').waitFor();
   await page.reload();
+  await ouvrirProjets(page);
   await rows.first().click();
   await page.locator('#tFilm').waitFor();
   assert.equal(await rows.count(), 1);
@@ -361,7 +376,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
     void navigator.locks.request('clipclap', () => new Promise((ok) => setTimeout(ok, 500)));
   });
   await page.reload();
-  await page.locator('nav [data-project]').first().waitFor({ timeout: 3000 });
+  await page.locator('nav [data-project]').first().waitFor({ state: 'attached', timeout: 3000 });
   // La seconde fenêtre partage la session sans recevoir le pont privilégié. Elle prend le verrou au rechargement.
   await other.evaluate(() => {
     void navigator.locks.request('clipclap', () => new Promise(() => {}));
@@ -371,6 +386,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   assert.equal(await page.getByText('Importer un film ou un scénario IA', { exact: true }).count(), 0);
   await other.close();
   await page.reload();
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#tChars').waitFor();
 });
@@ -472,6 +488,7 @@ test('la lecture se poursuit entre deux clips consécutifs même si le premier l
       return Promise.resolve();
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#detail video').first().waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).click();
@@ -509,6 +526,7 @@ test('la frise et le détail suivent le clip reçu après réouverture, les scè
     await window.seed('media', id + ':video:1', new Blob(['clip']));
     await window.seed('state', id, { jobs: {}, exported: true, clipSeconds: { 'video:1': 4.25 } });
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#detail video').first().waitFor({ state: 'attached' });
   assert.match(await page.locator('#tFilm + span').innerText(), /3 scènes · Durée prévue : 22 s · Estimée : 20,25 s/);
@@ -528,11 +546,12 @@ test('dès l’ouverture, le créateur peut choisir sa source et repartir de zé
   await page.locator('#cTr').fill('Mais où est passée ma clé ?');
   await page.locator('#cTr').blur();
   const project = page.locator('nav[aria-label=Projets] [data-project]');
-  await project.waitFor();
+  await project.waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
   await page.reload();
   await page.locator('#cUrl').waitFor();
+  await ouvrirProjets(page);
   await project.click();
   await page.locator('#cTr').waitFor();
   assert.equal(await page.locator('#cTr').inputValue(), 'Mais où est passée ma clé ?');
@@ -542,7 +561,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   await page.locator('#cTr').fill('Ce brouillon est différent');
   await page.locator('#cTr').blur();
-  await page.locator('nav [data-project]').waitFor();
+  await page.locator('nav [data-project]').waitFor({ state: 'attached' });
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   for (const name of ['Source', 'Adaptation']) {
@@ -597,6 +616,7 @@ test('le tiroir ne mélange pas deux films et rend le focus au projet à la ferm
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'hidden' });
   assert.equal(await button.evaluate((el) => document.activeElement === el), true);
+  await ouvrirProjets(page);
   await page.locator('nav [data-project]').last().click();
   await button.click();
   assert.match(await log.innerText(), /Scénario importé : La Robe Volée/);
@@ -630,6 +650,7 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
     for (const who of ['MAELLE', 'INES']) await window.seed('media', id + ':char:' + who, sheet);
     await window.seed('state', id, { jobs: { 'img:9': { st: 'err', err: 'Image non reçue.' } } });
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.equal(await strip.getByRole('button').count(), 12);
@@ -712,6 +733,7 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
     await window.seed('state', id, { imagesApproved: true, jobs: {} });
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
   const finish = page.getByRole('region', { name: 'Finitions' });
@@ -792,6 +814,7 @@ async function seedImages(page) {
     for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'])
       await window.seed('media', id + ':' + key, blob);
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
 }
 
@@ -810,6 +833,7 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
       throw new Error('Envoi interdit');
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const discard = page.getByRole('region', { name: 'Avancement' }).getByText('Abandonner la demande de vidéo', { exact: true });
   await discard.waitFor();
@@ -906,7 +930,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.getByText('Restaurer une copie', { exact: true }).waitFor();
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
   await page.getByText('Restaurer une copie', { exact: true }).click();
-  await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor();
+  await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor({ state: 'attached' });
   const restored = await page.evaluate(async () => {
     const all = (store) => window.studio.projets.cles(store);
     const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
@@ -1152,7 +1176,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.reload();
     await fresh.getByText(/Studio restauré ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
     assert.equal(await fresh.locator('nav[aria-label=Projets] [data-project]').count(), 3);
-    await fresh.locator('nav [data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor();
+    await fresh.locator('nav [data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor({ state: 'attached' });
     const expected = structuredClone(source);
     // Une sauvegarde antérieure reste lisible, mais le Studio ne pilote plus la page Grok.
     delete expected.local.cal_grok;
@@ -1333,6 +1357,7 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await verifierDiscretion(app, 2);
   await kit.close();
   // Le lien est dans Réglages : revenir au brouillon pour constater qu'il n'a pas bougé.
+  await ouvrirProjets(page);
   await page.locator('[data-project]').first().click();
   assert.equal(await page.locator('#cTr').inputValue(), 'Un train entre en gare.');
   assert.equal(await page.locator('button[aria-pressed=true] img').count(), 0);
@@ -1373,6 +1398,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   await dialog.getByText('Enregistrer', { exact: true }).click();
   await dialog.waitFor({ state: 'hidden' });
   await page.reload();
+  await ouvrirProjets(page);
   await page.locator('[data-project]').filter({ hasText: 'La clé oubliée' }).first().click();
   await settings.click();
   assert.equal(await badge.inputValue(), '');
@@ -1642,6 +1668,7 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await button(/Demander l.adaptation/).click();
   await button(/Valider l.adaptation/).click();
   await page.locator('#tChars').waitFor();
+  await ouvrirProjets(page);
   await button('Actions pour La Robe Volée').click();
   await button('Créer une variante').click();
   await page.locator('h1', { hasText: 'Variante · La Robe Volée' }).waitFor();
@@ -1654,12 +1681,14 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   assert.doesNotMatch(await page.evaluate(() => window.lastRequest), /Le secret est révélé/);
   await page.reload();
   await simulate(['Le piano continue de jouer tout seul.']);
+  await ouvrirProjets(page);
   await page.locator('nav [data-project]', { hasText: 'Variante · La Robe Volée' }).click();
   await button(/Développer le concept 2/).waitFor();
   assert.equal(await button(/Valider l.adaptation/).count(), 0);
   await button(/Développer le concept 2/).click();
   await button(/Valider l.adaptation/).waitFor();
   assert.match(await page.evaluate(() => window.lastRequest), /Je choisis le concept 2.*Le piano fantôme/);
+  await ouvrirProjets(page);
   await button(/^La Robe Volée/).click();
   await page.locator('#tChars').waitFor();
 });
@@ -1727,6 +1756,7 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
       reply({ error: 'Copie locale indisponible.' });
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page
     .getByRole('region', { name: 'Avancement' })
@@ -1788,6 +1818,7 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
       reply({ done: true });
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const panel = page.getByLabel('À régler', { exact: true });
   await panel.getByRole('button', { name: /Reconnecter ChatGPT/ }).click();
@@ -1815,6 +1846,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
       },
     });
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.setViewportSize({ width: 1180, height: 720 });
   const top = page.getByRole('region', { name: 'Avancement' });
@@ -1855,6 +1887,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   assert.ok(await dialog.isVisible(), 'le menu doit demander confirmation');
   assert.match(await dialog.innerText(), /Vidéo, scène 2/);
   await page.keyboard.press('Escape');
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page
     .getByRole('region', { name: 'Avancement' })
@@ -1878,6 +1911,7 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
     window.envois = [];
     window.simuler = (q) => window.envois.push(q);
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const top = page.getByRole('region', { name: 'Avancement' });
   const current = page.getByRole('group', { name: 'Frise du film' }).getByRole('button', { pressed: true });
@@ -1986,6 +2020,7 @@ test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute 
   await input.fill('Jamais !');
   await page.getByText('1 mot · 0,2 mot/s', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
+  await ouvrirProjets(page);
   await page.locator('nav [data-project]').first().click();
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
 });

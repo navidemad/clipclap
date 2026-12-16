@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { lancer } from '../parcours/app.mjs';
+import { ouvrirProjets } from './lancement.mjs';
 
 const lot = process.env.STUDIO_OUTILS_REELS;
 test('dix minutes de vidéo, six images clés et le raccord lus aux mêmes instants dans Chromium et FFmpeg', {
@@ -45,6 +46,7 @@ test('dix minutes de vidéo, six images clés et le raccord lus aux mêmes insta
         return f(u, ...args);
       };
     });
+    await ouvrirProjets(page);
     await page.locator('nav [data-project]').click();
     await page.locator('video[src^="/media/"]').first().waitFor({ timeout: 8000 });
     const entree = join(dir, 'mesure.ts');
