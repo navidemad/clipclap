@@ -1,6 +1,8 @@
 <script lang="ts">
+import CircleCheck from '@lucide/svelte/icons/circle-check';
 import CircleX from '@lucide/svelte/icons/circle-x';
 import Copy from '@lucide/svelte/icons/copy';
+import History from '@lucide/svelte/icons/history';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import type { Entry } from '@/lib/feedback.svelte';
 import { clock, filterLogs, formatLogs, type LogFilter } from '@/lib/logs/filterLogs';
@@ -92,7 +94,17 @@ async function clear() {
         <span class="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.text}</span>
       </li>
     {:else}
-      <li class="text-fg-muted">{empty}</li>
+      <li class="flex items-center gap-3 py-4 font-sans text-sm text-fg-muted">
+        {#if filter === 'errors'}<CircleCheck size={22} class="text-success" aria-hidden="true" />{:else}<History size={22} aria-hidden="true" />{/if}
+        <div>
+          <p class="font-semibold text-fg">{empty}</p>
+          {#if filter === 'all'}
+            <p>Les actions du Studio et les problèmes rencontrés apparaîtront ici.</p>
+          {:else if entries.length}
+            <p>Choisis « Tous » pour revoir les autres actions.</p>
+          {/if}
+        </div>
+      </li>
     {/each}
   </ol>
 </section>

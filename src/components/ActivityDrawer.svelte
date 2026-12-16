@@ -8,6 +8,7 @@ import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
 let { entries, title, onread }: { entries: Entry[]; title: string; onread?: (entries: Entry[]) => void } = $props();
+const titleId = $props.id();
 const warnings = $derived(entries.filter((e) => e.error && !e.seen).length);
 function readActivity() {
   drawer.showModal();
@@ -22,12 +23,12 @@ let drawer: HTMLDialogElement;
     <span class="text-danger">· {warnings} <span class="sr-only">{warnings>1?'erreurs non lues':'erreur non lue'}</span></span>
   {/if}
 </Button>
-<dialog use:dialogFocus aria-modal="true" bind:this={drawer} aria-labelledby="activityTitle" class="activity fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-full w-[420px] max-w-full border-l border-border-subtle bg-surface p-0 text-fg backdrop:bg-black/60"
+<dialog use:dialogFocus aria-modal="true" bind:this={drawer} aria-labelledby={titleId} class="activity fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-full w-[420px] max-w-full border-l border-border-subtle bg-surface p-0 text-fg backdrop:bg-black/60"
   onpointerdown={(e)=>{if(e.isPrimary && e.target === drawer) drawer.close()}}>
   <div class="flex h-full flex-col">
     <div use:slideDrawer class="grid cursor-grab touch-pan-y select-none gap-1 active:cursor-grabbing border-b border-border-subtle p-5">
       <div class="flex items-center justify-between">
-        <h2 id="activityTitle" class="font-display text-lg font-bold">Activité du projet</h2>
+        <h2 id={titleId} class="font-display text-lg font-bold">Activité du projet</h2>
         <Button size="sm" variant="ghost" aria-label="Fermer l’activité" onclick={()=>drawer.close()}><X size={18} aria-hidden="true" /></Button>
       </div>
       <p class="truncate text-sm text-fg-muted">{title}</p>
@@ -40,7 +41,11 @@ let drawer: HTMLDialogElement;
           <div class="min-w-0 [overflow-wrap:anywhere] {e.error ? 'text-danger' : ''}">{#if e.error}<StatusBadge status="error" />{/if}<span class:ml-2={e.error}>{e.text}</span></div>
         </li>
       {:else}
-        <li class="py-5 font-sans text-sm text-fg-muted">Aucune action enregistrée pour ce film.</li>
+        <li class="grid justify-items-center gap-2 px-4 py-10 text-center font-sans text-sm text-fg-muted">
+          <History size={28} aria-hidden="true" />
+          <p class="font-semibold text-fg">Ton activité apparaîtra ici</p>
+          <p>Retrouve les générations, les modifications et les problèmes signalés pour ce film.</p>
+        </li>
       {/each}
     </ol>
   </div>

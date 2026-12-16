@@ -47,6 +47,16 @@ async function click(label: string) {
   await tick();
 }
 
+test('un journal vierge explique son rôle et ne propose pas de copier du vide', async () => {
+  activity.entries = [];
+  await tick();
+  expect(document.body.textContent).toContain('Les actions du Studio');
+  expect(document.querySelector<HTMLButtonElement>('button[title="Aucune action enregistrée."]')?.disabled).toBe(true);
+  await click('Erreurs');
+  expect(document.body.textContent).toContain('Aucune erreur enregistrée.');
+  expect(document.body.textContent).not.toContain('Choisis « Tous »');
+});
+
 test('la copie conserve l’ordre et distingue les évènements de la même minute', () => {
   expect(filterLogs(entries, 'all')).toEqual(entries);
   expect(filterLogs(entries, 'errors')).toEqual(entries.slice(1));

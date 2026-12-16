@@ -1450,6 +1450,7 @@ class Production {
     if (previous) {
       previous.status = this.currentStatus();
       previous.mini = !!this.ready.mini;
+      previous.sheets = this.jobs.filter((j) => j.group === 'char' && this.ready[j.out]).map((j) => j.out);
     }
     // Publier ensemble les tâches et leurs aperçus, une fois toutes les lectures réussies.
     for (const k of Object.keys(this.urls)) this.dropUrl(k);
@@ -1530,6 +1531,7 @@ export interface Project {
   key: string;
   title: string;
   mini?: boolean;
+  sheets?: string[];
   /** D'où vient le projet (« Fichier importé · 92c90ff0 ») : sert à distinguer deux films de même titre */
   origin: string;
   /** Où il en est (« Production · 1 vidéo sur 3 ») : la ligne lue dans la liste */
@@ -1543,7 +1545,7 @@ const ORIGIN: Record<string, string> = {
   lien: 'Lien',
   video: 'Vidéo',
 };
-export const projects = $state<{ list: Project[] }>({ list: [] });
+export const projects = $state<{ list: Project[]; sharedSheets: string[] }>({ list: [], sharedSheets: [] });
 export function draftStatus(phase?: string) {
   if (phase === 'concepts') return 'Concept à choisir';
   if (phase === 'import') return 'Package à importer';
@@ -1554,6 +1556,16 @@ let revision = 0;
 export async function loadProjects() {
   const request = ++revision;
   const media = new Set(await keys('media'));
+  // Réutiliser l’index déjà lu, y compris les planches partagées avant la séparation par film.
+  const sheets = new Map<string, string[]>();
+  for (const key of media) {
+    const match = /^(?:(.+):)?(char:[^:]+)$/.exec(key);
+    if (!match) continue;
+    const owner = match[1] ?? '';
+    const list = sheets.get(owner) ?? [];
+    list.push(match[2]);
+    sheets.set(owner, list);
+  }
   const items: Project[] = [];
   for (const k of await keys('pkgs')) {
     const p = await get<StoredPkg>('pkgs', k);
@@ -1564,6 +1576,7 @@ export async function loadProjects() {
       items.push({
         key: `pkg:${p.id}`,
         title: p.title,
+        sheets: sheets.get(p.id)?.filter((out) => !state?.stale?.[out]),
         mini: media.has(`${p.id}:mini`) && !state?.stale?.mini,
         origin: (ORIGIN[p.origin] || 'Fichier importé') + (p.id.startsWith('f-') ? ` · ${p.id.slice(2, 10)}` : ''),
         status: projectStatus({
@@ -1602,5 +1615,8 @@ export async function loadProjects() {
     if (states.has(nameKey)) item.title = (await get<string>('state', nameKey)) || item.title;
   }
   items.sort((a, b) => b.at - a.at);
-  if (request === revision) projects.list = items;
+  if (request === revision) {
+    projects.list = items;
+    projects.sharedSheets = sheets.get('') ?? [];
+  }
 }

@@ -524,6 +524,23 @@ test('après un délai sur Refaire, garder la planche précédente débloque la 
   expect(codex).toHaveBeenCalledTimes(1);
 });
 
+test('la liste distingue les planches utilisables des anciennes prises et des planches partagées', async () => {
+  const { keys } = await import('../src/lib/db');
+  const { projects, loadProjects } = await import('../src/lib/production.svelte');
+  const id = p.pkg.id;
+  const media = ['char:INES', `${id}:char:MAELLE`, `${id}:char:ANNA`, `${id}:scene:1`];
+  records.set(`state${id}`, { stale: { 'char:ANNA': true } });
+  keys.mockImplementation(async (store) => ({ pkgs: [id], state: [], media })[store]);
+  try {
+    await loadProjects();
+    expect(projects.list[0].sheets).toEqual(['char:MAELLE']);
+    expect(projects.sharedSheets).toEqual(['char:INES']);
+  } finally {
+    keys.mockImplementation(async () => []);
+    await loadProjects();
+  }
+});
+
 test('un montage enregistré ne paraît pas prêt si un clip a disparu du disque', async () => {
   const { keys } = await import('../src/lib/db');
   const { projects, loadProjects } = await import('../src/lib/production.svelte');
