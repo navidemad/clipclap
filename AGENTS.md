@@ -24,7 +24,7 @@ Application de bureau « ClipClap » (Electron, Mac et Windows) : elle aide un c
 Vite construit le Studio, le Kit, l’atelier de production et la transcription dans `.output/studio`. Electron les sert depuis
 `desktop/` sous `studio://app`. L'ancienne extension reste figée dans le dépôt privé d'origine : on ne la maintient plus ici.
 
-1. **Source** : lien TikTok ou MP4, 6 images clés, transcription (sous-titres TikTok ou Whisper en local).
+1. **Source** : lien TikTok ou MP4, 6 images clés, transcription (sous-titres TikTok ou Qwen3-ASR en local).
 2. **Adaptation** : ChatGPT via Codex ACP pour l’adaptation, les modifications et la rédaction du *package*
    (texte structuré : personnages, scènes, prompts, répliques, miniature).
 3. **Production** : Codex via ACP (planches, images, miniature) et Grok Build via ACP (vidéos).
@@ -40,7 +40,7 @@ src/
   entrypoints/studio/   page du studio (studio.html à la racine, main.ts)
   entrypoints/kit/      page du Kit (kit.html à la racine, main.ts)
   entrypoints/atelier.svelte.ts   production sans la fenêtre du Studio
-  entrypoints/transcription.ts    transcription isolée avec Whisper
+  entrypoints/transcription.ts    décodage isolé et passages audio pour Qwen
   components/           écrans Svelte (App, Sidebar, CreateView, ProduceView, SettingsView, HelpView…)
   components/produce/   blocs de l'écran Produire (avancement, à régler, inspecteur de scène, livrables…)
   components/create/    blocs de l'écran Créer (source, transcription, choix d'adaptation, proposition)
@@ -215,5 +215,5 @@ sans exception sur une phrase française que WASM transcrit correctement. Avant 
 comparer le texte obtenu sur le même audio. Un repli sur erreur ne suffit pas.
 
 Les fichiers servis sous `src/public/lib/` sont Transformers.js 3.8.1 et le moteur WebAssembly
-ONNX Runtime Web. Le worker les charge depuis l’application. Les poids Whisper Base et Small
-proviennent de onnx-community sur Hugging Face. `bun run ci` compare le contenu construit aux sources.
+ONNX Runtime Web. Le worker les charge depuis l’application. Whisper Base reste utilisé pour le contrôle des dialogues et l’aperçu web.
+La source dans Electron utilise Qwen3-ASR via `desktop/src/moteur/qwen.ts`. Vérifié en décembre 2026 sur un TikTok long, un flux DASH 1080p sans audio peut être lu sans erreur. Si TikTok annonce des pistes audio séparées, préférer le MP4 complet. `bun run ci` compare le contenu construit aux sources.

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { tick } from 'svelte';
-import { draft, MODELS } from '@/lib/draft.svelte';
+import { draft } from '@/lib/draft.svelte';
 import AdaptChoices from './create/AdaptChoices.svelte';
 import Proposal from './create/Proposal.svelte';
 import SourceAcquire from './create/SourceAcquire.svelte';
@@ -42,7 +42,7 @@ export async function showSource() {
 const transcriptSource = $derived(D.tsource || (D.transcript ? 'Collée à la main' : ''));
 // L'avancement s'affiche à côté de l'action qui l'a lancé
 const writingStatus = $derived(draft.asr ? '' : draft.status);
-const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match(/≈\s*\d+\s*Mo/)?.[0] || '');
+const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80 Mo';
 </script>
 
 {#snippet said()}
