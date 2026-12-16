@@ -61,6 +61,9 @@ bun run check        # svelte-check, avertissements comptés comme erreurs
 bun run test         # Vitest
 bun run test:parcours  # après les deux builds, scénarios complets dans Electron (Playwright)
 bun run test:montage # après les deux builds, export réel dans Electron puis montage.sh avec FFmpeg et ffprobe (Mac/Linux)
+bun run release status   # état de la release et du canal signé
+bun run release preview  # notes proposées sans pousser
+bun run release patch    # sur demande, préparer la PR de release (minor pour une nouveauté)
 bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
 bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright) ; la CI le lance
 bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)
@@ -253,6 +256,8 @@ utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binair
 ## Git et livraison
 
 - Travaille dans un worktree depuis `origin/main`, jamais directement sur `main`.
+- Vérifié le 16 décembre 2026, ce dépôt Git utilise SHA-256. Garder les 64 caractères des identifiants de commit
+  pour la préparation et la vérification des releases. Le dépôt jetable de test doit aussi utiliser ce format.
 - Messages de commit et descriptions de PR **en français** : un titre court, puis ce qui change et pourquoi.
 - Ne monte jamais la version du Studio dans une PR ordinaire. Ne modifie pas non plus le changelog.
   Pour préparer une release sur demande, suis la skill `studio-livrer-version`.

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "release": "bun scripts/release/cli.mjs",
     "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
     "build": "node node_modules/vite/bin/vite.js build",
     "preview": "bun scripts/preview/serve.ts",

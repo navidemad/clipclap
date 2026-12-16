@@ -28,6 +28,12 @@ même sur `main` (`gh workflow run desktop.yml --ref <branche>`).
 Pour qualifier une révision déjà intégrée à la branche, ajoute `-f revision="$sha" -f version_attendue="$version"`.
 Le contrôle refuse une autre version et une révision hors de la branche.
 
+Pour préparer une release depuis le terminal, utilise Git et `gh` connecté au dépôt officiel.
+`bun run release status` affiche le canal signé et les livraisons en attente. `bun run release preview`
+propose les notes depuis la dernière publication. `bun run release patch` ou `bun run release minor`
+ouvre ou actualise la même PR brouillon sur `origin/main`. Relis les notes dans `CHANGELOG.md` et
+relance la commande si la base a changé. Aucune de ces commandes ne fusionne ni ne publie.
+
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 
 Le [métaprompt d’origine](Metaprompt_V8_BIS.txt) sert de référence historique. L’app utilise les fichiers de [src/public/](src/public/) pour le métaprompt et les consignes de Grok Imagine.
