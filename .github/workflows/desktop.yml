@@ -1,12 +1,11 @@
 name: Application de bureau
 
-# Construit la coquille Electron sur Mac et Windows, prouve sa mise à jour de bout en bout sur chaque système,
-# puis (sur main) publie la version de desktop/package.json dans les Releases de ce dépôt.
+# Construit la coquille Electron sur Mac et Windows et prouve sa mise à jour de bout en bout sur chaque système.
+# Une PR qui touche desktop/ le lance pour vérifier, sans rien publier.
+# La publication ne part que d'un lancement manuel sur main (Actions › Application de bureau › Run workflow,
+# ou `gh workflow run desktop.yml --ref main`) : elle publie la version de desktop/package.json dans les Releases.
 on:
   pull_request:
-    paths: ['desktop/**', '.github/workflows/desktop.yml']
-  push:
-    branches: [main]
     paths: ['desktop/**', '.github/workflows/desktop.yml']
   workflow_dispatch:
 
@@ -23,7 +22,36 @@ env:
   CSC_FOR_PULL_REQUEST: 'true'
 
 jobs:
+  version:
+    # Avant 30 minutes de constructions : refuser tout de suite une version déjà publiée.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: desktop
+      - name: Refuser une version déjà publiée
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version desktop/package.json)
+          annoncee=$(gh release download canal-coquille -p coquille.json -O - 2> /dev/null | jq -r '.corps | fromjson | .version' || true)
+          annoncee=${annoncee:-0.0.0}
+          # Une publication interrompue avant l'index se complète : seule une version déjà annoncée est refusée.
+          if [ "$(printf '%s\n%s\n' "$annoncee" "$version" | sort -V | tail -1)" != "$version" ] || [ "$annoncee" = "$version" ]; then
+            echo "::error::Les apps installées connaissent déjà la coquille $annoncee. Monte la version de desktop/package.json (actuellement $version), fusionne, puis relance."
+            exit 1
+          fi
+          echo "Coquille $version à publier (index actuel : $annoncee)."
+
   paquets:
+    needs: version
+    # Le job version est sauté sur une PR ou hors de main : construire quand même, mais pas après un refus.
+    if: ${{ !failure() && !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -69,8 +97,8 @@ jobs:
           compression-level: 0
 
   publier:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: paquets
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [version, paquets]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

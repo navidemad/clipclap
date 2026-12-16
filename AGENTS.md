@@ -151,10 +151,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 ### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
 
-- `.github/workflows/desktop.yml` construit sur macOS (arm64 et x64, zip et dmg) et Windows (NSIS par utilisateur),
-  lance `bun essai/mise-a-jour.ts` sur chaque système, puis publie sur `main` la version de `desktop/package.json`
-  dans les Releases de ce dépôt public (release `coquille-v<version>`, puis index `canal-coquille/coquille.json`).
-  Toute modification livrée de `desktop/` monte cette version.
+- `.github/workflows/desktop.yml` construit sur macOS (arm64 et x64, zip et dmg) et Windows (NSIS par utilisateur)
+  et lance `bun essai/mise-a-jour.ts` sur chaque système, à chaque PR qui touche `desktop/`. Il ne publie que lancé
+  à la main sur `main` (`gh workflow run desktop.yml --ref main`) : release `coquille-v<version>` de ce dépôt public,
+  puis index `canal-coquille/coquille.json`. Il refuse d'emblée une version que l'index annonce déjà.
+  Toute modification livrée de `desktop/` monte la version de `desktop/package.json`.
 - Sans compte Apple : electron-builder 26.18.1 avec `identity: '-'` et `hardenedRuntime: false` produit une signature
   ad hoc qui passe `codesign --verify --deep --strict`. Sur une PR, electron-builder saute cette signature sauf avec
   `CSC_FOR_PULL_REQUEST=true` : l'app modifiée échoue alors à codesign (« code has no resources but signature indicates
@@ -170,7 +171,7 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 ## Ne pas toucher sans raison
 
 - `src/public/lib/` (transformers.js embarqué), `.wxt/`, `.output/`, `bun.lock` à la main.
-- `.github/workflows/desktop.yml` : il publie la coquille dans les Releases de ce dépôt à chaque version de `desktop/package.json` sur `main`.
+- `.github/workflows/desktop.yml` : lancé à la main sur `main`, il publie la coquille chez les utilisateurs.
 
 ## Git et livraison
 

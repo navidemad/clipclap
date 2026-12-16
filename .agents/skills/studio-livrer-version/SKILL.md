@@ -17,9 +17,10 @@ par la skill `studio-verifier-interface`.
 ## 2. Version
 
 Deux numéros :
-- `desktop/package.json` : la coquille de l'app. `desktop.yml` publie `coquille-v<version>` et l'index signé
-  `canal-coquille` à chaque push sur `main` qui change `desktop/` (rien de neuf si la release existe déjà).
-  Toute modification livrée de `desktop/` monte ce numéro.
+- `desktop/package.json` : la coquille de l'app. Toute modification livrée de `desktop/` monte ce numéro.
+  Rien ne part au push : après la fusion, et seulement si on te le demande, lance
+  `gh workflow run desktop.yml --ref main`. Il publie `coquille-v<version>` et l'index signé `canal-coquille`,
+  et refuse une version que l'index annonce déjà.
 - `package.json` : le contenu du studio (`src/`, `scripts/acp/`). La CI exige qu'il monte quand ces fichiers changent.
   Le contenu part aujourd'hui avec la coquille ; son canal de mise à jour séparé arrive ensuite.
 
@@ -46,7 +47,7 @@ Une PR par version : deux PR qui montent au même numéro, la seconde ne publie 
 
 1. `gh pr checks <n> --watch` une fois (en arrière-plan si possible), pas de boucle de `sleep`.
 2. Fusion seulement si on te l'a demandé.
-3. Après fusion d'une nouvelle coquille : `gh release view coquille-v<version>` doit contenir les zip et dmg Mac
+3. Après une publication : `gh release view coquille-v<version>` doit contenir les zip et dmg Mac
    (arm64, x64) et l'`.exe` Windows, et `canal-coquille/coquille.json` doit annoncer cette version.
 4. Si l'installation change, mets à jour `SETUP.md`.
 

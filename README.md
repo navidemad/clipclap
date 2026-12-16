@@ -16,7 +16,7 @@ L’app se met à jour seule. Chaque version est signée, et l’app refuse tout
 ## Pour l’agent qui maintient le projet
 
 L’app se compose d’une coquille Electron (`desktop/`) et de l’interface du studio, construite par WXT (`src/`).
-Pour livrer une nouvelle coquille, augmente la version de `desktop/package.json`. Après un push sur `main`, le [workflow de l’app](.github/workflows/desktop.yml) la construit et la teste sur Mac et Windows. Il la publie ensuite dans les Releases de ce dépôt, avec l’index signé que lisent les apps installées.
+Pour livrer une nouvelle coquille, augmente la version de `desktop/package.json` et fusionne. Lance ensuite le [workflow de l’app](.github/workflows/desktop.yml) à la main sur `main` (Actions › Application de bureau › Run workflow, ou `gh workflow run desktop.yml --ref main`). Il construit et teste l’app sur Mac et Windows, puis la publie dans les Releases de ce dépôt, avec l’index signé que lisent les apps installées. Un push ne publie rien.
 
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 
