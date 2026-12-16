@@ -3,7 +3,7 @@
 Studio local est une application de bureau pour **Mac** (Apple Silicon ou Intel) et **Windows 64 bits (x64)**.
 Elle se met à jour toute seule. Tes projets restent sur cet ordinateur. Les services IA reçoivent les éléments que tu leur envoies.
 
-Les commandes de montage intégré et le travail en arrière-plan décrits ici correspondent à la prochaine version de l’application. Si tu ne les vois pas encore, tu peux toujours [préparer le montage avec un script](#utiliser-un-script-de-montage).
+Le montage intégré et le travail en arrière-plan sont disponibles à partir de la version 0.9.3. Si tu ne les vois pas encore, tu peux toujours [préparer le montage avec un script](#utiliser-un-script-de-montage).
 
 ## Installer l’application
 
@@ -101,6 +101,13 @@ Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vid
 1. Quand toutes les vidéos sont prêtes, vérifie les alertes, la musique et les sous-titres.
 2. Clique sur **Créer le MP4**. Le Studio utilise les outils qu’il a téléchargés et vérifie le résultat avant de remplacer le film précédent.
 3. Clique sur **Regarder le film** pour le contrôler, puis sur **Montrer le fichier** pour retrouver le MP4. Tu peux lancer **Recréer le MP4** après une correction.
+
+### FFmpeg et ses licences
+
+Le Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Tu n’as rien à installer pour monter ton film dans le Studio. Tu peux consulter, modifier et redistribuer ces composants dans les conditions de leurs licences.
+
+- **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions du Studio](https://github.com/navidemad/studio-tiktok/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `Contents/Resources/contenu/licences` dans l’application Mac ou dans `resources/contenu/licences` sous Windows.
+- **Montage** — Le Studio lance FFmpeg et ffprobe séparément sous GNU GPL 3 ou ultérieure. Le lien dans ta version du Studio mène au [lot des outils de la 0.9.3](https://github.com/navidemad/studio-tiktok/releases/tag/outils-2fe6489efd051bc3). Télécharge `sources-ffmpeg-montage-8.1.4.tar.gz` pour obtenir le code, les bibliothèques et la procédure de compilation sans les outils IA. Chaque archive des outils contient également `video/sources` et `video/licences`.
 
 ### Utiliser un script de montage
 

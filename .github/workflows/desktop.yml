@@ -109,6 +109,15 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
+      - name: Rassembler les sources du FFmpeg de lecture et les avis pour chaque paquet
+        run: bash desktop/outils/sources-electron.sh lecture
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lecture
+          path: |
+            lecture/avis/*
+            lecture/sources-ffmpeg-electron-*.tar.gz
+          if-no-files-found: error
       - name: Chercher les outils déjà publiés
         id: empreinte
         env:
@@ -140,6 +149,10 @@ jobs:
             bun desktop/outils/assembler.ts archiver "$RUNNER_TEMP/outils" "outils/outils-$EMPREINTE-$cible.tar.gz"
             rm -rf "$RUNNER_TEMP/outils"
           done
+          # Un seul téléchargement pour étudier ou reconstruire les programmes sans installer les outils IA.
+          tar czf outils/sources-ffmpeg-montage-8.1.4.tar.gz -C video/darwin-arm64 sources licences \
+            -C "$PWD/video" darwin-x64/sources/{config.h,config_components.h,config.mak} \
+            win32-x64/sources/{config.h,config_components.h,config.mak,ffmpeg-dll.txt,ffprobe-dll.txt}
           ls -la outils
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -231,10 +244,36 @@ jobs:
         env:
           STUDIO_OUTILS_REELS: ${{ github.ref != 'refs/heads/main' && format('{0}/outils', runner.temp) || '' }}
         run: bun essai/mise-a-jour.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lecture
+          path: lecture
+      - name: Joindre les licences à l’application
+        run: |
+          set -euo pipefail
+          dossier=.output/studio/licences
+          mkdir -p "$dossier"
+          cp lecture/avis/{COPYING.LGPLv2.1,CREDITS.chromium,FFmpeg.txt} "$dossier/"
+          cp desktop/node_modules/electron/dist/LICENSE "$dossier/Electron.txt"
+          cp desktop/node_modules/electron/dist/LICENSES.chromium.html "$dossier/LICENSES.chromium.txt"
       - name: Construire les paquets
         working-directory: desktop
         # Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder partout.
         run: bun run build && bun run electron-builder ${{ matrix.cibles }} --publish never
+      - name: Vérifier les licences des deux applications Mac et de l’application Windows
+        run: |
+          set -euo pipefail
+          attendus=1
+          if [[ $RUNNER_OS == macOS ]]; then attendus=2; fi
+          total=0
+          while IFS= read -r dossier; do
+            for avis in FFmpeg.txt COPYING.LGPLv2.1 CREDITS.chromium LICENSES.chromium.txt Electron.txt; do
+              test -s "$dossier/$avis"
+              cmp ".output/studio/licences/$avis" "$dossier/$avis"
+            done
+            total=$((total+1))
+          done < <(find desktop/paquets -type d -path '*/contenu/licences')
+          test "$total" -eq "$attendus"
       - name: Ouvrir la liaison de l'app avec les vrais outils
         # Page → coquille → hôte (scripts/acp) → vrai Codex : sans compte, l'hôte doit répondre « Connexion requise ».
         env:
@@ -279,6 +318,22 @@ jobs:
         with:
           name: outils
           path: outils
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lecture
+          path: lecture
+      - name: Vérifier les cinq paquets et les sources avant toute publication
+        env:
+          NOUVEAUX_OUTILS: ${{ needs.outils.outputs.a-publier }}
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version desktop/package.json)
+          electron=$(jq -r .devDependencies.electron desktop/package.json)
+          for fichier in paquets/Studio-local-"$version"-{mac-{arm64,x64}.{zip,dmg},windows-x64.exe}; do test -s "$fichier"; done
+          tar tzf "lecture/sources-ffmpeg-electron-$electron.tar.gz" ffmpeg/BUILD.gn avis/COPYING.LGPLv2.1 link_with_loader_path.patch
+          if [[ $NOUVEAUX_OUTILS == true ]]; then
+            tar tzf outils/sources-ffmpeg-montage-8.1.4.tar.gz sources/ffmpeg.tar.xz licences/COPYING.GPLv3 sources/construire.sh
+          fi
       - name: Publier les outils avant la coquille qui les attend
         if: needs.outils.outputs.a-publier == 'true'
         env:
@@ -292,7 +347,7 @@ jobs:
           tag="outils-$EMPREINTE"
           if ! gh release view "$tag" > /dev/null 2>&1; then
             gh release create "$tag" --target "$GITHUB_SHA" --title "Outils IA $EMPREINTE" --latest=false \
-              --notes "Chaque archive contient FFmpeg et ffprobe 8.1.4 sous GPL v3 ou ultérieure. Les sources correspondantes, y compris les bibliothèques et le script de construction, sont dans video/sources. Les licences sont dans video/licences. Pour installer le Studio, prends la dernière version."
+              --notes "Chaque lot d’outils contient FFmpeg et ffprobe 8.1.4, © les développeurs de FFmpeg, sous GPL v3 ou ultérieure, sans garantie. Le fichier sources-ffmpeg-montage-8.1.4.tar.gz permet de télécharger le code seul. Les sources correspondantes, y compris les bibliothèques et le script de construction, sont dans video/sources. Les licences sont dans video/licences. Pour installer le Studio, prends la dernière version."
           fi
           # Les archives d'abord, l'index ensuite : il ne pointe jamais vers un fichier absent.
           gh release upload "$tag" --clobber outils/*.tar.gz
@@ -305,21 +360,28 @@ jobs:
           bun desktop/publier.ts coquille paquets "$(jq -r .version desktop/package.json)"
       - name: Publier les paquets, puis l'index
         env:
+          EMPREINTE: ${{ needs.outils.outputs.empreinte }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           tag="coquille-v$VERSION"
           shopt -s nullglob
-          paquets=(paquets/*.zip paquets/*.dmg paquets/*.exe)
+          paquets=(paquets/*.zip paquets/*.dmg paquets/*.exe lecture/sources-ffmpeg-electron-*.tar.gz)
           cat > notes.md <<'EOF'
-          Mac : ouvre le fichier `.dmg` qui correspond à ton Mac (`arm64` pour Apple Silicon, `x64` pour Intel) et glisse Studio local dans Applications.
-          Windows : lance le fichier `.exe`.
+          Sur Mac, ouvre le fichier `.dmg` qui correspond à ton Mac (`arm64` pour Apple Silicon, `x64` pour Intel) et glisse Studio local dans Applications.
+          Sous Windows, lance le fichier `.exe`.
           Une app déjà installée se met à jour seule.
+
+          Le Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie.
+          Pour la lecture, Electron charge une bibliothèque sous GNU LGPL 2.1 ou ultérieure. Ses sources et le correctif sont dans le fichier `sources-ffmpeg-electron-*.tar.gz` ci-dessous. Les avis sont dans `contenu/licences` dans les ressources de l’application.
+          Pour le montage, FFmpeg et ffprobe 8.1.4 sont des programmes séparés sous GNU GPL 3 ou ultérieure. Le code et les licences figurent dans `video/sources` et `video/licences` du lot des outils.
           EOF
+          printf '\n[Sources et licences des outils de montage](https://github.com/%s/releases/tag/outils-%s)\n' "$GH_REPO" "$EMPREINTE" >> notes.md
           # Les paquets d'abord : l'index ne doit jamais pointer vers un fichier absent. Une relance complète une publication partielle.
           if gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" --clobber "${paquets[@]}"
+            gh release edit "$tag" --notes-file notes.md --latest
           else
             gh release create "$tag" --target "$GITHUB_SHA" --title "Studio local $VERSION" --notes-file notes.md --latest "${paquets[@]}"
           fi
