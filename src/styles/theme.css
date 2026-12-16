@@ -53,7 +53,7 @@
   /* Halo du bouton « Nouveau projet », seule lueur de l'interface (DESIGN.md, section 6). */
   --shadow-halo: 0 0 12px color-mix(in oklab, var(--color-link) 45%, transparent);
   --color-disabled-bg: #0d0b15;
-  --color-disabled-fg: #a49ebf;
+  --color-disabled-fg: #837e99;
 
   /* États : prêt (vert), en cours (bleu), à surveiller (ambre), échec (rouge) ; fond doux pour un bloc.
      « En cours » est bleu partout, étiquette comme bloc d'avancement : l'ambre reste à ce qui demande un regard. */

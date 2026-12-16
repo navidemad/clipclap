@@ -41,7 +41,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `spark` | `#FF9E6B` | étincelle (pêche) : contour du style choisi, fin du dégradé et du logo |
 | `on-accent` | `#0A0911` | texte sur accent, lien ou dégradé |
 | `disabled-bg` | `#0D0B15` | fond inactif |
-| `disabled-fg` | `#A49EBF` | texte inactif |
+| `disabled-fg` | `#837E99` | texte inactif |
 | `success` | `#22C55E` | prêt, enregistré |
 | `success-soft` | `#123528` | fond prêt |
 | `info` | `#38BDF8` | en cours : étiquette et bloc d’avancement |
@@ -117,11 +117,11 @@ Autres motifs du studio :
 - **Comptes** — Dans le pied de la barre latérale, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Le pire état l’emporte (`accountsSummary`). Il ouvre au-dessus de lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
-- **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Désactivé ou en cours d’envoi, il garde un fond transparent pour une action discrète. Sinon il utilise
+- **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Une action discrète indisponible garde son fond transparent avec un contour en pointillés. Un autre bouton indisponible utilise
   `disabled-fg` sur `disabled-bg`. `Switch` annonce son état au clavier avec `aria-checked`.
 
 - **Étiquette d'état** — `StatusBadge` associe une icône Lucide et un mot. La frise affiche le type de fichier
-  et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. Les états viennent de `STATES`.
+  et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. La variante compacte sépare le type et le détail sur deux lignes fixes à coins arrondis. Les états viennent de `STATES`.
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
 - **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le lilas `link` sur `bg-accent/15` pour rester lisible.

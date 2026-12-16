@@ -37,6 +37,8 @@ const pairs = [
   ['link', 'accent-soft'],
   ['fg', 'accent-soft'],
   ['disabled-fg', 'disabled-bg'],
+  ['disabled-fg', 'card'],
+  ['disabled-fg', 'raised'],
   ['success', 'success-soft'],
   ['warning', 'warning-soft'],
   ['info', 'info-soft'],
@@ -92,6 +94,8 @@ test('une classe de couleur ne nomme que des jetons du thème', () => {
 
 test('un bouton indisponible ne doit pas sembler survolé à côté d’une action possible', () => {
   expect(lum(tokens['disabled-bg'])).toBeLessThanOrEqual(lum(tokens.card));
+  // Deux actions discrètes, une seule disponible. L’écart entre leurs textes doit rester perceptible.
+  expect(ratio(tokens['fg-muted'], tokens['disabled-fg'])).toBeGreaterThanOrEqual(1.7);
 });
 
 test('le bord des champs se distingue du fond intérieur et des surfaces qui l’entourent', () => {

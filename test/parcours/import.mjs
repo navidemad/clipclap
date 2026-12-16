@@ -1551,7 +1551,7 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
   await page.getByText(/Dernière recherche/).waitFor();
   await page
     .getByRole('region', { name: 'Avancement' })
-    .getByRole('button', { name: /^Réessayer la récupération/ })
+    .getByRole('button', { name: /^Chercher à nouveau/ })
     .waitFor();
   await page.getByRole('button', { name: 'Ajouter le fichier à la main' }).waitFor();
   const paid = page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ });
@@ -1566,7 +1566,7 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
   await page.getByRole('button', { name: 'Activité', exact: true }).waitFor();
   await page
     .getByRole('region', { name: 'Avancement' })
-    .getByRole('button', { name: /^Réessayer la récupération/ })
+    .getByRole('button', { name: /^Chercher à nouveau/ })
     .waitFor();
 });
 
@@ -1671,6 +1671,10 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const top = page.getByRole('region', { name: 'Avancement' });
+  const current = page.getByRole('group', { name: 'Frise du film' }).getByRole('button', { pressed: true });
+  const badge = current.locator('.badge').filter({ hasText: 'introuvable' });
+  assert.equal(await badge.evaluate((el) => getComputedStyle(el).whiteSpace), 'nowrap');
+  assert.ok(await badge.evaluate((el) => el.getBoundingClientRect().right <= el.closest('button').getBoundingClientRect().right));
   const missing = top.getByText('Image de départ, scène 3', { exact: true });
   assert.equal(await missing.isVisible(), false);
   const choose = page.waitForEvent('filechooser');
@@ -1691,7 +1695,7 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await resume.click();
   assert.match(await page.getByRole('dialog').innerText(), /À faire/);
   await page.keyboard.press('Escape');
-  await top.getByText(/Réessayer la récupération/).waitFor();
+  await top.getByText(/Chercher à nouveau/).waitFor();
   await resume.click();
   await page.getByRole('button', { name: 'Confirmer l’abandon' }).click();
   await page.waitForFunction(() => document.activeElement?.id === 'action-img:3');

@@ -21,7 +21,7 @@ function reasonOnly(err: string) {
   return err.replace(/\. Vérifie le compte et son quota dans Dépannage\.$/i, '');
 }
 export function recoveryLabel(kind: 'image' | 'video', failed?: boolean) {
-  if (failed) return 'Réessayer la récupération';
+  if (failed) return 'Chercher à nouveau';
   return kind === 'video' ? 'Récupérer la vidéo' : 'Récupérer l’image';
 }
 export function discardLabel(kind: 'image' | 'video') {
