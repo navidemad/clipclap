@@ -34,7 +34,8 @@ Pour une ancienne branche qui incrémentait les versions, retire ces seuls chang
 les autres modifications des manifestes.
 
 Seule la PR dédiée `codex/release-studio` vers `main` change le numéro (patch ou minor)
-et ajoute ses notes en français à `CHANGELOG.md`. Elle ne livre aucun autre changement.
+et ajoute ses notes en français à `CHANGELOG.md`. La commande de préparation synchronise aussi
+la version du workspace `desktop` dans `bun.lock`. La CI refuse tout autre changement du verrou.
 La préparation, la fusion et la publication sont des décisions distinctes, sur demande explicite.
 
 ### Préparer une release sur demande

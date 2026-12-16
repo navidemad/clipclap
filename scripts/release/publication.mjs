@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { CLES } from '../../desktop/src/cles.ts';
 import { plusRecente, verifierIndex } from '../../desktop/src/index-signe.ts';
 import { CIBLES, empreinteOutils } from '../../desktop/src/outils-recette.ts';
-import { changelog, checkVersion, manifest, releaseBranch, releaseNotes } from '../ci/versions.mjs';
+import { changelog, checkVersion, releaseBranch, releaseNotes, versionDiff } from '../ci/versions.mjs';
 import { channelVersion, gh, git, repo } from './depot.mjs';
 import { macNames, montage, sourceName, toolName } from './qualifier.mjs';
 
@@ -32,9 +32,7 @@ export function candidate() {
     base,
     notes,
     previous,
-    before: JSON.parse(git('show', `${base}:${manifest}`)),
-    after: JSON.parse(git('show', `HEAD:${manifest}`)),
-    files: git('diff', '--name-only', '--no-renames', '-z', base, sha).split('\0').filter(Boolean),
+    ...versionDiff(git, base, sha),
   });
   const { channel, text } = releaseNotes(version, base, notes, previous);
   if (channelVersion() !== channel || !plusRecente(version, channel)) throw new Error('Le canal a changé ou connaît déjà cette version.');
