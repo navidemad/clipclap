@@ -1,8 +1,19 @@
 <script lang="ts">
 import { get, put } from '@/lib/db';
 import { enregistrer } from '@/lib/platform/fichiers';
-import { badgeText, type Cover, coverError, coverFilename, nextCover, styles, type Thumbnail, validCover } from '@/lib/thumbnail';
-import { localCover, previewTitle } from '@/lib/thumbnailRender';
+import {
+  badgeText,
+  type Cover,
+  coverError,
+  coverFilename,
+  coverSettings,
+  nextCover,
+  styles,
+  type Thumbnail,
+  validCover,
+} from '@/lib/thumbnail';
+import { localCover, watchOverlay } from '@/lib/thumbnailRender';
+import OverlayDesigner from './OverlayDesigner.svelte';
 import { dialogActions, field, hint, label } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -30,7 +41,9 @@ let dialog = $state<HTMLDialogElement>();
 let cover = $state<Cover>({ title: '', part: '' });
 let moment = $state('');
 let refs = $state<string[]>([]);
-let saving = $state(false);
+let writing = $state(false);
+let designing = $state(false);
+const saving = $derived(writing || designing);
 let error = $state('');
 let message = $state('');
 let profile = $state(false);
@@ -65,7 +78,7 @@ let preview = $state('');
 let renderError = $state('');
 const invalid = $derived(coverError(cover));
 function apply(c: Cover) {
-  cover = { title: c.title, part: c.part, episode: c.episode ?? '', style: c.style ?? 'classic', badge: c.badge ?? 'long' };
+  cover = coverSettings(c);
   error = message = '';
 }
 function open() {
@@ -90,27 +103,10 @@ function open() {
 
 $effect(() => {
   if (!opened || invalid) return;
-  const options = $state.snapshot(cover);
-  let active = true;
-  let url = '';
-  const timer = setTimeout(async () => {
-    try {
-      const blob = await previewTitle(options);
-      if (active) {
-        url = URL.createObjectURL(blob);
-        preview = url;
-      }
-    } catch {
-      if (active) renderError = 'Titre indisponible. Ferme et rouvre l’atelier.';
-    }
-  }, 120);
-  return () => {
-    active = false;
-    clearTimeout(timer);
-    if (url) URL.revokeObjectURL(url);
-    preview = '';
-    renderError = '';
-  };
+  return watchOverlay($state.snapshot(cover), (url, failure) => {
+    preview = url;
+    renderError = failure;
+  });
 });
 
 async function save(action: 'model' | 'file' | 'film') {
@@ -118,7 +114,7 @@ async function save(action: 'model' | 'file' | 'film') {
   message = '';
   if (error || saving) return;
   const options = { ...cover, title: cover.title.trim() };
-  saving = true;
+  writing = true;
   try {
     if (action === 'model') {
       if (!window.studio || loading) return;
@@ -147,7 +143,7 @@ async function save(action: 'model' | 'file' | 'film') {
         ? 'Export impossible. Vérifie le dossier Téléchargements.'
         : 'Enregistrement impossible. Vérifie l’espace libre et réessaie.';
   } finally {
-    saving = false;
+    writing = false;
   }
 }
 </script>
@@ -155,7 +151,7 @@ async function save(action: 'model' | 'file' | 'film') {
 <Button id="edit-thumbnail" size={initial?'sm':'md'} class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
   {initial ? missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature' : 'Atelier de miniatures'}
 </Button>
-<Dialog heading={initial?'Miniature TikTok':'Atelier de miniatures'} locked={saving?"Enregistrement en cours":undefined} width="gallery"
+<Dialog heading={initial?'Miniature TikTok':'Atelier de miniatures'} locked={designing?"Arrête la création pour fermer":writing?"Enregistrement en cours":undefined} width="gallery"
   bind:element={dialog} aria-labelledby="miniEditor" onclose={()=>{opened=false;image=undefined}} oncancel={e=>{if(saving)e.preventDefault()}}>
   {#if opened}
   <form class="grid gap-4" oninput={()=>{error=message=''}} onsubmit={e=>{e.preventDefault();save(initial?'film':'file')}}>
@@ -178,7 +174,8 @@ async function save(action: 'model' | 'file' | 'film') {
         <FileButton disabled={saving} title={saving?'Enregistrement en cours':undefined} size="sm" accept="image/png,image/jpeg,image/webp" onpick={file=>{selected='';image=file;message=error=''}}>{image?'Changer l’image':'Choisir une image'}</FileButton>
         {#if initial && image && window.studio}<Button size="sm" disabled={!preview || saving} title="Attends l’aperçu pour exporter" onclick={()=>save('file')}>Exporter en PNG</Button>{/if}
       </div>
-      <fieldset disabled={saving} class="grid min-w-0 content-start gap-3">
+      <div class="grid min-w-0 content-start gap-3">
+        <fieldset disabled={saving} class="grid min-w-0 gap-3">
         {#if window.studio}
         <div class="flex items-end gap-2">
           <label class="{label} min-w-0 grow">Mes séries
@@ -191,11 +188,17 @@ async function save(action: 'model' | 'file' | 'film') {
         </div>
         {/if}
         <label class={label}>Titre sur l’image
-          <input class="{field} text-sm" placeholder="Le secret du lycée" bind:value={cover.title} />
+          <input class="{field} text-sm" placeholder="Le secret du lycée" oninput={()=>cover.overlay=undefined} bind:value={cover.title} />
         </label>
+        </fieldset>
+        {#if window.studio}
+          <OverlayDesigner bind:cover {image} bind:busy={designing} disabled={writing}/>
+        {/if}
+        <fieldset disabled={saving} class="grid min-w-0 gap-3">
         <div class="grid grid-cols-2 gap-3">
           <label class={label}>Style du titre
-            <select class="{field} text-sm" bind:value={cover.style}>
+            <select class="{field} text-sm" value={cover.overlay?'ai':cover.style} onchange={e=>{cover.style=e.currentTarget.value as keyof typeof styles;cover.overlay=undefined}}>
+              {#if cover.overlay}<option value="ai" disabled>Calque ChatGPT</option>{/if}
               {#each Object.entries(styles) as [key,name] (key)}<option value={key}>{name}</option>{/each}
             </select>
           </label>
@@ -234,9 +237,10 @@ async function save(action: 'model' | 'file' | 'film') {
           {/if}
           <p class={hint}>L’image choisie sert uniquement à l’export PNG. Enregistrer prépare la prochaine illustration ChatGPT sans la lancer.{ready?' Tu gardes la miniature actuelle.':''}</p>
         {:else}
-          <p class={hint}>Choisis une image pour exporter ta miniature sur cet ordinateur, sans appel à ChatGPT.</p>
+          <p class={hint}>Choisis une image pour exporter ta miniature sur cet ordinateur, sans nouvelle demande.</p>
         {/if}
       </fieldset>
+      </div>
     </div>
     {#if cover.title.trim() && invalid && !error}<p class="text-sm text-warning" role="status">{invalid}</p>{/if}
     {#if error || renderError}<p class="text-sm text-danger" role="alert">{error || renderError}</p>{/if}

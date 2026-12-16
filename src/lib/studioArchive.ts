@@ -1,6 +1,6 @@
 import type { StudioRow } from './db';
 import { checkedMix } from './mix';
-import { validCover } from './thumbnail';
+import { validCover, validThumbnail } from './thumbnail';
 
 export const preferences = ['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques'];
 export const pendingSettings = '__restoreSettings';
@@ -107,6 +107,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
         (value.botUrl && !/^https:\/\/grok\.com\//.test(value.botUrl))
       )
         throw new Error(invalid);
+      if (value.thumbnail?.overlay !== undefined && !validThumbnail(value.thumbnail)) throw new Error(invalid);
       if (value.mix !== undefined) value.mix = checkedMix(value.mix);
       delete value.script;
       for (const id of Object.keys(value.jobs ?? {})) {

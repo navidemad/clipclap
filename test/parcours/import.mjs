@@ -2012,3 +2012,54 @@ test('une image de scène donne un épisode complet sans remplacer la miniature 
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await mini.evaluate((img) => img.src), before);
 });
+
+test('un calque ChatGPT reste transparent et réutilisable après arrêt et changement de partie', async (page, downloads) => {
+  const open = page.getByRole('button', { name: 'Atelier de miniatures' });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: 'Atelier de miniatures' });
+  await dialog.getByLabel('Titre sur l’image').fill('La clé perdue');
+  await dialog.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
+  await dialog.getByLabel('Ambiance du calque').fill('Éclairs');
+  await page.evaluate(
+    (data) => {
+      window.calls = [];
+      window.simuler = (q, reply) => {
+        window.calls.push(q);
+        reply({ started: true, stream: true });
+        if (window.calls.length === 1) return;
+        reply({ part: window.calls.length === 2 ? data : '{}' });
+        reply({ done: true });
+      };
+    },
+    await readFile('test/fixtures/calque.json', 'utf8'),
+  );
+  const create = dialog.getByText('Créer le calque avec ChatGPT', { exact: true });
+  await create.click();
+  await dialog.getByText('ChatGPT dessine le calque…').waitFor();
+  await dialog.getByText('Arrêter la création').click();
+  await create.click();
+  await dialog.getByText('Exporter le calque en PNG').waitFor();
+  const call = await page.evaluate(() => window.calls[1]);
+  assert.match(call.text, /Éclairs/);
+  assert.match(call.images[0], /^data:image\/jpeg;base64,/);
+  await dialog.getByText('Recréer le calque avec ChatGPT').click();
+  await dialog.getByText(/Calque incomplet/).waitFor();
+  await dialog.getByText('Mémoriser la série').click();
+  await dialog.getByText(/Série mémorisée/).waitFor();
+  await dialog.getByText('Annuler').click();
+  await open.click();
+  await dialog.getByLabel('Mes séries').selectOption('0');
+  await dialog.getByText('Partie suivante').click();
+  await dialog.getByText('Exporter le calque en PNG').click();
+  await dialog.getByText(/Calque - La clé perdue - PARTIE 2.png enregistré/).waitFor();
+  const file = await readFile(resolve(downloads, 'Calque - La clé perdue - PARTIE 2.png'));
+  const pixels = await page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + data;
+    await img.decode();
+    const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return [window.calls.length, ctx.getImageData(540, 200, 1, 1).data[3], ...ctx.getImageData(540, 1190, 1, 1).data];
+  }, file.toString('base64'));
+  assert.deepEqual(pixels, [3, 0, 39, 8, 68, 255]);
+});

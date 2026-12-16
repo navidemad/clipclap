@@ -1,5 +1,13 @@
+import { type Overlay, validOverlay } from './overlay';
 export const styles = { classic: 'Classique', ice: 'Glacier', fire: 'Braise' };
-export type Cover = { title: string; part: string; episode?: string; style?: keyof typeof styles; badge?: 'long' | 'short' | 'full' };
+export type Cover = {
+  overlay?: Overlay;
+  title: string;
+  part: string;
+  episode?: string;
+  style?: keyof typeof styles;
+  badge?: 'long' | 'short' | 'full';
+};
 export type Thumbnail = Cover & { moment: string; refs: string[] };
 
 const number = (n: unknown) => typeof n === 'string' && (!n || /^[1-9]\d*$/.test(n));
@@ -8,6 +16,7 @@ export function validCover(v: Cover) {
     !!v &&
     typeof v.title === 'string' &&
     !!v.title.trim() &&
+    (v.overlay === undefined || validOverlay(v.overlay, v.title)) &&
     number(v.part) &&
     (v.episode === undefined || number(v.episode)) &&
     (v.style === undefined || (typeof v.style === 'string' && Object.hasOwn(styles, v.style))) &&
@@ -55,4 +64,8 @@ export function coverFilename(options: Cover) {
     .trim();
   const badge = badgeText(options).replace(' · ', ' ').slice(0, 50);
   return ['Miniature', title, badge].filter(Boolean).join(' - ') + '.png';
+}
+
+export function coverSettings({ title, part, episode = '', style = 'classic', badge = 'long', overlay }: Cover): Cover {
+  return { title, part, episode, style, badge, overlay };
 }

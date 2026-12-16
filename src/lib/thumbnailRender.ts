@@ -1,3 +1,4 @@
+import { drawOverlay, validOverlay } from './overlay';
 import { badgeText, type Cover, type Thumbnail } from './thumbnail';
 
 const width = 1080;
@@ -118,6 +119,10 @@ async function compose(options: Cover, image?: Blob, fullBleed = false) {
     }
   }
   const { title, style = 'classic' } = options;
+  if (options.overlay && validOverlay(options.overlay, title)) {
+    await drawOverlay(ctx, options.overlay, title, badgeText(options));
+    return canvas.convertToBlob({ type: 'image/png' });
+  }
   const ice = style === 'ice';
   const styled = style !== 'classic';
   const text = title.trim().replace(/\s+/gu, ' ').toUpperCase();
@@ -180,4 +185,28 @@ async function compose(options: Cover, image?: Blob, fullBleed = false) {
     ctx.fillText(label, 0, 35);
   }
   return canvas.convertToBlob({ type: 'image/png' });
+}
+
+// Les frappes rapprochées ne doivent pas lancer plusieurs encodages PNG ni laisser
+// une ancienne composition remplacer celle de la dernière frappe.
+export function watchOverlay(options: Cover, show: (url: string, failure: string) => void) {
+  let active = true;
+  let url = '';
+  const timer = setTimeout(async () => {
+    try {
+      const blob = await previewTitle(options);
+      if (active) {
+        url = URL.createObjectURL(blob);
+        show(url, '');
+      }
+    } catch {
+      if (active) show('', 'Titre indisponible. Ferme et rouvre l’atelier.');
+    }
+  }, 120);
+  return () => {
+    active = false;
+    clearTimeout(timer);
+    if (url) URL.revokeObjectURL(url);
+    show('', '');
+  };
 }
