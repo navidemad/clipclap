@@ -1,11 +1,8 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Ligne, Magasin, Media, Mode } from '../../../src/lib/platform/projets.ts';
 import type { Base } from './base.ts';
-import { type Media, mediaValide, Originaux } from './originaux.ts';
-
-export type Magasin = 'state' | 'media' | 'pkgs';
-export type Ligne = ['state' | 'pkgs', string, string] | ['media', string, Media];
-type Mode = 'save' | 'restore' | 'migration';
+import { mediaValide, Originaux } from './originaux.ts';
 
 function verifier(magasin: Magasin, cle: string) {
   if (!['state', 'media', 'pkgs'].includes(magasin) || typeof cle !== 'string' || !cle || cle.includes('\0'))
@@ -103,11 +100,21 @@ export class Bibliotheque {
     if (mode === 'migration') this.marquer();
   }
 
+  apercu(id: string): Media | undefined {
+    this.exigerActive();
+    const row = this.base.sql.prepare("SELECT valeur FROM projets WHERE magasin='media' AND json_extract(valeur,'$.id')=? LIMIT 1").get(id);
+    if (!row) return;
+    const m = JSON.parse(String(row.valeur));
+    if (this.fichiers.contient(m)) return m;
+  }
   lire(m: Magasin, k: string) {
     verifier(m, k);
     this.exigerActive();
     const row = this.base.sql.prepare('SELECT valeur FROM projets WHERE magasin=? AND cle=?').get(m, k);
-    return row ? JSON.parse(String(row.valeur)) : undefined;
+    if (!row) return;
+    const valeur = JSON.parse(String(row.valeur));
+    if (m === 'media' && !this.fichiers.contient(valeur)) throw new Error('Un média manque. Vérifie le disque.');
+    return valeur;
   }
   cles(m: Magasin) {
     verifier(m, '_');

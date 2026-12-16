@@ -2,7 +2,7 @@
 // hors de Chrome : origine stable, verrou, IndexedDB, réglages, téléchargements, Whisper, sécurité.
 // Prérequis : `bun run build` puis `cd desktop && bun install && bun run build`. Sous Linux sans écran : xvfb-run.
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -15,11 +15,11 @@ const electron = createRequire(join(racine, 'desktop', 'package.json'))('electro
 const donnees = mkdtempSync(join(tmpdir(), 'studio-app-'));
 const telechargements = join(donnees, 'Téléchargements');
 
-async function lancer({ reseau = false, temoin = false, profil = 'profil' } = {}) {
+async function lancer({ reseau = false, temoin = false, profil = 'profil', racinePage = contenu } = {}) {
   const app = await _electron.launch({
     executablePath: temoin ? createRequire(import.meta.url)('./temoin/node_modules/electron') : electron,
     args: [join(racine, 'desktop'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    env: { ...process.env, STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements },
+    env: { ...process.env, STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: racinePage, STUDIO_TELECHARGEMENTS: telechargements },
   });
   // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
   if (!reseau)
@@ -285,5 +285,141 @@ test('Whisper transcrit en français puis fonctionne hors ligne', { skip: !proce
     } finally {
       await app.close();
     }
+  }
+});
+
+test('une vidéo reste inaccessible avant validation, puis accepte la lecture partielle sans exposer de chemin', async () => {
+  const profil = 'originaux';
+  let { app, page } = await lancer({ profil });
+  let id;
+  try {
+    await assert.rejects(
+      page.evaluate(() => window.studio.projets.lire('secret', 'film')),
+      /Clé de projet invalide/,
+    );
+    const obtenu = await page.evaluate(async () => {
+      const p = window.studio.projets;
+      if (!(await p.active())) {
+        await p.preparer([]);
+        await p.valider([], 'migration', []);
+      }
+      const octets = new TextEncoder().encode('abcdefgh');
+      const somme = async (v) => crypto.subtle.digest('SHA-256', v);
+      const id = new Uint8Array(await somme(await somme(octets))).toHex();
+      const media = { id, taille: 8, type: 'video/mp4' };
+      const cle = await p.ouvrir(media);
+      await p.bloc(cle, octets);
+      await p.terminer(cle, false);
+      const url = '/media/' + id;
+      const avant = (await fetch(url)).status;
+      await p.valider([['media', 'a:video:1', media]], 'save', []);
+      const extrait = await fetch(url, { headers: { Range: 'bytes=2-4' } });
+      const fin = await fetch(url, { headers: { Range: 'bytes=-2' } });
+      const refuse = await fetch(url, { headers: { Range: 'bytes=10-' } });
+      return {
+        id,
+        avant,
+        extrait: [extrait.status, extrait.headers.get('content-range'), await extrait.text()],
+        fin: await fin.text(),
+        refuse: refuse.status,
+      };
+    });
+    id = obtenu.id;
+    assert.deepEqual(obtenu, { id, avant: 404, extrait: [206, 'bytes 2-4/8', 'cde'], fin: 'gh', refuse: 416 });
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer({ profil }));
+  try {
+    assert.equal(await page.evaluate(async (id) => (await fetch('/media/' + id)).text(), id), 'abcdefgh');
+    await page.evaluate(() => window.studio.projets.supprimer('pkg:a'));
+    assert.equal(await page.evaluate(async (id) => (await fetch('/media/' + id)).status, id), 404);
+  } finally {
+    await app.close();
+  }
+});
+
+test('la migration locale conserve les demandes et le profil d’origine sans le réimporter au redémarrage', async () => {
+  const profil = 'migration';
+  const ancien = mkdtempSync(join(donnees, 'ancien-'));
+  writeFileSync(join(ancien, 'studio.html'), '<meta charset="utf-8"><h1>Nouveau projet</h1>');
+  const temoin = process.env.STUDIO_PROFIL_45 === '1';
+  let { app, page } = await lancer({ profil, racinePage: ancien, temoin });
+  try {
+    const html = readFileSync(join(racine, 'test/fixtures/conforme.md'), 'utf8');
+    await page.evaluate(async (html) => {
+      const db = await new Promise((ok, non) => {
+        const req = indexedDB.open('studio-local', 1);
+        req.onupgradeneeded = () => {
+          for (const n of ['pkgs', 'media', 'state']) req.result.createObjectStore(n);
+        };
+        req.onsuccess = () => ok(req.result);
+        req.onerror = () => non(req.error);
+      });
+      const tx = db.transaction(['pkgs', 'media', 'state'], 'readwrite');
+      for (const id of ['f-100', 'f-101']) tx.objectStore('pkgs').put({ id, title: 'Même titre', html }, id);
+      tx.objectStore('state').put(
+        { jobs: { 'img:1': { st: 'run', sent: 42, request: { id: 'à retrouver' } } }, takes: ['prise'] },
+        'f-101',
+      );
+      tx.objectStore('state').put({ local: { settings: { folder: 'Travail' } }, summary: 'Réglages repris' }, '__restoreSettings');
+      tx.objectStore('state').put({ name: 'Films' }, '__outDir');
+      tx.objectStore('state').put(
+        { id: 'ancien', desc: 'Montagne', transcript: 'Bonjour', turns: [], frames: [], phase: 'source' },
+        'draft:ancien',
+      );
+      tx.objectStore('media').put(
+        new File([new Uint8Array(8 * 1024 * 1024), 'fin'], 'ma vidéo.mp4', { lastModified: 12, type: 'video/mp4' }),
+        'draft:ancien:video',
+      );
+      tx.objectStore('media').put(new Blob(['avant']), 'f-101:prise');
+      await new Promise((ok, non) => {
+        tx.oncomplete = ok;
+        tx.onabort = () => non(tx.error);
+      });
+      db.close();
+    }, html);
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer({ profil }));
+  try {
+    await page.getByText('Réglages repris', { exact: true }).waitFor();
+    assert.equal(await page.locator('nav [data-project]').count(), 3);
+    const copie = await page.evaluate(async () => {
+      const p = window.studio.projets;
+      const m = await p.lire('media', 'draft:ancien:video');
+      const fin = await (await fetch('/media/' + m.id, { headers: { Range: 'bytes=-3' } })).text();
+      const etat = JSON.parse(await p.lire('state', 'f-101'));
+      const dossier = JSON.parse(await p.lire('state', '__outDir'));
+      const reglages = await window.studio.stockage.lire('settings');
+      await p.supprimer('pkg:f-100');
+      return [m.nom, m.modifie, fin, etat.jobs['img:1'].request.id, dossier, reglages.settings.folder, etat.takes];
+    });
+    assert.deepEqual(copie, ['ma vidéo.mp4', 12, 'fin', 'à retrouver', { name: 'Films' }, 'Travail', ['prise']]);
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer({ profil }));
+  try {
+    assert.deepEqual(await page.evaluate(() => window.studio.projets.cles('pkgs')), ['f-101']);
+    assert.deepEqual(
+      await page.evaluate(async () => {
+        const req = indexedDB.open('studio-local');
+        const db = await new Promise((ok) => {
+          req.onsuccess = () => ok(req.result);
+        });
+        const q = db.transaction('pkgs').objectStore('pkgs').getAllKeys();
+        return new Promise((ok) => {
+          q.onsuccess = () => {
+            db.close();
+            ok(q.result);
+          };
+        });
+      }),
+      ['f-100', 'f-101'],
+    );
+  } finally {
+    await app.close();
   }
 });

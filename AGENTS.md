@@ -33,7 +33,7 @@ src/
   components/Kit.svelte page Kit UI (entrypoints/kit) : tous les composants, à tenir à jour
   lib/                  logique sans interface : parse.ts (package), production.svelte.ts, draft.svelte.ts,
                         acp.ts (liaison locale), tiktok.ts, montage.ts,
-                        platform.ts, text.ts, refs.ts, states.ts, db.ts (IndexedDB)
+                        platform.ts, text.ts, refs.ts, states.ts, db.ts (accès aux projets du moteur)
   styles/theme.css      jetons du thème (@theme Tailwind)
   public/               servi tel quel : metaprompt.txt, prompt-imagine.txt, icônes, lib/ (transformers.js)
 test/                   Vitest ; fixtures/ = packages d'exemple ; parcours/ = scénarios dans Electron (Playwright)
@@ -105,7 +105,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module n’utilise que Node :
   l’application de bureau devra l’appeler tel quel.
 - **Mac et Windows** : raccourcis par `modKey()`, chemins et exemples par `src/lib/platform.ts`, montage en `.sh` et `.bat`.
-- **Données enregistrées** : IndexedDB `studio-local` (`pkgs`, `media`, `state`) et `window.studio.stockage` (réglages). Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
+- **Données enregistrées** : SQLite dans le processus du moteur, médias sous `originaux/`, réglages via `window.studio.stockage`. Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
   mettent à jour sans perdre leurs projets.
 - Signale dans la PR tout accès supplémentaire au réseau, au disque ou aux fonctions du système.
 
@@ -152,6 +152,14 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - Déclarer toute commande de `window.studio` dans `src/lib/platform/contrat.ts`, valider ses arguments côté bureau et tester le refus.
 - Le dossier de données s'appelle `Studio local app` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows) :
   `Studio local` appartient à l'installateur de l'extension (liaison ACP, programme de mise à jour).
+
+### Migration des projets (vérifié le 16 décembre 2026)
+
+- Sous Electron, `src/lib/db.ts` copie une seule fois les magasins `pkgs`, `media`, `state` depuis IndexedDB au démarrage.
+  Après bascule, `studio.sqlite` fait foi. L’ancienne base reste intacte. L’aperçu web garde son stockage IndexedDB.
+  La migration locale préserve les demandes à récupérer. Une restauration portable les retire.
+- Dans les essais de migration, comparer les noms, dates et octets des fichiers. Pour vérifier le remplacement
+  d’une image, comparer deux propriétés `img.src`. L’attribut relatif `/media/…` diffère de la propriété absolue dès le départ.
 
 ### Essai du moteur (vérifié le 16 décembre 2026)
 
