@@ -79,7 +79,6 @@ async function observer(page) {
     window.studio.transcription.ecouter((s) => window.suivis.push(s));
   });
 }
-const lancer = (page) => page.evaluate((o) => window.studio.transcription.lancer(o), ordre);
 test('annuler ne perd pas le dernier texte et une page ne peut substituer son modèle', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'studio-annuler-'));
   const { app, page } = await ouvrir(dir, false);
@@ -109,8 +108,11 @@ test('annuler ne perd pas le dernier texte et une page ne peut substituer son mo
     }, ordre);
     assert.equal((await page.evaluate(() => window.studio.transcription.etat())).fin, 'arret');
     assert.equal((await lire(page)).transcript, initial);
-    await lancer(page);
+    await page.getByText('Transcrire la vidéo', { exact: true }).click();
     await page.waitForFunction(() => window.suivis.some((s) => s.fin === 'erreur'));
+    const message = page.getByText(/Chargement impossible|Transcription indisponible/);
+    await message.first().waitFor({ timeout: 5000 });
+    assert.equal(await message.count(), 1, 'Une seule consigne doit rester près du bouton de reprise.');
     assert.equal((await lire(page)).transcript, initial);
   } finally {
     await app.close();

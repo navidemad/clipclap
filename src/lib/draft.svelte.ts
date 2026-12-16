@@ -494,7 +494,7 @@ class DraftStore {
       toast(done);
     } catch (error) {
       this.asrError = cause(error).message;
-      throw new Error(this.asrError);
+      log(this.asrError, true);
     } finally {
       retirer();
       this.asr = null;
