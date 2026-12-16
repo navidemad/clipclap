@@ -6,6 +6,7 @@ import { fieldInline } from './ui';
 import Button from './ui/Button.svelte';
 
 let { scene }: { scene: Scene } = $props();
+const hint = $props.id();
 const cues = $derived(subtitleCues([scene]));
 let controller = $state<AbortController>();
 let message = $state('');
@@ -37,13 +38,14 @@ async function save(form: HTMLFormElement) {
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
     {:else}
-      <Button size="sm" disabled={production.running} title={reason} onclick={align}>Caler sur la voix</Button>
+      <Button size="sm" disabled={production.running} title={reason} aria-describedby={reason ? hint : undefined} onclick={align}>Caler sur la voix</Button>
     {/if}
-    {#if message}<p role="status">{message}</p>{/if}
+    {#if reason}<p id={hint} class="text-fg-muted">{reason}</p>{/if}
+    <p role="status" class={message ? undefined : 'sr-only'}>{message}</p>
     {#key scene.timing}
       <form class="grid gap-3" onsubmit={event=>{event.preventDefault();save(event.currentTarget)}}>
         {#each cues as cue,i (i+cue.text)}
-          <fieldset disabled={!!controller||production.running} title={reason} class="flex flex-wrap gap-2">
+          <fieldset disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} class="flex flex-wrap gap-2">
             <legend class="mb-1">{cue.text}</legend>
             {#each ['start','end'] as edge (edge)}
               <label class="text-xs text-fg-muted">{edge==='start'?'Début':'Fin'} (s)
@@ -53,9 +55,9 @@ async function save(form: HTMLFormElement) {
           </fieldset>
         {/each}
         <div class="flex flex-wrap gap-2">
-          <Button type="submit" size="sm" disabled={!!controller||production.running} title={reason}>Enregistrer les temps</Button>
+          <Button type="submit" size="sm" disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined}>Enregistrer les temps</Button>
           {#if scene.timing}
-            <Button variant="ghost" size="sm" disabled={!!controller||production.running} title={reason} onclick={async()=>{message=(await production.setTiming(scene.n,undefined))??''}}>Revenir à l’estimation</Button>
+            <Button variant="ghost" size="sm" disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} onclick={async()=>{message=(await production.setTiming(scene.n,undefined))??''}}>Revenir à l’estimation</Button>
           {/if}
         </div>
       </form>

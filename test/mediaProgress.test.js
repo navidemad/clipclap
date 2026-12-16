@@ -1,4 +1,4 @@
-import { mount, unmount } from 'svelte';
+import { mount, tick, unmount } from 'svelte';
 import { expect, test } from 'vitest';
 import MediaProgress from '../src/components/MediaProgress.svelte';
 import { mediaTitle } from '../src/lib/mediaProgress';
@@ -24,6 +24,8 @@ test('l’étape et les références sont annoncées sans relire le chronomètre
   const app = mount(MediaProgress, { target, props: { live } });
   try {
     const status = target.querySelector('[aria-live="polite"]');
+    expect(status.textContent.trim()).toBe('');
+    await tick();
     expect(status.textContent).toContain('Réception de la vidéo');
     expect(status.textContent).toMatch(/1 référence(?!s)/);
     expect(target.textContent).toContain('1 min 05 s');

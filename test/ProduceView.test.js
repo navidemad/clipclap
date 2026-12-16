@@ -110,6 +110,7 @@ test('pendant une nouvelle préparation, les anciens scripts et les boutons de g
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
     const progress = target.querySelector('[aria-label="Avancement"]');
+    await tick();
     expect(progress.textContent).toContain('Copie du fichier 2 sur 6');
     expect(progress.textContent).not.toMatch(/Arrêter|Prêt à lancer/);
     expect(target.querySelector('#tMontage')).toBeNull();
@@ -148,10 +149,16 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
     const top = target.querySelector('[aria-label="Avancement"]');
+    // La région existe avant le message. Une commande de l’encart ne doit pas être annoncée avec lui.
+    const notice = target.querySelector('[aria-labelledby="tFiles"] [role=status]');
+    expect(notice.textContent.trim()).toBe('');
+    await tick();
+    expect(notice.textContent).toContain('Copie à terminer');
+    expect(notice.querySelector('button')).toBeNull();
     expect(top.textContent).toContain('Copie à terminer');
     expect(target.querySelector('[aria-labelledby="tFiles"]').textContent).toContain('Copie à terminer');
     expect(target.querySelector('[aria-pressed=true][aria-label^="Scène"]').getAttribute('aria-label')).toMatch(/^Scène 2,/);
-    expect(target.querySelector('#detail [aria-label^="Ajouter un fichier"]').textContent).toContain('Ajouter');
+    expect(target.querySelector('#detail [aria-label^="Ajouter la vidéo"]').textContent).toContain('Ajouter');
     expect(top.querySelector('details').open).toBe(true);
     expect(top.querySelector('summary').textContent).toMatch(/Refaire cette vidéo.*1 génération/);
     expect(top.textContent).toContain('dans quelques minutes');
