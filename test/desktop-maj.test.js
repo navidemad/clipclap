@@ -28,7 +28,7 @@ function paire() {
 }
 const sha = (octets) => createHash('sha256').update(octets).digest('hex');
 const CONTENU = Buffer.from('nouvelle coquille');
-const corps = (version = '0.2.0', fichier = { nom: 'Studio-local-0.2.0-mac-arm64.zip', taille: CONTENU.length, sha256: sha(CONTENU) }) => ({
+const corps = (version = '0.2.0', fichier = { nom: 'ClipClap-0.2.0-mac-arm64.zip', taille: CONTENU.length, sha256: sha(CONTENU) }) => ({
   format: 1,
   canal: 'coquille',
   version,
@@ -191,33 +191,33 @@ describe('recherche et téléchargement', () => {
 
 describe('remplacement de l’app sous Mac', () => {
   test('une app lancée depuis l’image disque, une copie isolée ou un dossier protégé n’est pas remplacée', () => {
-    expect(obstacleMac('/private/var/folders/x/AppTranslocation/ABC/d/Studio local.app', () => true)).toMatch(/Applications/);
-    expect(obstacleMac('/Volumes/Studio local/Studio local.app', () => true)).toMatch(/image disque/);
-    expect(obstacleMac('/Applications/Studio local.app', () => false)).toMatch(/protégé/);
-    expect(obstacleMac('/Applications/Studio local.app', () => true)).toBeNull();
+    expect(obstacleMac('/private/var/folders/x/AppTranslocation/ABC/d/ClipClap.app', () => true)).toMatch(/Applications/);
+    expect(obstacleMac('/Volumes/ClipClap/ClipClap.app', () => true)).toMatch(/image disque/);
+    expect(obstacleMac('/Applications/ClipClap.app', () => false)).toMatch(/protégé/);
+    expect(obstacleMac('/Applications/ClipClap.app', () => true)).toBeNull();
   });
 
   const posix = process.platform !== 'win32';
   test.runIf(posix)('le script remplace l’app une fois le processus terminé', () => {
     const d = dossier();
-    const app = join(d, 'Studio local.app');
-    const attente = join(d, '.Studio local 0.2.0.maj');
+    const app = join(d, 'ClipClap.app');
+    const attente = join(d, '.ClipClap 0.2.0.maj');
     mkdirSync(join(app, 'Contents'), { recursive: true });
     writeFileSync(join(app, 'Contents', 'v'), 'ancienne');
-    mkdirSync(join(attente, 'Studio local.app', 'Contents'), { recursive: true });
-    writeFileSync(join(attente, 'Studio local.app', 'Contents', 'v'), 'nouvelle');
-    execFileSync('/bin/sh', ['-c', SCRIPT_MAC, 'essai', '999999', app, join(attente, 'Studio local.app'), '']);
+    mkdirSync(join(attente, 'ClipClap.app', 'Contents'), { recursive: true });
+    writeFileSync(join(attente, 'ClipClap.app', 'Contents', 'v'), 'nouvelle');
+    execFileSync('/bin/sh', ['-c', SCRIPT_MAC, 'essai', '999999', app, join(attente, 'ClipClap.app'), '']);
     expect(readFileSync(join(app, 'Contents', 'v'), 'utf8')).toBe('nouvelle');
-    expect(readdirSync(d)).toEqual(['Studio local.app']);
+    expect(readdirSync(d)).toEqual(['ClipClap.app']);
   });
 
   // Si la nouvelle app manque au moment de l'échange, l'ancienne doit rester lançable.
   test.runIf(posix)('si la nouvelle app manque, l’ancienne est remise en place', () => {
     const d = dossier();
-    const app = join(d, 'Studio local.app');
+    const app = join(d, 'ClipClap.app');
     mkdirSync(join(app, 'Contents'), { recursive: true });
     writeFileSync(join(app, 'Contents', 'v'), 'ancienne');
-    execFileSync('/bin/sh', ['-c', SCRIPT_MAC, 'essai', '999999', app, join(d, '.absente', 'Studio local.app'), '']);
+    execFileSync('/bin/sh', ['-c', SCRIPT_MAC, 'essai', '999999', app, join(d, '.absente', 'ClipClap.app'), '']);
     expect(readFileSync(join(app, 'Contents', 'v'), 'utf8')).toBe('ancienne');
   });
 });

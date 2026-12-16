@@ -45,7 +45,7 @@ const outils = $derived(desktop.outils);
         {/each}
       </div>
     {:else}
-      <p class="text-sm text-fg-muted">Ouvre l’application de bureau Studio TikTok pour connecter Codex (ton compte ChatGPT), Claude Code et Grok Build.</p>
+      <p class="text-sm text-fg-muted">Ouvre l’application de bureau ClipClap pour connecter Codex (ton compte ChatGPT), Claude Code et Grok Build.</p>
     {/if}
     <p id="limites" tabindex="-1" class="text-sm text-fg-muted">Quota épuisé ? Attends son renouvellement avant de réessayer. Le Studio bloque aussi les envois avec une clé API ou des crédits supplémentaires. Consulte le journal pour identifier le compte concerné.</p>
   </section>

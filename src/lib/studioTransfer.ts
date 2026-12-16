@@ -4,7 +4,7 @@ import { flushActivity } from './feedback.svelte';
 import { enregistrer } from './platform/fichiers';
 import { production } from './production.svelte';
 import { flushSettings } from './settings.svelte';
-import { packStudio, pendingSettings, preferences, type StudioCopy } from './studioArchive';
+import { BACKUP_EXT, packStudio, pendingSettings, preferences, type StudioCopy } from './studioArchive';
 
 export function inventory(copy: StudioCopy) {
   const count = (name: string, prefix = '') => copy.rows.filter(([store, key]) => store === name && key.startsWith(prefix)).length;
@@ -25,7 +25,7 @@ export async function exportStudio(progress: (message: string) => void) {
   const copy = { local, rows, folder: production.outDir?.name };
   const data = await packStudio(copy, (p) => progress(`Préparation de la sauvegarde… ${p} %`));
   progress('Enregistrement de la sauvegarde…');
-  const fichier = await enregistrer(data, `studio-${Date.now()}.studio-local`, 'uniquify');
+  const fichier = await enregistrer(data, `clipclap-${Date.now()}${BACKUP_EXT}`, 'uniquify');
   return `Sauvegarde créée ✓ ${inventory(copy)}. Vérifie le fichier « ${fichier.nom} » avant de changer de studio.`;
 }
 

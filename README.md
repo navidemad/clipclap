@@ -1,10 +1,10 @@
-# Studio TikTok
+# ClipClap
 
-Studio TikTok transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. Claude ou ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. Le Studio garde tes films sur ton ordinateur. Tu utilises tes abonnements pour les étapes confiées aux services IA.
+ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. Claude ou ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. Le Studio garde tes films sur ton ordinateur. Tu utilises tes abonnements pour les étapes confiées aux services IA.
 
 ## Installer
 
-**[Télécharger Studio TikTok](https://navidemad.github.io/studio-tiktok/)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
+**[Télécharger ClipClap](https://navidemad.github.io/studio-tiktok/)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
 
 [Guide d’installation](https://navidemad.github.io/studio-tiktok/#installation) · [Connecter tes comptes](SETUP.md#relier-le-studio-aux-abonnements) · [Reprendre tes films de l’extension](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
 

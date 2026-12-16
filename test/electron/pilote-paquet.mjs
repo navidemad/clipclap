@@ -11,7 +11,7 @@ app.setPath('downloads', sortie);
 const panne = setInterval(() => {
   if (!existsSync(join(profil, 'couper'))) return;
   clearInterval(panne);
-  const moteur = app.getAppMetrics().find((p) => p.name === 'Studio local · Moteur' && p.type === 'Utility');
+  const moteur = app.getAppMetrics().find((p) => p.name === 'ClipClap · Moteur' && p.type === 'Utility');
   if (!moteur) {
     writeFileSync(join(profil, 'diagnostic'), JSON.stringify(app.getAppMetrics().map((p) => [p.name, p.type])));
     return;

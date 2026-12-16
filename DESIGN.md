@@ -1,4 +1,4 @@
-# DESIGN.md — Studio TikTok, « banc de montage »
+# DESIGN.md — ClipClap, « banc de montage »
 
 Référence visuelle du studio pour les humains et les agents. Les valeurs font foi dans
 `src/styles/theme.css` (jetons), `src/components/ui/` (primitives) et `src/components/ui.ts` (classes des champs) ; ce fichier dit
@@ -65,7 +65,7 @@ Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème
 | Rôle | Police | Taille / graisse |
 |---|---|---|
 | Titre d'écran (h1) | Onest Variable | 32 px (`text-2xl`), 600, `tracking-tight` |
-| Titres de dialogue, nom « Studio TikTok » (`Brand.svelte`) | Unbounded Variable | 18 px (`text-lg`), 700 |
+| Titres de dialogue, nom « ClipClap » (`Brand.svelte`) | Unbounded Variable | 18 px (`text-lg`), 700 |
 | Titre de l'écran d'accueil (h2) | Onest Variable | 24 px (`text-xl`), 600 |
 | Titre de section (h2) | Onest Variable | 18 px (`text-lg`), 600 |
 | Corps | Onest Variable | 15 px (`text-sm` / `text-base`) |
@@ -295,8 +295,9 @@ les fichiers et les scripts de secours accessibles séparément.
 
 ## 12. Marque
 
-- **Nom** : « Studio TikTok », écrit ainsi dans l’interface, les titres de fenêtre, les menus et les notifications.
-  Les identifiants techniques gardent « Studio local » (voir AGENTS.md, « Application de bureau »).
+- **Nom** : « ClipClap », en un mot avec deux capitales, partout : interface, fenêtre, menus, notifications, paquet et site.
+  Le clip, et le clap du logo. Dans les phrases, « le Studio » reste le nom commun de l’atelier.
+  Le nom ne reprend pas la marque TikTok, qui ne sert qu’à désigner la plateforme (« lien TikTok »).
 - **Logo** : `src/public/logo.svg`, seule source du dessin. Un écran vertical 9:16 qui est aussi un personnage,
   coiffé d’un clap de tournage, avec l’étincelle de l’IA en haut à droite : le format, les personnages, le tournage et l’IA.
   Il ne reprend ni la note, ni le décalage cyan et rouge, ni les couleurs de la marque TikTok.

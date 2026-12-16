@@ -108,7 +108,7 @@ try {
   await page.getByRole('button', { name: 'Réglages' }).click();
   await texte('Sauvegarder tout le studio').click();
   await page.getByText(/Sauvegarde créée/).waitFor();
-  const copie = readdirSync(ici('sortie')).find((n) => n.endsWith('.studio-local'));
+  const copie = readdirSync(ici('sortie')).find((n) => n.endsWith('.clipclap'));
   writeFileSync(ici('sauvegarde'), ici(join('sortie', copie)));
   writeFileSync(ici('attendu'), JSON.stringify(await inventaire(page)));
   console.log('✔ Film lu, sauvegarde créée');

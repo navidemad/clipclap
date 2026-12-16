@@ -7,8 +7,8 @@ export const montage = 'sources-ffmpeg-montage-8.1.4.tar.gz';
 export const sourceName = (dir) =>
   `sources-ffmpeg-electron-${JSON.parse(readFileSync(join(dir, 'desktop/package.json'), 'utf8')).devDependencies.electron}.tar.gz`;
 export const toolName = (id, target) => `outils-${id}-${target}.tar.gz`;
-export const macNames = (version) => ['zip', 'dmg'].map((ext) => `Studio-local-${version}-mac-arm64.${ext}`);
-export const exeName = (version) => `Studio-local-${version}-windows-x64.exe`;
+export const macNames = (version) => ['zip', 'dmg'].map((ext) => `ClipClap-${version}-mac-arm64.${ext}`);
+export const exeName = (version) => `ClipClap-${version}-windows-x64.exe`;
 
 function run(cwd, args, extra = {}) {
   const env = { ...process.env, CSC_FOR_PULL_REQUEST: 'true', COPYFILE_DISABLE: '1', ...extra };
@@ -57,7 +57,7 @@ function notices(dir, output, tar) {
 }
 
 export function verifyNotices(desktop, expected, mac) {
-  const path = mac ? 'mac-arm64/Studio local.app/Contents/Resources' : 'win-unpacked/resources';
+  const path = mac ? 'mac-arm64/ClipClap.app/Contents/Resources' : 'win-unpacked/resources';
   for (const name of ['FFmpeg.txt', 'COPYING.LGPLv2.1', 'CREDITS.chromium', 'LICENSES.chromium.txt', 'Electron.txt']) {
     const notice = readFileSync(join(desktop, 'paquets', path, 'contenu/licences', name));
     if (!notice.length || !notice.equals(readFileSync(join(expected, name)))) throw new Error(`Avis différent : ${name}`);

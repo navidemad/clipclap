@@ -784,7 +784,7 @@ async function saveStudio(page, downloads) {
   await page.locator('dialog[open]').getByText('Fermer').click();
   return resolve(
     downloads,
-    (await readdir(downloads)).find((name) => name.endsWith('.studio-local')),
+    (await readdir(downloads)).find((name) => name.endsWith('.clipclap')),
   );
 }
 
@@ -793,7 +793,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   const archive = await saveStudio(page, downloads);
   // Un fichier tronqué ne doit ni écraser le film ni obliger à quitter le dialogue pour reprendre.
   await page
-    .locator('input[accept=".studio-local"]')
+    .locator('input[accept=".clipclap,.studio-local"]')
     .setInputFiles({ name: 'cassé.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
   const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await dialog.getByRole('alert').waitFor();
@@ -860,7 +860,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
     assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
-    const picker = fresh.locator('input[accept=".studio-local"]');
+    const picker = fresh.locator('input[accept=".clipclap,.studio-local"]');
     await picker.setInputFiles(archive);
     await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
     const restore = fresh.getByText('Restaurer tout le studio');

@@ -10,7 +10,10 @@ function installateurs(publication) {
   if (!version || publication.draft || publication.prerelease || !Array.isArray(publication.assets)) return;
   const fichiers = [];
   for (const [nom, suffixe] of systemes) {
-    const fichier = `Studio-local-${version}-${suffixe}`;
+    // Les versions publiées avant ClipClap portent encore le nom « Studio local ».
+    const fichier = [`ClipClap-${version}-${suffixe}`, `Studio-local-${version}-${suffixe}`].find((nom) =>
+      publication.assets.some((a) => a?.name === nom),
+    );
     const url = `${depot}/download/${tag}/${fichier}`;
     const asset = publication.assets.find((a) => a?.name === fichier && a.browser_download_url === url);
     if (asset?.state !== 'uploaded' || !Number.isSafeInteger(asset.size) || asset.size <= 0) continue;
@@ -28,7 +31,7 @@ export function afficher(publication) {
   document.querySelector('#licences').href = guide + '#ffmpeg-et-ses-licences';
   lien.hidden = !resultat;
   document.querySelector('#secours').hidden = !!resultat;
-  document.querySelector('#etat').textContent = resultat ? '' : 'Les liens directs sont indisponibles. Télécharge le Studio sur GitHub.';
+  document.querySelector('#etat').textContent = resultat ? '' : 'Les liens directs sont indisponibles. Télécharge ClipClap sur GitHub.';
   if (!resultat) return;
 
   lien.href = `${depot}/tag/${resultat.tag}`;

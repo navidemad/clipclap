@@ -59,7 +59,7 @@ jobs:
           fi
           cible=${REVISION:-$GITHUB_SHA}
           version=$(git show "$cible:desktop/package.json" | jq -er .version)
-          echo "Studio local $version ($cible)"
+          echo "ClipClap $version ($cible)"
           if [[ -n "$ATTENDUE" ]]; then test "$version" = "$ATTENDUE"; fi
 
   video:

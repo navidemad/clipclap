@@ -22,8 +22,8 @@ if (!cle) throw new Error('STUDIO_UPDATE_KEY manquant');
 const attendus: Record<string, string> =
   canal === 'coquille'
     ? ({
-        'darwin-arm64': `Studio-local-${version}-mac-arm64.zip`,
-        'win32-x64': `Studio-local-${version}-windows-x64.exe`,
+        'darwin-arm64': `ClipClap-${version}-mac-arm64.zip`,
+        'win32-x64': `ClipClap-${version}-windows-x64.exe`,
       } satisfies Record<Cible, string>)
     : Object.fromEntries(CIBLES.map((cible) => [cible, `outils-${version}-${cible}.tar.gz`]));
 

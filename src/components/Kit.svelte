@@ -130,7 +130,7 @@ let scene = $state(2);
         <span class="grid justify-items-center gap-1 text-xs text-fg-muted"><img src="/logo.svg" alt="" width={s} height={s} />{s} px</span>
       {/each}
     </div>
-    <p class="text-sm text-fg-muted">Un écran vertical qui est aussi un personnage, coiffé d’un clap, avec l’étincelle de l’IA. Dégradé ultraviolet → pêche, comme l’action principale.</p>
+    <p class="text-sm text-fg-muted">Un écran vertical qui est aussi un personnage, coiffé d’un clap, avec l’étincelle de l’IA. Le clap répond au nom ClipClap. Dégradé ultraviolet → pêche, comme l’action principale.</p>
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="kColors">

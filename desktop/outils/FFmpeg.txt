@@ -1,4 +1,4 @@
-Studio local utilise FFmpeg pour la lecture et le montage, sans garantie.
+ClipClap utilise FFmpeg pour la lecture et le montage, sans garantie.
 FFmpeg est une marque de Fabrice Bellard. https://ffmpeg.org
 
 Lecture avec Electron 46.0.0-beta.4, Chromium 160.0.8195.20

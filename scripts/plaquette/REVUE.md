@@ -1,4 +1,4 @@
-# Revue du Studio TikTok
+# Revue de ClipClap
 
 Un créateur seul, sans formation technique, adapte une vidéo en film court avec des personnages IA.
 Il travaille sur Mac ou Windows, en français et en thème sombre. Une génération peut prendre plusieurs minutes.

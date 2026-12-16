@@ -82,11 +82,11 @@ function publish() {
       plan.tools,
     );
   }
-  draft(plan.appTag, plan.sha, `Studio local ${plan.version}`, plan.text, output, plan.mac);
+  draft(plan.appTag, plan.sha, `ClipClap ${plan.version}`, plan.text, output, plan.mac);
   staged(plan, expected);
   workflow('publier.yml', '-f', `commit=${plan.sha}`, '-f', `empreinte=${expected}`);
   if (channelVersion() !== plan.version) throw new Error('Le canal ne confirme pas la publication.');
-  console.log(`Studio local ${plan.version} publié.`);
+  console.log(`ClipClap ${plan.version} publié.`);
   rmSync(output, { recursive: true, force: true });
 }
 

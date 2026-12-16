@@ -1,4 +1,4 @@
-# Bien démarrer avec Studio TikTok
+# Bien démarrer avec ClipClap
 
 ## Installer l’application
 
@@ -29,7 +29,7 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 | macOS signale une app endommagée ou malveillante | Ne l’ouvre pas. Consulte [l’aide Apple](https://support.apple.com/fr-fr/102445). |
 | Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
 | « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
-| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/Studio local app/journal.log` (Mac) ou `%LOCALAPPDATA%\Studio local app\journal.log` (Windows). |
+| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/ClipClap/journal.log` (Mac) ou `%LOCALAPPDATA%\ClipClap\journal.log` (Windows). |
 
 ## Passer de l’extension à l’application
 
@@ -48,10 +48,10 @@ Si tu utilises déjà l’application, sauvegarde tes projets avant de changer d
 
 Dans **Réglages**, vérifie le dossier des films. Si tu avais choisi un dossier, sélectionne-le de nouveau ou clique sur **Revenir à Téléchargements**. Le Studio attend ton choix avant de pouvoir y créer le MP4.
 
-Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir avec → Studio local**. Vérifie l’aperçu avant de confirmer.
+Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir avec → ClipClap**. Vérifie l’aperçu avant de confirmer.
 
 - Un fichier `.studio` crée une copie du film. Pour le choisir depuis l’app, clique sur **Importer un package**.
-- Un fichier `.studio-local` restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages**. Conserve les MP4 de montage exportés à part.
+- Un fichier `.clipclap` (ou `.studio-local`, son ancien nom) restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages**. Conserve les MP4 de montage exportés à part.
 
 ## Mises à jour
 

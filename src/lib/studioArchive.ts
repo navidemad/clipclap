@@ -8,7 +8,12 @@ export interface StudioCopy {
   local: Record<string, unknown>;
   folder?: string;
 }
+// Identifiant interne du format, gardé depuis « Studio local » : le changer rendrait les sauvegardes illisibles.
 const format = 'studio-local/1';
+/** Extension d'une sauvegarde complète. `.studio-local` vient d'avant ClipClap et s'ouvre toujours. */
+export const BACKUP_EXT = '.clipclap';
+export const BACKUP_ACCEPT = '.clipclap,.studio-local';
+export const isBackup = (name: string) => /\.(?:clipclap|studio-local)$/i.test(name);
 const invalid = 'Sauvegarde incomplète ou illisible. Rien n’a été modifié. Choisis une autre copie du fichier.';
 type Progress = (percent: number) => void;
 
