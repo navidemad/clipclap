@@ -10,7 +10,7 @@ import { takeKey, takeSource } from './takes';
 /* Production d'un package : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
 import { type FilmFiles, packFilm } from './backup';
-import { commit, deleteProject, get, keys, projectNameKey, put } from './db';
+import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import type { Draft } from './draft.svelte';
 import { log, notify, toast } from './feedback.svelte';
 import { mediaResponse, validateMedia } from './media';
@@ -18,8 +18,9 @@ import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage } from './montage';
 import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliques, thumbnailFields } from './parse';
 import { os } from './platform';
+import type { ActionProduction, TravailProduction } from './platform/travaux';
 import { projectStatus, refLabel } from './refs';
-import { files as prompts, settings, usesWriter } from './settings.svelte';
+import { flushSettings, files as prompts, settings, usesWriter } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
 import { cleanTitle, sceneCount } from './text';
@@ -653,6 +654,7 @@ class Production {
         toast('Demande introuvable. Ajoute le fichier à la main ou relance la tâche.');
         return;
       }
+      if (window.studio?.travaux) return this.confier({ tache: id, recuperer: true });
       if (j.kind === 'video') await this.dirReady();
       this.running = true;
       this.stopFlag = false;
@@ -792,6 +794,75 @@ class Production {
     toast(text);
   }
   private deliveryError = '';
+  private travaux = $state<Record<string, TravailProduction>>({});
+  private aRelire = new Set<string>();
+  statutTravail(cle: string) {
+    if (!cle.startsWith('pkg:')) return;
+    const t = this.travaux[cle.slice(4)];
+    if (t) return { attente: 'En attente', actif: 'En production', pause: 'Pause demandée', arret: 'Arrêt en cours', termine: '' }[t.etat];
+  }
+  private synchroniser() {
+    if (!window.studio?.travaux) return;
+    const suivi = this.pkg && this.travaux[this.pkg.id];
+    this.running = !!suivi;
+    this.pausing = suivi?.etat === 'pause' || suivi?.etat === 'arret';
+    const { gpt, grok } = suivi?.progres ?? {};
+    this.progress = { ...(gpt && { gpt }), ...(grok && { grok }) };
+  }
+  private relire() {
+    if (this.occupied || !this.aRelire.size) return;
+    const actif = this.pkg?.id;
+    const recharger = actif && this.aRelire.has(actif);
+    this.aRelire.clear();
+    // Une ouverture de B pendant la fin de A a priorité. Ne recharger que le film encore affiché.
+    if (recharger) void this.open(actif);
+    void loadProjects().catch((e) => this.report(e));
+  }
+  suivre() {
+    const t = window.studio?.travaux;
+    if (!t) return;
+    let ferme = false;
+    const recus = new Set<string>();
+    const appliquer = (s: TravailProduction) => {
+      const cle = s.projet;
+      if (s.etat === 'termine') {
+        delete this.travaux[cle];
+        const titre = projects.list.find((p) => p.key === 'pkg:' + cle)?.title;
+        const message = s.message || 'Production terminée.';
+        log(message, s.erreur, cle);
+        toast(titre ? titre + ' · ' + message : message);
+        this.aRelire.add(cle);
+        this.relire();
+      } else {
+        this.travaux[cle] = s;
+        if (cle === this.pkg?.id) this.synchroniser();
+      }
+    };
+    const retirer = t.ecouter((s) => {
+      recus.add(s.projet);
+      appliquer(s);
+    });
+    void t
+      .liste()
+      .then((liste) => {
+        if (!ferme) for (const s of liste) if (!recus.has(s.projet)) appliquer(s);
+        recus.clear();
+      })
+      .catch((e) => this.report(e));
+    return () => {
+      ferme = true;
+      retirer();
+    };
+  }
+  private async confier(action: ActionProduction) {
+    const t = window.studio?.travaux,
+      projet = this.pkg?.id;
+    if (!t || !projet) return;
+    await flushSettings();
+    await attendreEcritures();
+    await t.lancer({ projet, revision: await t.revision(projet), action });
+    this.logFilm('Production confiée au Studio.');
+  }
   occupied = false;
   private async exclusive<T>(action: () => Promise<T>) {
     if (this.occupied) {
@@ -807,6 +878,7 @@ class Production {
     } finally {
       if (this.deliveryError) toast(this.deliveryError);
       this.occupied = false;
+      this.relire();
     }
   }
   async runStep(n: number) {
@@ -814,6 +886,7 @@ class Production {
       if (this.running || !this.steps[n]) return;
       const reason = this.blockedReason(n);
       if (reason) return toast(reason);
+      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3)) return this.confier({ etape: n });
       if (n === 3) await this.dirReady();
       const step = this.steps[n];
       const list = this.jobs.filter(step.f);
@@ -873,6 +946,7 @@ class Production {
       if (!j || this.running) return;
       const reason = this.blockedJob(j);
       if (reason) return toast(reason);
+      if (window.studio?.travaux) return this.confier({ tache: id, recuperer: false });
       if (j.kind === 'video') await this.dirReady();
       const r = await this.readyState(j);
       if (!r.ok) {
@@ -894,10 +968,12 @@ class Production {
   /** La tâche en cours va au bout (une demande partie ne s'annule pas sur le site), la suite ne démarre pas */
   pauseAfter() {
     if (!this.running || this.pausing) return;
+    if (window.studio?.travaux && this.pkg) return window.studio.travaux.arreter(this.pkg.id, false).catch((e) => this.report(e));
     this.pausing = true;
     this.logFilm('Arrêt demandé après la tâche en cours');
   }
   async stopAll() {
+    if (window.studio?.travaux && this.pkg) return window.studio.travaux.arreter(this.pkg.id, true).catch((e) => this.report(e));
     this.stopFlag = true;
     this.mediaRequest?.abort();
     this.logFilm('Arrêt demandé');
@@ -1258,27 +1334,28 @@ class Production {
       next.buildJobs();
       // Une tâche restée « en cours » : le studio a été fermé pendant qu'elle tournait. Si la demande était partie,
       // le site l'a peut-être terminée : on le dit, au lieu de la remettre « à faire » et de la commander deux fois.
-      for (const k in state.jobs) {
-        const job = state.jobs[k];
-        if (job.st !== 'run' && !job.pendingResult) continue;
-        const j = next.jobs.find((x) => x.id === k);
-        if (!j || (!job.sent && !job.pendingResult)) {
-          state.jobs[k] = {};
-          continue;
+      if (!this.travaux[id])
+        for (const k in state.jobs) {
+          const job = state.jobs[k];
+          if (job.st !== 'run' && !job.pendingResult) continue;
+          const j = next.jobs.find((x) => x.id === k);
+          if (!j || (!job.sent && !job.pendingResult)) {
+            state.jobs[k] = {};
+            continue;
+          }
+          const request = job.request?.tab == null ? job.request : undefined;
+          state.jobs[k] = {
+            st: 'err',
+            sent: job.sent,
+            request,
+            pendingResult: true,
+            err: !request
+              ? 'Interrompue. Ancienne demande sans copie locale. Ajoute le fichier à la main ou oublie cette demande.'
+              : job.st === 'err'
+                ? job.err
+                : `Interrompue. Vérifie la copie locale avant de redemander une ${j.kind === 'image' ? 'image' : 'vidéo'}.`,
+          };
         }
-        const request = job.request?.tab == null ? job.request : undefined;
-        state.jobs[k] = {
-          st: 'err',
-          sent: job.sent,
-          request,
-          pendingResult: true,
-          err: !request
-            ? 'Interrompue. Ancienne demande sans copie locale. Ajoute le fichier à la main ou oublie cette demande.'
-            : job.st === 'err'
-              ? job.err
-              : `Interrompue. Vérifie la copie locale avant de redemander une ${j.kind === 'image' ? 'image' : 'vidéo'}.`,
-        };
-      }
       try {
         await next.refresh();
       } catch (error) {
@@ -1300,6 +1377,7 @@ class Production {
     this.state = next.state;
     this.urls = next.urls;
     this.ready = next.ready;
+    this.synchroniser();
   }
   /** Importe un package (HTML ou Markdown). Renvoie son id, ou null s'il n'est pas lisible. */
   async importText(input: string, origin = 'fichier', draft?: Draft, files?: FilmFiles) {

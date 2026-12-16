@@ -256,8 +256,8 @@ function show(j: Job) {
       {:else if production.progress.montage}
         <p class="text-sm text-mut">Garde le Studio ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
       {:else if production.running}
-        <span class="flex items-center gap-2 font-semibold text-run"><span class="size-2.5 rounded-full bg-run"></span>Production en cours</span>
-        <span class="min-w-36 flex-1 text-sm text-mut">Tu peux utiliser une autre application. Garde le Studio ouvert et l'ordinateur éveillé.</span>
+        <span class="flex items-center gap-2 font-semibold text-run"><span class="size-2.5 rounded-full bg-run"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
+        <span class="min-w-36 flex-1 text-sm text-mut">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
         <button
           type="button"
           class={btn}
