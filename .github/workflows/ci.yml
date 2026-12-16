@@ -27,11 +27,12 @@ jobs:
       - name: Vérifier la version par rapport à la branche de base
         id: version
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.before }}
           BRANCHE: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.base_ref == 'main' && github.head_ref || 'ordinaire' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            node scripts/ci/check-version.mjs "$BASE" "$BRANCHE"
+            # Dans une pile, l’événement peut encore citer la base précédente, absente du clone court.
+            node scripts/ci/check-version.mjs "$(git rev-parse HEAD^1)" "$BRANCHE"
           else
             node scripts/ci/check-version.mjs "$BASE"
           fi
