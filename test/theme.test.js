@@ -42,6 +42,8 @@ const pairs = [
   ['info', 'info-soft'],
   ['danger', 'danger-soft'],
   ['danger-fg', 'danger-soft'],
+  // Corps d'un encart (Notice) : le titre porte le ton, le message reste en `fg`
+  ...['info-soft', 'warning-soft', 'danger-soft'].map((bg) => ['fg', bg]),
   // Message éphémère, seul élément clair
   ['app', 'fg'],
 ];

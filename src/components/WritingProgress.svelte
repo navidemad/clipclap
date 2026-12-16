@@ -5,6 +5,7 @@ import { packageStep } from '@/lib/packageProgress';
 import { writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
 import Button from './ui/Button.svelte';
+import Notice from './ui/Notice.svelte';
 
 let { live, label, onstop }: { live: WritingProgress; label: string; onstop: () => void } = $props();
 let now = $state(Date.now());
@@ -28,20 +29,12 @@ $effect.pre(() => {
 });
 </script>
 
-<div class="grid min-w-0 gap-2 rounded-control bg-info-soft p-3">
-  <div class="flex items-center gap-3">
-    <div class="min-w-0 grow">
-      <div role="status" aria-live="polite">
-        <p class="font-semibold text-info">{step || label}</p>
-        {#if live.package?.retry}
-          <p class="my-1 text-sm">{live.package.retry}</p>
-        {/if}
-        <span class="sr-only">{phase}</span>
-      </div>
-      <p class="text-xs tabular-nums"><span aria-hidden="true">{phase} ·&nbsp;</span>{elapsed(live.since, now)}</p>
-    </div>
-    <Button size="sm" onclick={onstop}>Arrêter</Button>
-  </div>
+<Notice tone="info" title={step || label}>
+  {#if live.package?.retry}<p>{live.package.retry}</p>{/if}
+  <span class="sr-only">{phase}</span>
+  {#snippet aside()}<Button size="sm" onclick={onstop}>Arrêter</Button>{/snippet}
+  {#snippet extra()}
+  <p class="text-xs tabular-nums"><span aria-hidden="true">{phase} ·&nbsp;</span>{elapsed(live.since, now)}</p>
   {#if live.text}
     <!-- Le clavier doit pouvoir remonter dans le texte sans déplacer la page. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -50,4 +43,5 @@ $effect.pre(() => {
   {:else if live.phase === 'legacy'}
     <p class="text-xs">La réponse s’affichera en une fois.</p>
   {/if}
-</div>
+  {/snippet}
+</Notice>

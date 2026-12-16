@@ -11,6 +11,7 @@ import MediaProgress from '../MediaProgress.svelte';
 import QualityReview from '../QualityReview.svelte';
 import { card } from '../ui';
 import Button from '../ui/Button.svelte';
+import Notice from '../ui/Notice.svelte';
 
 // Barre d'état de Produire : où en est le film, et la seule action principale de l'écran.
 let {
@@ -80,10 +81,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 <section aria-label="Avancement" class="{card} grid gap-4">
   <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
-      <div class="grow rounded-control bg-info-soft p-3" role="status" aria-live="polite">
-        <span class="font-semibold text-info">Montage · {rendu.progression} %</span>
-        <span class="ml-3 text-sm">{rendu.etape}</span>
-      </div>
+      <Notice tone="info" title="Montage · {rendu.progression} %" class="grow"><p>{rendu.etape}</p></Notice>
       <Button onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</Button>
     {:else if production.progress.montage}
       <p class="text-sm text-fg-muted">Garde le Studio ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>

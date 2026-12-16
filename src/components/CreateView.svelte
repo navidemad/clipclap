@@ -8,6 +8,7 @@ import SourceAcquire from './create/SourceAcquire.svelte';
 import SourcePanel from './create/SourcePanel.svelte';
 import Transcript from './create/Transcript.svelte';
 import { card } from './ui';
+import Notice from './ui/Notice.svelte';
 import WritingProgress from './WritingProgress.svelte';
 
 // Écran Créer : il assemble les blocs de create/ et garde ce qu'ils partagent (vidéo affichée,
@@ -112,7 +113,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
       {:else}
         {@render adapt()}
         {#if writingStatus}
-          <p role="status" aria-live="polite" class="rounded-md bg-info-soft p-3.5 font-semibold text-info">{writingStatus}</p>
+          <Notice tone="info" title={writingStatus} />
         {/if}
       {/if}
     </section>

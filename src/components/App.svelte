@@ -19,6 +19,7 @@ import SettingsView from './SettingsView.svelte';
 import Sidebar, { type View } from './Sidebar.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
+import Notice from './ui/Notice.svelte';
 import Viewer from './Viewer.svelte';
 
 let view = $state<View>('create');
@@ -217,7 +218,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
         </div>
       {/if}
       {#if failure}
-        <div role="alert" class="rounded-lg border border-danger bg-danger-soft px-4 py-3">Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Ferme ses autres onglets, puis recharge cette page.</div>
+        <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Ferme ses autres onglets, puis recharge cette page.</p></Notice>
       {:else if !ready}
         <p role="status" class="text-fg-muted">Ouverture des projets…</p>
       {:else}

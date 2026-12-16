@@ -2,8 +2,9 @@ import '@fontsource-variable/onest';
 import '@fontsource-variable/unbounded';
 import '@/styles/theme.css';
 import '@/lib/input';
-import { mount } from 'svelte';
+import { createRawSnippet, mount } from 'svelte';
 import App from '@/components/App.svelte';
+import Notice from '@/components/ui/Notice.svelte';
 
 // Les magasins écrivent des instantanés entiers. Deux studios ne peuvent pas
 // travailler sur des versions différentes du même film, même après duplication.
@@ -16,9 +17,9 @@ void navigator.locks
   })
   .catch((e) => {
     if (!(e instanceof DOMException) || !['TimeoutError', 'AbortError'].includes(e.name)) throw e;
-    const message = document.createElement('p');
-    message.setAttribute('role', 'alert');
-    message.className = 'm-10 rounded-lg border border-danger bg-danger-soft px-4 py-3';
-    message.textContent = 'Le studio est ouvert dans un autre onglet. Continue là-bas ou ferme cet onglet-là puis recharge cette page.';
-    target.append(message);
+    // Texte fixe du Studio : rien ne vient de l'extérieur dans ce fragment.
+    const children = createRawSnippet(() => ({
+      render: () => '<p>Le studio est ouvert dans un autre onglet. Continue là-bas ou ferme cet onglet-là puis recharge cette page.</p>',
+    }));
+    mount(Notice, { target, props: { tone: 'danger', class: 'm-10', children } });
   });
