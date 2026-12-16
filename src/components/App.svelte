@@ -36,7 +36,7 @@ onMount(async () => {
     await loadSettings();
     await production.loadOutDir();
     // Les versions ≤ 0.3 pouvaient garder un metaprompt de remplacement : on l'efface, il ne serait plus jamais envoyé
-    await chrome.storage.local.remove(['metaprompt', 'cal_grok']);
+    await window.studio.stockage.retirer(['metaprompt', 'cal_grok']);
     await draft.migrateOld();
     await loadProjects();
     await loadActivity();

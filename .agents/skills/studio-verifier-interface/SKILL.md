@@ -1,6 +1,6 @@
 ---
 name: studio-verifier-interface
-description: Voir et capturer une page du Studio local construite, hors de Chrome, avec un faux chrome.* et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à 1440 × 1000, ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
+description: Voir et capturer une page du Studio local construite, hors d’Electron, avec un faux chrome.* et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à 1440 × 1000, ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
 ---
 
 # Vérifier l'interface
@@ -13,7 +13,9 @@ bun run preview -- --no-build    # resservir le dernier build
 PORT=4180 bun run preview        # autre port
 ```
 
-Lance-le en arrière-plan : il tourne jusqu'à ce que tu l'arrêtes. Il copie le build dans `.output/preview` au démarrage : après un
+Pour le développement, `bun run dev` sert aussi les deux pages et les fixtures avec rechargement à chaud. Pour contrôler le build, utilise `bun run preview`.
+
+Lance-le en arrière-plan : il tourne jusqu'à ce que tu l'arrêtes. Il copie le build `.output/studio` dans `.output/preview` au démarrage : après un
 nouveau `bun run build`, arrête-le et relance-le, sinon tu captures l'ancienne interface. `scripts/preview/stub.js` remplace `chrome.*` ;
 `scripts/preview/demo.js` expose `window.studioDemo` dans la page.
 
@@ -35,7 +37,7 @@ un profil vierge.
 
 ## Capturer
 
-- Taille : **1440 × 1000**, thème sombre (le studio l'impose). Capture la fenêtre pour ce que l'utilisateur voit
+- Taille : **1440 × 1000** et **1180 × 1000**, thème sombre (le studio l'impose). Capture la fenêtre pour ce que l'utilisateur voit
   d'abord, la page entière pour un écran long.
 - Avec agent-browser : `open` l'URL, puis `set viewport 1440 1000`, puis `eval` / `screenshot`. Avec un autre outil
   (Playwright, navigateur intégré), même principe.

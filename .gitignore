@@ -1,6 +1,5 @@
 .env
 .output/
-.wxt/
 *.log
 *.zip
 node_modules

@@ -20,7 +20,7 @@ async function settledStudio() {
 
 export async function exportStudio(progress: (message: string) => void) {
   await settledStudio();
-  const local = await chrome.storage.local.get(preferences);
+  const local = await window.studio.stockage.lire(preferences);
   const rows = (await snapshotStudio()).filter(([store, key]) => store !== 'state' || (key !== '__outDir' && key !== pendingSettings));
   const copy = { local, rows, folder: production.outDir?.name };
   const data = await packStudio(copy, (p) => progress(`Préparation de la sauvegarde… ${p} %`));
@@ -43,7 +43,7 @@ export async function exportStudio(progress: (message: string) => void) {
 }
 
 export async function canRestore() {
-  const local = await chrome.storage.local.get(preferences);
+  const local = await window.studio.stockage.lire(preferences);
   if (Object.keys(local).length) return false;
   const lists = await Promise.all([keys('pkgs'), keys('state'), keys('media')]);
   return lists.every((list) => !list.length);
@@ -67,7 +67,7 @@ export async function finishRestore() {
   const pending = await get<Pending>('state', pendingSettings);
   if (!pending) return '';
   try {
-    await chrome.storage.local.set(pending.local);
+    await window.studio.stockage.ecrire(pending.local);
     await put('state', pendingSettings, null);
     return pending.summary;
   } catch {

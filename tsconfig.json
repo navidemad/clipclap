@@ -1,11 +1,20 @@
 {
-  "extends": "./.wxt/tsconfig.json",
   "compilerOptions": {
+    "moduleResolution": "bundler",
+    "module": "ESNext",
+    "target": "ESNext",
     "strict": true,
-    "noUncheckedIndexedAccess": false,
     "allowJs": true,
     "checkJs": false,
-    "types": ["chrome", "vitest/globals"]
+    "types": ["chrome", "vitest/globals", "vite/client", "node"],
+    "paths": { "@/*": ["./src/*"] },
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "test", "wxt.config.ts", ".wxt/wxt.d.ts"]
+  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }

@@ -82,6 +82,12 @@ describe('appels du pont', () => {
     expect(appelValide({ sender: contenu, senderFrame: page }, fenetre)).toBe(true);
   });
 
+  test('le Kit ne doit pas obtenir les droits du Studio même dans sa fenêtre principale', () => {
+    const kit = { url: 'studio://app/kit.html' };
+    const sender = { mainFrame: kit };
+    expect(appelValide({ sender, senderFrame: kit }, { ...fenetre, webContents: sender })).toBe(false);
+  });
+
   // Un cadre intégré ou une autre page aurait sinon accès aux fichiers et aux réglages.
   test('un cadre intégré, une page tierce ou une autre fenêtre sont refusés', () => {
     expect(appelValide({ sender: contenu, senderFrame: { url: 'studio://app/kit.html' } }, fenetre)).toBe(false);
@@ -113,6 +119,14 @@ describe('réglages (équivalent de chrome.storage.local)', () => {
     const s = new Stockage(fichier);
     await Promise.all([s.ecrire({ v: 1 }), s.ecrire({ v: 2 })]);
     expect(new Stockage(fichier).lire('v')).toEqual({ v: 2 });
+  });
+
+  test('deux rubriques enregistrées ensemble ne se remplacent pas et un retrait ne ressuscite rien', async () => {
+    const fichier = join(dossier(), 'reglages.json');
+    const s = new Stockage(fichier);
+    await s.ecrire({ cal_grok: { ancien: true } });
+    await Promise.all([s.ecrire({ settings: { folder: 'Film' } }), s.retirer('cal_grok'), s.ecrire({ cal_gpt: { version: 2 } })]);
+    expect(new Stockage(fichier).lire()).toEqual({ settings: { folder: 'Film' }, cal_gpt: { version: 2 } });
   });
 
   // Un fichier abîmé ne doit pas empêcher le studio de s'ouvrir.
