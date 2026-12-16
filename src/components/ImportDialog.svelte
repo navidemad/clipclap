@@ -144,7 +144,7 @@ async function confirm() {
     saving = false;
   }
 }
-// En capture, même un dépôt sur la vignette d’une scène atteint l’import du package.
+// En capture, même un dépôt sur la vignette d’une scène atteint l’import du scénario.
 $effect(() => {
   window.addEventListener('drop', ondrop, true);
   return () => window.removeEventListener('drop', ondrop, true);
@@ -159,7 +159,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
   <div role="status" class="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-app/85">
     <div class="grid justify-items-center gap-4 rounded-card border-2 border-dashed border-accent bg-card p-10 text-lg font-semibold">
       <FileUp size={32} aria-hidden="true" class="text-link" />
-      Dépose ton package .md ou .html, ou ta sauvegarde
+      Dépose ton scénario ou ta sauvegarde
     </div>
   </div>
 {/if}
@@ -192,9 +192,9 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
     {#if busy}<p role="status">{busy}</p>{/if}
     {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
     {#if pv?.ok}
-      <section class="grid gap-3 rounded-card border border-border-subtle bg-card p-4" aria-label="Aperçu du package">
+      <section class="grid gap-3 rounded-card border border-border-subtle bg-card p-4" aria-label="Aperçu du scénario">
         <div class="flex items-baseline justify-between gap-3">
-          <h3 class="text-lg font-semibold">{pv.pkg.title || 'Package sans titre'}</h3>
+          <h3 class="text-lg font-semibold">{pv.pkg.title || 'Scénario sans titre'}</h3>
           <span class="text-sm text-fg-muted tabular-nums">{sceneCount(pv.pkg.scenes.length)}, {durationLabel(totalDur)}</span>
         </div>
         {#if files}<p class="text-sm">Sauvegarde · {files.size} {files.size > 1 ? 'fichiers' : 'fichier'}. Une copie sera créée avec tes médias. Vérifie les images avant de reprendre les vidéos.</p>{/if}
@@ -211,24 +211,24 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
           {#if pv.pkg.chars.length}Personnage{pv.pkg.chars.length > 1 ? 's' : ''} : {pv.pkg.chars.map((c) => c.name).join(', ')}{:else}<span class="text-fg-muted">Aucune planche de personnage</span>{/if}
         </p>
         {#if pv.missing.length || !pv.complete}
-          <Notice tone="warning" title="Package incomplet : tu pourras le produire, mais il manquera des fichiers.">
-            {#if pv.missing.length}<p>{pv.missing.join(' ; ')}</p>{:else}<p>Pas de ligne [FIN DU PACKAGE] ni de miniature : la fin a peut-être été coupée.</p>{/if}
+          <Notice tone="warning" title="Scénario incomplet : tu pourras le produire, mais il manquera des fichiers.">
+            {#if pv.missing.length}<p>{pv.missing.join(' ; ')}</p>{:else}<p>La miniature et la fin du scénario manquent : la fin a peut-être été coupée.</p>{/if}
           </Notice>
         {/if}
       </section>
       <footer class={dialogActions}>
         {#if !files}<Button variant="ghost" disabled={saving} title={busy} onclick={() => { revision++; pv = null; error = ''; }}>Modifier le texte</Button>{/if}
         <Button disabled={saving} title={busy} onclick={close}>Annuler</Button>
-        <Button variant="primary" disabled={saving} title={busy} onclick={confirm}>{files ? 'Restaurer une copie' : 'Importer ce package'}</Button>
+        <Button variant="primary" disabled={saving} title={busy} onclick={confirm}>{files ? 'Restaurer une copie' : 'Importer ce scénario'}</Button>
       </footer>
     {:else}
       <label for="importText" class="text-fg-muted">
-        Colle la réponse complète de l’IA ({modKey()} + V) ou dépose un fichier .md, .html, .txt ou une sauvegarde. Le Studio reconnaît un film (.studio) et une sauvegarde complète (.clipclap). Tu vérifieras le contenu avant de confirmer.
+        Colle la réponse complète de l’IA ({modKey()} + V) ou dépose ton scénario, ton film ou ta sauvegarde complète. Tu vérifieras le contenu avant de confirmer.
       </label>
       <textarea
         id="importText"
         rows="8"
-        placeholder="Colle ici le texte du package"
+        placeholder="Colle ici le texte du scénario"
         aria-describedby={pv && !pv.ok ? 'importErr importCount' : 'importCount'}
         bind:value={text}
         oninput={(e) => { revision++; raw = e.currentTarget.value; error = ''; }}
@@ -252,7 +252,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
       <footer class={dialogActions}>
         <input bind:this={picker} type="file" accept={`.html,.htm,.md,.markdown,.txt,.studio,${BACKUP_ACCEPT}`} hidden onchange={onfile} />
         <Button variant="secondary" onclick={() => picker?.click()}><Upload size={16} aria-hidden="true" />Choisir un fichier</Button>
-        <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du package"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>
+        <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du scénario"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>
       </footer>
     {/if}
   </div>

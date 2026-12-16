@@ -53,7 +53,7 @@ async function save() {
   <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
     <header class="grid gap-1">
       <h2 id="miniEditor" class="font-display text-lg font-bold">Miniature TikTok</h2>
-      <p class="text-sm text-fg-muted">Codex crée l’illustration. Le Studio ajoute le titre et le badge éventuel au format 9:16.</p>
+      <p class="text-sm text-fg-muted">ChatGPT crée l’illustration. Le Studio ajoute le titre et le badge éventuel au format 9:16.</p>
     </header>
     <div class="grid grid-cols-[minmax(0,1fr)_9rem] gap-3">
       <label class={label}>Titre sur l’image

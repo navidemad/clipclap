@@ -707,10 +707,10 @@ class DraftStore {
     // Tout le package, y compris les suites automatiques, reste chez le même destinataire.
     const task = writingTask('packageWriter');
     const writer = resume ? this.lastWriter : task.writer;
-    await this.job(resume ? 'Enregistrement du package…' : `${writerName(writer)} écrit le package…`, async () => {
+    await this.job(resume ? 'Enregistrement du scénario…' : `${writerName(writer)} écrit le scénario…`, async () => {
       const html = resume || (await this.writePackage(task));
       this.live = null;
-      this.status = 'Enregistrement du package…';
+      this.status = 'Enregistrement du scénario…';
       this.checkStop();
       const p = parsePackage(html);
       if (!p.scenes.length)
@@ -724,7 +724,7 @@ class DraftStore {
       this.d.phase = 'done';
       imported = production.pkg?.id === id;
       await loadProjects();
-      if (!packageComplete(p)) reportIssue(`Importé, mais le package semble incomplet (${p.scenes.length} scènes) : vérifie-le`);
+      if (!packageComplete(p)) reportIssue(`Importé, mais le scénario semble incomplet (${p.scenes.length} scènes) : vérifie-le`);
     });
     return imported;
   }
@@ -746,13 +746,13 @@ class DraftStore {
       log(`Package · ${progress.retry}`);
       if (restart) {
         retried = true;
-        this.status = 'Le Studio redemande le package entier…';
+        this.status = 'Le Studio redemande le scénario entier…';
         res = await this.send(task, RETRY_MSG, { progress });
         html = res.html;
         continue;
       }
       last = progressKey(p);
-      this.status = `${writerName(writer)} poursuit le package…`;
+      this.status = `${writerName(writer)} poursuit le scénario…`;
       res = await this.send(task, SUITE_MSG, { progress });
       html += `\n${res.html}`;
     }

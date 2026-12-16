@@ -16,6 +16,7 @@ import {
   settings,
   steps,
   usesWriter,
+  writerName,
 } from '@/lib/settings.svelte';
 import { safe } from '@/lib/util';
 import DelayFields from './DelayFields.svelte';
@@ -87,7 +88,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     {#if custom && failures.length}
       <Notice tone="warning" title="Liste des modèles indisponible">
         {#each failures as writer (writer)}
-          <p>{writer==='claude'?'Claude Code':'Codex'} · {catalogs.get(writer)?.error}</p>
+          <p>{writerName(writer)} · {catalogs.get(writer)?.error}</p>
         {/each}
         <p>Tes choix sont conservés.</p>
         {#snippet aside()}
@@ -113,8 +114,8 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
               changed('writers');
             }}>
               {#if key === 'changeWriter'}<option value="same">Comme l’adaptation</option>{/if}
-              <option value="claude">Claude (Claude Code)</option>
-              <option value="chatgpt">ChatGPT (Codex)</option>
+              <option value="claude">Claude</option>
+              <option value="chatgpt">ChatGPT</option>
             </select>
           </label>
           {#if custom && !base?.error}
@@ -162,7 +163,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
         {/each}
       </div>
     {/if}
-    <p class={hint}>Chaque IA choisie reçoit la transcription, les images cochées et les échanges précédents. Codex crée les images du film.</p>
+    <p class={hint}>Chaque IA choisie reçoit la transcription, les images cochées et les échanges précédents. ChatGPT crée les images du film.</p>
     {#if !usesWriter('claude')}
       <p class={hint}>Tu peux travailler sans compte Claude.</p>
     {/if}
@@ -213,7 +214,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     <div class="mt-4 grid gap-6">
       <section class="grid gap-3" aria-labelledby="tGrok">
         <div class="flex items-baseline gap-3">
-          <h3 id="tGrok" class="font-semibold">Grok Build</h3>
+          <h3 id="tGrok" class="font-semibold">Grok</h3>
           {@render ok('grok')}
         </div>
         <div class="grid gap-1.5">

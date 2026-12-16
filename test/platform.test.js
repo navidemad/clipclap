@@ -55,6 +55,7 @@ describe('système', () => {
     expect(detectOS(win)).toBe('windows');
     expect(modKey('mac')).toBe('⌘');
     expect(modKey('windows')).toBe('Ctrl');
+    expect(modKey('other')).toBe('Ctrl');
     expect(exampleDir('mac')).not.toContain('\\');
     expect(exampleDir('windows')).toMatch(/^[A-Z]:\\/);
   });

@@ -3,6 +3,7 @@ import { desktop } from '@/lib/bureau.svelte';
 import { type Job, production } from '@/lib/production.svelte';
 import { accountError, type problemGroups, recoveryLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
+import { serviceMessage } from '@/lib/tabs';
 import Button from '../ui/Button.svelte';
 
 // Tâches en échec ou bloquées, une ligne par cause, avec le geste qui la règle.
@@ -25,7 +26,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
         <li class="flex flex-wrap items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">
           <span class="grid min-w-0 basis-56 grow gap-1 [overflow-wrap:anywhere]">
             <b>{j.label}{s.st === 'blocked' ? ' · Bloquée' : ''}</b>
-            <span class="text-fg">{inHeader ? 'Résultat en attente' : fixed ? 'Compte vérifié. La tâche reste à reprendre.' : s.err || 'La tâche a échoué. Relance-la pour réessayer.'}</span>
+            <span class="text-fg">{inHeader ? 'Résultat en attente' : fixed ? 'Compte vérifié. La tâche reste à reprendre.' : serviceMessage(s.err ?? '') || 'La tâche a échoué. Relance-la pour réessayer.'}</span>
             {#if fix?.action === 'connect'}
               <span class="text-xs text-fg-muted">{desktop.instructions[agent] || 'Déjà reconnecté ? Vérifie ton compte avant de réessayer.'}</span>
             {/if}

@@ -4,7 +4,9 @@ import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { qualitySummary } from '@/lib/quality';
 import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict } from '@/lib/refs';
+import { serviceMessage } from '@/lib/tabs';
 import { voiceSample } from '@/lib/voice';
+import AccountGuide from '../AccountGuide.svelte';
 import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import MediaProgress from '../MediaProgress.svelte';
@@ -129,7 +131,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
           <Notice tone="warning" title={task.label}>ClipClap ne peut plus rechercher cette ancienne demande.</Notice>
         {:else}
           <Notice tone="warning" title="{task.label} · Résultat en attente">
-            {state.err || 'ClipClap n’a pas encore reçu le fichier.'}
+            {serviceMessage(state.err ?? '') || 'ClipClap n’a pas encore reçu le fichier.'}
           </Notice>
         {/if}
         <p class="text-sm">Pour éviter un double envoi, ClipClap suspend les autres générations du film. {state.request ? 'Rechercher ou ajouter le fichier ne consomme aucune génération.' : 'Si tu as reçu le fichier, ajoute-le ici.'}</p>
@@ -176,7 +178,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         {/if}
       </div>
     {:else}
-      <Button variant="primary" aria-describedby={retries.length ? "stepRetry" : undefined} onclick={next.run}>{next.label}</Button>
+      {#if next.n && !needsApproval && !problems.length}
+        <div class="w-full"><AccountGuide site={next.n===3?'grok':'gpt'} target="nextStep" /></div>
+      {/if}
+      <Button id="nextStep" variant="primary" aria-describedby={retries.length ? "stepRetry" : undefined} onclick={next.run}>{next.label}</Button>
       {#if retries.length}
         <p id="stepRetry" class="text-sm">Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.</p>
       {/if}

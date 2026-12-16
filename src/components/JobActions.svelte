@@ -10,6 +10,7 @@ import { type Job, production } from '@/lib/production.svelte';
 import { accountError, discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
+import { serviceMessage } from '@/lib/tabs';
 import CompareImages from './CompareImages.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
@@ -23,7 +24,7 @@ let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
 const key = $derived(cardState(ready, s.st, s.pendingResult, s.collectionFailed));
-const generating = $derived(job.kind === 'video' ? 'Grok génère' : 'Codex génère');
+const generating = $derived(job.kind === 'video' ? 'Grok génère' : 'ChatGPT génère');
 const item =
   'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
 const busy = $derived(
@@ -106,7 +107,7 @@ const copy = async () => {
 </div>
 {#if late}<DiscardDialog bind:this={discard} {job}/>{/if}
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
-{#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : s.err}</p>{/if}
+{#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : serviceMessage(s.err)}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if late && s.request && !busy}
   <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
@@ -128,7 +129,7 @@ const copy = async () => {
   {/key}
 {/if}
 {#if ready && job.thumbnail && !awaitingResult && !blocked}
-  <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={busy ?? 'Demander une nouvelle image à Codex'} onclick={()=>confirmation?.open()}>Refaire la miniature</Button>
+  <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={busy ?? 'Demander une nouvelle image à ChatGPT'} onclick={()=>confirmation?.open()}>Refaire la miniature</Button>
 {/if}
 {#key job}
   <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready}

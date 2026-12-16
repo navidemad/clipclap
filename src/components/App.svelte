@@ -185,9 +185,9 @@ async function importText(text: string, files?: FilmFiles) {
   if (active) view = 'prod';
   try {
     await loadProjects();
-    if (!active) toast('Package enregistré. Ouvre-le dans Projets pour continuer.');
+    if (!active) toast('Scénario enregistré. Ouvre-le dans Projets pour continuer.');
   } catch {
-    reportIssue('Package enregistré. Redémarre le Studio pour actualiser les projets.');
+    reportIssue('Scénario enregistré. Redémarre le Studio pour actualiser les projets.');
   }
   return true;
 }

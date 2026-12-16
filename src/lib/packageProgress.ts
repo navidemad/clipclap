@@ -12,7 +12,7 @@ function reason(p: Package, cut: boolean, requested: boolean) {
   const gap = p.scenes.findIndex((s, i) => s.n !== i + 1);
   if (gap !== -1) return `Le Studio n’a pas reconnu la scène ${gap + 1}.`;
   if (p.scenes.length < expectedScenes(p)) return 'Il restait des scènes à recevoir.';
-  return 'Le Studio n’a pas repéré la fin du package.';
+  return 'Le Studio n’a pas repéré la fin du scénario.';
 }
 
 export function packageRetry(p: Package, attempt: number, cut: boolean, requested: boolean) {

@@ -17,7 +17,7 @@ test('un exemple dans un prompt ou un titre encore en cours ne fait pas sauter d
 test('la relance distingue une scène absente de la fin manquante même si les prompts reçus sont complets', () => {
   const md = fixture('conforme').split('## 🖼️ MINIATURE')[0];
   const retry = (text) => packageRetry(parse.parsePackage(parse.mdToHtml(text)), 2, false, false).retry;
-  expect(retry(md)).toContain('fin du package');
+  expect(retry(md)).toContain('fin du scénario');
   expect(retry(md.replace('SCÈNE 3', 'SCÈNE 4'))).toContain('la scène 3');
   expect(retry(md.replace('Scènes : 3', 'Scènes : 4'))).toContain('restait des scènes');
   expect(retry('')).toContain('aucune scène');

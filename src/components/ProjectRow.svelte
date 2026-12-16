@@ -31,7 +31,8 @@ let {
 } = $props();
 
 const label = $derived(project.title + (number ? ` · ${number}` : ''));
-const short = $derived(status.split(' · ')[0]);
+const displayStatus = $derived(status.replace(/^Package /, 'Scénario '));
+const short = $derived(displayStatus.split(' · ')[0]);
 const stage = $derived(projectStage(status));
 const Icon = $derived({ bad: CircleX, warn: CircleAlert, ok: CircleCheck, run: Loader, wait: Circle }[stage.tone]);
 const color = $derived(
@@ -73,7 +74,7 @@ const src = $derived(preview === undefined ? saved : preview);
 
 <div class="group flex items-center rounded-control border {active ? 'bg-accent/12 border-accent/25 text-fg' : 'border-transparent hover:bg-card-hover'}">
   <button type="button" data-project onclick={onopen} aria-current={active ? 'page' : undefined}
-    title="{label} · {project.origin} · {status}" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-control py-1.5 pl-1.5 text-left">
+    title="{label} · {project.origin} · {displayStatus}" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-control py-1.5 pl-1.5 text-left">
     <span class="grid aspect-[9/16] h-10 shrink-0 grid-rows-1 place-items-center overflow-hidden rounded-xs border border-border-subtle bg-input text-fg-muted">
       {#if src}<img {src} alt="" class="h-full w-full object-cover" />{:else}<Film size={14} aria-hidden="true" />{/if}
     </span>

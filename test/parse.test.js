@@ -135,7 +135,7 @@ describe('aperçu avant import', () => {
   test('texte sans package : refus expliqué, rien de parsé', () => {
     const pv = previewPackage('Bonjour, voici mes notes de la semaine.');
     expect(pv.ok).toBe(false);
-    if (!pv.ok) expect(pv.error).toMatch(/Copie toute la page/);
+    if (!pv.ok) expect(pv.error).toMatch(/scénario.*Copie toute la page/);
   });
 });
 
