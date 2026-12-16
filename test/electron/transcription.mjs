@@ -56,6 +56,17 @@ async function preparer(page) {
 async function lire(page) {
   return JSON.parse(await page.evaluate((c) => window.studio.projets.lire('state', c), cle));
 }
+async function ouvrirSource(page) {
+  await page.evaluate(() => {
+    const lire = window.fetch;
+    window.fetch = (url, ...args) => {
+      if (String(url).includes('/media/')) throw new Error('La fenêtre a chargé tout le média.');
+      return lire(url, ...args);
+    };
+  });
+  await page.locator('nav [data-project]').click({ timeout: 8000 });
+  await page.locator('#cTr').waitFor({ timeout: 5000 });
+}
 async function observer(page) {
   await page.evaluate(() => {
     window.suivis = [];
@@ -104,7 +115,12 @@ test('Whisper sans fenêtre puis sans réseau retrouve les mêmes mots et horair
       let pic = 0,
         mesure;
       try {
-        if (reseau) await preparer(page);
+        if (reseau) {
+          await preparer(page);
+          await page.reload();
+        }
+        await ouvrirSource(page);
+        await page.getByText('Transcrire à nouveau sur cet ordinateur').click({ timeout: 5000 });
         await observer(page);
         const debut = Date.now();
         mesure = setInterval(
@@ -120,7 +136,9 @@ test('Whisper sans fenêtre puis sans réseau retrouve les mêmes mots et horair
               .catch(() => {}),
           150,
         );
-        await lancer(page);
+        await page.getByText('Transcrire la vidéo', { exact: true }).click();
+        await page.waitForFunction(() => window.suivis.some((s) => s.stage.startsWith('Chargement du modèle')), {}, { timeout: 12000 });
+        if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-voix.png' });
         const isole = await app.evaluate(async ({ webContents }) => {
           const vue = webContents.getAllWebContents().find((w) => w.getURL() === 'studio://app/transcription.html');
           return vue?.executeJavaScript('Boolean(window.voix && !window.studio && !window.atelier && !window.require)');
@@ -132,7 +150,8 @@ test('Whisper sans fenêtre puis sans réseau retrouve les mêmes mots et horair
           const retour = app.waitForEvent('window', { timeout: 15000 });
           await app.evaluate(({ app }) => app.emit('second-instance', {}, [], process.cwd(), {}));
           page = await retour;
-          await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
+          await ouvrirSource(page);
+          await page.locator('#cTr').waitFor();
         }
         const suivi = await page.evaluate(async () => {
           const t = window.studio.transcription;
@@ -163,6 +182,7 @@ test('Whisper sans fenêtre puis sans réseau retrouve les mêmes mots et horair
           }),
         );
         assert.match(d.transcript, /studio/i);
+        await page.waitForFunction((t) => document.querySelector('#cTr')?.value === t, d.transcript, { timeout: 6000 });
         assert.ok(d.sourceCues?.length);
         if (precedent) assert.deepEqual(d, precedent);
         precedent = d;

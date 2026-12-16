@@ -5,12 +5,14 @@ import { acp } from './acp';
 import { type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
-import { commit, get, keys, projectNameKey, put, type StudioRow } from './db';
+import { attendreEcritures, commit, get, keys, projectNameKey, put, type StudioRow } from './db';
 import { log, toast } from './feedback.svelte';
 import { capture, type Frame, keyFrames } from './frames';
 import type { MediaProgress } from './mediaProgress';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
 import { mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
+import { cause } from './platform/electron';
+import { langues, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
 import { type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { BASE_MODEL, recognize } from './speech';
@@ -69,15 +71,7 @@ const EMPTY = (): Draft => ({
   phase: 'source',
   pkgHtml: '',
 });
-export const LANGS: Record<string, string> = {
-  french: 'français',
-  english: 'anglais',
-  spanish: 'espagnol',
-  portuguese: 'portugais',
-  italian: 'italien',
-  german: 'allemand',
-  arabic: 'arabe',
-};
+export const LANGS: Record<string, string> = langues;
 export const MODELS = [
   { id: BASE_MODEL, label: 'Rapide (≈ 80 Mo)' },
   { id: 'onnx-community/whisper-small', label: 'Plus précis (≈ 250 Mo)' },
@@ -149,22 +143,31 @@ class DraftStore {
     if (project) project.status = draftStatus(saved.phase);
     else await loadProjects();
   }
-  setVideo(blob: Blob | null) {
+  setVideo(blob: Blob | string | null) {
     this.asrError = '';
-    if (this.videoUrl) URL.revokeObjectURL(this.videoUrl);
-    this.videoUrl = blob ? URL.createObjectURL(blob) : null;
+    if (this.videoUrl?.startsWith('blob:')) URL.revokeObjectURL(this.videoUrl);
+    this.videoUrl = typeof blob === 'string' ? blob : blob ? URL.createObjectURL(blob) : null;
   }
   async open(id: string) {
     if (this.busy) return;
+    const service = window.studio?.transcription;
+    let active = false;
     await this.job('Ouverture du projet…', async () => {
+      // Vérifier avant la lecture. Si l’enregistrement se termine pendant l’ouverture, relire le résultat.
+      const suivi = await service?.etat();
       const saved = await get<Draft & { species?: string }>('state', `draft:${id}`);
       if (!saved) throw new Error('Brouillon introuvable. Recharge le studio.');
-      const video = await get<Blob>('media', `draft:${id}:video`);
+      const cle = `draft:${id}:video`;
+      const bureau = window.studio?.projets;
+      const media = await bureau?.lire('media', cle);
+      const video = bureau ? (media && typeof media === 'object' ? '/media/' + media.id : null) : await get<Blob>('media', cle);
       this.checkStop();
       this.d = Object.assign(EMPTY(), saved, { id });
       if (!this.d.ctype && saved?.species) this.d.ctype = saved.species;
       this.setVideo(video || null);
+      active = suivi?.projet === id && !suivi.fin;
     });
+    if (active && service) void this.job('Transcription locale…', () => this.suivreVoix(service, false));
   }
   reset() {
     if (this.busy) return;
@@ -207,6 +210,7 @@ class DraftStore {
   abort() {
     this.stop = true;
     this.transcription?.abort();
+    if (this.asr && !this.asr.saving) void window.studio?.transcription?.annuler(this.d.id).catch((e) => toast(cause(e).message));
     this.writingRequest?.abort();
     this.tiktokRequest?.abort();
   }
@@ -416,7 +420,7 @@ class DraftStore {
     });
   }
 
-  /* ---------- 3. Transcription locale (Whisper dans l'extension) ---------- */
+  /* ---------- 3. Transcription locale (Whisper dans le moteur, ou worker local dans l’aperçu) ---------- */
   async importCaptions(file: File) {
     return this.job('Lecture des sous-titres…', async () => {
       if (file.size > 2_000_000) throw new Error('Choisis un fichier de sous-titres de moins de 2 Mo.');
@@ -431,8 +435,70 @@ class DraftStore {
       await this.save();
     });
   }
+  private async suivreVoix(service: Transcription, lancer: boolean) {
+    const projet = this.d.id;
+    this.asrError = '';
+    const titre = (model: string, lang: string) =>
+      `Transcription locale · ${LANGS[lang] ?? lang} · ${model === BASE_MODEL ? 'Whisper Base' : 'Whisper Small'}`;
+    const model = this.model,
+      language = this.d.lang || 'french';
+    const title = titre(model, language);
+    this.asr = { id: 'source', title, since: Date.now(), stage: 'Ouverture de la vidéo…' };
+    const resultat = Promise.withResolvers<SuiviVoix>();
+    let dernier = '';
+    const suivre = (s: SuiviVoix) => {
+      if (s.projet !== projet) return;
+      if (s.fin) {
+        resultat.resolve(s);
+        return;
+      }
+      if (dernier !== s.stage) log('Transcription · ' + s.stage);
+      dernier = this.status = s.stage;
+      this.asr = {
+        id: 'source',
+        title: titre(s.model, s.language),
+        since: s.since,
+        stage: s.stage,
+        saving: s.saving,
+        loadedMB: s.loadedMB,
+      };
+    };
+    const retirer = service.ecouter(suivre);
+    try {
+      if (lancer) {
+        await attendreEcritures();
+        if (this.stop) return;
+        log(title);
+        await service.lancer({ projet, model, language });
+      }
+      const courant = await service.etat();
+      if (courant?.projet !== projet) throw new Error('Rouvre le brouillon pour retrouver la transcription.');
+      suivre(courant);
+      const fin = await resultat.promise;
+      if (fin.fin === 'erreur') throw new Error(fin.stage);
+      if (fin.fin === 'arret') {
+        toast(fin.stage);
+        return;
+      }
+      const saved = await get<Draft>('state', 'draft:' + projet);
+      if (!saved || this.d.id !== projet) return;
+      this.d.transcript = saved.transcript;
+      this.d.tsource = saved.tsource;
+      this.d.sourceCues = saved.sourceCues;
+      const done = `Transcription terminée en ${elapsed(fin.since, Date.now())}`;
+      log(done);
+      toast(done);
+    } catch (error) {
+      this.asrError = cause(error).message;
+      throw new Error(this.asrError);
+    } finally {
+      retirer();
+      this.asr = null;
+    }
+  }
   async transcribe() {
     await this.job('Transcription locale…', async () => {
+      if (window.studio?.transcription) return this.suivreVoix(window.studio.transcription, true);
       const model = this.model;
       const language = this.d.lang || 'french';
       const lang = LANGS[language] || language;
