@@ -19,7 +19,7 @@ test('une correction de la liaison seule doit parvenir aux installations existan
 });
 
 test('les tests, la documentation et la CI ne demandent pas de version et ne peuvent pas la faire reculer', () => {
-  const files = ['package.json', 'SETUP.md', 'test/chromium/import.mjs', '.github/workflows/ci.yml'];
+  const files = ['package.json', 'SETUP.md', 'test/parcours/import.mjs', '.github/workflows/ci.yml'];
   expect(checkVersion(base, { ...base, scripts: { test: 'vitest' } }, files)).toBe('v0.11.4');
   expect(() => checkVersion(base, { ...base, version: '0.11.3' }, files)).toThrow('0.11.4');
   expect(() => checkVersion(base, { version: '0.11.5-beta' }, files)).toThrow('invalide');

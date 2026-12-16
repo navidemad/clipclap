@@ -36,7 +36,7 @@ src/
                         platform.ts, text.ts, refs.ts, states.ts, db.ts (IndexedDB)
   styles/theme.css      jetons du thème (@theme Tailwind)
   public/               servi tel quel : metaprompt.txt, prompt-imagine.txt, icônes, lib/ (transformers.js)
-test/                   Vitest ; fixtures/ = packages d'exemple ; chromium/ = test de l'extension chargée (Playwright)
+test/                   Vitest ; fixtures/ = packages d'exemple ; parcours/ = scénarios dans Electron (Playwright)
 scripts/preview/        aperçu de la page hors extension (faux chrome.*)
 scripts/acp/            liaison locale en Node (ACP, lecture TikTok), lancée par la coquille à chaque port ouvert
 desktop/                coquille Electron (en construction) : sert le build WXT sous studio://app, pont restreint
@@ -53,8 +53,8 @@ bun run preview      # construit puis sert les pages avec un faux chrome.* : htt
 bun run lint         # Biome (lint + format) ; bun run format pour corriger
 bun run check        # wxt prepare + svelte-check, avertissements comptés comme erreurs
 bun run test         # Vitest
-bun run test:chromium  # charge l'extension construite dans Chromium (Playwright) ; la CI le lance
-bun run test:montage # après build, export réel dans Chrome puis montage.sh avec FFmpeg et ffprobe (Mac/Linux)
+bun run test:parcours  # après les deux builds, scénarios complets dans Electron (Playwright)
+bun run test:montage # après les deux builds, export réel dans Electron puis montage.sh avec FFmpeg et ffprobe (Mac/Linux)
 bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
 bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright) ; la CI le lance
 bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)
@@ -118,19 +118,18 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   les composants restent minces.
 - Ce qui ne se teste pas hors de l'extension (onglets pilotés, notifications, dossier choisi) se signale dans la PR,
   rubrique « Pas vérifié ».
-- La CI répartit les tests Chromium en trois jobs parallèles (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
-  un test Chromium ne dépend jamais d'un autre ni de leur ordre. Toute la CI des PR tient en environ une minute.
+- La CI répartit les parcours Electron en trois jobs parallèles (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
+  un parcours ne dépend jamais d'un autre ni de leur ordre.
 - Avant de simuler un site IA avec Playwright, lis [les règles Chromium](.agents/rules/chromium.md)
   pour éviter que le premier onglet contacte le site réel.
 
 ### Export et sites réels (vérifié le 14 décembre 2026)
 
-- Après une modification de l’export, des durées ou des scripts, lancer `bun run build && bun run test:montage`
-  avec Chromium de Playwright, Bash ou cmd.exe sous Windows, FFmpeg (libx264, libvpx-vp9, AAC) et ffprobe dans le PATH.
-  Pour rejouer un ZIP publié de confiance, le décompresser dans un dossier vide puis lancer
-  `STUDIO_EXTENSION=/chemin/vers/le/dossier bun run test:montage`. Le test exécute le script téléchargé.
-  Son profil jetable garde les noms choisis par Chrome. Une interception des téléchargements peut les remplacer
-  par des UUID et masquer une erreur de suffixe. Le test vérifie les raccords sonores et la sortie selon
+- Après une modification de l’export, des durées ou des scripts, lancer
+  `bun run build && bun run --cwd=desktop build && bun run test:montage` avec Electron de Playwright,
+  Bash ou cmd.exe sous Windows, FFmpeg (libx264, libvpx-vp9, AAC) et ffprobe dans le PATH.
+  Le test exporte les fichiers dans un dossier jetable et y exécute le script créé par le Studio.
+  Il vérifie les raccords sonores et la sortie selon
   la présence du filtre `subtitles`. Il lance le BAT sous Windows, le SH ailleurs, sans contacter les sites IA.
 - Pour un essai demandé sur les sites IA, utiliser un film et des conversations dédiés. En cas d’échec,
   vérifier le dernier tour et les pièces jointes avant toute relance. Rejouer localement le HTML reçu

@@ -19,3 +19,14 @@ dans Electron, contrôle des prompts et fichiers Whisper octet par octet. Vérif
 Retirer les anciens tests seulement après comparaison de leur couverture.
 
 **Repli.** Rétablir ensemble la construction et ses consommateurs. Aucune conversion de données ici.
+
+## Correspondance des parcours
+
+| Ancien test dans Chromium | Contrôle dans le Studio |
+| --- | --- |
+| `extension.mjs`, service worker et profil éphémère | `test/parcours/app.mjs`, binaire Electron du dépôt, un profil et un répertoire de sortie par test, résolution réseau bloquée |
+| `import.mjs`, import, erreurs, conservation, ACP simulé, Whisper, TikTok, réglages | Mêmes scénarios dans `test/parcours/import.mjs`, répartis par `STUDIO_PARTIE` |
+| Deux onglets, verrou et Kit | Le Kit sans preload conserve le verrou pendant un rechargement. Sa fermeture permet la reprise du film. Le Kit ne modifie pas le brouillon. |
+| Deux identifiants d'extension | Deux processus et profils indépendants, interruption de la copie puis des réglages et reprise sans archive |
+| Permissions Grok du manifeste | Absence de pilotage d’onglets, CSP de la page et refus des navigations externes dans `test/electron/studio.mjs` |
+| Téléchargements et montage de la version courante | Fichiers réels du pont, contrôles FFmpeg et ffprobe dans `test/parcours/montage.mjs`. Pour rejouer une ancienne extension, garder son banc de test à la même révision. |

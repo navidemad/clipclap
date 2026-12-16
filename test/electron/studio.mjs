@@ -202,7 +202,7 @@ test('la page ne contacte que Hugging Face et ne quitte pas le studio', async ()
         () => 'bloqué',
       ),
       traversee: (await fetch('/%2e%2e/%2e%2e/package.json')).status,
-      fenetre: window.open('studio://app/kit.html') === null,
+      fenetre: window.open('studio://app/studio.html') === null,
     }));
     assert.deepEqual(etat, { exfiltration: 'bloqué', traversee: 404, fenetre: true });
     await page.evaluate(() => {
