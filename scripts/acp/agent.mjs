@@ -10,16 +10,7 @@ import { environnement, verifierCLI, verifierCompte } from './gardes.mjs';
 import { ErreurGrok, videoGrok } from './grok.mjs';
 import { configureWriting } from './modeles.mjs';
 
-const options = {
-  tools: [],
-  settingSources: [],
-  strictMcpConfig: true,
-  allowDangerouslySkipPermissions: false,
-  persistSession: false,
-  promptSuggestions: false,
-  model: 'sonnet',
-  systemPrompt: 'Tu écris des scénarios en français. Réponds uniquement en Markdown. Aucun outil.',
-};
+const systemPrompt = 'Tu écris des scénarios en français. Réponds uniquement en Markdown. Aucun outil.';
 const config = {
   forced_login_method: 'chatgpt',
   model_provider: 'openai',
@@ -42,10 +33,10 @@ const config = {
 export async function lancer(
   agent,
   prompt,
-  { signal, exe, duration, avantEnvoi, apercu, writing, timeout = 1800000, modeTexte = agent === 'claude' } = {},
+  { signal, exe, duration, avantEnvoi, apercu, writing, timeout = 1800000, modeTexte = false } = {},
 ) {
   const grok = agent === 'grok';
-  const claude = agent === 'claude';
+  if (!grok && agent !== 'codex') throw new Error('Agent inconnu');
   const env = environnement(process.env);
   exe ??= Bun.which(agent);
   if (!exe || exe.includes('/node_modules/.bin/')) throw new Error(`CLI local introuvable • ${agent}`);
@@ -70,31 +61,28 @@ export async function lancer(
       }
       env.GROK_AUTO_PERMISSION_MODE = '0';
     } else {
-      const status = spawnSync(exe, claude ? ['auth', 'status', '--json'] : ['login', 'status'], {
+      const status = spawnSync(exe, ['login', 'status'], {
         env,
         cwd,
         timeout: 15000,
         encoding: 'utf8',
       });
       if (status.status !== 0) throw new Error(`Connexion requise • ${agent}`);
-      verifierCLI(agent, claude ? status.stdout : status.stdout + status.stderr);
-      if (claude) env.CLAUDE_CODE_EXECUTABLE = exe;
-      else
-        Object.assign(env, {
-          CODEX_PATH: exe,
-          MODEL_PROVIDER: 'openai',
-          INITIAL_AGENT_MODE: 'read-only',
-          CODEX_CONFIG: JSON.stringify({
-            ...config,
-            features: { ...config.features, image_generation: !modeTexte },
-            ...(modeTexte && { developer_instructions: options.systemPrompt }),
-          }),
-        });
+      verifierCLI(agent, status.stdout + status.stderr);
+      Object.assign(env, {
+        CODEX_PATH: exe,
+        MODEL_PROVIDER: 'openai',
+        INITIAL_AGENT_MODE: 'read-only',
+        CODEX_CONFIG: JSON.stringify({
+          ...config,
+          features: { ...config.features, image_generation: !modeTexte },
+          ...(modeTexte && { developer_instructions: systemPrompt }),
+        }),
+      });
     }
-    const adaptateur = claude ? 'claude-agent-acp' : 'codex-acp';
     proc = spawn(
       grok ? exe : process.versions.bun ? 'node' : process.execPath,
-      grok ? ['agent', 'stdio'] : [join(import.meta.dirname, 'node_modules/@agentclientprotocol', adaptateur, 'dist/index.js')],
+      grok ? ['agent', 'stdio'] : [join(import.meta.dirname, 'node_modules/@agentclientprotocol/codex-acp/dist/index.js')],
       {
         cwd,
         env,
@@ -136,13 +124,12 @@ export async function lancer(
     timer = setTimeout(arreter, timeout);
     return await acp.connectWith(flux, async (ctx) => {
       const init = await ctx.request(methods.agent.initialize, { protocolVersion: 1, clientCapabilities: {} });
-      if (!claude && !init.agentCapabilities.promptCapabilities?.image) throw new Error('Référence image non prise en charge');
+      if (!init.agentCapabilities.promptCapabilities?.image) throw new Error('Référence image non prise en charge');
       if (grok && !['cached_token', 'grok.com'].includes((await ctx.request('_x.ai/auth/info', {})).methodId))
         throw new ErreurGrok('Connexion requise. Relance l’installateur et connecte Grok.');
       const session = await ctx.request(methods.agent.session.new, {
         cwd,
         mcpServers: [],
-        ...(claude ? { _meta: { claudeCode: { options } } } : {}),
       });
       sessionId = session.sessionId;
       if (grok)
@@ -157,20 +144,18 @@ export async function lancer(
             video = v;
           },
         });
-      if (!claude && session.modes?.currentModeId !== 'read-only') throw new Error('Lecture seule requise');
+      if (session.modes?.currentModeId !== 'read-only') throw new Error('Lecture seule requise');
       const controle = async () => {
         const auth = await ctx.request(methods.agent.auth.status, {});
         const quota = await ctx.request(methods.agent.quota.status, {});
-        return { bilan: verifierCompte(agent, auth, quota), account: auth.accounts.find((a) => a.active), quota };
+        return { bilan: verifierCompte(agent, auth, quota), account: auth.accounts.find((a) => a.active) };
       };
-      const { bilan: avant, account, quota } = await controle();
+      const { bilan: avant, account } = await controle();
       const catalog = writing
         ? await configureWriting(
-            agent,
             session.configOptions,
             writing,
             account,
-            quota,
             (configId, value) => ctx.request(methods.agent.session.setConfigOption, { sessionId, configId, value }),
             !prompt,
           )

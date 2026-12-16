@@ -22,17 +22,7 @@ export function environnement(source) {
 }
 
 export function verifierCLI(agent, sortie) {
-  if (agent === 'claude') {
-    const compte = JSON.parse(sortie);
-    if (
-      compte.loggedIn &&
-      compte.authMethod === 'claude.ai' &&
-      compte.apiProvider === 'firstParty' &&
-      compte.subscriptionType &&
-      !compte.apiKeySource
-    )
-      return;
-  } else if (agent === 'codex' && sortie.trim() === 'Logged in using ChatGPT') return;
+  if (agent === 'codex' && sortie.trim() === 'Logged in using ChatGPT') return;
   throw new Error(`${agent} • connexion par abonnement non confirmée`);
 }
 
@@ -49,13 +39,12 @@ function creditsEpuises(compte, pools) {
 
 export function verifierCompte(agent, auth, quota) {
   const actifs = auth.accounts?.filter((a) => a.active) ?? [];
-  const claude = agent === 'claude';
-  const bonCompte = claude ? actifs[0]?._meta?.claudeCode?.kind === 'account' : /^ChatGPT\b/.test(actifs[0]?.label ?? '');
+  const bonCompte = agent === 'codex' && /^ChatGPT\b/.test(actifs[0]?.label ?? '');
   if (auth.state !== 'authenticated' || actifs.length !== 1 || !bonCompte) throw new Error(`${agent} • compte ACP incertain`);
 
-  const plan = quota.pools.find((p) => p.poolId === (claude ? 'plan' : 'codex'));
-  const extra = quota.pools.find((p) => p.poolId === (claude ? 'extra_usage' : 'credits'));
-  const bloque = claude ? extra?.state === 'unavailable' : creditsEpuises(actifs[0], quota.pools);
+  const plan = quota.pools.find((p) => p.poolId === 'codex');
+  const extra = quota.pools.find((p) => p.poolId === 'credits');
+  const bloque = creditsEpuises(actifs[0], quota.pools);
   if (!bloque) throw new Error(`${agent} • dépassement payant possible ou inconnu`);
   if (
     plan?.state !== 'available' ||
@@ -66,7 +55,7 @@ export function verifierCompte(agent, auth, quota) {
     const fin = reset && new Date(reset).toLocaleString('fr-FR');
     throw new Error(`${agent} • quota inclus indisponible${fin ? ` jusqu’au ${fin}` : ''}`);
   }
-  return { abonnement: claude ? 'Claude' : 'ChatGPT', supplement: extra.state, utilisation: plan.meters.map((m) => m.usedPercent) };
+  return { abonnement: 'ChatGPT', supplement: extra.state, utilisation: plan.meters.map((m) => m.usedPercent) };
 }
 
 export function verifierPNG(octets) {

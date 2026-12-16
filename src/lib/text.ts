@@ -12,7 +12,7 @@ const seconds = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 export const durationLabel = (duration: number) => `${seconds.format(duration)} s`;
 export const sceneCount = (count: number) => `${count} scène${count > 1 ? 's' : ''}`;
 
-/* Texte affiché à partir de contenus extérieurs (description TikTok, réponses de Claude). */
+/* Texte affiché à partir de contenus extérieurs (description TikTok, réponses de l’IA). */
 
 /** Titre lisible tiré d'une description TikTok : sans hashtags, mentions ni emoji, coupé au mot. */
 export function cleanTitle(desc: string, url = '', author = '', max = 60): string {
@@ -41,7 +41,7 @@ const inline = (s: string) =>
     .replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=[\s).,;:!?]|$)/g, '$1<em>$2</em>')
     .replace(/`([^`]+)`/g, '<code>$1</code>');
 
-/** Markdown courant de Claude (titres, listes, gras) en HTML sûr : tout le texte est échappé
+/** Markdown des propositions (titres, listes, gras) en HTML sûr : tout le texte est échappé
     avant mise en forme, aucune balise venue du texte ne passe. */
 export function renderMd(md: string): string {
   const out: string[] = [];

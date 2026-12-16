@@ -8,12 +8,7 @@ import { promptImage } from './lecture.mjs';
 
 async function main([mode, planche, dossier, ...reste]) {
   if (mode === '--verifier' && !planche) {
-    const etats = await Promise.allSettled(['claude', 'codex'].map((a) => lancer(a)));
-    for (const etat of etats)
-      if (etat.status === 'rejected') {
-        console.error(etat.reason.message);
-        process.exitCode = 1;
-      }
+    await lancer('codex');
     return;
   }
   if (mode !== '--generer' || !planche || !dossier || reste.length)
@@ -25,7 +20,7 @@ async function main([mode, planche, dossier, ...reste]) {
   const sauver = (nom, contenu) => writeFileSync(join(sortie, nom), contenu, { flag: 'wx', mode: 0o600 });
   const exemple = readFileSync(join(import.meta.dir, '../../test/fixtures/replique-fr.md'), 'utf8');
   const brief = readFileSync(join(import.meta.dir, 'brief.txt'), 'utf8');
-  const scenario = await lancer('claude', [{ type: 'text', text: `${brief}\n${exemple}` }]);
+  const scenario = await lancer('codex', [{ type: 'text', text: `${brief}\n${exemple}` }], { modeTexte: true });
   sauver('scenario.md', scenario.texte);
   if (scenario.apres.erreur) throw new Error(scenario.apres.erreur);
   globalThis.DOMParser = new Window().DOMParser;
@@ -40,7 +35,7 @@ async function main([mode, planche, dossier, ...reste]) {
   const dimensions = verifierPNG(illustration.image);
   sauver('image.png', illustration.image);
   const bilan = ({ avant, apres }) => ({ avant, apres });
-  sauver('controle.json', JSON.stringify({ claude: bilan(scenario), codex: bilan(illustration), dimensions }, null, 2));
+  sauver('controle.json', JSON.stringify({ scenario: bilan(scenario), image: bilan(illustration), dimensions }, null, 2));
   if (illustration.apres.erreur) throw new Error(illustration.apres.erreur);
   console.log('Scène complète et PNG enregistré', dimensions);
 }

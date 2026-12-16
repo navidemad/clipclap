@@ -10,7 +10,7 @@
 
 ## Relier le Studio aux abonnements
 
-Laisse le Studio télécharger ses outils (500 à 550 Mo). Tu peux suivre l’avancement dans **Dépannage et journal**.
+Laisse le Studio télécharger ses outils. Tu peux suivre l’avancement dans **Dépannage et journal**.
 
 1. Dans **Dépannage → Comptes reliés au Studio**, clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.

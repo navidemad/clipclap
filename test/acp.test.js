@@ -11,21 +11,16 @@ test('le sous-processus ne reçoit ni clés, ni passerelle, ni instructions de c
 });
 
 test('une clé déjà enregistrée par le CLI reste interdite même après filtrage de l’environnement', () => {
-  const compte = { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty', subscriptionType: 'team' };
-  verifierCLI('claude', JSON.stringify(compte));
   verifierCLI('codex', 'Logged in using ChatGPT\n');
-  expect(() => verifierCLI('claude', JSON.stringify({ ...compte, apiKeySource: 'apiKeyHelper' }))).toThrow();
   expect(() => verifierCLI('codex', 'Logged in using an API key')).toThrow();
 });
 
-test.each(['claude', 'codex'])('%s doit confirmer le compte et exclure tout dépassement avant de consommer du quota', (agent) => {
-  const claude = agent === 'claude';
-  const compte = claude ? { _meta: { claudeCode: { kind: 'account' } } } : { label: 'ChatGPT Pro' };
+test('Codex doit confirmer le compte et exclure tout dépassement avant de consommer du quota', () => {
+  const agent = 'codex';
+  const compte = { label: 'ChatGPT Pro' };
   const auth = { state: 'authenticated', accounts: [{ ...compte, active: true }] };
-  const plan = { poolId: claude ? 'plan' : 'codex', state: 'available', meters: [{ usedPercent: 22 }] };
-  const extra = claude
-    ? { poolId: 'extra_usage', state: 'unavailable', meters: [] }
-    : { poolId: 'credits', state: 'exhausted', meters: [{ meterId: 'balance', remaining: 0 }] };
+  const plan = { poolId: 'codex', state: 'available', meters: [{ usedPercent: 22 }] };
+  const extra = { poolId: 'credits', state: 'exhausted', meters: [{ meterId: 'balance', remaining: 0 }] };
   const verifier = (...pools) => verifierCompte(agent, auth, { pools });
   expect(verifier(plan, extra).utilisation).toEqual([22]);
   expect(() => verifier(plan)).toThrow(/dépassement/);
@@ -36,7 +31,7 @@ test.each(['claude', 'codex'])('%s doit confirmer le compte et exclure tout dép
   expect(() => verifierCompte(agent, { ...auth, accounts: [{ active: true, label: 'API key' }] }, { pools: [plan, extra] })).toThrow(
     /compte/,
   );
-  if (!claude) expect(() => verifier(plan, { ...extra, meters: [{ meterId: 'balance', remaining: 1 }] })).toThrow(/dépassement/);
+  expect(() => verifier(plan, { ...extra, meters: [{ meterId: 'balance', remaining: 1 }] })).toThrow(/dépassement/);
 });
 
 test('une réponse coupée ou ambiguë ne doit pas consommer une génération d’image', () => {
@@ -66,8 +61,11 @@ test('une image multi-octets peut arriver en plusieurs lectures sans changer le 
 test('la page ne choisit ni programme, ni fichier local, ni serveur MCP, même pour un diagnostic', async () => {
   const { demande } = await import('../scripts/acp/protocole.mjs');
   expect(() => demande({ agent: 'sh', check: true })).toThrow();
-  expect(() => demande({ agent: 'claude', text: 'x', images: ['file:///etc/hosts'] })).toThrow();
-  expect(demande({ agent: 'claude', check: true, text: 'x', exe: 'sh' })).toEqual({ agent: 'claude', check: true });
+  expect(() => demande({ agent: 'codex-text', text: 'x', images: ['file:///etc/hosts'] })).toThrow();
+  expect(demande({ agent: 'codex-text', check: true, text: 'x', exe: 'sh' })).toEqual({ agent: 'codex', check: true });
+  for (const agent of ['claude', 'claude-write']) {
+    expect(() => demande({ agent, check: true, writing: {} })).toThrow('Agent inconnu');
+  }
 });
 
 test('seule une demande Codex identifiée peut désigner une copie locale, jamais un chemin', async () => {
@@ -118,7 +116,7 @@ test('l’absence de solde ne vaut pas autorisation de dépenser des crédits', 
   expect(() => verifier('ChatGPT Go', credits, { ...credits, state: 'available' })).toThrow(/dépassement/);
 });
 
-test('Claude peut commencer à s’afficher avant la fin, sans perdre ni doubler les fragments regroupés', async () => {
+test('La réponse peut commencer à s’afficher avant la fin, sans perdre ni doubler les fragments regroupés', async () => {
   const { diffusion } = await import('../scripts/acp/protocole.mjs');
   const messages = [];
   const flux = diffusion(async (m) => messages.push(m.part));
@@ -142,9 +140,9 @@ test('une ancienne liaison doit rejeter le nouveau destinataire plutôt que prod
 
 test('une sélection personnalisée ne doit jamais être ignorée par une ancienne liaison ni transformer une image', async () => {
   const { demande } = await import('../scripts/acp/protocole.mjs');
-  const writing = { model: 'sonnet', effort: 'low' };
+  const writing = { model: 'rapide', effort: 'low' };
   const msg = { text: 'proposition', images: [], writing };
-  expect(demande({ ...msg, agent: 'claude-write' })).toMatchObject({ agent: 'claude', modeTexte: true, writing });
+  expect(demande({ ...msg, agent: 'codex-write' })).toMatchObject({ agent: 'codex', modeTexte: true, writing });
   expect(demande({ agent: 'codex-write', check: true, writing })).toMatchObject({ agent: 'codex', check: true, writing });
   expect(() => demande({ ...msg, agent: 'codex' })).toThrow();
 });

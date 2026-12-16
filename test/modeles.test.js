@@ -9,54 +9,40 @@ const select = (category, currentValue, values) => ({
   options: values.map((value) => ({ value, name: value, description: 'privé' })),
 });
 const config = (model, effort) => [
-  select('model', model, ['default', 'sonnet', 'opus', 'claude-opus-5']),
-  select('thought_level', effort, model === 'opus' ? ['low', 'high'] : ['default', 'low', 'medium']),
+  select('model', model, ['default', 'rapide', 'complet']),
+  select('thought_level', effort, model === 'complet' ? ['low', 'high'] : ['default', 'low', 'medium']),
   select('mode', 'read-only', ['read-only', 'write']),
 ];
-const account = { label: 'privé', _meta: { claudeCode: { plan: 'team' } } };
-const apply = (writing, change, pools = [], preview = false) =>
-  configureWriting('claude', config('default', 'default'), writing, account, { pools }, change, preview);
+const account = { label: 'ChatGPT Team' };
+const apply = (writing, change) => configureWriting(config('rapide', 'default'), writing, account, change);
 
 test('basculer de modèle change les niveaux de réflexion avant tout envoi', async () => {
   const change = vi
     .fn()
-    .mockResolvedValueOnce({ configOptions: config('opus', 'low') })
-    .mockResolvedValueOnce({ configOptions: config('opus', 'high') });
-  const result = await apply({ model: 'opus', effort: 'high' }, change);
+    .mockResolvedValueOnce({ configOptions: config('complet', 'low') })
+    .mockResolvedValueOnce({ configOptions: config('complet', 'high') });
+  const result = await apply({ model: 'complet', effort: 'high' }, change);
   expect(change.mock.calls).toEqual([
-    ['model', 'opus'],
+    ['model', 'complet'],
     ['effort', 'high'],
   ]);
-  expect(result).toMatchObject({ plan: 'Claude Team', model: 'opus', efforts: ['low', 'high'] });
+  expect(result).toMatchObject({ plan: 'ChatGPT Team', model: 'complet', efforts: ['low', 'high'] });
   expect(JSON.stringify(result)).not.toMatch(/privé|write|default/);
 });
 test('un choix manuel perdu ou ignoré est bloqué au lieu de changer de coût', async () => {
-  const change = vi.fn(async () => ({ configOptions: config('opus', 'low') }));
+  const change = vi.fn(async () => ({ configOptions: config('complet', 'low') }));
   await expect(apply({ model: 'hors-forfait' }, change)).rejects.toThrow(/Actualise/);
   expect(change).not.toHaveBeenCalled();
-  await expect(apply({ model: 'opus', effort: 'medium' }, change)).rejects.toThrow(/Actualise/);
-  await expect(apply({ model: 'opus', effort: 'high' }, change)).rejects.toThrow(/Actualise/);
-  await expect(apply({ model: 'sonnet' }, change)).rejects.toThrow(/Actualise/);
+  await expect(apply({ model: 'complet', effort: 'medium' }, change)).rejects.toThrow(/Actualise/);
+  await expect(apply({ model: 'complet', effort: 'high' }, change)).rejects.toThrow(/Actualise/);
+  await expect(apply({ model: 'complet' }, async () => ({ configOptions: config('rapide', 'low') }))).rejects.toThrow(/Actualise/);
 });
-test('le profil ajuste la réflexion vers le bas sans dépasser la cible et conserve Sonnet', async () => {
-  const change = vi
-    .fn()
-    .mockResolvedValueOnce({ configOptions: config('sonnet', 'default') })
-    .mockResolvedValueOnce({ configOptions: config('sonnet', 'medium') });
+test('le profil ajuste la réflexion vers le bas sans dépasser la cible et conserve le modèle Codex de la session', async () => {
+  const change = vi.fn(async () => ({ configOptions: config('rapide', 'medium') }));
   await apply({ target: 'high' }, change);
-  expect(change.mock.calls).toEqual([
-    ['model', 'sonnet'],
-    ['effort', 'medium'],
-  ]);
-});
-test('la limite hebdomadaire propre à une famille retire aussi ses versions antérieures', async () => {
-  const pools = [{ poolId: 'seven_day_opus', state: 'available', meters: [{ usedPercent: 100 }] }];
-  const change = vi.fn(async () => ({ configOptions: config('sonnet', 'low') }));
-  const result = await apply({}, change, pools, true);
-  expect(result.models.map((m) => m.value)).toEqual(['sonnet']);
-  await expect(apply({ model: 'claude-opus-5' }, change, pools)).rejects.toThrow(/Actualise/);
+  expect(change.mock.calls).toEqual([['effort', 'medium']]);
 });
 test('le profil économique refuse une réflexion obligatoirement élevée', async () => {
   const options = [select('model', 'a', ['a']), select('thought_level', 'high', ['high', 'max'])];
-  await expect(configureWriting('codex', options, { target: 'low' }, {}, { pools: [] }, vi.fn())).rejects.toThrow(/Actualise/);
+  await expect(configureWriting(options, { target: 'low' }, {}, vi.fn())).rejects.toThrow(/Actualise/);
 });

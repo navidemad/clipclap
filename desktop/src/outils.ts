@@ -1,4 +1,4 @@
-// Outils IA de la liaison (Node, Claude Code, Codex, Grok Build) : téléchargés une fois par empreinte depuis
+// Outils IA de la liaison (Node, Codex, Grok Build) : téléchargés une fois par empreinte depuis
 // la release `outils-<empreinte>` du dépôt, vérifiés comme la coquille (index signé, taille, SHA-256),
 // puis extraits dans userData/outils/<empreinte>. Une installation interrompue ne laisse qu'un dossier temporaire.
 import { spawn } from 'node:child_process';

@@ -15,8 +15,8 @@ afterEach(() => vi.restoreAllMocks());
 
 test('les fragments reçus ne constituent une réponse qu’après confirmation de la fin', async () => {
   const p = liaison();
-  const r = acp('claude', { text: 'propose', images: [] });
-  expect(p.postMessage).toHaveBeenCalledWith({ agent: 'claude', text: 'propose', images: [] });
+  const r = acp('codex-text', { text: 'propose', images: [] });
+  expect(p.postMessage).toHaveBeenCalledWith({ agent: 'codex-text', text: 'propose', images: [] });
   p.update({ part: 'dé' });
   p.update({ part: 'but' });
   p.update({ done: true, cut: true });
@@ -34,7 +34,7 @@ test('la coupure d’une grosse image ne publie pas un fichier partiel', async (
 test('arrêter ferme le port et ignore une réponse tardive', async () => {
   const p = liaison(),
     c = new AbortController();
-  const r = acp('claude', { text: 'scène', images: [] }, { signal: c.signal });
+  const r = acp('codex-text', { text: 'scène', images: [] }, { signal: c.signal });
   c.abort();
   p.update({ part: 'texte' });
   p.update({ done: true });
@@ -89,7 +89,7 @@ test.each([
   ['détail privé dans une erreur inconnue', /Liaison locale indisponible/],
 ])('la vérification doit orienter vers la bonne réparation sans publier le détail brut de la coquille (%s)', async (message, attendu) => {
   const p = liaison();
-  const r = acp('claude', { check: true });
+  const r = acp('codex-text', { check: true });
   p.close(message);
   await expect(r).rejects.toThrow(attendu);
   await expect(r).rejects.not.toThrow(message);
@@ -98,7 +98,7 @@ test.each([
 test('le texte provisoire ne valide pas le tour et cesse dès la coupure du port', async () => {
   const p = liaison();
   const part = vi.fn();
-  const result = acp('claude', { text: 'propose', images: [] }, { part });
+  const result = acp('codex-text', { text: 'propose', images: [] }, { part });
   p.update({ started: true });
   p.update({ part: 'Un quai' });
   p.close();
@@ -110,7 +110,7 @@ test('le texte provisoire ne valide pas le tour et cesse dès la coupure du port
 test.each([true, undefined])('le studio reconnaît aussi une ancienne liaison et conserve sa réponse entière (flux %s)', async (stream) => {
   const p = liaison();
   const started = vi.fn();
-  const result = acp('claude', { text: 'propose', images: [] }, { started });
+  const result = acp('codex-text', { text: 'propose', images: [] }, { started });
   p.update({ started: true, stream });
   expect(started).toHaveBeenCalledWith(stream === true);
   p.update({ part: 'fin' });
@@ -126,9 +126,9 @@ test('un échec d’écriture Codex renvoie vers le compte sans redemander une i
   expect(p.postMessage).toHaveBeenCalledOnce();
 });
 
-test.each(['claude-write', 'codex-write'])('un refus des préférences de %s s’arrête avant tout envoi', async (agent) => {
+test('un refus des préférences de Codex s’arrête avant tout envoi', async () => {
   const p = liaison();
-  const result = acp(agent, { check: true, writing: { model: '' } });
+  const result = acp('codex-write', { check: true, writing: { model: '' } });
   p.update({ error: 'Échec de la liaison ACP' });
   await expect(result).rejects.toThrow(/Écriture indisponible/);
   expect(p.postMessage).toHaveBeenCalledOnce();

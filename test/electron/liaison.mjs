@@ -23,8 +23,8 @@ function fauxOutils() {
   if (process.platform === 'win32') {
     if (!existsSync(join(d, node))) copyFileSync(process.execPath, join(d, node));
   } else writeFileSync(join(d, node), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} "$@"\n`, { mode: 0o755 });
-  for (const f of ['claude', 'codex', 'grok']) writeFileSync(join(d, f), '#!/bin/sh\n', { mode: 0o755 });
-  const chemins = { node, claude: 'claude', codex: 'codex', grok: 'grok', ffmpeg: node, ffprobe: node };
+  for (const f of ['codex', 'grok']) writeFileSync(join(d, f), '#!/bin/sh\n', { mode: 0o755 });
+  const chemins = { node, codex: 'codex', grok: 'grok', ffmpeg: node, ffprobe: node };
   writeFileSync(join(d, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   return d;
 }

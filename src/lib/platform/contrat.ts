@@ -11,10 +11,10 @@ declare global {
   }
 }
 
-/** État des outils IA (Node, Claude Code, Codex, Grok Build), téléchargés une fois par l'app. */
+/** État des outils IA (Node, Codex, Grok Build), téléchargés une fois par l'app. */
 export type EtatOutils =
   { etat: 'absents' } | { etat: 'installation'; progression: number } | { etat: 'prets' } | { etat: 'erreur'; message: string };
-export type Agent = 'grok' | 'claude' | 'codex' | 'codex-text' | 'claude-write' | 'codex-write' | 'tiktok';
+export type Agent = 'grok' | 'codex' | 'codex-text' | 'codex-write' | 'tiktok';
 export type Catalog = { plan: string; models: { value: string; name: string }[]; model: string; efforts: string[] };
 type Writing = { model?: string; effort?: string; target?: string };
 export type Action =
@@ -24,7 +24,7 @@ export type Action =
   | { url: string; essai: number };
 export type Demande = { agent: Agent } & Action;
 export type Evenement = { message: unknown } | { fin: true; erreur?: string };
-export type AgentCompte = 'claude' | 'codex' | 'grok';
+export type AgentCompte = 'codex' | 'grok';
 
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };

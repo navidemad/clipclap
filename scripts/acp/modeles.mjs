@@ -15,34 +15,16 @@ function choices(option) {
     .filter((o) => typeof o.value === 'string' && o.value && o.value.length <= 160);
 }
 
-function planName(agent, account) {
-  if (agent === 'claude') {
-    const plan = account?._meta?.claudeCode?.plan;
-    return /^(pro|max|team|enterprise|free)$/i.test(plan) ? `Claude ${plan[0].toUpperCase()}${plan.slice(1)}` : 'Claude';
-  }
+function planName(account) {
   return /^ChatGPT (Free|Go|Plus|Pro|Prolite|Business|Team|Enterprise|Edu)$/i.test(account?.label) ? account.label : 'ChatGPT';
 }
 
-// Claude peut annoncer une limite hebdomadaire distincte pour une famille.
-function available(model, quota) {
-  const tokens = model.toLowerCase().split(/[^a-z0-9]+/);
-  return quota.pools.every((pool) => {
-    if (!pool.poolId.startsWith('seven_day_') || !tokens.includes(pool.poolId.slice('seven_day_'.length))) return true;
-    return (
-      pool.state === 'available' &&
-      pool.meters?.length &&
-      pool.meters.every((m) => Number.isFinite(m.usedPercent) && m.usedPercent >= 0 && m.usedPercent < 100 && m.status !== 'exceeded')
-    );
-  });
-}
-
-export async function configureWriting(agent, config, writing, account, quota, setOption, preview) {
+export async function configureWriting(config, writing, account, setOption, preview) {
   const models = choices(option(config, 'model'))
-    .filter((o) => o.value !== 'default' && available(o.value, quota))
+    .filter((o) => o.value !== 'default')
     .map(({ value, name }) => ({ value, name: name?.slice(0, 100) || value }));
   const initial = option(config, 'model')?.currentValue;
-  const auto = agent === 'claude' && models.some((o) => o.value === 'sonnet') ? 'sonnet' : initial;
-  const model = writing.model || auto;
+  const model = writing.model || initial;
   async function select(category, value) {
     const field = option(config, category);
     if (!choices(field).some((o) => o.value === value)) throw new ChoixIndisponible();
@@ -77,5 +59,5 @@ export async function configureWriting(agent, config, writing, account, quota, s
     await select('thought_level', effort);
     if (option(config, 'model')?.currentValue !== model) throw new ChoixIndisponible();
   }
-  return { plan: planName(agent, account), models, model: allowed ? model : '', efforts };
+  return { plan: planName(account), models, model: allowed ? model : '', efforts };
 }
