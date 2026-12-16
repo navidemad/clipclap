@@ -32,7 +32,7 @@ let drawer: HTMLDialogElement;
       {#each entries as e, i (i)}
         <li class="flex gap-3 py-4">
           <span class="shrink-0 text-fg-muted tabular-nums">{clock(e.at)}</span>
-          <div class="min-w-0 [overflow-wrap:anywhere] {e.error ? 'text-err' : ''}">{#if e.error}<StatusBadge status="error" />{/if}<span class:ml-2={e.error}>{e.text}</span></div>
+          <div class="min-w-0 [overflow-wrap:anywhere] {e.error ? 'text-danger' : ''}">{#if e.error}<StatusBadge status="error" />{/if}<span class:ml-2={e.error}>{e.text}</span></div>
         </li>
       {:else}
         <li class="py-5 font-sans text-sm text-fg-muted">Aucune action enregistrée pour ce film.</li>

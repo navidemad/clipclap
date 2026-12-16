@@ -19,27 +19,45 @@ production qui dure des dizaines de minutes. Pas de décoration : chaque bordure
 
 Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: dark`).
 
-| Jeton Tailwind | Hex | Rôle |
+| Jeton Tailwind | Valeur | Rôle |
 |---|---|---|
-| `bg` | `#070B14` | fond de page (la table de montage) ; fond des champs |
-| `panel` | `#151C2E` | cartes, barre latérale, dialogues |
+| `app` | `#070B14` | fond de page |
 | `sunk` | `#070B14` | creux : zones de dépôt vides, pistes, code |
-| `line` | `#2B3858` | traits, contours des boutons secondaires et des champs |
-| `ink` | `#EEF3FF` | texte principal |
-| `mut` | `#A1ACC8` | texte secondaire, aide, horodatage |
-| `acc` | `#5EEAF0` | action principale, focus, liens, sélection (cyan) |
-| `acc-ink` | `#070B14` | texte sur `acc` |
-| `acc-soft` | `#211E39` | sélection douce : élément choisi, bulle de l'utilisateur |
-| `run` / `run-soft` | `#FFB547` / `#3A2A12` | en cours |
-| `ok` / `ok-soft` | `#3EE0B0` / `#123528` | prêt, enregistré |
-| `err` / `err-soft` | `#FF8A80` / `#3B1717` | échec, bloqué, à régler |
+| `input` | `#080D18` | fond des champs |
+| `surface` | `#0B1120` | barre latérale |
+| `card` | `#0E1422` | cartes |
+| `card-hover` | `#171F33` | carte survolée, choix courant |
+| `raised` | `#151C2E` | dialogues, panneaux au-dessus de la page |
+| `border-subtle` | `blanc à 8 %` | contour des cartes |
+| `border-strong` | `blanc à 14 %` | traits, contour des boutons secondaires et des champs |
+| `fg` | `#EEF3FF` | texte principal |
+| `fg-muted` | `#A1ACC8` | texte secondaire, aide, horodatage |
+| `fg-subtle` | `#98A4C4` | texte discret, repères |
+| `link` | `#5EEAF0` | liens, focus, « Modifier » (cyan) |
+| `accent` | `#A68CF5` | sélection (violet) |
+| `accent-hover` | `#B9A2FF` | sélection survolée |
+| `accent-soft` | `#211E39` | sélection douce : élément choisi, bulle de l’utilisateur |
+| `magenta` | `#E25BEE` | contour du style choisi, fin du dégradé |
+| `on-accent` | `#070B14` | texte sur accent, lien ou dégradé |
+| `disabled-bg` | `#1E2538` | fond inactif |
+| `disabled-fg` | `#98A4C4` | texte inactif |
+| `success` | `#22C55E` | prêt, enregistré |
+| `success-soft` | `#123528` | fond prêt |
+| `info` | `#38BDF8` | en cours (étiquette) |
+| `warning` | `#FFB547` | à surveiller, bloc d’avancement |
+| `warning-soft` | `#3A2A12` | fond du bloc d’avancement |
+| `danger` | `#FF8787` | échec, bloqué, à régler |
+| `danger-soft` | `#3B1717` | fond d’alerte |
+| `danger-fg` | `#FECACA` | texte d’erreur dans le journal |
 
-- Le texte d'état va sur son fond doux (`text-run` sur `bg-run-soft`) ou sur `bg` / `panel`.
+Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème manque dans ce tableau ou sur la page Kit UI.
+
+- Le texte d'état va sur son fond doux (`text-warning` sur `bg-warning-soft`) ou sur `app` / `raised`.
 - Les paires texte / fond sont testées à 4,5:1 (`test/theme.test.js`) : un nouveau couple texte / fond s'y ajoute.
-- Jamais de couleur en dur dans un composant : toujours un jeton (`bg-panel`, `text-mut`…). Sur une image ou une vidéo,
-  une étiquette prend `bg-sunk/85 text-ink`, pas du blanc sur noir. `test/design.test.js` le vérifie, comme les points
+- Jamais de couleur en dur dans un composant : toujours un jeton (`bg-raised`, `text-fg-muted`…). Sur une image ou une vidéo,
+  une étiquette prend `bg-sunk/85 text-fg`, pas du blanc sur noir. `test/design.test.js` le vérifie, comme les points
   de rupture, les tailles de texte, les ombres et l'usage d'Unbounded.
-- `acc` sert à agir ou à montrer la sélection, jamais à décorer.
+- `link` et `accent` servent à agir ou à montrer la sélection, jamais à décorer.
 
 ## 3. Typographie
 
@@ -64,15 +82,15 @@ Classes dans `src/components/ui.ts` ; les réutiliser plutôt que recomposer des
 | Classe | Usage |
 |---|---|
 | `btnPri` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
-| `btn` | action secondaire, contour `line` |
-| `btnQuiet` | action discrète (texte `mut`) : annuler, oublier, copier |
+| `btn` | action secondaire, contour `border-strong` |
+| `btnQuiet` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
 | `btnSm` | variante compacte (36 px) à combiner, dans les cartes et listes |
 | `field` / `fieldInline` | champs et listes, 44 px, fond `input`, contour `border-strong`, anneau de focus `accent` |
-| `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `mut`) |
+| `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `fg-muted`) |
 | `card` | fond `card`, coins `rounded-card`, 20 px de marge intérieure, bordure `border-subtle` |
 
 Le fond de page utilise `app`. Les contrôles de `src/components/ui/` utilisent `card`, `input`, `fg` et leurs variantes.
-Les boutons principaux actifs utilisent `bg-drama` (cyan `acc`, violet `accent`, puis `magenta`) avec le texte sombre `on-accent`. Les couleurs des commandes sont ajustées pour garder au moins 4,5:1, même au survol.
+Les boutons principaux actifs utilisent `bg-drama` (cyan `link`, violet `accent`, puis `magenta`) avec le texte sombre `on-accent`. Les couleurs des commandes sont ajustées pour garder au moins 4,5:1, même au survol.
 
 Autres motifs du studio :
 
@@ -89,9 +107,9 @@ Autres motifs du studio :
   et l’icône, avec le mot complet dans le nom accessible de la scène. Les états viennent de `STATES`.
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
 - **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
-- **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le cyan `acc` sur `bg-accent/15` pour rester lisible.
-- **Pastille d'origine** : `rounded-full bg-ok-soft text-ok text-xs` (« Sous-titres TikTok », « Collée à la main »).
-- **Bloc d'avancement** — Sur `bg-run-soft`, le titre en `text-run` et l’étape sont annoncés avec `role="status" aria-live="polite"`.
+- **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le cyan `link` sur `bg-accent/15` pour rester lisible.
+- **Pastille d'origine** : `rounded-full bg-success-soft text-success text-xs` (« Sous-titres TikTok », « Collée à la main »).
+- **Bloc d'avancement** — Sur `bg-warning-soft`, le titre en `text-warning` et l’étape sont annoncés avec `role="status" aria-live="polite"`.
   Dans `WritingProgress`, le temps écoulé et le texte provisoire restent hors des annonces. Le bouton « Arrêter » reste visible.
   Pendant le package, le titre suit la section en cours. Chaque relance rappelle le nombre de scènes
   déjà repérées et son motif. Le total n’apparaît que si l’IA l’a annoncé.
@@ -109,24 +127,24 @@ Autres motifs du studio :
 - **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ.
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
   Le chevron de l’en-tête « Avancé » pivote à l’ouverture.
-- **Section repliable** : `<details>` + `<summary>` sans marqueur, titre, résumé tronqué en `mut`, « Modifier » en `acc`.
-- **Dialogue** : `<dialog>` natif, `bg-panel rounded-2xl`, voile `backdrop:bg-black/60` par défaut. L’import utilise `backdrop:bg-black/70 backdrop:backdrop-blur-xs`, une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
-- **Message éphémère** : `Toast.svelte`, en bas au centre, seul élément clair (`bg-ink text-bg`). La dernière confirmation reste lisible 3,5 s dans l’onglet visible. Une erreur à corriger reste dans la page.
-- **Menu « ⋯ »** : `<details>` qui se ferme au clic extérieur et sur Échap ; son panneau flotte (`border-line`, `shadow-lg`).
+- **Section repliable** : `<details>` + `<summary>` sans marqueur, titre, résumé tronqué en `fg-muted`, « Modifier » en `link`.
+- **Dialogue** : `<dialog>` natif, `bg-raised rounded-2xl`, voile `backdrop:bg-black/60` par défaut. L’import utilise `backdrop:bg-black/70 backdrop:backdrop-blur-xs`, une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
+- **Message éphémère** : `Toast.svelte`, en bas au centre, seul élément clair (`bg-fg text-app`). La dernière confirmation reste lisible 3,5 s dans l’onglet visible. Une erreur à corriger reste dans la page.
+- **Menu « ⋯ »** : `<details>` qui se ferme au clic extérieur et sur Échap ; son panneau flotte (`border-border-strong`, `shadow-lg`).
 - **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé, s'agrandit au clic quand prête.
 - **Zone de dépôt** — `VideoDrop` associe une bordure pointillée au bouton « Choisir un MP4 ». Seul un glisser de package fait apparaître l’invitation à le déposer sur la page.
 - **Musique et sous-titres** — Dans Le film, régler le son et le style face au téléphone témoin. L’aperçu TikTok estime la baisse de volume selon les répliques. Le montage suit le signal audio réel.
 - **Historique des prises** — L’inspecteur ouvre la comparaison de la prise retenue avec une prise écartée. Choisir une prise conserve la précédente. Confirmer toute suppression dans le dialogue.
 - **Rythme des dialogues** — Dans Produire, replier le détail des écarts sous le nombre de scènes à vérifier. Le calage du film préserve les temps déjà enregistrés.
 - **Contrôle qualité** — Dans Produire, les alertes sur les vidéos restent indicatives. La frise repère les scènes à vérifier. Le dialogue juxtapose la fin et le début des plans voisins dans l’ordre du film, même si une vidéo manque. Dans Dialogues, juxtaposer le texte prévu et la transcription locale avec la piste à réécouter. Fermer le dialogue interrompt l’écoute.
-- **Frise du film** — `FilmStrip` conserve les deux états en production. Au montage, l’image ou le clip est cadré en haut, avec numéro, durée, état de la vidéo et trois lignes de répliques. La scène choisie porte `ring-2 ring-acc` et `aria-pressed`.
+- **Frise du film** — `FilmStrip` conserve les deux états en production. Au montage, l’image ou le clip est cadré en haut, avec numéro, durée, état de la vidéo et trois lignes de répliques. La scène choisie porte `ring-2 ring-link` et `aria-pressed`.
 - **Activité du projet** — `ActivityDrawer` ouvre à droite un dialogue de 420 px. Glisser l’en-tête vers la droite le ferme au-delà du tiers de sa largeur ou sur un geste rapide. La liste reste sélectionnable. Les événements portent l’identifiant du film. Dépannage conserve aussi les anciens événements sans identifiant.
 - **Étapes du film** — Dans `FilmSteps.svelte`, le segment encadré porte `aria-current="step"`. Une coche verte signale les étapes consultables. Les étapes à venir ne sont pas interactives. Revoir une étape conserve la progression du film.
-- **Sélecteur segmenté** — Dépannage utilise `segmentGroup` et `segment` avec `aria-pressed`. Dans l’aperçu, rangée `bg-sunk p-1`, le choix courant en `bg-panel text-ink` (`aria-current` ou
+- **Sélecteur segmenté** — Dépannage utilise `segmentGroup` et `segment` avec `aria-pressed`. Dans l’aperçu, rangée `bg-sunk p-1`, le choix courant en `bg-raised text-fg` (`aria-current` ou
   `aria-pressed`) : « Le film / La miniature ».
 - **Pastille de durée** : `rounded-full bg-sunk text-xs font-bold tabular-nums` (« 6 s »).
-- **Compteur d'avancement** : catégories présentes uniquement, libellé, « 1 sur 3 », barre `role="progressbar"` en `bg-ok` sur `bg-sunk`.
-- **Alerte** : `role="alert"`, `border border-err bg-err-soft`, pour ce qui empêche de continuer ; dit quoi faire.
+- **Compteur d'avancement** : catégories présentes uniquement, libellé, « 1 sur 3 », barre `role="progressbar"` en `bg-success` sur `bg-sunk`.
+- **Alerte** : `role="alert"`, `border border-danger bg-danger-soft`, pour ce qui empêche de continuer ; dit quoi faire.
 - **États partagés** : `src/lib/states.ts` (`STATES`, `stateOf`) donne symbole, mot et classes ; ne pas les redéfinir.
   Les badges de la frise et les libellés lus par un lecteur d'écran en sortent aussi.
 - **Ligne de journal** — Dans Dépannage, heure fixe et message en chasse fixe. Un cercle barré, un liseré et
@@ -160,7 +178,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
 L’étape active porte `shadow-sm`, les dialogues `shadow-2xl`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus cyan
-de 3 px (`outline-acc`) ou anneau et bordure pour les champs.
+de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
 
@@ -202,8 +220,8 @@ de 3 px (`outline-acc`) ou anneau et bordure pour les champs.
 
 Avant d'écrire une interface, relis les sections 2, 4 et 8, puis :
 
-> Écran du studio « banc de montage », thème sombre seul, ordinateur (1180 px et plus). Fond `bg`, cartes `panel`
-> sans ombre, texte `ink` / `mut`. Une seule action principale en `btnPri` ; le reste en `btn` ou `btnQuiet`.
+> Écran du studio « banc de montage », thème sombre seul, ordinateur (1180 px et plus). Fond `app`, cartes `card`
+> sans ombre, texte `fg` / `fg-muted`. Une seule action principale en `btnPri` ; le reste en `btn` ou `btnQuiet`.
 > Titres en Unbounded seulement pour le h1 et les titres de dialogue. États en étiquettes mot + symbole (✓ … ✕ ! ○) sur fond doux.
 > Texte en français, tutoiement, l'action nommée par son verbe, chaque erreur avec quoi faire.
 > Svelte 5 en runes, classes de `ui.ts`, aucune couleur en dur, aucun `{@html}` hors `renderMd()`.

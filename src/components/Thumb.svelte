@@ -19,8 +19,8 @@ function ondrop(e: DragEvent) {
   type="button"
   class="relative overflow-hidden text-center text-xs {job.group === 'char'
     ? 'w-24 aspect-[3/4] shrink-0 rounded-lg bg-input border border-dashed flex items-center justify-center text-fg-subtle'
-    : `grid aspect-[9/16] w-full place-items-center rounded-md text-mut bg-sunk ${ready ? '' : 'border-2 border-dashed'}`}
-    {over ? 'border-acc' : job.group === 'char' ? 'border-border-strong' : 'border-line'}"
+    : `grid aspect-[9/16] w-full place-items-center rounded-md text-fg-muted bg-sunk ${ready ? '' : 'border-2 border-dashed'}`}
+    {over ? 'border-link' : job.group === 'char' ? 'border-border-strong' : 'border-border-strong'}"
   aria-label="{ready ? 'Agrandir : ' : 'Pas encore de fichier : '}{job.label}"
   onclick={() => ready && src && onview(src, job.kind === 'video')}
   ondragover={(e) => {
@@ -33,7 +33,7 @@ function ondrop(e: DragEvent) {
   {#if ready && src}
     {#if job.kind === 'video'}
       <video {src} muted preload="metadata" class="size-full object-cover"></video>
-      <span class="absolute bottom-2 left-2 rounded-full bg-sunk/85 px-2.5 py-0.5 text-xs font-semibold text-ink">Voir</span>
+      <span class="absolute bottom-2 left-2 rounded-full bg-sunk/85 px-2.5 py-0.5 text-xs font-semibold text-fg">Voir</span>
     {:else}
       <img {src} alt="" class="size-full object-cover" />
     {/if}

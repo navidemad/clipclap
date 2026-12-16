@@ -97,7 +97,7 @@ async function sendAsk() {
       placeholder="Colle ici les dialogues de la vidéo." oninput={() => {manual = true;draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
       disabled={dis} bind:value={draft.d.transcript}
       onchange={save}></textarea>
-    <label class="{btnQuiet} justify-self-start cursor-pointer focus-within:outline-2 focus-within:outline-acc">
+    <label class="{btnQuiet} justify-self-start cursor-pointer focus-within:outline-2 focus-within:outline-link">
       Importer des sous-titres SRT ou VTT
       <input type="file" class="sr-only" accept=".srt,.vtt" disabled={dis} onchange={(e)=>{const f=e.currentTarget.files?.[0];e.currentTarget.value='';if(f) draft.importCaptions(f);}} />
     </label>
@@ -110,10 +110,10 @@ async function sendAsk() {
       </label>
     {/if}
     {#if draft.asrError}
-      <p role="alert" class="rounded-control border border-err bg-err-soft p-3 text-sm [overflow-wrap:anywhere]">{draft.asrError}</p>
+      <p role="alert" class="rounded-control border border-danger bg-danger-soft p-3 text-sm [overflow-wrap:anywhere]">{draft.asrError}</p>
     {/if}
     {#if !draft.videoUrl}
-      {#if !D.transcript.trim()}<p class="text-xs text-mut">Tu peux aussi ajouter un MP4 pour transcrire les dialogues sur ton ordinateur.</p>{/if}
+      {#if !D.transcript.trim()}<p class="text-xs text-fg-muted">Tu peux aussi ajouter un MP4 pour transcrire les dialogues sur ton ordinateur.</p>{/if}
     {:else if D.transcript.trim() && !asrOpen && !draft.asr}
       <button type="button" class="{btnQuiet} min-h-9 justify-self-start px-0" onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</button>
     {:else}
@@ -143,7 +143,7 @@ async function sendAsk() {
         {#if !draft.asr.saving}<Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>{/if}
       </div>
     {:else}
-      <p class="text-xs text-mut">
+      <p class="text-xs text-fg-muted">
         Le son reste sur ton ordinateur. Le premier téléchargement du modèle prend {modelSize}.
       </p>
     {/if}
@@ -161,7 +161,7 @@ async function sendAsk() {
         </button>
       {/each}
     </div>
-    <p class="text-sm text-mut">{D.reinvent
+    <p class="text-sm text-fg-muted">{D.reinvent
       ? 'Garde la trame et la chute. Choisis entre trois idées inédites.'
       : 'Garde l’histoire, l’accroche et la chute. Donne un nouveau look aux personnages.'}</p>
   </div>
@@ -169,7 +169,7 @@ async function sendAsk() {
     bind:changes={draft.d.changes} busy={dis ? draft.status : undefined} onchange={save}>
     {#snippet actions()}
       {#if chat}
-        <p class="text-xs text-mut">Pour appliquer ces choix à une nouvelle proposition, clique sur « Recommencer avec {writer} ».</p>
+        <p class="text-xs text-fg-muted">Pour appliquer ces choix à une nouvelle proposition, clique sur « Recommencer avec {writer} ».</p>
       {/if}
       <div class="grid grid-cols-1 gap-2">
         {#if draft.busy && writingStatus && !chat}
@@ -188,7 +188,7 @@ async function sendAsk() {
         </Button>
       </div>
       {#if !canAsk && !dis}
-        <p class="text-xs text-mut">{D.frames.length ? 'Coche les images à envoyer ou ajoute la transcription.' : 'Ajoute la vidéo ou sa transcription pour demander une adaptation.'}</p>
+        <p class="text-xs text-fg-muted">{D.frames.length ? 'Coche les images à envoyer ou ajoute la transcription.' : 'Ajoute la vidéo ou sa transcription pour demander une adaptation.'}</p>
       {/if}
     {/snippet}
   </Adaptation>
@@ -225,13 +225,13 @@ async function sendAsk() {
     <div class="grid content-center gap-6 p-9">
       <div class="grid gap-2">
         <h2 id="tHero" class="text-xl font-semibold">Quelle vidéo veux-tu adapter ?</h2>
-        <p class="max-w-[52ch] text-mut">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. Le Studio garde les images clés pour guider l’adaptation.</p>
+        <p class="max-w-[52ch] text-fg-muted">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. Le Studio garde les images clés pour guider l’adaptation.</p>
       </div>
       {@render acquisition()}
       {#if dis}
-        <p role="status" class="font-semibold text-run">{draft.status}</p>
+        <p role="status" class="font-semibold text-warning">{draft.status}</p>
       {:else}
-        <button type="button" class="justify-self-center text-sm font-semibold text-acc underline-offset-4 hover:underline" onclick={startText}>Partir d’une transcription</button>
+        <button type="button" class="justify-self-center text-sm font-semibold text-link underline-offset-4 hover:underline" onclick={startText}>Partir d’une transcription</button>
       {/if}
     </div>
     <div class="relative">
@@ -253,21 +253,21 @@ async function sendAsk() {
             {@render acquisition()}
           </div>
         {:else if !draft.videoUrl}
-          <p class="text-sm text-mut">{D.transcript ? 'Adaptation à partir de la transcription.' : 'Vidéo indisponible.'}</p>
+          <p class="text-sm text-fg-muted">{D.transcript ? 'Adaptation à partir de la transcription.' : 'Vidéo indisponible.'}</p>
         {/if}
       {/if}
       {#if draft.videoUrl}
         <!-- svelte-ignore a11y_media_has_caption -->
         <video bind:this={sourceVideo} src={draft.videoUrl} controls playsinline class="aspect-[9/16] max-h-[48vh] w-full rounded-lg bg-sunk object-contain"></video>
         {#if D.author || D.desc}
-          <p class="text-xs text-mut">
+          <p class="text-xs text-fg-muted">
             {#if D.author}@{D.author}{D.duration ? `, ${D.duration} s` : ''}.{/if}
             {D.desc}
           </p>
         {/if}
       {:else if !chat}
         {#if D.tsource === FILM_SCRIPT}
-          <p role="status" class="text-sm text-mut">La vidéo source manque. Cette variante reprend les scènes et les répliques du film. Tu peux aussi ajouter la vidéo ici.</p>
+          <p role="status" class="text-sm text-fg-muted">La vidéo source manque. Cette variante reprend les scènes et les répliques du film. Tu peux aussi ajouter la vidéo ici.</p>
         {/if}
         {@render acquisition()}
       {/if}
@@ -275,16 +275,16 @@ async function sendAsk() {
         <div class="grid gap-2">
           <p class="text-sm font-semibold">Images clés</p>
           {#if draft.videoUrl && !chat}
-            <p class="text-xs text-mut">Mets la vidéo en pause, puis clique sur l’image à remplacer par ce moment.</p>
+            <p class="text-xs text-fg-muted">Mets la vidéo en pause, puis clique sur l’image à remplacer par ce moment.</p>
           {/if}
           <div class="grid grid-cols-6 gap-1.5">
             {#each D.frames as f, i (i)}
-              <button type="button" class="min-w-0 rounded-sm enabled:hover:ring-2 enabled:hover:ring-acc"
+              <button type="button" class="min-w-0 rounded-sm enabled:hover:ring-2 enabled:hover:ring-link"
                 title={chat ? "Images déjà envoyées" : dis ? "Attends la fin de la tâche" : !draft.videoUrl ? "Ajoute la vidéo pour changer les images" : "Utiliser le moment affiché dans la vidéo"}
                 aria-label={draft.videoUrl && !chat ? `Remplacer l’image ${i+1} à ${f.t} s` : `Image ${i+1} à ${f.t} s`}
                 disabled={dis || !draft.videoUrl || chat} onclick={() => sourceVideo && draft.replaceFrame(i,sourceVideo)}>
                 <img src={f.data} alt="Image clé {i + 1} à {f.t} s" class="aspect-[9/16] w-full rounded-sm object-cover {D.useFrames ? '' : 'opacity-40'}" />
-                <span class="mt-0.5 block text-center text-xs text-mut tabular-nums">{f.t} s</span>
+                <span class="mt-0.5 block text-center text-xs text-fg-muted tabular-nums">{f.t} s</span>
               </button>
             {/each}
           </div>
@@ -293,7 +293,7 @@ async function sendAsk() {
       {/if}
       {#if !chat && draft.videoUrl}
         <details class="grid gap-3">
-          <summary class="cursor-pointer text-sm font-semibold text-mut hover:text-ink">Changer de vidéo</summary>
+          <summary class="cursor-pointer text-sm font-semibold text-fg-muted hover:text-fg">Changer de vidéo</summary>
           <div class="mt-3 grid gap-3">
             {@render acquisition()}
           </div>
@@ -312,15 +312,15 @@ async function sendAsk() {
             {#each D.turns as t, i (i)}
               {#if t.who !== 'me'}
                 <li class="md min-w-0 scroll-mt-5 [&_h4]:text-lg">
-                  {#if mixed}<p class="mb-1 text-xs font-semibold text-mut">{writerName(t.who)}</p>{/if}
+                  {#if mixed}<p class="mb-1 text-xs font-semibold text-fg-muted">{writerName(t.who)}</p>{/if}
                   {@html renderMd(sanitizeClaudeProposal(t.text))}
                 </li>
               {:else if i === 0}
-                <li class="justify-self-end rounded-md bg-acc-soft px-3 py-2 text-sm">
+                <li class="justify-self-end rounded-md bg-accent-soft px-3 py-2 text-sm">
                   {t.characterType ? `Demande envoyée pour des personnages de type « ${t.characterType} ».` : 'Demande d’adaptation envoyée.'}
                 </li>
               {:else}
-                <li class="max-w-[60ch] justify-self-end rounded-md bg-acc-soft px-3 py-2 text-sm whitespace-pre-wrap">
+                <li class="max-w-[60ch] justify-self-end rounded-md bg-accent-soft px-3 py-2 text-sm whitespace-pre-wrap">
                   {t.text.replace(/\n\n\(Reste à l'étape d'adaptation[\s\S]*$/, '')}
                 </li>
               {/if}
@@ -330,17 +330,17 @@ async function sendAsk() {
             {#if draft.live}
               <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
             {:else if writingStatus}
-              <div role="status" aria-live="polite" class="flex items-center gap-3 rounded-control bg-run-soft p-3">
-                <p class="grow font-semibold text-run">{writingStatus}</p>
+              <div role="status" aria-live="polite" class="flex items-center gap-3 rounded-control bg-warning-soft p-3">
+                <p class="grow font-semibold text-warning">{writingStatus}</p>
                 <Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>
               </div>
             {/if}
             {#if D.phase === 'concepts'}
               {#if !dis}
                 {#if !draft.concepts.length}
-                  <p role="alert" class="rounded-control border border-err bg-err-soft p-3 text-sm text-err">La liste est incomplète ou mal numérotée. Redemande trois concepts.</p>
+                  <p role="alert" class="rounded-control border border-danger bg-danger-soft p-3 text-sm text-danger">La liste est incomplète ou mal numérotée. Redemande trois concepts.</p>
                 {:else}
-                  <p class="text-sm text-mut">Choisis une idée de la dernière liste. {writer} écrira les scènes avant ta validation.</p>
+                  <p class="text-sm text-fg-muted">Choisis une idée de la dernière liste. {writer} écrira les scènes avant ta validation.</p>
                 {/if}
                 <div class="flex flex-wrap items-center gap-2">
                   {#each draft.concepts as choice (choice.n)}
@@ -357,7 +357,7 @@ async function sendAsk() {
               </div>
               <div class="flex flex-wrap items-center justify-end gap-3">
                 {#if !dis}
-                  <p class="mr-auto text-xs text-mut">
+                  <p class="mr-auto text-xs text-fg-muted">
                     {#if D.phase === 'import'}
                       Modifications avec {writerName(editor)}
                     {:else if editor === settings.packageWriter}
@@ -378,8 +378,8 @@ async function sendAsk() {
         <details class="{card} group min-w-0">
           <summary class="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
             <h2 class="text-lg font-semibold">Transcription</h2>
-            <span class="min-w-0 grow truncate text-sm text-mut">{D.transcript || 'Pas de transcription'}</span>
-            <span class="text-sm text-acc group-open:hidden">Modifier</span>
+            <span class="min-w-0 grow truncate text-sm text-fg-muted">{D.transcript || 'Pas de transcription'}</span>
+            <span class="text-sm text-link group-open:hidden">Modifier</span>
           </summary>
           <div class="mt-3">{@render said()}</div>
         </details>
@@ -387,7 +387,7 @@ async function sendAsk() {
         <section class="{card} grid gap-3">
           <div class="flex items-baseline justify-between gap-2">
             <h2 class="text-lg font-semibold">Transcription</h2>
-            {#if transcriptSource}<span class="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold text-ok">{transcriptSource}</span>{/if}
+            {#if transcriptSource}<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">{transcriptSource}</span>{/if}
           </div>
           {@render said()}
         </section>
@@ -398,8 +398,8 @@ async function sendAsk() {
     <details class="{card} group min-w-0">
       <summary class="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
         <h2 class="text-lg font-semibold">Ton adaptation</h2>
-        <span class="min-w-0 grow truncate text-sm text-mut">{draft.characterType}{D.changes ? `. ${D.changes}` : ''}</span>
-        <span class="text-sm text-acc group-open:hidden">Modifier</span>
+        <span class="min-w-0 grow truncate text-sm text-fg-muted">{draft.characterType}{D.changes ? `. ${D.changes}` : ''}</span>
+        <span class="text-sm text-link group-open:hidden">Modifier</span>
       </summary>
       <div class="mt-3">{@render adapt()}</div>
     </details>
@@ -411,7 +411,7 @@ async function sendAsk() {
       {:else}
         {@render adapt()}
         {#if writingStatus}
-          <p role="status" aria-live="polite" class="rounded-md bg-run-soft p-3.5 font-semibold text-run">{writingStatus}</p>
+          <p role="status" aria-live="polite" class="rounded-md bg-warning-soft p-3.5 font-semibold text-warning">{writingStatus}</p>
         {/if}
       {/if}
     </section>

@@ -45,11 +45,11 @@ function use() {
 </script>
 <button type="button" class="{btn} {btnSm} justify-self-start" disabled={!!busy} title={busy} onclick={async()=>{ref=references[0]??'';open=true;await tick();dialog?.showModal()}}>Comparer une variante</button>
 {#if open}
-<dialog bind:this={dialog} onclose={()=>{clear();open=false}} aria-label="Comparer les images" class="m-auto w-full max-w-[1040px] rounded-2xl bg-panel p-6 text-ink shadow-2xl backdrop:bg-black/60">
+<dialog bind:this={dialog} onclose={()=>{clear();open=false}} aria-label="Comparer les images" class="m-auto w-full max-w-[1040px] rounded-2xl bg-raised p-6 text-fg shadow-2xl backdrop:bg-black/60">
  <div class="grid gap-4">
   <header class="grid gap-1">
     <h2 class="font-display text-lg font-bold">Comparer les images · scène {job.n}</h2>
-    <p class="text-sm text-mut">Vérifie le visage, la tenue et le décor. La comparaison reste sur ton ordinateur.</p>
+    <p class="text-sm text-fg-muted">Vérifie le visage, la tenue et le décor. La comparaison reste sur ton ordinateur.</p>
   </header>
   <div class="grid gap-4 {ref?'grid-cols-3':'grid-cols-2'}">
     {#if ref}
@@ -68,7 +68,7 @@ function use() {
       <h3 class="flex h-11 items-center text-sm font-semibold">Image actuelle</h3>
       <img src={production.urls[job.out]} alt="Scène actuelle" class="h-[45vh] w-full rounded-md bg-sunk object-contain"
         onload={e=>{const img=e.currentTarget as HTMLImageElement;original=dimensions(img.naturalWidth,img.naturalHeight)}}/>
-      <p class="text-xs text-mut">{original}</p>
+      <p class="text-xs text-fg-muted">{original}</p>
     </div>
     <div class="grid content-start gap-2">
       <label class="{btn} cursor-pointer focus-within:outline-2">{preview?'Choisir une autre variante':'Choisir une variante'}
@@ -81,12 +81,12 @@ function use() {
             onerror={()=>{clear();error='Image illisible. Choisis un autre fichier.'}}/>
         {/key}
         {#if width}
-        <p class="text-xs text-mut">{dimensions(width,height)}</p>
+        <p class="text-xs text-fg-muted">{dimensions(width,height)}</p>
         {/if}
       {:else}
-        <p class="grid h-[45vh] place-content-center rounded-md border border-dashed border-line p-6 text-center text-sm text-mut">Choisis une autre image du même plan, créée avec le même texte et les mêmes références.</p>
+        <p class="grid h-[45vh] place-content-center rounded-md border border-dashed border-border-strong p-6 text-center text-sm text-fg-muted">Choisis une autre image du même plan, créée avec le même texte et les mêmes références.</p>
       {/if}
-      {#if error}<p role="alert" class="text-sm text-err">{error}</p>{/if}
+      {#if error}<p role="alert" class="text-sm text-danger">{error}</p>{/if}
     </div>
   </div>
   <p class="text-sm">Si tu remplaces l’image, il faudra revalider les images et refaire les plans qui en dépendent.</p>

@@ -192,7 +192,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 
 <svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
 
-<a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-acc px-3 py-2 text-acc-ink focus:left-2">Aller au contenu</a>
+<a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   {#if ready}
     <Sidebar onremove={removeProject} {view} {current} onnew={newProject} onimport={() => (importOpen = true)} onopen={openProject} onnav={(v) => (view = v)} />
@@ -213,13 +213,13 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       {#if ready && restored}
         <div class="flex items-center justify-between gap-4 rounded-card border border-border-subtle bg-card px-5 py-3 text-sm">
           <p role="status">{restored}</p>
-          <button type="button" class="min-h-11 shrink-0 text-acc" onclick={() => restored = ''}>Fermer</button>
+          <button type="button" class="min-h-11 shrink-0 text-link" onclick={() => restored = ''}>Fermer</button>
         </div>
       {/if}
       {#if failure}
-        <div role="alert" class="rounded-lg border border-err bg-err-soft px-4 py-3">Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Ferme ses autres onglets, puis recharge cette page.</div>
+        <div role="alert" class="rounded-lg border border-danger bg-danger-soft px-4 py-3">Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Ferme ses autres onglets, puis recharge cette page.</div>
       {:else if !ready}
-        <p role="status" class="text-mut">Ouverture des projets…</p>
+        <p role="status" class="text-fg-muted">Ouverture des projets…</p>
       {:else}
         {#if view === 'create'}
           {#key draft.d}

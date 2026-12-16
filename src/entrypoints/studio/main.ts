@@ -18,7 +18,7 @@ void navigator.locks
     if (!(e instanceof DOMException) || !['TimeoutError', 'AbortError'].includes(e.name)) throw e;
     const message = document.createElement('p');
     message.setAttribute('role', 'alert');
-    message.className = 'm-10 rounded-lg border border-err bg-err-soft px-4 py-3';
+    message.className = 'm-10 rounded-lg border border-danger bg-danger-soft px-4 py-3';
     message.textContent = 'Le studio est ouvert dans un autre onglet. Continue là-bas ou ferme cet onglet-là puis recharge cette page.';
     target.append(message);
   });

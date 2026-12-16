@@ -57,7 +57,7 @@ function choose(ids: Direction[]) {
 <div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-5">
   <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
   <div class="sticky top-3 grid min-w-0 grid-cols-1 gap-3">
-    <section class="flex min-h-24 items-center gap-3 rounded-card border border-accent/40 bg-acc-soft/50 p-3" aria-label="Personnage choisi" aria-live="polite">
+    <section class="flex min-h-24 items-center gap-3 rounded-card border border-accent/40 bg-accent-soft/50 p-3" aria-label="Personnage choisi" aria-live="polite">
       {#if selectedStyle}
         <img src={selectedStyle.image} class="max-h-20 max-w-24 rounded-md object-contain" alt="" />
       {/if}
@@ -69,23 +69,23 @@ function choose(ids: Direction[]) {
         <p class="line-clamp-2 font-semibold wrap-anywhere">{selectedStyle?.name || ctype.trim() || 'Fruit humanoïde'}</p>
         {#if selectedStyle}
           {@const current = selectedStyle}
-          <button type="button" class="text-xs text-acc hover:underline" aria-haspopup="dialog" onclick={() => library.show(current)}>Voir le détail</button>
+          <button type="button" class="text-xs text-link hover:underline" aria-haspopup="dialog" onclick={() => library.show(current)}>Voir le détail</button>
         {:else if ctype.trim()}
-          <button type="button" class="text-xs text-acc hover:underline" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={describe}>Modifier ma description</button>
+          <button type="button" class="text-xs text-link hover:underline" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={describe}>Modifier ma description</button>
         {/if}
       </div>
       {#if selectedStyle || ctype.trim()}
         {@const reset = selectedStyle && ctype.trim() ? 'Revenir au type libre' : 'Revenir au fruit humanoïde'}
-        <button type="button" class="p-1 text-acc hover:text-ink" disabled={!!busy} title={busy || reset} onclick={() => pick(undefined, selectedStyle ? ctype : '')}>
+        <button type="button" class="p-1 text-link hover:text-fg" disabled={!!busy} title={busy || reset} onclick={() => pick(undefined, selectedStyle ? ctype : '')}>
           <RotateCcw size={17} aria-hidden="true" /><span class="sr-only">{reset}</span>
         </button>
       {/if}
     </section>
-    <div class="grid grid-cols-1 gap-3 rounded-card border border-line bg-surface p-4">
+    <div class="grid grid-cols-1 gap-3 rounded-card border border-border-strong bg-surface p-4">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-lg font-semibold">Les réglages</h3>
         {#if options.length}
-          <button type="button" class="flex items-center gap-1 text-xs text-mut hover:text-ink" disabled={!!busy} title={busy} onclick={() => choose([])}>
+          <button type="button" class="flex items-center gap-1 text-xs text-fg-muted hover:text-fg" disabled={!!busy} title={busy} onclick={() => choose([])}>
             <RotateCcw size={14} aria-hidden="true" />Tout décocher
           </button>
         {/if}
@@ -95,11 +95,11 @@ function choose(ids: Direction[]) {
           {@const Icon = icons[option.id]}
           {@const active = options.includes(option.id)}
           <button type="button" disabled={!!busy} title={busy || option.text} aria-pressed={active}
-            class="flex min-h-10 items-center gap-2 rounded-control border border-line bg-card px-2.5 py-1 text-left text-sm font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-acc-soft"
+            class="flex min-h-10 items-center gap-2 rounded-control border border-border-strong bg-card px-2.5 py-1 text-left text-sm font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
             onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options, option.id])}>
-            <Icon size={16} class="shrink-0 {active ? 'text-accent' : 'text-mut'}" aria-hidden="true" />
+            <Icon size={16} class="shrink-0 {active ? 'text-accent' : 'text-fg-muted'}" aria-hidden="true" />
             {option.label}
-            <span class="ml-auto grid size-4 shrink-0 place-items-center rounded-[4px] {active ? 'bg-drama text-on-accent' : 'border border-mut'}">
+            <span class="ml-auto grid size-4 shrink-0 place-items-center rounded-[4px] {active ? 'bg-drama text-on-accent' : 'border border-fg-muted'}">
               {#if active}<Check size={14} strokeWidth={3} aria-hidden="true" />{/if}
             </span>
           </button>
@@ -108,10 +108,10 @@ function choose(ids: Direction[]) {
       <label class={label}>Une instruction en plus
         <textarea class="{field} text-sm font-normal" rows="2" placeholder="Ex. La dernière scène se passe à un mariage." disabled={!!busy} bind:value={changes} {onchange}></textarea>
       </label>
-      <details class="border-t border-line pt-3">
-        <summary class="cursor-pointer text-xs text-acc">Voir ma demande</summary>
-        <div class="mt-2 grid gap-2 text-xs text-mut">
-          <p class="font-semibold wrap-anywhere text-ink">{selectedStyle?.name || ctype.trim() || 'Fruit humanoïde'}</p>
+      <details class="border-t border-border-strong pt-3">
+        <summary class="cursor-pointer text-xs text-link">Voir ma demande</summary>
+        <div class="mt-2 grid gap-2 text-xs text-fg-muted">
+          <p class="font-semibold wrap-anywhere text-fg">{selectedStyle?.name || ctype.trim() || 'Fruit humanoïde'}</p>
           {#if selectedStyle}<p>{selectedStyle.prompt}</p>{/if}
           {#if options.length}<p class="whitespace-pre-line">{instructions(options)}</p>{/if}
           {#if changes.trim()}<p class="wrap-anywhere whitespace-pre-wrap">{changes}</p>{/if}
@@ -123,10 +123,10 @@ function choose(ids: Direction[]) {
 </div>
 
 <dialog bind:this={description} aria-labelledby="describeTitle" onclick={(e) => { if (e.target === description) description.close(); }}
-  class="m-auto w-full max-w-[500px] rounded-2xl bg-panel p-0 text-ink backdrop:bg-black/60">
+  class="m-auto w-full max-w-[500px] rounded-2xl bg-raised p-0 text-fg backdrop:bg-black/60">
   <div class="grid gap-4 p-5">
     <h2 id="describeTitle" class="text-lg font-semibold">Décris ton personnage</h2>
-    {#if selectedStyle}<p class="text-sm text-mut">Ta description remplacera le style « {selectedStyle.name} ».</p>{/if}
+    {#if selectedStyle}<p class="text-sm text-fg-muted">Ta description remplacera le style « {selectedStyle.name} ».</p>{/if}
     <label class={label}>Type de personnage
       <textarea class="{field} font-normal" rows="3" placeholder="Ex. Un flacon de parfum en costume de soirée" bind:value={idea}></textarea>
     </label>

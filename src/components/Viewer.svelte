@@ -13,7 +13,7 @@ $effect(() => {
   bind:this={dlg}
   onclose={() => (src = null)}
   aria-label="Aperçu"
-  class="m-auto w-full max-w-[min(520px,calc(100%-32px))] rounded-2xl bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/60"
+  class="m-auto w-full max-w-[min(520px,calc(100%-32px))] rounded-2xl bg-raised p-0 text-fg shadow-2xl backdrop:bg-black/60"
 >
   <div class="grid gap-4 p-5">
     {#if src}

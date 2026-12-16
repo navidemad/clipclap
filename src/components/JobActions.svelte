@@ -118,9 +118,9 @@ const copy = async () => {
     </div>
   </details>
 </div>
-{#if key === 'ready' && s.manual}<span class="text-xs text-mut">ajoutée à la main</span>{/if}
-{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs text-err">{s.err}</p>{/if}
-{#if blocked && !production.running && !awaitingResult}<p class="text-xs text-mut">{blocked}</p>{/if}
+{#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
+{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs text-danger">{s.err}</p>{/if}
+{#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if collect || (ready && job.kind === 'image') || (!blocked && !late)}
 <div class="flex">
   {#if collect}
@@ -142,7 +142,7 @@ const copy = async () => {
 {/if}
 {#if manualCopy}
   <div class="grid gap-1.5" role="alert">
-    <label class="text-xs text-err" for="prompt-{job.id}">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</label>
+    <label class="text-xs text-danger" for="prompt-{job.id}">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</label>
     <textarea id="prompt-{job.id}" bind:this={promptBox} readonly rows="4" class="{field} text-sm" value={job.prompt}></textarea>
     <Button variant="ghost" size="sm" onclick={() => (manualCopy = false)}>Masquer le texte</Button>
   </div>

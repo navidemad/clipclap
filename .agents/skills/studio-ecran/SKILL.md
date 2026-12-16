@@ -18,7 +18,7 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 - Svelte 5 en runes (voir AGENTS.md) : `$derived` pour tout calcul, `$effect` seulement pour un effet extérieur avec
   nettoyage, `{#each}` avec clé, événements en attributs.
 - Classes de `src/components/ui.ts` (`btnPri`, `btn`, `btnQuiet`, `btnSm`, `field`, `card`, `label`, `hint`) et jetons du
-  thème (`bg-panel`, `text-mut`, `bg-err-soft`…). Aucune couleur en dur, aucune ombre sur une carte.
+  thème (`bg-raised`, `text-fg-muted`, `bg-danger-soft`…). Aucune couleur en dur, aucune ombre sur une carte.
 - Une seule `btnPri` visible : si l'écran en a déjà une, la nouvelle action est `btn` ou `btnQuiet`.
 - Grilles fixes pour 1180 px et plus ; pas de `sm:` / `md:` / `lg:`.
 - États : mot ou symbole + couleur (✓ … ✕ ! ○), jamais la couleur seule. Bouton désactivé : dis pourquoi.

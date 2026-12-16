@@ -1,7 +1,17 @@
 /* Le texte du studio doit rester lisible (contraste 4,5:1, WCAG AA) sur son thème sombre :
    un réglage de couleur qui casse ça rend un état (« en cours », « échec ») illisible pour certains. */
+
+import { readdirSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { read } from './load.js';
+
+/** Fichiers qui portent des classes : composants, primitives, états et points d'entrée */
+const sources = () =>
+  ['src/components', 'src/components/ui', 'src/lib', 'src/entrypoints', 'src/entrypoints/studio', 'src/entrypoints/kit'].flatMap((d) =>
+    readdirSync(d)
+      .filter((f) => /\.(svelte|ts)$/.test(f))
+      .map((f) => `${d}/${f}`),
+  );
 
 const css = read('src/styles/theme.css');
 const tokens = Object.fromEntries([...css.matchAll(/--color-([\w-]+):\s*(#[0-9a-f]{6})/gi)].map((m) => [m[1], m[2]]));
@@ -17,24 +27,22 @@ const ratio = (a, b) => {
 };
 
 const pairs = [
-  ...['ink', 'mut', 'acc', 'run', 'ok', 'err'].flatMap((fg) => ['bg', 'panel'].map((bg) => [fg, bg])),
-  ['acc-ink', 'acc'],
+  ...['fg', 'fg-muted', 'fg-subtle'].flatMap((fg) => ['app', 'sunk', 'input', 'surface', 'card', 'raised'].map((bg) => [fg, bg])),
+  ...['link', 'success', 'warning', 'danger'].flatMap((fg) => ['app', 'card', 'raised'].map((bg) => [fg, bg])),
   ['on-accent', 'accent'],
-  ['on-accent', 'acc'],
+  ['on-accent', 'link'],
   ['on-accent', 'magenta'],
-  ['accent', 'acc-soft'],
-  ['acc', 'acc-soft'],
   ['on-accent', 'fg-subtle'],
+  ['accent', 'accent-soft'],
+  ['link', 'accent-soft'],
+  ['fg', 'accent-soft'],
   ['disabled-fg', 'disabled-bg'],
-  ...['fg', 'fg-muted', 'fg-subtle'].flatMap((fg) => ['app', 'surface', 'input', 'card'].map((bg) => [fg, bg])),
-  ['run', 'run-soft'],
-  ['ok', 'ok-soft'],
-  ['err', 'err-soft'],
-  ['danger-fg', 'err-soft'],
-  ['ink', 'acc-soft'],
-  // Étiquettes posées sur une image ou une vidéo, textes des creux
-  ['ink', 'sunk'],
-  ['mut', 'sunk'],
+  ['success', 'success-soft'],
+  ['warning', 'warning-soft'],
+  ['danger', 'danger-soft'],
+  ['danger-fg', 'danger-soft'],
+  // Message éphémère, seul élément clair
+  ['app', 'fg'],
 ];
 
 test.each(pairs)('%s sur %s se lit sur le thème sombre', (fg, bg) => {
@@ -46,4 +54,35 @@ test("un seul thème, sombre : l'interface ne bascule pas en clair selon le rég
   expect(css).toMatch(/color-scheme:\s*dark;/);
   expect(css).not.toMatch(/color-scheme:\s*light/);
   expect(read('src/components/SettingsView.svelte')).not.toMatch(/Thème|theme/);
+});
+
+// Deux noms pour le même rôle (« ink » et « fg », « err » et « danger ») ont déjà coexisté : chaque écran
+// choisissait le sien, et régler une couleur ne changeait que la moitié de l'interface.
+const names = [...css.matchAll(/--color-([\w-]+):/g)].map((m) => m[1]);
+test('un rôle, un jeton : aucun ancien nom ne revient dans le thème', () => {
+  const retired = 'bg panel line ink mut acc acc-ink acc-soft run run-soft ok ok-soft err err-soft'.split(' ');
+  expect(names.filter((n) => retired.includes(n))).toEqual([]);
+  expect(new Set(names).size).toBe(names.length);
+});
+test('chaque jeton de couleur a son rôle dans DESIGN.md et sa pastille sur la page Kit UI', () => {
+  // Un jeton sans rôle écrit sert vite à tout : c'est par là que les doublons sont arrivés
+  const table = read('DESIGN.md')
+    .split(/^## /m)
+    .find((s) => s.startsWith('2. Couleurs'));
+  const kit = read('src/components/Kit.svelte');
+  expect(names.filter((n) => !table.includes(`| \`${n}\` |`))).toEqual([]);
+  expect(names.filter((n) => !kit.includes(`['${n}',`))).toEqual([]);
+});
+test('une classe de couleur ne nomme que des jetons du thème', () => {
+  // Tailwind ignore en silence une classe inconnue : « text-fg-muted » après un renommage donnerait un texte sans couleur
+  const known = new Set([...names, 'transparent', 'current', 'inherit', 'white', 'black', 'drama']);
+  const util =
+    /(?<![\w-])(?:[\w-]+:)*(?:bg|text|border(?:-[lrtbxyse])?|ring(?:-offset)?|outline|fill|stroke|divide|decoration|caret|placeholder)-([a-z][a-z-]*?)(?:\/\d+)?(?![\w-])/g;
+  const other =
+    /^(?:xs|sm|base|lg|xl|left|right|center|start|end|justify|wrap|nowrap|balance|pretty|ellipsis|clip|none|solid|dashed|dotted|double|hidden|collapse|separate|inset|offset|cover|contain|fixed|local|scroll|auto|repeat|bottom|top|clip-text|no-repeat|x|y|t|b|l|r|s|e|x-reverse|y-reverse|linear|radial|conic|gradient-to-[a-z]+|linear-to-[a-z]+|underline|from-font|opacity|blend-[a-z-]+|origin-[a-z-]+|position|size|current|dasharray|dashoffset|width|radius|shadow|linecap|linejoin)$/;
+  const found = [];
+  for (const f of sources())
+    for (const m of read(f).matchAll(util))
+      if (!known.has(m[1]) && !known.has(m[0]) && !other.test(m[1]) && !/^(?:\d|\[)/.test(m[1])) found.push(`${f}  ${m[0]}`);
+  expect([...new Set(found)]).toEqual([]);
 });

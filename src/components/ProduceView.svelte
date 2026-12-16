@@ -206,11 +206,11 @@ function show(j: Job) {
     <section aria-labelledby="tChars" class="grid gap-3">
       <div class="flex flex-wrap items-baseline gap-3">
         <h2 id="tChars" class="text-lg font-semibold">Personnages</h2>
-        <p class="text-sm text-mut">Chaque film garde ses propres planches.</p>
+        <p class="text-sm text-fg-muted">Chaque film garde ses propres planches.</p>
       </div>
       {#if !d1}
         <details>
-          <summary class="w-fit cursor-pointer text-sm font-semibold text-acc">Réutiliser les planches d’un autre film</summary>
+          <summary class="w-fit cursor-pointer text-sm font-semibold text-link">Réutiliser les planches d’un autre film</summary>
           <div class="mt-2 flex flex-wrap items-center gap-3">
             <label class="text-sm">Copier les planches manquantes depuis
               <select class="{fieldInline} max-w-80" bind:value={source}>
@@ -248,16 +248,16 @@ function show(j: Job) {
   <section aria-label="Avancement" class="{card} grid gap-4">
     <div class="flex flex-wrap items-center gap-3">
       {#if rendu?.etape}
-        <div class="grow rounded-control bg-run-soft p-3" role="status" aria-live="polite">
-          <span class="font-semibold text-run">Montage · {rendu.progression} %</span>
+        <div class="grow rounded-control bg-warning-soft p-3" role="status" aria-live="polite">
+          <span class="font-semibold text-warning">Montage · {rendu.progression} %</span>
           <span class="ml-3 text-sm">{rendu.etape}</span>
         </div>
         <button type="button" class={btn} onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</button>
       {:else if production.progress.montage}
-        <p class="text-sm text-mut">Garde le Studio ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
+        <p class="text-sm text-fg-muted">Garde le Studio ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
       {:else if production.running}
-        <span class="flex items-center gap-2 font-semibold text-run"><span class="size-2.5 rounded-full bg-run"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
-        <span class="min-w-36 flex-1 text-sm text-mut">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
+        <span class="flex items-center gap-2 font-semibold text-warning"><span class="size-2.5 rounded-full bg-warning"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
+        <span class="min-w-36 flex-1 text-sm text-fg-muted">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
         <button
           type="button"
           class={btn}
@@ -269,10 +269,10 @@ function show(j: Job) {
       {:else if late}
         {#if !production.st(late).request}
           <Button disabled={production.running} onclick={() => production.keepPrevious(late.id)}>Oublier l’ancienne demande</Button>
-          <span class="text-sm text-mut">{late.label} · Ajoute le fichier à la main si tu l’as déjà reçu.</span>
+          <span class="text-sm text-fg-muted">{late.label} · Ajoute le fichier à la main si tu l’as déjà reçu.</span>
         {:else}
         <div class="min-w-0 max-w-full"><Button variant="primary" fullWidth title={late.label} onclick={() => production.collectOne(late.id)}><span class="truncate">Récupérer : {late.label}</span></Button></div>
-        <span class="text-sm text-mut">Recherche la copie locale avant de redemander une {late.kind === 'image' ? 'image' : 'vidéo'}.</span>
+        <span class="text-sm text-fg-muted">Recherche la copie locale avant de redemander une {late.kind === 'image' ? 'image' : 'vidéo'}.</span>
         {/if}
       {:else}
         {#if next.n}
@@ -280,15 +280,15 @@ function show(j: Job) {
         {/if}
         <Button variant="primary" onclick={next.run}>{next.label}</Button>
         {#if needsApproval && !d3}
-          <span class="text-sm text-mut">Vérifie toutes les images avant de passer aux vidéos.</span>
+          <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
         {:else if d3 && reviewed.some(c=>c.report?.warnings.length)}
-          <span class="text-sm text-mut">Vérifie les alertes avant d’assembler ton film.</span>
+          <span class="text-sm text-fg-muted">Vérifie les alertes avant d’assembler ton film.</span>
         {:else if d3 && left}
           <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
         {:else if left}
-          <span class="text-sm text-mut">{left}</span>
+          <span class="text-sm text-fg-muted">{left}</span>
         {:else}
-          <span class="font-semibold text-ok">Tout est prêt</span>
+          <span class="font-semibold text-success">Tout est prêt</span>
           {#if needsApproval}
             <button type="button" class={btnQuiet} onclick={() => production.approveImages()}>Valider les images pour refaire des vidéos</button>
           {/if}
@@ -320,10 +320,10 @@ function show(j: Job) {
         {#if clip}
           <button type="button" class={btn} onclick={() => onview(clip, true)}>Écouter la scène {pilot.n}</button>
           <button type="button" class={btnQuiet} onclick={() => pilot && show(pilot)}>Voir la scène pour la refaire</button>
-          <span class="text-sm text-mut">La suite gardera cette vidéo.</span>
+          <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
         {:else}
           <button type="button" class={btn} onclick={() => { if (pilot) { sel = pilot.n ?? sel; production.runOne(pilot.id); } }}>Tester la voix sur la scène {pilot.n}</button>
-          <span class="text-sm text-mut">Génère uniquement cette scène de {pilot.duration} s pour vérifier la prononciation.</span>
+          <span class="text-sm text-fg-muted">Génère uniquement cette scène de {pilot.duration} s pour vérifier la prononciation.</span>
         {/if}
       </div>
     {/if}
@@ -331,9 +331,9 @@ function show(j: Job) {
     <div class="grid auto-cols-fr grid-flow-col gap-5">
       {#each counts as [name, [a, b]] (name)}
         <div>
-          <div class="flex justify-between text-xs"><span class="text-mut">{name}</span><b class="tabular-nums">{a} sur {b}</b></div>
+          <div class="flex justify-between text-xs"><span class="text-fg-muted">{name}</span><b class="tabular-nums">{a} sur {b}</b></div>
           <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={b} aria-valuenow={a}>
-            <i class="block h-full origin-left bg-ok move" style:transform={`scaleX(${b ? a / b : 0})`}></i>
+            <i class="block h-full origin-left bg-success move" style:transform={`scaleX(${b ? a / b : 0})`}></i>
           </div>
         </div>
       {/each}
@@ -341,7 +341,7 @@ function show(j: Job) {
     {#each active as live (live.id)}
       <MediaProgress {live} />
     {/each}
-    <p role="status" aria-live="polite" class={production.running && (problems.length || !active.length) ? 'text-sm text-mut' : 'sr-only'}>
+    <p role="status" aria-live="polite" class={production.running && (problems.length || !active.length) ? 'text-sm text-fg-muted' : 'sr-only'}>
       {#if !production.progress.montage && (!active.length || problems.length)}{verdict(production.running, [], problems.length)}{/if}
     </p>
   </section>
@@ -349,17 +349,17 @@ function show(j: Job) {
   <!-- Région toujours présente : un échec qui arrive pendant la production est annoncé -->
   <div class="contents" aria-live="polite">
   {#if problems.length > 1}
-    <details class="rounded-card border border-border-subtle border-l-4 border-l-err bg-card px-5 py-3" aria-label="À régler">
-      <summary class="cursor-pointer text-sm font-semibold text-err">À régler ({problems.length})</summary>
-      <ul class="mt-3 divide-y divide-line">
+    <details class="rounded-card border border-border-subtle border-l-4 border-l-danger bg-card px-5 py-3" aria-label="À régler">
+      <summary class="cursor-pointer text-sm font-semibold text-danger">À régler ({problems.length})</summary>
+      <ul class="mt-3 divide-y divide-border-strong">
         {#each problems as { job: j, state: s, waiting } (j.id)}
           {@const fix = s.st === 'err' && s.err ? remedies(s.err, production.service(j), !!production.st(j).request && s.pendingResult)[0] : undefined}
           <li class="flex items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">
             <span class="grid min-w-0 grow gap-1 [overflow-wrap:anywhere]">
               <b>{j.label}{s.st === 'blocked' ? ' · Bloquée' : ''}</b>
-              <span class="text-mut">{s.err || 'La tâche a échoué. Relance-la pour réessayer.'}</span>
+              <span class="text-fg-muted">{s.err || 'La tâche a échoué. Relance-la pour réessayer.'}</span>
               {#if waiting.length}
-                <span class="text-xs text-mut">En attente · {waiting.map((w) => w.label).join(', ')}</span>
+                <span class="text-xs text-fg-muted">En attente · {waiting.map((w) => w.label).join(', ')}</span>
               {/if}
             </span>
             <!-- Le geste qui règle la cause, sur la ligne : pas besoin d'ouvrir la scène pour le trouver -->
@@ -382,23 +382,23 @@ function show(j: Job) {
 
   {#if rendu?.film || rendu?.erreur}
     <section aria-label="Dernier montage" class="{card} grid gap-2" role="status" aria-live="polite">
-      {#if rendu.erreur}<p class="text-run">{rendu.erreur} Tu peux relancer le montage ou préparer les fichiers pour le faire à la main.</p>{/if}
+      {#if rendu.erreur}<p class="text-warning">{rendu.erreur} Tu peux relancer le montage ou préparer les fichiers pour le faire à la main.</p>{/if}
       {#if rendu.film}
         {@const film=rendu.film}
         <div class="flex flex-wrap items-center gap-3">
           <div class="min-w-0 flex-1">
             <h2 class="text-lg font-semibold">Dernier MP4 vérifié</h2>
-            <p class="text-sm text-mut [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
+            <p class="text-sm text-fg-muted [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
           </div>
           <button type="button" class={btn} onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</button>
           <button type="button" class={btnQuiet} onclick={()=>montage.montrer(rendu?.projet ?? '').catch(()=>toast('Film introuvable. Relance le montage.'))}>Montrer le fichier</button>
         </div>
-        {#if film.mode==='separes'}<p class="text-run">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
+        {#if film.mode==='separes'}<p class="text-warning">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
       {/if}
     </section>
   {/if}
   {#if production.montageError && d3}
-    <p role="alert" class="rounded-control border border-err bg-err-soft p-3 text-sm [overflow-wrap:anywhere]">
+    <p role="alert" class="rounded-control border border-danger bg-danger-soft p-3 text-sm [overflow-wrap:anywhere]">
       <strong>Préparation interrompue.</strong> {production.montageError}
       <span class="block">Une fois le problème réglé, relance « Préparer le montage ».</span>
     </p>
@@ -406,10 +406,10 @@ function show(j: Job) {
     <section aria-labelledby="tMontage" class="{card} grid gap-2" role="status">
       <!-- Le titre dit l'état réel : des fichiers de montage périmés ne sont pas « prêts » -->
       <h2 id="tMontage" class="text-lg font-semibold">{d3 ? 'Assemble ton film sur ton ordinateur' : 'Prépare à nouveau le montage'}</h2>
-      {#if !d3}<p class="text-sm text-run"><StatusBadge status="blocked" label="Montage bloqué" /> Vérifie les vidéos modifiées ou manquantes ({staleScenes}). Quand elles sont prêtes, clique sur « Préparer le montage ».</p>{/if}
+      {#if !d3}<p class="text-sm text-warning"><StatusBadge status="blocked" label="Montage bloqué" /> Vérifie les vidéos modifiées ou manquantes ({staleScenes}). Quand elles sont prêtes, clique sur « Préparer le montage ».</p>{/if}
       {#if d3}
-        <p class="text-sm text-mut">Les fichiers sont prêts. Lance le script pour suivre les 4 étapes du montage avec FFmpeg dans {os==='windows'?'la fenêtre de commande':'le Terminal'}.</p>
-        <p class="text-xs text-mut">Le script réutilise les plans inchangés. Pour libérer de la place après le montage, tu peux supprimer le dossier .studio-cache du film. Le prochain montage recalculera les plans.</p>
+        <p class="text-sm text-fg-muted">Les fichiers sont prêts. Lance le script pour suivre les 4 étapes du montage avec FFmpeg dans {os==='windows'?'la fenêtre de commande':'le Terminal'}.</p>
+        <p class="text-xs text-fg-muted">Le script réutilise les plans inchangés. Pour libérer de la place après le montage, tu peux supprimer le dossier .studio-cache du film. Le prochain montage recalculera les plans.</p>
         {#if production.state.script}
           <div class="flex flex-wrap gap-2">
             <button type="button" class={btn} onclick={()=>findScript(false)}>Montrer {os==='windows'?'montage.bat':'montage.sh'} dans son dossier</button>
@@ -419,7 +419,7 @@ function show(j: Job) {
           </div>
           {#if os==='mac'}<p class="text-sm">Colle la commande dans le Terminal et appuie sur Entrée. Tu peux aussi suivre ces étapes manuelles.</p>{/if}
         {/if}
-        <ol class="list-decimal space-y-2 pl-5 text-sm marker:font-semibold marker:text-acc [overflow-wrap:anywhere]">
+        <ol class="list-decimal space-y-2 pl-5 text-sm marker:font-semibold marker:text-link [overflow-wrap:anywhere]">
           {#each montageSteps(production.state.exportFolder ?? outLabel) as step (step)}<li>{step}</li>{/each}
         </ol>
       {/if}
@@ -427,7 +427,7 @@ function show(j: Job) {
   {/if}
 
   {#if absent.length}
-    <div role="alert" class="rounded-lg border border-err bg-err-soft px-4 py-3">
+    <div role="alert" class="rounded-lg border border-danger bg-danger-soft px-4 py-3">
       <b>Il manque {absent.length > 1 ? 'des images' : 'une image'} :</b>
       {absent.map(production.refLabel).join(', ')}. Ce package les réutilise sans les recréer. Importe d'abord la partie précédente, ou ajoute l'image avec
       « Remplacer par un fichier » sur une tâche qui en a besoin.
@@ -444,13 +444,13 @@ function show(j: Job) {
       <section aria-labelledby="tFilm" class="{card} grid min-w-0 grid-cols-1 gap-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 id="tFilm" tabindex="-1" class="scroll-mt-8 text-lg font-semibold">Le film</h2>
-          <span class="grow text-sm text-mut">{sceneCount(timeline.length)}, {totalDur}</span>
+          <span class="grow text-sm text-fg-muted">{sceneCount(timeline.length)}, {totalDur}</span>
           <Button variant="secondary" size={d3 ? 'md' : 'sm'} onclick={() => (tiktok = true)}>Aperçu TikTok</Button>
         </div>
         <FilmStrip {shots} montage={d3} bind:selected={sel} />
         <div class="flex flex-wrap items-center gap-3">
           {#key P.id}<MixEditor/>{/key}
-          <span class="text-xs text-mut">{production.mix.music && production.mix.volume ? 'Musique à '+production.mix.volume+' %' : 'Sans musique ajoutée'} · {production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
+          <span class="text-xs text-fg-muted">{production.mix.music && production.mix.volume ? 'Musique à '+production.mix.volume+' %' : 'Sans musique ajoutée'} · {production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
         </div>
       </section>
 
@@ -464,16 +464,16 @@ function show(j: Job) {
             <span class="rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold">{durationLabel(scene.dur)}</span>
           </header>
           {#if alerts.length}
-            <div class="grid gap-1 rounded-md bg-run-soft p-3 text-sm text-run">
+            <div class="grid gap-1 rounded-md bg-warning-soft p-3 text-sm text-warning">
               <strong>À vérifier</strong>
               {#each alerts as alert (alert)}<p>{alert}</p>{/each}
             </div>
           {/if}
-          {#if scene.change}<p class="text-sm text-mut">{scene.change}</p>{/if}
+          {#if scene.change}<p class="text-sm text-fg-muted">{scene.change}</p>{/if}
           {#each [[im, "Image · Codex"], [vi, 'Vidéo · Grok Imagine']] as const as [j, title] (title)}
             {#if j}
               {@const count=production.takesFor(j.out).length}
-              <div class="grid grid-cols-[80px_minmax(0,1fr)] items-start gap-3 rounded-md bg-bg p-3 [overflow-wrap:anywhere]">
+              <div class="grid grid-cols-[80px_minmax(0,1fr)] items-start gap-3 rounded-md bg-app p-3 [overflow-wrap:anywhere]">
                 <Thumb job={j} {onview} />
                 <div class="grid gap-2">
                   <h3 class="text-sm font-semibold">{title}</h3>
@@ -481,7 +481,7 @@ function show(j: Job) {
                   {#if count}
                     <button class="{btn} {btnSm}" disabled={production.running||!!late} title={late?'Récupère la demande en attente.':production.running?'Attends la fin de la production.':undefined} onclick={()=>historyJob=j}>Voir les prises ({count+Number(!!production.ready[j.out])})</button>
                   {/if}
-                  {#if j.kind === 'image' && j.refs.length}<p class="text-xs text-mut">Avec : {j.refs.map(production.refLabel).join(', ')}</p>{/if}
+                  {#if j.kind === 'image' && j.refs.length}<p class="text-xs text-fg-muted">Avec : {j.refs.map(production.refLabel).join(', ')}</p>{/if}
                 </div>
               </div>
             {/if}
@@ -501,9 +501,9 @@ function show(j: Job) {
           <div class="grid min-w-0 gap-2 {mini ? '' : 'col-span-2'}">
             <h2 id="tMini" class="text-lg font-semibold">Miniature TikTok</h2>
             {#if mini?.thumbnail}
-              <p class="text-sm text-mut">Prochaine image · {mini.thumbnail.title}{mini.thumbnail.part ? ` · Partie ${mini.thumbnail.part}` : ''}</p>
+              <p class="text-sm text-fg-muted">Prochaine image · {mini.thumbnail.title}{mini.thumbnail.part ? ` · Partie ${mini.thumbnail.part}` : ''}</p>
             {/if}
-            {#if mini?.refs.length}<p class="text-xs text-mut">Avec {mini.refs.map(production.refLabel).join(', ')}</p>{/if}
+            {#if mini?.refs.length}<p class="text-xs text-fg-muted">Avec {mini.refs.map(production.refLabel).join(', ')}</p>{/if}
             {#key P.id}
               <ThumbnailEditor initial={production.thumbnail} sheets={chars} onsave={value=>production.setThumbnail(value)}
                 missing={!mini} ready={production.ready.mini}
@@ -519,15 +519,15 @@ function show(j: Job) {
         </section>
       {/if}
       <section aria-labelledby="tFiles" class="grid content-start gap-1">
-        <h2 id="tFiles" class="px-3 text-xs font-semibold text-mut">Fichiers du film</h2>
-        <p class="px-3 text-xs text-mut">Les images restent dans le studio. Clique sur « Télécharger » pour en garder une dans ton dossier.</p>
+        <h2 id="tFiles" class="px-3 text-xs font-semibold text-fg-muted">Fichiers du film</h2>
+        <p class="px-3 text-xs text-fg-muted">Les images restent dans le studio. Clique sur « Télécharger » pour en garder une dans ton dossier.</p>
         <p class="select-text px-3 py-1 font-mono text-xs wrap-anywhere">{outLabel}</p>
         <button type="button" class="{btnQuiet} {btnSm} justify-start" onclick={() => production.chooseOutDir()}
           >{production.outDir ? 'Changer le dossier de sortie' : 'Choisir le dossier de sortie'}</button
         >
         <button type="button" class="{btnQuiet} {btnSm} justify-start" onclick={() => production.saveAll()}>Télécharger tous les fichiers</button>
         <button type="button" class="{btnQuiet} {btnSm} justify-start" disabled={production.running || production.backingUp} title={production.running || production.backingUp ? "Attends la fin de la production ou de la sauvegarde" : undefined} onclick={() => production.backup()}>Sauvegarder le film</button>
-        <p role="status" class="px-3 text-xs text-mut">{production.backingUp ? 'Sauvegarde en cours…' : 'Le fichier .studio contient le scénario et les médias prêts. Ouvre-le avec « Importer un package ».'}</p>
+        <p role="status" class="px-3 text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : 'Le fichier .studio contient le scénario et les médias prêts. Ouvre-le avec « Importer un package ».'}</p>
       </section>
     </aside>
   </div>

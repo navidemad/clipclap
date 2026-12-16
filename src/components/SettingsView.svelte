@@ -40,15 +40,15 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
 </script>
 
 {#snippet ok(section: string)}
-  <span class="text-sm font-semibold text-ok fade {confirmation.saved === section ? 'opacity-100' : 'opacity-0'}" aria-live="polite"
+  <span class="text-sm font-semibold text-success fade {confirmation.saved === section ? 'opacity-100' : 'opacity-0'}" aria-live="polite"
     >{#if confirmation.saved === section}Enregistré <Check size={16} class="inline" aria-hidden="true" />{/if}</span
   >
 {/snippet}
 
 <div class="grid gap-5">
-  <p class="text-mut">Le studio enregistre tes réglages sur cet ordinateur.</p>
+  <p class="text-fg-muted">Le studio enregistre tes réglages sur cet ordinateur.</p>
   {#if confirmation.failed}
-    <div role="alert" class="flex items-center justify-between gap-3 rounded-lg border border-err bg-err-soft px-4 py-3">
+    <div role="alert" class="flex items-center justify-between gap-3 rounded-lg border border-danger bg-danger-soft px-4 py-3">
       <span>Réglages non enregistrés. Vérifie l’espace libre puis réessaie.</span>
       <button type="button" class="{btn} {btnSm}" onclick={() => changed(confirmation.failed)}>Réessayer</button>
     </div>
@@ -122,7 +122,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
               </select>
             </label>
             {#if missing || lost || entry?.error && saved.model}
-              <p class="text-xs text-err" role="alert">{entry?.error || 'Choix indisponible. Sélectionne une autre option.'}</p>
+              <p class="text-xs text-danger" role="alert">{entry?.error || 'Choix indisponible. Sélectionne une autre option.'}</p>
             {/if}
           {/if}
         </div>
@@ -133,7 +133,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
         {#each writers as writer (writer)}
           {@const base = catalogs.get(writer)}
           {#if usesWriter(writer) && base?.error}
-            <p class="text-xs text-err">{base.error}</p>
+            <p class="text-xs text-danger">{base.error}</p>
           {:else if usesWriter(writer) && base?.catalog}
             <p class={hint}>{base.catalog.plan} · {base.catalog.models.length} modèle{base.catalog.models.length > 1 ? 's' : ''}</p>
           {/if}
@@ -199,7 +199,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
   <details class="{card} group" aria-labelledby="tAdv">
     <summary class="flex w-full cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
       <h2 id="tAdv" class="text-lg font-semibold">Avancé</h2>
-      <span class="grow text-sm text-mut">Message envoyé à Grok et dossier des téléchargements</span>
+      <span class="grow text-sm text-fg-muted">Message envoyé à Grok et dossier des téléchargements</span>
       <ChevronDown size={18} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
     </summary>
     <div class="mt-4 grid gap-6">
