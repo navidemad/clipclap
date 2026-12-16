@@ -9,6 +9,7 @@ import { voiceSample } from '@/lib/voice';
 import AccountGuide from '../AccountGuide.svelte';
 import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
+import ImageReview from '../ImageReview.svelte';
 import MediaProgress from '../MediaProgress.svelte';
 import QualityReview from '../QualityReview.svelte';
 import { sectionHead } from '../ui';
@@ -64,16 +65,20 @@ const left = $derived(remaining(J, production.ready));
 // Étapes : 1 planches, 2 scènes + miniature, 3 vidéos ; chacune ne s'ouvre qu'une fois la précédente prête
 const has1 = $derived(production.hasStep(1));
 const d2 = $derived(production.stepDone(2));
+let review = $state<ImageReview>();
+const openReview = () => review?.open();
 const needsApproval = $derived(production.imagesReady && !production.state.imagesApproved);
 // Une seule action principale : la prochaine étape du film
 const next = $derived.by(() => {
   // Un film peut déjà avoir tous ses clips sans planches ni miniature (import manuel).
   if (d3 && onmontage) return { label: 'Retour au montage', run: onmontage, n: 0 };
-  if (d3 && montage) return { label: rendu?.film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
+  const film = rendu?.film;
+  if (d3 && film && !rendu?.erreur) return { label: 'Regarder le film', run: () => onview('/films/' + film.jeton, true), n: 0 };
+  if (d3 && montage) return { label: film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
   if (d3) return { label: 'Préparer le montage', run: () => production.exportMontage(), n: 0 };
   if (has1 && !d1) return { label: 'Générer les planches', run: () => production.runStep(1), n: 1 };
   if (!d2) return { label: imageBatchLabel(J, production.ready), run: () => production.runStep(2), n: 2 };
-  if (needsApproval) return { label: 'Valider les images', run: () => production.approveImages(), n: 2 };
+  if (needsApproval) return { label: 'Valider les images', run: openReview, n: 2 };
   return { label: 'Générer les vidéos', run: () => production.runStep(3), n: 3 };
 });
 // Le moteur reprend uniquement les fichiers manquants de l’étape lancée.
@@ -92,7 +97,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
   <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
-        {#if pending}Analyse en cours · {total - pending} sur {total}{:else if flagged}{flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier. Tu peux monter malgré les alertes.{/if}
+        {#if pending}Analyse en cours · {total - pending} sur {total}{:else if flagged}{flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier.{/if}
       {:else}{verdict(production.running, [], problems.length)}{/if}
     {/if}
   </p>
@@ -164,7 +169,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
               </ol>
               {#if !missing}
                 {#if video && production.imagesReady && !production.state.imagesApproved}
-                  <Button size="sm" onclick={() => production.approveImages()}>Valider les images</Button>
+                  <Button size="sm" onclick={openReview}>Valider les images</Button>
                 {/if}
                 {#if reason}<p id="retryReason" class="text-sm">{reason}</p>{/if}
                 <Button disabled={!!reason} aria-describedby={reason ? 'retryReason' : undefined} title={reason} onclick={() => confirmation?.open()}>Nouvelle {video ? 'vidéo' : 'image'} · 1 génération de plus</Button>
@@ -180,7 +185,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if next.n && !needsApproval && !problems.length}
         <div class="w-full"><AccountGuide site={next.n===3?'grok':'gpt'} target="nextStep" /></div>
       {/if}
-      <Button id="nextStep" variant="primary" aria-haspopup={batch.length>=3?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>batch.length>=3?approval?.open():next.run()}>{next.label}</Button>
+      <Button id="nextStep" variant="primary" aria-haspopup={batch.length>=3 || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>batch.length>=3?approval?.open():next.run()}>{next.label}</Button>
       {#if batch.length}
         <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · Durée variable selon le service.
           {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
@@ -196,7 +201,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {:else if d3 && pending}
         <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
       {:else if d3 && flagged}
-        <span class="text-sm text-fg-muted">Tu peux monter malgré les alertes.</span>
+        <span class="text-sm text-fg-muted">Vérifie les dialogues et les raccords.</span>
       {:else if d3 && left}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left}
@@ -204,11 +209,12 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {:else}
         <span class="font-semibold text-success">Tout est prêt</span>
         {#if needsApproval}
-          <Button variant="ghost" onclick={() => production.approveImages()}>Valider les images pour refaire des vidéos</Button>
+          <Button variant="ghost" onclick={openReview}>Valider les images pour refaire des vidéos</Button>
         {/if}
       {/if}
       <span class="grow"></span>
       {#if d3 && montage && !onmontage}
+        {#if rendu?.film && !rendu.erreur}<Button onclick={()=>production.creerFilm()}>Recréer le MP4</Button>{/if}
         <!-- Le montage assemble les vidéos : sans elles, l'export ne sert à rien -->
         <Button variant="ghost" onclick={() => production.exportMontage()}
           >Préparer le montage</Button>
@@ -246,4 +252,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     <MediaProgress {live} />
   {/each}
 </section>
+{#if needsApproval}
+  <ImageReview bind:this={review} {onview} />
+{/if}
 {/if}

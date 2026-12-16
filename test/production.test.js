@@ -1113,3 +1113,32 @@ test('sans média, la copie ne demande pas de dossier et ne confirme aucune écr
     folder.mockRestore();
   }
 });
+
+test('une réception dans l’atelier actualise le film pendant le lot sans le débloquer', async () => {
+  const projet = p.pkg.id;
+  const job = p.jobs[0];
+  const old = window.studio.travaux;
+  let notify;
+  window.studio.travaux = {
+    ecouter: (fn) => {
+      notify = fn;
+      return () => {};
+    },
+    liste: async () => [],
+  };
+  const stop = p.suivre();
+  try {
+    records.set('media' + p.full(job.out), new Blob(['image']));
+    records.set('state' + projet, { jobs: { [job.id]: { st: 'done' } } });
+    notify({ projet, etat: 'actif', progres: { recu: job.id } });
+    await vi.waitFor(() => expect(p.ready[job.out]).toBe(true));
+    expect(p.urls[job.out]).toBeTruthy();
+    expect(p.running).toBe(true);
+    expect(p.st(job).st).toBe('done');
+  } finally {
+    stop();
+    delete p.travaux[projet];
+    p.running = false;
+    window.studio.travaux = old;
+  }
+});

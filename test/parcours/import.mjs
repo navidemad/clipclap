@@ -831,6 +831,12 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   const pilot = page.getByText('Tester la voix sur la scène 1', { exact: true });
   assert.equal(await pilot.count(), 0);
   await validate.click();
+  const review = page.getByRole('dialog', { name: 'Vérifie les images' });
+  assert.equal(await review.locator('img').count(), 4);
+  await page.keyboard.press('Escape');
+  assert.equal(await generate.count(), 0);
+  await validate.click();
+  await review.getByRole('button', { name: 'Tout valider' }).click();
   await pilot.waitFor();
   await generate.waitFor();
   await generate.press('Enter');
