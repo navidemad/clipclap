@@ -174,14 +174,14 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
       <label class={label}
         >Délai par image <span class="sr-only">en minutes</span>
         <span class="relative">
-          <input type="number" min="1" max="30" class="{field} pr-12 font-normal" bind:value={settings.imgTimeout} onchange={() => changed('run')} />
+          <input id="delay-image" type="number" min="1" max="30" class="{field} pr-12 font-normal" bind:value={settings.imgTimeout} onchange={() => changed('run')} />
           <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-normal text-fg-subtle">min</span>
         </span>
       </label>
       <label class={label}
         >Délai par vidéo <span class="sr-only">en minutes</span>
         <span class="relative">
-          <input type="number" min="2" max="60" class="{field} pr-12 font-normal" bind:value={settings.botTimeout} onchange={() => changed('run')} />
+          <input id="delay-video" type="number" min="2" max="60" class="{field} pr-12 font-normal" bind:value={settings.botTimeout} onchange={() => changed('run')} />
           <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-normal text-fg-subtle">min</span>
         </span>
       </label>

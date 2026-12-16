@@ -113,7 +113,7 @@
       pendingResult: true,
       err: 'Vidéo non reçue après 15 min. Essaie de récupérer la copie locale.',
     };
-    st.jobs['img:3'] = { st: 'err', err: 'Liaison locale indisponible. Ouvre Dépannage et vérifie l’installation ACP.' };
+    st.jobs['img:3'] = { st: 'err', err: 'Compte Codex déconnecté. Reconnecte-le pour créer l’image.' };
     st.jobs['vid:3'] = { st: 'blocked', err: '« Image de départ, scène 3 » est en échec ou bloquée. Corrige-la d’abord.' };
     await new Promise((r) => {
       const t = db.transaction('state', 'readwrite');

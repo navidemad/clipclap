@@ -89,6 +89,10 @@ export async function parcours(page, photo) {
   await photo('I04', 'Début de production', 'ProduceView', '#tChars');
 
   const film = await page.evaluate(() => studioDemo.seedProduction({ importer: false }));
+  // Au retour, le panneau est ouvert. P01 conserve la vue compacte de référence.
+  const panneau = page.locator('details[aria-label="À régler"]');
+  await panneau.locator('summary').waitFor();
+  if (await panneau.evaluate((el) => el.open)) await panneau.locator('summary').click();
   await photo('P01', 'Vidéo à récupérer', 'produce/ProduceStatus', bouton(/^Récupérer : Vidéo/));
   await page.locator('summary').filter({ hasText: 'À régler' }).click();
   await photo('P02', 'Blocages et reprises', 'produce/ProblemList', page.locator('details[open] summary').filter({ hasText: 'À régler' }));

@@ -24,9 +24,16 @@ describe('libellés des références', () => {
 });
 
 describe('remèdes proposés sous une tâche en échec', () => {
-  test.each(['Grok Build', 'Codex'])('un refus avant envoi de %s conduit au guide ACP sans chercher de fichier', (site) => {
-    expect(remedies('Quota épuisé', site).map((r) => r.action)).toEqual(['help']);
+  test.each(['Grok Build', 'Codex'])('un quota de %s mène à son explication, sans nouvel envoi', (site) => {
+    expect(remedies('Quota épuisé', site)).toMatchObject([{ action: 'help', target: 'limites' }]);
   });
+});
+
+test('la cause détermine le premier geste et une demande en vol ne propose jamais une relance', () => {
+  expect(remedies('Compte déconnecté', 'Codex')[0]).toMatchObject({ action: 'help', target: 'account' });
+  expect(remedies('Délai dépassé', 'Codex')[0].action).toBe('settings');
+  expect(remedies('Page introuvable', 'Codex')[0].action).toBe('retry');
+  expect(remedies('Page introuvable', 'Codex', true).map((r) => r.action)).toEqual(['collect']);
 });
 
 describe('ce qu’il reste à produire', () => {
@@ -83,11 +90,11 @@ describe('une demande partie sans résultat reçu', () => {
     expect(r[0]).toMatchObject({ label: 'Récupérer la copie locale de Grok Build', action: 'collect' });
     // La ligne de « À régler » est étroite : le même geste s'y dit en trois mots
     expect(r[0].short).toBe('Récupérer');
-    expect(r.map((x) => x.action)).toEqual(['collect', 'help', 'settings']);
+    expect(r.map((x) => x.action)).toEqual(['collect', 'settings']);
   });
   test("après une fermeture du studio, allonger le délai ne sert à rien : il n'est pas proposé", () => {
     const r = remedies('Interrompue', 'Codex', true);
-    expect(r.map((x) => x.action)).toEqual(['collect', 'help']);
+    expect(r.map((x) => x.action)).toEqual(['collect']);
   });
   test('sans demande, un délai ne propose pas de récupérer un résultat inexistant', () => {
     expect(remedies('Délai dépassé', 'Codex').some((x) => x.action === 'collect')).toBe(false);

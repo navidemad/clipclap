@@ -21,7 +21,7 @@ async function align() {
 }
 </script>
 <details class="rounded-control bg-input p-3 text-sm">
-  <summary class="cursor-pointer font-semibold">Rythme des dialogues · <span class:text-warning={warnings>0}>{warnings ? warnings+(warnings===1?' scène':' scènes')+' à vérifier' : '✓ Aucun écart détecté'}</span></summary>
+  <summary class="cursor-pointer font-semibold">Rythme des dialogues · <span class="text-fg-muted">{warnings ? warnings+(warnings===1?' scène':' scènes')+' hors du rythme conseillé' : '✓ Aucun écart détecté'}</span></summary>
   <p class="mt-2 text-xs text-fg-muted">Repères pour un dialogue rapide. Si besoin, corrige le texte avant de produire les vidéos. Les pauses volontaires sont possibles.</p>
   {#each rows as row (row.n)}
     <div class="mt-3 grid grid-cols-[150px_1fr] gap-3">
@@ -39,7 +39,7 @@ async function align() {
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
     {:else if pending}
       <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={align}>Caler les sous-titres du film</Button>
-      Whisper écoute les vidéos en français et garde les temps déjà enregistrés. Le premier essai télécharge le modèle.
+      Le Studio écoute les vidéos en français sur ton ordinateur. Le premier essai télécharge le modèle.
     {/if}
     <span role="status">{message}</span>
   </div>

@@ -7,14 +7,14 @@ import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
 let { entries, title }: { entries: Entry[]; title: string } = $props();
-const warnings = $derived(entries.some((e) => e.error));
+const warnings = $derived(entries.filter((e) => e.error).length);
 let drawer: HTMLDialogElement;
 </script>
 
 <Button size="sm" variant="secondary" onclick={()=>drawer.showModal()} aria-haspopup="dialog">
   <History size={15} aria-hidden="true" />Activité
   {#if warnings}
-    <span class="size-1.5 rounded-full bg-warning"></span><span class="sr-only">avec des erreurs dans l’historique</span>
+    <span class="text-warning">· {warnings} {warnings>1?'erreurs':'erreur'}</span>
   {/if}
 </Button>
 <dialog bind:this={drawer} aria-labelledby="activityTitle" class="activity fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-full w-[420px] max-w-full border-l border-border-subtle bg-surface p-0 text-fg backdrop:bg-black/60"

@@ -1,4 +1,5 @@
 /* Applique le geste proposé face à une erreur : le même depuis la carte d'une tâche et depuis « À régler ». */
+import { tick } from 'svelte';
 import { toast } from './feedback.svelte';
 import { type Job, production } from './production.svelte';
 import type { Remedy } from './refs';
@@ -7,7 +8,22 @@ import { errText } from './util';
 export async function applyRemedy(job: Job, r: Remedy) {
   try {
     if (r.action === 'collect') await production.collectOne(job.id);
-    else if (r.action === 'help' || r.action === 'settings') window.dispatchEvent(new CustomEvent('studio:nav', { detail: r.action }));
+    else if (r.action === 'retry') {
+      if (!production.awaitingResult(job) && production.st(job).st === 'err') await production.runOne(job.id);
+    } else {
+      window.dispatchEvent(new CustomEvent('studio:nav', { detail: r.action }));
+      await tick();
+      const id =
+        r.action === 'settings'
+          ? `delay-${job.kind}`
+          : r.target === 'account'
+            ? `account-${job.lane === 'gpt' ? 'codex' : job.lane}`
+            : r.target;
+      const control = document.getElementById(id);
+      const target = !control || control.matches(':disabled') ? document.getElementById('tAcp') : control;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'center' });
+    }
   } catch (e) {
     toast(errText(e));
   }

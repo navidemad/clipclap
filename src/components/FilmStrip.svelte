@@ -19,6 +19,8 @@ let { shots, selected = $bindable(), montage }: { shots: Shot[]; selected: numbe
 
 const stripId = $props.id();
 let strip: HTMLDivElement;
+let available = $state(0);
+let content = $state(0);
 
 // Le navigateur peut laisser un bouton partiellement visible après le déplacement du focus.
 // Ne faire défiler que la frise, sans déplacer l’inspecteur ni le reste de la page.
@@ -41,21 +43,24 @@ function arrows(event: KeyboardEvent) {
 }
 </script>
 
+{#if available && content > available}
+  <p class="text-xs text-fg-muted">Fais défiler les scènes avec les flèches ← et →.</p>
+{/if}
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={strip} class="relative overflow-x-auto p-1 pb-2" role="group" tabindex="0" aria-label="Frise du film">
+<div bind:this={strip} bind:clientWidth={available} class="relative overflow-x-auto p-1 pb-2" role="group" tabindex="0" aria-label="Frise du film">
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div class="flex items-start {montage ? 'gap-4' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
+  <div bind:offsetWidth={content} style:min-width={montage ? undefined : `calc(${shots.length} * 9rem + ${Math.max(0,shots.length-1)} * 0.375rem)`} class="flex items-start {montage ? 'w-max min-w-full' : ''} {montage ? 'gap-4' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
     {#each shots as shot (shot.n)}
       {@const duration = durationLabel(shot.dur)}
       {@const status = `Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`}
       <button type="button" aria-pressed={selected === shot.n}
         aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
         aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
-        class="grid gap-2 rounded-md text-left {montage ? 'w-44 shrink-0' : 'min-w-34'}"
+        class="grid gap-2 rounded-md text-left {montage ? 'w-44 shrink-0' : 'min-w-36'}"
         style:flex={montage ? undefined : `${Math.max(shot.dur,1)} 1 0`}
         onclick={(e)=>{selected = shot.n; reveal(e.currentTarget)}}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
-          {montage ? 'aspect-[9/16] justify-end' : 'h-28 justify-between p-1.5'}
+          {montage ? 'aspect-[9/16] justify-end' : 'h-28 justify-between p-1'}
           {selected === shot.n ? 'ring-2 ring-link ring-offset-2 ring-offset-card' : ''}">
           {#if shot.image}
             <img src={shot.image} alt="" class="absolute inset-0 size-full object-cover object-top" />
@@ -71,9 +76,9 @@ function arrows(event: KeyboardEvent) {
               <StatusBadge status={STATES[shot.vid].status} size="sm" />
             </span>
           {:else}
-            <span class="relative flex gap-1 whitespace-nowrap [&_svg]:size-3 [&_.badge]:gap-0.5 [&_.badge]:px-0.5" aria-hidden="true">
+            <span class="relative flex flex-wrap gap-1 whitespace-nowrap [&_.badge]:max-w-full [&_.badge]:whitespace-normal [&_.badge]:gap-0.5 [&_.badge]:px-0.5" aria-hidden="true">
               {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
-                <span class="rounded-full bg-sunk"><StatusBadge status={STATES[key].status} label={name}/></span>
+                <span class="max-w-full rounded-control bg-sunk"><StatusBadge status={STATES[key].status} label={['late','err','blocked','run'].includes(key) ? `${name} · ${STATES[key].word}` : name}/></span>
               {/each}
             </span>
           {/if}
