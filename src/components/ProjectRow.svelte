@@ -71,9 +71,9 @@ const src = $derived(preview === undefined ? saved : preview);
 
 <div class="group flex items-center rounded-control border {active ? 'bg-accent/12 border-accent/25 text-fg' : 'border-transparent hover:bg-card-hover'}">
   <button type="button" data-project onclick={onopen} aria-current={active ? 'page' : undefined}
-    title="{label} · {project.origin} · {status}" class="flex min-w-0 flex-1 items-center gap-2 rounded-control py-2 pl-1.5 text-left">
-    <span class="grid h-8 w-8 shrink-0 grid-rows-1 place-items-center overflow-hidden rounded-md border border-border-subtle bg-input text-fg-muted">
-      {#if src}<img {src} alt="" class="h-full w-full object-cover" />{:else}<Film size={16} aria-hidden="true" />{/if}
+    title="{label} · {project.origin} · {status}" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-control py-1.5 pl-1.5 text-left">
+    <span class="grid aspect-[9/16] h-10 shrink-0 grid-rows-1 place-items-center overflow-hidden rounded-xs border border-border-subtle bg-input text-fg-muted">
+      {#if src}<img {src} alt="" class="h-full w-full object-cover" />{:else}<Film size={14} aria-hidden="true" />{/if}
     </span>
     <span class="min-w-0 flex-1">
       <span class="flex gap-1 text-sm font-medium text-fg">

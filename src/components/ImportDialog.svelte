@@ -6,6 +6,7 @@ import type { FilmFiles } from '@/lib/backup';
 import { unpackFilm } from '@/lib/backup';
 import { type Preview, previewPackage } from '@/lib/parse';
 import { modKey } from '@/lib/platform';
+import { isBackup } from '@/lib/studioArchive';
 import { durationLabel, sceneCount } from '@/lib/text';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
@@ -68,7 +69,7 @@ export async function readFile(file: File) {
   files = undefined;
   const current = ++revision;
   try {
-    if (/\.studio-local$/i.test(file.name)) {
+    if (isBackup(file.name)) {
       error = 'Ouvre Réglages pour vérifier une sauvegarde complète du studio.';
       return;
     }

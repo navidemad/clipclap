@@ -28,7 +28,7 @@ export function scriptConnexion(agent: AgentCompte, exe: string, plateforme: str
         '@echo off',
         'chcp 65001 >nul',
         `title Connexion de ${nom}`,
-        `echo Connexion de ${nom} au Studio local. Suis les instructions ci-dessous.`,
+        `echo Connexion de ${nom} à ClipClap. Suis les instructions ci-dessous.`,
         'echo.',
         commande,
         'echo.',
@@ -44,7 +44,7 @@ export function scriptConnexion(agent: AgentCompte, exe: string, plateforme: str
     contenu: [
       '#!/bin/sh',
       'clear',
-      `echo ${citerSh(`Connexion de ${nom} au Studio local. Suis les instructions ci-dessous.`)}`,
+      `echo ${citerSh(`Connexion de ${nom} à ClipClap. Suis les instructions ci-dessous.`)}`,
       'echo',
       commande,
       'echo',

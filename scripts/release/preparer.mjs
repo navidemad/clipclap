@@ -82,7 +82,7 @@ export function plan({ base, channel, published, pkg, pending, pr }, kind) {
   if (!text) throw new Error('Aucun changement depuis la dernière publication.');
   const notes = `## ${version}\n\n<!-- base ${base} canal ${channel} -->\n\n${text}\n${previous ? `\n${previous}` : ''}`;
   releaseNotes(version, base, notes, previous);
-  return { base, head, branch, version, text, notes, title: `Publier Studio local ${version}` };
+  return { base, head, branch, version, text, notes, title: `Publier ClipClap ${version}` };
 }
 
 export function prepare(state, proposal, github = gh) {

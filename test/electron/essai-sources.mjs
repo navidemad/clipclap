@@ -4,6 +4,8 @@ import { Readable } from 'node:stream';
 import { app, BrowserWindow, protocol, session } from 'electron';
 import { CSP, dans, fichierServi, typeMime } from '../../desktop/src/chemins.ts';
 
+if (process.platform === 'darwin' && process.env.STUDIO_VISIBLE !== '1') app.setActivationPolicy('accessory');
+
 const root = realpathSync.native(process.env.STUDIO_KIT);
 const headers = { 'content-security-policy': CSP, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' };
 protocol.registerSchemesAsPrivileged([

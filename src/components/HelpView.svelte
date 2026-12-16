@@ -45,7 +45,7 @@ const outils = $derived(desktop.outils);
         <p class="text-sm" role="status">Préparation des outils IA et de montage…</p>
       {/if}
     {:else}
-      <p class="text-sm text-fg-muted">Pour te connecter, ouvre l’application de bureau Studio local.</p>
+      <p class="text-sm text-fg-muted">Pour te connecter, ouvre l’application de bureau ClipClap.</p>
     {/if}
     {#each comptes as [agent, nom, usage] (agent)}
       {@const site = agent === 'codex' ? 'gpt' : agent}

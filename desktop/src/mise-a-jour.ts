@@ -9,7 +9,7 @@ import { pipeline } from 'node:stream/promises';
 import { type Corps, cible, type Fichier, plusRecente, verifierIndex } from './index-signe.ts';
 
 export interface Reglages {
-  /** Racine des téléchargements, ex. https://github.com/navidemad/studio-tiktok */
+  /** Racine des téléchargements, ex. https://github.com/navidemad/clipclap */
   depot: string;
   canal: string;
   cles: Record<string, string>;

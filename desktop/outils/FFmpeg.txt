@@ -1,4 +1,4 @@
-Studio local utilise FFmpeg pour la lecture et le montage, sans garantie.
+ClipClap utilise FFmpeg pour la lecture et le montage, sans garantie.
 FFmpeg est une marque de Fabrice Bellard. https://ffmpeg.org
 
 Lecture avec Electron 46.0.0-beta.4, Chromium 160.0.8195.20
@@ -10,7 +10,7 @@ pour ton usage ni l’ingénierie inverse nécessaire au débogage de ces modifi
 
 Les sources correspondantes sont proposées sans frais au même endroit que le
 programme, dans le fichier sources-ffmpeg-electron-46.0.0-beta.4.tar.gz de la
-version téléchargée sur https://github.com/navidemad/studio-tiktok/releases.
+version téléchargée sur https://github.com/navidemad/clipclap/releases.
 Révision Chromium FFmpeg 69fcec9338cdd9f1c48ee80851c2edbb337328b7.
 L’archive contient l’arbre d’origine, les configurations et le correctif Electron
 du 2 août 2022 qui règle le chemin de chargement sur Mac. Pour appliquer ce

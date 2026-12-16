@@ -8,7 +8,13 @@ export interface StudioCopy {
   local: Record<string, unknown>;
   folder?: string;
 }
-const format = 'studio-local/1';
+const format = 'clipclap/1';
+// Même contenu, écrit avant le changement de nom : ces sauvegardes se restaurent toujours.
+const formats = [format, 'studio-local/1'];
+/** Extension d'une sauvegarde complète. `.studio-local` vient d'avant ClipClap et s'ouvre toujours. */
+export const BACKUP_EXT = '.clipclap';
+export const BACKUP_ACCEPT = '.clipclap,.studio-local';
+export const isBackup = (name: string) => /\.(?:clipclap|studio-local)$/i.test(name);
 const invalid = 'Sauvegarde incomplète ou illisible. Rien n’a été modifié. Choisis une autre copie du fichier.';
 type Progress = (percent: number) => void;
 
@@ -107,7 +113,7 @@ export async function unpackStudio(file: Blob, progress?: Progress): Promise<Stu
   const actual = await digest(file.slice(32), progress);
   if (actual.some((byte, i) => byte !== new Uint8Array(prefix)[i])) throw new Error(invalid);
   const header = parse(await file.slice(36, offset).text());
-  if (header.format !== format) throw new Error('Format inconnu. Mets à jour le studio et choisis une sauvegarde complète.');
+  if (!formats.includes(header.format)) throw new Error('Format inconnu. Mets à jour le studio et choisis une sauvegarde complète.');
   const { local, folder, index } = header;
   if (
     !Array.isArray(index) ||
