@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { _electron } from 'playwright';
+import { lancerElectron } from './lancement.mjs';
 
 // meSpeak 2.0.2 (voix fr, speed 145). Deux phrases synthétiques, chacune complétée par du
 // silence jusqu’à 5 s, puis concaténées en MP3 mono 16 kHz 48 kb/s. Les erreurs sont mesurées,
@@ -15,14 +15,14 @@ const cle = 'draft:voix';
 const initial = 'Première correction';
 const electron = createRequire(resolve('desktop/package.json'))('electron');
 async function ouvrir(dir, reseau) {
-  const app = await _electron.launch({
+  const app = await lancerElectron({
     executablePath: electron,
     args: [
       resolve('desktop'),
       ...(reseau ? [] : ['--host-resolver-rules=MAP * ~NOTFOUND', '--no-proxy-server']),
       ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
     ],
-    env: { ...process.env, STUDIO_DONNEES: dir, STUDIO_CONTENU: resolve('.output/studio'), STUDIO_FERMETURE: 'quitter' },
+    env: { STUDIO_DONNEES: dir, STUDIO_CONTENU: resolve('.output/studio') },
   });
   const page = await app.firstWindow();
   await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor();

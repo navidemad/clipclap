@@ -6,6 +6,8 @@ import { setTimeout as patienter } from 'node:timers/promises';
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { Moteur } from '../../desktop/src/moteur/supervision.ts';
 
+if (process.platform === 'darwin' && process.env.STUDIO_VISIBLE !== '1') app.setActivationPolicy('accessory');
+
 app.on('window-all-closed', () => {});
 void app
   .whenReady()

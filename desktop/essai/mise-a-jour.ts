@@ -50,6 +50,8 @@ writeFileSync(
   JSON.stringify({
     depot,
     parcours: !!lot,
+    // Sous Windows, taskkill doit pouvoir envoyer WM_CLOSE à une fenêtre ouverte.
+    fenetresEssai: process.env.STUDIO_VISIBLE === '1' ? 'visible' : mac ? 'masquee' : 'inactive',
     cles: { essai: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64') },
     delai: 1000,
     intervalle: 600_000,
@@ -298,6 +300,9 @@ try {
     } finally {
       fermer(dernier.pid as number);
       await jusqua('fermeture du profil restauré', () => !enVie(dernier.pid as number), 60000);
+    }
+    if (mac && process.env.STUDIO_VISIBLE !== '1' && [profil, vierge].some((d) => existsSync(join(d, 'activation')))) {
+      throw new Error('Un paquet d’essai a pris le focus pendant la qualification.');
     }
   }
   console.log('\n✔ Mise à jour de la coquille vérifiée de bout en bout');
