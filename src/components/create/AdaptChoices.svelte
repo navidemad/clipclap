@@ -1,0 +1,69 @@
+<script lang="ts">
+import Check from '@lucide/svelte/icons/check';
+import Copy from '@lucide/svelte/icons/copy';
+import { draft } from '@/lib/draft.svelte';
+import { toast } from '@/lib/feedback.svelte';
+import Adaptation from '../Adaptation.svelte';
+import { segment, segmentGroup } from '../ui';
+import Button from '../ui/Button.svelte';
+
+// Les choix d'adaptation et la demande à l'IA : l'action principale de Créer tant qu'il n'y a pas de proposition.
+let { chat, writer, writingStatus }: { /** Une proposition existe déjà */ chat: boolean; writer: string; writingStatus: string } = $props();
+const D = $derived(draft.d);
+const dis = $derived(draft.busy);
+const canAsk = $derived(draft.canAsk());
+let copied = $state(false);
+let copying = $state(false);
+async function copyMessage() {
+  copying = true;
+  copied = await draft.copyBrief();
+  copying = false;
+}
+$effect(() => {
+  if (!copied) return;
+  const timer = setTimeout(() => (copied = false), 2000);
+  return () => clearTimeout(timer);
+});
+const save = () => draft.save().catch(() => toast('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+</script>
+
+<div class="grid justify-items-start gap-2">
+  <div role="group" aria-label="Comment adapter la vidéo ?" class={segmentGroup}>
+    {#each [false, true] as choice (choice)}
+      <button type="button" class={segment} disabled={dis} title={dis ? draft.status : undefined} aria-pressed={!!D.reinvent === choice}
+        onclick={() => {draft.d.reinvent = choice; save();}}>
+        {choice ? 'Réinventer le concept' : 'Adaptation fidèle'}
+      </button>
+    {/each}
+  </div>
+  <p class="text-sm text-fg-muted">{D.reinvent
+    ? 'Garde la trame et la chute. Choisis entre trois idées inédites.'
+    : 'Garde l’histoire, l’accroche et la chute. Donne un nouveau look aux personnages.'}</p>
+</div>
+<Adaptation bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} bind:options={draft.d.options}
+  bind:changes={draft.d.changes} busy={dis ? draft.status : undefined} onchange={save}>
+  {#snippet actions()}
+    {#if chat}
+      <p class="text-xs text-fg-muted">Pour appliquer ces choix à une nouvelle proposition, clique sur « Recommencer avec {writer} ».</p>
+    {/if}
+    <div class="grid grid-cols-1 gap-2">
+      {#if draft.busy && writingStatus && !chat}
+        <Button onclick={() => draft.abort()}>Arrêter</Button>
+      {:else if chat}
+        <!-- La proposition existe : repartir de zéro n'est plus l'action principale -->
+        <Button disabled={dis || !canAsk} title={dis ? draft.status : !canAsk ? 'Ajoute une transcription ou des images' : undefined} onclick={() => draft.startAdaptation()}>Recommencer avec {writer}</Button>
+      {:else}
+        <Button variant="primary" fullWidth disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
+          <span>{D.reinvent ? 'Demander trois concepts' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span></span>
+        </Button>
+      {/if}
+      <Button variant="ghost" size="sm" aria-live="polite" disabled={copying} title={copying ? 'Copie en cours' : undefined} onclick={copyMessage}>
+        {#if copied}<Check size={16} class="text-success" aria-hidden="true" />Copié
+        {:else}<Copy size={16} aria-hidden="true" />Copier le message pour {writer}{/if}
+      </Button>
+    </div>
+    {#if !canAsk && !dis}
+      <p class="text-xs text-fg-muted">{D.frames.length ? 'Coche les images à envoyer ou ajoute la transcription.' : 'Ajoute la vidéo ou sa transcription pour demander une adaptation.'}</p>
+    {/if}
+  {/snippet}
+</Adaptation>

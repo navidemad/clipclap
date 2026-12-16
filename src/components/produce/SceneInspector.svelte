@@ -1,0 +1,64 @@
+<script lang="ts">
+import { repliques } from '@/lib/parse';
+import { type Job, production } from '@/lib/production.svelte';
+import { durationLabel } from '@/lib/text';
+import JobActions from '../JobActions.svelte';
+import SubtitleEditor from '../SubtitleEditor.svelte';
+import Thumb from '../Thumb.svelte';
+import { card } from '../ui';
+import Button from '../ui/Button.svelte';
+
+// Inspecteur de la scène choisie dans la frise : son image, sa vidéo, ses sous-titres.
+let {
+  scene,
+  alerts,
+  late,
+  onview,
+  onhistory,
+}: {
+  scene: (typeof production.timeline)[number];
+  alerts: string[];
+  late: boolean;
+  onview: (src: string, video: boolean) => void;
+  onhistory: (job: Job) => void;
+} = $props();
+const jobOf = (id: string) => production.jobs.find((j) => j.id === id);
+const im = $derived(jobOf(`img:${scene.n}`));
+const vi = $derived(jobOf(`vid:${scene.n}`));
+</script>
+
+<!-- Inspecteur de la scène : il suit la page tant que la frise est à l'écran -->
+<section id="detail" aria-labelledby="tScene" class="{card} sticky top-4 col-start-2 row-span-2 row-start-1 grid gap-3">
+  <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+    <h2 id="tScene" class="text-lg font-semibold">Scène {scene.n} : {scene.title}</h2>
+    <span class="rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold">{durationLabel(scene.dur)}</span>
+  </header>
+  {#if alerts.length}
+    <div class="grid gap-1 rounded-md bg-warning-soft p-3 text-sm text-warning">
+      <strong>À vérifier</strong>
+      {#each alerts as alert (alert)}<p>{alert}</p>{/each}
+    </div>
+  {/if}
+  {#if scene.change}<p class="text-sm text-fg-muted">{scene.change}</p>{/if}
+  {#each [[im, "Image · Codex"], [vi, 'Vidéo · Grok Imagine']] as const as [j, title] (title)}
+    {#if j}
+      {@const count=production.takesFor(j.out).length}
+      <div class="grid grid-cols-[80px_minmax(0,1fr)] items-start gap-3 rounded-md bg-app p-3 [overflow-wrap:anywhere]">
+        <Thumb job={j} {onview} />
+        <div class="grid gap-2">
+          <h3 class="text-sm font-semibold">{title}</h3>
+          <JobActions awaitingResult={late} job={j} />
+          {#if count}
+            <Button size="sm" disabled={production.running||late} title={late?'Récupère la demande en attente.':production.running?'Attends la fin de la production.':undefined} onclick={()=>onhistory(j)}>Voir les prises ({count+Number(!!production.ready[j.out])})</Button>
+          {/if}
+          {#if j.kind === 'image' && j.refs.length}<p class="text-xs text-fg-muted">Avec : {j.refs.map(production.refLabel).join(', ')}</p>{/if}
+        </div>
+      </div>
+    {/if}
+  {/each}
+  {#if vi && production.ready[vi.out] && repliques(scene.vid).length}
+  {#key production.pkg?.id+vi.out+production.st(vi).at}
+  <SubtitleEditor {scene}/>
+  {/key}
+  {/if}
+</section>
