@@ -1,21 +1,22 @@
-// Équivalent de chrome.downloads pour l'app : la page envoie le fichier par blocs bornés,
-// la coquille l'écrit sous Téléchargements et ne répond « complete » qu'une fois le fichier fermé.
+// Un fichier n’est confirmé qu’après synchronisation et renommage dans le dossier autorisé.
 import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { type FileHandle, open } from 'node:fs/promises';
-import { dirname, extname, join, resolve } from 'node:path';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { dans, segments } from './chemins.ts';
 
 export const BLOC = 8 * 1024 * 1024;
 const MAX_FICHIER = 64 * 1024 * 1024 * 1024;
-export const EXTENSION_ID = 'studio-desktop';
 
 interface Element {
   filename: string;
   fileSize: number;
+  dossier?: string;
 }
 interface Transfert {
   poignee: FileHandle;
+  dossier?: string;
+  occupe: boolean;
   temporaire: string;
   final: string;
   conflit: 'overwrite' | 'uniquify';
@@ -39,7 +40,7 @@ export class Telechargements {
   private registre: { prochain: number; elements: Record<string, Element> };
 
   constructor(
-    private readonly racine: () => string,
+    private readonly racine: (id?: string) => string,
     private readonly fichierRegistre: string,
   ) {
     try {
@@ -50,22 +51,31 @@ export class Telechargements {
     }
   }
 
-  async ouvrir({ chemin, conflit, taille }: { chemin: unknown; conflit?: unknown; taille: unknown }) {
+  async ouvrir({ chemin, conflit, taille, dossier }: { chemin: unknown; conflit?: unknown; taille: unknown; dossier?: unknown }) {
+    if (dossier !== undefined && typeof dossier !== 'string') throw new Error('Dossier invalide');
+    if (conflit !== undefined && conflit !== 'overwrite' && conflit !== 'uniquify') throw new Error('Conflit invalide');
     const parts = segments(chemin);
     if (!Number.isSafeInteger(taille) || (taille as number) < 0 || (taille as number) > MAX_FICHIER) throw new Error('Taille invalide');
     // Un profil neuf (ou un dossier Téléchargements retiré) n'a pas encore ce dossier.
-    mkdirSync(this.racine(), { recursive: true });
-    const racine = realpathSync(this.racine());
-    const final = resolve(racine, ...parts);
+    const choisi = this.racine(dossier);
+    if (dossier === undefined) mkdirSync(choisi, { recursive: true });
+    const racine = realpathSync(choisi);
+    let parent = racine;
+    // Vérifier chaque parent avant d’y créer le suivant, y compris si un lien existe déjà.
+    for (const segment of parts.slice(0, -1)) {
+      parent = join(parent, segment);
+      if (!existsSync(parent)) mkdirSync(parent);
+      if (!dans(racine, realpathSync(parent))) throw new Error('Chemin refusé');
+    }
+    const final = resolve(parent, parts[parts.length - 1]);
     if (!dans(racine, final)) throw new Error('Chemin refusé');
-    mkdirSync(dirname(final), { recursive: true });
-    // Un lien symbolique dans Téléchargements ne doit pas faire écrire ailleurs.
-    if (!dans(racine, realpathSync(dirname(final)))) throw new Error('Chemin refusé');
     const temporaire = join(dirname(final), `.${randomUUID()}.studio-part`);
     const poignee = await open(temporaire, 'wx', 0o644);
     const id = randomUUID();
     this.transferts.set(id, {
       poignee,
+      occupe: false,
+      dossier,
       temporaire,
       final,
       conflit: conflit === 'overwrite' ? 'overwrite' : 'uniquify',
@@ -77,13 +87,20 @@ export class Telechargements {
 
   async bloc(id: unknown, donnees: unknown) {
     const t = this.transfert(id);
+    if (t.occupe) throw new Error('Transfert occupé');
     if (!(donnees instanceof Uint8Array) || donnees.byteLength > BLOC || t.ecrit + donnees.byteLength > t.taille) {
       await this.annuler(id);
       throw new Error('Bloc invalide');
     }
     try {
-      await t.poignee.write(donnees, 0, donnees.byteLength, t.ecrit);
-      t.ecrit += donnees.byteLength;
+      t.occupe = true;
+      for (let debut = 0; debut < donnees.byteLength; ) {
+        const { bytesWritten } = await t.poignee.write(donnees, debut, donnees.byteLength - debut, t.ecrit);
+        if (!bytesWritten) throw new Error('Écriture incomplète');
+        debut += bytesWritten;
+        t.ecrit += bytesWritten;
+      }
+      t.occupe = false;
     } catch (e) {
       // Disque plein ou dossier retiré : ne rien laisser de partiel.
       await this.annuler(id);
@@ -93,6 +110,8 @@ export class Telechargements {
 
   async terminer(id: unknown) {
     const t = this.transfert(id);
+    if (t.occupe) throw new Error('Transfert occupé');
+    t.occupe = true;
     try {
       if (t.ecrit !== t.taille) throw new Error('Fichier incomplet');
       await t.poignee.sync();
@@ -104,15 +123,17 @@ export class Telechargements {
     this.transferts.delete(id as string);
     const final = t.conflit === 'overwrite' ? t.final : libre(t.final);
     try {
+      const racine = realpathSync(this.racine(t.dossier));
+      if (!dans(racine, realpathSync(dirname(final))) || statSync(t.temporaire).size !== t.taille) throw new Error('Fichier incomplet');
       renameSync(t.temporaire, final);
     } catch (e) {
       rmSync(t.temporaire, { force: true });
       throw e;
     }
     const numero = this.registre.prochain++;
-    this.registre.elements[numero] = { filename: final, fileSize: t.taille };
+    this.registre.elements[numero] = { filename: final, fileSize: t.taille, dossier: t.dossier };
     this.enregistrer();
-    return numero;
+    return { id: numero, nom: basename(final), taille: t.taille };
   }
 
   async annuler(id: unknown) {
@@ -123,19 +144,22 @@ export class Telechargements {
     rmSync(t.temporaire, { force: true });
   }
 
-  /** Forme de chrome.downloads.search : un téléchargement terminé, vérifié sur le disque. */
-  chercher(id: unknown) {
-    const e = typeof id === 'number' ? this.registre.elements[id] : undefined;
-    if (!e) return null;
-    let exists = false;
-    try {
-      exists = statSync(e.filename).isFile();
-    } catch {}
-    return { id, filename: e.filename, fileSize: e.fileSize, exists, state: 'complete', byExtensionId: EXTENSION_ID };
-  }
-
-  chemin(id: unknown) {
-    return this.chercher(id)?.filename ?? null;
+  // Un ancien registre sans identifiant de dossier correspond à Téléchargements.
+  retrouver(id: unknown, relatif: unknown) {
+    const e = typeof id === 'number' && Number.isSafeInteger(id) ? this.registre.elements[id] : undefined;
+    if (!e) throw new Error('Fichier inconnu');
+    const racine = realpathSync(this.racine(e.dossier));
+    const attendu = resolve(racine, ...segments(relatif));
+    if (
+      attendu.normalize() !== e.filename.normalize() ||
+      !dans(racine, attendu) ||
+      !existsSync(attendu) ||
+      realpathSync(attendu).normalize() !== attendu.normalize() ||
+      !statSync(attendu).isFile() ||
+      statSync(attendu).size !== e.fileSize
+    )
+      throw new Error('Fichier introuvable');
+    return attendu;
   }
 
   /** Fichiers en cours d'écriture : la fermeture de l'app attend ou demande confirmation. */

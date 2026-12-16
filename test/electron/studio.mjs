@@ -167,26 +167,20 @@ test('un gros téléchargement arrive entier dans le dossier du film', async () 
     const item = await page.evaluate(async (taille) => {
       const octets = new Uint8Array(taille);
       for (let i = 0; i < taille; i += 1024) octets[i] = (i / 1024) % 251;
-      const url = URL.createObjectURL(new Blob([octets]));
-      const id = await chrome.downloads.download({ url, filename: 'Studio local/Essai/gros.studio-local', conflictAction: 'overwrite' });
-      URL.revokeObjectURL(url);
-      return (await chrome.downloads.search({ id }))[0];
+      const service = window.studio.telechargements;
+      const id = await service.ouvrir({ chemin: 'Studio local/Essai/gros.studio-local', taille, conflit: 'overwrite' });
+      for (let debut = 0; debut < taille; debut += 8 * 1024 * 1024) await service.bloc(id, octets.slice(debut, debut + 8 * 1024 * 1024));
+      return service.terminer(id);
     }, taille);
     const fichier = join(telechargements, 'Studio local', 'Essai', 'gros.studio-local');
-    assert.equal(item.state, 'complete');
-    assert.equal(item.exists, true);
-    assert.equal(item.fileSize, taille);
-    assert.ok(
-      item.filename.endsWith('/Studio local/Essai/gros.studio-local') || item.filename.endsWith('\\Studio local\\Essai\\gros.studio-local'),
-    );
+    assert.deepEqual(item, { id: 1, nom: 'gros.studio-local', taille });
     assert.equal(statSync(fichier).size, taille);
     const octets = readFileSync(fichier);
     assert.equal(octets[1024 * 300], 300 % 251);
     assert.deepEqual(readdirSync(join(telechargements, 'Studio local', 'Essai')), ['gros.studio-local']);
     // Un chemin qui sort du dossier est refusé sans rien écrire.
     const refus = await page.evaluate(async () => {
-      const url = URL.createObjectURL(new Blob(['x']));
-      return chrome.downloads.download({ url, filename: '../evade.txt' }).then(
+      return window.studio.telechargements.ouvrir({ chemin: '../evade.txt', taille: 1 }).then(
         () => 'écrit',
         (e) => e.message,
       );

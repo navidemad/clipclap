@@ -10,6 +10,7 @@ import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
+import { Dossiers } from './dossiers.ts';
 import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee } from './fermeture.ts';
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
@@ -334,7 +335,8 @@ void app.whenReady().then(() => {
   const donnees = app.getPath('userData');
   // Les tests écrivent dans un dossier jetable, jamais dans les Téléchargements de la machine.
   const dossier = () => (!app.isPackaged && process.env.STUDIO_TELECHARGEMENTS) || app.getPath('downloads');
-  const telechargements = new Telechargements(dossier, join(donnees, 'telechargements.json'));
+  const dossiers = new Dossiers(join(donnees, 'sortie.json'), dossier);
+  const telechargements = new Telechargements((id) => dossiers.chemin(id), join(donnees, 'telechargements.json'));
   servir(racine);
   verrouiller();
   menu();
@@ -393,6 +395,7 @@ void app.whenReady().then(() => {
     fenetre: () => fenetre,
     stockage: new Stockage(join(donnees, 'reglages.json')),
     telechargements,
+    dossiers,
     version: app.getVersion(),
     icone: join(racine, 'icon128.png'),
     liaisons,

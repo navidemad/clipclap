@@ -3,6 +3,8 @@ import { codex, grok } from './acpMedia';
 import { castFor, continuitySource } from './continuity';
 import { continuityFrame } from './frames';
 import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
+import type { Dossier } from './platform/contrat';
+import { enregistrer } from './platform/fichiers';
 import { takeKey, takeSource } from './takes';
 /* Production d'un package : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
@@ -23,7 +25,7 @@ import { cleanTitle, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
 import { renderThumbnail } from './thumbnailRender';
 import { alignSpeech, fits, type Timing } from './timing';
-import { errText, pad, safe, sleep, slug, toData } from './util';
+import { errText, pad, safe, slug, toData } from './util';
 
 type Listen = { signal: AbortSignal; progress: (text: string) => void };
 export type Lane = 'gpt' | 'grok';
@@ -108,7 +110,7 @@ class Production {
     this.logFilm(`${j.label} · ${stage}`);
   }
   conn = $state<Record<Site, Conn>>({ claude: 'unknown', gpt: 'unknown', grok: 'unknown' });
-  outDir = $state<FileSystemDirectoryHandle | null>(null);
+  outDir = $state<Dossier | null>(null);
 
   get folder() {
     const p = this.pkg;
@@ -282,85 +284,51 @@ class Production {
 
   /* ---------- dossier de sortie : choisi une fois (ex. D:\Video IA ou Films/Video IA), sinon Téléchargements ---------- */
   async loadOutDir() {
-    this.outDir = (await get<FileSystemDirectoryHandle>('state', '__outDir')) || null;
+    this.outDir = (await window.studio.dossier?.actuel()) ?? null;
+    // Un ancien FileSystemDirectoryHandle ne révèle pas son chemin à Electron. Ne jamais rediriger l'export en silence.
+    if (!this.outDir) {
+      const ancien = await get<{ name: string }>('state', '__outDir');
+      if (ancien?.name) this.outDir = { name: ancien.name, id: '' };
+    }
   }
   async chooseOutDir() {
-    const browser = window as unknown as { showDirectoryPicker?: (o: object) => Promise<FileSystemDirectoryHandle> };
-    if (!browser.showDirectoryPicker) {
-      toast('Ce navigateur ne permet pas de choisir un dossier. Utilise Téléchargements et garde les fichiers ensemble.');
-      return;
-    }
+    if (!window.studio.dossier) return toast('Dans le Studio, choisis un dossier ou garde Téléchargements.');
     try {
-      const h = await browser.showDirectoryPicker({ id: 'studio-out', mode: 'readwrite' });
-      await put('state', '__outDir', h);
+      const h = await window.studio.dossier.choisir();
+      if (!h) return;
       this.outDir = h;
       toast(`Dossier de sortie : ${h.name}`);
       log(`Dossier de sortie choisi : ${h.name}`);
-    } catch (e) {
-      if ((e as Error).name !== 'AbortError') toast(`Choix impossible : ${errText(e)}`);
+    } catch {
+      toast('Choix impossible. Vérifie les droits du dossier puis réessaie.');
     }
   }
   async clearOutDir() {
     try {
-      await put('state', '__outDir', null);
+      if (await get('state', '__outDir')) await put('state', '__outDir', null);
+      await window.studio.dossier.oublier();
+      this.outDir = null;
+      toast('Retour au dossier Téléchargements');
     } catch (e) {
       this.report(e);
-      return;
     }
-    this.outDir = null;
-    toast('Retour au dossier Téléchargements');
   }
-  async dirReady(ask: boolean) {
-    const d = this.outDir as
-      | (FileSystemDirectoryHandle & {
-          queryPermission?: (o: object) => Promise<string>;
-          requestPermission?: (o: object) => Promise<string>;
-        })
-      | null;
-    if (!d) return false;
-    const o = { mode: 'readwrite' };
+  async dirReady() {
+    if (!this.outDir) return true;
     try {
-      if ((await d.queryPermission?.(o)) === 'granted') return true;
-      if (ask) return (await d.requestPermission?.(o)) === 'granted';
-    } catch (_) {}
-    return false;
+      return await window.studio.dossier.verifier(this.outDir.id);
+    } catch {
+      return false;
+    }
   }
   private destination() {
     return { dir: this.outDir, folder: this.folder, root: safe(settings.folder) };
   }
   async writeOut(name: string, blob: Blob, target = this.destination()) {
     const { dir, folder, root } = target;
-    if (dir) {
-      const d = await dir.getDirectoryHandle(folder, { create: true });
-      const w = await (await d.getFileHandle(name, { create: true })).createWritable();
-      try {
-        await w.write(blob);
-        await w.close();
-      } catch (e) {
-        await w.abort().catch(() => {});
-        throw e;
-      }
-      return;
-    }
-    const url = URL.createObjectURL(blob);
-    try {
-      const filename = `${root}/${folder}/${name}`;
-      const id = await chrome.downloads.download({ url, filename, conflictAction: 'overwrite', saveAs: false });
-      const deadline = Date.now() + 120000;
-      while (Date.now() < deadline) {
-        const [item] = await chrome.downloads.search({ id });
-        if (!item || item.state === 'interrupted') break;
-        if (item.state === 'complete') {
-          if (item.exists && item.filename.replaceAll('\\', '/').normalize().endsWith(`/${filename.normalize()}`))
-            return { id, relative: filename };
-          break;
-        }
-        await sleep(250);
-      }
-      throw new Error(`Vérifie le téléchargement de ${name} dans le dossier du film`);
-    } finally {
-      URL.revokeObjectURL(url);
-    }
+    const relative = dir ? `${folder}/${name}` : `${root}/${folder}/${name}`;
+    const { id } = await enregistrer(blob, relative, 'overwrite', dir?.id);
+    return { id, relative };
   }
   private filename(j: Job, blob: Blob) {
     const t = blob.type;
@@ -675,7 +643,7 @@ class Production {
         toast('Demande introuvable. Ajoute le fichier à la main ou relance la tâche.');
         return;
       }
-      if (j.kind === 'video') await this.dirReady(true);
+      if (j.kind === 'video') await this.dirReady();
       this.running = true;
       this.stopFlag = false;
       const progress = this.begin(j, `Recherche de la copie locale de ${this.service(j)}, sans nouvel envoi`);
@@ -836,7 +804,7 @@ class Production {
       if (this.running || !this.steps[n]) return;
       const reason = this.blockedReason(n);
       if (reason) return toast(reason);
-      if (n === 3) await this.dirReady(true);
+      if (n === 3) await this.dirReady();
       const step = this.steps[n];
       const list = this.jobs.filter(step.f);
       this.running = true;
@@ -895,7 +863,7 @@ class Production {
       if (!j || this.running) return;
       const reason = this.blockedJob(j);
       if (reason) return toast(reason);
-      if (j.kind === 'video') await this.dirReady(true);
+      if (j.kind === 'video') await this.dirReady();
       const r = await this.readyState(j);
       if (!r.ok) {
         toast(r.blocked || 'Ajoute les images manquantes.');
@@ -1060,7 +1028,7 @@ class Production {
       };
       try {
         const target = this.destination();
-        if (target.dir && !(await this.dirReady(true))) throw new Error('Autorise le dossier de sortie dans Réglages');
+        if (target.dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages');
         const clips = [];
         const clipSeconds: Record<string, number> = {};
         const videos = new Map(this.jobs.filter((j) => j.kind === 'video').map((j) => [j.n, j]));
@@ -1091,7 +1059,6 @@ class Production {
         };
         for (const clip of clips) await write(clip.name, clip.blob);
         if (track) await write(`musique.${mix.music}`, track);
-        // Avec text/plain, Chrome peut substituer .txt au suffixe demandé (notamment .srt sur Mac).
         const dl = (text: string, name: string) => write(name, new Blob([text], { type: 'application/octet-stream' }));
         await dl(`\uFEFF${srt}`, 'sous-titres.srt');
         const windows = await dl(BAT, 'montage.bat');
@@ -1121,7 +1088,7 @@ class Production {
     return this.exclusive(async () => {
       const job = this.jobs.find((j) => j.id === id && j.kind === 'image');
       if (!job || !this.ready[job.out]) return;
-      if (this.outDir && !(await this.dirReady(true))) throw new Error('Autorise le dossier de sortie dans Réglages');
+      if (this.outDir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages');
       const blob = await this.media(job.out);
       if (!blob) throw new Error('Image manquante. Ajoute-la ou génère-la de nouveau.');
       await this.saveFile(job, blob);
@@ -1135,7 +1102,7 @@ class Production {
       this.backingUp = true;
       try {
         const target = this.destination();
-        if (target.dir && !(await this.dirReady(true))) throw new Error('Autorise le dossier de sortie dans Réglages');
+        if (target.dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages');
         const stored = await get<StoredPkg>('pkgs', this.pkg.id);
         if (!stored) throw new Error('Film introuvable. Rouvre le projet.');
         const files: FilmFiles = new Map<string, Blob>();
@@ -1202,7 +1169,7 @@ class Production {
 
   async saveAll() {
     return this.exclusive(async () => {
-      await this.dirReady(true);
+      await this.dirReady();
       for (const j of this.jobs) {
         const b = await this.media(j.out);
         if (b) await this.saveFile(j, b);

@@ -14,12 +14,10 @@
       },
     },
     notifier: async () => {},
-  };
-  window.chrome = {
-    runtime: { id: 'preview' },
-    downloads: {
-      download: async ({ filename }) => filename,
-      search: async ({ id }) => [{ filename: `/demo/${id}`, state: 'complete', exists: true }],
+    telechargements: {
+      ouvrir: async () => {
+        throw new Error('Ouvre le Studio pour enregistrer ce fichier.');
+      },
     },
   };
 })();

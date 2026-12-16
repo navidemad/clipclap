@@ -1,14 +1,14 @@
-// Dans l'application de bureau, le studio parle à la coquille par chrome.* : ces contrats doivent rester ceux de Chrome.
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { liaison as creerLiaison } from '../desktop/src/demande';
 import { acp } from '../src/lib/acp';
-import { BLOC, chromeDeBureau } from '../src/lib/platform/electron';
+import { BLOC, enregistrer } from '../src/lib/platform/fichiers';
 
 function fauxPont({ echec, ouverture } = {}) {
   const appels = [];
   const recus = [];
   const liaison = { rappel: undefined, postes: [], fermes: [] };
   const pont = {
-    pont: 2,
+    pont: 3,
     liaison: {
       ouvrir: async (rappel) => {
         liaison.rappel = rappel;
@@ -39,7 +39,7 @@ function fauxPont({ echec, ouverture } = {}) {
       },
       terminer: async (id) => {
         appels.push(['terminer', id]);
-        return 7;
+        return { id: 7, nom: 'sauvegarde.studio-local', taille: recus.reduce((n, b) => n + b.byteLength, 0) };
       },
       annuler: async (id) => void appels.push(['annuler', id]),
       chercher: async (id) => (id === 7 ? { id, filename: '/T/a', fileSize: 3, exists: true, state: 'complete' } : null),
@@ -51,7 +51,7 @@ function fauxPont({ echec, ouverture } = {}) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('téléchargements', () => {
@@ -61,13 +61,7 @@ describe('téléchargements', () => {
     const taille = 2 * BLOC + 123;
     const octets = new Uint8Array(taille);
     for (let i = 0; i < taille; i += 4096) octets[i] = (i / 4096) % 251;
-    vi.stubGlobal('fetch', async () => new Response(new Blob([octets])));
-    const chrome = chromeDeBureau(pont, 'studio://app');
-    const id = await chrome.downloads.download({
-      url: 'blob:studio://app/x',
-      filename: 'Studio/Film/sauvegarde.studio-local',
-      conflictAction: 'uniquify',
-    });
+    const { id } = await enregistrer(new Blob([octets]), 'Studio/Film/sauvegarde.studio-local', 'uniquify', undefined, pont);
     expect(id).toBe(7);
     expect(appels[0]).toEqual(['ouvrir', { chemin: 'Studio/Film/sauvegarde.studio-local', conflit: 'uniquify', taille }]);
     expect(recus.map((b) => b.byteLength)).toEqual([BLOC, BLOC, 123]);
@@ -85,27 +79,19 @@ describe('téléchargements', () => {
   // Le studio affiche l'erreur telle quelle : elle doit dire quoi faire, sans le jargon d'Electron.
   test('un disque plein annule le transfert et le dit simplement', async () => {
     const { pont, appels } = fauxPont({ echec: 'ENOSPC: no space left on device, write' });
-    vi.stubGlobal('fetch', async () => new Response(new Blob([new Uint8Array(BLOC + 1)])));
-    const chrome = chromeDeBureau(pont, 'studio://app');
-    await expect(chrome.downloads.download({ url: 'blob:x', filename: 'a.mp4' })).rejects.toThrow(
+    await expect(enregistrer(new Blob([new Uint8Array(BLOC + 1)]), 'a.mp4', 'overwrite', undefined, pont)).rejects.toThrow(
       'Espace disque insuffisant. Libère de la place puis réessaie.',
     );
     expect(appels.at(-1)).toEqual(['annuler', 'transfert']);
   });
-
-  test('une recherche sans résultat rend une liste vide, comme Chrome', async () => {
-    const chrome = chromeDeBureau(fauxPont().pont, 'studio://app');
-    expect(await chrome.downloads.search({ id: 8 })).toEqual([]);
-    expect((await chrome.downloads.search({ id: 7 }))[0]).toMatchObject({ exists: true, fileSize: 3 });
-  });
 });
 
 describe('liaison locale', () => {
-  // acp.ts poste sa demande juste après connectNative : rien ne doit se perdre pendant le lancement de l'hôte.
+  // acp.ts poste sa demande immédiatement : rien ne doit se perdre pendant le lancement de l'hôte.
   test('une demande postée avant l’ouverture part une fois l’hôte lancé, et la réponse arrive à acp.ts', async () => {
     let ouvrir;
     const { pont, liaison } = fauxPont({ ouverture: new Promise((r) => (ouvrir = r)) });
-    vi.stubGlobal('chrome', chromeDeBureau(pont, 'studio://app'));
+    vi.spyOn(window.studio.liaison, 'demander').mockImplementation(creerLiaison(pont.liaison).demander);
     const reponse = acp('codex-text', { text: 'Bonjour', images: [] });
     await Promise.resolve();
     expect(liaison.postes).toEqual([]);
@@ -119,17 +105,15 @@ describe('liaison locale', () => {
     expect(liaison.fermes).toEqual(['port-1']);
   });
 
-  test('une rupture renseigne chrome.runtime.lastError le temps des écouteurs, puis l’efface', async () => {
+  test('une rupture est signalée une seule fois et empêche un résultat tardif', async () => {
     const { pont, liaison } = fauxPont();
-    const chrome = chromeDeBureau(pont, 'studio://app');
-    const port = chrome.runtime.connectNative('fr.studio.acp');
     const vus = [];
-    port.onDisconnect.addListener(() => vus.push(chrome.runtime.lastError?.message));
-    await vi.waitFor(() => expect(liaison.rappel).toBeTypeOf('function'));
+    creerLiaison(pont.liaison).demander({ agent: 'codex', check: true }, (e) => vus.push(e));
+    await vi.waitFor(() => expect(liaison.postes.length).toBe(1));
     liaison.rappel({ fin: true, erreur: 'Native host has exited.' });
-    expect(vus).toEqual(['Native host has exited.']);
-    expect(chrome.runtime.lastError).toBeUndefined();
-    expect(() => port.postMessage({})).toThrow('disconnected');
+    liaison.rappel({ message: { done: true } });
+    expect(vus).toEqual([{ fin: true, erreur: 'Native host has exited.' }]);
+    expect(liaison.fermes).toEqual(['port-1']);
   });
 
   test('des outils encore en téléchargement donnent un message d’attente, pas « liaison indisponible »', async () => {
@@ -137,16 +121,15 @@ describe('liaison locale', () => {
     pont.liaison.ouvrir = async () => {
       throw new Error("Error invoking remote method 'studio:liaison:ouvrir': Error: Outils en cours d’installation");
     };
-    vi.stubGlobal('chrome', chromeDeBureau(pont, 'studio://app'));
+    vi.spyOn(window.studio.liaison, 'demander').mockImplementation(creerLiaison(pont.liaison).demander);
     await expect(acp('codex', { check: true })).rejects.toThrow(/installe ses outils IA.*Réessaie dans quelques minutes/);
   });
 
   test('un port fermé avant la fin du lancement ferme aussi l’hôte, sans lui envoyer la demande', async () => {
     let ouvrir;
     const { pont, liaison } = fauxPont({ ouverture: new Promise((r) => (ouvrir = r)) });
-    const port = chromeDeBureau(pont, 'studio://app').runtime.connectNative('fr.studio.acp');
-    port.postMessage({ agent: 'codex', check: true });
-    port.disconnect();
+    const annuler = creerLiaison(pont.liaison).demander({ agent: 'codex', check: true }, vi.fn());
+    annuler();
     ouvrir();
     await vi.waitFor(() => expect(liaison.fermes).toEqual(['port-1']));
     expect(liaison.postes).toEqual([]);

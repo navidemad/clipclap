@@ -1,6 +1,9 @@
 // Appels de la page vers la coquille. Chaque appel doit venir du cadre principal de la fenêtre du Studio,
 // chargé depuis studio://app : une page tierce ou un cadre intégré ne peut rien demander.
-import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain, Notification, shell } from 'electron';
+import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notification, shell } from 'electron';
+import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
+import { montageCommand } from './commande.ts';
+import type { Dossiers } from './dossiers.ts';
 import type { Liaisons } from './liaison.ts';
 import type { Outils } from './outils.ts';
 import type { Stockage } from './stockage.ts';
@@ -29,6 +32,7 @@ export function brancherPont({
   fenetre,
   stockage,
   telechargements,
+  dossiers,
   version,
   icone,
   liaisons,
@@ -38,6 +42,7 @@ export function brancherPont({
   fenetre: () => BrowserWindow | null;
   stockage: Stockage;
   telechargements: Telechargements;
+  dossiers: Dossiers;
   version: string;
   icone?: string;
   liaisons: Liaisons;
@@ -57,7 +62,13 @@ export function brancherPont({
       if (destinataire && !destinataire.isDestroyed()) destinataire.send('studio:liaison', id, e);
     });
   });
-  gerer('liaison:poster', (id, message) => liaisons.poster(String(id), message));
+  gerer('liaison:poster', (id, message) => {
+    if (!message || typeof message !== 'object' || !('agent' in message) || typeof id !== 'string') throw new Error('Demande invalide');
+    if (Buffer.byteLength(JSON.stringify(message)) > 48 * 1024 * 1024) throw new Error('Demande trop volumineuse');
+    if (message.agent === 'tiktok') demandeTikTok(message);
+    else demande(message);
+    liaisons.poster(id, message);
+  });
   gerer('liaison:fermer', (id) => liaisons.fermer(String(id)));
   // prets() relit le disque : des outils installés lors d'un lancement précédent comptent tout de suite.
   gerer('outils:etat', () => {
@@ -92,14 +103,28 @@ export function brancherPont({
     return stockage.ecrire(objet);
   });
   gerer('stockage:retirer', (cles) => stockage.retirer(clesValides(cles)));
+  gerer('dossier:actuel', () => dossiers.actuel());
+  gerer('dossier:choisir', async () => {
+    const parent = fenetre();
+    if (!parent) throw new Error('Fenêtre fermée');
+    const { canceled, filePaths } = await dialog.showOpenDialog(parent, {
+      title: 'Choisis le dossier des films',
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    return canceled || !filePaths[0] ? null : dossiers.autoriser(filePaths[0]);
+  });
+  gerer('dossier:oublier', () => dossiers.oublier());
+  gerer('dossier:verifier', (id) => typeof id === 'string' && Boolean(dossiers.chemin(id)));
   gerer('telechargements:ouvrir', (demande) => telechargements.ouvrir((demande ?? {}) as { chemin: unknown; taille: unknown }));
   gerer('telechargements:bloc', (id, donnees) => telechargements.bloc(id, donnees));
   gerer('telechargements:terminer', (id) => telechargements.terminer(id));
   gerer('telechargements:annuler', (id) => telechargements.annuler(id));
-  gerer('telechargements:chercher', (id) => telechargements.chercher(id));
-  gerer('telechargements:montrer', (id) => {
-    const chemin = telechargements.chemin(id);
-    if (chemin) shell.showItemInFolder(chemin);
+  gerer('telechargements:script', (id, relatif, copier) => {
+    if (typeof relatif !== 'string' || !/\/montage\.(sh|bat)$/.test(relatif) || typeof copier !== 'boolean')
+      throw new Error('Script inconnu');
+    const chemin = telechargements.retrouver(id, relatif);
+    if (copier) return montageCommand(chemin);
+    shell.showItemInFolder(chemin);
   });
   gerer('notifier', (message) => {
     if (typeof message !== 'string' || !message.trim()) throw new Error('Notification invalide');

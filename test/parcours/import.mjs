@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { lancer, testStudio as test } from './app.mjs';
 
@@ -334,15 +334,47 @@ test('un réglage refusé ne reçoit jamais la confirmation Enregistré', async 
   assert.match(await page.getByRole('alert').innerText(), /enregistr/);
 });
 
-test('annuler le choix du dossier ne confirme aucune écriture', async (page) => {
+test('annuler le choix du dossier ne confirme aucune écriture', async (page, _downloads, app) => {
   await page.getByText('Réglages', { exact: true }).click();
-  await page.evaluate(() => {
-    window.showDirectoryPicker = async () => {
-      throw new DOMException('annulé', 'AbortError');
-    };
+  await app.evaluate(({ dialog }) => {
+    dialog.showOpenDialog = async () => ({ canceled: true, filePaths: [] });
   });
   await page.getByRole('button', { name: /Choisir un dossier/ }).click();
+  assert.equal(await page.evaluate(() => window.studio.dossier.actuel()), null);
   assert.equal(await page.getByText('Enregistré', { exact: true }).count(), 0);
+});
+
+test('le Studio conserve uniquement la référence du dossier choisi et refuse un identifiant périmé', async (page, downloads, app) => {
+  const dossierFilm = resolve(downloads, 'Mes films');
+  await mkdir(dossierFilm);
+  await app.evaluate(({ dialog }, chemin) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chemin] });
+  }, dossierFilm);
+  await page.getByText('Réglages', { exact: true }).click();
+  await page.getByRole('button', { name: 'Choisir un dossier' }).click();
+  await page.getByRole('button', { name: 'Revenir à Téléchargements' }).waitFor();
+  const choix = await page.evaluate(() => window.studio.dossier.actuel());
+  assert.deepEqual(Object.keys(choix).sort(), ['id', 'name']);
+  assert.equal(choix.name, 'Mes films');
+  const recu = await page.evaluate(async (dossier) => {
+    const f = window.studio.telechargements;
+    const id = await f.ouvrir({ dossier, chemin: 'A/image.png', taille: 3 });
+    await f.bloc(id, new Uint8Array([1, 2, 3]));
+    return f.terminer(id);
+  }, choix.id);
+  assert.deepEqual(recu, { id: 1, nom: 'image.png', taille: 3 });
+  assert.deepEqual(await readFile(resolve(dossierFilm, 'A/image.png')), Buffer.from([1, 2, 3]));
+  await page.reload();
+  await page.getByText('Réglages', { exact: true }).click();
+  assert.match(await page.getByLabel('Chemin du film').inputValue(), /^Mes films\//);
+  await page.getByRole('button', { name: 'Revenir à Téléchargements' }).click();
+  await page.getByRole('button', { name: 'Revenir à Téléchargements' }).waitFor({ state: 'hidden' });
+  await assert.rejects(
+    page.evaluate((dossier) => window.studio.telechargements.ouvrir({ chemin: 'ancien.mp4', taille: 0, dossier }), choix.id),
+    /Dossier inaccessible/,
+  );
+  assert.deepEqual(await readdir(downloads), ['Mes films']);
+  assert.deepEqual(await readdir(dossierFilm), ['A']);
 });
 
 test('une confirmation tardive ne masque pas un échec plus récent et le nouvel essai garde le choix', async (page, _downloads, app) => {
@@ -605,12 +637,10 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
     await new Promise((resolve) => (tx.oncomplete = resolve));
     db.close();
     window.attempts = [];
-    for (const [object, key] of [[chrome.runtime, 'connectNative']]) {
-      object[key] = () => {
-        window.attempts.push(key);
-        throw new Error('Envoi interdit');
-      };
-    }
+    window.simuler = (q) => {
+      window.attempts.push(q);
+      throw new Error('Envoi interdit');
+    };
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const discard = page.getByText('Oublier l’ancienne demande', { exact: true });
@@ -747,7 +777,7 @@ test('les délais restent en minutes et le choix des planches survit au recharge
   assert.equal(await page.locator('#sRules').count(), 0);
   assert.ok(await page.getByLabel(/Message envoyé à Grok pour chaque scène/).isVisible());
   // L'application ne doit pas obtenir d'accès direct aux sites des agents.
-  assert.equal(await page.evaluate(() => typeof chrome.tabs), 'undefined');
+  assert.deepEqual(await page.evaluate(() => Object.keys(window.studio.liaison)), ['demander']);
   const violation = await page.evaluate(async () => {
     const blocked = new Promise((resolve) => {
       document.addEventListener('securitypolicyviolation', (e) => resolve(e.effectiveDirective), { once: true });
@@ -992,15 +1022,11 @@ test('la touche Entrée ouvre directement l’import et le mouvement réduit con
 
 test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire', async (page) => {
   await page.evaluate(() => {
-    chrome.runtime.connectNative = () => ({
-      onMessage: { addListener: (fn) => (window.reply = fn) },
-      onDisconnect: { addListener() {} },
-      postMessage() {
-        window.reply({ started: true, stream: true });
-        window.reply({ part: 'Un quai désert.\n'.repeat(30) });
-      },
-      disconnect() {},
-    });
+    window.simuler = (_q, reply) => {
+      window.reply = reply;
+      reply({ started: true, stream: true });
+      reply({ part: 'Un quai désert.\n'.repeat(30) });
+    };
   });
   await page.getByText('Partir d’une transcription').click();
   await page.locator('#cTr').fill('Au bord de la mer');
@@ -1140,16 +1166,11 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     ctx.fillRect(40, 7, 10, 4);
     ctx.fillRect(40, 72, 10, 4);
     const png = canvas.toDataURL().split(',')[1];
-    chrome.runtime.connectNative = () => ({
-      onMessage: { addListener: (fn) => (window.reply = fn) },
-      onDisconnect: { addListener() {} },
-      postMessage() {
-        window.reply({ started: true });
-        window.reply({ part: png });
-        window.reply({ done: true });
-      },
-      disconnect() {},
-    });
+    window.simuler = (_q, reply) => {
+      reply({ started: true });
+      reply({ part: png });
+      reply({ done: true });
+    };
   });
   const image = page.locator('#job-mini img');
   for (const [title, part] of [
@@ -1212,17 +1233,12 @@ test('les deux choix ChatGPT survivent au rechargement et permettent de passer e
   assert.doesNotMatch(await page.getByRole('region', { name: 'Comptes' }).innerText(), /Claude/);
   await page.evaluate((pkg) => {
     window.requests = [];
-    chrome.runtime.connectNative = () => ({
-      onMessage: { addListener: (fn) => (window.reply = fn) },
-      onDisconnect: { addListener() {} },
-      postMessage({ agent }) {
-        window.requests.push(agent);
-        window.reply({ started: true, stream: true });
-        window.reply({ part: window.requests.length === 1 ? 'Le bateau approche.' : pkg });
-        window.reply({ done: true });
-      },
-      disconnect() {},
-    });
+    window.simuler = ({ agent }, reply) => {
+      window.requests.push(agent);
+      reply({ started: true, stream: true });
+      reply({ part: window.requests.length === 1 ? 'Le bateau approche.' : pkg });
+      reply({ done: true });
+    };
   }, film);
   await page.locator('#cTr').fill('Au bord de la mer');
   await page.getByRole('button', { name: /Demander l.adaptation à ChatGPT/ }).click();
@@ -1239,24 +1255,12 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
   await page.addInitScript(() => {
     window.addEventListener('DOMContentLoaded', () => {
       window.requests = [];
-      chrome.runtime.connectNative = () => {
-        let reply;
-        return {
-          onMessage: {
-            addListener(fn) {
-              reply = fn;
-            },
-          },
-          onDisconnect: { addListener() {} },
-          postMessage(q) {
-            window.requests.push(q);
-            const model = q.writing.model || 'a';
-            const models = (window.limited ? ['a'] : ['a', 'b']).map((value) => ({ value, name: value }));
-            const efforts = model === 'a' ? ['low', 'high'] : ['medium'];
-            reply({ done: true, catalog: { plan: 'ChatGPT Plus', models, model, efforts } });
-          },
-          disconnect() {},
-        };
+      window.simuler = (q, reply) => {
+        window.requests.push(q);
+        const model = q.writing.model || 'a';
+        const models = (window.limited ? ['a'] : ['a', 'b']).map((value) => ({ value, name: value }));
+        const efforts = model === 'a' ? ['low', 'high'] : ['medium'];
+        reply({ done: true, catalog: { plan: 'ChatGPT Plus', models, model, efforts } });
       };
     });
   });
@@ -1307,22 +1311,17 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
       window.open = () => {
         throw new Error('aucun onglet attendu');
       };
-      chrome.runtime.connectNative = () => ({
-        onMessage: { addListener: (fn) => (window.reply = fn) },
-        onDisconnect: { addListener() {} },
-        postMessage(message) {
-          window.requests.push(message);
-          const { essai } = message;
-          window.reply({
-            info: { desc: 'Qui ?', author: 'studio', duration: 2 },
-            subs: essai ? [] : subs,
-            video: { index: essai, total: 3 },
-          });
-          window.reply({ part: essai ? clip : broken });
-          window.reply({ done: true });
-        },
-        disconnect() {},
-      });
+      window.simuler = (message, reply) => {
+        window.requests.push(message);
+        const { essai } = message;
+        reply({
+          info: { desc: 'Qui ?', author: 'studio', duration: 2 },
+          subs: essai ? [] : subs,
+          video: { index: essai, total: 3 },
+        });
+        reply({ part: essai ? clip : broken });
+        reply({ done: true });
+      };
     },
     {
       clip,
@@ -1354,16 +1353,11 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   const concepts = await readFile('test/fixtures/concepts.md', 'utf8');
   const simulate = async (responses) =>
     page.evaluate((answers) => {
-      chrome.runtime.connectNative = () => ({
-        onMessage: { addListener: (fn) => (window.reply = fn) },
-        onDisconnect: { addListener() {} },
-        postMessage({ text }) {
-          window.lastRequest = text;
-          window.reply({ part: answers.shift() });
-          window.reply({ done: true });
-        },
-        disconnect() {},
-      });
+      window.simuler = ({ text }, reply) => {
+        window.lastRequest = text;
+        reply({ part: answers.shift() });
+        reply({ done: true });
+      };
     }, responses);
   await simulate(['Le secret est révélé.', film, concepts]);
   await button('Partir d’une transcription').click();

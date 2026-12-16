@@ -1,11 +1,8 @@
-type Agent = 'grok' | 'claude' | 'codex' | 'codex-text' | 'claude-write' | 'codex-write' | 'tiktok';
-export type Catalog = { plan: string; models: { value: string; name: string }[]; model: string; efforts: string[] };
-type Writing = { model?: string; effort?: string; target?: string };
-type Action =
-  | { check: true; writing?: Writing }
-  | { writing?: Writing; text: string; images: string[]; id?: string; duration?: number }
-  | { collect: string }
-  | { url: string; essai: number };
+import type { Action, Agent, Catalog, Evenement } from './platform/contrat';
+
+export type { Catalog } from './platform/contrat';
+
+type Reponse = Record<string, unknown> & { error?: string; catalog?: Catalog };
 type Options = {
   signal?: AbortSignal;
   timeout?: number;
@@ -50,12 +47,7 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
             : 'ChatGPT (Codex)';
   return new Promise((resolve, reject) => {
     if (opts.signal?.aborted) return reject(new Error('Arrêté'));
-    let port: chrome.runtime.Port;
-    try {
-      port = chrome.runtime.connectNative('fr.studio.acp');
-    } catch {
-      return reject(new Error(absent));
-    }
+    let annuler: (() => void) | undefined;
     const parts: string[] = [];
     let finished = false;
     let started = false;
@@ -65,18 +57,18 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
       finished = true;
       clearTimeout(timer);
       opts.signal?.removeEventListener('abort', abort);
-      port.disconnect();
+      annuler?.();
       if (error) reject(new Error(error));
       else resolve({ data: parts.join(''), cut, ...(catalog && { catalog }) });
     }
     const abort = () => finish('Arrêté');
     const timer = setTimeout(() => finish(`${title} ne répond plus. Vérifie la liaison dans Dépannage.`), opts.timeout ?? 30 * 60000);
     opts.signal?.addEventListener('abort', abort, { once: true });
-    port.onDisconnect.addListener(() => {
-      finish(rupture(chrome.runtime.lastError?.message));
-    });
-    port.onMessage.addListener((msg) => {
+    function recevoir(e: Evenement) {
       if (finished) return;
+      if ('fin' in e) return finish(rupture(e.erreur));
+      const msg = e.message as Reponse | undefined;
+      if (msg?.error != null && typeof msg.error !== 'string') return finish(rupture());
       if (agent === 'tiktok' && msg?.error)
         finish(msg.error === 'Échec de la liaison ACP' ? 'Lecture TikTok indisponible. Réessaie, ou dépose le MP4.' : msg.error);
       else if (agent === 'tiktok' && msg?.info && !described) {
@@ -103,12 +95,13 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
         opts.part?.(msg.part);
       } else if (msg?.done && (parts.length || 'check' in action || described)) finish(undefined, msg.cut === true, msg.catalog);
       else finish(`Réponse incomplète de ${title}. Vérifie la liaison dans Dépannage.`);
-    });
+    }
     try {
       const message = { agent, ...action };
       if (new Blob([JSON.stringify(message)]).size > 48 * 1024 * 1024)
         return finish('Envoi trop volumineux. Réduis la taille des images ou le nombre de références.');
-      port.postMessage(message);
+      annuler = window.studio.liaison.demander(message, recevoir);
+      if (finished) annuler();
     } catch {
       finish(absent);
     }
