@@ -1,0 +1,140 @@
+<script lang="ts">
+import Check from '@lucide/svelte/icons/check';
+import Clock from '@lucide/svelte/icons/clock';
+import Flame from '@lucide/svelte/icons/flame';
+import MapPin from '@lucide/svelte/icons/map-pin';
+import MessageSquare from '@lucide/svelte/icons/message-square';
+import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+import Shuffle from '@lucide/svelte/icons/shuffle';
+import SkipForward from '@lucide/svelte/icons/skip-forward';
+import Smile from '@lucide/svelte/icons/smile';
+import type { Snippet } from 'svelte';
+import { type Direction, directions, instructions } from '@/lib/adaptation';
+import { characterStyle } from '@/lib/characterStyles';
+import CharacterIdeas from './CharacterIdeas.svelte';
+import CharacterLibrary from './CharacterLibrary.svelte';
+import { field, label } from './ui';
+import Button from './ui/Button.svelte';
+
+let {
+  styleId = $bindable(),
+  ctype = $bindable(''),
+  options = $bindable<Direction[]>([]),
+  changes = $bindable(''),
+  busy,
+  onchange,
+  actions,
+}: {
+  styleId?: string;
+  ctype?: string;
+  options?: Direction[];
+  changes?: string;
+  busy?: string;
+  onchange?: () => void;
+  actions?: Snippet;
+} = $props();
+
+const selectedStyle = $derived(characterStyle(styleId));
+const icons = { france: MapPin, trash: MessageSquare, drama: Flame, humour: Smile, twist: Shuffle, suite: SkipForward, longue: Clock };
+let library: CharacterLibrary;
+let description: HTMLDialogElement;
+let idea = $state('');
+function describe() {
+  idea = ctype;
+  description.showModal();
+}
+function pick(id?: string, type = ctype) {
+  styleId = id;
+  ctype = type;
+  onchange?.();
+}
+function choose(ids: Direction[]) {
+  options = ids;
+  onchange?.();
+}
+</script>
+
+<div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-5">
+  <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
+  <div class="sticky top-3 grid min-w-0 grid-cols-1 gap-3">
+    <section class="flex min-h-24 items-center gap-3 rounded-card border border-accent/40 bg-acc-soft/50 p-3" aria-label="Personnage choisi" aria-live="polite">
+      {#if selectedStyle}
+        <img src={selectedStyle.image} class="max-h-20 max-w-24 rounded-md object-contain" alt="" />
+      {/if}
+      <div class="grid min-w-0 flex-1 justify-items-start gap-1">
+        <p class="flex items-center gap-1 text-xs text-accent-hover">
+          {#if selectedStyle || ctype.trim()}<Check size={15} aria-hidden="true" />{/if}
+          {selectedStyle ? 'Style choisi' : ctype.trim() ? 'Description libre' : 'Personnage par défaut'}
+        </p>
+        <p class="line-clamp-2 font-semibold wrap-anywhere">{selectedStyle?.name || ctype.trim() || 'Fruit humanoïde'}</p>
+        {#if selectedStyle}
+          {@const current = selectedStyle}
+          <button type="button" class="text-xs text-acc hover:underline" aria-haspopup="dialog" onclick={() => library.show(current)}>Voir le détail</button>
+        {:else if ctype.trim()}
+          <button type="button" class="text-xs text-acc hover:underline" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={describe}>Modifier ma description</button>
+        {/if}
+      </div>
+      {#if selectedStyle || ctype.trim()}
+        {@const reset = selectedStyle && ctype.trim() ? 'Revenir au type libre' : 'Revenir au fruit humanoïde'}
+        <button type="button" class="p-1 text-acc hover:text-ink" disabled={!!busy} title={busy || reset} onclick={() => pick(undefined, selectedStyle ? ctype : '')}>
+          <RotateCcw size={17} aria-hidden="true" /><span class="sr-only">{reset}</span>
+        </button>
+      {/if}
+    </section>
+    <div class="grid grid-cols-1 gap-3 rounded-card border border-line bg-surface p-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-lg font-semibold">Les réglages</h3>
+        {#if options.length}
+          <button type="button" class="flex items-center gap-1 text-xs text-mut hover:text-ink" disabled={!!busy} title={busy} onclick={() => choose([])}>
+            <RotateCcw size={14} aria-hidden="true" />Tout décocher
+          </button>
+        {/if}
+      </div>
+      <div role="group" aria-label="Réglages de l’adaptation" class="grid gap-2">
+        {#each directions as option (option.id)}
+          {@const Icon = icons[option.id]}
+          {@const active = options.includes(option.id)}
+          <button type="button" disabled={!!busy} title={busy || option.text} aria-pressed={active}
+            class="flex min-h-10 items-center gap-2 rounded-control border border-line bg-card px-2.5 py-1 text-left text-sm font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-acc-soft"
+            onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options, option.id])}>
+            <Icon size={16} class="shrink-0 {active ? 'text-accent' : 'text-mut'}" aria-hidden="true" />
+            {option.label}
+            <span class="ml-auto grid size-4 shrink-0 place-items-center rounded-[4px] {active ? 'bg-drama text-on-accent' : 'border border-mut'}">
+              {#if active}<Check size={14} strokeWidth={3} aria-hidden="true" />{/if}
+            </span>
+          </button>
+        {/each}
+      </div>
+      <label class={label}>Une instruction en plus
+        <textarea class="{field} text-sm font-normal" rows="2" placeholder="Ex. La dernière scène se passe à un mariage." disabled={!!busy} bind:value={changes} {onchange}></textarea>
+      </label>
+      <details class="border-t border-line pt-3">
+        <summary class="cursor-pointer text-xs text-acc">Voir ma demande</summary>
+        <div class="mt-2 grid gap-2 text-xs text-mut">
+          <p class="font-semibold wrap-anywhere text-ink">{selectedStyle?.name || ctype.trim() || 'Fruit humanoïde'}</p>
+          {#if selectedStyle}<p>{selectedStyle.prompt}</p>{/if}
+          {#if options.length}<p class="whitespace-pre-line">{instructions(options)}</p>{/if}
+          {#if changes.trim()}<p class="wrap-anywhere whitespace-pre-wrap">{changes}</p>{/if}
+        </div>
+      </details>
+      {@render actions?.()}
+    </div>
+  </div>
+</div>
+
+<dialog bind:this={description} aria-labelledby="describeTitle" onclick={(e) => { if (e.target === description) description.close(); }}
+  class="m-auto w-full max-w-[500px] rounded-2xl bg-panel p-0 text-ink backdrop:bg-black/60">
+  <div class="grid gap-4 p-5">
+    <h2 id="describeTitle" class="text-lg font-semibold">Décris ton personnage</h2>
+    {#if selectedStyle}<p class="text-sm text-mut">Ta description remplacera le style « {selectedStyle.name} ».</p>{/if}
+    <label class={label}>Type de personnage
+      <textarea class="{field} font-normal" rows="3" placeholder="Ex. Un flacon de parfum en costume de soirée" bind:value={idea}></textarea>
+    </label>
+    <CharacterIdeas value={idea} {busy} onpick={(value) => idea = value} />
+    <div class="flex items-center justify-between gap-2">
+      <Button onclick={() => description.close()}>Annuler</Button>
+      <Button variant="primary" disabled={!!busy || !idea.trim()} title={busy || (!idea.trim() ? 'Décris ton personnage ou choisis une idée' : undefined)}
+        onclick={() => { pick(undefined, idea.trim()); description.close(); }}>Utiliser ma description</Button>
+    </div>
+  </div>
+</dialog>

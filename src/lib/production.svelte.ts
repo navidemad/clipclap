@@ -1,0 +1,1439 @@
+import { acp } from './acp';
+import { codex, grok } from './acpMedia';
+import { castFor, continuitySource } from './continuity';
+import { continuityFrame } from './frames';
+import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
+import { takeKey, takeSource } from './takes';
+/* Production d'un package : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
+
+import { type FilmFiles, packFilm } from './backup';
+import { commit, deleteProject, get, keys, projectNameKey, put } from './db';
+import type { Draft } from './draft.svelte';
+import { log, notify, toast } from './feedback.svelte';
+import { mediaResponse, validateMedia } from './media';
+import { type MediaProgress, mediaTitle } from './mediaProgress';
+import { montage } from './montage';
+import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliques, thumbnailFields } from './parse';
+import { os } from './platform';
+import { projectStatus, refLabel } from './refs';
+import { files as prompts, settings, usesWriter } from './settings.svelte';
+import { recognize } from './speech';
+import { type Site, siteName } from './tabs';
+import { cleanTitle, sceneCount } from './text';
+import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
+import { renderThumbnail } from './thumbnailRender';
+import { alignSpeech, fits, type Timing } from './timing';
+import { errText, pad, safe, sleep, slug, toData } from './util';
+
+type Listen = { signal: AbortSignal; progress: (text: string) => void };
+export type Lane = 'gpt' | 'grok';
+export interface Job {
+  id: string;
+  group: 'char' | 'scene' | 'mini';
+  n?: number;
+  name?: string;
+  lane: Lane;
+  kind: 'image' | 'video';
+  label: string;
+  prompt: string;
+  refs: string[];
+  thumbnail?: Thumbnail;
+  charRefs?: string[];
+  duration?: number;
+  out: string;
+  file: string;
+}
+export interface JobState {
+  st?: 'run' | 'done' | 'err' | 'blocked';
+  err?: string;
+  manual?: boolean;
+  at?: number;
+  /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
+  sent?: number;
+  request?: { id: string; tab?: number; illustration?: boolean };
+  pendingResult?: boolean;
+}
+interface PkgState {
+  mix?: Mix;
+  takes?: string[];
+  thumbnail?: Thumbnail;
+  stale?: Record<string, boolean>;
+  timings?: Record<string, Timing[]>;
+  /** Durées mesurées des clips. Absent sur les anciens films. */
+  clipSeconds?: Record<string, number>;
+  jobs: Record<string, JobState>;
+  imagesApproved?: boolean;
+  /** Heure du dernier export des fichiers de montage */
+  exported?: number;
+  exportFolder?: string;
+  script?: { id: number; relative: string };
+}
+export interface StoredPkg {
+  draftId?: string;
+  id: string;
+  title: string;
+  html: string;
+  scenes?: number[];
+  added: number;
+  origin: string;
+}
+export type Conn = 'unknown' | 'checking' | 'ok' | 'bad';
+
+class Production {
+  private logFilm(text: string, error = false) {
+    log(text, error, this.pkg?.id);
+  }
+  pkg = $state<Package | null>(null);
+  state = $state<PkgState>({ jobs: {} });
+  jobs = $state<Job[]>([]);
+  /** Fichier présent par clé de sortie (job.out) */
+  ready = $state<Record<string, boolean>>({});
+  /** Adresse d'aperçu par clé de sortie */
+  urls = $state<Record<string, string>>({});
+  running = $state(false);
+  stopFlag = false;
+  /** Arrêt demandé après la tâche en cours : elle se termine, la suite ne part pas */
+  pausing = $state(false);
+  progress = $state<Partial<Record<Lane | 'montage', MediaProgress>>>({});
+  montageError = $state('');
+  private begin(j: Job, stage: string) {
+    const lane = j.lane;
+    this.progress[lane] = { id: j.id, title: mediaTitle(j, this.jobs), stage, since: Date.now() };
+    return this.progress[lane];
+  }
+  private stage(j: Job, stage: string) {
+    const current = this.progress[j.lane];
+    if (!current) return;
+    current.stage = stage;
+    this.logFilm(`${j.label} · ${stage}`);
+  }
+  conn = $state<Record<Site, Conn>>({ claude: 'unknown', gpt: 'unknown', grok: 'unknown' });
+  outDir = $state<FileSystemDirectoryHandle | null>(null);
+
+  get folder() {
+    const p = this.pkg;
+    return p ? (p.id.startsWith('f-') ? `${safe(p.title)} - ${p.id.slice(2, 14)}` : safe(p.title)) : '';
+  }
+  full = (k: string) => `${this.pkg?.id}:${k}`;
+  private async media(k: string) {
+    if (this.state.stale?.[k]) return;
+    return get<Blob>('media', this.full(k));
+  }
+  st = (j: Job): JobState => this.state.jobs[j.id] || {};
+  producer = (k: string) => this.jobs.find((j) => j.out === k);
+  refLabel = (r: string) => refLabel(r, this.jobs);
+  saveState = () => (this.pkg ? put('state', this.pkg.id, $state.snapshot(this.state)) : Promise.resolve());
+  has = async (k: string) => !!(await this.media(k));
+
+  /* ---------- package -> tâches ---------- */
+  refsFrom(text: string, selfN?: number) {
+    const P = this.pkg;
+    if (!P) return [];
+    const r = norm(text || '');
+    const out: string[] = [];
+    for (const c of P.chars) {
+      const n = norm(c.name);
+      const last = n.split(' ').pop() || '';
+      if (r.includes(n) || (last.length > 3 && r.split(' ').includes(last))) out.push(`char:${n}`);
+    }
+    for (const m of String(text || '').matchAll(/SC[ÈE]NE\s+(\d+)/gi)) if (+m[1] !== selfN) out.push(`scene:${m[1]}`);
+    return [...new Set(out)];
+  }
+  get thumbnail() {
+    const job = this.producer('mini');
+    return job?.thumbnail ?? (this.pkg && thumbnailFields(this.pkg, job?.prompt ?? '', job?.refs ?? []).options);
+  }
+  async setThumbnail(options: Thumbnail) {
+    return this.exclusive(async () => {
+      const job = this.producer('mini');
+      if (!this.pkg || this.running || (job && this.awaitingResult(job))) return false;
+      if (!validThumbnail(options) || options.refs.some((key) => !this.producer(key))) return false;
+      const next = $state.snapshot(this.state);
+      next.thumbnail = options;
+      await put('state', this.pkg.id, next);
+      this.state = next;
+      const updated = this.thumbnailJob(this.pkg);
+      if (updated) this.jobs = [...this.jobs.filter((j) => j.group !== 'mini'), updated];
+      toast('Miniature réglée pour la prochaine génération.');
+      return true;
+    });
+  }
+  buildJobs() {
+    const P = this.pkg;
+    const J: Job[] = [];
+    if (!P) return;
+    for (const c of P.chars)
+      J.push({
+        id: `char:${norm(c.name)}`,
+        group: 'char',
+        lane: 'gpt',
+        kind: 'image',
+        name: cap(c.name),
+        label: `Planche de ${cap(c.name)}`,
+        prompt: c.sheet,
+        refs: [],
+        out: `char:${norm(c.name)}`,
+        file: `00-planche-${slug(c.name)}.png`,
+      });
+    for (const s of P.scenes) {
+      J.push({
+        id: `img:${s.n}`,
+        group: 'scene',
+        n: s.n,
+        lane: 'gpt',
+        kind: 'image',
+        label: `Image de départ, scène ${s.n}`,
+        prompt: s.img,
+        refs: this.refsFrom(`${s.refs} ${s.cont}`, s.n),
+        out: `scene:${s.n}`,
+        file: `${pad(s.n)}-scene-image.png`,
+      });
+      J.push({
+        id: `vid:${s.n}`,
+        group: 'scene',
+        n: s.n,
+        lane: 'grok',
+        kind: 'video',
+        label: `Vidéo, scène ${s.n}`,
+        prompt: s.vid,
+        refs: [`scene:${s.n}`],
+        charRefs: this.refsFrom(s.refs, s.n).filter((k) => k.startsWith('char:')),
+        duration: s.dur,
+        out: `video:${s.n}`,
+        file: `${pad(s.n)}-scene.mp4`,
+      });
+    }
+    const thumbnail = this.thumbnailJob(P);
+    if (thumbnail) J.push(thumbnail);
+    this.jobs = J;
+  }
+  private thumbnailJob(P: Package): Job | undefined {
+    // Miniature : section dédiée du package, sinon dernier prompt du bloc unique
+    const mini = P.others.find((o) => /MINIATURE/i.test(o.title) && o.prompts.length);
+    let prompt = mini?.prompts[0];
+    let refs = mini ? this.refsFrom(mini.lines.find((l) => /R[ée]f[ée]rences|Planches à joindre/i.test(l)) || '') : [];
+    if (!prompt && P.bloc) {
+      const it = P.bloc.items?.find((i) => i.key === 'mini');
+      if (it) {
+        const head = it.body.split('\n')[0];
+        prompt = it.body.split('\n').slice(1).join('\n').trim();
+        refs = (head.match(/PROMPT\s+\d+/g) || [])
+          .map((x) => P.bloc?.items?.find((i) => i.n === +x.split(/\s+/)[1])?.key)
+          .filter((k): k is string => !!k && k !== 'mini');
+      }
+    }
+    if (!prompt && !this.state.thumbnail) return;
+    // Un ancien prompt complet peut déjà demander du texte. Garder ses références, jamais ses consignes de lettrage.
+    const fields = thumbnailFields(P, prompt ?? '', refs);
+    const options = this.state.thumbnail ?? fields.options;
+    const legacy = !this.state.thumbnail && !fields.useModel;
+    if (legacy) {
+      options.moment = P.scenes[0]?.title ?? '';
+    }
+    return {
+      thumbnail: options,
+      id: 'mini',
+      group: 'mini',
+      lane: 'gpt',
+      kind: 'image',
+      label: 'Miniature TikTok',
+      prompt: thumbnailPrompt(prompts.thumbnail, options),
+      refs: legacy && refs.length ? [...new Set(refs)] : options.refs,
+      out: 'mini',
+      file: '99-miniature.png',
+    };
+  }
+
+  /* ---------- aperçus ---------- */
+  // Le package conserve la durée demandée à Grok, même si le clip reçu est plus court.
+  get timeline() {
+    return this.timedScenes(this.state.clipSeconds);
+  }
+  private timedScenes(seconds: PkgState['clipSeconds']) {
+    return (this.pkg?.scenes ?? []).map((scene) => {
+      const key = `video:${scene.n}`;
+      const dur = this.ready[key] && seconds?.[key];
+      if (!dur) return this.ready[key] && this.state.timings?.[key] ? { ...scene, timing: this.state.timings[key] } : scene;
+      // Sous 400 ms, les deux marges du SRT se chevaucheraient.
+      return { ...scene, dur, timing: this.state.timings?.[key], vid: dur <= 0.4 ? '' : scene.vid };
+    });
+  }
+  async refresh() {
+    const ready: Record<string, boolean> = {};
+    for (const j of this.jobs) {
+      const b = await this.media(j.out);
+      ready[j.out] = !!b;
+      if (b && !this.urls[j.out]) this.urls[j.out] = URL.createObjectURL(b);
+    }
+    this.ready = ready;
+  }
+  dropUrl(k: string) {
+    if (this.urls[k]) {
+      URL.revokeObjectURL(this.urls[k]);
+      delete this.urls[k];
+    }
+  }
+  /** Références attendues que ce package ne fabrique pas et qui manquent (partie précédente non importée) */
+  async absent() {
+    const out: string[] = [];
+    for (const r of new Set(this.jobs.flatMap((j) => j.refs.filter((x) => !this.producer(x))))) if (!(await this.has(r))) out.push(r);
+    return out;
+  }
+
+  /* ---------- dossier de sortie : choisi une fois (ex. D:\Video IA ou Films/Video IA), sinon Téléchargements ---------- */
+  async loadOutDir() {
+    this.outDir = (await get<FileSystemDirectoryHandle>('state', '__outDir')) || null;
+  }
+  async chooseOutDir() {
+    const browser = window as unknown as { showDirectoryPicker?: (o: object) => Promise<FileSystemDirectoryHandle> };
+    if (!browser.showDirectoryPicker) {
+      toast('Ce navigateur ne permet pas de choisir un dossier. Utilise Téléchargements et garde les fichiers ensemble.');
+      return;
+    }
+    try {
+      const h = await browser.showDirectoryPicker({ id: 'studio-out', mode: 'readwrite' });
+      await put('state', '__outDir', h);
+      this.outDir = h;
+      toast(`Dossier de sortie : ${h.name}`);
+      log(`Dossier de sortie choisi : ${h.name}`);
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') toast(`Choix impossible : ${errText(e)}`);
+    }
+  }
+  async clearOutDir() {
+    try {
+      await put('state', '__outDir', null);
+    } catch (e) {
+      this.report(e);
+      return;
+    }
+    this.outDir = null;
+    toast('Retour au dossier Téléchargements');
+  }
+  async dirReady(ask: boolean) {
+    const d = this.outDir as
+      | (FileSystemDirectoryHandle & {
+          queryPermission?: (o: object) => Promise<string>;
+          requestPermission?: (o: object) => Promise<string>;
+        })
+      | null;
+    if (!d) return false;
+    const o = { mode: 'readwrite' };
+    try {
+      if ((await d.queryPermission?.(o)) === 'granted') return true;
+      if (ask) return (await d.requestPermission?.(o)) === 'granted';
+    } catch (_) {}
+    return false;
+  }
+  private destination() {
+    return { dir: this.outDir, folder: this.folder, root: safe(settings.folder) };
+  }
+  async writeOut(name: string, blob: Blob, target = this.destination()) {
+    const { dir, folder, root } = target;
+    if (dir) {
+      const d = await dir.getDirectoryHandle(folder, { create: true });
+      const w = await (await d.getFileHandle(name, { create: true })).createWritable();
+      try {
+        await w.write(blob);
+        await w.close();
+      } catch (e) {
+        await w.abort().catch(() => {});
+        throw e;
+      }
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    try {
+      const filename = `${root}/${folder}/${name}`;
+      const id = await chrome.downloads.download({ url, filename, conflictAction: 'overwrite', saveAs: false });
+      const deadline = Date.now() + 120000;
+      while (Date.now() < deadline) {
+        const [item] = await chrome.downloads.search({ id });
+        if (!item || item.state === 'interrupted') break;
+        if (item.state === 'complete') {
+          if (item.exists && item.filename.replaceAll('\\', '/').normalize().endsWith(`/${filename.normalize()}`))
+            return { id, relative: filename };
+          break;
+        }
+        await sleep(250);
+      }
+      throw new Error(`Vérifie le téléchargement de ${name} dans le dossier du film`);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  private filename(j: Job, blob: Blob) {
+    const t = blob.type;
+    const ext = /mp4/.test(t)
+      ? 'mp4'
+      : /webm/.test(t)
+        ? 'webm'
+        : /jpe?g/.test(t)
+          ? 'jpg'
+          : /webp/.test(t)
+            ? 'webp'
+            : j.kind === 'video'
+              ? 'mp4'
+              : 'png';
+    return j.file.replace(/\.\w+$/, `.${ext}`);
+  }
+  async saveFile(j: Job, blob: Blob) {
+    await this.writeOut(this.filename(j, blob), blob);
+  }
+
+  /* ---------- exécution ---------- */
+  async filesFor(j: Job) {
+    const files: { name: string; data: string }[] = [];
+    const names: string[] = [];
+    const add = async (r: string, what: string) => {
+      const b = await this.media(r);
+      if (!b) {
+        if (j.refs.includes(r)) throw new Error('Référence manquante. Ajoute l’image avant de relancer.');
+        return;
+      }
+      files.push({ name: `${r.replace(':', '-').toLowerCase().replace(/ /g, '-')}.png`, data: await toData(b) });
+      names.push(what);
+    };
+    for (const r of j.refs)
+      await add(
+        r,
+        r.startsWith('char:')
+          ? `la planche de référence de ${r.slice(5)}`
+          : `l'image de départ de la scène ${r.slice(6)} (référence de décor uniquement, sans reprendre ses personnages)`,
+      );
+    if (j.kind === 'video' && settings.botRefs)
+      for (const r of j.charRefs || []) await add(r, `la planche de référence de ${r.slice(5)} (pour garder le personnage identique)`);
+    if (j.kind === 'video' && settings.continuity && this.pkg && j.n != null) {
+      const source = continuitySource(this.pkg, j.n);
+      if (source != null) {
+        const clip = await this.media(`video:${source}`);
+        const frame = clip && (await continuityFrame(clip));
+        if (frame) {
+          files.push({ name: `raccord-${source}.jpg`, data: frame });
+          names.push(`une image de la vidéo de la scène ${source} (raccord uniquement)`);
+        } else await add(`scene:${source}`, `l’image de la scène ${source} (raccord uniquement)`);
+      }
+    }
+    return { files, names };
+  }
+  messageFor(j: Job, names: string[]) {
+    if (j.lane === 'gpt') {
+      return names.length
+        ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${j.prompt}`
+        : j.prompt;
+    }
+    let m = String(settings.botTemplate || '')
+      .replace(/\{duree\}/g, String(j.duration))
+      .replace(/\{scene\}/g, String(j.n));
+    if (names.length > 1)
+      m = `Images jointes : 1) image de départ de la scène ; ${names
+        .slice(1)
+        .map((n, i) => `${i + 2}) ${n}`)
+        .join(' ; ')}.\n\n${m}`;
+    const cast = this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
+    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => j.prompt) : `${m}\n\n${j.prompt}`;
+    return [prompts.imagine, cast && `Personnages et voix du film\n${cast}`, scene].filter(Boolean).join('\n\n');
+  }
+  private connectionRevision = 0;
+  // Un contrôle des images ne garantit pas que la liaison sait aussi écrire avec Codex.
+  resetWriterChecks() {
+    this.connectionRevision++;
+    if (this.conn.grok === 'checking') this.conn.grok = 'unknown';
+    this.conn.gpt = this.conn.claude = 'unknown';
+  }
+  service(j: Job) {
+    return siteName(j.lane);
+  }
+  async checkConnections() {
+    const revision = ++this.connectionRevision;
+    for (const site of ['gpt', 'grok', 'claude'] as const) {
+      if (revision !== this.connectionRevision) return;
+      if (site === 'claude' && !usesWriter('claude')) continue;
+      this.conn[site] = 'checking';
+      try {
+        const agent = site === 'grok' ? 'grok' : site === 'claude' ? 'claude' : usesWriter('chatgpt') ? 'codex-text' : 'codex';
+        await acp(agent, { check: true }, { timeout: 60000 });
+        if (revision === this.connectionRevision) this.conn[site] = 'ok';
+      } catch (e) {
+        if (revision !== this.connectionRevision) return;
+        this.conn[site] = 'bad';
+        log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
+      }
+    }
+  }
+  takesFor(out: string) {
+    return this.state.takes?.filter((key) => takeSource(key) === out) ?? [];
+  }
+  async takeFile(key: string) {
+    if (takeSource(key) && this.state.takes?.includes(key)) return this.media(key);
+  }
+  async deleteTake(key: string) {
+    return this.exclusive(async () => {
+      if (!this.pkg || !takeSource(key) || !this.state.takes?.includes(key)) return;
+      const next = $state.snapshot(this.state);
+      next.takes = next.takes?.filter((k) => k !== key);
+      if (next.timings) delete next.timings[key];
+      await commit([['state', this.pkg.id, next]], 'save', [this.full(key)]);
+      this.state = next;
+      return true;
+    });
+  }
+  async chooseTake(out: string, key: string) {
+    return this.exclusive(async () => {
+      const job = this.producer(out);
+      if (!job || takeSource(key) !== out || this.awaitingResult(job)) return;
+      const blob = await this.takeFile(key);
+      if (!blob) throw new Error('Prise introuvable. Choisis une autre prise.');
+      await this.storeMedia(job, blob, true, key);
+      toast('Prise retenue. Vérifie les raccords du film.');
+      return true;
+    });
+  }
+  private async storeMedia(j: Job, blob: Blob, manual = false, selected?: string) {
+    if (!this.pkg) throw new Error('Film fermé');
+    if (!manual) this.stage(j, 'Vérification du fichier reçu');
+    const seconds = await validateMedia(blob, j.kind);
+    // Dernier point d’arrêt avant la transaction qui invalide les descendants.
+    if (!manual && this.stopFlag) throw new Error('Arrêté');
+    const next = $state.snapshot(this.state);
+    if (j.kind === 'image') delete next.imagesApproved;
+    next.stale ??= {};
+    delete next.stale[j.out];
+    // Un fichier remplacé rend ses descendants obsolètes, même après réouverture.
+    // L’historique, les médias et les dépendances basculent dans une transaction.
+    const changed = new Set([j.out]);
+    if (this.ready[j.out] || j.group === 'char') {
+      const children = new Map<string, Job[]>();
+      for (const child of this.jobs) {
+        for (const ref of [...child.refs, ...(child.charRefs ?? [])]) {
+          const group = children.get(ref) ?? [];
+          group.push(child);
+          children.set(ref, group);
+        }
+      }
+      for (const parent of changed) {
+        for (const child of children.get(parent) ?? []) {
+          if (changed.has(child.out)) continue;
+          changed.add(child.out);
+          if (this.ready[child.out]) next.stale[child.out] = true;
+          delete next.jobs[child.id];
+        }
+      }
+    }
+    const archives: Parameters<typeof commit>[0] = [];
+    const remove: string[] = [];
+    for (const out of changed) {
+      if (!this.ready[out] || !/^(scene|video):\d+$/.test(out)) continue;
+      const previous = await this.media(out);
+      if (!previous) continue;
+      const key = takeKey(out);
+      next.takes ??= [];
+      next.takes.unshift(key);
+      if (next.timings?.[out]) next.timings[key] = next.timings[out];
+      archives.push(['media', this.full(key), previous]);
+      if (out !== j.out) remove.push(this.full(out));
+    }
+    for (const key of changed)
+      if (key.startsWith('video:')) {
+        if (next.clipSeconds) delete next.clipSeconds[key];
+        if (next.timings) delete next.timings[key];
+        delete next.exported;
+        delete next.exportFolder;
+        delete next.script;
+      }
+    if (seconds) {
+      next.clipSeconds ??= {};
+      next.clipSeconds[j.out] = seconds;
+    }
+    if (selected) {
+      next.takes = next.takes?.filter((k) => k !== selected);
+      if (next.timings?.[selected]) {
+        next.timings[j.out] = next.timings[selected];
+        delete next.timings[selected];
+      }
+      remove.push(this.full(selected));
+    }
+    if (!manual && this.stopFlag) throw new Error('Arrêté');
+    if (!manual) this.stage(j, 'Enregistrement dans le film');
+    next.jobs[j.id] = { st: 'done', at: Date.now(), manual };
+    await commit([...archives, ['media', this.full(j.out), blob], ['state', this.pkg.id, next]], 'save', remove);
+    this.state = next;
+    for (const key of changed) {
+      this.dropUrl(key);
+      this.ready[key] = false;
+    }
+    this.ready[j.out] = true;
+    this.urls[j.out] = URL.createObjectURL(blob);
+    // Les références restent dans le studio. Seules les vidéos rejoignent automatiquement le montage.
+    if (j.kind === 'image') return;
+    try {
+      if (!manual) this.stage(j, 'Copie de la vidéo dans le dossier du film');
+      await this.saveFile(j, blob);
+    } catch (e) {
+      this.deliveryError = `Fichier gardé dans le studio. Vérifie le dossier et clique sur « Télécharger tous les fichiers » (${errText(e)}).`;
+      this.logFilm(this.deliveryError, true);
+    }
+  }
+  private mediaRequest?: AbortController;
+  async runJob(j: Job) {
+    const previous = this.awaitingResult(j) ? this.st(j) : undefined;
+    try {
+      return await this.generateJob(j, previous);
+    } catch (error) {
+      // Même si IndexedDB refuse le tout premier enregistrement, la carte doit quitter « en cours ».
+      if (this.st(j).st === 'run') this.state.jobs[j.id] = previous ?? { st: 'err', err: errText(error) };
+      throw error;
+    } finally {
+      delete this.progress[j.lane];
+    }
+  }
+  private async generateJob(j: Job, previous?: JobState) {
+    // Une relance peut échouer pendant la préparation. Garder la demande précédente jusque-là.
+    this.state.jobs[j.id] = { ...previous, st: 'run' };
+    await this.saveState();
+    const progress = this.begin(j, j.refs.length ? 'Préparation des références' : 'Préparation de la consigne');
+    this.logFilm(`Début : ${j.label}`);
+    let submission: JobState | undefined;
+    const { files, names } = await this.filesFor(j);
+    progress.references = files.length;
+    const prompt = this.messageFor(j, names);
+    try {
+      if (this.stopFlag) throw new Error('Arrêté');
+      progress.stage = `Connexion à ${this.service(j)}`;
+      // Enregistrer l'identifiant avant l'envoi pour retrouver la copie après une interruption.
+      const request = { id: crypto.randomUUID(), illustration: j.group === 'mini' };
+      const sent = Date.now();
+      this.state.jobs[j.id] = { st: 'run', sent, request };
+      await this.saveState();
+      if (this.stopFlag) throw new Error('Arrêté');
+      submission = { sent, request, pendingResult: true };
+      const minutes = j.lane === 'grok' ? +settings.botTimeout : +settings.imgTimeout;
+      const resp = await this.requestMedia(j, {
+        cmd: 'run',
+        requestId: request.id,
+        prompt,
+        files,
+        ...(j.kind === 'video' && { duration: j.duration }),
+        timeout: minutes * 60000,
+      });
+      if (!resp.ok) {
+        if (resp.submitted === false) submission = undefined;
+        throw new Error(resp.error);
+      }
+      if (this.stopFlag) throw new Error('Arrêté');
+      await this.receive(j, resp.results, request.illustration);
+      return true;
+    } catch (e) {
+      const err = this.stopFlag ? 'Arrêté' : this.lateText(j, errText(e));
+      this.logFilm(`Erreur (${j.label}) : ${err}`, true);
+      this.state.jobs[j.id] = (!submission && previous) || { st: 'err', err, ...submission };
+    }
+    await this.saveState();
+    return false;
+  }
+  private async requestMedia(j: Job, command: Parameters<typeof codex>[0]) {
+    this.mediaRequest = new AbortController();
+    try {
+      const video = j.kind === 'video';
+      const send = video ? grok : codex;
+      return await send(command, this.mediaRequest.signal, (phase) => {
+        if (phase === 'receiving') this.stage(j, video ? 'Réception de la vidéo' : 'Réception de l’image');
+        else if (command.cmd === 'run')
+          this.stage(j, `Demande envoyée à ${video ? 'Grok Build' : 'Codex'} · Délai réglé à ${command.timeout / 60000} min`);
+      });
+    } finally {
+      this.mediaRequest = undefined;
+    }
+  }
+  private async receive(j: Job, results: unknown[], illustration = false) {
+    const r = results[results.length - 1] as { url?: string; data?: string | null } | undefined;
+    if (!r?.url) throw new Error('Résultat média manquant');
+    this.stage(j, 'Lecture du fichier reçu');
+    let blob = await mediaResponse(r.data || r.url);
+    // Les demandes antérieures à la composition locale rendaient une image déjà titrée.
+    if (illustration && j.thumbnail && !this.stopFlag) {
+      this.stage(j, 'Ajout du titre');
+      blob = await renderThumbnail(blob, j.thumbnail);
+    }
+    if (this.stopFlag) throw new Error('Arrêté');
+    await this.storeMedia(j, blob);
+    this.logFilm(`Terminé : ${j.label}`);
+  }
+  /** Un délai dépassé ne dit pas que le site a échoué : seulement que le studio n'a rien reçu à temps */
+  private lateText(j: Job, err: string) {
+    const min = err.match(/Délai dépassé sans résultat \((\d+) min\)/)?.[1];
+    if (!min) return err;
+    return `${j.kind === 'image' ? 'Image' : 'Vidéo'} non reçue après ${min} min. Essaie de récupérer la copie locale.`;
+  }
+  /** Va chercher le résultat d'une demande déjà envoyée (délai dépassé, studio fermé entre-temps), sans la renvoyer */
+  async collectOne(id: string) {
+    return this.exclusive(async () => {
+      const j = this.jobs.find((x) => x.id === id);
+      if (!j || this.running) return;
+      const before = this.st(j);
+      if (!before.request || before.request.tab != null) {
+        toast('Demande introuvable. Ajoute le fichier à la main ou relance la tâche.');
+        return;
+      }
+      if (j.kind === 'video') await this.dirReady(true);
+      this.running = true;
+      this.stopFlag = false;
+      const progress = this.begin(j, `Recherche de la copie locale de ${this.service(j)}, sans nouvel envoi`);
+      this.logFilm(`${j.label} · ${progress.stage}`);
+      try {
+        const resp = await this.requestMedia(j, { cmd: 'collect', requestId: before.request.id });
+        if (this.stopFlag) throw new Error('Arrêté');
+        if (!resp.ok) throw new Error(resp.error);
+        await this.receive(j, resp.results, before.request.illustration);
+        toast(`Récupéré : ${j.label}`);
+      } catch (e) {
+        const err = errText(e);
+        this.logFilm(`Récupération impossible (${j.label}) : ${err}`, true);
+        this.state.jobs[j.id] = {
+          st: 'err',
+          err: this.stopFlag ? 'Arrêté' : err,
+          sent: before.sent,
+          request: before.request,
+          pendingResult: true,
+        };
+        await this.saveState();
+      } finally {
+        delete this.progress[j.lane];
+        this.running = false;
+        this.pausing = false;
+        await this.refresh();
+      }
+    });
+  }
+  async readyState(j: Job) {
+    if (!j.prompt && j.kind === 'video') return { blocked: 'Pas de prompt vidéo. Ajoute la vidéo à la main.' };
+    if (!j.prompt && j.group === 'scene') return { blocked: 'Pas de prompt image. Ajoute cette image à la main.' };
+    if (!j.prompt) return { blocked: 'Pas de prompt pour cette planche. Copie-la depuis un autre film ou ajoute un fichier.' };
+    for (const r of j.refs) {
+      if (await this.has(r)) continue;
+      const p = this.producer(r);
+      if (p && ['err', 'blocked'].includes(this.st(p).st || ''))
+        return { blocked: `« ${p.label} » est en échec ou bloquée. Corrige-la d’abord.` };
+      return { blocked: `Il manque ${this.refLabel(r)}. Ajoute cette image avant de continuer.` };
+    }
+    return { ok: true };
+  }
+
+  async keepPrevious(id: string) {
+    return this.exclusive(async () => {
+      const job = this.jobs.find((j) => j.id === id);
+      if (!this.pkg || !job || !this.awaitingResult(job)) return;
+      const next = $state.snapshot(this.state);
+      if (this.ready[job.out]) next.jobs[id] = { st: 'done' };
+      else delete next.jobs[id];
+      await put('state', this.pkg.id, next);
+      this.state = next;
+    });
+  }
+  awaitingResult(j: Job) {
+    const state = this.st(j);
+    return state.st === 'err' && state.pendingResult;
+  }
+  async lane(list: Job[]) {
+    const pending = new Map<string, Job>();
+    for (const j of list) if (!this.ready[j.out]) pending.set(j.out, j);
+    const consumers = new Map<string, Job[]>();
+    const missing = new Map<Job, number>();
+    const queue: Job[] = [];
+    for (const j of pending.values()) {
+      const deps = j.refs.filter((r) => pending.has(r));
+      missing.set(j, deps.length);
+      if (!deps.length) queue.push(j);
+      for (const r of deps) {
+        const children = consumers.get(r) ?? [];
+        children.push(j);
+        consumers.set(r, children);
+      }
+    }
+    for (const j of queue) {
+      if (this.stopFlag || this.pausing) return;
+      pending.delete(j.out);
+      const r = await this.readyState(j);
+      if (this.stopFlag || this.pausing) return;
+      if (r.ok) {
+        const success = await this.runJob(j);
+        // Un refus de compte ou une génération incertaine concerne toute la file vidéo.
+        if (this.awaitingResult(j) || (j.kind === 'video' && !success)) return;
+      } else this.state.jobs[j.id] = { st: 'blocked', err: r.blocked };
+      for (const child of consumers.get(j.out) ?? []) {
+        const left = (missing.get(child) ?? 1) - 1;
+        missing.set(child, left);
+        if (!left) queue.push(child);
+      }
+    }
+    for (const j of pending.values()) {
+      this.state.jobs[j.id] = {
+        st: 'blocked',
+        err: 'Des scènes dépendent les unes des autres. Ajoute une image à la main pour débloquer la suite.',
+      };
+    }
+    await this.saveState();
+  }
+  /** Trois étapes, chacune avec son bouton : 1 planches, 2 images des scènes + miniature (Codex), 3 vidéos (Grok). */
+  readonly steps: Record<number, { name: string; f: (j: Job) => boolean }> = {
+    1: { name: 'les planches', f: (j) => j.group === 'char' },
+    2: { name: 'les images des scènes et la miniature', f: (j) => j.lane === 'gpt' && j.group !== 'char' },
+    3: { name: 'les vidéos', f: (j) => j.lane === 'grok' },
+  };
+  stepDone = (n: number) => this.jobs.filter(this.steps[n].f).every((j) => this.ready[j.out]);
+  hasStep = (n: number) => this.jobs.some(this.steps[n].f);
+  get imagesReady() {
+    return this.stepDone(1) && this.stepDone(2) && !this.jobs.some((j) => j.kind === 'image' && this.awaitingResult(j));
+  }
+  async approveImages() {
+    return this.exclusive(async () => {
+      if (!this.pkg || !this.imagesReady) return;
+      const next = $state.snapshot(this.state);
+      next.imagesApproved = true;
+      await put('state', this.pkg.id, next);
+      this.state = next;
+      toast('Images validées. Tu peux lancer les vidéos.');
+    });
+  }
+  /** Même ordre pour le bouton de l’étape, une carte et la relance d’une demande. */
+  blockedReason(step: number, retry?: string) {
+    const waiting = this.jobs.find((j) => j.id !== retry && this.awaitingResult(j));
+    if (waiting) return `Récupère d’abord le résultat de « ${waiting.label} ».`;
+    if (step > 1 && !this.stepDone(1)) return 'Termine d’abord les planches.';
+    if (step === 3) {
+      if (!this.imagesReady) return 'Termine d’abord les images du film.';
+      if (!this.state.imagesApproved) return 'Valide les images en haut de la page.';
+    }
+  }
+  blockedJob(j: Job) {
+    return this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
+  }
+  report(e: unknown) {
+    const text = `Opération interrompue (${errText(e)}). Vérifie les fichiers et réessaie.`;
+    this.logFilm(text, true);
+    toast(text);
+  }
+  private deliveryError = '';
+  occupied = false;
+  private async exclusive<T>(action: () => Promise<T>) {
+    if (this.occupied) {
+      toast("Attends la fin de l'opération en cours avant de continuer.");
+      return;
+    }
+    this.deliveryError = '';
+    this.occupied = true;
+    try {
+      return await action();
+    } catch (e) {
+      this.report(e);
+    } finally {
+      if (this.deliveryError) toast(this.deliveryError);
+      this.occupied = false;
+    }
+  }
+  async runStep(n: number) {
+    return this.exclusive(async () => {
+      if (this.running || !this.steps[n]) return;
+      const reason = this.blockedReason(n);
+      if (reason) return toast(reason);
+      if (n === 3) await this.dirReady(true);
+      const step = this.steps[n];
+      const list = this.jobs.filter(step.f);
+      this.running = true;
+      this.stopFlag = false;
+      this.pausing = false;
+      for (const j of list) if (['err', 'blocked', 'run'].includes(this.st(j).st || '')) this.state.jobs[j.id] = {};
+      this.logFilm(`Étape ${n} : le studio génère ${step.name}`);
+      try {
+        await this.saveState();
+        await this.lane(list);
+        const paused = this.pausing;
+        await this.refresh();
+        const pending = list.find((j) => this.awaitingResult(j));
+        if (pending && !this.stopFlag) {
+          const message = `${pending.label} · Récupère le résultat avant de continuer.`;
+          this.logFilm(message);
+          notify(`${this.pkg?.title || 'Film'} · ${message}`);
+          toast(message);
+          return;
+        }
+        const left = list.filter((j) => !this.ready[j.out]).length;
+        const halted = this.stopFlag
+          ? 'Arrêté'
+          : paused && left
+            ? 'Arrêté après la tâche en cours : le reste attend ton prochain lancement'
+            : '';
+        this.logFilm(halted || (left ? `Étape ${n} terminée, ${left} fichier(s) manquant(s)` : `Étape ${n} terminée`));
+        if (!halted)
+          notify(
+            `${this.pkg?.title || 'Film'} : ${
+              left
+                ? `${left} fichier(s) à régler avant de continuer`
+                : n === 3
+                  ? 'vidéos prêtes, tu peux préparer le montage'
+                  : `étape ${n} terminée, vérifie le résultat`
+            }`,
+          );
+        toast(
+          halted
+            ? halted
+            : left
+              ? `${left} à refaire avant de continuer`
+              : n === 3
+                ? 'Vidéos prêtes ! Tu peux préparer le montage.'
+                : "Vérifie le résultat, puis passe à l'étape suivante.",
+        );
+      } finally {
+        this.running = false;
+        this.pausing = false;
+      }
+    });
+  }
+  async runOne(id: string) {
+    return this.exclusive(async () => {
+      const j = this.jobs.find((x) => x.id === id);
+      if (!j || this.running) return;
+      const reason = this.blockedJob(j);
+      if (reason) return toast(reason);
+      if (j.kind === 'video') await this.dirReady(true);
+      const r = await this.readyState(j);
+      if (!r.ok) {
+        toast(r.blocked || 'Ajoute les images manquantes.');
+        return;
+      }
+      this.running = true;
+      this.stopFlag = false;
+      try {
+        const ok = await this.runJob(j);
+        if (!ok && !this.stopFlag) notify(`${this.pkg?.title || 'Film'} : ${j.label} à régler`);
+      } finally {
+        this.running = false;
+        this.pausing = false;
+        await this.refresh();
+      }
+    });
+  }
+  /** La tâche en cours va au bout (une demande partie ne s'annule pas sur le site), la suite ne démarre pas */
+  pauseAfter() {
+    if (!this.running || this.pausing) return;
+    this.pausing = true;
+    this.logFilm('Arrêt demandé après la tâche en cours');
+  }
+  async stopAll() {
+    this.stopFlag = true;
+    this.mediaRequest?.abort();
+    this.logFilm('Arrêt demandé');
+    toast('Arrêt en cours…');
+  }
+  async copySheets(source: string) {
+    return this.exclusive(async () => {
+      if (!this.pkg || !source || source === this.pkg.id) return;
+      let count = 0;
+      for (const j of this.jobs) {
+        if (j.group !== 'char' || this.ready[j.out]) continue;
+        const key = source === 'legacy' ? j.out : `${source}:${j.out}`;
+        const blob = await get<Blob>('media', key);
+        if (!blob) continue;
+        await this.storeMedia(j, blob, true);
+        count++;
+      }
+      toast(
+        count
+          ? `Planches copiées : ${count}. Vérifie les personnages avant de continuer.`
+          : 'Aucune planche manquante de même nom. Choisis un autre film.',
+      );
+    });
+  }
+  async replaceMedia(k: string, f: File | Blob | undefined) {
+    return this.exclusive(async () => {
+      if (!f) return;
+      const j = this.producer(k);
+      if (!j) return;
+      await this.storeMedia(j, f, true);
+      toast('Fichier ajouté');
+      this.logFilm(`Fichier ajouté à la main : ${j.label}`);
+      return true;
+    });
+  }
+
+  /* ---------- export montage ---------- */
+  async alignFilm(signal: AbortSignal, progress: (text: string) => void) {
+    return this.exclusive(async () => {
+      const pending = this.timeline.filter((s) => this.ready[`video:${s.n}`] && !s.timing && repliques(s.vid).length);
+      const review: number[] = [];
+      let saved = 0;
+      for (const scene of pending) {
+        if (signal.aborted) break;
+        try {
+          const result = await this.timeScene(scene.n, { signal, progress: (text) => progress(`Scène ${scene.n} · ${text}`) });
+          if (result?.saved) saved++;
+          if (!result?.saved || result.approximate) review.push(scene.n);
+        } catch (e) {
+          if (signal.aborted) break;
+          this.logFilm(errText(e), true);
+          review.push(scene.n);
+        }
+      }
+      return `${signal.aborted ? 'Écoute arrêtée. ' : ''}Scènes calées · ${saved}.${review.length ? ' À écouter ou ajuster dans Sous-titres · scènes ' + review.join(', ') : ''}`;
+    });
+  }
+  async setTiming(n: number, choice: Timing[] | undefined | Listen) {
+    return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
+  }
+  private async timeScene(n: number, choice: Timing[] | undefined | Listen) {
+    const scene = this.timeline.find((s) => s.n === n);
+    const key = `video:${n}`;
+    if (!this.pkg || !scene || !this.ready[key]) return;
+    const lines = repliques(scene.vid);
+    let timing: Timing[] | undefined;
+    let approximate = false;
+    if (choice && !Array.isArray(choice)) {
+      const blob = await this.media(key);
+      if (!blob) return;
+      const result = await recognize(blob, choice.progress, { signal: choice.signal, timestamps: true });
+      choice.signal.throwIfAborted();
+      const match = alignSpeech(lines, result, scene.dur);
+      if (!match)
+        return { message: 'La voix et les répliques ne correspondent pas assez. Les temps sont conservés. Ajuste-les ci-dessous.' };
+      timing = match.times;
+      approximate = match.approximate;
+    } else timing = choice;
+    if (timing && !fits(timing, lines.length, scene.dur))
+      return { message: 'Vérifie l’ordre des temps. Laisse au moins un dixième de seconde par réplique, sans chevauchement.' };
+    const next = $state.snapshot(this.state);
+    next.timings ??= {};
+    if (timing) next.timings[key] = timing;
+    else delete next.timings[key];
+    delete next.exported;
+    delete next.exportFolder;
+    delete next.script;
+    await put('state', this.pkg.id, next);
+    this.state = next;
+
+    return {
+      saved: true,
+      approximate,
+      message: approximate
+        ? 'Calage approché. Réécoute la scène et ajuste les temps si besoin.'
+        : 'Temps enregistrés. Vérifie le résultat dans l’aperçu.',
+    };
+  }
+  get mix() {
+    return this.state.mix ?? defaultMix;
+  }
+  async track() {
+    const file = await this.media('music');
+    if (!file) throw new Error('Musique introuvable. Choisis un nouveau fichier.');
+    return file;
+  }
+  async setMix(value: Mix, file?: Blob) {
+    return this.exclusive(async () => {
+      if (!this.pkg) return;
+      const mix = checkedMix(value);
+      const writes: Parameters<typeof commit>[0] = [];
+      if (mix.music) {
+        const blob = file ?? (await this.track());
+        if ((await checkTrack(blob)) !== mix.music) throw new Error('Format de musique incorrect. Choisis un autre fichier.');
+        if (file) writes.push(['media', this.full('music'), file]);
+      }
+      const next = $state.snapshot(this.state);
+      next.mix = mix;
+      delete next.exported;
+      delete next.exportFolder;
+      delete next.script;
+      await commit([...writes, ['state', this.pkg.id, next]], 'save', mix.music ? [] : [this.full('music')]);
+      this.state = next;
+      toast('Réglages enregistrés. Prépare le montage pour les appliquer.');
+      return true;
+    });
+  }
+  async exportMontage() {
+    return this.exclusive(async () => {
+      if (!this.pkg) return;
+      this.running = true;
+      this.montageError = '';
+      this.progress.montage = { id: 'montage', title: 'Préparation du montage', stage: 'Accès au dossier du film', since: Date.now() };
+      const live = this.progress.montage;
+      const show = (stage: string) => {
+        live.stage = stage;
+        this.logFilm(`Montage · ${stage}`);
+      };
+      try {
+        const target = this.destination();
+        if (target.dir && !(await this.dirReady(true))) throw new Error('Autorise le dossier de sortie dans Réglages');
+        const clips = [];
+        const clipSeconds: Record<string, number> = {};
+        const videos = new Map(this.jobs.filter((j) => j.kind === 'video').map((j) => [j.n, j]));
+        for (const [index, scene] of this.pkg.scenes.entries()) {
+          show(`Vérification de la vidéo ${index + 1} sur ${this.pkg.scenes.length} · Scène ${scene.n}`);
+          const j = videos.get(scene.n);
+          const blob = j && (await this.media(j.out));
+          if (!j || !blob) throw new Error(`Ajoute la vidéo de la scène ${scene.n}`);
+          const seconds = await validateMedia(blob, 'video');
+          if (seconds) clipSeconds[j.out] = seconds;
+          clips.push({ name: this.filename(j, blob), blob });
+        }
+        show('Préparation des sous-titres et des scripts Mac et Windows');
+        const timeline = this.timedScenes(clipSeconds);
+        const srt = buildSrt(timeline);
+        const mix = checkedMix(this.mix);
+        const track = mix.music && mix.volume ? await this.track() : undefined;
+        const { SH, BAT } = montage(
+          clips.map((c) => c.name),
+          !!srt.trim(),
+          mix,
+          timeline.reduce((total, scene) => total + scene.dur, 0),
+        );
+        let file = 0;
+        const write = (name: string, blob: Blob) => {
+          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!track)} · ${name}`);
+          return this.writeOut(name, blob, target);
+        };
+        for (const clip of clips) await write(clip.name, clip.blob);
+        if (track) await write(`musique.${mix.music}`, track);
+        // Avec text/plain, Chrome peut substituer .txt au suffixe demandé (notamment .srt sur Mac).
+        const dl = (text: string, name: string) => write(name, new Blob([text], { type: 'application/octet-stream' }));
+        await dl(`\uFEFF${srt}`, 'sous-titres.srt');
+        const windows = await dl(BAT, 'montage.bat');
+        const mac = await dl(SH, 'montage.sh');
+        // La suite se passe hors du studio : la marche à suivre reste affichée, un message éphémère ne suffit pas
+        show('Enregistrement du dossier de montage dans le projet');
+        const next = $state.snapshot(this.state);
+        next.clipSeconds = clipSeconds;
+        next.script = os === 'windows' ? windows : mac;
+        next.exported = Date.now();
+        next.exportFolder = `${target.dir?.name ?? `Téléchargements/${target.root}`}/${target.folder}`;
+        await put('state', this.pkg.id, next);
+        this.state = next;
+        toast('Fichiers de montage prêts : la marche à suivre est affichée en haut de la page');
+        this.logFilm('Montage préparé : sous-titres.srt, montage.bat (Windows) et montage.sh (Mac)');
+      } catch (error) {
+        this.montageError = `${live.stage} · ${errText(error)}`;
+        this.logFilm(`Préparation du montage interrompue · ${this.montageError}`, true);
+        toast('Préparation interrompue. Consulte le détail dans le film ou dans Activité.');
+      } finally {
+        delete this.progress.montage;
+        this.running = false;
+      }
+    });
+  }
+  async downloadImage(id: string) {
+    return this.exclusive(async () => {
+      const job = this.jobs.find((j) => j.id === id && j.kind === 'image');
+      if (!job || !this.ready[job.out]) return;
+      if (this.outDir && !(await this.dirReady(true))) throw new Error('Autorise le dossier de sortie dans Réglages');
+      const blob = await this.media(job.out);
+      if (!blob) throw new Error('Image manquante. Ajoute-la ou génère-la de nouveau.');
+      await this.saveFile(job, blob);
+      toast(`Image téléchargée dans le dossier du film · ${this.filename(job, blob)}`);
+    });
+  }
+  backingUp = $state(false);
+  async backup() {
+    return this.exclusive(async () => {
+      if (!this.pkg) return;
+      this.backingUp = true;
+      try {
+        const target = this.destination();
+        if (target.dir && !(await this.dirReady(true))) throw new Error('Autorise le dossier de sortie dans Réglages');
+        const stored = await get<StoredPkg>('pkgs', this.pkg.id);
+        if (!stored) throw new Error('Film introuvable. Rouvre le projet.');
+        const files: FilmFiles = new Map<string, Blob>();
+        files.timings = this.state.timings;
+        files.thumbnail = this.state.thumbnail;
+        files.mix = this.state.mix;
+        if (files.mix?.music) files.set('music', await this.track());
+        for (const job of this.jobs) {
+          if (!this.ready[job.out]) continue;
+          const file = await this.media(job.out);
+          if (!file) throw new Error(`Fichier manquant : ${job.label}`);
+          files.set(job.out, file);
+        }
+        for (const key of this.state.takes ?? []) {
+          const file = await this.takeFile(key);
+          if (!file) throw new Error('Prise manquante. Vérifie l’historique du film.');
+          files.set(key, file);
+        }
+        const name = `film-${Date.now()}.studio`;
+        await this.writeOut(name, packFilm({ html: stored.html, files }), target);
+        toast(`Sauvegarde créée dans le dossier du film · ${name}`);
+      } finally {
+        this.backingUp = false;
+      }
+    });
+  }
+
+  private async restore(pkg: Package, stored: StoredPkg, files: FilmFiles) {
+    const copy = new Production();
+    copy.pkg = pkg;
+    copy.state.thumbnail = files.thumbnail;
+    copy.buildJobs();
+    if (files.thumbnail?.refs.some((key) => !copy.producer(key))) throw new Error('Planche de miniature inconnue dans la sauvegarde.');
+    const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, stored]];
+    const state: PkgState = { jobs: {}, clipSeconds: {}, mix: files.mix, thumbnail: files.thumbnail };
+    for (const [key, file] of files) {
+      if (key === 'music') {
+        if ((await checkTrack(file)) !== files.mix?.music) throw new Error('Musique invalide. Vérifie la sauvegarde.');
+        writes.push(['media', copy.full(key), file]);
+        continue;
+      }
+      const source = takeSource(key);
+      const job = copy.producer(source ?? key);
+      if (!job) throw new Error('Fichier inconnu dans cette sauvegarde. Vérifie le film.');
+      const duration = await validateMedia(file, job.kind);
+      if (!source && duration && state.clipSeconds) state.clipSeconds[key] = duration;
+      const timing = files.timings?.[key];
+      const scene = pkg.scenes.find((s) => s.n === job.n);
+      if (duration && scene && timing && fits(timing, repliques(scene.vid).length, duration)) {
+        state.timings ??= {};
+        state.timings[key] = timing;
+      }
+      if (source) {
+        state.takes ??= [];
+        state.takes.push(key);
+      } else state.jobs[job.id] = { st: 'done', manual: true };
+      writes.push(['media', copy.full(key), file]);
+    }
+    // Aucun identifiant de conversation, demande en attente ou droit de dossier importé.
+    // Les images restaurées sont à revalider avant toute nouvelle génération.
+    writes.push(['state', pkg.id, state]);
+    await commit(writes);
+  }
+
+  async saveAll() {
+    return this.exclusive(async () => {
+      await this.dirReady(true);
+      for (const j of this.jobs) {
+        const b = await this.media(j.out);
+        if (b) await this.saveFile(j, b);
+      }
+      toast('Fichiers téléchargés dans le dossier');
+    });
+  }
+
+  /* ---------- projets ---------- */
+  async renameProject(key: string, name: string) {
+    const title = name.trim();
+    if (!title) return false;
+    return this.exclusive(async () => {
+      await put('state', projectNameKey(key), title);
+      const project = projects.list.find((p) => p.key === key);
+      if (project) project.title = title;
+      return true;
+    });
+  }
+  async removeProject(key: string) {
+    return this.exclusive(async () => {
+      await deleteProject(key);
+      if (key === `pkg:${this.pkg?.id}`) await this.loadPackage(null);
+      projects.list = projects.list.filter((p) => p.key !== key);
+      return true;
+    });
+  }
+  async open(id: string | null) {
+    return this.exclusive(() => this.loadPackage(id));
+  }
+  currentStatus() {
+    if (this.progress.montage) return 'Préparation…';
+    if (this.montageError) return 'À régler · Préparation du montage interrompue';
+    return projectStatus({
+      videos: this.pkg?.scenes.length ?? 0,
+      ready: this.jobs.filter((j) => j.kind === 'video' && this.ready[j.out]).length,
+      problems: this.jobs.filter((j) => {
+        const state = this.st(j);
+        return (state.st === 'err' && state.pendingResult) || (!this.ready[j.out] && (state.st === 'err' || state.st === 'blocked'));
+      }).length,
+      exported: !!this.state.exported,
+    });
+  }
+  private async loadPackage(id: string | null) {
+    const next = new Production();
+    if (id) {
+      const p = await get<StoredPkg>('pkgs', id);
+      if (!p) throw new Error('Film introuvable. Recharge le studio.');
+      const pkg = parsePackage(p.html);
+      pkg.id = id;
+      const state = (await get<PkgState>('state', id)) ?? { jobs: {} };
+      state.jobs ??= {};
+      // HappyWan a été retiré : l'ancien choix de moteur ne doit ni bloquer les vidéos ni être réenregistré.
+      delete (state as { videoProvider?: unknown }).videoProvider;
+      next.pkg = pkg;
+      next.state = state;
+      next.buildJobs();
+      // Une tâche restée « en cours » : le studio a été fermé pendant qu'elle tournait. Si la demande était partie,
+      // le site l'a peut-être terminée : on le dit, au lieu de la remettre « à faire » et de la commander deux fois.
+      for (const k in state.jobs) {
+        const job = state.jobs[k];
+        if (job.st !== 'run' && !job.pendingResult) continue;
+        const j = next.jobs.find((x) => x.id === k);
+        if (!j || (!job.sent && !job.pendingResult)) {
+          state.jobs[k] = {};
+          continue;
+        }
+        const request = job.request?.tab == null ? job.request : undefined;
+        state.jobs[k] = {
+          st: 'err',
+          sent: job.sent,
+          request,
+          pendingResult: true,
+          err: !request
+            ? 'Interrompue. Ancienne demande sans copie locale. Ajoute le fichier à la main ou oublie cette demande.'
+            : job.st === 'err'
+              ? job.err
+              : `Interrompue. Vérifie la copie locale avant de redemander une ${j.kind === 'image' ? 'image' : 'vidéo'}.`,
+        };
+      }
+      try {
+        await next.refresh();
+      } catch (error) {
+        for (const k of Object.keys(next.urls)) next.dropUrl(k);
+        throw error;
+      }
+    }
+    // La barre latérale suit le film actif en mémoire. Figer son dernier état en quittant ce film.
+    const previous = projects.list.find((p) => p.key === `pkg:${this.pkg?.id}`);
+    if (previous) {
+      previous.status = this.currentStatus();
+      previous.mini = !!this.ready.mini;
+    }
+    // Publier ensemble les tâches et leurs aperçus, une fois toutes les lectures réussies.
+    for (const k of Object.keys(this.urls)) this.dropUrl(k);
+    this.montageError = '';
+    this.pkg = next.pkg;
+    this.jobs = next.jobs;
+    this.state = next.state;
+    this.urls = next.urls;
+    this.ready = next.ready;
+  }
+  /** Importe un package (HTML ou Markdown). Renvoie son id, ou null s'il n'est pas lisible. */
+  async importText(input: string, origin = 'fichier', draft?: Draft, files?: FilmFiles) {
+    const save = async (activate: boolean) => {
+      const pv = previewPackage(input);
+      if (!pv.ok) {
+        toast(pv.error);
+        return null;
+      }
+      const { src, pkg: p } = pv;
+      // Le titre du lecteur reste un identifiant historique. Chaque import est une version indépendante.
+      p.id = `f-${crypto.randomUUID()}`;
+      const stored: StoredPkg = {
+        id: p.id,
+        title: p.title || 'Package sans titre',
+        html: src,
+        scenes: p.scenes.map((s) => s.n),
+        added: Date.now(),
+        ...(draft && { draftId: draft.id }),
+        origin,
+      };
+      // Ni doublon au prochain essai, ni brouillon terminé sans film.
+      if (files) await this.restore(p, stored, files);
+      else if (draft)
+        await commit([
+          ['pkgs', p.id, stored],
+          ['state', `draft:${draft.id}`, { ...draft, phase: 'done' }],
+        ]);
+      else await put('pkgs', p.id, stored);
+      if (!activate) {
+        const message = `« ${p.title} » est disponible dans Projets. Ouvre-le après la production en cours.`;
+        log(message, false, p.id);
+        toast(message);
+        return p.id;
+      }
+      try {
+        await this.loadPackage(p.id);
+      } catch (error) {
+        // Le package est déjà enregistré. Le soumettre de nouveau créerait un deuxième film.
+        log(`« ${p.title} » enregistré mais non ouvert (${errText(error)})`, true, p.id);
+        toast('Package enregistré. Ouvre-le dans Projets pour continuer.');
+        return p.id;
+      }
+      toast(`Importé : ${sceneCount(p.scenes.length)}, ${p.chars.length} personnage${p.chars.length > 1 ? 's' : ''}`);
+      log(`Package importé : ${p.title}`, false, p.id);
+      return p.id;
+    };
+    if (this.occupied && (origin === 'claude' || origin === 'chatgpt')) return save(false);
+    return (await this.exclusive(() => save(true))) ?? null;
+  }
+}
+
+export const production = new Production();
+
+/* ---------- liste des projets : packages + vidéos en cours de création ---------- */
+export interface Project {
+  key: string;
+  title: string;
+  mini?: boolean;
+  /** D'où vient le projet (« Fichier importé · 92c90ff0 ») : sert à distinguer deux films de même titre */
+  origin: string;
+  /** Où il en est (« Production · 1 vidéo sur 3 ») : la ligne lue dans la liste */
+  status: string;
+  at: number;
+}
+const ORIGIN: Record<string, string> = {
+  claude: 'Fait avec Claude',
+  chatgpt: 'Fait avec ChatGPT',
+  fichier: 'Fichier importé',
+  lien: 'Lien',
+  video: 'Vidéo',
+};
+export const projects = $state<{ list: Project[] }>({ list: [] });
+export function draftStatus(phase?: string) {
+  if (phase === 'concepts') return 'Concept à choisir';
+  if (phase === 'import') return 'Package à importer';
+  if (phase === 'done') return 'Package généré';
+  return phase === 'chat' ? 'Adaptation · proposition à relire' : 'Source · adaptation à demander';
+}
+let revision = 0;
+export async function loadProjects() {
+  const request = ++revision;
+  const media = new Set(await keys('media'));
+  const items: Project[] = [];
+  for (const k of await keys('pkgs')) {
+    const p = await get<StoredPkg>('pkgs', k);
+    if (p) {
+      const state = await get<PkgState>('state', p.id);
+      const jobs = Object.entries(state?.jobs ?? {});
+      const scenes = p.scenes ?? parsePackage(p.html).scenes.map((s) => s.n);
+      items.push({
+        key: `pkg:${p.id}`,
+        title: p.title,
+        mini: media.has(`${p.id}:mini`) && !state?.stale?.mini,
+        origin: (ORIGIN[p.origin] || 'Fichier importé') + (p.id.startsWith('f-') ? ` · ${p.id.slice(2, 10)}` : ''),
+        status: projectStatus({
+          videos: scenes.length,
+          ready: scenes.filter((n) => !state?.stale?.[`video:${n}`] && media.has(`${p.id}:video:${n}`)).length,
+          problems: jobs.filter(([id, s]) => {
+            if ((s.st === 'run' && s.sent) || (s.st === 'err' && s.pendingResult)) return true;
+            if (s.st !== 'err' && s.st !== 'blocked') return false;
+            const out = id.replace(/^img:/, 'scene:').replace(/^vid:/, 'video:');
+            return state?.stale?.[out] || !media.has(`${p.id}:${out}`);
+          }).length,
+          exported: !!state?.exported,
+        }),
+        at: p.added || 0,
+      });
+    }
+  }
+  const states = new Set(await keys('state'));
+  for (const k of states) {
+    if (!k.startsWith('draft:') || k.endsWith(':video')) continue;
+    const d = await get<{ id?: string; url?: string; desc?: string; author?: string; at?: number; ctype?: string; phase?: string }>(
+      'state',
+      k,
+    );
+    if (d?.id)
+      items.push({
+        key: k,
+        title: cleanTitle(d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
+        origin: d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
+        status: draftStatus(d.phase),
+        at: d.at || 0,
+      });
+  }
+  for (const item of items) {
+    const nameKey = projectNameKey(item.key);
+    if (states.has(nameKey)) item.title = (await get<string>('state', nameKey)) || item.title;
+  }
+  items.sort((a, b) => b.at - a.at);
+  if (request === revision) projects.list = items;
+}

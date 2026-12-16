@@ -1,0 +1,7 @@
+Génère uniquement une illustration verticale 9:16 en plein cadre, sans aucun texte. Aucun mot, lettre, chiffre, badge, logo, filigrane ou panneau, même si les planches en contiennent. Ne dessine pas de cadre ni de bande vide.
+
+Animation 3D semi-réaliste haut de gamme, couleurs saturées, éclairage dramatique, contraste élevé, décor simple légèrement flou. Personnages identiques aux références jointes (espèce, couleurs, vêtements, accessoires). Rends l’émotion intense et immédiatement lisible, même en petit.
+
+Cadre assez large. Regroupe les personnages sur l’axe central, dans la moitié supérieure. Montre la tête entière, cheveux et accessoires compris. Laisse de l’air au-dessus. Place tous les visages et l’objet qui intrigue entre 12 % et 48 % de la hauteur, près les uns des autres, l’objet juste sous les visages. Le regard et l’action doivent se comprendre dans cette seule zone.
+
+Les 10 % du haut et les 25 % du bas ne montrent que le décor. De 48 % à 74 % de la hauteur, prolonge naturellement le décor avec peu de détails, plutôt sombre, sans visage ni objet important. Garde une seule scène continue.

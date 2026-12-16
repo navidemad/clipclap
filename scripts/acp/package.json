@@ -1,0 +1,22 @@
+{
+  "name": "studio-poc-acp",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.117.1",
+    "@agentclientprotocol/codex-acp": "2.15.0",
+    "@agentclientprotocol/sdk": "2.14.0"
+  },
+  "optionalDependencies": {
+    "@xai-official/grok-darwin-arm64": "1.0.112",
+    "@xai-official/grok-darwin-x64": "1.0.112",
+    "@xai-official/grok-linux-x64": "1.0.112",
+    "@xai-official/grok-win32-arm64": "1.0.112",
+    "@xai-official/grok-win32-x64": "1.0.112",
+    "node-bin-darwin-arm64": "26.15.0",
+    "node-darwin-x64": "26.15.0",
+    "node-linux-x64": "26.15.0",
+    "node-win-arm64": "26.15.0",
+    "node-win-x64": "26.15.0"
+  }
+}

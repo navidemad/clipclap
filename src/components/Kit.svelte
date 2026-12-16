@@ -1,0 +1,394 @@
+<script lang="ts">
+import Ellipsis from '@lucide/svelte/icons/ellipsis';
+import DialogueCheck from './DialogueCheck.svelte';
+import MixEditor from './MixEditor.svelte';
+import Button from './ui/Button.svelte';
+import Switch from './ui/Switch.svelte';
+
+const demoStart = Date.now() - 15000;
+let exampleSite = $state('Codex');
+let exampleLog = $state<Entry[]>([
+  { at: new Date().setHours(13, 31), text: 'Vidéo, scène 2. Grok Build n’a pas rendu la vidéo en 15 min.', error: true },
+  { at: new Date().setHours(13, 14), text: 'Package importé · La Robe Volée' },
+]);
+let joinBoards = $state(false);
+let attached = $state(true);
+
+import { type Entry, toast } from '@/lib/feedback.svelte';
+import { STATES, type StateKey } from '@/lib/states';
+import Accounts from './Accounts.svelte';
+import ActivityDrawer from './ActivityDrawer.svelte';
+import Adaptation from './Adaptation.svelte';
+import CharacterIdeas from './CharacterIdeas.svelte';
+import FilmSteps from './FilmSteps.svelte';
+import FilmStrip from './FilmStrip.svelte';
+import ImportDialog from './ImportDialog.svelte';
+import MediaProgress from './MediaProgress.svelte';
+import PhonePreview from './PhonePreview.svelte';
+import ProjectRow from './ProjectRow.svelte';
+import QualityReview from './QualityReview.svelte';
+import ThumbnailEditor from './ThumbnailEditor.svelte';
+import Toast from './Toast.svelte';
+/* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
+   les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
+   montrer aux agents ce qu'il faut réutiliser. */
+import TroubleshootingLog from './TroubleshootingLog.svelte';
+import { btn, btnPri, btnQuiet, btnSm, card, field, fieldInline, hint, label, segment, segmentGroup } from './ui';
+import StatusBadge from './ui/StatusBadge.svelte';
+import VideoDrop from './VideoDrop.svelte';
+import WritingProgress from './WritingProgress.svelte';
+
+const COLORS: [string, string][] = [
+  ['app', 'fond de page'],
+  ['card', 'carte'],
+  ['surface', 'barre latérale'],
+  ['input', 'champ'],
+  ['accent', 'sélection'],
+  ['magenta', 'contour du style'],
+  ['on-accent', 'texte sur accent'],
+  ['disabled-bg', 'fond inactif'],
+  ['disabled-fg', 'texte inactif'],
+  ['bg', 'fond secondaire'],
+  ['panel', 'dialogues'],
+  ['sunk', 'creux'],
+  ['line', 'traits'],
+  ['ink', 'texte'],
+  ['mut', 'texte secondaire'],
+  ['acc', 'action'],
+  ['acc-soft', 'sélection douce'],
+  ['run', 'en cours'],
+  ['run-soft', 'fond en cours'],
+  ['ok', 'prêt'],
+  ['ok-soft', 'fond prêt'],
+  ['err', 'échec'],
+  ['err-soft', 'fond échec'],
+];
+const hex = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
+const SIZES: [string, string][] = [
+  ['text-xs', '13 px : libellés, aide'],
+  ['text-sm', '15 px : corps'],
+  ['text-lg', '18 px : titre de section'],
+  ['text-xl', '24 px'],
+  ['text-2xl', '32 px : titre d’écran'],
+];
+let pick = $state('parfum humanoïde');
+let safe = $state(true);
+let chromeOn = $state(true);
+let importOpen = $state(false);
+// Frise d'exemple : le package de démonstration « La Robe Volée »
+const FILM: { n: number; dur: number; img: StateKey; vid: StateKey; line: string }[] = [
+  { n: 1, dur: 6, img: 'ready', vid: 'ready', line: 'Ma robe ?! Qui a fait ça ?' },
+  { n: 2, dur: 6, img: 'ready', vid: 'err', line: "Je n'ai rien vu." },
+  { n: 3, dur: 10, img: 'blocked', vid: 'todo', line: "C'était toi. Depuis le début." },
+];
+let scene = $state(2);
+</script>
+
+{#snippet name(text: string)}
+  <code class="rounded-sm bg-sunk px-1.5 py-0.5 text-xs text-mut">{text}</code>
+{/snippet}
+<!-- Nom du motif, tel que DESIGN.md (section 4) l'appelle : test/design.test.js vérifie qu'aucun ne manque ici -->
+{#snippet motif(title: string)}
+  <h3 class="text-xs font-semibold text-mut">{title}</h3>
+{/snippet}
+
+<main class="mx-auto grid max-w-[1180px] gap-6 px-10 pt-8 pb-20">
+  <header class="grid gap-2">
+    <h1 class="text-2xl font-semibold tracking-tight text-fg">Kit UI du studio</h1>
+    <p class="text-mut">Explore les composants du studio. Les choix que tu fais ici ne modifient pas tes projets.</p>
+  </header>
+
+  <section class="{card} grid gap-4" aria-labelledby="kAdapt">
+    <div class="flex items-center gap-3">
+      <h2 id="kAdapt" class="mr-auto text-xl font-semibold">Adaptation</h2>
+      {@render motif('Bibliothèque de personnages')}
+      {@render motif('Réglages de l’adaptation')}
+    </div>
+    <Adaptation />
+  </section>
+
+  <section class="{card} grid gap-3">
+    {@render motif('Miniature TikTok')}
+    <ThumbnailEditor initial={{title:'La robe volée', part:'', moment:'Maëlle découvre le cintre vide.', refs:['char:MAELLE']}}
+      sheets={[{out:'char:MAELLE',name:'Maëlle'},{out:'char:INES',name:'Inès'}]} onsave={async()=>true} />
+  </section>
+
+  <section class="{card} grid gap-4" aria-labelledby="kColors">
+    <h2 id="kColors" class="text-lg font-semibold">Couleurs</h2>
+    <div class="bg-drama rounded-control px-4 py-3 text-center font-semibold text-on-accent">Drama · Action principale</div>
+    <div class="grid grid-cols-7 gap-3">
+      {#each COLORS as [c, role] (c)}
+        <div class="grid gap-1 text-xs">
+          <span class="h-12 rounded-md ring-1 ring-line" style:background="var(--color-{c})"></span>
+          <b>{c}</b>
+          <span class="text-mut">{role}</span>
+          <span class="text-mut tabular-nums">{hex(c)}</span>
+        </div>
+      {/each}
+    </div>
+  </section>
+
+  <section class="{card} grid gap-3" aria-labelledby="kType">
+    <h2 id="kType" class="text-lg font-semibold">Typographie</h2>
+    <p class="font-display text-lg font-bold">Unbounded, nom du studio</p>
+    {#each SIZES as [cls, desc] (cls)}
+      <p class="{cls} flex items-baseline gap-3">Onest : la robe a disparu {@render name(`${cls}, ${desc}`)}</p>
+    {/each}
+  </section>
+
+  <section class="{card} grid gap-3">
+    {@render motif('Projet')}
+    <div class="w-56 bg-surface">
+      <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Adaptation',at:0}} active status="Adaptation"
+        onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
+    </div>
+    {@render motif('Activité du projet')}
+    <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
+    <div><ActivityDrawer title="La Robe Volée" entries={[{at:0, text:'Vidéo reçue'},{at:0, text:'Délai dépassé',error:true}]} /></div>
+    {@render motif('Infobulle')}
+    <p class={hint}>Survole un compte puis passe au suivant pour voir le détail de chaque état.</p>
+    {@render motif('Comptes')}
+    <div class="w-56 bg-surface">
+      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir d’onglet')} />
+    </div>
+  </section>
+
+  <section class="{card} grid gap-3">
+    {@render motif('Bouton et interrupteur')}
+    <div class="flex flex-wrap items-center gap-2">
+      <Button variant="primary">Valider</Button>
+      <Button size="sm">Récupérer le résultat</Button>
+      <Button variant="ghost">Annuler</Button>
+      <Button variant="danger-ghost">Supprimer</Button>
+      <Button disabled title="Colle d’abord le texte">Analyser le texte</Button>
+      <Button loading>Envoi</Button>
+      <Switch label="Joindre les images" bind:checked={attached} />
+    </div>
+    <div class="grid gap-3 border-t border-border-subtle pt-3">
+      {@render motif('Réglages')}
+      <Switch label="Joindre les planches des personnages à Grok" description="Garder les mêmes visages d’une scène à l’autre." bind:checked={joinBoards} />
+    </div>
+  </section>
+
+  <div class="grid grid-cols-2 gap-5">
+    <section class="{card} grid content-start gap-4" aria-labelledby="kBtn">
+      <h2 id="kBtn" class="text-lg font-semibold">Boutons</h2>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class={btnPri}>Générer les vidéos</button>
+        <button type="button" class={btn}>Refaire</button>
+        <button type="button" class={btnQuiet}>Annuler</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="{btn} {btnSm}">Aperçu TikTok</button>
+        <button type="button" class="{btnQuiet} {btnSm}">Copier le diagnostic</button>
+        <button type="button" class={btn} disabled title="Possible quand toutes les vidéos sont prêtes">Préparer le montage</button>
+      </div>
+      <p class={hint}>{@render name('btnPri')} une seule par écran · {@render name('btn')} {@render name('btnQuiet')} {@render name('btnSm')} ; désactivé = dire pourquoi.</p>
+    </section>
+
+    <section class="{card} grid content-start gap-4" aria-labelledby="kField">
+      <h2 id="kField" class="text-lg font-semibold">Champs</h2>
+      <label class={label}>Type de personnage <input class="{field} font-normal" placeholder="ex. parfum humanoïde" /></label>
+      <div class="flex items-center gap-3 text-sm">
+        <label class="flex items-center gap-2">Langue <select class={fieldInline}><option>français</option><option>anglais</option></select></label>
+        <label class="flex items-center gap-2"><input type="checkbox" class="size-5 accent-acc" checked /> Les envoyer à Claude</label>
+      </div>
+      <label class={label}>Précisions <textarea rows="2" class="{field} font-normal"></textarea><span class={hint}>Aide sous le champ, en {@render name('hint')}.</span></label>
+    </section>
+  </div>
+
+  <section class="{card} grid gap-4" aria-labelledby="kState">
+    <h2 id="kState" class="text-lg font-semibold">États</h2>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="grid content-start gap-2">
+        {@render motif("Étiquette d'état")}
+        <div class="flex flex-wrap gap-2">
+          {#each Object.values(STATES) as s (s.status)}<StatusBadge status={s.status} />{/each}
+        </div>
+      </div>
+      <div class="grid content-start gap-2">
+        {@render motif('États partagés')}
+        <div class="flex flex-wrap items-center gap-2">
+          <StatusBadge status="running" label="Codex génère" size="md" />
+          <StatusBadge status="ready" />
+          <span class="text-xs text-mut">ajoutée à la main</span>
+        </div>
+        <p class={hint}>Symbole, mot et classes viennent de {@render name('STATES')} ({@render name('src/lib/states.ts')}) : la frise et les cartes disent la même chose.</p>
+      </div>
+    </div>
+    <div class="grid grid-cols-3 gap-4">
+      <div class="grid content-start gap-2">
+        {@render motif("Bloc d'avancement")}
+        <WritingProgress label="ChatGPT poursuit le package…" live={{
+          writer: 'chatgpt', since: demoStart, phase: 'waiting',
+          package: { total: 3, retry: 'Relance automatique 1/6 après 1 scène repérée sur 3. La réponse indique « SUITE ».' },
+          text: '## SCÈNE 2 — La boutique — 6 secondes\n### PROMPT IMAGE\nMaëlle entre dans la boutique.'
+        }} onstop={() => toast('Exemple de suivi')} />
+      </div>
+      <div class="grid content-start gap-2">
+        {@render motif('Panneau à régler')}
+        <details class="rounded-lg border-l-4 border-err bg-card p-3 text-sm">
+          <summary class="cursor-pointer font-semibold text-err">À régler (2)</summary>
+          <p>Vidéo, scène 2 · non reçue après 15 min.</p>
+          <Button size="sm">Récupérer le résultat</Button>
+          <p>Image, scène 3 · page introuvable.</p>
+          <Button size="sm">Voir</Button>
+        </details>
+      </div>
+      <div class="grid content-start gap-2">
+        {@render motif('Remède')}
+        <p class="text-xs text-err">Zone de texte introuvable : es-tu connecté ?</p>
+        <div class="flex flex-wrap gap-2">
+          <Button size="sm">Vérifier Codex</Button>
+          <Button size="sm">Apprendre la page</Button>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      <div class="grid content-start gap-2">
+        {@render motif('Alerte')}
+        <div class="rounded-lg border border-err bg-err-soft px-4 py-3">
+          <b>Il manque une image :</b> planche de Maëlle. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».
+        </div>
+      </div>
+      <div class="grid content-start gap-2">
+        {@render motif('Ligne de journal')}
+        <TroubleshootingLog entries={exampleLog} onclear={async (rows) => {exampleLog = exampleLog.filter(e => !rows.includes(e));}} />
+      </div>
+    </div>
+  </section>
+
+  <section class="{card} grid gap-4" aria-labelledby="kFilm">
+    <h2 id="kFilm" class="text-lg font-semibold">Le film</h2>
+    <div class="grid justify-items-start gap-4 [&>*:first-child]:justify-self-stretch">
+      <div class="grid content-start gap-2">
+        {@render motif('Frise du film')}
+        <FilmStrip shots={FILM} montage={false} bind:selected={scene} />
+        <p class={hint}>Au montage, les plans gardent leur format vertical.</p>
+        <FilmStrip shots={FILM.map(shot=>({...shot,vid:'ready' as const,image:'/affiche.svg'}))} montage bind:selected={scene} />
+      </div>
+      <div class="grid content-start gap-2">
+        {@render motif('Contrôle qualité')}
+        <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
+        {@render motif('Étapes du film')}
+        <div class="w-fit"><FilmSteps current={2} onreview={(index)=>toast(index === 0 ? 'Revoir la source' : 'Revoir l’adaptation')} /></div>
+        {@render motif('Sélecteur segmenté')}
+        <div class="justify-self-start">
+          <div class={segmentGroup} role="group" aria-label="Service">
+            {#each ['Codex', 'Grok Build', 'Claude'] as site (site)}
+              <button type="button" class={segment} aria-pressed={exampleSite === site} onclick={() => exampleSite = site}>{site}</button>
+            {/each}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-[auto_auto_minmax(0,1fr)] items-start gap-6">
+      <div class="grid content-start gap-2">
+        {@render motif('Vignette 9:16')}
+        <div class="flex gap-3">
+          <div class="grid aspect-[9/16] w-24 place-items-center rounded-md border-2 border-dashed border-line bg-sunk text-center text-xs text-mut">Image<br />à venir</div>
+          <div class="relative aspect-[9/16] w-24 overflow-hidden rounded-md bg-linear-to-b from-acc to-sunk">
+            <span class="absolute bottom-2 left-2 rounded-full bg-sunk/85 px-2.5 py-0.5 text-xs font-semibold text-ink">Voir</span>
+          </div>
+        </div>
+        <p class={hint}>{@render name('Thumb.svelte')}</p>
+      </div>
+      <div class="grid content-start gap-2">
+        {@render motif('Menu « ⋯ »')}
+        <div class="flex items-center gap-1.5">
+          <button type="button" class="{btn} {btnSm}">Générer</button>
+          <details class="relative">
+            <summary aria-label="Autres actions" class="{btn} {btnSm} cursor-pointer list-none px-2.5 [&::-webkit-details-marker]:hidden"><Ellipsis size={16} /></summary>
+            <div class="floating-menu origin-top-left absolute left-0 z-20 mt-1 grid w-56 gap-0.5 rounded-md border border-line bg-panel p-1 shadow-lg">
+              <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Copier le prompt</button>
+              <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Remplacer par un fichier</button>
+            </div>
+          </details>
+        </div>
+        <p class={hint}>{@render name('JobActions.svelte')}</p>
+      </div>
+      <div class="grid content-start gap-2">
+        {@render motif('Zone de dépôt')}
+        <VideoDrop onfile={() => toast('Exemple du kit, sans importer la vidéo')} />
+      </div>
+    </div>
+  </section>
+
+  <div class="grid grid-cols-2 gap-5">
+    <section class="{card} grid content-start gap-4" aria-labelledby="kPills">
+      <h2 id="kPills" class="text-lg font-semibold">Pastilles et progression</h2>
+      {@render motif('Pastille de choix')}
+      <CharacterIdeas value={pick} onpick={(idea) => pick = idea} />
+      <div class="flex items-start gap-8">
+        <div class="grid gap-2">
+          {@render motif("Pastille d'origine")}
+          <span class="w-fit rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold text-ok">Sous-titres TikTok</span>
+        </div>
+        <div class="grid gap-2">
+          {@render motif('Pastille de durée')}
+          <span class="w-fit rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold tabular-nums">6 s</span>
+        </div>
+      </div>
+      {@render motif("Compteur d'avancement")}
+      <div>
+        <div class="flex justify-between text-xs"><span class="text-mut">Vidéos</span><b class="tabular-nums">1 sur 3</b></div>
+        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1}>
+          <i class="block h-full origin-left bg-ok move [transform:scaleX(0.33333)]"></i>
+        </div>
+      </div>
+      <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Whisper Base', stage: 'Chargement du modèle Whisper', since: demoStart }} detail="42 Mo lus" />
+      <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'En attente de la vidéo de Grok · Délai réglé à 15 min', references: 2, since: demoStart }} />
+      <MediaProgress live={{ id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6 · 02-scene.webm', since: demoStart }} />
+    </section>
+
+    <section class="{card} grid content-start gap-4" aria-labelledby="kMore">
+      <h2 id="kMore" class="text-lg font-semibold">Repliables, dialogue, message</h2>
+      {@render motif('Section repliable')}
+      <details class="group rounded-md bg-bg p-3">
+        <summary class="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
+          <b>Ce qui est dit</b><span class="min-w-0 grow truncate text-sm text-mut">Ma robe ?! Qui a fait ça ?</span><span class="text-sm text-acc group-open:hidden">Modifier</span>
+        </summary>
+        <p class="mt-2 text-sm">Contenu déplié.</p>
+      </details>
+      <div class="flex gap-8">
+        <div class="grid gap-2">
+          {@render motif('Dialogue')}
+          <button type="button" class={btn} onclick={() => importOpen = true}>Ouvrir un dialogue</button>
+        </div>
+        <div class="grid gap-2">
+          {@render motif('Message éphémère')}
+          <button type="button" class={btn} onclick={() => toast('Importé : 3 scènes, 2 personnages')}>Afficher un message</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <section class="{card} grid gap-4" aria-labelledby="kTik">
+    <div class="flex items-baseline gap-3">
+      <h2 id="kTik" class="grow text-lg font-semibold">Aperçu TikTok</h2>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-acc" bind:checked={safe} /> Zones recouvertes</label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-acc" bind:checked={chromeOn} /> Interface</label>
+    </div>
+    <div class="flex items-start gap-6">
+      <PhonePreview subtitle="Ma robe ?! Qui a fait ça ?" caption="La Robe Volée : elle découvre qui a volé sa robe le jour J" {safe} chrome={chromeOn}>
+        <div class="size-full bg-linear-to-b from-acc to-sunk"></div>
+      </PhonePreview>
+      <div class="grid max-w-[60ch] gap-2 text-sm text-mut">
+        <p>{@render name('PhonePreview.svelte')} : écran de téléphone 9:16 avec la colonne d'actions, la légende et la barre de navigation. Les sous-titres reprennent la police, la taille et la marge du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
+        <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil.</p>
+        <p>Icônes génériques, ni logo ni nom de marque. Les zones rouges sont approximatives.</p>
+      </div>
+    </div>
+  </section>
+<section class="{card}">{@render motif('Rythme des dialogues')}
+    <DialogueCheck scenes={[{n:1,dur:6,vid:'RÉPLIQUE 1 — PAUL : "Reviens ici !"'}]}/>
+  </section>
+<section class="{card} grid gap-3">{@render motif('Historique des prises')}
+    <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">✓ Prise retenue</div><div class="rounded-control bg-input p-3">Prise précédente</div></div>
+    <button class="{btn} justify-self-start">Voir les prises (2)</button>
+  </section>
+<section class="{card} grid justify-items-start gap-3">{@render motif('Musique et sous-titres')}<MixEditor demo/></section>
+</main>
+
+<ImportDialog bind:open={importOpen} onimport={async () => {toast('Exemple du kit, sans enregistrer le film'); return true;}} />
+<Toast />

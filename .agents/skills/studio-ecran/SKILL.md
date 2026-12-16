@@ -1,0 +1,37 @@
+---
+name: studio-ecran
+description: Ajouter ou modifier un écran, un composant, un dialogue ou un texte de l'interface du Studio local (Svelte 5, Tailwind v4, thème « banc de montage »). À utiliser dès qu'un fichier de src/components/ ou src/styles/theme.css change, ou qu'un libellé visible par l'utilisateur est écrit.
+---
+
+# Écran ou composant du studio
+
+## Avant d'écrire
+
+1. Lis `DESIGN.md` (sections 2 Couleurs, 4 Composants, 5 Mise en page, 8 Texte), ouvre la page Kit UI
+   (`/kit.html` avec `bun run preview`) et l'écran voisin le plus proche
+   dans `src/components/` : on prolonge l'existant, on n'invente pas un style.
+2. Repère l'état concerné dans `src/lib/` (`production`, `draft`, `settings`, `feedback`) : le composant lit cet état
+   et appelle ses méthodes, il ne recopie pas la logique.
+
+## En écrivant
+
+- Svelte 5 en runes (voir AGENTS.md) : `$derived` pour tout calcul, `$effect` seulement pour un effet extérieur avec
+  nettoyage, `{#each}` avec clé, événements en attributs.
+- Classes de `src/components/ui.ts` (`btnPri`, `btn`, `btnQuiet`, `btnSm`, `field`, `card`, `label`, `hint`) et jetons du
+  thème (`bg-panel`, `text-mut`, `bg-err-soft`…). Aucune couleur en dur, aucune ombre sur une carte.
+- Une seule `btnPri` visible : si l'écran en a déjà une, la nouvelle action est `btn` ou `btnQuiet`.
+- Grilles fixes pour 1180 px et plus ; pas de `sm:` / `md:` / `lg:`.
+- États : mot ou symbole + couleur (✓ … ✕ ! ○), jamais la couleur seule. Bouton désactivé : dis pourquoi.
+- Texte en français, tutoiement, verbe de l'action ; erreur = ce qui s'est passé + quoi faire.
+- Avancement et confirmations dans une région `aria-live="polite"` ; zone qui défile : `tabindex="0"` + `aria-label`.
+- Texte venu de l'extérieur affiché comme texte ; `{@html}` uniquement avec `renderMd()`.
+- Logique non triviale (formatage, calcul d'état, libellé) : fonction pure dans `src/lib/`, testée dans `test/`.
+
+## Après
+
+1. `bun run lint && bun run check && bun run test` (svelte-check échoue aussi sur les avertissements a11y).
+2. Vérifie l'écran à 1440 × 1000 avec la skill `studio-verifier-interface` : une capture de chaque état touché
+   (vide, rempli, erreur, en cours si possible). Regarde la capture, ne te contente pas du DOM.
+3. Si un motif nouveau apparaît (composant, état, couleur), ajoute-le à `DESIGN.md` et à la page Kit UI
+   (`src/components/Kit.svelte`) dans la même PR.
+4. Un écran qui montre une image ou une vidéo du film peut réutiliser `PhonePreview.svelte` (DESIGN.md, section 11).

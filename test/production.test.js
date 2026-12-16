@@ -1,0 +1,1004 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { files as prompts } from '../src/lib/settings.svelte';
+import { fixture, read } from './load';
+
+const records = new Map();
+vi.mock('../src/lib/db', () => ({
+  projectNameKey: (key) => `__name:${key}`,
+  get: vi.fn(async (s, k) => records.get(s + k)),
+  put: vi.fn(async (s, k, v) => records.set(s + k, v)),
+  commit: vi.fn(async (writes, _mode, remove = []) => {
+    for (const key of remove) records.delete(`media${key}`);
+    for (const [s, k, v] of writes) records.set(s + k, v);
+  }),
+  keys: vi.fn(async () => []),
+}));
+vi.mock('../src/lib/tabs', () => ({
+  siteName: (s) => (s === 'gpt' ? 'Codex' : 'Grok Build'),
+}));
+vi.mock('../src/lib/tiktok', async (original) => ({ ...(await original()), readTikTok: vi.fn() }));
+
+vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
+
+vi.mock('../src/lib/thumbnailRender', () => ({
+  renderThumbnail: vi.fn(async () => new Blob(['avec titre'], { type: 'image/png' })),
+}));
+
+import { codex } from '../src/lib/acpMedia';
+import { renderThumbnail } from '../src/lib/thumbnailRender';
+import { readTikTok } from '../src/lib/tiktok';
+
+vi.stubGlobal(
+  '$state',
+  Object.assign((v) => v, { snapshot: structuredClone }),
+);
+const { production: p } = await import('../src/lib/production.svelte');
+const { draft } = await import('../src/lib/draft.svelte');
+vi.stubGlobal('createImageBitmap', async () => ({ close() {} }));
+const film = fixture('conforme');
+prompts.thumbnail = read('src/public/prompt-miniature.txt').trim();
+beforeEach(async () => {
+  records.clear();
+  codex.mockReset();
+  renderThumbnail.mockClear();
+  await p.importText(film);
+});
+test('un résultat en vol ne peut ni changer de film ni écraser son remplaçant', async () => {
+  const id = p.pkg.id;
+  const pending = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const run = vi.spyOn(p, 'runJob').mockImplementationOnce(() => {
+    started.resolve();
+    return pending.promise;
+  });
+  const job = p.runOne('char:MAELLE');
+  await started.promise;
+  try {
+    expect(await p.importText(film.replace('La Robe Volée', 'Film B'))).toBeNull();
+    await p.open(null);
+    expect(p.pkg.id).toBe(id);
+  } finally {
+    pending.resolve(true);
+    await job;
+    run.mockRestore();
+  }
+});
+test('un second TikTok sans vidéo ni sous-titres ne joint rien du premier', async () => {
+  Object.assign(draft.d, { id: 'a', transcript: 'ancien', frames: [{ data: 'ancien' }], chatUrl: 'ancien' });
+  readTikTok.mockResolvedValue({ info: { desc: 'Film B', author: '', duration: 0 }, subs: [] });
+  await draft.fetchTikTok('https://www.tiktok.com/@b/video/2');
+  expect(draft.firstMessage()).toContain('Film B');
+  expect(draft.firstMessage()).not.toContain('ancien');
+  expect(draft.d.frames).toEqual([]);
+  expect(draft.d.chatUrl).toBe('');
+  expect(draft.d.id).not.toBe('a');
+});
+
+test('une référence absente et un cycle ne bloquent pas les scènes indépendantes', async () => {
+  p.pkg.scenes = [1, 2, 3, 4, 5, 6].map((n, i) => ({ n, img: 'x', refs: ['scène 99', 'scène 1', 'scène 4', 'scène 3', 'scène 6', ''][i] }));
+  p.pkg.chars = [];
+  p.pkg.others = [];
+  p.buildJobs();
+  const order = [];
+  const run = vi.spyOn(p, 'runJob').mockImplementation(async (j) => {
+    order.push(j.n);
+    p.ready[j.out] = true;
+    records.set(`media${p.full(j.out)}`, new Blob(['X']));
+    return true;
+  });
+  try {
+    await p.runStep(2);
+    expect(order).toEqual([6, 5]);
+    for (const n of [1, 2, 3, 4]) expect(p.state.jobs[`img:${n}`].st).toBe('blocked');
+    expect(p.running).toBe(false);
+  } finally {
+    run.mockRestore();
+    p.stopFlag = true;
+  }
+}, 800);
+
+test('100 scènes ne relisent pas les médias de tout le film après chaque image', async () => {
+  const { get } = await import('../src/lib/db');
+  p.pkg.scenes = Array.from({ length: 100 }, (_, i) => ({ n: i + 1, img: 'test', vid: 'test' }));
+  p.pkg.chars = [];
+  p.pkg.others = [];
+  p.buildJobs();
+  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  const save = vi.spyOn(p, 'saveFile').mockResolvedValue();
+  get.mockClear();
+  try {
+    await p.runStep(2);
+    expect(p.stepDone(2)).toBe(true);
+    expect(get.mock.calls.length).toBeLessThanOrEqual(500);
+  } finally {
+    save.mockRestore();
+  }
+});
+test('une page d’erreur ne devient jamais une planche et ne relance pas une commande déjà envoyée', async () => {
+  codex.mockReset().mockResolvedValue({ ok: true, results: [{ url: 'data:text/html,erreur' }] });
+  await p.runOne('char:MAELLE');
+  expect(p.ready['char:MAELLE']).toBe(false);
+  expect(p.state.jobs['char:MAELLE'].st).toBe('err');
+  expect(codex).toHaveBeenCalledTimes(1);
+});
+test('une transaction refusée ne publie ni fichier ni succès et ne commande pas deux images', async () => {
+  const { commit } = await import('../src/lib/db');
+  commit.mockRejectedValueOnce(new Error('disque plein'));
+  codex.mockReset().mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  const save = vi.spyOn(p, 'saveFile');
+  try {
+    await p.runOne('char:MAELLE');
+    expect(commit.mock.lastCall[0].map(([store]) => store)).toEqual(['media', 'state']);
+    expect(p.ready['char:MAELLE']).toBe(false);
+    expect(p.state.jobs['char:MAELLE'].err).toBe('disque plein');
+    expect(save).not.toHaveBeenCalled();
+    expect(codex).toHaveBeenCalledTimes(1);
+  } finally {
+    save.mockRestore();
+  }
+});
+const png = new Blob(['img'], { type: 'image/png' });
+test('deux versions de même titre conservent leurs propres scènes et dossiers', async () => {
+  const id = p.pkg.id;
+  const folder = p.folder;
+  await p.replaceMedia('scene:1', png);
+  await p.importText(film.replace('Une loge', 'Une plage'));
+  expect(p.pkg.id).not.toBe(id);
+  expect(p.folder).not.toBe(folder);
+  expect(p.ready['scene:1']).toBe(false);
+  await p.open(id);
+  expect(p.ready['scene:1']).toBe(true);
+  expect(p.producer('scene:1').prompt).toContain('Une loge');
+});
+test('deux Maëlle restent indépendantes, une reprise explicite copie la planche', async () => {
+  const id = p.pkg.id;
+  await p.replaceMedia('char:MAELLE', png);
+  await p.importText(film.replace('La Robe Volée', 'Film B').replace('framboise', 'poire'));
+  expect(p.ready['char:MAELLE']).toBe(false);
+  await p.copySheets(id);
+  expect(p.ready['char:MAELLE']).toBe(true);
+  expect(p.full('char:MAELLE')).not.toBe(`${id}:char:MAELLE`);
+});
+test('remplacer une planche invalide aussi les vidéos indirectes après réouverture', async () => {
+  for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2']) await p.replaceMedia(key, png);
+  records.set(`media${p.full('video:2')}`, new Blob(['clip']));
+  await p.refresh();
+  expect(p.ready['video:2']).toBe(true);
+  await p.replaceMedia('char:MAELLE', png);
+  await p.open(p.pkg.id);
+  expect(p.ready['char:INES']).toBe(true);
+  for (const key of ['scene:1', 'scene:2', 'video:2']) expect(p.ready[key]).toBe(false);
+});
+test('une ancienne planche sans prompt reste récupérable sans rattachement automatique', async () => {
+  records.set('mediachar:MAELLE', png);
+  p.pkg.chars[0].sheet = '';
+  p.buildJobs();
+  expect((await p.readyState(p.producer('char:MAELLE'))).blocked).toBeTruthy();
+  expect(await p.has('char:MAELLE')).toBe(false);
+  await p.copySheets('legacy');
+  expect(await p.has('char:MAELLE')).toBe(true);
+  expect(records.has('mediachar:MAELLE')).toBe(true);
+  expect(p.producer('mini').refs).toContain('char:MAELLE');
+});
+
+// Une vidéo prend jusqu'à 15 minutes sur le site : la redemander quand elle est peut-être déjà prête double l'attente.
+test('un délai dépassé garde l’heure d’envoi et propose de récupérer, sans redemander', async () => {
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)' });
+  await p.runOne('char:MAELLE');
+  const s = p.state.jobs['char:MAELLE'];
+  expect(s.st).toBe('err');
+  expect(s.err).toMatch(/non reçue après 8 min/);
+  expect(s.sent).toBeGreaterThan(0);
+  const { remedies } = await import('../src/lib/refs');
+  expect(remedies(s.err, 'Codex', s.pendingResult)[0].action).toBe('collect');
+});
+test('récupérer un résultat ne renvoie pas le prompt au site', async () => {
+  p.state.jobs['char:MAELLE'] = { st: 'err', sent: 123, request: { id: 'unique' } };
+  codex.mockReset().mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  const save = vi.spyOn(p, 'saveFile').mockResolvedValue();
+  try {
+    await p.collectOne('char:MAELLE');
+    expect(codex.mock.calls.map(([m]) => m.cmd)).toEqual(['collect']);
+    expect(codex.mock.calls[0][0]).toEqual({ cmd: 'collect', requestId: 'unique' });
+    expect(codex.mock.calls[0][0]).not.toHaveProperty('prompt');
+    expect(p.ready['char:MAELLE']).toBe(true);
+    expect(p.state.jobs['char:MAELLE'].st).toBe('done');
+  } finally {
+    save.mockRestore();
+  }
+});
+test('si la copie locale est absente, la tâche reste à régler avec la marche à suivre', async () => {
+  p.state.jobs['char:MAELLE'] = { st: 'err', sent: 123, request: { id: 'unique' } };
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'La copie est indisponible.' });
+  await p.collectOne('char:MAELLE');
+  expect(p.ready['char:MAELLE']).toBe(false);
+  expect(p.state.jobs['char:MAELLE']).toMatchObject({ st: 'err', err: 'La copie est indisponible.' });
+  expect(p.running).toBe(false);
+});
+// Le studio fermé pendant une génération : la demande est partie, le site a peut-être fini.
+test('une tâche envoyée puis interrompue par la fermeture du studio est signalée, pas remise « à faire »', async () => {
+  const id = p.pkg.id;
+  records.set(`state${id}`, { jobs: { 'vid:1': { st: 'run', sent: 123 }, 'img:1': { st: 'run' } } });
+  await p.open(id);
+  expect(p.state.jobs['vid:1']).toMatchObject({ st: 'err', sent: 123 });
+  expect(p.state.jobs['vid:1'].err).toMatch(/^Interrompue/);
+  // Jamais envoyée : rien à récupérer, elle repart simplement
+  expect(p.state.jobs['img:1']).toEqual({});
+});
+// Une demande partie ne s'annule pas sur le site : on laisse finir la tâche en cours, on ne lance pas la suivante.
+test('« Arrêter après cette tâche » garde le fichier en cours et ne lance pas la suite', async () => {
+  const done = [];
+  const run = vi.spyOn(p, 'runJob').mockImplementation(async (j) => {
+    done.push(j.id);
+    p.pauseAfter();
+    p.ready[j.out] = true;
+    records.set(`media${p.full(j.out)}`, new Blob(['X']));
+    return true;
+  });
+  try {
+    await p.runStep(1);
+    expect(done).toEqual(['char:MAELLE']);
+    expect(p.ready['char:MAELLE']).toBe(true);
+    expect(p.state.jobs['char:INES']?.st).toBeUndefined();
+    expect(p.pausing).toBe(false);
+  } finally {
+    run.mockRestore();
+  }
+});
+test('préparer le montage laisse une trace : la marche à suivre reste affichée après le message éphémère', async () => {
+  const out = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue();
+  try {
+    // Sans toutes les vidéos, rien n'est écrit : annoncer « fichiers prêts » serait faux
+    await p.exportMontage();
+    expect(p.state.exported).toBeUndefined();
+    for (const n of [1, 2, 3]) records.set(`media${p.full(`video:${n}`)}`, new Blob(['clip'], { type: 'video/mp4' }));
+    await p.refresh();
+    await p.exportMontage();
+    expect(p.state.exported).toBeGreaterThan(0);
+  } finally {
+    validate.mockRestore();
+    out.mockRestore();
+  }
+});
+test('le montage réécrit tous les clips du film, dont le WebM, avant les scripts', async () => {
+  for (const n of [1, 2, 3])
+    records.set(`media${p.full(`video:${n}`)}`, new Blob(['clip'], { type: n === 2 ? 'video/webm' : 'video/mp4' }));
+  await p.refresh();
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue();
+  const out = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  try {
+    await p.exportMontage();
+    expect(out.mock.calls.map(([name]) => name)).toEqual([
+      '01-scene.mp4',
+      '02-scene.webm',
+      '03-scene.mp4',
+      'sous-titres.srt',
+      'montage.bat',
+      'montage.sh',
+    ]);
+    // Chrome renomme les téléchargements text/plain en .txt, ce qui arrête l’export avant les scripts.
+    for (const [, blob] of out.mock.calls.slice(-3)) expect(blob.type).toBe('application/octet-stream');
+    for (const [, blob] of out.mock.calls.slice(-2)) {
+      const script = await blob.text();
+      expect(script).toContain('02-scene.webm');
+      expect(script).not.toContain('??-scene.mp4');
+    }
+  } finally {
+    validate.mockRestore();
+    out.mockRestore();
+  }
+});
+test('un fichier manquant empêche de livrer des scripts incomplets', async () => {
+  const out = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  try {
+    await p.exportMontage();
+    expect(out).not.toHaveBeenCalled();
+  } finally {
+    out.mockRestore();
+  }
+});
+test('un téléchargement interrompu ou renommé ne confirme jamais le montage', async () => {
+  const download = vi.spyOn(chrome.downloads, 'download').mockResolvedValue(17);
+  const search = vi
+    .spyOn(chrome.downloads, 'search')
+    .mockResolvedValueOnce([{ state: 'interrupted' }])
+    .mockResolvedValueOnce([{ state: 'complete', exists: true, filename: '/autre/film.mp4' }]);
+  try {
+    for (let i = 0; i < 2; i++) await expect(p.writeOut('01-scene.mp4', png)).rejects.toThrow('01-scene.mp4');
+  } finally {
+    download.mockRestore();
+    search.mockRestore();
+  }
+});
+
+test('le MP4 du TikTok sans vidéo complète le même brouillon avec ses sous-titres', async () => {
+  draft.reset();
+  Object.assign(draft.d, { id: 'tt', url: 'https://www.tiktok.com/@a/video/1', transcript: 'bonjour' });
+  const frames = vi.spyOn(draft, 'makeFrames').mockResolvedValue();
+  try {
+    window.confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    try {
+      await draft.dropVideo(new Blob(['autre']));
+      expect(frames).not.toHaveBeenCalled();
+      await draft.dropVideo(new Blob(['mp4']));
+    } finally {
+      delete window.confirm;
+    }
+    expect(draft.d.id).toBe('tt');
+    expect(draft.d.transcript).toBe('bonjour');
+    expect(records.has('mediadraft:tt:video')).toBe(true);
+  } finally {
+    frames.mockRestore();
+    draft.reset();
+  }
+});
+test('une lecture vidéo refusée ne mélange pas deux brouillons', async () => {
+  const { get } = await import('../src/lib/db');
+  Object.assign(draft.d, { id: 'a', url: 'A' });
+  draft.setVideo(new Blob(['A']));
+  const src = draft.videoUrl;
+  get.mockResolvedValueOnce({ id: 'b', url: 'B' }).mockRejectedValueOnce(new Error('lecture'));
+  await draft.open('b');
+  expect([draft.d.id, draft.videoUrl]).toEqual(['a', src]);
+  draft.reset();
+});
+test('un MP4 illisible ne remplace ni la vidéo ni le brouillon précédent', async () => {
+  draft.reset();
+  Object.assign(draft.d, { id: 'a', url: 'A' });
+  draft.setVideo(new Blob(['A']));
+  const src = draft.videoUrl;
+  const frames = vi.spyOn(draft, 'makeFrames').mockRejectedValue(new Error('illisible'));
+  try {
+    await expect(draft.useVideo(new Blob(['B']), false)).rejects.toThrow('illisible');
+    expect([draft.d.id, draft.videoUrl, records.size]).toEqual(['a', src, 1]);
+  } finally {
+    frames.mockRestore();
+    draft.reset();
+  }
+});
+test('une panne de lecture des aperçus ne transfère pas les validations du film précédent', async () => {
+  const { get } = await import('../src/lib/db');
+  const b = await p.importText(film.replace('La Robe Volée', 'Film B'));
+  const a = await p.importText(film);
+  await p.replaceMedia('scene:1', png);
+  const src = p.urls['scene:1'];
+  get
+    .mockResolvedValueOnce(records.get(`pkgs${b}`))
+    .mockResolvedValueOnce({ jobs: {} })
+    .mockRejectedValueOnce(new Error('lecture'));
+  await p.open(b);
+  expect([p.pkg.id, p.ready['scene:1'], p.urls['scene:1']]).toEqual([a, true, src]);
+});
+test('un échec avant envoi ne laisse pas une génération fantôme', async () => {
+  const { put } = await import('../src/lib/db');
+  put.mockRejectedValueOnce(new Error('disque plein'));
+  codex.mockClear();
+  await p.runOne('char:MAELLE');
+  expect(codex).not.toHaveBeenCalled();
+  expect(p.running).toBe(false);
+  expect(p.state.jobs['char:MAELLE'].st).toBe('err');
+});
+test('un ancien résultat web ne doit jamais déclencher un nouvel envoi à Codex', async () => {
+  p.state.jobs['char:MAELLE'] = { st: 'err', pendingResult: true, request: { id: 'ancien', tab: 42 } };
+  await p.saveState();
+  await p.open(p.pkg.id);
+  await p.collectOne('char:MAELLE');
+  expect(codex).not.toHaveBeenCalled();
+  expect(p.state.jobs['char:MAELLE'].err).toMatch(/à la main/);
+});
+test.each(['claude', 'chatgpt'])('%s enregistre le package sans remplacer le film en production', async (writer) => {
+  const id = p.pkg.id;
+  const pending = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  const run = vi.spyOn(p, 'runJob').mockImplementationOnce(() => {
+    started.resolve();
+    return pending.promise;
+  });
+  const job = p.runOne('char:MAELLE');
+  await started.promise;
+  try {
+    const newId = await p.importText(film.replace('La Robe Volée', 'Film B'), writer);
+    expect(records.get(`pkgs${newId}`)?.title).toBe('Film B');
+    expect(p.pkg.id).toBe(id);
+  } finally {
+    pending.resolve(true);
+    await job;
+    run.mockRestore();
+  }
+});
+test('arrêter pendant la sauvegarde juste avant envoi empêche encore la commande', async () => {
+  const { put } = await import('../src/lib/db');
+  put.mockResolvedValueOnce().mockImplementationOnce(async () => p.stopAll());
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'commande envoyée' });
+  await p.runOne('char:MAELLE');
+  expect(codex).not.toHaveBeenCalled();
+  expect(p.state.jobs['char:MAELLE'].sent).toBeUndefined();
+});
+test('deux films au même prompt ne partagent jamais une demande à récupérer', async () => {
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)' });
+  await p.runOne('char:MAELLE');
+  const first = codex.mock.calls[0][0].requestId;
+  await p.importText(film);
+  await p.runOne('char:MAELLE');
+  const second = codex.mock.calls[1][0].requestId;
+  expect(first).toBeTruthy();
+  expect(second).not.toBe(first);
+  await p.open(p.pkg.id);
+  await p.collectOne('char:MAELLE');
+  expect(codex.mock.lastCall[0]).toMatchObject({ cmd: 'collect', requestId: second });
+});
+test('un délai dépassé ne perd pas sa demande en continuant la file ou en relançant l’étape', async () => {
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)' });
+  await p.runStep(1);
+  await p.runStep(1);
+  expect(codex).toHaveBeenCalledTimes(1);
+});
+test('remplacer une vidéo rend les anciens scripts caducs même si toutes les vidéos sont prêtes', async () => {
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue();
+  try {
+    p.state.exported = 1;
+    await p.replaceMedia('video:1', new Blob(['clip'], { type: 'video/webm' }));
+    await p.open(p.pkg.id);
+    expect(p.state.exported).toBeUndefined();
+  } finally {
+    validate.mockRestore();
+  }
+});
+
+test('une panne après enregistrement renvoie le film déjà créé sans remplacer le film actif', async () => {
+  const { get } = await import('../src/lib/db');
+  const current = p.pkg.id;
+  get.mockRejectedValueOnce(new Error('lecture interrompue'));
+  const saved = await p.importText(film.replace('La Robe Volée', 'Film B'));
+  expect(records.get(`pkgs${saved}`)?.title).toBe('Film B');
+  expect(p.pkg.id).toBe(current);
+  await p.open(saved);
+  expect(p.pkg.id).toBe(saved);
+});
+
+test('un résultat reçu mais non téléchargé reste récupérable sans renvoyer le prompt', async () => {
+  codex.mockReset().mockResolvedValue({ ok: true, results: [{ url: 'blob:inaccessible' }] });
+  await p.runStep(1);
+  await p.open(p.pkg.id);
+  await p.runStep(1);
+  expect(codex).toHaveBeenCalledTimes(1);
+  expect(p.state.jobs['char:MAELLE'].pendingResult).toBe(true);
+});
+
+test('après un délai sur Refaire, garder la planche précédente débloque la suite sans nouvelle commande', async () => {
+  const id = 'char:MAELLE';
+  await p.replaceMedia(id, png);
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)' });
+  await p.runOne(id);
+  await p.open(p.pkg.id);
+  const { problemGroups } = await import('../src/lib/refs');
+  expect(problemGroups(p.jobs, p.ready, p.st).map((g) => g.job.id)).toContain(id);
+  await p.keepPrevious(id);
+  await p.open(p.pkg.id);
+  expect(p.ready[id]).toBe(true);
+  expect(p.state.jobs[id].st).toBe('done');
+  expect(codex).toHaveBeenCalledTimes(1);
+});
+
+test('un montage enregistré ne paraît pas prêt si un clip a disparu du disque', async () => {
+  const { keys } = await import('../src/lib/db');
+  const { projects, loadProjects } = await import('../src/lib/production.svelte');
+  const id = p.pkg.id;
+  records.set(`state${id}`, { exported: 1, jobs: { 'vid:1': { st: 'done' }, 'vid:2': { st: 'done' }, 'vid:3': { st: 'done' } } });
+  keys.mockImplementation(async (store) => ({ pkgs: [id], state: [], media: [`${id}:video:1`, `${id}:video:3`] })[store]);
+  try {
+    await loadProjects();
+    expect(projects.list[0].status).toBe('Production · 2 vidéos sur 3');
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+
+test('la liste suit une adaptation enregistrée sans redemander une proposition déjà écrite', async () => {
+  const { keys } = await import('../src/lib/db');
+  const { projects, loadProjects } = await import('../src/lib/production.svelte');
+  draft.reset();
+  draft.d.transcript = 'Une robe';
+  keys.mockImplementation(async (store) => (store === 'state' ? [`draft:${draft.d.id}`] : []));
+  try {
+    await draft.save();
+    draft.d.phase = 'chat';
+    await draft.save();
+    expect(projects.list[0].status).toMatch(/proposition à relire/);
+    draft.d.phase = 'done';
+    await draft.save();
+    await loadProjects();
+    expect(projects.list[0].status).toMatch(/Package généré/);
+  } finally {
+    keys.mockImplementation(async () => []);
+    draft.reset();
+  }
+});
+
+test('un clip plus court décale les répliques suivantes dans le SRT et l’aperçu sans changer la commande Grok', async () => {
+  for (const n of [1, 2, 3]) records.set(`media${p.full(`video:${n}`)}`, new Blob(['clip'], { type: 'video/mp4' }));
+  await p.refresh();
+  const validate = vi
+    .spyOn(await import('../src/lib/media'), 'validateMedia')
+    .mockResolvedValueOnce(4)
+    .mockResolvedValueOnce(6)
+    .mockResolvedValueOnce(10);
+  const out = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  try {
+    await p.exportMontage();
+    const srt = await out.mock.calls.find(([name]) => name === 'sous-titres.srt')[1].text();
+    expect(srt).toContain('00:00:04,200 --> 00:00:09,800');
+    expect(srt).toContain('00:00:10,200 --> 00:00:19,800');
+    expect(p.timeline.map((s) => s.dur)).toEqual([4, 6, 10]);
+    expect(p.pkg.scenes[0].dur).toBe(6);
+    validate.mockResolvedValueOnce(0.25);
+    await p.replaceMedia('video:1', new Blob(['court'], { type: 'video/mp4' }));
+    expect(p.timeline[0].dur).toBe(0.25);
+    expect(p.timeline[0].vid).toBe('');
+    expect(p.pkg.scenes[0].vid).not.toBe('');
+  } finally {
+    validate.mockRestore();
+    out.mockRestore();
+  }
+});
+
+test('sans sélecteur de dossier, indiquer comment garder ensemble les fichiers du montage', async () => {
+  const { toastState } = await import('../src/lib/feedback.svelte');
+  const picker = window.showDirectoryPicker;
+  try {
+    window.showDirectoryPicker = undefined;
+    await p.chooseOutDir();
+    expect(toastState.text).toContain('Téléchargements');
+    expect(toastState.text).not.toContain('showDirectoryPicker');
+  } finally {
+    window.showDirectoryPicker = picker;
+  }
+});
+
+test('Codex reçoit les références du film rouvert pour les planches, scènes et miniatures, sans onglet partagé', async () => {
+  const id = p.pkg.id;
+  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  await p.runStep(1);
+  await p.importText(film);
+  await p.replaceMedia('char:MAELLE', new Blob(['autre'], { type: 'image/png' }));
+  await p.open(id);
+  await p.runStep(2);
+  expect(p.stepDone(2)).toBe(true);
+  expect(codex.mock.calls).toHaveLength(6);
+  for (const [command] of codex.mock.calls) {
+    expect(command.cmd).toBe('run');
+    for (const f of command.files) expect(f.data).toBe('data:image/png;base64,QQ==');
+  }
+  expect(codex.mock.calls[2][0].files.length).toBeGreaterThan(0);
+  expect(codex.mock.calls.some(([cmd]) => cmd.prompt.includes(p.jobs.find((j) => j.group === 'mini').prompt))).toBe(true);
+});
+
+test('un film réglé sur HappyWan avant son retrait produit ses vidéos avec Grok', async () => {
+  // Sans nettoyage, ces films garderaient un moteur disparu et l'étape 3 ne lancerait plus rien.
+  const id = p.pkg.id;
+  for (const j of p.jobs) if (j.kind === 'image') await p.replaceMedia(j.out, png);
+  await p.approveImages();
+  records.set(`state${id}`, { ...records.get(`state${id}`), videoProvider: 'happywan' });
+  await p.open(id);
+  expect(p.state).not.toHaveProperty('videoProvider');
+  const run = vi.spyOn(p, 'runJob').mockResolvedValue(true);
+  try {
+    await p.runOne('vid:1');
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ id: 'vid:1', kind: 'video' }));
+  } finally {
+    run.mockRestore();
+  }
+});
+
+test('ni une carte ni la file ne peuvent sauter les planches, la miniature ou la validation avant Grok', async () => {
+  const run = vi.spyOn(p, 'runJob').mockResolvedValue(true);
+  try {
+    await p.replaceMedia('char:MAELLE', png);
+    await p.runOne('img:1');
+    expect(run).not.toHaveBeenCalled();
+    for (const key of ['char:INES', 'scene:1', 'scene:2', 'scene:3']) await p.replaceMedia(key, png);
+    await p.approveImages();
+    await p.runOne('vid:1');
+    await p.runStep(3);
+    expect(run).not.toHaveBeenCalled();
+    await p.replaceMedia('mini', png);
+    await p.runOne('vid:1');
+    await p.runStep(3);
+    expect(run).not.toHaveBeenCalled();
+    await p.approveImages();
+    await p.open(p.pkg.id);
+    await p.runOne('vid:1');
+    expect(run).toHaveBeenCalledTimes(1);
+    await p.replaceMedia('mini', png);
+    await p.open(p.pkg.id);
+    await p.runStep(3);
+    expect(run).toHaveBeenCalledTimes(1);
+  } finally {
+    run.mockRestore();
+  }
+});
+
+test('une vidéo encore attendue chez Grok empêche de lancer Codex même depuis une carte', async () => {
+  p.state.jobs['vid:1'] = { st: 'err', pendingResult: true };
+  codex.mockReset().mockResolvedValue({ ok: false, submitted: false, error: 'arrêt' });
+  await p.runOne('char:MAELLE');
+  await p.runStep(1);
+  expect(codex).not.toHaveBeenCalled();
+});
+
+test('les images générées ou remplacées restent dans le studio, seul le clic écrit la scène choisie', async () => {
+  const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  const ask = vi.spyOn(p, 'dirReady').mockResolvedValue(true);
+  codex.mockReset().mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  try {
+    await p.runStep(1);
+    await p.runStep(2);
+    await p.replaceMedia('scene:2', new Blob(['retouche'], { type: 'image/webp' }));
+    await p.open(p.pkg.id);
+    expect(p.stepDone(2)).toBe(true);
+    expect(write).not.toHaveBeenCalled();
+    expect(ask).not.toHaveBeenCalled();
+    await p.downloadImage('img:2');
+    expect(write).toHaveBeenCalledTimes(1);
+    const [name, blob] = write.mock.calls[0];
+    expect(name).toBe('02-scene-image.webp');
+    expect(await blob.text()).toBe('retouche');
+    await p.replaceMedia('char:MAELLE', png);
+    await p.downloadImage('img:2');
+    expect(write).toHaveBeenCalledTimes(1);
+  } finally {
+    ask.mockRestore();
+    write.mockRestore();
+  }
+});
+
+test('une référence supprimée entre la vérification et l’envoi ne doit pas produire une image différente', async () => {
+  const job = p.jobs.find((j) => j.id === 'img:1');
+  expect(job.refs.length).toBeGreaterThan(0);
+  await expect(p.filesFor(job)).rejects.toThrow(/Référence manquante/);
+  expect(codex).not.toHaveBeenCalled();
+});
+test('Grok reçoit les voix des seuls personnages présents même sans joindre de planche', async () => {
+  const { settings } = await import('../src/lib/settings.svelte');
+  const j = p.producer('video:1');
+  const message = p.messageFor(j, []);
+  expect(message).toContain('timbre chaud');
+  expect(message).not.toContain('timbre aigu');
+  expect(p.messageFor(p.producer('video:2'), [])).toContain('timbre aigu');
+  expect(p.messageFor(p.producer('scene:1'), [])).not.toContain('timbre chaud');
+  expect(settings.botRefs).toBe(true);
+});
+
+test('la référence de raccord vient du clip du film et reste facultative si le plan manque ou devient périmé', async () => {
+  const { settings } = await import('../src/lib/settings.svelte');
+  const frames = await import('../src/lib/frames');
+  const frame = vi.spyOn(frames, 'continuityFrame').mockResolvedValue('data:image/jpeg;base64,QQ==');
+  try {
+    for (const j of p.jobs) if (j.kind === 'image') records.set(`media${p.full(j.out)}`, png);
+    const clip = new Blob(['uniquement celui de ce film']);
+    records.set(`media${p.full('video:1')}`, clip);
+    const j = p.producer('video:2');
+    const first = await p.filesFor(p.producer('video:1'));
+    expect(first.files.map((f) => f.name)).toEqual(['scene-1.png', 'char-maelle.png']);
+    const { files, names } = await p.filesFor(j);
+    expect(frame).toHaveBeenCalledWith(clip);
+    expect(files.map((f) => f.name)).toEqual(['scene-2.png', 'char-maelle.png', 'char-ines.png', 'raccord-1.jpg']);
+    expect(p.messageFor(j, names)).toContain('4) une image de la vidéo de la scène 1');
+    expect(p.messageFor(j, names)).not.toContain('Ma robe');
+    settings.continuity = false;
+    expect((await p.filesFor(j)).files).toHaveLength(3);
+    settings.continuity = true;
+    p.state.stale = { 'video:1': true };
+    expect((await p.filesFor(j)).files.at(-1).name).toBe('scene-1.png');
+    expect(frame).toHaveBeenCalledTimes(1);
+    p.pkg.scenes[1].cont = 'NOUVEAU DÉCOR';
+    expect((await p.filesFor(j)).files).toHaveLength(3);
+    records.delete(`media${p.full('scene:2')}`);
+    await expect(p.filesFor(j)).rejects.toThrow(/Référence manquante/);
+  } finally {
+    frame.mockRestore();
+    settings.continuity = true;
+  }
+});
+test('le suivi distingue la connexion de l’envoi à Codex et disparaît même en cas d’échec', async () => {
+  const stages = [];
+  codex.mockImplementationOnce(async (_cmd, _signal, started) => {
+    stages.push(p.progress.gpt.stage);
+    started('sent');
+    stages.push(p.progress.gpt.stage);
+    return { ok: false, error: 'Interrompu' };
+  });
+  await p.runOne('char:MAELLE');
+  expect(stages).toEqual(['Connexion à Codex', expect.stringContaining('Demande envoyée à Codex')]);
+  expect(p.progress.gpt).toBeUndefined();
+});
+
+test('la miniature de série remet le moment et la bonne planche à Codex, qui n’a pas lu le scénario', async () => {
+  await p.importText(fixture('miniature'));
+  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  await p.runStep(1);
+  await p.runOne('mini');
+  const { prompt, files } = codex.mock.calls.at(-1)[0];
+  expect(prompt).toContain('Léandre découvre avec effroi la clé brisée.');
+  expect(prompt).not.toMatch(/CLÉ OUBLIÉE|PARTIE 2|\[TITRE/i);
+  expect(prompt).toContain('sans aucun texte');
+  expect(prompt).toContain('9:16');
+  expect(prompt).toContain('entre 12 % et 48 %');
+  expect(renderThumbnail).toHaveBeenCalledOnce();
+  expect(renderThumbnail).toHaveBeenCalledWith(expect.any(Blob), expect.objectContaining({ title: 'La clé oubliée', part: '2' }));
+  expect(await (await p.media('mini')).text()).toBe('avec titre');
+  expect(files.map((file) => file.name)).toEqual(['char-leandre.png']);
+});
+
+test('une reprise compose le titre une fois et garde la miniature précédente en cas d’échec local', async () => {
+  await p.importText(fixture('miniature').replace('Partie 2 sur 3', 'STANDALONE'));
+  await p.replaceMedia('char:LEANDRE', png);
+  await p.replaceMedia('char:LEA', png);
+  await p.replaceMedia('mini', png);
+  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  renderThumbnail.mockRejectedValueOnce(new Error('Échec du dessin'));
+  await p.runOne('mini');
+  expect(p.state.jobs.mini.pendingResult).toBe(true);
+  expect(await (await p.media('mini')).text()).toBe(await png.text());
+  await p.open(p.pkg.id);
+  await p.collectOne('mini');
+  expect(codex.mock.calls.map(([c]) => c.cmd)).toEqual(['run', 'collect']);
+  expect(renderThumbnail).toHaveBeenLastCalledWith(expect.any(Blob), expect.objectContaining({ part: '' }));
+  expect(await (await p.media('mini')).text()).toBe('avec titre');
+});
+
+test('la copie locale demandée avant la mise à jour contient déjà le titre', async () => {
+  p.state.jobs.mini = { st: 'err', pendingResult: true, request: { id: 'ancienne' } };
+  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  await p.collectOne('mini');
+  expect(renderThumbnail).not.toHaveBeenCalled();
+  expect(await (await p.media('mini')).text()).toBe('A');
+});
+
+test('un ancien package passe au titre local sans envoyer son ancien prompt ni perdre son image', async () => {
+  expect(p.producer('mini').prompt).not.toContain('PROMPT MINIATURE');
+  await p.replaceMedia('mini', png);
+  const id = p.pkg.id;
+  const options = { title: 'Où est ma robe ?', part: '', moment: 'Inès en larmes', refs: ['char:INES'] };
+  await p.setThumbnail(options);
+  await p.open(id);
+  expect(p.ready.mini).toBe(true);
+  expect(p.producer('mini').refs).toEqual(['char:INES']);
+  expect(p.producer('mini').prompt).not.toMatch(/OÙ EST|PARTIE/i);
+  expect(p.thumbnail.title).toBe(options.title);
+  expect(renderThumbnail).not.toHaveBeenCalled();
+  expect(codex).not.toHaveBeenCalled();
+  p.state.jobs.mini = { st: 'err', pendingResult: true, request: { id: 'attente' } };
+  await p.setThumbnail({ ...options, part: '3' });
+  expect(p.thumbnail.part).toBe('');
+});
+
+test('une miniature ajoutée à un film qui n’en avait pas reste modifiable après sauvegarde et restauration', async () => {
+  const { unpackFilm } = await import('../src/lib/backup');
+  await p.importText(film.split('## 🖼️ MINIATURE')[0]);
+  expect(p.producer('mini')).toBeUndefined();
+  const options = { title: 'Le vol', part: '3', moment: 'Le cintre vide', refs: ['char:MAELLE'] };
+  await p.setThumbnail(options);
+  await p.replaceMedia('mini', png);
+  const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  try {
+    await p.backup();
+    const { html, files } = await unpackFilm(write.mock.calls[0][1]);
+    const id = p.pkg.id;
+    await p.importText(html, 'sauvegarde', undefined, files);
+    expect(p.pkg.id).not.toBe(id);
+    expect(p.thumbnail).toEqual(options);
+    expect(p.ready.mini).toBe(true);
+    expect(p.producer('mini').prompt).not.toContain('PARTIE 3');
+    expect(renderThumbnail).not.toHaveBeenCalled();
+  } finally {
+    write.mockRestore();
+  }
+});
+
+test('une copie interrompue indique le fichier à reprendre et ne laisse pas le montage tourner', async () => {
+  const { activity } = await import('../src/lib/feedback.svelte');
+  for (const n of [1, 2, 3]) records.set(`media${p.full(`video:${n}`)}`, new Blob(['clip'], { type: 'video/mp4' }));
+  await p.refresh();
+  const checks = [];
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockImplementation(async () => {
+    checks.push(p.progress.montage?.stage);
+  });
+  const blocked = Promise.withResolvers();
+  const out = vi
+    .spyOn(p, 'writeOut')
+    .mockResolvedValue()
+    .mockResolvedValueOnce()
+    .mockImplementationOnce(() => blocked.promise);
+  try {
+    const run = p.exportMontage();
+    await vi.waitFor(() => expect(out).toHaveBeenCalledTimes(2));
+    expect.soft(checks[1]).toMatch(/Vérification.*2 sur 3/);
+    expect.soft(p.progress.montage?.stage).toMatch(/2 sur 6.*02-scene.mp4/);
+    expect.soft(p.running).toBe(true);
+    expect(p.state.exported).toBeUndefined();
+    blocked.reject(new Error('Disque plein'));
+    await run;
+    expect(p.running).toBe(false);
+    expect(p.progress.montage).toBeUndefined();
+    expect(p.montageError).toMatch(/02-scene.mp4.*Disque plein/);
+    expect(p.state.exported).toBeUndefined();
+    expect(out).toHaveBeenCalledTimes(2);
+    await p.exportMontage();
+    expect(p.state.exported).toBeGreaterThan(0);
+    expect(p.montageError).toBe('');
+    expect(p.progress.montage).toBeUndefined();
+    const log = activity.entries.filter((e) => e.filmId === p.pkg.id).map((e) => e.text);
+    expect(log).toContainEqual(expect.stringMatching(/interrompue.*02-scene.mp4.*Disque plein/));
+    expect(log).toContainEqual(expect.stringMatching(/4 sur 6.*sous-titres.srt/));
+    expect(log).toContainEqual(expect.stringMatching(/6 sur 6.*montage.sh/));
+  } finally {
+    out.mockRestore();
+    validate.mockRestore();
+  }
+});
+
+test('sans sous-titres, Whisper ne démarre que sur demande et après sauvegarde de la nouvelle vidéo', async () => {
+  const url = 'https://www.tiktok.com/@studio/video/2';
+  const info = { desc: '', author: '', duration: 2 };
+  const video = { index: 0, total: 1, blob: new Blob(['clip'], { type: 'video/mp4' }) };
+  const frames = vi.spyOn(draft, 'makeFrames').mockResolvedValue();
+  const transcribe = vi.spyOn(draft, 'transcribe').mockResolvedValue();
+  readTikTok.mockResolvedValue({ info, subs: [], video });
+  try {
+    await draft.fetchTikTok(url);
+    expect(transcribe).not.toHaveBeenCalled();
+    const previous = draft.d.id;
+    let saved;
+    transcribe.mockImplementation(async () => {
+      saved = [draft.busy, draft.d.id, await records.get(`media${draft.vkey()}`).text()];
+    });
+    await draft.fetchTikTok(url, true);
+    expect(draft.d.id).not.toBe(previous);
+    expect(saved).toEqual([false, draft.d.id, 'clip']);
+    readTikTok.mockResolvedValue({ info, subs: [{ lang: 'fr', text: 'WEBVTT\n\n00:00.500 --> 00:01.500\nBonjour !' }], video });
+    await draft.fetchTikTok(url, true);
+    expect(draft.d.transcript).toBe('Bonjour !');
+    expect(records.get(`statedraft:${draft.d.id}`).sourceCues[0].start).toBe(0.5);
+    readTikTok.mockResolvedValue({ info, subs: [] });
+    await draft.fetchTikTok(url, true);
+    expect(transcribe).toHaveBeenCalledTimes(1);
+  } finally {
+    frames.mockRestore();
+    transcribe.mockRestore();
+    draft.reset();
+  }
+});
+
+test('une version que le Studio ne sait pas décoder fait demander la suivante à la liaison, pas la même', async () => {
+  const url = 'https://www.tiktok.com/@studio/video/3';
+  const info = { desc: 'HEVC', author: '', duration: 2 };
+  const clip = (index) => ({ info, subs: [], video: { index, total: 3, blob: new Blob([`v${index}`], { type: 'video/mp4' }) } });
+  const frames = vi.spyOn(draft, 'makeFrames').mockRejectedValueOnce(new Error('codec')).mockResolvedValue();
+  readTikTok.mockReset().mockResolvedValueOnce(clip(0)).mockResolvedValueOnce(clip(1));
+  try {
+    await draft.fetchTikTok(url);
+    expect(readTikTok.mock.calls.map(([u, attempt]) => [u, attempt])).toEqual([
+      [url, 0],
+      [url, 1],
+    ]);
+    expect(await records.get(`media${draft.vkey()}`).text()).toBe('v1');
+  } finally {
+    frames.mockRestore();
+    draft.reset();
+  }
+});
+
+test('Grok utilise ACP même avec un ancien bot et récupère la demande après réouverture sans nouvelle vidéo', async () => {
+  const { grok } = await import('../src/lib/acpMedia');
+  for (const j of p.jobs) if (j.kind === 'image') records.set(`media${p.full(j.out)}`, png);
+  await p.refresh();
+  await p.approveImages();
+  p.state.botUrl = 'https://grok.com/c/ancien';
+  grok.mockResolvedValue({ ok: false, submitted: true, error: 'coupure' });
+  await p.runStep(3);
+  expect(grok).toHaveBeenCalledOnce();
+  const [{ requestId, files, prompt, duration }] = grok.mock.calls[0];
+  expect(files[0].name).toBe('scene-1.png');
+  expect(files.length).toBeGreaterThan(1);
+  expect(prompt).toContain('RÉPLIQUE 1');
+  expect(duration).toBe(p.pkg.scenes[0].dur);
+  await p.open(p.pkg.id);
+  expect(p.state.jobs['vid:1'].pendingResult).toBe(true);
+  await p.collectOne('vid:1');
+  expect(grok.mock.lastCall[0]).toEqual({ cmd: 'collect', requestId });
+});
+
+test.each(['run', 'err'])('un ancien envoi Grok (%s) attend un fichier ou un abandon explicite, sans envoi ACP', async (st) => {
+  const { grok } = await import('../src/lib/acpMedia');
+  grok.mockReset();
+  const id = p.pkg.id;
+  records.set(`media${p.full('video:1')}`, new Blob(['ancienne vidéo']));
+  records.set(`state${id}`, { jobs: { 'vid:2': { st, sent: 123, pendingResult: st === 'err', request: { id: 'ancien', tab: 42 } } } });
+  await p.open(id);
+  expect(p.ready['video:1']).toBeTruthy();
+  expect(p.state.jobs['vid:2']).toMatchObject({ st: 'err', pendingResult: true, err: expect.stringMatching(/à la main/) });
+  expect(p.state.jobs['vid:2'].request).toBeUndefined();
+  await p.collectOne('vid:2');
+  await p.runStep(3);
+  expect(grok).not.toHaveBeenCalled();
+  await p.keepPrevious('vid:2');
+  expect(p.state.jobs['vid:2']).toBeUndefined();
+});
+
+test('arrêter Grok ferme le port et conserve la demande en vol sans lancer la scène suivante', async () => {
+  const { grok } = await import('../src/lib/acpMedia');
+  grok.mockReset();
+  for (const j of p.jobs) if (j.kind === 'image') records.set(`media${p.full(j.out)}`, png);
+  await p.refresh();
+  await p.approveImages();
+  grok.mockImplementationOnce(async (_, signal) => {
+    await p.stopAll();
+    return { ok: false, submitted: true, error: signal.aborted ? 'arrêt' : 'en cours' };
+  });
+  await p.runStep(3);
+  expect(grok).toHaveBeenCalledOnce();
+  expect(grok.mock.calls[0][1].aborted).toBe(true);
+  expect(p.state.jobs['vid:1']).toMatchObject({ st: 'err', pendingResult: true, request: { id: grok.mock.calls[0][0].requestId } });
+});
+
+test('le calage collectif préserve une correction manuelle et continue après un dialogue différent', async () => {
+  const speech = await import('../src/lib/speech');
+  const heard = vi
+    .spyOn(speech, 'recognize')
+    .mockResolvedValueOnce({ chunks: [{ text: 'Désolé', timestamp: [1, 3] }] })
+    .mockResolvedValueOnce({ chunks: [{ text: 'C’était toi depuis le début', timestamp: [1, 4] }] });
+  try {
+    for (const n of [1, 2, 3]) {
+      p.ready['video:' + n] = true;
+      records.set('media' + p.full('video:' + n), new Blob(['clip']));
+    }
+    const manual = [{ start: 1, end: 2 }];
+    p.state.timings = { 'video:1': manual };
+    p.state.exported = 1;
+    const message = await p.alignFilm(new AbortController().signal, () => {});
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(message).toContain('2');
+    expect(p.state.timings).toEqual({ 'video:1': manual, 'video:3': [{ start: 1, end: 4 }] });
+    expect(p.state.exported).toBeUndefined();
+  } finally {
+    heard.mockRestore();
+  }
+});
+
+test('retrouver une vidéo écartée et son calage après fermeture sans perdre la prise actuelle', async () => {
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue(6);
+  const output = vi.spyOn(p, 'saveFile').mockResolvedValue();
+  try {
+    await p.replaceMedia('video:1', new Blob(['A']));
+    await p.setTiming(1, [{ start: 1, end: 3 }]);
+    await p.replaceMedia('video:1', new Blob(['B']));
+    await p.open(p.pkg.id);
+    expect(p.timeline[0].timing).toBeUndefined();
+    const [a] = p.takesFor('video:1');
+    expect(await p.chooseTake('video:2', a)).toBeFalsy();
+    expect(await p.chooseTake('video:1', a)).toBeTruthy();
+    expect(await p.media('video:1').then((b) => b.text())).toBe('A');
+    expect(p.timeline[0].timing).toEqual([{ start: 1, end: 3 }]);
+    const [b] = p.takesFor('video:1');
+    expect(await p.media(b).then((file) => file.text())).toBe('B');
+    await p.deleteTake(b);
+    expect(await p.media(b)).toBeUndefined();
+    expect(p.takesFor('video:1')).toEqual([]);
+    expect(p.ready['video:1']).toBe(true);
+  } finally {
+    output.mockRestore();
+    validate.mockRestore();
+  }
+});
+test('changer le décor garde les anciennes images et vidéos à part du montage', async () => {
+  await p.replaceMedia('scene:1', png);
+  records.set(`media${p.full('video:1')}`, new Blob(['vidéo']));
+  await p.refresh();
+  await p.replaceMedia('scene:1', new Blob(['autre'], { type: 'image/png' }));
+  expect(p.ready['video:1']).toBe(false);
+  for (const key of ['scene:1', 'video:1']) expect(p.takesFor(key)).toHaveLength(1);
+  expect(await p.chooseTake('scene:1', p.takesFor('scene:1')[0])).toBe(true);
+  expect(await p.media('scene:1').then((file) => file.text())).toBe('img');
+});

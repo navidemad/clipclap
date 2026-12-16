@@ -1,18 +1,23 @@
-# Studio local — versions
+# Studio local
 
-Ce dépôt ne contient que les installateurs et les mises à jour de l'application de bureau **Studio local**, pour Mac et Windows.
-Le code source est ailleurs.
+Studio local transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. Claude ou ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. Tout se passe sur ton ordinateur, sans serveur ni compte à créer.
 
 ## Installer
 
-Télécharge la dernière version dans [Releases](../../releases/latest) :
+Télécharge la dernière version dans les [Releases](https://github.com/navidemad/studio-tiktok/releases/latest) :
 
-- **Mac (Apple Silicon ou Intel)** : ouvre le fichier `.dmg` et glisse **Studio local** dans **Applications**.
-  Au premier lancement, macOS bloque l'app, car elle n'est pas signée par Apple. Ouvre **Réglages Système › Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**. Il faut le faire une seule fois.
-- **Windows** : lance le fichier `.exe`. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+- **Mac** (Apple Silicon ou Intel) : ouvre le `.dmg` et glisse **Studio local** dans **Applications**. La première fois, ouvre **Réglages Système › Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**. L’app n’est pas signée par Apple.
+- **Windows** (x64) : lance le `.exe`. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 
-## Mises à jour
+L’app se met à jour seule. Chaque version est signée, et l’app refuse tout fichier qui ne correspond pas à sa signature.
 
-L'app vérifie seule les nouvelles versions et propose de redémarrer quand l'une est prête.
-Chaque fichier publié ici a une empreinte SHA-256, et l'index des versions est signé (ed25519).
-L'app refuse tout fichier qui ne correspond pas à l'index signé.
+[Guide complet](SETUP.md) · [Passer de l’extension à l’app](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
+
+## Pour l’agent qui maintient le projet
+
+L’app se compose d’une coquille Electron (`desktop/`) et de l’interface du studio, construite par WXT (`src/`).
+Pour livrer une nouvelle coquille, augmente la version de `desktop/package.json` et fusionne. Lance ensuite le [workflow de l’app](.github/workflows/desktop.yml) à la main sur `main` (Actions › Application de bureau › Run workflow, ou `gh workflow run desktop.yml --ref main`). Il construit et teste l’app sur Mac et Windows, puis la publie dans les Releases de ce dépôt, avec l’index signé que lisent les apps installées. Un push ne publie rien.
+
+Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
+
+Le [métaprompt d’origine](Metaprompt_V8_BIS.txt) sert de référence historique. L’app utilise les fichiers de [src/public/](src/public/) pour le métaprompt et les consignes de Grok Imagine.

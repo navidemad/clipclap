@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 500" fill="none">
+  <title>Une orange en lunettes de soleil sur la plage</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#323d8c"/><stop offset=".46" stop-color="#b180b0"/><stop offset=".7" stop-color="#ffad75"/>
+    </linearGradient>
+    <radialGradient id="fruit" cx=".23" cy=".29" r=".78">
+      <stop stop-color="#ffda59"/><stop offset=".52" stop-color="#ff9926"/><stop offset=".85" stop-color="#f26323"/><stop offset="1" stop-color="#c94022"/>
+    </radialGradient>
+    <linearGradient id="lens" x2=".3" y2="1"><stop stop-color="#51477c"/><stop offset="1" stop-color="#15132e"/></linearGradient>
+    <path id="palm" d="M0 0Q35 98 18 257H-9Q13 124 0 0M0 0Q-42-66-112-23l31-5-8 9 44-1-9 5Q-10-10 0 0M0 0Q-63-22-99 54l30-23-4 9 27-16-3 9Q-19 8 0 0M0 0Q19-75 91-50L60-40l8 3-37 14 9 2Q14-14 0 0M0 0Q72-35 106 25L79 15l4 9-28-13 6 8Q28 1 0 0M0 0Q-10-77-68-87l27 34-11-3Q-27-33 0 0M0 0Q-33 0-39 64l19-24-2 10Z"/>
+    <path id="star" d="M0-12Q1-1 10 0 1 1 0 12-1 1-10 0-1-1 0-12" fill="#fff6cb"/>
+    <pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="4" cy="3" r="1.25" fill="#903519" opacity=".19"/><circle cx="9" cy="8" r="1.4" fill="#ffdc72" opacity=".2"/></pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h400v500H0z"/>
+  <circle cx="201" cy="248" r="160" fill="#ffd383"/>
+  <path fill="#fff1bc" opacity=".56" d="M0 171h84l26 7h51L0 183zm400 39h-97l-51 8 148 2zM0 116l66 4-66 3zm400 24-64 4h64z"/>
+  <path fill="#9e5479" d="m0 293 66-49 14 4 25-16 102 49 63-4 16-10 20 9 35-30 59 12v242H0z"/>
+  <path fill="#463365" d="M0 305h400v195H0z"/>
+  <path stroke="#ec91a3" stroke-width="4" opacity=".6" d="M0 314h400M27 326h75m216 0h64M2 341h289m51 0h58"/>
+  <g fill="#242045"><use href="#palm" transform="translate(23 183) rotate(10) scale(.8)"/><use href="#palm" transform="translate(377 135) rotate(-8) scale(-1 1)"/><use href="#palm" transform="translate(340 213) scale(-.55 .55)"/></g>
+  <use href="#star" x="85" y="95"/><use href="#star" x="304" y="177"/><use href="#star" x="312" y="72"/>
+  <g stroke="#271733" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#1b414f" d="M10 512q10-97 83-126l57-40 111-8 57 42q65 28 76 132z"/>
+    <path fill="#328184" d="m66 458 19-62 30-55 67-14 100 7 52 69-44-11 24 30-91 90h-64l-75-73 32-32-37 3z"/>
+    <path fill="#ffbd58" d="m145 357 70 151 43-153z"/>
+    <path stroke="#83d8bb" stroke-width="5" d="m54 476 19-40m20 23 32 30m147-47 20-20m25 50 14-13m-4-19 24 39"/>
+    <path stroke="#ffda6f" d="M12 499q12-69 60-96"/>
+    <g transform="rotate(-9 201 263)">
+      <path d="M212 167Q168 61 254 52" stroke-width="12"/>
+      <path fill="#3ba774" d="M201 132Q140 160 110 56q84 2 91 76Z"/>
+      <path d="m196 130-55-49" stroke-width="4"/>
+      <path fill="#a5d944" d="M202 130q41-82 115-28-46 60-115 28Z"/>
+      <path d="m203 129 82-20" stroke-width="4"/>
+      <circle cx="200" cy="264" r="132" fill="url(#fruit)"/>
+      <circle cx="200" cy="264" r="130" fill="url(#dots)" stroke="none"/>
+      <path d="M81 242q6-45 54-77m15-7 11-4" stroke="#ffe986" stroke-width="9"/>
+      <path d="M103 217q17-17 42-11m74-6q28-10 54 9" stroke-width="11"/>
+      <path d="M76 236q54-9 95 3c-3 57-18 68-50 67q-44-3-45-70Zm126 1q48-12 104-2c-4 48-21 69-57 69q-45-2-47-67Z" fill="url(#lens)" stroke-width="10"/>
+      <path stroke-width="10" d="M168 249q14-10 35 0m102-5 25-8"/>
+      <path stroke="#9088cc" stroke-width="6" d="m101 248 7 14m6-14 14 29m99-29 9 19m6-21 16 32"/>
+      <path fill="#531d33" d="M151 334q30 10 69-8-18 48-69 8Z"/>
+      <path d="M172 340q21-1 33-6" stroke="#fff1bc"/>
+      <path stroke-width="4" d="M215 320q9 0 13 9"/>
+      <use href="#star" x="274" y="236" stroke="none"/>
+    </g>
+  </g>
+  <path d="M23 56V24h32m290 0h32v32m0 388v32h-32m-290 0H23v-32" stroke="#fff6df" stroke-width="3" opacity=".85"/>
+</svg>

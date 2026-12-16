@@ -1,0 +1,99 @@
+# Installer Studio local sur Mac ou Windows
+
+Studio local est une application de bureau pour **Mac** (Apple Silicon ou Intel) et **Windows 64 bits (x64)**.
+Elle se met à jour toute seule. Tes films restent sur ton ordinateur.
+
+## Installer l’application
+
+Télécharge la dernière version dans les [Releases](https://github.com/navidemad/studio-tiktok/releases/latest).
+
+**Mac**
+
+1. Ouvre le fichier `.dmg` de ton Mac : `arm64` pour un Mac Apple Silicon (M1 et suivants), `x64` pour un Mac Intel.
+2. Glisse **Studio local** dans **Applications**, puis ouvre-le depuis **Applications**. Ne le lance pas depuis l’image disque : il ne pourrait pas se mettre à jour.
+3. La première fois, macOS bloque l’app, car elle n’est pas signée par Apple. Ouvre **Réglages Système › Confidentialité et sécurité**, descends jusqu’au message sur Studio local, clique sur **Ouvrir quand même** et confirme. Tu ne le fais qu’une fois.
+
+**Windows**
+
+1. Lance le fichier `.exe`. Il installe Studio local pour ta session, sans droits d’administrateur.
+2. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+
+## Passer de l’extension à l’application
+
+Tes films de l’extension restent dans le navigateur : l’application démarre vide. Pour les reprendre :
+
+1. Dans l’extension, termine les générations en cours. Ouvre **Réglages → Sauvegarde complète** et clique sur **Sauvegarder tout le studio**. Note les nombres de films, de brouillons et de médias.
+2. Dans l’application, **avant de créer un projet ou de changer un réglage**, ouvre **Réglages → Vérifier ou restaurer une sauvegarde** et choisis le fichier `.studio-local`.
+3. Compare les trois nombres, puis clique sur **Restaurer tout le studio**. Laisse l’app ouverte jusqu’à la réouverture du Studio.
+4. Ouvre un film et un brouillon pour vérifier images, vidéos et réglages. Si tu avais choisi un dossier de films, choisis-le à nouveau dans **Réglages**.
+
+Garde l’extension et ta sauvegarde tant que tout n’est pas vérifié. Le fichier `.studio-local` contient tes données privées et n’est pas chiffré.
+
+## Mises à jour
+
+L’application vérifie les nouvelles versions au lancement, puis toutes les 30 minutes. Quand une version est prête, une notification l’annonce. La mise à jour s’installe quand tu fermes le Studio. Clique sur la notification pour redémarrer tout de suite.
+
+Chaque version est signée. L’application refuse un fichier qui ne correspond pas à la signature, et ne revient jamais à une version plus ancienne.
+
+## Relier le Studio aux abonnements
+
+La connexion de Codex (ton compte ChatGPT), de Claude Code et de Grok Build arrive dans une prochaine version de l’application. D’ici là, garde l’extension pour l’adaptation et la production.
+
+## Dépannage
+
+| Ce que tu vois | Que faire |
+| --- | --- |
+| macOS dit que l’app est endommagée ou ne peut pas être ouverte | Ouvre **Réglages Système › Confidentialité et sécurité** et clique sur **Ouvrir quand même**. |
+| Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
+| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/Studio local app/journal.log` (Mac) ou `%LOCALAPPDATA%\Studio local app\journal.log` (Windows). |
+
+## Utiliser le Studio après installation
+
+### Choisir qui écrit
+
+Dans **Réglages → IA pour l’écriture**, choisis qui adapte la vidéo, retravaille la proposition et rédige le package. Par défaut, Claude assure les trois étapes.
+
+**Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. Le Studio ajuste ces niveaux selon les options disponibles. Il utilise Sonnet chez Claude quand il est proposé et le modèle par défaut de Codex chez ChatGPT. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
+
+Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par étape. Le Studio interroge les comptes choisis sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. Le Studio vérifie à nouveau les choix avant chaque envoi.
+
+Tu peux aussi choisir une IA différente pour chaque étape. À la prochaine demande, l’IA choisie reçoit les échanges précédents et les images cochées. Si tu changes de réglage pendant la rédaction du package, l’IA qui a commencé le termine. En cas d’échec, le Studio ne passe jamais tout seul à l’autre service.
+
+### Choisir le moteur vidéo
+
+Les vidéos du film passent par **Grok Imagine**. Le mode zéro rétention de Grok Build bloque les vidéos. Vérifie `/privacy` dans Grok Build. Si tu désactives ce mode, Grok pourra conserver les données envoyées. Le Studio ne modifie jamais ce réglage. Tu peux conserver ce mode et importer des MP4 à la main.
+
+Valide les images, puis teste la voix sur une scène ou clique sur **Générer les vidéos**. Grok anime chaque image avec les voix françaises et garde les scènes sans dialogue muettes. Surveille ton quota inclus. Le Studio ne commande aucun crédit supplémentaire.
+
+Dans **Réglages**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. Le Studio conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, le Studio joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. Le Studio rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
+
+Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
+
+## Pour assembler le film sur ton ordinateur
+
+Le montage utilise FFmpeg et son outil de lecture des pistes audio, ffprobe. Les commandes ci-dessous installent les deux.
+
+- **Windows** — dans le terminal, lance `winget install Gyan.FFmpeg`. Dans le dossier du film, double-clique ensuite sur `montage.bat`.
+- **Mac** — si tu utilises Homebrew, lance `brew install ffmpeg`. Dans le dossier du film, lance ensuite `bash montage.sh`.
+
+Clique sur **Exporter le montage** après chaque changement de vidéo. Le studio réécrit les clips du film et les scripts dans le dossier indiqué. Garde les fichiers ensemble, sans les renommer. Le montage adapte les clips au format vertical 720 × 1 280 à 30 images par seconde. Prévois de la place pour les copies temporaires.
+
+Pour incruster les sous-titres dans l’image, il faut une version de FFmpeg avec libass. Si le script produit `film-sous-titres-separes.mp4`, tu peux aussi importer `sous-titres.srt` dans ton logiciel de montage.
+
+Si tu utilises le dossier Téléchargements, le studio peut te montrer le script dans son dossier. Sur Mac, clique sur **Copier la commande de montage**, colle-la dans le Terminal et appuie sur Entrée. Sur Windows, double-clique sur le fichier **montage.bat** sélectionné. Si tu as choisi un autre dossier dans les réglages du studio, suis les étapes manuelles ci-dessus.
+
+## Sauvegarder un film ou le transférer
+
+Dans **Production**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
+
+Dans **Importer un package**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
+
+## Transcrire la vidéo source
+
+Tu peux choisir un fichier de sous-titres SRT ou VTT et retrouver chaque passage dans la vidéo. Ces repères concernent uniquement la source. Pour transcrire sans sous-titres, choisis la langue puis **Transcrire la vidéo**. Le studio télécharge le modèle depuis Hugging Face au premier usage. Whisper fonctionne sur ton ordinateur et tu peux l’arrêter sans perdre le texte précédent.
+
+## Comparer deux images avant de faire les vidéos
+
+Dans la scène, clique sur **Comparer une variante** et choisis une image de ton ordinateur. Si plusieurs planches sont disponibles, sélectionne la référence à gauche. **Garder l’image actuelle** ferme la comparaison sans changer le film. **Utiliser la variante** remplace l’image. Il faudra revalider les images et refaire les plans qui en dépendent.
+
+Pour départager deux outils déjà inclus dans tes abonnements, garde les mêmes références et le même texte avec **Copier le prompt**. Essaie trois plans du même personnage, un portrait, un plan avec deux personnages et un changement de décor. Pour chaque plan et chaque outil, compte les essais jusqu’à la première image utilisable. Accorde un point pour le visage, un pour la tenue et un pour le décor. Note aussi si le cadrage vertical coupe un élément important. À qualité égale, privilégie celui qui demande le moins de reprises.

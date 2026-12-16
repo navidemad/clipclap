@@ -1,0 +1,217 @@
+// @vitest-environment node
+// Règles de la coquille Electron (desktop/src) qui protègent le disque de l'utilisateur et ses réglages.
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { open } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { dans, estStudio, fichierServi, segments, typeMime } from '../desktop/src/chemins.ts';
+import { appelValide } from '../desktop/src/pont.ts';
+import { Stockage } from '../desktop/src/stockage.ts';
+import { EXTENSION_ID, Telechargements } from '../desktop/src/telechargements.ts';
+import { APP_ID } from '../src/lib/platform/electron.ts';
+
+vi.mock('electron', () => ({ ipcMain: {}, Notification: {}, shell: {} }));
+
+const dossiers = [];
+function dossier() {
+  // Chemin résolu : sous Mac, /var mène à /private/var et la coquille rend des chemins résolus.
+  const d = realpathSync(mkdtempSync(join(tmpdir(), 'studio-desktop-')));
+  dossiers.push(d);
+  return d;
+}
+afterEach(() => {
+  vi.restoreAllMocks();
+  for (const d of dossiers.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe('chemins venus de la page', () => {
+  test('un chemin de film ordinaire, accents compris, est accepté', () => {
+    expect(segments('Studio local/Mon film été/01 scène.png')).toEqual(['Studio local', 'Mon film été', '01 scène.png']);
+  });
+
+  // La page peut être compromise : elle ne doit jamais faire écrire hors du dossier ni viser un fichier spécial de Windows.
+  test.each([
+    ['remontée', '../secret.txt'],
+    ['remontée au milieu', 'Studio/../../secret.txt'],
+    ['chemin absolu', '/etc/passwd'],
+    ['lecteur Windows', 'C:/Windows/win.ini'],
+    ['antislash', 'Studio\\..\\secret.txt'],
+    ['flux alternatif NTFS', 'Studio/film.mp4:caché'],
+    ['nom réservé', 'Studio/CON'],
+    ['nom réservé avec extension', 'Studio/nul.txt'],
+    ['point final ignoré par Windows', 'Studio/film.'],
+    ['segment vide', 'Studio//film.mp4'],
+    ['caractère de contrôle', 'Studio/fi\u0000lm.mp4'],
+    ['vide', ''],
+  ])('refuse %s', (_cas, chemin) => {
+    expect(() => segments(chemin)).toThrow();
+  });
+
+  test('le protocole ne sert que les fichiers du contenu, même avec des points encodés', () => {
+    const racine = dossier();
+    expect(fichierServi(racine, '/studio.html')).toBe(join(racine, 'studio.html'));
+    expect(fichierServi(racine, '/%2e%2e/%2e%2e/etc/passwd')).toBeNull();
+    expect(fichierServi(racine, '/lib%5c..%5c..%5csecret')).toBeNull();
+    expect(fichierServi(racine, '/%E0%A4%A')).toBeNull();
+    expect(fichierServi(racine, '/')).toBeNull();
+    expect(dans(racine, join(racine, '..', 'autre'))).toBe(false);
+  });
+
+  // Le moteur de Whisper se compile en flux : sans ce type exact, la transcription échoue.
+  test('le WebAssembly est servi avec son type', () => {
+    expect(typeMime('ort-wasm-simd-threaded.jsep.wasm')).toBe('application/wasm');
+    expect(typeMime('transformers.min.js')).toMatch(/^text\/javascript/);
+  });
+
+  test('seule la page du studio est reconnue comme telle', () => {
+    expect(estStudio('studio://app/studio.html')).toBe(true);
+    expect(estStudio('studio://autre/studio.html')).toBe(false);
+    expect(estStudio('studio://pirate@app/studio.html')).toBe(false);
+    expect(estStudio('https://app/studio.html')).toBe(false);
+    expect(estStudio(undefined)).toBe(false);
+  });
+});
+
+describe('appels du pont', () => {
+  const page = { url: 'studio://app/studio.html' };
+  const contenu = { mainFrame: page };
+  const fenetre = { isDestroyed: () => false, webContents: contenu };
+
+  test('le cadre principal du studio peut appeler la coquille', () => {
+    expect(appelValide({ sender: contenu, senderFrame: page }, fenetre)).toBe(true);
+  });
+
+  // Un cadre intégré ou une autre page aurait sinon accès aux fichiers et aux réglages.
+  test('un cadre intégré, une page tierce ou une autre fenêtre sont refusés', () => {
+    expect(appelValide({ sender: contenu, senderFrame: { url: 'studio://app/kit.html' } }, fenetre)).toBe(false);
+    const tierce = { url: 'https://exemple.fr/' };
+    expect(appelValide({ sender: { mainFrame: tierce }, senderFrame: tierce }, { ...fenetre, webContents: { mainFrame: tierce } })).toBe(
+      false,
+    );
+    expect(appelValide({ sender: { mainFrame: page }, senderFrame: page }, fenetre)).toBe(false);
+    expect(appelValide({ sender: contenu, senderFrame: page }, null)).toBe(false);
+  });
+});
+
+describe('réglages (équivalent de chrome.storage.local)', () => {
+  test('ce qui est enregistré se relit au lancement suivant', async () => {
+    const fichier = join(dossier(), 'reglages.json');
+    const a = new Stockage(fichier);
+    await a.ecrire({ settings: { folder: 'Mes films' }, essai: 1 });
+    await a.retirer('essai');
+    const b = new Stockage(fichier);
+    expect(b.lire('settings')).toEqual({ settings: { folder: 'Mes films' } });
+    expect(b.lire(['essai'])).toEqual({});
+    expect(b.lire({ absent: 'défaut' })).toEqual({ absent: 'défaut' });
+    expect(readdirSync(join(fichier, '..'))).toEqual(['reglages.json']);
+  });
+
+  // Les écritures se suivent dans l'ordre des appels : la dernière gagne, comme dans le navigateur.
+  test('deux écritures rapprochées gardent la dernière valeur', async () => {
+    const fichier = join(dossier(), 'reglages.json');
+    const s = new Stockage(fichier);
+    await Promise.all([s.ecrire({ v: 1 }), s.ecrire({ v: 2 })]);
+    expect(new Stockage(fichier).lire('v')).toEqual({ v: 2 });
+  });
+
+  // Un fichier abîmé ne doit pas empêcher le studio de s'ouvrir.
+  test('un fichier de réglages illisible repart de zéro', () => {
+    const fichier = join(dossier(), 'reglages.json');
+    writeFileSync(fichier, '{"settings":');
+    expect(new Stockage(fichier).lire()).toEqual({});
+  });
+});
+
+describe('téléchargements', () => {
+  function installer() {
+    const racine = dossier();
+    const sortie = join(racine, 'Téléchargements');
+    mkdirSync(sortie);
+    const registre = join(racine, 'telechargements.json');
+    return { sortie, registre, t: new Telechargements(() => sortie, registre) };
+  }
+  async function ecrire(t, chemin, texte, conflit = 'overwrite') {
+    const donnees = new TextEncoder().encode(texte);
+    const id = await t.ouvrir({ chemin, conflit, taille: donnees.byteLength });
+    await t.bloc(id, donnees.subarray(0, 2));
+    await t.bloc(id, donnees.subarray(2));
+    return t.terminer(id);
+  }
+
+  test('un fichier envoyé par blocs arrive entier et se retrouve après redémarrage', async () => {
+    const { sortie, registre, t } = installer();
+    const id = await ecrire(t, 'Studio local/Mon film/montage.sh', 'echo bonjour');
+    expect(readFileSync(join(sortie, 'Studio local/Mon film/montage.sh'), 'utf8')).toBe('echo bonjour');
+    const apres = new Telechargements(() => sortie, registre);
+    expect(apres.chercher(id)).toMatchObject({
+      filename: join(sortie, 'Studio local/Mon film/montage.sh'),
+      fileSize: 12,
+      exists: true,
+      state: 'complete',
+    });
+    expect(await ecrire(apres, 'Studio local/b.txt', 'b')).toBe(id + 1);
+  });
+
+  // Le montage n'accepte qu'un script écrit par le studio lui-même (ProduceView compare byExtensionId à chrome.runtime.id).
+  test('les téléchargements portent l’identifiant que la page annonce', async () => {
+    const { t } = installer();
+    const id = await ecrire(t, 'a.txt', 'abc');
+    expect(t.chercher(id).byExtensionId).toBe(APP_ID);
+    expect(EXTENSION_ID).toBe(APP_ID);
+  });
+
+  test('un fichier incomplet n’est jamais publié', async () => {
+    const { sortie, t } = installer();
+    const id = await t.ouvrir({ chemin: 'Film/video.mp4', taille: 10 });
+    await t.bloc(id, new Uint8Array(4));
+    await expect(t.terminer(id)).rejects.toThrow('Fichier incomplet');
+    expect(readdirSync(join(sortie, 'Film'))).toEqual([]);
+    const trop = await t.ouvrir({ chemin: 'Film/video.mp4', taille: 2 });
+    await expect(t.bloc(trop, new Uint8Array(3))).rejects.toThrow('Bloc invalide');
+    expect(readdirSync(join(sortie, 'Film'))).toEqual([]);
+  });
+
+  // Disque plein : rien de partiel ne doit rester, et l'erreur remonte pour que la page la dise.
+  test('une erreur d’écriture retire le fichier temporaire', async () => {
+    const { sortie, t } = installer();
+    const poignee = await open(join(sortie, 'sonde'), 'w');
+    const prototype = Object.getPrototypeOf(poignee);
+    await poignee.close();
+    rmSync(join(sortie, 'sonde'));
+    vi.spyOn(prototype, 'write').mockRejectedValueOnce(
+      Object.assign(new Error('ENOSPC: no space left on device, write'), { code: 'ENOSPC' }),
+    );
+    const id = await t.ouvrir({ chemin: 'Film/sauvegarde.studio-local', taille: 3 });
+    await expect(t.bloc(id, new Uint8Array(3))).rejects.toThrow('ENOSPC');
+    expect(readdirSync(join(sortie, 'Film'))).toEqual([]);
+    await expect(t.terminer(id)).rejects.toThrow('Transfert inconnu');
+  });
+
+  test('« uniquify » garde l’ancien fichier, « overwrite » le remplace', async () => {
+    const { sortie, t } = installer();
+    await ecrire(t, 'studio.studio-local', 'un', 'uniquify');
+    const deux = await ecrire(t, 'studio.studio-local', 'deux', 'uniquify');
+    expect(t.chercher(deux).filename).toBe(join(sortie, 'studio (1).studio-local'));
+    await ecrire(t, 'studio.studio-local', 'trois', 'overwrite');
+    expect(readFileSync(join(sortie, 'studio.studio-local'), 'utf8')).toBe('trois');
+  });
+
+  // Un lien placé dans Téléchargements ne doit pas servir à écrire ailleurs sur le disque.
+  test('un lien symbolique vers l’extérieur est refusé', async () => {
+    const { sortie, t } = installer();
+    const ailleurs = dossier();
+    symlinkSync(ailleurs, join(sortie, 'lien'));
+    await expect(t.ouvrir({ chemin: 'lien/x.txt', taille: 1 })).rejects.toThrow('Chemin refusé');
+    expect(readdirSync(ailleurs)).toEqual([]);
+  });
+
+  test('un fichier retiré du disque est signalé absent', async () => {
+    const { sortie, t } = installer();
+    const id = await ecrire(t, 'a.txt', 'abc');
+    rmSync(join(sortie, 'a.txt'));
+    expect(t.chercher(id).exists).toBe(false);
+    expect(t.chercher(999)).toBeNull();
+    expect(existsSync(join(sortie, 'a.txt'))).toBe(false);
+  });
+});

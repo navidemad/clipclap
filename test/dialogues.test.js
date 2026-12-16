@@ -1,0 +1,51 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { compareDialogue, Dialogues } from '../src/lib/dialogues.svelte';
+import * as speech from '../src/lib/speech';
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+test('la ponctuation de Whisper peut varier mais une menace écourtée ou une quantité différente doit rester visible', () => {
+  expect(compareDialogue("J'ai déjà dix secondes !", 'j’ai deja dix secondes.').warning).toBeUndefined();
+  expect(compareDialogue('Dix secondes', 'Deux secondes')).toMatchObject({
+    heard: 'Deux secondes',
+    warning: expect.stringMatching(/différent/),
+  });
+  expect(compareDialogue('Arrête maintenant', 'Arrête').warning).toBeTruthy();
+  expect(compareDialogue('Arrête', '…').warning).toContain('Aucune parole');
+});
+const clip = { n: 1, line: 'Arrête', url: 'blob:1' };
+test('une piste illisible ne bloque pas la suite et les scènes sans répliques ne sollicitent jamais Whisper', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('prise')),
+  );
+  const recognize = vi.spyOn(speech, 'recognize').mockRejectedValueOnce(new Error()).mockResolvedValueOnce({ text: 'Arrête !' });
+  const check = new Dialogues();
+  await check.check([clip, { ...clip, url: 'blob:muet', line: '' }, { ...clip, url: '' }, { ...clip, url: 'blob:2' }]);
+  expect(recognize).toHaveBeenCalledTimes(2);
+  expect(check.results['blob:1'].warning).toContain('impossible');
+  expect(check.results['blob:2'].heard).toBe('Arrête !');
+  check.watch([{ ...clip, url: 'blob:2' }]);
+  expect(Object.keys(check.results)).toEqual(['blob:2']);
+});
+test('fermer pendant une écoute écarte la réponse tardive et ne lance pas la vidéo suivante', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('prise')),
+  );
+  const deferred = Promise.withResolvers();
+  const recognize = vi.spyOn(speech, 'recognize').mockReturnValue(deferred.promise);
+  const check = new Dialogues();
+  const listening = check.check([clip, { ...clip, url: 'blob:2' }]);
+  await vi.waitFor(() => expect(recognize).toHaveBeenCalledOnce());
+  check.stop();
+  expect(recognize.mock.calls[0][2].signal.aborted).toBe(true);
+  deferred.resolve({ text: 'Arrête' });
+  await listening;
+  expect(check.results).toEqual({});
+  expect(check.progress).toBe('');
+  expect(recognize).toHaveBeenCalledOnce();
+});

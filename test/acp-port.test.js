@@ -1,0 +1,192 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { acp } from '../src/lib/acp';
+
+function liaison() {
+  const p = {
+    postMessage: vi.fn(),
+    disconnect: vi.fn(),
+    onMessage: { addListener: (fn) => (p.update = fn) },
+    onDisconnect: { addListener: (fn) => (p.close = fn) },
+  };
+  vi.spyOn(chrome.runtime, 'connectNative').mockReturnValue(p);
+  return p;
+}
+afterEach(() => vi.restoreAllMocks());
+
+test('les fragments reçus ne constituent une réponse qu’après confirmation de la fin', async () => {
+  const p = liaison();
+  const r = acp('claude', { text: 'propose', images: [] });
+  expect(p.postMessage).toHaveBeenCalledWith({ agent: 'claude', text: 'propose', images: [] });
+  p.update({ part: 'dé' });
+  p.update({ part: 'but' });
+  p.update({ done: true, cut: true });
+  expect(await r).toEqual({ data: 'début', cut: true });
+  expect(p.disconnect).toHaveBeenCalledTimes(1);
+});
+
+test('la coupure d’une grosse image ne publie pas un fichier partiel', async () => {
+  const p = liaison();
+  const r = acp('codex', { text: 'plan', images: [] });
+  p.update({ part: 'abc' });
+  p.close();
+  await expect(r).rejects.toThrow(/liaison/i);
+});
+test('arrêter ferme le port et ignore une réponse tardive', async () => {
+  const p = liaison(),
+    c = new AbortController();
+  const r = acp('claude', { text: 'scène', images: [] }, { signal: c.signal });
+  c.abort();
+  p.update({ part: 'texte' });
+  p.update({ done: true });
+  await expect(r).rejects.toThrow(/Arrêté/);
+  expect(p.disconnect).toHaveBeenCalledOnce();
+});
+
+test('une miniature envoie toutes les références à Codex dans le même ordre et assemble les fragments', async () => {
+  const { codex } = await import('../src/lib/acpMedia');
+  const p = liaison();
+  const images = ['data:image/png;base64,QQ==', 'data:image/jpeg;base64,Qg=='];
+  const progress = vi.fn();
+  const r = codex(
+    { cmd: 'run', prompt: 'miniature', requestId: 'film', files: images.map((data) => ({ data })), timeout: 5000 },
+    new AbortController().signal,
+    progress,
+  );
+  expect(p.postMessage).toHaveBeenCalledWith({ agent: 'codex', id: 'film', text: 'miniature', images });
+  p.update({ started: true });
+  p.update({ part: 'iVBORw0' });
+  p.update({ part: 'KGgo=' });
+  expect(progress.mock.calls).toEqual([['sent'], ['receiving']]);
+  p.update({ done: true });
+  expect(await r).toEqual({ ok: true, results: [{ url: 'data:image/png;base64,iVBORw0KGgo=' }] });
+});
+
+test.each([true, false])('une panne ne réserve une récupération que si l’hôte a commencé (%s)', async (started) => {
+  const { codex } = await import('../src/lib/acpMedia');
+  const p = liaison();
+  const r = codex({ cmd: 'run', prompt: 'planche', requestId: 'film', files: [], timeout: 5000 }, new AbortController().signal);
+  if (started) p.update({ started: true });
+  p.close();
+  expect(await r).toMatchObject({ ok: false, submitted: started });
+});
+
+test('la récupération native ne contient ni prompt ni images', async () => {
+  const { codex } = await import('../src/lib/acpMedia');
+  const p = liaison();
+  const r = codex({ cmd: 'collect', requestId: 'planche' }, new AbortController().signal);
+  expect(p.postMessage).toHaveBeenCalledWith({ agent: 'codex', collect: 'planche' });
+  p.update({ error: 'aucune copie' });
+  expect(await r).toMatchObject({ ok: false });
+});
+
+test.each([
+  ['Specified native messaging host not found.', /introuvable.*choix 1/],
+  ['Access to the specified native messaging host is forbidden.', /accès refusé.*dossier/i],
+  ['Failed to start native messaging host.', /démarrer.*installation/i],
+  ['Native host has exited.', /interrompue.*Vérifier les comptes/],
+  ['Error when communicating with the native messaging host.', /réponse illisible.*installation/i],
+  ['détail privé dans une erreur inconnue', /Liaison locale indisponible/],
+])('la vérification doit orienter vers la bonne réparation sans publier le détail brut de Chrome (%s)', async (message, attendu) => {
+  const p = liaison();
+  const r = acp('claude', { check: true });
+  const lastError = Object.getOwnPropertyDescriptor(chrome.runtime, 'lastError');
+  Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: { message } });
+  try {
+    p.close();
+  } finally {
+    if (lastError) Object.defineProperty(chrome.runtime, 'lastError', lastError);
+    else delete chrome.runtime.lastError;
+  }
+  await expect(r).rejects.toThrow(attendu);
+  await expect(r).rejects.not.toThrow(message);
+});
+
+test('le texte provisoire ne valide pas le tour et cesse dès la coupure du port', async () => {
+  const p = liaison();
+  const part = vi.fn();
+  const result = acp('claude', { text: 'propose', images: [] }, { part });
+  p.update({ started: true });
+  p.update({ part: 'Un quai' });
+  p.close();
+  p.update({ part: ' tardif' });
+  await expect(result).rejects.toThrow(/liaison/i);
+  expect(part.mock.calls).toEqual([['Un quai']]);
+});
+
+test.each([true, undefined])('le studio reconnaît aussi une ancienne liaison et conserve sa réponse entière (flux %s)', async (stream) => {
+  const p = liaison();
+  const started = vi.fn();
+  const result = acp('claude', { text: 'propose', images: [] }, { started });
+  p.update({ started: true, stream });
+  expect(started).toHaveBeenCalledWith(stream === true);
+  p.update({ part: 'fin' });
+  p.update({ done: true });
+  expect(await result).toEqual({ data: 'fin', cut: false });
+});
+
+test('une liaison trop ancienne pour le texte Codex indique comment la mettre à jour sans redemander une image', async () => {
+  const p = liaison();
+  const result = acp('codex-text', { text: 'texte', images: [] });
+  p.update({ error: 'Échec de la liaison ACP' });
+  await expect(result).rejects.toThrow(/installateur.*choix 1/);
+  expect(p.postMessage).toHaveBeenCalledOnce();
+});
+
+test.each(['claude-write', 'codex-write'])('une ancienne liaison ne doit pas ignorer les préférences de %s', async (agent) => {
+  const p = liaison();
+  const result = acp(agent, { check: true, writing: { model: '' } });
+  p.update({ error: 'Échec de la liaison ACP' });
+  await expect(result).rejects.toThrow(/installateur.*choix 1/);
+  expect(p.postMessage).toHaveBeenCalledOnce();
+});
+
+test('la scène et ses références passent par Grok Build, la reprise ne contient que son identifiant', async () => {
+  const { grok } = await import('../src/lib/acpMedia');
+  const p = liaison();
+  const signal = new AbortController().signal;
+  const r = grok(
+    { cmd: 'run', requestId: 'clip', prompt: 'La gare', files: [{ data: 'départ' }, { data: 'raccord' }], duration: 6, timeout: 60000 },
+    signal,
+  );
+  expect(p.postMessage).toHaveBeenCalledWith({ agent: 'grok', id: 'clip', text: 'La gare', images: ['départ', 'raccord'], duration: 6 });
+  p.update({ started: true });
+  p.close();
+  expect(await r).toMatchObject({ ok: false, submitted: true });
+  const recovery = grok({ cmd: 'collect', requestId: 'clip' }, signal);
+  expect(p.postMessage).toHaveBeenLastCalledWith({ agent: 'grok', collect: 'clip' });
+  p.update({ part: 'AAAB' });
+  p.update({ part: 'AAAA' });
+  p.update({ done: true });
+  expect(await recovery).toEqual({ ok: true, results: [{ url: 'data:video/mp4;base64,AAABAAAA' }] });
+});
+
+test('une liaison antérieure à Grok indique le choix 1 sans relancer la scène', async () => {
+  const p = liaison();
+  const result = acp('grok', { check: true });
+  p.update({ error: 'Échec de la liaison ACP' });
+  await expect(result).rejects.toThrow(/installateur.*choix 1.*Grok Build/);
+  expect(p.postMessage).toHaveBeenCalledOnce();
+});
+
+test('une liaison antérieure à la lecture TikTok demande de relancer l’installateur, pas de vérifier un compte', async () => {
+  const p = liaison();
+  const r = acp('tiktok', { url: 'https://www.tiktok.com/@a/video/1', essai: 0 });
+  // Un ancien hôte refuse le destinataire inconnu avec ce message générique.
+  p.update({ error: 'Échec de la liaison ACP' });
+  await expect(r).rejects.toThrow(/Relance le dernier installateur/);
+});
+
+test('une source TikTok sans vidéo se termine après sa description, sans fragment', async () => {
+  const p = liaison();
+  const info = vi.fn();
+  const r = acp('tiktok', { url: 'https://www.tiktok.com/@a/video/1', essai: 0 }, { info });
+  p.update({ info: { desc: 'Film', author: 'a', duration: 3 }, subs: [] });
+  p.update({ done: true });
+  expect(await r).toEqual({ data: '', cut: false });
+  expect(info).toHaveBeenCalledWith(expect.objectContaining({ subs: [] }));
+  // Ailleurs, une fin sans fragment reste une réponse incomplète.
+  const q = liaison();
+  const s = acp('codex', { text: 'plan', images: [] });
+  q.update({ done: true });
+  await expect(s).rejects.toThrow(/incomplète/);
+});

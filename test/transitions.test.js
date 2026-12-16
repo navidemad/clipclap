@@ -1,0 +1,707 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { fixture, parse, read } from './load';
+
+const records = new Map();
+const copy = (value) => (value instanceof Blob ? value : structuredClone(value));
+vi.mock('../src/lib/db', () => ({
+  deleteProject: vi.fn(),
+  projectNameKey: (key) => `__name:${key}`,
+  get: vi.fn(async (s, k) => copy(records.get(s + k))),
+  put: vi.fn(async (s, k, v) => records.set(s + k, copy(v))),
+  commit: vi.fn(async (writes) => {
+    for (const [s, k, v] of writes) records.set(s + k, copy(v));
+  }),
+  keys: vi.fn(async () => []),
+}));
+
+vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
+
+import { acp } from '../src/lib/acp';
+import { keys, put } from '../src/lib/db';
+
+vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
+
+import { codex, grok } from '../src/lib/acpMedia';
+
+vi.stubGlobal(
+  '$state',
+  Object.assign((v) => v, { snapshot: structuredClone }),
+);
+const { production: p, projects, loadProjects } = await import('../src/lib/production.svelte');
+const { draft } = await import('../src/lib/draft.svelte');
+const film = fixture('conforme');
+beforeEach(async () => {
+  records.clear();
+  acp.mockReset().mockResolvedValue({ data: 'proposition', cut: false });
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('règles du studio'));
+  codex.mockReset();
+  draft.reset();
+  await p.importText(film);
+});
+test('le statut du film reste identique après un nouvel inventaire si Refaire échoue avant envoi', async () => {
+  const id = p.pkg.id;
+  records.set(`media${p.full('char:MAELLE')}`, new Blob(['image']));
+  await p.refresh();
+  codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'offline' });
+  await p.runOne('char:MAELLE');
+  keys.mockImplementation(async (s) => (s === 'pkgs' ? [id] : s === 'media' ? [p.full('char:MAELLE')] : []));
+  try {
+    await loadProjects();
+    expect(projects.list[0].status).toBe(p.currentStatus());
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+const sheet = 'char:MAELLE';
+const timeout = { ok: false, error: 'Délai dépassé sans résultat (8 min)' };
+test('une rupture du canal après envoi ne déclenche ni la suite ni une deuxième commande après réouverture', async () => {
+  codex.mockRejectedValue(new Error('message port closed'));
+  await p.runStep(1);
+  await p.open(p.pkg.id);
+  await p.runStep(1);
+  expect(codex).toHaveBeenCalledTimes(1);
+  expect(p.state.jobs[sheet]).toMatchObject({ pendingResult: true, request: { id: expect.any(String) } });
+});
+
+test('une relance explicite qui échoue avant envoi conserve la demande récupérable', async () => {
+  codex.mockResolvedValue(timeout);
+  await p.runOne(sheet);
+  const before = p.state.jobs[sheet].request;
+  codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'offline' });
+  await p.runOne(sheet);
+  await p.open(p.pkg.id);
+  expect(p.state.jobs[sheet]).toMatchObject({ pendingResult: true, request: before });
+});
+
+test('la carte voisine ne peut écraser la dernière demande du même film', async () => {
+  codex.mockResolvedValue(timeout);
+  await p.runOne(sheet);
+  await p.runOne('char:INES');
+  expect(codex).toHaveBeenCalledTimes(1);
+});
+
+test.each(['collect', 'run'])('un arrêt de %s coupe le port Codex et ne touche aucun onglet', async (cmd) => {
+  if (cmd === 'collect') p.state.jobs[sheet] = { st: 'err', pendingResult: true, request: { id: 'a' } };
+  const start = Promise.withResolvers();
+  codex.mockImplementation(async (m, signal) => {
+    start.resolve(m.cmd);
+    return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ ok: false, error: 'Arrêté' }), { once: true }));
+  });
+  const run = cmd === 'collect' ? p.collectOne(sheet) : p.runOne(sheet);
+  expect(await start.promise).toBe(cmd);
+  await p.stopAll();
+  await run;
+  expect(p.state.jobs[sheet].pendingResult).toBe(true);
+});
+
+test.each(['run', 'collect'])('arrêter %s pendant la validation préserve la planche et ses scènes', async (cmd) => {
+  const media = await import('../src/lib/media');
+  const validate = vi.spyOn(media, 'validateMedia').mockResolvedValue();
+  const download = vi.spyOn(media, 'mediaResponse').mockResolvedValue(new Blob(['nouvelle']));
+  const save = vi.spyOn(p, 'saveFile').mockResolvedValue();
+  try {
+    await p.replaceMedia(sheet, new Blob(['ancienne']));
+    await p.replaceMedia('scene:1', new Blob(['décor']));
+    if (cmd === 'collect') {
+      codex.mockResolvedValueOnce(timeout);
+      await p.runOne(sheet);
+    }
+    codex.mockResolvedValue({ ok: true, results: [{ url: 'blob:résultat' }] });
+    validate.mockImplementationOnce(async () => p.stopAll());
+    if (cmd === 'collect') await p.collectOne(sheet);
+    else await p.runOne(sheet);
+    await p.open(p.pkg.id);
+    expect(await records.get(`media${p.full(sheet)}`).text()).toBe('ancienne');
+    expect(p.ready['scene:1']).toBe(true);
+    expect(p.state.jobs[sheet]).toMatchObject({ st: 'err', pendingResult: true });
+    expect(save).not.toHaveBeenCalled();
+  } finally {
+    validate.mockRestore();
+    download.mockRestore();
+    save.mockRestore();
+  }
+});
+
+test('la pause demandée pendant la vérification des références empêche le départ suivant', async () => {
+  const ready = vi.spyOn(p, 'readyState').mockImplementationOnce(async () => {
+    p.pauseAfter();
+    return { ok: true };
+  });
+  try {
+    await p.runStep(1);
+    expect(codex).not.toHaveBeenCalled();
+  } finally {
+    ready.mockRestore();
+  }
+});
+
+test('un refus certain avant clic ne bloque pas la planche indépendante', async () => {
+  codex.mockResolvedValue({ ok: false, error: 'Zone introuvable', submitted: false });
+  await p.runStep(1);
+  expect(codex).toHaveBeenCalledTimes(2);
+  expect(p.state.jobs[sheet].request).toBeUndefined();
+  expect(p.awaitingResult(p.producer(sheet))).toBeFalsy();
+});
+test('un quota refusé ne provoque aucune répétition de la demande', async () => {
+  codex.mockResolvedValue({ ok: false, submitted: false, error: 'quota' });
+  await p.runOne(sheet);
+  expect(codex).toHaveBeenCalledOnce();
+  expect(p.state.jobs[sheet].request).toBeUndefined();
+});
+
+test('un quota Grok refusé arrête la file avant la prochaine vidéo', async () => {
+  for (const j of p.jobs) if (j.kind === 'image') records.set(`media${p.full(j.out)}`, new Blob(['img']));
+  await p.refresh();
+  await p.approveImages();
+  grok.mockResolvedValue({ ok: false, submitted: false, error: 'Quota épuisé' });
+  await p.runStep(3);
+  expect(grok).toHaveBeenCalledOnce();
+  expect(p.state.jobs['vid:1'].pendingResult).toBeFalsy();
+  expect(p.state.jobs['vid:1'].st).toBe('err');
+  expect(p.state.jobs['vid:2']?.st).toBeUndefined();
+});
+function chat() {
+  Object.assign(draft.d, {
+    id: 'a',
+    phase: 'chat',
+    transcript: 'source',
+    turns: [{ who: 'claude', text: 'proposition' }],
+    chatUrl: 'https://claude.ai/chat/old',
+  });
+}
+const result = { data: film, cut: false };
+test('un arrêt pendant la lecture du metaprompt empêche encore l’envoi', async () => {
+  chat();
+  fetch.mockImplementationOnce(async () => {
+    draft.abort();
+    return new Response('test');
+  });
+  await draft.askChange('rouge');
+  expect(acp).not.toHaveBeenCalled();
+});
+test('les ajustements reprennent les images et le brief complet même après réouverture sans onglet Claude', async () => {
+  draft.d.transcript = `${'x'.repeat(1700)} indice final`;
+  draft.d.frames = [{ data: 'data:image/jpeg;base64,QQ==' }];
+  await draft.startAdaptation();
+  const id = draft.d.id;
+  await draft.open(id);
+  await draft.askChange('raccourcis');
+  expect(acp).toHaveBeenCalledTimes(2);
+  const [agent, action] = acp.mock.calls[1];
+  expect(agent).toBe('claude');
+  for (const mot of ['règles du studio', 'indice final', 'proposition', 'raccourcis']) expect(action.text).toContain(mot);
+  expect(action.images).toEqual(['data:image/jpeg;base64,QQ==']);
+});
+test('un arrêt demandé avant la réponse empêche la publication du package', async () => {
+  chat();
+  acp.mockImplementationOnce(async (_agent, _action, options) => {
+    draft.abort();
+    expect(options.signal.aborted).toBe(true);
+    return result;
+  });
+  expect(await draft.generate()).toBe(false);
+  expect(draft.d.phase).toBe('chat');
+  expect(draft.d.turns).toHaveLength(1);
+});
+test('un redémarrage refusé ne détruit pas la conversation lors de la prochaine sauvegarde', async () => {
+  chat();
+  const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('test'));
+  try {
+    acp.mockRejectedValue(new Error('offline'));
+    await draft.startAdaptation();
+    await draft.save();
+    expect(records.get('statedraft:a')).toMatchObject({
+      phase: 'chat',
+      chatUrl: 'https://claude.ai/chat/old',
+      turns: [{ who: 'claude', text: 'proposition' }],
+    });
+  } finally {
+    fetcher.mockRestore();
+  }
+});
+test('une première écriture refusée permet de rattacher le brouillon à la liste au prochain essai', async () => {
+  draft.d.transcript = 'source';
+  put.mockRejectedValueOnce(new Error('quota'));
+  keys.mockImplementation(async (s) => (s === 'state' ? [`draft:${draft.d.id}`] : []));
+  try {
+    projects.list = [];
+    await expect(draft.save()).rejects.toThrow();
+    await draft.save();
+    expect(projects.list.map((x) => x.key)).toContain(`draft:${draft.d.id}`);
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+test.each(['claude', 'chatgpt'])('reprendre un import de %s garde son origine sans nouvel envoi', async (writer) => {
+  const { settings } = await import('../src/lib/settings.svelte');
+  settings.packageWriter = writer;
+  chat();
+  acp.mockResolvedValue(result);
+  const { commit } = await import('../src/lib/db');
+  commit.mockRejectedValueOnce(new Error('quota'));
+  const save = put.getMockImplementation();
+  put.mockImplementation(async (s, ...args) => {
+    if (s === 'pkgs') throw new Error('quota');
+    return save(s, ...args);
+  });
+  try {
+    expect(await draft.generate()).toBe(false);
+    expect(draft.d.phase).toBe('import');
+  } finally {
+    settings.packageWriter = 'claude';
+    put.mockImplementation(save);
+    commit.mockClear();
+  }
+  await draft.open('a');
+  expect(await draft.generate()).toBe(true);
+  expect(records.get('statedraft:a').phase).toBe('done');
+  expect(records.get(`pkgs${p.pkg.id}`).origin).toBe(writer);
+  expect(acp).toHaveBeenCalledTimes(1);
+});
+test('des images décochées ne permettent pas un envoi sans source', async () => {
+  draft.d.frames = [{ data: 'image' }];
+  draft.d.useFrames = false;
+  const fetcher = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('test'));
+  try {
+    await draft.startAdaptation();
+    expect(acp).not.toHaveBeenCalled();
+  } finally {
+    fetcher.mockRestore();
+  }
+});
+
+test('une modification après génération revient à la proposition et ne réimporte pas le texte précédent', async () => {
+  chat();
+  Object.assign(draft.d, { phase: 'done', pkgHtml: 'ancien' });
+  acp.mockResolvedValue(result);
+  expect(await draft.askChange('rouge')).toBe(true);
+  expect(records.get('statedraft:a')).toMatchObject({ phase: 'chat', pkgHtml: '' });
+});
+
+test('la suite interrompue ne publie pas les premières scènes comme film complet', async () => {
+  chat();
+  acp.mockResolvedValueOnce({ data: `${film}\n[SUITE]`, cut: true }).mockImplementationOnce(async () => {
+    draft.abort();
+    return result;
+  });
+  await draft.generate();
+  expect(acp).toHaveBeenCalledTimes(2);
+  expect(acp.mock.calls[1][1].text).toContain('SUITE (continue');
+  expect(draft.d.phase).toBe('chat');
+  expect([...records.keys()].filter((k) => k.startsWith('pkgs'))).toHaveLength(1);
+});
+
+test('une migration interrompue avant l’effacement du brouillon historique ne laisse aucune copie en double', async () => {
+  records.set('state__draft', { transcript: 'texte' });
+  const { commit } = await import('../src/lib/db');
+  const save = put.getMockImplementation();
+  put.mockImplementation(async (s, k, v) => {
+    if (k === '__draft') throw new Error('quota');
+    return save(s, k, v);
+  });
+  commit.mockRejectedValueOnce(new Error('quota'));
+  try {
+    await expect(draft.migrateOld()).rejects.toThrow('quota');
+  } finally {
+    put.mockImplementation(save);
+  }
+  expect([...records.keys()].filter((k) => k.startsWith('statedraft:'))).toHaveLength(0);
+  await draft.migrateOld();
+  expect([...records.keys()].filter((k) => k.startsWith('statedraft:'))).toHaveLength(1);
+  expect(records.get('state__draft')).toBeNull();
+});
+
+test('le rendu de Claude ne déclenche pas une seconde génération pour un package déjà complet', async () => {
+  chat();
+  const html = read('test/fixtures/claude-decembre.html');
+  Object.assign(draft.d, { phase: 'import', pkgHtml: html });
+  await draft.generate();
+  expect(acp).not.toHaveBeenCalled();
+  expect(p.pkg.title).toBe('La clé');
+  expect(p.pkg.meta).toContain('Scènes : 1');
+  expect(p.pkg.chars[0]).toMatchObject({ name: 'POIRE', sheet: 'Planche de la poire', tag: 'LA POIRE' });
+  expect(p.pkg.scenes[0]).toMatchObject({ refs: 'Poire', cont: 'NOUVEAU DÉCOR', vidLabel: 'Version dynamique', img: 'Une porte' });
+  expect(parse.packageComplete(p.pkg)).toBe(true);
+  expect(p.jobs.find((j) => j.id === 'img:1').refs).toEqual(['char:POIRE']);
+});
+
+test('les diagnostics vérifient les trois comptes via ACP sans ouvrir le moindre onglet', async () => {
+  acp.mockRejectedValueOnce(new Error('Quota épuisé'));
+  await p.checkConnections();
+  expect(p.conn).toEqual({ gpt: 'bad', grok: 'ok', claude: 'ok' });
+  expect(acp.mock.calls.map(([agent, action]) => [agent, action])).toEqual([
+    ['codex', { check: true }],
+    ['grok', { check: true }],
+    ['claude', { check: true }],
+  ]);
+});
+
+test('renommer un projet ne déplace pas les fichiers et ne modifie pas le package à reprendre', async () => {
+  const { id } = p.pkg;
+  const key = `pkg:${id}`;
+  const original = records.get(`pkgs${id}`);
+  const folder = p.folder;
+  keys.mockImplementation(async (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length)));
+  try {
+    await loadProjects();
+    expect(await p.renameProject(key, '  Montage court  ')).toBe(true);
+    await loadProjects();
+    expect(projects.list.find((x) => x.key === key).title).toBe('Montage court');
+    expect(records.get(`pkgs${id}`)).toEqual(original);
+    expect(p.folder).toBe(folder);
+    put.mockRejectedValueOnce(new Error('quota'));
+    await p.renameProject(key, 'Nom refusé');
+    expect(projects.list.find((x) => x.key === key).title).toBe('Montage court');
+    const { deleteProject } = await import('../src/lib/db');
+    deleteProject.mockRejectedValueOnce(new Error('interrompu'));
+    await p.removeProject(key);
+    expect(p.pkg.id).toBe(id);
+    expect(projects.list.some((x) => x.key === key)).toBe(true);
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+
+test('pendant un ajustement, le texte en cours reste hors du brouillon même si on enregistre puis on arrête', async () => {
+  chat();
+  const started = Promise.withResolvers();
+  const end = Promise.withResolvers();
+  acp.mockImplementationOnce((_agent, _action, options) => {
+    started.resolve(options);
+    return end.promise;
+  });
+  const result = draft.askChange('Modifie la chute');
+  const options = await started.promise;
+  try {
+    expect(draft.live.phase).toBe('connecting');
+    options.started(true);
+    options.part('Nouvelle');
+    options.part(' fin');
+    expect(draft.live).toMatchObject({ phase: 'waiting', text: 'Nouvelle fin' });
+    await draft.save();
+    expect(JSON.stringify(records.get('statedraft:a'))).not.toContain('Nouvelle fin');
+  } finally {
+    draft.abort();
+    end.resolve({ data: 'Nouvelle fin' });
+    await result;
+  }
+  expect(draft.live).toBeNull();
+  expect(draft.d.turns).toHaveLength(1);
+});
+
+test('le style du brouillon remplace le type libre et suit la proposition dans les échanges avec Claude', async () => {
+  Object.assign(draft.d, { transcript: 'On part ?', ctype: 'parfum humanoïde', styleId: 'dragons', changes: 'Dans un train' });
+  await draft.save();
+  const id = draft.d.id;
+  draft.reset();
+  await draft.open(id);
+  await draft.startAdaptation();
+  const request = acp.mock.calls[0][1].text;
+  expect(request).toContain('Dragons miniatures');
+  expect(request).toContain('écailles');
+  expect(request).toContain('Dans un train');
+  expect(request).not.toContain('parfum humanoïde');
+  // La sélection pour une nouvelle adaptation ne réécrit pas la proposition déjà envoyée.
+  draft.d.styleId = 'fruits-givres';
+  await draft.askChange('Plus court');
+  expect(acp.mock.calls[1][1].text).toContain('écailles');
+  expect(acp.mock.calls[1][1].text).not.toContain('givre');
+  await draft.startAdaptation();
+  expect(acp.mock.calls[2][1].text).toContain('givre');
+  expect(acp.mock.calls[2][1].text).not.toContain('écailles');
+});
+
+test.each([
+  [true, '', 'La réponse a été coupée'],
+  [false, '[SUITE]', 'La réponse indique « SUITE »'],
+  [false, '', 'Le prompt vidéo de la scène 2 manquait'],
+])('la relance explique la reprise sans compter une scène partielle comme terminée (%s, %s)', async (cut, marker, reason) => {
+  chat();
+  let progress;
+  acp.mockResolvedValueOnce({ data: fixture('coupe-partie1').replace('[SUITE]', marker), cut }).mockImplementationOnce(async () => {
+    progress = draft.live.package;
+    return { data: fixture('coupe-partie2'), cut: false };
+  });
+  await draft.generate();
+  expect(progress?.total).toBe(3);
+  expect(progress.retry).toContain('Relance automatique 1/6');
+  expect(progress.retry).toContain('2 scènes repérées sur 3');
+  expect(progress.retry).toContain(reason);
+  expect(acp).toHaveBeenCalledTimes(2);
+  expect(draft.live).toBeNull();
+});
+
+test('une réécriture sans scène reconnue compte dans les six relances et reste dans le journal', async () => {
+  chat();
+  const { activity } = await import('../src/lib/feedback.svelte');
+  const retries = [];
+  acp
+    .mockResolvedValueOnce({ data: 'Voici un fichier.', cut: false })
+    .mockImplementationOnce(async () => {
+      retries.push(draft.live.package.retry);
+      return { data: fixture('coupe-partie1'), cut: false };
+    })
+    .mockImplementationOnce(async () => {
+      retries.push(draft.live.package.retry);
+      return { data: fixture('coupe-partie2'), cut: false };
+    });
+  await draft.generate();
+  expect(retries[0]).toMatch(/1\/6.*aucune scène/);
+  expect(retries[1]).toMatch(/2\/6.*SUITE/);
+  for (const retry of retries) expect(activity.entries.some((e) => e.text === `Package · ${retry}`)).toBe(true);
+});
+
+test.each([
+  ['chatgpt', 'claude'],
+  ['claude', 'chatgpt'],
+  ['chatgpt', 'chatgpt'],
+])('adaptation avec %s et package avec %s gardent le brief et la même IA jusqu’à la dernière suite', async (adaptation, bundle) => {
+  const { settings, DEF } = await import('../src/lib/settings.svelte');
+  const agent = (writer) => (writer === 'chatgpt' ? 'codex-text' : 'claude');
+  try {
+    Object.assign(settings, { adaptationWriter: adaptation, packageWriter: bundle });
+    draft.d.transcript = 'Une clé';
+    draft.d.frames = [{ data: 'data:image/jpeg;base64,QQ==' }];
+    await draft.startAdaptation();
+    await draft.open(draft.d.id);
+    await draft.askChange('Une clé bleue');
+    expect(draft.d.turns.map((t) => t.who)).toEqual(['me', adaptation, 'me', adaptation]);
+    acp
+      .mockImplementationOnce(async () => {
+        settings.packageWriter = bundle === 'claude' ? 'chatgpt' : 'claude';
+        return { data: fixture('coupe-partie1'), cut: true };
+      })
+      .mockResolvedValueOnce({ data: fixture('coupe-partie2'), cut: false });
+    expect(await draft.generate()).toBe(true);
+    expect(acp.mock.calls.map(([id]) => id)).toEqual([agent(adaptation), agent(adaptation), agent(bundle), agent(bundle)]);
+    const request = acp.mock.calls[2][1];
+    expect(request.images).toEqual(['data:image/jpeg;base64,QQ==']);
+    for (const word of ['Une clé bleue', 'proposition', 'règles du studio']) expect(request.text).toContain(word);
+    expect(records.get(`pkgs${p.pkg.id}`).origin).toBe(bundle);
+  } finally {
+    Object.assign(settings, DEF);
+  }
+});
+
+test('sans abonnement Claude le diagnostic ne le lance pas et une panne de ChatGPT ne lui transmet rien', async () => {
+  const { settings, DEF } = await import('../src/lib/settings.svelte');
+  try {
+    Object.assign(settings, { adaptationWriter: 'chatgpt', packageWriter: 'chatgpt' });
+    await p.checkConnections();
+    expect(acp.mock.calls.map(([agent, action]) => [agent, action])).toEqual([
+      ['codex-text', { check: true }],
+      ['grok', { check: true }],
+    ]);
+    chat();
+    acp.mockRejectedValue(new Error('quota'));
+    expect(await draft.askChange('bleu')).toBe(false);
+    expect(acp.mock.calls.map(([agent]) => agent)).toEqual(['codex-text', 'grok', 'codex-text']);
+    expect(draft.d.turns).toEqual([{ who: 'claude', text: 'proposition' }]);
+  } finally {
+    Object.assign(settings, DEF);
+  }
+});
+
+test('une vérification des images encore en vol ne valide pas une ancienne liaison pour l’écriture', async () => {
+  const check = Promise.withResolvers();
+  acp.mockReturnValueOnce(check.promise);
+  const pending = p.checkConnections();
+  expect(p.conn.gpt).toBe('checking');
+  p.resetWriterChecks();
+  check.resolve({});
+  await pending;
+  expect(p.conn.gpt).toBe('unknown');
+  expect(acp).toHaveBeenCalledOnce();
+});
+
+test('les corrections peuvent changer d’IA et les suites gardent le modèle choisi au départ', async () => {
+  const { settings, DEF, usesWriter } = await import('../src/lib/settings.svelte');
+  try {
+    Object.assign(settings, {
+      profile: 'custom',
+      changeWriter: 'chatgpt',
+      writingChoices: {
+        'changeWriter:chatgpt': { model: 'rapide', effort: 'low' },
+        'packageWriter:claude': { model: 'sonnet', effort: 'high' },
+      },
+    });
+    expect(usesWriter('chatgpt')).toBe(true);
+    chat();
+    await draft.askChange('Une clé bleue');
+    expect(draft.lastWriter).toBe('chatgpt');
+    acp
+      .mockImplementationOnce(async () => {
+        settings.writingChoices['packageWriter:claude'].model = 'autre';
+        settings.profile = 'eco';
+        return { data: fixture('coupe-partie1'), cut: true };
+      })
+      .mockResolvedValueOnce({ data: fixture('coupe-partie2'), cut: false });
+    expect(await draft.generate()).toBe(true);
+    expect(acp.mock.calls.map(([agent, q]) => [agent, q.writing.model, q.writing.effort])).toEqual([
+      ['codex-write', 'rapide', 'low'],
+      ['claude-write', 'sonnet', 'high'],
+      ['claude-write', 'sonnet', 'high'],
+    ]);
+  } finally {
+    Object.assign(settings, DEF);
+  }
+});
+
+test('les profils règlent chaque étape et retrouvent les choix propres à chaque IA', async () => {
+  const { settings, DEF, steps, setChoice, writingTask } = await import('../src/lib/settings.svelte');
+  try {
+    const targets = () => steps.map(([step]) => writingTask(step).writing.target);
+    Object.assign(settings, DEF);
+    expect(targets()).toEqual(['medium', 'low', 'medium']);
+    settings.profile = 'custom';
+    setChoice('changeWriter', 'sonnet', 'high');
+    settings.adaptationWriter = 'chatgpt';
+    expect(writingTask('changeWriter')).toMatchObject({ agent: 'codex-write', writing: { model: '', effort: '' } });
+    setChoice('changeWriter', 'autre', 'medium');
+    settings.profile = 'eco';
+    expect(targets()).toEqual(['low', 'low', 'low']);
+    expect(writingTask('changeWriter').writing).not.toHaveProperty('model');
+    settings.profile = 'quality';
+    expect(targets()).toEqual(['high', 'high', 'high']);
+    settings.profile = 'custom';
+    settings.adaptationWriter = 'claude';
+    expect(writingTask('changeWriter')).toMatchObject({ agent: 'claude-write', writing: { model: 'sonnet', effort: 'high' } });
+  } finally {
+    Object.assign(settings, DEF);
+  }
+});
+
+test('les choix Drama survivent à la réouverture et ne modifient pas un échange déjà envoyé', async () => {
+  Object.assign(draft.d, { transcript: 'On part ?', styleId: 'drama-verre', options: ['humour', 'suite'] });
+  await draft.save();
+  const id = draft.d.id;
+  draft.reset();
+  await draft.open(id);
+  await draft.startAdaptation();
+  const request = acp.mock.calls[0][1];
+  expect(request.images).toEqual([]);
+  expect(request.text).toContain('verre soufflé');
+  expect(request.text).toContain('répliques drôles');
+  expect(request.text).toContain('en suspens');
+  draft.d.options = [];
+  await draft.askChange('Plus court');
+  expect(acp.mock.calls[1][1].text).toContain('répliques drôles');
+  await draft.startAdaptation();
+  expect(acp.mock.calls[2][1].text).not.toContain('répliques drôles');
+});
+
+test('réinventer le concept garde le style et les réglages sans demander une copie fidèle', () => {
+  Object.assign(draft.d, { reinvent: true, styleId: 'drama-verre', options: ['humour'] });
+  const message = draft.firstMessage();
+  expect(message).toContain('trois concepts numérotés');
+  expect(message).toContain('verre soufflé');
+  expect(message).toContain('répliques drôles');
+  expect(message).not.toContain('même cliffhanger');
+});
+
+test('les trois concepts attendent un choix explicite, même après réouverture et modification du prochain brief', async () => {
+  draft.d.transcript = 'Un imposteur';
+  expect(draft.firstMessage()).toContain('exactement la même histoire');
+  draft.d.reinvent = true;
+  acp.mockResolvedValueOnce({ data: fixture('concepts') });
+  await draft.startAdaptation();
+  expect(acp.mock.calls[0][1].text).toContain('Réinventer le concept');
+  expect(acp.mock.calls[0][1].text).not.toContain('exactement la même histoire');
+  const id = draft.d.id;
+  await draft.open(id);
+  expect(draft.d.reinvent).toBe(true);
+  draft.d.reinvent = false;
+  expect(await draft.generate()).toBe(false);
+  expect(acp).toHaveBeenCalledTimes(1);
+  expect(draft.concepts.map((c) => c.title)).toEqual(['La fausse médaille', 'Le piano fantôme', 'Le faux prince']);
+  acp.mockRejectedValueOnce(new Error('connexion perdue'));
+  await draft.chooseConcept(2);
+  expect(draft.d.phase).toBe('concepts');
+  acp.mockResolvedValueOnce({ data: 'Scène 1', cut: true });
+  await draft.chooseConcept(2);
+  expect(draft.d.phase).toBe('concepts');
+  await draft.chooseConcept(2);
+  expect(acp.mock.calls.at(-1)[1].text).toContain('Je choisis le concept 2');
+  await draft.open(id);
+  expect(draft.d.phase).toBe('chat');
+  acp.mockResolvedValueOnce(result);
+  expect(await draft.generate()).toBe(true);
+  expect(acp.mock.calls.at(-1)[1].text).toContain('Je choisis le concept 2');
+});
+
+test('une liste incomplète ne laisse choisir aucune idée et peut être renouvelée sans perdre la source', async () => {
+  Object.assign(draft.d, { transcript: 'Le témoin ment', reinvent: true });
+  acp.mockResolvedValueOnce({ data: fixture('concepts').replace('Concept 3', 'Concept 2') });
+  await draft.startAdaptation();
+  expect(draft.concepts).toEqual([]);
+  acp.mockResolvedValueOnce({ data: fixture('concepts') });
+  await draft.moreConcepts();
+  expect(draft.concepts).toHaveLength(3);
+  expect(acp.mock.calls.at(-1)[1].text).toContain('Le témoin ment');
+  expect(await draft.generate()).toBe(false);
+});
+
+test('une variante du film retrouve sa vidéo même si deux brouillons ont produit le même texte', async () => {
+  const source = {
+    id: 'a',
+    desc: 'Viral',
+    transcript: 'Le témoin ment',
+    frames: [{ t: 0, data: 'image' }],
+    styleId: 'dragons',
+    changes: 'ancienne consigne',
+    turns: [{ who: 'me', text: 'ancienne demande' }],
+    pkgHtml: parse.mdToHtml(film),
+  };
+  const id = await p.importText(source.pkgHtml, 'claude', source);
+  const clip = new Blob(['clip']);
+  records.set('mediadraft:a:video', clip);
+  records.set('statedraft:b', { ...source, id: 'b', transcript: 'autre histoire' });
+  await draft.variant({ key: `pkg:${id}`, title: 'Mon film' });
+  expect(draft.d).toMatchObject({
+    transcript: source.transcript,
+    frames: source.frames,
+    styleId: 'dragons',
+    phase: 'source',
+    reinvent: true,
+    changes: '',
+    turns: [],
+    pkgHtml: '',
+  });
+  expect(draft.d.id).not.toBe('a');
+  expect(records.get(`media${draft.vkey()}`)).toBe(clip);
+  expect(records.get(`state__name:draft:${draft.d.id}`)).toBe('Variante · Mon film');
+  draft.d.transcript = 'Modifié';
+  await draft.save();
+  expect(records.get('statedraft:a').transcript).toBe(source.transcript);
+  expect(p.pkg.id).toBe(id);
+});
+
+test('un film ancien retrouve son brouillon par le package entier et jamais par un titre homonyme', async () => {
+  const html = parse.mdToHtml(film);
+  const id = await p.importText(html, 'claude');
+  const project = { key: `pkg:${id}`, title: 'La Robe Volée' };
+  records.set('statedraft:a', { id: 'a', transcript: 'Source retrouvée', pkgHtml: html });
+  keys.mockImplementation(async (s) => (s === 'state' ? ['draft:a', 'draft:b'] : []));
+  try {
+    await draft.variant(project);
+    expect(draft.d.transcript).toBe('Source retrouvée');
+    records.set('statedraft:b', { id: 'b', transcript: 'Autre vidéo', pkgHtml: html });
+    await draft.variant(project);
+    expect(draft.d.tsource).toBe('Scénario du film');
+    expect(draft.d.transcript).toContain('Ma robe ?!');
+    expect(draft.d.transcript).not.toContain('Source retrouvée');
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+
+test('un manque de place pendant la copie laisse le brouillon ouvert et sa vidéo intacts', async () => {
+  draft.d.transcript = 'Original';
+  await draft.save();
+  const id = draft.d.id;
+  const { commit } = await import('../src/lib/db');
+  commit.mockRejectedValueOnce(new Error('quota'));
+  expect(await draft.variant({ key: `draft:${id}`, title: 'Original' })).toBe(false);
+  expect(draft.d.id).toBe(id);
+  expect(draft.d.reinvent).toBe(false);
+});

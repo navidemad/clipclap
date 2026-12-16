@@ -1,0 +1,209 @@
+# AGENTS.md — Studio local
+
+Consignes pour tout agent de code (Claude Code, Codex…) qui travaille dans ce dépôt.
+`CLAUDE.md` est un lien symbolique vers ce fichier, et `.claude/skills` pointe sur `.agents/skills` :
+il n'y a qu'une seule source. Les choix visuels sont dans [DESIGN.md](DESIGN.md).
+
+L’introduction du README présente le studio aux utilisateurs et `SETUP.md` les guide dans son installation. Écris le reste de la documentation du dépôt pour l’agent qui le maintient.
+
+## Projet
+
+Application de bureau « Studio local » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
+à refaire une vidéo TikTok virale avec des personnages IA (fruits, parfums, objets humanoïdes…).
+L'interface est construite par WXT comme une extension Chrome MV3 (`.output/chrome-mv3`), puis servie par la coquille
+`desktop/` sous `studio://app`. L'ancienne extension reste figée dans le dépôt privé d'origine : on ne la maintient plus ici.
+
+1. **Source** : lien TikTok ou MP4, 6 images clés, transcription (sous-titres TikTok ou Whisper en local).
+2. **Adaptation** : échange via ACP avec Claude Code ou Codex. Les réglages choisissent séparément l’IA pour l’adaptation et celle qui rédige le *package*
+   (texte structuré : personnages, scènes, prompts, répliques, miniature).
+3. **Production** : Codex via ACP (planches, images, miniature) et Grok Build via ACP (vidéos).
+4. **Montage** : sous-titres SRT et script FFmpeg (`montage.sh` sous Mac, `montage.bat` sous Windows).
+
+Contraintes qui ne bougent pas : pas de serveur ni de compte (tout en local), un seul utilisateur,
+**ordinateur uniquement** (1 180 px de large au minimum), **thème sombre uniquement**, Mac et Windows.
+
+Stack : WXT 0.21 (Vite), Svelte 5 en runes, TypeScript strict, Tailwind v4, Biome, Vitest + happy-dom, Bun.
+
+```
+src/
+  entrypoints/studio/   page du studio (index.html, main.ts)
+  entrypoints/background.ts  ouvre le studio au clic sur l'icône
+  components/           écrans Svelte (App, Sidebar, CreateView, ProduceView, SettingsView, HelpView…)
+  components/ui.ts      classes partagées des contrôles (btn, btnPri, card, field…)
+  components/Kit.svelte page Kit UI (entrypoints/kit) : tous les composants, à tenir à jour
+  lib/                  logique sans interface : parse.ts (package), production.svelte.ts, draft.svelte.ts,
+                        acp.ts (liaison locale), tiktok.ts, montage.ts,
+                        platform.ts, text.ts, refs.ts, states.ts, db.ts (IndexedDB)
+  styles/theme.css      jetons du thème (@theme Tailwind)
+  public/               servi tel quel : metaprompt.txt, prompt-imagine.txt, icônes, lib/ (transformers.js)
+test/                   Vitest ; fixtures/ = packages d'exemple ; chromium/ = test de l'extension chargée (Playwright)
+scripts/preview/        aperçu de la page hors extension (faux chrome.*)
+scripts/acp/            liaison locale en Node (ACP, lecture TikTok), lancée par native messaging
+desktop/                coquille Electron (en construction) : sert le build WXT sous studio://app, pont restreint
+src/lib/platform/electron.ts  remplace chrome.* par ce pont dans l'app ; inerte dans l'extension
+```
+
+## Commandes
+
+```bash
+bun install          # installe et lance wxt prepare
+bun run dev          # Chrome avec l'extension, rechargée à chaque modification
+bun run build        # .output/chrome-mv3 : le contenu que la coquille desktop/ sert et embarque
+bun run preview      # construit puis sert les pages avec un faux chrome.* : http://127.0.0.1:4173/studio.html et /kit.html
+bun run lint         # Biome (lint + format) ; bun run format pour corriger
+bun run check        # wxt prepare + svelte-check, avertissements comptés comme erreurs
+bun run test         # Vitest
+bun run test:chromium  # charge l'extension construite dans Chromium (Playwright) ; la CI le lance
+bun run test:montage # après build, export réel dans Chrome puis montage.sh avec FFmpeg et ffprobe (Mac/Linux)
+bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
+bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright) ; la CI le lance
+bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)
+```
+
+Avant de rendre un travail : `bun run lint && bun run check && bun run test && bun run build`.
+Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
+
+## Svelte 5
+
+- Runes seulement : `$state`, `$derived`, `$props`, `$effect`. Jamais `export let`, `$:`, stores, `on:click`, `<slot>`.
+- `$derived` (ou `$derived.by`) pour toute valeur calculée ; `$effect` en dernier recours, sans écrire d'état qu'un
+  `$derived` pourrait donner. Un `$effect` qui pose un écouteur ou un minuteur rend sa fonction de nettoyage.
+- Événements en attributs (`onclick={…}`), écouteurs globaux par `<svelte:window>` ou un `$effect` avec nettoyage.
+- `{#each}` toujours avec une clé stable (`(j.id)`), jamais l'index si la liste bouge.
+- Snippets (`{#snippet}` / `{@render}`) plutôt que des composants pour une répétition locale.
+- L'état partagé vit dans des classes `*.svelte.ts` de `src/lib/` (`production`, `draft`, `settings`) ; un composant lit,
+  appelle des méthodes, ne réimplémente pas la logique.
+- Si le MCP Svelte est disponible, passe `svelte-autofixer` sur le code Svelte écrit.
+
+## Règles du projet
+
+- **Texte de l'interface en français**, au tutoiement, en mots simples (l'utilisateur n'est pas développeur).
+  Un bouton dit ce qu'il fait ; une erreur dit quoi faire. Voir DESIGN.md, « Texte ».
+- **Une seule action principale** (`btnPri`) visible par écran ou par carte. Jamais un état porté par la couleur seule.
+- **Pas de HTML venu de l'extérieur** : description TikTok, réponses de Claude, contenu des pages pilotées sont du texte.
+  `{@html}` n'est permis qu'avec `renderMd()` (`src/lib/text.ts`), qui échappe tout avant de mettre en forme.
+  La page du studio a accès aux API Chrome : une injection y est grave.
+- **Un seul exemplaire de chaque texte envoyé aux IA** : `src/public/metaprompt.txt`, `src/public/prompt-imagine.txt` et `src/public/prompt-miniature.txt`,
+  lus à l'exécution. Ne les recopie jamais dans le code (`test/sources.test.js` le vérifie).
+  `Metaprompt_V8_BIS.txt` à la racine est la version manuelle (menu 1/2/3), pas celle de l'extension.
+- **Contrat du package** entre le metaprompt (section « TITRES DU PACKAGE ») et `src/lib/parse.ts` :
+  on ne change l'un sans l'autre, ni sans fixture et test (skill `studio-contrat-package`).
+- **ACP** (vérifié le 14 décembre 2026) : le port natif de `src/lib/acp.ts` lance `scripts/acp/hote.mjs`.
+  Conserver le contrôle des abonnements après `session/new` (Codex peut répondre `unknown` avant).
+  Pour tester le metaprompt complet, prévoir plus de trois minutes et vérifier les résultats avant toute relance.
+  Vérifié le 15 décembre 2026, Claude peut annoncer `default` malgré la demande de Sonnet à l’ouverture.
+  Confirmer la sélection via `session/set_config_option` et relire les niveaux de réflexion renvoyés,
+  qui dépendent du modèle chez Codex.
+  Grok Build 1.0.112 (vérifié le 15 décembre 2026) peut terminer avec `end_turn` après un refus vidéo
+  en mode zéro rétention. Contrôler la confidentialité avant envoi et attendre l’outil terminé et le MP4.
+  Limiter la permission à `allow-once` pour l’appel vidéo de la scène et ses fichiers temporaires.
+  Les clés de stockage historiques `gpt` désignent désormais la voie Codex.
+- **Vidéo Grok** (vérifié le 15 décembre 2026) : la génération passe uniquement par ACP.
+- **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
+  (`scripts/acp/tiktok.mjs`), sans onglet, script de contenu ni accès aux sites TikTok. Le serveur vidéo exige
+  les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module n’utilise que Node :
+  l’application de bureau devra l’appeler tel quel.
+- **Mac et Windows** : raccourcis par `modKey()`, chemins et exemples par `src/lib/platform.ts`, montage en `.sh` et `.bat`.
+- **Données enregistrées** : IndexedDB `studio-local` (`pkgs`, `media`, `state`) et `chrome.storage.local` (réglages). Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
+  mettent à jour sans perdre leurs projets.
+- **Ne demande rien de plus à Chrome sans le signaler** : toute nouvelle `permission` ou `host_permission` dans
+  `wxt.config.ts` se voit à la mise à jour ; dis-le dans la PR.
+
+## Tests
+
+- Vitest dans `test/*.test.js`, environnement happy-dom. Les fixtures de package sont dans `test/fixtures/`.
+- Un test dit **pourquoi** le comportement compte (commentaire ou nom de test), et doit échouer si la règle métier change.
+  Un correctif arrive avec un test qui échoue sans lui ; vérifie-le en remettant le bug un instant.
+- La logique testable va dans `src/lib/` en fonctions pures (ex. `cleanTitle`, `remaining`, `remedies`, `previewPackage`),
+  les composants restent minces.
+- Ce qui ne se teste pas hors de l'extension (onglets pilotés, notifications, dossier choisi) se signale dans la PR,
+  rubrique « Pas vérifié ».
+- Avant de simuler un site IA avec Playwright, lis [les règles Chromium](.agents/rules/chromium.md)
+  pour éviter que le premier onglet contacte le site réel.
+
+### Export et sites réels (vérifié le 14 décembre 2026)
+
+- Après une modification de l’export, des durées ou des scripts, lancer `bun run build && bun run test:montage`
+  avec Chromium de Playwright, Bash ou cmd.exe sous Windows, FFmpeg (libx264, libvpx-vp9, AAC) et ffprobe dans le PATH.
+  Pour rejouer un ZIP publié de confiance, le décompresser dans un dossier vide puis lancer
+  `STUDIO_EXTENSION=/chemin/vers/le/dossier bun run test:montage`. Le test exécute le script téléchargé.
+  Son profil jetable garde les noms choisis par Chrome. Une interception des téléchargements peut les remplacer
+  par des UUID et masquer une erreur de suffixe. Le test vérifie les raccords sonores et la sortie selon
+  la présence du filtre `subtitles`. Il lance le BAT sous Windows, le SH ailleurs, sans contacter les sites IA.
+- Pour un essai demandé sur les sites IA, utiliser un film et des conversations dédiés. En cas d’échec,
+  vérifier le dernier tour et les pièces jointes avant toute relance. Rejouer localement le HTML reçu
+  ou récupérer les médias déjà générés quand ils suffisent. Ne versionner que des reproductions réduites
+  et anonymisées. Distinguer dans la PR le ZIP essayé, les reprises manuelles et les étapes rejouées sur le correctif.
+
+## Application de bureau (vérifié le 16 décembre 2026)
+
+La coquille `desktop/` (Electron 45.7.0 épinglé) sert le build WXT sous l'origine fixe `studio://app`, sur la session
+par défaut : IndexedDB, réglages et verrou survivent à un changement du dossier servi. Le schéma est déclaré
+`standard` et `secure` avant `ready`, sinon `navigator.locks`, le cache de Whisper et le choix de dossier manquent.
+- Pour Node, l'origine d'une URL `studio://…` vaut `null` : comparer protocole et hôte (`estStudio`), jamais `.origin`.
+- La CSP de la coquille doit garder `blob:` et `data:` dans `connect-src` (fichiers envoyés, médias reçus de la liaison) et
+  `'wasm-unsafe-eval'` (Whisper). `test:electron` échoue si l'un manque.
+- La page ne transmet jamais un chemin absolu ni un programme : la coquille choisit les dossiers et refuse les appels
+  qui ne viennent pas du cadre principal de sa fenêtre.
+- Ajouter une API `chrome.*` au studio impose de l'ajouter au pont (`src/lib/platform/electron.ts`) avec son test.
+- Le dossier de données s'appelle `Studio local app` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows) :
+  `Studio local` appartient à l'installateur de l'extension (liaison ACP, programme de mise à jour).
+
+### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
+
+- `.github/workflows/desktop.yml` construit sur macOS (arm64 et x64, zip et dmg) et Windows (NSIS par utilisateur)
+  et lance `bun essai/mise-a-jour.ts` sur chaque système, à chaque PR qui touche `desktop/`. Il ne publie que lancé
+  à la main sur `main` (`gh workflow run desktop.yml --ref main`) : release `coquille-v<version>` de ce dépôt public,
+  puis index `canal-coquille/coquille.json`. Il refuse d'emblée une version que l'index annonce déjà.
+  Toute modification livrée de `desktop/` monte la version de `desktop/package.json`.
+- Sans compte Apple : electron-builder 26.18.1 avec `identity: '-'` et `hardenedRuntime: false` produit une signature
+  ad hoc qui passe `codesign --verify --deep --strict`. Sur une PR, electron-builder saute cette signature sauf avec
+  `CSC_FOR_PULL_REQUEST=true` : l'app modifiée échoue alors à codesign (« code has no resources but signature indicates
+  they must be present »). Sous Windows, Bun ne crée pas `node_modules/.bin/*.cmd` : appeler `bun run electron-builder`. Un zip téléchargé par Node n'a pas d'attribut de quarantaine :
+  la nouvelle app se lance sans nouvel accord de Gatekeeper.
+- L'index est signé en ed25519 (clés publiques dans `desktop/src/cles.ts`, privées seulement dans les secrets
+  `STUDIO_UPDATE_KEY` et `STUDIO_UPDATE_KEY_SECOURS`) et donne taille et SHA-256 de chaque paquet. La coquille refuse
+  un index non signé, une version égale ou plus ancienne, un fichier dont la taille ou l'empreinte diffère.
+- La version prête s'installe à la fermeture (SIGTERM sous Mac, WM_CLOSE sous Windows déclenchent `will-quit`).
+  Pour modifier `desktop/src/mise-a-jour.ts`, `installer.ts` ou `index-signe.ts`, relancer l'essai de bout en bout :
+  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts` (deux constructions, environ 3 minutes sur Mac).
+
+## Ne pas toucher sans raison
+
+- `src/public/lib/` (transformers.js embarqué), `.wxt/`, `.output/`, `bun.lock` à la main.
+- `.github/workflows/desktop.yml` : lancé à la main sur `main`, il publie la coquille chez les utilisateurs.
+
+## Git et livraison
+
+- Travaille dans un worktree depuis `origin/main`, jamais directement sur `main`.
+- Messages de commit et descriptions de PR **en français** : un titre court, puis ce qui change et pourquoi.
+- Toute PR qui change l'extension monte la version dans `package.json` (correctif ou retouche : patch ; nouveauté : mineure).
+  Une PR de documentation seule ne la change pas. Détails : skill `studio-livrer-version`.
+- La description de PR finit par « Vérifié » (commandes et contrôles faits) et « Pas vérifié » (ce qui demande l'extension chargée).
+
+## Skills
+
+Dans `.agents/skills/` (lus par Codex, et par Claude Code via `.claude/skills`) :
+
+| Skill | Quand |
+|---|---|
+| `studio-ecran` | ajouter ou modifier un écran, un composant, un texte de l'interface |
+| `studio-contrat-package` | toucher au metaprompt, au format du package ou à `parse.ts` |
+| `studio-verifier-interface` | voir une page construite, faire des captures, vérifier un écran |
+| `studio-livrer-version` | gates, numéro de version, PR, CI et Release |
+
+### Son du montage Windows (vérifié 2026-12-14)
+
+Dans le BAT, `findstr audio "%work%/audio.txt"` cherche `audio.txt` hors du sous-dossier
+et remplace les voix par du silence. Lire la sortie de ffprobe avec une redirection et des
+antislashs. Vérifier le niveau du PCM décodé dans la CI Windows, la présence de la piste AAC ne suffit pas.
+
+### Transcription locale (vérifié 2026-12-14)
+
+Avec le Transformers.js embarqué et whisper-base q8, WebGPU a produit un texte multilingue incohérent
+sans exception sur une phrase française que WASM transcrit correctement. Avant d’activer un autre moteur,
+comparer le texte obtenu sur le même audio. Un repli sur erreur ne suffit pas.
+
+Les fichiers servis sous `src/public/lib/` sont Transformers.js 3.8.1 et le moteur WebAssembly
+ONNX Runtime Web. Le worker les charge depuis l’extension. Les poids Whisper Base et Small
+proviennent de onnx-community sur Hugging Face. La CI compare les fichiers du ZIP aux sources.

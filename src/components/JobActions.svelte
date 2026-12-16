@@ -1,0 +1,149 @@
+<script lang="ts">
+import Clock from '@lucide/svelte/icons/clock';
+import Copy from '@lucide/svelte/icons/copy';
+import Ellipsis from '@lucide/svelte/icons/ellipsis';
+import ExternalLink from '@lucide/svelte/icons/external-link';
+import FileUp from '@lucide/svelte/icons/file-up';
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import { toast } from '@/lib/feedback.svelte';
+import { modKey } from '@/lib/platform';
+import { type Job, production } from '@/lib/production.svelte';
+import { remedies } from '@/lib/refs';
+import { applyRemedy } from '@/lib/remedy';
+import { cardState, STATES, stateWord } from '@/lib/states';
+import CompareImages from './CompareImages.svelte';
+import { field } from './ui';
+import Button from './ui/Button.svelte';
+import StatusBadge from './ui/StatusBadge.svelte';
+
+let { job, awaitingResult }: { job: Job; awaitingResult: boolean } = $props();
+const ready = $derived(!!production.ready[job.out]);
+const s = $derived(production.st(job));
+const key = $derived(cardState(ready, s.st, s.pendingResult));
+const generating = $derived(job.kind === 'video' ? 'Grok génère' : 'Codex génère');
+const item =
+  'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
+const busy = $derived(
+  production.progress.montage
+    ? 'Attends la fin de la préparation du montage.'
+    : production.running
+      ? 'Une production est en cours : attends la fin, ou clique sur Arrêter'
+      : undefined,
+);
+const blocked = $derived(production.blockedJob(job));
+const fixes = $derived(s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult) : []);
+const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
+const others = $derived(fixes.filter((r) => r.action !== 'collect'));
+// Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
+const late = $derived(production.awaitingResult(job));
+const what = $derived(job.kind === 'video' ? 'vidéo' : 'image');
+// Copie refusée par Chrome : le texte s'affiche ici, sélectionné, au lieu d'un message qui disparaît
+let manualCopy = $state(false);
+let promptBox = $state<HTMLTextAreaElement>();
+$effect(() => {
+  if (manualCopy) promptBox?.select();
+});
+let menu: HTMLDetailsElement;
+const close = () => menu.removeAttribute('open');
+const copy = () => {
+  close();
+  navigator.clipboard.writeText(job.prompt).then(
+    () => {
+      manualCopy = false;
+      toast('Prompt copié');
+    },
+    () => (manualCopy = true),
+  );
+};
+</script>
+
+<svelte:window
+  onclick={(e) => {
+    if (menu && !menu.contains(e.target as Node)) close();
+  }}
+  onkeydown={(e) => {
+    // Échap ferme le menu ouvert et rend le focus à son bouton
+    if (e.key === 'Escape' && menu?.open) {
+      close();
+      menu.querySelector('summary')?.focus();
+    }
+  }}
+/>
+
+<div class="flex flex-wrap items-center justify-between gap-1">
+  <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : stateWord(key)} />
+  <details bind:this={menu} class="relative">
+    <summary aria-label="Autres actions : {job.label}" class="grid size-8 cursor-pointer list-none place-items-center rounded-control border border-border-strong hover:bg-card-hover [&::-webkit-details-marker]:hidden">
+      <Ellipsis size={18} aria-hidden="true" />
+    </summary>
+    <div class="floating-menu origin-top-right absolute right-0 z-20 mt-1 grid w-72 gap-0.5 rounded-control border border-border-strong bg-card p-1 shadow-lg">
+      {#each others as r (r.label)}
+        <button type="button" class={item} onclick={() => {close(); applyRemedy(job, r);}}>
+          {#if r.action === 'settings'}<Clock size={16} aria-hidden="true" />
+          {:else}<ExternalLink size={16} aria-hidden="true" />{/if}
+          {r.label}
+        </button>
+      {/each}
+      {#if !blocked && (late || collect || (ready && job.kind === 'image'))}
+        <button type="button" class={item} disabled={production.running}
+          title={busy ?? `Envoie une nouvelle demande à ${production.service(job)} : une génération de plus`}
+          onclick={() => {close(); production.runOne(job.id);}}>
+          <RefreshCw size={16} aria-hidden="true" />Demander une nouvelle {what}
+        </button>
+      {/if}
+      {#if collect && ready && job.kind === 'image'}
+        <button type="button" class={item} disabled={production.running} title={busy} onclick={() => {close(); production.downloadImage(job.id);}}>Télécharger le fichier précédent</button>
+      {/if}
+      {#if late && blocked && production.imagesReady && !production.state.imagesApproved}
+        <button type="button" class={item} disabled={production.running} title={busy} onclick={() => {close(); production.approveImages();}}>Valider les images</button>
+      {/if}
+      {#if late && (ready || blocked)}
+        <button type="button" class={item} disabled={production.running} title={busy ?? 'Vérifie le résultat avant d’oublier la demande.'} onclick={() => {close(); production.keepPrevious(job.id);}}>
+          {ready ? 'Garder le fichier précédent' : 'Oublier cette demande'}
+        </button>
+      {/if}
+      <button type="button" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier le prompt</button>
+      <label class="{item} cursor-pointer">
+        <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
+        <input
+          type="file"
+          class="sr-only"
+          accept={job.kind === 'video' ? 'video/*' : 'image/*'}
+          onchange={(e) => {
+            close();
+            production.replaceMedia(job.out, (e.currentTarget as HTMLInputElement).files?.[0]);
+          }}
+        />
+      </label>
+    </div>
+  </details>
+</div>
+{#if key === 'ready' && s.manual}<span class="text-xs text-mut">ajoutée à la main</span>{/if}
+{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs text-err">{s.err}</p>{/if}
+{#if blocked && !production.running && !awaitingResult}<p class="text-xs text-mut">{blocked}</p>{/if}
+{#if collect || (ready && job.kind === 'image') || (!blocked && !late)}
+<div class="flex">
+  {#if collect}
+    <Button size="sm" disabled={production.running} title={busy ?? collect.label} onclick={() => production.collectOne(job.id)}>
+      {job.group === 'char' ? collect.short : 'Récupérer'}
+    </Button>
+  {:else if ready && job.kind === 'image'}
+    <Button size="sm" aria-label="Télécharger · {job.label}" title={busy ?? job.label}
+      disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
+  {:else}
+    <Button size="sm" disabled={production.running} title={busy} onclick={() => production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
+  {/if}
+</div>
+{/if}
+{#if ready && job.kind === 'image' && job.group === 'scene'}
+  {#key production.urls[job.out]}
+    <CompareImages {job} />
+  {/key}
+{/if}
+{#if manualCopy}
+  <div class="grid gap-1.5" role="alert">
+    <label class="text-xs text-err" for="prompt-{job.id}">Chrome a refusé la copie. Le texte est sélectionné : copie-le avec {modKey()} + C.</label>
+    <textarea id="prompt-{job.id}" bind:this={promptBox} readonly rows="4" class="{field} text-sm" value={job.prompt}></textarea>
+    <Button variant="ghost" size="sm" onclick={() => (manualCopy = false)}>Masquer le texte</Button>
+  </div>
+{/if}

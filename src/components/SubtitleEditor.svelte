@@ -1,0 +1,63 @@
+<script lang="ts">
+import { onDestroy } from 'svelte';
+import { type Scene, subtitleCues } from '@/lib/parse';
+import { production } from '@/lib/production.svelte';
+import { btn, btnQuiet, btnSm, fieldInline } from './ui';
+
+let { scene }: { scene: Scene } = $props();
+const cues = $derived(subtitleCues([scene]));
+let controller = $state<AbortController>();
+let message = $state('');
+onDestroy(() => controller?.abort());
+const reason = $derived(
+  controller ? 'Attends la fin de l’écoute ou arrête-la.' : production.running ? 'Attends la fin de la production.' : undefined,
+);
+async function align() {
+  controller = new AbortController();
+  try {
+    message = (await production.setTiming(scene.n, { signal: controller.signal, progress: (text) => (message = text) })) ?? '';
+  } finally {
+    controller = undefined;
+  }
+}
+async function save(form: HTMLFormElement) {
+  const data = new FormData(form);
+  message =
+    (await production.setTiming(
+      scene.n,
+      cues.map((_, i) => ({ start: Number(data.get(`start${i}`)), end: Number(data.get(`end${i}`)) })),
+    )) ?? '';
+}
+</script>
+<details class="rounded-md bg-bg p-3 text-sm">
+  <summary class="cursor-pointer font-semibold">Sous-titres · {scene.timing?'temps enregistrés':'temps estimés'}</summary>
+  <div class="mt-3 grid gap-3">
+    <p class="text-xs text-mut">Whisper écoute le français sur cet ordinateur et garde ton texte. Le premier essai télécharge le modèle.</p>
+    {#if controller}
+      <button class="{btn} {btnSm}" onclick={()=>controller?.abort()}>Arrêter l’écoute</button>
+    {:else}
+      <button class="{btn} {btnSm}" disabled={production.running} title={reason} onclick={align}>Caler sur la voix</button>
+    {/if}
+    {#if message}<p role="status">{message}</p>{/if}
+    {#key scene.timing}
+      <form class="grid gap-3" onsubmit={event=>{event.preventDefault();save(event.currentTarget)}}>
+        {#each cues as cue,i (i+cue.text)}
+          <fieldset disabled={!!controller||production.running} title={reason} class="flex flex-wrap gap-2">
+            <legend class="mb-1">{cue.text}</legend>
+            {#each ['start','end'] as edge (edge)}
+              <label class="text-xs text-mut">{edge==='start'?'Début':'Fin'} (s)
+                <input class="{fieldInline} w-24" type="number" required min="0" max={scene.dur} step="any" name={edge+i} value={Number((edge==='start'?cue.start:cue.end).toFixed(3))} />
+              </label>
+            {/each}
+          </fieldset>
+        {/each}
+        <div class="flex flex-wrap gap-2">
+          <button type="submit" class="{btn} {btnSm}" disabled={!!controller||production.running} title={reason}>Enregistrer les temps</button>
+          {#if scene.timing}
+            <button type="button" class="{btnQuiet} {btnSm}" disabled={!!controller||production.running} title={reason} onclick={async()=>{message=(await production.setTiming(scene.n,undefined))??''}}>Revenir à l’estimation</button>
+          {/if}
+        </div>
+      </form>
+    {/key}
+  </div>
+</details>

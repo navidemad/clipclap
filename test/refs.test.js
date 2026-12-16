@@ -1,0 +1,219 @@
+import { describe, expect, test } from 'vitest';
+import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
+import { montageSteps } from '../src/lib/platform';
+import { problemGroups, projectStatus, refLabel, remaining, remedies, verdict } from '../src/lib/refs';
+import { read } from './load.js';
+
+describe('libellés des références', () => {
+  // Les clés internes sont normalisées (sans accents) pour retrouver les planches entre les parties ;
+  // l'utilisateur, lui, doit lire les noms tels que le package les écrit
+  const P = parsePackage(mdToHtml(read('test/fixtures/conforme.md')));
+  // Mêmes clés et mêmes noms que buildJobs
+  const jobs = P.chars.map((c) => ({ out: `char:${norm(c.name)}`, name: cap(c.name) }));
+  test('une planche de ce package garde ses accents (Maëlle, Inès)', () => {
+    const labels = jobs.map((j) => refLabel(j.out, jobs));
+    expect(labels.join(' ')).toMatch(/Maëlle/i);
+    expect(labels.join(' ')).toMatch(/Inès/i);
+  });
+  test("une planche d'une partie précédente, absente du package, reste lisible", () => {
+    expect(refLabel('char:LEA', jobs)).toBe('Lea');
+  });
+  test('un décor est nommé par sa scène', () => {
+    expect(refLabel('scene:2', jobs)).toBe('décor scène 2');
+  });
+});
+
+describe('remèdes proposés sous une tâche en échec', () => {
+  test.each(['Grok Build', 'Codex'])('un refus avant envoi de %s conduit au guide ACP sans chercher de fichier', (site) => {
+    expect(remedies('Quota épuisé', site).map((r) => r.action)).toEqual(['help']);
+  });
+});
+
+describe('ce qu’il reste à produire', () => {
+  // Remplace « Étape 2 sur 3 », qui ignorait les fichiers déjà faits à la main
+  const jobs = [
+    { group: 'char', kind: 'image', out: 'char:A' },
+    { group: 'scene', kind: 'image', out: 'scene:1' },
+    { group: 'scene', kind: 'image', out: 'scene:2' },
+    { group: 'scene', kind: 'video', out: 'video:1' },
+    { group: 'scene', kind: 'video', out: 'video:2' },
+    { group: 'mini', kind: 'image', out: 'mini' },
+  ];
+  test('compte ce qui manque vraiment, travail manuel compris', () => {
+    expect(remaining(jobs, { 'char:A': true, 'scene:1': true, 'video:1': true })).toBe(
+      'Il reste 1 image de départ, 1 vidéo et la miniature',
+    );
+  });
+  test('rien ne manque : chaîne vide', () => {
+    expect(remaining(jobs, Object.fromEntries(jobs.map((j) => [j.out, true])))).toBe('');
+  });
+});
+
+describe('états affichés dans la frise et le kit', () => {
+  // Chaque état garde un symbole distinct : la frise ne doit jamais reposer sur la couleur seule
+  test('un symbole et un mot par état, tous différents', async () => {
+    const { STATES } = await import('../src/lib/states');
+    const syms = Object.values(STATES).map((s) => s.icon);
+    expect(new Set(syms).size).toBe(syms.length);
+    expect(Object.values(STATES).every((s) => s.word.length > 0)).toBe(true);
+  });
+  test("une tâche prête l'emporte sur son ancien échec (fichier ajouté à la main)", async () => {
+    const { stateOf } = await import('../src/lib/states');
+    expect(stateOf(true, true, 'err')).toBe('ready');
+    expect(stateOf(true, false, 'blocked')).toBe('blocked');
+    expect(stateOf(true, false, undefined)).toBe('todo');
+    expect(stateOf(false, false, 'err')).toBe('absent');
+  });
+  test("la carte d'une tâche qu'on refait dit « en cours », même si l'ancien fichier est encore là", async () => {
+    // Sinon « Refaire » sur une image prête ne montrerait rien pendant plusieurs minutes
+    const { cardState, stateWord } = await import('../src/lib/states');
+    expect(cardState(true, 'run')).toBe('run');
+    expect(cardState(true, 'err')).toBe('ready');
+    expect(cardState(false, 'blocked')).toBe('blocked');
+    expect(cardState(false, undefined)).toBe('todo');
+    expect(stateWord('todo')).toBe('À faire');
+  });
+});
+
+describe('une demande partie sans résultat reçu', () => {
+  // Une vidéo coûte jusqu'à 15 minutes : la redemander alors que le site l'a peut-être finie double l'attente.
+  // Le premier geste proposé est donc d'aller la chercher, pas de la relancer.
+  test('après un délai dépassé, récupérer le résultat passe avant tout le reste', () => {
+    const r = remedies('Vidéo non reçue après 15 min.', 'Grok Build', true);
+    expect(r[0]).toMatchObject({ label: 'Récupérer la copie locale de Grok Build', action: 'collect' });
+    // La ligne de « À régler » est étroite : le même geste s'y dit en trois mots
+    expect(r[0].short).toBe('Récupérer');
+    expect(r.map((x) => x.action)).toEqual(['collect', 'help', 'settings']);
+  });
+  test("après une fermeture du studio, allonger le délai ne sert à rien : il n'est pas proposé", () => {
+    const r = remedies('Interrompue', 'Codex', true);
+    expect(r.map((x) => x.action)).toEqual(['collect', 'help']);
+  });
+  test('sans demande, un délai ne propose pas de récupérer un résultat inexistant', () => {
+    expect(remedies('Délai dépassé', 'Codex').some((x) => x.action === 'collect')).toBe(false);
+  });
+});
+
+describe('« À régler » compte les causes, pas les conséquences', () => {
+  // Une tâche bloquée par une autre en échec se débloque toute seule quand la première est réglée :
+  // l'afficher comme un second problème fait chercher deux pannes là où il n'y en a qu'une.
+  const jobs = [
+    { id: 'img:2', out: 'scene:2', refs: [] },
+    { id: 'vid:2', out: 'video:2', refs: ['scene:2'] },
+    { id: 'img:3', out: 'scene:3', refs: ['scene:2'] },
+    { id: 'vid:3', out: 'video:3', refs: ['scene:3'] },
+    { id: 'mini', out: 'mini', refs: ['char:LEA'] },
+  ];
+  const states = {
+    'img:2': { st: 'err', err: 'refus' },
+    'vid:2': { st: 'blocked' },
+    'img:3': { st: 'blocked' },
+    'vid:3': { st: 'blocked' },
+    mini: { st: 'blocked', err: 'Il manque Lea.' },
+  };
+  const groups = problemGroups(jobs, {}, (j) => states[j.id] || {});
+  test('les tâches en attente sont rangées sous la tâche en échec, même à deux niveaux', () => {
+    expect(groups.map((g) => g.job.id)).toEqual(['img:2', 'mini']);
+    expect(groups[0].waiting.map((j) => j.id)).toEqual(['vid:2', 'img:3', 'vid:3']);
+  });
+  test('une tâche bloquée par une image que le film ne fabrique pas reste une cause à part', () => {
+    expect(groups[1].waiting).toEqual([]);
+    expect(groups[1].state.err).toBe('Il manque Lea.');
+  });
+  test('une tâche dont le fichier est arrivé entre-temps ne compte plus', () => {
+    expect(problemGroups(jobs, { 'scene:2': true }, (j) => states[j.id] || {}).map((g) => g.job.id)).not.toContain('img:2');
+  });
+});
+
+describe('après « Préparer le montage »', () => {
+  // Le film ne sort pas du bouton mais du script : la marche à suivre nomme le bon fichier pour le système,
+  // et le fichier final à regarder.
+  test('sur Mac, on lance montage.sh dans le Terminal', () => {
+    const steps = montageSteps('Films/La Robe Volée', 'mac').join(' ');
+    expect(steps).toMatch(/montage\.sh/);
+    expect(steps).not.toMatch(/montage\.bat/);
+    expect(steps).toMatch(/Films\/La Robe Volée/);
+    expect(steps).toMatch(/film\.mp4/);
+    // Sans le filtre subtitles, le script ne produit pas film.mp4.
+    expect(steps).toContain('film-sous-titres-separes.mp4');
+  });
+  test('sous Windows, on double-clique sur montage.bat', () => {
+    const steps = montageSteps('D:\\Video IA', 'windows').join(' ');
+    expect(steps).toMatch(/montage\.bat/);
+    expect(steps).not.toMatch(/Terminal/);
+  });
+});
+test('une chaîne de décors bloqués ne reparcourt pas les scènes précédentes pour chaque carte', () => {
+  const jobs = Array.from({ length: 100 }, (_, i) => ({ id: String(i), out: String(i), refs: i ? [String(i - 1)] : [] }));
+  let reads = 0;
+  const groups = problemGroups(jobs.reverse(), {}, (j) => {
+    reads++;
+    return { st: j.id === '0' ? 'err' : 'blocked' };
+  });
+  expect(groups).toHaveLength(1);
+  expect(groups[0].waiting).toHaveLength(99);
+  expect(reads).toBeLessThan(400);
+});
+test('les scènes d’un cycle restent accessibles avec leurs dépendances', () => {
+  const jobs = [
+    { id: 'a', out: 'a', refs: ['b'] },
+    { id: 'b', out: 'b', refs: ['a'] },
+    { id: 'c', out: 'c', refs: ['b'] },
+  ];
+  const groups = problemGroups(jobs, {}, () => ({ st: 'blocked' }));
+  expect(
+    groups
+      .flatMap((g) => [g.job, ...g.waiting])
+      .map((j) => j.id)
+      .sort(),
+  ).toEqual(['a', 'b', 'c']);
+});
+
+describe('peut-on laisser tourner ?', () => {
+  // Le créateur lit cette phrase avant de changer d'onglet : elle ne doit jamais rassurer à tort
+  test('rien à régler et une tâche en cours : on peut partir', () => {
+    expect(verdict(true, ['Vidéo, scène 2, depuis 3 min 12 s'], 0)).toBe(
+      'Tu peux laisser tourner. En cours : Vidéo, scène 2, depuis 3 min 12 s.',
+    );
+  });
+  test('une tâche à régler pendant que le reste avance : la production est dite partielle', () => {
+    expect(verdict(true, ['Vidéo, scène 1, depuis 40 s'], 1)).toMatch(
+      /^Production partielle : 1 tâche attend ton intervention, le reste continue\./,
+    );
+  });
+  test("à l'arrêt avec des échecs, la phrase ne dit pas « Prêt à lancer »", () => {
+    expect(verdict(false, [], 2)).toMatch(/^Production à l'arrêt : 2 tâches attendent ton intervention/);
+    expect(verdict(false, [], 0)).toBe('Prêt à lancer.');
+  });
+});
+
+describe('une demande partie sans résultat reçu a son propre état', () => {
+  // « Échec » ferait redemander une vidéo que Grok a peut-être déjà produite : plusieurs minutes et une génération perdues
+  test("elle s'affiche « à récupérer », pas « échec »", async () => {
+    const { stateOf, cardState, STATES } = await import('../src/lib/states');
+    expect(stateOf(true, false, 'err', true)).toBe('late');
+    expect(stateOf(true, false, 'err', false)).toBe('err');
+    expect(cardState(false, 'err', true)).toBe('late');
+    expect(STATES.late.word).toBe('à récupérer');
+  });
+  test('un ancien fichier ne masque pas une nouvelle demande à récupérer', async () => {
+    const { stateOf } = await import('../src/lib/states');
+    expect(stateOf(true, true, 'err', true)).toBe('late');
+    expect(stateOf(true, true, 'done')).toBe('ready');
+  });
+});
+
+describe('la liste des projets dit où en est chaque film', () => {
+  // Deux films de même titre se distinguent par leur avancement : se tromper de projet envoie des générations au mauvais film
+  test('en production, le nombre de vidéos reçues', () => {
+    expect(projectStatus({ videos: 3, ready: 1, problems: 0, exported: false })).toBe('Production · 1 vidéo sur 3');
+    expect(projectStatus({ videos: 3, ready: 2, problems: 0, exported: false })).toBe('Production · 2 vidéos sur 3');
+  });
+  test('une tâche à régler se voit depuis la liste, sans ouvrir le film', () => {
+    expect(projectStatus({ videos: 3, ready: 1, problems: 2, exported: false })).toBe('À régler · 1 vidéo sur 3');
+  });
+  test('toutes les vidéos prêtes : il reste le montage, puis plus rien', () => {
+    expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: false })).toBe('Vidéos prêtes · montage à préparer');
+    expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: true })).toBe('Montage préparé');
+  });
+});

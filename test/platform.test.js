@@ -1,0 +1,149 @@
+import { describe, expect, test } from 'vitest';
+import { montage } from '../src/lib/montage';
+import { detectOS, exampleDir, modKey } from '../src/lib/platform';
+
+// L'extension sert sur Mac et sur Windows : un film produit sur l'un doit pouvoir être monté sur l'autre
+describe('scripts de montage', () => {
+  const { BAT, SH } = montage(['01-scene.mp4', '02-scene.webm', '100-scene.mp4']);
+  test('montage.sh garde des fins de ligne LF : un \\r casse chaque commande dans bash', () => {
+    expect(SH).not.toContain('\r');
+    expect(SH.startsWith('#!/bin/bash\n')).toBe(true);
+  });
+  test('montage.bat est en CRLF : cmd.exe lit mal un script en LF', () => {
+    expect(BAT.split('\n').every((l, i, a) => i === a.length - 1 || l.endsWith('\r'))).toBe(true);
+  });
+  test('les deux assemblent les mêmes fichiers et incrustent les mêmes sous-titres', () => {
+    for (const s of [SH, BAT]) {
+      expect(s).not.toContain('??-scene.mp4');
+      expect(s).toContain('02-scene.webm');
+      expect(s).toContain('100-scene.mp4');
+      expect(s).toContain('subtitles=sous-titres.srt');
+      expect(s).toContain('film.mp4');
+    }
+    // Même encodage des deux côtés : le rendu ne dépend pas de l'ordinateur qui monte
+    const enc = (s) => s.match(/-c:v libx264 -crf \d+ -preset \w+/g);
+    expect(enc(SH)).toHaveLength(2);
+    expect(enc(SH)).toEqual(enc(BAT));
+  });
+  test('les deux scripts calent chaque piste sur la vidéo normalisée et encodent un seul flux AAC pour éviter les chevauchements', () => {
+    for (const script of [SH, BAT]) {
+      expect(script).toContain('-show_entries stream=duration');
+      expect(script).toMatch(/-af apad -t "\$duration"|-af apad -t "%duration%"/);
+      expect(script.match(/-c:a aac/g)).toHaveLength(1);
+      expect(script).toMatch(/-f concat .* -c:v copy -c:a aac -b:a 192k "(?:\$tmp|%work%)\/film-sans-sous-titres\.mp4"/);
+    }
+  });
+  test('sans libass (cas du FFmpeg de Homebrew), le montage livre quand même le film et le dit', () => {
+    // Sinon le script s'arrête sur une erreur de filtre et l'utilisateur n'a aucun film
+    for (const s of [SH, BAT]) {
+      expect(s).toContain(' subtitles ');
+      expect(s).toMatch(/-c:s mov_text "(?:\$tmp|%work%)\/film-sous-titres-separes\.mp4"/);
+      expect(s).toMatch(/TikTok ne les affichera pas/);
+    }
+  });
+  test("chaque script dit comment installer FFmpeg sur son système s'il manque", () => {
+    expect(SH).toContain('brew install ffmpeg');
+    expect(BAT).toContain('winget install Gyan.FFmpeg');
+  });
+});
+
+describe('système', () => {
+  const mac = { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131', platform: 'MacIntel' };
+  const win = { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131', platform: 'Win32' };
+  test('raccourcis et chemins suivent le système : ⌘ et / sur Mac, Ctrl et \\ sous Windows', () => {
+    expect(detectOS(mac)).toBe('mac');
+    expect(detectOS(win)).toBe('windows');
+    expect(modKey('mac')).toBe('⌘');
+    expect(modKey('windows')).toBe('Ctrl');
+    expect(exampleDir('mac')).not.toContain('\\');
+    expect(exampleDir('windows')).toMatch(/^[A-Z]:\\/);
+  });
+  test("l'interface n'écrit plus « Ctrl » ni un chemin Windows en dur", async () => {
+    const { readFileSync, readdirSync } = await import('node:fs');
+    const dir = `${process.cwd()}/src/components`;
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.svelte'))) {
+      const src = readFileSync(`${dir}/${f}`, 'utf8');
+      expect(src, f).not.toMatch(/\bCtrl\b/);
+      expect(src, f).not.toMatch(/[A-Z]:\\\\/);
+    }
+  });
+});
+
+test('le volume des prises et la qualité de la seconde compression restent comparables sur Mac et Windows', () => {
+  const { SH, BAT } = montage(['01-scene.mp4']);
+  for (const script of [SH, BAT]) {
+    expect(script).toContain('loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad');
+    expect(script).toMatch(/-af (\$level|%level%) -t/);
+    expect(script).toMatch(/subtitles=sous-titres.srt.*-crf 18/);
+    expect(script.indexOf(' -filters')).toBeLessThan(script.indexOf('-vf "scale='));
+  }
+});
+
+test('le Terminal reçoit le chemin exact du script, même si le dossier contient une apostrophe ou des caractères spéciaux', async () => {
+  const { montageCommand } = await import('../src/lib/platform');
+  expect(montageCommand("/Users/L'été/Films $2026/montage.sh")).toBe("bash '/Users/L'\\''été/Films $2026/montage.sh'");
+  for (const path of ['montage.sh', '/tmp/montage.bat', '/tmp/film\n/montage.sh', '/tmp/film/montage.sh.txt'])
+    expect(montageCommand(path)).toBeUndefined();
+});
+
+test('le terminal numérote les plans dans leur ordre de montage et distingue les trois sorties possibles', () => {
+  const files = ['01-scene.mp4', '100-scene.webm'];
+  const { SH, BAT } = montage(files);
+  for (const script of [SH, BAT]) {
+    expect(script).toMatch(/\[2\/4\] Scène .* sur 2/);
+    expect(script).toContain('[3/4] Assemblage');
+    expect(script).toContain('[4/4] Incrustation');
+    expect(script).toMatch(/echo .*film-sous-titres-separes\.mp4/);
+  }
+  expect(BAT).toContain('call :scene 100-scene.webm 2');
+  const silent = montage(files, false);
+  for (const script of [silent.SH, silent.BAT]) {
+    expect(script).toContain('[4/4] Copie du film sans sous-titres');
+    expect(script).not.toContain('Incrustation');
+  }
+});
+
+test('les trois sorties doivent passer par le contrôle vidéo et audio avant le remplacement du dernier film', () => {
+  for (const subtitles of [true, false]) {
+    const { SH, BAT } = montage(['01-scene.mp4'], subtitles);
+    for (const [script, move] of [
+      [SH, 'mv -f'],
+      [BAT, 'move /y'],
+    ]) {
+      const verify = script.indexOf('-abort_on empty_output_stream');
+      expect(verify).toBeGreaterThan(script.lastIndexOf('[4/4]'));
+      expect(script.slice(verify)).toContain('-map 0:v:0 -map 0:a:0 -f null');
+      expect(script.indexOf(move)).toBeGreaterThan(verify);
+      expect(script).not.toMatch(/(?:-c:a copy|mov_text|cp|copy \/y) [^\n]* (film|film-sous-titres-separes)\.mp4/);
+    }
+  }
+});
+
+test('le fond musical reste facultatif et la vidéo garde ses dialogues et le style choisi sur les deux systèmes', () => {
+  const options = { font: 13, marginV: 100, outline: 2, yellow: true, music: 'wav', volume: 20, duck: true, fade: true };
+  const clips = ['01-scene.mp4'];
+  for (const script of Object.values(montage(clips, true, options, 20))) {
+    expect(script).toContain('FontSize=13');
+    expect(script).toContain('MarginV=100');
+    expect(script).toContain('PrimaryColour=&H0000FFFF');
+    expect(script).toContain('sidechaincompress');
+    expect(script).toContain('amix=inputs=2:duration=first');
+    expect(script).toContain('volume=0.2');
+    expect(script).toContain('afade=t=out:st=19');
+  }
+  expect(montage(clips, true, { ...options, volume: 0 }, 20).SH).not.toContain('musique.wav');
+  expect(() => montage(clips, true, { ...options, music: 'wav & exit' }, 20)).toThrow();
+});
+
+test('les scripts vérifient le contenu des deux intermédiaires et invalident le mixage seul quand le volume change', async () => {
+  const { defaultMix } = await import('../src/lib/mix');
+  const scripts = (volume) => montage(['01-scene.mp4'], true, { ...defaultMix, music: 'mp3', volume }, 10);
+  for (const key of ['SH', 'BAT']) {
+    const script = scripts(12)[key];
+    expect(script.match(/-f hash -hash sha256/g)).toHaveLength(5);
+    expect(script).toContain('musique.mp3');
+    expect(script.match(/mix-v\d+-[^\s]+/)[0]).not.toEqual(scripts(20)[key].match(/mix-v\d+-[^\s]+/)[0]);
+    expect(script).toContain('Plan repris');
+    expect(script).toContain('Assemblage repris');
+  }
+});

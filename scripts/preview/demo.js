@@ -1,0 +1,129 @@
+/* Données de démonstration pour l'aperçu : window.studioDemo, à appeler depuis la console
+   ou un outil de capture. Images et vidéos sont générées (aplats), aucune donnée réelle. */
+(() => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const button = (text) => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+  /** Image 9:16 en dégradé avec un libellé ; « | » passe à la ligne */
+  async function image(label, from = '#d9668c', to = '#3a1d4f') {
+    const c = document.createElement('canvas');
+    c.width = 540;
+    c.height = 960;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 960);
+    gr.addColorStop(0, from);
+    gr.addColorStop(1, to);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 540, 960);
+    g.fillStyle = 'rgba(255,255,255,.92)';
+    g.font = '600 46px sans-serif';
+    g.textAlign = 'center';
+    label.split('|').forEach((l, i) => {
+      g.fillText(l, 270, 470 + i * 60);
+    });
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    return new File([blob], 'demo.png', { type: 'image/png' });
+  }
+  /** Vidéo WebM 9:16 de quelques secondes (un disque qui avance) */
+  async function video(from = '#d9668c', to = '#3a1d4f', secs = 2) {
+    const c = document.createElement('canvas');
+    c.width = 270;
+    c.height = 480;
+    const g = c.getContext('2d');
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: 'video/webm' });
+    const chunks = [];
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.start();
+    for (let i = 0; i < secs * 20; i++) {
+      const gr = g.createLinearGradient(0, 0, 0, 480);
+      gr.addColorStop(0, from);
+      gr.addColorStop(1, to);
+      g.fillStyle = gr;
+      g.fillRect(0, 0, 270, 480);
+      g.fillStyle = 'rgba(255,255,255,.85)';
+      g.beginPath();
+      g.arc(80 + i * 3, 300, 40, 0, 7);
+      g.fill();
+      await wait(50);
+    }
+    rec.stop();
+    await new Promise((r) => {
+      rec.onstop = r;
+    });
+    return new File([new Blob(chunks, { type: 'video/webm' })], 'demo.webm', { type: 'video/webm' });
+  }
+  function drop(el, file) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    el.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    el.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }
+  /** Importe un package de test/fixtures par la fenêtre d'import (aperçu puis confirmation) */
+  async function importFixture(name = 'conforme') {
+    const md = await (await fetch(`/__preview/fixtures/${name}.md`)).text();
+    button('Importer un package')?.click();
+    await wait(300);
+    const dt = new DataTransfer();
+    dt.setData('text/plain', md);
+    document
+      .querySelector('dialog textarea')
+      .dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    await wait(400);
+    [...document.querySelectorAll('dialog button')].find((b) => b.textContent.includes('Importer ce package'))?.click();
+    await wait(1000);
+  }
+  /** Production à mi-chemin : planches et scène 1 prêtes, vidéo 2 non reçue à temps, image 3 en échec, vidéo 3 qui l'attend */
+  async function seedProduction() {
+    await importFixture('conforme');
+    const charCards = [...document.querySelector('#tChars').closest('section').querySelectorAll('article > button')];
+    drop(charCards[0], await image('Planche|Maëlle', '#c2335a', '#5b1029'));
+    await wait(400);
+    drop(charCards[1], await image('Planche|Inès', '#8fbf3a', '#2f5410'));
+    await wait(400);
+    const scene = (n) => [...document.querySelectorAll('[aria-label="Scènes"] button')][n - 1];
+    const thumbs = () =>
+      [...document.querySelector('#tScene').closest('section').querySelectorAll('button[aria-label]')].filter((b) =>
+        /fichier|Agrandir/.test(b.getAttribute('aria-label')),
+      );
+    scene(1).click();
+    await wait(300);
+    drop(thumbs()[0], await image('Scène 1|La robe'));
+    await wait(400);
+    drop(thumbs()[1], await video());
+    await wait(600);
+    scene(2).click();
+    await wait(300);
+    drop(thumbs()[0], await image('Scène 2|Le témoin', '#4f7bd9', '#1b2559'));
+    await wait(400);
+    const db = await new Promise((r, j) => {
+      const q = indexedDB.open('studio-local');
+      q.onsuccess = () => r(q.result);
+      q.onerror = j;
+    });
+    const get = (store, key) =>
+      new Promise((r) => {
+        const q = db.transaction(store).objectStore(store)[key === undefined ? 'getAllKeys' : 'get'](key);
+        q.onsuccess = () => r(q.result);
+      });
+    const id = (await get('pkgs'))[0];
+    const st = (await get('state', id)) || { jobs: {} };
+    st.jobs['vid:2'] = {
+      st: 'err',
+      sent: Date.now() - 16 * 60000,
+      request: { id: 'demo' },
+      pendingResult: true,
+      err: 'Vidéo non reçue après 15 min. Essaie de récupérer la copie locale.',
+    };
+    st.jobs['img:3'] = { st: 'err', err: 'Liaison locale indisponible. Ouvre Dépannage et vérifie l’installation ACP.' };
+    st.jobs['vid:3'] = { st: 'blocked', err: '« Image de départ, scène 3 » est en échec ou bloquée. Corrige-la d’abord.' };
+    await new Promise((r) => {
+      const t = db.transaction('state', 'readwrite');
+      t.objectStore('state').put(st, id);
+      t.oncomplete = r;
+    });
+    [...document.querySelectorAll('nav[aria-label=Projets] [data-project]')].find((b) => b.textContent.includes('Robe'))?.click();
+    await wait(800);
+    scene(2).click();
+    return id;
+  }
+  window.studioDemo = { wait, button, image, video, drop, importFixture, seedProduction };
+})();
