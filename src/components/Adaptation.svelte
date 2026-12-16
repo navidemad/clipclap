@@ -97,7 +97,7 @@ function choose(ids: Direction[]) {
 {/snippet}
 
 {#if besideVideo}
-  <section class="{card} sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 gap-3">
+  <section class="{card} grid min-w-0 gap-3">
     <h2 class="text-lg font-semibold">Ton adaptation</h2>
     {@render besideVideo()}
     {@render choice()}

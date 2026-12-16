@@ -1653,6 +1653,22 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await page.locator('#tChars').waitFor();
 });
 
+test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèque au défilement', async (page) => {
+  await page.setViewportSize({ width: 1180, height: 700 });
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.getByRole('group', { name: 'Importer une vidéo locale' }).evaluate(async (zone) => {
+    window.studioDemo.drop(zone, await window.studioDemo.video(undefined, undefined, 0.5));
+  });
+  const change = page.getByRole('link', { name: 'Changer de personnage' });
+  await change.click();
+  const library = page.locator('#styleChoices');
+  await library.waitFor();
+  const link = await change.boundingBox();
+  assert.ok(link.y + link.height <= (await library.boundingBox()).y);
+  await page.getByRole('button', { name: /Version longue/ }).click();
+  assert.match(await page.getByRole('link', { name: /^Ton et durée/ }).innerText(), /90 à 110 s/);
+});
+
 test('le personnage par défaut laisse la demande à portée de clavier, les autres styles restent explorables', async (page) => {
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   await page.locator('#cTr').fill('Tu as vraiment joué tout ça ?');
