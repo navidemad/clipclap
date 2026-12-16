@@ -1,24 +1,24 @@
 name: Application de bureau
 
-# Construit la coquille Electron sur Mac et Windows et prouve sa mise à jour de bout en bout sur chaque système.
-# Une PR qui touche desktop/ le lance pour vérifier, sans rien publier.
-# La publication ne part que d'un lancement manuel sur main (Actions › Application de bureau › Run workflow,
-# ou `gh workflow run desktop.yml --ref main`) : elle publie la version de desktop/package.json dans les Releases.
+# Construit la coquille Electron sur Mac et Windows, prouve sa mise à jour de bout en bout et ouvre la liaison
+# avec les vrais outils sur chaque système. Il ne part jamais seul : les PR ne lancent que ci.yml, plus rapide.
+# Lancé à la main sur main (Actions › Application de bureau › Run workflow, ou `gh workflow run desktop.yml --ref main`),
+# il publie ensuite la version de desktop/package.json dans les Releases.
+# Lancé sur une autre branche (`--ref <branche>`), il vérifie sans rien publier.
 on:
-  pull_request:
-    paths: ['desktop/**', 'scripts/acp/**', 'test/electron/liaison.mjs', '.github/workflows/desktop.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Deux lancements sur la même branche passent l'un après l'autre : deux publications ne se croisent jamais.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
-  # Sur une PR, electron-builder saute la signature : l'app, modifiée après la signature d'Electron, serait refusée
-  # par codesign. La signature ad hoc ne demande aucun secret.
+  # Quand il croit tourner pour une PR, electron-builder saute la signature : l'app, modifiée après la signature
+  # d'Electron, serait refusée par codesign. La signature ad hoc ne demande aucun secret : toujours la faire.
   CSC_FOR_PULL_REQUEST: 'true'
 
 jobs:
@@ -101,7 +101,7 @@ jobs:
 
   paquets:
     needs: [version, outils]
-    # Les jobs version et outils sont sautés sur une PR ou hors de main : construire quand même, mais pas après un refus.
+    # Les jobs version et outils sont sautés hors de main : construire quand même, mais pas après un refus.
     if: ${{ !failure() && !cancelled() }}
     strategy:
       fail-fast: false
@@ -136,7 +136,7 @@ jobs:
           path: outils-archives
       - name: Préparer et démarrer les outils de ce système
         # Avant publication : l'archive assemblée sous Linux, extraite par le tar du système comme le fera l'app.
-        # Sur une PR : les outils assemblés ici depuis scripts/acp/bun.lock.
+        # Hors de main : les outils assemblés ici depuis scripts/acp/bun.lock.
         env:
           EMPREINTE: ${{ needs.outils.outputs.empreinte }}
         run: |
