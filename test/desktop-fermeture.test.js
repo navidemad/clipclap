@@ -2,7 +2,7 @@
 // Fermer l'app pendant une génération l'arrête et peut perdre une image ou une vidéo déjà comptée dans le quota :
 // la coquille demande d'abord, et laisse toujours la page enregistrer son journal.
 import { describe, expect, test, vi } from 'vitest';
-import { attendreLibre, enCours, peutFermer } from '../desktop/src/fermeture.ts';
+import { attendreLibre, enCours, peutFermer, Veille } from '../desktop/src/fermeture.ts';
 
 const libre = { liaisons: 0, transferts: 0 };
 
@@ -55,4 +55,29 @@ describe('fermeture', () => {
     expect(fini).toBe(true);
     expect(enCours(libre)).toBeNull();
   });
+});
+
+test('le dernier travail libère la veille même après une suspension ou une erreur', () => {
+  const ids = new Set();
+  const service = {
+    start: vi.fn(() => {
+      ids.add(0);
+      return 0;
+    }),
+    isStarted: (id) => ids.has(id),
+    stop: vi.fn((id) => ids.delete(id)),
+  };
+  const veille = new Veille(service);
+  veille.suivre({ ...libre, montage: true });
+  veille.suivre({ ...libre, montage: true, liaisons: 1 });
+  veille.suivre({ ...libre, liaisons: 1 });
+  expect(service.start).toHaveBeenCalledExactlyOnceWith('prevent-app-suspension');
+  expect(ids.size).toBe(1);
+  ids.clear();
+  veille.suivre({ ...libre, liaisons: 1 });
+  expect(ids.size).toBe(1);
+  veille.suivre(libre);
+  veille.liberer();
+  expect(service.stop).toHaveBeenCalledExactlyOnceWith(0);
+  expect(ids.size).toBe(0);
 });

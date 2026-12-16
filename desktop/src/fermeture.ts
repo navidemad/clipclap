@@ -44,3 +44,22 @@ export async function attendreLibre(occupation: () => Occupation, intervalle = 2
     await new Promise((r) => setTimeout(r, intervalle));
   }
 }
+
+// Une seule demande au système même si plusieurs travaux se chevauchent. L’écran peut s’éteindre.
+interface Energie {
+  start(type: 'prevent-app-suspension'): number;
+  isStarted(id: number): boolean;
+  stop(id: number): void;
+}
+export class Veille {
+  private id?: number;
+  constructor(private energie: Energie) {}
+  suivre(o: Occupation) {
+    if (!o.liaisons && !o.montage) return this.liberer();
+    if (this.id === undefined || !this.energie.isStarted(this.id)) this.id = this.energie.start('prevent-app-suspension');
+  }
+  liberer() {
+    if (this.id !== undefined && this.energie.isStarted(this.id)) this.energie.stop(this.id);
+    this.id = undefined;
+  }
+}

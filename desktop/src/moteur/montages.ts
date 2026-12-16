@@ -72,8 +72,10 @@ export class Montages {
       this.informer(this.etat(projet));
     };
     const progres = (etape: string, progression: number) => publier({ projet, etape, progression });
-    progres('Lecture des scènes', 0);
     const fin = this.executer(d, controle.signal, progres)
+      .finally(() => {
+        this.courant = undefined;
+      })
       .then(
         () => publier({ projet }),
         (e) =>
@@ -87,11 +89,9 @@ export class Montages {
                   ? e.message
                   : 'Vérifie le dossier de sortie et les vidéos.',
           }),
-      )
-      .finally(() => {
-        this.courant = undefined;
-      });
+      );
     this.courant = { projet, controle, fin };
+    progres('Lecture des scènes', 0);
   }
   private async executer(d: DemandeMontage, signal: AbortSignal, progres: (texte: string, n: number) => void) {
     const { projet, scenes, srt } = d;
