@@ -16,6 +16,12 @@ Electron 46 bêta supervise la production, la transcription et le montage. Le pr
 
 Après `bun install` et `bun install --cwd desktop`, ouvre l’app avec `bun run app`. Pour travailler sur une page, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
 
+Avant de pousser, lance `bun run ci` dans ton worktree. Une seule construction alimente les tests Electron
+et trois groupes de parcours en parallèle. En cas d’échec, consulte `test-results/`.
+Pour les changements de montage, lance `bun run ci --montage` avec FFmpeg et ffprobe système.
+GitHub contrôle toujours la version et le changelog. Il rejoue la suite sur Linux pour les releases,
+les changements de CI, les contributions externes et sur demande (`gh workflow run ci.yml --ref <branche>`).
+
 Les PR de développement ne modifient ni la version ni le changelog. Seule la PR de release les met à jour.
 Le [workflow de qualification](.github/workflows/desktop.yml) teste les paquets Mac et Windows sans publier,
 même sur `main` (`gh workflow run desktop.yml --ref <branche>`).
