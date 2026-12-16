@@ -1,0 +1,36 @@
+Studio local · FFmpeg et ffprobe 8.1.4
+Copyright (c) 2000-2026 the FFmpeg developers. https://ffmpeg.org
+Ces programmes indépendants sont distribués sous GNU GPL version 3 ou ultérieure,
+sans garantie. Tu peux les utiliser, les étudier, les modifier et les redistribuer
+aux conditions de licences/COPYING.GPLv3. FFmpeg est une marque de Fabrice Bellard.
+Le Studio les lance en ligne de commande. Ils ne font pas partie du code du Studio.
+
+Les sources complètes sont incluses dans video/sources de chaque archive d’outils.
+Les URL, révisions et SHA-256 sont dans sources.txt, la configuration dans config.h,
+config_components.h et config.mak. Les archives sont celles utilisées à la compilation,
+sans modification du code amont. Pour modifier une archive, mettre à jour sa somme
+dans la copie locale de sources.txt. Aucun compte ni clé du Studio n’est nécessaire.
+
+Depuis sources, avec Python 3, Meson 1.12.1, Ninja 1.13.2, make, pkg-config, Perl,
+tar, xz, shasum et NASM, lancer dans Bash (choisir une cible, dossier neuf) :
+  bash construire.sh darwin-arm64 /tmp/video-arm
+  bash construire.sh darwin-x64 /tmp/video-intel
+  bash construire.sh win32-x64 /tmp/video-win
+Mac : Xcode sur Apple Silicon. Windows : Ubuntu avec g++-mingw-w64-x86-64.
+Pour refaire le lien après modification d’une bibliothèque, relancer la construction
+complète. Les outils peuvent aussi être utilisés séparément. Conserver les avis et
+les licences en cas de redistribution. Aucune licence de brevet supplémentaire
+n’est accordée par Studio local.
+
+Bibliothèques et avis (textes dans licences et en-têtes dans les archives sources)
+- x264, © 2003-2025 x264 project, GPL 2 ou ultérieure.
+- libvpx, © 2010 The WebM Project authors, BSD 3 clauses et PATENTS.
+- libass, © 2006-2016 libass contributors, ISC.
+- FreeType, GPL 2 ou ultérieure. Portions of this software are copyright © 2026
+  The FreeType Project (https://freetype.org). All rights reserved.
+- GNU FriBidi, © Dov Grobgeld, Behdad Esfahbod, Sharif FarsiWeb et contributeurs,
+  LGPL 2.1 ou ultérieure. Les sources permettent de modifier la bibliothèque
+  et de reconstruire les programmes, y compris pour déboguer les modifications.
+- HarfBuzz, © auteurs énumérés dans harfbuzz.txt, ancienne licence MIT.
+- zlib, © Jean-loup Gailly et Mark Adler, licence zlib.
+- Données Unicode, © 1991-2026 Unicode, Inc., Unicode License V3.

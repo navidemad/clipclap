@@ -13,6 +13,8 @@ L’app se met à jour seule. Elle vérifie la signature de l’index et l’emp
 
 [Guide complet](SETUP.md) · [Passer de l’extension à l’app](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
 
+Le Studio utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ultérieure) et le montage (GPL 3 ou ultérieure). [Consulter les licences et télécharger les sources](SETUP.md#ffmpeg-et-ses-licences).
+
 ## Pour l’agent qui maintient le projet
 
 Electron 46 bêta supervise la production, la transcription et le montage. Le processus utilitaire gère les projets SQLite, les médias et les tentatives de génération. L’interface Svelte 5 accède aux fonctions de l’application par `window.studio`. Voir les [décisions d’architecture et les contrôles](docs/architecture/README.md).
@@ -22,6 +24,9 @@ Après `bun install` et `bun install --cwd desktop`, ouvre l’app avec `bun run
 Les PR de développement ne modifient ni la version ni le changelog. Seule la PR de release les met à jour.
 Le [workflow de qualification](.github/workflows/desktop.yml) teste les paquets Mac et Windows sans publier,
 même sur `main` (`gh workflow run desktop.yml --ref <branche>`).
+
+Pour qualifier une révision déjà intégrée à la branche, ajoute `-f revision="$sha" -f version_attendue="$version"`.
+Le contrôle refuse une autre version et une révision hors de la branche.
 
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 

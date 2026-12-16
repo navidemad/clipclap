@@ -203,9 +203,16 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
   darwin-x64 n'est démarré nulle part.
 - L'empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `VIDEO`, `scripts/acp/package.json` et `bun.lock`.
-  Vérifié le 16 décembre 2026, `desktop/outils/video.ts` contrôle les trois archives portables Jellyfin
-  et joint licence et sources. Changer les sommes avec la version et vérifier les options de construction.
-  Monter `RECETTE` si l'assemblage change sans que le verrou change, sinon les apps gardent les anciens outils.
+  Vérifié le 16 décembre 2026, la recette 2 de la 0.9.3 conserve les anciennes valeurs de `VIDEO` comme entrée
+  de hachage uniquement. Les programmes sont compilés depuis `desktop/outils/video/sources.txt` par `construire.sh`.
+  Au prochain changement, monter `RECETTE` et remplacer `VIDEO` par l’empreinte des fichiers de construction.
+  Vérifié le 16 décembre 2026, laisser les deux fichiers ACP en LF dans `.gitattributes`. Avec CRLF l’empreinte
+  Windows diffère du lot Linux. Un essai avec des outils assemblés sur la machine cible masque cette panne.
+  Sous Windows, Meson a besoin de windres et libvpx de CROSS et LD pour utiliser MinGW jusqu’à la liaison.
+- Pour chaque changement d’Electron, mettre à jour `desktop/outils/sources-electron.sh` et `FFmpeg.txt` ensemble.
+  Vérifié le 16 décembre 2026, les dates de l’archive Gitiles peuvent varier. Contrôler l’arbre Git et le correctif.
+  Dans un nouveau worktree, construire le contenu et `desktop/out/main.js` avant les essais de montage Electron.
+  Sinon macOS ouvre une alerte bloquante pour chaque lancement.
 - L'app télécharge les outils au premier lancement et les extrait avec le tar du système dans
   `userData/outils/<empreinte>`. Chaque port de la page lance `node hote.mjs studio://app/` dans
   `userData/liaison/<version>-<empreinte>` : scripts de cette version, lien (jonction sous Windows) vers les
