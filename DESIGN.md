@@ -296,7 +296,9 @@ avant de publier.
   depuis `SUB_STYLE` (`src/lib/montage.ts`) en unités de la hauteur du cadre ; mêmes instants que le SRT
   (`subtitleCues` / `cueAt` dans `parse.ts`). Changer le style du montage change l'aperçu.
 - **`TikTokPreview.svelte`** : dialogue ouvert par « Aperçu TikTok » dans Produire. « Le film » lit les scènes
-  bout à bout (une scène sans vidéo montre son image de départ pendant sa durée) ; « La miniature » la montre en plein
+  bout à bout. Sans vidéo, le lecteur garde l’image de départ ou montre le storyboard provisoire avec le titre, l’action et les sous-titres prévus.
+  Sans image de couverture, « La miniature » affiche le titre et le badge calculés par le moteur de rendu sur un fond provisoire.
+  La miniature apparaît en plein
   écran et dans la grille du profil. « Travailler sur la scène N » ferme l'aperçu et sélectionne cette scène dans
   Produire.
 - `PhonePreview.svelte` est le seul fichier où des couleurs fixes sont permises (texte et icônes blancs sur la vidéo,

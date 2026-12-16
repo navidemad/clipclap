@@ -1304,6 +1304,22 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   assert.equal(await page.getByRole('button', { name: 'Avec de l’humour' }).getAttribute('aria-pressed'), 'false');
 });
 
+test('avant toute génération, le storyboard suit les scènes et le titre provisoire reste modifiable sans créer de média', async (page) => {
+  await importFilm(page, film);
+  await page.getByRole('button', { name: 'Aperçu TikTok' }).click();
+  const preview = page.getByRole('dialog', { name: 'Aperçu TikTok' });
+  const phone = preview.locator('figure');
+  assert.match(await phone.innerText(), /On découvre que la robe a disparu/);
+  await preview.getByRole('button', { name: 'Scène suivante' }).click();
+  assert.match(await phone.innerText(), /Le Témoin/);
+  await preview.getByRole('button', { name: 'La miniature' }).click();
+  await phone.getByRole('img', { name: 'La Robe Volée' }).waitFor();
+  await preview.getByRole('button', { name: 'Régler la miniature' }).click();
+  await page.getByLabel('Titre sur l’image').waitFor();
+  assert.equal(await preview.isVisible(), false);
+  assert.deepEqual(await page.evaluate(() => window.studio.projets.cles('media')), []);
+});
+
 test('régler la miniature sans générer conserve le moment et les planches en rouvrant le film', async (page) => {
   await importFilm(page, await readFile('test/fixtures/miniature.md', 'utf8'));
   const settings = page.getByRole('button', { name: 'Régler la miniature' });

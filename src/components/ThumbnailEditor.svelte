@@ -46,7 +46,7 @@ async function save() {
 }
 </script>
 
-<Button size="sm" class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
+<Button id="edit-thumbnail" size="sm" class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
   {missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature'}
 </Button>
 <Dialog heading="Miniature TikTok" locked={saving?"Enregistrement en cours":undefined} width="edit" bind:element={dialog} aria-labelledby="miniEditor" oncancel={e=>{if(saving)e.preventDefault()}}>

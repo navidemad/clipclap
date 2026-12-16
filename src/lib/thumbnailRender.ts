@@ -86,15 +86,26 @@ function drawIllustration(ctx: OffscreenCanvasRenderingContext2D, bitmap: ImageB
   ctx.restore();
 }
 
-export async function renderThumbnail(image: Blob, { title, part }: Thumbnail) {
+export async function renderThumbnail(image: Blob, options: Thumbnail) {
+  return compose(options, image);
+}
+
+/** Calque transparent du titre et du badge, sans illustration ni écriture dans le projet. */
+export function previewTitle(options: Thumbnail) {
+  return compose(options);
+}
+
+async function compose({ title, part }: Thumbnail, image?: Blob) {
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Dessin du titre indisponible. Redémarre le Studio puis récupère le résultat.');
-  const bitmap = await createImageBitmap(image);
-  try {
-    drawIllustration(ctx, bitmap);
-  } finally {
-    bitmap.close();
+  if (image) {
+    const bitmap = await createImageBitmap(image);
+    try {
+      drawIllustration(ctx, bitmap);
+    } finally {
+      bitmap.close();
+    }
   }
   const text = title.trim().replace(/\s+/gu, ' ').toUpperCase();
   await document.fonts.load(font, text);
