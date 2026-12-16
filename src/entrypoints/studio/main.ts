@@ -1,5 +1,3 @@
-// En premier : dans l'application de bureau, chrome.* doit exister avant que les modules du studio s'évaluent.
-import '@/lib/platform/electron';
 import '@fontsource-variable/onest';
 import '@fontsource-variable/unbounded';
 import '@/styles/theme.css';

@@ -4,6 +4,8 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { EtatOutils, Evenement, Pont } from '../../src/lib/platform/contrat.ts';
 
+import { liaison } from './demande.ts';
+
 const appel =
   (canal: string) =>
   (...args: unknown[]) =>
@@ -29,26 +31,28 @@ ipcRenderer.on('studio:fermeture', () => {
     .finally(() => ipcRenderer.invoke('studio:fermeture:prete'));
 });
 
+const transport = {
+  async ouvrir(rappel: (e: Evenement) => void) {
+    const id = crypto.randomUUID();
+    rappels.set(id, rappel);
+    try {
+      await ipcRenderer.invoke('studio:liaison:ouvrir', id);
+    } catch (e) {
+      rappels.delete(id);
+      throw e;
+    }
+    return id;
+  },
+  poster: appel('liaison:poster'),
+  async fermer(id: string) {
+    rappels.delete(id);
+    await ipcRenderer.invoke('studio:liaison:fermer', id);
+  },
+};
+
 const studio = {
   pont: 3,
-  liaison: {
-    async ouvrir(rappel: (e: Evenement) => void) {
-      const id = crypto.randomUUID();
-      rappels.set(id, rappel);
-      try {
-        await ipcRenderer.invoke('studio:liaison:ouvrir', id);
-      } catch (e) {
-        rappels.delete(id);
-        throw e;
-      }
-      return id;
-    },
-    poster: appel('liaison:poster'),
-    async fermer(id: string) {
-      rappels.delete(id);
-      await ipcRenderer.invoke('studio:liaison:fermer', id);
-    },
-  },
+  liaison: liaison(transport),
   outils: {
     etat: appel('outils:etat'),
     ecouter(f: (etat: EtatOutils) => void) {

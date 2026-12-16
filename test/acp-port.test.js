@@ -2,13 +2,13 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { acp } from '../src/lib/acp';
 
 function liaison() {
-  const p = {
-    postMessage: vi.fn(),
-    disconnect: vi.fn(),
-    onMessage: { addListener: (fn) => (p.update = fn) },
-    onDisconnect: { addListener: (fn) => (p.close = fn) },
-  };
-  vi.spyOn(chrome.runtime, 'connectNative').mockReturnValue(p);
+  const p = { postMessage: vi.fn(), disconnect: vi.fn() };
+  vi.spyOn(window.studio.liaison, 'demander').mockImplementation((q, cb) => {
+    p.update = (message) => cb({ message });
+    p.close = (erreur) => cb({ fin: true, erreur });
+    p.postMessage(q);
+    return p.disconnect;
+  });
   return p;
 }
 afterEach(() => vi.restoreAllMocks());
@@ -90,14 +90,7 @@ test.each([
 ])('la vérification doit orienter vers la bonne réparation sans publier le détail brut de la coquille (%s)', async (message, attendu) => {
   const p = liaison();
   const r = acp('claude', { check: true });
-  const lastError = Object.getOwnPropertyDescriptor(chrome.runtime, 'lastError');
-  Object.defineProperty(chrome.runtime, 'lastError', { configurable: true, value: { message } });
-  try {
-    p.close();
-  } finally {
-    if (lastError) Object.defineProperty(chrome.runtime, 'lastError', lastError);
-    else delete chrome.runtime.lastError;
-  }
+  p.close(message);
   await expect(r).rejects.toThrow(attendu);
   await expect(r).rejects.not.toThrow(message);
 });

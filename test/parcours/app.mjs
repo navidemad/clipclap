@@ -84,11 +84,34 @@ export function testStudio(name, run) {
       const page = await app.firstWindow();
       page.setDefaultTimeout(7500);
       await page.getByText('Importer un package', { exact: true }).first().waitFor();
+      await simulerAgents(app, page);
       await run(page, downloads, app);
     } catch (error) {
       // Une page déjà fermée ne doit pas masquer la cause de l’échec.
       await diagnostics(context, messages).catch(console.error);
       throw error;
     }
+  });
+}
+
+// Doubler le destinataire des commandes de cette fenêtre, en gardant le vrai preload isolé.
+// N'injecter aucune commande de simulation dans le code livré.
+async function simulerAgents(app, page) {
+  const win = await app.browserWindow(page);
+  await page.exposeFunction('repondre', (id, message) =>
+    win.evaluate(
+      (w, [id, message]) => {
+        w.webContents.send('studio:liaison', id, { message });
+      },
+      [id, message],
+    ),
+  );
+  await win.evaluate((w) => {
+    const ipc = w.webContents.ipc;
+    ipc.handle('studio:liaison:ouvrir', () => {});
+    ipc.handle('studio:liaison:fermer', () => {});
+    ipc.handle('studio:liaison:poster', (_e, id, q) =>
+      w.webContents.executeJavaScript(`window.simuler(${JSON.stringify(q)}, m=>window.repondre(${JSON.stringify(id)},m))`),
+    );
   });
 }

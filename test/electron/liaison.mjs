@@ -1,4 +1,4 @@
-// La liaison locale dans la vraie coquille : la page ouvre un port comme dans Chrome, la coquille lance l'hôte
+// La liaison locale dans la vraie coquille : la page envoie sa demande au preload, la coquille lance l'hôte
 // avec les outils, relaie les trames, et l'arrête quand la page ferme le port.
 // Prérequis : comme studio.mjs. Avec STUDIO_OUTILS_REELS=<dossier assemblé par desktop/outils/assembler.ts>,
 // un dernier test lance le vrai hôte (scripts/acp) avec le vrai Codex.
@@ -44,7 +44,7 @@ if (process.argv[2] !== cfg.origin) process.exit(3);
 const morceaux = [];
 for await (const m of process.stdin) { morceaux.push(m); const b = Buffer.concat(morceaux); if (b.length >= 4 && b.length >= 4 + b.readUInt32LE(0)) break; }
 const q = JSON.parse(Buffer.concat(morceaux).toString('utf8', 4));
-if (q.agent === 'bloque') {
+if (q.text === 'bloque') {
   const agent = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   writeFileSync(${JSON.stringify(join(donnees, 'pids.json'))}, JSON.stringify({ hote: process.pid, agent: agent.pid }));
   process.stdout.write(t({ started: true }));
@@ -78,16 +78,15 @@ const echange = (page, demande, { fermerApres } = {}) =>
     ([demande, fermerApres]) =>
       new Promise((ok) => {
         const recus = [];
-        const port = chrome.runtime.connectNative('fr.studio.acp');
-        port.onMessage.addListener((m) => {
+        const annuler = window.studio.liaison.demander(demande, (e) => {
+          if ('fin' in e) return ok({ recus, rupture: e.erreur });
+          const m = e.message;
           recus.push(m);
           if (m.done || (fermerApres && m[fermerApres])) {
-            port.disconnect();
+            annuler();
             ok({ recus });
           }
         });
-        port.onDisconnect.addListener(() => ok({ recus, rupture: chrome.runtime.lastError?.message }));
-        port.postMessage(demande);
       }),
     [demande, fermerApres],
   );
@@ -112,6 +111,10 @@ test('la page reçoit toutes les trames de l’hôte, dans l’ordre, puis la fi
   try {
     const { recus, rupture } = await echange(page, { agent: 'codex-text', text: 'Bonjour', images: [] });
     assert.equal(rupture, undefined);
+    const refuse = await echange(page, { agent: 'inconnu', check: true });
+    assert.deepEqual(refuse.recus, []);
+    assert.equal(refuse.rupture, 'Agent inconnu');
+    assert.deepEqual(await page.evaluate(() => Object.keys(window.studio.liaison)), ['demander']);
     assert.deepEqual(recus, [{ started: true, stream: true }, { part: 'Bonjour ' }, { part: 'réponse' }, { done: true }]);
   } finally {
     await app.close();
@@ -121,7 +124,7 @@ test('la page reçoit toutes les trames de l’hôte, dans l’ordre, puis la fi
 test('fermer le port arrête l’hôte et l’agent qu’il a lancé', async () => {
   const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote() });
   try {
-    await echange(page, { agent: 'bloque' }, { fermerApres: 'started' });
+    await echange(page, { agent: 'codex-text', text: 'bloque', images: [] }, { fermerApres: 'started' });
     const { hote, agent } = JSON.parse(readFileSync(join(donnees, 'pids.json'), 'utf8'));
     const fin = Date.now() + 15000;
     while ((vivant(hote) || vivant(agent)) && Date.now() < fin) await new Promise((r) => setTimeout(r, 100));
@@ -138,9 +141,7 @@ async function ouvrirBloque(reponse) {
   await page.evaluate(
     () =>
       new Promise((ok) => {
-        const port = chrome.runtime.connectNative('fr.studio.acp');
-        port.onMessage.addListener((m) => m.started && ok());
-        port.postMessage({ agent: 'bloque' });
+        window.studio.liaison.demander({ agent: 'codex-text', text: 'bloque', images: [] }, (e) => e.message?.started && ok());
       }),
   );
   return { app, page, ...JSON.parse(readFileSync(join(donnees, 'pids.json'), 'utf8')) };

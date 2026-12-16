@@ -1,4 +1,4 @@
-/* bun run preview : construit le studio puis sert ses pages avec un faux chrome.* (stub.js)
+/* bun run preview : construit le studio puis sert ses pages avec un faux pont Studio (stub.js)
    et des données de démonstration (demo.js), pour voir et capturer l'interface hors de Chrome.
    Port : PORT=4173 par défaut. Sans reconstruire : bun run preview --no-build */
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,7 +20,7 @@ cpSync(join(import.meta.dir, 'stub.js'), join(out, '__preview', 'stub.js'));
 cpSync(join(import.meta.dir, 'demo.js'), join(out, '__preview', 'demo.js'));
 cpSync(join(root, 'test', 'fixtures'), join(out, 'test', 'fixtures'), { recursive: true });
 
-// Le faux chrome.* doit exister avant les modules de la page
+// Le faux pont Studio doit exister avant les modules de la page
 const inject = '<script src="/__preview/stub.js"></script><script src="/__preview/demo.js"></script>';
 const pages = readdirSync(out).filter((f) => f.endsWith('.html'));
 for (const f of pages) {
