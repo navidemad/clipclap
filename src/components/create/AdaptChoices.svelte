@@ -2,7 +2,7 @@
 import Check from '@lucide/svelte/icons/check';
 import Copy from '@lucide/svelte/icons/copy';
 import { draft } from '@/lib/draft.svelte';
-import { toast } from '@/lib/feedback.svelte';
+import { reportIssue } from '@/lib/feedback.svelte';
 import Adaptation from '../Adaptation.svelte';
 import { segment, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
@@ -24,7 +24,7 @@ $effect(() => {
   const timer = setTimeout(() => (copied = false), 2000);
   return () => clearTimeout(timer);
 });
-const save = () => draft.save().catch(() => toast('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
 </script>
 
 <div class="grid justify-items-start gap-2">
