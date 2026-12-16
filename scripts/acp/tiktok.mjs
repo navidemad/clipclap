@@ -126,7 +126,13 @@ export async function lireTikTok(url, { essai = 0, signal, fetch: fetcher = glob
         : 'TikTok n’a pas fourni la vidéo. Réessaie plus tard ou dépose le MP4.',
     );
   const v = item.video ?? {};
+  // Le son attribué par TikTok peut être une création originale. Ne jamais transmettre son URL de lecture.
+  const musique = item.music;
+  const titre = typeof musique?.title === 'string' ? musique.title.trim().slice(0, 120) : '';
+  const artiste = typeof musique?.authorName === 'string' ? musique.authorName.trim().slice(0, 80) : '';
+  const id = typeof musique?.id === 'string' || Number.isSafeInteger(musique?.id) ? String(musique.id) : '';
   const info = {
+    ...(titre && { son: { titre, artiste, id: /^\d{1,22}$/.test(id) ? id : '' } }),
     desc: String(item.desc ?? ''),
     author: String(item.author?.uniqueId ?? (typeof item.author === 'string' ? item.author : '')),
     duration: Number(v.duration) || 0,

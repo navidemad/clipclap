@@ -101,3 +101,11 @@ test('la demande TikTok ne transporte qu’un lien et un numéro d’essai', () 
   expect(() => demandeTikTok({ agent: 'tiktok', url: lien, essai: -1 })).toThrow();
   expect(() => demandeTikTok({ agent: 'tiktok', url: 3 })).toThrow();
 });
+
+test('la bibliothèque reçoit le crédit TikTok sans adresse de lecture ni nouvelle requête audio', async () => {
+  const music = { id: '7461234567890123456', title: ' Son original ', authorName: 'studio', playUrl: 'https://example.org/secret' };
+  const { fetcher, appels } = tiktok({ [lien]: () => new Response(pageHtml({ music })) });
+  const { info } = await lireTikTok(lien, { fetch: fetcher });
+  expect(info.son).toEqual({ id: music.id, titre: 'Son original', artiste: 'studio' });
+  expect(appels.map((a) => a.url)).toEqual([lien]);
+});

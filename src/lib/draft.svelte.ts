@@ -9,6 +9,7 @@ import { attendreEcritures, commit, get, keys, projectNameKey, put, type StudioR
 import { log, reportIssue, toast } from './feedback.svelte';
 import { capture, type Frame, keyFrames } from './frames';
 import type { MediaProgress } from './mediaProgress';
+import { modifierMusiques, retenirSon } from './musiques';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
 import { mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
 import { cause } from './platform/electron';
@@ -246,6 +247,15 @@ class DraftStore {
           const { index, total, blob } = read.video;
           this.status = `Préparation des images clés… Version ${index + 1} sur ${total}`;
           if (await this.useVideo(blob, false, { ...d })) {
+            const son = first.info.son ?? read.info.son;
+            if (son) {
+              try {
+                await modifierMusiques((liste) => retenirSon(liste, son));
+                toast(`Son TikTok dans ta bibliothèque · ${son.titre}`);
+              } catch {
+                toast('Vidéo importée. Son non enregistré. Vérifie l’espace disponible.');
+              }
+            }
             needsSpeech = autoTranscribe && !sub;
             log(`TikTok récupéré ${sub ? 'avec' : 'sans'} sous-titres`);
             return;
