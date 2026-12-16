@@ -6,3 +6,57 @@ Utiliser les réponses simulées de la liaison pour TikTok et les agents, sans o
 Les profils et les agents installés sur la machine ne doivent jamais servir aux tests.
 Les règles Playwright de la page seules ne couvrent ni la première navigation d’une autre fenêtre ni les
 appels des processus Node. Garder les contrôles sur les appels reçus et les fichiers écrits.
+
+## Interactions système
+
+Une fenêtre masquée peut encore ouvrir un terminal. Garder le double de `shell.openPath`
+dans `lancerElectron`. Pour tester le vrai pont de connexion, vérifier avant l’appel que
+`shell.openPath.ouvertures` est vide, puis contrôler le script demandé pour chaque agent
+(voir `test/parcours/import.mjs`). Pour isoler le seul écran de reconnexion, intercepter
+`studio:comptes:connecter` sur la fenêtre concernée. Simuler aussi toute autre interaction
+native qui sortirait du profil de test. Vérifier les fichiers produits dans le dossier jetable.
+
+## Fenêtres et profils
+
+- Les essais restent en arrière-plan par défaut. Réserve `STUDIO_VISIBLE=1` au débogage visible demandé.
+  Utilise `lancerElectron` de `test/electron/lancement.mjs` pour tout nouveau parcours. Vérifié le 16 décembre 2026
+  sur Mac, le zoom au clavier et les captures fonctionnent même avec une fenêtre masquée et non activable.
+  Seuls les tests de réouverture utilisent `reouverture: true` pour vérifier la visibilité native sans prendre le focus.
+  La CI Linux garde les fenêtres ordinaires sur l’écran virtuel Xvfb.
+  Vérifié le 16 décembre 2026, `open -a` active le paquet sur Mac même sans fenêtre visible. Garder `open -g -a`
+  dans le test d’association de fichiers.
+- Vérifié le 16 décembre 2026 sous Windows, si l’attente de « Nouveau projet » échoue avant le retour de
+  `lancer`, le `finally` du test ne s’exécute pas. Electron garde le profil verrouillé (`EBUSY`) et le job peut
+  durer 35 minutes. Pour les essais du Studio et de la liaison, utiliser `attendreStudio` dans `test/electron/lancement.mjs`.
+- `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
+  un parcours ne dépend jamais d'un autre ni de leur ordre.
+
+Dans un nouveau worktree, construire le contenu et `desktop/out/main.js` avant tout lancement.
+Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
+
+## Essai du moteur (vérifié le 16 décembre 2026)
+
+- Dans le point d’entrée ESM de l’essai, utiliser `void app.whenReady().then(...)`. Avec Electron 46 bêta 4
+  sous macOS, `await app.whenReady()` au niveau du module a bloqué le démarrage jusqu’au délai de 40 s.
+
+## Fermeture de l'app (vérifié le 16 décembre 2026)
+
+- Pendant le travail, fermer la fenêtre la masque si elle peut être rouverte. Quitter explicitement
+  demande confirmation (`desktop/src/fermeture.ts`). La page enregistre ensuite son journal et ses réglages, 3 s au plus.
+- Le redémarrage proposé par la notification de mise à jour attend que plus rien ne soit en cours.
+- À la sortie, `will-quit` arrête les hôtes encore ouverts et force au bout de 3 s ceux qui ignorent SIGTERM :
+  sinon un hôte et son agent survivent à l'app. L'installation d'une mise à jour passe après.
+- Hors paquet, `STUDIO_FERMETURE=attendre|quitter` répond à la confirmation dans les tests.
+  Après « Attendre », simuler « Quitter » et fermer via Playwright. Vérifié le 16 décembre 2026,
+  `app.exit()` court-circuite `will-quit` et laisse le faux hôte et son agent détachés en vie.
+
+## Parcours et captures
+
+- Dialogues (vérifié le 16 décembre 2026) : le snapshot Playwright de `body` inclut le fond
+  même sous `showModal()`. Vérifier l’inertie avec `Accessibility.getFullAXTree` avant de capturer
+  le dialogue seul. Dans Chromium, Maj+Tab depuis le premier bouton peut quitter le dialogue.
+- Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
+  Si le tiroir reste ouvert sous Linux, comparer les instantanés de `trace.zip` avant et après `mouseUp`.
+  Un geste de 200 px a été interrompu avant le relâchement, avec le style de glissement déjà effacé.
+- Vérifié le 16 décembre 2026, Whisper lit quatre JSON en parallèle. Dans le parcours hors ligne sans
+  taille annoncée, alimente les quatre entrées du cache. Un refus réseau peut masquer l’erreur JSON attendue.

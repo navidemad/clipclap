@@ -6,6 +6,17 @@ il n'y a qu'une seule source. Les choix visuels sont dans [DESIGN.md](DESIGN.md)
 
 L’introduction du README présente le studio aux utilisateurs et `SETUP.md` les guide dans son installation. Écris le reste de la documentation du dépôt pour l’agent qui le maintient.
 
+## Règles à lire selon la tâche
+
+Avant d’intervenir, lis les fichiers concernés. Les chemins cités dans les règles partent de la racine du dépôt.
+
+| Sujet | Règles |
+|---|---|
+| Liaison locale, comptes, modèles, TikTok, envoi ou récupération de médias, essai IA réel | [ACP](.agents/rules/acp.md) |
+| Tests Electron et Playwright, simulation hors ligne, captures, fenêtres et fermeture | [Chromium](.agents/rules/chromium.md) |
+| Stockage, réglages, migration de profil, sauvegarde et restauration | [Migration](.agents/rules/migration.md) |
+| Versions, CI, Electron épinglé, assemblage des outils, installateurs, mise à jour et page publique | [Distribution](.agents/rules/distribution.md) |
+
 ## Projet
 
 Application de bureau « ClipClap » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
@@ -106,21 +117,6 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   `Metaprompt_V8_BIS.txt` à la racine est la version manuelle (menu 1/2/3), distincte de celle du Studio.
 - **Contrat du package** entre le metaprompt (section « TITRES DU PACKAGE ») et `src/lib/parse.ts` :
   on ne change l'un sans l'autre, ni sans fixture et test (skill `studio-contrat-package`).
-- **ACP** (vérifié le 14 décembre 2026) : le port natif de `src/lib/acp.ts` lance `scripts/acp/hote.mjs`.
-  Conserver le contrôle des abonnements après `session/new` (Codex peut répondre `unknown` avant).
-  Pour tester le metaprompt complet, prévoir plus de trois minutes et vérifier les résultats avant toute relance.
-  Vérifié le 15 décembre 2026, Claude peut annoncer `default` malgré la demande de Sonnet à l’ouverture.
-  Confirmer la sélection via `session/set_config_option` et relire les niveaux de réflexion renvoyés,
-  qui dépendent du modèle chez Codex.
-  Grok Build 1.0.112 (vérifié le 15 décembre 2026) peut terminer avec `end_turn` après un refus vidéo
-  en mode zéro rétention. Contrôler la confidentialité avant envoi et attendre l’outil terminé et le MP4.
-  Limiter la permission à `allow-once` pour l’appel vidéo de la scène et ses fichiers temporaires.
-  Les clés de stockage historiques `gpt` désignent désormais la voie Codex.
-- **Vidéo Grok** (vérifié le 15 décembre 2026) : la génération passe uniquement par ACP.
-- **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
-  (`scripts/acp/tiktok.mjs`), sans onglet, script de contenu ni accès aux sites TikTok. Le serveur vidéo exige
-  les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module n’utilise que Node :
-  l’application de bureau l’appelle tel quel.
 - **Mac et Windows** : raccourcis par `modKey()`, chemins et exemples par `src/lib/platform.ts`, montage en `.sh` et `.bat`.
 - **Données enregistrées** : SQLite dans le processus du moteur, médias sous `originaux/`, réglages via `window.studio.stockage`. Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
   mettent à jour sans perdre leurs projets.
@@ -139,30 +135,10 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   Pour Electron, construis une fois avec `bun run build` et `bun run --cwd=desktop build`, puis reconstruis
   uniquement la partie modifiée. Exemple : `node --test --test-name-pattern='le zoom du contenu' test/electron/studio.mjs`.
   Vérifie le nom et le nombre de tests exécutés. Un filtre sans résultat peut sortir en succès.
-- Les essais restent en arrière-plan par défaut. Réserve `STUDIO_VISIBLE=1` au débogage visible demandé.
-  Utilise `lancerElectron` de `test/electron/lancement.mjs` pour tout nouveau parcours. Vérifié le 16 décembre 2026
-  sur Mac, le zoom au clavier et les captures fonctionnent même avec une fenêtre masquée et non activable.
-  Seuls les tests de réouverture utilisent `reouverture: true` pour vérifier la visibilité native sans prendre le focus.
-  La CI Linux garde les fenêtres ordinaires sur l’écran virtuel Xvfb.
-  Vérifié le 16 décembre 2026, `open -a` active le paquet sur Mac même sans fenêtre visible. Garder `open -g -a`
-  dans le test d’association de fichiers.
-- Vérifié le 16 décembre 2026 sous Windows, si l’attente de « Nouveau projet » échoue avant le retour de
-  `lancer`, le `finally` du test ne s’exécute pas. Electron garde le profil verrouillé (`EBUSY`) et le job peut
-  durer 35 minutes. Pour les essais du Studio et de la liaison, utiliser `attendreStudio` dans `test/electron/lancement.mjs`.
-- `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
-  un parcours ne dépend jamais d'un autre ni de leur ordre.
-- Dialogues (vérifié le 16 décembre 2026) : le snapshot Playwright de `body` inclut le fond
-  même sous `showModal()`. Vérifier l’inertie avec `Accessibility.getFullAXTree` avant de capturer
-  le dialogue seul. Dans Chromium, Maj+Tab depuis le premier bouton peut quitter le dialogue.
-- Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
-  Si le tiroir reste ouvert sous Linux, comparer les instantanés de `trace.zip` avant et après `mouseUp`.
-  Un geste de 200 px a été interrompu avant le relâchement, avec le style de glissement déjà effacé.
-- Vérifié le 16 décembre 2026, Whisper lit quatre JSON en parallèle. Dans le parcours hors ligne sans
-  taille annoncée, alimente les quatre entrées du cache. Un refus réseau peut masquer l’erreur JSON attendue.
-- Avant de simuler un site IA avec Playwright, lis [les règles Chromium](.agents/rules/chromium.md)
-  pour éviter que le premier onglet contacte le site réel.
 
-### Export et sites réels (vérifié le 14 décembre 2026)
+Les essais Electron restent en arrière-plan, sans terminal réel. Voir les [règles Chromium](.agents/rules/chromium.md).
+
+### Export (vérifié le 14 décembre 2026)
 
 - Pour un changement d’export, de découpage du package, de production, de durées ou de scripts,
   lance `bun run ci --montage` avec Bash ou cmd.exe sous Windows et FFmpeg système (libx264, libvpx-vp9,
@@ -171,10 +147,6 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   Le test exporte les fichiers dans un dossier jetable et y exécute le script créé par le Studio.
   Il vérifie les raccords sonores et la sortie selon
   la présence du filtre `subtitles`. Il lance le BAT sous Windows, le SH ailleurs, sans contacter les sites IA.
-- Pour un essai demandé sur les sites IA, utiliser un film et des conversations dédiés. En cas d’échec,
-  vérifier le dernier tour et les pièces jointes avant toute relance. Rejouer localement le HTML reçu
-  ou récupérer les médias déjà générés quand ils suffisent. Ne versionner que des reproductions réduites
-  et anonymisées. Distinguer dans la PR le ZIP essayé, les reprises manuelles et les étapes rejouées sur le correctif.
 
 ## Application de bureau (vérifié le 16 décembre 2026)
 
@@ -190,124 +162,6 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - La page ne transmet jamais un chemin absolu ni un programme : la coquille choisit les dossiers et refuse les appels
   qui ne viennent pas du cadre principal de sa fenêtre.
 - Déclarer toute commande de `window.studio` dans `src/lib/platform/contrat.ts`, valider ses arguments côté bureau et tester le refus.
-- Le dossier de données s'appelle `ClipClap` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows).
-  Vérifié le 16 décembre 2026, `desktop/src/donnees.ts` renomme au premier lancement l'ancien `Studio local app`
-  (nom d'avant ClipClap). Les médias y sont rangés par chemin relatif et la liaison recrée son lien quand les chemins changent.
-- Depuis le passage à ClipClap (`productName`, `appId` `fr.clipclap.app`, `ClipClap.app`, fichiers `ClipClap-<version>-…`),
-  les versions « Studio local » déjà installées ne se mettent plus à jour seules : `preparerMac` refuse un autre nom de bundle
-  ou d'identifiant. Seule la base IndexedDB `studio-local` garde l'ancien nom : c'est celle des anciens profils, que
-  `src/lib/db.ts` copie une fois dans SQLite. Les sauvegardes s'écrivent en `.clipclap` au format `clipclap/1` ;
-  l'extension `.studio-local` et le format `studio-local/1` se restaurent toujours. Vérifié le 16 décembre 2026,
-  `desktop/outils/video/NOTICE.txt` nomme ClipClap : l'empreinte des outils a changé, la prochaine release assemble
-  et publie un nouveau lot d'outils.
-
-### Migration des projets (vérifié le 16 décembre 2026)
-
-- Sous Electron, `src/lib/db.ts` copie une seule fois les magasins `pkgs`, `media`, `state` depuis IndexedDB au démarrage.
-  Après bascule, `studio.sqlite` fait foi. L’ancienne base reste intacte. L’aperçu web garde son stockage IndexedDB.
-  La migration locale préserve les demandes à récupérer. Une restauration portable les retire.
-- Dans les essais de migration, comparer les noms, dates et octets des fichiers. Pour vérifier le remplacement
-  d’une image, comparer deux propriétés `img.src`. L’attribut relatif `/media/…` diffère de la propriété absolue dès le départ.
-
-### Essai du moteur (vérifié le 16 décembre 2026)
-
-- Dans le point d’entrée ESM de l’essai, utiliser `void app.whenReady().then(...)`. Avec Electron 46 bêta 4
-  sous macOS, `await app.whenReady()` au niveau du module a bloqué le démarrage jusqu’au délai de 40 s.
-
-### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
-
-- Vérifié le 16 décembre 2026, le dépôt s'appelle `navidemad/clipclap` (ex `studio-tiktok`, dont GitHub redirige
-  les liens git et de release, pas la page). La page de téléchargement `navidemad.github.io/clipclap` est servie
-  en mode « legacy » depuis la branche `codex/studio-pages`, copie manuelle du contenu de `site/` : fusionner `site/`
-  sur main ne la met pas en ligne. `site/telechargement.js` compare `browser_download_url` à l'adresse du dépôt :
-  après un renommage, la page publiée n'affiche plus que le lien de secours tant que cette branche n'est pas mise à jour.
-- Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
-  commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
-  dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.
-- Si le changement touche Windows, son installateur ou des outils et chemins communs aux deux systèmes,
-  lance aussi `gh workflow run desktop.yml --ref <branche>` avant fusion. Ce workflow manuel qualifie
-  Windows sans publier. Aucun runner Mac n’est requis. Les PR ordinaires d’interface restent sur `bun run ci`.
-- Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
-  vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
-  Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
-  Vérifié en décembre 2026 avec Bun 1.4.5, `--frozen-lockfile` accepte une version du workspace périmée.
-  La préparation de release régénère donc `bun.lock` hors ligne. La CI n’y accepte que la nouvelle version du bureau.
-  Elle refuse aussi une base périmée. Voir la skill `studio-livrer-version`.
-- Garde `scripts/acp` hors des workspaces avec son propre verrou.
-- Vérifié en décembre 2026 sous Windows, le processus Bun de qualification a résolu Electron dans son cache
-  global sans `dist/LICENSE`. Résoudre le paquet depuis `desktop/` dans un nouveau processus Node après installation.
-- La fusion ne publie rien. `bun run release publish` retrouve le commit de fusion de la dernière
-  PR de release sur le premier parent de `origin/main`. Il vérifie la PR, sa CI, son changelog et le canal signé.
-  Construire dans la copie isolée de ce commit. Ne jamais substituer la tête de main.
-  `publier.yml` attend le commit complet et l’empreinte des fichiers testés. Il réserve la clé à la signature
-  après les tests Windows et publie le canal en dernier. Ne pas déclencher ce workflow à la main.
-- Vérifié le 16 décembre 2026, définir `STUDIO_OUTILS_REELS` pour inclure le film complet dans l’essai de mise à jour.
-  Les deux paquets utilisent la version d’Electron épinglée dans `desktop/package.json`.
-  Le [parcours installé](docs/architecture/qualification-46.md) restaure un film avant de lancer la production d’un autre.
-  Vérifié en décembre 2026 sous Windows, le dialogue d’import peut se fermer avant l’écriture de `__activity`.
-  Attendre l’entrée du film dans le journal avant de comparer les instantanés lors du refus du fichier suivant.
-- Sans compte Apple : electron-builder 26.18.1 avec `identity: '-'` et `hardenedRuntime: false` produit une signature
-  ad hoc qui passe `codesign --verify --deep --strict`. Sur une PR, electron-builder saute cette signature sauf avec
-  `CSC_FOR_PULL_REQUEST=true` : l'app modifiée échoue alors à codesign (« code has no resources but signature indicates
-  they must be present »). Sous Windows, Bun ne crée pas `node_modules/.bin/*.cmd` : appeler `bun run electron-builder`. Un zip téléchargé par Node n'a pas d'attribut de quarantaine :
-  la nouvelle app se lance sans nouvel accord de Gatekeeper.
-- L'index est signé en ed25519 (clés publiques dans `desktop/src/cles.ts`, privées seulement dans les secrets
-  `STUDIO_UPDATE_KEY` et `STUDIO_UPDATE_KEY_SECOURS`) et donne taille et SHA-256 de chaque paquet. La coquille refuse
-  un index non signé, une version égale ou plus ancienne, un fichier dont la taille ou l'empreinte diffère.
-- La version prête s'installe à la fermeture (SIGTERM sous Mac, WM_CLOSE sous Windows déclenchent `will-quit`).
-  Pour modifier `desktop/src/mise-a-jour.ts`, `installer.ts` ou `index-signe.ts`, relancer l'essai de bout en bout :
-  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts`. Seuls les deux installateurs jetables
-  de cet essai sont sans compression. Conserver la compression des paquets de distribution.
-
-### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
-
-- Les outils (Node 26, Claude Code, Codex, Grok Build, FFmpeg et ffprobe) dépassent 1 Go par système.
-  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sur Mac ou, pour l’essai Windows, sous Ubuntu
-  (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
-  (des liens, que le tar de Windows refuse). Ils sont distribués dans la release `outils-<empreinte>`
-  avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
-  Les seules cibles de l’application et des outils sont `darwin-arm64` et `win32-x64`.
-- Depuis la recette 3, l’empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `CIBLES`, les fichiers
-  `package.json` et `bun.lock` de `scripts/acp` ainsi que `construire.sh`, `sources.txt`, `NOTICE.txt` et
-  `unicode.txt` de `desktop/outils/video`. Monter `RECETTE` si l’assemblage change sans modifier ces fichiers.
-  Vérifié le 16 décembre 2026, garder ces fichiers en LF dans `.gitattributes`. Avec CRLF l’empreinte
-  Windows diffère du lot Linux. Un essai avec des outils assemblés sur la machine cible masque cette panne.
-  Sous Windows, Meson a besoin de windres et libvpx de CROSS et LD pour utiliser MinGW jusqu’à la liaison.
-- Pour chaque changement d’Electron, mettre à jour `desktop/outils/sources-electron.sh` et `FFmpeg.txt` ensemble.
-  Vérifié le 16 décembre 2026, les dates de l’archive Gitiles peuvent varier. Contrôler l’arbre Git et le correctif.
-  Dans un nouveau worktree, construire le contenu et `desktop/out/main.js` avant les essais de montage Electron.
-  Sinon macOS ouvre une alerte bloquante pour chaque lancement.
-- L'app télécharge les outils au premier lancement et les extrait avec le tar du système dans
-  `userData/outils/<empreinte>`. Chaque port de la page lance `node hote.mjs studio://app/` dans
-  `userData/liaison/<version>-<empreinte>` : scripts de cette version, lien (jonction sous Windows) vers les
-  `node_modules` des outils, `installation.json`. Les ruptures reprennent les messages de Chrome, que `acp.ts` traduit.
-- Vérifié le 16 décembre 2026, préparer les scripts une seule fois par lancement. Recréer ce dossier entre
-  deux demandes rapprochées supprime le répertoire de travail de l’hôte précédent, encore utilisé sous Windows.
-  Pour servir un profil temporaire Windows, comparer la racine obtenue par `realpathSync.native` aux fichiers
-  résolus par `fs.promises.realpath` afin de traiter pareillement les alias courts du dossier temporaire.
-- Fermer un port ferme l'entrée de l'hôte, puis arrête son groupe de processus (Mac) ou son arbre (`taskkill /t`).
-- « Connecter » écrit `connexion-<agent>.command` (Mac) ou `.cmd` (Windows) et l'ouvre avec `shell.openPath` :
-  la page ne choisit que le service. Dans un `.cmd`, `%` se double même entre guillemets.
-- Hors paquet : `STUDIO_OUTILS` (dossier assemblé, rien n'est téléchargé) et `STUDIO_LIAISON` (scripts).
-  `STUDIO_OUTILS_REELS=<dossier> node --test test/electron/liaison.mjs` lance le vrai hôte avec le vrai Codex.
-
-### Fusibles Electron (vérifié le 16 décembre 2026)
-
-`build.electronFuses` coupe dans l'app livrée `RunAsNode`, `NODE_OPTIONS` et `--inspect`, et n'accepte que
-`app.asar` : le binaire signé ne peut plus servir à lancer un autre programme. La signature ad hoc reste valide
-(`codesign --verify --deep --strict`). `@electron/fuses read --app <app>` relit l'état. electronegativity n'est pas
-utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binaire de `node_modules`, sans fusibles.
-
-### Fermeture de l'app (vérifié le 16 décembre 2026)
-
-- Pendant le travail, fermer la fenêtre la masque si elle peut être rouverte. Quitter explicitement
-  demande confirmation (`desktop/src/fermeture.ts`). La page enregistre ensuite son journal et ses réglages, 3 s au plus.
-- Le redémarrage proposé par la notification de mise à jour attend que plus rien ne soit en cours.
-- À la sortie, `will-quit` arrête les hôtes encore ouverts et force au bout de 3 s ceux qui ignorent SIGTERM :
-  sinon un hôte et son agent survivent à l'app. L'installation d'une mise à jour passe après.
-- Hors paquet, `STUDIO_FERMETURE=attendre|quitter` répond à la confirmation dans les tests.
-  Après « Attendre », simuler « Quitter » et fermer via Playwright. Vérifié le 16 décembre 2026,
-  `app.exit()` court-circuite `will-quit` et laisse le faux hôte et son agent détachés en vie.
 
 ## Ne pas toucher sans raison
 
@@ -316,19 +170,14 @@ utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binair
 
 ## Git et livraison
 
-- Vérifié le 16 décembre 2026 sur la pile de la plaquette, `pull_request.base.sha` peut rester sur l’ancienne
-  base après la mise à jour des branches. Dans la CI des PR, comparer la version au premier parent
-  du commit de fusion testé (`HEAD^1`). Sur un push, conserver `github.event.before`.
-
 - Travaille dans un worktree depuis `origin/main`, jamais directement sur `main`.
-- Vérifié le 16 décembre 2026, ce dépôt Git utilise SHA-256. Garder les 64 caractères des identifiants de commit
-  pour la préparation et la vérification des releases. Le dépôt jetable de test doit aussi utiliser ce format.
 - Messages de commit et descriptions de PR **en français** : un titre court, puis ce qui change et pourquoi.
 - Ne monte jamais la version du Studio dans une PR ordinaire. Ne modifie pas non plus le changelog.
   Pour préparer une release sur demande, suis la skill `studio-livrer-version`.
 - La description de PR finit par « Vérifié » (commandes et contrôles faits) et « Pas vérifié » (ce qui demande l'app installée).
-- Electron est épinglé (`desktop/package.json`). À chaque version de sécurité de sa branche, une PR qui ne monte que
-  lui. Rejouer la mise à jour sur Mac et Windows. La version du Studio attend la PR de release.
+- Pour le bureau, la liaison, les outils ou la distribution, lance `bun run ci:mac` sur le commit propre.
+  Si Windows ou les chemins et outils communs sont touchés, ajoute la qualification Windows avant fusion.
+  Voir [Distribution](.agents/rules/distribution.md) pour les commandes et les contrôles.
 
 ## Skills
 

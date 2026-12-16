@@ -1,4 +1,24 @@
-# Migration entre installations
+# Projets, profils et archives
+
+- Le dossier de données s'appelle `ClipClap` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows).
+  Vérifié le 16 décembre 2026, `desktop/src/donnees.ts` renomme au premier lancement l'ancien `Studio local app`
+  (nom d'avant ClipClap). Les médias y sont rangés par chemin relatif et la liaison recrée son lien quand les chemins changent.
+- Depuis le passage à ClipClap (`productName`, `appId` `fr.clipclap.app`, `ClipClap.app`, fichiers `ClipClap-<version>-…`),
+  les versions « Studio local » déjà installées ne se mettent plus à jour seules : `preparerMac` refuse un autre nom de bundle
+  ou d'identifiant. Seule la base IndexedDB `studio-local` garde l'ancien nom : c'est celle des anciens profils, que
+  `src/lib/db.ts` copie une fois dans SQLite.
+- Les sauvegardes s’écrivent en `.clipclap` au format `clipclap/1`.
+  L’extension `.studio-local` et le format `studio-local/1` se restaurent toujours.
+
+## Migration des projets (vérifié le 16 décembre 2026)
+
+- Sous Electron, `src/lib/db.ts` copie une seule fois les magasins `pkgs`, `media`, `state` depuis IndexedDB au démarrage.
+  Après bascule, `studio.sqlite` fait foi. L’ancienne base reste intacte. L’aperçu web garde son stockage IndexedDB.
+  La migration locale préserve les demandes à récupérer. Une restauration portable les retire.
+- Dans les essais de migration, comparer les noms, dates et octets des fichiers. Pour vérifier le remplacement
+  d’une image, comparer deux propriétés `img.src`. L’attribut relatif `/media/…` diffère de la propriété absolue dès le départ.
+
+## Migration entre installations
 
 Vérifié en décembre 2026 dans Chromium avec deux identifiants d’extension distincts.
 
