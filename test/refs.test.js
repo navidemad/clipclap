@@ -92,7 +92,7 @@ describe('une demande partie sans résultat reçu', () => {
   // Le premier geste proposé est donc d'aller la chercher, pas de la relancer.
   test('après un délai dépassé, récupérer le résultat passe avant tout le reste', () => {
     const r = remedies('Vidéo non reçue après 15 min.', 'Grok Build', true);
-    expect(r[0]).toMatchObject({ label: 'Récupérer la copie locale de Grok Build', action: 'collect' });
+    expect(r[0]).toMatchObject({ label: 'Récupérer le résultat de Grok Build', action: 'collect' });
     // La ligne de « À régler » est étroite : le même geste s'y dit en trois mots
     expect(r[0].short).toBe('Récupérer');
     expect(r.map((x) => x.action)).toEqual(['collect', 'settings']);

@@ -158,7 +158,7 @@ function show(j: Job) {
 {#if P}
   {#if historyJob}<TakeHistory job={historyJob} onclose={()=>historyJob=undefined}/>{/if}
   <ProduceStatus {rendu} {d1} {d3} {late} {problems} {reviewed} onquality={() => review?.open()} {onview} onshow={show} onselect={(n) => (sel = n)}>
-    <ProblemList {late} {problems} onshow={show} />
+    <ProblemList {problems} onshow={show} />
   </ProduceStatus>
   {#key P.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
 

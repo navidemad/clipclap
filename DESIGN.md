@@ -138,7 +138,7 @@ Autres motifs du studio :
   affiche ensuite l’avancement de FFmpeg dans sa propre fenêtre.
   L’aperçu suit la dernière ligne tant qu’on ne remonte pas dans la réponse.
 - **Panneau à régler** — accordéon ouvert à l’arrêt avant les compteurs et les contrôles facultatifs. Une demande isolée à récupérer garde son bouton principal. Les tâches dépendantes restent sous leur cause.
-- **Remède** — une demande en attente se récupère depuis le bandeau. La carte place le focus sur ce bouton. Regrouper les autres actions
+- **Remède** — une demande en attente se récupère directement depuis le bandeau, la ligne ou la carte. Seul le bandeau porte l’action principale. Regrouper les autres actions
   dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
 - **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ.
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.

@@ -22,15 +22,17 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     const card = target.querySelector('article');
     expect(card.textContent).toContain('À récupérer');
     const shortcut = card.querySelector('[id="action-char:MAELLE"]');
-    expect(shortcut.textContent).toContain('Voir la récupération');
+    expect(shortcut.textContent).toContain('Récupérer');
     shortcut.click();
-    expect(collect).not.toHaveBeenCalled();
+    expect(collect).toHaveBeenCalledExactlyOnceWith(id);
+    collect.mockClear();
     const menu = card.querySelector('details');
     for (const action of ['Allonger le délai', 'une génération de plus', 'Demander une nouvelle image']) {
       expect(menu.textContent).toContain(action);
     }
     const buttons = [...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'));
-    expect(buttons).toHaveLength(1);
+    expect(buttons).toHaveLength(2);
+    expect(buttons.filter((b) => b.classList.contains('bg-drama'))).toHaveLength(1);
     buttons[0].click();
     expect(collect).toHaveBeenCalledWith(id);
     expect(retry).not.toHaveBeenCalled();
@@ -42,7 +44,12 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(panel.querySelector('button[aria-label="Voir · Planche de Inès"]')).toBeTruthy();
     expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelectorAll('li')).toHaveLength(2);
-    expect([...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'))).toHaveLength(1);
+    // Le remède doit exister sur la ligne elle-même, sans détour par la scène.
+    collect.mockClear();
+    const row = panel.querySelector('li button[aria-label^="Récupérer"]');
+    row.click();
+    expect(collect).toHaveBeenCalledExactlyOnceWith(id);
+    expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelector('summary').textContent).toContain('À régler (2)');
     delete production.state.jobs[id];
     await tick();
@@ -145,7 +152,9 @@ test('une copie disque manquante se répare au-dessus du film sans la confondre 
     expect(target.querySelector('[aria-labelledby="tFiles"]').textContent).toContain('Copie à terminer');
     expect(target.querySelector('[aria-pressed=true][aria-label^="Scène"]').getAttribute('aria-label')).toMatch(/^Scène 2,/);
     expect(target.querySelector('#detail [aria-label^="Ajouter un fichier"]').textContent).toContain('Ajouter');
-    expect(top.querySelector('details').open).toBe(false);
+    expect(top.querySelector('details').open).toBe(true);
+    expect(top.querySelector('summary').textContent).toMatch(/Refaire cette vidéo.*1 génération/);
+    expect(top.textContent).toContain('dans quelques minutes');
     const status = top.querySelector('[role=status]');
     expect(status.textContent).toContain('1 tâche');
     expect(status.compareDocumentPosition(top.querySelector('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

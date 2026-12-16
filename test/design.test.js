@@ -406,9 +406,6 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     );
     expect(others.filter((f) => f.lines.join('\n').includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });
-  test('chaque ligne de « À régler » porte le geste qui règle sa cause', () => {
-    expect(read('src/components/produce/ProblemList.svelte')).toMatch(/applyRemedy\(j, fix\)/);
-  });
 });
 
 describe("Accueil : une seule porte d'entrée en bleu", () => {
