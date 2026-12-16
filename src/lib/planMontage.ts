@@ -1,0 +1,18 @@
+import { audioMap, checkedMix, defaultMix, type Mix } from './mix.ts';
+/** Style des sous-titres incrustés. Pour un SRT, libass dessine sur 384 × 288 : taille, contour et marge basse
+    en 288es de la hauteur, marges de côté en 384es de la largeur. Marges de côté égales pour rester centré,
+    assez larges pour passer à gauche de la colonne d'icônes ; marge basse au-dessus de la légende.
+    L'aperçu TikTok s'en sert pour placer les sous-titres comme dans le film. */
+export const SUB_STYLE = { ...defaultMix, marginL: 60, marginR: 60, refWidth: 384, refHeight: 288 };
+
+export function planMontage(options: Mix, seconds: number) {
+  const mix = checkedMix(options);
+  const mapping = audioMap(mix, seconds);
+  const SUBS = `subtitles=sous-titres.srt:force_style='FontName=Arial,FontSize=${mix.font},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;
+
+  const image = 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p';
+  const level = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad';
+  const video = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'];
+  const preparation = ['-map', '0:V:0', '-an', '-vf', image, ...video];
+  return { mix, mapping, SUBS, preparation, video, level };
+}

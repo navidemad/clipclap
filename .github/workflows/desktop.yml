@@ -159,6 +159,10 @@ jobs:
             bun desktop/outils/assembler.ts assembler "$cible" "$RUNNER_TEMP/outils"
           fi
           bun desktop/outils/assembler.ts verifier "$RUNNER_TEMP/outils"
+      - name: Monter un film avec les outils de ce système
+        env:
+          STUDIO_OUTILS_REELS: ${{ runner.temp }}/outils
+        run: node --test test/electron/rendu.mjs
       - name: Vérifier la mise à jour de bout en bout
         # Deux versions d'essai, un dépôt local et une clé jetable : installe, met à jour, relance.
         working-directory: desktop
