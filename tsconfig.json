@@ -6,7 +6,7 @@
     "strict": true,
     "allowJs": true,
     "checkJs": false,
-    "types": ["chrome", "vitest/globals", "vite/client", "node"],
+    "types": ["vitest/globals", "vite/client", "node"],
     "paths": { "@/*": ["./src/*"] },
     "skipLibCheck": true,
     "isolatedModules": true,

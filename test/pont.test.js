@@ -1,7 +1,6 @@
-// Dans l'application de bureau, le studio parle à la coquille par chrome.* : ces contrats doivent rester ceux de Chrome.
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { liaison as creerLiaison } from '../desktop/src/demande';
 import { acp } from '../src/lib/acp';
-import { chromeDeBureau } from '../src/lib/platform/electron';
 import { BLOC, enregistrer } from '../src/lib/platform/fichiers';
 
 function fauxPont({ echec, ouverture } = {}) {
@@ -9,7 +8,7 @@ function fauxPont({ echec, ouverture } = {}) {
   const recus = [];
   const liaison = { rappel: undefined, postes: [], fermes: [] };
   const pont = {
-    pont: 2,
+    pont: 3,
     liaison: {
       ouvrir: async (rappel) => {
         liaison.rappel = rappel;
@@ -52,7 +51,7 @@ function fauxPont({ echec, ouverture } = {}) {
 }
 
 afterEach(() => {
-  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('téléchargements', () => {
@@ -88,11 +87,11 @@ describe('téléchargements', () => {
 });
 
 describe('liaison locale', () => {
-  // acp.ts poste sa demande juste après connectNative : rien ne doit se perdre pendant le lancement de l'hôte.
+  // acp.ts poste sa demande immédiatement : rien ne doit se perdre pendant le lancement de l'hôte.
   test('une demande postée avant l’ouverture part une fois l’hôte lancé, et la réponse arrive à acp.ts', async () => {
     let ouvrir;
     const { pont, liaison } = fauxPont({ ouverture: new Promise((r) => (ouvrir = r)) });
-    vi.stubGlobal('chrome', chromeDeBureau(pont, 'studio://app'));
+    vi.spyOn(window.studio.liaison, 'demander').mockImplementation(creerLiaison(pont.liaison).demander);
     const reponse = acp('codex-text', { text: 'Bonjour', images: [] });
     await Promise.resolve();
     expect(liaison.postes).toEqual([]);
@@ -106,17 +105,15 @@ describe('liaison locale', () => {
     expect(liaison.fermes).toEqual(['port-1']);
   });
 
-  test('une rupture renseigne chrome.runtime.lastError le temps des écouteurs, puis l’efface', async () => {
+  test('une rupture est signalée une seule fois et empêche un résultat tardif', async () => {
     const { pont, liaison } = fauxPont();
-    const chrome = chromeDeBureau(pont, 'studio://app');
-    const port = chrome.runtime.connectNative('fr.studio.acp');
     const vus = [];
-    port.onDisconnect.addListener(() => vus.push(chrome.runtime.lastError?.message));
-    await vi.waitFor(() => expect(liaison.rappel).toBeTypeOf('function'));
+    creerLiaison(pont.liaison).demander({ agent: 'codex', check: true }, (e) => vus.push(e));
+    await vi.waitFor(() => expect(liaison.postes.length).toBe(1));
     liaison.rappel({ fin: true, erreur: 'Native host has exited.' });
-    expect(vus).toEqual(['Native host has exited.']);
-    expect(chrome.runtime.lastError).toBeUndefined();
-    expect(() => port.postMessage({})).toThrow('disconnected');
+    liaison.rappel({ message: { done: true } });
+    expect(vus).toEqual([{ fin: true, erreur: 'Native host has exited.' }]);
+    expect(liaison.fermes).toEqual(['port-1']);
   });
 
   test('des outils encore en téléchargement donnent un message d’attente, pas « liaison indisponible »', async () => {
@@ -124,16 +121,15 @@ describe('liaison locale', () => {
     pont.liaison.ouvrir = async () => {
       throw new Error("Error invoking remote method 'studio:liaison:ouvrir': Error: Outils en cours d’installation");
     };
-    vi.stubGlobal('chrome', chromeDeBureau(pont, 'studio://app'));
+    vi.spyOn(window.studio.liaison, 'demander').mockImplementation(creerLiaison(pont.liaison).demander);
     await expect(acp('codex', { check: true })).rejects.toThrow(/installe ses outils IA.*Réessaie dans quelques minutes/);
   });
 
   test('un port fermé avant la fin du lancement ferme aussi l’hôte, sans lui envoyer la demande', async () => {
     let ouvrir;
     const { pont, liaison } = fauxPont({ ouverture: new Promise((r) => (ouvrir = r)) });
-    const port = chromeDeBureau(pont, 'studio://app').runtime.connectNative('fr.studio.acp');
-    port.postMessage({ agent: 'codex', check: true });
-    port.disconnect();
+    const annuler = creerLiaison(pont.liaison).demander({ agent: 'codex', check: true }, vi.fn());
+    annuler();
     ouvrir();
     await vi.waitFor(() => expect(liaison.fermes).toEqual(['port-1']));
     expect(liaison.postes).toEqual([]);

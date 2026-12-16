@@ -1,6 +1,7 @@
 // Appels de la page vers la coquille. Chaque appel doit venir du cadre principal de la fenêtre du Studio,
 // chargé depuis studio://app : une page tierce ou un cadre intégré ne peut rien demander.
 import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notification, shell } from 'electron';
+import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
 import { montageCommand } from './commande.ts';
 import type { Dossiers } from './dossiers.ts';
 import type { Liaisons } from './liaison.ts';
@@ -61,7 +62,13 @@ export function brancherPont({
       if (destinataire && !destinataire.isDestroyed()) destinataire.send('studio:liaison', id, e);
     });
   });
-  gerer('liaison:poster', (id, message) => liaisons.poster(String(id), message));
+  gerer('liaison:poster', (id, message) => {
+    if (!message || typeof message !== 'object' || !('agent' in message) || typeof id !== 'string') throw new Error('Demande invalide');
+    if (Buffer.byteLength(JSON.stringify(message)) > 48 * 1024 * 1024) throw new Error('Demande trop volumineuse');
+    if (message.agent === 'tiktok') demandeTikTok(message);
+    else demande(message);
+    liaisons.poster(id, message);
+  });
   gerer('liaison:fermer', (id) => liaisons.fermer(String(id)));
   // prets() relit le disque : des outils installés lors d'un lancement précédent comptent tout de suite.
   gerer('outils:etat', () => {

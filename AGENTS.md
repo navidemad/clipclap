@@ -37,10 +37,10 @@ src/
   styles/theme.css      jetons du thème (@theme Tailwind)
   public/               servi tel quel : metaprompt.txt, prompt-imagine.txt, icônes, lib/ (transformers.js)
 test/                   Vitest ; fixtures/ = packages d'exemple ; parcours/ = scénarios dans Electron (Playwright)
-scripts/preview/        aperçu de la page hors Electron (faux chrome.*)
+scripts/preview/        aperçu de la page hors Electron (faux pont Studio)
 scripts/acp/            liaison locale en Node (ACP, lecture TikTok), lancée par la coquille à chaque port ouvert
 desktop/                application Electron qui sert le build Vite sous studio://app, pont restreint
-src/lib/platform/electron.ts  remplace chrome.* par ce pont dans l'app ; inerte dans l’aperçu
+src/lib/platform/contrat.ts  contrat typé de la page avec le preload
 ```
 
 ## Commandes
@@ -50,7 +50,7 @@ bun install          # installe les dépendances de l’interface
 bun install --cwd desktop  # installe Electron et les outils de construction
 bun run dev          # Vite sur 127.0.0.1, /studio.html et /kit.html avec les doubles de l’aperçu
 bun run build        # .output/studio : le contenu que la coquille desktop/ sert et embarque
-bun run preview      # construit puis sert les pages avec un faux chrome.* : http://127.0.0.1:4173/studio.html et /kit.html
+bun run preview      # construit puis sert les pages avec un faux pont Studio : http://127.0.0.1:4173/studio.html et /kit.html
 bun run lint         # Biome (lint + format) ; bun run format pour corriger
 bun run check        # svelte-check, avertissements comptés comme erreurs
 bun run test         # Vitest
@@ -105,7 +105,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module n’utilise que Node :
   l’application de bureau devra l’appeler tel quel.
 - **Mac et Windows** : raccourcis par `modKey()`, chemins et exemples par `src/lib/platform.ts`, montage en `.sh` et `.bat`.
-- **Données enregistrées** : IndexedDB `studio-local` (`pkgs`, `media`, `state`) et `chrome.storage.local` (réglages). Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
+- **Données enregistrées** : IndexedDB `studio-local` (`pkgs`, `media`, `state`) et `window.studio.stockage` (réglages). Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
   mettent à jour sans perdre leurs projets.
 - Signale dans la PR tout accès supplémentaire au réseau, au disque ou aux fonctions du système.
 
@@ -149,7 +149,7 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   Vérifié en décembre 2026, une écriture partielle exige de reprendre au nombre d’octets réellement écrits.
 - La page ne transmet jamais un chemin absolu ni un programme : la coquille choisit les dossiers et refuse les appels
   qui ne viennent pas du cadre principal de sa fenêtre.
-- Ajouter une API `chrome.*` au studio impose de l'ajouter au pont (`src/lib/platform/electron.ts`) avec son test.
+- Déclarer toute commande de `window.studio` dans `src/lib/platform/contrat.ts`, valider ses arguments côté bureau et tester le refus.
 - Le dossier de données s'appelle `Studio local app` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows) :
   `Studio local` appartient à l'installateur de l'extension (liaison ACP, programme de mise à jour).
 

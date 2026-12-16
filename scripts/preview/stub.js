@@ -20,5 +20,4 @@
       },
     },
   };
-  window.chrome = { runtime: { id: 'preview' } };
 })();

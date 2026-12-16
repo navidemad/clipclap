@@ -637,12 +637,10 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
     await new Promise((resolve) => (tx.oncomplete = resolve));
     db.close();
     window.attempts = [];
-    for (const [object, key] of [[chrome.runtime, 'connectNative']]) {
-      object[key] = () => {
-        window.attempts.push(key);
-        throw new Error('Envoi interdit');
-      };
-    }
+    window.simuler = (q) => {
+      window.attempts.push(q);
+      throw new Error('Envoi interdit');
+    };
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const discard = page.getByText('Oublier l’ancienne demande', { exact: true });
@@ -779,7 +777,7 @@ test('les délais restent en minutes et le choix des planches survit au recharge
   assert.equal(await page.locator('#sRules').count(), 0);
   assert.ok(await page.getByLabel(/Message envoyé à Grok pour chaque scène/).isVisible());
   // L'application ne doit pas obtenir d'accès direct aux sites des agents.
-  assert.equal(await page.evaluate(() => typeof chrome.tabs), 'undefined');
+  assert.deepEqual(await page.evaluate(() => Object.keys(window.studio.liaison)), ['demander']);
   const violation = await page.evaluate(async () => {
     const blocked = new Promise((resolve) => {
       document.addEventListener('securitypolicyviolation', (e) => resolve(e.effectiveDirective), { once: true });
@@ -1024,15 +1022,11 @@ test('la touche Entrée ouvre directement l’import et le mouvement réduit con
 
 test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire', async (page) => {
   await page.evaluate(() => {
-    chrome.runtime.connectNative = () => ({
-      onMessage: { addListener: (fn) => (window.reply = fn) },
-      onDisconnect: { addListener() {} },
-      postMessage() {
-        window.reply({ started: true, stream: true });
-        window.reply({ part: 'Un quai désert.\n'.repeat(30) });
-      },
-      disconnect() {},
-    });
+    window.simuler = (_q, reply) => {
+      window.reply = reply;
+      reply({ started: true, stream: true });
+      reply({ part: 'Un quai désert.\n'.repeat(30) });
+    };
   });
   await page.getByText('Partir d’une transcription').click();
   await page.locator('#cTr').fill('Au bord de la mer');
@@ -1172,16 +1166,11 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     ctx.fillRect(40, 7, 10, 4);
     ctx.fillRect(40, 72, 10, 4);
     const png = canvas.toDataURL().split(',')[1];
-    chrome.runtime.connectNative = () => ({
-      onMessage: { addListener: (fn) => (window.reply = fn) },
-      onDisconnect: { addListener() {} },
-      postMessage() {
-        window.reply({ started: true });
-        window.reply({ part: png });
-        window.reply({ done: true });
-      },
-      disconnect() {},
-    });
+    window.simuler = (_q, reply) => {
+      reply({ started: true });
+      reply({ part: png });
+      reply({ done: true });
+    };
   });
   const image = page.locator('#job-mini img');
   for (const [title, part] of [
@@ -1244,17 +1233,12 @@ test('les deux choix ChatGPT survivent au rechargement et permettent de passer e
   assert.doesNotMatch(await page.getByRole('region', { name: 'Comptes' }).innerText(), /Claude/);
   await page.evaluate((pkg) => {
     window.requests = [];
-    chrome.runtime.connectNative = () => ({
-      onMessage: { addListener: (fn) => (window.reply = fn) },
-      onDisconnect: { addListener() {} },
-      postMessage({ agent }) {
-        window.requests.push(agent);
-        window.reply({ started: true, stream: true });
-        window.reply({ part: window.requests.length === 1 ? 'Le bateau approche.' : pkg });
-        window.reply({ done: true });
-      },
-      disconnect() {},
-    });
+    window.simuler = ({ agent }, reply) => {
+      window.requests.push(agent);
+      reply({ started: true, stream: true });
+      reply({ part: window.requests.length === 1 ? 'Le bateau approche.' : pkg });
+      reply({ done: true });
+    };
   }, film);
   await page.locator('#cTr').fill('Au bord de la mer');
   await page.getByRole('button', { name: /Demander l.adaptation à ChatGPT/ }).click();
@@ -1271,24 +1255,12 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
   await page.addInitScript(() => {
     window.addEventListener('DOMContentLoaded', () => {
       window.requests = [];
-      chrome.runtime.connectNative = () => {
-        let reply;
-        return {
-          onMessage: {
-            addListener(fn) {
-              reply = fn;
-            },
-          },
-          onDisconnect: { addListener() {} },
-          postMessage(q) {
-            window.requests.push(q);
-            const model = q.writing.model || 'a';
-            const models = (window.limited ? ['a'] : ['a', 'b']).map((value) => ({ value, name: value }));
-            const efforts = model === 'a' ? ['low', 'high'] : ['medium'];
-            reply({ done: true, catalog: { plan: 'ChatGPT Plus', models, model, efforts } });
-          },
-          disconnect() {},
-        };
+      window.simuler = (q, reply) => {
+        window.requests.push(q);
+        const model = q.writing.model || 'a';
+        const models = (window.limited ? ['a'] : ['a', 'b']).map((value) => ({ value, name: value }));
+        const efforts = model === 'a' ? ['low', 'high'] : ['medium'];
+        reply({ done: true, catalog: { plan: 'ChatGPT Plus', models, model, efforts } });
       };
     });
   });
@@ -1339,22 +1311,17 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
       window.open = () => {
         throw new Error('aucun onglet attendu');
       };
-      chrome.runtime.connectNative = () => ({
-        onMessage: { addListener: (fn) => (window.reply = fn) },
-        onDisconnect: { addListener() {} },
-        postMessage(message) {
-          window.requests.push(message);
-          const { essai } = message;
-          window.reply({
-            info: { desc: 'Qui ?', author: 'studio', duration: 2 },
-            subs: essai ? [] : subs,
-            video: { index: essai, total: 3 },
-          });
-          window.reply({ part: essai ? clip : broken });
-          window.reply({ done: true });
-        },
-        disconnect() {},
-      });
+      window.simuler = (message, reply) => {
+        window.requests.push(message);
+        const { essai } = message;
+        reply({
+          info: { desc: 'Qui ?', author: 'studio', duration: 2 },
+          subs: essai ? [] : subs,
+          video: { index: essai, total: 3 },
+        });
+        reply({ part: essai ? clip : broken });
+        reply({ done: true });
+      };
     },
     {
       clip,
@@ -1386,16 +1353,11 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   const concepts = await readFile('test/fixtures/concepts.md', 'utf8');
   const simulate = async (responses) =>
     page.evaluate((answers) => {
-      chrome.runtime.connectNative = () => ({
-        onMessage: { addListener: (fn) => (window.reply = fn) },
-        onDisconnect: { addListener() {} },
-        postMessage({ text }) {
-          window.lastRequest = text;
-          window.reply({ part: answers.shift() });
-          window.reply({ done: true });
-        },
-        disconnect() {},
-      });
+      window.simuler = ({ text }, reply) => {
+        window.lastRequest = text;
+        reply({ part: answers.shift() });
+        reply({ done: true });
+      };
     }, responses);
   await simulate(['Le secret est révélé.', film, concepts]);
   await button('Partir d’une transcription').click();
