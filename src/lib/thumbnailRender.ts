@@ -1,4 +1,4 @@
-import type { Thumbnail } from './thumbnail';
+import { badgeText, type Cover, type Thumbnail } from './thumbnail';
 
 const width = 1080;
 const height = 1920;
@@ -91,22 +91,35 @@ export async function renderThumbnail(image: Blob, options: Thumbnail) {
 }
 
 /** Calque transparent du titre et du badge, sans illustration ni écriture dans le projet. */
-export function previewTitle(options: Thumbnail) {
+export function previewTitle(options: Cover) {
   return compose(options);
 }
 
-async function compose({ title, part }: Thumbnail, image?: Blob) {
+// Une photo choisie pour l’export local remplit le cadre sans les marges du dessin IA.
+export function localCover(options: Cover, image?: Blob) {
+  return compose(options, image, true);
+}
+
+async function compose(options: Cover, image?: Blob, fullBleed = false) {
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Dessin du titre indisponible. Redémarre le Studio puis récupère le résultat.');
   if (image) {
     const bitmap = await createImageBitmap(image);
     try {
-      drawIllustration(ctx, bitmap);
+      if (fullBleed) {
+        const zoom = Math.max(width / bitmap.width, height / bitmap.height);
+        const w = bitmap.width * zoom,
+          h = bitmap.height * zoom;
+        ctx.drawImage(bitmap, (width - w) / 2, (height - h) / 2, w, h);
+      } else drawIllustration(ctx, bitmap);
     } finally {
       bitmap.close();
     }
   }
+  const { title, style = 'classic' } = options;
+  const ice = style === 'ice';
+  const styled = style !== 'classic';
   const text = title.trim().replace(/\s+/gu, ' ').toUpperCase();
   await document.fonts.load(font, text);
   ctx.font = font;
@@ -119,27 +132,51 @@ async function compose({ title, part }: Thumbnail, image?: Blob) {
   const three = layout(ctx, text, 3);
   const { lines, total, scale } = three.scale > two.scale ? three : two;
   ctx.save();
-  ctx.translate(width / 2, height * 0.56 - (total * scale) / 2);
+  ctx.translate(width / 2, height * (styled ? 0.64 : 0.56) - (total * scale) / 2);
   ctx.scale(scale, scale);
+  if (styled) {
+    ctx.shadowColor = '#080819';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 10;
+  }
   for (const line of lines) {
     const y = line.ascent + outline / 2;
+    ctx.save();
+    if (styled) {
+      const paint = ctx.createLinearGradient(0, 0, 0, line.height);
+      const accent = ice ? '#06dfff' : '#ff623d';
+      paint.addColorStop(0, '#ffffff');
+      paint.addColorStop(0.46, ice && line === lines[0] && lines.length > 1 ? '#ffffff' : accent);
+      paint.addColorStop(1, ice ? '#1665ed' : '#ab0719');
+      ctx.fillStyle = paint;
+      ctx.strokeStyle = ice ? '#041844' : '#300712';
+      if (ice && line === lines.at(-1)) ctx.transform(1, 0, -0.22, 1, line.height * 0.11, 0);
+      ctx.strokeText(line.text, line.x, y + 5);
+    }
     ctx.strokeText(line.text, line.x, y);
+    ctx.shadowColor = 'transparent';
     ctx.fillText(line.text, line.x, y);
+    ctx.restore();
     ctx.translate(0, line.height);
   }
   ctx.restore();
-  if (part) {
-    const label = `PARTIE ${part}`;
+  const label = badgeText(options);
+  if (label) {
     const w = ctx.measureText(label).width + 86;
-    ctx.translate(width / 2, height * 0.6875);
+    ctx.translate(width / 2, height * (styled ? 0.7675 : 0.6875));
     ctx.scale(Math.min(0.85, (width * 0.66) / w), 0.85);
-    ctx.fillStyle = '#ffcb40';
+    ctx.fillStyle = styled ? (ice ? '#064acc' : '#af101d') : '#ffcb40';
+    if (styled) {
+      ctx.strokeStyle = ice ? '#4ef0ff' : '#ffac72';
+      ctx.lineWidth = 6;
+      ctx.rotate(-0.035);
+    }
     ctx.beginPath();
-    ctx.roundRect(-w / 2, -64, w, 128, 32);
+    ctx.roundRect(-w / 2, -64, w, 128, styled ? 9 : 32);
     ctx.stroke();
     ctx.fill();
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#101010';
+    ctx.fillStyle = styled ? '#ffffff' : '#101010';
     ctx.fillText(label, 0, 35);
   }
   return canvas.convertToBlob({ type: 'image/png' });
