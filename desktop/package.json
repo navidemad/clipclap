@@ -2,7 +2,7 @@
   "name": "studio-local-desktop",
   "productName": "Studio local",
   "description": "Application de bureau du Studio local (coquille Electron).",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "main": "out/main.js",
@@ -53,6 +53,18 @@
     "npmRebuild": false,
     "publish": null,
     "mac": {
+      "fileAssociations": [
+        {
+          "ext": "studio",
+          "name": "Film Studio local",
+          "role": "Viewer"
+        },
+        {
+          "ext": "studio-local",
+          "name": "Sauvegarde Studio local",
+          "role": "Viewer"
+        }
+      ],
       "target": [
         "zip",
         "dmg"
@@ -78,6 +90,7 @@
       "artifactName": "Studio-local-${version}-windows-${arch}.${ext}"
     },
     "nsis": {
+      "include": "ressources/associations.nsh",
       "oneClick": true,
       "perMachine": false,
       "allowElevation": false,

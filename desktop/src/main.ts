@@ -38,6 +38,7 @@ import { Montages } from './moteur/montages.ts';
 import { Moteur } from './moteur/supervision.ts';
 import { Transcriptions } from './moteur/transcription.ts';
 import { Outils } from './outils.ts';
+import { Ouvertures } from './ouvertures.ts';
 import { brancherPont, ORIGINE, viderPage } from './pont.ts';
 import { Stockage } from './stockage.ts';
 import { Telechargements } from './telechargements.ts';
@@ -83,7 +84,10 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+const ouvertures = new Ouvertures();
+const premiere = app.requestSingleInstanceLock();
+if (!premiere) app.quit();
+else ouvertures.proposer(process.argv.slice(1));
 
 let fenetre: BrowserWindow | null = null;
 // Ce que fermer interromprait ; renseigné une fois la liaison et les téléchargements créés.
@@ -136,6 +140,8 @@ function servir(racine: string, moteur: Moteur, montages: Montages) {
   const reelle = realpathSync.native(racine);
   protocol.handle('studio', async (request) => {
     const url = new URL(request.url);
+    const importation = /^\/import\/([a-f0-9-]{36})$/.exec(url.pathname);
+    if (importation && estStudio(request.url) && request.method === 'GET') return ouvertures.lire(importation[1]);
     const chemin = url.pathname === '/' ? '/studio.html' : url.pathname;
     const film = /^\/films\/([a-f0-9-]{36})$/.exec(chemin)?.[1];
     if (film && estStudio(request.url) && request.method === 'GET') {
@@ -302,7 +308,16 @@ function ouvrir() {
   void fenetre.loadURL(PAGE);
 }
 
-app.on('second-instance', () => auPremierPlan());
+function proposer(args: string[]) {
+  const archive = ouvertures.proposer(args);
+  auPremierPlan();
+  if (archive && fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:destination');
+}
+app.on('open-file', (e, chemin) => {
+  e.preventDefault();
+  proposer([chemin]);
+});
+app.on('second-instance', (_e, args) => proposer(args.slice(1)));
 app.on('activate', () => auPremierPlan());
 app.on('window-all-closed', () => {
   if (!fermetureAutorisee && !raisonOccupee(occupation())) app.quit();
@@ -376,6 +391,7 @@ function surveillerMisesAJour(donnees: string): () => void {
 }
 
 void app.whenReady().then(() => {
+  if (!premiere) return;
   const racine = racineContenu();
   if (!existsSync(join(racine, 'studio.html'))) {
     log.error(`Contenu introuvable : ${racine}`);
@@ -473,6 +489,7 @@ void app.whenReady().then(() => {
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:transcription', suivi);
   });
   brancherPont({
+    ouvertures,
     bureau,
     transcription,
     atelier,

@@ -11,7 +11,7 @@ let empty = $state(false);
 let progress = $state('');
 let message = $state('');
 let error = $state('');
-async function start(file?: File) {
+export async function start(file?: File) {
   if (progress) return;
   empty = false;
   copy = undefined;

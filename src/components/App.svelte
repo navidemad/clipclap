@@ -1,5 +1,5 @@
 <script lang="ts">
-import { onMount } from 'svelte';
+import { onMount, tick } from 'svelte';
 import type { FilmFiles } from '@/lib/backup';
 import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
@@ -25,6 +25,8 @@ let view = $state<View>('create');
 let ready = $state(false);
 let restored = $state('');
 let failure = $state('');
+let importFilm = $state<ImportDialog>();
+let transfert = $state<StudioTransfer>();
 let importOpen = $state(false);
 let viewSrc = $state<string | null>(null);
 let viewVideo = $state(false);
@@ -97,7 +99,39 @@ $effect(() => {
 $effect(() => {
   const bureau = window.studio?.bureau;
   if (!ready || !bureau) return;
+  let lecture = false;
+  let attente: File | undefined;
+  async function archives() {
+    if (lecture || !bureau || document.querySelector('dialog[open]')) return;
+    lecture = true;
+    try {
+      while (!document.querySelector('dialog[open]')) {
+        if (!attente) {
+          const entree = await bureau.archive();
+          if (!entree) return;
+          const reponse = await fetch('/import/' + entree.id);
+          if (!reponse.ok) {
+            toast('Fichier introuvable. Vérifie la sauvegarde et réessaie.');
+            continue;
+          }
+          attente = new File([await reponse.blob()], entree.nom);
+          if (document.querySelector('dialog[open]')) return;
+        }
+        const fichier = attente;
+        attente = undefined;
+        if (fichier.name.endsWith('.studio-local')) {
+          view = 'settings';
+          await tick();
+          await transfert?.start(fichier);
+        } else await importFilm?.readFile(fichier);
+        await tick();
+      }
+    } finally {
+      lecture = false;
+    }
+  }
   async function ouvrir() {
+    await archives();
     const cle = await bureau?.destination();
     if (!cle) return;
     if (document.querySelector('dialog[open]') || production.occupied || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
@@ -111,7 +145,11 @@ $effect(() => {
   const signal = () => void ouvrir().catch(() => toast('Ouvre ton projet dans Mes projets.'));
   const retirer = bureau.ecouter(signal);
   signal();
-  return retirer;
+  document.addEventListener('close', signal, true);
+  return () => {
+    retirer();
+    document.removeEventListener('close', signal, true);
+  };
 });
 
 async function removeProject(key: string) {
@@ -197,7 +235,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           />
           {/key}
         {:else if view === 'settings'}
-          <StudioTransfer />
+          <StudioTransfer bind:this={transfert} />
           <SettingsView />
         {:else}
           <HelpView ouvrir={openProject} />
@@ -207,7 +245,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   </main>
 </div>
 {#if ready}
-  <ImportDialog bind:open={importOpen} onimport={importText} />
+  <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} />
 {/if}
 {#if review !== null && view === 'prod' && production.pkg}
   <FilmReview film={production.pkg} origin={project?.origin} source={review === 0} onclose={()=> review = null} />

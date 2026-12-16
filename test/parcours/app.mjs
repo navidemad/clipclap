@@ -82,7 +82,9 @@ export function testStudio(name, run) {
     await context.tracing.start({ screenshots: true, snapshots: true });
     try {
       const page = await app.firstWindow();
-      page.setDefaultTimeout(7500);
+      // Sur les machines Linux de CI, le premier clic attend parfois plus de 7,5 s
+      // que la fenêtre soit stable. La limite globale du parcours reste de 60 s.
+      page.setDefaultTimeout(process.env.CI ? 16000 : 7500);
       await page.getByText('Importer un package', { exact: true }).first().waitFor();
       await page.evaluate(() => {
         window.seed = async (store, key, value) => {

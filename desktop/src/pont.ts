@@ -17,6 +17,7 @@ import type { Montages } from './moteur/montages.ts';
 import type { Moteur } from './moteur/supervision.ts';
 import type { Transcriptions } from './moteur/transcription.ts';
 import type { Outils } from './outils.ts';
+import type { Ouvertures } from './ouvertures.ts';
 import type { Stockage } from './stockage.ts';
 import type { Telechargements } from './telechargements.ts';
 
@@ -46,6 +47,7 @@ export function brancherPont({
   montages,
   atelier,
   bureau,
+  ouvertures,
   transcription,
   stockage,
   telechargements,
@@ -62,6 +64,7 @@ export function brancherPont({
   montages: Montages;
   atelier: Atelier;
   bureau: Bureau;
+  ouvertures: Ouvertures;
   transcription: Transcriptions;
   stockage: Stockage;
   telechargements: Telechargements;
@@ -139,6 +142,7 @@ export function brancherPont({
       return f(...args);
     });
   gerer('espace', () => bureau.espace());
+  gerer('archive', () => ouvertures.suivante());
   gerer('destination', () => bureau.destination());
   gerer('transcription:lancer', (d) => transcription.lancer(d as Choix));
   gerer('transcription:etat', () => transcription.etat());
