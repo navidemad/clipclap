@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node", "bun"]
   },
-  "include": ["essai", "construire.ts", "publier.ts"]
+  "include": ["essai", "outils", "construire.ts", "publier.ts"]
 }

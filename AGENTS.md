@@ -191,18 +191,24 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 ### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
 
-- Les outils (Node 26, Claude Code, Codex, Grok Build) pèsent environ 1 Go par système, 416 Mo en `.tar.gz` :
+- Les outils (Node 26, Claude Code, Codex, Grok Build, FFmpeg et ffprobe) dépassent 1 Go par système.
   ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sous Ubuntu
   (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
   (des liens, que le tar de Windows refuse). `desktop.yml` les publie dans la release `outils-<empreinte>`
   avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
   darwin-x64 n'est démarré nulle part.
-- L'empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `scripts/acp/package.json` et `bun.lock`.
+- L'empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `VIDEO`, `scripts/acp/package.json` et `bun.lock`.
+  Vérifié le 16 décembre 2026, `desktop/outils/video.ts` contrôle les trois archives portables Jellyfin
+  et joint licence et sources. Changer les sommes avec la version et vérifier les options de construction.
   Monter `RECETTE` si l'assemblage change sans que le verrou change, sinon les apps gardent les anciens outils.
 - L'app télécharge les outils au premier lancement et les extrait avec le tar du système dans
   `userData/outils/<empreinte>`. Chaque port de la page lance `node hote.mjs studio://app/` dans
   `userData/liaison/<version>-<empreinte>` : scripts de cette version, lien (jonction sous Windows) vers les
   `node_modules` des outils, `installation.json`. Les ruptures reprennent les messages de Chrome, que `acp.ts` traduit.
+- Vérifié le 16 décembre 2026, préparer les scripts une seule fois par lancement. Recréer ce dossier entre
+  deux demandes rapprochées supprime le répertoire de travail de l’hôte précédent, encore utilisé sous Windows.
+  Pour servir un profil temporaire Windows, comparer la racine obtenue par `realpathSync.native` aux fichiers
+  résolus par `fs.promises.realpath` afin de traiter pareillement les alias courts du dossier temporaire.
 - Fermer un port ferme l'entrée de l'hôte, puis arrête son groupe de processus (Mac) ou son arbre (`taskkill /t`).
 - « Connecter » écrit `connexion-<agent>.command` (Mac) ou `.cmd` (Windows) et l'ouvre avec `shell.openPath` :
   la page ne choisit que le service. Dans un `.cmd`, `%` se double même entre guillemets.

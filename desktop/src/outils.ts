@@ -33,7 +33,7 @@ const tarSysteme = () =>
   process.platform === 'win32' ? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe') : '/usr/bin/tar';
 
 /**
- * Relit le manifeste d'un dossier d'outils et rend les chemins absolus des quatre exécutables.
+ * Relit le manifeste d'un dossier d'outils et rend les chemins absolus des exécutables.
  * Refuse un manifeste d'une autre empreinte ou d'une autre plateforme, et tout chemin qui sortirait du dossier.
  */
 export function lireManifeste(dossier: string, attendu?: { empreinte: string; cible: string }): Record<Outil, string> {
@@ -127,11 +127,20 @@ export class Outils {
       const fichier = corps.fichiers[cible];
       if (!fichier) throw new Error(`Aucun outil publié pour ${cible}`);
       const archives = join(donnees, 'mises-a-jour', 'outils');
-      const archive = await recuperer(urlOutils(depot, empreinte, fichier.nom), fichier, archives, f, signal, (recu) => {
-        // Un avis par point de pourcentage, pas un par bloc reçu.
-        const progression = Math.min(99, Math.floor((recu / fichier.taille) * 100));
-        if (this.etat.etat !== 'installation' || this.etat.progression !== progression) this.changer({ etat: 'installation', progression });
-      });
+      const archive = await recuperer(
+        urlOutils(depot, empreinte, fichier.nom),
+        fichier,
+        archives,
+        f,
+        signal,
+        (recu) => {
+          // Un avis par point de pourcentage, pas un par bloc reçu.
+          const progression = Math.min(99, Math.floor((recu / fichier.taille) * 100));
+          if (this.etat.etat !== 'installation' || this.etat.progression !== progression)
+            this.changer({ etat: 'installation', progression });
+        },
+        true,
+      );
       mkdirSync(temporaire, { recursive: true });
       await extraire(this.r.tar ?? tarSysteme(), archive, temporaire);
       lireManifeste(temporaire, { empreinte, cible });

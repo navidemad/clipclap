@@ -141,6 +141,27 @@ describe('recherche et téléchargement', () => {
     expect(readdirSync(d)).toEqual([]);
   });
 
+  test('les outils reprennent après coupure et contrôlent aussi les octets déjà sur disque', async () => {
+    const d = dossier();
+    const fichier = { nom: 'outils.tar.gz', taille: CONTENU.length, sha256: sha(CONTENU) };
+    const appeler = (f) => recuperer('u', fichier, d, f, undefined, undefined, true);
+    await expect(appeler(async () => new Response(CONTENU.subarray(0, 3)))).rejects.toThrow('incomplet');
+    const fin = async (_url, { headers }) => {
+      expect(headers.Range).toBe('bytes=3-');
+      return new Response(CONTENU.subarray(3), {
+        status: 206,
+        headers: { 'Content-Range': `bytes 3-${CONTENU.length - 1}/${CONTENU.length}` },
+      });
+    };
+    expect(readFileSync(await appeler(fin))).toEqual(CONTENU);
+    rmSync(join(d, fichier.nom));
+    writeFileSync(join(d, fichier.nom + '.part'), 'xxx');
+    await expect(appeler(fin)).rejects.toThrow('SHA-256');
+    expect(readdirSync(d)).toEqual([]);
+    writeFileSync(join(d, fichier.nom + '.part'), 'xxx');
+    expect(readFileSync(await appeler(async () => new Response(CONTENU)))).toEqual(CONTENU);
+  });
+
   test('un fichier déjà téléchargé et intact n’est pas retéléchargé', async () => {
     const d = dossier();
     writeFileSync(join(d, 'a.zip'), CONTENU);
