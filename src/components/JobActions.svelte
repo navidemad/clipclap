@@ -8,7 +8,7 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
-import { remedies } from '@/lib/refs';
+import { accountError, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import CompareImages from './CompareImages.svelte';
@@ -32,7 +32,9 @@ const busy = $derived(
       : undefined,
 );
 const blocked = $derived(production.blockedJob(job));
-const fixes = $derived(s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult) : []);
+const fixes = $derived(
+  s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult, production.conn[job.lane] === 'ok') : [],
+);
 const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
 const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
 // Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
@@ -121,7 +123,7 @@ const copy = async () => {
   </details>
 </div>
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
-{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{s.err}</p>{/if}
+{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : s.err}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if collect || (ready && job.kind === 'image') || (!blocked && !late)}
 {#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}

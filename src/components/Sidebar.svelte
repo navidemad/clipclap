@@ -107,7 +107,12 @@ async function submit(e: SubmitEvent) {
       <p class="ml-2 text-xs text-fg-muted">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
     {/each}
   </nav>
-  <Accounts conn={production.conn} oncheck={() => production.checkConnections()} />
+  <Accounts onaccount={async (site) => {
+    onnav('help');
+    await tick();
+    const row = document.getElementById('guide-' + (site === 'gpt' ? 'codex' : site));
+    row?.focus();
+  }} conn={production.conn} oncheck={() => production.checkConnections()} />
   <div class="grid gap-0.5">
     {#each [['settings', 'Réglages'], ['help', 'Dépannage et journal']] as [v, name] (v)}
       <button

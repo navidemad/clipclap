@@ -112,7 +112,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
           <div class="flex flex-wrap gap-2">
             <FileButton size="sm" accept={task.kind === 'video' ? 'video/*' : 'image/*'} onpick={(file) => production.replaceMedia(task.out, file)}>Ajouter le fichier à la main</FileButton>
             <Button size="sm" disabled={!!reason} title={reason} onclick={() => confirmation?.open()}>Nouvelle {task.kind === 'video' ? 'vidéo' : 'image'} · 1 génération de plus</Button>
-            {#if reason}<p class="text-sm text-fg-muted">{reason}</p>{/if}
+            {#if reason}
+              <Button size="sm" variant="ghost" title="La copie ne sera plus recherchée dans ce film" onclick={()=>production.keepPrevious(task.id)}>Oublier cette demande</Button>
+              <p class="text-sm text-fg-muted">{reason}</p>
+            {/if}
           </div>
           {#key task}
             <GenerationDialog bind:this={confirmation} label={task.label} video={task.kind === 'video'} pending ready={!!production.ready[task.out]} onconfirm={() => production.runOne(task.id)} />

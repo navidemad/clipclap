@@ -1368,3 +1368,29 @@ test('une copie vidéo absente laisse les trois issues visibles sans renvoyer de
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'grok', collect: 'initiale' }]);
   await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
 });
+
+test('une reconnexion revient à la tâche sans générer avant un clic sur Réessayer', async (page, _sortie, app) => {
+  await importFilm(page, film);
+  const win = await app.browserWindow(page);
+  await win.evaluate((w) => {
+    w.webContents.ipc.handle('studio:comptes:connecter', (_e, agent) => {
+      if (agent !== 'codex') throw new Error('Mauvais service');
+    });
+  });
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('state', id, { jobs: { 'char:MAELLE': { st: 'err', err: 'Compte Codex déconnecté.' } } });
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      window.envois.push(q);
+      reply({ done: true });
+    };
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  const panel = page.getByLabel('À régler', { exact: true });
+  await panel.getByRole('button', { name: /Reconnecter Codex/ }).click();
+  await panel.getByText(/Termine la connexion/).waitFor();
+  await panel.getByRole('button', { name: 'Vérifier Codex' }).click();
+  await panel.getByRole('button', { name: /Réessayer/ }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex', check: true }]);
+});

@@ -19,7 +19,7 @@ import { montage } from './montage';
 import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliques, thumbnailFields } from './parse';
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
-import { projectStatus, refLabel } from './refs';
+import { accountError, projectStatus, refLabel } from './refs';
 import { flushSettings, files as prompts, settings, usesWriter } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
@@ -57,6 +57,7 @@ export interface JobState {
   request?: { id: string; tab?: number; illustration?: boolean };
   pendingResult?: boolean;
   collectionFailed?: boolean;
+  accountFailureAt?: number;
 }
 interface PkgState {
   mix?: Mix;
@@ -427,16 +428,21 @@ class Production {
   service(j: Job) {
     return siteName(j.lane);
   }
-  async checkConnections() {
+  private verifiedAt: Partial<Record<Site, number>> = {};
+  async checkConnections(only?: Site) {
+    if (Object.values(this.conn).includes('checking')) return;
     const revision = ++this.connectionRevision;
     for (const site of ['gpt', 'grok', 'claude'] as const) {
       if (revision !== this.connectionRevision) return;
-      if (site === 'claude' && !usesWriter('claude')) continue;
+      if (only ? site !== only : site === 'claude' && !usesWriter('claude')) continue;
       this.conn[site] = 'checking';
       try {
         const agent = site === 'grok' ? 'grok' : site === 'claude' ? 'claude' : usesWriter('chatgpt') ? 'codex-text' : 'codex';
         await acp(agent, { check: true }, { timeout: 60000 });
-        if (revision === this.connectionRevision) this.conn[site] = 'ok';
+        if (revision === this.connectionRevision) {
+          this.conn[site] = 'ok';
+          this.verifiedAt[site] = Date.now();
+        }
       } catch (e) {
         if (revision !== this.connectionRevision) return;
         this.conn[site] = 'bad';
@@ -608,8 +614,14 @@ class Production {
       return true;
     } catch (e) {
       const err = this.stopFlag ? 'Arrêté' : this.lateText(j, errText(e));
+      if (accountError(err)) this.conn[j.lane] = 'bad';
       this.logFilm(`Erreur (${j.label}) : ${err}`, true);
-      this.state.jobs[j.id] = (!submission && previous) || { st: 'err', err, ...submission };
+      this.state.jobs[j.id] = (!submission && previous) || {
+        st: 'err',
+        err,
+        ...submission,
+        ...(accountError(err) && { accountFailureAt: Date.now() }),
+      };
     }
     await this.saveState();
     return false;
@@ -1381,6 +1393,16 @@ class Production {
     this.pkg = next.pkg;
     this.jobs = next.jobs;
     this.state = next.state;
+    // Le moteur produit sans fenêtre. Ne pas réintroduire une ancienne erreur après vérification.
+    for (const j of this.jobs) {
+      const s = this.st(j);
+      if (
+        s.st === 'err' &&
+        accountError(s.err ?? '') &&
+        (this.conn[j.lane] === 'unknown' || (s.accountFailureAt ?? 0) > (this.verifiedAt[j.lane] ?? 0))
+      )
+        this.conn[j.lane] = 'bad';
+    }
     this.urls = next.urls;
     this.ready = next.ready;
     this.synchroniser();

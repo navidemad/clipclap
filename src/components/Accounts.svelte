@@ -3,22 +3,23 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import type { Conn } from '@/lib/production.svelte';
 import { usesWriter } from '@/lib/settings.svelte';
 import type { Site } from '@/lib/tabs';
+
 import { tooltip } from './tooltip';
 import Button from './ui/Button.svelte';
 
-let { conn, oncheck }: { conn: Record<Site, Conn>; oncheck: () => void } = $props();
+let { conn, oncheck, onaccount }: { onaccount?: (site: Site) => void; conn: Record<Site, Conn>; oncheck: () => void } = $props();
 const checking = $derived(Object.values(conn).includes('checking'));
 const services = [
   ['claude', 'Claude Code'],
-  ['gpt', 'ChatGPT (Codex)'],
+  ['gpt', 'Codex'],
   ['grok', 'Grok Build'],
 ] as const;
 const active = $derived(services.filter(([site]) => site !== 'claude' || usesWriter('claude')));
 const states: Record<Conn, [string, string, string]> = {
-  unknown: ['Auto', 'Le compte sera vérifié au lancement.', 'border border-fg-muted'],
+  unknown: ['Non vérifié', 'Le compte sera vérifié au lancement.', 'border border-fg-muted'],
   checking: ['Vérif…', 'Vérification en cours.', 'bg-info'],
   ok: ['Prêt', 'Connecté et prêt à recevoir ta demande.', 'bg-success'],
-  bad: ['Erreur', 'Consulte Dépannage, puis vérifie à nouveau.', 'bg-danger'],
+  bad: ['À vérifier', 'Consulte Dépannage, puis vérifie à nouveau.', 'bg-danger'],
 };
 </script>
 
@@ -29,12 +30,14 @@ const states: Record<Conn, [string, string, string]> = {
       <RefreshCw size={16} class={checking ? 'animate-spin' : ''} aria-hidden="true" />
     </Button>
   </div>
-  <div class="grid gap-2" aria-live="polite">
+  <div class="grid">
     {#each active as [site, name] (site)}
       {@const [label, detail, dot] = states[conn[site]]}
-      <div class="flex items-center gap-2 text-xs" use:tooltip={detail} data-tip-right>
-        <span class="size-2 shrink-0 rounded-full {dot}"></span>{name}
-        <span class="ml-auto text-fg-muted">{label}</span><span class="sr-only">{detail}</span>
+      <div use:tooltip={detail} data-tip-right>
+        <Button variant="ghost" size="sm" align="start" fullWidth aria-label="{name} · {label} · Aide à la connexion" onclick={()=>onaccount ? onaccount(site) : oncheck()}>
+          <span class="size-2 shrink-0 rounded-full {dot}"></span>{name}
+          <span class="ml-auto text-fg-muted">{label}</span>
+        </Button>
       </div>
     {/each}
   </div>
