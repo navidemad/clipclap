@@ -17,7 +17,7 @@ const message = $derived(!mounted || failure ? '' : ready ? restored : 'Ouvertur
   {#if ready && message}<Button variant="ghost" onclick={() => restored = ''}>Fermer</Button>{/if}
 </div>
 {#if issue.text}
-  <div class="sticky top-2 z-20 rounded-control bg-card">
+  <div class="sticky top-[calc(var(--bandeau,0px)+0.5rem)] z-20 rounded-control bg-card">
     <Notice tone="danger">{issue.text}
       {#snippet aside()}<Button size="sm" aria-label="Fermer le message d’erreur" onclick={()=>issue.text=''}>Fermer</Button>{/snippet}
     </Notice>

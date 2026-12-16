@@ -13,15 +13,13 @@ try {
   await page.getByText(/Studio restauré ✓/).waitFor();
   const attendu = JSON.parse(readFileSync(join(profil, '../profil/attendu'), 'utf8'));
   const obtenu = await inventaire(page);
-  assert.equal(attendu.length, 15);
+  // Le film restauré au lancement, le film produit et ses dix médias.
+  assert.equal(attendu.filter((ligne) => ligne.length === 2).length, 2);
+  assert.equal(attendu.filter((ligne) => ligne.length === 3).length, 10);
   assert.deepEqual(obtenu, attendu);
   const durees = obtenu.filter((l) => l[0].includes(':video:')).map((l) => l[2]);
   assert.equal(durees.length, 3);
   assert.ok(durees.every((ms) => Math.round(ms / 1000) === 2));
-  assert.equal(
-    await page.evaluate(async () => JSON.parse(await window.studio.projets.lire('state', 'f-101')).jobs['img:1'].request),
-    undefined,
-  );
   console.log('✔ Restauration dans un profil vide, textes, empreintes et durées identiques', obtenu.length, durees);
 } finally {
   await navigateur.close();

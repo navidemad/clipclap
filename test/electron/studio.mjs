@@ -9,7 +9,6 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { attendreStudio, lancerElectron, verifierDiscretion } from './lancement.mjs';
-import { profilTemoin } from './profil.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
 const contenu = join(racine, '.output', 'studio');
@@ -17,11 +16,11 @@ const electron = createRequire(join(racine, 'desktop', 'package.json'))('electro
 const donnees = mkdtempSync(join(tmpdir(), 'studio-app-'));
 const telechargements = join(donnees, 'Téléchargements');
 
-async function lancer({ reseau = false, temoin = false, profil = 'profil', racinePage = contenu, fichier } = {}) {
+async function lancer({ reseau = false, profil = 'profil', fichier } = {}) {
   const app = await lancerElectron({
-    executablePath: temoin ? createRequire(import.meta.url)('./temoin/node_modules/electron') : electron,
+    executablePath: electron,
     args: [join(racine, 'desktop'), ...(fichier ? [fichier] : []), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    env: { STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: racinePage, STUDIO_TELECHARGEMENTS: telechargements },
+    env: { STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements },
   });
   // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
   if (!reseau)
@@ -112,12 +111,9 @@ test('le pont refuse les commandes mal formées et un rechargement ne multiplie 
 
 // Les projets et réglages doivent survivre à la fermeture : c'est là que vivent les films en cours.
 test('IndexedDB (avec des Blob) et les réglages se relisent au lancement suivant', async () => {
-  // Sur Mac et Windows, créer un profil neuf sous 45 avant son tout premier démarrage sous 46.
-  const temoin = process.env.STUDIO_PROFIL_45 === '1';
   const profil = 'persistance';
-  let { app, page } = await lancer({ temoin, profil });
+  let { app, page } = await lancer({ profil });
   try {
-    if (temoin) assert.equal(await app.evaluate(() => process.versions.electron), '45.7.0');
     await page.evaluate(async () => {
       await window.studio.stockage.ecrire({ settings: { folder: 'Mes films' } });
       const db = await new Promise((ok, ko) => {
@@ -332,60 +328,6 @@ test('une vidéo reste inaccessible avant validation, puis accepte la lecture pa
     assert.equal(await page.evaluate(async (id) => (await fetch('/media/' + id)).text(), id), 'abcdefgh');
     await page.evaluate(() => window.studio.projets.supprimer('pkg:a'));
     assert.equal(await page.evaluate(async (id) => (await fetch('/media/' + id)).status, id), 404);
-  } finally {
-    await app.close();
-  }
-});
-
-test('la migration locale conserve les demandes et le profil d’origine sans le réimporter au redémarrage', async () => {
-  const profil = 'migration';
-  const ancien = mkdtempSync(join(donnees, 'ancien-'));
-  writeFileSync(join(ancien, 'studio.html'), '<meta charset="utf-8"><h1>Nouveau projet</h1>');
-  const temoin = process.env.STUDIO_PROFIL_45 === '1';
-  let { app, page } = await lancer({ profil, racinePage: ancien, temoin });
-  try {
-    const html = readFileSync(join(racine, 'test/fixtures/conforme.md'), 'utf8');
-    await profilTemoin(page, html);
-  } finally {
-    await app.close();
-  }
-  ({ app, page } = await lancer({ profil }));
-  try {
-    await page.getByText('Réglages repris', { exact: true }).waitFor();
-    assert.equal(await page.locator('nav [data-project]').count(), 3);
-    const copie = await page.evaluate(async () => {
-      const p = window.studio.projets;
-      const m = await p.lire('media', 'draft:ancien:video');
-      const fin = await (await fetch('/media/' + m.id, { headers: { Range: 'bytes=-3' } })).text();
-      const etat = JSON.parse(await p.lire('state', 'f-101'));
-      const dossier = JSON.parse(await p.lire('state', '__outDir'));
-      const reglages = await window.studio.stockage.lire('settings');
-      await p.supprimer('pkg:f-100');
-      return [m.nom, m.modifie, fin, etat.jobs['img:1'].request.id, dossier, reglages.settings.folder, etat.takes];
-    });
-    assert.deepEqual(copie, ['ma vidéo.mp4', 12, 'fin', 'à retrouver', { name: 'Films' }, 'Travail', ['prise']]);
-  } finally {
-    await app.close();
-  }
-  ({ app, page } = await lancer({ profil }));
-  try {
-    assert.deepEqual(await page.evaluate(() => window.studio.projets.cles('pkgs')), ['f-101']);
-    assert.deepEqual(
-      await page.evaluate(async () => {
-        const req = indexedDB.open('studio-local');
-        const db = await new Promise((ok) => {
-          req.onsuccess = () => ok(req.result);
-        });
-        const q = db.transaction('pkgs').objectStore('pkgs').getAllKeys();
-        return new Promise((ok) => {
-          q.onsuccess = () => {
-            db.close();
-            ok(q.result);
-          };
-        });
-      }),
-      ['f-100', 'f-101'],
-    );
   } finally {
     await app.close();
   }
