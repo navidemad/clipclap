@@ -182,7 +182,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
 - Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque et, à sa droite, le bouton « + » (`variant="halo"`) qui ouvre un nouveau projet,
   les projets rangés par ce qu’ils attendent (« À toi de jouer », « En cours », « Terminés », chacun avec son nombre ;
-  « Terminés » montre les trois plus récents et le film ouvert, puis « Voir les autres »), puis un pied fixe d’une rangée : le résumé des comptes à gauche, la roue dentée des
+  « Terminés » montre les trois plus récents et le film ouvert, puis « Voir les autres »), précédés d’un champ « Chercher un projet » à partir de huit projets, puis un pied fixe d’une rangée : le résumé des comptes à gauche, la roue dentée des
   Réglages et, dans le coin, le Dépannage. Ces deux icônes ont une infobulle et un nom accessible. Un projet choisi
   prend `bg-accent/12` et un contour `accent/25`, l’icône de la page ouverte `bg-accent/12` et le lilas `link`
   (variante `current:` de `Button`). Contenu à 40 px des bords, 1 180 px au plus.

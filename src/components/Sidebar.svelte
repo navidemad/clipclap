@@ -5,7 +5,7 @@ import Settings from '@lucide/svelte/icons/settings';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { type Project, production, projects } from '@/lib/production.svelte';
-import { foldDone, groupProjects, projectStage } from '@/lib/refs';
+import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/refs';
 import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import Brand from './Brand.svelte';
@@ -59,7 +59,16 @@ const rows = $derived(
     return { p, loaded, status: production.statutTravail(p.key) ?? live };
   }),
 );
-const groups = $derived(groupProjects(rows, (r) => projectStage(r.status).group));
+// La recherche n'apparaît que lorsque la liste ne tient plus d'un regard.
+const searchable = $derived(projects.list.length >= 8);
+let query = $state('');
+const q = $derived(searchable ? query.trim() : '');
+const groups = $derived(
+  groupProjects(
+    rows.filter((r) => matchesProject(r.p.title, q)),
+    (r) => projectStage(r.status).group,
+  ),
+);
 let allDone = $state(false);
 let dialog = $state<HTMLDialogElement>();
 let target = $state<Project>();
@@ -106,8 +115,11 @@ async function submit(e: SubmitEvent) {
     </div>
   </div>
   <nav aria-label="Projets" class="flex min-h-28 flex-1 flex-col gap-1 overflow-y-auto border-t border-border-subtle pt-3">
+    {#if searchable}
+      <input type="search" class="{field} shrink-0" placeholder="Chercher un projet" aria-label="Chercher un projet" bind:value={query} />
+    {/if}
     {#each groups as g (g.id)}
-      {@const shown = g.id === 'done' ? foldDone(g.rows, allDone, (r) => r.p.key === current) : g.rows}
+      {@const shown = g.id === 'done' ? foldDone(g.rows, allDone || !!q, (r) => r.p.key === current) : g.rows}
       <p class="mt-2 mb-1 flex items-baseline justify-between px-2 text-xs font-semibold text-fg-muted first:mt-0">
         {g.label}<span class="font-normal tabular-nums">{g.rows.length}</span>
       </p>
@@ -116,13 +128,13 @@ async function submit(e: SubmitEvent) {
           preview={loaded ? (production.ready.mini ? production.urls.mini : null) : undefined}
           busy={draft.busy || !!production.statutTravail(p.key) || (loaded && production.running)} onopen={() => onopen(p.key)} onaction={(action) => edit(p,action)} />
       {/each}
-      {#if g.id === 'done' && g.rows.length > shown.length || (g.id === 'done' && allDone && g.rows.length > 3)}
+      {#if g.id === 'done' && !q && (g.rows.length > shown.length || (allDone && g.rows.length > 3))}
         <Button variant="ghost" size="sm" align="start" onclick={() => (allDone = !allDone)}>
           {allDone ? 'Réduire' : g.rows.length - shown.length === 1 ? 'Voir l’autre film terminé' : `Voir les ${g.rows.length - shown.length} autres`}
         </Button>
       {/if}
     {:else}
-      <p class="px-2 text-xs text-fg-muted">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
+      <p class="px-2 text-xs text-fg-muted">{q ? `Aucun projet ne correspond à « ${q} ». Vérifie l’orthographe ou efface la recherche.` : 'Tes projets s’enregistrent ici, sur cet ordinateur.'}</p>
     {/each}
   </nav>
   <div class="flex items-center gap-1 border-t border-border-subtle pt-3">

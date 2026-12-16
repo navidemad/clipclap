@@ -4,6 +4,7 @@ import { montageSteps } from '../src/lib/platform';
 import {
   foldDone,
   groupProjects,
+  matchesProject,
   problemGroups,
   projectStage,
   projectStatus,
@@ -295,4 +296,14 @@ describe('projets rangés par ce qu’ils attendent', () => {
     expect(foldDone(done, false, () => false)).toEqual(['a', 'b', 'c']);
     expect(foldDone(done, true, () => false)).toEqual(done);
   });
+});
+
+// Les titres viennent de vidéos françaises : sans tolérance aux accents, « pasteque » ne retrouverait rien
+// et le créateur croirait son film perdu.
+test('la recherche de projet ignore accents, majuscules et espaces de bord, et une recherche vide garde tout', () => {
+  expect(matchesProject('Pastèque à la plage', 'pasteque')).toBe(true);
+  expect(matchesProject('Pastèque à la plage', '  PLAGE ')).toBe(true);
+  expect(matchesProject('Pasteque', 'pastèque')).toBe(true);
+  expect(matchesProject('Citron au tribunal', 'plage')).toBe(false);
+  expect(matchesProject('Citron au tribunal', '')).toBe(true);
 });

@@ -93,6 +93,14 @@ export function foldDone<T>(rows: T[], open: boolean, isCurrent: (row: T) => boo
   return open ? rows : rows.filter((r, i) => i < limit || isCurrent(r));
 }
 
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Recherche d'un projet par son titre : sans tenir compte des accents ni des majuscules,
+    pour retrouver « Pastèque » en tapant « pasteque ». Une recherche vide garde tout. */
+export function matchesProject(title: string, query: string): boolean {
+  return plain(title).includes(plain(query.trim()));
+}
+
 /** Peut-on laisser tourner ? Une phrase qui répond avant le détail : ce qui avance seul, ce qui attend l'utilisateur. */
 export function verdict(running: boolean, current: string[], problems: number): string {
   const n = `${problems} ${problems > 1 ? 'tâches attendent' : 'tâche attend'} ton intervention`;
