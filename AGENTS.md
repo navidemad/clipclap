@@ -172,10 +172,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   (nom d'avant ClipClap). Les médias y sont rangés par chemin relatif et la liaison recrée son lien quand les chemins changent.
 - Depuis le passage à ClipClap (`productName`, `appId` `fr.clipclap.app`, `ClipClap.app`, fichiers `ClipClap-<version>-…`),
   les versions « Studio local » déjà installées ne se mettent plus à jour seules : `preparerMac` refuse un autre nom de bundle
-  ou d'identifiant. Restent volontairement à l'ancien nom des identifiants internes : base IndexedDB et verrou `studio-local`,
-  format `studio-local/1` des sauvegardes, noms npm et `desktop/outils/video/NOTICE.txt`
-  (il entre dans l'empreinte des outils : le changer impose un nouveau lot d'outils). Les sauvegardes s'appellent `.clipclap`,
-  l'ancienne extension `.studio-local` s'ouvre toujours.
+  ou d'identifiant. Seule la base IndexedDB `studio-local` garde l'ancien nom : c'est celle des anciens profils, que
+  `src/lib/db.ts` copie une fois dans SQLite. Les sauvegardes s'écrivent en `.clipclap` au format `clipclap/1` ;
+  l'extension `.studio-local` et le format `studio-local/1` se restaurent toujours. Vérifié le 16 décembre 2026,
+  `desktop/outils/video/NOTICE.txt` nomme ClipClap : l'empreinte des outils a changé, la prochaine release assemble
+  et publie un nouveau lot d'outils.
 
 ### Migration des projets (vérifié le 16 décembre 2026)
 

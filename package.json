@@ -1,5 +1,5 @@
 {
-  "name": "studio-local",
+  "name": "clipclap",
   "description": "Transforme une vidéo TikTok en scénario, images et vidéos avec Claude Code, Codex et Grok Imagine.",
   "private": true,
   "type": "module",

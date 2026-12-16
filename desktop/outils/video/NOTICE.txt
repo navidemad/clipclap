@@ -1,4 +1,4 @@
-Studio local · FFmpeg et ffprobe 8.1.4
+ClipClap · FFmpeg et ffprobe 8.1.4
 Copyright (c) 2000-2026 the FFmpeg developers. https://ffmpeg.org
 Ces programmes indépendants sont distribués sous GNU GPL version 3 ou ultérieure,
 sans garantie. Tu peux les utiliser, les étudier, les modifier et les redistribuer
@@ -19,7 +19,7 @@ Mac : Xcode sur Apple Silicon. Windows : Ubuntu avec g++-mingw-w64-x86-64.
 Pour refaire le lien après modification d’une bibliothèque, relancer la construction
 complète. Les outils peuvent aussi être utilisés séparément. Conserver les avis et
 les licences en cas de redistribution. Aucune licence de brevet supplémentaire
-n’est accordée par Studio local.
+n’est accordée par ClipClap.
 
 Bibliothèques et avis (textes dans licences et en-têtes dans les archives sources)
 - x264, © 2003-2025 x264 project, GPL 2 ou ultérieure.
