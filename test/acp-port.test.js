@@ -81,7 +81,7 @@ test('la récupération native ne contient ni prompt ni images', async () => {
 
 test.each([
   // Premier lancement : les outils IA se téléchargent encore, l'utilisateur doit juste patienter.
-  ['Outils en cours d’installation', /installe ses outils IA.*Réessaie dans quelques minutes/],
+  ['Outils en cours d’installation', /installe ses outils IA et de montage.*Dépannage.*Réessaie dans quelques minutes/],
   ['Outils indisponibles', /connexion Internet.*réessaie tout seul/],
   ['Failed to start native messaging host.', /démarrer la liaison.*Redémarre le Studio/],
   ['Native host has exited.', /interrompue.*Vérifier les comptes/],
