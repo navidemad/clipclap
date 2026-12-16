@@ -76,8 +76,6 @@ const next = $derived.by(() => {
 });
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
-// Si la demande est seule, la liste ne s’affiche pas. Annoncer alors le blocage avant les choix.
-const isolated = $derived(late && problems.length === 1 && problems[0].state.pendingResult);
 const flagged = $derived(reviewed.filter((c) => c.report?.warnings.length).length);
 const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
@@ -92,7 +90,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     {/if}
   </p>
 
-  <div class="flex flex-wrap items-center gap-3" class:order-first={!isolated}>
+  <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
       <Notice tone="info" title="Montage · {rendu.progression} %" class="grow"><p>{rendu.etape}</p></Notice>
       <Button onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</Button>
@@ -122,9 +120,13 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
             {#if state.lastCollection}<p class="text-xs">Dernière recherche · {new Date(state.lastCollection).toLocaleString('fr-FR', {dateStyle:'short',timeStyle:'short'})}</p>{/if}
           </Notice>
         {:else if !state.request}
-          <p>{task.label} · ClipClap ne peut plus rechercher cette ancienne demande.</p>
+          <Notice tone="warning" title={task.label}>ClipClap ne peut plus rechercher cette ancienne demande.</Notice>
+        {:else}
+          <Notice tone="warning" title="{task.label} · Résultat en attente">
+            {state.err || 'ClipClap n’a pas encore reçu le fichier.'}
+          </Notice>
         {/if}
-        <p class="text-sm">Les autres générations du film attendent ta décision. {state.request ? 'Rechercher ou ajouter le fichier ne consomme aucune génération.' : 'Si tu as reçu le fichier, ajoute-le ici.'}</p>
+        <p class="text-sm">Pour éviter un double envoi, ClipClap suspend les autres générations du film. {state.request ? 'Rechercher ou ajouter le fichier ne consomme aucune génération.' : 'Si tu as reçu le fichier, ajoute-le ici.'}</p>
         <div class="flex flex-wrap items-center gap-3">
           {#if state.request}
             <div class="min-w-0 max-w-full"><Button fullWidth id="recover-{task.id}" variant="primary" title={task.label} onclick={() => production.collectOne(task.id)}><span class="truncate">{recoveryLabel(task.kind,failed)}{failed ? '' : video ? ' de la scène ' + task.n : ' · '+ task.label}</span></Button></div>
@@ -136,17 +138,17 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
           <DiscardDialog bind:this={discard} job={task} onrelease={()=>{if(missing && J.includes(missing)) onshow(missing)}}/>
         {/key}
         {#if failed && state.request}
-          {#if images.length}
-            <div class="grid gap-1 text-sm">
-              <p>{video ? 'Toutes les images du film doivent être prêtes avant de lancer une vidéo.' : 'Prépare les planches avant de lancer les images.'}</p>
-              <p class="text-fg-muted">Il manque {#each images as image,i (image.id)}{i ? ' · ' : ''}<b>{image.label}</b>{/each}.{video && !production.state.imagesApproved ? ' Pense ensuite à valider les images.' : ''}</p>
-            </div>
-          {/if}
           <details class="border-t border-border-subtle pt-3">
             <summary class="cursor-pointer text-sm text-link">Refaire cette {video?'vidéo':'image'} · 1 génération de plus</summary>
             <div class="mt-3 grid justify-items-start gap-3">
+              {#if images.length}
+                <div class="grid gap-1 text-sm">
+                  <p>{video ? 'Pour refaire cette vidéo, prépare toutes les images du film.' : 'Prépare les planches avant de lancer les images.'}</p>
+                  <p class="text-fg-muted">À ajouter au film · {#each images as image,i (image.id)}{i ? ' · ' : ''}<b>{image.label}</b>{/each}.{video && !production.state.imagesApproved ? ' Pense ensuite à valider les images.' : ''}</p>
+                </div>
+              {/if}
               {#if missing}
-                <p class="text-sm">Commence par « {missing.label} ». Pour générer les images manquantes, abandonne d’abord la demande en attente.</p>
+                <p class="text-sm">Tu peux ajouter « {missing.label} » à la main. Pour lancer une génération, récupère le résultat en attente ou abandonne sa recherche.</p>
                 <div class="flex flex-wrap items-center gap-2">
                   <Button size="sm" variant="ghost" onclick={() => onshow(missing)}>Voir l’image à ajouter</Button>
                   <FileButton size="sm" accept="image/*" onpick={file=>production.replaceMedia(missing.out,file)}>Ajouter l’image manquante</FileButton>

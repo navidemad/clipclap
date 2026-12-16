@@ -1617,7 +1617,8 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const top = page.getByRole('region', { name: 'Avancement' });
-  await top.getByText('Image de départ, scène 3', { exact: true }).waitFor();
+  const missing = top.getByText('Image de départ, scène 3', { exact: true });
+  assert.equal(await missing.isVisible(), false);
   const choose = page.waitForEvent('filechooser');
   await page
     .locator('#detail')
@@ -1628,11 +1629,13 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await picker.setFiles([]);
   assert.equal(await top.locator('details').evaluate((el) => el.open), false);
   await top.getByText(/Refaire cette vidéo/).click();
+  await missing.waitFor();
   await top.getByText('Voir l’image à ajouter').click();
   await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:3');
   assert.equal(await top.locator('details').evaluate((el) => el.open), true);
   const resume = top.getByRole('button', { name: 'Abandonner la demande de vidéo' });
   await resume.click();
+  assert.match(await page.getByRole('dialog').innerText(), /À faire/);
   await page.keyboard.press('Escape');
   await top.getByText(/Réessayer la récupération/).waitFor();
   await resume.click();
