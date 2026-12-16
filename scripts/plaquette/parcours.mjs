@@ -149,15 +149,17 @@ export async function parcours(page, photo) {
   await photo('P12', 'Conditions pour refaire la vidéo', 'produce/ProduceStatus', bouton('Voir l’image à ajouter'));
 
   await page.evaluate(async (id) => {
+    const autre = `take:${crypto.randomUUID()}:scene:1`;
     const prise = `take:${crypto.randomUUID()}:scene:1`;
     const video = await studioDemo.video('#357260', '#102039');
     return window.enregistrer([
+      ['media', `${id}:${autre}`, await studioDemo.image('Seconde prise', '#357260', '#102039')],
       ['media', `${id}:${prise}`, await studioDemo.image('Première prise', '#dda450', '#643102')],
       ['media', `${id}:scene:3`, await studioDemo.image('Scène 3')],
       ['media', `${id}:video:2`, video],
       ['media', `${id}:video:3`, video],
       ['media', `${id}:mini`, await studioDemo.image('La robe|volée')],
-      ['state', id, { jobs: {}, takes: [prise], imagesApproved: true, clipSeconds: { 'video:1': 2, 'video:2': 2, 'video:3': 2 } }],
+      ['state', id, { jobs: {}, takes: [autre, prise], imagesApproved: true, clipSeconds: { 'video:1': 2, 'video:2': 2, 'video:3': 2 } }],
     ]);
   }, film);
   await accueil();
@@ -174,7 +176,21 @@ export async function parcours(page, photo) {
   }
   await clic(/terminée 3 Production/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
-  await dialogue(/^Voir les prises/, 'P08', 'Historique des prises', 'TakeHistory');
+  await clic(/^Voir les prises/);
+  const strip = page.getByRole('group', { name: 'Prises écartées' });
+  await strip.locator('img').nth(1).waitFor();
+  await photo('P08', 'Historique des prises', 'TakeHistory', 'dialog[open]');
+  const previous = strip.getByRole('button', { name: 'Prise 1' });
+  await previous.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await previous.getAttribute('aria-pressed'), 'true');
+  await bouton('Supprimer la prise affichée').press('Enter');
+  await bouton('Annuler').waitFor();
+  assert.ok(await bouton('Annuler').evaluate((el) => document.activeElement === el));
+  await page.keyboard.press('Space');
+  await bouton('Supprimer la prise affichée').waitFor();
+  assert.equal(await strip.getByRole('button').count(), 2);
+  await fermer(/^Voir les prises/);
   await clic('Comparer une variante');
   await page.locator('dialog[open] input[type=file]').evaluate(async (input) => {
     const data = new DataTransfer();
