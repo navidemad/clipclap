@@ -268,6 +268,20 @@ Dans `.agents/skills/` (lus par Codex, et par Claude Code via `.claude/skills`) 
 | `studio-verifier-interface` | voir une page construite, faire des captures, vérifier un écran |
 | `studio-livrer-version` | gates, numéro de version, PR, CI et Release |
 
+### Revue de la plaquette avec Claude Code
+
+`bun run revue` installe Impeccable pour ce projet, reconstruit la plaquette puis ouvre Claude Code avec Fable.
+Dans la session, lance séparément `/impeccable critique src/components/App.svelte` et
+`/impeccable audit src/components/App.svelte`. Pour ces deux commandes, évalue les écrans du Studio
+réunis dans `.output/plaquette/`. Le HTML est la visionneuse. Lis `REVUE.md` et `manifest.json` dans ce dossier,
+ouvre les PNG individuels aux deux largeurs et cite les références (ex. `P02-1180`).
+Pour l’audit, confronte les fichiers `.aria.yml` aux composants du manifeste, à `DESIGN.md` et aux tests.
+Réponds en français, sans modifier l’application ni ses documents. Signale les vues et comportements non vérifiés.
+
+Vérifié en décembre 2026, l’installateur Claude d’Impeccable 4.13.16 a remplacé le lien `.claude/skills`
+par un dossier lors d’un essai isolé. Utilise `bun run impeccable:install` pour installer la skill seule
+dans `.agents/skills/impeccable` sans toucher au lien ni activer de hook.
+
 ### Son du montage Windows (vérifié 2026-12-14)
 
 Dans le BAT, `findstr audio "%work%/audio.txt"` cherche `audio.txt` hors du sous-dossier

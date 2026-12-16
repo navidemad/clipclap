@@ -8,6 +8,8 @@
     "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
     "build": "node node_modules/vite/bin/vite.js build",
     "preview": "bun scripts/preview/serve.ts",
+    "impeccable:install": "node scripts/plaquette/impeccable.mjs",
+    "revue": "bun run impeccable:install && bun run plaquette && claude --model fable",
     "plaquette": "bun run build && node scripts/plaquette/export.mjs",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "biome check .",

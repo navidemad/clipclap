@@ -62,8 +62,12 @@ les médias, les échanges IA et l’état du disque sont simulés.
 - Pour un designer, donne `Studio.html` seul (navigation au clavier, taille réelle et deux largeurs)
   ou `Studio.png` pour la planche fixe. Cite les retours avec la référence et la largeur, par exemple `P02-1180`.
 - Pour un agent, joins `REVUE.md`, `manifest.json`, `Studio.png` et les PNG et fichiers ARIA concernés.
-  Pour une revue complète, transmets le dossier. Avec Impeccable installé, demande `$impeccable critique`
-  sur le parcours ou `$impeccable audit` avec le dépôt, en lecture seule et en citant ces références.
+  Pour une revue complète, transmets le dossier.
+- Dans Claude Code, `bun run revue` prépare la plaquette et ouvre Fable depuis le terminal.
+  Si l’export est déjà à jour et la skill installée, ouvre directement `claude --model fable`.
+  Lance `/impeccable critique src/components/App.svelte` pour le parcours, puis
+  `/impeccable audit src/components/App.svelte` pour les contrôles techniques. Dans Codex, le préfixe est
+  `$impeccable`. La cible est le Studio et ses vues référencées dans le manifeste.
 
 Dans `manifest.json`, chaque référence donne le composant principal et, pour chaque largeur (1 440 et 1 180 px),
 le PNG et la représentation accessible Playwright (`.aria.yml`, page ou dialogue actif).
