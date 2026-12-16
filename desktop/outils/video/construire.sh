@@ -103,8 +103,9 @@ meson_lib libass -D"$font"=enabled
 (cd zlib && ./configure --prefix="$prefix" --static && make -j "$jobs" install)
 (cd x264 && ./configure --prefix="$prefix" "${extra[@]}" --enable-static --disable-cli --disable-lavf --disable-swscale &&
   make -j "$jobs" install)
-(cd libvpx && ./configure --target=generic-gnu --prefix="$prefix" --disable-examples --disable-tools \
-  --disable-unit-tests --disable-docs --disable-vp8 --disable-vp9-decoder --disable-webm-io --disable-libyuv &&
+# libvpx utilise CROSS pour l’éditeur de liens, même si CC est déjà défini.
+(cd libvpx && CROSS="${pre:-}" LD="$CC" ./configure --target=generic-gnu --prefix="$prefix" --disable-examples --disable-tools \
+  --disable-unit-tests --disable-docs --disable-vp8 --disable-vp9-decoder --disable-webm-io --disable-libyuv || { tail -60 config.log; exit 1; }
   make -j "$jobs" install)
 
 cd ffmpeg
@@ -116,7 +117,7 @@ cd ffmpeg
   --enable-encoder=libx264,libvpx_vp9,aac,pcm_s16le,rawvideo,wrapped_avframe,movtext \
   --enable-decoder=h264,hevc,vp8,vp9,mpeg4,mjpeg,rawvideo,wrapped_avframe,flac,alac,vorbis,opus,aac,mp3,mp3float,pcm_*,srt,subrip,movtext \
   --enable-parsers --enable-bsfs --enable-muxer=mp4,mov,webm,wav,pcm_s16le,rawvideo,null \
-  --enable-demuxer=mov,matroska,concat,wav,mp3,aac,srt --enable-filters
+  --enable-demuxer=mov,matroska,concat,wav,mp3,aac,srt --enable-filters || { tail -60 ffbuild/config.log; exit 1; }
 grep -Fx '#define CONFIG_NONFREE 0' config.h
 grep -Fx '#define CONFIG_GPLV3 1' config.h
 grep -Fx '#define CONFIG_LIBFDK_AAC 0' config.h
