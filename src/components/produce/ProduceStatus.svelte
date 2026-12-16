@@ -85,7 +85,9 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 {#snippet summary()}
   <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
     {#if !production.progress.montage && (!active.length || problems.length)}
-      {d3 && !production.running && !problems.length ? '' : verdict(production.running, [], problems.length)}
+      {#if d3 && !production.running && !problems.length}
+        {#if flagged}{flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier. Tu peux monter malgré les alertes.{/if}
+      {:else}{verdict(production.running, [], problems.length)}{/if}
     {/if}
   </p>
 {/snippet}
@@ -176,7 +178,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
       {:else if d3 && flagged}
-        <span role="status" class="text-sm text-fg-muted">Alertes de qualité avant le montage</span>
+        <span class="text-sm text-fg-muted">Tu peux monter malgré les alertes.</span>
         <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Vérifier {flagged} vidéo{flagged > 1 ? 's' : ''}</Button>
       {:else if d3 && left}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
