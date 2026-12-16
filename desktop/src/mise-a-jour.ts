@@ -3,7 +3,7 @@
 // Rien ne s'installe si une seule vérification échoue : l'app garde sa version.
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { createReadStream, createWriteStream, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
+import { createReadStream, createWriteStream, lstatSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { type Corps, cible, type Fichier, plusRecente, verifierIndex } from './index-signe.ts';
@@ -44,6 +44,7 @@ export async function recuperer(
   f: typeof fetch = fetch,
   signal?: AbortSignal,
   progres?: (recu: number) => void,
+  reprise = false,
 ) {
   mkdirSync(dossier, { recursive: true });
   const final = join(dossier, fichier.nom);
@@ -53,13 +54,29 @@ export async function recuperer(
   } catch {}
   rmSync(final, { force: true });
   const partiel = `${final}.part`;
-  const reponse = await f(url, { redirect: 'follow', signal });
+  let debut = 0;
+  if (reprise) {
+    const infos = lstatSync(partiel, { throwIfNoEntry: false });
+    if (infos?.isFile() && infos.nlink === 1 && infos.size < fichier.taille) debut = infos.size;
+  }
+  const reponse = await f(url, { redirect: 'follow', signal, ...(debut && { headers: { Range: `bytes=${debut}-` } }) });
   if (!reponse.ok || !reponse.body) throw new Error(`Téléchargement refusé (HTTP ${reponse.status})`);
   const annonce = Number(reponse.headers.get('content-length'));
-  if (annonce && annonce !== fichier.taille) throw new Error('Taille annoncée différente de l’index');
+  if (reponse.status === 200) debut = 0;
+  else if (
+    !debut ||
+    reponse.status !== 206 ||
+    reponse.headers.get('content-range') !== `bytes ${debut}-${fichier.taille - 1}/${fichier.taille}`
+  ) {
+    rmSync(partiel, { force: true });
+    throw new Error('Reprise du téléchargement invalide');
+  }
+  if (annonce && annonce !== fichier.taille - debut) throw new Error('Taille annoncée différente de l’index');
+  if (!debut) rmSync(partiel, { force: true });
   const hash = createHash('sha256');
-  let recu = 0;
-  const sortie = createWriteStream(partiel, { mode: 0o600 });
+  if (debut) for await (const bloc of createReadStream(partiel)) hash.update(bloc);
+  let recu = debut;
+  const sortie = createWriteStream(partiel, { mode: 0o600, flags: debut ? 'a' : 'wx' });
   try {
     await pipeline(
       reponse.body as unknown as AsyncIterable<Uint8Array>,
@@ -81,7 +98,7 @@ export async function recuperer(
   } catch (e) {
     // Le flux d'écriture peut encore créer le fichier après l'erreur : attendre sa fermeture avant d'effacer.
     if (!sortie.closed) await once(sortie, 'close').catch(() => {});
-    rmSync(partiel, { force: true });
+    if (!reprise || recu >= fichier.taille) rmSync(partiel, { force: true });
     throw e;
   }
 }

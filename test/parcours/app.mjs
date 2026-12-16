@@ -37,7 +37,7 @@ export async function lancer(dir) {
   await mkdir(downloads, { recursive: true });
   await mkdir(outils, { recursive: true });
   // Aucun téléchargement d'outils, ni accès aux installations des agents de la machine.
-  const chemins = { node: 'inactif', claude: 'inactif', codex: 'inactif', grok: 'inactif' };
+  const chemins = { node: 'inactif', claude: 'inactif', codex: 'inactif', grok: 'inactif', ffmpeg: 'inactif', ffprobe: 'inactif' };
   await writeFile(resolve(outils, 'inactif'), '');
   await writeFile(resolve(outils, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   const app = await _electron.launch({

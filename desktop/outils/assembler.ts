@@ -2,12 +2,14 @@
 //   bun outils/assembler.ts empreinte                    → empreinte des outils de cette révision
 //   bun outils/assembler.ts assembler <cible> <dossier>  → installe et prépare les outils de <cible>
 //   bun outils/assembler.ts archiver <dossier> <fichier> → archive .tar.gz, droits d'exécution compris
-//   bun outils/assembler.ts verifier <dossier>           → démarre les quatre exécutables (plateforme native)
+//   bun outils/assembler.ts verifier <dossier>           → démarre les exécutables (plateforme native)
+
 import { spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 import { CIBLES, cheminsOutils, empreinteOutils, estCible, type Manifeste, OUTILS } from '../src/outils-recette.ts';
+import { installerVideo } from './video.ts';
 
 const acp = resolve(import.meta.dir, '..', '..', 'scripts', 'acp');
 
@@ -22,7 +24,7 @@ function liens(dossier: string): string[] {
   return trouves;
 }
 
-function assembler(cible: string, sortie: string) {
+async function assembler(cible: string, sortie: string) {
   if (!estCible(cible)) throw new Error(`Cible inconnue : ${cible} (attendu : ${CIBLES.join(', ')})`);
   const [os, cpu] = cible.split('-');
   rmSync(sortie, { recursive: true, force: true });
@@ -34,6 +36,7 @@ function assembler(cible: string, sortie: string) {
     stdio: 'inherit',
   });
   if (installation.status !== 0) throw new Error('bun install a échoué');
+  await installerVideo(cible, sortie);
   const chemins = cheminsOutils(cible);
   // Grok n'est livré que compressé ; son postinstall, non lancé, l'aurait décompressé.
   const nomGrok = chemins.grok;
@@ -65,7 +68,10 @@ function archiver(dossier: string, fichier: string) {
 function verifier(dossier: string) {
   const manifeste = JSON.parse(readFileSync(join(dossier, 'outils.json'), 'utf8')) as Manifeste;
   for (const outil of OUTILS) {
-    const r = spawnSync(join(dossier, manifeste.chemins[outil]), ['--version'], { encoding: 'utf8', timeout: 60_000 });
+    const r = spawnSync(join(dossier, manifeste.chemins[outil]), [outil === 'ffmpeg' || outil === 'ffprobe' ? '-version' : '--version'], {
+      encoding: 'utf8',
+      timeout: 60_000,
+    });
     const sortie = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split('\n')[0];
     if (r.status !== 0) throw new Error(`${outil} ne démarre pas (${r.status ?? r.error?.message}) : ${sortie}`);
     console.log(`${outil} : ${sortie}`);
@@ -74,7 +80,7 @@ function verifier(dossier: string) {
 
 const [commande, a, b] = process.argv.slice(2);
 if (commande === 'empreinte') console.log(empreinteOutils(acp));
-else if (commande === 'assembler' && a && b) assembler(a, resolve(b));
+else if (commande === 'assembler' && a && b) await assembler(a, resolve(b));
 else if (commande === 'archiver' && a && b) archiver(resolve(a), b);
 else if (commande === 'verifier' && a) verifier(resolve(a));
 else {

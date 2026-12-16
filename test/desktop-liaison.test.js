@@ -115,6 +115,8 @@ describe('outils', () => {
       claude: 'node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude',
       codex: 'node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex',
       grok: 'grok',
+      ffmpeg: 'video/ffmpeg',
+      ffprobe: 'video/ffprobe',
     });
     expect(cheminsOutils('darwin-x64').node).toBe('node_modules/node-darwin-x64/bin/node');
     expect(cheminsOutils('win32-x64')).toEqual({
@@ -122,6 +124,8 @@ describe('outils', () => {
       claude: 'node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe',
       codex: 'node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe',
       grok: 'grok.exe',
+      ffmpeg: 'video/ffmpeg.exe',
+      ffprobe: 'video/ffprobe.exe',
     });
   });
 
