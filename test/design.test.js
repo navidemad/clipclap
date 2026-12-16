@@ -442,7 +442,7 @@ test('les fenêtres de création et de reprise partagent le même cadre et le m�
   const standard = ['Adaptation', 'CharacterLibrary', 'FilmReview', 'Sidebar', 'ThumbnailEditor', 'StudioTransfer', 'GenerationDialog'];
   for (const name of standard) {
     const source = read(`src/components/${name}.svelte`);
-    expect(source).toMatch(/<Dialog\s[^]*?<h2[^>]+font-display text-lg font-bold/);
+    expect(source).toMatch(/<Dialog\s.*?<h2[^>]+font-display text-lg font-bold/s);
   }
   expect(read('src/components/ui/Dialog.svelte')).toContain('backdrop:bg-black/60');
 });
