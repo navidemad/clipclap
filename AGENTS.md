@@ -25,7 +25,7 @@ Vite construit le Studio, le Kit, l’atelier de production et la transcription 
 `desktop/` sous `studio://app`. L'ancienne extension reste figée dans le dépôt privé d'origine : on ne la maintient plus ici.
 
 1. **Source** : lien TikTok ou MP4, 6 images clés, transcription (sous-titres TikTok ou Whisper en local).
-2. **Adaptation** : échange via ACP avec Claude Code ou Codex. Les réglages choisissent séparément l’IA pour l’adaptation et celle qui rédige le *package*
+2. **Adaptation** : ChatGPT via Codex ACP pour l’adaptation, les modifications et la rédaction du *package*
    (texte structuré : personnages, scènes, prompts, répliques, miniature).
 3. **Production** : Codex via ACP (planches, images, miniature) et Grok Build via ACP (vidéos).
 4. **Montage** : création du MP4 avec FFmpeg intégré, sous-titres SRT et scripts de secours (`montage.sh` sous Mac, `montage.bat` sous Windows).
@@ -109,7 +109,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 - **Texte de l'interface en français**, au tutoiement, en mots simples (l'utilisateur n'est pas développeur).
   Un bouton dit ce qu'il fait ; une erreur dit quoi faire. Voir DESIGN.md, « Texte ».
 - **Une seule action principale** (`<Button variant="primary">`) visible par écran ou par carte. Jamais un état porté par la couleur seule.
-- **Pas de HTML venu de l'extérieur** : description TikTok, réponses de Claude, contenu des pages pilotées sont du texte.
+- **Pas de HTML venu de l'extérieur** : description TikTok, réponses des IA, contenu des pages pilotées sont du texte.
   `{@html}` n'est permis qu'avec `renderMd()` (`src/lib/text.ts`), qui échappe tout avant de mettre en forme.
   La page du studio a accès au pont Electron : une injection y est grave.
 - **Un seul exemplaire de chaque texte envoyé aux IA** : `src/public/metaprompt.txt`, `src/public/prompt-imagine.txt` et `src/public/prompt-miniature.txt`,

@@ -21,7 +21,6 @@ const bloques = $derived(
 let filter = $state<LogFilter>('all');
 const comptes = [
   ['codex', 'ChatGPT', 'Compte ChatGPT pour écrire et créer les images.'],
-  ['claude', 'Claude', 'Pour écrire si tu l’as choisi dans Réglages.'],
   ['grok', 'Grok', 'Compte Grok pour créer les vidéos.'],
 ] as const;
 const outils = $derived(desktop.outils);

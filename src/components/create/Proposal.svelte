@@ -3,9 +3,8 @@ import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
-import { selectedWriter, settings, writerName } from '@/lib/settings.svelte';
+import { writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
-import AccountGuide from '../AccountGuide.svelte';
 import { field } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -15,7 +14,6 @@ import WritingProgress from '../WritingProgress.svelte';
 let { writer, writingStatus, ondone }: { writer: string; writingStatus: string; ondone: () => void } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
-const editor = $derived(selectedWriter('changeWriter'));
 const author = $derived(writerName(draft.lastWriter));
 const mixed = $derived(D.turns.some((t) => t.who !== 'me' && writerName(t.who) !== author));
 let ask = $state('');
@@ -88,18 +86,13 @@ async function sendAsk() {
         <textarea id="cAsk" rows="2" class="{field} min-w-0 flex-1 resize-none" placeholder="Ex. Change la fin, rends le dragon plus drôle…" disabled={dis} bind:value={ask}></textarea>
         <Button size="sm" disabled={dis || !ask.trim()} title={dis ? draft.status : !ask.trim() ? "Écris d’abord ce que tu veux changer" : undefined} onclick={sendAsk}>Envoyer la modification</Button>
       </div>
-      {#if !dis && D.phase!=='import' && settings.packageWriter!==settings.adaptationWriter}
-        <AccountGuide writing site={settings.packageWriter==='claude'?'claude':'gpt'} target="writeFilm" />
-      {/if}
       <div class="flex flex-wrap items-center justify-end gap-3">
         {#if !dis}
           <p class="mr-auto text-xs text-fg-muted">
             {#if D.phase === 'import'}
-              Modifications avec {writerName(editor)}
-            {:else if editor === settings.packageWriter}
-              Modifications et scénario avec {writerName(editor)}
+              Modifications avec ChatGPT
             {:else}
-              Modifications avec {writerName(editor)} · Scénario avec {writerName(settings.packageWriter)}
+              Modifications et scénario avec ChatGPT
             {/if}
           </p>
         {/if}

@@ -6,18 +6,7 @@ import { onMount } from 'svelte';
 import { Catalogs, effortNames } from '@/lib/catalogs.svelte';
 import { exampleDir } from '@/lib/platform';
 import { production } from '@/lib/production.svelte';
-import {
-  saveSettings as changed,
-  choice,
-  confirmation,
-  profiles,
-  selectedWriter,
-  setChoice,
-  settings,
-  steps,
-  usesWriter,
-  writerName,
-} from '@/lib/settings.svelte';
+import { saveSettings as changed, choice, confirmation, profiles, setChoice, settings, steps } from '@/lib/settings.svelte';
 import { safe } from '@/lib/util';
 import DelayFields from './DelayFields.svelte';
 import { card, field, hint, label, segment, segmentGroup } from './ui';
@@ -26,15 +15,14 @@ import Notice from './ui/Notice.svelte';
 import Switch from './ui/Switch.svelte';
 
 const profileKeys = Object.keys(profiles) as (keyof typeof profiles)[];
-const writers = ['claude', 'chatgpt'] as const;
 const descriptions = {
   eco: 'Réflexion faible à chaque étape pour ménager ton quota.',
   balanced: 'Réflexion moyenne pour adapter et rédiger, faible pour les modifications.',
   quality: 'Réflexion élevée à chaque étape. Les réponses peuvent prendre plus de temps et consommer plus de quota.',
-  custom: 'Choisis parmi les options de tes comptes. En automatique, la réflexion suit le profil Équilibré.',
+  custom: 'Choisis parmi les options de ton compte ChatGPT. En automatique, la réflexion suit le profil Équilibré.',
 };
 const catalogs = new Catalogs();
-const failures = $derived(writers.filter((w) => usesWriter(w) && catalogs.get(w)?.error));
+const base = $derived(catalogs.get());
 function reloadModels() {
   catalogs.clear();
   catalogs.load();
@@ -78,47 +66,33 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
           }}>{profiles[key]}</button>
         {/each}
       </div>
-      {#if custom && !failures.length}
+      {#if custom && !base?.error}
         <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>
           {catalogs.loading ? 'Lecture des modèles…' : 'Actualiser les modèles'}
         </Button>
       {/if}
     </div>
     <p class={hint} aria-live="polite">{descriptions[settings.profile]}</p>
-    {#if custom && failures.length}
+    {#if custom && base?.error}
       <Notice tone="warning" title="Liste des modèles indisponible">
-        {#each failures as writer (writer)}
-          <p>{writerName(writer)} · {catalogs.get(writer)?.error}</p>
-        {/each}
+        <p>ChatGPT · {base.error}</p>
         <p>Tes choix sont conservés.</p>
         {#snippet aside()}
           <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>Réessayer</Button>
         {/snippet}
       </Notice>
     {/if}
-    <div class="grid grid-cols-3 items-start gap-4">
-      {#each steps as [key, title] (key)}
-        {@const writer = selectedWriter(key)}
-        {@const saved = choice(key)}
-        {@const base = catalogs.get(writer)}
-        {@const models = base?.catalog?.models ?? []}
-        {@const entry = catalogs.get(writer, saved.model)}
-        {@const efforts = entry?.catalog?.efforts ?? []}
-        {@const missing = base?.catalog && (saved.model ? !models.some(m => m.value === saved.model) : !base.catalog.model)}
-        {@const lost = entry?.catalog && saved.effort && !efforts.includes(saved.effort)}
-        <div class="grid min-w-0 gap-3">
-          <label class={label}>{title}
-            <select class="{field} font-normal" bind:value={settings[key]} onchange={() => {
-              production.resetWriterChecks();
-              if (custom) catalogs.load();
-              changed('writers');
-            }}>
-              {#if key === 'changeWriter'}<option value="same">Comme l’adaptation</option>{/if}
-              <option value="claude">Claude</option>
-              <option value="chatgpt">ChatGPT</option>
-            </select>
-          </label>
-          {#if custom && !base?.error}
+    {#if custom && !base?.error}
+      <div class="grid grid-cols-3 items-start gap-4">
+        {#each steps as [key, title] (key)}
+          {@const saved = choice(key)}
+          {@const models = base?.catalog?.models ?? []}
+          {@const entry = catalogs.get(saved.model)}
+          {@const efforts = entry?.catalog?.efforts ?? []}
+          {@const missing = base?.catalog && (saved.model ? !models.some(m => m.value === saved.model) : !base.catalog.model)}
+          {@const lost = entry?.catalog && saved.effort && !efforts.includes(saved.effort)}
+          <div class="grid min-w-0 gap-3">
+            <h3 class={label}>{title}</h3>
             <label class="{label} min-w-0">Modèle <span class="sr-only">pour {title}</span>
               <select class="{field} min-w-0 truncate font-normal" value={saved.model}
                 aria-describedby={!models.length && !saved.model?`model-${key}`:undefined} disabled={!models.length && !saved.model}
@@ -149,24 +123,14 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
             {#if missing || lost || entry?.error && saved.model}
               <p class="text-xs text-danger" role="alert">{entry?.error || 'Choix indisponible. Sélectionne une autre option.'}</p>
             {/if}
-          {/if}
-        </div>
-      {/each}
-    </div>
-    {#if custom}
-      <div class="flex flex-wrap gap-x-5 gap-y-1" aria-live="polite">
-        {#each writers as writer (writer)}
-          {@const base = catalogs.get(writer)}
-          {#if usesWriter(writer) && base?.catalog}
-            <p class={hint}>{base.catalog.plan} · {base.catalog.models.length} modèle{base.catalog.models.length > 1 ? 's' : ''}</p>
-          {/if}
+          </div>
         {/each}
       </div>
+      {#if base?.catalog}
+        <p class={hint} aria-live="polite">{base.catalog.plan} · {base.catalog.models.length} modèle{base.catalog.models.length > 1 ? 's' : ''}</p>
+      {/if}
     {/if}
-    <p class={hint}>Chaque IA choisie reçoit la transcription, les images cochées et les échanges précédents. ChatGPT crée les images du film.</p>
-    {#if !usesWriter('claude')}
-      <p class={hint}>Tu peux travailler sans compte Claude.</p>
-    {/if}
+    <p class={hint}>ChatGPT adapte la vidéo, retravaille ta proposition, rédige le scénario et crée les images. Il reçoit la transcription, les images cochées et les échanges précédents.</p>
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="tOut">

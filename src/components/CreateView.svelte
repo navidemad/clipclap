@@ -1,7 +1,6 @@
 <script lang="ts">
 import { tick } from 'svelte';
 import { draft, MODELS } from '@/lib/draft.svelte';
-import { settings, writerName } from '@/lib/settings.svelte';
 import AdaptChoices from './create/AdaptChoices.svelte';
 import Proposal from './create/Proposal.svelte';
 import SourceAcquire from './create/SourceAcquire.svelte';
@@ -17,7 +16,7 @@ let { ondone, onimport }: { ondone: () => void; onimport: () => void } = $props(
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const chat = $derived(D.turns.length > 0);
-const writer = $derived(writerName(settings.adaptationWriter));
+const writer = 'ChatGPT';
 let sourceVideo = $state<HTMLVideoElement>();
 let manual = $state(false);
 // Avec une vidéo, les six images clés allongent la colonne de gauche.

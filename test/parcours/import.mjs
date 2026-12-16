@@ -908,10 +908,10 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
   };
   await help();
   await button('Erreurs (1)').click();
-  // Dans l'app, les trois comptes restent accessibles sans quitter le journal filtré.
+  // Dans l'app, les deux comptes restent accessibles sans quitter le journal filtré.
   const comptes = page.locator('section[aria-labelledby="tAcp"]');
   await comptes.getByText(/Connecte chaque compte/).waitFor();
-  assert.equal(await comptes.getByRole('button', { name: /^Connecter / }).count(), 3);
+  assert.equal(await comptes.getByRole('button', { name: /^Connecter / }).count(), 2);
   assert.equal(await comptes.locator('a').count(), 0);
   assert.ok(await page.locator('#tGrok').isVisible());
   assert.equal(await page.locator('#tCal').count(), 0);
@@ -1133,7 +1133,7 @@ test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire'
   await page.getByText('Partir d’une transcription').click();
   await page.locator('#cTr').fill('Au bord de la mer');
   await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
-  const preview = page.getByRole('region', { name: 'Réponse en cours de Claude' });
+  const preview = page.getByRole('region', { name: 'Réponse en cours de ChatGPT' });
   const follows = () => preview.evaluate((el) => el.scrollTop > 0 && el.scrollHeight - el.clientHeight - el.scrollTop < 2);
   assert.ok(await follows());
   await page.evaluate(() => window.reply({ part: 'Le bateau approche.\n' }));
@@ -1142,7 +1142,7 @@ test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire'
   await page.evaluate(() => window.reply({ part: 'La sirène retentit.' }));
   assert.equal(await preview.evaluate((el) => el.scrollTop), 0);
   await page.evaluate(() => window.reply({ done: true }));
-  await page.getByText('La proposition de Claude').waitFor();
+  await page.getByText('La proposition de ChatGPT').waitFor();
   assert.equal(await preview.count(), 0);
   assert.match(await page.locator('#turns').innerText(), /Le bateau approche\.\s*La sirène retentit\./);
 });
@@ -1331,14 +1331,27 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
   }
 });
 
-test('les deux choix ChatGPT survivent au rechargement et permettent de passer en production sans Claude', async (page) => {
+test('un ancien profil Claude passe par Codex pour l’adaptation et le scénario', async (page) => {
+  await page.evaluate(() =>
+    window.studio.stockage.ecrire({
+      settings: {
+        adaptationWriter: 'claude',
+        changeWriter: 'claude',
+        packageWriter: 'claude',
+        writingChoices: {
+          'adaptationWriter:claude': { model: 'sonnet', effort: 'low' },
+          'changeWriter:chatgpt': { model: 'rapide', effort: 'low' },
+        },
+      },
+    }),
+  );
+  await page.reload();
   await page.getByRole('button', { name: 'Réglages' }).click();
-  for (const name of ['Adaptation', 'Rédaction du scénario']) {
-    const field = page.getByRole('combobox', { name });
-    assert.equal(await field.inputValue(), 'claude');
-    await field.selectOption('chatgpt');
-  }
-  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings?.packageWriter === 'chatgpt');
+  assert.doesNotMatch(await page.locator('[aria-labelledby=tWriters]').innerText(), /Claude/);
+  await page.getByRole('button', { name: 'Équilibré' }).click();
+  await page.waitForFunction(async () => !('adaptationWriter' in (await window.studio.stockage.lire('settings')).settings));
+  const saved = await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings);
+  assert.deepEqual(saved.writingChoices, { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } });
   await page.reload();
   await page.getByText('Partir d’une transcription').click();
   const comptes = page.getByRole('region', { name: 'Comptes' });
@@ -1394,8 +1407,6 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
   });
   await page.reload();
   await button('Réglages').click();
-  await select('Adaptation').selectOption('chatgpt');
-  await select('Rédaction du scénario').selectOption('chatgpt');
   await button('Personnalisé').click();
   const model = select('Modèle pour Modifications');
   const effort = select('Réflexion pour Modifications');
@@ -1637,7 +1648,7 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
   await panel.getByText(/Termine la connexion/).waitFor();
   await panel.getByRole('button', { name: 'Vérifier ChatGPT' }).click();
   await panel.getByRole('button', { name: /Réessayer/ }).waitFor();
-  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex', check: true }]);
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex-text', check: true }]);
 });
 
 test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur Échap', async (page) => {
@@ -1810,13 +1821,13 @@ test('vérifier le compte avant l’adaptation conserve le brouillon sans rien e
       reply({ done: true });
     };
   });
-  const guide = page.getByRole('group', { name: 'Écriture (Claude)' });
+  const guide = page.getByRole('group', { name: 'Écriture (ChatGPT)' });
   assert.equal(await guide.count(), 1);
-  await guide.getByRole('button', { name: 'Connecter Claude' }).press('Enter');
+  await guide.getByRole('button', { name: 'Connecter ChatGPT' }).press('Enter');
   await guide.getByText(/Termine la connexion/).waitFor();
-  await guide.getByRole('button', { name: 'Vérifier Claude' }).press('Enter');
+  await guide.getByRole('button', { name: 'Vérifier ChatGPT' }).press('Enter');
   await guide.waitFor({ state: 'hidden' });
   assert.equal(await page.locator('#cTr').inputValue(), 'La clé du jardin');
-  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'claude', check: true }]);
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex-text', check: true }]);
   assert.equal(await page.locator('#askAdaptation').evaluate((el) => document.activeElement === el), true);
 });

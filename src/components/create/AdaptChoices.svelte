@@ -3,7 +3,6 @@ import Check from '@lucide/svelte/icons/check';
 import Copy from '@lucide/svelte/icons/copy';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
-import { settings } from '@/lib/settings.svelte';
 import AccountGuide from '../AccountGuide.svelte';
 import Adaptation from '../Adaptation.svelte';
 import { segment, segmentGroup } from '../ui';
@@ -57,7 +56,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
       <p class="text-xs text-fg-muted">Pour appliquer ces choix à une nouvelle proposition, clique sur « Recommencer avec {writer} ».</p>
     {/if}
     <div class="grid grid-cols-1 gap-2">
-      {#if canAsk && !dis && !chat}<AccountGuide writing site={settings.adaptationWriter==='claude'?'claude':'gpt'} target="askAdaptation" />{/if}
+      {#if canAsk && !dis && !chat}<AccountGuide writing site="gpt" target="askAdaptation" />{/if}
       {#if draft.busy && writingStatus && !chat}
         <Button onclick={() => draft.abort()}>Arrêter</Button>
       {:else if chat}

@@ -46,7 +46,7 @@ test('la relecture garde le texte original et ouvre la production seulement apr�
   }
 });
 
-test('la copie pour Claude se confirme pendant deux secondes uniquement si le navigateur accepte le message', async () => {
+test('la copie pour ChatGPT se confirme pendant deux secondes uniquement si le navigateur accepte le message', async () => {
   draft.reset();
   draft.d.transcript = 'Une clé';
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
@@ -70,7 +70,7 @@ test('la copie pour Claude se confirme pendant deux secondes uniquement si le na
     await tick();
     expect(save).toHaveBeenCalledOnce();
     expect(draft.d.ctype).toBe('parfum humanoïde');
-    const copy = [...target.querySelectorAll('button')].find((b) => b.textContent.includes('Copier le message pour Claude'));
+    const copy = [...target.querySelectorAll('button')].find((b) => b.textContent.includes('Copier le message pour ChatGPT'));
     copy.click();
     await vi.advanceTimersByTimeAsync(0);
     expect(write).toHaveBeenCalledWith(expect.stringContaining('Une clé'));
@@ -95,13 +95,13 @@ test('le suivi montre le texte en direct sans interpréter ses balises ni annonc
   draft.reset();
   draft.d.transcript = 'source';
   draft.busy = true;
-  draft.status = 'Claude prépare l’adaptation…';
-  draft.live = { writer: 'claude', since: Date.now() - 65000, phase: 'waiting', text: 'Scène 1 <img src=x>' };
+  draft.status = 'ChatGPT prépare l’adaptation…';
+  draft.live = { writer: 'chatgpt', since: Date.now() - 65000, phase: 'waiting', text: 'Scène 1 <img src=x>' };
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
     await tick();
-    const preview = target.querySelector('[aria-label="Réponse en cours de Claude"]');
+    const preview = target.querySelector('[aria-label="Réponse en cours de ChatGPT"]');
     expect(preview.textContent).toContain('<img src=x>');
     expect(preview.querySelector('img')).toBeNull();
     expect(preview.closest('[aria-live="polite"]')).toBeNull();
@@ -170,9 +170,9 @@ test('pendant une suite, le repère suit la scène en cours et garde le motif de
   draft.reset();
   draft.d.turns = [{ who: 'claude', text: 'Proposition' }];
   draft.busy = true;
-  draft.status = 'Claude poursuit le scénario…';
+  draft.status = 'ChatGPT poursuit le scénario…';
   draft.live = {
-    writer: 'claude',
+    writer: 'chatgpt',
     since: Date.now(),
     phase: 'waiting',
     text: '',
@@ -205,24 +205,21 @@ test('pendant une suite, le repère suit la scène en cours et garde le motif de
   }
 });
 
-test('changer d’IA pour la suite ne réattribue pas les propositions déjà reçues', async () => {
-  const { settings } = await import('../src/lib/settings.svelte');
+test('reprendre un ancien brouillon ne réattribue pas les propositions déjà reçues', async () => {
   draft.reset();
   draft.d.phase = 'chat';
   draft.d.turns = [{ who: 'claude', text: 'Le port' }];
-  settings.adaptationWriter = 'chatgpt';
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
     expect(target.querySelector('#tChat').textContent).toContain('La proposition de Claude');
-    expect(target.querySelector('footer').textContent).toContain('Modifications avec ChatGPT · Scénario avec Claude');
+    expect(target.querySelector('footer').textContent).toContain('Modifications et scénario avec ChatGPT');
     draft.d.turns.push({ who: 'me', text: 'Change le décor' }, { who: 'chatgpt', text: 'La gare' });
     await tick();
     const replies = [...target.querySelectorAll('#turns li.md')].map((el) => el.textContent);
     expect(replies).toEqual([expect.stringMatching(/Claude.*Le port/s), expect.stringMatching(/ChatGPT.*La gare/s)]);
   } finally {
     await unmount(app);
-    settings.adaptationWriter = 'claude';
     draft.reset();
   }
 });
@@ -244,7 +241,7 @@ test('un portrait et les réglages cochés suivent la copie sans effacer la cons
     await click('Verre');
     await click('Gros retournement final');
     await click('Version longue · 90 à 110 s');
-    await click('Copier le message pour Claude');
+    await click('Copier le message pour ChatGPT');
     const text = copy.mock.calls[0][0];
     expect(text).toContain('verre soufflé');
     expect(text).toContain('révélation finale');
@@ -276,7 +273,7 @@ test('le choix du concept remplace la validation du scénario et disparaît apr�
     button('Réinventer le concept').click();
     await tick();
     expect(save).toHaveBeenCalled();
-    expect(button('Demander trois concepts à Claude')).toBeTruthy();
+    expect(button('Demander trois concepts à ChatGPT')).toBeTruthy();
     draft.d.phase = 'concepts';
     draft.d.turns = [{ who: 'claude', text: '## Concept 1 — A\n## Concept 2 — B\n## Concept 3 — C' }];
     await tick();
