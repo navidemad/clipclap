@@ -154,6 +154,7 @@ $effect(() => {
   <div class="grid content-start gap-4">
     <div class="grid gap-1">
       {#if production.mix.music && production.mix.volume}<p class="text-xs text-fg-muted">{musicError?'Musique indisponible. Vérifie le fichier.':'Musique · aperçu du volume avant le mixage final'}</p>{/if}
+      <p class="text-sm text-fg-muted">{production.durationSummary}</p>
       {#if inline}
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>
       {:else}

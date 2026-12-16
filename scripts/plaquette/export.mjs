@@ -14,7 +14,13 @@ const dossier = mkdtempSync(`${destination}-`);
 async function capturer(width) {
   const erreurs = [];
   const vues = [];
-  const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const page = await browser.newPage({
+    timezoneId: 'Europe/Paris',
+    viewport: { width, height: 1000 },
+    reducedMotion: 'reduce',
+    serviceWorkers: 'block',
+  });
+  await page.clock.setFixedTime(new Date('2026-12-16T13:00:00Z'));
   const session = await page.context().newCDPSession(page);
   page.setDefaultTimeout(7500);
   page.on('pageerror', (e) => erreurs.push(e.message));
@@ -24,6 +30,9 @@ async function capturer(width) {
   // Origine fictive pour IndexedDB. Aucun serveur ni profil d’Electron.
   await page.context().route('**/*', (route) => {
     const url = new URL(route.request().url());
+    if (url.href === 'http://127.0.0.1/clips') return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' });
+    if (url.href === 'http://127.0.0.1/encodeur.mjs')
+      return route.fulfill({ path: 'node_modules/mediabunny/dist/bundles/mediabunny.min.mjs', contentType: 'text/javascript' });
     const path = resolve(build, `.${url.pathname}`);
     if (url.origin === 'http://127.0.0.1' && path.startsWith(build + sep)) return route.fulfill({ path });
     erreurs.push(`Requête refusée : ${url.origin}`);
@@ -31,6 +40,12 @@ async function capturer(width) {
   });
   await page.addInitScript({
     content: ['preview/stub', 'preview/demo', 'plaquette/donnees'].map((nom) => readFileSync(`scripts/${nom}.js`, 'utf8')).join('\n'),
+  });
+  // Isoler l’encodeur du lecteur déjà embarqué dans le Studio.
+  await page.goto('http://127.0.0.1/clips');
+  await page.evaluate(async () => {
+    await studioDemo.video();
+    await studioDemo.video('#357260', '#102039');
   });
   await parcours(page, async (id, titre, composant, cible, mode) => {
     if (!/^[A-Z]\d{2}$/.test(id)) throw new Error(`Référence invalide : ${id}`);
@@ -111,6 +126,10 @@ async function capturer(width) {
 }
 try {
   const vues = catalogue(await capturer(1440), await capturer(1180));
+  for (const { id, captures } of vues) {
+    const arbre = (width) => readFileSync(`${dossier}/${captures[width].aria}`, 'utf8');
+    assert.equal(arbre(1180), arbre(1440), id);
+  }
   const manifeste = {
     version: JSON.parse(readFileSync('desktop/package.json', 'utf8')).version,
     revision: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(),

@@ -103,6 +103,8 @@ export async function parcours(page, photo) {
   // P01 montre le véritable état à l’arrivée. P02 cadre le détail des autres causes.
   const panneau = page.locator('details[aria-label="À régler"][open]');
   await panneau.waitFor();
+  await bouton('Contrôle qualité · 1 vidéo à vérifier').waitFor();
+  assert.match(await page.locator('#tFilm + span').innerText(), /Durée prévue : 22 s · Estimée : 18 s/);
   await photo(
     'P01',
     'Vidéo à récupérer',
@@ -124,6 +126,7 @@ export async function parcours(page, photo) {
           'state',
           id,
           {
+            clipSeconds: { 'video:1': 2 },
             jobs: {
               'vid:2': {
                 st: 'err',
@@ -154,13 +157,14 @@ export async function parcours(page, photo) {
       ['media', `${id}:video:2`, video],
       ['media', `${id}:video:3`, video],
       ['media', `${id}:mini`, await studioDemo.image('La robe|volée')],
-      ['state', id, { jobs: {}, takes: [prise], imagesApproved: true }],
+      ['state', id, { jobs: {}, takes: [prise], imagesApproved: true, clipSeconds: { 'video:1': 2, 'video:2': 2, 'video:3': 2 } }],
     ]);
   }, film);
   await accueil();
   await clic(/^La Robe Volée/);
   // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
   await bouton('Contrôle qualité · 3 vidéos à vérifier').waitFor();
+  assert.match(await page.locator('[aria-label="Lecture du montage"]').innerText(), /Durée prévue : 22 s · Reçue : 6 s/);
   await photo('M01', 'Montage du film', 'MontageView', page.locator('[aria-current=step]').filter({ hasText: 'Montage' }));
   assert.equal(await bouton(/^Contrôle qualité/).count(), 1);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
@@ -204,6 +208,7 @@ export async function parcours(page, photo) {
     const [red, green] = ctx.getImageData(0, 0, 1, 1).data;
     return red > green;
   });
+  await bouton(/^0:04 Scène 3/).waitFor();
   await photo('M04', 'Lecture sur TikTok', 'TikTokPreview', '#tTik');
   await clic('La miniature');
   await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');

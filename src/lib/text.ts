@@ -10,6 +10,11 @@ export function filmInfo(line: string) {
 
 const seconds = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 export const durationLabel = (duration: number) => `${seconds.format(duration)} s`;
+export function filmDuration(planned: number, current: number, measured: number, count: number) {
+  const plan = `Durée prévue : ${durationLabel(planned)}`;
+  if (!measured) return plan;
+  return `${plan} · ${measured === count ? 'Reçue' : 'Estimée'} : ${durationLabel(current)}`;
+}
 export const sceneCount = (count: number) => `${count} scène${count > 1 ? 's' : ''}`;
 
 /* Texte affiché à partir de contenus extérieurs (description TikTok, réponses de l’IA). */

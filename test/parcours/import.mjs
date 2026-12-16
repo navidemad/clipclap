@@ -466,7 +466,7 @@ test('un film à une scène reste au singulier de l’import à la frise', async
   await confirm.click();
   await page.locator('#tFilm').waitFor();
   assert.match(await page.locator('body').innerText(), /Importé : 1 scène, 1 personnage\b/);
-  assert.match(await page.locator('#tFilm + span').innerText(), /1 scène, 6 s/);
+  assert.match(await page.locator('#tFilm + span').innerText(), /1 scène · Durée prévue : 6 s/);
 });
 
 test('la frise et le détail suivent le clip reçu après réouverture, les scènes restantes gardent la durée prévue', async (page) => {
@@ -478,7 +478,7 @@ test('la frise et le détail suivent le clip reçu après réouverture, les scè
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#detail video').first().waitFor({ state: 'attached' });
-  assert.match(await page.locator('#tFilm + span').innerText(), /3 scènes, 20,25 s/);
+  assert.match(await page.locator('#tFilm + span').innerText(), /3 scènes · Durée prévue : 22 s · Estimée : 20,25 s/);
   // Le dossier d’un export précédent reste sur disque mais lancer son script assemblerait un film incomplet.
   await page.locator('#tMontage').waitFor();
   assert.equal(await page.locator('section[aria-labelledby=tMontage] ol').count(), 0);
