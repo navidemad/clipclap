@@ -9,7 +9,7 @@ import { app, BrowserWindow, dialog, Menu, type MenuItemConstructorOptions, Noti
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
 import type { Media } from '../../src/lib/platform/projets.ts';
-import { apercu } from './apercu.ts';
+import { apercu, lireVideo } from './apercu.ts';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { Dossiers } from './dossiers.ts';
@@ -18,6 +18,7 @@ import { Generations } from './generations.ts';
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
+import { Montages } from './moteur/montages.ts';
 import { Moteur } from './moteur/supervision.ts';
 import { Outils } from './outils.ts';
 import { brancherPont, ORIGINE, viderPage } from './pont.ts';
@@ -109,12 +110,21 @@ async function demanderFermeture() {
 process.on('uncaughtException', (e) => log.error('Erreur non gérée', e));
 process.on('unhandledRejection', (e) => log.error('Promesse rejetée', e));
 
-function servir(racine: string, moteur: Moteur) {
+function servir(racine: string, moteur: Moteur, montages: Montages) {
   // Résoudre le dossier comme les fichiers (fs.promises.realpath), y compris les alias Windows de type RUNNER~1.
   const reelle = realpathSync.native(racine);
   protocol.handle('studio', async (request) => {
     const url = new URL(request.url);
     const chemin = url.pathname === '/' ? '/studio.html' : url.pathname;
+    const film = /^\/films\/([a-f0-9-]{36})$/.exec(chemin)?.[1];
+    if (film && estStudio(request.url) && request.method === 'GET') {
+      try {
+        const { fichier, taille } = montages.retrouver(film);
+        return await lireVideo(fichier, taille, request.headers.get('range'));
+      } catch {
+        return new Response(null, { status: 404 });
+      }
+    }
     const id = /^\/media\/([0-9a-f]{64})$/.exec(chemin)?.[1];
     if (id && estStudio(request.url) && request.method === 'GET') {
       try {
@@ -411,8 +421,12 @@ void app.whenReady().then(() => {
     () => log.info(`Moteur ${app.getVersion()} disponible`),
     () => log.error('La bibliothèque ne répond pas.'),
   );
-  servir(racine, moteur);
+  const montages = new Montages(donnees, moteur, telechargements, executables, (etat) => {
+    if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:montage', etat);
+  });
+  servir(racine, moteur, montages);
   brancherPont({
+    montages,
     generations,
     moteur,
     fenetre: () => fenetre,
@@ -433,7 +447,7 @@ void app.whenReady().then(() => {
       if (erreur) throw new Error(`Impossible d’ouvrir le terminal : ${erreur}`);
     },
   });
-  occupation = () => ({ liaisons: liaisons.nombre, transferts: telechargements.actifs });
+  occupation = () => ({ liaisons: liaisons.nombre, montage: montages.actif, transferts: telechargements.actifs });
   // L'app installée prépare ses outils dès le premier lancement, puis réessaie toutes les 30 minutes si besoin.
   if (app.isPackaged) {
     setTimeout(installerOutils, 3000);
@@ -458,7 +472,11 @@ void app.whenReady().then(() => {
     event.preventDefault();
     if (arretEnCours) return;
     arretEnCours = true;
-    void Promise.allSettled([liaisons.toutArreter(), moteur.fermer(), telechargements.fermer()]).then((resultats) => {
+    void Promise.allSettled([
+      liaisons.toutArreter(),
+      moteur.fermer(),
+      Promise.resolve(montages.fermer()).then(() => telechargements.fermer()),
+    ]).then((resultats) => {
       termine = true;
       if (resultats.every((r) => r.status === 'fulfilled')) installerMiseAJour();
       else log.warn('Mise à jour reportée après un arrêt incomplet.');

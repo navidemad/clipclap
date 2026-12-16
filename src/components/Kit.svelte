@@ -336,6 +336,13 @@ let scene = $state(2);
           <i class="block h-full origin-left bg-ok move [transform:scaleX(0.33333)]"></i>
         </div>
       </div>
+      <div class="flex items-center gap-3">
+        <div class="grow rounded-control bg-run-soft p-3" role="status">
+          <span class="font-semibold text-run">Montage · 70 %</span>
+          <span class="ml-3 text-sm">Assemblage des images et du son</span>
+        </div>
+        <button type="button" class={btn}>Arrêter le montage</button>
+      </div>
       <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Whisper Base', stage: 'Chargement du modèle Whisper', since: demoStart }} detail="42 Mo lus" />
       <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'En attente de la vidéo de Grok · Délai réglé à 15 min', references: 2, since: demoStart }} />
       <MediaProgress live={{ id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6 · 02-scene.webm', since: demoStart }} />
