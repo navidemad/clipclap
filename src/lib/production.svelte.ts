@@ -385,7 +385,8 @@ class Production {
     if (j.kind === 'video' && settings.continuity && this.pkg && j.n != null) {
       const source = continuitySource(this.pkg, j.n);
       if (source != null) {
-        const clip = await this.media(`video:${source}`);
+        const key = `video:${source}`;
+        const clip = this.state.stale?.[key] ? undefined : (this.urls[key] ?? (await this.media(key)));
         const frame = clip && (await continuityFrame(clip));
         if (frame) {
           files.push({ name: `raccord-${source}.jpg`, data: frame });

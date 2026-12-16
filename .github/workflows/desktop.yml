@@ -173,6 +173,17 @@ jobs:
         env:
           STUDIO_OUTILS_REELS: ${{ runner.temp }}/outils
         run: node --test test/electron/rendu.mjs test/electron/film.mjs
+      - name: Comparer les images clés et les raccords sur dix minutes
+        if: inputs.mesures && github.ref != 'refs/heads/main'
+        env:
+          STUDIO_OUTILS_REELS: ${{ runner.temp }}/outils
+        run: node --test test/electron/medias.mjs
+      - name: Mesurer Whisper natif sur le même MP3
+        if: inputs.mesures && runner.os == 'Windows' && github.ref != 'refs/heads/main'
+        shell: pwsh
+        env:
+          STUDIO_OUTILS_REELS: ${{ runner.temp }}/outils
+        run: ./desktop/essai/whisper.ps1
       - name: Vérifier la mise à jour de bout en bout
         # Deux versions d'essai, un dépôt local et une clé jetable : installe, met à jour, relance.
         working-directory: desktop
