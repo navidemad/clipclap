@@ -11,7 +11,7 @@ import Notice from '@/components/ui/Notice.svelte';
 const target = document.getElementById('app') as HTMLElement;
 // Une fenêtre détruite peut encore détenir le verrou quelques instants, notamment sous Windows.
 void navigator.locks
-  .request('studio-local', { signal: AbortSignal.timeout(3000) }, async () => {
+  .request('clipclap', { signal: AbortSignal.timeout(3000) }, async () => {
     mount(App, { target });
     await new Promise<void>(() => {});
   })

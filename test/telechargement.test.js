@@ -2,15 +2,15 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, expect, test } from 'vitest';
 import { afficher } from '../site/telechargement.js';
 
-const depot = 'https://github.com/navidemad/studio-tiktok/releases';
-function publication(version) {
+const depot = 'https://github.com/navidemad/clipclap/releases';
+function publication(version, prefixe = 'ClipClap') {
   const tag = `coquille-v${version}`;
   return {
     tag_name: tag,
     draft: false,
     prerelease: false,
     assets: ['mac-arm64.zip', 'mac-x64.dmg', 'windows-x64.exe', 'mac-arm64.dmg'].map((suffixe) => {
-      const name = `Studio-local-${version}-${suffixe}`;
+      const name = `${prefixe}-${version}-${suffixe}`;
       return { name, size: 139097423, state: 'uploaded', browser_download_url: `${depot}/download/${tag}/${name}` };
     }),
   };
@@ -26,11 +26,16 @@ test('chaque version propose seulement les deux installateurs utiles, même si e
   for (const version of ['0.9.3', '1.12.10']) {
     afficher(publication(version));
     expect(liens()).toEqual(
-      ['mac-arm64.dmg', 'windows-x64.exe'].map((nom) => `${depot}/download/coquille-v${version}/Studio-local-${version}-${nom}`),
+      ['mac-arm64.dmg', 'windows-x64.exe'].map((nom) => `${depot}/download/coquille-v${version}/ClipClap-${version}-${nom}`),
     );
     expect(document.querySelector('main').textContent).toContain(version);
     expect(document.querySelector('ul li').textContent).toContain('139 Mo');
   }
+});
+
+test('une version publiée avant ClipClap reste téléchargeable sous son ancien nom', () => {
+  afficher(publication('0.9.9', 'Studio-local'));
+  expect(liens()).toEqual(['mac-arm64.dmg', 'windows-x64.exe'].map((nom) => `${depot}/download/coquille-v0.9.9/Studio-local-0.9.9-${nom}`));
 });
 
 test('le guide reste lisible sans GitHub et suit le téléchargement choisi même sur un autre système', () => {

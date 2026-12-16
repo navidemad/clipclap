@@ -11,7 +11,8 @@ export class Ouvertures {
     for (const chemin of args) {
       if (typeof chemin !== 'string' || !isAbsolute(chemin) || chemin.includes('\0') || /^[/\\]{2}/.test(chemin)) continue;
       if (process.platform === 'win32' && !/^[a-z]:[/\\][^:]+$/i.test(chemin)) continue;
-      if (!/^\.studio(?:-local)?$/i.test(extname(chemin))) continue;
+      // .studio-local : sauvegardes faites avant ClipClap.
+      if (!/^\.(?:studio|clipclap|studio-local)$/i.test(extname(chemin))) continue;
       if (this.file.size < 16) this.file.add(chemin);
     }
     return !!this.file.size;

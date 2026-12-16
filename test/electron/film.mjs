@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { lancer } from '../parcours/app.mjs';
+import { verifierDiscretion } from './lancement.mjs';
 
 const lot = process.env.STUDIO_OUTILS_REELS;
 test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film contrôlé', { skip: !lot, timeout: 120000 }, async () => {
@@ -68,9 +69,10 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await projet.or(page.getByRole('alert')).first().waitFor();
     assert.ok(await projet.isVisible(), (await page.locator('body').innerText()).slice(0, 200));
     await projet.click();
-    const message = page.getByRole('status', { name: 'Dernier montage' });
-    await message.waitFor({ timeout: 60000 });
-    assert.match(await message.innerText(), /Dernier MP4 vérifié/);
+    const montage = page.getByRole('region', { name: 'Dernier montage' });
+    await montage.getByRole('heading', { name: 'Dernier MP4 vérifié' }).waitFor({ timeout: 60000 });
+    assert.match(await montage.getByRole('status').innerText(), /film\.mp4/);
+    await verifierDiscretion(app, 1);
     await capture('resultat', 1180);
     await page.getByText('Regarder le film', { exact: true }).click();
     const video = page.getByRole('dialog', { name: 'Aperçu' }).locator('video');

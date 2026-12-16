@@ -5,7 +5,7 @@
 // Prérequis : `bun run build` à la racine (contenu Vite) et `bun install` dans desktop/. Lancement : bun essai/mise-a-jour.ts
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
@@ -50,6 +50,8 @@ writeFileSync(
   JSON.stringify({
     depot,
     parcours: !!lot,
+    // Sous Windows, taskkill doit pouvoir envoyer WM_CLOSE à une fenêtre ouverte.
+    fenetresEssai: process.env.STUDIO_VISIBLE === '1' ? 'visible' : mac ? 'masquee' : 'inactive',
     cles: { essai: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64') },
     delai: 1000,
     intervalle: 600_000,
@@ -70,13 +72,18 @@ const temoin = join(ici, '../test/electron/temoin');
 const version45 = JSON.parse(readFileSync(join(temoin, 'package.json'), 'utf8')).devDependencies.electron;
 function construire(version: string) {
   etape(`Construction de la version d’essai ${version}`);
+  const debut = performance.now();
   // CSC_FOR_PULL_REQUEST : sans lui, electron-builder ne signe pas sur une PR et codesign refuserait la nouvelle app.
-  const env = { ...process.env, STUDIO_ESSAI_CONFIG: config, CSC_FOR_PULL_REQUEST: 'true' };
+  const env: NodeJS.ProcessEnv = { ...process.env, STUDIO_ESSAI_CONFIG: config, CSC_FOR_PULL_REQUEST: 'true' };
+  // Cette variable primerait sur la configuration des deux paquets jetables.
+  delete env.ELECTRON_BUILDER_COMPRESSION_LEVEL;
   execFileSync('bun', ['construire.ts'], { cwd: ici, env, stdio: 'inherit' });
   const cibleBuilder = mac ? ['--mac', 'zip', '--arm64'] : ['--win', 'nsis', '--x64'];
   const sortie = join(travail, `v${version}`);
-  // La page du témoin 45 ne doit pas migrer une bibliothèque vide avant la mise à jour.
   const options = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).build;
+  // Ces ZIP et NSIS ne quittent pas la machine. La construction finale relit le manifeste inchangé.
+  options.compression = 'store';
+  // La page du témoin 45 ne doit pas migrer une bibliothèque vide avant la mise à jour.
   if (version === '0.1.0') {
     const contenu = join(travail, 'contenu');
     mkdirSync(contenu);
@@ -105,7 +112,9 @@ function construire(version: string) {
   );
   const nom = readdirSync(sortie).find((n) => (mac ? n.endsWith('.zip') : n.endsWith('.exe')));
   if (!nom) throw new Error(`Artefact ${version} introuvable`);
-  return join(sortie, nom);
+  const fichier = join(sortie, nom);
+  console.log(`${nom} — ${(statSync(fichier).size / 2 ** 20).toFixed(1)} Mio en ${((performance.now() - debut) / 1000).toFixed(1)} s`);
+  return fichier;
 }
 
 function versionInstallee(app: string) {
@@ -127,7 +136,7 @@ function versionInstallee(app: string) {
 }
 
 function lancer(app: string, args: string[] = [], profilEssai = profil) {
-  const executable = mac ? join(app, 'Contents', 'MacOS', 'Studio local') : app;
+  const executable = mac ? join(app, 'Contents', 'MacOS', 'ClipClap') : app;
   for (const d of [profilEssai, join(profilEssai, 'session')]) rmSync(join(d, 'DevToolsActivePort'), { force: true });
   const p = spawn(executable, [`--user-data-dir=${profilEssai}`, ...args], { stdio: 'ignore', detached: !mac });
   return p;
@@ -188,13 +197,13 @@ try {
     const applications = join(travail, 'Applications');
     mkdirSync(applications);
     execFileSync('/usr/bin/ditto', ['-x', '-k', ancienne, applications]);
-    app = join(applications, 'Studio local.app');
+    app = join(applications, 'ClipClap.app');
   } else {
     execFileSync(ancienne, ['/S'], { stdio: 'inherit' });
     const programmes = join(process.env.LOCALAPPDATA as string, 'Programs');
-    const dossier = readdirSync(programmes).find((n) => existsSync(join(programmes, n, 'Studio local.exe')));
+    const dossier = readdirSync(programmes).find((n) => existsSync(join(programmes, n, 'ClipClap.exe')));
     if (!dossier) throw new Error(`Installation introuvable dans ${programmes}`);
-    app = join(programmes, dossier, 'Studio local.exe');
+    app = join(programmes, dossier, 'ClipClap.exe');
   }
   if (versionInstallee(app) !== '0.1.0') throw new Error(`Version installée : ${versionInstallee(app)}`);
 
@@ -221,7 +230,7 @@ try {
   await jusqua('version 0.1.1 installée', () => versionInstallee(app) === '0.1.1');
   if (mac) {
     execFileSync('/usr/bin/codesign', ['--verify', '--deep', '--strict', app]);
-    const restes = readdirSync(join(app, '..')).filter((n) => n !== 'Studio local.app');
+    const restes = readdirSync(join(app, '..')).filter((n) => n !== 'ClipClap.app');
     if (restes.length) throw new Error(`Fichiers laissés à côté de l’app : ${restes.join(', ')}`);
   }
 
@@ -260,14 +269,14 @@ try {
     writeFileSync(join(dossier, 'outils.json'), JSON.stringify(m));
   }
   const second = lancer(app, ['--remote-debugging-port=0', film]);
-  await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('Studio local 0.1.1 démarré'), 60_000);
+  await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('ClipClap 0.1.1 démarré'), 60_000);
   await jusqua(
     'moteur SQLite du paquet installé',
     () => readFileSync(journal, 'utf8').includes('Moteur 0.1.1 disponible') && existsSync(join(profil, 'studio.sqlite')),
     60_000,
   );
   const version = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).devDependencies.electron;
-  const lancement = readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].split('\n')[0];
+  const lancement = readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].split('\n')[0];
   if (!lancement.includes(`(Electron ${version},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
   console.log(lancement);
   try {
@@ -279,7 +288,7 @@ try {
   }
   // Rien de plus récent : la 0.1.1 ne doit rien retélécharger.
   await attendre(3000);
-  if (readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
+  if (readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
   fermer(second.pid as number);
   await jusqua('fermeture de la 0.1.1', () => !enVie(second.pid as number), 60_000);
   if (lot) {
@@ -291,6 +300,9 @@ try {
     } finally {
       fermer(dernier.pid as number);
       await jusqua('fermeture du profil restauré', () => !enVie(dernier.pid as number), 60000);
+    }
+    if (mac && process.env.STUDIO_VISIBLE !== '1' && [profil, vierge].some((d) => existsSync(join(d, 'activation')))) {
+      throw new Error('Un paquet d’essai a pris le focus pendant la qualification.');
     }
   }
   console.log('\n✔ Mise à jour de la coquille vérifiée de bout en bout');

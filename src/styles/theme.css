@@ -1,4 +1,4 @@
-/* Thème « banc de montage » : couleurs, polices et échelle partagées par toutes les pages du studio.
+/* Thème « banc de montage » de ClipClap : couleurs, polices et échelle partagées par toutes les pages du studio.
    Sombre uniquement, comme une salle de montage : les images et vidéos générées ressortent,
    et l'interface ne change pas d'un ordinateur à l'autre selon le réglage du système. */
 @import "tailwindcss";
@@ -17,34 +17,36 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
   /* Un rôle, un jeton : DESIGN.md (section 2) en donne l'usage, test/theme.test.js le contraste. */
-  /* Surfaces, de la plus profonde à la plus proche */
-  --color-app: #070b14;
-  --color-sunk: #070b14;
-  --color-input: #080d18;
-  --color-surface: #0b1120;
-  --color-card: #0e1422;
-  --color-card-hover: #171f33;
-  --color-raised: #151c2e;
+  /* Surfaces « nuit prune », de la plus profonde à la plus proche : un noir teinté de violet,
+     pour que l'ultraviolet et la pêche de la marque (DESIGN.md, section 12) ressortent sans crier. */
+  --color-app: #0a0911;
+  --color-sunk: #0a0911;
+  --color-input: #0d0b15;
+  --color-surface: #110f1b;
+  --color-card: #15121f;
+  --color-card-hover: #1f1b2e;
+  --color-raised: #1b1728;
 
   /* Bordures */
   --color-border-subtle: rgba(255, 255, 255, 0.08);
   --color-border-strong: rgba(255, 255, 255, 0.14);
 
   /* Textes */
-  --color-fg: #eef3ff;
-  --color-fg-muted: #a1acc8;
-  --color-fg-subtle: #98a4c4;
+  --color-fg: #f4f1ff;
+  --color-fg-muted: #aea8c7;
+  --color-fg-subtle: #a49ebf;
 
-  /* Palette Drama : liens et focus cyan, sélections violettes, action principale en dégradé. */
-  --color-link: #5eeaf0;
-  --color-accent: #a68cf5;
-  --color-accent-hover: #b9a2ff;
-  --color-accent-soft: #211e39;
-  --color-magenta: #e25bee;
-  --color-on-accent: #070b14;
-  --background-image-drama: linear-gradient(112deg, var(--color-link), var(--color-accent) 52%, var(--color-magenta));
-  --color-disabled-bg: #0b101b;
-  --color-disabled-fg: #98a4c4;
+  /* Palette Drama, celle du logo : liens et focus lilas, sélections ultraviolettes, étincelle pêche.
+     L'action principale passe de l'ultraviolet à la pêche ; l'interpolation oklch garde un rose vif au milieu. */
+  --color-link: #b8a4ff;
+  --color-accent: #9b82ff;
+  --color-accent-hover: #b19dff;
+  --color-accent-soft: #251e3e;
+  --color-spark: #ff9e6b;
+  --color-on-accent: #0a0911;
+  --background-image-drama: linear-gradient(112deg in oklch, var(--color-accent), var(--color-spark));
+  --color-disabled-bg: #0d0b15;
+  --color-disabled-fg: #a49ebf;
 
   /* États : prêt (vert), en cours (bleu), à surveiller (ambre), échec (rouge) ; fond doux pour un bloc.
      « En cours » est bleu partout, étiquette comme bloc d'avancement : l'ambre reste à ce qui demande un regard. */

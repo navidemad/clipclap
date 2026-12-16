@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type StudioCopy, unpackStudio } from '@/lib/studioArchive';
+import { BACKUP_ACCEPT, type StudioCopy, unpackStudio } from '@/lib/studioArchive';
 import { canRestore, exportStudio, inventory, restoreStudio } from '@/lib/studioTransfer';
 import { card, dialogActions, hint } from './ui';
 import Button from './ui/Button.svelte';
@@ -71,7 +71,7 @@ async function restore() {
   <div class="flex flex-wrap gap-3">
     <Button onclick={() => start()}>Sauvegarder tout le studio</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
-    <input hidden type="file" accept=".studio-local,.studio" bind:this={picker} onchange={() => {
+    <input hidden type="file" accept={`${BACKUP_ACCEPT},.studio`} bind:this={picker} onchange={() => {
       const file = picker.files?.[0];
       picker.value = '';
       if (file) void start(file);
@@ -87,7 +87,7 @@ async function restore() {
     {#if progress || message}<p role="status" class="text-sm [overflow-wrap:anywhere]">{progress || message}</p>{/if}
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
-      <p class="text-sm">Choisis un autre fichier. Le Studio reconnaît les sauvegardes complètes <b>.studio-local</b> et les films <b>.studio</b>.</p>
+      <p class="text-sm">Choisis un autre fichier. Le Studio reconnaît les sauvegardes complètes <b>.clipclap</b> et les films <b>.studio</b>.</p>
     {/if}
     {#if !progress}
       {#if copy && !error}

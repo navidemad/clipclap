@@ -5,13 +5,15 @@ import { app, BrowserWindow } from 'electron';
 import '../../desktop/src/main.ts';
 
 const profil = app.getPath('userData');
+// Une ouverture depuis le Finder peut activer l’application sans donner le focus à une fenêtre.
+if (process.platform === 'darwin') app.once('did-become-active', () => writeFileSync(join(profil, 'activation'), String(process.pid)));
 const sortie = join(profil, 'sortie');
 mkdirSync(sortie, { recursive: true });
 app.setPath('downloads', sortie);
 const panne = setInterval(() => {
   if (!existsSync(join(profil, 'couper'))) return;
   clearInterval(panne);
-  const moteur = app.getAppMetrics().find((p) => p.name === 'Studio local · Moteur' && p.type === 'Utility');
+  const moteur = app.getAppMetrics().find((p) => p.name === 'ClipClap · Moteur' && p.type === 'Utility');
   if (!moteur) {
     writeFileSync(join(profil, 'diagnostic'), JSON.stringify(app.getAppMetrics().map((p) => [p.name, p.type])));
     return;

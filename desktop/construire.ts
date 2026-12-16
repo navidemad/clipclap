@@ -12,7 +12,7 @@ const outils = empreinteOutils(resolve(import.meta.dir, '..', 'scripts', 'acp'))
 const config = {
   ...(essai
     ? JSON.parse(readFileSync(essai, 'utf8'))
-    : { depot: 'https://github.com/navidemad/studio-tiktok', cles: CLES, delai: 20_000, intervalle: 30 * 60_000 }),
+    : { depot: 'https://github.com/navidemad/clipclap', cles: CLES, delai: 20_000, intervalle: 30 * 60_000 }),
   outils,
 };
 if (essai) console.warn(`Construction d’essai : mises à jour depuis ${config.depot}`);

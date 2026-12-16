@@ -45,7 +45,8 @@ jobs:
       - name: Vérifier le Studio et ses parcours Electron
         if: *suite
         id: suite
-        run: xvfb-run -a bun run ci
+        # Garder aussi la couverture des fenêtres ordinaires et du focus sur l’écran virtuel.
+        run: STUDIO_VISIBLE=1 xvfb-run -a bun run ci
       - name: Conserver les diagnostics Electron
         if: failure() && steps.suite.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -205,7 +205,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   <main id="main" tabindex="-1" class="min-w-0 flex-1 px-10 pt-7 pb-16">
     <div class="mx-auto grid max-w-[1180px] gap-6">
       <header class="flex flex-wrap items-center justify-between gap-4">
-        <h1 {title} class="min-w-0 grow basis-36 truncate text-2xl font-semibold tracking-tight text-fg break-words">{ready ? title : 'Studio local'}</h1>
+        <h1 {title} class="min-w-0 grow basis-36 truncate text-2xl font-semibold tracking-tight text-fg break-words">{ready ? title : 'ClipClap'}</h1>
         {#if ready && (view === 'create' || (view === 'prod' && production.pkg))}
           <div class="flex flex-wrap items-center gap-3">
             {#if view === 'prod' && production.pkg}

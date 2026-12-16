@@ -6,6 +6,7 @@ import type { FilmFiles } from '@/lib/backup';
 import { unpackFilm } from '@/lib/backup';
 import { type Preview, previewPackage } from '@/lib/parse';
 import { modKey } from '@/lib/platform';
+import { BACKUP_ACCEPT, isBackup } from '@/lib/studioArchive';
 import { durationLabel, sceneCount } from '@/lib/text';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
@@ -66,7 +67,7 @@ function onpaste(e: ClipboardEvent) {
 }
 export async function readFile(file: File) {
   if (saving) return;
-  if (/\.studio-local$/i.test(file.name)) {
+  if (isBackup(file.name)) {
     if (!onstudio) {
       open = true;
       error = 'Ouvre cette sauvegarde dans le Studio.';
@@ -98,7 +99,7 @@ export async function readFile(file: File) {
   }
 }
 let dragging = $state(false);
-const packageFile = /\.(html?|md|markdown|txt|studio|studio-local)$/i;
+const packageFile = /\.(html?|md|markdown|txt|studio|clipclap|studio-local)$/i;
 function drag(e: DragEvent) {
   e.preventDefault();
   const data = e.dataTransfer;
@@ -222,7 +223,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
       </footer>
     {:else}
       <label for="importText" class="text-fg-muted">
-        Colle la réponse complète de l’IA ({modKey()} + V) ou dépose un fichier .md, .html, .txt ou une sauvegarde. Le Studio reconnaît un film (.studio) et une sauvegarde complète (.studio-local). Tu vérifieras le contenu avant de confirmer.
+        Colle la réponse complète de l’IA ({modKey()} + V) ou dépose un fichier .md, .html, .txt ou une sauvegarde. Le Studio reconnaît un film (.studio) et une sauvegarde complète (.clipclap). Tu vérifieras le contenu avant de confirmer.
       </label>
       <textarea
         id="importText"
@@ -249,7 +250,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
         <Notice tone="danger" id="importErr"><p>{pv.error} Corrige le texte ci-dessus ou colle une nouvelle version.</p></Notice>
       {/if}
       <footer class={dialogActions}>
-        <input bind:this={picker} type="file" accept=".html,.htm,.md,.markdown,.txt,.studio,.studio-local" hidden onchange={onfile} />
+        <input bind:this={picker} type="file" accept={`.html,.htm,.md,.markdown,.txt,.studio,${BACKUP_ACCEPT}`} hidden onchange={onfile} />
         <Button variant="secondary" onclick={() => picker?.click()}><Upload size={16} aria-hidden="true" />Choisir un fichier</Button>
         <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du package"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>
       </footer>

@@ -1,4 +1,4 @@
-# AGENTS.md — Studio local
+# AGENTS.md — ClipClap
 
 Consignes pour tout agent de code (Claude Code, Codex…) qui travaille dans ce dépôt.
 `CLAUDE.md` est un lien symbolique vers ce fichier, et `.claude/skills` pointe sur `.agents/skills` :
@@ -8,7 +8,7 @@ L’introduction du README présente le studio aux utilisateurs et `SETUP.md` le
 
 ## Projet
 
-Application de bureau « Studio local » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
+Application de bureau « ClipClap » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
 à refaire une vidéo TikTok virale avec des personnages IA (fruits, parfums, objets humanoïdes…).
 Vite construit le Studio, le Kit, l’atelier de production et la transcription dans `.output/studio`. Electron les sert depuis
 `desktop/` sous `studio://app`. L'ancienne extension reste figée dans le dépôt privé d'origine : on ne la maintient plus ici.
@@ -73,8 +73,11 @@ bun run test:electron  # après build et `bun run --cwd=desktop build` : le stud
 bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)
 ```
 
-Avant de pousser, lance `bun run ci` dans le worktree et vérifie son résultat. La commande installe les dépendances
-avec les verrous, lance le lint, les contrôles de types et Vitest, construit et vérifie le contenu et la coquille,
+Pendant les retouches, cible les tests utiles (exemples dans « Tests »). Avant de pousser, vérifie la suite
+complète une seule fois sur l’état final du worktree. Choisis `bun run ci`, ou directement `bun run ci:mac`
+après commit si la qualification Mac s’applique. Cette dernière inclut `bun run ci` dans une copie isolée.
+N’enchaîne pas les deux. La suite installe les dépendances avec les verrous, lance le lint, les contrôles de types
+et Vitest, construit et vérifie le contenu et la coquille,
 puis exécute les tests Electron et tous les parcours. En cas d’échec, corrige puis rejoue la suite.
 Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
 Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
@@ -133,6 +136,17 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   les composants restent minces.
 - Ce qui ne se teste pas hors de l’app installée (notifications, dossier choisi) se signale dans la PR,
   rubrique « Pas vérifié ».
+- Pendant le développement, cible un fichier Vitest (`bun run test test/parse.test.js`) ou un scénario.
+  Pour Electron, construis une fois avec `bun run build` et `bun run --cwd=desktop build`, puis reconstruis
+  uniquement la partie modifiée. Exemple : `node --test --test-name-pattern='le zoom du contenu' test/electron/studio.mjs`.
+  Vérifie le nom et le nombre de tests exécutés. Un filtre sans résultat peut sortir en succès.
+- Les essais restent en arrière-plan par défaut. Réserve `STUDIO_VISIBLE=1` au débogage visible demandé.
+  Utilise `lancerElectron` de `test/electron/lancement.mjs` pour tout nouveau parcours. Vérifié le 16 décembre 2026
+  sur Mac, le zoom au clavier et les captures fonctionnent même avec une fenêtre masquée et non activable.
+  Seuls les tests de réouverture utilisent `reouverture: true` pour vérifier la visibilité native sans prendre le focus.
+  La CI Linux garde les fenêtres ordinaires sur l’écran virtuel Xvfb.
+  Vérifié le 16 décembre 2026, `open -a` active le paquet sur Mac même sans fenêtre visible. Garder `open -g -a`
+  dans le test d’association de fichiers.
 - `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
 - Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
@@ -171,8 +185,16 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - La page ne transmet jamais un chemin absolu ni un programme : la coquille choisit les dossiers et refuse les appels
   qui ne viennent pas du cadre principal de sa fenêtre.
 - Déclarer toute commande de `window.studio` dans `src/lib/platform/contrat.ts`, valider ses arguments côté bureau et tester le refus.
-- Le dossier de données s'appelle `Studio local app` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows) :
-  `Studio local` appartient à l'installateur de l'extension (liaison ACP, programme de mise à jour).
+- Le dossier de données s'appelle `ClipClap` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows).
+  Vérifié le 16 décembre 2026, `desktop/src/donnees.ts` renomme au premier lancement l'ancien `Studio local app`
+  (nom d'avant ClipClap). Les médias y sont rangés par chemin relatif et la liaison recrée son lien quand les chemins changent.
+- Depuis le passage à ClipClap (`productName`, `appId` `fr.clipclap.app`, `ClipClap.app`, fichiers `ClipClap-<version>-…`),
+  les versions « Studio local » déjà installées ne se mettent plus à jour seules : `preparerMac` refuse un autre nom de bundle
+  ou d'identifiant. Seule la base IndexedDB `studio-local` garde l'ancien nom : c'est celle des anciens profils, que
+  `src/lib/db.ts` copie une fois dans SQLite. Les sauvegardes s'écrivent en `.clipclap` au format `clipclap/1` ;
+  l'extension `.studio-local` et le format `studio-local/1` se restaurent toujours. Vérifié le 16 décembre 2026,
+  `desktop/outils/video/NOTICE.txt` nomme ClipClap : l'empreinte des outils a changé, la prochaine release assemble
+  et publie un nouveau lot d'outils.
 
 ### Migration des projets (vérifié le 16 décembre 2026)
 
@@ -189,6 +211,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 ### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
 
+- Vérifié le 16 décembre 2026, le dépôt s'appelle `navidemad/clipclap` (ex `studio-tiktok`, dont GitHub redirige
+  les liens git et de release, pas la page). La page de téléchargement `navidemad.github.io/clipclap` est servie
+  en mode « legacy » depuis la branche `codex/studio-pages`, copie manuelle du contenu de `site/` : fusionner `site/`
+  sur main ne la met pas en ligne. `site/telechargement.js` compare `browser_download_url` à l'adresse du dépôt :
+  après un renommage, la page publiée n'affiche plus que le lien de secours tant que cette branche n'est pas mise à jour.
 - Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
   commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
   dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.
@@ -217,7 +244,8 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   un index non signé, une version égale ou plus ancienne, un fichier dont la taille ou l'empreinte diffère.
 - La version prête s'installe à la fermeture (SIGTERM sous Mac, WM_CLOSE sous Windows déclenchent `will-quit`).
   Pour modifier `desktop/src/mise-a-jour.ts`, `installer.ts` ou `index-signe.ts`, relancer l'essai de bout en bout :
-  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts` (deux constructions, environ 3 minutes sur Mac).
+  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts`. Seuls les deux installateurs jetables
+  de cet essai sont sans compression. Conserver la compression des paquets de distribution.
 
 ### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
 

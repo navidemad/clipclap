@@ -434,7 +434,7 @@ Jamais tronqué. Jamais résumé. Jamais de "[suit la même structure]". Jamais 
 
 Jamais une scène avant que toutes les planches de référence soient livrées.
 
-## 🧩 TITRES DU PACKAGE — LUS PAR LE STUDIO LOCAL (VERROUILLÉS)
+## 🧩 TITRES DU PACKAGE — LUS PAR LE STUDIO (VERROUILLÉS)
 
 L'outil de production lit le package à partir de ses titres : ces titres sont un contrat, recopiés tels quels (en Markdown : # / ## / ###, même si le chat les affiche un niveau plus bas). Les emojis sont libres, les mots en capitales ne changent pas. Écris chaque champ de fiche sur sa propre ligne, en gardant les sauts de ligne visibles dans le chat.
 

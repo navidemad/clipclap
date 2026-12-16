@@ -5,7 +5,7 @@ const controle = (texte: string) => [...texte].some((c) => (c.codePointAt(0) ?? 
 const RESERVES = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(\..*)?$/i;
 
 /**
- * Découpe un chemin relatif venu de la page (« Studio local/Mon film/01.png »).
+ * Découpe un chemin relatif venu de la page (« Studio/Mon film/01.png »).
  * Refuse tout ce qui pourrait sortir du dossier visé ou viser un fichier spécial, sous Mac comme sous Windows :
  * absolu, `..`, antislash, deux-points (lecteur ou flux alternatif), caractères de contrôle, noms réservés.
  */
