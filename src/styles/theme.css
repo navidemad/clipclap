@@ -50,6 +50,8 @@
   --color-spark: #ff9e6b;
   --color-on-accent: #0a0911;
   --background-image-drama: linear-gradient(112deg in oklch, var(--color-accent), var(--color-spark));
+  /* Halo du bouton « Nouveau projet », seule lueur de l'interface (DESIGN.md, section 6). */
+  --shadow-halo: 0 0 12px color-mix(in oklab, var(--color-link) 45%, transparent);
   --color-disabled-bg: #0d0b15;
   --color-disabled-fg: #a49ebf;
 
