@@ -52,7 +52,7 @@ const rail: [keyof typeof ICONS, string][] = [
 ];
 </script>
 
-<figure class="m-0 grid gap-0 overflow-hidden rounded-[26px] bg-black ring-1 ring-line" style:width="{width}px" aria-label="Aperçu sur téléphone">
+<figure class="m-0 grid gap-0 overflow-hidden rounded-[26px] bg-black ring-1 ring-border-strong" style:width="{width}px" aria-label="Aperçu sur téléphone">
   <div class="relative aspect-[9/16] overflow-hidden bg-sunk [container-type:size]">
     <div class="absolute inset-0 [&>img]:size-full [&>img]:object-cover [&>video]:size-full [&>video]:object-cover">
       {@render children?.()}
@@ -100,9 +100,9 @@ const rail: [keyof typeof ICONS, string][] = [
     {#if safe}
       <!-- Zones approximatives couvertes par l'interface : ce qui s'y trouve risque d'être caché -->
       <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div class="absolute inset-x-0 top-0 bg-err/35" style:height="{Z.top}%"></div>
-        <div class="absolute right-0 bg-err/35" style:top="{Z.rightFrom}%" style:bottom="{100 - Z.rightTo}%" style:width="{Z.right}%"></div>
-        <div class="absolute inset-x-0 bottom-0 bg-err/35" style:height="{Z.bottom}%"></div>
+        <div class="absolute inset-x-0 top-0 bg-danger/35" style:height="{Z.top}%"></div>
+        <div class="absolute right-0 bg-danger/35" style:top="{Z.rightFrom}%" style:bottom="{100 - Z.rightTo}%" style:width="{Z.right}%"></div>
+        <div class="absolute inset-x-0 bottom-0 bg-danger/35" style:height="{Z.bottom}%"></div>
       </div>
     {/if}
   </div>

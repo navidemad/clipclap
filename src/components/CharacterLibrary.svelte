@@ -44,21 +44,21 @@ function filter(name: string) {
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h3 class="flex items-center gap-2 text-lg font-semibold"><Library size={21} class="text-accent" aria-hidden="true" />Bibliothèque de personnages</h3>
     <label class="relative min-w-44 flex-1 max-w-64">
-      <Search size={16} aria-hidden="true" class="absolute top-1/2 left-3 -translate-y-1/2 text-mut" />
+      <Search size={16} aria-hidden="true" class="absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" />
       <input type="search" bind:value={query} oninput={() => grid.scrollTop = 0} class="{field} pl-9 text-xs" aria-label="Rechercher un style" placeholder="Rechercher un style…" />
     </label>
   </div>
   <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrer par famille">
     {#each [{name: '', label: 'Tous'}, ...families] as group (group.name)}
-      <button type="button" class="flex min-h-8 items-center gap-1 rounded-full border border-line bg-input px-2 text-xs font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-acc-soft aria-pressed:text-accent-hover"
+      <button type="button" class="flex min-h-8 items-center gap-1 rounded-full border border-border-strong bg-input px-2 text-xs font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-hover"
         aria-pressed={family === group.name} onclick={() => filter(group.name)}>
         {#if family === group.name}<Check size={14} aria-hidden="true" />{/if}{group.label}
       </button>
     {/each}
   </div>
-  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs">
-    <p class="text-mut" aria-live="polite">{results.length} style{results.length > 1 ? 's' : ''}{results.length < styles.length ? ` sur ${styles.length}` : ''}{results.length ? ' · Clique pour choisir' : ''}</p>
-    <button type="button" class="flex items-center gap-1.5 font-semibold text-acc hover:underline disabled:text-mut" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={ondescribe}>
+  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-strong pt-3 text-xs">
+    <p class="text-fg-muted" aria-live="polite">{results.length} style{results.length > 1 ? 's' : ''}{results.length < styles.length ? ` sur ${styles.length}` : ''}{results.length ? ' · Clique pour choisir' : ''}</p>
+    <button type="button" class="flex items-center gap-1.5 font-semibold text-link hover:underline disabled:text-fg-muted" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={ondescribe}>
       <PencilLine size={16} aria-hidden="true" />Décrire mon personnage
     </button>
   </div>
@@ -68,7 +68,7 @@ function filter(name: string) {
     {#each results as style (style.id)}
       {@const selected = value === style.id}
       <div class="group/tile relative min-w-0 {style.portrait ? '' : 'col-span-2'}">
-        <button type="button" class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-line bg-panel text-left hover:border-accent aria-pressed:border-magenta aria-pressed:bg-acc-soft aria-pressed:ring-2 aria-pressed:ring-magenta"
+        <button type="button" class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-magenta aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-magenta"
           aria-pressed={selected} title={busy || style.text} disabled={!!busy} onclick={() => onpick(style.id)}>
           <img src={style.image} alt="" loading="lazy" class="w-full {boardsOnly ? 'h-[27cqw]' : 'h-[26cqw] @min-[610px]:h-[19cqw]'} {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
           <span class="my-auto p-2 text-xs leading-tight font-semibold wrap-anywhere">{style.name}</span>
@@ -77,7 +77,7 @@ function filter(name: string) {
           {/if}
         </button>
         <button type="button" aria-label="Agrandir {style.name}" aria-haspopup="dialog" onclick={() => show(style)}
-          class="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-sunk/85 text-ink opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:text-acc">
+          class="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-sunk/85 text-fg opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:text-link">
           <ZoomIn size={17} aria-hidden="true" />
         </button>
       </div>
@@ -91,7 +91,7 @@ function filter(name: string) {
 </section>
 
 <dialog bind:this={dialog} aria-label={preview?.name} onclick={(e) => { if (e.target === dialog) dialog.close(); }}
-  class="m-auto w-full max-w-[880px] rounded-2xl bg-panel p-0 text-ink backdrop:bg-black/60">
+  class="m-auto w-full max-w-[880px] rounded-2xl bg-raised p-0 text-fg backdrop:bg-black/60">
   <div class="grid gap-4 p-5">
     <header class="flex items-center justify-between gap-2">
       <h2 class="text-lg font-semibold">{preview?.name} · {preview?.group}</h2>
@@ -102,7 +102,7 @@ function filter(name: string) {
       <img src={current.image} alt="Exemple de {current.name}" class="mx-auto max-h-[50vh] max-w-full rounded-control object-contain" />
       <p class="text-sm">{current.prompt}</p>
       <footer class="flex items-center justify-between gap-3">
-        <span class="text-xs text-mut">Seule la description du style sera envoyée.</span>
+        <span class="text-xs text-fg-muted">Seule la description du style sera envoyée.</span>
         {#if current.id === value}
           <Button onclick={() => dialog.close()}>Retour à la bibliothèque</Button>
         {:else}

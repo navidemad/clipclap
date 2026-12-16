@@ -72,7 +72,7 @@ async function restore() {
   <div class="grid gap-4">
     <h2 id="tTransfer" class="text-lg font-semibold">Sauvegarde complète</h2>
     <p role="status" aria-live="polite" class="text-sm [overflow-wrap:anywhere]">{progress || message}</p>
-    {#if error}<p class="text-err" role="alert">{error}</p>{/if}
+    {#if error}<p class="text-danger" role="alert">{error}</p>{/if}
     {#if !progress}
       {#if copy && !error}
         {#if empty}

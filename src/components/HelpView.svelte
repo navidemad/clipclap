@@ -5,7 +5,8 @@ import type { LogFilter } from '@/lib/logs/filterLogs';
 import { production, projects } from '@/lib/production.svelte';
 import EtatBureau from './EtatBureau.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
-import { btn, card } from './ui';
+import { card } from './ui';
+import Button from './ui/Button.svelte';
 
 let { ouvrir }: { ouvrir: (cle: string) => void } = $props();
 const espace = window.studio?.bureau?.espace();
@@ -40,7 +41,7 @@ const outils = $derived(desktop.outils);
       {/if}
       <div class="flex flex-wrap gap-2">
         {#each comptes as [agent, nom] (agent)}
-          <button type="button" class={btn} disabled={!desktop.prets} title={desktop.prets ? undefined : 'Disponible une fois les outils IA installés'} onclick={() => desktop.connecter(agent)}>Connecter {nom}</button>
+          <Button disabled={!desktop.prets} title={desktop.prets ? undefined : 'Disponible une fois les outils IA installés'} onclick={() => desktop.connecter(agent)}>Connecter {nom}</Button>
         {/each}
       </div>
     {:else}

@@ -6,7 +6,7 @@ const labels = ['Source', 'Adaptation', 'Production', 'Montage'];
 const segment = 'flex items-center gap-1.5 rounded-control border px-2.5 py-2';
 </script>
 
-<ol aria-label="Étapes du film" class="inline-flex items-center gap-1 rounded-xl border border-border-subtle bg-surface p-1 text-xs">
+<ol aria-label="Étapes du film" class="inline-flex items-center gap-1 rounded-card border border-border-subtle bg-surface p-1 text-xs">
   {#each labels as name, i (name)}
     <li aria-current={i === current ? 'step' : undefined}>
       {#if i < current}

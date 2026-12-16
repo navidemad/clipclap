@@ -31,7 +31,10 @@ src/
   entrypoints/atelier.svelte.ts   production sans la fenêtre du Studio
   entrypoints/transcription.ts    transcription isolée avec Whisper
   components/           écrans Svelte (App, Sidebar, CreateView, ProduceView, SettingsView, HelpView…)
-  components/ui.ts      classes partagées des contrôles (btn, btnPri, card, field…)
+  components/produce/   blocs de l'écran Produire (avancement, à régler, inspecteur de scène, livrables…)
+  components/create/    blocs de l'écran Créer (source, transcription, choix d'adaptation, proposition)
+  components/ui/        primitives : Button, FileButton, Switch, StatusBadge (seules à porter couleur et rayon d'un contrôle)
+  components/ui.ts      classes des éléments natifs (field, card, label, hint, segment)
   components/Kit.svelte page Kit UI (entrypoints/kit) : tous les composants, à tenir à jour
   lib/                  logique sans interface : parse.ts (package), production.svelte.ts, draft.svelte.ts,
                         acp.ts (liaison locale), tiktok.ts, montage.ts,
@@ -82,7 +85,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 
 - **Texte de l'interface en français**, au tutoiement, en mots simples (l'utilisateur n'est pas développeur).
   Un bouton dit ce qu'il fait ; une erreur dit quoi faire. Voir DESIGN.md, « Texte ».
-- **Une seule action principale** (`btnPri`) visible par écran ou par carte. Jamais un état porté par la couleur seule.
+- **Une seule action principale** (`<Button variant="primary">`) visible par écran ou par carte. Jamais un état porté par la couleur seule.
 - **Pas de HTML venu de l'extérieur** : description TikTok, réponses de Claude, contenu des pages pilotées sont du texte.
   `{@html}` n'est permis qu'avec `renderMd()` (`src/lib/text.ts`), qui échappe tout avant de mettre en forme.
   La page du studio a accès au pont Electron : une injection y est grave.
