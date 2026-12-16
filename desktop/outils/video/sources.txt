@@ -1,0 +1,8 @@
+8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac ffmpeg.tar.xz https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
+87c7f1f8699b91e89f773f7dcfa505b044e1dae67f62a55d4e29c3afdcac4fb8 freetype.tar.gz https://codeload.github.com/freetype/freetype/tar.gz/refs/tags/VER-2-15-0
+01f15887e32a9d84503121e2da031f166ac07ca8e0c350aef2dbbeaad0f75b1d fribidi.tar.gz https://codeload.github.com/fribidi/fribidi/tar.gz/refs/tags/v1.0.18
+4e0a74d85b38a5ade5e4556e00d07fbfb9fa6b0ef24816949d46518fea89e2df harfbuzz.tar.gz https://codeload.github.com/harfbuzz/harfbuzz/tar.gz/refs/tags/15.2.0
+fa286fc9ee1ba3b932703a3df7b8474d01dc8abe29ec69b6fa68781dc4bf7acc libass.tar.gz https://codeload.github.com/libass/libass/tar.gz/refs/tags/0.17.5
+1020f184046187baa2985dbde38e0691f49c44088bca7a1842b0236c6081dc0a libvpx.tar.gz https://codeload.github.com/webmproject/libvpx/tar.gz/refs/tags/v1.17.0
+d0967a1348c85dfde363bb52610403be898171493100561efa0dd05d5fd1ae50 x264.tar.gz https://codeload.github.com/mirror/x264/tar.gz/0480cb05fa188d37ae87e8f4fd8f1aea3711f7ee
+b99a0b86c0ba9360ec7e78c4f1e43b1cbdf1e6936c8fa0f6835c0cd694a495a1 zlib.tar.gz https://codeload.github.com/madler/zlib/tar.gz/refs/tags/v1.3.2
