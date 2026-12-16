@@ -2,13 +2,18 @@
 import Check from '@lucide/svelte/icons/check';
 import Copy from '@lucide/svelte/icons/copy';
 import { draft } from '@/lib/draft.svelte';
-import { toast } from '@/lib/feedback.svelte';
+import { reportIssue } from '@/lib/feedback.svelte';
 import Adaptation from '../Adaptation.svelte';
 import { segment, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
 
 // Les choix d'adaptation et la demande à l'IA : l'action principale de Créer tant qu'il n'y a pas de proposition.
-let { chat, writer, writingStatus }: { /** Une proposition existe déjà */ chat: boolean; writer: string; writingStatus: string } = $props();
+let {
+  chat,
+  writer,
+  writingStatus,
+  besideVideo = false,
+}: { besideVideo?: boolean /** Une proposition existe déjà */; chat: boolean; writer: string; writingStatus: string } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const canAsk = $derived(draft.canAsk());
@@ -24,9 +29,10 @@ $effect(() => {
   const timer = setTimeout(() => (copied = false), 2000);
   return () => clearTimeout(timer);
 });
-const save = () => draft.save().catch(() => toast('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
 </script>
 
+{#snippet mode()}
 <div class="grid justify-items-start gap-2">
   <div role="group" aria-label="Comment adapter la vidéo ?" class={segmentGroup}>
     {#each [false, true] as choice (choice)}
@@ -40,7 +46,9 @@ const save = () => draft.save().catch(() => toast('Brouillon non enregistré. V�
     ? 'Garde la trame et la chute. Choisis entre trois idées inédites.'
     : 'Garde l’histoire, l’accroche et la chute. Donne un nouveau look aux personnages.'}</p>
 </div>
-<Adaptation bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} bind:options={draft.d.options}
+{/snippet}
+{#if !besideVideo}{@render mode()}{/if}
+<Adaptation besideVideo={besideVideo ? mode : undefined} bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} bind:options={draft.d.options}
   bind:changes={draft.d.changes} busy={dis ? draft.status : undefined} onchange={save}>
   {#snippet actions()}
     {#if chat}

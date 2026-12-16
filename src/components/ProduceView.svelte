@@ -87,7 +87,7 @@ const jobOf = (id: string) => J.find((j) => j.id === id);
 const pill = (id: string) => {
   const j = jobOf(id);
   const s = j ? production.st(j) : undefined;
-  return stateOf(!!j, !!j && !!production.ready[j.out], s?.st, s?.pendingResult);
+  return stateOf(!!j, !!j && !!production.ready[j.out], s?.st, s?.pendingResult, s?.collectionFailed);
 };
 let review = $state<QualityReview>();
 const quality = new Quality();
@@ -193,7 +193,8 @@ function show(j: Job) {
         <SceneInspector {scene} {alerts} late={!!late} {onview} onhistory={(j) => (historyJob = j)} />
       {/if}
 
-    <section class="{card} col-start-1 grid min-w-0 gap-3" aria-label="Finitions">
+    <section class="{card} col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
+      <h2 id="tFinish" class="text-lg font-semibold">Finitions</h2>
   {#key P.id}
     <DialogueCheck scenes={P.scenes} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
   {/key}
@@ -203,6 +204,9 @@ function show(j: Job) {
         onretry={production.running || production.blockedReason(3) || rendu?.etape || production.progress.montage ? undefined : n => production.runOne(`vid:${n}`)}
         onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
     {/key}
+    {#if reviewed.some(c=>c.url && c.line)}
+      <p class="text-xs text-fg-muted">Pour le calage et la vérification des dialogues, ClipClap écoute le français sur ton ordinateur. La première écoute télécharge le modèle.</p>
+    {/if}
   {/if}
     </section>
     <Deliverables {chars} {mini} late={!!late} {outLabel} {onview} />

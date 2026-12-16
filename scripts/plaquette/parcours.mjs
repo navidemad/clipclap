@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 
+import { filmLong } from '../../test/fixtures/film-long.mjs';
+
 const fixture = (nom) => readFileSync(`test/fixtures/${nom}.md`, 'utf8');
 
 export async function parcours(page, photo) {
@@ -93,9 +95,15 @@ export async function parcours(page, photo) {
   const panneau = page.locator('details[aria-label="À régler"]');
   await panneau.locator('summary').waitFor();
   if (await panneau.evaluate((el) => el.open)) await panneau.locator('summary').click();
-  await photo('P01', 'Vidéo à récupérer', 'produce/ProduceStatus', bouton(/^Récupérer : Vidéo/));
+  await photo(
+    'P01',
+    'Vidéo à récupérer',
+    'produce/ProduceStatus',
+    page.getByRole('region', { name: 'Avancement' }).getByRole('button', { name: /^Récupérer la vidéo/ }),
+  );
   await page.locator('summary').filter({ hasText: 'À régler' }).click();
   await photo('P02', 'Blocages et reprises', 'produce/ProblemList', page.locator('details[open] summary').filter({ hasText: 'À régler' }));
+  await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
   await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
   await dialogue(/terminée 2 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
@@ -195,6 +203,35 @@ export async function parcours(page, photo) {
   await photo('D02', 'Installation des outils', 'HelpView', page.getByText(/installation des outils IA et de montage à 57/i));
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
+  await clic('Nouveau projet');
+  await clic('Importer un film ou un package');
+  await page.locator('#importText').fill(filmLong(fixture('conforme')));
+  await clic('Analyser le texte');
+  await clic('Importer ce package');
+  await page.locator('[aria-label="Scènes"] button').nth(11).waitFor();
+  await page.evaluate(async () => {
+    const id = await new Promise((resolve, reject) => {
+      const req = indexedDB.open('studio-local');
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const db = req.result;
+        const all = db.transaction('pkgs').objectStore('pkgs').getAll();
+        all.onsuccess = () => resolve(all.result.find((f) => f.scenes.length === 12)?.id);
+        all.onerror = () => reject(all.error);
+        db.close();
+      };
+    });
+    if (!id) throw new Error('Film de douze scènes absent');
+    await window.enregistrer([
+      ['media', id + ':char:MAELLE', await studioDemo.image('Maëlle')],
+      ['media', id + ':char:INES', await studioDemo.image('Inès')],
+      ['state', id, { jobs: { 'img:9': { st: 'err', err: 'Image non reçue. Réessaie cette scène.' } } }],
+    ]);
+  });
+  await accueil();
+  await clic(/^La Robe Volée en douze scènes/);
+  await clic('Voir la scène · Image de départ, scène 9');
+  await photo('P11', 'Film long · Scène 9 sur 12', 'FilmStrip', page.locator('#tScene').filter({ hasText: 'Scène 9' }));
   await page.goto('http://127.0.0.1/kit.html');
   await photo('D04', 'Kit de composants', 'Kit', '#kColors');
 }

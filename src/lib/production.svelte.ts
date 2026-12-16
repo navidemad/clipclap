@@ -12,7 +12,7 @@ import { takeKey, takeSource } from './takes';
 import { type FilmFiles, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import type { Draft } from './draft.svelte';
-import { log, notify, toast } from './feedback.svelte';
+import { log, notify, reportIssue, toast } from './feedback.svelte';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage } from './montage';
@@ -309,7 +309,7 @@ class Production {
     }
   }
   async chooseOutDir() {
-    if (!window.studio.dossier) return toast('Dans le Studio, choisis un dossier ou garde Téléchargements.');
+    if (!window.studio.dossier) return reportIssue('Dans le Studio, choisis un dossier ou garde Téléchargements.');
     try {
       const h = await window.studio.dossier.choisir();
       if (!h) return;
@@ -317,7 +317,7 @@ class Production {
       toast(`Dossier de sortie : ${h.name}`);
       log(`Dossier de sortie choisi : ${h.name}`);
     } catch {
-      toast('Choix impossible. Vérifie les droits du dossier puis réessaie.');
+      reportIssue('Choix impossible. Vérifie les droits du dossier puis réessaie.');
     }
   }
   async clearOutDir() {
@@ -806,11 +806,12 @@ class Production {
       if (!this.state.imagesApproved) return 'Valide les images en haut de la page.';
     }
   }
-  /** Même ordre que blockedReason. Un ajout manuel garde la demande, une génération exige de l’abandonner. */
-  missingImage(j: Job) {
-    if (j.group === 'char') return;
-    const missing = (step: number) => this.jobs.find((other) => this.steps[step].f(other) && !this.ready[other.out]);
-    return missing(1) ?? (j.kind === 'video' ? missing(2) : undefined);
+  // Une vidéo exige toutes les planches, les images de départ et la miniature.
+  missingImages(j: Job) {
+    if (j.group === 'char') return [];
+    return this.jobs.filter(
+      (other) => !this.ready[other.out] && (this.steps[1].f(other) || (j.kind === 'video' && this.steps[2].f(other))),
+    );
   }
   blockedJob(j: Job) {
     return this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
@@ -902,7 +903,7 @@ class Production {
   occupied = false;
   private async exclusive<T>(action: () => Promise<T>) {
     if (this.occupied) {
-      toast("Attends la fin de l'opération en cours avant de continuer.");
+      reportIssue("Attends la fin de l'opération en cours avant de continuer.", this.pkg?.id);
       return;
     }
     this.deliveryError = '';
@@ -922,7 +923,7 @@ class Production {
     return this.exclusive(async () => {
       if (this.running || !this.steps[n]) return;
       const reason = this.blockedReason(n);
-      if (reason) return toast(reason);
+      if (reason) return reportIssue(reason, this.pkg?.id);
       if (window.studio?.travaux && (n === 1 || n === 2 || n === 3)) return this.confier({ etape: n });
       if (n === 3) await this.dirReady();
       const step = this.steps[n];
@@ -982,12 +983,12 @@ class Production {
       const j = this.jobs.find((x) => x.id === id);
       if (!j || this.running) return;
       const reason = this.blockedJob(j);
-      if (reason) return toast(reason);
+      if (reason) return reportIssue(reason, this.pkg?.id);
       if (window.studio?.travaux) return this.confier({ tache: id, recuperer: false });
       if (j.kind === 'video') await this.dirReady();
       const r = await this.readyState(j);
       if (!r.ok) {
-        toast(r.blocked || 'Ajoute les images manquantes.');
+        reportIssue(r.blocked || 'Ajoute les images manquantes.', this.pkg?.id);
         return;
       }
       this.running = true;
@@ -1028,11 +1029,8 @@ class Production {
         await this.storeMedia(j, blob, true);
         count++;
       }
-      toast(
-        count
-          ? `Planches copiées : ${count}. Vérifie les personnages avant de continuer.`
-          : 'Aucune planche manquante de même nom. Choisis un autre film.',
-      );
+      if (count) toast(`Planches copiées : ${count}. Vérifie les personnages avant de continuer.`);
+      else reportIssue('Aucune planche manquante de même nom. Choisis un autre film.', this.pkg?.id);
     });
   }
   async replaceMedia(k: string, f: File | Blob | undefined) {
@@ -1441,7 +1439,7 @@ class Production {
     const save = async (activate: boolean) => {
       const pv = previewPackage(input);
       if (!pv.ok) {
-        toast(pv.error);
+        reportIssue(pv.error);
         return null;
       }
       const { src, pkg: p } = pv;

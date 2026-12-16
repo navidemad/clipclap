@@ -6,7 +6,7 @@ import { type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
 import { attendreEcritures, commit, get, keys, projectNameKey, put, type StudioRow } from './db';
-import { log, toast } from './feedback.svelte';
+import { log, reportIssue, toast } from './feedback.svelte';
 import { capture, type Frame, keyFrames } from './frames';
 import type { MediaProgress } from './mediaProgress';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
@@ -199,8 +199,8 @@ class DraftStore {
       this.status = '';
     } catch (e) {
       this.status = '';
-      toast(errText(e));
-      log(`Assistant : ${errText(e)}`, true);
+      if (this.stop) toast('Opération arrêtée.');
+      else reportIssue(errText(e));
     } finally {
       this.live = null;
       this.writingRequest = undefined;
@@ -210,7 +210,7 @@ class DraftStore {
   abort() {
     this.stop = true;
     this.transcription?.abort();
-    if (this.asr && !this.asr.saving) void window.studio?.transcription?.annuler(this.d.id).catch((e) => toast(cause(e).message));
+    if (this.asr && !this.asr.saving) void window.studio?.transcription?.annuler(this.d.id).catch((e) => reportIssue(cause(e).message));
     this.writingRequest?.abort();
     this.tiktokRequest?.abort();
   }
@@ -218,7 +218,7 @@ class DraftStore {
   /* ---------- 1. TikTok ---------- */
   async fetchTikTok(url: string, autoTranscribe = false) {
     if (!TT.test(url)) {
-      toast('Colle un lien TikTok (https://www.tiktok.com/@…/video/…)');
+      reportIssue('Colle un lien TikTok (https://www.tiktok.com/@…/video/…)');
       return;
     }
     let needsSpeech = false;
@@ -256,7 +256,7 @@ class DraftStore {
           read = await readTikTok(url, index + 1, signal);
         }
         await this.publishSource(d, null);
-        toast('Vidéo non téléchargée. Enregistre-la depuis TikTok et dépose le MP4 ici.');
+        reportIssue('Vidéo non téléchargée. Enregistre-la depuis TikTok et dépose le MP4 ici.');
       } finally {
         this.tiktokRequest = undefined;
       }
@@ -650,7 +650,7 @@ class DraftStore {
   }
   async startAdaptation() {
     if (!this.canAsk()) {
-      toast('Ajoute la transcription ou coche les images à envoyer.');
+      reportIssue('Ajoute la transcription ou coche les images à envoyer.');
       return;
     }
     const task = writingTask('adaptationWriter');
@@ -724,7 +724,7 @@ class DraftStore {
       this.d.phase = 'done';
       imported = production.pkg?.id === id;
       await loadProjects();
-      if (!packageComplete(p)) toast(`Importé, mais le package semble incomplet (${p.scenes.length} scènes) : vérifie-le`);
+      if (!packageComplete(p)) reportIssue(`Importé, mais le package semble incomplet (${p.scenes.length} scènes) : vérifie-le`);
     });
     return imported;
   }
@@ -764,7 +764,7 @@ class DraftStore {
       toast('Message copié. Si tu travailles à la main, joins le fichier de consignes metaprompt.txt.');
       return true;
     } catch {
-      toast('Copie refusée. Autorise le presse-papiers, puis réessaie.');
+      reportIssue('Copie refusée. Autorise le presse-papiers, puis réessaie.');
       return false;
     }
   }

@@ -20,6 +20,8 @@ const chat = $derived(D.turns.length > 0);
 const writer = $derived(writerName(settings.adaptationWriter));
 let sourceVideo = $state<HTMLVideoElement>();
 let manual = $state(false);
+// Avec une vidéo, les six images clés allongent la colonne de gauche.
+const besideVideo = $derived(!!draft.videoUrl && !chat && !draft.live);
 const first = $derived(!manual && !draft.hasContent());
 async function startText() {
   manual = true;
@@ -74,7 +76,9 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
 {:else}
 <div class="grid gap-5">
   <div class="grid grid-cols-[minmax(320px,28%)_minmax(0,1fr)] items-start gap-5">
-    <SourcePanel {chat} {modelSize} bind:video={sourceVideo} bind:changing={changingSource} />
+    <div class={besideVideo ? 'row-span-2' : 'contents'}>
+      <SourcePanel {chat} {modelSize} bind:video={sourceVideo} bind:changing={changingSource} />
+    </div>
 
     <div class="grid min-w-0 grid-cols-1 gap-4">
       {#if chat}
@@ -98,6 +102,9 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
         </section>
       {/if}
     </div>
+    {#if besideVideo}
+      <AdaptChoices {chat} {writer} {writingStatus} besideVideo />
+    {/if}
   </div>
   {#if chat}
     <details class="{card} group min-w-0">
@@ -108,7 +115,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
       </summary>
       <div class="mt-3">{@render adapt()}</div>
     </details>
-  {:else}
+  {:else if !besideVideo}
     <section class="{card} grid gap-3.5">
       <h2 class="text-lg font-semibold">Ton adaptation</h2>
       {#if draft.live}

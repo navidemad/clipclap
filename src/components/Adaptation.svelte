@@ -13,7 +13,7 @@ import { type Direction, directions, instructions } from '@/lib/adaptation';
 import { characterStyle } from '@/lib/characterStyles';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CharacterLibrary from './CharacterLibrary.svelte';
-import { dialogActions, field, label } from './ui';
+import { card, dialogActions, field, label } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -25,6 +25,7 @@ let {
   busy,
   onchange,
   actions,
+  besideVideo,
 }: {
   styleId?: string;
   ctype?: string;
@@ -33,6 +34,7 @@ let {
   busy?: string;
   onchange?: () => void;
   actions?: Snippet;
+  besideVideo?: Snippet;
 } = $props();
 
 const selectedStyle = $derived(characterStyle(styleId));
@@ -60,10 +62,7 @@ function choose(ids: Direction[]) {
 }
 </script>
 
-<button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
-<div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-5">
-  <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
-  <div class="sticky top-3 grid min-w-0 grid-cols-1 gap-3">
+{#snippet choice()}
     <section class="flex min-h-24 items-center gap-3 rounded-card border border-accent/40 bg-accent-soft/50 p-3" aria-label="Personnage choisi" aria-live="polite">
       {#if selectedStyle}
         <img src={selectedStyle.image} class="max-h-20 max-w-24 rounded-md object-contain" alt="" />
@@ -88,8 +87,25 @@ function choose(ids: Direction[]) {
         </button>
       {/if}
     </section>
+{/snippet}
+
+{#if besideVideo}
+  <section class="{card} grid min-w-0 gap-3">
+    <h2 class="text-lg font-semibold">Ton adaptation</h2>
+    {@render besideVideo()}
+    {@render choice()}
+    {@render actions?.()}
+    <a class="justify-self-start text-sm text-link underline" href="#styleChoices">Changer de personnage ou de réglages</a>
+  </section>
+{/if}
+<div id="styleChoices" tabindex="-1" class={besideVideo ? card+' col-span-2 min-w-0 scroll-mt-4' : 'contents'}>
+<button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
+<div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-5">
+  <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
+  <div class="sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 grid-cols-1 gap-3">
+    {#if !besideVideo}{@render choice()}{/if}
     <div bind:this={optionsPanel} class="grid grid-cols-1 gap-3 rounded-card border border-border-strong bg-surface p-4">
-      {@render actions?.()}
+      {#if !besideVideo}{@render actions?.()}{/if}
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-lg font-semibold">Les réglages</h3>
         {#if options.length}
@@ -127,6 +143,7 @@ function choose(ids: Direction[]) {
       </details>
     </div>
   </div>
+</div>
 </div>
 
 <Dialog width="short" bind:element={description} aria-labelledby="describeTitle" onclick={(e) => { if (e.target === description) description?.close(); }}>

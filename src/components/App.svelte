@@ -3,15 +3,15 @@ import { onMount, tick } from 'svelte';
 import type { FilmFiles } from '@/lib/backup';
 import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
-import { activity, loadActivity, markRead, toast } from '@/lib/feedback.svelte';
+import { activity, loadActivity, markRead, reportIssue, toast } from '@/lib/feedback.svelte';
 import { loadProjects, production, projects } from '@/lib/production.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
 import { cleanTitle } from '@/lib/text';
 import ActivityDrawer from './ActivityDrawer.svelte';
+import Bandeau from './Bandeau.svelte';
 import CreateView from './CreateView.svelte';
 import FilmReview from './FilmReview.svelte';
-import FilmSteps from './FilmSteps.svelte';
 import HelpView from './HelpView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
@@ -80,6 +80,7 @@ const title = $derived(
           ? production.pkg?.title || 'Film sans titre'
           : cleanTitle(draft.d.desc, draft.d.url, draft.d.author) || (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
 );
+const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!production.pkg)));
 // Le brouillon et le film ouverts peuvent être deux projets différents.
 const step = $derived(
   view === 'create' ? (draft.d.phase === 'source' && !draft.live ? 0 : 1) : production.hasStep(3) && production.stepDone(3) ? 3 : 2,
@@ -97,6 +98,7 @@ $effect(() => {
     return () => modal.removeEventListener('close', focus);
   }
 });
+let bandeau = $state(0);
 $effect(() => {
   const go = (e: Event) => (view = (e as CustomEvent<View>).detail);
   window.addEventListener('studio:nav', go);
@@ -123,7 +125,7 @@ $effect(() => {
           if (!entree) return;
           const reponse = await fetch('/import/' + entree.id);
           if (!reponse.ok) {
-            toast('Fichier introuvable. Vérifie la sauvegarde et réessaie.');
+            reportIssue('Fichier introuvable. Vérifie la sauvegarde et réessaie.');
             continue;
           }
           attente = new File([await reponse.blob()], entree.nom);
@@ -143,14 +145,14 @@ $effect(() => {
     const cle = await bureau?.destination();
     if (!cle) return;
     if (document.querySelector('dialog[open]') || production.occupied || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
-      toast('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
+      reportIssue('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
       return;
     }
     if (!projects.list.some((p) => p.key === cle)) await loadProjects();
-    if (!projects.list.some((p) => p.key === cle)) return toast('Ce projet a été supprimé.');
+    if (!projects.list.some((p) => p.key === cle)) return reportIssue('Ce projet a été supprimé.');
     if (cle !== current) await openProject(cle);
   }
-  const signal = () => void ouvrir().catch(() => toast('Ouvre ton projet dans la liste des projets.'));
+  const signal = () => void ouvrir().catch(() => reportIssue('Ouvre ton projet dans la liste des projets.'));
   const retirer = bureau.ecouter(signal);
   signal();
   document.addEventListener('close', signal, true);
@@ -185,7 +187,7 @@ async function importText(text: string, files?: FilmFiles) {
     await loadProjects();
     if (!active) toast('Package enregistré. Ouvre-le dans Projets pour continuer.');
   } catch {
-    toast('Package enregistré. Redémarre le Studio pour actualiser les projets.');
+    reportIssue('Package enregistré. Redémarre le Studio pour actualiser les projets.');
   }
   return true;
 }
@@ -206,19 +208,15 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   {:else if !failure}
     <LoadingSkeleton part="sidebar" />
   {/if}
-  <main id="main" tabindex="-1" class="min-w-0 flex-1 px-10 pt-7 pb-16">
-    <div class="mx-auto grid max-w-[1180px] gap-6">
-      <header class="flex flex-wrap items-center justify-between gap-4">
-        <h1 {title} tabindex="-1" class="min-w-0 grow text-2xl font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{ready ? title : 'ClipClap'}</h1>
-        {#if ready && (view === 'create' || (view === 'prod' && production.pkg))}
-          <div class="flex flex-wrap items-center gap-3">
-            {#if view === 'prod' && production.pkg}
-              <ActivityDrawer {title} onread={markRead} entries={activity.entries.filter(e => e.filmId === production.pkg?.id)} />
-            {/if}
-            <FilmSteps current={step} onreview={reviewStep} />
-          </div>
+  <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-16" style:--bandeau="{bandeau}px">
+    <Bandeau title={ready ? title : 'ClipClap'} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
+      {#snippet actions()}
+        {#if ready && view === 'prod' && production.pkg}
+          <ActivityDrawer {title} onread={markRead} entries={activity.entries.filter(e => e.filmId === production.pkg?.id)} />
         {/if}
-      </header>
+      {/snippet}
+    </Bandeau>
+    <div class="mx-auto mt-6 grid max-w-[calc(1180px+5rem)] gap-6 px-10">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if failure}
         <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>

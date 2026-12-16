@@ -3,23 +3,28 @@ import Check from '@lucide/svelte/icons/check';
 
 let { current, onreview }: { current: number; onreview: (index: number) => void } = $props();
 const labels = ['Source', 'Adaptation', 'Production', 'Montage'];
-const segment = 'flex items-center gap-1.5 rounded-control border px-2.5 py-2';
+// Une colonne par étape, posée sur la ligne de progression qui borde le bandeau (DESIGN.md, section 4).
+const step = 'grid w-full gap-2 pt-1 text-left';
+const label = 'flex items-center gap-1.5 px-1';
+const line = 'block h-[3px] rounded-full';
 </script>
 
-<ol aria-label="Étapes du film" class="inline-flex items-center gap-1 rounded-card border border-border-subtle bg-surface p-1 text-xs">
+<ol aria-label="Étapes du film" class="grid grid-cols-4 gap-1 text-xs">
   {#each labels as name, i (name)}
     <li aria-current={i === current ? 'step' : undefined}>
       {#if i < current}
-        <button type="button" class="{segment} border-transparent text-fg-muted hover:text-fg" onclick={() => onreview(i)}>
-          <Check size={15} class="text-success" aria-hidden="true" />
-          <span class="sr-only">Revoir l’étape terminée</span>
-          <span class="tabular-nums">{i+1}</span> {name}
+        <button type="button" class="{step} rounded-t-control text-fg-muted hover:text-fg" onclick={() => onreview(i)}>
+          <span class={label}>
+            <Check size={15} class="text-success" aria-hidden="true" />
+            <span class="sr-only">Revoir l’étape terminée</span>
+            <span class="tabular-nums">{i+1}</span> {name}
+          </span>
+          <span class="{line} bg-accent" aria-hidden="true"></span>
         </button>
       {:else}
-        <span class="{segment} {i === current
-          ? 'border-border-strong bg-card font-medium text-fg shadow-sm'
-          : 'cursor-default border-transparent text-fg-subtle'}">
-          <span class="tabular-nums">{i+1}</span> {name}
+        <span class="{step} {i === current ? 'font-semibold text-fg' : 'cursor-default text-fg-subtle'}">
+          <span class={label}><span class="tabular-nums">{i+1}</span> {name}</span>
+          <span class="{line} {i === current ? 'bg-drama' : 'bg-border-strong'}" aria-hidden="true"></span>
         </span>
       {/if}
     </li>

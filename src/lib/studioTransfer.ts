@@ -48,7 +48,8 @@ interface Pending {
 
 export async function restoreStudio(copy: StudioCopy) {
   await settledStudio();
-  if (!(await canRestore())) throw new Error('Ce studio contient déjà des données. Utilise une installation vide.');
+  if (!(await canRestore()))
+    throw new Error('Ce Studio contient déjà des données. Ouvre ta sauvegarde dans une autre session sans projets ni réglages.');
   const folder = copy.folder ? ` Dans Réglages, choisis à nouveau le dossier « ${copy.folder} ».` : '';
   const pending: Pending = { local: copy.local, summary: `Studio restauré ✓ ${inventory(copy)}.${folder}` };
   // Le prochain démarrage termine le transfert, même après une fermeture imprévue.

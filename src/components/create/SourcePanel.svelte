@@ -1,6 +1,6 @@
 <script lang="ts">
 import { draft, FILM_SCRIPT } from '@/lib/draft.svelte';
-import { toast } from '@/lib/feedback.svelte';
+import { reportIssue } from '@/lib/feedback.svelte';
 import { durationLabel } from '@/lib/text';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
@@ -20,7 +20,7 @@ let {
 } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
-const save = () => draft.save().catch(() => toast('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
 </script>
 
 <section id="sourcePanel" tabindex="-1" aria-label="Aperçu de la source" class="grid min-w-0 gap-3">

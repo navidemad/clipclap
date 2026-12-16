@@ -219,17 +219,16 @@ describe('typographie (DESIGN.md, section 3)', () => {
 });
 
 describe('profondeur (DESIGN.md, section 6)', () => {
-  // L’étape active se détache du rail. Les cartes restent sans ombre.
+  // Seuls flottent les dialogues, les menus et les messages éphémères. Les cartes restent sans ombre.
   const FLOATING = {
     'ProjectRow.svelte': 'shadow-lg',
     'Accounts.svelte': 'shadow-lg',
     'Button.svelte': 'shadow-halo',
-    'FilmSteps.svelte': 'shadow-sm',
     'Toast.svelte': 'shadow-lg',
     'JobActions.svelte': 'shadow-lg',
     'Kit.svelte': 'shadow-2xl|shadow-lg',
   };
-  test('une ombre seulement sur l’étape active, les dialogues, le menu flottant et le message éphémère', () => {
+  test('une ombre seulement sur les dialogues, le menu flottant et le message éphémère', () => {
     const SHADOW = /(?<![\w-])(?:[\w-]+:)*(?:drop-)?shadow(?:-[\w/[\].-]+)?(?![\w-])/g;
     const found = files.flatMap(({ name, lines }) =>
       lines.flatMap((l, i) =>
@@ -239,6 +238,20 @@ describe('profondeur (DESIGN.md, section 6)', () => {
       ),
     );
     expect(found.filter((f) => !f.startsWith(PHONE))).toEqual([]);
+  });
+});
+
+describe('bandeau du haut (DESIGN.md, section 5)', () => {
+  // Le titre, l’activité et les étapes restent visibles quand la page défile. Un bloc collé en haut
+  // sans compter le bandeau passerait dessous : l’inspecteur de scène ou une erreur deviendraient illisibles.
+  test('un bloc collant du contenu se place sous le bandeau', () => {
+    const HORS_CONTENU = ['Bandeau.svelte', 'Sidebar.svelte'];
+    const found = files
+      .filter(({ name }) => !HORS_CONTENU.includes(name))
+      .flatMap(({ name, lines }) =>
+        lines.flatMap((l, i) => (/\bsticky\b/.test(l) && /\btop-/.test(l) && !l.includes('var(--bandeau') ? [`${name}:${i + 1}`] : [])),
+      );
+    expect(found).toEqual([]);
   });
 });
 
@@ -400,8 +413,8 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     expect(bar).toContain('aria-label="Avancement"');
     expect(bar.indexOf('{:else if late}')).toBeGreaterThan(-1);
     expect(bar.indexOf('{:else if late}')).toBeLessThan(bar.indexOf('onclick={next.run}'));
-    // Récupération initiale, nouvel essai après échec ou démarrage de l’étape.
-    expect(bar.match(/<Button[^>]*variant="primary"/g)).toHaveLength(3);
+    // Même commande pour la recherche et son nouvel essai, ou démarrage de l’étape.
+    expect(bar.match(/<Button[^>]*variant="primary"/g)).toHaveLength(2);
     // Les autres blocs de l'écran n'ajoutent pas une seconde action principale
     const others = files.filter(
       (f) => f.name === 'ProduceView.svelte' || (f.name.startsWith('produce/') && f.name !== 'produce/ProduceStatus.svelte'),
