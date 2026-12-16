@@ -10,14 +10,14 @@ L’introduction du README présente le studio aux utilisateurs et `SETUP.md` le
 
 Application de bureau « Studio local » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
 à refaire une vidéo TikTok virale avec des personnages IA (fruits, parfums, objets humanoïdes…).
-Vite construit les deux pages dans `.output/studio`. Electron les sert depuis
+Vite construit le Studio, le Kit, l’atelier de production et la transcription dans `.output/studio`. Electron les sert depuis
 `desktop/` sous `studio://app`. L'ancienne extension reste figée dans le dépôt privé d'origine : on ne la maintient plus ici.
 
 1. **Source** : lien TikTok ou MP4, 6 images clés, transcription (sous-titres TikTok ou Whisper en local).
 2. **Adaptation** : échange via ACP avec Claude Code ou Codex. Les réglages choisissent séparément l’IA pour l’adaptation et celle qui rédige le *package*
    (texte structuré : personnages, scènes, prompts, répliques, miniature).
 3. **Production** : Codex via ACP (planches, images, miniature) et Grok Build via ACP (vidéos).
-4. **Montage** : sous-titres SRT et script FFmpeg (`montage.sh` sous Mac, `montage.bat` sous Windows).
+4. **Montage** : création du MP4 avec FFmpeg intégré, sous-titres SRT et scripts de secours (`montage.sh` sous Mac, `montage.bat` sous Windows).
 
 Contraintes qui ne bougent pas : pas de serveur ni de compte (tout en local), un seul utilisateur,
 **ordinateur uniquement** (1 180 px de large au minimum), **thème sombre uniquement**, Mac et Windows.
@@ -28,6 +28,8 @@ Stack : Vite 8, Svelte 5 en runes, TypeScript strict, Tailwind v4, Biome, Vitest
 src/
   entrypoints/studio/   page du studio (studio.html à la racine, main.ts)
   entrypoints/kit/      page du Kit (kit.html à la racine, main.ts)
+  entrypoints/atelier.svelte.ts   production sans la fenêtre du Studio
+  entrypoints/transcription.ts    transcription isolée avec Whisper
   components/           écrans Svelte (App, Sidebar, CreateView, ProduceView, SettingsView, HelpView…)
   components/ui.ts      classes partagées des contrôles (btn, btnPri, card, field…)
   components/Kit.svelte page Kit UI (entrypoints/kit) : tous les composants, à tenir à jour
@@ -103,7 +105,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 - **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
   (`scripts/acp/tiktok.mjs`), sans onglet, script de contenu ni accès aux sites TikTok. Le serveur vidéo exige
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module n’utilise que Node :
-  l’application de bureau devra l’appeler tel quel.
+  l’application de bureau l’appelle tel quel.
 - **Mac et Windows** : raccourcis par `modKey()`, chemins et exemples par `src/lib/platform.ts`, montage en `.sh` et `.bat`.
 - **Données enregistrées** : SQLite dans le processus du moteur, médias sous `originaux/`, réglages via `window.studio.stockage`. Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
   mettent à jour sans perdre leurs projets.
@@ -138,7 +140,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 
 ## Application de bureau (vérifié le 16 décembre 2026)
 
-La coquille `desktop/` (Electron 46.0.0-beta.4 épinglé) sert le build Vite sous l'origine fixe `studio://app`, sur la session
+L’application `desktop/` (Electron 46.0.0-beta.4 épinglé) sert le build Vite sous l'origine fixe `studio://app`, sur la session
 par défaut : IndexedDB, réglages et verrou survivent à un changement du dossier servi. Le schéma est déclaré
 `standard` et `secure` avant `ready`, sinon `navigator.locks`, le cache de Whisper et les API sécurisées manquent.
 - Pour Node, l'origine d'une URL `studio://…` vaut `null` : comparer protocole et hôte (`estStudio`), jamais `.origin`.
@@ -177,6 +179,9 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   un changement de `desktop/`, de `scripts/acp` ou des outils.
   Tout changement livré dans l'app (`src/`, scripts de `scripts/acp`, `desktop/src`, `desktop/ressources`,
   configuration de la coquille) monte la version de `desktop/package.json` : `scripts/ci/versions.mjs` le vérifie.
+- Vérifié le 16 décembre 2026, définir `STUDIO_OUTILS_REELS` pour inclure le film complet dans l’essai de mise à jour.
+  Après la migration du témoin 45, le pilote choisit « Revenir à Téléchargements » dans le profil jetable.
+  Sans ce choix, l’ancien dossier sans autorisation bloque le rendu. Voir le [parcours installé](docs/architecture/qualification-46.md).
 - Sans compte Apple : electron-builder 26.18.1 avec `identity: '-'` et `hardenedRuntime: false` produit une signature
   ad hoc qui passe `codesign --verify --deep --strict`. Sur une PR, electron-builder saute cette signature sauf avec
   `CSC_FOR_PULL_REQUEST=true` : l'app modifiée échoue alors à codesign (« code has no resources but signature indicates
@@ -192,7 +197,7 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 ### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
 
 - Les outils (Node 26, Claude Code, Codex, Grok Build, FFmpeg et ffprobe) dépassent 1 Go par système.
-  ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sous Ubuntu
+  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sous Ubuntu
   (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
   (des liens, que le tar de Windows refuse). `desktop.yml` les publie dans la release `outils-<empreinte>`
   avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
@@ -224,8 +229,8 @@ utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binair
 
 ### Fermeture de l'app (vérifié le 16 décembre 2026)
 
-- Fermer la fenêtre pendant une génération (port de liaison ouvert) ou un enregistrement demande confirmation
-  (`desktop/src/fermeture.ts`). La page enregistre ensuite son journal (500 ms de délai) et ses réglages, 3 s au plus.
+- Pendant le travail, fermer la fenêtre la masque si elle peut être rouverte. Quitter explicitement
+  demande confirmation (`desktop/src/fermeture.ts`). La page enregistre ensuite son journal et ses réglages, 3 s au plus.
 - Le redémarrage proposé par la notification de mise à jour attend que plus rien ne soit en cours.
 - À la sortie, `will-quit` arrête les hôtes encore ouverts et force au bout de 3 s ceux qui ignorent SIGTERM :
   sinon un hôte et son agent survivent à l'app. L'installation d'une mise à jour passe après.

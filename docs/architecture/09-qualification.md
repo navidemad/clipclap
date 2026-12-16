@@ -23,3 +23,41 @@ L’API expérimentale ne fournit pas à elle seule un modèle. Reporter l’ess
 **Sortie et repli.** Relier chaque phase aux PR et rapports correspondants. Documenter les limites des simulations,
 les mesures, les choix retenus ou différés et l’essai de restauration. Désactiver les options expérimentales
 en cas de régression. Vérifier sur `main` le résultat des fusions autorisées. La publication sur le canal signé reste une opération distincte.
+
+## Décisions du 16 décembre 2026
+
+Le [rapport de qualification](qualification-46.md) recense les révisions, les paquets installés,
+le parcours de restauration et les limites des essais.
+
+### Garder `protocol.handle`
+
+L’[essai sur le Kit](../../test/electron/essai-sources.mjs) alterne les deux API dans des sessions
+en mémoire distinctes. Il mesure le délai de la création de la fenêtre à la résolution de `loadURL`,
+sans le lancement du processus Electron. Chaque cellule donne la médiane de cinq ouvertures.
+Les [journaux de la PR #29](https://github.com/navidemad/studio-tiktok/actions/runs/49715049272)
+et ceux de la [PR #31](https://github.com/navidemad/studio-tiktok/actions/runs/49716515425)
+contiennent les durées individuelles pour les deux systèmes.
+
+| Système | `handle` | `registerSource` |
+| --- | ---: | ---: |
+| Mac arm64 CI, #29 | 417 ms | 394 ms |
+| Windows x64 CI, #29 | 214 ms | 214 ms |
+| Mac arm64 CI, #31 | 247 ms | 282 ms |
+| Windows x64 CI, #31 | 347 ms | 339 ms |
+| Mac arm64 local, contrôle final | 168 ms | 174 ms |
+
+Les deux voies préservent `studio://app`, le contexte sécurisé, la CSP, le rendu du Kit et le type
+`application/wasm`. Une ressource absente et un chemin hors du dossier produisent un rejet de `fetch`
+avec `registerSource` et une réponse 404 avec `handle`. Le faible écart varie selon la machine.
+Les médias, les films et les archives nécessitent déjà un traitement dynamique et des contrôles d’accès.
+Conserver une seule implémentation pour cette origine. Refaire la mesure sur l’ouverture d’un projet
+si le chargement des fichiers statiques devient un frein mesurable.
+
+### Différer le modèle de langue local
+
+Le besoin hors ligne identifié est la transcription. [Whisper en WASM](07-medias.md)
+la couvre une fois les poids téléchargés. Une aide à la réécriture locale pourrait éviter l’envoi
+de texte à un fournisseur, mais aucun besoin validé ne justifie aujourd’hui un modèle supplémentaire.
+Avant de l’envisager, chiffrer le téléchargement, l’espace disque, la mémoire et le délai sur les
+deux systèmes, tester la qualité du français et vérifier les accès réseau après installation.
+Aucun modèle de langue additionnel n’a été installé ni mesuré.
