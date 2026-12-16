@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { _electron } from 'playwright';
+import { lancerElectron, verifierDiscretion } from './lancement.mjs';
 import { profilTemoin } from './profil.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
@@ -18,10 +18,10 @@ const donnees = mkdtempSync(join(tmpdir(), 'studio-app-'));
 const telechargements = join(donnees, 'Téléchargements');
 
 async function lancer({ reseau = false, temoin = false, profil = 'profil', racinePage = contenu, fichier } = {}) {
-  const app = await _electron.launch({
+  const app = await lancerElectron({
     executablePath: temoin ? createRequire(import.meta.url)('./temoin/node_modules/electron') : electron,
     args: [join(racine, 'desktop'), ...(fichier ? [fichier] : []), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    env: { ...process.env, STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: racinePage, STUDIO_TELECHARGEMENTS: telechargements },
+    env: { STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: racinePage, STUDIO_TELECHARGEMENTS: telechargements },
   });
   // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
   if (!reseau)
@@ -433,7 +433,7 @@ test('ouvrir depuis le système à froid puis à chaud prévisualise un seul fic
     await boite.getByText(/Lecture impossible/).waitFor();
     assert.equal(await page.evaluate(() => window.pirate), undefined);
     assert.deepEqual(await page.evaluate(() => window.studio.projets.instantane()), []);
-    assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
+    await verifierDiscretion(app, 1);
   } finally {
     await app.close();
   }
@@ -442,7 +442,7 @@ test('ouvrir depuis le système à froid puis à chaud prévisualise un seul fic
 test('le zoom du contenu reste disponible au clavier et survit au redémarrage', async () => {
   const touche = async (window, key) => {
     await window.evaluate((w, keyCode) => {
-      w.focus();
+      if (process.env.STUDIO_VISIBLE === '1') w.focus();
       const modifiers = [process.platform === 'darwin' ? 'meta' : 'control'];
       for (const type of ['keyDown', 'keyUp']) w.webContents.sendInputEvent({ type, keyCode, modifiers });
     }, key);

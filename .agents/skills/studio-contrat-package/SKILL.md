@@ -34,5 +34,7 @@ l'extension envoie « SUITE » en boucle à Claude. Rien ne plante : le film est
 5. Texte du metaprompt : il est lu par Claude, pas par l'utilisateur. Garde son ton et sa numérotation (RULE n) ;
    un renvoi « voir … » doit pointer vers une section qui existe encore. Il ne sert que le mode 3 (refaire une vidéo
    virale) : `test/metaprompt.test.js` échoue si une consigne des modes 1 et 2 revient.
-6. Lance `bun run ci` et ajoute `--montage` si le découpage du package change. Dans la PR, « Pas vérifié » : un vrai package écrit par
-   Claude avec le nouveau metaprompt, s'il n'a pas été essayé.
+6. Pendant les retouches, cible les fichiers concernés parmi `test/parse.test.js`, `test/metaprompt.test.js`,
+   `test/srt.test.js`, `test/refs.test.js` et `test/sources.test.js`. Exemple : `bun run test test/parse.test.js test/metaprompt.test.js`.
+   Avant envoi, suis `studio-livrer-version` une seule fois, montage compris si le découpage change.
+   Si tu n’as pas essayé un vrai package écrit par Claude avec le nouveau metaprompt, indique-le en « Pas vérifié ».

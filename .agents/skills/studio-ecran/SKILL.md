@@ -31,8 +31,9 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 
 ## Après
 
-1. `bun run ci`, avec `--montage` pour la production et l’export (svelte-check échoue aussi sur les avertissements a11y).
-2. Vérifie l'écran à 1440 × 1000 avec la skill `studio-verifier-interface` : une capture de chaque état touché
+1. Pendant les retouches, cible les tests du composant ou de sa logique. Pour un parcours, suis
+   `studio-verifier-interface`. Réserve la suite complète à la vérification avant envoi de `studio-livrer-version`.
+2. Vérifie l'écran à 1440 × 1000 et 1180 × 1000 avec `studio-verifier-interface`. Capture chaque état touché
    (vide, rempli, erreur, en cours si possible). Regarde la capture, ne te contente pas du DOM.
 3. Si un motif nouveau apparaît (composant, état, couleur), ajoute-le à `DESIGN.md` et à la page Kit UI
    (`src/components/Kit.svelte`) dans la même PR.

@@ -54,7 +54,8 @@ try {
   await page.keyboard.press('Escape');
   const fichier = join(profil, 'Fausse sauvegarde.studio');
   writeFileSync(fichier, '<script>window.pirate = true</script>');
-  if (mac) execFileSync('/usr/bin/open', ['-a', app, fichier, '--args', '--user-data-dir=' + profil]);
+  // Sans -g, Launch Services active même une application dont toutes les fenêtres sont masquées.
+  if (mac) execFileSync('/usr/bin/open', ['-g', '-a', app, fichier, '--args', '--user-data-dir=' + profil]);
   else execFileSync(app, ['--user-data-dir=' + profil, fichier], { timeout: 20000, stdio: 'ignore' });
   await boite.getByText(/Lecture impossible/).waitFor();
   assert.equal(await page.evaluate(() => window.pirate), undefined);

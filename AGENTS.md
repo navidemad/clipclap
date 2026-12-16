@@ -73,8 +73,11 @@ bun run test:electron  # après build et `bun run --cwd=desktop build` : le stud
 bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)
 ```
 
-Avant de pousser, lance `bun run ci` dans le worktree et vérifie son résultat. La commande installe les dépendances
-avec les verrous, lance le lint, les contrôles de types et Vitest, construit et vérifie le contenu et la coquille,
+Pendant les retouches, cible les tests utiles (exemples dans « Tests »). Avant de pousser, vérifie la suite
+complète une seule fois sur l’état final du worktree. Choisis `bun run ci`, ou directement `bun run ci:mac`
+après commit si la qualification Mac s’applique. Cette dernière inclut `bun run ci` dans une copie isolée.
+N’enchaîne pas les deux. La suite installe les dépendances avec les verrous, lance le lint, les contrôles de types
+et Vitest, construit et vérifie le contenu et la coquille,
 puis exécute les tests Electron et tous les parcours. En cas d’échec, corrige puis rejoue la suite.
 Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
 Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
@@ -133,6 +136,17 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   les composants restent minces.
 - Ce qui ne se teste pas hors de l’app installée (notifications, dossier choisi) se signale dans la PR,
   rubrique « Pas vérifié ».
+- Pendant le développement, cible un fichier Vitest (`bun run test test/parse.test.js`) ou un scénario.
+  Pour Electron, construis une fois avec `bun run build` et `bun run --cwd=desktop build`, puis reconstruis
+  uniquement la partie modifiée. Exemple : `node --test --test-name-pattern='le zoom du contenu' test/electron/studio.mjs`.
+  Vérifie le nom et le nombre de tests exécutés. Un filtre sans résultat peut sortir en succès.
+- Les essais restent en arrière-plan par défaut. Réserve `STUDIO_VISIBLE=1` au débogage visible demandé.
+  Utilise `lancerElectron` de `test/electron/lancement.mjs` pour tout nouveau parcours. Vérifié le 16 décembre 2026
+  sur Mac, le zoom au clavier et les captures fonctionnent même avec une fenêtre masquée et non activable.
+  Seuls les tests de réouverture utilisent `reouverture: true` pour vérifier la visibilité native sans prendre le focus.
+  La CI Linux garde les fenêtres ordinaires sur l’écran virtuel Xvfb.
+  Vérifié le 16 décembre 2026, `open -a` active le paquet sur Mac même sans fenêtre visible. Garder `open -g -a`
+  dans le test d’association de fichiers.
 - `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
 - Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
@@ -225,7 +239,8 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   un index non signé, une version égale ou plus ancienne, un fichier dont la taille ou l'empreinte diffère.
 - La version prête s'installe à la fermeture (SIGTERM sous Mac, WM_CLOSE sous Windows déclenchent `will-quit`).
   Pour modifier `desktop/src/mise-a-jour.ts`, `installer.ts` ou `index-signe.ts`, relancer l'essai de bout en bout :
-  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts` (deux constructions, environ 3 minutes sur Mac).
+  `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts`. Seuls les deux installateurs jetables
+  de cet essai sont sans compression. Conserver la compression des paquets de distribution.
 
 ### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
 

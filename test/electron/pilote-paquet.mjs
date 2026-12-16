@@ -5,6 +5,8 @@ import { app, BrowserWindow } from 'electron';
 import '../../desktop/src/main.ts';
 
 const profil = app.getPath('userData');
+// Une ouverture depuis le Finder peut activer l’application sans donner le focus à une fenêtre.
+if (process.platform === 'darwin') app.once('did-become-active', () => writeFileSync(join(profil, 'activation'), String(process.pid)));
 const sortie = join(profil, 'sortie');
 mkdirSync(sortie, { recursive: true });
 app.setPath('downloads', sortie);

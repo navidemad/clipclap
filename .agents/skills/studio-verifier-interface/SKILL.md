@@ -45,11 +45,22 @@ un profil vierge.
   message éphémère qui masque une zone, action principale sous la ligne de flottaison.
 - Lis aussi les erreurs de la console.
 
-## Limites
+## Contrôler un comportement dans Electron
 
-L'aperçu ne pilote rien : liaison locale (IA, TikTok), téléchargements, dossier de sortie, notifications
-et permissions ne font rien. Ce qui en dépend se vérifie dans l'app (`bun run app` ouvre le studio dans la coquille
-Electron, `bun run test:electron` le contrôle) et se signale sinon en « Pas vérifié » dans la PR.
+Pour une capture ou une revue seule, l’aperçu suffit. Il simule la liaison, les téléchargements, le dossier
+de sortie, les notifications et les permissions. Pour tester ces intégrations, choisis le scénario concerné.
+Dans un worktree avec les dépendances installées, construis chaque partie absente ou modifiée, puis filtre
+sur le titre du test. Par exemple pour le Kit :
+
+```bash
+bun run build
+bun run --cwd=desktop build
+node --test --test-name-pattern='essayer les personnages du Kit' test/parcours/import.mjs
+```
+
+Vérifie qu’au moins un scénario a été exécuté. Les tests tournent en arrière-plan et les parcours gardent
+captures et traces d’échec dans `test-results/`. Réserve `STUDIO_VISIBLE=1` au débogage visible demandé.
+Signale en « Pas vérifié » les comportements natifs non couverts. Garde la suite complète pour l’envoi.
 
 ## Exporter le parcours pour une revue UX, UI ou DX
 

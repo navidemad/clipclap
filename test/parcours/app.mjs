@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import test from 'node:test';
-import { _electron } from 'playwright';
+import { lancerElectron } from '../electron/lancement.mjs';
 
 async function diagnostics(context, messages) {
   await mkdir('test-results', { recursive: true });
@@ -40,7 +40,7 @@ export async function lancer(dir, lot) {
   const chemins = { node: 'inactif', claude: 'inactif', codex: 'inactif', grok: 'inactif', ffmpeg: 'inactif', ffprobe: 'inactif' };
   await writeFile(resolve(outils, 'inactif'), '');
   await writeFile(resolve(outils, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
-  const app = await _electron.launch({
+  const app = await lancerElectron({
     executablePath: electron,
     args: [
       resolve('desktop'),
@@ -49,13 +49,11 @@ export async function lancer(dir, lot) {
       ...(process.platform === 'linux' ? ['--no-sandbox'] : []),
     ],
     env: {
-      ...process.env,
       STUDIO_DONNEES: resolve(dir, 'profil'),
       STUDIO_CONTENU: resolve('.output/studio'),
       STUDIO_TELECHARGEMENTS: downloads,
       STUDIO_OUTILS: lot ?? outils,
       STUDIO_LIAISON: resolve(dir, 'absent'),
-      STUDIO_FERMETURE: 'quitter',
     },
   });
   return { app, downloads };
