@@ -18,7 +18,12 @@ let {
   onview: (src: string, video: boolean) => void;
 } = $props();
 let source = $state('');
-const previous = $derived(projects.list.filter((item) => item.key.startsWith('pkg:') && item.key !== `pkg:${production.pkg?.id}`));
+const missing = $derived(new Set(chars.filter((j) => !production.ready[j.out]).map((j) => j.out)));
+const previous = $derived(
+  projects.list.filter((item) => item.key !== `pkg:${production.pkg?.id}` && item.sheets?.some((key) => missing.has(key))),
+);
+const legacy = $derived(projects.sharedSheets.some((key) => missing.has(key)));
+const available = $derived(source === 'legacy' ? legacy : previous.some((item) => item.key === 'pkg:' + source));
 </script>
 
 {#if chars.length}
@@ -27,7 +32,9 @@ const previous = $derived(projects.list.filter((item) => item.key.startsWith('pk
       <h2 id="tChars" class="text-lg font-semibold">Personnages</h2>
       <p class="text-sm text-fg-muted">Chaque film garde ses propres planches.</p>
     </div>
-    {#if reuse}
+    {#if reuse && missing.size && !previous.length && !legacy}
+      <p class="text-sm text-fg-muted">Tu pourras réutiliser ces planches dans tes prochains films si les personnages gardent le même nom.</p>
+    {:else if reuse && missing.size}
       <details>
         <summary class="w-fit cursor-pointer text-sm font-semibold text-link">Réutiliser les planches d’un autre film</summary>
         <div class="mt-2 flex flex-wrap items-center gap-3">
@@ -37,10 +44,10 @@ const previous = $derived(projects.list.filter((item) => item.key.startsWith('pk
               {#each previous as item (item.key)}
                 <option value={item.key.slice(4)}>{item.title} · {item.origin}</option>
               {/each}
-              <option value="legacy">Anciennes planches partagées</option>
+              {#if legacy}<option value="legacy">Anciennes planches partagées</option>{/if}
             </select>
           </label>
-          {#if source && !production.running}
+          {#if available && !production.running}
             <Button size="sm" onclick={() => production.copySheets(source)}>Copier les planches de même nom</Button>
           {/if}
         </div>

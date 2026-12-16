@@ -215,6 +215,7 @@ let longScene = $state(2);
     <GenerationDialog bind:this={generation} label="Vidéo, scène 2" video ready pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     {@render motif('Activité du projet')}
     <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
+    <div class="flex items-center gap-3"><ActivityDrawer title="Premier film" entries={[]} /><span class={hint}>Avant la première action</span></div>
     <div><ActivityDrawer title="La Robe Volée" entries={[{at:0, text:'Vidéo reçue'},{at:0, text:'Délai dépassé',error:true}]} /></div>
     {@render motif('Infobulle')}
     <p class={hint}>Survole un compte pour lire le détail de son état. Dans le Studio, clique pour ouvrir son aide.</p>

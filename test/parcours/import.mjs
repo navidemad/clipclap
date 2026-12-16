@@ -285,6 +285,30 @@ test('deux imports au même titre et au même stade restent identifiables sans s
   assert.match(await page.locator('nav [data-project]').first().getAttribute('title'), /[0-9a-f]{8}/);
 });
 
+test('consulter la structure ne remplit pas le scénario et la reprise exige une planche du même nom', async (page) => {
+  await ouvrirImport(page);
+  await page.getByText('Voir un exemple de structure').click();
+  assert.equal(await page.locator('#importText').inputValue(), '');
+  assert.ok(await page.getByRole('button', { name: 'Analyser le texte' }).isDisabled());
+  await page.keyboard.press('Escape');
+  await importFilm(page, film);
+  const reuse = page.getByText('Réutiliser les planches d’un autre film');
+  assert.equal(await reuse.count(), 0);
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    await window.seed('media', id + ':char:MAELLE', blob);
+  });
+  await importFilm(page, film);
+  await reuse.click();
+  const sources = page.getByLabel('Copier les planches manquantes depuis');
+  assert.equal(await sources.locator('option').count(), 2);
+  await sources.selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Copier les planches de même nom' }).click();
+  await page.getByText('Tu pourras réutiliser ces planches', { exact: false }).waitFor();
+  assert.equal(await reuse.count(), 0);
+});
+
 test('les repères de la liste vide expliquent le classement sans proposer de faux projets', async (page) => {
   const nav = page.getByRole('navigation', { name: 'Projets' });
   assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['À toi de jouer', 'En cours', 'Terminés']);

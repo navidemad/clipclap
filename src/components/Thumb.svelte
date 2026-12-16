@@ -49,7 +49,7 @@ function ondrop(e: DragEvent) {
     {/if}
   {:else}
     {#if job.group === 'char'}
-      <span class="grid justify-items-center gap-2"><UserRound size={32} strokeWidth={1.25} aria-hidden="true" />Ajouter l’image</span>
+      <span class="grid justify-items-center gap-2 px-2"><UserRound size={32} strokeWidth={1.25} aria-hidden="true" />Ajouter l’image</span>
     {:else}
     Ajouter<br />{job.kind === 'video' ? 'la vidéo' : 'l’image'}
     {/if}

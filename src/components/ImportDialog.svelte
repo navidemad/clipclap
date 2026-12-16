@@ -7,6 +7,7 @@ import { type Preview, previewPackage } from '@/lib/parse';
 import { modKey } from '@/lib/platform';
 import { BACKUP_ACCEPT, isBackup } from '@/lib/studioArchive';
 import { durationLabel, sceneCount } from '@/lib/text';
+import ImportExample from './ImportExample.svelte';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -218,9 +219,12 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
       <p id="importHelp" class="text-fg-muted">
         Colle la réponse complète de l’IA ({modKey()} + V) ou dépose ton scénario, ton film ou ta sauvegarde complète. Tu vérifieras le contenu avant de confirmer.
       </p>
+      {#if open && !text}
+        <ImportExample />
+      {/if}
       <textarea
         id="importText"
-        rows="8"
+        rows="6"
         placeholder="Colle ici le texte du scénario"
         aria-describedby={pv && !pv.ok ? 'importErr importHelp importCount' : 'importHelp importCount'}
         bind:value={text}
@@ -236,6 +240,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
           : pv && !pv.ok
             ? 'ring-2 ring-danger'
             : ''}"></textarea>
+      <p class="text-xs text-fg-muted">Scénario (.txt, .md, .markdown, .html, .htm) · Film (.studio) · Sauvegarde (.clipclap, .studio-local)</p>
       <p id="importCount" class="-mt-2 text-right font-mono text-xs text-fg-subtle tabular-nums">
         {text.length.toLocaleString('fr-FR')} caractère{text.length === 1 ? '' : 's'}
       </p>
