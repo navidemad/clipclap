@@ -34,6 +34,8 @@
   --color-border-subtle: rgba(255, 255, 255, 0.08);
   --color-border-strong: rgba(255, 255, 255, 0.14);
 
+  --color-border-field: #756d90;
+
   /* Textes */
   --color-fg: #f4f1ff;
   --color-fg-muted: #aea8c7;
@@ -50,7 +52,7 @@
   --background-image-drama: linear-gradient(112deg in oklch, var(--color-accent), var(--color-spark));
   /* Halo du bouton « Nouveau projet », seule lueur de l'interface (DESIGN.md, section 6). */
   --shadow-halo: 0 0 12px color-mix(in oklab, var(--color-link) 45%, transparent);
-  --color-disabled-bg: #221e33;
+  --color-disabled-bg: #0d0b15;
   --color-disabled-fg: #a49ebf;
 
   /* États : prêt (vert), en cours (bleu), à surveiller (ambre), échec (rouge) ; fond doux pour un bloc.

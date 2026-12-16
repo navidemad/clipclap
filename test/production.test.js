@@ -1025,3 +1025,17 @@ test('changer le décor garde les anciennes images et vidéos à part du montage
   expect(await p.chooseTake('scene:1', p.takesFor('scene:1')[0])).toBe(true);
   expect(await p.media('scene:1').then((file) => file.text())).toBe('img');
 });
+
+test('un délai effacé ne doit pas faire expirer une demande dès son envoi', async () => {
+  const { settings } = await import('../src/lib/settings.svelte');
+  const ask = vi.spyOn(p, 'requestMedia').mockResolvedValue({ ok: false, submitted: false, error: 'Hors ligne' });
+  const previous = settings.imgTimeout;
+  try {
+    settings.imgTimeout = undefined;
+    await p.runOne('char:MAELLE');
+    expect(ask).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ timeout: 8 * 60000 }));
+  } finally {
+    ask.mockRestore();
+    settings.imgTimeout = previous;
+  }
+});

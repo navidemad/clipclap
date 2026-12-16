@@ -1,17 +1,15 @@
 <script lang="ts">
 import type { ComponentProps, Snippet } from 'svelte';
-import type { Dialogues } from '@/lib/dialogues.svelte';
-import { repliques } from '@/lib/parse';
 import type { EtatMontage } from '@/lib/platform/montage';
-import { type Job, production } from '@/lib/production.svelte';
+import { downloadMediaLabel, type Job, production } from '@/lib/production.svelte';
 import { type problemGroups, remaining, verdict } from '@/lib/refs';
 import { voiceSample } from '@/lib/voice';
-import DialogueCheck from '../DialogueCheck.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import MediaProgress from '../MediaProgress.svelte';
 import QualityReview from '../QualityReview.svelte';
-import { card } from '../ui';
+import { card, dialogActions } from '../ui';
 import Button from '../ui/Button.svelte';
+import Dialog from '../ui/Dialog.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
 
@@ -24,7 +22,7 @@ let {
   late,
   problems,
   reviewed,
-  dialogues,
+  onquality,
   onview,
   onshow,
   onselect,
@@ -37,16 +35,16 @@ let {
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
   reviewed: ComponentProps<typeof QualityReview>['clips'];
-  dialogues: Dialogues;
+  onquality: () => void;
   onview: (src: string, video: boolean) => void;
   onshow: (job: Job) => void;
   onselect: (scene: number) => void;
 } = $props();
+let discard = $state<HTMLDialogElement>();
 let confirmation = $state<GenerationDialog>();
 const P = $derived(production.pkg);
 const J = $derived(production.jobs);
 const montage = window.studio?.montage;
-const timeline = $derived(production.timeline);
 const counts = $derived.by(() => {
   const c = (f: (j: (typeof J)[number]) => boolean) => {
     const l = J.filter(f);
@@ -78,12 +76,24 @@ const next = $derived.by(() => {
 });
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
+// Si la demande est seule, la liste ne s’affiche pas. Annoncer alors le blocage avant les choix.
+const isolated = $derived(late && problems.length === 1 && problems[0].state.pendingResult);
+const flagged = $derived(reviewed.filter((c) => c.report?.warnings.length).length);
 const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
+
+{#snippet summary()}
+  <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
+    {#if !production.progress.montage && (!active.length || problems.length)}
+      {d3 && !production.running && !problems.length ? '' : verdict(production.running, [], problems.length)}
+    {/if}
+  </p>
+{/snippet}
 
 {#if P}
 <!-- Barre d'état : où en est le film, et la prochaine étape -->
 <section aria-label="Avancement" class="{card} grid gap-4">
+  {#if isolated}{@render summary()}{/if}
   <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
       <Notice tone="info" title="Montage · {rendu.progression} %" class="grow"><p>{rendu.etape}</p></Notice>
@@ -103,34 +113,71 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <Button disabled={production.running} onclick={() => production.keepPrevious(late.id)}>Oublier l’ancienne demande</Button>
         <span class="text-sm text-fg-muted">{late.label} · Ajoute le fichier à la main si tu l’as déjà reçu.</span>
       {:else}
-      <div class="min-w-0 max-w-full"><Button variant="primary" fullWidth title={late.label} onclick={() => production.collectOne(late.id)}><span class="truncate">{production.st(late).collectionFailed ? 'Réessayer la récupération' : 'Récupérer'} : {late.label}</span></Button></div>
-      {#if production.st(late).collectionFailed}
         {@const task = late}
-        {@const reason = production.blockedJob(task)}
-        <div class="grid w-full gap-2">
-          <Notice tone="warning" title="Récupération impossible">{production.st(task).err} Ta demande est conservée.</Notice>
-          <div class="flex flex-wrap gap-2">
-            <FileButton size="sm" accept={task.kind === 'video' ? 'video/*' : 'image/*'} onpick={(file) => production.replaceMedia(task.out, file)}>Ajouter le fichier à la main</FileButton>
-            <Button size="sm" disabled={!!reason} title={reason} onclick={() => confirmation?.open()}>Nouvelle {task.kind === 'video' ? 'vidéo' : 'image'} · 1 génération de plus</Button>
-            {#if reason}
-              <Button size="sm" variant="ghost" title="La copie ne sera plus recherchée dans ce film" onclick={()=>production.keepPrevious(task.id)}>Oublier cette demande</Button>
-              <p class="text-sm text-fg-muted">{reason}</p>
-            {/if}
+        {#if production.st(task).collectionFailed}
+          {@const reason = production.blockedJob(task)}
+          {@const missing = production.missingImage(task)}
+          {@const media = task.kind === 'video' ? 'vidéo' : 'image'}
+          <div class="grid w-full gap-3">
+            <Notice tone="warning" title="{task.label} · Copie introuvable">{production.st(task).err} Ta demande est conservée.</Notice>
+            {#if missing}
+              <div class="flex flex-wrap items-center gap-2 text-sm">
+                <p><b>{missing.label}</b> · Cette image manque pour créer une autre {media}.</p>
+                <Button size="sm" variant="ghost" onclick={() => onshow(missing)}>Voir l’image à ajouter</Button>
+              </div>
+            {:else if reason}<p id="retryReason" class="text-sm">{reason}</p>{/if}
+            <div class="flex flex-wrap items-center gap-3">
+              <Button id="recover-{task.id}" variant="primary" onclick={() => production.collectOne(task.id)}>Réessayer la récupération</Button>
+              <span class="text-sm text-fg-muted">Si tu as déjà reçu {task.kind === 'video' ? 'la vidéo' : 'l’image'}, ajoute-la ici.</span>
+              <FileButton accept={task.kind === 'video' ? 'video/*' : 'image/*'} onpick={(file) => production.replaceMedia(task.out, file)}>Ajouter le fichier à la main</FileButton>
+            </div>
+            <details class="border-t border-border-subtle pt-3">
+              <summary class="cursor-pointer text-sm text-link">{missing ? 'Terminer les images' : reason ? 'Préparer une nouvelle demande' : `Créer une autre ${media} · 1 génération de plus`}</summary>
+              <div class="mt-3 grid justify-items-start gap-3">
+                {#if missing}
+                  <div class="flex flex-wrap items-center gap-3">
+                    <span class="basis-64 grow text-sm">Tu peux ajouter cette image sans abandonner la demande.</span>
+                    <FileButton size="sm" accept="image/*" onpick={file=>production.replaceMedia(missing.out,file)}>Ajouter l’image manquante</FileButton>
+                    <Button size="sm" aria-haspopup="dialog" onclick={()=>discard?.showModal()}>Abandonner la demande pour créer l’image</Button>
+                  </div>
+                  <Dialog width="short" bind:element={discard} aria-labelledby="discardTitle" aria-describedby="discardDetail">
+                    <div class="grid gap-4">
+                      <h2 id="discardTitle" class="font-display text-lg font-bold">Abandonner la demande en attente ?</h2>
+                      <p id="discardDetail">Le Studio ne cherchera plus la copie de « {task.label} ». Tu pourras ensuite créer « {missing.label} ». Rien ne sera envoyé automatiquement.</p>
+                      <footer class={dialogActions}>
+                        <Button onclick={()=>discard?.close()}>Annuler</Button>
+                        <Button variant="danger" onclick={async () => {
+                          discard?.close();
+                          await production.keepPrevious(task.id);
+                          if (J.includes(missing) && !production.awaitingResult(task)) onshow(missing);
+                        }}>Abandonner et voir l’image</Button>
+                      </footer>
+                    </div>
+                  </Dialog>
+                {:else if task.kind === 'video' && production.imagesReady && !production.state.imagesApproved}
+                  <div><Button size="sm" onclick={() => production.approveImages()}>Valider les images</Button></div>
+                {/if}
+                {#if !missing}
+                  <Button disabled={!!reason} aria-describedby={reason ? 'retryReason' : undefined} title={reason} onclick={() => confirmation?.open()}>Nouvelle {task.kind === 'video' ? 'vidéo' : 'image'} · 1 génération de plus</Button>
+                {/if}
+              </div>
+            </details>
+            {#key task}
+              <GenerationDialog bind:this={confirmation} label={task.label} video={task.kind === 'video'} pending ready={!!production.ready[task.out]} onconfirm={() => production.runOne(task.id)} />
+            {/key}
           </div>
-          {#key task}
-            <GenerationDialog bind:this={confirmation} label={task.label} video={task.kind === 'video'} pending ready={!!production.ready[task.out]} onconfirm={() => production.runOne(task.id)} />
-          {/key}
-        </div>
-      {:else}
-        <span class="text-sm text-fg-muted">Recherche la copie locale avant de redemander une {late.kind === 'image' ? 'image' : 'vidéo'}.</span>
-      {/if}
+        {:else}
+          <div class="min-w-0 max-w-full"><Button id="recover-{task.id}" variant="primary" fullWidth title={task.label} onclick={() => production.collectOne(task.id)}><span class="truncate">Récupérer : {task.label}</span></Button></div>
+          <span class="text-sm text-fg-muted">Recherche la copie locale avant de redemander une {task.kind === 'image' ? 'image' : 'vidéo'}.</span>
+        {/if}
       {/if}
     {:else}
       <Button variant="primary" onclick={next.run}>{next.label}</Button>
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
-      {:else if d3 && reviewed.some(c=>c.report?.warnings.length)}
-        <span role="status" class="text-sm text-fg-muted">Vidéos disponibles. Vérifie les alertes avant le montage.</span>
+      {:else if d3 && flagged}
+        <span role="status" class="text-sm text-fg-muted">Alertes de qualité avant le montage</span>
+        <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Vérifier {flagged} vidéo{flagged > 1 ? 's' : ''}</Button>
       {:else if d3 && left}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left}
@@ -149,17 +196,24 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {/if}
     {/if}
   </div>
-  <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
-    {#if !production.progress.montage && (!active.length || problems.length)}
-      {d3 && !production.running && !problems.length ? '' : verdict(production.running, [], problems.length)}
-    {/if}
-  </p>
+  {#if !isolated}{@render summary()}{/if}
+  {@render children()}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
       {#snippet aside()}<Button size="sm" onclick={()=>production.operationError=''}>Fermer</Button>{/snippet}
     </Notice>
   {/if}
-  {@render children()}
+  {#if production.state.copyMissing}
+    <Notice tone="warning" title="Copie à terminer">
+      ClipClap n’a pas pu écrire dans le dossier. Tes médias restent dans le Studio.
+      {#snippet aside()}
+        <div class="flex gap-2">
+          <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={() => production.chooseOutDir()}>Choisir un autre dossier</Button>
+          <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
+        </div>
+      {/snippet}
+    </Notice>
+  {/if}
   {#if pilot && !production.running && !late && !problems.length}
     {@const clip = production.urls[pilot.out]}
     <div class="flex flex-wrap items-center gap-3">
@@ -187,13 +241,5 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
   {#each active as live (live.id)}
     <MediaProgress {live} />
   {/each}
-  {#key P.id}
-    <DialogueCheck scenes={P.scenes} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
-  {/key}
-  {#if reviewed.some(c=>c.url)}
-    {#key P.id}
-      <QualityReview {dialogues} clips={reviewed} onscene={n=>{const job=jobOf(`vid:${n}`);if(job) onshow(job)}} />
-    {/key}
-  {/if}
 </section>
 {/if}

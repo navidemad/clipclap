@@ -3,9 +3,10 @@ import { onMount } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
 import { fieldInline } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 
 let { job, onclose }: { job: Job; onclose: () => void } = $props();
-let dialog: HTMLDialogElement;
+let dialog = $state<HTMLDialogElement>();
 const takes = $derived(production.takesFor(job.out));
 const current = $derived(production.urls[job.out]);
 let selected = $state('');
@@ -14,7 +15,7 @@ let file = $state<{ key: string; url: string }>();
 let error = $state('');
 let busy = $state(false);
 let confirmDelete = $state(false);
-onMount(() => dialog.showModal());
+onMount(() => dialog?.showModal());
 $effect(() => {
   const id = key;
   if (!id) return;
@@ -43,7 +44,7 @@ async function apply(remove: boolean) {
   busy = false;
   confirmDelete = false;
   if (!done) error = 'Modification impossible. Termine les opérations en cours et vérifie l’espace libre.';
-  else if (!remove || !takes.length) dialog.close();
+  else if (!remove || !takes.length) dialog?.close();
 }
 </script>
 {#snippet player(url:string,caption:string)}
@@ -57,11 +58,11 @@ async function apply(remove: boolean) {
     {/if}
   </figure>
 {/snippet}
-<dialog bind:this={dialog} aria-label="Historique des prises" class="m-auto w-full max-w-[840px] rounded-card bg-raised p-5 text-fg shadow-2xl backdrop:bg-black/60"
+<Dialog width="wide" bind:element={dialog} aria-labelledby="takesTitle"
   {onclose} oncancel={e=>{if(busy)e.preventDefault()}}>
   <header class="flex items-center justify-between gap-3">
-    <h2 class="font-display text-lg font-bold">Scène {job.n} · {job.kind==='video'?'Vidéos':'Images'}</h2>
-    <Button variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>dialog.close()}>Fermer</Button>
+    <h2 id="takesTitle" class="font-display text-lg font-bold">Scène {job.n} · {job.kind==='video'?'Vidéos':'Images'}</h2>
+    <Button size="sm" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>dialog?.close()}>Fermer</Button>
   </header>
   <div class="my-4 grid gap-4 {current?'grid-cols-2':'grid-cols-1'}">
     {#if current}{@render player(current,'✓ Prise retenue')}{/if}
@@ -77,9 +78,9 @@ async function apply(remove: boolean) {
       <Button disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=false}>Annuler</Button>
       <Button variant="danger" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>apply(true)}>Oui, supprimer</Button>
     {:else}
-      <Button variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=true}>Supprimer</Button>
+      <Button variant="danger-ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=true}>Supprimer</Button>
       <Button variant="primary" class="ml-auto" disabled={busy||file?.key!==key} title={busy?'Enregistrement en cours':file?.key!==key?'Attends que la prise soit prête.':undefined} onclick={()=>apply(false)}>Retenir cette prise</Button>
     {/if}
   </div>
   {#if error}<p class="mt-2 text-danger" role="alert">{error}</p>{/if}
-</dialog>
+</Dialog>

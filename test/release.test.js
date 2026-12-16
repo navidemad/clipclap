@@ -46,9 +46,10 @@ test('actualiser une PR conserve les notes relues et intègre les nouvelles fusi
     git('init', '--object-format=sha256', '-b', 'main');
     git('init', '--object-format=sha256', '--bare', origin);
     git('remote', 'add', 'origin', origin);
-    const pkg = { version: '0.1.0' };
-    writeFileSync(join(cwd, 'package.json'), '{}');
+    const pkg = { name: 'clipclap-desktop', version: '0.1.0' };
+    writeFileSync(join(cwd, 'package.json'), JSON.stringify({ name: 'clipclap', workspaces: ['desktop'] }));
     writeFileSync(join(cwd, 'desktop/package.json'), JSON.stringify(pkg));
+    run('bun', 'install', '--lockfile-only', '--offline');
     cpSync('scripts/ci', join(cwd, 'scripts/ci'), { recursive: true });
     const published = commit('Première publication');
     writeFileSync(join(cwd, 'desktop/code.js'), '1');
@@ -67,6 +68,7 @@ test('actualiser une PR conserve les notes relues et intègre les nouvelles fusi
     const ref = `refs/heads/${releaseBranch}`;
     const remote = (...args) => git('--git-dir', origin, ...args);
     const initial = remote('rev-parse', ref);
+    expect(remote('show', `${ref}:bun.lock`)).toContain('"version": "0.2.0"');
     prepare({ base });
     expect(remote('rev-parse', ref)).toBe(initial);
     git('fetch', 'origin', ref);

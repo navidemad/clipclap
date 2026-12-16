@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { plusRecente } from '../../desktop/src/index-signe.ts';
-import { changelog, checkVersion, manifest, nextVersion, releaseBranch, releaseNotes } from '../ci/versions.mjs';
+import { changelog, checkVersion, lockfile, manifest, nextVersion, releaseBranch, releaseNotes, versionDiff } from '../ci/versions.mjs';
 import { gh, git, isolated } from './depot.mjs';
 
 // Une ligne par fusion, sans les commits intermédiaires des piles. GitHub utilise deux formats de titre.
@@ -53,9 +53,7 @@ export function plan({ base, channel, published, pkg, pending, pr }, kind) {
         base: from,
         previous,
         notes,
-        before: JSON.parse(git('show', `${from}:${manifest}`)),
-        after: JSON.parse(git('show', `${head}:${manifest}`)),
-        files: git('diff', '--name-only', '--no-renames', from, head).trim().split('\n'),
+        ...versionDiff(git, from, head),
       });
       edited = current.text;
     }
@@ -94,7 +92,8 @@ export function prepare(state, proposal, github = gh) {
     const pkg = JSON.parse(readFileSync(file, 'utf8'));
     writeFileSync(file, `${JSON.stringify({ ...pkg, version }, null, 2)}\n`);
     writeFileSync(join(dir, changelog), notes);
-    local('add', '--', manifest, changelog);
+    execFileSync('bun', ['install', '--lockfile-only', '--offline', '--ignore-scripts'], { cwd: dir });
+    local('add', '--', manifest, changelog, lockfile);
     const unchanged = head && local('write-tree').trim() === local('rev-parse', `${head}^{tree}`).trim();
     if (!unchanged) {
       local('commit', '-m', title);
