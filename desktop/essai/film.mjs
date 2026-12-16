@@ -61,10 +61,11 @@ try {
   await page.locator('input[accept="video/*"]').first().setInputFiles(ici('source.mp4'));
   if (cache) copierPoids(cache, ici('qwen'));
   await bouton('Transcrire la vidéo').click();
-  await page.waitForFunction(async () => (await window.studio.transcription.etat())?.fin, {}, { timeout: 1_800_000, polling: 500 });
+  // Le texte affiché confirme la fin de l'écriture et sa relecture par la fenêtre.
+  await page.waitForFunction(() => /studio/i.test(document.querySelector('#cTr')?.value), {}, { timeout: 1_800_000, polling: 500 });
   const suivi = await page.evaluate(() => window.studio.transcription.etat());
   assert.equal(suivi.fin, 'ok', suivi.stage);
-  await page.waitForFunction(() => /studio/i.test(document.querySelector('#cTr')?.value));
+  assert.equal(suivi.model, 'Qwen3-ASR 1.7B');
   if (cache) copierPoids(ici('qwen'), cache);
   console.log('✔ MP4 importé et transcrit dans le paquet');
   await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
