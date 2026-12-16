@@ -2,7 +2,7 @@
 import { Dialogues } from '@/lib/dialogues.svelte';
 import { toast } from '@/lib/feedback.svelte';
 import { repliques } from '@/lib/parse';
-import { montageCommand, montageSteps, os } from '@/lib/platform';
+import { montageSteps, os } from '@/lib/platform';
 import { type Job, production, projects } from '@/lib/production.svelte';
 import { Quality } from '@/lib/quality.svelte';
 import { problemGroups, remaining, remedies, verdict } from '@/lib/refs';
@@ -33,21 +33,13 @@ async function findScript(copy: boolean) {
   const script = production.state.script;
   if (!script) return;
   try {
-    const [file] = await chrome.downloads.search({ id: script.id });
-    if (
-      !file?.exists ||
-      file.state !== 'complete' ||
-      file.byExtensionId !== chrome.runtime.id ||
-      !file.filename.replaceAll('\\', '/').normalize().endsWith(`/${script.relative.normalize()}`)
-    )
-      return toast('Script introuvable. Prépare à nouveau le montage.');
-    if (!copy) return chrome.downloads.show(script.id);
-    const command = montageCommand(file.filename);
+    const command = await window.studio.telechargements.script(script.id, script.relative, copy);
+    if (!copy) return;
     if (!command) return toast('Utilise les étapes manuelles ci-dessous.');
     await navigator.clipboard.writeText(command);
     toast('Commande copiée. Colle-la dans le Terminal et appuie sur Entrée.');
   } catch {
-    toast('Suis les étapes manuelles sous les boutons de montage.');
+    toast('Script introuvable. Prépare à nouveau le montage ou suis les étapes manuelles.');
   }
 }
 const P = $derived(production.pkg);
@@ -234,7 +226,7 @@ function show(j: Job) {
         <p class="text-sm text-mut">Garde le Studio ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
       {:else if production.running}
         <span class="flex items-center gap-2 font-semibold text-run"><span class="size-2.5 rounded-full bg-run"></span>Production en cours</span>
-        <span class="min-w-36 flex-1 text-sm text-mut">Tu peux changer d'onglet. Garde Chrome ouvert et l'ordinateur éveillé.</span>
+        <span class="min-w-36 flex-1 text-sm text-mut">Tu peux utiliser une autre application. Garde le Studio ouvert et l'ordinateur éveillé.</span>
         <button
           type="button"
           class={btn}

@@ -80,7 +80,7 @@ test('le volume des prises et la qualité de la seconde compression restent comp
 });
 
 test('le Terminal reçoit le chemin exact du script, même si le dossier contient une apostrophe ou des caractères spéciaux', async () => {
-  const { montageCommand } = await import('../src/lib/platform');
+  const { montageCommand } = await import('../desktop/src/commande.ts');
   expect(montageCommand("/Users/L'été/Films $2026/montage.sh")).toBe("bash '/Users/L'\\''été/Films $2026/montage.sh'");
   for (const path of ['montage.sh', '/tmp/montage.bat', '/tmp/film\n/montage.sh', '/tmp/film/montage.sh.txt'])
     expect(montageCommand(path)).toBeUndefined();

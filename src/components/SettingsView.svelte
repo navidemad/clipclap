@@ -157,7 +157,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     </div>
     <div class="flex items-center justify-between gap-3">
       <p class={hint}>Le studio crée un sous-dossier par film.
-        {#if production.outDir}Après un redémarrage, Chrome peut te redemander l’accès à ce dossier.{/if}</p>
+        {#if production.outDir && !production.outDir.id}Choisis à nouveau ce dossier pour autoriser le Studio à y écrire.{/if}</p>
       {#if production.outDir}
         <Button variant="ghost" size="sm" onclick={() => production.clearOutDir()}>Revenir à Téléchargements</Button>
       {/if}

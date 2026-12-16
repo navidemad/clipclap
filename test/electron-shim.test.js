@@ -1,7 +1,8 @@
 // Dans l'application de bureau, le studio parle à la coquille par chrome.* : ces contrats doivent rester ceux de Chrome.
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { acp } from '../src/lib/acp';
-import { BLOC, chromeDeBureau } from '../src/lib/platform/electron';
+import { chromeDeBureau } from '../src/lib/platform/electron';
+import { BLOC, enregistrer } from '../src/lib/platform/fichiers';
 
 function fauxPont({ echec, ouverture } = {}) {
   const appels = [];
@@ -39,7 +40,7 @@ function fauxPont({ echec, ouverture } = {}) {
       },
       terminer: async (id) => {
         appels.push(['terminer', id]);
-        return 7;
+        return { id: 7, nom: 'sauvegarde.studio-local', taille: recus.reduce((n, b) => n + b.byteLength, 0) };
       },
       annuler: async (id) => void appels.push(['annuler', id]),
       chercher: async (id) => (id === 7 ? { id, filename: '/T/a', fileSize: 3, exists: true, state: 'complete' } : null),
@@ -61,13 +62,7 @@ describe('téléchargements', () => {
     const taille = 2 * BLOC + 123;
     const octets = new Uint8Array(taille);
     for (let i = 0; i < taille; i += 4096) octets[i] = (i / 4096) % 251;
-    vi.stubGlobal('fetch', async () => new Response(new Blob([octets])));
-    const chrome = chromeDeBureau(pont, 'studio://app');
-    const id = await chrome.downloads.download({
-      url: 'blob:studio://app/x',
-      filename: 'Studio/Film/sauvegarde.studio-local',
-      conflictAction: 'uniquify',
-    });
+    const { id } = await enregistrer(new Blob([octets]), 'Studio/Film/sauvegarde.studio-local', 'uniquify', undefined, pont);
     expect(id).toBe(7);
     expect(appels[0]).toEqual(['ouvrir', { chemin: 'Studio/Film/sauvegarde.studio-local', conflit: 'uniquify', taille }]);
     expect(recus.map((b) => b.byteLength)).toEqual([BLOC, BLOC, 123]);
@@ -85,18 +80,10 @@ describe('téléchargements', () => {
   // Le studio affiche l'erreur telle quelle : elle doit dire quoi faire, sans le jargon d'Electron.
   test('un disque plein annule le transfert et le dit simplement', async () => {
     const { pont, appels } = fauxPont({ echec: 'ENOSPC: no space left on device, write' });
-    vi.stubGlobal('fetch', async () => new Response(new Blob([new Uint8Array(BLOC + 1)])));
-    const chrome = chromeDeBureau(pont, 'studio://app');
-    await expect(chrome.downloads.download({ url: 'blob:x', filename: 'a.mp4' })).rejects.toThrow(
+    await expect(enregistrer(new Blob([new Uint8Array(BLOC + 1)]), 'a.mp4', 'overwrite', undefined, pont)).rejects.toThrow(
       'Espace disque insuffisant. Libère de la place puis réessaie.',
     );
     expect(appels.at(-1)).toEqual(['annuler', 'transfert']);
-  });
-
-  test('une recherche sans résultat rend une liste vide, comme Chrome', async () => {
-    const chrome = chromeDeBureau(fauxPont().pont, 'studio://app');
-    expect(await chrome.downloads.search({ id: 8 })).toEqual([]);
-    expect((await chrome.downloads.search({ id: 7 }))[0]).toMatchObject({ exists: true, fileSize: 3 });
   });
 });
 

@@ -6,10 +6,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { dans, estStudio, fichierServi, segments, typeMime } from '../desktop/src/chemins.ts';
+import { Dossiers } from '../desktop/src/dossiers.ts';
 import { appelValide } from '../desktop/src/pont.ts';
 import { Stockage } from '../desktop/src/stockage.ts';
-import { EXTENSION_ID, Telechargements } from '../desktop/src/telechargements.ts';
-import { APP_ID } from '../src/lib/platform/electron.ts';
+import { Telechargements } from '../desktop/src/telechargements.ts';
 
 vi.mock('electron', () => ({ ipcMain: {}, Notification: {}, shell: {} }));
 
@@ -150,7 +150,7 @@ describe('téléchargements', () => {
     const id = await t.ouvrir({ chemin, conflit, taille: donnees.byteLength });
     await t.bloc(id, donnees.subarray(0, 2));
     await t.bloc(id, donnees.subarray(2));
-    return t.terminer(id);
+    return (await t.terminer(id)).id;
   }
 
   test('un fichier envoyé par blocs arrive entier et se retrouve après redémarrage', async () => {
@@ -158,21 +158,30 @@ describe('téléchargements', () => {
     const id = await ecrire(t, 'Studio local/Mon film/montage.sh', 'echo bonjour');
     expect(readFileSync(join(sortie, 'Studio local/Mon film/montage.sh'), 'utf8')).toBe('echo bonjour');
     const apres = new Telechargements(() => sortie, registre);
-    expect(apres.chercher(id)).toMatchObject({
-      filename: join(sortie, 'Studio local/Mon film/montage.sh'),
-      fileSize: 12,
-      exists: true,
-      state: 'complete',
-    });
+    const relatif = 'Studio local/Mon film/montage.sh';
+    expect(apres.retrouver(id, relatif)).toBe(join(sortie, relatif));
+    expect(() => apres.retrouver(id, 'Autre/montage.sh')).toThrow('Fichier introuvable');
     expect(await ecrire(apres, 'Studio local/b.txt', 'b')).toBe(id + 1);
   });
 
-  // Le montage n'accepte qu'un script écrit par le studio lui-même (ProduceView compare byExtensionId à chrome.runtime.id).
-  test('les téléchargements portent l’identifiant que la page annonce', async () => {
-    const { t } = installer();
-    const id = await ecrire(t, 'a.txt', 'abc');
-    expect(t.chercher(id).byExtensionId).toBe(APP_ID);
-    expect(EXTENSION_ID).toBe(APP_ID);
+  test('un dossier choisi survit au redémarrage, changer de dossier révoque le précédent même pendant une copie', async () => {
+    const { sortie, registre } = installer();
+    const fichier = join(dossier(), 'sortie.json');
+    const ancien = dossier();
+    const premier = await new Dossiers(fichier, () => sortie).autoriser(ancien);
+    const dossiers = new Dossiers(fichier, () => sortie);
+    expect(dossiers.actuel()).toEqual(premier);
+    expect(dossiers.chemin(premier.id)).toBe(ancien);
+    const t = new Telechargements((id) => dossiers.chemin(id), registre);
+    const demande = { dossier: premier.id, chemin: 'film.mp4', taille: 0 };
+    const transfert = await t.ouvrir(demande);
+    const second = await dossiers.autoriser(dossier());
+    await expect(t.terminer(transfert)).rejects.toThrow('Dossier inaccessible');
+    expect(readdirSync(ancien)).toEqual([]);
+    await expect(t.ouvrir(demande)).rejects.toThrow('Dossier inaccessible');
+    await dossiers.oublier();
+    expect(() => dossiers.chemin(second.id)).toThrow('Dossier inaccessible');
+    expect(dossiers.chemin()).toBe(sortie);
   });
 
   test('un fichier incomplet n’est jamais publié', async () => {
@@ -184,6 +193,19 @@ describe('téléchargements', () => {
     const trop = await t.ouvrir({ chemin: 'Film/video.mp4', taille: 2 });
     await expect(t.bloc(trop, new Uint8Array(3))).rejects.toThrow('Bloc invalide');
     expect(readdirSync(join(sortie, 'Film'))).toEqual([]);
+  });
+
+  test('un bloc partiellement écrit est complété avant de confirmer la sauvegarde', async () => {
+    const { sortie, t } = installer();
+    const poignee = await open(join(sortie, 'sonde'), 'w');
+    const prototype = Object.getPrototypeOf(poignee);
+    await poignee.close();
+    const write = prototype.write;
+    vi.spyOn(prototype, 'write').mockImplementationOnce(function (buffer, offset, _length, pos) {
+      return write.call(this, buffer, offset, 1, pos);
+    });
+    await ecrire(t, 'film.studio', 'abcdef');
+    expect(readFileSync(join(sortie, 'film.studio'), 'utf8')).toBe('abcdef');
   });
 
   // Disque plein : rien de partiel ne doit rester, et l'erreur remonte pour que la page la dise.
@@ -206,7 +228,7 @@ describe('téléchargements', () => {
     const { sortie, t } = installer();
     await ecrire(t, 'studio.studio-local', 'un', 'uniquify');
     const deux = await ecrire(t, 'studio.studio-local', 'deux', 'uniquify');
-    expect(t.chercher(deux).filename).toBe(join(sortie, 'studio (1).studio-local'));
+    expect(t.retrouver(deux, 'studio (1).studio-local')).toBe(join(sortie, 'studio (1).studio-local'));
     await ecrire(t, 'studio.studio-local', 'trois', 'overwrite');
     expect(readFileSync(join(sortie, 'studio.studio-local'), 'utf8')).toBe('trois');
   });
@@ -216,7 +238,7 @@ describe('téléchargements', () => {
     const { sortie, t } = installer();
     const ailleurs = dossier();
     symlinkSync(ailleurs, join(sortie, 'lien'));
-    await expect(t.ouvrir({ chemin: 'lien/x.txt', taille: 1 })).rejects.toThrow('Chemin refusé');
+    await expect(t.ouvrir({ chemin: 'lien/film/x.txt', taille: 1 })).rejects.toThrow('Chemin refusé');
     expect(readdirSync(ailleurs)).toEqual([]);
   });
 
@@ -224,8 +246,8 @@ describe('téléchargements', () => {
     const { sortie, t } = installer();
     const id = await ecrire(t, 'a.txt', 'abc');
     rmSync(join(sortie, 'a.txt'));
-    expect(t.chercher(id).exists).toBe(false);
-    expect(t.chercher(999)).toBeNull();
+    expect(() => t.retrouver(id, 'a.txt')).toThrow('Fichier introuvable');
+    expect(() => t.retrouver(999, 'a.txt')).toThrow('Fichier inconnu');
     expect(existsSync(join(sortie, 'a.txt'))).toBe(false);
   });
 });

@@ -1,40 +1,14 @@
-// Adaptateur transitoire pour les transferts de fichiers et les ports ACP.
+// Adaptateur transitoire pour les ports ACP.
 import type { Pont } from './contrat';
 
 export type { AgentCompte, EtatOutils } from './contrat';
 
-/** Même valeur que EXTENSION_ID côté coquille : le montage refuse un script venu d'ailleurs. */
-export const APP_ID = 'studio-desktop';
-/** Taille des blocs envoyés à la coquille : une sauvegarde de plusieurs Go ne passe jamais en un seul message. */
-export const BLOC = 8 * 1024 * 1024;
-
 // Electron préfixe les erreurs de la coquille (« Error invoking remote method … ») : l'utilisateur ne voit que la cause.
-function cause(e: unknown) {
+export function cause(e: unknown) {
   const message = e instanceof Error ? e.message : String(e);
   if (/ENOSPC|no space left/i.test(message)) return new Error('Espace disque insuffisant. Libère de la place puis réessaie.');
-  if (/EACCES|EPERM|read-only/i.test(message)) return new Error('Écriture refusée dans Téléchargements. Vérifie les droits du dossier.');
+  if (/EACCES|EPERM|read-only/i.test(message)) return new Error('Écriture refusée. Vérifie les droits du dossier.');
   return new Error(message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, ''));
-}
-
-async function telecharger(pont: Pont, { url, filename, conflictAction }: chrome.downloads.DownloadOptions) {
-  if (!filename) throw new Error('Nom de fichier manquant');
-  const blob = await (await fetch(url)).blob();
-  let id: string;
-  try {
-    id = await pont.telechargements.ouvrir({ chemin: filename, conflit: conflictAction, taille: blob.size });
-  } catch (e) {
-    throw cause(e);
-  }
-  try {
-    for (let debut = 0; debut < blob.size; debut += BLOC) {
-      await pont.telechargements.bloc(id, new Uint8Array(await blob.slice(debut, debut + BLOC).arrayBuffer()));
-    }
-    // La coquille ne répond qu'une fois le fichier complet, synchronisé et à sa place.
-    return await pont.telechargements.terminer(id);
-  } catch (e) {
-    await pont.telechargements.annuler(id).catch(() => {});
-    throw cause(e);
-  }
 }
 
 type Ecouteurs<F> = { addListener(f: F): void; removeListener(f: F): void; hasListener(f: F): boolean };
@@ -98,26 +72,14 @@ function portNatif(pont: Pont, runtime: { lastError?: { message: string } }) {
 }
 
 export function chromeDeBureau(pont: Pont): typeof chrome {
-  const runtime: { id: string; lastError?: { message: string }; connectNative(nom: string): unknown } = {
-    id: APP_ID,
+  const runtime: { lastError?: { message: string }; connectNative(nom: string): unknown } = {
     lastError: undefined,
     connectNative(nom: string) {
       if (nom !== 'fr.studio.acp') throw new Error('Liaison inconnue');
       return portNatif(pont, runtime);
     },
   };
-  const api = {
-    runtime,
-    downloads: {
-      download: (options: chrome.downloads.DownloadOptions) => telecharger(pont, options),
-      search: async ({ id }: chrome.downloads.DownloadQuery) => {
-        const element = typeof id === 'number' ? await pont.telechargements.chercher(id) : null;
-        return element ? [element] : [];
-      },
-      show: (id: number) => void pont.telechargements.montrer(id),
-    },
-  };
-  return api as unknown as typeof chrome;
+  return { runtime } as unknown as typeof chrome;
 }
 
 const pont = globalThis.window?.studio;

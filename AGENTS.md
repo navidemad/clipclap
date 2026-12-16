@@ -140,10 +140,13 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 
 La coquille `desktop/` (Electron 46.0.0-beta.4 épinglé) sert le build Vite sous l'origine fixe `studio://app`, sur la session
 par défaut : IndexedDB, réglages et verrou survivent à un changement du dossier servi. Le schéma est déclaré
-`standard` et `secure` avant `ready`, sinon `navigator.locks`, le cache de Whisper et le choix de dossier manquent.
+`standard` et `secure` avant `ready`, sinon `navigator.locks`, le cache de Whisper et les API sécurisées manquent.
 - Pour Node, l'origine d'une URL `studio://…` vaut `null` : comparer protocole et hôte (`estStudio`), jamais `.origin`.
 - La CSP de la coquille doit garder `blob:` et `data:` dans `connect-src` (fichiers envoyés, médias reçus de la liaison) et
   `'wasm-unsafe-eval'` (Whisper). `test:electron` échoue si l'un manque.
+- Le choix du dossier de sortie reste dans `sortie.json` côté bureau. La page conserve un identifiant révocable.
+  Un ancien `__outDir` demande une nouvelle sélection. Les archives n’exportent aucune autorisation.
+  Vérifié en décembre 2026, une écriture partielle exige de reprendre au nombre d’octets réellement écrits.
 - La page ne transmet jamais un chemin absolu ni un programme : la coquille choisit les dossiers et refuse les appels
   qui ne viennent pas du cadre principal de sa fenêtre.
 - Ajouter une API `chrome.*` au studio impose de l'ajouter au pont (`src/lib/platform/electron.ts`) avec son test.

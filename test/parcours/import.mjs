@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { lancer, testStudio as test } from './app.mjs';
 
@@ -334,15 +334,47 @@ test('un réglage refusé ne reçoit jamais la confirmation Enregistré', async 
   assert.match(await page.getByRole('alert').innerText(), /enregistr/);
 });
 
-test('annuler le choix du dossier ne confirme aucune écriture', async (page) => {
+test('annuler le choix du dossier ne confirme aucune écriture', async (page, _downloads, app) => {
   await page.getByText('Réglages', { exact: true }).click();
-  await page.evaluate(() => {
-    window.showDirectoryPicker = async () => {
-      throw new DOMException('annulé', 'AbortError');
-    };
+  await app.evaluate(({ dialog }) => {
+    dialog.showOpenDialog = async () => ({ canceled: true, filePaths: [] });
   });
   await page.getByRole('button', { name: /Choisir un dossier/ }).click();
+  assert.equal(await page.evaluate(() => window.studio.dossier.actuel()), null);
   assert.equal(await page.getByText('Enregistré', { exact: true }).count(), 0);
+});
+
+test('le Studio conserve uniquement la référence du dossier choisi et refuse un identifiant périmé', async (page, downloads, app) => {
+  const dossierFilm = resolve(downloads, 'Mes films');
+  await mkdir(dossierFilm);
+  await app.evaluate(({ dialog }, chemin) => {
+    dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chemin] });
+  }, dossierFilm);
+  await page.getByText('Réglages', { exact: true }).click();
+  await page.getByRole('button', { name: 'Choisir un dossier' }).click();
+  await page.getByRole('button', { name: 'Revenir à Téléchargements' }).waitFor();
+  const choix = await page.evaluate(() => window.studio.dossier.actuel());
+  assert.deepEqual(Object.keys(choix).sort(), ['id', 'name']);
+  assert.equal(choix.name, 'Mes films');
+  const recu = await page.evaluate(async (dossier) => {
+    const f = window.studio.telechargements;
+    const id = await f.ouvrir({ dossier, chemin: 'A/image.png', taille: 3 });
+    await f.bloc(id, new Uint8Array([1, 2, 3]));
+    return f.terminer(id);
+  }, choix.id);
+  assert.deepEqual(recu, { id: 1, nom: 'image.png', taille: 3 });
+  assert.deepEqual(await readFile(resolve(dossierFilm, 'A/image.png')), Buffer.from([1, 2, 3]));
+  await page.reload();
+  await page.getByText('Réglages', { exact: true }).click();
+  assert.match(await page.getByLabel('Chemin du film').inputValue(), /^Mes films\//);
+  await page.getByRole('button', { name: 'Revenir à Téléchargements' }).click();
+  await page.getByRole('button', { name: 'Revenir à Téléchargements' }).waitFor({ state: 'hidden' });
+  await assert.rejects(
+    page.evaluate((dossier) => window.studio.telechargements.ouvrir({ chemin: 'ancien.mp4', taille: 0, dossier }), choix.id),
+    /Dossier inaccessible/,
+  );
+  assert.deepEqual(await readdir(downloads), ['Mes films']);
+  assert.deepEqual(await readdir(dossierFilm), ['A']);
 });
 
 test('une confirmation tardive ne masque pas un échec plus récent et le nouvel essai garde le choix', async (page, _downloads, app) => {
