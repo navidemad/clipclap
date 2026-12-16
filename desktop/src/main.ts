@@ -14,6 +14,7 @@ import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { Dossiers } from './dossiers.ts';
 import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee } from './fermeture.ts';
+import { Generations } from './generations.ts';
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
@@ -349,12 +350,6 @@ void app.whenReady().then(() => {
   const dossier = () => (!app.isPackaged && process.env.STUDIO_TELECHARGEMENTS) || app.getPath('downloads');
   const dossiers = new Dossiers(join(donnees, 'sortie.json'), dossier);
   const telechargements = new Telechargements((id) => dossiers.chemin(id), join(donnees, 'telechargements.json'));
-  const moteur = new Moteur(donnees, async () => undefined);
-  void moteur.projets({ nom: 'active', args: [] }).then(
-    () => log.info(`Moteur ${app.getVersion()} disponible`),
-    () => log.error('La bibliothèque ne répond pas.'),
-  );
-  servir(racine, moteur);
   verrouiller();
   menu();
   contextMenu({
@@ -395,9 +390,11 @@ void app.whenReady().then(() => {
     void installerOutils();
     throw new Error(enErreur ? 'Outils indisponibles' : 'Outils en cours d’installation');
   };
+  // Deux ports peuvent se chevaucher. Sous Windows, un hôte retient son répertoire jusqu’à sa sortie.
+  let dossierLiaison: string | undefined;
   const liaisons = new Liaisons(() => {
     const chemins = executables();
-    const dossier = preparerLiaison({
+    dossierLiaison ??= preparerLiaison({
       source: sourceLiaison(),
       outils: outils.dossier,
       chemins,
@@ -406,9 +403,17 @@ void app.whenReady().then(() => {
       // En développement, les scripts changent sans que la version change.
       toujours: !app.isPackaged,
     });
-    return { node: chemins.node, dossier };
+    return { node: chemins.node, dossier: dossierLiaison };
   });
+  const generations = new Generations(liaisons);
+  const moteur = new Moteur(donnees, (t, signal) => generations.executer(t, signal));
+  void moteur.projets({ nom: 'active', args: [] }).then(
+    () => log.info(`Moteur ${app.getVersion()} disponible`),
+    () => log.error('La bibliothèque ne répond pas.'),
+  );
+  servir(racine, moteur);
   brancherPont({
+    generations,
     moteur,
     fenetre: () => fenetre,
     stockage: new Stockage(join(donnees, 'reglages.json')),

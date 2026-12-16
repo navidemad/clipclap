@@ -5,6 +5,7 @@ import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
 import type { Projets } from '../../src/lib/platform/projets.ts';
 import { montageCommand } from './commande.ts';
 import type { Dossiers } from './dossiers.ts';
+import type { Generations } from './generations.ts';
 import type { Liaisons } from './liaison.ts';
 import type { Operation } from './moteur/commandes.ts';
 import type { Moteur } from './moteur/supervision.ts';
@@ -34,6 +35,7 @@ export function appelValide(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFr
 export function brancherPont({
   fenetre,
   moteur,
+  generations,
   stockage,
   telechargements,
   dossiers,
@@ -45,6 +47,7 @@ export function brancherPont({
 }: {
   fenetre: () => BrowserWindow | null;
   moteur: Moteur;
+  generations: Generations;
   stockage: Stockage;
   telechargements: Telechargements;
   dossiers: Dossiers;
@@ -78,6 +81,7 @@ export function brancherPont({
   gerer('liaison:ouvrir', (id) => {
     const destinataire = fenetre()?.webContents;
     liaisons.ouvrir(String(id), (e) => {
+      generations.evenement(String(id), e);
       if (destinataire && !destinataire.isDestroyed()) destinataire.send('studio:liaison', id, e);
     });
   });
@@ -85,10 +89,19 @@ export function brancherPont({
     if (!message || typeof message !== 'object' || !('agent' in message) || typeof id !== 'string') throw new Error('Demande invalide');
     if (Buffer.byteLength(JSON.stringify(message)) > 48 * 1024 * 1024) throw new Error('Demande trop volumineuse');
     if (message.agent === 'tiktok') demandeTikTok(message);
-    else demande(message);
+    else {
+      const q = demande(message);
+      if (!q.modeTexte && !q.check && !q.collect && (message.agent === 'codex' || message.agent === 'grok')) {
+        if (!q.id) throw new Error('Tentative manquante');
+        return generations.inscrire(moteur, id, q.id, message.agent, message);
+      }
+    }
     liaisons.poster(id, message);
   });
-  gerer('liaison:fermer', (id) => liaisons.fermer(String(id)));
+  gerer('liaison:fermer', (id) => {
+    generations.evenement(String(id), { fin: true });
+    liaisons.fermer(String(id));
+  });
   // prets() relit le disque : des outils installés lors d'un lancement précédent comptent tout de suite.
   gerer('outils:etat', () => {
     outils.prets();

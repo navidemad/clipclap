@@ -26,6 +26,7 @@ port.on('message', ({ data }: { data: Ordre }) => {
   if ('termine' in data) {
     if (!courant || courant.id !== data.termine.id || courant.etat !== data.termine.etat) return;
     const suivant = file.suite(courant, data.resultat);
+    if (suivant?.etat === 'echec') port.postMessage({ annuler: courant.id });
     if (suivant?.etat === 'envoi') avancer(suivant);
     else avancer();
     return;
