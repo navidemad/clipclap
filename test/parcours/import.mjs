@@ -1106,7 +1106,13 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     await dialog.getByLabel('Badge').selectOption({ value: part });
     await dialog.getByText('Enregistrer', { exact: true }).click();
     const before = await image.evaluate((img) => img.src);
-    await page.getByText('Refaire la miniature', { exact: true }).click();
+    const redo = page.getByRole('button', { name: 'Refaire la miniature', exact: true });
+    await redo.click();
+    const confirmation = page.getByRole('dialog', { name: 'Nouvelle génération' });
+    await confirmation.getByRole('button', { name: 'Annuler' }).click();
+    assert.equal(await image.evaluate((img) => img.src), before, 'Annuler ne doit ni remplacer la miniature ni envoyer la demande.');
+    await redo.click();
+    await confirmation.getByRole('button', { name: 'Confirmer la génération' }).click();
     await page.waitForFunction((url) => document.querySelector('#job-mini img')?.src !== url, before);
     const pixels = await image.evaluate(async (img) => {
       await img.decode();
@@ -1335,4 +1341,30 @@ test('le personnage par défaut laisse la demande à portée de clavier, les aut
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   assert.equal(await choices.nth(1).getAttribute('aria-pressed'), 'true');
+});
+
+test('une copie vidéo absente laisse les trois issues visibles sans renvoyer de demande', async (page) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('state', id, {
+      imagesApproved: true,
+      jobs: { 'vid:1': { st: 'err', pendingResult: true, request: { id: 'initiale' }, sent: 123 } },
+    });
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      window.envois.push(q);
+      reply({ error: 'Copie locale indisponible.' });
+    };
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('button', { name: /^Récupérer : Vidéo/ }).click();
+  await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
+  await page.getByRole('button', { name: 'Ajouter le fichier à la main' }).waitFor();
+  await page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ }).click();
+  await page.getByRole('dialog', { name: 'Nouvelle génération' }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'grok', collect: 'initiale' }]);
+  await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
 });

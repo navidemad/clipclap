@@ -56,6 +56,7 @@ export interface JobState {
   sent?: number;
   request?: { id: string; tab?: number; illustration?: boolean };
   pendingResult?: boolean;
+  collectionFailed?: boolean;
 }
 interface PkgState {
   mix?: Mix;
@@ -678,6 +679,7 @@ class Production {
           sent: before.sent,
           request: before.request,
           pendingResult: true,
+          collectionFailed: !this.stopFlag,
         };
         await this.saveState();
       } finally {
@@ -1352,6 +1354,7 @@ class Production {
             sent: job.sent,
             request,
             pendingResult: true,
+            collectionFailed: job.collectionFailed,
             err: !request
               ? 'Interrompue. Ancienne demande sans copie locale. Ajoute le fichier à la main ou oublie cette demande.'
               : job.st === 'err'

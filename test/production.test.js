@@ -212,7 +212,15 @@ test('si la copie locale est absente, la tâche reste à régler avec la marche 
   codex.mockReset().mockResolvedValue({ ok: false, error: 'La copie est indisponible.' });
   await p.collectOne('char:MAELLE');
   expect(p.ready['char:MAELLE']).toBe(false);
-  expect(p.state.jobs['char:MAELLE']).toMatchObject({ st: 'err', err: 'La copie est indisponible.' });
+  await p.open(p.pkg.id);
+  expect(p.state.jobs['char:MAELLE']).toMatchObject({
+    st: 'err',
+    err: 'La copie est indisponible.',
+    collectionFailed: true,
+    pendingResult: true,
+    request: { id: 'unique' },
+  });
+  expect(codex.mock.calls.map(([m]) => m.cmd)).toEqual(['collect']);
   expect(p.running).toBe(false);
 });
 // Le studio fermé pendant une génération : la demande est partie, le site a peut-être fini.

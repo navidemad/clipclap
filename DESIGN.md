@@ -290,3 +290,9 @@ Dans le bandeau d’avancement, « Créer le MP4 » devient l’action principal
 Pendant le rendu, afficher le pourcentage et l’étape dans le fond de progression avec « Arrêter le montage ».
 La carte « Dernier MP4 vérifié » reste disponible après une interruption. « Préparer le montage » garde
 les fichiers et les scripts de secours accessibles séparément.
+
+### Confirmer une nouvelle génération
+
+Sur une prise prête ou une demande en attente, `GenerationDialog` annonce le coût avant tout nouvel envoi.
+Annuler et Échap conservent la prise et la demande. Après un échec de récupération, garder au même endroit
+la recherche de la copie, l’ajout manuel et la génération payante. Une relance ne contourne pas les prérequis.

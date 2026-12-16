@@ -32,9 +32,6 @@ let {
         {/key}
         {#if mini}
           <JobActions awaitingResult={late} job={mini} />
-          {#if production.ready.mini && mini.thumbnail && !late && !production.blockedJob(mini)}
-            <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={production.running?'Attends la fin de la production.':'Demander une nouvelle image à Codex'} onclick={()=>production.runOne('mini')}>Refaire la miniature</Button>
-          {/if}
         {/if}
       </div>
     </section>
