@@ -2,6 +2,7 @@
 import { STATES, type StateKey } from '@/lib/states';
 import { durationLabel } from '@/lib/text';
 import { tooltip } from './tooltip';
+import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
 interface Shot {
@@ -31,10 +32,20 @@ function reveal(button: HTMLButtonElement) {
   else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
 }
 
+const current = $derived(shots.findIndex((shot) => shot.n === selected));
+function move(step: number) {
+  const button = strip.querySelectorAll('button')[current + step];
+  button?.click();
+}
 function arrows(event: KeyboardEvent) {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
   const buttons = Array.from((event.currentTarget as HTMLElement).querySelectorAll('button'));
-  const i = buttons.indexOf(event.target as HTMLButtonElement) + (event.key === 'ArrowRight' ? 1 : -1);
+  const i =
+    event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? buttons.length - 1
+        : buttons.indexOf(event.target as HTMLButtonElement) + (event.key === 'ArrowRight' ? 1 : -1);
   if (!buttons[i]) return;
   event.preventDefault();
   selected = shots[i].n;
@@ -43,20 +54,23 @@ function arrows(event: KeyboardEvent) {
 }
 </script>
 
-{#if available && content > available}
-  <p class="text-xs text-fg-muted">Fais défiler les scènes avec les flèches ← et →.</p>
+{#if available && content + 8 > available}
+  <div class="flex items-center justify-between gap-2">
+    <Button size="sm" disabled={current <= 0} title={current <= 0 ? 'Début du film' : undefined} onclick={() => move(-1)}>← Précédente</Button>
+    <span class="text-xs text-fg-muted">Scène {current + 1} sur {shots.length}</span>
+    <Button size="sm" disabled={current === shots.length - 1} title={current === shots.length - 1 ? 'Fin du film' : undefined} onclick={() => move(1)}>Suivante →</Button>
+  </div>
 {/if}
-<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-<div bind:this={strip} bind:clientWidth={available} class="relative overflow-x-auto p-1 pb-2" role="group" tabindex="0" aria-label="Frise du film">
+<div bind:this={strip} bind:clientWidth={available} class="relative overflow-x-auto p-1 pb-2" role="group" aria-label="Frise du film">
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:offsetWidth={content} style:min-width={montage ? undefined : `calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * 0.375rem)`} class="flex items-start {montage ? 'w-max min-w-full' : ''} {montage ? 'gap-4' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
+  <div bind:offsetWidth={content} style:min-width={`calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * ${montage ? 1 : 0.375}rem)`} class="flex items-start {montage ? 'gap-4' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
     {#each shots as shot (shot.n)}
       {@const duration = durationLabel(shot.dur)}
       {@const status = `Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`}
-      <button type="button" aria-pressed={selected === shot.n}
+      <button type="button" tabindex={selected === shot.n ? 0 : -1} aria-pressed={selected === shot.n}
         aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
         aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
-        class="grid grid-cols-1 gap-2 rounded-md text-left {montage ? 'w-44 shrink-0' : 'min-w-34'}"
+        class="grid grid-cols-1 gap-2 rounded-md text-left {montage ? 'w-44 min-w-34' : 'min-w-34'}"
         style:flex={montage ? undefined : `${Math.max(shot.dur,1)} 1 0`}
         onclick={(e)=>{selected = shot.n; reveal(e.currentTarget)}}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
@@ -83,7 +97,7 @@ function arrows(event: KeyboardEvent) {
             </span>
           {/if}
         </span>
-        {#if shot.warning}<span class="rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning">À vérifier</span>{/if}
+        {#if shot.warning}<span class="rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning">Qualité à vérifier</span>{/if}
         <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted [overflow-wrap:anywhere] {montage ? 'line-clamp-3' : 'line-clamp-2 rounded-sm bg-input px-2 py-1'}">{shot.line || 'Pas de réplique'}</span>
       </button>
     {/each}

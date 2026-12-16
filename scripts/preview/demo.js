@@ -60,7 +60,7 @@
   /** Importe un package de test/fixtures par la fenêtre d'import (aperçu puis confirmation) */
   async function importFixture(name = 'conforme') {
     const md = await (await fetch(`/test/fixtures/${name}.md`)).text();
-    button('Importer un package')?.click();
+    button('Importer un film ou un package')?.click();
     await wait(300);
     const dt = new DataTransfer();
     dt.setData('text/plain', md);

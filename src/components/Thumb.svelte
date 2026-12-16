@@ -16,13 +16,16 @@ function ondrop(e: DragEvent) {
 </script>
 
 <button
-  type="button"
+  type="button" id="thumb-{job.id}"
   class="relative overflow-hidden text-center text-xs {job.group === 'char'
     ? 'w-24 aspect-[3/4] shrink-0 rounded-lg bg-input border border-dashed flex items-center justify-center text-fg-subtle'
     : `grid aspect-[9/16] w-full place-items-center rounded-md text-fg-muted bg-sunk ${ready ? '' : 'border-2 border-dashed'}`}
     {over ? 'border-link' : job.group === 'char' ? 'border-border-strong' : 'border-border-strong'}"
-  aria-label="{ready ? 'Agrandir : ' : 'Pas encore de fichier : '}{job.label}"
-  onclick={() => ready && src && onview(src, job.kind === 'video')}
+  aria-label="{ready ? 'Agrandir : ' : 'Ajouter un fichier : '}{job.label}"
+  onclick={() => {
+    if (!ready) document.getElementById(`media-${job.id}`)?.click();
+    else if (src) onview(src, job.kind === 'video');
+  }}
   ondragover={(e) => {
     e.preventDefault();
     over = true;
@@ -38,6 +41,6 @@ function ondrop(e: DragEvent) {
       <img {src} alt="" class="size-full object-cover" />
     {/if}
   {:else}
-    {job.kind === 'video' ? 'Vidéo' : 'Image'}<br />à venir
+    Ajouter<br />{job.kind === 'video' ? 'la vidéo' : 'l’image'}
   {/if}
 </button>

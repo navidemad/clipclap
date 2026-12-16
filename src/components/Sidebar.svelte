@@ -8,7 +8,7 @@ import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import Brand from './Brand.svelte';
 import ProjectRow from './ProjectRow.svelte';
-import { field } from './ui';
+import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -87,9 +87,8 @@ async function submit(e: SubmitEvent) {
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"></path></svg>
       Nouveau projet
     </Button>
-    <Button variant="ghost" onclick={onimport}>
-      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-      Importer un package
+    <Button variant="ghost" size="sm" onclick={onimport}>
+      Importer un film ou un package
     </Button>
   </div>
   <nav aria-label="Projets" class="flex min-h-28 flex-1 flex-col gap-1 overflow-y-auto border-t border-border-subtle pt-3">
@@ -144,10 +143,10 @@ async function submit(e: SubmitEvent) {
       <p class="text-xs text-fg-muted">Seul le nom dans le studio change. Le dossier des fichiers garde son nom.</p>
     {/if}
     {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
-    <div class="flex justify-end gap-2">
+    <footer class={dialogActions}>
       <Button disabled={saving} onclick={() => dialog?.close()}>Annuler</Button>
       <Button type="submit" variant={deleting ? 'danger-ghost' : 'primary'} loading={saving}
         disabled={!deleting && !name.trim()} title={!name.trim() ? 'Indique un nom' : undefined}>{deleting ? 'Supprimer' : 'Enregistrer'}</Button>
-    </div>
+    </footer>
   </form>
 </Dialog>

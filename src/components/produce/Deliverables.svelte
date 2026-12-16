@@ -40,7 +40,7 @@ let {
   <section aria-labelledby="tFiles" class="col-span-2 grid min-w-0 gap-3 rounded-card border border-border-subtle bg-card p-4">
     <h2 id="tFiles" class="text-lg font-semibold">Fichiers du film</h2>
     {#if production.state.copyMissing}
-      <Notice tone="danger" title="Copie incomplète">Tes médias restent dans le Studio. Vérifie le dossier de sortie puis clique sur « {downloadMediaLabel} ».</Notice>
+      <Notice tone="warning" title="Copie à terminer">Vérifie le dossier ci-dessous ou choisis-en un autre avant de télécharger les médias.</Notice>
     {/if}
     <p class="select-text font-mono text-xs text-fg-muted wrap-anywhere">{outLabel}</p>
     <div class="flex flex-wrap gap-2">
@@ -49,7 +49,7 @@ let {
     </div>
     <div class="grid justify-items-start gap-2 border-t border-border-strong pt-3">
       <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}>Sauvegarder le film</Button>
-      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Pour reprendre le projet, ouvre le fichier .studio avec « Importer un package ». Pour publier la vidéo, crée le MP4 au montage.'}</p>
+      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Pour reprendre le projet, ouvre le fichier .studio avec « Importer un film ou un package ». Pour publier la vidéo, crée le MP4 au montage.'}</p>
     </div>
   </section>
 </aside>

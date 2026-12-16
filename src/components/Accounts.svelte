@@ -19,7 +19,7 @@ const states: Record<Conn, [string, string, string]> = {
   unknown: ['Non vérifié', 'Le compte sera vérifié au lancement.', 'border border-fg-muted'],
   checking: ['Vérif…', 'Vérification en cours.', 'bg-info'],
   ok: ['Prêt', 'Connecté et prêt à recevoir ta demande.', 'bg-success'],
-  bad: ['À vérifier', 'Consulte Dépannage, puis vérifie à nouveau.', 'bg-danger'],
+  bad: ['À reconnecter', 'Consulte Dépannage, puis vérifie à nouveau.', 'bg-danger'],
 };
 </script>
 

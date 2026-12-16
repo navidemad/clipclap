@@ -39,6 +39,7 @@ const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'))
 const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
 // Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
 const late = $derived(production.awaitingResult(job));
+const primaryRequest = $derived(late && production.jobs.find((j) => production.awaitingResult(j))?.id === job.id);
 const what = $derived(job.kind === 'video' ? 'vidéo' : 'image');
 // Presse-papiers indisponible : le texte s'affiche ici, sélectionné, au lieu d'un message qui disparaît
 let manualCopy = $state(false);
@@ -101,7 +102,7 @@ const copy = async () => {
       {#if late && blocked && production.imagesReady && !production.state.imagesApproved}
         <button type="button" class={item} disabled={production.running} title={busy} onclick={() => {close(); production.approveImages();}}>Valider les images</button>
       {/if}
-      {#if late && (ready || blocked)}
+      {#if late && !s.collectionFailed && (ready || blocked)}
         <button type="button" class={item} disabled={production.running} title={busy ?? 'Vérifie le résultat avant d’oublier la demande.'} onclick={() => {close(); production.keepPrevious(job.id);}}>
           {ready ? 'Garder le fichier précédent' : 'Oublier cette demande'}
         </button>
@@ -111,11 +112,13 @@ const copy = async () => {
         <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
         <input
           type="file"
-          class="sr-only"
+          id="media-{job.id}" class="sr-only"
           accept={job.kind === 'video' ? 'video/*' : 'image/*'}
           onchange={(e) => {
             close();
-            production.replaceMedia(job.out, (e.currentTarget as HTMLInputElement).files?.[0]);
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = '';
+            if (file) production.replaceMedia(job.out, file);
           }}
         />
       </label>
@@ -125,18 +128,18 @@ const copy = async () => {
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
 {#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : s.err}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
-{#if collect || (ready && job.kind === 'image') || (!blocked && !late)}
+{#if primaryRequest && s.request && !busy}
+  <Button size="sm" id="action-{job.id}" aria-label="Voir la récupération · {job.label}"
+    onclick={() => document.getElementById(`recover-${job.id}`)?.focus()}>Voir la récupération</Button>
+{/if}
+{#if !collect && ((ready && job.kind === 'image') || (!blocked && !late))}
 {#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}
 <div class="flex">
-  {#if collect}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} aria-label="Récupérer · {job.label}" title={busy ?? collect.label} onclick={() => production.collectOne(job.id)}>
-      {job.group === 'char' ? collect.short : 'Récupérer'}
-    </Button>
-  {:else if ready && job.kind === 'image'}
+  {#if ready && job.kind === 'image'}
     <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} aria-label="{ready ? 'Refaire' : 'Générer'} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} id="action-{job.id}" aria-label="{ready ? 'Refaire' : 'Générer'} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
   {/if}
 </div>
 {/if}

@@ -3,6 +3,23 @@ import { isDeepStrictEqual } from 'node:util';
 export const releaseBranch = 'codex/release-studio';
 export const manifest = 'desktop/package.json';
 export const changelog = 'CHANGELOG.md';
+export const lockfile = 'bun.lock';
+
+// La CI, la reprise d’une PR et la publication comparent les mêmes fichiers Git.
+export function versionDiff(git, base, head) {
+  const read = (ref, path) => git('show', `${ref}:${path}`);
+  const files = git('diff', '--name-only', '--no-renames', '-z', base, head).split('\0').filter(Boolean);
+  const root = JSON.parse(read(head, 'package.json'));
+  const checkLock = root.workspaces && files.includes(changelog);
+  return {
+    files,
+    root,
+    before: JSON.parse(read(base, manifest)),
+    after: JSON.parse(read(head, manifest)),
+    lockBefore: checkLock ? read(base, lockfile) : undefined,
+    lockAfter: checkLock ? read(head, lockfile) : undefined,
+  };
+}
 
 export function needsFullSuite(files) {
   return files.some((path) => path === changelog || path === '.github/workflows/ci.yml' || path.startsWith('scripts/ci/'));
@@ -38,7 +55,7 @@ export function releaseNotes(version, base, notes, previous = '') {
 
 // Dans la CI des PR, branch désigne uniquement une branche du dépôt vers main.
 // Sur un push, on vérifie aussi la forme de la livraison sans supposer le mode de fusion.
-export function checkVersion({ branch, root = {}, before, after, files, base, notes, previous }) {
+export function checkVersion({ branch, root = {}, before, after, files, base, notes, previous, lockBefore, lockAfter }) {
   if ('version' in root) throw new Error('Le package à la racine est privé. Retire sa version.');
   parts(after.version);
   const changed = before.version !== after.version || files.includes(changelog);
@@ -46,8 +63,17 @@ export function checkVersion({ branch, root = {}, before, after, files, base, no
     if (changed) throw new Error('PR ordinaire : conserve la version de base et laisse CHANGELOG.md à la PR de release.');
     return;
   }
+  // Les anciennes releases précèdent le workspace. Depuis, Bun recopie la version du bureau dans le verrou.
+  if (root.workspaces) {
+    const field = /("desktop":\s*\{\s*"name":\s*"[^"]+",\s*"version":\s*")([^"]+)"/;
+    const expected = lockBefore?.replace(field, (match, prefix, version) =>
+      version === before.version ? `${prefix}${after.version}"` : match,
+    );
+    if (!files.includes(lockfile) || expected === lockBefore || expected !== lockAfter)
+      throw new Error('Dans bun.lock, seule la version du bureau doit suivre la release.');
+  }
   if (
-    files.length !== 2 ||
+    files.length !== (root.workspaces ? 3 : 2) ||
     !files.includes(changelog) ||
     !files.includes(manifest) ||
     !isDeepStrictEqual({ ...before, version: after.version }, after) ||

@@ -18,14 +18,19 @@ async function settledStudio() {
   await flushActivity();
 }
 
-export async function exportStudio(progress: (message: string) => void) {
+export async function exportStudio(progress: (message: string, percent?: number) => void, signal: AbortSignal, finalize: () => void) {
   await settledStudio();
   const local = await window.studio.stockage.lire(preferences);
+  signal.throwIfAborted();
   const rows = (await snapshotStudio()).filter(([store, key]) => store !== 'state' || (key !== '__outDir' && key !== pendingSettings));
+  signal.throwIfAborted();
   const copy = { local, rows, folder: production.outDir?.name };
-  const data = await packStudio(copy, (p) => progress(`Préparation de la sauvegarde… ${p} %`));
+  const data = await packStudio(copy, (p) => progress('Préparation de la sauvegarde…', p), signal);
   progress('Enregistrement de la sauvegarde…');
-  const fichier = await enregistrer(data, `clipclap-${Date.now()}${BACKUP_EXT}`, 'uniquify');
+  const fichier = await enregistrer(data, `clipclap-${Date.now()}${BACKUP_EXT}`, 'uniquify', undefined, window.studio, {
+    signal,
+    finalize,
+  });
   return `Sauvegarde créée ✓ ${inventory(copy)}. Vérifie le fichier « ${fichier.nom} » avant de changer de studio.`;
 }
 

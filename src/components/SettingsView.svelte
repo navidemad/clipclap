@@ -18,6 +18,7 @@ import {
   usesWriter,
 } from '@/lib/settings.svelte';
 import { safe } from '@/lib/util';
+import DelayFields from './DelayFields.svelte';
 import { card, field, hint, label, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
@@ -171,8 +172,8 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     <h2 id="tOut" class="text-lg font-semibold">Dossier des films</h2>
     <label class={label} for="projectPath">{production.folder?'Chemin du film ouvert':'Exemple de chemin pour un film'}</label>
     <div class="flex items-center gap-3">
-      <input id="projectPath" readonly aria-label="Chemin du film" title={path} value={path}
-        class="min-w-0 flex-1 truncate rounded-control border border-border-subtle bg-input px-3 py-2 font-mono text-xs" />
+      <input id="projectPath" readonly title={path} value={path}
+        class="{field} min-w-0 flex-1 truncate font-mono text-xs" />
       <Button variant="secondary" size="sm" title="Par exemple, {exampleDir()}" onclick={() => production.chooseOutDir()}>
         <FolderOpen size={16} aria-hidden="true" />Choisir un dossier
       </Button>
@@ -191,22 +192,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
       <h2 id="tRun" class="text-lg font-semibold">Vidéos et délais</h2>
       {@render ok('run')}
     </div>
-    <div class="grid grid-cols-2 gap-4">
-      <label class={label}
-        >Délai par image <span class="sr-only">en minutes</span>
-        <span class="relative">
-          <input id="delay-image" type="number" min="1" max="30" class="{field} pr-12 font-normal" bind:value={settings.imgTimeout} onchange={() => changed('run')} />
-          <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-normal text-fg-subtle">min</span>
-        </span>
-      </label>
-      <label class={label}
-        >Délai par vidéo <span class="sr-only">en minutes</span>
-        <span class="relative">
-          <input id="delay-video" type="number" min="2" max="60" class="{field} pr-12 font-normal" bind:value={settings.botTimeout} onchange={() => changed('run')} />
-          <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-normal text-fg-subtle">min</span>
-        </span>
-      </label>
-    </div>
+    <DelayFields />
     <p class={hint}>Si la vidéo tarde, recherche la copie locale avant de la redemander.</p>
     <div class="border-t border-border-subtle pt-3">
       <Switch label="Joindre les planches des personnages à Grok"
@@ -230,14 +216,13 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
           <h3 id="tGrok" class="font-semibold">Grok Build</h3>
           {@render ok('grok')}
         </div>
-        <label class={label}
-          >Message envoyé à Grok pour chaque scène
-          <textarea rows="3" class="{field} font-normal" bind:value={settings.botTemplate} onchange={() => changed('grok')}></textarea>
-          <span class={hint}
+        <div class="grid gap-1.5">
+          <label class={label} for="grokMessage">Message envoyé à Grok pour chaque scène</label>
+          <textarea id="grokMessage" aria-describedby="grokHelp" rows="3" class="{field} text-xs" bind:value={settings.botTemplate} onchange={() => changed('grok')}></textarea>
+          <span id="grokHelp" class={hint}
             >{'{prompt}'} = consigne vidéo du scénario, {'{duree}'} = durée, {'{scene}'} = numéro de scène. Par défaut : « Scène {'{scene}'} — durée {'{duree}'} s »
-            puis la consigne, pour que Grok connaisse la durée.</span
-          >
-        </label>
+            puis la consigne, pour que Grok connaisse la durée.</span>
+        </div>
       </section>
       <section class="grid gap-3" aria-labelledby="tTech">
         <div class="flex items-baseline gap-3">

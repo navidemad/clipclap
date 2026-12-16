@@ -44,6 +44,16 @@ export const DEF: Settings = {
 };
 
 export const settings = $state<Settings>({ ...DEF });
+export const delays = [
+  { key: 'imgTimeout', kind: 'image', min: 1, max: 30 },
+  { key: 'botTimeout', kind: 'vidéo', min: 2, max: 60 },
+] as const;
+type Delay = (typeof delays)[number]['key'];
+
+export function delayMinutes(key: Delay, value = settings[key]) {
+  const { min, max } = key === 'imgTimeout' ? delays[0] : delays[1];
+  return Number.isInteger(value) && value >= min && value <= max ? value : DEF[key];
+}
 export function selectedWriter(step: Step) {
   const value = settings[step];
   return value === 'same' ? settings.adaptationWriter : value;
@@ -97,6 +107,7 @@ export async function loadSettings() {
   ])
     delete s[k]; // theme : réglage retiré en 0.7 (sombre seul)
   Object.assign(settings, DEF, s);
+  for (const { key } of delays) settings[key] = delayMinutes(key);
   for (const key of ['adaptationWriter', 'packageWriter', 'changeWriter'] as const) {
     if (settings[key] !== 'chatgpt' && settings[key] !== 'claude') {
       if (key === 'changeWriter') settings.changeWriter = DEF.changeWriter;
@@ -128,7 +139,8 @@ export async function flushSettings() {
 }
 let timer: ReturnType<typeof setTimeout>;
 export async function saveSettings(section: string) {
-  const out: Partial<Settings> = { ...$state.snapshot(settings) };
+  const out = $state.snapshot(settings);
+  for (const { key } of delays) out[key] = delayMinutes(key);
   clearTimeout(timer);
   confirmation.saved = confirmation.failed = '';
   const writing = lastWrite.then(() => window.studio.stockage.ecrire({ settings: out }));

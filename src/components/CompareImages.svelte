@@ -1,8 +1,9 @@
 <script lang="ts">
 import { onDestroy, tick } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
-import { fieldInline } from './ui';
+import { dialogActions, fieldInline } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 import FileButton from './ui/FileButton.svelte';
 
 let { job }: { job: Job } = $props();
@@ -47,10 +48,10 @@ function use() {
 </script>
 <Button size="sm" class="justify-self-start" disabled={!!busy} title={busy} onclick={async()=>{ref=references[0]??'';open=true;await tick();dialog?.showModal()}}>Comparer une variante</Button>
 {#if open}
-<dialog bind:this={dialog} onclose={()=>{clear();open=false}} aria-label="Comparer les images" class="m-auto w-full max-w-[1040px] rounded-2xl bg-raised p-6 text-fg shadow-2xl backdrop:bg-black/60">
+<Dialog width="comparison" bind:element={dialog} onclose={()=>{clear();open=false}} aria-labelledby="compareTitle">
  <div class="grid gap-4">
   <header class="grid gap-1">
-    <h2 class="font-display text-lg font-bold">Comparer les images · scène {job.n}</h2>
+    <h2 id="compareTitle" class="font-display text-lg font-bold">Comparer les images · scène {job.n}</h2>
     <p class="text-sm text-fg-muted">Vérifie le visage, la tenue et le décor. La comparaison reste sur ton ordinateur.</p>
   </header>
   <div class="grid gap-4 {ref?'grid-cols-3':'grid-cols-2'}">
@@ -90,10 +91,10 @@ function use() {
     </div>
   </div>
   <p class="text-sm">Si tu remplaces l’image, il faudra revalider les images et refaire les plans qui en dépendent.</p>
-  <footer class="flex justify-end gap-3">
+  <footer class={dialogActions}>
     <Button onclick={()=>dialog?.close()}>Garder l’image actuelle</Button>
     {#if width}<Button variant="primary" disabled={!!busy} title={busy} onclick={use}>Utiliser la variante</Button>{/if}
   </footer>
  </div>
-</dialog>
+</Dialog>
 {/if}

@@ -49,3 +49,18 @@ test('le diff déjà validé suffit pour distinguer une PR ordinaire des release
   expect(needsFullSuite(release.files)).toBe(true);
   for (const file of ['scripts/ci/local.mjs', '.github/workflows/ci.yml']) expect(needsFullSuite([file])).toBe(true);
 });
+
+test('le verrou de release doit suivre la version du bureau sans modifier les dépendances', () => {
+  const lock = (version) => JSON.stringify({ workspaces: { desktop: { name: 'clipclap-desktop', version } }, packages: {} }, null, 2);
+  const updated = {
+    ...release,
+    root: { workspaces: ['desktop'] },
+    files: [...release.files, 'bun.lock'],
+    lockBefore: lock(before.version),
+    lockAfter: lock(after.version),
+  };
+  expect(checkVersion(updated)).toBe(after.version);
+  expect(() => checkVersion({ ...updated, files: release.files })).toThrow();
+  for (const lockAfter of [lock(before.version), lock('0.12.0'), updated.lockAfter.replace('{}', '{"autre": []}')])
+    expect(() => checkVersion({ ...updated, lockAfter })).toThrow();
+});

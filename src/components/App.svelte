@@ -6,7 +6,6 @@ import { draft } from '@/lib/draft.svelte';
 import { activity, loadActivity, markRead, toast } from '@/lib/feedback.svelte';
 import { loadProjects, production, projects } from '@/lib/production.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
-import { isBackup } from '@/lib/studioArchive';
 import { finishRestore } from '@/lib/studioTransfer';
 import { cleanTitle } from '@/lib/text';
 import ActivityDrawer from './ActivityDrawer.svelte';
@@ -99,6 +98,13 @@ $effect(() => {
   return () => window.removeEventListener('studio:nav', go);
 });
 
+// Le sélecteur, le dépôt et l’ouverture depuis le bureau partagent la même vérification.
+async function openStudio(file: File) {
+  view = 'settings';
+  await tick();
+  await transfert?.start(file);
+}
+
 $effect(() => {
   const bureau = window.studio?.bureau;
   if (!ready || !bureau) return;
@@ -122,11 +128,7 @@ $effect(() => {
         }
         const fichier = attente;
         attente = undefined;
-        if (isBackup(fichier.name)) {
-          view = 'settings';
-          await tick();
-          await transfert?.start(fichier);
-        } else await importFilm?.readFile(fichier);
+        await importFilm?.readFile(fichier);
         await tick();
       }
     } finally {
@@ -238,7 +240,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           />
           {/key}
         {:else if view === 'settings'}
-          <StudioTransfer bind:this={transfert} />
+          <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />
           <SettingsView />
         {:else}
           <HelpView ouvrir={openProject} />
@@ -248,7 +250,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   </main>
 </div>
 {#if ready}
-  <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} />
+  <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
 {/if}
 {#if review !== null && view === 'prod' && production.pkg}
   <FilmReview film={production.pkg} origin={project?.origin} source={review === 0} onclose={()=> review = null} />

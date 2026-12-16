@@ -51,8 +51,7 @@ src/lib/platform/contrat.ts  contrat typé de la page avec le preload
 ## Commandes
 
 ```bash
-bun install          # installe les dépendances de l’interface
-bun install --cwd desktop  # installe Electron et les outils de construction
+bun install          # installe l’interface et le workspace desktop/ avec le verrou racine
 bun run dev          # Vite sur 127.0.0.1, /studio.html et /kit.html avec les doubles de l’aperçu
 bun run build        # .output/studio : le contenu que la coquille desktop/ sert et embarque
 bun run preview      # construit puis sert les pages avec un faux pont Studio : http://127.0.0.1:4173/studio.html et /kit.html
@@ -76,7 +75,7 @@ bun run --cwd=desktop paquet  # après build : paquets de la coquille dans deskt
 Pendant les retouches, cible les tests utiles (exemples dans « Tests »). Avant de pousser, vérifie la suite
 complète une seule fois sur l’état final du worktree. Choisis `bun run ci`, ou directement `bun run ci:mac`
 après commit si la qualification Mac s’applique. Cette dernière inclut `bun run ci` dans une copie isolée.
-N’enchaîne pas les deux. La suite installe les dépendances avec les verrous, lance le lint, les contrôles de types
+N’enchaîne pas les deux. La suite installe les dépendances avec le verrou racine, lance le lint, les contrôles de types
 et Vitest, construit et vérifie le contenu et la coquille,
 puis exécute les tests Electron et tous les parcours. En cas d’échec, corrige puis rejoue la suite.
 Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
@@ -225,7 +224,12 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
   vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
   Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
-  La CI vérifie leur cohérence et refuse une base périmée. Voir la skill `studio-livrer-version`.
+  Vérifié en décembre 2026 avec Bun 1.4.5, `--frozen-lockfile` accepte une version du workspace périmée.
+  La préparation de release régénère donc `bun.lock` hors ligne. La CI n’y accepte que la nouvelle version du bureau.
+  Elle refuse aussi une base périmée. Voir la skill `studio-livrer-version`.
+- Garde `scripts/acp` et `test/electron/temoin` hors des workspaces, chacun avec son propre verrou.
+- Vérifié en décembre 2026 sous Windows, le processus Bun de qualification a résolu Electron dans son cache
+  global sans `dist/LICENSE`. Résoudre le paquet depuis `desktop/` dans un nouveau processus Node après installation.
 - La fusion ne publie rien. `bun run release publish` retrouve le commit de fusion de la dernière
   PR de release sur le premier parent de `origin/main`. Il vérifie la PR, sa CI, son changelog et le canal signé.
   Construire dans la copie isolée de ce commit. Ne jamais substituer la tête de main.

@@ -62,13 +62,10 @@ La file reste interne jusqu’à ce que le moteur sache conserver les résultats
 
 ## Contrôles communs
 
-Sur un nouveau worktree, installer les deux jeux de dépendances avant le contrôle des types.
-Les tests importent du code de bureau qui référence les types Electron.
-
-```sh
-bun install --frozen-lockfile
-bun install --cwd desktop --frozen-lockfile
-```
+Depuis la racine, `bun install --frozen-lockfile` installe l’interface et le workspace `desktop/`
+avant le contrôle des types. Les deux utilisent le même `bun.lock`.
+Les outils IA (`scripts/acp/`) et le témoin Electron 45 (`test/electron/temoin/`) conservent
+leurs installations et leurs verrous indépendants pour la distribution et les tests de migration.
 
 - Appliquer les [règles du dépôt](../../AGENTS.md), notamment les versions, les tests de régression et la vérification visuelle.
   Exécuter `bun run ci` pour chaque unité, y compris les tests du bureau et les parcours Electron.

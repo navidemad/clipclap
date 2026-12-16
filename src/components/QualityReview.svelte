@@ -3,9 +3,10 @@ import type { Dialogues } from '@/lib/dialogues.svelte';
 import type { Reviewed } from '@/lib/quality';
 import { segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 
 let { clips, onscene, dialogues }: { dialogues?: Dialogues; clips: Reviewed[]; onscene: (n: number) => void } = $props();
-let dialog: HTMLDialogElement;
+let dialog = $state<HTMLDialogElement>();
 let tab = $state('Scènes');
 const spoken = $derived(clips.filter((c) => c.line && c.url));
 const playable = $derived(spoken.filter((c) => !c.report?.noAudioTrack));
@@ -13,26 +14,28 @@ const pendingLines = $derived(playable.filter((c) => !c.dialogue));
 const joins = $derived(tab === 'Raccords');
 const flagged = $derived(clips.filter((c) => c.report?.warnings.length).length);
 const pending = $derived(clips.filter((c) => c.url && !c.report).length);
+export function open() {
+  dialog?.showModal();
+}
 function go(n: number) {
-  dialog.close();
+  dialog?.close();
   onscene(n);
 }
 </script>
 
 <div class="flex flex-wrap items-center gap-3 text-sm">
-  <Button size="sm" aria-haspopup="dialog" onclick={()=>dialog.showModal()}>Contrôle qualité</Button>
+  <Button size="sm" aria-haspopup="dialog" onclick={open}>Contrôle qualité</Button>
   <span role="status" class={flagged?'text-warning':'text-fg-muted'}>
     {#if flagged}{flagged} {flagged>1?'vidéos à vérifier':'vidéo à vérifier'}{/if}
     {#if pending}{flagged?' · ':''}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
   </span>
 </div>
 
-<dialog bind:this={dialog} onclose={()=>{dialogues?.stop();tab='Scènes'}} aria-labelledby="qualityTitle"
-  class="m-auto w-full max-w-[820px] rounded-2xl bg-raised p-0 text-fg backdrop:bg-black/60">
-  <div class="grid gap-4 p-5 text-sm">
+<Dialog width="wide" bind:element={dialog} onclose={()=>{dialogues?.stop();tab='Scènes'}} aria-labelledby="qualityTitle">
+  <div class="grid gap-4 text-sm">
     <header class="flex items-center justify-between gap-3">
       <h2 class="font-display text-lg font-bold" id="qualityTitle">Contrôle qualité</h2>
-      <Button size="sm" onclick={()=>dialog.close()}>Fermer</Button>
+      <Button size="sm" onclick={()=>dialog?.close()}>Fermer</Button>
     </header>
     <div class="{segmentGroup} justify-self-start" role="group" aria-label="Contrôle à afficher">
       {#each ['Scènes','Raccords','Dialogues'] as name (name)}
@@ -124,4 +127,4 @@ function go(n: number) {
       {/if}
     </section>
   </div>
-</dialog>
+</Dialog>
