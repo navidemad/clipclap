@@ -66,3 +66,22 @@ test('une sauvegarde faite avant ClipClap se restaure toujours', async () => {
   expect(copy.rows).toEqual(rows);
   expect(copy.local).toEqual({ settings: { folder: 'Films' } });
 });
+
+test('arrêter une vérification ou un export coupe la lecture avant le bloc vidéo suivant', async () => {
+  const copy = { rows: [['media', 'draft:x:video', new Blob([new Uint8Array(9 * 1024 * 1024)])]], local: {} };
+  const archive = await packStudio(copy);
+  for (const [run, data] of [
+    [packStudio, copy],
+    [unpackStudio, archive],
+  ]) {
+    const controller = new AbortController();
+    const seen = [];
+    const stop = (percent) => {
+      seen.push(percent);
+      controller.abort();
+    };
+    await expect(run(data, stop, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toBeLessThan(100);
+  }
+});

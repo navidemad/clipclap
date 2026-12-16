@@ -1489,3 +1489,30 @@ test('un délai vidéo hors limites garde le dernier réglage valide, même en e
   await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings?.imgTimeout === 12);
   assert.equal(await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings.botTimeout), 24);
 });
+
+test('arrêter la vérification d’une archive laisse le film intact et permet de réessayer', async (page, downloads) => {
+  await importFilm(page, film);
+  const archive = await saveStudio(page, downloads);
+  // Retenir le premier calcul pour essayer le bouton même sur un petit film.
+  await page.evaluate(() => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = (...args) => {
+      crypto.subtle.digest = digest;
+      return new Promise((resolve) => {
+        window.continuer = () => resolve(digest(...args));
+      });
+    };
+  });
+  const picker = page.locator('input[accept=".clipclap,.studio-local,.studio"]');
+  await picker.setInputFiles(archive);
+  await page.waitForFunction(() => !!window.continuer);
+  const dialog = page.getByRole('dialog');
+  assert.doesNotMatch(await dialog.getByRole('status').innerText(), /%/);
+  await dialog.getByRole('button', { name: 'Arrêter' }).click();
+  await page.evaluate(() => window.continuer());
+  await dialog.getByText(/Opération arrêtée/).waitFor();
+  assert.equal(await dialog.getByText('Restaurer tout le studio').count(), 0);
+  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
+  await picker.setInputFiles(archive);
+  await dialog.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
+});
