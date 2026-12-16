@@ -874,19 +874,28 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await dialog.getByRole('alert').waitFor();
   assert.match(await dialog.innerText(), /cassé\.studio-local/);
-  assert.match(await dialog.innerText(), /films .studio/);
+  assert.match(await dialog.innerText(), /Un seul film.*\.studio/);
+  assert.match(await dialog.innerText(), /Studio complet.*\.clipclap.*\.studio-local/);
   const next = page.waitForEvent('filechooser');
   await dialog.getByRole('button', { name: 'Choisir un autre fichier' }).click();
   await (await next).setFiles(archive);
   await page.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
-  await page.getByText(/réservée à une installation vide/).waitFor();
+  await page
+    .getByRole('dialog')
+    .getByText(/autre session.*ordinateur/)
+    .waitFor();
+  assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un package/);
   assert.doesNotMatch(await page.getByRole('dialog').innerText(), /cassé\.studio-local/);
   // Une autre archive ne rendrait pas cette installation vide.
   assert.deepEqual(await page.getByRole('dialog').getByRole('button').allInnerTexts(), ['Fermer']);
   await page.keyboard.press('Escape');
   await ouvrirImport(page);
   await page.locator('dialog[open] input[type=file]').setInputFiles(archive);
-  await page.getByText(/réservée à une installation vide/).waitFor();
+  await page
+    .getByRole('dialog')
+    .getByText(/autre session.*ordinateur/)
+    .waitFor();
+  assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un package/);
   assert.equal(await page.locator('dialog[open]').count(), 1);
   assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
@@ -953,7 +962,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     // Un réglage enregistré après l’aperçu doit aussi bloquer la restauration.
     await fresh.evaluate(() => window.studio.stockage.ecrire({ settings: { folder: 'Ne pas remplacer' } }));
     await restore.click();
-    await fresh.getByText(/Ce studio contient déjà des données/).waitFor();
+    await fresh.getByText(/Ce Studio contient déjà des données/).waitFor();
     assert.equal((await studioData(fresh)).local.settings.folder, 'Ne pas remplacer');
     await fresh.evaluate(() => window.studio.stockage.retirer('settings'));
     const win = await app.browserWindow(fresh);

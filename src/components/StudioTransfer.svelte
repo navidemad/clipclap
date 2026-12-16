@@ -97,7 +97,8 @@ async function restore() {
 <svelte:window onbeforeunload={(e) => { if (progress) e.preventDefault(); }} />
 <section class="{card} grid gap-3" aria-labelledby="tStudioCopy">
   <h2 class="text-lg font-semibold" id="tStudioCopy">Sauvegarde complète</h2>
-  <p class="text-sm text-fg-muted">Garde tes films, brouillons, médias et réglages dans un seul fichier privé. Tu peux le vérifier ici. Pour tout restaurer, ouvre-le dans une installation vide, sans projets ni réglages.</p>
+  <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète exige un Studio sans projets ni réglages.</p>
+  <p class="text-sm text-fg-muted">Pour reprendre un seul film ici, utilise « Sauvegarder le film » dans « Fichiers du film », puis importe son fichier .studio.</p>
   <div class="flex flex-wrap gap-3">
     <Button onclick={() => start()}>Sauvegarder tout le studio</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
@@ -121,17 +122,18 @@ async function restore() {
     {/if}
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
-      <p class="text-sm">Formats acceptés · sauvegardes <b>.clipclap</b> ou <b>.studio-local</b> et films <b>.studio</b>.</p>
+      <p class="text-sm">Studio complet · <b>.clipclap</b> ou <b>.studio-local</b><br />Un seul film · <b>.studio</b></p>
     {/if}
     {#if !progress}
       {#if copy && !error}
         {#if empty}
-          <p class="text-sm text-fg-muted">Restaure uniquement ta propre sauvegarde. Le studio va copier les projets, les médias et les réglages, puis se rouvrir.</p>
+          <p class="text-sm text-fg-muted">Restaure uniquement ta propre sauvegarde. Le Studio va copier les projets, les médias et les réglages, puis se rouvrir.</p>
           {#if copy.folder}
             <p class="text-sm text-fg-muted">Tu devras choisir à nouveau le dossier « {copy.folder} » dans Réglages.</p>
           {/if}
         {:else}
-          <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide. Ouvre cette sauvegarde dans ClipClap sur un autre ordinateur sans projets ni réglages. Pour ajouter un seul film ici, importe son fichier .studio.</p>
+          <p class="text-sm text-fg-muted">Tes projets et tes réglages restent intacts. Pour tout restaurer, ouvre cette sauvegarde dans une autre session de cet ordinateur ou sur un autre ordinateur où ClipClap n’a jamais servi.</p>
+          <p class="text-sm text-fg-muted">Pour ajouter un film ici, choisis « Nouveau projet », puis « Importer un film ou un package » avec son fichier .studio.</p>
         {/if}
       {/if}
       <footer class={dialogActions}>
