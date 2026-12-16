@@ -130,14 +130,13 @@ function close() {
 }
 </script>
 
-<Dialog width="gallery"
+<Dialog heading="Aperçu TikTok" width="gallery"
   bind:element={dlg}
   onclose={close}
   aria-labelledby="tTik"
 >
   <div class="grid gap-5">
     <div class="flex items-center gap-3">
-      <h2 id="tTik" class="font-display text-lg font-bold">Aperçu TikTok</h2>
       <div class="flex rounded-md bg-sunk p-1" role="group" aria-label="Que montrer">
         {#each [['film', 'Le film'], ['mini', 'La miniature']] as const as [m, name] (m)}
           <button
@@ -151,8 +150,6 @@ function close() {
           >
         {/each}
       </div>
-      <span class="grow"></span>
-      <Button size="sm" onclick={close}>Fermer</Button>
     </div>
 
     {#if !P}

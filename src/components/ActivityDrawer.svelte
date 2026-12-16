@@ -3,6 +3,7 @@ import History from '@lucide/svelte/icons/history';
 import X from '@lucide/svelte/icons/x';
 import { slideDrawer } from '@/lib/drawer';
 import { clock, type Entry } from '@/lib/feedback.svelte';
+import { dialogFocus } from './dialogFocus';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
@@ -21,7 +22,7 @@ let drawer: HTMLDialogElement;
     <span class="text-danger">· {warnings} <span class="sr-only">{warnings>1?'erreurs non lues':'erreur non lue'}</span></span>
   {/if}
 </Button>
-<dialog bind:this={drawer} aria-labelledby="activityTitle" class="activity fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-full w-[420px] max-w-full border-l border-border-subtle bg-surface p-0 text-fg backdrop:bg-black/60"
+<dialog use:dialogFocus aria-modal="true" bind:this={drawer} aria-labelledby="activityTitle" class="activity fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-full w-[420px] max-w-full border-l border-border-subtle bg-surface p-0 text-fg backdrop:bg-black/60"
   onpointerdown={(e)=>{if(e.isPrimary && e.target === drawer) drawer.close()}}>
   <div class="flex h-full flex-col">
     <div use:slideDrawer class="grid cursor-grab touch-pan-y select-none gap-1 active:cursor-grabbing border-b border-border-subtle p-5">

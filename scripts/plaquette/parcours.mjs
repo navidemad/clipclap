@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { filmLong } from '../../test/fixtures/film-long.mjs';
@@ -7,14 +8,22 @@ const fixture = (nom) => readFileSync(`test/fixtures/${nom}.md`, 'utf8');
 export async function parcours(page, photo) {
   const bouton = (name) => page.getByRole('button', { name, exact: typeof name === 'string' });
   const clic = (name) => bouton(name).click();
-  const fermer = async () => {
+  const fermer = async (trigger) => {
+    const modal = page.locator('dialog[open]');
+    const close = modal.getByRole('button', { name: /^Fermer/ });
+    await close.focus();
+    for (const key of ['Shift+Tab', 'Tab']) {
+      await page.keyboard.press(key);
+      assert.ok(await modal.evaluate((el) => el.contains(document.activeElement)), await modal.innerText());
+    }
     await page.keyboard.press('Escape');
-    await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+    await modal.waitFor({ state: 'hidden' });
+    if (trigger) assert.ok(await bouton(trigger).evaluate((el) => document.activeElement === el), String(trigger));
   };
   async function dialogue(action, id, titre, composant) {
     await clic(action);
     await photo(id, titre, composant, 'dialog[open]');
-    await fermer();
+    await fermer(id === 'F02' || id === 'F03' ? actions : action);
   }
   const accueil = () => page.goto('http://127.0.0.1/studio.html');
   await accueil();
@@ -163,7 +172,7 @@ export async function parcours(page, photo) {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   });
   await photo('Q01', 'Comparaison des images', 'CompareImages', bouton('Utiliser la variante'));
-  await fermer();
+  await fermer('Comparer une variante');
   await clic('Contrôle qualité');
   for (const [id, onglet] of [
     ['Q02', 'Scènes'],
@@ -173,7 +182,7 @@ export async function parcours(page, photo) {
     await clic(onglet);
     await photo(id, `Contrôle · ${onglet}`, 'QualityReview', page.locator('dialog[open] [aria-pressed=true]').filter({ hasText: onglet }));
   }
-  await fermer();
+  await fermer('Contrôle qualité');
   await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
   await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
   await dialogue('Musique et sous-titres', 'M03', 'Mixage et texte', 'MixEditor');
@@ -190,7 +199,7 @@ export async function parcours(page, photo) {
   await photo('M04', 'Lecture sur TikTok', 'TikTokPreview', '#tTik');
   await clic('La miniature');
   await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');
-  await fermer();
+  await fermer('Aperçu TikTok');
   const actions = /^Actions pour La Robe/;
   await clic(actions);
   await photo('F01', 'Actions du projet', 'ProjectRow', ':popover-open');
@@ -203,11 +212,12 @@ export async function parcours(page, photo) {
   await photo('R02', 'Options avancées', 'SettingsView', '#tTech', 'section');
   await clic('Personnalisé');
   await photo('R03', 'Choix des modèles', 'SettingsView', page.getByText('Liste des modèles indisponible', { exact: true }));
+  await bouton('Vérifier ou restaurer une sauvegarde').focus();
   await page
     .locator('input[accept=".clipclap,.studio-local,.studio"]')
     .setInputFiles({ name: 'exemple.clipclap', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
   await photo('R04', 'Sauvegarde illisible', 'StudioTransfer', 'dialog[open] [role=alert]');
-  await fermer();
+  await fermer('Vérifier ou restaurer une sauvegarde');
   await clic('Dépannage et journal');
   await photo('D01', 'Dépannage et comptes', 'HelpView', '#titreBureau');
   await page.evaluate(() => window.etatOutils({ etat: 'installation', progression: 57 }));

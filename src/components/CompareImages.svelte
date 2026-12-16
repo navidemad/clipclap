@@ -48,12 +48,9 @@ function use() {
 </script>
 <Button size="sm" class="justify-self-start" disabled={!!busy} title={busy} onclick={async()=>{ref=references[0]??'';open=true;await tick();dialog?.showModal()}}>Comparer une variante</Button>
 {#if open}
-<Dialog width="comparison" bind:element={dialog} onclose={()=>{clear();open=false}} aria-labelledby="compareTitle">
+<Dialog heading="Comparer les images · scène {job.n}" width="comparison" bind:element={dialog} onclose={()=>{clear();open=false}} aria-labelledby="compareTitle">
  <div class="grid gap-4">
-  <header class="grid gap-1">
-    <h2 id="compareTitle" class="font-display text-lg font-bold">Comparer les images · scène {job.n}</h2>
     <p class="text-sm text-fg-muted">Vérifie le visage, la tenue et le décor. La comparaison reste sur ton ordinateur.</p>
-  </header>
   <div class="grid gap-4 {ref?'grid-cols-3':'grid-cols-2'}">
     {#if ref}
       <div class="grid content-start gap-2">
@@ -91,10 +88,10 @@ function use() {
     </div>
   </div>
   <p class="text-sm">Si tu remplaces l’image, il faudra revalider les images et refaire les plans qui en dépendent.</p>
-  <footer class={dialogActions}>
+  <div class={dialogActions}>
     <Button onclick={()=>dialog?.close()}>Garder l’image actuelle</Button>
     {#if width}<Button variant="primary" disabled={!!busy} title={busy} onclick={use}>Utiliser la variante</Button>{/if}
-  </footer>
+  </div>
  </div>
 </Dialog>
 {/if}

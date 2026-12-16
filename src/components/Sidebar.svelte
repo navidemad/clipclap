@@ -153,9 +153,8 @@ async function submit(e: SubmitEvent) {
     {/each}
   </div>
 </aside>
-<Dialog width="compact" bind:element={dialog} aria-labelledby="projectEdit" oncancel={(e)=>{if(saving)e.preventDefault()}}>
+<Dialog heading={deleting ? 'Supprimer ce projet ?' : 'Renommer le projet'} locked={saving?"Enregistrement en cours":undefined} width="compact" bind:element={dialog} aria-labelledby="projectEdit" oncancel={(e)=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4" onsubmit={submit}>
-    <h2 class="font-display text-lg font-bold" id="projectEdit">{deleting ? 'Supprimer ce projet ?' : 'Renommer le projet'}</h2>
     {#if deleting}
       <p class="[overflow-wrap:anywhere]">« {name} » et ses médias seront définitivement supprimés du studio. Les fichiers téléchargés resteront sur ton ordinateur.</p>
     {:else}
@@ -163,10 +162,10 @@ async function submit(e: SubmitEvent) {
       <p class="text-xs text-fg-muted">Seul le nom dans le studio change. Le dossier des fichiers garde son nom.</p>
     {/if}
     {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
-    <footer class={dialogActions}>
+    <div class={dialogActions}>
       <Button disabled={saving} onclick={() => dialog?.close()}>Annuler</Button>
       <Button type="submit" variant={deleting ? 'danger-ghost' : 'primary'} loading={saving}
         disabled={!deleting && !name.trim()} title={!name.trim() ? 'Indique un nom' : undefined}>{deleting ? 'Supprimer' : 'Enregistrer'}</Button>
-    </footer>
+    </div>
   </form>
 </Dialog>

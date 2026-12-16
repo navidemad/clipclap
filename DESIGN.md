@@ -148,7 +148,7 @@ Autres motifs du studio :
   la première section (« À faire maintenant », « Suivi de la production », « Suivi du montage » ou « Prochaine étape », compteurs sous un trait), Personnages, Le film et Finitions.
   Une carte (`card`) reste pour ce qui se manipule : tâche à régler, scène, inspecteur, planche, miniature, fichiers. Jamais une carte autour d’autres cartes.
 - **Section repliable** : `<details>` + `<summary>` sans marqueur, titre, résumé tronqué en `fg-muted`, « Modifier » en `link`.
-- **Dialogue**. Le cadre commun utilise un `<dialog>` natif, `bg-raised rounded-card`, une bordure `border-strong` et un voile `backdrop:bg-black/60`. L’import garde une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
+- **Dialogue**. Le cadre commun utilise un `<dialog>` natif, `bg-raised rounded-card`, une bordure `border-strong` et un voile `backdrop:bg-black/60`. Le titre et « Fermer » précèdent le contenu. L’import garde le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
 - **Message éphémère** : `Toast.svelte`, en bas au centre, seul élément clair (`bg-fg text-app`). La dernière confirmation reste lisible 3,5 s dans l’onglet visible. Une erreur à corriger reste dans la page.
 - **Menu « ⋯ »** : `ActionMenu`, bouton nommé avec état ouvert et navigation par flèches, qui se ferme au clic extérieur et sur Échap ; son panneau flotte (`border-border-strong`, `shadow-lg`).
 - **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé. Un clic ouvre le sélecteur quand elle est vide et l’aperçu quand elle est prête.
@@ -320,7 +320,7 @@ Indiquer que les autres générations attendent. Lister les prérequis ensemble 
 
 Le composant `src/components/ui/Dialog.svelte` conserve le dialogue natif, son focus et la touche Échap. Il partage le fond
 surélevé, le voile et les marges. La bordure délimite la fenêtre sans ombre. La largeur dépend du contenu. Le titre utilise Unbounded en gras.
-En lecture, « Fermer » reste à droite du titre. Dans le pied commun `dialogActions`, « Annuler » précède l’action qui engage, toujours en dernier à droite.
+« Fermer » reste à droite du titre. Dans le pied commun `dialogActions`, « Annuler » précède l’action qui engage, toujours en dernier à droite.
 La confirmation de génération dans le Kit montre ce cadre. Le volet d’activité garde son ouverture latérale.
 
 ## 12. Marque

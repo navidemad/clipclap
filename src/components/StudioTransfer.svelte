@@ -110,15 +110,14 @@ async function restore() {
   </div>
   <p class={hint}>Ce fichier n’est pas chiffré. Garde-le en lieu sûr et conserve à part tes fichiers de montage déjà exportés.</p>
 </section>
-<Dialog width="archive" bind:element={dialog} aria-labelledby="tTransfer"
+<Dialog heading={error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'} locked={progress || undefined} width="archive" bind:element={dialog} aria-labelledby="tTransfer"
   oncancel={(e) => { if (progress) e.preventDefault(); if (operation) stop(); }} onclose={() => copy = undefined}>
   <div class="grid gap-4">
-    <h2 id="tTransfer" class="font-display text-lg font-bold">{error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'}</h2>
     {#if fileName}<p class="text-sm font-semibold [overflow-wrap:anywhere]">{fileName}</p>{/if}
     <p role="status" class={progress || message ? "text-sm [overflow-wrap:anywhere]" : "sr-only"}>{progress || message}</p>
     {#if percent !== undefined}<progress class="w-full accent-accent" aria-label="Avancement" value={percent} max="100">{percent} %</progress>{/if}
     {#if operation}
-      <footer class={dialogActions}><Button variant="danger" onclick={stop}>Arrêter</Button></footer>
+      <div class={dialogActions}><Button variant="danger" onclick={stop}>Arrêter</Button></div>
     {/if}
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
@@ -140,15 +139,16 @@ async function restore() {
           <p class="text-sm text-fg-muted">Pour ajouter un film ici, choisis « Nouveau projet », puis « Importer un film ou un scénario IA » avec le fichier du film.</p>
         {/if}
       {/if}
-      <footer class={dialogActions}>
-        <Button variant={copy && !empty ? 'primary' : 'secondary'} onclick={() => dialog?.close()}>Fermer</Button>
+      {#if (reading && !copy) || (copy && empty)}
+      <div class={dialogActions}>
         {#if reading && !copy}
           <Button variant="primary" onclick={() => picker.click()}>Choisir un autre fichier</Button>
         {/if}
         {#if copy && empty}
           <Button variant="primary" onclick={restore}>Restaurer tout le studio</Button>
         {/if}
-      </footer>
+      </div>
+      {/if}
     {/if}
   </div>
 </Dialog>

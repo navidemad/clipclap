@@ -45,12 +45,8 @@ function go(n: number) {
   </div>
 </div>
 
-<Dialog width="wide" bind:element={dialog} onclose={()=>{dialogues?.stop();tab='Scènes'}} aria-labelledby="qualityTitle">
+<Dialog heading="Contrôle qualité" width="wide" bind:element={dialog} onclose={()=>{dialogues?.stop();tab='Scènes'}} aria-labelledby="qualityTitle">
   <div class="grid gap-4 text-sm">
-    <header class="flex items-center justify-between gap-3">
-      <h2 class="font-display text-lg font-bold" id="qualityTitle">Contrôle qualité</h2>
-      <Button size="sm" onclick={()=>dialog?.close()}>Fermer</Button>
-    </header>
     <div class="{segmentGroup} justify-self-start" role="group" aria-label="Contrôle à afficher">
       {#each ['Scènes','Raccords','Dialogues'] as name (name)}
         <button type="button" class={segment} aria-pressed={tab===name} onclick={()=>{if(tab!==name) dialogues?.stop();tab=name}}>{name}</button>

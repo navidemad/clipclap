@@ -471,11 +471,16 @@ test('un lecteur d’écran ne doit pas réannoncer les commandes et les listes 
 });
 
 test('les fenêtres de création et de reprise partagent le même cadre et le même titre', () => {
-  const standard = ['Adaptation', 'CharacterLibrary', 'FilmReview', 'Sidebar', 'ThumbnailEditor', 'StudioTransfer', 'GenerationDialog'];
-  for (const name of standard) {
-    const source = read(`src/components/${name}.svelte`);
-    expect(source).toMatch(/<Dialog\s.*?<h2[^>]+font-display text-lg font-bold/s);
+  const dialogs = files.filter((f) => f.lines.join('\n').includes('<Dialog '));
+  expect(dialogs.length).toBeGreaterThanOrEqual(15);
+  for (const { name, lines } of dialogs) {
+    const source = lines.join('\n').split('<Dialog ')[1].split('</Dialog>')[0];
+    expect(source, name).toContain('heading=');
+    expect(source, name).not.toMatch(/<(header|footer)\b/);
   }
+  const frame = read('src/components/ui/Dialog.svelte');
+  expect(frame).toMatch(/<h2[^>]+font-display text-lg font-bold/);
+  expect(frame.indexOf('<h2')).toBeLessThan(frame.indexOf('{@render children()}'));
   expect(read('src/components/ui/Dialog.svelte')).toContain('backdrop:bg-black/60');
 });
 
@@ -483,7 +488,7 @@ test('les fenêtres gardent les mêmes marges et la même bordure, seul le tiroi
   expect(files.filter((f) => f.lines.some((line) => /<dialog\b/.test(line))).map((f) => f.name)).toEqual(['ActivityDrawer.svelte']);
   for (const name of ['Adaptation', 'GenerationDialog', 'ImportDialog', 'MixEditor', 'Sidebar', 'StudioTransfer', 'ThumbnailEditor']) {
     const source = read('src/components/' + name + '.svelte');
-    const actions = [...source.matchAll(/<footer class=\{dialogActions\}>([\s\S]*?)<\/footer>/g)];
+    const actions = [...source.matchAll(/<div class=\{dialogActions\}>([\s\S]*?)<\/div>/g)];
     expect(actions.length, name).toBeGreaterThan(0);
     for (const [, body] of actions) {
       const last = body.slice(body.lastIndexOf('<Button'));

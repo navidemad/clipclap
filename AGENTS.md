@@ -151,6 +151,9 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   durer 35 minutes. Pour les essais du Studio et de la liaison, utiliser `attendreStudio` dans `test/electron/lancement.mjs`.
 - `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
+- Dialogues (vérifié le 16 décembre 2026) : le snapshot Playwright de `body` inclut le fond
+  même sous `showModal()`. Vérifier l’inertie avec `Accessibility.getFullAXTree` avant de capturer
+  le dialogue seul. Dans Chromium, Maj+Tab depuis le premier bouton peut quitter le dialogue.
 - Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
   Si le tiroir reste ouvert sous Linux, comparer les instantanés de `trace.zip` avant et après `mouseUp`.
   Un geste de 200 px a été interrompu avant le relâchement, avec le style de glissement déjà effacé.

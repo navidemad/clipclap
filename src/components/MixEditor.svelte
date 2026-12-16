@@ -65,7 +65,7 @@ async function save() {
 }
 </script>
 <Button size="sm" aria-haspopup="dialog" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={open}>Musique et sous-titres</Button>
-<Dialog width="wide" bind:element={dialog} aria-label="Musique et sous-titres"
+<Dialog heading="Musique et sous-titres" locked={wait} width="wide" bind:element={dialog} aria-label="Musique et sous-titres"
   onclose={()=>{track=undefined;preview=''}} oncancel={e=>{if(busy)e.preventDefault()}}>
   <form class="grid grid-cols-[auto_1fr] items-center gap-6" onsubmit={e=>{e.preventDefault();save()}}>
     <PhonePreview width={250} mix={draft} subtitle="Tu croyais que j’allais abandonner ?">
@@ -73,7 +73,6 @@ async function save() {
       {:else}<div class="size-full bg-linear-to-b from-link to-sunk"></div>{/if}
     </PhonePreview>
     <div class="grid min-w-0 gap-4 text-sm">
-      <h2 class="font-display text-lg font-bold">Musique et sous-titres</h2>
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
         <legend class="mb-1 font-semibold">Musique de fond</legend>
         <FileButton size="sm" class="justify-self-start" accept=".mp3,.wav" disabled={busy} title={wait} onpick={choose}>
@@ -108,10 +107,10 @@ async function save() {
       </fieldset>
       <p class={hint}>Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
       {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
-      <footer class={dialogActions}>
+      <div class={dialogActions}>
         <Button disabled={busy} title={wait} onclick={()=>dialog?.close()}>Annuler</Button>
         <Button type="submit" variant="primary" disabled={busy} title={wait}>{busy?'Patiente…':'Enregistrer les réglages'}</Button>
-      </footer>
+      </div>
     </div>
   </form>
 </Dialog>

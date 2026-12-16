@@ -23,9 +23,8 @@ export function open() {
 }
 </script>
 
-<Dialog width="short" bind:element={dialog} aria-labelledby={id} aria-describedby="{id}-detail">
+<Dialog heading="Nouvelle génération" width="short" bind:element={dialog} aria-labelledby={id} aria-describedby="{id}-detail">
   <div class="grid gap-4">
-    <h2 {id} class="font-display text-lg font-bold">Nouvelle génération</h2>
     <div id="{id}-detail" class="grid gap-2 text-sm">
       <p class="font-semibold">{label}</p>
       <p>Cette demande compte pour une génération de plus. Une fois envoyée, elle ne peut plus être annulée.</p>
@@ -33,9 +32,9 @@ export function open() {
       {#if ready && video}<p>La vidéo actuelle restera dans les prises. Si tu la remplaces, il faudra refaire le montage et recaler les sous-titres de cette scène.</p>
       {:else if ready}<p>L’image actuelle restera dans les prises. Vérifie les éléments qui en dépendent après son remplacement.</p>{/if}
     </div>
-    <footer class={dialogActions}>
+    <div class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>
       <Button variant="primary" onclick={() => {dialog?.close();onconfirm();}}>Confirmer la génération</Button>
-    </footer>
+    </div>
   </div>
 </Dialog>

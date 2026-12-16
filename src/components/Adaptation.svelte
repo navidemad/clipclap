@@ -153,18 +153,17 @@ function choose(ids: Direction[]) {
 </div>
 </div>
 
-<Dialog width="short" bind:element={description} aria-labelledby="describeTitle" onclick={(e) => { if (e.target === description) description?.close(); }}>
+<Dialog heading="Décris ton personnage" width="short" bind:element={description} aria-labelledby="describeTitle" onclick={(e) => { if (e.target === description) description?.close(); }}>
   <div class="grid gap-4">
-    <h2 id="describeTitle" class="font-display text-lg font-bold">Décris ton personnage</h2>
     {#if selectedStyle}<p class="text-sm text-fg-muted">Ta description remplacera le style « {selectedStyle.name} ».</p>{/if}
     <label class={label}>Type de personnage
       <textarea class="{field} font-normal" rows="3" placeholder="Ex. Un flacon de parfum en costume de soirée" bind:value={idea}></textarea>
     </label>
     <CharacterIdeas value={idea} {busy} onpick={(value) => idea = value} />
-    <footer class={dialogActions}>
+    <div class={dialogActions}>
       <Button onclick={() => description?.close()}>Annuler</Button>
       <Button variant="primary" disabled={!!busy || !idea.trim()} title={busy || (!idea.trim() ? 'Décris ton personnage ou choisis une idée' : undefined)}
         onclick={() => { pick(undefined, idea.trim()); description?.close(); }}>Utiliser ma description</Button>
-    </footer>
+    </div>
   </div>
 </Dialog>

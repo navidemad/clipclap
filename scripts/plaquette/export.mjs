@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
@@ -14,6 +15,7 @@ async function capturer(width) {
   const erreurs = [];
   const vues = [];
   const page = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  const session = await page.context().newCDPSession(page);
   page.setDefaultTimeout(7500);
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => {
@@ -57,7 +59,22 @@ async function capturer(width) {
     const fullPage = !fenetre && !mode;
     const png = await page.screenshot({ path: `${dossier}/${fichier}`, animations: 'disabled', fullPage });
     const aria = `${id}-${width}.aria.yml`;
-    writeFileSync(`${dossier}/${aria}`, await page.locator('body').ariaSnapshot());
+    const modal = page.locator('dialog[open]');
+    const ouvert = await modal.count();
+    if (ouvert) {
+      // ariaSnapshot parcourt aussi le DOM derrière showModal. Vérifier d’abord l’arbre fourni par Chromium.
+      assert.ok(await modal.evaluate((el) => el.matches(':modal')), id);
+      const { nodes } = await session.send('Accessibility.getFullAXTree');
+      const roles = nodes.filter((n) => !n.ignored).map((n) => n.role.value);
+      assert.equal(roles.filter((r) => r === 'dialog').length, 1, id);
+      assert.deepEqual(
+        roles.filter((r) => ['banner', 'contentinfo', 'main', 'complementary'].includes(r)),
+        [],
+        id,
+      );
+      assert.equal(await modal.getByRole('button', { name: /^Fermer/ }).count(), 1, id);
+    }
+    writeFileSync(`${dossier}/${aria}`, await (ouvert ? modal : page.locator('body')).ariaSnapshot());
     if (erreurs.length) throw new Error(erreurs.join('\n'));
     vues.push({
       id,
