@@ -13,7 +13,7 @@ import WritingProgress from './WritingProgress.svelte';
 
 // Écran Créer : il assemble les blocs de create/ et garde ce qu'ils partagent (vidéo affichée,
 // source en cours de changement, premier écran ou non).
-let { ondone }: { ondone: () => void } = $props();
+let { ondone, onimport }: { ondone: () => void; onimport: () => void } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const chat = $derived(D.turns.length > 0);
@@ -61,7 +61,10 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
       {#if dis}
         <p role="status" class="font-semibold text-info">{draft.status}</p>
       {:else}
-        <button type="button" class="justify-self-center text-sm font-semibold text-link underline-offset-4 hover:underline" onclick={startText}>Partir d’une transcription</button>
+        <div class="flex justify-center gap-6 text-sm font-semibold text-link">
+          <button type="button" class="underline-offset-4 hover:underline" onclick={startText}>Partir d’une transcription</button>
+          <button type="button" class="underline-offset-4 hover:underline" onclick={onimport}>Importer un film ou un package</button>
+        </div>
       {/if}
     </div>
     <div class="relative">

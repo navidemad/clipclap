@@ -1,7 +1,20 @@
 name: Qualification Windows
 
-# Qualification manuelle sans publication, y compris sur main.
+# Sur main, préparer les caches que les nouvelles branches pourront lire.
+# Les autres changements restent à la demande. Aucune publication ici.
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/desktop.yml
+      - scripts/release/cache-essai.mjs
+      - desktop/outils/video/**
+      - desktop/outils/assembler.ts
+      - desktop/outils/video.ts
+      - desktop/src/outils-recette.ts
+      - scripts/acp/package.json
+      - scripts/acp/bun.lock
+      - bun.lock
   workflow_dispatch:
     inputs:
       revision:
@@ -16,6 +29,10 @@ on:
         description: Compiler uniquement le lot FFmpeg Windows pour la publication depuis le Mac
         type: boolean
         default: false
+      complet:
+        description: Rejouer la qualification de publication avec compression de l’installateur
+        type: boolean
+        default: false
       mesures:
         description: Comparer la transcription à froid et hors ligne sur des sources de test
         type: boolean
@@ -26,7 +43,7 @@ permissions:
 
 # Sérialiser les essais de la même branche.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -34,6 +51,9 @@ jobs:
     # Une révision antérieure doit appartenir à la branche de lancement et porter la version demandée.
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      # Une ancienne révision peut ignorer les deux nouvelles commandes.
+      rapide: ${{ !inputs.video_seule && !inputs.revision && !inputs.mesures && !inputs.complet && github.ref != 'refs/heads/codex/release-studio' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -135,25 +155,58 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+  # L’essai de mise à jour réécrit desktop/out. Garder les tests Electron dans
+  # une autre copie et les lancer sans attendre le lot FFmpeg.
+  electron:
+    needs: version
+    if: needs.version.outputs.rapide == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - *sources
+      - &bun-windows
+        id: bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Retrouver les téléchargements de Bun et d’Electron
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: &dependances
+          key: deps-win32-x64-bun-${{ steps.bun.outputs.bun-version }}-${{ hashFiles('bun.lock') }}
+          path: |
+            ~/.bun/install/cache
+            ~/AppData/Local/electron/Cache
+      - name: Vérifier les types et la coquille Electron
+        run: bun scripts/release/qualifier.mjs lot --electron
+
   paquets:
-    needs: video
+    needs: [version, video]
     if: ${{ !inputs.video_seule }}
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
       - *sources
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: outils-windows
-          path: lot
-      - name: Tester la mise à jour et construire l’installateur comme lors de la publication
+      - *bun-windows
+      - parallel:
+          - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+            with:
+              name: outils-windows
+              path: lot
+          - name: Lire le cache alimenté par les tests Electron
+            if: needs.version.outputs.rapide == 'true'
+            uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+            with: *dependances
+      - name: Tester le rendu, la mise à jour et l’installateur sans compression
+        if: needs.version.outputs.rapide == 'true'
+        run: bun scripts/release/qualifier.mjs lot --installation
+      - name: Rejouer tous les contrôles avec l’installateur compressé
+        if: needs.version.outputs.rapide != 'true'
         run: bun scripts/release/qualifier.mjs lot ${{ inputs.mesures && '--mesures' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paquets-windows
           path: lot/*.exe
+          # Le fichier de contrôle sans compression dépasse 400 Mio.
+          retention-days: ${{ needs.version.outputs.rapide == 'true' && 1 || 0 }}
           if-no-files-found: error
           compression-level: 0

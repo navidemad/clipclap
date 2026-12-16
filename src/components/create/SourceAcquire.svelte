@@ -10,6 +10,9 @@ let { modelSize }: { modelSize: string } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 let url = $state('');
+const reason = $derived(
+  dis ? 'Attends la fin de l’opération en cours.' : !url.trim() ? 'Colle le lien TikTok pour récupérer la vidéo.' : undefined,
+);
 let autoTranscribe = $state(false);
 $effect(() => {
   url = draft.d.url;
@@ -24,8 +27,9 @@ $effect(() => {
   <label for="cUrl" class="text-sm font-semibold">Lien TikTok</label>
   <div class="flex items-center gap-2">
     <input id="cUrl" type="url" required class="{field} min-w-0 flex-1" placeholder="https://www.tiktok.com/@…/video/…" disabled={dis} bind:value={url} />
-    <Button type="submit" variant="primary" disabled={dis || !url.trim()} title={url.trim() ? undefined : "Colle d’abord le lien TikTok"}>Récupérer</Button>
+    <Button type="submit" variant="primary" disabled={dis || !url.trim()} title={reason} aria-describedby={reason ? "linkHint" : undefined}>Récupérer</Button>
   </div>
+  {#if reason}<p id="linkHint" class="text-xs text-fg-muted">{reason}</p>{/if}
   <Switch label="Transcrire si les sous-titres manquent"
     description={`Sur cet ordinateur, en ${LANGS[D.lang] || D.lang}. Premier téléchargement du modèle ${modelSize}.`}
     disabled={dis} bind:checked={autoTranscribe} />

@@ -86,6 +86,7 @@ Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
 |---|---|
 | `<Button variant="primary">` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
 | `<Button>` (`secondary`) | action secondaire, fond `card`, contour `border-strong` |
+| `<Button variant="halo">` | le « + » de la barre latérale, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
 | `<Button variant="ghost">` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
 | `<Button variant="danger">`, `danger-ghost` | suppression à confirmer |
 | `size="sm"` | variante compacte (32 px au lieu de 40) dans les cartes et listes |
@@ -111,9 +112,9 @@ Les boutons principaux actifs utilisent `bg-drama` (de l’ultraviolet `accent` 
 Autres motifs du studio :
 
 - **Miniature TikTok** — Dans Produire, un dialogue règle le titre, le badge facultatif, le moment et les planches de la prochaine image. Enregistrer ne déclenche aucune génération.
-- **Projet** — Miniature 9:16 ou pictogramme, titre et état court. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
+- **Projet** — Miniature 9:16 ou pictogramme, titre et état court : une icône colorée, le mot et, pendant la production, les vidéos prêtes sur le total (« 3/7 »). L’icône tourne quand le Studio travaille sur le projet. `projectStage` (`refs.ts`) lit l’état. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans la barre latérale, une carte `card` avec une ligne par service avec son état en clair. Le bouton de vérification tourne pendant le diagnostic.
+- **Comptes** — Dans le pied de la barre latérale, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Le pire état l’emporte (`accountsSummary`). Il ouvre au-dessus de lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Désactivé ou en cours d’envoi, il garde un fond transparent pour une action discrète. Sinon il utilise
@@ -138,7 +139,7 @@ Autres motifs du studio :
   affiche ensuite l’avancement de FFmpeg dans sa propre fenêtre.
   L’aperçu suit la dernière ligne tant qu’on ne remonte pas dans la réponse.
 - **Panneau à régler** — accordéon ouvert à l’arrêt avant les compteurs et les contrôles facultatifs. Une demande isolée à récupérer garde son bouton principal. Les tâches dépendantes restent sous leur cause.
-- **Remède** — une demande en attente se récupère depuis le bandeau. La carte place le focus sur ce bouton. Regrouper les autres actions
+- **Remède** — une demande en attente se récupère directement depuis le bandeau, la ligne ou la carte. Seul le bandeau porte l’action principale. Regrouper les autres actions
   dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
 - **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ.
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
@@ -178,16 +179,19 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 5. Mise en page
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
-- Le lien « Kit UI » en bas de la barre latérale ouvre une fenêtre isolée pour préserver le projet en cours.
-- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque, « Nouveau projet » et l’import,
-  « Mes projets » avec leur nombre, la carte des comptes, puis Réglages, Dépannage et Kit UI. Une ligne choisie (projet ou page)
-  prend `bg-accent/12` et un contour `accent/25`. Contenu à 40 px des bords, 1 180 px au plus.
+- Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
+- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque et, à sa droite, le bouton « + » (`variant="halo"`) qui ouvre un nouveau projet,
+  les projets rangés par ce qu’ils attendent (« À toi de jouer », « En cours », « Terminés », chacun avec son nombre ;
+  « Terminés » montre les trois plus récents et le film ouvert, puis « Voir les autres »), précédés d’un champ « Chercher un projet » à partir de huit projets, puis un pied fixe d’une rangée : le résumé des comptes à gauche, la roue dentée des
+  Réglages et, dans le coin, le Dépannage. Ces deux icônes ont une infobulle et un nom accessible. Un projet choisi
+  prend `bg-accent/12` et un contour `accent/25`, l’icône de la page ouverte `bg-accent/12` et le lilas `link`
+  (variante `current:` de `Button`). Contenu à 40 px des bords, 1 180 px au plus.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (320 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte, 20 (`gap-5`) entre cartes.
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
-  « Récupérer » est l’action principale du lien. L’import de package reste dans la barre latérale.
+  « Récupérer » est l’action principale du lien. « Importer un film ou un package » se trouve sous le dépôt, à côté de « Partir d’une transcription ».
 - En production, la largeur d’une scène est proportionnelle à sa durée avec un minimum de 136 px.
   Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
@@ -196,7 +200,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-L’étape active porte `shadow-sm`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus lilas
+L’étape active porte `shadow-sm`, les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » de la barre latérale porte la seule lueur, `shadow-halo`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
@@ -219,7 +223,8 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
   pas ceux du code (« job », « lane », « calibrage » sauf dans Dépannage).
 - Un bouton nomme l'action : « Générer les scènes et la miniature », « Importer ce package ».
   Le message qui suit reprend le même verbe (« Importé : 3 scènes, 2 personnages »).
-- Une erreur dit ce qui s'est passé et quoi faire : « Vidéo non reçue après 15 min. Essaie de récupérer la copie locale. »
+- Une erreur dit ce qui s'est passé et quoi faire : « Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération. »
+- « Récupérer » retrouve le résultat d’une demande envoyée. « Enregistrer les médias dans le dossier » écrit les fichiers sur le disque. Réserver « Copie à terminer » à cet enregistrement. Le bandeau renvoie au détail unique dans « Fichiers du film ».
 - Un écran vide invite à agir (« Dépose le MP4 ici »).
 - Ponctuation française : espace avant `: ; ? !`, guillemets « ».
 

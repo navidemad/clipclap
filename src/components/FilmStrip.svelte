@@ -63,7 +63,7 @@ function arrows(event: KeyboardEvent) {
 {/if}
 <div bind:this={strip} bind:clientWidth={available} class="relative overflow-x-auto p-1 pb-2" role="group" aria-label="Frise du film">
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:offsetWidth={content} style:min-width={`calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * ${montage ? 1 : 0.375}rem)`} class="flex items-start {montage ? 'gap-4' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
+  <div bind:offsetWidth={content} style:min-width={`calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * ${montage ? 0.5 : 0.375}rem)`} class="flex items-start {montage ? 'gap-2' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
     {#each shots as shot (shot.n)}
       {@const duration = durationLabel(shot.dur)}
       {@const status = `Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`}

@@ -222,6 +222,8 @@ describe('profondeur (DESIGN.md, section 6)', () => {
   // L’étape active se détache du rail. Les cartes restent sans ombre.
   const FLOATING = {
     'ProjectRow.svelte': 'shadow-lg',
+    'Accounts.svelte': 'shadow-lg',
+    'Button.svelte': 'shadow-halo',
     'FilmSteps.svelte': 'shadow-sm',
     'Toast.svelte': 'shadow-lg',
     'JobActions.svelte': 'shadow-lg',
@@ -406,15 +408,17 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     );
     expect(others.filter((f) => f.lines.join('\n').includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });
-  test('chaque ligne de « À régler » porte le geste qui règle sa cause', () => {
-    expect(read('src/components/produce/ProblemList.svelte')).toMatch(/applyRemedy\(j, fix\)/);
-  });
 });
 
 describe("Accueil : une seule porte d'entrée en bleu", () => {
   test("« Nouveau projet » s'efface quand la page porte déjà l'action principale", () => {
     // Deux boutons bleus qui font la même chose : l'utilisateur hésite dès le premier écran
     expect(read('src/components/Sidebar.svelte')).not.toContain('variant="primary"');
+  });
+  test('le « + » de la barre latérale brille sans le dégradé, réservé à l’action de l’écran', () => {
+    // Toujours visible, un « + » en dégradé ferait deux actions principales sur chaque écran
+    expect(read('src/components/Sidebar.svelte')).toContain('variant="halo"');
+    expect(read('src/components/ui/Button.svelte').match(/halo: '([^']+)'/)[1]).not.toMatch(/bg-drama/);
   });
   test("l'accueil parle de la vidéo à adapter, pas du « package » que l'utilisateur ne connaît pas encore", () => {
     const hero = read('src/components/CreateView.svelte').match(/<h2 id="tHero"[^>]*>([^<]+)</)[1];

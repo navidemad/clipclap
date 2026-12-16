@@ -57,6 +57,7 @@ export interface JobState {
   request?: { id: string; tab?: number; illustration?: boolean };
   pendingResult?: boolean;
   collectionFailed?: boolean;
+  lastCollection?: number;
   accountFailureAt?: number;
 }
 interface PkgState {
@@ -86,7 +87,7 @@ export interface StoredPkg {
 }
 export type Conn = 'unknown' | 'checking' | 'ok' | 'bad';
 
-export const downloadMediaLabel = 'Télécharger les médias';
+export const downloadMediaLabel = 'Enregistrer les médias dans le dossier';
 
 class Production {
   private logFilm(text: string, error = false) {
@@ -560,7 +561,7 @@ class Production {
       if (!manual) this.stage(j, 'Copie de la vidéo dans le dossier du film');
       await this.saveFile(j, blob);
     } catch (e) {
-      this.deliveryError = `Fichier gardé dans le Studio. Vérifie le dossier de sortie puis clique sur « ${downloadMediaLabel} » dans « Fichiers du film » (${errText(e)}).`;
+      this.deliveryError = `Fichier gardé dans le Studio. Vérifie le dossier puis clique sur « ${downloadMediaLabel} » dans « Fichiers du film » (${errText(e)}).`;
       this.logFilm(this.deliveryError, true);
       await this.markCopyMissing(true);
     }
@@ -660,7 +661,7 @@ class Production {
   private lateText(j: Job, err: string) {
     const min = err.match(/Délai dépassé sans résultat \((\d+) min\)/)?.[1];
     if (!min) return err;
-    return `${j.kind === 'image' ? 'Image' : 'Vidéo'} non reçue après ${min} min. Essaie de récupérer la copie locale.`;
+    return `${j.kind === 'image' ? 'Image' : 'Vidéo'} non reçue après ${min} min. Récupère le résultat sans nouvelle génération.`;
   }
   /** Va chercher le résultat d'une demande déjà envoyée (délai dépassé, studio fermé entre-temps), sans la renvoyer */
   async collectOne(id: string) {
@@ -676,7 +677,7 @@ class Production {
       if (j.kind === 'video') await this.dirReady();
       this.running = true;
       this.stopFlag = false;
-      const progress = this.begin(j, `Recherche de la copie locale de ${this.service(j)}, sans nouvel envoi`);
+      const progress = this.begin(j, `Recherche du résultat de ${this.service(j)}, sans nouvel envoi`);
       this.logFilm(`${j.label} · ${progress.stage}`);
       try {
         const resp = await this.requestMedia(j, { cmd: 'collect', requestId: before.request.id });
@@ -694,6 +695,7 @@ class Production {
           request: before.request,
           pendingResult: true,
           collectionFailed: !this.stopFlag,
+          lastCollection: this.stopFlag ? before.lastCollection : Date.now(),
         };
         await this.saveState();
       } finally {
@@ -1321,7 +1323,7 @@ class Production {
         throw e;
       }
       await this.markCopyMissing(false);
-      toast('Fichiers téléchargés dans le dossier');
+      toast('Médias enregistrés dans le dossier');
     });
   }
 
@@ -1392,11 +1394,12 @@ class Production {
             request,
             pendingResult: true,
             collectionFailed: job.collectionFailed,
+            lastCollection: job.lastCollection,
             err: !request
-              ? 'Interrompue. Ancienne demande sans copie locale. Ajoute le fichier à la main ou oublie cette demande.'
+              ? 'Interrompue. Impossible de récupérer cette ancienne demande. Ajoute le fichier à la main ou oublie cette demande.'
               : job.st === 'err'
                 ? job.err
-                : `Interrompue. Vérifie la copie locale avant de redemander une ${j.kind === 'image' ? 'image' : 'vidéo'}.`,
+                : `Interrompue. Récupère le résultat avant de redemander une ${j.kind === 'image' ? 'image' : 'vidéo'}.`,
           };
         }
       try {

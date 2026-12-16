@@ -1,7 +1,18 @@
 import { describe, expect, test } from 'vitest';
 import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
 import { montageSteps } from '../src/lib/platform';
-import { problemGroups, projectStatus, refLabel, remaining, remedies, verdict } from '../src/lib/refs';
+import {
+  foldDone,
+  groupProjects,
+  matchesProject,
+  problemGroups,
+  projectStage,
+  projectStatus,
+  refLabel,
+  remaining,
+  remedies,
+  verdict,
+} from '../src/lib/refs';
 import { read } from './load.js';
 
 describe('libellés des références', () => {
@@ -92,7 +103,7 @@ describe('une demande partie sans résultat reçu', () => {
   // Le premier geste proposé est donc d'aller la chercher, pas de la relancer.
   test('après un délai dépassé, récupérer le résultat passe avant tout le reste', () => {
     const r = remedies('Vidéo non reçue après 15 min.', 'Grok Build', true);
-    expect(r[0]).toMatchObject({ label: 'Récupérer la copie locale de Grok Build', action: 'collect' });
+    expect(r[0]).toMatchObject({ label: 'Récupérer le résultat de Grok Build', action: 'collect' });
     // La ligne de « À régler » est étroite : le même geste s'y dit en trois mots
     expect(r[0].short).toBe('Récupérer');
     expect(r.map((x) => x.action)).toEqual(['collect', 'settings']);
@@ -228,4 +239,71 @@ describe('la liste des projets dit où en est chaque film', () => {
     expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: false })).toBe('Vidéos prêtes · montage à préparer');
     expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: true })).toBe('Montage préparé');
   });
+});
+
+describe('état d’un projet dans la liste', () => {
+  // La liste range et colore les projets d'après cet état. Un film bloqué pris pour un film fini
+  // disparaîtrait sous « Terminés » : le créateur ne verrait plus qu'il doit intervenir.
+  test('un film à régler ou un package à importer attend l’utilisateur, jamais « terminé »', () => {
+    expect(projectStage('À régler · 3 vidéos sur 7')).toEqual({ group: 'todo', tone: 'bad', count: '3/7' });
+    expect(projectStage('À régler · Préparation du montage interrompue')).toEqual({ group: 'todo', tone: 'bad' });
+    expect(projectStage('Package à importer')).toEqual({ group: 'todo', tone: 'warn' });
+    expect(projectStage('Vidéos prêtes · montage à préparer').group).toBe('todo');
+  });
+  test('seul un montage préparé ou un package généré est terminé', () => {
+    expect(projectStage('Montage préparé')).toEqual({ group: 'done', tone: 'ok' });
+    expect(projectStage('Package généré').group).toBe('done');
+  });
+  test('le travail du Studio se reconnaît, qu’il vienne du moteur ou d’une tâche en cours', () => {
+    for (const status of ['En production', 'En attente', 'Pause demandée', 'Transcription…', 'Claude écrit…', 'Préparation…'])
+      expect(projectStage(status)).toMatchObject({ group: 'run', tone: 'run' });
+  });
+  test('une production arrêtée montre ses vidéos prêtes et attend qu’on la relance', () => {
+    expect(projectStage(projectStatus({ videos: 7, ready: 4, problems: 0, exported: false }))).toEqual({
+      group: 'todo',
+      tone: 'wait',
+      count: '4/7',
+    });
+    expect(projectStage('Source · adaptation à demander')).toEqual({ group: 'todo', tone: 'wait' });
+  });
+});
+
+describe('projets rangés par ce qu’ils attendent', () => {
+  const rows = [
+    { key: 'a', status: 'Montage préparé' },
+    { key: 'b', status: 'À régler · 1 vidéo sur 3' },
+    { key: 'c', status: 'En production' },
+    { key: 'd', status: 'Package à importer' },
+    { key: 'e', status: 'Montage préparé' },
+  ];
+  const group = (list) => groupProjects(list, (r) => projectStage(r.status).group);
+  // Avec la liste par date, un film bloqué descendait sous les films finis et sortait de l'écran.
+  test('ce qui demande un geste passe devant, les films finis en dernier, sans changer l’ordre par date', () => {
+    expect(group(rows).map((g) => [g.label, g.rows.map((r) => r.key).join('')])).toEqual([
+      ['À toi de jouer', 'bd'],
+      ['En cours', 'c'],
+      ['Terminés', 'ae'],
+    ]);
+  });
+  test('un groupe vide ne laisse pas de titre orphelin', () => {
+    expect(group(rows.slice(0, 1)).map((g) => g.id)).toEqual(['done']);
+    expect(group([])).toEqual([]);
+  });
+  // Replier « Terminés » ne doit jamais faire disparaître le film sur lequel on travaille.
+  test('« Terminés » replié garde les plus récents et le film ouvert', () => {
+    const done = ['a', 'b', 'c', 'd', 'e'];
+    expect(foldDone(done, false, (k) => k === 'e')).toEqual(['a', 'b', 'c', 'e']);
+    expect(foldDone(done, false, () => false)).toEqual(['a', 'b', 'c']);
+    expect(foldDone(done, true, () => false)).toEqual(done);
+  });
+});
+
+// Les titres viennent de vidéos françaises : sans tolérance aux accents, « pasteque » ne retrouverait rien
+// et le créateur croirait son film perdu.
+test('la recherche de projet ignore accents, majuscules et espaces de bord, et une recherche vide garde tout', () => {
+  expect(matchesProject('Pastèque à la plage', 'pasteque')).toBe(true);
+  expect(matchesProject('Pastèque à la plage', '  PLAGE ')).toBe(true);
+  expect(matchesProject('Pasteque', 'pastèque')).toBe(true);
+  expect(matchesProject('Citron au tribunal', 'plage')).toBe(false);
+  expect(matchesProject('Citron au tribunal', '')).toBe(true);
 });

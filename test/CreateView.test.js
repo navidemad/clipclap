@@ -182,6 +182,8 @@ test('pendant une suite, le repère suit la scène en cours et garde le motif de
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
     const status = () => target.querySelector('footer [role=status]').textContent;
+    expect(status().trim()).toBe('');
+    await tick();
     expect(status()).toContain('La réponse a été coupée.');
     draft.live.text = '## SCÈNE 4 — La clé — 6 secondes\n### PROMPT IMAGE\n';
     await tick();

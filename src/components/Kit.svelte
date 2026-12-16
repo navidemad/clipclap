@@ -1,5 +1,6 @@
 <script lang="ts">
 import Ellipsis from '@lucide/svelte/icons/ellipsis';
+import Plus from '@lucide/svelte/icons/plus';
 import GenerationDialog from './GenerationDialog.svelte';
 
 let generation: GenerationDialog;
@@ -210,6 +211,7 @@ let scene = $state(2);
         <Button size="sm">Aperçu TikTok</Button>
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
         <Button disabled title="Possible quand toutes les vidéos sont prêtes">Préparer le montage</Button>
+        <Button variant="halo" aria-label="Nouveau projet"><Plus size={20} strokeWidth={2.4} aria-hidden="true" /></Button>
       </div>
       <p class={hint}>{@render name('primary')} une seule par écran · {@render name('secondary')} {@render name('ghost')} {@render name('danger')} {@render name('size="sm"')} ; désactivé = dire pourquoi.</p>
     </section>

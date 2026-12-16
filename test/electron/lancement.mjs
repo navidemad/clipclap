@@ -11,6 +11,25 @@ export function lancerElectron({ env, reouverture = false, ...options }) {
   });
 }
 
+// Si le lancement échoue avant de rendre l’app au test, son bloc finally ne peut pas libérer le profil Windows.
+export async function attendreStudio(app, profil) {
+  let page;
+  const erreurs = [];
+  try {
+    page = await app.firstWindow();
+    page.on('pageerror', (e) => erreurs.push(String(e)));
+    await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
+    return { app, page, erreurs };
+  } catch (e) {
+    const texte = await page
+      ?.locator('body')
+      .innerText({ timeout: 1000 })
+      .catch(() => '');
+    await app.close();
+    throw new Error(`Démarrage du profil ${profil} impossible (${texte?.slice(0, 200) ?? ''}, ${erreurs.join(', ')})`, { cause: e });
+  }
+}
+
 // Interroger les fenêtres natives : le DOM doit rester visible pour les clics et les captures.
 export async function verifierDiscretion(app, nombre, { reouverture = false } = {}) {
   const visible = process.env.STUDIO_VISIBLE === '1';
@@ -33,4 +52,11 @@ export async function verifierDiscretion(app, nombre, { reouverture = false } = 
       if (reouverture) assert.equal(w.opacite, visible ? 1 : 0);
     }
   }
+}
+
+/** Ouvre la fenêtre d'import. Le bouton vit sur l'écran « Nouveau projet » : depuis un film, passer d'abord par le « + ». */
+export async function ouvrirImport(page) {
+  const bouton = page.getByRole('button', { name: 'Importer un film ou un package', exact: true });
+  if (!(await bouton.isVisible())) await page.getByRole('button', { name: 'Nouveau projet', exact: true }).click();
+  await bouton.click();
 }

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { lancer } from '../parcours/app.mjs';
-import { verifierDiscretion } from './lancement.mjs';
+import { ouvrirImport, verifierDiscretion } from './lancement.mjs';
 
 const lot = process.env.STUDIO_OUTILS_REELS;
 test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film contrôlé', { skip: !lot, timeout: 120000 }, async () => {
@@ -22,7 +22,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-' + nom + '.png', scale: 'css' });
     };
     page.setDefaultTimeout(16000);
-    await page.getByText('Importer un film ou un package', { exact: true }).first().click();
+    await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce package').click();
     for (let i = 1; i <= 3; i++) {
@@ -90,7 +90,10 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     assert.ok((await realpath(fichier)).startsWith(await realpath(downloads)) && fichier.endsWith('film.mp4'));
     const original = await readFile(fichier);
     await page.getByText('Recréer le MP4', { exact: true }).click();
-    await page.getByText('Arrêter le montage', { exact: true }).click();
+    // Sur ce film court, le rendu peut finir avant que le bouton cesse de bouger sous la souris.
+    const arret = page.getByRole('button', { name: 'Arrêter le montage', exact: true });
+    await arret.waitFor({ state: 'visible' });
+    await arret.press('Enter');
     await page.getByText(/Montage arrêté/).waitFor();
     await capture('arret');
     assert.deepEqual(await readFile(fichier), original);

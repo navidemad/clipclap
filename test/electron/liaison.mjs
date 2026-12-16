@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { lancerElectron, verifierDiscretion } from './lancement.mjs';
+import { attendreStudio, lancerElectron, ouvrirImport, verifierDiscretion } from './lancement.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
 const contenu = join(racine, '.output', 'studio');
@@ -81,9 +81,7 @@ async function lancer(env, { reouverture } = {}) {
       ...env,
     },
   });
-  const page = await app.firstWindow();
-  await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
-  return { app, page };
+  return attendreStudio(app, 'liaison');
 }
 
 // Ouvre un port depuis la page, poste une demande et rend les messages reçus jusqu'à la déconnexion.
@@ -318,7 +316,7 @@ test('une planche reste au bon film après destruction de la fenêtre, la pause 
   const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_DONNEES: join(donnees, 'atelier') });
   try {
     page.setDefaultTimeout(7500);
-    await page.getByText('Importer un film ou un package', { exact: true }).first().click();
+    await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
     await page.getByText('Importer ce package').click();
     await page.getByText('Générer les planches', { exact: true }).waitFor();
@@ -398,7 +396,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     const lignes = page.locator('nav [data-project]');
     const source = readFileSync(join(racine, 'test/fixtures/conforme.md'), 'utf8');
     for (const titre of ['Le livre perdu', 'La plume bleue']) {
-      await page.getByText('Importer un film ou un package', { exact: true }).first().click();
+      await ouvrirImport(page);
       await page
         .locator('dialog[open] input[type=file]')
         .setInputFiles({ name: 'film.md', mimeType: 'text/markdown', buffer: Buffer.from(source.replace('La Robe Volée', titre)) });
@@ -480,7 +478,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       readFileSync(join(racine, 'src/public/icon128.png')).length,
       'Deux planches identiques ne comptent qu’une fois',
     );
-    await page.getByText('Dépannage et journal', { exact: true }).first().click();
+    await page.getByRole('button', { name: 'Dépannage et journal' }).click();
     await page.getByText('Médias originaux', { exact: true }).waitFor();
     assert.doesNotMatch(await page.locator('section[aria-labelledby=titreBureau] dl div').nth(1).innerText(), /0 Go/);
     assert.deepEqual(erreurs, []);

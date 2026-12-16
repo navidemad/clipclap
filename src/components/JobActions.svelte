@@ -39,7 +39,6 @@ const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'))
 const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
 // Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
 const late = $derived(production.awaitingResult(job));
-const primaryRequest = $derived(late && production.jobs.find((j) => production.awaitingResult(j))?.id === job.id);
 const what = $derived(job.kind === 'video' ? 'vidéo' : 'image');
 // Presse-papiers indisponible : le texte s'affiche ici, sélectionné, au lieu d'un message qui disparaît
 let manualCopy = $state(false);
@@ -128,9 +127,10 @@ const copy = async () => {
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
 {#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : s.err}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
-{#if primaryRequest && s.request && !busy}
-  <Button size="sm" id="action-{job.id}" aria-label="Voir la récupération · {job.label}"
-    onclick={() => document.getElementById(`recover-${job.id}`)?.focus()}>Voir la récupération</Button>
+{#if late && s.request && !busy}
+  {@const action = job.kind === 'video' ? 'Récupérer la vidéo' : 'Récupérer l’image'}
+  <Button size="sm" id="action-{job.id}" aria-label="{action} · {job.label}"
+    onclick={() => production.collectOne(job.id)}>{action}</Button>
 {/if}
 {#if !collect && ((ready && job.kind === 'image') || (!blocked && !late))}
 {#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}

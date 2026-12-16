@@ -1,8 +1,14 @@
 <script lang="ts">
+import Circle from '@lucide/svelte/icons/circle';
+import CircleAlert from '@lucide/svelte/icons/circle-alert';
+import CircleCheck from '@lucide/svelte/icons/circle-check';
+import CircleX from '@lucide/svelte/icons/circle-x';
 import Ellipsis from '@lucide/svelte/icons/ellipsis';
 import Film from '@lucide/svelte/icons/film';
+import Loader from '@lucide/svelte/icons/loader-circle';
 import { get } from '@/lib/db';
 import type { Project } from '@/lib/production.svelte';
+import { projectStage } from '@/lib/refs';
 
 let {
   project,
@@ -26,14 +32,10 @@ let {
 
 const label = $derived(project.title + (number ? ` · ${number}` : ''));
 const short = $derived(status.split(' · ')[0]);
-const dot = $derived(
-  short === 'À régler'
-    ? 'bg-danger'
-    : short === 'Package à importer'
-      ? 'bg-warning'
-      : ['Vidéos prêtes', 'Montage préparé', 'Package généré'].includes(short)
-        ? 'bg-success'
-        : 'bg-info',
+const stage = $derived(projectStage(status));
+const Icon = $derived({ bad: CircleX, warn: CircleAlert, ok: CircleCheck, run: Loader, wait: Circle }[stage.tone]);
+const color = $derived(
+  { bad: 'text-danger', warn: 'text-warning', ok: 'text-success', run: 'text-info', wait: 'text-fg-muted' }[stage.tone],
 );
 let menu: HTMLElement;
 const menuId = $props.id();
@@ -81,7 +83,8 @@ const src = $derived(preview === undefined ? saved : preview);
         {#if number}<span class="shrink-0 tabular-nums">· {number}</span>{/if}
       </span>
       <span class="flex items-center gap-1.5 text-xs text-fg-muted">
-        <span class="h-1.5 w-1.5 shrink-0 rounded-full {dot}"></span><span class="truncate">{short}</span>
+        <Icon size={14} class="shrink-0 {color} {stage.tone === 'run' ? 'animate-spin' : ''}" aria-hidden="true" /><span class="truncate">{short}</span>
+        {#if stage.count}<span class="ml-auto shrink-0 pl-1 tabular-nums">{stage.count}</span>{/if}
       </span>
     </span>
   </button>

@@ -22,15 +22,17 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     const card = target.querySelector('article');
     expect(card.textContent).toContain('À récupérer');
     const shortcut = card.querySelector('[id="action-char:MAELLE"]');
-    expect(shortcut.textContent).toContain('Voir la récupération');
+    expect(shortcut.textContent).toContain('Récupérer');
     shortcut.click();
-    expect(collect).not.toHaveBeenCalled();
+    expect(collect).toHaveBeenCalledExactlyOnceWith(id);
+    collect.mockClear();
     const menu = card.querySelector('details');
     for (const action of ['Allonger le délai', 'une génération de plus', 'Demander une nouvelle image']) {
       expect(menu.textContent).toContain(action);
     }
     const buttons = [...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'));
-    expect(buttons).toHaveLength(1);
+    expect(buttons).toHaveLength(2);
+    expect(buttons.filter((b) => b.classList.contains('bg-drama'))).toHaveLength(1);
     buttons[0].click();
     expect(collect).toHaveBeenCalledWith(id);
     expect(retry).not.toHaveBeenCalled();
@@ -42,7 +44,12 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(panel.querySelector('button[aria-label="Voir · Planche de Inès"]')).toBeTruthy();
     expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelectorAll('li')).toHaveLength(2);
-    expect([...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'))).toHaveLength(1);
+    // Le remède doit exister sur la ligne elle-même, sans détour par la scène.
+    collect.mockClear();
+    const row = panel.querySelector('li button[aria-label^="Récupérer"]');
+    row.click();
+    expect(collect).toHaveBeenCalledExactlyOnceWith(id);
+    expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelector('summary').textContent).toContain('À régler (2)');
     delete production.state.jobs[id];
     await tick();
@@ -103,6 +110,7 @@ test('pendant une nouvelle préparation, les anciens scripts et les boutons de g
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
     const progress = target.querySelector('[aria-label="Avancement"]');
+    await tick();
     expect(progress.textContent).toContain('Copie du fichier 2 sur 6');
     expect(progress.textContent).not.toMatch(/Arrêter|Prêt à lancer/);
     expect(target.querySelector('#tMontage')).toBeNull();
@@ -127,7 +135,7 @@ test('pendant une nouvelle préparation, les anciens scripts et les boutons de g
   }
 });
 
-test('une copie disque manquante se répare au-dessus du film sans la confondre avec une génération', async () => {
+test('le rappel de copie mène au seul endroit où choisir le dossier et enregistrer les médias', async () => {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.buildJobs();
   production.ready = {};
@@ -141,22 +149,33 @@ test('une copie disque manquante se répare au-dessus du film sans la confondre 
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
     const top = target.querySelector('[aria-label="Avancement"]');
+    // La région existe avant le message. Une commande de l’encart ne doit pas être annoncée avec lui.
+    const notice = target.querySelector('[aria-labelledby="tFiles"] [role=status]');
+    expect(notice.textContent.trim()).toBe('');
+    await tick();
+    expect(notice.textContent).toContain('Copie à terminer');
+    expect(notice.querySelector('button')).toBeNull();
     expect(top.textContent).toContain('Copie à terminer');
     expect(target.querySelector('[aria-labelledby="tFiles"]').textContent).toContain('Copie à terminer');
     expect(target.querySelector('[aria-pressed=true][aria-label^="Scène"]').getAttribute('aria-label')).toMatch(/^Scène 2,/);
-    expect(target.querySelector('#detail [aria-label^="Ajouter un fichier"]').textContent).toContain('Ajouter');
-    expect(top.querySelector('details').open).toBe(false);
+    expect(target.querySelector('#detail [aria-label^="Ajouter la vidéo"]').textContent).toContain('Ajouter');
+    expect(top.querySelector('details').open).toBe(true);
+    expect(top.querySelector('summary').textContent).toMatch(/Refaire cette vidéo.*1 génération/);
+    expect(top.textContent).toContain('dans quelques minutes');
     const status = top.querySelector('[role=status]');
     expect(status.textContent).toContain('1 tâche');
     expect(status.compareDocumentPosition(top.querySelector('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(top.textContent).toContain('écrire dans le dossier');
+    const files = target.querySelector('[aria-labelledby="tFiles"]');
+    expect([...target.querySelectorAll('[role=status]')].filter((el) => el.textContent.includes('Copie à terminer'))).toHaveLength(1);
+    expect(top.querySelector('a[href="#tFiles"]').textContent).toContain('Voir les fichiers');
+    expect(top.textContent).not.toContain('Choisir un dossier');
     const choose = vi.spyOn(production, 'chooseOutDir').mockResolvedValue();
-    const directory = [...top.querySelectorAll('button')].find((b) => b.textContent.includes('dossier'));
-    directory.click();
+    const inFiles = [...files.querySelectorAll('button')];
+    inFiles.find((b) => b.textContent.includes('Choisir un dossier')).click();
     expect(choose).toHaveBeenCalledOnce();
     expect(save).not.toHaveBeenCalled();
     const buttons = [...top.querySelectorAll('button')];
-    buttons.find((b) => b.textContent.includes('Télécharger les médias')).click();
+    inFiles.find((b) => b.textContent.includes('Enregistrer les médias dans le dossier')).click();
     expect(save).toHaveBeenCalledOnce();
     expect(top.textContent).not.toContain('Rythme des dialogues');
     // Tant qu’il manque une image, aucune nouvelle vidéo ne doit être proposée.
@@ -194,6 +213,7 @@ test('une alerte de montage mène au contrôle sans lancer le montage', async ()
   });
   try {
     const button = target.querySelector('[aria-haspopup="dialog"]');
+    expect(target.textContent).toContain('Tu peux monter malgré les alertes');
     expect(button.textContent).toContain('Vérifier 1 vidéo');
     button.click();
     expect(quality).toHaveBeenCalledOnce();

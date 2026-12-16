@@ -193,7 +193,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
       {@render ok('run')}
     </div>
     <DelayFields />
-    <p class={hint}>Si la vidéo tarde, recherche la copie locale avant de la redemander.</p>
+    <p class={hint}>Si la vidéo tarde, récupère le résultat avant de la redemander.</p>
     <div class="border-t border-border-subtle pt-3">
       <Switch label="Joindre les planches des personnages à Grok"
         description="Ces images aident Grok à garder les mêmes visages d’une scène à l’autre."
@@ -236,6 +236,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
           </label>
         </div>
       </section>
+      <p class={hint}>Pour qui développe le Studio : <a class="text-link underline" href="/kit.html" target="_blank" rel="noopener noreferrer">ouvrir le Kit UI</a> dans une nouvelle fenêtre.</p>
     </div>
   </details>
 </div>

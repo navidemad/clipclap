@@ -80,10 +80,7 @@
     drop(charCards[1], await image('Planche|Inès', '#8fbf3a', '#2f5410'));
     await wait(400);
     const scene = (n) => [...document.querySelectorAll('[aria-label="Scènes"] button')][n - 1];
-    const thumbs = () =>
-      [...document.querySelector('#tScene').closest('section').querySelectorAll('button[aria-label]')].filter((b) =>
-        /fichier|Agrandir/.test(b.getAttribute('aria-label')),
-      );
+    const thumbs = () => document.querySelector('#tScene').closest('section').querySelectorAll('button[id^="thumb-"]');
     scene(1).click();
     await wait(300);
     drop(thumbs()[0], await image('Scène 1|La robe'));
@@ -111,7 +108,7 @@
       sent: Date.now() - 16 * 60000,
       request: { id: 'demo' },
       pendingResult: true,
-      err: 'Vidéo non reçue après 15 min. Essaie de récupérer la copie locale.',
+      err: 'Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération.',
     };
     st.jobs['img:3'] = { st: 'err', err: 'Compte Codex déconnecté. Reconnecte-le pour créer l’image.' };
     st.jobs['vid:3'] = { st: 'blocked', err: '« Image de départ, scène 3 » est en échec ou bloquée. Corrige-la d’abord.' };

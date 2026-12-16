@@ -15,7 +15,7 @@ Laisse le Studio télécharger ses outils (500 à 550 Mo). Tu peux suivre l’av
 1. Dans **Dépannage → Comptes reliés au Studio**, clique sur **Connecter Codex (ChatGPT)**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
 3. Recommence avec **Connecter Grok Build** pour les vidéos et **Connecter Claude Code** si tu utilises Claude.
-4. Dans la barre latérale, clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
+4. En bas de la barre latérale, ouvre **Comptes**, puis clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
 
 Sur Mac, le terminal peut te demander d’ouvrir le fichier `connexion-….command` que le Studio vient de créer.
 
@@ -50,7 +50,7 @@ Dans **Réglages**, vérifie le dossier des films. Si tu avais choisi un dossier
 
 Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir avec → ClipClap**. Vérifie l’aperçu avant de confirmer.
 
-- Un fichier `.studio` crée une copie du film. Pour le choisir depuis l’app, clique sur **Importer un film ou un package**.
+- Un fichier `.studio` crée une copie du film. Pour le choisir depuis l’app, ouvre un nouveau projet avec le bouton **+**, puis clique sur **Importer un film ou un package**.
 - Un fichier `.clipclap` (ou `.studio-local`, son ancien nom) restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages**. Conserve les MP4 de montage exportés à part.
 
 ## Mises à jour
@@ -137,7 +137,7 @@ Si tu utilises le dossier Téléchargements, le studio peut te montrer le script
 
 Dans **Production**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
 
-Dans **Importer un film ou un package**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
+Ouvre un nouveau projet avec le bouton **+**. Dans **Importer un film ou un package**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
 
 ## Transcrire la vidéo source
 

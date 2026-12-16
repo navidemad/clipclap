@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { lancerElectron, verifierDiscretion } from './lancement.mjs';
+import { attendreStudio, lancerElectron, verifierDiscretion } from './lancement.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
 const contenu = join(racine, '.output', 'studio');
@@ -31,20 +31,7 @@ async function lancer({ reseau = false, profil = 'profil', fichier } = {}) {
   await app
     .context()
     .route('https://exemple.invalid/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>tiers</p>' }));
-  const page = await app.firstWindow();
-  const erreurs = [];
-  page.on('pageerror', (e) => erreurs.push(String(e)));
-  try {
-    await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
-    return { app, page, erreurs };
-  } catch (e) {
-    const texte = await page
-      .locator('body')
-      .innerText({ timeout: 1000 })
-      .catch(() => '');
-    await app.close();
-    throw new Error(`Démarrage du profil ${profil} impossible (${texte.slice(0, 200)}, ${erreurs.join(', ')})`, { cause: e });
-  }
+  return attendreStudio(app, profil);
 }
 
 before(() => {
