@@ -438,3 +438,38 @@ test('ouvrir depuis le système à froid puis à chaud prévisualise un seul fic
     await app.close();
   }
 });
+
+test('le zoom du contenu reste disponible au clavier et survit au redémarrage', async () => {
+  const touche = async (window, key) => {
+    await window.evaluate((w, keyCode) => {
+      w.focus();
+      const modifiers = [process.platform === 'darwin' ? 'meta' : 'control'];
+      for (const type of ['keyDown', 'keyUp']) w.webContents.sendInputEvent({ type, keyCode, modifiers });
+    }, key);
+  };
+  const profil = 'zoom';
+  let { app, page } = await lancer({ profil });
+  const initial = await page.evaluate(() => devicePixelRatio);
+  try {
+    const win = await app.browserWindow(page);
+    await touche(win, '=');
+    await page.waitForFunction((base) => devicePixelRatio > base, initial, { timeout: 3500 });
+    await touche(win, '=');
+    await page.waitForFunction((base) => devicePixelRatio > base * 1.2, initial);
+    await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+    await page.getByRole('heading', { name: 'IA pour l’écriture' }).waitFor();
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer({ profil }));
+  try {
+    assert.ok(await page.evaluate((base) => devicePixelRatio > base * 1.2, initial));
+    const win = await app.browserWindow(page);
+    await touche(win, '-');
+    await page.waitForFunction((base) => devicePixelRatio > base && devicePixelRatio < base * 1.2, initial);
+    await touche(win, '0');
+    await page.waitForFunction((base) => devicePixelRatio === base, initial);
+  } finally {
+    await app.close();
+  }
+});

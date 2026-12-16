@@ -209,6 +209,7 @@ function ouvrirKit(parent: BrowserWindow) {
   kit.once('closed', () => {
     kit = null;
   });
+  zoomClavier(kit);
   void kit.loadURL(`${ORIGINE}/kit.html`);
 }
 
@@ -227,6 +228,34 @@ app.on('web-contents-created', (_event, contenu) => {
     return { action: 'deny' };
   });
 });
+
+// Préférence propre à cet écran, indépendante des projets et des sauvegardes portables.
+const echelle = [80, 90, 100, 110, 125, 150, 175, 200];
+let affichage: Stockage;
+let pourcentage = 100;
+
+function changerZoom(direction: -1 | 0 | 1) {
+  const cible = direction === 0 ? 100 : echelle[echelle.indexOf(pourcentage) + direction];
+  if (!cible || cible === pourcentage) return;
+  pourcentage = cible;
+  for (const w of [fenetre, kit]) {
+    if (w && !w.isDestroyed()) w.webContents.setZoomFactor(cible / 100);
+  }
+  void affichage.ecrire({ zoom: cible }).catch((e) => log.warn('Zoom non enregistré', e));
+}
+
+function zoomClavier(w: BrowserWindow) {
+  w.webContents.on('did-finish-load', () => w.webContents.setZoomFactor(pourcentage / 100));
+  w.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.alt || !(process.platform === 'darwin' ? input.meta : input.control)) return;
+    const direction =
+      input.key === '+' || input.key === '=' ? 1 : input.key === '-' ? -1 : input.key === '0' || input.code === 'Digit0' ? 0 : undefined;
+    if (direction === undefined) return;
+    // Éviter que le menu macOS traite la même frappe une seconde fois.
+    event.preventDefault();
+    changerZoom(direction);
+  });
+}
 
 function menu() {
   if (process.platform !== 'darwin') return Menu.setApplicationMenu(null);
@@ -254,6 +283,14 @@ function menu() {
         { role: 'copy', label: 'Copier' },
         { role: 'paste', label: 'Coller' },
         { role: 'selectAll', label: 'Tout sélectionner' },
+      ],
+    },
+    {
+      label: 'Présentation',
+      submenu: [
+        { label: 'Agrandir le contenu', accelerator: 'Command+Plus', click: () => changerZoom(1) },
+        { label: 'Réduire le contenu', accelerator: 'Command+-', click: () => changerZoom(-1) },
+        { label: 'Taille réelle', accelerator: 'Command+0', click: () => changerZoom(0) },
       ],
     },
     {
@@ -305,6 +342,7 @@ function ouvrir() {
     fenetre = null;
   });
   fenetre.webContents.on('render-process-gone', (_event, details) => log.error('Page du studio arrêtée', details.reason));
+  zoomClavier(fenetre);
   void fenetre.loadURL(PAGE);
 }
 
@@ -403,6 +441,9 @@ void app.whenReady().then(() => {
   const dossier = () => (!app.isPackaged && process.env.STUDIO_TELECHARGEMENTS) || app.getPath('downloads');
   const dossiers = new Dossiers(join(donnees, 'sortie.json'), dossier);
   const telechargements = new Telechargements((id) => dossiers.chemin(id), join(donnees, 'telechargements.json'));
+  affichage = new Stockage(join(donnees, 'affichage.json'));
+  const zoom = affichage.lire('zoom').zoom;
+  if (typeof zoom === 'number' && echelle.includes(zoom)) pourcentage = zoom;
   verrouiller();
   menu();
   contextMenu({
