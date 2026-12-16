@@ -5,7 +5,7 @@
 // Prérequis : `bun run build` à la racine (contenu Vite) et `bun install` dans desktop/. Lancement : bun essai/mise-a-jour.ts
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
@@ -15,6 +15,7 @@ const ici = resolve(import.meta.dirname, '..');
 const mac = process.platform === 'darwin';
 if (!mac && process.platform !== 'win32') throw new Error('Essai prévu pour Mac et Windows');
 const travail = mkdtempSync(join(tmpdir(), 'studio-maj-'));
+const lot = process.env.STUDIO_OUTILS_REELS;
 const profil = join(travail, 'profil');
 const journal = join(profil, 'journal.log');
 const attendre = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
@@ -47,19 +48,20 @@ writeFileSync(
   config,
   JSON.stringify({
     depot,
+    parcours: !!lot,
     cles: { essai: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64') },
     delai: 1000,
     intervalle: 600_000,
   }),
 );
 
-async function piloter(app: string, script: string) {
+async function piloter(app: string, script: string, profilEssai = profil) {
   const port = await jusqua(
     'pilotage du profil jetable',
-    () => [profil, join(profil, 'session')].map((d) => join(d, 'DevToolsActivePort')).find((f) => existsSync(f)),
+    () => [profilEssai, join(profilEssai, 'session')].map((d) => join(d, 'DevToolsActivePort')).find((f) => existsSync(f)),
     15000,
   );
-  const pilote = Bun.spawn(['node', join(ici, 'essai', script), app, profil, port], { stdout: 'inherit', stderr: 'inherit' });
+  const pilote = Bun.spawn(['node', join(ici, 'essai', script), app, profilEssai, port], { stdout: 'inherit', stderr: 'inherit' });
   if (await pilote.exited) throw new Error('Échec du pilote ' + script);
 }
 
@@ -81,6 +83,7 @@ function construire(version: string) {
     options.extraResources[0].from = contenu;
     options.electronVersion = version45;
   }
+  if (lot) options.extraResources[1].from = join(ici, 'essai', 'simulation');
   const construction = join(travail, 'construction.json');
   writeFileSync(construction, JSON.stringify(options));
   // Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder sur les deux systèmes.
@@ -122,10 +125,10 @@ function versionInstallee(app: string) {
   }
 }
 
-function lancer(app: string, args: string[] = []) {
+function lancer(app: string, args: string[] = [], profilEssai = profil) {
   const executable = mac ? join(app, 'Contents', 'MacOS', 'Studio local') : app;
-  for (const d of [profil, join(profil, 'session')]) rmSync(join(d, 'DevToolsActivePort'), { force: true });
-  const p = spawn(executable, [`--user-data-dir=${profil}`, ...args], { stdio: 'ignore', detached: !mac });
+  for (const d of [profilEssai, join(profilEssai, 'session')]) rmSync(join(d, 'DevToolsActivePort'), { force: true });
+  const p = spawn(executable, [`--user-data-dir=${profilEssai}`, ...args], { stdio: 'ignore', detached: !mac });
   return p;
 }
 
@@ -241,6 +244,20 @@ try {
   const taille = Buffer.alloc(4);
   taille.writeUInt32BE(debut.length);
   writeFileSync(film, Buffer.concat([taille, debut]));
+  if (lot) {
+    // Ni agents réels ni clés. Le manifeste ne contient que Node, FFmpeg et ffprobe opérationnels.
+    const m = JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8'));
+    const dossier = join(profil, 'outils', m.empreinte);
+    mkdirSync(join(dossier, 'node_modules'), { recursive: true });
+    writeFileSync(join(dossier, 'inactif'), '');
+    for (const nom of ['node', 'ffmpeg', 'ffprobe']) {
+      const cible = nom + (mac ? '' : '.exe');
+      copyFileSync(join(lot, m.chemins[nom]), join(dossier, cible));
+      m.chemins[nom] = cible;
+    }
+    for (const nom of ['claude', 'codex', 'grok']) m.chemins[nom] = 'inactif';
+    writeFileSync(join(dossier, 'outils.json'), JSON.stringify(m));
+  }
   const second = lancer(app, ['--remote-debugging-port=0', film]);
   await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('Studio local 0.1.1 démarré'), 60_000);
   await jusqua(
@@ -254,6 +271,7 @@ try {
   console.log(lancement);
   try {
     await piloter(app, 'archives.mjs');
+    if (lot) await piloter(app, 'film.mjs');
   } catch (e) {
     fermer(second.pid as number);
     throw e;
@@ -263,6 +281,17 @@ try {
   if (readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
   fermer(second.pid as number);
   await jusqua('fermeture de la 0.1.1', () => !enVie(second.pid as number), 60_000);
+  if (lot) {
+    const vierge = join(travail, 'vierge');
+    const sauvegarde = readFileSync(join(profil, 'sauvegarde'), 'utf8');
+    const dernier = lancer(app, ['--remote-debugging-port=0', sauvegarde], vierge);
+    try {
+      await piloter(app, 'restaurer.mjs', vierge);
+    } finally {
+      fermer(dernier.pid as number);
+      await jusqua('fermeture du profil restauré', () => !enVie(dernier.pid as number), 60000);
+    }
+  }
   console.log('\n✔ Mise à jour de la coquille vérifiée de bout en bout');
 } finally {
   serveur.stop(true);
