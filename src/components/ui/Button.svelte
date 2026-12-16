@@ -5,6 +5,8 @@ import type { HTMLButtonAttributes } from 'svelte/elements';
 const variants = {
   primary: 'bg-drama hover:brightness-110 text-on-accent font-semibold',
   secondary: 'bg-card hover:bg-card-hover border border-border-strong text-fg',
+  // Porte d'entrée toujours visible de la barre latérale : contour lilas et halo, le dégradé reste à l'action de l'écran
+  halo: 'bg-accent/12 hover:bg-accent/20 border border-link text-link shadow-halo',
   ghost: 'bg-transparent hover:bg-fg/6 text-fg-muted hover:text-fg',
   danger: 'bg-card hover:bg-danger-soft border border-border-strong text-danger',
   'danger-ghost': 'bg-transparent hover:bg-danger/12 text-danger hover:text-danger-fg',
@@ -37,7 +39,7 @@ const inactive = $derived(disabled || loading);
   {type}
   disabled={inactive}
   aria-busy={loading}
-  class="inline-flex items-center {align === 'start' ? 'justify-start' : 'justify-center'} gap-2 rounded-control font-medium whitespace-nowrap press {place}
+  class="inline-flex items-center {align === 'start' ? 'justify-start' : 'justify-center'} gap-2 rounded-control font-medium whitespace-nowrap press current:bg-accent/12 current:text-link {place}
     {fullWidth ? 'w-full' : ''} {size === 'sm' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'}
     {inactive ? (variant==='ghost'||variant==='danger-ghost' ? 'text-disabled-fg cursor-not-allowed' : 'bg-disabled-bg text-disabled-fg border border-border-subtle cursor-not-allowed opacity-100') : variants[variant]}"
 >

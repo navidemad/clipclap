@@ -140,14 +140,14 @@ $effect(() => {
     const cle = await bureau?.destination();
     if (!cle) return;
     if (document.querySelector('dialog[open]') || production.occupied || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
-      toast('Termine l’opération en cours puis retrouve ton film dans Mes projets.');
+      toast('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
       return;
     }
     if (!projects.list.some((p) => p.key === cle)) await loadProjects();
     if (!projects.list.some((p) => p.key === cle)) return toast('Ce projet a été supprimé.');
     if (cle !== current) await openProject(cle);
   }
-  const signal = () => void ouvrir().catch(() => toast('Ouvre ton projet dans Mes projets.'));
+  const signal = () => void ouvrir().catch(() => toast('Ouvre ton projet dans la liste des projets.'));
   const retirer = bureau.ecouter(signal);
   signal();
   document.addEventListener('close', signal, true);
@@ -200,7 +200,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   {#if ready}
-    <Sidebar onremove={removeProject} {view} {current} onnew={newProject} onimport={() => (importOpen = true)} onopen={openProject} onnav={(v) => (view = v)} />
+    <Sidebar onremove={removeProject} {view} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
   {/if}
   <main id="main" tabindex="-1" class="min-w-0 flex-1 px-10 pt-7 pb-16">
     <div class="mx-auto grid max-w-[1180px] gap-6">
@@ -228,7 +228,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       {:else}
         {#if view === 'create'}
           {#key draft.d}
-            <CreateView bind:this={createView} ondone={() => (view = 'prod')} />
+            <CreateView bind:this={createView} ondone={() => (view = 'prod')} onimport={() => (importOpen = true)} />
           {/key}
         {:else if view === 'prod'}
           {#key production.pkg?.id}

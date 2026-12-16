@@ -4,6 +4,7 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { ouvrirImport } from '../electron/lancement.mjs';
 import { lancer } from './app.mjs';
 
 const clips = ['01-scene.mp4', '02-scene.webm', '03-scene.mp4'];
@@ -25,7 +26,7 @@ async function exportFilm(dir, music = false) {
   try {
     const page = await app.firstWindow();
     page.setDefaultTimeout(10000);
-    await page.getByText('Importer un film ou un package', { exact: true }).first().click();
+    await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce package').click();
     for (const [i, file] of clips.entries()) {

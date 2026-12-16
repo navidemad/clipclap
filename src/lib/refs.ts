@@ -53,6 +53,54 @@ export function projectStatus(p: { videos: number; ready: number; problems: numb
   return `Production · ${count}`;
 }
 
+export type ProjectStage = {
+  /** Ce que le projet attend : un geste de l'utilisateur, la fin d'un travail du Studio, ou plus rien */
+  group: 'todo' | 'run' | 'done';
+  tone: 'bad' | 'warn' | 'ok' | 'run' | 'wait';
+  /** Vidéos prêtes sur le total (« 3/7 »), quand la ligne d'état les donne */
+  count?: string;
+};
+const WORKING = ['En attente', 'En production', 'Pause demandée', 'Arrêt en cours'];
+
+/** L'état d'un projet lu depuis sa ligne de la liste, seul endroit où ces libellés sont interprétés.
+    Un film à régler ou un package à importer attend l'utilisateur : il ne doit jamais passer pour terminé. */
+export function projectStage(status: string): ProjectStage {
+  const short = status.split(' · ')[0];
+  const videos = status.match(/(\d+) vidéos? sur (\d+)/);
+  const count = videos ? { count: `${videos[1]}/${videos[2]}` } : {};
+  if (short === 'À régler') return { group: 'todo', tone: 'bad', ...count };
+  if (short.endsWith('…') || WORKING.includes(short)) return { group: 'run', tone: 'run', ...count };
+  if (short === 'Package à importer') return { group: 'todo', tone: 'warn' };
+  if (short === 'Vidéos prêtes') return { group: 'todo', tone: 'ok' };
+  if (short === 'Montage préparé' || short === 'Package généré') return { group: 'done', tone: 'ok' };
+  return { group: 'todo', tone: 'wait', ...count };
+}
+
+const GROUPS = [
+  ['todo', 'À toi de jouer'],
+  ['run', 'En cours'],
+  ['done', 'Terminés'],
+] as const;
+
+/** Range les projets par ce qu'ils attendent : ce qui demande un geste d'abord, les films finis en dernier.
+    L'ordre d'origine (le plus récent d'abord) est gardé dans chaque groupe, et un groupe vide disparaît. */
+export function groupProjects<T>(rows: T[], groupOf: (row: T) => ProjectStage['group']) {
+  return GROUPS.map(([id, label]) => ({ id, label, rows: rows.filter((r) => groupOf(r) === id) })).filter((g) => g.rows.length);
+}
+
+/** Les films terminés s'accumulent : n'en montrer que les plus récents, et toujours celui qui est ouvert. */
+export function foldDone<T>(rows: T[], open: boolean, isCurrent: (row: T) => boolean, limit = 3): T[] {
+  return open ? rows : rows.filter((r, i) => i < limit || isCurrent(r));
+}
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** Recherche d'un projet par son titre : sans tenir compte des accents ni des majuscules,
+    pour retrouver « Pastèque » en tapant « pasteque ». Une recherche vide garde tout. */
+export function matchesProject(title: string, query: string): boolean {
+  return plain(title).includes(plain(query.trim()));
+}
+
 /** Peut-on laisser tourner ? Une phrase qui répond avant le détail : ce qui avance seul, ce qui attend l'utilisateur. */
 export function verdict(running: boolean, current: string[], problems: number): string {
   const n = `${problems} ${problems > 1 ? 'tâches attendent' : 'tâche attend'} ton intervention`;
