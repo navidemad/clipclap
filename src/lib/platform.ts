@@ -22,9 +22,3 @@ export function montageSteps(folder: string, o: OS = os): string[] {
   if (o === 'windows') return [open, 'Double-clique sur montage.bat et laisse la fenêtre noire travailler.', end];
   return [open, 'Ouvre le Terminal, tape « bash » suivi d’un espace, glisse montage.sh dans la fenêtre, puis appuie sur Entrée.', end];
 }
-
-// Seul Chrome connaît le dossier de téléchargement réel. Une apostrophe ferme puis rouvre la chaîne du shell.
-export function montageCommand(path: string) {
-  if (!path.startsWith('/') || !path.endsWith('/montage.sh') || /\p{Cc}/u.test(path)) return;
-  return `bash '${path.replaceAll("'", "'\\''")}'`;
-}

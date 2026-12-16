@@ -1,10 +1,10 @@
 import { commit, get, keys, put, snapshotStudio } from './db';
 import { draft } from './draft.svelte';
 import { flushActivity } from './feedback.svelte';
+import { enregistrer } from './platform/fichiers';
 import { production } from './production.svelte';
 import { flushSettings } from './settings.svelte';
 import { packStudio, pendingSettings, preferences, type StudioCopy } from './studioArchive';
-import { sleep } from './util';
 
 export function inventory(copy: StudioCopy) {
   const count = (name: string, prefix = '') => copy.rows.filter(([store, key]) => store === name && key.startsWith(prefix)).length;
@@ -25,21 +25,8 @@ export async function exportStudio(progress: (message: string) => void) {
   const copy = { local, rows, folder: production.outDir?.name };
   const data = await packStudio(copy, (p) => progress(`Préparation de la sauvegarde… ${p} %`));
   progress('Enregistrement de la sauvegarde…');
-  const url = URL.createObjectURL(data);
-  try {
-    const id = await chrome.downloads.download({ url, filename: `studio-${Date.now()}.studio-local`, conflictAction: 'uniquify' });
-    for (;;) {
-      const [item] = await chrome.downloads.search({ id });
-      if (!item || item.state === 'interrupted') throw new Error('Téléchargement interrompu. Vérifie l’espace libre et réessaie.');
-      if (item.state === 'complete') {
-        if (!item.exists || item.fileSize !== data.size) throw new Error('Fichier absent ou incomplet. Recommence la sauvegarde.');
-        return `Sauvegarde créée ✓ ${inventory(copy)}. Vérifie le fichier « ${item.filename.split(/[\\/]/).pop()} » avant de changer de studio.`;
-      }
-      await sleep(350);
-    }
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  const fichier = await enregistrer(data, `studio-${Date.now()}.studio-local`, 'uniquify');
+  return `Sauvegarde créée ✓ ${inventory(copy)}. Vérifie le fichier « ${fichier.nom} » avant de changer de studio.`;
 }
 
 export async function canRestore() {

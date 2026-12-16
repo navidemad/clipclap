@@ -95,15 +95,16 @@ async function exportFilm(dir, music = false) {
     }
     await page.getByText('Préparer le montage', { exact: true }).click();
     await page.locator('#tMontage').waitFor();
-    // Observer le téléchargement visé sans ouvrir le Finder ou l’explorateur sur la machine de test.
-    await page.evaluate(() => {
-      chrome.downloads.show = (id) => {
-        window.scriptSelected = id;
-      };
+    // Intercepter uniquement l'affichage dans le Finder. Le registre et sa validation sont réels.
+    await app.evaluate(({ shell }) => {
+      globalThis.selection = new Promise((resolve) => {
+        shell.showItemInFolder = resolve;
+      });
     });
     await page.getByRole('button', { name: /Montrer montage/ }).click();
-    await page.waitForFunction(() => window.scriptSelected !== undefined, null, { timeout: 3000 });
-    const selected = await page.evaluate(async () => (await chrome.downloads.search({ id: window.scriptSelected }))[0].filename);
+    const selected = await app.evaluate(() =>
+      Promise.race([globalThis.selection, new Promise((_, reject) => setTimeout(() => reject(new Error('Script non retrouvé')), 5000))]),
+    );
     assert.ok(selected.endsWith(process.platform === 'win32' ? 'montage.bat' : 'montage.sh'), selected);
     if (process.platform === 'darwin') {
       await page.evaluate(() => {

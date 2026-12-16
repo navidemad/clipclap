@@ -68,13 +68,18 @@ const studio = {
     ecrire: appel('stockage:ecrire'),
     retirer: appel('stockage:retirer'),
   },
+  dossier: {
+    actuel: appel('dossier:actuel'),
+    choisir: appel('dossier:choisir'),
+    oublier: appel('dossier:oublier'),
+    verifier: appel('dossier:verifier'),
+  },
   telechargements: {
     ouvrir: appel('telechargements:ouvrir'),
     bloc: appel('telechargements:bloc'),
     terminer: appel('telechargements:terminer'),
     annuler: appel('telechargements:annuler'),
-    chercher: appel('telechargements:chercher'),
-    montrer: appel('telechargements:montrer'),
+    script: appel('telechargements:script'),
   },
   notifier: appel('notifier'),
 } satisfies Pont;

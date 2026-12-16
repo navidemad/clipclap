@@ -298,17 +298,17 @@ test('un fichier manquant empêche de livrer des scripts incomplets', async () =
     out.mockRestore();
   }
 });
-test('un téléchargement interrompu ou renommé ne confirme jamais le montage', async () => {
-  const download = vi.spyOn(chrome.downloads, 'download').mockResolvedValue(17);
-  const search = vi
-    .spyOn(chrome.downloads, 'search')
-    .mockResolvedValueOnce([{ state: 'interrupted' }])
-    .mockResolvedValueOnce([{ state: 'complete', exists: true, filename: '/autre/film.mp4' }]);
+test('une copie incomplète ou renommée ne confirme jamais le montage', async () => {
+  const terminer = vi
+    .fn()
+    .mockResolvedValueOnce({ id: 1, nom: '01-scene.mp4', taille: png.size + 1 })
+    .mockResolvedValueOnce({ id: 2, nom: 'autre.mp4', taille: png.size });
+  const ancien = window.studio.telechargements;
+  window.studio.telechargements = { ouvrir: async () => 'id', bloc: async () => {}, annuler: async () => {}, terminer };
   try {
     for (let i = 0; i < 2; i++) await expect(p.writeOut('01-scene.mp4', png)).rejects.toThrow('01-scene.mp4');
   } finally {
-    download.mockRestore();
-    search.mockRestore();
+    window.studio.telechargements = ancien;
   }
 });
 
@@ -545,15 +545,8 @@ test('un clip plus court décale les répliques suivantes dans le SRT et l’ape
 
 test('sans sélecteur de dossier, indiquer comment garder ensemble les fichiers du montage', async () => {
   const { toastState } = await import('../src/lib/feedback.svelte');
-  const picker = window.showDirectoryPicker;
-  try {
-    window.showDirectoryPicker = undefined;
-    await p.chooseOutDir();
-    expect(toastState.text).toContain('Téléchargements');
-    expect(toastState.text).not.toContain('showDirectoryPicker');
-  } finally {
-    window.showDirectoryPicker = picker;
-  }
+  await p.chooseOutDir();
+  expect(toastState.text).toContain('Téléchargements');
 });
 
 test('Codex reçoit les références du film rouvert pour les planches, scènes et miniatures, sans onglet partagé', async () => {
