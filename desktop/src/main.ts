@@ -109,7 +109,8 @@ process.on('uncaughtException', (e) => log.error('Erreur non gérée', e));
 process.on('unhandledRejection', (e) => log.error('Promesse rejetée', e));
 
 function servir(racine: string, moteur: Moteur) {
-  const reelle = realpathSync(racine);
+  // Résoudre le dossier comme les fichiers (fs.promises.realpath), y compris les alias Windows de type RUNNER~1.
+  const reelle = realpathSync.native(racine);
   protocol.handle('studio', async (request) => {
     const url = new URL(request.url);
     const chemin = url.pathname === '/' ? '/studio.html' : url.pathname;

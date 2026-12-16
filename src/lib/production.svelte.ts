@@ -263,9 +263,18 @@ class Production {
   async refresh() {
     const ready: Record<string, boolean> = {};
     for (const j of this.jobs) {
-      const b = await this.media(j.out);
-      ready[j.out] = !!b;
-      if (b && !this.urls[j.out]) this.urls[j.out] = URL.createObjectURL(b);
+      if (this.state.stale?.[j.out]) {
+        ready[j.out] = false;
+        this.dropUrl(j.out);
+      } else if (window.studio?.projets) {
+        const m = await window.studio.projets.lire('media', this.full(j.out));
+        ready[j.out] = typeof m === 'object' && !!m;
+        if (m && typeof m === 'object' && !this.urls[j.out]) this.urls[j.out] = '/media/' + m.id;
+      } else {
+        const b = await this.media(j.out);
+        ready[j.out] = !!b;
+        if (b && !this.urls[j.out]) this.urls[j.out] = URL.createObjectURL(b);
+      }
     }
     this.ready = ready;
   }

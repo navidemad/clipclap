@@ -111,7 +111,10 @@ export class Bibliotheque {
     verifier(m, k);
     this.exigerActive();
     const row = this.base.sql.prepare('SELECT valeur FROM projets WHERE magasin=? AND cle=?').get(m, k);
-    return row ? JSON.parse(String(row.valeur)) : undefined;
+    if (!row) return;
+    const valeur = JSON.parse(String(row.valeur));
+    if (m === 'media' && !this.fichiers.contient(valeur)) throw new Error('Un média manque. Vérifie le disque.');
+    return valeur;
   }
   cles(m: Magasin) {
     verifier(m, '_');
