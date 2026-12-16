@@ -34,7 +34,7 @@ import QualityReview from './QualityReview.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
-import { btn, btnPri, btnQuiet, btnSm, card, field, fieldInline, hint, label, segment, segmentGroup } from './ui';
+import { card, field, fieldInline, hint, label, segment, segmentGroup } from './ui';
 import StatusBadge from './ui/StatusBadge.svelte';
 import VideoDrop from './VideoDrop.svelte';
 import WritingProgress from './WritingProgress.svelte';
@@ -180,16 +180,16 @@ let scene = $state(2);
     <section class="{card} grid content-start gap-4" aria-labelledby="kBtn">
       <h2 id="kBtn" class="text-lg font-semibold">Boutons</h2>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class={btnPri}>Générer les vidéos</button>
-        <button type="button" class={btn}>Refaire</button>
-        <button type="button" class={btnQuiet}>Annuler</button>
+        <Button variant="primary">Générer les vidéos</Button>
+        <Button>Refaire</Button>
+        <Button variant="ghost">Annuler</Button>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="{btn} {btnSm}">Aperçu TikTok</button>
-        <button type="button" class="{btnQuiet} {btnSm}">Copier le diagnostic</button>
-        <button type="button" class={btn} disabled title="Possible quand toutes les vidéos sont prêtes">Préparer le montage</button>
+        <Button size="sm">Aperçu TikTok</Button>
+        <Button variant="ghost" size="sm">Copier le diagnostic</Button>
+        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Préparer le montage</Button>
       </div>
-      <p class={hint}>{@render name('btnPri')} une seule par écran · {@render name('btn')} {@render name('btnQuiet')} {@render name('btnSm')} ; désactivé = dire pourquoi.</p>
+      <p class={hint}>{@render name('primary')} une seule par écran · {@render name('secondary')} {@render name('ghost')} {@render name('danger')} {@render name('size="sm"')} ; désactivé = dire pourquoi.</p>
     </section>
 
     <section class="{card} grid content-start gap-4" aria-labelledby="kField">
@@ -304,9 +304,9 @@ let scene = $state(2);
       <div class="grid content-start gap-2">
         {@render motif('Menu « ⋯ »')}
         <div class="flex items-center gap-1.5">
-          <button type="button" class="{btn} {btnSm}">Générer</button>
+          <Button size="sm">Générer</Button>
           <details class="relative">
-            <summary aria-label="Autres actions" class="{btn} {btnSm} cursor-pointer list-none px-2.5 [&::-webkit-details-marker]:hidden"><Ellipsis size={16} /></summary>
+            <summary aria-label="Autres actions" class="grid size-8 cursor-pointer list-none place-items-center rounded-control border border-border-strong hover:bg-card-hover [&::-webkit-details-marker]:hidden"><Ellipsis size={16} /></summary>
             <div class="floating-menu origin-top-left absolute left-0 z-20 mt-1 grid w-56 gap-0.5 rounded-md border border-border-strong bg-raised p-1 shadow-lg">
               <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Copier le prompt</button>
               <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Remplacer par un fichier</button>
@@ -349,7 +349,7 @@ let scene = $state(2);
           <span class="font-semibold text-warning">Montage · 70 %</span>
           <span class="ml-3 text-sm">Assemblage des images et du son</span>
         </div>
-        <button type="button" class={btn}>Arrêter le montage</button>
+        <Button>Arrêter le montage</Button>
       </div>
       <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Whisper Base', stage: 'Chargement du modèle Whisper', since: demoStart }} detail="42 Mo lus" />
       <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'En attente de la vidéo de Grok · Délai réglé à 15 min', references: 2, since: demoStart }} />
@@ -368,11 +368,11 @@ let scene = $state(2);
       <div class="flex gap-8">
         <div class="grid gap-2">
           {@render motif('Dialogue')}
-          <button type="button" class={btn} onclick={() => importOpen = true}>Ouvrir un dialogue</button>
+          <Button onclick={() => importOpen = true}>Ouvrir un dialogue</Button>
         </div>
         <div class="grid gap-2">
           {@render motif('Message éphémère')}
-          <button type="button" class={btn} onclick={() => toast('Importé : 3 scènes, 2 personnages')}>Afficher un message</button>
+          <Button onclick={() => toast('Importé : 3 scènes, 2 personnages')}>Afficher un message</Button>
         </div>
       </div>
     </section>
@@ -400,7 +400,7 @@ let scene = $state(2);
   </section>
 <section class="{card} grid gap-3">{@render motif('Historique des prises')}
     <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">✓ Prise retenue</div><div class="rounded-control bg-input p-3">Prise précédente</div></div>
-    <button class="{btn} justify-self-start">Voir les prises (2)</button>
+    <Button class="justify-self-start">Voir les prises (2)</Button>
   </section>
 <section class="{card} grid justify-items-start gap-3">{@render motif('Musique et sous-titres')}<MixEditor demo/></section>
 </main>

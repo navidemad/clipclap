@@ -6,7 +6,7 @@ import Check from '@lucide/svelte/icons/check';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
-import { btn, btnPri, btnQuiet, btnSm } from './ui';
+import Button from './ui/Button.svelte';
 
 // onscene : quitter l'aperçu pour travailler sur la scène qu'on regarde
 let { open = $bindable(false), onscene }: { open: boolean; onscene?: (n: number) => void } = $props();
@@ -152,7 +152,7 @@ function close() {
         {/each}
       </div>
       <span class="grow"></span>
-      <button type="button" class={btn} onclick={close}>Fermer</button>
+      <Button onclick={close}>Fermer</Button>
     </div>
 
     {#if !P}
@@ -189,21 +189,19 @@ function close() {
             {/if}
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" class={btn} disabled={idx === 0} title={idx === 0 ? "C'est la première scène" : undefined} onclick={() => go(idx - 1)}>Scène précédente</button>
-            <button type="button" class={btnPri} onclick={() => (playing = !playing)}>{playing ? 'Pause' : 'Lire le film'}</button>
-            <button type="button" class={btn} disabled={idx >= scenes.length - 1} title={idx >= scenes.length - 1 ? "C'est la dernière scène" : undefined} onclick={() => go(idx + 1)}>Scène suivante</button>
+            <Button disabled={idx === 0} title={idx === 0 ? "C'est la première scène" : undefined} onclick={() => go(idx - 1)}>Scène précédente</Button>
+            <Button variant="primary" onclick={() => (playing = !playing)}>{playing ? 'Pause' : 'Lire le film'}</Button>
+            <Button disabled={idx >= scenes.length - 1} title={idx >= scenes.length - 1 ? "C'est la dernière scène" : undefined} onclick={() => go(idx + 1)}>Scène suivante</Button>
           </div>
           {#if onscene && scene}
             <!-- Un défaut repéré ici se corrige dans Produire : on y arrive sur la bonne scène, l'aperçu reprendra au même endroit -->
-            <button
-              type="button"
-              class="{btnQuiet} {btnSm} justify-self-start"
+            <Button
+              variant="ghost" size="sm" class="justify-self-start"
               onclick={() => {
                 const n = scene.n;
                 close();
                 onscene(n);
-              }}>Travailler sur la scène {scene.n}</button
-            >
+              }}>Travailler sur la scène {scene.n}</Button>
           {/if}
           <ol class="grid gap-1" aria-label="Scènes du film">
             {#each scenes as s, i (s.n)}
@@ -249,7 +247,7 @@ function close() {
             ><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
           >
           {#if !mini}<p class="text-sm text-warning">Génère la miniature dans Produire pour la voir ici.</p>{/if}
-          <button type="button" class="{btnQuiet} {btnSm} justify-self-start" onclick={() => (mode = 'film')}>Revenir au film</button>
+          <Button variant="ghost" size="sm" class="justify-self-start" onclick={() => (mode = 'film')}>Revenir au film</Button>
         </div>
       </div>
     {/if}

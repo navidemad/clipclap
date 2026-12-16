@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Dialogues } from '@/lib/dialogues.svelte';
 import type { Reviewed } from '@/lib/quality';
-import { btn, btnSm, segment, segmentGroup } from './ui';
+import { segment, segmentGroup } from './ui';
+import Button from './ui/Button.svelte';
 
 let { clips, onscene, dialogues }: { dialogues?: Dialogues; clips: Reviewed[]; onscene: (n: number) => void } = $props();
 let dialog: HTMLDialogElement;
@@ -19,7 +20,7 @@ function go(n: number) {
 </script>
 
 <div class="flex flex-wrap items-center gap-3 text-sm">
-  <button type="button" class="{btn} {btnSm}" aria-haspopup="dialog" onclick={()=>dialog.showModal()}>Contrôle qualité</button>
+  <Button size="sm" aria-haspopup="dialog" onclick={()=>dialog.showModal()}>Contrôle qualité</Button>
   <span role="status" class={flagged?'text-warning':'text-fg-muted'}>
     {#if flagged}{flagged} {flagged>1?'scènes':'scène'} à vérifier{/if}
     {#if pending}{flagged?' · ':''}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
@@ -31,7 +32,7 @@ function go(n: number) {
   <div class="grid gap-4 p-5 text-sm">
     <header class="flex items-center justify-between gap-3">
       <h2 class="font-display text-lg font-bold" id="qualityTitle">Contrôle qualité</h2>
-      <button type="button" class="{btn} {btnSm}" onclick={()=>dialog.close()}>Fermer</button>
+      <Button size="sm" onclick={()=>dialog.close()}>Fermer</Button>
     </header>
     <div class="{segmentGroup} justify-self-start" role="group" aria-label="Contrôle à afficher">
       {#each ['Scènes','Raccords','Dialogues'] as name (name)}
@@ -43,9 +44,9 @@ function go(n: number) {
       {#if dialogues && playable.length}
         <div class="flex items-center gap-3">
           {#if dialogues.progress}
-            <button type="button" class="{btn} {btnSm}" onclick={()=>dialogues?.stop()}>Arrêter l’écoute</button>
+            <Button size="sm" onclick={()=>dialogues?.stop()}>Arrêter l’écoute</Button>
           {:else if pendingLines.length}
-            <button type="button" class="{btn} {btnSm}" onclick={()=>dialogues?.check(pendingLines)}>Vérifier les dialogues restants ({pendingLines.length})</button>
+            <Button size="sm" onclick={()=>dialogues?.check(pendingLines)}>Vérifier les dialogues restants ({pendingLines.length})</Button>
           {/if}
           <span role="status" class="text-fg-muted">{dialogues.progress || (pendingLines.length?'':'Écoute terminée. Vérifie les résultats ci-dessous.')}</span>
         </div>
@@ -62,7 +63,7 @@ function go(n: number) {
           <article class="grid gap-3 rounded-card bg-sunk p-4">
             <div class="flex items-center justify-between gap-3">
               <h3 class="font-semibold">Scène {clip.n} · {clip.title}</h3>
-              <button type="button" class="{btn} {btnSm} shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</button>
+              <Button size="sm" class="shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
             </div>
             <p><strong>Prévu</strong> · {clip.line}</p>
             {#if clip.report?.noAudioTrack}
@@ -76,7 +77,7 @@ function go(n: number) {
               <div class="flex items-center gap-3">
                 <audio class="h-10 grow" aria-label="Écouter la scène {clip.n}" controls preload="none" src={clip.url}></audio>
                 {#if !dialogues.progress}
-                  <button type="button" class="{btn} {btnSm}" onclick={()=>dialogues?.check([clip])}>{clip.dialogue?'Revérifier':'Vérifier'} la scène {clip.n}</button>
+                  <Button size="sm" onclick={()=>dialogues?.check([clip])}>{clip.dialogue?'Revérifier':'Vérifier'} la scène {clip.n}</Button>
                 {/if}
               </div>
             {/if}
@@ -117,7 +118,7 @@ function go(n: number) {
                 {:else}<p class="text-success">Aucune alerte</p>{/each}
               {/if}
             </div>
-            <button type="button" class="{btn} {btnSm} shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</button>
+            <Button size="sm" class="shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
           </article>
         {/each}
       {/if}

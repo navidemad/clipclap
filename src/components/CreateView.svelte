@@ -10,8 +10,9 @@ import { selectedWriter, settings, writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
 import Adaptation from './Adaptation.svelte';
 import MediaProgress from './MediaProgress.svelte';
-import { btn, btnQuiet, card, field, fieldInline, label, segment, segmentGroup } from './ui';
+import { card, field, fieldInline, label, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
+import FileButton from './ui/FileButton.svelte';
 import Switch from './ui/Switch.svelte';
 import VideoDrop from './VideoDrop.svelte';
 import WritingProgress from './WritingProgress.svelte';
@@ -97,10 +98,9 @@ async function sendAsk() {
       placeholder="Colle ici les dialogues de la vidéo." oninput={() => {manual = true;draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
       disabled={dis} bind:value={draft.d.transcript}
       onchange={save}></textarea>
-    <label class="{btnQuiet} justify-self-start cursor-pointer focus-within:outline-2 focus-within:outline-link">
+    <FileButton variant="ghost" class="justify-self-start" accept=".srt,.vtt" disabled={dis} title={dis ? draft.status : undefined} onpick={(f) => draft.importCaptions(f)}>
       Importer des sous-titres SRT ou VTT
-      <input type="file" class="sr-only" accept=".srt,.vtt" disabled={dis} onchange={(e)=>{const f=e.currentTarget.files?.[0];e.currentTarget.value='';if(f) draft.importCaptions(f);}} />
-    </label>
+    </FileButton>
     {#if D.sourceCues?.length && draft.videoUrl}
       <label class="text-sm">Retrouver une réplique dans la source
         <select class="{field} w-full" onchange={(e)=>{if(sourceVideo && e.currentTarget.value) sourceVideo.currentTime=Number(e.currentTarget.value);}}>
@@ -115,7 +115,7 @@ async function sendAsk() {
     {#if !draft.videoUrl}
       {#if !D.transcript.trim()}<p class="text-xs text-fg-muted">Tu peux aussi ajouter un MP4 pour transcrire les dialogues sur ton ordinateur.</p>{/if}
     {:else if D.transcript.trim() && !asrOpen && !draft.asr}
-      <button type="button" class="{btnQuiet} min-h-9 justify-self-start px-0" onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</button>
+      <Button variant="ghost" class="justify-self-start" onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</Button>
     {:else}
     <div class="flex flex-wrap items-end gap-3 text-sm">
       <label class="{label}"
@@ -130,9 +130,8 @@ async function sendAsk() {
           {#each MODELS as m (m.id)}<option value={m.id}>{m.label}</option>{/each}
         </select>
       </label>
-      <button type="button" class={btn} disabled={dis || !draft.videoUrl} title={draft.videoUrl ? '' : "Il faut d'abord la vidéo"} onclick={() => draft.transcribe()}
-        >Transcrire la vidéo</button
-      >
+      <Button disabled={dis || !draft.videoUrl} title={draft.videoUrl ? '' : "Il faut d'abord la vidéo"} onclick={() => draft.transcribe()}
+        >Transcrire la vidéo</Button>
     </div>
     {#if draft.asr}
       {@const mb = draft.asr.loadedMB}
@@ -173,10 +172,10 @@ async function sendAsk() {
       {/if}
       <div class="grid grid-cols-1 gap-2">
         {#if draft.busy && writingStatus && !chat}
-          <button type="button" class="{btn} min-h-12 px-5" onclick={() => draft.abort()}>Arrêter</button>
+          <Button onclick={() => draft.abort()}>Arrêter</Button>
         {:else if chat}
           <!-- La proposition existe : repartir de zéro n'est plus l'action principale -->
-          <button type="button" class={btn} disabled={dis || !canAsk} title={dis ? draft.status : !canAsk ? 'Ajoute une transcription ou des images' : undefined} onclick={() => draft.startAdaptation()}>Recommencer avec {writer}</button>
+          <Button disabled={dis || !canAsk} title={dis ? draft.status : !canAsk ? 'Ajoute une transcription ou des images' : undefined} onclick={() => draft.startAdaptation()}>Recommencer avec {writer}</Button>
         {:else}
           <Button variant="primary" fullWidth disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
             <span>{D.reinvent ? 'Demander trois concepts' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span></span>

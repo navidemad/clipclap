@@ -7,7 +7,7 @@ import { type Project, production, projects } from '@/lib/production.svelte';
 import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import ProjectRow from './ProjectRow.svelte';
-import { btn, btnQuiet, field } from './ui';
+import { field } from './ui';
 import Button from './ui/Button.svelte';
 
 export type View = 'create' | 'prod' | 'settings' | 'help';
@@ -86,14 +86,14 @@ async function submit(e: SubmitEvent) {
     <span class="font-display text-lg font-bold">Studio</span>
   </div>
   <div class="grid gap-2">
-    <button type="button" class={btn} disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours.' : undefined} onclick={onnew}>
+    <Button disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours.' : undefined} onclick={onnew}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"></path></svg>
       Nouveau projet
-    </button>
-    <button type="button" class={btnQuiet} onclick={onimport}>
+    </Button>
+    <Button variant="ghost" onclick={onimport}>
       <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
       Importer un package
-    </button>
+    </Button>
   </div>
   <nav aria-label="Projets" class="grid min-h-28 flex-1 auto-rows-min grid-cols-1 gap-1 overflow-y-auto p-1.5">
     <p class="mb-1 ml-2 text-xs font-semibold text-fg-muted">Mes projets</p>

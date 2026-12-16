@@ -2,7 +2,8 @@
 import { onDestroy } from 'svelte';
 import { type Scene, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
-import { btn, btnQuiet, btnSm, fieldInline } from './ui';
+import { fieldInline } from './ui';
+import Button from './ui/Button.svelte';
 
 let { scene }: { scene: Scene } = $props();
 const cues = $derived(subtitleCues([scene]));
@@ -34,9 +35,9 @@ async function save(form: HTMLFormElement) {
   <div class="mt-3 grid gap-3">
     <p class="text-xs text-fg-muted">Whisper écoute le français sur cet ordinateur et garde ton texte. Le premier essai télécharge le modèle.</p>
     {#if controller}
-      <button class="{btn} {btnSm}" onclick={()=>controller?.abort()}>Arrêter l’écoute</button>
+      <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
     {:else}
-      <button class="{btn} {btnSm}" disabled={production.running} title={reason} onclick={align}>Caler sur la voix</button>
+      <Button size="sm" disabled={production.running} title={reason} onclick={align}>Caler sur la voix</Button>
     {/if}
     {#if message}<p role="status">{message}</p>{/if}
     {#key scene.timing}
@@ -52,9 +53,9 @@ async function save(form: HTMLFormElement) {
           </fieldset>
         {/each}
         <div class="flex flex-wrap gap-2">
-          <button type="submit" class="{btn} {btnSm}" disabled={!!controller||production.running} title={reason}>Enregistrer les temps</button>
+          <Button type="submit" size="sm" disabled={!!controller||production.running} title={reason}>Enregistrer les temps</Button>
           {#if scene.timing}
-            <button type="button" class="{btnQuiet} {btnSm}" disabled={!!controller||production.running} title={reason} onclick={async()=>{message=(await production.setTiming(scene.n,undefined))??''}}>Revenir à l’estimation</button>
+            <Button variant="ghost" size="sm" disabled={!!controller||production.running} title={reason} onclick={async()=>{message=(await production.setTiming(scene.n,undefined))??''}}>Revenir à l’estimation</Button>
           {/if}
         </div>
       </form>

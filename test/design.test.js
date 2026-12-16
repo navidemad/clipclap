@@ -213,7 +213,7 @@ describe('Kit UI (DESIGN.md, section 4)', () => {
   });
   test('une seule action principale par carte, kit compris', () => {
     const cards = kit.split(/<section /).slice(1);
-    expect(cards.map((c) => c.split('{btnPri}').length - 1).filter((n) => n > 1)).toEqual([]);
+    expect(cards.map((c) => c.split('variant="primary"').length - 1).filter((n) => n > 1)).toEqual([]);
   });
 });
 
@@ -275,7 +275,7 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
 describe("Accueil : une seule porte d'entrée en bleu", () => {
   test("« Nouveau projet » s'efface quand la page porte déjà l'action principale", () => {
     // Deux boutons bleus qui font la même chose : l'utilisateur hésite dès le premier écran
-    expect(read('src/components/Sidebar.svelte')).not.toContain('btnPri');
+    expect(read('src/components/Sidebar.svelte')).not.toContain('variant="primary"');
   });
   test("l'accueil parle de la vidéo à adapter, pas du « package » que l'utilisateur ne connaît pas encore", () => {
     const hero = read('src/components/CreateView.svelte').match(/<h2 id="tHero"[^>]*>([^<]+)</)[1];

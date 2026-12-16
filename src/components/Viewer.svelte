@@ -1,5 +1,5 @@
 <script lang="ts">
-import { btn } from './ui';
+import Button from './ui/Button.svelte';
 
 let { src = $bindable<string | null>(null), video = false }: { src: string | null; video?: boolean } = $props();
 let dlg: HTMLDialogElement;
@@ -24,6 +24,6 @@ $effect(() => {
         <img {src} alt="Aperçu" class="mx-auto max-h-[75vh] rounded-md" />
       {/if}
     {/if}
-    <button type="button" class={btn} onclick={() => (src = null)}>Fermer</button>
+    <Button onclick={() => (src = null)}>Fermer</Button>
   </div>
 </dialog>
