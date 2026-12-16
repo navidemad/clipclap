@@ -19,7 +19,7 @@ export async function parcours(page, photo) {
   await photo('S01', 'Nouveau projet', 'CreateView', '#tHero');
   await clic('Partir d’une transcription');
   await page.locator('#cTr').fill('Tu as vraiment joué tout ça ? Mais… tes mains ne touchent plus le piano !');
-  await photo('S02', 'Transcription manuelle', 'CreateView', '#cTr');
+  await photo('S02', 'Transcription manuelle', 'create/Transcript', '#cTr');
   await page.locator('[aria-label="Styles de personnages"] button').first().click();
   await photo('S03', 'Choix du personnage', 'CharacterLibrary', '[aria-label="Personnage choisi"]', 'section');
   await dialogue('Voir le détail', 'S04', 'Planche de référence', 'CharacterLibrary');
@@ -70,11 +70,11 @@ export async function parcours(page, photo) {
   }, fixture('concepts'));
   await accueil();
   await clic(/^Le concert/);
-  await photo('A02', 'Vidéo et images clés', 'CreateView', 'main video');
+  await photo('A02', 'Vidéo et images clés', 'create/SourcePanel', 'main video');
   await clic(/^Trois idées/);
-  await photo('A03', 'Choix du concept', 'CreateView', '#turns');
+  await photo('A03', 'Choix du concept', 'create/Proposal', '#turns');
   await clic(/^Le piano fantôme/);
-  await photo('A04', 'Échange avec l’IA', 'CreateView', page.getByText(/^La proposition de/));
+  await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
   await clic('Nouveau projet');
   await clic('Importer un package');
@@ -89,9 +89,9 @@ export async function parcours(page, photo) {
   await photo('I04', 'Début de production', 'ProduceView', '#tChars');
 
   const film = await page.evaluate(() => studioDemo.seedProduction({ importer: false }));
-  await photo('P01', 'Vidéo à récupérer', 'ProduceView', bouton(/^Récupérer : Vidéo/));
+  await photo('P01', 'Vidéo à récupérer', 'produce/ProduceStatus', bouton(/^Récupérer : Vidéo/));
   await page.locator('summary').filter({ hasText: 'À régler' }).click();
-  await photo('P02', 'Blocages et reprises', 'ProduceView', page.locator('details[open] summary').filter({ hasText: 'À régler' }));
+  await photo('P02', 'Blocages et reprises', 'produce/ProblemList', page.locator('details[open] summary').filter({ hasText: 'À régler' }));
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
   await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
   await dialogue(/terminée 2 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
