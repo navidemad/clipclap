@@ -38,6 +38,19 @@ try {
   await boite.getByText('Restaurer une copie', { exact: true }).click();
   await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor();
   await boite.waitFor({ state: 'hidden' });
+  // L’import écrit son journal en différé. Attendre cette écriture pour isoler l’effet du fichier refusé.
+  await page.evaluate(async () => {
+    const projets = window.studio.projets;
+    const [film] = await projets.cles('pkgs');
+    if (!film) throw new Error('Film importé introuvable');
+    const limite = Date.now() + 10000;
+    while (Date.now() < limite) {
+      const journal = await projets.lire('state', '__activity');
+      if (journal && JSON.parse(journal).some((entree) => entree.filmId === film)) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error('Journal du film importé introuvable');
+  });
   const avant = await page.evaluate(() => window.studio.projets.instantane());
   const fichier = join(profil, 'Fausse sauvegarde.studio');
   writeFileSync(fichier, '<script>window.pirate = true</script>');

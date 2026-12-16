@@ -260,27 +260,25 @@ try {
     writeFileSync(join(dossier, 'outils.json'), JSON.stringify(m));
   }
   const second = lancer(app, ['--remote-debugging-port=0', film]);
-  await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('ClipClap 0.1.1 démarré'), 60_000);
-  await jusqua(
-    'moteur SQLite du paquet installé',
-    () => readFileSync(journal, 'utf8').includes('Moteur 0.1.1 disponible') && existsSync(join(profil, 'studio.sqlite')),
-    60_000,
-  );
-  const lancement = readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].split('\n')[0];
-  if (!lancement.includes(`(Electron ${electron},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
-  console.log(lancement);
   try {
+    await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('ClipClap 0.1.1 démarré'), 60_000);
+    await jusqua(
+      'moteur SQLite du paquet installé',
+      () => readFileSync(journal, 'utf8').includes('Moteur 0.1.1 disponible') && existsSync(join(profil, 'studio.sqlite')),
+      60_000,
+    );
+    const lancement = readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].split('\n')[0];
+    if (!lancement.includes(`(Electron ${electron},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
+    console.log(lancement);
     await piloter(app, 'archives.mjs');
     if (lot) await piloter(app, 'film.mjs');
-  } catch (e) {
+    // Rien de plus récent : la 0.1.1 ne doit rien retélécharger.
+    await attendre(3000);
+    if (readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
+  } finally {
     fermer(second.pid as number);
-    throw e;
+    await jusqua('fermeture de la 0.1.1', () => !enVie(second.pid as number), 60_000);
   }
-  // Rien de plus récent : la 0.1.1 ne doit rien retélécharger.
-  await attendre(3000);
-  if (readFileSync(journal, 'utf8').split('ClipClap 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
-  fermer(second.pid as number);
-  await jusqua('fermeture de la 0.1.1', () => !enVie(second.pid as number), 60_000);
   if (lot) {
     const vierge = join(travail, 'vierge');
     const sauvegarde = readFileSync(join(profil, 'sauvegarde'), 'utf8');
