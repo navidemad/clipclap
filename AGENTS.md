@@ -118,6 +118,8 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   les composants restent minces.
 - Ce qui ne se teste pas hors de l'extension (onglets pilotés, notifications, dossier choisi) se signale dans la PR,
   rubrique « Pas vérifié ».
+- La CI répartit les tests Chromium en trois jobs parallèles (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
+  un test Chromium ne dépend jamais d'un autre ni de leur ordre. Toute la CI des PR tient en environ une minute.
 - Avant de simuler un site IA avec Playwright, lis [les règles Chromium](.agents/rules/chromium.md)
   pour éviter que le premier onglet contacte le site réel.
 

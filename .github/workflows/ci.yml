@@ -13,6 +13,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Deux sortes de jobs en parallèle : les vérifications et l'app Electron d'un côté, les tests dans Chromium de l'autre,
+# répartis en trois parties. Les tests Chromium lancent chacun un navigateur : en série, ils doublaient la durée.
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -32,11 +34,6 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - name: Installer Chromium
-        id: browser
-        background: true
-        # Le runner Ubuntu fournit les bibliothèques système. Les tests chargent le canal chromium complet.
-        run: bunx playwright install --no-shell chromium
       - name: Installer la coquille Electron
         id: electron
         background: true
@@ -53,19 +50,45 @@ jobs:
           for file in metaprompt.txt prompt-imagine.txt prompt-miniature.txt lib/transformers.min.js lib/ort-wasm-simd-threaded.jsep.{mjs,wasm}; do
             cmp "src/public/$file" ".output/chrome-mv3/$file"
           done
-      - wait: browser
-      - run: bun run test:chromium
-        id: chromium
       - wait: electron
       - name: Vérifier et construire la coquille Electron
         run: bun run --cwd=desktop check && bun run --cwd=desktop build
       - name: Ouvrir le studio dans la coquille Electron
         # Sans écran sur le runner : xvfb fournit un affichage virtuel.
         run: xvfb-run -a bun run test:electron
+
+  chromium:
+    name: chromium (${{ matrix.partie }}/3)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        partie: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Installer Chromium
+        id: browser
+        background: true
+        # Le runner Ubuntu fournit les bibliothèques système. Les tests chargent le canal chromium complet.
+        run: bunx playwright install --no-shell chromium
+      - run: bun run build
+      - wait: browser
+      - name: Tester le studio dans Chromium (partie ${{ matrix.partie }} sur 3)
+        id: chromium
+        env:
+          STUDIO_PARTIE: ${{ matrix.partie }}/3
+        run: bun run test:chromium
       - name: Conserver les diagnostics Chromium
         if: failure() && steps.chromium.outcome == 'failure'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: diagnostics-chromium-${{ github.run_attempt }}
+          name: diagnostics-chromium-${{ matrix.partie }}-${{ github.run_attempt }}
           path: test-results/
           retention-days: 7
