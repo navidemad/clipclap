@@ -60,9 +60,16 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
 1. Vérifie `gh pr checks <n>`. Les PR ordinaires du dépôt n’ont généralement que le contrôle de version.
    La suite Linux se rejoue sur les releases, les modifications de la CI et les PR externes. Pour la demander
    explicitement, lance `gh workflow run ci.yml --ref <branche>`. Ne lance pas de code externe non relu sur le Mac.
-2. Fusion seulement si on te l’a demandé. `gh workflow run desktop.yml --ref <branche>` vérifie
-   les paquets Mac et Windows sans publier, même sur `main`.
-3. Si l’installation change, mets à jour `SETUP.md`.
+2. Pour le bureau, la liaison, les outils ou la distribution, lance `bun run ci:mac` après commit sur
+   Apple Silicon dans un worktree propre. La copie isolée inclut `bun run ci`, le témoin Electron 45,
+   le rendu et la mise à jour avec les vrais outils. Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`.
+   Prévois Python 3, les outils de développement Apple, `pkg-config` et une connexion. Meson et Ninja
+   sont installés dans un environnement temporaire. `STUDIO_VIDEO` peut fournir le dossier `darwin-arm64`
+   sous sa racine. Aucune clé et aucun lancement Actions pour cet essai.
+3. Si le changement concerne Windows ou des outils et chemins communs, ajoute après envoi
+   `gh workflow run desktop.yml --ref <branche>`. Il vérifie Windows sans publier. Note le commit et
+   les résultats distincts dans la PR. Si l’installation change, mets à jour `SETUP.md`.
+4. Fusion seulement sur demande.
 
 ## 5. Publier sur demande explicite
 
@@ -71,8 +78,9 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
   Vérifie la PR fusionnée et la réussite du workflow CI sur son commit de fusion. Aucune clé privée en local.
 - Lance `bun run release publish` depuis le dépôt officiel. Le script utilise le commit complet de la fusion
   pour les tests, les paquets, les tags et les notes. Ne déplace pas le tag et ne substitue pas la tête de main.
-- Quand le lot d’outils signé existe, il est réutilisé. Sinon la commande demande les deux compilations FFmpeg
-  à `desktop.yml` en mode `video_seule`, puis assemble les outils localement. Pour éviter cette compilation distante,
+- Quand le lot d’outils signé existe, il est réutilisé. Sinon le Mac compile FFmpeg arm64 pendant que
+  `desktop.yml` en mode `video_seule` compile FFmpeg Windows sous Linux. Le Mac assemble les deux lots.
+  Pour éviter entièrement ces compilations,
   `STUDIO_VIDEO` peut pointer sur les deux dossiers locaux de la recette contrôlée du même commit
   (`darwin-arm64`, `win32-x64`). Les sources de lecture sont rassemblées sur le Mac.
 - Le Mac teste sa mise à jour et construit le ZIP et le DMG pour Apple Silicon. Il prépare les brouillons GitHub.

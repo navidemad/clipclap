@@ -234,8 +234,8 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
           >Message envoyé à Grok pour chaque scène
           <textarea rows="3" class="{field} font-normal" bind:value={settings.botTemplate} onchange={() => changed('grok')}></textarea>
           <span class={hint}
-            >{'{prompt}'} = prompt vidéo du package, {'{duree}'} = durée, {'{scene}'} = numéro de scène. Par défaut : « Scène {'{scene}'} — durée {'{duree}'} s »
-            puis le prompt, pour que Grok connaisse la durée.</span
+            >{'{prompt}'} = consigne vidéo du scénario, {'{duree}'} = durée, {'{scene}'} = numéro de scène. Par défaut : « Scène {'{scene}'} — durée {'{duree}'} s »
+            puis la consigne, pour que Grok connaisse la durée.</span
           >
         </label>
       </section>

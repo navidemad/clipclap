@@ -1,6 +1,7 @@
 <script lang="ts">
 import { draft, FILM_SCRIPT } from '@/lib/draft.svelte';
 import { toast } from '@/lib/feedback.svelte';
+import { durationLabel } from '@/lib/text';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
 import SourceAcquire from './SourceAcquire.svelte';
@@ -62,10 +63,10 @@ const save = () => draft.save().catch(() => toast('Brouillon non enregistré. V�
         {#each D.frames as f, i (i)}
           <button type="button" class="min-w-0 rounded-sm enabled:hover:ring-2 enabled:hover:ring-link"
             title={chat ? "Images déjà envoyées" : dis ? "Attends la fin de la tâche" : !draft.videoUrl ? "Ajoute la vidéo pour changer les images" : "Utiliser le moment affiché dans la vidéo"}
-            aria-label={draft.videoUrl && !chat ? `Remplacer l’image ${i+1} à ${f.t} s` : `Image ${i+1} à ${f.t} s`}
+            aria-label={draft.videoUrl && !chat ? `Remplacer l’image ${i+1} à ${durationLabel(f.t)}` : `Image ${i+1} à ${durationLabel(f.t)}`}
             disabled={dis || !draft.videoUrl || chat} onclick={() => video && draft.replaceFrame(i,video)}>
-            <img src={f.data} alt="Image clé {i + 1} à {f.t} s" class="aspect-[9/16] w-full rounded-sm object-cover {D.useFrames ? '' : 'opacity-40'}" />
-            <span class="mt-0.5 block text-center text-xs text-fg-muted tabular-nums">{f.t} s</span>
+            <img src={f.data} alt="Image clé {i + 1} à {durationLabel(f.t)}" class="aspect-[9/16] w-full rounded-sm object-cover {D.useFrames ? '' : 'opacity-40'}" />
+            <span class="mt-0.5 block text-center text-xs text-fg-muted tabular-nums">{durationLabel(f.t)}</span>
           </button>
         {/each}
       </div>

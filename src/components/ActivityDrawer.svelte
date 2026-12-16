@@ -6,15 +6,19 @@ import { clock, type Entry } from '@/lib/feedback.svelte';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
-let { entries, title }: { entries: Entry[]; title: string } = $props();
-const warnings = $derived(entries.filter((e) => e.error).length);
+let { entries, title, onread }: { entries: Entry[]; title: string; onread?: (entries: Entry[]) => void } = $props();
+const warnings = $derived(entries.filter((e) => e.error && !e.seen).length);
+function readActivity() {
+  drawer.showModal();
+  onread?.(entries);
+}
 let drawer: HTMLDialogElement;
 </script>
 
-<Button size="sm" variant="secondary" onclick={()=>drawer.showModal()} aria-haspopup="dialog">
+<Button size="sm" variant="secondary" onclick={readActivity} aria-haspopup="dialog">
   <History size={15} aria-hidden="true" />Activité
   {#if warnings}
-    <span class="text-warning">· {warnings} {warnings>1?'erreurs':'erreur'}</span>
+    <span class="text-danger">· {warnings} <span class="sr-only">{warnings>1?'erreurs non lues':'erreur non lue'}</span></span>
   {/if}
 </Button>
 <dialog bind:this={drawer} aria-labelledby="activityTitle" class="activity fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-full w-[420px] max-w-full border-l border-border-subtle bg-surface p-0 text-fg backdrop:bg-black/60"
@@ -22,7 +26,7 @@ let drawer: HTMLDialogElement;
   <div class="flex h-full flex-col">
     <div use:slideDrawer class="grid cursor-grab touch-pan-y select-none gap-1 active:cursor-grabbing border-b border-border-subtle p-5">
       <div class="flex items-center justify-between">
-        <h2 id="activityTitle" class="text-lg font-semibold">Activité du projet</h2>
+        <h2 id="activityTitle" class="font-display text-lg font-bold">Activité du projet</h2>
         <Button size="sm" variant="ghost" aria-label="Fermer l’activité" onclick={()=>drawer.close()}><X size={18} aria-hidden="true" /></Button>
       </div>
       <p class="truncate text-sm text-fg-muted">{title}</p>

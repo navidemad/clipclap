@@ -705,3 +705,15 @@ test('un manque de place pendant la copie laisse le brouillon ouvert et sa vidé
   expect(draft.d.id).toBe(id);
   expect(draft.d.reinvent).toBe(false);
 });
+
+test('un échec de compte invalide le voyant prêt, la vérification ciblée ne relance pas le film', async () => {
+  p.conn.gpt = 'ok';
+  codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Compte Codex déconnecté' });
+  await p.runOne(sheet);
+  expect(p.conn.gpt).toBe('bad');
+  await p.checkConnections('gpt');
+  expect(p.conn.gpt).toBe('ok');
+  expect(acp).toHaveBeenCalledTimes(1);
+  expect(codex).toHaveBeenCalledTimes(1);
+  expect(p.st(p.jobs.find((j) => j.id === sheet)).st).toBe('err');
+});

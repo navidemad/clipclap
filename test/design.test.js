@@ -205,7 +205,7 @@ describe('typographie (DESIGN.md, section 3)', () => {
   });
   test('Unbounded seulement sur les titres de dialogue et le nom du studio', () => {
     const allowed = (name, line) =>
-      (/<h2[\s>]/.test(line) && read(`${DIR}/${name}`).includes('<dialog')) ||
+      (/<h2[\s>]/.test(line) && /<[dD]ialog\s/.test(read(`${DIR}/${name}`))) ||
       name === 'Brand.svelte' ||
       // Le kit montre la police elle-même
       (name === 'Kit.svelte' && /Unbounded, nom du studio/.test(line));
@@ -429,4 +429,20 @@ describe("Accueil : une seule porte d'entrée en bleu", () => {
     const hero = read('src/components/CreateView.svelte').match(/<h2 id="tHero"[^>]*>([^<]+)</)[1];
     expect(hero).not.toMatch(/package/i);
   });
+});
+
+test('un lecteur d’écran ne doit pas réannoncer les commandes et les listes à chaque étape', () => {
+  for (const name of ['MontagePanel', 'Deliverables', 'ProblemList', 'ProduceStatus']) {
+    const source = read(`src/components/produce/${name}.svelte`);
+    expect(source).not.toMatch(/<(?:section|ul|ol|div)\b[^>]*(?:role="status"|aria-live="polite")/);
+  }
+});
+
+test('les fenêtres de création et de reprise partagent le même cadre et le même titre', () => {
+  const standard = ['Adaptation', 'CharacterLibrary', 'FilmReview', 'Sidebar', 'ThumbnailEditor', 'StudioTransfer', 'GenerationDialog'];
+  for (const name of standard) {
+    const source = read(`src/components/${name}.svelte`);
+    expect(source).toMatch(/<Dialog\s.*?<h2[^>]+font-display text-lg font-bold/s);
+  }
+  expect(read('src/components/ui/Dialog.svelte')).toContain('backdrop:bg-black/60');
 });

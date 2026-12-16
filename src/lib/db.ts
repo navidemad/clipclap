@@ -58,7 +58,7 @@ async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits
   const manquants = mode === 'migration' ? await p.preparer(plan) : copies.keys();
   for (const id of manquants) {
     const copie = copies.get(id);
-    if (!copie) throw new Error('Inventaire de médias incomplet. Recharge le Studio.');
+    if (!copie) throw new Error('Inventaire de médias incomplet. Redémarre le Studio.');
     await copier(p, ...copie);
   }
   await p.valider(plan, mode, retraits);

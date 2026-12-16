@@ -19,7 +19,7 @@ import { montage } from './montage';
 import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliques, thumbnailFields } from './parse';
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
-import { projectStatus, refLabel } from './refs';
+import { accountError, projectStatus, refLabel } from './refs';
 import { flushSettings, files as prompts, settings, usesWriter } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
@@ -56,8 +56,11 @@ export interface JobState {
   sent?: number;
   request?: { id: string; tab?: number; illustration?: boolean };
   pendingResult?: boolean;
+  collectionFailed?: boolean;
+  accountFailureAt?: number;
 }
 interface PkgState {
+  copyMissing?: boolean;
   mix?: Mix;
   takes?: string[];
   thumbnail?: Thumbnail;
@@ -426,16 +429,21 @@ class Production {
   service(j: Job) {
     return siteName(j.lane);
   }
-  async checkConnections() {
+  private verifiedAt: Partial<Record<Site, number>> = {};
+  async checkConnections(only?: Site) {
+    if (Object.values(this.conn).includes('checking')) return;
     const revision = ++this.connectionRevision;
     for (const site of ['gpt', 'grok', 'claude'] as const) {
       if (revision !== this.connectionRevision) return;
-      if (site === 'claude' && !usesWriter('claude')) continue;
+      if (only ? site !== only : site === 'claude' && !usesWriter('claude')) continue;
       this.conn[site] = 'checking';
       try {
         const agent = site === 'grok' ? 'grok' : site === 'claude' ? 'claude' : usesWriter('chatgpt') ? 'codex-text' : 'codex';
         await acp(agent, { check: true }, { timeout: 60000 });
-        if (revision === this.connectionRevision) this.conn[site] = 'ok';
+        if (revision === this.connectionRevision) {
+          this.conn[site] = 'ok';
+          this.verifiedAt[site] = Date.now();
+        }
       } catch (e) {
         if (revision !== this.connectionRevision) return;
         this.conn[site] = 'bad';
@@ -554,6 +562,7 @@ class Production {
     } catch (e) {
       this.deliveryError = `Fichier gardé dans le Studio. Vérifie le dossier de sortie puis clique sur « ${downloadMediaLabel} » dans « Fichiers du film » (${errText(e)}).`;
       this.logFilm(this.deliveryError, true);
+      await this.markCopyMissing(true);
     }
   }
   private mediaRequest?: AbortController;
@@ -607,8 +616,14 @@ class Production {
       return true;
     } catch (e) {
       const err = this.stopFlag ? 'Arrêté' : this.lateText(j, errText(e));
+      if (accountError(err)) this.conn[j.lane] = 'bad';
       this.logFilm(`Erreur (${j.label}) : ${err}`, true);
-      this.state.jobs[j.id] = (!submission && previous) || { st: 'err', err, ...submission };
+      this.state.jobs[j.id] = (!submission && previous) || {
+        st: 'err',
+        err,
+        ...submission,
+        ...(accountError(err) && { accountFailureAt: Date.now() }),
+      };
     }
     await this.saveState();
     return false;
@@ -654,7 +669,7 @@ class Production {
       if (!j || this.running) return;
       const before = this.st(j);
       if (!before.request || before.request.tab != null) {
-        toast('Demande introuvable. Ajoute le fichier à la main ou relance la tâche.');
+        this.operationError = 'Demande introuvable. Ajoute le fichier à la main ou relance la tâche.';
         return;
       }
       if (window.studio?.travaux) return this.confier({ tache: id, recuperer: true });
@@ -678,6 +693,7 @@ class Production {
           sent: before.sent,
           request: before.request,
           pendingResult: true,
+          collectionFailed: !this.stopFlag,
         };
         await this.saveState();
       } finally {
@@ -793,10 +809,19 @@ class Production {
   }
   report(e: unknown) {
     const text = `Opération interrompue (${errText(e)}). Vérifie les fichiers et réessaie.`;
+    this.operationError = text;
     this.logFilm(text, true);
     toast(text);
   }
   private deliveryError = '';
+  operationError = $state('');
+  private async markCopyMissing(missing: boolean) {
+    if (missing === !!this.state.copyMissing) return;
+    if (missing) this.state.copyMissing = true;
+    else delete this.state.copyMissing;
+    // La vidéo est déjà enregistrée. Un refus de cette écriture ne doit pas la faire régénérer.
+    await this.saveState().catch((e) => this.report(e));
+  }
   private travaux = $state<Record<string, TravailProduction>>({});
   private aRelire = new Set<string>();
   statutTravail(cle: string) {
@@ -873,6 +898,7 @@ class Production {
       return;
     }
     this.deliveryError = '';
+    this.operationError = '';
     this.occupied = true;
     try {
       return await action();
@@ -1277,11 +1303,18 @@ class Production {
 
   async saveAll() {
     return this.exclusive(async () => {
-      await this.dirReady();
-      for (const j of this.jobs) {
-        const b = await this.media(j.out);
-        if (b) await this.saveFile(j, b);
+      if (this.running) return;
+      try {
+        await this.dirReady();
+        for (const j of this.jobs) {
+          const b = await this.media(j.out);
+          if (b) await this.saveFile(j, b);
+        }
+      } catch (e) {
+        await this.markCopyMissing(true);
+        throw e;
       }
+      await this.markCopyMissing(false);
       toast('Fichiers téléchargés dans le dossier');
     });
   }
@@ -1325,7 +1358,7 @@ class Production {
     const next = new Production();
     if (id) {
       const p = await get<StoredPkg>('pkgs', id);
-      if (!p) throw new Error('Film introuvable. Recharge le studio.');
+      if (!p) throw new Error('Film introuvable. Redémarre le Studio.');
       const pkg = parsePackage(p.html);
       pkg.id = id;
       const state = (await get<PkgState>('state', id)) ?? { jobs: {} };
@@ -1352,6 +1385,7 @@ class Production {
             sent: job.sent,
             request,
             pendingResult: true,
+            collectionFailed: job.collectionFailed,
             err: !request
               ? 'Interrompue. Ancienne demande sans copie locale. Ajoute le fichier à la main ou oublie cette demande.'
               : job.st === 'err'
@@ -1375,9 +1409,20 @@ class Production {
     // Publier ensemble les tâches et leurs aperçus, une fois toutes les lectures réussies.
     for (const k of Object.keys(this.urls)) this.dropUrl(k);
     this.montageError = '';
+    this.operationError = '';
     this.pkg = next.pkg;
     this.jobs = next.jobs;
     this.state = next.state;
+    // Le moteur produit sans fenêtre. Ne pas réintroduire une ancienne erreur après vérification.
+    for (const j of this.jobs) {
+      const s = this.st(j);
+      if (
+        s.st === 'err' &&
+        accountError(s.err ?? '') &&
+        (this.conn[j.lane] === 'unknown' || (s.accountFailureAt ?? 0) > (this.verifiedAt[j.lane] ?? 0))
+      )
+        this.conn[j.lane] = 'bad';
+    }
     this.urls = next.urls;
     this.ready = next.ready;
     this.synchroniser();

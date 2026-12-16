@@ -35,7 +35,7 @@ export async function parcours(page, photo) {
           r.onload = () => resolve(r.result);
           r.readAsDataURL(fichier);
         });
-        return { t: i / 3, data };
+        return { t: Math.round((i * 10) / 3) / 10, data };
       }),
     );
     const base = { at: Date.now(), transcript: 'Bravo ! Mais comment le piano joue-t-il encore tout seul ?', frames, duration: 2 };
@@ -102,6 +102,31 @@ export async function parcours(page, photo) {
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   await dialogue('Régler la miniature', 'P07', 'Édition de la miniature', 'ThumbnailEditor');
 
+  await page.evaluate(
+    (id) =>
+      window.enregistrer([
+        [
+          'state',
+          id,
+          {
+            jobs: {
+              'vid:2': {
+                st: 'err',
+                request: { id: 'demo' },
+                pendingResult: true,
+                collectionFailed: true,
+                err: 'Aucune copie locale pour cette vidéo.',
+              },
+            },
+          },
+        ],
+      ]),
+    film,
+  );
+  await accueil();
+  await clic(/^La Robe Volée/);
+  await photo('P09', 'Copie introuvable', 'produce/ProduceStatus', bouton('Ajouter le fichier à la main'));
+
   await page.evaluate(async (id) => {
     const prise = `take:${crypto.randomUUID()}:scene:1`;
     const video = await studioDemo.video('#357260', '#102039');
@@ -117,6 +142,7 @@ export async function parcours(page, photo) {
   await accueil();
   await clic(/^La Robe Volée/);
   await photo('M01', 'Montage du film', 'ProduceView', page.locator('[aria-current=step]').filter({ hasText: 'Montage' }));
+  await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await dialogue(/^Voir les prises/, 'P08', 'Historique des prises', 'TakeHistory');
   await clic('Comparer une variante');
   await page.locator('dialog[open] input[type=file]').evaluate(async (input) => {

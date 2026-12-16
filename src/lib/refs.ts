@@ -14,13 +14,29 @@ export type Remedy = { label: string; short?: string } & (
   | { action: 'help'; target: 'limites' | 'account' | 'tGrok' }
   | { action: 'collect' }
   | { action: 'retry' }
+  | { action: 'connect' }
   | { action: 'settings' }
 );
+function reasonOnly(err: string) {
+  return err.replace(/\. Vérifie le compte et son quota dans Dépannage\.$/i, '');
+}
+export function accountError(err: string) {
+  // La liaison ajoute parfois ce conseil à une erreur sans rapport avec le compte.
+  const reason = reasonOnly(err);
+  return /déconnect|connexion requise|connexion par abonnement|authentifi|compte (?:ACP )?incertain|reconnecte|connecte (?:Grok|Codex)/i.test(
+    reason,
+  );
+}
+
 /** La récupération est prioritaire. Une erreur sur une demande envoyée ne justifie jamais un nouvel envoi. */
-export function remedies(err: string, site: string, pending = false): Remedy[] {
+export function remedies(err: string, site: string, pending = false, verified = false): Remedy[] {
   const out: Remedy[] = [];
+  err = reasonOnly(err);
   if (pending) out.push({ label: `Récupérer la copie locale de ${site}`, short: 'Récupérer', action: 'collect' });
-  if (/délai dépassé|non reçue après/i.test(err)) out.push({ label: 'Allonger le délai', action: 'settings' });
+  if (accountError(err)) {
+    if (!verified) out.push({ label: `Reconnecter ${site}`, action: 'connect' });
+    else if (!pending) out.push({ label: 'Réessayer', action: 'retry' });
+  } else if (/délai dépassé|non reçue après/i.test(err)) out.push({ label: 'Allonger le délai', action: 'settings' });
   else if (/quota|crédit|limite atteinte/i.test(err)) out.push({ label: 'Comprendre la limite', action: 'help', target: 'limites' });
   else if (/rétention|privacy/i.test(err)) out.push({ label: 'Voir les options de Grok', action: 'help', target: 'tGrok' });
   else if (/compte|liaison|connexion|connecté|abonnement|authentifi|installation/i.test(err))

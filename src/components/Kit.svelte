@@ -1,5 +1,9 @@
 <script lang="ts">
 import Ellipsis from '@lucide/svelte/icons/ellipsis';
+import GenerationDialog from './GenerationDialog.svelte';
+
+let generation: GenerationDialog;
+
 import DialogueCheck from './DialogueCheck.svelte';
 import MixEditor from './MixEditor.svelte';
 import Button from './ui/Button.svelte';
@@ -162,14 +166,17 @@ let scene = $state(2);
       <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Adaptation',at:0}} active status="Adaptation"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     </div>
+    {@render motif('Nouvelle génération')}
+    <div><Button onclick={()=>generation.open()}>Refaire la vidéo</Button></div>
+    <GenerationDialog bind:this={generation} label="Vidéo, scène 2" video ready pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     {@render motif('Activité du projet')}
     <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
     <div><ActivityDrawer title="La Robe Volée" entries={[{at:0, text:'Vidéo reçue'},{at:0, text:'Délai dépassé',error:true}]} /></div>
     {@render motif('Infobulle')}
-    <p class={hint}>Survole un compte puis passe au suivant pour voir le détail de chaque état.</p>
+    <p class={hint}>Survole un compte pour lire le détail de son état. Dans le Studio, clique pour ouvrir son aide.</p>
     {@render motif('Comptes')}
     <div class="w-56 bg-surface">
-      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir d’onglet')} />
+      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
   </section>
 
@@ -325,7 +332,7 @@ let scene = $state(2);
           <details class="relative">
             <summary aria-label="Autres actions" class="grid size-8 cursor-pointer list-none place-items-center rounded-control border border-border-strong hover:bg-card-hover [&::-webkit-details-marker]:hidden"><Ellipsis size={16} /></summary>
             <div class="floating-menu origin-top-left absolute left-0 z-20 mt-1 grid w-56 gap-0.5 rounded-md border border-border-strong bg-raised p-1 shadow-lg">
-              <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Copier le prompt</button>
+              <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Copier la consigne</button>
               <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Remplacer par un fichier</button>
             </div>
           </details>

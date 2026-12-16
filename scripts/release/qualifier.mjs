@@ -34,13 +34,15 @@ export function archiveSources(video, output) {
   run(video, ['tar', 'tzf', join(output, montage), 'sources/ffmpeg.tar.xz', 'licences/COPYING.GPLv3', 'sources/construire.sh']);
 }
 
-export function assemble(dir, output, id, video) {
+export function assembleTarget(dir, output, id, video, target) {
   const temp = join(dir, '.output', 'assemblage');
-  for (const target of CIBLES) {
-    run(dir, ['bun', 'desktop/outils/assembler.ts', 'assembler', target, temp], { STUDIO_VIDEO: video });
-    run(dir, ['bun', 'desktop/outils/assembler.ts', 'archiver', temp, join(output, toolName(id, target))]);
-    rmSync(temp, { recursive: true, force: true });
-  }
+  run(dir, ['bun', 'desktop/outils/assembler.ts', 'assembler', target, temp], { STUDIO_VIDEO: video });
+  run(dir, ['bun', 'desktop/outils/assembler.ts', 'archiver', temp, join(output, toolName(id, target))]);
+  rmSync(temp, { recursive: true, force: true });
+}
+
+export function assemble(dir, output, id, video) {
+  for (const target of CIBLES) assembleTarget(dir, output, id, video, target);
   archiveSources(video, output);
 }
 
@@ -65,7 +67,7 @@ export function verifyNotices(desktop, expected, mac) {
 }
 
 // Même contrôle sur le Mac de publication et le runner Windows. Extraire le lot destiné aux installations.
-export function qualify(dir, output, version) {
+export function qualify(dir, output, version, measures = false) {
   const mac = process.platform === 'darwin';
   const desktop = join(dir, 'desktop');
   const id = empreinteOutils(join(dir, 'scripts/acp'));
@@ -79,13 +81,23 @@ export function qualify(dir, output, version) {
   if (installed.empreinte !== id || installed.cible !== `${process.platform}-${process.arch}`)
     throw new Error('Lot incompatible avec cette application.');
   run(dir, ['bun', 'desktop/outils/assembler.ts', 'verifier', tools]);
-  for (const sub of ['.', 'desktop', 'test/electron/temoin']) run(join(dir, sub), ['bun', 'install', '--frozen-lockfile']);
-  if (mac) for (const step of ['lint', 'check', 'test']) run(dir, ['bun', 'run', step]);
-  run(dir, ['bun', 'run', 'build']);
-  run(desktop, ['bun', 'run', 'check']);
-  run(desktop, ['bun', 'run', 'build']);
-  run(dir, ['bun', 'run', 'test:electron'], { STUDIO_PROFIL_45: '1' });
+  run(join(dir, 'test/electron/temoin'), ['bun', 'install', '--frozen-lockfile']);
+  if (mac) {
+    run(dir, ['bun', 'run', 'ci'], { STUDIO_PROFIL_45: '1' });
+  } else {
+    for (const sub of ['.', 'desktop']) run(join(dir, sub), ['bun', 'install', '--frozen-lockfile']);
+    run(dir, ['bun', 'run', 'build']);
+    run(desktop, ['bun', 'run', 'check']);
+    run(desktop, ['bun', 'run', 'build']);
+    run(dir, ['bun', 'run', 'test:electron'], { STUDIO_PROFIL_45: '1' });
+  }
+  run(dir, ['node', '--test', 'test/electron/sources.mjs']);
   run(dir, ['node', '--test', 'test/electron/rendu.mjs', 'test/electron/film.mjs'], real);
+  if (measures) {
+    run(dir, ['node', '--test', 'test/electron/transcription.mjs'], { STUDIO_VOIX: '1' });
+    run(dir, ['node', '--test', 'test/electron/medias.mjs'], real);
+    if (!mac) run(dir, ['pwsh', '-File', 'desktop/essai/whisper.ps1'], real);
+  }
   run(desktop, ['bun', 'essai/mise-a-jour.ts'], real);
   run(desktop, ['bun', 'run', 'build']);
   packageApp(dir, output, version, tar);
@@ -104,5 +116,5 @@ export function packageApp(dir, output, version, tar) {
 
 if (import.meta.main) {
   const { version } = await Bun.file('desktop/package.json').json();
-  qualify(process.cwd(), resolve(process.argv[2]), version);
+  qualify(process.cwd(), resolve(process.argv[2]), version, process.argv[3] === '--mesures');
 }

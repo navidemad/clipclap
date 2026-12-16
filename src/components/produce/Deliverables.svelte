@@ -4,6 +4,7 @@ import JobActions from '../JobActions.svelte';
 import Thumb from '../Thumb.svelte';
 import ThumbnailEditor from '../ThumbnailEditor.svelte';
 import Button from '../ui/Button.svelte';
+import Notice from '../ui/Notice.svelte';
 
 // Sous le film : la miniature TikTok et les fichiers à garder.
 let {
@@ -32,23 +33,23 @@ let {
         {/key}
         {#if mini}
           <JobActions awaitingResult={late} job={mini} />
-          {#if production.ready.mini && mini.thumbnail && !late && !production.blockedJob(mini)}
-            <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={production.running?'Attends la fin de la production.':'Demander une nouvelle image à Codex'} onclick={()=>production.runOne('mini')}>Refaire la miniature</Button>
-          {/if}
         {/if}
       </div>
     </section>
   {/if}
   <section aria-labelledby="tFiles" class="col-span-2 grid min-w-0 gap-3 rounded-card border border-border-subtle bg-card p-4">
     <h2 id="tFiles" class="text-lg font-semibold">Fichiers du film</h2>
+    {#if production.state.copyMissing}
+      <Notice tone="danger" title="Copie incomplète">Tes médias restent dans le Studio. Vérifie le dossier de sortie puis clique sur « {downloadMediaLabel} ».</Notice>
+    {/if}
     <p class="select-text font-mono text-xs text-fg-muted wrap-anywhere">{outLabel}</p>
     <div class="flex flex-wrap gap-2">
       <Button size="sm" onclick={() => production.chooseOutDir()}>{production.outDir ? 'Changer le dossier de sortie' : 'Choisir le dossier de sortie'}</Button>
-      <Button size="sm" onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
+      <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
     </div>
     <div class="grid justify-items-start gap-2 border-t border-border-strong pt-3">
       <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}>Sauvegarder le film</Button>
-      <p id="backupHint" role="status" class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Pour reprendre le projet, ouvre le fichier .studio avec « Importer un package ». Pour publier la vidéo, crée le MP4 au montage.'}</p>
+      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Pour reprendre le projet, ouvre le fichier .studio avec « Importer un package ». Pour publier la vidéo, crée le MP4 au montage.'}</p>
     </div>
   </section>
 </aside>

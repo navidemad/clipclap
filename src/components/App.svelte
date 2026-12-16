@@ -3,7 +3,7 @@ import { onMount, tick } from 'svelte';
 import type { FilmFiles } from '@/lib/backup';
 import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
-import { activity, loadActivity, toast } from '@/lib/feedback.svelte';
+import { activity, loadActivity, markRead, toast } from '@/lib/feedback.svelte';
 import { loadProjects, production, projects } from '@/lib/production.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { isBackup } from '@/lib/studioArchive';
@@ -20,6 +20,7 @@ import SettingsView from './SettingsView.svelte';
 import Sidebar, { type View } from './Sidebar.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
+import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 import Viewer from './Viewer.svelte';
 
@@ -179,7 +180,7 @@ async function importText(text: string, files?: FilmFiles) {
     await loadProjects();
     if (!active) toast('Package enregistré. Ouvre-le dans Projets pour continuer.');
   } catch {
-    toast('Package enregistré. Recharge le studio pour actualiser les projets.');
+    toast('Package enregistré. Redémarre le Studio pour actualiser les projets.');
   }
   return true;
 }
@@ -202,11 +203,11 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   <main id="main" tabindex="-1" class="min-w-0 flex-1 px-10 pt-7 pb-16">
     <div class="mx-auto grid max-w-[1180px] gap-6">
       <header class="flex flex-wrap items-center justify-between gap-4">
-        <h1 class="min-w-0 text-2xl font-semibold tracking-tight text-fg break-words">{ready ? title : 'ClipClap'}</h1>
+        <h1 {title} class="min-w-0 grow basis-36 truncate text-2xl font-semibold tracking-tight text-fg break-words">{ready ? title : 'ClipClap'}</h1>
         {#if ready && (view === 'create' || (view === 'prod' && production.pkg))}
           <div class="flex flex-wrap items-center gap-3">
             {#if view === 'prod' && production.pkg}
-              <ActivityDrawer {title} entries={activity.entries.filter(e => e.filmId === production.pkg?.id)} />
+              <ActivityDrawer {title} onread={markRead} entries={activity.entries.filter(e => e.filmId === production.pkg?.id)} />
             {/if}
             <FilmSteps current={step} onreview={reviewStep} />
           </div>
@@ -215,11 +216,11 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       {#if ready && restored}
         <div class="flex items-center justify-between gap-4 rounded-card border border-border-subtle bg-card px-5 py-3 text-sm">
           <p role="status">{restored}</p>
-          <button type="button" class="min-h-11 shrink-0 text-link" onclick={() => restored = ''}>Fermer</button>
+          <Button variant="ghost" onclick={() => restored = ''}>Fermer</Button>
         </div>
       {/if}
       {#if failure}
-        <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Ferme ses autres onglets, puis recharge cette page.</p></Notice>
+        <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>
       {:else if !ready}
         <p role="status" class="text-fg-muted">Ouverture des projets…</p>
       {:else}

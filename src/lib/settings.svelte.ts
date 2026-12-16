@@ -72,10 +72,10 @@ export const files = $state({ imagine: '', thumbnail: '' });
 
 export async function loadSettings() {
   const thumbnail = await fetch('/prompt-miniature.txt');
-  if (!thumbnail.ok) throw new Error('Modèle de miniature introuvable. Recharge le Studio.');
+  if (!thumbnail.ok) throw new Error('Modèle de miniature introuvable. Redémarre le Studio.');
   files.thumbnail = (await thumbnail.text()).trim();
   const imagine = await fetch('/prompt-imagine.txt');
-  if (!imagine.ok) throw new Error('Consigne Grok Imagine introuvable. Recharge le Studio.');
+  if (!imagine.ok) throw new Error('Consigne Grok Imagine introuvable. Redémarre le Studio.');
   files.imagine = (await imagine.text()).trim();
   const o = await window.studio.stockage.lire('settings');
   const s = (o.settings || {}) as Partial<Settings> & Record<string, unknown>;

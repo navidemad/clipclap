@@ -195,9 +195,9 @@ async function importFilm(page, text) {
 test('la copie manuelle reste utilisable quand le presse-papiers est indisponible', async (page) => {
   await importFilm(page, film);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
-  const details = page.locator('#detail details').filter({ hasText: 'Copier le prompt' }).first();
+  const details = page.locator('#detail details').filter({ hasText: 'Copier la consigne' }).first();
   await details.locator('summary').first().click();
-  await details.getByText('Copier le prompt', { exact: true }).click();
+  await details.getByText('Copier la consigne', { exact: true }).click();
   const zone = page.locator('#detail textarea[id^=prompt-]').first();
   await zone.waitFor();
   assert.ok(await zone.evaluate((el) => el.value.length > 0 && el.selectionStart === 0 && el.selectionEnd === el.value.length));
@@ -314,7 +314,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
     void navigator.locks.request('clipclap', () => new Promise(() => {}));
   });
   await page.reload();
-  assert.match(await page.getByRole('alert').innerText(), /autre onglet/);
+  assert.match(await page.getByRole('alert').innerText(), /autre fenêtre/);
   assert.equal(await page.getByText('Importer un package', { exact: true }).count(), 0);
   await other.close();
   await page.reload();
@@ -797,11 +797,14 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
     .setInputFiles({ name: 'cassé.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
   const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await dialog.getByRole('alert').waitFor();
+  assert.match(await dialog.innerText(), /cassé\.studio-local/);
+  assert.match(await dialog.innerText(), /Importer un package/);
   const next = page.waitForEvent('filechooser');
   await dialog.getByRole('button', { name: 'Choisir un autre fichier' }).click();
   await (await next).setFiles(archive);
   await page.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
   await page.getByText(/réservée à une installation vide/).waitFor();
+  assert.doesNotMatch(await page.getByRole('dialog').innerText(), /cassé\.studio-local/);
   assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
 });
@@ -919,10 +922,14 @@ test('le tiroir suit la poignée, revient après une hésitation et se ferme apr
     await page.mouse.move(x, y + 10);
     await page.mouse.down();
     await page.mouse.move(x + distance, y + 10);
-    assert.ok(Math.abs((await heading.boundingBox()).x - x - distance) < 1);
+    // Electron peut livrer le dernier pointermove à la trame suivante, en particulier en CI parallèle.
+    await page.waitForFunction(
+      (expected) => Math.abs(document.querySelector('dialog[open] h2').getBoundingClientRect().x - expected) < 1,
+      x + distance,
+    );
     await page.mouse.up();
     if (distance === 4) {
-      await heading.hover();
+      await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
       assert.ok(Math.abs((await heading.boundingBox()).x - x) < 1);
     }
   }
@@ -1106,7 +1113,13 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     await dialog.getByLabel('Badge').selectOption({ value: part });
     await dialog.getByText('Enregistrer', { exact: true }).click();
     const before = await image.evaluate((img) => img.src);
-    await page.getByText('Refaire la miniature', { exact: true }).click();
+    const redo = page.getByRole('button', { name: 'Refaire la miniature', exact: true });
+    await redo.click();
+    const confirmation = page.getByRole('dialog', { name: 'Nouvelle génération' });
+    await confirmation.getByRole('button', { name: 'Annuler' }).click();
+    assert.equal(await image.evaluate((img) => img.src), before, 'Annuler ne doit ni remplacer la miniature ni envoyer la demande.');
+    await redo.click();
+    await confirmation.getByRole('button', { name: 'Confirmer la génération' }).click();
     await page.waitForFunction((url) => document.querySelector('#job-mini img')?.src !== url, before);
     const pixels = await image.evaluate(async (img) => {
       await img.decode();
@@ -1335,4 +1348,59 @@ test('le personnage par défaut laisse la demande à portée de clavier, les aut
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   assert.equal(await choices.nth(1).getAttribute('aria-pressed'), 'true');
+});
+
+test('une copie vidéo absente laisse les trois issues visibles sans renvoyer de demande', async (page) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('state', id, {
+      imagesApproved: true,
+      jobs: { 'vid:1': { st: 'err', pendingResult: true, request: { id: 'initiale' }, sent: 123 } },
+    });
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      window.envois.push(q);
+      reply({ error: 'Copie locale indisponible.' });
+    };
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('button', { name: /^Récupérer : Vidéo/ }).click();
+  await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
+  await page.getByRole('button', { name: 'Ajouter le fichier à la main' }).waitFor();
+  await page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ }).click();
+  await page.getByRole('dialog', { name: 'Nouvelle génération' }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'grok', collect: 'initiale' }]);
+  await page.getByRole('button', { name: /Activité.*erreur non lue/ }).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Activité', exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
+});
+
+test('une reconnexion revient à la tâche sans générer avant un clic sur Réessayer', async (page, _sortie, app) => {
+  await importFilm(page, film);
+  const win = await app.browserWindow(page);
+  await win.evaluate((w) => {
+    w.webContents.ipc.handle('studio:comptes:connecter', (_e, agent) => {
+      if (agent !== 'codex') throw new Error('Mauvais service');
+    });
+  });
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('state', id, { jobs: { 'char:MAELLE': { st: 'err', err: 'Compte Codex déconnecté.' } } });
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      window.envois.push(q);
+      reply({ done: true });
+    };
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  const panel = page.getByLabel('À régler', { exact: true });
+  await panel.getByRole('button', { name: /Reconnecter Codex/ }).click();
+  await panel.getByText(/Termine la connexion/).waitFor();
+  await panel.getByRole('button', { name: 'Vérifier Codex' }).click();
+  await panel.getByRole('button', { name: /Réessayer/ }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex', check: true }]);
 });

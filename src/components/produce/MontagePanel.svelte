@@ -12,17 +12,30 @@ import StatusBadge from '../ui/StatusBadge.svelte';
 let { rendu, d3, outLabel, onview }: { rendu?: EtatMontage; d3: boolean; outLabel: string; onview: (src: string, video: boolean) => void } =
   $props();
 const montage = window.studio?.montage;
+let issue = $state('');
+async function showFilm() {
+  issue = '';
+  try {
+    await montage?.montrer(rendu?.projet ?? '');
+  } catch {
+    issue = 'Film introuvable. Relance le montage.';
+  }
+}
 async function findScript(copy: boolean) {
+  issue = '';
   const script = production.state.script;
   if (!script) return;
   try {
     const command = await window.studio.telechargements.script(script.id, script.relative, copy);
     if (!copy) return;
-    if (!command) return toast('Utilise les étapes manuelles ci-dessous.');
+    if (!command) {
+      issue = 'Utilise les étapes manuelles ci-dessous.';
+      return;
+    }
     await navigator.clipboard.writeText(command);
     toast('Commande copiée. Colle-la dans le Terminal et appuie sur Entrée.');
   } catch {
-    toast('Script introuvable. Prépare à nouveau le montage ou suis les étapes manuelles.');
+    issue = 'Commande indisponible. Prépare à nouveau le montage ou suis les étapes manuelles.';
   }
 }
 // Scènes dont la vidéo manque : ce qui rend un montage déjà préparé périmé
@@ -34,18 +47,23 @@ const staleScenes = $derived(
 );
 </script>
 
+{#if issue}
+  <Notice tone="danger">{issue}
+    {#snippet aside()}<Button size="sm" onclick={()=>issue=''}>Fermer</Button>{/snippet}
+  </Notice>
+{/if}
 {#if rendu?.film || rendu?.erreur}
-  <section aria-label="Dernier montage" class="{card} grid gap-2" role="status" aria-live="polite">
-    {#if rendu.erreur}<p class="text-warning">{rendu.erreur} Tu peux relancer le montage ou préparer les fichiers pour le faire à la main.</p>{/if}
+  <section aria-label="Dernier montage" class="{card} grid gap-2">
+    {#if rendu.erreur}<Notice tone="danger">{rendu.erreur} Tu peux relancer le montage ou préparer les fichiers pour le faire à la main.</Notice>{/if}
     {#if rendu.film}
       {@const film=rendu.film}
       <div class="flex flex-wrap items-center gap-3">
         <div class="min-w-0 flex-1">
           <h2 class="text-lg font-semibold">Dernier MP4 vérifié</h2>
-          <p class="text-sm text-fg-muted [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
+          <p role="status" class="text-sm text-fg-muted [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
         </div>
         <Button onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</Button>
-        <Button variant="ghost" onclick={()=>montage.montrer(rendu?.projet ?? '').catch(()=>toast('Film introuvable. Relance le montage.'))}>Montrer le fichier</Button>
+        <Button variant="ghost" onclick={showFilm}>Montrer le fichier</Button>
       </div>
       {#if film.mode==='separes'}<p class="text-warning">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
     {/if}
@@ -57,7 +75,7 @@ const staleScenes = $derived(
     <p>Une fois le problème réglé, relance « Préparer le montage ».</p>
   </Notice>
 {:else if production.state.exported && !production.progress.montage}
-  <section aria-labelledby="tMontage" class="{card} grid gap-2" role="status">
+  <section aria-labelledby="tMontage" class="{card} grid gap-2">
     <!-- Le titre dit l'état réel : des fichiers de montage périmés ne sont pas « prêts » -->
     <h2 id="tMontage" class="text-lg font-semibold">{d3 ? 'Assemble ton film sur ton ordinateur' : 'Prépare à nouveau le montage'}</h2>
     {#if !d3}<p class="text-sm text-warning"><StatusBadge status="blocked" label="Montage bloqué" /> Vérifie les vidéos modifiées ou manquantes ({staleScenes}). Quand elles sont prêtes, clique sur « Préparer le montage ».</p>{/if}

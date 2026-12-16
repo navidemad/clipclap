@@ -8,10 +8,11 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
-import { remedies } from '@/lib/refs';
+import { accountError, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import CompareImages from './CompareImages.svelte';
+import GenerationDialog from './GenerationDialog.svelte';
 import { field } from './ui';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
@@ -31,7 +32,9 @@ const busy = $derived(
       : undefined,
 );
 const blocked = $derived(production.blockedJob(job));
-const fixes = $derived(s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult) : []);
+const fixes = $derived(
+  s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult, production.conn[job.lane] === 'ok') : [],
+);
 const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
 const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
 // Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
@@ -44,13 +47,14 @@ $effect(() => {
   if (manualCopy) promptBox?.select();
 });
 let menu: HTMLDetailsElement;
+let confirmation = $state<GenerationDialog>();
 const close = () => menu.removeAttribute('open');
 const copy = async () => {
   close();
   try {
     await navigator.clipboard.writeText(job.prompt);
     manualCopy = false;
-    toast('Prompt copié');
+    toast('Consigne copiée');
   } catch {
     manualCopy = true;
   }
@@ -72,7 +76,7 @@ const copy = async () => {
 
 <div class="flex flex-wrap items-center justify-between gap-1">
   <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : stateWord(key)} />
-  <details bind:this={menu} class="relative">
+  <details aria-label="Actions · {job.label}" bind:this={menu} class="relative">
     <summary aria-label="Autres actions : {job.label}" class="grid size-8 cursor-pointer list-none place-items-center rounded-control border border-border-strong hover:bg-card-hover [&::-webkit-details-marker]:hidden">
       <Ellipsis size={18} aria-hidden="true" />
     </summary>
@@ -87,7 +91,7 @@ const copy = async () => {
       {#if !blocked && (late || collect || (ready && job.kind === 'image'))}
         <button type="button" class={item} disabled={production.running}
           title={busy ?? `Envoie une nouvelle demande à ${production.service(job)} : une génération de plus`}
-          onclick={() => {close(); production.runOne(job.id);}}>
+          onclick={() => {close(); confirmation?.open();}}>
           <RefreshCw size={16} aria-hidden="true" /><span>Demander une nouvelle {what}<br/>Compte pour une génération de plus.</span>
         </button>
       {/if}
@@ -102,7 +106,7 @@ const copy = async () => {
           {ready ? 'Garder le fichier précédent' : 'Oublier cette demande'}
         </button>
       {/if}
-      <button type="button" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier le prompt</button>
+      <button type="button" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier la consigne</button>
       <label class="{item} cursor-pointer">
         <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
         <input
@@ -119,7 +123,7 @@ const copy = async () => {
   </details>
 </div>
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
-{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{s.err}</p>{/if}
+{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : s.err}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if collect || (ready && job.kind === 'image') || (!blocked && !late)}
 {#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}
@@ -132,7 +136,7 @@ const copy = async () => {
     <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} aria-label="{ready ? 'Refaire' : 'Générer'} · {job.label}" title={busy} onclick={() => production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} aria-label="{ready ? 'Refaire' : 'Générer'} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
   {/if}
 </div>
 {/if}
@@ -141,6 +145,13 @@ const copy = async () => {
     <CompareImages {job} />
   {/key}
 {/if}
+{#if ready && job.thumbnail && !awaitingResult && !blocked}
+  <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={busy ?? 'Demander une nouvelle image à Codex'} onclick={()=>confirmation?.open()}>Refaire la miniature</Button>
+{/if}
+{#key job}
+  <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready}
+    onconfirm={() => production.runOne(job.id)} />
+{/key}
 {#if manualCopy}
   <div class="grid gap-1.5" role="alert">
     <label class="text-xs text-danger" for="prompt-{job.id}">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</label>

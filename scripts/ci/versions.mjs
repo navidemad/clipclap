@@ -4,6 +4,10 @@ export const releaseBranch = 'codex/release-studio';
 export const manifest = 'desktop/package.json';
 export const changelog = 'CHANGELOG.md';
 
+export function needsFullSuite(files) {
+  return files.some((path) => path === changelog || path === '.github/workflows/ci.yml' || path.startsWith('scripts/ci/'));
+}
+
 function parts(version) {
   if (typeof version !== 'string' || !/^(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/.test(version)) {
     throw new Error(`Version invalide « ${version} ».`);

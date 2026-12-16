@@ -19,9 +19,9 @@ const bloques = $derived(
 );
 let filter = $state<LogFilter>('all');
 const comptes = [
-  ['codex', 'Codex (ChatGPT)'],
-  ['claude', 'Claude Code'],
-  ['grok', 'Grok Build'],
+  ['codex', 'Codex', 'Compte ChatGPT pour écrire et créer les images.'],
+  ['claude', 'Claude Code', 'Pour écrire si tu l’as choisi dans Réglages.'],
+  ['grok', 'Grok Build', 'Compte Grok pour créer les vidéos.'],
 ] as const;
 const outils = $derived(desktop.outils);
 </script>
@@ -30,8 +30,13 @@ const outils = $derived(desktop.outils);
   {#if espace}<EtatBureau {espace} prets={desktop.prets} {bloques} {ouvrir} />{/if}
   <section class="{card} grid gap-2" aria-labelledby="tAcp">
     <h2 id="tAcp" tabindex="-1" class="text-lg font-semibold">Comptes reliés au Studio</h2>
+    <p class="text-sm text-fg-muted">Connecte chaque compte dont tu as besoin avec ton abonnement.</p>
+    <ol class="grid grid-cols-3 gap-3 text-sm">
+      {#each ['Choisis ton service ci-dessous.', 'Suis les étapes dans la fenêtre ouverte, puis reviens ici.', 'Vérifie ton compte et reprends la tâche dans ton film.'] as step, i (step)}
+        <li class="flex items-start gap-2 rounded-control bg-input p-3"><span class="font-semibold text-link">{i+1}</span>{step}</li>
+      {/each}
+    </ol>
     {#if desktop.disponible}
-      <p class="text-sm text-fg-muted">Connecte chaque compte une fois avec ton abonnement : un terminal s’ouvre, suis ses instructions, puis clique sur « Vérifier les comptes » dans la barre latérale. Codex utilise ton compte ChatGPT. Claude Code ne sert que si tu l’as choisi dans Réglages.</p>
       {#if outils?.etat === 'installation'}
         <p class="text-sm" role="status">Installation des outils IA et de montage à {outils.progression} %. Garde le Studio ouvert.</p>
       {:else if outils?.etat === 'erreur'}
@@ -39,19 +44,34 @@ const outils = $derived(desktop.outils);
       {:else if !desktop.prets}
         <p class="text-sm" role="status">Préparation des outils IA et de montage…</p>
       {/if}
-      <div class="flex flex-wrap gap-2">
-        {#each comptes as [agent, nom] (agent)}
-          <Button id="account-{agent}" disabled={!desktop.prets} title={desktop.prets ? undefined : 'Disponible une fois les outils IA installés'} onclick={() => desktop.connecter(agent)}>Connecter {nom}</Button>
-        {/each}
-      </div>
     {:else}
-      <p class="text-sm text-fg-muted">Ouvre l’application de bureau ClipClap pour connecter Codex (ton compte ChatGPT), Claude Code et Grok Build.</p>
+      <p class="text-sm text-fg-muted">Pour te connecter, ouvre l’application de bureau ClipClap.</p>
     {/if}
-    <p id="limites" tabindex="-1" class="text-sm text-fg-muted">Quota épuisé ? Attends son renouvellement avant de réessayer. Le Studio bloque aussi les envois avec une clé API ou des crédits supplémentaires. Consulte le journal pour identifier le compte concerné.</p>
+    {#each comptes as [agent, nom, usage] (agent)}
+      {@const site = agent === 'codex' ? 'gpt' : agent}
+      {@const checking = Object.values(production.conn).includes('checking')}
+      <div id="guide-{agent}" tabindex="-1" class="flex flex-wrap items-center gap-3 rounded-control border border-border-subtle p-3">
+        <div class="grid min-w-0 grow basis-56 gap-1">
+          <h3 class="font-semibold">{nom}</h3>
+          <p class="text-sm text-fg-muted">{usage}</p>
+          {#if desktop.disponible}
+            <p class="text-sm" role="status">{production.conn[site]==='checking' ? 'Vérification en cours…' : desktop.instructions[agent] || (production.conn[site]==='ok'?'Compte vérifié.': production.conn[site]==='bad'?'Vérification impossible. Reconnecte ce compte.':'Compte non vérifié.')}</p>
+          {/if}
+        </div>
+        {#if desktop.disponible}
+          <Button size="sm" id="account-{agent}" disabled={!desktop.prets} title={desktop.prets ? undefined : 'Disponible une fois les outils IA installés'} onclick={() => desktop.connecter(agent)}>Connecter {nom}</Button>
+          <Button size="sm" disabled={checking || !desktop.prets} title={checking ? 'Vérification en cours' : desktop.prets ? undefined : 'Attends la fin de l’installation'} onclick={() => {delete desktop.instructions[agent];production.checkConnections(site);}}>Vérifier {nom}</Button>
+        {/if}
+      </div>
+    {/each}
+    <p id="limites" tabindex="-1" class="text-sm text-fg-muted">Si tu as atteint la limite de ton abonnement, attends son renouvellement. Le Studio refuse les demandes qui pourraient entraîner des frais supplémentaires.</p>
   </section>
   <section class="{card} grid gap-2" aria-labelledby="tGrok">
     <h2 id="tGrok" tabindex="-1" class="text-lg font-semibold">Vidéos avec Grok Build</h2>
-    <p class="text-sm text-fg-muted">Le mode zéro rétention bloque la vidéo. Vérifie /privacy dans Grok Build. Si tu désactives ce mode, Grok pourra conserver les données envoyées. Tu peux aussi garder ce mode et importer tes MP4.</p>
+    <p class="text-sm text-fg-muted">Si Grok ne peut pas conserver tes données, il ne peut pas créer la vidéo. Tu peux garder ce réglage et ajouter tes MP4 à la main.</p>
+    <details class="text-sm"><summary class="cursor-pointer text-link">Voir le réglage de confidentialité de Grok</summary>
+      <p class="mt-2">Dans Grok Build, saisis /privacy pour vérifier le mode zéro rétention. Si tu le désactives, Grok pourra conserver les données envoyées.</p>
+    </details>
   </section>
   <TroubleshootingLog entries={activity.entries} onclear={clearActivity} bind:filter />
 </div>

@@ -19,7 +19,8 @@ void navigator.locks
     if (!(e instanceof DOMException) || !['TimeoutError', 'AbortError'].includes(e.name)) throw e;
     // Texte fixe du Studio : rien ne vient de l'extérieur dans ce fragment.
     const children = createRawSnippet(() => ({
-      render: () => '<p>Le studio est ouvert dans un autre onglet. Continue là-bas ou ferme cet onglet-là puis recharge cette page.</p>',
+      render: () =>
+        '<p>Le Studio est ouvert dans une autre fenêtre. Continue dans cette fenêtre. Si tu ne la retrouves pas, redémarre le Studio.</p>',
     }));
     mount(Notice, { target, props: { tone: 'danger', class: 'm-10', children } });
   });

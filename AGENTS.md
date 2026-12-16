@@ -57,6 +57,7 @@ bun run dev          # Vite sur 127.0.0.1, /studio.html et /kit.html avec les do
 bun run build        # .output/studio : le contenu que la coquille desktop/ sert et embarque
 bun run preview      # construit puis sert les pages avec un faux pont Studio : http://127.0.0.1:4173/studio.html et /kit.html
 bun run ci           # suite complète locale avant de pousser une PR
+bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64
 bun run ci --montage # ajoute l’export et le rendu avec les scripts de secours
 bun run lint         # Biome (lint + format) ; bun run format pour corriger
 bun run check        # svelte-check, avertissements comptés comme erreurs
@@ -134,6 +135,9 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   rubrique « Pas vérifié ».
 - `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
+- Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
+  Si le tiroir reste ouvert sous Linux, comparer les instantanés de `trace.zip` avant et après `mouseUp`.
+  Un geste de 200 px a été interrompu avant le relâchement, avec le style de glissement déjà effacé.
 - Vérifié le 16 décembre 2026, Whisper lit quatre JSON en parallèle. Dans le parcours hors ligne sans
   taille annoncée, alimente les quatre entrées du cache. Un refus réseau peut masquer l’erreur JSON attendue.
 - Avant de simuler un site IA avec Playwright, lis [les règles Chromium](.agents/rules/chromium.md)
@@ -193,8 +197,12 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 ### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
 
-- `gh workflow run desktop.yml --ref <branche>` vérifie Mac et Windows sans publier, même sur `main`.
-  Le lancer avant de fusionner un changement de `desktop/`, de `scripts/acp` ou des outils.
+- Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
+  commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
+  dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.
+- Si le changement touche Windows, son installateur ou des outils et chemins communs aux deux systèmes,
+  lance aussi `gh workflow run desktop.yml --ref <branche>` avant fusion. Ce workflow manuel qualifie
+  Windows sans publier. Aucun runner Mac n’est requis. Les PR ordinaires d’interface restent sur `bun run ci`.
 - Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
   vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
   Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
@@ -222,7 +230,7 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 ### Liaison et outils IA dans l'app (vérifié le 16 décembre 2026)
 
 - Les outils (Node 26, Claude Code, Codex, Grok Build, FFmpeg et ffprobe) dépassent 1 Go par système.
-  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sur le Mac de publication ou sous Ubuntu en qualification
+  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sur Mac ou, pour l’essai Windows, sous Ubuntu
   (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
   (des liens, que le tar de Windows refuse). Ils sont distribués dans la release `outils-<empreinte>`
   avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.

@@ -8,6 +8,7 @@ import ZoomIn from '@lucide/svelte/icons/zoom-in';
 import { type CharacterStyle, families, matchingStyles, styles } from '@/lib/characterStyles';
 import { field } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 
 let {
   value,
@@ -24,7 +25,7 @@ let {
 let query = $state('');
 let family = $state('');
 let preview = $state.raw<CharacterStyle>();
-let dialog: HTMLDialogElement;
+let dialog = $state<HTMLDialogElement>();
 let grid: HTMLDivElement;
 let cursor = $state<string>();
 const results = $derived(matchingStyles(query, family));
@@ -78,8 +79,8 @@ function navigate(event: KeyboardEvent) {
 export function show(style: CharacterStyle) {
   cursor = style.id;
   preview = style;
-  dialog.showModal();
-  dialog.scrollTop = 0;
+  dialog?.showModal();
+  if (dialog) dialog.scrollTop = 0;
 }
 function filter(name: string) {
   cursor = undefined;
@@ -138,12 +139,11 @@ function filter(name: string) {
   </div>
 </section>
 
-<dialog bind:this={dialog} aria-label={preview?.name} onclick={(e) => { if (e.target === dialog) dialog.close(); }}
-  class="m-auto w-full max-w-[880px] rounded-2xl bg-raised p-0 text-fg backdrop:bg-black/60">
-  <div class="grid gap-4 p-5">
+<Dialog width="gallery" bind:element={dialog} aria-label={preview?.name} onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
+  <div class="grid gap-4">
     <header class="flex items-center justify-between gap-2">
-      <h2 class="text-lg font-semibold">{preview?.name} · {preview?.group}</h2>
-      <Button size="sm" variant="ghost" aria-label="Fermer" onclick={() => dialog.close()}><X size={18} aria-hidden="true" /></Button>
+      <h2 class="font-display text-lg font-bold">{preview?.name} · {preview?.group}</h2>
+      <Button size="sm" variant="ghost" aria-label="Fermer" onclick={() => dialog?.close()}><X size={18} aria-hidden="true" /></Button>
     </header>
     {#if preview}
       {@const current = preview}
@@ -152,11 +152,11 @@ function filter(name: string) {
       <footer class="flex items-center justify-between gap-3">
         <span class="text-xs text-fg-muted">Seule la description du style sera envoyée.</span>
         {#if current.id === value}
-          <Button onclick={() => dialog.close()}>Retour à la bibliothèque</Button>
+          <Button onclick={() => dialog?.close()}>Retour à la bibliothèque</Button>
         {:else}
-          <Button variant="primary" disabled={!!busy} title={busy} onclick={() => { onpick(current.id); dialog.close(); }}>Choisir ce style</Button>
+          <Button variant="primary" disabled={!!busy} title={busy} onclick={() => { onpick(current.id); dialog?.close(); }}>Choisir ce style</Button>
         {/if}
       </footer>
     {/if}
   </div>
-</dialog>
+</Dialog>
