@@ -479,6 +479,17 @@ class Production {
   async takeFile(key: string) {
     if (takeSource(key) && this.state.takes?.includes(key)) return this.media(key);
   }
+  // Comme pour la frise, laisser Electron servir les vidéos sans les copier en mémoire.
+  async takePreview(key: string) {
+    if (!takeSource(key) || !this.state.takes?.includes(key)) return;
+    if (window.studio?.projets) {
+      const file = await window.studio.projets.lire('media', this.full(key));
+      if (file && typeof file === 'object') return '/media/' + file.id;
+      return;
+    }
+    const blob = await this.takeFile(key);
+    if (blob) return URL.createObjectURL(blob);
+  }
   async deleteTake(key: string) {
     return this.exclusive(async () => {
       if (!this.pkg || !takeSource(key) || !this.state.takes?.includes(key)) return;

@@ -8,6 +8,7 @@ let batch: GenerationDialog;
 
 import DialogueCheck from './DialogueCheck.svelte';
 import MixEditor from './MixEditor.svelte';
+import TakeStrip from './TakeStrip.svelte';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 import Switch from './ui/Switch.svelte';
@@ -103,6 +104,7 @@ const FILM: { n: number; dur: number; img: StateKey; vid: StateKey; line: string
   { n: 3, dur: 10, img: 'blocked', vid: 'todo', line: "C'était toi. Depuis le début." },
 ];
 let scene = $state(2);
+let demoTake = $state('b');
 let longScene = $state(2);
 </script>
 
@@ -450,7 +452,12 @@ let longScene = $state(2);
   </section>
 <section class="{card} grid gap-3">{@render motif('Historique des prises')}
     <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">✓ Prise retenue</div><div class="rounded-control bg-input p-3">Prise précédente</div></div>
-    <Button class="justify-self-start">Voir les prises (2)</Button>
+    <TakeStrip takes={['b','a']} urls={{b:'/affiche.svg',a:'/icon128.png'}} selected={demoTake} onchoose={id=>demoTake=id}/>
+    <Button variant="danger-ghost" class="justify-self-start" onclick={()=>toast('Exemple sans suppression')}>Supprimer la prise affichée</Button>
+  </section>
+<section class="{card} grid gap-2">{@render motif('Scénario importé')}
+    <p><strong>Maëlle</strong> · {FILM[0].line}</p>
+    <details class="text-fg-muted"><summary>Mise en scène</summary>Maëlle · question choquée</details>
   </section>
 <section class="{card} grid justify-items-start gap-3">{@render motif('Musique et sous-titres')}<p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p><MixEditor demo/></section>
 </main>

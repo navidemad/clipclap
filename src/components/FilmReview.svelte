@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from 'svelte';
 import type { Package } from '@/lib/parse';
+import { sceneReview } from '@/lib/sceneReview';
 import { durationLabel, filmInfo, sceneCount } from '@/lib/text';
 import Dialog from './ui/Dialog.svelte';
 
@@ -30,9 +31,20 @@ onMount(() => dialog?.showModal());
       {#each film.meta as line, i (i)}<p>{filmInfo(line)}</p>{/each}
     {:else}
       {#each film.scenes as scene (scene.n)}
+        {@const review = sceneReview(scene,film.chars)}
         <article class="grid gap-2 rounded-control bg-input p-3">
           <h4 class="font-medium">Scène {scene.n} · {scene.title} · {durationLabel(scene.dur)}</h4>
-          <p class="whitespace-pre-wrap text-fg-muted">{scene.vid || scene.img}</p>
+          {#each review.lines as line,i (i)}
+            <p>{#if line.name}<strong>{line.name}</strong>{' · '}{/if}{line.text}</p>
+          {:else}
+            <p>Aucune réplique reconnue.</p>
+          {/each}
+          {#if review.notes.length}
+            <details class="text-fg-muted">
+              <summary class="cursor-pointer">Mise en scène</summary>
+              {#each review.notes as note,i (i)}<p class="mt-1 whitespace-pre-wrap">{note}</p>{/each}
+            </details>
+          {/if}
         </article>
       {/each}
     {/if}
