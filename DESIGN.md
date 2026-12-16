@@ -111,7 +111,7 @@ Les boutons principaux actifs utilisent `bg-drama` (de l’ultraviolet `accent` 
 
 Autres motifs du studio :
 
-- **Miniature TikTok** — Dans Produire, un dialogue règle le titre, le badge facultatif, le moment et les planches de la prochaine image. Enregistrer ne déclenche aucune génération.
+- **Miniature TikTok** — Depuis Nouveau projet, l’atelier exporte une image choisie avec son titre et sa numérotation. Le cadrage 3:4 simule le profil et conserve le PNG en 9:16. Glacier et Braise placent le titre plus bas pour dégager les visages. Le modèle de série conserve le titre, le style et les numéros. Dans Produire, Enregistrer prépare aussi le moment et les planches de la prochaine image sans lancer de génération.
 - **Projets à venir** — Avant le premier projet, chaque catégorie présente un cadre pointillé non interactif avec un pictogramme et une explication. Dès le premier projet, seuls les groupes remplis restent visibles. Une recherche sans résultat garde son message.
 - **Projet** — Miniature 9:16 ou pictogramme, titre et état court : une icône colorée, le mot et, pendant la production, les vidéos prêtes sur le total (« 3/7 »). L’icône tourne quand le Studio travaille sur le projet. `projectStage` (`refs.ts`) lit l’état. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 

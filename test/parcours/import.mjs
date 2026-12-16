@@ -1349,11 +1349,11 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   const settings = page.getByRole('button', { name: 'Régler la miniature' });
   await settings.click();
   const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
-  const badge = dialog.getByLabel('Badge');
+  const badge = dialog.getByLabel('Partie', { exact: true });
   assert.equal(await badge.inputValue(), '2');
   assert.match(await dialog.getByLabel('Moment à illustrer').inputValue(), /clé brisée/);
   await dialog.getByLabel('Titre sur l’image').fill('Qui a la clé ?');
-  await badge.selectOption({ label: 'Sans badge' });
+  await badge.fill('');
   await dialog.getByLabel('Léandre').uncheck();
   await dialog.getByText('Enregistrer', { exact: true }).click();
   await dialog.getByRole('alert').waitFor();
@@ -1391,7 +1391,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
       reply({ done: true });
     };
   });
-  const image = page.locator('#job-mini img');
+  const image = page.locator('#job-mini button img');
   for (const [title, part] of [
     ['La clé dorée', ''],
     ['Éléonore a-t-elle retrouvé son mystérieux trésor ?', '3'],
@@ -1399,7 +1399,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     await page.getByText('Régler la miniature', { exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
     await dialog.getByLabel('Titre sur l’image').fill(title);
-    await dialog.getByLabel('Badge').selectOption({ value: part });
+    await dialog.getByLabel('Partie', { exact: true }).fill(part);
     await dialog.getByText('Enregistrer', { exact: true }).click();
     const before = await image.evaluate((img) => img.src);
     const redo = page.getByRole('button', { name: 'Refaire la miniature', exact: true });
@@ -1409,7 +1409,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     assert.equal(await image.evaluate((img) => img.src), before, 'Annuler ne doit ni remplacer la miniature ni envoyer la demande.');
     await redo.click();
     await confirmation.getByRole('button', { name: 'Confirmer la génération' }).click();
-    await page.waitForFunction((url) => document.querySelector('#job-mini img')?.src !== url, before);
+    await page.waitForFunction((url) => document.querySelector('#job-mini button img')?.src !== url, before);
     const pixels = await image.evaluate(async (img) => {
       await img.decode();
       const w = img.naturalWidth,
@@ -1961,4 +1961,54 @@ test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute 
   await page.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
   await page.locator('nav [data-project]').first().click();
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
+});
+
+test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads) => {
+  const open = page.getByRole('button', { name: 'Atelier de miniatures' });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: 'Atelier de miniatures' });
+  await dialog.getByLabel('Titre sur l’image').fill('La clé');
+  await dialog.getByLabel('Style du titre').selectOption('fire');
+  await dialog.getByLabel('Partie', { exact: true }).fill('12');
+  await dialog.getByRole('button', { name: 'Mémoriser la série' }).click();
+  await dialog.getByText(/Série mémorisée\./).waitFor();
+  await page.reload();
+  await open.click();
+  await dialog.getByLabel('Mes séries').selectOption('0');
+  assert.equal(await dialog.getByLabel('Style du titre').inputValue(), 'fire');
+  await dialog.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
+  await dialog.getByLabel(/Cadrage du profil/).check();
+  for (const n of [12, 13]) {
+    if (n === 13) await dialog.getByText('Partie suivante').click();
+    await dialog.getByText('Exporter en PNG').click();
+    const name = 'Miniature - La clé - PARTIE ' + n + '.png';
+    await dialog.getByText(name, { exact: false }).waitFor();
+    const bytes = await readFile(resolve(downloads, name));
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 1920]);
+  }
+  assert.notDeepEqual(
+    await readFile(resolve(downloads, 'Miniature - La clé - PARTIE 12.png')),
+    await readFile(resolve(downloads, 'Miniature - La clé - PARTIE 13.png')),
+  );
+});
+
+test('une image de scène donne un épisode complet sans remplacer la miniature du film', async (page, downloads) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  const mini = page.locator('#job-mini button img');
+  const before = await mini.evaluate((img) => img.src);
+  await page.getByText('Régler la miniature', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
+  await dialog.getByLabel('Image du film').selectOption({ index: 1 });
+  await dialog.getByLabel('Titre sur l’image').fill('Le lycée');
+  await dialog.getByLabel('Style du titre').selectOption('ice');
+  await dialog.getByLabel('Partie', { exact: true }).fill('12');
+  await dialog.getByLabel('Mention').selectOption('full');
+  assert.equal(await dialog.getByLabel('Partie', { exact: true }).inputValue(), '');
+  await dialog.getByText('Exporter en PNG').click();
+  await dialog.getByText(/ÉPISODE COMPLET.png enregistré/).waitFor();
+  assert.ok((await readdir(downloads)).some((name) => name.normalize() === 'Miniature - Le lycée - ÉPISODE COMPLET.png'));
+  await dialog.getByText('Annuler').click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await mini.evaluate((img) => img.src), before);
 });
