@@ -151,10 +151,13 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 
 ### Distribution et mise à jour de la coquille (vérifié le 16 décembre 2026)
 
-- `.github/workflows/desktop.yml` construit sur macOS (arm64 et x64, zip et dmg) et Windows (NSIS par utilisateur)
-  et lance `bun essai/mise-a-jour.ts` sur chaque système, à chaque PR qui touche `desktop/`. Il ne publie que lancé
-  à la main sur `main` (`gh workflow run desktop.yml --ref main`) : release `coquille-v<version>` de ce dépôt public,
+- `.github/workflows/desktop.yml` ne part jamais seul : les PR et `main` ne lancent que `ci.yml`, rapide.
+  Lancé à la main, il construit sur macOS (arm64 et x64, zip et dmg) et Windows (NSIS par utilisateur), lance
+  `bun essai/mise-a-jour.ts` et ouvre la liaison avec les vrais outils sur chaque système. Sur `main`
+  (`gh workflow run desktop.yml --ref main`), il publie ensuite : release `coquille-v<version>` de ce dépôt public,
   puis index `canal-coquille/coquille.json`. Il refuse d'emblée une version que l'index annonce déjà.
+  Sur une autre branche (`--ref <branche>`), il vérifie Mac et Windows sans rien publier : à lancer avant de fusionner
+  un changement de `desktop/`, de `scripts/acp` ou des outils.
   Tout changement livré dans l'app (`src/`, scripts de `scripts/acp`, `desktop/src`, `desktop/ressources`,
   configuration de la coquille) monte la version de `desktop/package.json` : `scripts/ci/versions.mjs` le vérifie.
 - Sans compte Apple : electron-builder 26.18.1 avec `identity: '-'` et `hardenedRuntime: false` produit une signature
