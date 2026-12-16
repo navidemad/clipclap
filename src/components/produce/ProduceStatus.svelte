@@ -13,6 +13,7 @@ import { sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
+import ProductionCounts from './ProductionCounts.svelte';
 
 // Barre d'état de Produire : où en est le film, et la seule action principale de l'écran.
 let {
@@ -56,19 +57,6 @@ const heading = $derived(
 );
 const J = $derived(production.jobs);
 const montage = window.studio?.montage;
-const counts = $derived.by(() => {
-  const c = (f: (j: (typeof J)[number]) => boolean) => {
-    const l = J.filter(f);
-    return [l.filter((j) => production.ready[j.out]).length, l.length] as const;
-  };
-  const rows: [string, readonly [number, number]][] = [
-    ['Planches', c((j) => j.group === 'char')],
-    ['Images de départ', c((j) => j.group === 'scene' && j.kind === 'image')],
-    ['Vidéos', c((j) => j.kind === 'video')],
-  ];
-  if (J.some((j) => j.group === 'mini')) rows.push(['Miniature', c((j) => j.group === 'mini')]);
-  return rows.filter(([, [, total]]) => total > 0);
-});
 const active = $derived(Object.values(production.progress));
 const left = $derived(remaining(J, production.ready));
 // Étapes : 1 planches, 2 scènes + miniature, 3 vidéos ; chacune ne s'ouvre qu'une fois la précédente prête
@@ -159,19 +147,21 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
           <details class="border-t border-border-subtle pt-3">
             <summary class="cursor-pointer text-sm text-link">Refaire cette {video?'vidéo':'image'} · 1 génération de plus</summary>
             <div class="mt-3 grid justify-items-start gap-3">
-              {#if images.length}
-                <div class="grid gap-1 text-sm">
-                  <p>{video ? 'Pour refaire cette vidéo, prépare toutes les images du film.' : 'Prépare les planches avant de lancer les images.'}</p>
-                  <p class="text-fg-muted">À ajouter au film · {#each images as image,i (image.id)}{i ? ' · ' : ''}<b>{image.label}</b>{/each}.{video && !production.state.imagesApproved ? ' Pense ensuite à valider les images.' : ''}</p>
-                </div>
-              {/if}
-              {#if missing}
-                <p class="text-sm">Tu peux ajouter « {missing.label} » à la main. Pour lancer une génération, récupère le résultat en attente ou abandonne sa recherche.</p>
-                <div class="flex flex-wrap items-center gap-2">
-                  <Button size="sm" variant="ghost" onclick={() => onshow(missing)}>Voir l’image à ajouter</Button>
-                  <FileButton size="sm" accept="image/*" onpick={file=>production.replaceMedia(missing.out,file)}>Ajouter l’image manquante</FileButton>
-                </div>
-              {:else}
+              <ol class="grid list-decimal gap-2 pl-5 text-sm">
+                <li>Recherche le résultat ou ajoute ton fichier. Si tu abandonnes la recherche, tu pourras lancer les autres générations.</li>
+                {#if missing}
+                  <li>Prépare {video ? 'toutes les images du film' : 'les planches'} · {#each images as image,i (image.id)}{i ? ' · ' : ''}<b>{image.label}</b>{/each}.
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                      <Button size="sm" variant="ghost" onclick={() => onshow(missing)}>Voir l’image à ajouter</Button>
+                      <FileButton size="sm" accept="image/*" onpick={file=>production.replaceMedia(missing.out,file)}>Ajouter · {missing.label}</FileButton>
+                    </div>
+                  </li>
+                {/if}
+                {#if video && !production.state.imagesApproved}
+                  <li>Une fois toutes les images prêtes, clique sur « Valider les images » en haut de la page avant de refaire la vidéo.</li>
+                {/if}
+              </ol>
+              {#if !missing}
                 {#if video && production.imagesReady && !production.state.imagesApproved}
                   <Button size="sm" onclick={() => production.approveImages()}>Valider les images</Button>
                 {/if}
@@ -242,16 +232,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     </div>
   {/if}
 
-  <div class="grid auto-cols-fr grid-flow-col gap-5 border-t border-border-subtle pt-4">
-    {#each counts as [name, [a, b]] (name)}
-      <div>
-        <div class="flex justify-between text-xs"><span class="text-fg-muted">{name}</span><b class="tabular-nums">{a} sur {b}</b></div>
-        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={b} aria-valuenow={a}>
-          <i class="block h-full origin-left bg-success move" style:transform={`scaleX(${b ? a / b : 0})`}></i>
-        </div>
-      </div>
-    {/each}
-  </div>
+  <ProductionCounts />
   {#each active as live (live.id)}
     <MediaProgress {live} />
   {/each}

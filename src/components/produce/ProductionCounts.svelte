@@ -1,0 +1,29 @@
+<script lang="ts">
+import { production } from '@/lib/production.svelte';
+
+const J = $derived(production.jobs);
+const counts = $derived.by(() => {
+  const c = (f: (j: (typeof J)[number]) => boolean) => {
+    const l = J.filter(f);
+    return [l.filter((j) => production.ready[j.out]).length, l.length] as const;
+  };
+  const rows: [string, readonly [number, number]][] = [
+    ['Planches', c((j) => j.group === 'char')],
+    ['Images de départ', c((j) => j.group === 'scene' && j.kind === 'image')],
+    ['Vidéos', c((j) => j.kind === 'video')],
+  ];
+  if (J.some((j) => j.group === 'mini')) rows.push(['Miniature', c((j) => j.group === 'mini')]);
+  return rows.filter(([, [, total]]) => total > 0);
+});
+</script>
+
+  <div class="grid auto-cols-fr grid-flow-col gap-5 border-t border-border-subtle pt-4">
+    {#each counts as [name, [a, b]] (name)}
+      <div>
+        <div class="flex justify-between text-xs"><span class="text-fg-muted">{name}</span><b class="tabular-nums">{a} sur {b}</b></div>
+        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={b} aria-valuenow={a}>
+          <i class="block h-full origin-left bg-success move" style:transform={`scaleX(${b ? a / b : 0})`}></i>
+        </div>
+      </div>
+    {/each}
+  </div>

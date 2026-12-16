@@ -262,10 +262,11 @@ let scene = $state(2);
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Panneau à régler')}
+        <Notice tone="warning" title="Vidéo, scène 2 · Résultat en attente">Recherche le résultat sans nouvelle génération.</Notice>
+        <Button size="sm" variant="primary">Récupérer la vidéo de la scène 2</Button>
         <details open class="rounded-control border border-danger bg-card px-4 py-3 text-sm">
           <summary class="cursor-pointer font-semibold text-danger">À régler (2)</summary>
-          <p>Vidéo, scène 2 · non reçue après 15 min.</p>
-          <Button size="sm">Récupérer le résultat</Button>
+          <p>Vidéo, scène 2 · Résultat en attente</p>
           <p>Image, scène 3 · page introuvable.</p>
           <Button size="sm">Réessayer</Button>
         </details>

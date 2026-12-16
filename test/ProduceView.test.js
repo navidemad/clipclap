@@ -22,17 +22,13 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(target.textContent).not.toContain('Récupère d’abord le résultat de');
     const card = target.querySelector('article');
     expect(card.textContent).toContain('À récupérer');
-    const shortcut = card.querySelector('[id="action-char:MAELLE"]');
-    expect(shortcut.textContent).toContain('Récupérer');
-    shortcut.click();
-    expect(collect).toHaveBeenCalledExactlyOnceWith(id);
-    collect.mockClear();
+    expect(card.querySelector('a').getAttribute('href')).toBe('#recover-char:MAELLE');
     const menu = card.querySelector('[role=menu]');
     for (const action of ['Allonger le délai', 'une génération de plus', 'Demander une nouvelle image']) {
       expect(menu.textContent).toContain(action);
     }
     const buttons = [...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'));
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(1);
     expect(buttons.filter((b) => b.classList.contains('bg-drama'))).toHaveLength(1);
     buttons[0].click();
     expect(collect).toHaveBeenCalledWith(id);
@@ -177,7 +173,8 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
     expect(top.querySelector('details').textContent).toContain('Miniature TikTok');
     expect(top.querySelector('details button')).toBeTruthy();
     expect(top.textContent).toContain('Image de départ, scène 3');
-    expect(top.textContent).toContain('valider les images');
+    expect(top.textContent).toContain('Valider les images');
+    expect(top.querySelectorAll('details ol li')).toHaveLength(3);
     expect(production.missingImages(production.jobs.find((j) => j.id === 'vid:2')).map((j) => j.out)).toEqual(
       expect.arrayContaining(['scene:3', 'mini', 'char:MAELLE']),
     );
