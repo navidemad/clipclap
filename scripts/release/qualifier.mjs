@@ -98,15 +98,14 @@ export function qualify(dir, output, version, mode) {
   const tools = join(dir, '.output', 'outils');
   const tar = mac ? '/usr/bin/tar' : join(process.env.SystemRoot, 'System32', 'tar.exe');
   if (!electronOnly) prepareTools(dir, output, tools, tar);
-  if (!installerOnly) run(join(dir, 'test/electron/temoin'), ['bun', 'install', '--frozen-lockfile']);
   if (mac) {
-    run(dir, ['bun', 'run', 'ci'], { STUDIO_PROFIL_45: '1' });
+    run(dir, ['bun', 'run', 'ci']);
   } else {
     run(dir, ['bun', 'install', '--frozen-lockfile']);
     run(dir, ['bun', 'run', 'build']);
     if (!installerOnly) run(desktop, ['bun', 'run', 'check']);
     run(desktop, ['bun', 'run', 'build']);
-    if (!installerOnly) run(dir, ['bun', 'run', 'test:electron'], { STUDIO_PROFIL_45: '1' });
+    if (!installerOnly) run(dir, ['bun', 'run', 'test:electron']);
   }
   if (!installerOnly) run(dir, ['node', '--test', 'test/electron/sources.mjs']);
   if (electronOnly) return;

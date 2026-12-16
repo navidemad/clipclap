@@ -215,6 +215,18 @@ body {
   }
 }
 
+/* Gabarit de chargement : une pulsation d'opacité lente, figée en mouvement réduit. */
+@keyframes skeleton {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: skeleton 1.6s var(--ease-in-out) infinite;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-spin {
     animation: none;

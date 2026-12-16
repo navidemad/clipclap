@@ -102,7 +102,7 @@ function choose(ids: Direction[]) {
 <button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
 <div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-5">
   <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
-  <div class="sticky top-3 grid min-w-0 grid-cols-1 gap-3">
+  <div class="sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 grid-cols-1 gap-3">
     {#if !besideVideo}{@render choice()}{/if}
     <div bind:this={optionsPanel} class="grid grid-cols-1 gap-3 rounded-card border border-border-strong bg-surface p-4">
       {#if !besideVideo}{@render actions?.()}{/if}
