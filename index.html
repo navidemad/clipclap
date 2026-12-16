@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#070b14">
-    <meta name="description" content="Télécharge la dernière version de Studio local pour Mac Apple Silicon, Mac Intel ou Windows 64 bits.">
+    <meta name="description" content="Télécharge la dernière version de Studio local pour Mac Apple Silicon ou Windows 64 bits et suis le guide d’installation.">
     <title>Télécharger Studio local pour Mac et Windows</title>
     <link rel="icon" href="./icone.svg">
-    <link rel="stylesheet" href="./style.css">
-    <script type="module" src="./main.js"></script>
+    <link rel="stylesheet" href="./style.css?v=2">
+    <script type="module" src="./main.js?v=2"></script>
   </head>
   <body>
     <main>
@@ -36,13 +36,45 @@
         </template>
       </section>
 
-      <footer>
-        <details hidden>
-          <summary>Quel fichier pour mon Mac ?</summary>
-          <p>Dans le menu Pomme, ouvre <strong>À propos de ce Mac</strong>. <span id="puce"></span> <span id="intel"></span></p>
-        </details>
-        <a id="guide" href="https://github.com/navidemad/studio-tiktok/blob/main/SETUP.md#installer-lapplication">Guide d’installation<svg aria-hidden="true"><use href="#externe"/></svg></a>
-      </footer>
+      <section id="installation" aria-labelledby="titre-guide">
+        <div class="entete">
+          <h2 id="titre-guide">Installation</h2>
+          <div class="choix" role="radiogroup" aria-label="Ton ordinateur">
+            <label><input type="radio" name="systeme" value="mac" checked>Mac</label>
+            <label><input type="radio" name="systeme" value="windows">Windows</label>
+          </div>
+        </div>
+
+        <div class="mac">
+          <ol>
+            <li>Ouvre le fichier <strong>.dmg</strong> que tu viens de télécharger.</li>
+            <li>Glisse <strong>Studio local</strong> dans le dossier <strong>Applications</strong>.</li>
+            <li>Ouvre le Studio depuis <strong>Applications</strong> pour activer les mises à jour.</li>
+          </ol>
+          <details>
+            <summary>macOS ne peut pas vérifier l’app ?</summary>
+            <p>Apple n’a pas vérifié cette version. Si tu as téléchargé le fichier ici et que tu lui fais confiance, ouvre <strong>Réglages Système → Confidentialité et sécurité</strong>. À côté de Studio local, clique sur <strong>Ouvrir quand même</strong> et confirme.</p>
+            <p>Si macOS signale une app endommagée ou malveillante, ne l’ouvre pas. <a href="https://support.apple.com/fr-fr/102445">Consulter l’aide Apple</a></p>
+          </details>
+        </div>
+        <div class="windows">
+          <ol>
+            <li>Double-clique sur le fichier <strong>.exe</strong> téléchargé.</li>
+            <li>Laisse le Studio s’installer dans ta session, sans droits d’administrateur.</li>
+            <li>Si le Studio ne s’ouvre pas, lance-le depuis le menu <strong>Démarrer</strong>.</li>
+          </ol>
+          <details>
+            <summary>Windows bloque l’installation ?</summary>
+            <p>Si Windows ne reconnaît pas l’application, clique sur <strong>Informations complémentaires</strong>. Choisis <strong>Exécuter quand même</strong> uniquement si tu as téléchargé le fichier ici et que tu lui fais confiance.</p>
+          </details>
+        </div>
+
+        <p class="demarrage"><strong>Au premier lancement</strong>, laisse le Studio ouvert pendant le téléchargement des outils IA et de montage (500 à 550 Mo).</p>
+        <nav aria-label="Aide">
+          <a href="https://github.com/navidemad/studio-tiktok/blob/main/SETUP.md#relier-le-studio-aux-abonnements">Connecter tes comptes<svg aria-hidden="true"><use href="#externe"/></svg></a>
+          <a href="https://github.com/navidemad/studio-tiktok/blob/main/SETUP.md#dépannage">Dépannage<svg aria-hidden="true"><use href="#externe"/></svg></a>
+        </nav>
+      </section>
       <p class="licences">Studio local utilise FFmpeg pour la lecture et le montage. <a id="licences" href="https://github.com/navidemad/studio-tiktok/blob/main/SETUP.md#ffmpeg-et-ses-licences">Sources et licences</a></p>
     </main>
     <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">

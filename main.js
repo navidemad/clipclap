@@ -1,4 +1,8 @@
-import { afficher } from './telechargement.js';
+import { afficher } from './telechargement.js?v=2';
+
+if (navigator.platform.startsWith('Win')) {
+  document.querySelector('input[value="windows"]').checked = true;
+}
 
 // pageshow couvre aussi le retour depuis le cache de navigation.
 window.addEventListener('pageshow', async () => {
