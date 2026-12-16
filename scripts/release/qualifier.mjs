@@ -1,0 +1,112 @@
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { CIBLES, empreinteOutils } from '../../desktop/src/outils-recette.ts';
+
+export const montage = 'sources-ffmpeg-montage-8.1.4.tar.gz';
+export const sourceName = (dir) =>
+  `sources-ffmpeg-electron-${JSON.parse(readFileSync(join(dir, 'desktop/package.json'), 'utf8')).devDependencies.electron}.tar.gz`;
+export const toolName = (id, target) => `outils-${id}-${target}.tar.gz`;
+export const macNames = (version) =>
+  ['arm64', 'x64'].flatMap((arch) => ['zip', 'dmg'].map((ext) => `Studio-local-${version}-mac-${arch}.${ext}`));
+export const exeName = (version) => `Studio-local-${version}-windows-x64.exe`;
+
+function run(cwd, args, extra = {}) {
+  const env = { ...process.env, CSC_FOR_PULL_REQUEST: 'true', COPYFILE_DISABLE: '1', ...extra };
+  for (const key of ['STUDIO_ESSAI_CONFIG', 'STUDIO_UPDATE_KEY', 'GH_TOKEN', 'GITHUB_TOKEN', 'STUDIO_LIAISON', 'STUDIO_OUTILS'])
+    delete env[key];
+  execFileSync(args[0], args.slice(1), { cwd, env, stdio: 'inherit' });
+}
+
+export function archiveSources(video, output) {
+  const config = ['config.h', 'config_components.h', 'config.mak'];
+  run(video, [
+    'tar',
+    'czf',
+    join(output, montage),
+    '-C',
+    join(video, 'darwin-arm64'),
+    'sources',
+    'licences',
+    '-C',
+    video,
+    ...config.map((f) => `darwin-x64/sources/${f}`),
+    ...[...config, 'ffmpeg-dll.txt', 'ffprobe-dll.txt'].map((f) => `win32-x64/sources/${f}`),
+  ]);
+  run(video, ['tar', 'tzf', join(output, montage), 'sources/ffmpeg.tar.xz', 'licences/COPYING.GPLv3', 'sources/construire.sh']);
+}
+
+export function assemble(dir, output, id, video) {
+  const temp = join(dir, '.output', 'assemblage');
+  for (const target of CIBLES) {
+    run(dir, ['bun', 'desktop/outils/assembler.ts', 'assembler', target, temp], { STUDIO_VIDEO: video });
+    run(dir, ['bun', 'desktop/outils/assembler.ts', 'archiver', temp, join(output, toolName(id, target))]);
+    rmSync(temp, { recursive: true, force: true });
+  }
+  archiveSources(video, output);
+}
+
+function notices(dir, output, tar) {
+  const source = join(output, sourceName(dir));
+  run(dir, [tar, 'tzf', source, 'ffmpeg/BUILD.gn', 'avis/COPYING.LGPLv2.1', 'link_with_loader_path.patch']);
+  const dest = join(dir, '.output/studio/licences');
+  mkdirSync(dest, { recursive: true });
+  run(dir, [tar, 'xzf', source, '-C', dest, '--strip-components=1', 'avis']);
+  const dist = join(dir, 'desktop/node_modules/electron/dist');
+  copyFileSync(join(dist, 'LICENSE'), join(dest, 'Electron.txt'));
+  copyFileSync(join(dist, 'LICENSES.chromium.html'), join(dest, 'LICENSES.chromium.txt'));
+  return dest;
+}
+
+export function verifyNotices(desktop, expected, mac) {
+  const resources = mac ? ['mac', 'mac-arm64'].map((d) => `${d}/Studio local.app/Contents/Resources`) : ['win-unpacked/resources'];
+  for (const path of resources) {
+    for (const name of ['FFmpeg.txt', 'COPYING.LGPLv2.1', 'CREDITS.chromium', 'LICENSES.chromium.txt', 'Electron.txt']) {
+      const notice = readFileSync(join(desktop, 'paquets', path, 'contenu/licences', name));
+      if (!notice.length || !notice.equals(readFileSync(join(expected, name)))) throw new Error(`Avis différent : ${name}`);
+    }
+  }
+}
+
+// Même contrôle sur le Mac de publication et le runner Windows. Extraire le lot destiné aux installations.
+export function qualify(dir, output, version) {
+  const mac = process.platform === 'darwin';
+  const desktop = join(dir, 'desktop');
+  const id = empreinteOutils(join(dir, 'scripts/acp'));
+  const archive = join(output, toolName(id, `${process.platform}-${process.arch}`));
+  const tools = join(dir, '.output', 'outils');
+  const real = { STUDIO_OUTILS_REELS: tools, CODEX_HOME: join(dir, '.output', 'codex-vide') };
+  mkdirSync(tools, { recursive: true });
+  const tar = mac ? '/usr/bin/tar' : join(process.env.SystemRoot, 'System32', 'tar.exe');
+  run(dir, [tar, '-xzf', archive, '-C', tools]);
+  const installed = JSON.parse(readFileSync(join(tools, 'outils.json'), 'utf8'));
+  if (installed.empreinte !== id || installed.cible !== `${process.platform}-${process.arch}`)
+    throw new Error('Lot incompatible avec cette application.');
+  run(dir, ['bun', 'desktop/outils/assembler.ts', 'verifier', tools]);
+  for (const sub of ['.', 'desktop', 'test/electron/temoin']) run(join(dir, sub), ['bun', 'install', '--frozen-lockfile']);
+  if (mac) for (const step of ['lint', 'check', 'test']) run(dir, ['bun', 'run', step]);
+  run(dir, ['bun', 'run', 'build']);
+  run(desktop, ['bun', 'run', 'check']);
+  run(desktop, ['bun', 'run', 'build']);
+  run(dir, ['bun', 'run', 'test:electron'], { STUDIO_PROFIL_45: '1' });
+  run(dir, ['node', '--test', 'test/electron/rendu.mjs', 'test/electron/film.mjs'], real);
+  run(desktop, ['bun', 'essai/mise-a-jour.ts'], real);
+  run(desktop, ['bun', 'run', 'build']);
+  packageApp(dir, output, version, tar);
+  run(dir, ['node', '--test', '--test-name-pattern=le vrai hôte', 'test/electron/liaison.mjs'], real);
+}
+
+export function packageApp(dir, output, version, tar) {
+  const desktop = join(dir, 'desktop');
+  const mac = process.platform === 'darwin';
+  const licenses = notices(dir, output, tar);
+  const targets = mac ? ['--mac', 'zip', 'dmg', '--arm64', '--x64'] : ['--win', 'nsis', '--x64'];
+  run(desktop, ['bun', 'run', 'electron-builder', ...targets, '--publish', 'never']);
+  verifyNotices(desktop, licenses, mac);
+  for (const name of mac ? macNames(version) : [exeName(version)]) copyFileSync(join(desktop, 'paquets', name), join(output, name));
+}
+
+if (import.meta.main) {
+  const { version } = await Bun.file('desktop/package.json').json();
+  qualify(process.cwd(), resolve(process.argv[2]), version);
+}

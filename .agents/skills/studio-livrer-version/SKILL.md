@@ -51,14 +51,32 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
   - **Pas vérifié** : ce qui demande l'app installée (notifications, dossier, mise à jour réelle, vraie production).
 - Plusieurs sujets indépendants : plusieurs PR, toutes sans changement de version.
 
-## 4. CI, fusion, Release
+## 4. CI et fusion
 
 1. `gh pr checks <n> --watch` une fois (en arrière-plan si possible), pas de boucle de `sleep`.
 2. Fusion seulement si on te l’a demandé. `gh workflow run desktop.yml --ref <branche>` vérifie
    les paquets Mac et Windows sans publier, même sur `main`.
-3. Après une publication : `gh release view coquille-v<version>` doit contenir les zip et dmg Mac
-   (arm64, x64) et l'`.exe` Windows, et `canal-coquille/coquille.json` doit annoncer cette version.
-4. Si l'installation change, mets à jour `SETUP.md`.
+3. Si l’installation change, mets à jour `SETUP.md`.
+
+## 5. Publier sur demande explicite
+
+- Sur un Mac Apple Silicon avec Git, Node, Bun 1.4.5, les outils de développement Apple et une version
+  récente de `gh` connectée avec accès en écriture au dépôt et aux Actions, lance `bun run release status`.
+  Vérifie la PR fusionnée et la réussite du workflow CI sur son commit de fusion. Aucune clé privée en local.
+- Lance `bun run release publish` depuis le dépôt officiel. Le script utilise le commit complet de la fusion
+  pour les tests, les paquets, les tags et les notes. Ne déplace pas le tag et ne substitue pas la tête de main.
+- Quand le lot d’outils signé existe, il est réutilisé. Sinon la commande demande les trois compilations FFmpeg
+  à `desktop.yml` en mode `video_seule`, puis assemble les outils localement. Pour éviter cette compilation distante,
+  `STUDIO_VIDEO` peut pointer sur les trois dossiers locaux de la recette contrôlée du même commit
+  (`darwin-arm64`, `darwin-x64`, `win32-x64`). Les sources de lecture sont rassemblées sur le Mac.
+- Le Mac teste sa mise à jour et construit les ZIP et DMG arm64 et Intel. Il prépare les brouillons GitHub.
+  Le script suit `publier.yml`, qui teste et construit Windows, vérifie les empreintes, signe dans Actions
+  puis publie les outils, l’application et enfin l’index. Ne lance pas ce workflow directement.
+- Après une interruption, vérifie le run et `bun run release status`. Pour reprendre une publication demandée
+  après échec, relance `publish`. Le dossier `~/Library/Caches/studio-release/<commit>` conserve le lot Mac
+  jusqu’à la confirmation du canal. En cas d’écart d’empreinte, arrête et compare les fichiers.
+- Après publication, vérifie les cinq paquets, les deux archives de sources dans leurs releases respectives,
+  le changelog et le canal signé avec `bun run release status` et `gh release view`.
 
 `releases/latest` doit désigner la coquille la plus récente : le README y envoie pour l'installation.
 Les releases de canal (`canal-*`) ne sont jamais « Latest ».

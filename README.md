@@ -34,6 +34,13 @@ propose les notes depuis la dernière publication. `bun run release patch` ou `b
 ouvre ou actualise la même PR brouillon sur `origin/main`. Relis les notes dans `CHANGELOG.md` et
 relance la commande si la base a changé. Aucune de ces commandes ne fusionne ni ne publie.
 
+Après fusion de la PR de release et réussite de sa CI sur `main`, lance **`bun run release publish`** sur un Mac Apple Silicon.
+La commande construit les deux versions Mac depuis le commit de fusion, même si d’autres PR sont passées depuis.
+Elle teste la mise à jour locale et conserve les paquets en cas de panne. Elle lance et suit les contrôles Windows
+et la signature dans GitHub Actions. Les sources et licences de FFmpeg accompagnent les paquets.
+En cas d’échec, vérifie `bun run release status` et relance `publish` pour cette même version.
+Voir la [procédure de livraison](.agents/skills/studio-livrer-version/SKILL.md) pour les prérequis et la reprise.
+
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 
 Le [métaprompt d’origine](Metaprompt_V8_BIS.txt) sert de référence historique. L’app utilise les fichiers de [src/public/](src/public/) pour le métaprompt et les consignes de Grok Imagine.

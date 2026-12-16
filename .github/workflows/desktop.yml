@@ -12,6 +12,10 @@ on:
         description: Refuser toute autre version de l’application
         type: string
         required: false
+      video_seule:
+        description: Compiler seulement les trois lots FFmpeg pour la préparation sur Mac
+        type: boolean
+        default: false
       mesures:
         description: Comparer la transcription à froid et hors ligne sur des sources de test
         type: boolean
@@ -102,7 +106,7 @@ jobs:
   outils:
     # Outils IA (Node, Claude Code, Codex, Grok Build) : publiés une fois par empreinte de scripts/acp/bun.lock.
     needs: [version, video]
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !inputs.video_seule && !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -158,7 +162,7 @@ jobs:
   paquets:
     needs: [version, outils]
     # Essai natif sur Mac arm64 et Windows x64.
-    if: ${{ !failure() && !cancelled() }}
+    if: ${{ !inputs.video_seule && !failure() && !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
