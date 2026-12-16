@@ -1502,7 +1502,7 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
         window.requests.push(message);
         const { essai } = message;
         reply({
-          info: { desc: 'Qui ?', author: 'studio', duration: 2 },
+          info: { desc: 'Qui ?', author: 'studio', duration: 2, son: { id: '876', titre: 'Son original', artiste: 'studio' } },
           subs: essai ? [] : subs,
           video: { index: essai, total: 3 },
         });
@@ -1525,6 +1525,7 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
   await automatic.click();
   await page.getByRole('button', { name: 'Récupérer', exact: true }).click();
   await page.locator('#cTr').waitFor();
+  await page.waitForFunction(async () => (await window.studio.stockage.lire('musiques')).musiques?.imports.length === 1);
   assert.deepEqual(await page.evaluate(() => window.requests), [
     { agent: 'tiktok', url, essai: 0 },
     { agent: 'tiktok', url, essai: 1 },

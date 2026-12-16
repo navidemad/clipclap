@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bibliotheque, catalogue, conseils, lienSon } from '../src/lib/musiques';
+import { bibliotheque, catalogue, conseils, lienSon, retenirSon, sonImporte } from '../src/lib/musiques';
 
 test('une restauration garde les favoris et le choix de chaque film sans accepter un titre inconnu', () => {
   const [a, b] = catalogue;
@@ -16,4 +16,16 @@ test('les trois suggestions doivent désigner des morceaux différents et une sc
     propositions[0] = { index: 0, scene: 2, raison: 'La rupture', ...invalide };
     expect(lire).toThrow();
   }
+});
+test('réimporter un son garde son favori, deux sons originaux homonymes restent distincts', () => {
+  const liste = bibliotheque();
+  const son = { id: '123', titre: 'Son original', artiste: 'Jean' };
+  retenirSon(liste, son);
+  liste.favoris.push(sonImporte(son).id);
+  retenirSon(liste, { ...son, id: '456' });
+  retenirSon(liste, { ...son, artiste: 'Jeanne' });
+  expect(bibliotheque(liste).imports.map((s) => s.artiste)).toEqual(['Jeanne', 'Jean']);
+  expect(bibliotheque(liste).favoris).toEqual(['tt:123']);
+  expect(lienSon(sonImporte(son))).toBe('https://www.tiktok.com/music/-123');
+  expect(bibliotheque({ imports: [null, { ...son, id: '../' }] }).imports).toEqual([]);
 });

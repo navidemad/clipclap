@@ -1,7 +1,13 @@
 import { acp } from './acp';
 import { readCaptions, type SourceCue } from './captions';
 
+export interface SonTikTok {
+  titre: string;
+  artiste: string;
+  id: string;
+}
 export interface TikTokInfo {
+  son?: SonTikTok;
   desc: string;
   author: string;
   duration: number;

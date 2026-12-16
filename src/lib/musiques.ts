@@ -1,6 +1,7 @@
 import { acp } from './acp';
 import { repliques, type Scene } from './parse';
 import { writingTask } from './settings.svelte';
+import type { SonTikTok } from './tiktok';
 
 export interface Son {
   id: string;
@@ -42,15 +43,40 @@ const selection: Record<string, string[]> = {
 export const catalogue: Son[] = Object.entries(selection).flatMap(([ambiance, titres]) =>
   titres.map((titre) => ({ id: titre, titre, ambiance })),
 );
+export function sonImporte(son: SonTikTok): Son {
+  const titre = [son.titre, son.artiste].filter(Boolean).join(' — ');
+  return { id: son.id ? 'tt:' + son.id : 'nom:' + titre.toLowerCase(), titre, ambiance: 'Imports TikTok' };
+}
+export function retenirSon(liste: Bibliotheque, son: SonTikTok) {
+  const cle = sonImporte(son).id;
+  liste.imports = [son, ...liste.imports.filter((s) => sonImporte(s).id !== cle)];
+}
 export const lienSon = (son: Son) =>
-  `https://www.tiktok.com/search?q=${encodeURIComponent(son.titre.replace(' (Kamin)', '').replace(' — ', ' '))}`;
+  /^tt:\d{1,22}$/.test(son.id)
+    ? `https://www.tiktok.com/music/-${son.id.slice(3)}`
+    : `https://www.tiktok.com/search?q=${encodeURIComponent(son.titre.replace(' (Kamin)', '').replace(' — ', ' '))}`;
 export interface Bibliotheque {
+  imports: SonTikTok[];
   favoris: string[];
   films: Record<string, string>;
 }
 export function bibliotheque(data?: Partial<Bibliotheque> | null): Bibliotheque {
-  const ids = new Set(catalogue.map((s) => s.id));
+  const imports = Array.isArray(data?.imports)
+    ? data.imports.filter(
+        (s) =>
+          typeof s?.titre === 'string' &&
+          s.titre.trim() &&
+          s.titre.length <= 120 &&
+          typeof s.artiste === 'string' &&
+          s.artiste.length <= 80 &&
+          typeof s.id === 'string' &&
+          /^\d{0,22}$/.test(s.id),
+      )
+    : [];
+  const uniques = [...new Map(imports.map((s) => [sonImporte(s).id, s])).values()];
+  const ids = new Set([...catalogue, ...uniques.map(sonImporte)].map((s) => s.id));
   return {
+    imports: uniques,
     favoris: Array.isArray(data?.favoris) ? data.favoris.filter((id) => ids.has(id)) : [],
     films: Object.fromEntries(Object.entries(data?.films ?? {}).filter(([, id]) => ids.has(id))),
   };

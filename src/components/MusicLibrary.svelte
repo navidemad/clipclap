@@ -1,5 +1,15 @@
 <script lang="ts">
-import { bibliotheque, type Conseil, catalogue, lienSon, lireMusiques, modifierMusiques, recommander, type Son } from '@/lib/musiques';
+import {
+  bibliotheque,
+  type Conseil,
+  catalogue,
+  lienSon,
+  lireMusiques,
+  modifierMusiques,
+  recommander,
+  type Son,
+  sonImporte,
+} from '@/lib/musiques';
 import { production } from '@/lib/production.svelte';
 import { field, fieldInline, hint } from './ui';
 import Button from './ui/Button.svelte';
@@ -15,7 +25,7 @@ let attente = $state(false);
 let demande = $state<AbortController>();
 let avis = $state<Conseil[]>([]);
 const film = $derived(demo ? 'demo' : production.pkg?.id);
-const sons = $derived(catalogue);
+const sons = $derived([...liste.imports.map(sonImporte), ...catalogue]);
 const choix = $derived(sons.find((s) => film && liste.films[film] === s.id));
 const visibles = $derived(
   filtre === 'Conseils'
@@ -66,7 +76,7 @@ async function conseiller() {
   demande = controle;
   erreur = '';
   try {
-    const result = await recommander(production.timeline, sons, controle.signal);
+    const result = await recommander(production.timeline, [...catalogue, ...liste.imports.slice(0, 50).map(sonImporte)], controle.signal);
     if (!controle.signal.aborted) {
       avis = result;
       filtre = 'Conseils';
@@ -101,7 +111,7 @@ function arreter() {
     {#if !demo}
       <div class="flex items-center gap-3">
         {#if demande}<Button size="sm" onclick={arreter}>Arrêter</Button><span aria-live="polite">ChatGPT choisit trois titres…</span>
-        {:else}<Button size="sm" onclick={conseiller}>Demander 3 idées à ChatGPT</Button><p class={hint}>Envoie les titres, les scènes et les répliques à ChatGPT.</p>{/if}
+        {:else}<Button size="sm" onclick={conseiller}>Demander 3 idées à ChatGPT</Button><p class={hint}>Envoie le catalogue, les 50 derniers sons importés (titres et artistes), les scènes et les répliques à ChatGPT.</p>{/if}
       </div>
     {/if}
     {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
