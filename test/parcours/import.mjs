@@ -604,6 +604,14 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
   await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:9' || document.activeElement?.id === 'action-img:9');
   const shot = strip.getByRole('button', { pressed: true });
   assert.match(await shot.getAttribute('aria-label'), /^Scène 9,/);
+  assert.match(await shot.innerText(), /échec/i);
+  assert.ok(await shot.locator('.badge svg').count());
+  await page.getByRole('button', { name: 'À régler (1)', exact: true }).press('Enter', { timeout: 3000 });
+  assert.equal(await strip.getByRole('button').count(), 1);
+  await shot.press('Home');
+  assert.match(await shot.getAttribute('aria-label'), /^Scène 9,/);
+  await page.getByRole('button', { name: 'Toutes (12)' }).click();
+  assert.equal(await strip.getByRole('button').count(), 12);
   const retry = 'Réessayer l’image 9';
   assert.equal(await page.locator('[aria-label="À régler"]').getByRole('button', { name: retry }).count(), 1);
   assert.equal(await page.locator('#detail').getByRole('button', { name: 'Réessayer · Image de départ, scène 9' }).count(), 1);

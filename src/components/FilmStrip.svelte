@@ -2,6 +2,7 @@
 import { STATES, type StateKey } from '@/lib/states';
 import { durationLabel } from '@/lib/text';
 import { tooltip } from './tooltip';
+import { segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
@@ -16,8 +17,15 @@ interface Shot {
   warning?: boolean;
 }
 
-let { shots, selected = $bindable(), montage }: { shots: Shot[]; selected: number; montage: boolean } = $props();
+let { shots: all, selected = $bindable(), montage }: { shots: Shot[]; selected: number; montage: boolean } = $props();
 
+const issues = $derived(all.filter((s) => [s.img, s.vid].some((key) => ['err', 'late', 'unfound', 'blocked'].includes(key))));
+let filtered = $state(false);
+const onlyIssues = $derived(filtered && issues.some((s) => s.n === selected));
+const shots = $derived(onlyIssues ? issues : all);
+$effect(() => {
+  if (filtered && !onlyIssues) filtered = false;
+});
 const stripId = $props.id();
 let strip: HTMLDivElement;
 let available = $state(0);
@@ -59,6 +67,13 @@ function arrows(event: KeyboardEvent) {
 }
 </script>
 
+ {#if all.length>6 && !montage}
+  <div class="{segmentGroup} justify-self-start" role="group" aria-label="Filtrer les scènes">
+    <button type="button" class={segment} aria-pressed={!onlyIssues} onclick={()=>filtered=false}>Toutes ({all.length})</button>
+    <button type="button" class={segment} aria-pressed={onlyIssues} disabled={!issues.length} title={!issues.length?'Aucune scène à régler':undefined}
+      onclick={()=>{if(!issues.some(s=>s.n===selected))selected=issues[0].n;filtered=true}}>À régler ({issues.length})</button>
+  </div>
+{/if}
 {#if available && content + 8 > available}
   <div class="flex items-center justify-between gap-2">
     <Button size="sm" disabled={current <= 0} title={current <= 0 ? 'Début du film' : undefined} onclick={() => move(-1)}>← Précédente</Button>
