@@ -75,7 +75,8 @@ $effect(() => {
 // Une demande partie sans résultat reçu : la retrouver passe avant toute nouvelle génération
 const late = $derived(J.find((j) => production.awaitingResult(j)));
 let historyJob = $state<Job>();
-let sel = $state(1);
+// App recrée la vue par film. La sélection manuelle reste prioritaire après une récupération.
+let sel = $derived(late?.n ?? P?.scenes[0]?.n ?? 1);
 let tiktok = $state(false);
 $effect(() => {
   if (P && !P.scenes.some((s) => s.n === sel)) sel = P.scenes[0]?.n ?? 1;
@@ -88,6 +89,7 @@ const pill = (id: string) => {
   const s = j ? production.st(j) : undefined;
   return stateOf(!!j, !!j && !!production.ready[j.out], s?.st, s?.pendingResult);
 };
+let review = $state<QualityReview>();
 const quality = new Quality();
 const dialogues = new Dialogues();
 const clips = $derived(
@@ -155,7 +157,7 @@ function show(j: Job) {
 
 {#if P}
   {#if historyJob}<TakeHistory job={historyJob} onclose={()=>historyJob=undefined}/>{/if}
-  <ProduceStatus {rendu} {d1} {d3} {late} {problems} {reviewed} {onview} onshow={show} onselect={(n) => (sel = n)}>
+  <ProduceStatus {rendu} {d1} {d3} {late} {problems} {reviewed} onquality={() => review?.open()} {onview} onshow={show} onselect={(n) => (sel = n)}>
     <ProblemList {late} {problems} onshow={show} />
   </ProduceStatus>
   {#key P.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
@@ -197,7 +199,7 @@ function show(j: Job) {
   {/key}
   {#if reviewed.some(c=>c.url)}
     {#key P.id}
-      <QualityReview {dialogues} clips={reviewed} onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
+      <QualityReview bind:this={review} {dialogues} clips={reviewed} onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
     {/key}
   {/if}
     </section>

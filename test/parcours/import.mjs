@@ -1376,7 +1376,7 @@ test('le personnage par défaut laisse la demande à portée de clavier, les aut
   assert.equal(await choices.nth(1).getAttribute('aria-pressed'), 'true');
 });
 
-test('une copie vidéo absente laisse les trois issues visibles sans renvoyer de demande', async (page) => {
+test('une copie vidéo absente laisse la relance payante au second plan sans renvoyer de demande', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
   await page.evaluate(async () => {
@@ -1395,7 +1395,10 @@ test('une copie vidéo absente laisse les trois issues visibles sans renvoyer de
   await page.getByRole('button', { name: /^Récupérer : Vidéo/ }).click();
   await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
   await page.getByRole('button', { name: 'Ajouter le fichier à la main' }).waitFor();
-  await page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ }).click();
+  const paid = page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ });
+  assert.equal(await paid.isVisible(), false);
+  await page.getByText('Créer une autre vidéo · 1 génération de plus').click();
+  await paid.click();
   await page.getByRole('dialog', { name: 'Nouvelle génération' }).waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'grok', collect: 'initiale' }]);
@@ -1446,7 +1449,20 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const top = page.getByRole('region', { name: 'Avancement' });
   await top.getByText('Image de départ, scène 3', { exact: true }).waitFor();
-  const resume = top.getByRole('button', { name: 'Reprendre la création des images' });
+  const shortcut = page.locator('#detail').getByRole('button', { name: /Voir la récupération/ });
+  await shortcut.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'recover-vid:2');
+  const choose = page.waitForEvent('filechooser');
+  await page
+    .locator('#detail')
+    .getByRole('button', { name: /Ajouter un fichier.*Vidéo/ })
+    .click();
+  const picker = await choose;
+  assert.equal(await picker.element().getAttribute('accept'), 'video/*');
+  await picker.setFiles([]);
+  await top.getByText('Terminer les images').click();
+  const resume = top.getByRole('button', { name: 'Abandonner la demande pour créer l’image' });
   await resume.click();
   await page.keyboard.press('Escape');
   await top.getByText('Réessayer la récupération').waitFor();

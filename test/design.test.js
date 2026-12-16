@@ -392,13 +392,14 @@ describe('Importer : le texte collé reste sous les yeux', () => {
 });
 
 describe('Produire : le bouton principal suit la décision à prendre', () => {
-  test("une demande à récupérer passe avant le bouton de l'étape : jamais les deux en bleu", () => {
-    // Sinon le bouton bleu invite à générer une vidéo qui existe peut-être déjà
+  test("une demande à récupérer passe avant le bouton de l'étape : jamais deux actions principales", () => {
+    // Sinon le bouton principal invite à générer une vidéo qui existe peut-être déjà
     const bar = read('src/components/produce/ProduceStatus.svelte');
     expect(bar).toContain('aria-label="Avancement"');
     expect(bar.indexOf('{:else if late}')).toBeGreaterThan(-1);
     expect(bar.indexOf('{:else if late}')).toBeLessThan(bar.indexOf('onclick={next.run}'));
-    expect(bar.match(/<Button variant="primary"/g)).toHaveLength(2);
+    // Récupération initiale, nouvel essai après échec ou démarrage de l’étape.
+    expect(bar.match(/<Button[^>]*variant="primary"/g)).toHaveLength(3);
     // Les autres blocs de l'écran n'ajoutent pas une seconde action principale
     const others = files.filter(
       (f) => f.name === 'ProduceView.svelte' || (f.name.startsWith('produce/') && f.name !== 'produce/ProduceStatus.svelte'),
