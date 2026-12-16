@@ -72,8 +72,8 @@
     await wait(1000);
   }
   /** Production à mi-chemin : planches et scène 1 prêtes, vidéo 2 non reçue à temps, image 3 en échec, vidéo 3 qui l'attend */
-  async function seedProduction() {
-    await importFixture('conforme');
+  async function seedProduction({ importer = true } = {}) {
+    if (importer) await importFixture('conforme');
     const charCards = [...document.querySelector('#tChars').closest('section').querySelectorAll('article > button')];
     drop(charCards[0], await image('Planche|Maëlle', '#c2335a', '#5b1029'));
     await wait(400);

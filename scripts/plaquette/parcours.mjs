@@ -1,0 +1,169 @@
+import { readFileSync } from 'node:fs';
+
+const fixture = (nom) => readFileSync(`test/fixtures/${nom}.md`, 'utf8');
+
+export async function parcours(page, photo) {
+  const bouton = (name) => page.getByRole('button', { name, exact: typeof name === 'string' });
+  const clic = (name) => bouton(name).click();
+  const fermer = async () => {
+    await page.keyboard.press('Escape');
+    await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+  };
+  async function dialogue(action, id, titre, composant) {
+    await clic(action);
+    await photo(id, titre, composant, 'dialog[open]');
+    await fermer();
+  }
+  const accueil = () => page.goto('http://127.0.0.1/studio.html');
+  await accueil();
+  await photo('S01', 'Nouveau projet', 'CreateView', '#tHero');
+  await clic('Partir d’une transcription');
+  await page.locator('#cTr').fill('Tu as vraiment joué tout ça ? Mais… tes mains ne touchent plus le piano !');
+  await photo('S02', 'Transcription manuelle', 'create/Transcript', '#cTr');
+  await page.locator('[aria-label="Styles de personnages"] button').first().click();
+  await photo('S03', 'Choix du personnage', 'CharacterLibrary', '[aria-label="Personnage choisi"]', 'section');
+  await dialogue('Voir le détail', 'S04', 'Planche de référence', 'CharacterLibrary');
+  await dialogue('Décrire mon personnage', 'A01', 'Description libre', 'Adaptation');
+
+  await page.evaluate(async (concepts) => {
+    const video = await studioDemo.video();
+    const frames = await Promise.all(
+      Array.from({ length: 6 }, async (_, i) => {
+        const fichier = await studioDemo.image(String(i + 1));
+        const data = await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.readAsDataURL(fichier);
+        });
+        return { t: i / 3, data };
+      }),
+    );
+    const base = { at: Date.now(), transcript: 'Bravo ! Mais comment le piano joue-t-il encore tout seul ?', frames, duration: 2 };
+    const projet = (id, desc, reponse) => [
+      [
+        'state',
+        `draft:${id}`,
+        {
+          ...base,
+          id,
+          desc,
+          phase: id,
+          turns: reponse
+            ? [
+                { who: 'me', text: 'Adapte cette histoire.' },
+                { who: 'claude', text: reponse },
+              ]
+            : [],
+        },
+      ],
+      ['media', `draft:${id}:video`, video],
+    ];
+    return window.enregistrer([
+      ...projet('source', 'Le concert'),
+      ...projet('concepts', 'Trois idées', concepts),
+      ...projet(
+        'chat',
+        'Le piano fantôme',
+        '## Le piano fantôme\nUne pêche donne son premier concert. Un citron lui offre des fleurs. Elle lève les mains pour les prendre… et la musique continue.',
+      ),
+    ]);
+  }, fixture('concepts'));
+  await accueil();
+  await clic(/^Le concert/);
+  await photo('A02', 'Vidéo et images clés', 'create/SourcePanel', 'main video');
+  await clic(/^Trois idées/);
+  await photo('A03', 'Choix du concept', 'create/Proposal', '#turns');
+  await clic(/^Le piano fantôme/);
+  await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
+
+  await clic('Nouveau projet');
+  await clic('Importer un package');
+  await photo('I01', 'Import du texte', 'ImportDialog', '#importText');
+  await page.locator('#importText').fill('La robe volée');
+  await clic('Analyser le texte');
+  await photo('I02', 'Texte refusé', 'ImportDialog', '#importErr');
+  await page.locator('#importText').fill(fixture('conforme'));
+  await clic('Analyser le texte');
+  await photo('I03', 'Vérification du package', 'ImportDialog', '[aria-label="Aperçu du package"]');
+  await clic('Importer ce package');
+  await photo('I04', 'Début de production', 'ProduceView', '#tChars');
+
+  const film = await page.evaluate(() => studioDemo.seedProduction({ importer: false }));
+  await photo('P01', 'Vidéo à récupérer', 'produce/ProduceStatus', bouton(/^Récupérer : Vidéo/));
+  await page.locator('summary').filter({ hasText: 'À régler' }).click();
+  await photo('P02', 'Blocages et reprises', 'produce/ProblemList', page.locator('details[open] summary').filter({ hasText: 'À régler' }));
+  await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
+  await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
+  await dialogue(/terminée 2 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
+  await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
+  await dialogue('Régler la miniature', 'P07', 'Édition de la miniature', 'ThumbnailEditor');
+
+  await page.evaluate(async (id) => {
+    const prise = `take:${crypto.randomUUID()}:scene:1`;
+    const video = await studioDemo.video('#357260', '#102039');
+    return window.enregistrer([
+      ['media', `${id}:${prise}`, await studioDemo.image('Première prise', '#dda450', '#643102')],
+      ['media', `${id}:scene:3`, await studioDemo.image('Scène 3')],
+      ['media', `${id}:video:2`, video],
+      ['media', `${id}:video:3`, video],
+      ['media', `${id}:mini`, await studioDemo.image('La robe|volée')],
+      ['state', id, { jobs: {}, takes: [prise], imagesApproved: true }],
+    ]);
+  }, film);
+  await accueil();
+  await clic(/^La Robe Volée/);
+  await photo('M01', 'Montage du film', 'ProduceView', page.locator('[aria-current=step]').filter({ hasText: 'Montage' }));
+  await dialogue(/^Voir les prises/, 'P08', 'Historique des prises', 'TakeHistory');
+  await clic('Comparer une variante');
+  await page.locator('dialog[open] input[type=file]').evaluate(async (input) => {
+    const data = new DataTransfer();
+    data.items.add(await studioDemo.image('Variante', '#259984', '#213343'));
+    input.files = data.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await photo('Q01', 'Comparaison des images', 'CompareImages', bouton('Utiliser la variante'));
+  await fermer();
+  await clic('Contrôle qualité');
+  for (const [id, onglet] of [
+    ['Q02', 'Scènes'],
+    ['Q03', 'Raccords'],
+    ['Q04', 'Dialogues'],
+  ]) {
+    await clic(onglet);
+    await photo(id, `Contrôle · ${onglet}`, 'QualityReview', page.locator('dialog[open] [aria-pressed=true]').filter({ hasText: onglet }));
+  }
+  await fermer();
+  await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
+  await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
+  await dialogue('Musique et sous-titres', 'M03', 'Mixage et texte', 'MixEditor');
+  await clic('Aperçu TikTok');
+  await photo('M04', 'Lecture sur TikTok', 'TikTokPreview', '#tTik');
+  await clic('La miniature');
+  await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');
+  await fermer();
+  const actions = /^Actions pour La Robe/;
+  await clic(actions);
+  await photo('F01', 'Actions du projet', 'ProjectRow', ':popover-open');
+  await dialogue('Renommer', 'F02', 'Renommer le projet', 'Sidebar');
+  await clic(actions);
+  await dialogue('Supprimer', 'F03', 'Confirmation de suppression', 'Sidebar');
+  await clic('Réglages');
+  await photo('R01', 'Réglages', 'SettingsView', '#tWriters');
+  await page.locator('summary').filter({ hasText: 'Avancé' }).click();
+  await photo('R02', 'Options avancées', 'SettingsView', '#tTech', 'section');
+  await clic('Personnalisé');
+  await photo('R03', 'Choix des modèles', 'SettingsView', bouton(/Actualiser les modèles/));
+  await page
+    .locator('input[accept=".studio-local"]')
+    .setInputFiles({ name: 'exemple.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
+  await photo('R04', 'Sauvegarde illisible', 'StudioTransfer', 'dialog[open] [role=alert]');
+  await fermer();
+  await clic('Dépannage et journal');
+  await photo('D01', 'Dépannage et comptes', 'HelpView', '#titreBureau');
+  await page.evaluate(() => window.etatOutils({ etat: 'installation', progression: 57 }));
+  await photo('D02', 'Installation des outils', 'HelpView', page.getByText(/installation des outils IA et de montage à 57/i));
+  await clic(/^Erreurs /);
+  await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
+  await page.goto('http://127.0.0.1/kit.html');
+  await photo('D04', 'Kit de composants', 'Kit', '#kColors');
+}

@@ -50,3 +50,19 @@ un profil vierge.
 L'aperçu ne pilote rien : liaison locale (IA, TikTok), téléchargements, dossier de sortie, notifications
 et permissions ne font rien. Ce qui en dépend se vérifie dans l'app (`bun run app` ouvre le studio dans la coquille
 Electron, `bun run test:electron` le contrôle) et se signale sinon en « Pas vérifié » dans la PR.
+
+## Exporter le parcours pour une revue UX, UI ou DX
+
+Après `bun install --frozen-lockfile`, installe Chromium une fois avec `bunx playwright install chromium`.
+Lance `bun run plaquette` à la racine. Le script reconstruit le Studio et remplace
+`.output/plaquette/` après réussite. Garde tes annotations ailleurs.
+Les deux profils Playwright sont jetables. Les requêtes HTTP de la page sont interceptées et le pont,
+les médias, les échanges IA et l’état du disque sont simulés.
+
+Dans `manifest.json`, chaque référence donne le composant principal et, pour chaque largeur (1 440 et 1 180 px),
+le PNG et la représentation accessible Playwright (`.aria.yml`, page ou dialogue actif).
+La fenêtre mesure 1 000 px de haut. Les pages longues sont entières, les dialogues et les sections ciblées sont cadrés.
+Les fenêtres du système, les états transitoires et les services réels restent à vérifier séparément.
+
+Pour ajouter une vue, reproduis son état dans `scripts/plaquette/parcours.mjs`, donne à `photo` une référence
+inédite, le titre, le composant et un repère visible propre à cet état. Garde les anciennes références stables.
