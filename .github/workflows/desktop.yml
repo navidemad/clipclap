@@ -191,6 +191,13 @@ jobs:
       - name: Construire le contenu du studio
         run: bun run build
       - run: bun install --frozen-lockfile --cwd desktop
+      - name: Vérifier que l’application demandera le lot d’outils construit sous Linux
+        env:
+          EMPREINTE: ${{ needs.outils.outputs.empreinte }}
+        run: |
+          locale=$(bun desktop/outils/assembler.ts empreinte)
+          echo "Empreinte de l’application $locale, empreinte du lot $EMPREINTE"
+          test "$locale" = "$EMPREINTE"
       - name: Relire un profil Electron 45 et tester la fermeture sous charge
         env:
           STUDIO_PROFIL_45: '1'
