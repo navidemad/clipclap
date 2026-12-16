@@ -74,6 +74,8 @@
   --text-2xl: 32px;
   --text-3xl: 44px;
 
+  /* Rayons : 4 (coche), 8, 10, 14 ; `card` 12 et `control` 8 pour les deux rôles nommés */
+  --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;

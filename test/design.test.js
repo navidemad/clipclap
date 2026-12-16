@@ -20,6 +20,91 @@ const hits = (re, keep = () => true) =>
 const PHONE = 'PhonePreview.svelte';
 const outsidePhone = (name) => name !== PHONE;
 
+// Les primitives, les états et les points d'entrée portent aussi des classes : un `text-red-400` et des
+// `bg-white/5` y sont restés longtemps parce que les lois ne lisaient que le premier niveau de src/components.
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.(svelte|ts)$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+  );
+const styled = ['src/components', 'src/lib', 'src/entrypoints']
+  .flatMap(walk)
+  .filter((p) => !p.endsWith(`/${PHONE}`))
+  .map((path) => ({ path, text: read(path) }));
+/** Occurrences dans tout ce qui porte des classes, sous la forme « chemin  texte » */
+const everywhere = (re, keep = () => true) => [
+  ...new Set(styled.flatMap(({ path, text }) => [...text.matchAll(re)].filter((m) => keep(m, path)).map((m) => `${path}  ${m[0]}`))),
+];
+
+describe('système de design : les lois valent partout, primitives comprises', () => {
+  const COLOR =
+    /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|accent|caret|divide|shadow)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?:\/\d+)?/g;
+  test('aucune couleur Tailwind fixe ni hex dans une primitive, un état ou un point d’entrée', () => {
+    expect(everywhere(COLOR, (m) => !/^backdrop:bg-black\/\d+$/.test(m[0]))).toEqual([]);
+    expect(
+      everywhere(
+        /#[0-9a-fA-F]{6}\b|\b(?:rgba?|hsla?|oklch)\(/g,
+        (_, path) => path.startsWith('src/components/ui/') || path === 'src/lib/states.ts',
+      ),
+    ).toEqual([]);
+  });
+  test('un rayon vient de l’échelle du thème, jamais d’une valeur écrite sur place', () => {
+    // Un coin de 26 px ici, de 4 px là : l'interface cesse de paraître d'une seule main
+    const RADIUS = /(?<![\w-])(?:[\w-]+:)*rounded(?:-(?:[trblse]{1,2}))?(?:-([\w.[\]]+))?(?![\w-])/g;
+    const scale = ['xs', 'sm', 'md', 'lg', 'card', 'control', '2xl', 'full', 'none'];
+    expect(everywhere(RADIUS, (m) => m[1] !== undefined && !scale.includes(m[1]))).toEqual([]);
+  });
+  test('une valeur entre crochets ne sert qu’à la mise en page', () => {
+    // Largeurs, hauteurs et grilles dépendent de l'écran ; couleur, texte, rayon, ombre et espacement viennent du thème
+    const ARBITRARY = /(?<![\w-])(?:[\w-]+:)*([a-z][a-z-]*?)-\[[^\]]+\]/g;
+    const layout =
+      /^(?:w|h|size|min-w|max-w|min-h|max-h|grid-cols|grid-rows|col-span|aspect|object|inset|top|left|right|bottom|basis|translate-[xy]|min|max|group-has|has|z)$/;
+    expect(everywhere(ARBITRARY, (m) => !layout.test(m[1]))).toEqual([]);
+  });
+  test('un écran ne passe à une primitive que du placement', () => {
+    // Button accepte `class` pour se ranger dans une grille ; y glisser une couleur ou une hauteur recréerait un second bouton
+    const placement =
+      /^(?:m[lrxytb]?-auto|shrink-0|grow|flex-1|min-w-0|w-full|(?:justify-|place-)?self-[a-z]+|(?:col|row)-(?:span|start|end)-\d+|order-\d+)$/;
+    const passed = styled.flatMap(({ path, text }) =>
+      [...text.matchAll(/<(Button|FileButton|Switch|StatusBadge)\b[^>]*?\sclass="([^"]*)"/g)].flatMap((m) =>
+        m[2]
+          .split(/\s+/)
+          .filter((c) => c && !placement.test(c))
+          .map((c) => `${path}  <${m[1]}> ${c}`),
+      ),
+    );
+    expect(passed).toEqual([]);
+    expect(everywhere(/<(?:Button|FileButton|Switch|StatusBadge)\b[^>]*?\sclass=\{/g)).toEqual([]);
+  });
+  test('une action est un Button : aucun contrôle recomposé à la main hors de ui/', () => {
+    // Deux boutons ont coexisté (40 px et 44 px, deux fonds) : chaque écran choisissait le sien
+    expect(read('src/components/ui.ts')).not.toMatch(/export const btn/);
+    const handmade = styled
+      .filter(({ path }) => !path.startsWith('src/components/ui/'))
+      .flatMap(({ path, text }) =>
+        [...text.matchAll(/<(button|label|summary|a)\b[^>]*?\sclass="([^"]*)"/g)]
+          // Un choix à cocher (aria-pressed) est un état, pas une action
+          .filter(
+            (m) =>
+              !/aria-(?:pressed|checked)/.test(
+                text
+                  .slice(m.index, m.index + 600)
+                  .split('\n\n')[0]
+                  .split(/>\s*\n/)[0],
+              ),
+          )
+          .filter(
+            (m) =>
+              /(?<![\w-])bg-drama(?![\w-])/.test(m[2]) ||
+              (/(?<![\w-])(?:min-h-(?:9|10|11)|h-(?:9|10|11))(?![\w-])/.test(m[2]) &&
+                /(?<![\w-])border-border-(?:strong|subtle)(?![\w-])/.test(m[2]) &&
+                /(?<![\w-])px-\d/.test(m[2])),
+          )
+          .map((m) => `${path}  <${m[1]}> ${m[2].slice(0, 70)}`),
+      );
+    expect(handmade).toEqual([]);
+  });
+});
+
 describe('couleurs (DESIGN.md, section 2)', () => {
   const NAMED =
     /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|accent|caret|divide|shadow)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?:\/\d+)?/g;

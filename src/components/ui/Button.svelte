@@ -5,7 +5,7 @@ import type { HTMLButtonAttributes } from 'svelte/elements';
 const variants = {
   primary: 'bg-drama hover:brightness-110 text-on-accent font-semibold',
   secondary: 'bg-card hover:bg-card-hover border border-border-strong text-fg',
-  ghost: 'bg-transparent hover:bg-white/6 text-fg-muted hover:text-fg',
+  ghost: 'bg-transparent hover:bg-fg/6 text-fg-muted hover:text-fg',
   danger: 'bg-card hover:bg-danger-soft border border-border-strong text-danger',
   'danger-ghost': 'bg-transparent hover:bg-danger/12 text-danger hover:text-danger-fg',
 };

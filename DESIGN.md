@@ -226,6 +226,22 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 | `renderMd()` pour le texte de Claude | `{@html}` sur du texte venu d'ailleurs |
 | Grille fixe pour 1180 px et plus | Points de rupture mobiles (`sm:`, `md:`) |
 
+### Lois vérifiées par les tests
+
+`test/theme.test.js` et `test/design.test.js` échouent si l'une de ces lois est enfreinte, dans un écran comme dans
+une primitive (`src/components/ui/`), un état (`src/lib/states.ts`) ou un point d'entrée :
+
+| Loi | Pourquoi |
+|---|---|
+| Un rôle, un jeton ; chaque jeton a son rôle ici et sa pastille au Kit | deux noms pour un rôle : régler l'un oublie l'autre |
+| Une classe de couleur nomme un jeton ; ni couleur Tailwind fixe, ni hex | une couleur en dur échappe au test de contraste |
+| Un rayon vient de l'échelle : `xs` 4, `sm` 8, `md` 10, `lg` 14, `card` 12, `control` 8, `2xl` (dialogues), `full` | des coins de toutes tailles donnent une interface de plusieurs mains |
+| Une valeur entre crochets ne sert qu'à la mise en page (largeur, hauteur, grille, proportion) | couleur, texte, rayon, ombre et espacement se règlent dans le thème |
+| Une action est un `Button` ; aucun bouton recomposé à la main hors de `ui/` | deux boutons de 40 et 44 px ont coexisté |
+| Un écran ne passe à une primitive que du placement (`ml-auto`, `shrink-0`, `justify-self-start`…) | un `class` libre recrée des variantes cachées |
+
+Une exception se décide ici d'abord, puis dans le test, avec sa raison.
+
 ## 10. Guide pour un agent
 
 Avant d'écrire une interface, relis les sections 2, 4 et 8, puis :
