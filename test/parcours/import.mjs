@@ -514,6 +514,22 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   }
 });
 
+test('le titre et les étapes restent visibles quand le film défile, sans masquer la scène choisie', async (page) => {
+  await importFilm(page, film);
+  // Aller au film comme « Revoir » ou une ancre : la page défile sous le bandeau.
+  await page.evaluate(() => document.getElementById('tFilm').scrollIntoView({ block: 'start' }));
+  assert.ok((await page.evaluate(() => window.scrollY)) > 0, 'la page doit avoir défilé');
+  const band = await page.locator('main > header').boundingBox();
+  assert.equal(Math.round(band.y), 0);
+  const bottom = band.y + band.height;
+  assert.match(await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').innerText(), /Production/);
+  assert.ok(await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).isVisible());
+  for (const target of ['#tFilm', '#detail']) {
+    const box = await page.locator(target).boundingBox();
+    assert.ok(box.y >= bottom, `${target} commence à ${box.y}, sous le bandeau qui finit à ${bottom}`);
+  }
+});
+
 test('la progression d’un film ne fait pas croire qu’un autre brouillon a déjà été produit', async (page) => {
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });

@@ -31,7 +31,7 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
 <!-- Inspecteur de la scène : il suit la page tant que la frise est à l'écran -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier sur les petites hauteurs) -->
 <section id="detail" aria-label="Inspecteur de la scène {scene.n}" tabindex="0"
-  class="{card} sticky top-4 col-start-2 row-span-3 row-start-1 grid max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto">
+  class="{card} sticky top-[calc(var(--bandeau,0px)+1rem)] col-start-2 row-span-3 row-start-1 grid max-h-[calc(100dvh-var(--bandeau,0px)-2rem)] gap-3 overflow-y-auto">
   <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
     <h2 id="tScene" class="text-lg font-semibold">Scène {scene.n} : {scene.title}</h2>
     <span class="rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold">{durationLabel(scene.dur)}</span>
