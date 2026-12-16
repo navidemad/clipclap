@@ -42,7 +42,7 @@ import QualityReview from './QualityReview.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
-import { card, dialogActions, field, fieldInline, hint, label, segment, segmentGroup } from './ui';
+import { card, dialogActions, field, fieldInline, hint, label, sectionHead, segment, segmentGroup } from './ui';
 import StatusBadge from './ui/StatusBadge.svelte';
 import VideoDrop from './VideoDrop.svelte';
 import WritingProgress from './WritingProgress.svelte';
@@ -316,6 +316,11 @@ let scene = $state(2);
       <div class="grid content-start gap-2">
         {@render motif('Contrôle qualité')}
         <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
+        {@render motif('Section')}
+        <div class="grid max-w-[720px] gap-3">
+          <div class={sectionHead}><span class="text-lg font-semibold">Le film</span><span class="grow text-sm text-fg-muted">3 scènes, 18 s</span><Button size="sm" onclick={()=>toast('Aperçu TikTok')}>Aperçu TikTok</Button></div>
+          <p class="text-sm text-fg-muted">Le contenu suit sans cadre. Les cartes restent pour ce qui se manipule.</p>
+        </div>
         {@render motif('Étapes du film')}
         <div class="max-w-[720px]"><FilmSteps current={2} onreview={(index)=>toast(index === 0 ? 'Revoir la source' : 'Revoir l’adaptation')} /></div>
         {@render motif('Sélecteur segmenté')}

@@ -241,3 +241,27 @@ test('une alerte de montage mène au contrôle sans lancer le montage', async ()
     production.ready = {};
   }
 });
+
+test('le titre de la première section dit si un geste est attendu, s’il faut patienter ou si la suite peut partir', async () => {
+  // Sans cadre autour de la section, son titre est le premier repère en revenant sur le film.
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state = { jobs: {} };
+  production.buildJobs();
+  const children = createRawSnippet(() => ({ render: () => '<span></span>' }));
+  const title = async (problems) => {
+    const target = document.createElement('div');
+    const app = mount(ProduceStatus, { target, props: { d1: false, d3: false, problems, reviewed: [], children } });
+    const text = target.querySelector('[aria-label="Avancement"] h2').textContent;
+    await unmount(app);
+    return text;
+  };
+  try {
+    expect(await title([])).toBe('Prochaine étape');
+    const job = production.jobs[0];
+    expect(await title([{ job, state: { st: 'err', err: 'Page introuvable' }, waiting: [] }])).toBe('À faire maintenant');
+    production.running = true;
+    expect(await title([])).toBe('Suivi de la production');
+  } finally {
+    production.running = false;
+  }
+});

@@ -395,6 +395,31 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
   });
 });
 
+describe('Produire : une section regroupe, une carte se manipule (DESIGN.md, section 4)', () => {
+  // Des cadres dans des cadres brouillaient ce qui se clique : la tâche à régler, la scène, l’inspecteur
+  // doivent rester les seules boîtes. Les sections qui les contiennent n’ont qu’un titre souligné.
+  const sections = {
+    'produce/ProduceStatus.svelte': 'aria-label="Avancement"',
+    'ProduceView.svelte': 'aria-labelledby="tFilm"',
+    'produce/SheetList.svelte': 'aria-labelledby="tChars"',
+  };
+  test.each(Object.entries(sections))('%s : la section n’est pas une carte et son titre porte le trait', (name, needle) => {
+    const src = read(`src/components/${name}`);
+    const open = src.slice(src.indexOf(`<section ${needle}`), src.indexOf('>', src.indexOf(`<section ${needle}`)) + 1);
+    expect(open, needle).not.toBe('');
+    expect(open).not.toMatch(/\{card\}|rounded-card|bg-card/);
+    expect(src.slice(src.indexOf(`<section ${needle}`))).toMatch(/sectionHead/);
+  });
+  test('Finitions est une section, pas une carte', () => {
+    const view = read('src/components/ProduceView.svelte');
+    const open = view.slice(
+      view.lastIndexOf('<section', view.indexOf('aria-labelledby="tFinish"')),
+      view.indexOf('aria-labelledby="tFinish"'),
+    );
+    expect(open).not.toMatch(/\{card\}/);
+  });
+});
+
 describe('Importer : le texte collé reste sous les yeux', () => {
   // Après un refus, l'utilisateur doit voir ce qu'il a réellement collé et le corriger sur place,
   // sans retourner le chercher dans son document.
