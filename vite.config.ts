@@ -23,6 +23,6 @@ export default defineConfig({
   build: {
     target: 'chrome160',
     outDir: '.output/studio',
-    rolldownOptions: { input: ['studio.html', 'kit.html', 'atelier.html'] },
+    rolldownOptions: { input: ['studio.html', 'kit.html', 'atelier.html', 'transcription.html'] },
   },
 });

@@ -2,6 +2,7 @@
 
 import type { Montage } from './montage.ts';
 import type { Projets } from './projets.ts';
+import type { Transcription } from './transcription.ts';
 import type { Travaux } from './travaux.ts';
 
 declare global {
@@ -29,6 +30,7 @@ export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
 export interface Pont {
   projets: Projets;
+  transcription?: Transcription;
   travaux?: Travaux;
   montage: Montage;
   pont: 3;

@@ -81,3 +81,7 @@ test('le dernier travail libère la veille même après une suspension ou une er
   expect(service.stop).toHaveBeenCalledExactlyOnceWith(0);
   expect(ids.size).toBe(0);
 });
+
+test('une mise à jour attend aussi la transcription quand la fenêtre a disparu', () => {
+  expect(enCours({ ...libre, transcription: true })).toMatch(/transcription/);
+});

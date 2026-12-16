@@ -1,6 +1,7 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Ligne, Magasin, Media, Mode } from '../../../src/lib/platform/projets.ts';
+import type { Texte } from '../../../src/lib/platform/transcription.ts';
 import type { Base } from './base.ts';
 import { mediaValide, Originaux } from './originaux.ts';
 
@@ -98,6 +99,16 @@ export class Bibliotheque {
       if (mode === 'migration') db.exec('INSERT INTO profil VALUES(1); DELETE FROM migration');
     });
     if (mode === 'migration') this.marquer();
+  }
+
+  // Le processus utilitaire est le seul écrivain. Lecture et validation sont synchrones.
+  transcrire(cle: string, avant: string, media: string, { transcript, tsource, sourceCues }: Texte) {
+    if (typeof transcript !== 'string' || !transcript.trim() || typeof tsource !== 'string') throw new Error('Transcription vide.');
+    const source = this.lire('media', cle + ':video');
+    if (!cle.startsWith('draft:') || source?.id !== media || this.lire('state', cle) !== avant)
+      throw new Error('Ce brouillon a changé. Vérifie le texte avant de relancer.');
+    const apres = JSON.stringify({ ...JSON.parse(avant), transcript, tsource, sourceCues });
+    this.valider([['state', cle, apres]], 'save', []);
   }
 
   apercu(id: string): Media | undefined {

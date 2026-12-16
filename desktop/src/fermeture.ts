@@ -5,13 +5,15 @@ export interface Occupation {
   /** Ports ouverts vers la liaison : une demande d'IA ou une lecture TikTok est en cours. */
   liaisons: number;
   montage?: boolean;
+  transcription?: boolean;
   /** Fichiers en cours d'écriture dans Téléchargements (sauvegarde, export du film). */
   transferts: number;
 }
 
 /** Ce qui serait interrompu, en mots simples, ou null si rien n'est en cours. */
-export function enCours({ liaisons, transferts, montage }: Occupation): string | null {
+export function enCours({ liaisons, transferts, montage, transcription }: Occupation): string | null {
   if (liaisons > 0) return 'Une génération est en cours.';
+  if (transcription) return 'Une transcription est en cours.';
   if (montage) return 'Le montage du film est en cours.';
   if (transferts > 0) return 'Un fichier est en cours d’enregistrement.';
   return null;
@@ -55,7 +57,7 @@ export class Veille {
   private id?: number;
   constructor(private energie: Energie) {}
   suivre(o: Occupation) {
-    if (!o.liaisons && !o.montage) return this.liberer();
+    if (!o.liaisons && !o.montage && !o.transcription) return this.liberer();
     if (this.id === undefined || !this.energie.isStarted(this.id)) this.id = this.energie.start('prevent-app-suspension');
   }
   liberer() {
