@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { ouvrirImport, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { lancer, testStudio as test } from './app.mjs';
@@ -1599,6 +1599,19 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
     .getByRole('region', { name: 'Avancement' })
     .getByRole('button', { name: /^Chercher à nouveau/ })
     .waitFor();
+});
+
+test('les connexions passent par le vrai pont sans ouvrir de terminal sur la machine', async (page, _sortie, app) => {
+  const ouvertures = () => app.evaluate(({ shell }) => shell.openPath.ouvertures);
+  // Ne jamais tenter la connexion si le lanceur a laissé la fonction native en place.
+  assert.deepEqual(await ouvertures(), []);
+  const agents = ['claude', 'codex', 'grok'];
+  for (const agent of agents) await page.evaluate((nom) => window.studio.comptes.connecter(nom), agent);
+  const extension = process.platform === 'win32' ? 'cmd' : 'command';
+  assert.deepEqual(
+    (await ouvertures()).map((chemin) => basename(chemin)),
+    agents.map((agent) => `connexion-${agent}.${extension}`),
+  );
 });
 
 test('une reconnexion revient à la tâche sans générer avant un clic sur Réessayer', async (page, _sortie, app) => {

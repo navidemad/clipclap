@@ -9,12 +9,12 @@ appels des processus Node. Garder les contrôles sur les appels reçus et les fi
 
 ## Interactions système
 
-Avant d’activer « Connecter » ou « Reconnecter » au clavier ou à la souris, simuler
-`shell.openPath` dans le lanceur ou intercepter la commande
-`studio:comptes:connecter` dans le processus principal de la fenêtre testée (voir
-`test/parcours/import.mjs`). Vérifier l’agent demandé et l’absence d’ouverture réelle. Une fenêtre masquée peut encore
-ouvrir un vrai terminal via `shell.openPath`. Remplacer de même les interactions natives
-qui sortiraient du profil de test. Vérifier les fichiers produits dans le dossier jetable.
+Une fenêtre masquée peut encore ouvrir un terminal. Garder le double de `shell.openPath`
+dans `lancerElectron`. Pour tester le vrai pont de connexion, vérifier avant l’appel que
+`shell.openPath.ouvertures` est vide, puis contrôler le script demandé pour chaque agent
+(voir `test/parcours/import.mjs`). Pour isoler le seul écran de reconnexion, intercepter
+`studio:comptes:connecter` sur la fenêtre concernée. Simuler aussi toute autre interaction
+native qui sortirait du profil de test. Vérifier les fichiers produits dans le dossier jetable.
 
 ## Fenêtres et profils
 
