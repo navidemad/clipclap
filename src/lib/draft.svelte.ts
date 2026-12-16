@@ -156,7 +156,7 @@ class DraftStore {
       // Vérifier avant la lecture. Si l’enregistrement se termine pendant l’ouverture, relire le résultat.
       const suivi = await service?.etat();
       const saved = await get<Draft & { species?: string }>('state', `draft:${id}`);
-      if (!saved) throw new Error('Brouillon introuvable. Recharge le studio.');
+      if (!saved) throw new Error('Brouillon introuvable. Redémarre le Studio.');
       const cle = `draft:${id}:video`;
       const bureau = window.studio?.projets;
       const media = await bureau?.lire('media', cle);
@@ -300,7 +300,7 @@ class DraftStore {
     let created = false;
     await this.job('Création de la variante…', async () => {
       const source = await this.sourceForVariant(project.key);
-      if (!source) throw new Error('Projet introuvable. Recharge le studio.');
+      if (!source) throw new Error('Projet introuvable. Redémarre le Studio.');
       const video = source.id ? await get<Blob>('media', `draft:${source.id}:video`) : null;
       const { url, desc, author, duration, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
         ...EMPTY(),

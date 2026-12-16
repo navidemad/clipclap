@@ -27,7 +27,7 @@ function taille(n: number) {
         <div class="grid gap-1"><dt class="text-fg-muted">{ligne[0]}</dt><dd class="font-semibold tabular-nums">{ligne[1]}</dd></div>
       {/each}
     </dl>
-    <p class="text-xs text-fg-muted">Le cache du navigateur ({taille(disque.cache)}) peut se recréer. Garde tes originaux et sauvegarde tes projets avant de libérer de l’espace.</p>
+    <p class="text-xs text-fg-muted">Le cache du Studio ({taille(disque.cache)}) peut se recréer. Garde tes originaux et sauvegarde tes projets avant de libérer de l’espace.</p>
   {:catch}
     <p class="text-sm text-fg-muted">Vérifie l’espace libre dans les réglages de ton ordinateur.</p>
   {/await}

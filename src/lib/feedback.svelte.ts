@@ -5,6 +5,7 @@ export interface Entry {
   at: number;
   text: string;
   error?: boolean;
+  seen?: boolean;
   /** Absent pour les événements généraux et les historiques antérieurs au tiroir. */
   filmId?: string;
 }
@@ -18,6 +19,12 @@ export function log(text: string, error = false, filmId?: string) {
   if (activity.entries.length > 400) activity.entries.length = 400;
   if (globalThis.window?.atelier) return; // La fenêtre garde la main sur le journal partagé.
   // Gardé entre deux ouvertures du studio : une production dure souvent plus longtemps que l'onglet
+  scheduleSave();
+}
+export function markRead(entries: Entry[]) {
+  const unread = entries.filter((entry) => entry.error && !entry.seen);
+  if (!unread.length) return;
+  for (const entry of unread) entry.seen = true;
   scheduleSave();
 }
 function scheduleSave() {

@@ -430,3 +430,10 @@ describe("Accueil : une seule porte d'entrée en bleu", () => {
     expect(hero).not.toMatch(/package/i);
   });
 });
+
+test('un lecteur d’écran ne doit pas réannoncer les commandes et les listes à chaque étape', () => {
+  for (const name of ['MontagePanel', 'Deliverables', 'ProblemList', 'ProduceStatus']) {
+    const source = read(`src/components/produce/${name}.svelte`);
+    expect(source).not.toMatch(/<(?:section|ul|ol|div)\b[^>]*(?:role="status"|aria-live="polite")/);
+  }
+});

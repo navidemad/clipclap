@@ -152,7 +152,7 @@ function show(j: Job) {
   <ProduceStatus {rendu} {d1} {d3} {late} {problems} {reviewed} {dialogues} {onview} onshow={show} onselect={(n) => (sel = n)}>
     <ProblemList {problems} onshow={show} />
   </ProduceStatus>
-  <MontagePanel {rendu} {d3} {outLabel} {onview} />
+  {#key P.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
 
   {#if absent.length}
     <Notice tone="danger" title="Il manque {absent.length > 1 ? 'des images' : 'une image'}">

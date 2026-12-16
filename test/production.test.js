@@ -452,6 +452,12 @@ test('si le dossier refuse la copie, le film garde sa vidéo et le journal dési
     const incident = activity.entries.find((e) => e.filmId === p.pkg.id && e.error);
     expect(incident?.text).toContain('Accès refusé');
     expect(incident.text).toContain('« Télécharger les médias »');
+    await p.open(p.pkg.id);
+    expect(p.state.copyMissing).toBe(true);
+    output.mockResolvedValue(undefined);
+    await p.saveAll();
+    await p.open(p.pkg.id);
+    expect(p.state.copyMissing).toBeUndefined();
   } finally {
     output.mockRestore();
     validate.mockRestore();

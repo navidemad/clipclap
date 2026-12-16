@@ -9,6 +9,7 @@ let dialog: HTMLDialogElement;
 let picker: HTMLInputElement;
 let copy = $state.raw<StudioCopy>();
 let reading = $state(false);
+let fileName = $state('');
 let empty = $state(false);
 let progress = $state('');
 let message = $state('');
@@ -16,6 +17,7 @@ let error = $state('');
 export async function start(file?: File) {
   if (progress) return;
   reading = !!file;
+  fileName = file?.name ?? '';
   empty = false;
   copy = undefined;
   error = message = '';
@@ -39,7 +41,7 @@ export async function start(file?: File) {
 
 async function restore() {
   if (!copy || !empty || progress) return;
-  progress = 'Copie de tes projets et médias… Garde cette page ouverte.';
+  progress = 'Copie de tes projets et médias… Garde le Studio ouvert.';
   error = '';
   try {
     await restoreStudio(copy);
@@ -74,8 +76,12 @@ async function restore() {
   oncancel={(e) => { if (progress) e.preventDefault(); }} onclose={() => copy = undefined}>
   <div class="grid gap-4">
     <h2 id="tTransfer" class="font-display text-lg font-bold">{error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'}</h2>
-    <p role="status" aria-live="polite" class="text-sm [overflow-wrap:anywhere]">{progress || message}</p>
+    {#if fileName}<p class="text-sm font-semibold [overflow-wrap:anywhere]">{fileName}</p>{/if}
+    {#if progress || message}<p role="status" class="text-sm [overflow-wrap:anywhere]">{progress || message}</p>{/if}
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
+    {#if error && reading && !copy}
+      <p class="text-sm">Choisis une sauvegarde complète <b>.studio-local</b>. Pour un seul film <b>.studio</b>, ferme cette fenêtre et clique sur « Importer un package ».</p>
+    {/if}
     {#if !progress}
       {#if copy && !error}
         {#if empty}
@@ -84,13 +90,13 @@ async function restore() {
             <p class="text-sm text-fg-muted">Tu devras choisir à nouveau le dossier « {copy.folder} » dans Réglages.</p>
           {/if}
         {:else}
-          <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide.</p>
+          <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide. Ouvre cette sauvegarde dans le Studio sur un autre ordinateur sans projets ni réglages. Pour ajouter un seul film ici, utilise « Importer un package » avec son fichier .studio.</p>
         {/if}
       {/if}
       <div class="flex justify-end gap-3">
         <Button variant="ghost" onclick={() => dialog.close()}>Fermer</Button>
         {#if error && reading && !copy}
-          <Button onclick={() => picker.click()}>Choisir un autre fichier</Button>
+          <Button variant="primary" onclick={() => picker.click()}>Choisir un autre fichier</Button>
         {/if}
         {#if copy && empty}
           <Button variant="primary" onclick={restore}>Restaurer tout le studio</Button>
