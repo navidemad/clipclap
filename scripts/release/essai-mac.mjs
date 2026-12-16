@@ -22,7 +22,7 @@ isolated(sha, (dir) => {
     env: { ...process.env, COPYFILE_DISABLE: '1' },
   });
   prepareMacTools(dir, output);
-  qualify(dir, output, version, options.includes('--mesures'));
+  qualify(dir, output, version, options[0]);
   mkdirSync(destination, { recursive: true });
   for (const name of macNames(version)) copyFileSync(join(output, name), join(destination, name));
 });

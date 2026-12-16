@@ -28,7 +28,11 @@ La commande inclut la suite locale puis vérifie les outils, le rendu, la mise �
 Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`. Prévois Python 3, les outils de développement Apple,
 `pkg-config` et une connexion pour les sources, les dépendances et le modèle de transcription.
 Le [workflow Windows](.github/workflows/desktop.yml) se lance si nécessaire avec `gh workflow run desktop.yml --ref <branche>`.
-Pour y vérifier une révision déjà intégrée à la branche, ajoute `-f revision="$sha" -f version_attendue="$version"`.
+Les tests Electron démarrent pendant la préparation des outils. Un autre poste vérifie le rendu, la mise à jour et les licences,
+puis fournit un installateur de test sans compression pendant un jour. Pour rejouer la suite en série avec l’installateur compressé,
+ajoute `-f complet=true`. La publication conserve toujours ce parcours complet.
+Sur `main`, une modification de la recette, du workflow ou des verrous prépare automatiquement les caches pour les branches.
+Pour vérifier une révision déjà intégrée à la branche, ajoute `-f revision="$sha" -f version_attendue="$version"`.
 
 Pour préparer une release depuis le terminal, utilise Git et `gh` connecté au dépôt officiel.
 `bun run release status` affiche le canal signé et les livraisons en attente. `bun run release preview`

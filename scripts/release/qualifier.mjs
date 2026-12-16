@@ -66,49 +66,61 @@ export function verifyNotices(desktop, expected, mac) {
   }
 }
 
-// Même contrôle sur le Mac de publication et le runner Windows. Extraire le lot destiné aux installations.
-export function qualify(dir, output, version, measures = false) {
-  const mac = process.platform === 'darwin';
-  const desktop = join(dir, 'desktop');
+function prepareTools(dir, output, tools, tar) {
   const id = empreinteOutils(join(dir, 'scripts/acp'));
   const archive = join(output, toolName(id, `${process.platform}-${process.arch}`));
-  const tools = join(dir, '.output', 'outils');
-  const real = { STUDIO_OUTILS_REELS: tools, CODEX_HOME: join(dir, '.output', 'codex-vide') };
   mkdirSync(tools, { recursive: true });
-  const tar = mac ? '/usr/bin/tar' : join(process.env.SystemRoot, 'System32', 'tar.exe');
   run(dir, [tar, '-xzf', archive, '-C', tools]);
   const installed = JSON.parse(readFileSync(join(tools, 'outils.json'), 'utf8'));
   if (installed.empreinte !== id || installed.cible !== `${process.platform}-${process.arch}`)
     throw new Error('Lot incompatible avec cette application.');
   run(dir, ['bun', 'desktop/outils/assembler.ts', 'verifier', tools]);
-  run(join(dir, 'test/electron/temoin'), ['bun', 'install', '--frozen-lockfile']);
+}
+
+// Sans option, la publication exécute les deux parties en série sur le même poste.
+export function qualify(dir, output, version, mode) {
+  const mac = process.platform === 'darwin';
+  const electronOnly = mode === '--electron';
+  const installerOnly = mode === '--installation';
+  if (mode && mode !== '--mesures' && (process.platform !== 'win32' || !(electronOnly || installerOnly))) {
+    throw new Error(`Mode de qualification inconnu : ${mode}`);
+  }
+  const desktop = join(dir, 'desktop');
+  const tools = join(dir, '.output', 'outils');
+  const tar = mac ? '/usr/bin/tar' : join(process.env.SystemRoot, 'System32', 'tar.exe');
+  if (!electronOnly) prepareTools(dir, output, tools, tar);
+  if (!installerOnly) run(join(dir, 'test/electron/temoin'), ['bun', 'install', '--frozen-lockfile']);
   if (mac) {
     run(dir, ['bun', 'run', 'ci'], { STUDIO_PROFIL_45: '1' });
   } else {
     for (const sub of ['.', 'desktop']) run(join(dir, sub), ['bun', 'install', '--frozen-lockfile']);
     run(dir, ['bun', 'run', 'build']);
-    run(desktop, ['bun', 'run', 'check']);
+    if (!installerOnly) run(desktop, ['bun', 'run', 'check']);
     run(desktop, ['bun', 'run', 'build']);
-    run(dir, ['bun', 'run', 'test:electron'], { STUDIO_PROFIL_45: '1' });
+    if (!installerOnly) run(dir, ['bun', 'run', 'test:electron'], { STUDIO_PROFIL_45: '1' });
   }
-  run(dir, ['node', '--test', 'test/electron/sources.mjs']);
+  if (!installerOnly) run(dir, ['node', '--test', 'test/electron/sources.mjs']);
+  if (electronOnly) return;
+
+  const real = { STUDIO_OUTILS_REELS: tools, CODEX_HOME: join(dir, '.output', 'codex-vide') };
   run(dir, ['node', '--test', 'test/electron/rendu.mjs', 'test/electron/film.mjs'], real);
-  if (measures) {
+  if (mode === '--mesures') {
     run(dir, ['node', '--test', 'test/electron/transcription.mjs'], { STUDIO_VOIX: '1' });
     run(dir, ['node', '--test', 'test/electron/medias.mjs'], real);
     if (!mac) run(dir, ['pwsh', '-File', 'desktop/essai/whisper.ps1'], real);
   }
   run(desktop, ['bun', 'essai/mise-a-jour.ts'], real);
   run(desktop, ['bun', 'run', 'build']);
-  packageApp(dir, output, version, tar);
+  packageApp(dir, output, version, tar, installerOnly);
   run(dir, ['node', '--test', '--test-name-pattern=le vrai hôte', 'test/electron/liaison.mjs'], real);
 }
 
-export function packageApp(dir, output, version, tar) {
+export function packageApp(dir, output, version, tar, uncompressed = false) {
   const desktop = join(dir, 'desktop');
   const mac = process.platform === 'darwin';
   const licenses = notices(dir, output, tar);
   const targets = mac ? ['--mac', 'zip', 'dmg', '--arm64'] : ['--win', 'nsis', '--x64'];
+  if (!mac && uncompressed) targets.push('-c.compression=store');
   run(desktop, ['bun', 'run', 'electron-builder', ...targets, '--publish', 'never']);
   verifyNotices(desktop, licenses, mac);
   for (const name of mac ? macNames(version) : [exeName(version)]) copyFileSync(join(desktop, 'paquets', name), join(output, name));
@@ -116,5 +128,5 @@ export function packageApp(dir, output, version, tar) {
 
 if (import.meta.main) {
   const { version } = await Bun.file('desktop/package.json').json();
-  qualify(process.cwd(), resolve(process.argv[2]), version, process.argv[3] === '--mesures');
+  qualify(process.cwd(), resolve(process.argv[2]), version, process.argv[3]);
 }
