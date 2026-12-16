@@ -7,6 +7,7 @@ import EtatBureau from './EtatBureau.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import { card } from './ui';
 import Button from './ui/Button.svelte';
+import Notice from './ui/Notice.svelte';
 
 let { ouvrir }: { ouvrir: (cle: string) => void } = $props();
 const espace = window.studio?.bureau?.espace();
@@ -38,7 +39,13 @@ const outils = $derived(desktop.outils);
     </ol>
     {#if desktop.disponible}
       {#if outils?.etat === 'installation'}
-        <p class="text-sm" role="status">Installation des outils IA et de montage à {outils.progression} %. Garde le Studio ouvert.</p>
+        {@const value = outils.progression}
+        <Notice tone="info" title="Installation des outils IA et de montage à {value} %">
+          Garde le Studio ouvert. Tu pourras connecter tes comptes à la fin de l’installation.
+          {#snippet extra()}
+            <progress class="w-full accent-info" aria-label="Installation des outils" {value} max="100">{value} %</progress>
+          {/snippet}
+        </Notice>
       {:else if outils?.etat === 'erreur'}
         <p class="text-sm" role="status">Outils IA et de montage non installés. Vérifie ta connexion Internet. Le Studio réessaie tout seul.</p>
       {:else if !desktop.prets}
