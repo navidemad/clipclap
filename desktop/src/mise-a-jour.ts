@@ -37,7 +37,14 @@ async function empreinte(chemin: string) {
 }
 
 /** Télécharge `fichier` dans `dossier` et rend son chemin, seulement si taille et SHA-256 correspondent à l'index signé. */
-export async function recuperer(url: string, fichier: Fichier, dossier: string, f: typeof fetch = fetch, signal?: AbortSignal) {
+export async function recuperer(
+  url: string,
+  fichier: Fichier,
+  dossier: string,
+  f: typeof fetch = fetch,
+  signal?: AbortSignal,
+  progres?: (recu: number) => void,
+) {
   mkdirSync(dossier, { recursive: true });
   const final = join(dossier, fichier.nom);
   // Déjà téléchargé lors d'un lancement précédent : on revérifie avant de s'en servir.
@@ -60,6 +67,7 @@ export async function recuperer(url: string, fichier: Fichier, dossier: string, 
         for await (const morceau of source) {
           recu += morceau.byteLength;
           if (recu > fichier.taille) throw new Error('Fichier plus gros que prévu');
+          progres?.(recu);
           hash.update(morceau);
           yield morceau;
         }

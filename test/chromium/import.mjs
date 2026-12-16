@@ -812,9 +812,10 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
   };
   await help();
   await button('Erreurs (1)').click();
-  // L'installateur de la liaison n'est plus maintenu ici : l'aide ne doit plus envoyer vers son guide.
+  // Hors de l'app, aucun bouton de connexion ne peut marcher : l'aide renvoie vers l'app, sans lien vers l'ancien guide.
   const comptes = page.locator('section[aria-labelledby="tAcp"]');
-  await comptes.getByText(/prochaine version de l’application/).waitFor();
+  await comptes.getByText(/Ouvre l’application de bureau Studio local/).waitFor();
+  assert.equal(await comptes.getByRole('button').count(), 0);
   assert.equal(await comptes.locator('a').count(), 0);
   assert.ok(await page.locator('#tGrok').isVisible());
   assert.equal(await page.locator('#tCal').count(), 0);

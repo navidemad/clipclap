@@ -1,24 +1,24 @@
 name: Application de bureau
 
-# Construit la coquille Electron sur Mac et Windows et prouve sa mise à jour de bout en bout sur chaque système.
-# Une PR qui touche desktop/ le lance pour vérifier, sans rien publier.
-# La publication ne part que d'un lancement manuel sur main (Actions › Application de bureau › Run workflow,
-# ou `gh workflow run desktop.yml --ref main`) : elle publie la version de desktop/package.json dans les Releases.
+# Construit la coquille Electron sur Mac et Windows, prouve sa mise à jour de bout en bout et ouvre la liaison
+# avec les vrais outils sur chaque système. Il ne part jamais seul : les PR ne lancent que ci.yml, plus rapide.
+# Lancé à la main sur main (Actions › Application de bureau › Run workflow, ou `gh workflow run desktop.yml --ref main`),
+# il publie ensuite la version de desktop/package.json dans les Releases.
+# Lancé sur une autre branche (`--ref <branche>`), il vérifie sans rien publier.
 on:
-  pull_request:
-    paths: ['desktop/**', '.github/workflows/desktop.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Deux lancements sur la même branche passent l'un après l'autre : deux publications ne se croisent jamais.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
-  # Sur une PR, electron-builder saute la signature : l'app, modifiée après la signature d'Electron, serait refusée
-  # par codesign. La signature ad hoc ne demande aucun secret.
+  # Quand il croit tourner pour une PR, electron-builder saute la signature : l'app, modifiée après la signature
+  # d'Electron, serait refusée par codesign. La signature ad hoc ne demande aucun secret : toujours la faire.
   CSC_FOR_PULL_REQUEST: 'true'
 
 jobs:
@@ -48,9 +48,60 @@ jobs:
           fi
           echo "Coquille $version à publier (index actuel : $annoncee)."
 
-  paquets:
+  outils:
+    # Outils IA (Node, Claude Code, Codex, Grok Build) : publiés une fois par empreinte de scripts/acp/bun.lock.
     needs: version
-    # Le job version est sauté sur une PR ou hors de main : construire quand même, mais pas après un refus.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      empreinte: ${{ steps.empreinte.outputs.empreinte }}
+      a-publier: ${{ steps.empreinte.outputs.a-publier }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - name: Chercher les outils déjà publiés
+        id: empreinte
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          empreinte=$(bun desktop/outils/assembler.ts empreinte)
+          echo "empreinte=$empreinte" >> "$GITHUB_OUTPUT"
+          noms=$(gh release view "outils-$empreinte" --json assets --jq '.assets[].name' 2> /dev/null || true)
+          if grep -qx outils.json <<< "$noms"; then
+            echo "Outils $empreinte déjà publiés."
+            echo "a-publier=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "a-publier=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Assembler les outils des trois plateformes
+        if: steps.empreinte.outputs.a-publier == 'true'
+        env:
+          EMPREINTE: ${{ steps.empreinte.outputs.empreinte }}
+        run: |
+          set -euo pipefail
+          for cible in darwin-arm64 darwin-x64 win32-x64; do
+            bun desktop/outils/assembler.ts assembler "$cible" "$RUNNER_TEMP/outils"
+            bun desktop/outils/assembler.ts archiver "$RUNNER_TEMP/outils" "outils/outils-$EMPREINTE-$cible.tar.gz"
+            rm -rf "$RUNNER_TEMP/outils"
+          done
+          ls -la outils
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.empreinte.outputs.a-publier == 'true'
+        with:
+          name: outils
+          path: outils/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  paquets:
+    needs: [version, outils]
+    # Les jobs version et outils sont sautés hors de main : construire quand même, mais pas après un refus.
     if: ${{ !failure() && !cancelled() }}
     strategy:
       fail-fast: false
@@ -78,6 +129,29 @@ jobs:
       - name: Construire le contenu du studio
         run: bun run build
       - run: bun install --frozen-lockfile --cwd desktop
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.outils.outputs.a-publier == 'true'
+        with:
+          name: outils
+          path: outils-archives
+      - name: Préparer et démarrer les outils de ce système
+        # Avant publication : l'archive assemblée sous Linux, extraite par le tar du système comme le fera l'app.
+        # Hors de main : les outils assemblés ici depuis scripts/acp/bun.lock.
+        env:
+          EMPREINTE: ${{ needs.outils.outputs.empreinte }}
+        run: |
+          set -euo pipefail
+          cible=$(node -p 'process.platform + "-" + process.arch')
+          archive="outils-archives/outils-$EMPREINTE-$cible.tar.gz"
+          if [ -f "$archive" ]; then
+            tar_systeme=/usr/bin/tar
+            [ "$RUNNER_OS" = Windows ] && tar_systeme="$SYSTEMROOT/System32/tar.exe"
+            mkdir -p "$RUNNER_TEMP/outils"
+            "$tar_systeme" -xzf "$archive" -C "$RUNNER_TEMP/outils"
+          else
+            bun desktop/outils/assembler.ts assembler "$cible" "$RUNNER_TEMP/outils"
+          fi
+          bun desktop/outils/assembler.ts verifier "$RUNNER_TEMP/outils"
       - name: Vérifier la mise à jour de bout en bout
         # Deux versions d'essai, un dépôt local et une clé jetable : installe, met à jour, relance.
         working-directory: desktop
@@ -86,6 +160,11 @@ jobs:
         working-directory: desktop
         # Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder partout.
         run: bun run build && bun run electron-builder ${{ matrix.cibles }} --publish never
+      - name: Ouvrir la liaison de l'app avec les vrais outils
+        # Page → coquille → hôte (scripts/acp) → vrai Codex : sans compte, l'hôte doit répondre « Connexion requise ».
+        env:
+          STUDIO_OUTILS_REELS: ${{ runner.temp }}/outils
+        run: node --test test/electron/liaison.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paquets-${{ matrix.nom }}
@@ -98,7 +177,7 @@ jobs:
 
   publier:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: [version, paquets]
+    needs: [version, outils, paquets]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -120,12 +199,35 @@ jobs:
           pattern: paquets-*
           merge-multiple: true
           path: paquets
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.outils.outputs.a-publier == 'true'
+        with:
+          name: outils
+          path: outils
+      - name: Publier les outils avant la coquille qui les attend
+        if: needs.outils.outputs.a-publier == 'true'
+        env:
+          STUDIO_UPDATE_KEY: ${{ secrets.STUDIO_UPDATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EMPREINTE: ${{ needs.outils.outputs.empreinte }}
+        run: |
+          set -euo pipefail
+          bun desktop/publier.ts outils outils "$EMPREINTE"
+          tag="outils-$EMPREINTE"
+          if ! gh release view "$tag" > /dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Outils IA $EMPREINTE" --latest=false \
+              --notes "Outils téléchargés une fois par l'application (Node, Claude Code, Codex, Grok Build). Pour installer le Studio, prends la dernière version."
+          fi
+          # Les archives d'abord, l'index ensuite : il ne pointe jamais vers un fichier absent.
+          gh release upload "$tag" --clobber outils/*.tar.gz
+          gh release upload "$tag" --clobber outils/outils.json
       - name: Signer l'index de la coquille
         env:
           STUDIO_UPDATE_KEY: ${{ secrets.STUDIO_UPDATE_KEY }}
         run: |
           echo "VERSION=$(jq -r .version desktop/package.json)" >> "$GITHUB_ENV"
-          bun desktop/publier.ts paquets "$(jq -r .version desktop/package.json)"
+          bun desktop/publier.ts coquille paquets "$(jq -r .version desktop/package.json)"
       - name: Publier les paquets, puis l'index
         env:
           GH_TOKEN: ${{ github.token }}

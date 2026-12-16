@@ -2,7 +2,7 @@
   "name": "studio-local-desktop",
   "productName": "Studio local",
   "description": "Application de bureau du Studio local (coquille Electron).",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "main": "out/main.js",
@@ -38,6 +38,15 @@
       {
         "from": "../.output/chrome-mv3",
         "to": "contenu"
+      },
+      {
+        "from": "../scripts/acp",
+        "to": "liaison",
+        "filter": [
+          "*.mjs",
+          "!poc.mjs",
+          "!lecture.mjs"
+        ]
       }
     ],
     "npmRebuild": false,

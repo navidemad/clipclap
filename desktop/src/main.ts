@@ -1,6 +1,6 @@
 // Coquille Electron du Studio local : sert la page du studio sous studio://app et lui donne un pont restreint.
 // Le contenu (build WXT) reste celui de l'extension ; ce fichier ne contient aucune logique métier.
-import { createReadStream, existsSync, realpathSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
@@ -9,14 +9,17 @@ import { app, BrowserWindow, Menu, type MenuItemConstructorOptions, Notification
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
+import { estAgent, scriptConnexion } from './comptes.ts';
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
+import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
+import { Outils } from './outils.ts';
 import { brancherPont, ORIGINE } from './pont.ts';
 import { Stockage } from './stockage.ts';
 import { Telechargements } from './telechargements.ts';
 
 // Figé par construire.ts : dépôt des versions, clés de confiance et rythme des vérifications.
-declare const __CONFIG__: { depot: string; cles: Record<string, string>; delai: number; intervalle: number };
+declare const __CONFIG__: { depot: string; cles: Record<string, string>; delai: number; intervalle: number; outils: string };
 
 const ici = dirname(fileURLToPath(import.meta.url));
 const PAGE = `${ORIGINE}/studio.html`;
@@ -33,6 +36,13 @@ app.setPath('sessionData', join(app.getPath('userData'), 'session'));
 log.transports.file.resolvePathFn = () => join(app.getPath('userData'), 'journal.log');
 log.transports.file.maxSize = 2 * 1024 * 1024;
 log.transports.console.level = app.isPackaged ? false : 'info';
+
+// Scripts de la liaison (scripts/acp) livrés avec cette version de l'app.
+function sourceLiaison() {
+  if (!app.isPackaged && process.env.STUDIO_LIAISON) return resolve(process.env.STUDIO_LIAISON);
+  if (app.isPackaged) return join(process.resourcesPath, 'liaison');
+  return resolve(ici, '..', '..', 'scripts', 'acp');
+}
 
 function racineContenu() {
   if (!app.isPackaged && process.env.STUDIO_CONTENU) return resolve(process.env.STUDIO_CONTENU);
@@ -273,14 +283,69 @@ void app.whenReady().then(() => {
       learnSpelling: 'Ajouter au dictionnaire',
     },
   });
+  // Hors paquet, STUDIO_OUTILS désigne des outils déjà assemblés (bun outils/assembler.ts) : rien n'est téléchargé.
+  const surcharge = !app.isPackaged && process.env.STUDIO_OUTILS ? resolve(process.env.STUDIO_OUTILS) : undefined;
+  const outils = new Outils({
+    depot: __CONFIG__.depot,
+    cles: __CONFIG__.cles,
+    empreinte: __CONFIG__.outils,
+    cible: `${process.platform}-${process.arch}`,
+    donnees,
+    surcharge,
+    journal: (message) => log.info(message),
+  });
+  const installerOutils = () =>
+    outils.installer().catch((e) => log.warn('Outils IA indisponibles pour le moment', e instanceof Error ? e.message : e));
+  // Rend les exécutables, ou relance l'installation et explique à la page pourquoi la liaison attend.
+  const executables = () => {
+    const chemins = outils.prets();
+    if (chemins) return chemins;
+    const enErreur = outils.etat.etat === 'erreur';
+    void installerOutils();
+    throw new Error(enErreur ? 'Outils indisponibles' : 'Outils en cours d’installation');
+  };
+  const liaisons = new Liaisons(() => {
+    const chemins = executables();
+    const dossier = preparerLiaison({
+      source: sourceLiaison(),
+      outils: outils.dossier,
+      chemins,
+      donnees,
+      cle: `${app.getVersion()}-${surcharge ? 'local' : __CONFIG__.outils}`,
+      // En développement, les scripts changent sans que la version change.
+      toujours: !app.isPackaged,
+    });
+    return { node: chemins.node, dossier };
+  });
   brancherPont({
     fenetre: () => fenetre,
     stockage: new Stockage(join(donnees, 'reglages.json')),
     telechargements,
     version: app.getVersion(),
     icone: join(racine, 'icon128.png'),
+    liaisons,
+    outils,
+    async connecter(agent) {
+      if (!estAgent(agent)) throw new Error('Service inconnu');
+      const { fichier, contenu } = scriptConnexion(agent, executables()[agent], process.platform);
+      const dossier = join(donnees, 'liaison');
+      mkdirSync(dossier, { recursive: true });
+      writeFileSync(join(dossier, fichier), contenu, { mode: 0o700 });
+      const erreur = await shell.openPath(join(dossier, fichier));
+      if (erreur) throw new Error(`Impossible d’ouvrir le terminal : ${erreur}`);
+    },
   });
-  app.on('before-quit', () => void telechargements.fermer());
+  app.on('before-quit', () => {
+    liaisons.toutFermer();
+    void telechargements.fermer();
+  });
+  // L'app installée prépare ses outils dès le premier lancement, puis réessaie toutes les 30 minutes si besoin.
+  if (app.isPackaged) {
+    setTimeout(installerOutils, 3000);
+    setInterval(() => {
+      if (!outils.prets()) void installerOutils();
+    }, __CONFIG__.intervalle);
+  }
   ouvrir();
   log.info(`Studio local ${app.getVersion()} démarré`);
   surveillerMisesAJour(donnees);

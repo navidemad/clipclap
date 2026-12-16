@@ -1,4 +1,4 @@
-// Index signé d'un canal de mise à jour (coquille aujourd'hui, contenu et outils ensuite).
+// Index signé d'un canal de mise à jour : la coquille (version à trois nombres) ou les outils IA (empreinte).
 // La signature ed25519 porte sur les octets exacts de `corps` : pas de forme canonique à recalculer.
 // Chaque fichier y figure avec sa taille et son empreinte SHA-256, vérifiées après téléchargement.
 import { createPublicKey, type KeyObject, sign, verify } from 'node:crypto';
@@ -70,7 +70,10 @@ export function verifierIndex(texte: string, cles: Record<string, string>, canal
 
 function verifierCorps(corps: Partial<Corps>, canal: string): Corps {
   if (corps?.format !== 1 || corps.canal !== canal) throw new Error('Canal inattendu');
-  version(corps.version);
+  // Les outils n'ont pas de numéro : leur empreinte (bun.lock et recette) les identifie.
+  if (canal === 'outils') {
+    if (typeof corps.version !== 'string' || !/^[0-9a-f]{16}$/.test(corps.version)) throw new Error('Version invalide');
+  } else version(corps.version);
   if (typeof corps.publie !== 'string' || Number.isNaN(Date.parse(corps.publie))) throw new Error('Date invalide');
   if (!corps.fichiers || typeof corps.fichiers !== 'object' || Array.isArray(corps.fichiers)) throw new Error('Fichiers invalides');
   for (const [cle, f] of Object.entries(corps.fichiers)) {
