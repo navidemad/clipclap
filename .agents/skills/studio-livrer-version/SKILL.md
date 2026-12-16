@@ -65,10 +65,15 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
    le rendu et la mise à jour avec les vrais outils. Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`.
    Prévois Python 3, les outils de développement Apple, `pkg-config` et une connexion. Meson et Ninja
    sont installés dans un environnement temporaire. `STUDIO_VIDEO` peut fournir le dossier `darwin-arm64`
-   sous sa racine. Aucune clé et aucun lancement Actions pour cet essai.
+   sous sa racine et court-circuite les deux caches. Aucune clé et aucun lancement Actions pour cet essai.
+   Les worktrees partagent `~/Library/Caches/studio-ci`. Pour refaire une qualification à froid,
+   déplace ce dossier avant de lancer la commande. Le lot complet évite aussi de restaurer FFmpeg.
+   Après un changement des agents, seul FFmpeg reste réutilisable.
 3. Si le changement concerne Windows ou des outils et chemins communs, ajoute après envoi
    `gh workflow run desktop.yml --ref <branche>`. Il vérifie Windows sans publier. Note le commit et
    les résultats distincts dans la PR. Si l’installation change, mets à jour `SETUP.md`.
+   Le job Ubuntu réutilise le lot Windows ou, à défaut, la compilation FFmpeg de la recette.
+   Pour mesurer le gain, relance sur la même branche. Les caches d’essai ne servent jamais à publier.
 4. Fusion seulement sur demande.
 
 ## 5. Publier sur demande explicite

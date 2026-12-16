@@ -68,7 +68,36 @@ jobs:
         with:
           ref: ${{ inputs.revision || github.sha }}
           persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: ${{ !inputs.video_seule }}
+        with:
+          bun-version: 1.4.5
+      # La publication (video_seule) ne consomme jamais un cache d’essai.
+      - name: Calculer les clés de la révision testée
+        if: ${{ !inputs.video_seule && hashFiles('scripts/release/cache-essai.mjs') != '' }}
+        id: cles
+        run: bun scripts/release/cache-essai.mjs >> "$GITHUB_OUTPUT"
+      - name: Réunir les sources de lecture de cette version d’Electron
+        if: ${{ !inputs.video_seule }}
+        run: bash desktop/outils/sources-electron.sh lot
+      - name: Retrouver les outils Windows
+        if: steps.cles.outputs.tools
+        id: outils
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.cles.outputs.tools }}
+          path: |
+            lot/outils-*.tar.gz
+            lot/outils.sha256
+      - name: Retrouver FFmpeg si le lot reste à assembler
+        if: steps.cles.outputs.ffmpeg && steps.outils.outputs.cache-hit != 'true'
+        id: ffmpeg
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.cles.outputs.ffmpeg }}
+          path: video/win32-x64
       - name: Compiler et conserver les sources
+        if: steps.outils.outputs.cache-hit != 'true' && steps.ffmpeg.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           sudo apt-get update -qq
@@ -86,19 +115,18 @@ jobs:
           path: video/win32-x64
           if-no-files-found: error
           compression-level: 1
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        if: ${{ !inputs.video_seule }}
-        with:
-          bun-version: 1.4.5
       - name: Assembler les outils pour l’essai Windows
-        if: ${{ !inputs.video_seule }}
+        if: ${{ !inputs.video_seule && steps.outils.outputs.cache-hit != 'true' }}
         run: |
           set -euo pipefail
-          bash desktop/outils/sources-electron.sh lot
           export STUDIO_VIDEO="$PWD/video"
           id=$(bun desktop/outils/assembler.ts empreinte)
           bun desktop/outils/assembler.ts assembler win32-x64 "$RUNNER_TEMP/outils"
           bun desktop/outils/assembler.ts archiver "$RUNNER_TEMP/outils" "lot/outils-$id-win32-x64.tar.gz"
+          sha256sum "lot/outils-$id-win32-x64.tar.gz" > lot/outils.sha256
+      - name: Contrôler le lot avant le transfert
+        if: ${{ !inputs.video_seule }}
+        run: sha256sum --check lot/outils.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !inputs.video_seule }}
         with:
