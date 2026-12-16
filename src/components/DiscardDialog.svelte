@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type Job, production } from '@/lib/production.svelte';
+import { discardLabel } from '@/lib/refs';
 import { dialogActions } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -19,12 +20,12 @@ async function confirm() {
 
 <Dialog width="short" bind:element={dialog} aria-labelledby={id} aria-describedby="{id}-detail">
   <div class="grid gap-4">
-    <h2 {id} class="font-display text-lg font-bold">Abandonner la demande en attente ?</h2>
+    <h2 {id} class="font-display text-lg font-bold">{discardLabel(job.kind)} ?</h2>
     <div id="{id}-detail" class="grid gap-2 text-sm">
       <strong>{job.label}</strong>
       <p>ClipClap ne cherchera plus ce résultat, même s’il arrive plus tard. Cette action est définitive.</p>
-      {#if production.ready[job.out]}<p>Tu gardes le fichier précédent.</p>{/if}
-      <p>Rien ne sera envoyé automatiquement. Chaque nouvelle demande comptera pour une génération de plus.</p>
+      <p>{production.ready[job.out] ? 'Tu gardes le fichier précédent.' : 'Cette tâche reviendra à « À faire ».'}</p>
+      <p>Tu devras relancer la production toi-même. Chaque nouvelle demande comptera pour une génération de plus.</p>
     </div>
     <footer class={dialogActions}>
       <Button onclick={()=>dialog?.close()}>Annuler</Button>

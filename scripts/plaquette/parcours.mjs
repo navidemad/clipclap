@@ -135,6 +135,8 @@ export async function parcours(page, photo) {
   await accueil();
   await clic(/^La Robe Volée/);
   await photo('P09', 'Copie introuvable', 'produce/ProduceStatus', bouton('Ajouter le fichier à la main'));
+  await page.getByText('Refaire cette vidéo · 1 génération de plus', { exact: true }).click();
+  await photo('P12', 'Conditions pour refaire la vidéo', 'produce/ProduceStatus', bouton('Voir l’image à ajouter'));
 
   await page.evaluate(async (id) => {
     const prise = `take:${crypto.randomUUID()}:scene:1`;

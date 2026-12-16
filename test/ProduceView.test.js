@@ -40,6 +40,14 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     await tick();
     const panel = target.querySelector('details[aria-label="À régler"]');
     expect(panel.open).toBe(true);
+    // Même liste repliée, la cause reste avant le geste, comme dans l’arbre accessible.
+    panel.open = false;
+    const top = target.querySelector('[aria-label="Avancement"]');
+    const recover = top.querySelector('[id^="recover-"]');
+    expect(recover.closest('.order-first')).toBeNull();
+    const cause = [...top.querySelectorAll('[role=status]')].find((s) => s.textContent.includes('Délai dépassé'));
+    expect(cause.compareDocumentPosition(recover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    panel.open = true;
     expect(target.querySelector('[aria-label="Avancement"] [role="status"]').classList.contains('sr-only')).toBe(false);
     expect(panel.querySelector('button[aria-label="Voir · Planche de Inès"]')).toBeTruthy();
     expect(retry).not.toHaveBeenCalled();
@@ -161,7 +169,9 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
     expect(target.querySelector('#detail [aria-label^="Ajouter la vidéo"]').textContent).toContain('Ajouter');
     expect(top.querySelector('details').open).toBe(false);
     expect(top.textContent).toContain('autres générations');
-    expect(top.textContent).toContain('Miniature TikTok');
+    // Seule la nouvelle génération exige la miniature, jamais la récupération.
+    expect(top.querySelector('details').textContent).toContain('Miniature TikTok');
+    expect(top.querySelector('details button')).toBeTruthy();
     expect(top.textContent).toContain('Image de départ, scène 3');
     expect(top.textContent).toContain('valider les images');
     expect(production.missingImages(production.jobs.find((j) => j.id === 'vid:2')).map((j) => j.out)).toEqual(

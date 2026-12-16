@@ -13,6 +13,7 @@ Les vignettes montrent le haut des pages longues. Le défilement interne de cert
 
 1. **UX** — Suis S01 à A04, ou l’import I01 à I04, puis la production et le montage.
    À P01 et P02, que ferais-tu pour reprendre la vidéo sans relancer inutilement sa génération ?
+   Compare P09 et P12. Quelles conditions concernent uniquement la nouvelle génération ?
    À P10, que perds-tu en confirmant ? À P11, repères-tu la scène en échec dans un film de douze scènes ?
 2. **UI** — Compare les deux largeurs. Vérifie la hiérarchie, les actions principales, la lisibilité des états
    sans la couleur et la cohérence avec le Kit D04.
