@@ -141,6 +141,9 @@ jobs:
           bun install --frozen-lockfile --cwd test/electron/temoin
           bun run --cwd=desktop build
           bun run test:electron
+      - name: Comparer le service des fichiers du Kit sans accès aux projets
+        if: github.ref != 'refs/heads/main'
+        run: node --test test/electron/sources.mjs
       - name: Mesurer Whisper après fermeture et hors ligne
         if: inputs.mesures && github.ref != 'refs/heads/main'
         env:

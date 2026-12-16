@@ -36,6 +36,21 @@ try {
   );
   const boite = page.locator('dialog[open]');
   await boite.getByText('Restaurer une copie', { exact: true }).waitFor();
+  const avant = await page.evaluate(() => window.studio.projets.instantane());
+  const recu = await page.evaluate(async () => {
+    const p = window.studio.projets;
+    const photo = await p.lire('media', 'f-101:prise');
+    return [
+      await p.cles('pkgs'),
+      JSON.parse(await p.lire('state', 'f-101')).jobs['img:1'].request.id,
+      JSON.parse(await p.lire('state', 'draft:ancien')).transcript,
+      await (await fetch('/media/' + photo.id)).text(),
+      (await window.studio.stockage.lire('settings')).settings.folder,
+    ];
+  });
+  assert.deepEqual(recu, [['f-100', 'f-101'], 'à retrouver', 'Bonjour', 'avant', 'Travail']);
+  assert.equal(await page.locator('nav [data-project]').count(), 3);
+  console.log('✔ Migration après installation, homonymes, brouillon, prise, tentative incertaine et réglages');
   await page.keyboard.press('Escape');
   const fichier = join(profil, 'Fausse sauvegarde.studio');
   writeFileSync(fichier, '<script>window.pirate = true</script>');
@@ -43,7 +58,7 @@ try {
   else execFileSync(app, ['--user-data-dir=' + profil, fichier], { timeout: 20000, stdio: 'ignore' });
   await boite.getByText(/Lecture impossible/).waitFor();
   assert.equal(await page.evaluate(() => window.pirate), undefined);
-  assert.deepEqual(await page.evaluate(() => window.studio.projets.instantane()), []);
+  assert.deepEqual(await page.evaluate(() => window.studio.projets.instantane()), avant);
   assert.equal(contexte.pages().filter((p) => p.url().startsWith('studio://app/studio.html')).length, 1);
   await page.keyboard.press('Escape');
   console.log('✔ Associations installées, aperçu à froid, refus à chaud dans la même fenêtre');
