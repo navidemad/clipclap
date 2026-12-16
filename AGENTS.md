@@ -260,6 +260,10 @@ utilisé : aucune version depuis mars 2023. Les tests Electron lancent le binair
 
 ## Git et livraison
 
+- Vérifié le 16 décembre 2026 sur la pile de la plaquette, `pull_request.base.sha` peut rester sur l’ancienne
+  base après la mise à jour des branches. Dans la CI des PR, comparer la version au premier parent
+  du commit de fusion testé (`HEAD^1`). Sur un push, conserver `github.event.before`.
+
 - Travaille dans un worktree depuis `origin/main`, jamais directement sur `main`.
 - Vérifié le 16 décembre 2026, ce dépôt Git utilise SHA-256. Garder les 64 caractères des identifiants de commit
   pour la préparation et la vérification des releases. Le dépôt jetable de test doit aussi utiliser ce format.
@@ -280,6 +284,20 @@ Dans `.agents/skills/` (lus par Codex, et par Claude Code via `.claude/skills`) 
 | `studio-contrat-package` | toucher au metaprompt, au format du package ou à `parse.ts` |
 | `studio-verifier-interface` | voir une page construite, faire des captures, vérifier un écran |
 | `studio-livrer-version` | gates, numéro de version, PR, CI et Release |
+
+### Revue de la plaquette avec Claude Code
+
+`bun run revue` installe Impeccable pour ce projet, reconstruit la plaquette puis ouvre Claude Code avec Fable.
+Dans la session, lance séparément `/impeccable critique src/components/App.svelte` et
+`/impeccable audit src/components/App.svelte`. Pour ces deux commandes, évalue les écrans du Studio
+réunis dans `.output/plaquette/`. Le HTML est la visionneuse. Lis `REVUE.md` et `manifest.json` dans ce dossier,
+ouvre les PNG individuels aux deux largeurs et cite les références (ex. `P02-1180`).
+Pour l’audit, confronte les fichiers `.aria.yml` aux composants du manifeste, à `DESIGN.md` et aux tests.
+Réponds en français, sans modifier l’application ni ses documents. Signale les vues et comportements non vérifiés.
+
+Vérifié en décembre 2026, l’installateur Claude d’Impeccable 4.13.16 a remplacé le lien `.claude/skills`
+par un dossier lors d’un essai isolé. Utilise `bun run impeccable:install` pour installer la skill seule
+dans `.agents/skills/impeccable` sans toucher au lien ni activer de hook.
 
 ### Son du montage Windows (vérifié 2026-12-14)
 
