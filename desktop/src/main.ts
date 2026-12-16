@@ -139,6 +139,28 @@ function verrouiller() {
   s.setDevicePermissionHandler(() => false);
 }
 
+// Seule la page du Kit peut s'ouvrir à côté du Studio, sans preload ni accès privilégié.
+let kit: BrowserWindow | null = null;
+function ouvrirKit(parent: BrowserWindow) {
+  if (kit && !kit.isDestroyed()) {
+    kit.focus();
+    return;
+  }
+  kit = new BrowserWindow({
+    parent,
+    width: 1440,
+    height: 1000,
+    minWidth: 1180,
+    minHeight: 700,
+    backgroundColor: '#070b14',
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+  });
+  kit.once('closed', () => {
+    kit = null;
+  });
+  void kit.loadURL(`${ORIGINE}/kit.html`);
+}
+
 app.on('web-contents-created', (_event, contenu) => {
   contenu.on('will-attach-webview', (event) => event.preventDefault());
   contenu.on('will-navigate', (event, url) => {
@@ -149,6 +171,7 @@ app.on('web-contents-created', (_event, contenu) => {
   });
   // Les liens d'aide (guide, comptes) s'ouvrent dans le navigateur ; rien d'autre ne sort de l'app.
   contenu.setWindowOpenHandler(({ url }) => {
+    if (fenetre && contenu === fenetre.webContents && contenu.getURL() === PAGE && url === `${ORIGINE}/kit.html`) ouvrirKit(fenetre);
     if (/^https:\/\//i.test(url)) void shell.openExternal(url);
     return { action: 'deny' };
   });
