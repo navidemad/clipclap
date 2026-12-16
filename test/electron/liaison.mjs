@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { lancerElectron, verifierDiscretion } from './lancement.mjs';
+import { attendreStudio, lancerElectron, verifierDiscretion } from './lancement.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
 const contenu = join(racine, '.output', 'studio');
@@ -81,9 +81,7 @@ async function lancer(env, { reouverture } = {}) {
       ...env,
     },
   });
-  const page = await app.firstWindow();
-  await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
-  return { app, page };
+  return attendreStudio(app, 'liaison');
 }
 
 // Ouvre un port depuis la page, poste une demande et rend les messages reçus jusqu'à la déconnexion.

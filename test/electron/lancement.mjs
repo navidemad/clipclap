@@ -34,3 +34,22 @@ export async function verifierDiscretion(app, nombre, { reouverture = false } = 
     }
   }
 }
+
+// Si le lancement échoue avant de rendre l’app au test, son bloc finally ne peut pas libérer le profil Windows.
+export async function attendreStudio(app, profil) {
+  let page;
+  const erreurs = [];
+  try {
+    page = await app.firstWindow();
+    page.on('pageerror', (e) => erreurs.push(String(e)));
+    await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
+    return { app, page, erreurs };
+  } catch (e) {
+    const texte = await page
+      ?.locator('body')
+      .innerText({ timeout: 1000 })
+      .catch(() => '');
+    await app.close();
+    throw new Error(`Démarrage du profil ${profil} impossible (${texte?.slice(0, 200) ?? ''}, ${erreurs.join(', ')})`, { cause: e });
+  }
+}
