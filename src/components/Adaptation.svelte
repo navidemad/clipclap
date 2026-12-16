@@ -99,7 +99,7 @@ function choose(ids: Direction[]) {
             onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options, option.id])}>
             <Icon size={16} class="shrink-0 {active ? 'text-accent' : 'text-fg-muted'}" aria-hidden="true" />
             {option.label}
-            <span class="ml-auto grid size-4 shrink-0 place-items-center rounded-[4px] {active ? 'bg-drama text-on-accent' : 'border border-fg-muted'}">
+            <span class="ml-auto grid size-4 shrink-0 place-items-center rounded-xs {active ? 'bg-drama text-on-accent' : 'border border-fg-muted'}">
               {#if active}<Check size={14} strokeWidth={3} aria-hidden="true" />{/if}
             </span>
           </button>
