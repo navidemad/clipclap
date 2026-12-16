@@ -24,6 +24,7 @@ import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
 import type { Media } from '../../src/lib/platform/projets.ts';
 import { apercu, lireVideo } from './apercu.ts';
+import { Bureau } from './bureau.ts';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { Dossiers } from './dossiers.ts';
@@ -450,20 +451,29 @@ void app.whenReady().then(() => {
     () => log.info(`Moteur ${app.getVersion()} disponible`),
     () => log.error('La bibliothèque ne répond pas.'),
   );
+  const bureau: Bureau = new Bureau(
+    () => fenetre,
+    () => auPremierPlan(),
+    (id) => atelier.arreter(id, false),
+  );
   const montages = new Montages(donnees, moteur, telechargements, executables, (etat) => {
+    if (!fermetureAutorisee) bureau.montage(etat);
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:montage', etat);
     actualiser();
   });
   servir(racine, moteur, montages);
   const atelier = new Atelier(moteur, join(ici, 'preload.cjs'), (suivi) => {
     actualiser();
+    if (!fermetureAutorisee) bureau.production(suivi);
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:travaux', suivi);
   });
   const transcription = new Transcriptions(moteur, join(ici, 'preload.cjs'), (suivi) => {
     actualiser();
+    if (!fermetureAutorisee) bureau.transcription(suivi);
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:transcription', suivi);
   });
   brancherPont({
+    bureau,
     transcription,
     atelier,
     montages,
@@ -503,7 +513,11 @@ void app.whenReady().then(() => {
   auPremierPlan = () => {
     if (fermetureAutorisee) return;
     masquee = false;
-    if (!fenetre) return ouvrir();
+    if (!fenetre) {
+      ouvrir();
+      bureau.actualiser();
+      return;
+    }
     if (fenetre.isMinimized()) fenetre.restore();
     fenetre.show();
     fenetre.focus();
@@ -514,20 +528,14 @@ void app.whenReady().then(() => {
       const image = nativeImage.createFromPath(join(racine, 'icon128.png'));
       if (!image.isEmpty()) {
         icone = new Tray(image.resize({ width: 18, height: 18 }));
-        icone.setToolTip('Studio local');
         icone.on('click', () => auPremierPlan());
-        icone.setContextMenu(
-          Menu.buildFromTemplate([
-            { label: 'Ouvrir le Studio', click: () => auPremierPlan() },
-            { type: 'separator' },
-            { label: 'Quitter le Studio', click: () => app.quit() },
-          ]),
-        );
       }
     } catch {
       log.warn('Icône du Studio indisponible');
     }
   }
+  if (process.platform === 'win32') app.setAppUserModelId('fr.studio.local');
+  bureau.brancher(icone);
   arrierePlan = Boolean(icone) || process.platform !== 'win32';
   const veille = new Veille(powerSaveBlocker);
   actualiser = () => veille.suivre(occupation());

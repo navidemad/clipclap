@@ -94,6 +94,26 @@ $effect(() => {
   return () => window.removeEventListener('studio:nav', go);
 });
 
+$effect(() => {
+  const bureau = window.studio?.bureau;
+  if (!ready || !bureau) return;
+  async function ouvrir() {
+    const cle = await bureau?.destination();
+    if (!cle) return;
+    if (document.querySelector('dialog[open]') || production.occupied || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
+      toast('Termine l’opération en cours puis retrouve ton film dans Mes projets.');
+      return;
+    }
+    if (!projects.list.some((p) => p.key === cle)) await loadProjects();
+    if (!projects.list.some((p) => p.key === cle)) return toast('Ce projet a été supprimé.');
+    if (cle !== current) await openProject(cle);
+  }
+  const signal = () => void ouvrir().catch(() => toast('Ouvre ton projet dans Mes projets.'));
+  const retirer = bureau.ecouter(signal);
+  signal();
+  return retirer;
+});
+
 async function removeProject(key: string) {
   const active = key === current;
   if (draft.busy || !(await production.removeProject(key))) return false;
@@ -180,7 +200,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           <StudioTransfer />
           <SettingsView />
         {:else}
-          <HelpView />
+          <HelpView ouvrir={openProject} />
         {/if}
       {/if}
     </div>

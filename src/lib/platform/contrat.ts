@@ -28,10 +28,12 @@ export type AgentCompte = 'claude' | 'codex' | 'grok';
 
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
+export type Espace = { libre: number; originaux: number; cache: number };
 export interface Pont {
   projets: Projets;
   transcription?: Transcription;
   travaux?: Travaux;
+  bureau?: { espace(): Promise<Espace>; destination(): Promise<string | undefined>; ecouter(f: () => void): () => void };
   montage: Montage;
   pont: 3;
   version(): Promise<{ coquille: string; pont: 3; plateforme: string }>;

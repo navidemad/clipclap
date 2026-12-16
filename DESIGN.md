@@ -137,6 +137,9 @@ Tous ces motifs sont rendus sur la page **Kit UI**, sous le même nom (`src/comp
 `kit.html` dans l'extension ou `http://127.0.0.1:4173/kit.html` avec `bun run preview`). Un motif nouveau s'y ajoute :
 `test/design.test.js` échoue si un motif de cette section n'y est pas.
 
+Dans Dépannage, la carte « Sur cet ordinateur » distingue les médias originaux du cache du navigateur.
+Les films à vérifier ont un lien direct. Le menu système permet de revenir au travail actif même si les notifications sont refusées.
+
 ## 5. Mise en page
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.

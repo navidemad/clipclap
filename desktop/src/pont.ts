@@ -6,6 +6,7 @@ import type { DemandeMontage } from '../../src/lib/platform/montage.ts';
 import type { Projets } from '../../src/lib/platform/projets.ts';
 import type { Choix } from '../../src/lib/platform/transcription.ts';
 import type { Avancement, OrdreProduction } from '../../src/lib/platform/travaux.ts';
+import type { Bureau } from './bureau.ts';
 import { montageCommand } from './commande.ts';
 import type { Dossiers } from './dossiers.ts';
 import type { Generations } from './generations.ts';
@@ -44,6 +45,7 @@ export function brancherPont({
   generations,
   montages,
   atelier,
+  bureau,
   transcription,
   stockage,
   telechargements,
@@ -59,6 +61,7 @@ export function brancherPont({
   generations: Generations;
   montages: Montages;
   atelier: Atelier;
+  bureau: Bureau;
   transcription: Transcriptions;
   stockage: Stockage;
   telechargements: Telechargements;
@@ -135,6 +138,8 @@ export function brancherPont({
       if (canal === 'liaison:ouvrir') args.push(event.sender);
       return f(...args);
     });
+  gerer('espace', () => bureau.espace());
+  gerer('destination', () => bureau.destination());
   gerer('transcription:lancer', (d) => transcription.lancer(d as Choix));
   gerer('transcription:etat', () => transcription.etat());
   gerer('transcription:annuler', (p) => transcription.annuler(String(p)));
