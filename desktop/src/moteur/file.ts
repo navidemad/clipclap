@@ -4,7 +4,9 @@ export type Tentative = { id: string; projet: string; tache: string; revision: s
 export type Etat = 'attente' | 'preparation' | 'envoi' | 'verification' | 'incertaine' | 'reussite' | 'echec' | 'annulation';
 export type Travail = Tentative & { etat: Etat; resultat: string | null };
 export type Commande =
-  { type: 'ajouter'; demande: Tentative; remplacer?: string } | { type: 'annuler' | 'relire' | 'recuperer'; id: string };
+  | { type: 'inscrire'; id: string; agent: 'grok' | 'codex'; revision: string }
+  | { type: 'ajouter'; demande: Tentative; remplacer?: string }
+  | { type: 'annuler' | 'relire' | 'recuperer'; id: string };
 
 // Le moteur ne confond jamais le nom affiché d'un film, l'identité de la scène et la tentative facturable.
 export class File {
@@ -24,20 +26,46 @@ export class File {
   lire(id: string) {
     return this.base.sql.prepare('SELECT id,projet,tache,revision,etat,resultat FROM tentatives WHERE id=?').get(id) as Travail | undefined;
   }
+  // Le Studio enregistre la demande sur la scène avant de la confier à la liaison.
+  // Une demande importée ou déjà exécutée ne peut pas déclencher un nouvel envoi.
+  private retrouver(id: string, agent: string): { projet: string; tache: string } {
+    const correspondances = this.base.sql
+      .prepare(`
+      SELECT s.cle AS projet, job.key AS tache, json_extract(json_extract(s.valeur,'$'),'$.imagesApproved') AS validation
+        FROM projets s JOIN projets p ON p.magasin='pkgs' AND p.cle=s.cle,
+             json_each(json_extract(s.valeur,'$'),'$.jobs') AS job
+       WHERE s.magasin='state' AND json_extract(job.value,'$.request.id')=?
+         AND json_extract(job.value,'$.st')='run' AND json_extract(job.value,'$.sent')>0
+         AND json_extract(job.value,'$.request.tab') IS NULL
+    `)
+      .all(id);
+    const ligne = correspondances[0];
+    if (correspondances.length !== 1 || typeof ligne?.projet !== 'string' || typeof ligne.tache !== 'string')
+      throw new Error('Demande sans scène active');
+    if (agent === 'grok' ? !/^vid:\d+$/.test(ligne.tache) || ligne.validation !== 1 : !/^(?:mini|img:\d+|char:.+)$/.test(ligne.tache))
+      throw new Error('Vérifie le service et la validation des images.');
+    return { projet: ligne.projet, tache: ligne.tache };
+  }
+
   commande(c: Commande) {
     const db = this.base.sql;
     return this.base.transaction(() => {
-      if (c.type === 'ajouter') {
-        const { id, projet, tache, revision } = c.demande;
+      if (c.type === 'ajouter' || c.type === 'inscrire') {
+        const { id, projet, tache, revision } =
+          c.type === 'ajouter' ? c.demande : { id: c.id, revision: c.revision, ...this.retrouver(c.id, c.agent) };
         const ancienne = this.lire(id);
         if (ancienne) {
+          if (c.type === 'inscrire') throw new Error('Demande déjà enregistrée. Récupère la copie locale.');
           if (ancienne.projet !== projet || ancienne.tache !== tache || ancienne.revision !== revision)
             throw new Error('Tentative déjà attribuée');
           return ancienne;
         }
         // Un nouvel envoi exige la désignation explicite de la tentative remplacée, même après une panne.
-        const active = db.prepare('SELECT id FROM tentatives WHERE projet=? AND tache=? AND courante=1').get(projet, tache);
-        if (active?.id !== c.remplacer) throw new Error('Vérifie la tentative précédente avant de relancer.');
+        const active = db.prepare('SELECT id,etat FROM tentatives WHERE projet=? AND tache=? AND courante=1').get(projet, tache);
+        // Pendant la transition la nouvelle demande enregistrée sur la scène fait foi.
+        if (c.type === 'inscrire' && active && ['attente', 'preparation', 'envoi', 'verification'].includes(String(active.etat)))
+          throw new Error('Une demande est déjà en cours.');
+        if (c.type === 'ajouter' && active?.id !== c.remplacer) throw new Error('Vérifie la tentative précédente avant de relancer.');
         if (active)
           db.prepare(
             `UPDATE tentatives SET courante=0,etat=CASE WHEN etat IN ('attente','preparation','envoi','verification') THEN 'annulation' ELSE etat END WHERE id=?`,
@@ -69,6 +97,15 @@ export class File {
 
   // La transition vers « envoi » doit être durable AVANT de rendre la main à l'agent.
   suite(t: Travail, resultat?: string) {
+    if (t.etat === 'preparation' && t.revision.startsWith('acp:')) {
+      // La scène a pu être retirée pendant l'attente derrière un autre film.
+      try {
+        const actuelle = this.retrouver(t.id, t.tache.startsWith('vid:') ? 'grok' : 'codex');
+        if (actuelle.projet !== t.projet || actuelle.tache !== t.tache) resultat = undefined;
+      } catch {
+        resultat = undefined;
+      }
+    }
     const etat =
       t.etat === 'preparation'
         ? resultat

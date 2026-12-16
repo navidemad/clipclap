@@ -36,7 +36,7 @@ function fauxHote() {
   writeFileSync(
     join(d, 'hote.mjs'),
     `import { spawn } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const t = (m) => { const c = Buffer.from(JSON.stringify(m)); const n = Buffer.alloc(4); n.writeUInt32LE(c.length); return Buffer.concat([n, c]); };
 const cfg = JSON.parse(readFileSync(join(import.meta.dirname, 'installation.json'), 'utf8'));
@@ -44,7 +44,11 @@ if (process.argv[2] !== cfg.origin) process.exit(3);
 const morceaux = [];
 for await (const m of process.stdin) { morceaux.push(m); const b = Buffer.concat(morceaux); if (b.length >= 4 && b.length >= 4 + b.readUInt32LE(0)) break; }
 const q = JSON.parse(Buffer.concat(morceaux).toString('utf8', 4));
-if (q.text === 'bloque') {
+if(q.agent==='codex' && !q.check) appendFileSync(${JSON.stringify(join(donnees, 'envois.log'))},(q.collect?'collect':'envoi')+' '+(q.collect??q.id)+'\\n');
+if(q.text==='interrompre') {
+  process.stdout.write(t({started:true}));
+  process.exitCode=1;
+} else if (q.text === 'bloque') {
   const agent = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   writeFileSync(${JSON.stringify(join(donnees, 'pids.json'))}, JSON.stringify({ hote: process.pid, agent: agent.pid }));
   process.stdout.write(t({ started: true }));
@@ -191,6 +195,87 @@ test('le vrai hôte répond avec le vrai Codex', { skip: !process.env.STUDIO_OUT
     // Sans compte connecté (CI), l'hôte répond « Connexion requise » ; connecté, il termine la vérification.
     const dernier = recus.at(-1);
     assert.ok(dernier?.done || /^Connexion requise • codex$/.test(dernier?.error ?? ''), JSON.stringify({ recus, rupture }));
+  } finally {
+    await app.close();
+  }
+});
+
+test('un envoi d’image exige une tentative du bon film et ne peut pas être rejoué après redémarrage', async () => {
+  const id = crypto.randomUUID();
+  const env = { STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_DONNEES: join(donnees, 'file') };
+  const q = { agent: 'codex', id, text: 'Scène du film', images: [] };
+  let { app, page } = await lancer(env);
+  try {
+    assert.deepEqual((await echange(page, q)).recus, []);
+    await page.evaluate(
+      (id) =>
+        window.studio.projets.valider(
+          [
+            ['pkgs', 'a', JSON.stringify({ id: 'a', title: 'Film', html: '', scenes: [1] })],
+            ['state', 'a', JSON.stringify({ jobs: { 'img:1': { st: 'run', sent: 42, request: { id } } } })],
+          ],
+          'save',
+          [],
+        ),
+      id,
+    );
+    assert.deepEqual((await echange(page, q)).recus.at(-1), { done: true });
+    assert.deepEqual((await echange(page, q)).recus, []);
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer(env));
+  try {
+    assert.deepEqual((await echange(page, q)).recus, []);
+    assert.deepEqual((await echange(page, { agent: 'codex', collect: id })).recus.at(-1), { done: true });
+    const journal = readFileSync(join(donnees, 'envois.log'), 'utf8').trim().split('\n');
+    assert.equal(journal.filter((s) => s === 'envoi ' + id).length, 1);
+    assert.ok(journal.includes('collect ' + id));
+  } finally {
+    await app.close();
+  }
+});
+
+test('après rupture, le moteur recherche la copie locale sans reposter la consigne et bloque la vidéo non validée', async () => {
+  const id = crypto.randomUUID();
+  const video = crypto.randomUUID();
+  const { app, page } = await lancer({
+    STUDIO_OUTILS: fauxOutils(),
+    STUDIO_LIAISON: fauxHote(),
+    STUDIO_DONNEES: join(donnees, 'collecte'),
+  });
+  try {
+    await page.evaluate(
+      ([id, video]) =>
+        window.studio.projets.valider(
+          [
+            ['pkgs', 'b', JSON.stringify({ id: 'b', title: 'Film', html: '', scenes: [1] })],
+            [
+              'state',
+              'b',
+              JSON.stringify({
+                jobs: { 'img:1': { st: 'run', sent: 42, request: { id } }, 'vid:1': { st: 'run', sent: 45, request: { id: video } } },
+              }),
+            ],
+          ],
+          'save',
+          [],
+        ),
+      [id, video],
+    );
+    const interdit = await echange(page, { agent: 'grok', id: video, text: 'vidéo', images: ['data:image/png;base64,QQ=='], duration: 2 });
+    assert.match(interdit.rupture, /validation des images/);
+    const e = await echange(page, { agent: 'codex', id, text: 'interrompre', images: [] });
+    assert.deepEqual(e.recus, [{ started: true }]);
+    assert.ok(e.rupture);
+    const journal = () =>
+      readFileSync(join(donnees, 'envois.log'), 'utf8')
+        .trim()
+        .split('\n')
+        .filter((l) => l.endsWith(id));
+    const fin = Date.now() + 7000;
+    while (journal().length < 2 && Date.now() < fin) await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(journal(), ['envoi ' + id, 'collect ' + id]);
   } finally {
     await app.close();
   }
