@@ -89,13 +89,20 @@ function choose(ids: Direction[]) {
     </section>
 {/snippet}
 
+{#snippet request()}
+  <a class="text-sm text-link underline" href="#adaptOptions">
+    Ton et durée{#each directions.filter(o => options.includes(o.id)) as option (option.id)} · {option.label}{/each}{#if changes.trim()} · Instruction ajoutée{/if}
+  </a>
+  {@render actions?.()}
+{/snippet}
+
 {#if besideVideo}
   <section class="{card} grid min-w-0 gap-3">
     <h2 class="text-lg font-semibold">Ton adaptation</h2>
     {@render besideVideo()}
     {@render choice()}
-    {@render actions?.()}
-    <a class="justify-self-start text-sm text-link underline" href="#styleChoices">Changer de personnage ou de réglages</a>
+    {@render request()}
+    <a class="justify-self-start text-sm text-link underline" href="#styleChoices">Changer de personnage</a>
   </section>
 {/if}
 <div id="styleChoices" tabindex="-1" class={besideVideo ? card+' col-span-2 min-w-0 scroll-mt-4' : 'contents'}>
@@ -105,9 +112,9 @@ function choose(ids: Direction[]) {
   <div class="sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 grid-cols-1 gap-3">
     {#if !besideVideo}{@render choice()}{/if}
     <div bind:this={optionsPanel} class="grid grid-cols-1 gap-3 rounded-card border border-border-strong bg-surface p-4">
-      {#if !besideVideo}{@render actions?.()}{/if}
+      {#if !besideVideo}{@render request()}{/if}
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-lg font-semibold">Les réglages</h3>
+        <h3 id="adaptOptions" tabindex="-1" class="scroll-mt-4 text-lg font-semibold">Les réglages</h3>
         {#if options.length}
           <button type="button" class="flex items-center gap-1 text-xs text-fg-muted hover:text-fg" disabled={!!busy} title={busy} onclick={() => choose([])}>
             <RotateCcw size={14} aria-hidden="true" />Tout décocher

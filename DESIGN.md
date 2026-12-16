@@ -123,7 +123,7 @@ Autres motifs du studio :
 - **Étiquette d'état** — `StatusBadge` associe une icône Lucide et un mot. La frise affiche le type de fichier
   et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. La variante compacte sépare le type et le détail sur deux lignes fixes à coins arrondis. Les états viennent de `STATES`.
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
-- **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
+- **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. « Ton et durée » résume les choix au-dessus de l’envoi et mène aux réglages. Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le lilas `link` sur `bg-accent/15` pour rester lisible.
 - **Pastille d'origine** : `rounded-full bg-success-soft text-success text-xs` (« Sous-titres TikTok », « Collée à la main »).
 - **Bloc d'avancement** — `<Notice tone="info">` : le titre et l’étape sont annoncés avec `role="status" aria-live="polite"`.
@@ -194,7 +194,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte ou une section, 20 (`gap-5`) entre cartes.
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
-  « Récupérer » est l’action principale du lien. « Importer un film ou un package » se trouve sous le dépôt, à côté de « Partir d’une transcription ».
+  « Récupérer » est l’action principale du lien. « Importer un film ou un scénario IA » se trouve sous le dépôt, à côté de « Partir d’une transcription ».
 - En production, la largeur d’une scène est proportionnelle à sa durée avec un minimum de 136 px.
   Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.

@@ -67,14 +67,14 @@ test('aucun import ne peut partir avant l’ouverture de la base de projets', as
     while (!w.startDB) await new Promise((r) => setTimeout(r, 20));
   });
   await page.getByText('Ouverture des projets…').waitFor();
-  assert.equal(await page.getByText('Importer un film ou un package', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Importer un film ou un scénario IA', { exact: true }).count(), 0);
   await win.evaluate((w) => w.startDB(true));
   await importFilm(page, film);
 });
 
 test('l’import se ferme au clavier, par la croix et au clic extérieur sans conserver le texte abandonné', async (page) => {
-  const open = page.getByRole('button', { name: 'Importer un film ou un package', exact: true });
-  const modal = page.getByRole('dialog', { name: 'Importer un film ou un package' });
+  const open = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
+  const modal = page.getByRole('dialog', { name: 'Importer un film ou un scénario IA' });
   for (const method of ['escape', 'croix', 'voile']) {
     await open.click();
     const text = modal.locator('textarea');
@@ -100,7 +100,7 @@ test('un fichier déposé sur la page reste modifiable, même après un refus', 
       },
       [event, name, type],
     );
-  assert.equal(await page.getByRole('button', { name: 'Importer un film ou un package', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true }).count(), 1);
   await drag('dragenter', 'video.mp4', 'video/mp4');
   assert.equal(await overlay.count(), 0);
   await drag('dragenter', 'film.html', 'text/html');
@@ -326,7 +326,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   });
   await page.reload();
   assert.match(await page.getByRole('alert').innerText(), /autre fenêtre/);
-  assert.equal(await page.getByText('Importer un film ou un package', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Importer un film ou un scénario IA', { exact: true }).count(), 0);
   await other.close();
   await page.reload();
   await page.locator('nav[aria-label=Projets] [data-project]').click();
@@ -595,11 +595,10 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
   await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:9' || document.activeElement?.id === 'action-img:9');
   const shot = strip.getByRole('button', { pressed: true });
   assert.match(await shot.getAttribute('aria-label'), /^Scène 9,/);
-  const retry = 'Réessayer · Image de départ, scène 9';
-  for (const zone of ['[aria-label="À régler"]', '#detail']) {
-    assert.equal(await page.locator(zone).getByRole('button', { name: retry }).count(), 1);
-  }
-  const group = page.getByRole('button', { name: 'Générer les images et la miniature' });
+  const retry = 'Réessayer l’image 9';
+  assert.equal(await page.locator('[aria-label="À régler"]').getByRole('button', { name: retry }).count(), 1);
+  assert.equal(await page.locator('#detail').getByRole('button', { name: 'Réessayer · Image de départ, scène 9' }).count(), 1);
+  const group = page.getByRole('button', { name: 'Générer 12 images et la miniature' });
   const hint = await group.getAttribute('aria-describedby');
   assert.ok(hint);
   assert.match(await page.locator('#' + hint).innerText(), /scène 9/);
@@ -672,7 +671,7 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     assert.ok((await finish.locator('[id="' + hint + '"]').innerText()).length > 10);
   }
   assert.doesNotMatch(await page.locator('#job-mini').innerText(), /Prochaine image/);
-  const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos' });
+  const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos à vérifier', exact: true });
   await verify.waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
@@ -952,7 +951,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
     .getByRole('dialog')
     .getByText(/autre session.*ordinateur/)
     .waitFor();
-  assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un package/);
+  assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un scénario IA/);
   assert.doesNotMatch(await page.getByRole('dialog').innerText(), /cassé\.studio-local/);
   // Une autre archive ne rendrait pas cette installation vide.
   assert.deepEqual(await page.getByRole('dialog').getByRole('button').allInnerTexts(), ['Fermer']);
@@ -963,7 +962,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
     .getByRole('dialog')
     .getByText(/autre session.*ordinateur/)
     .waitFor();
-  assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un package/);
+  assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un scénario IA/);
   assert.equal(await page.locator('dialog[open]').count(), 1);
   assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
@@ -1101,7 +1100,7 @@ test('le tiroir suit la poignée, revient après une hésitation et se ferme apr
 });
 
 test('la touche Entrée ouvre directement l’import et le mouvement réduit conserve seulement le fondu', async (page) => {
-  const button = page.getByRole('button', { name: 'Importer un film ou un package', exact: true });
+  const button = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
   const modal = page.getByRole('dialog');
   await button.press('Enter');
   assert.equal(await modal.evaluate((el) => el.getAnimations().length), 0);
@@ -1528,6 +1527,12 @@ test('le personnage par défaut laisse la demande à portée de clavier, les aut
     if ((await current().textContent()).includes('Passer la bibliothèque')) await page.keyboard.press('Enter');
   }
   assert.ok(await ask.evaluate((b) => b.matches(':focus')));
+  const settings = page.getByRole('link', { name: /^Ton et durée/ });
+  await settings.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#adaptOptions:focus').waitFor();
+  await page.getByRole('button', { name: /Version longue/ }).click();
+  assert.match(await settings.innerText(), /90 à 110 s/);
   const grid = page.getByRole('group', { name: 'Styles de personnages' });
   const choices = grid.locator('button[aria-pressed]');
   await choices.first().focus();
@@ -1670,7 +1675,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   await menu.click();
   await action.click();
   await dialog.getByRole('button', { name: 'Confirmer l’abandon' }).click();
-  await page.getByText('Générer les images et la miniature', { exact: true }).first().waitFor();
+  await page.getByText('Générer 1 image et la miniature', { exact: true }).first().waitFor();
 });
 
 test('une vidéo sans copie ne bloque plus les images après abandon explicite, sans achat automatique', async (page) => {
@@ -1715,7 +1720,7 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await resume.click();
   await page.getByRole('button', { name: 'Confirmer l’abandon' }).click();
   await page.waitForFunction(() => document.activeElement?.id === 'action-img:3');
-  await top.getByText('Générer les images et la miniature').waitFor();
+  await top.getByText('Générer 1 image', { exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), []);
 });
 

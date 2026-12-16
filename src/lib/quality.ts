@@ -17,6 +17,16 @@ export interface Report {
 }
 export type Reviewed = Clip & { report?: Report; dialogue?: Dialogue };
 
+/** Les scènes sans vidéo ne font pas partie de l’analyse en cours. */
+export function qualitySummary(clips: Reviewed[]) {
+  const received = clips.filter((clip) => clip.url);
+  return {
+    total: received.length,
+    pending: received.filter((clip) => !clip.report).length,
+    flagged: received.filter((clip) => clip.report?.warnings.length).length,
+  };
+}
+
 export function durationWarning(seconds: number, expected: number) {
   if (expected && Math.abs(seconds - expected) >= 0.5)
     return `Durée reçue : ${durationLabel(seconds)} au lieu de ${durationLabel(expected)}.`;

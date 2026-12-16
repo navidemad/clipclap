@@ -467,7 +467,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       .first()
       .waitFor();
     await generer.click();
-    await page.getByText('Générer les images et la miniature', { exact: true }).waitFor();
+    await page.getByText('Générer 3 images et la miniature', { exact: true }).waitFor();
     const fin = await cles();
     assert.ok(fin.length > 1 && fin.every((k) => k.startsWith(projet + ':')));
     const journal = readFileSync(join(donnees, 'envois.log'), 'utf8').trim().split('\n');

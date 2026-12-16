@@ -134,7 +134,7 @@ async function restore() {
           {/if}
         {:else}
           <p class="text-sm text-fg-muted">Tes projets et tes réglages restent intacts. Pour tout restaurer, ouvre cette sauvegarde dans une autre session de cet ordinateur ou sur un autre ordinateur où ClipClap n’a jamais servi.</p>
-          <p class="text-sm text-fg-muted">Pour ajouter un film ici, choisis « Nouveau projet », puis « Importer un film ou un package » avec son fichier .studio.</p>
+          <p class="text-sm text-fg-muted">Pour ajouter un film ici, choisis « Nouveau projet », puis « Importer un film ou un scénario IA » avec son fichier .studio.</p>
         {/if}
       {/if}
       <footer class={dialogActions}>

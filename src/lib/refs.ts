@@ -121,6 +121,13 @@ export function verdict(running: boolean, current: string[], problems: number): 
   return `Production à l'arrêt : ${n}.`;
 }
 
+export function imageBatchLabel(jobs: { group: string; kind: string; out: string }[], ready: Record<string, boolean>) {
+  const missing = jobs.filter((j) => j.kind === 'image' && j.group !== 'char' && !ready[j.out]);
+  const count = missing.filter((j) => j.group === 'scene').length;
+  if (!count) return 'Générer la miniature';
+  return `Générer ${count} image${count > 1 ? 's' : ''}${missing.some((j) => j.group === 'mini') ? ' et la miniature' : ''}`;
+}
+
 /** Ce qu'il reste à produire, en clair, au lieu d'un numéro d'étape qui ignore le travail fait à la main */
 export function remaining(jobs: { group: string; kind: string; out: string }[], ready: Record<string, boolean>): string {
   const left = (f: (j: { group: string; kind: string }) => boolean) => jobs.filter((j) => f(j) && !ready[j.out]).length;

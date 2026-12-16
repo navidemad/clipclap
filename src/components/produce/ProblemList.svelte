@@ -6,7 +6,7 @@ import { applyRemedy } from '@/lib/remedy';
 import Button from '../ui/Button.svelte';
 
 // Tâches en échec ou bloquées, une ligne par cause, avec le geste qui la règle.
-let { problems, onshow }: { problems: ReturnType<typeof problemGroups<Job>>; onshow: (job: Job) => void } = $props();
+let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof problemGroups<Job>>; onshow: (job: Job) => void } = $props();
 </script>
 
 
@@ -18,13 +18,14 @@ let { problems, onshow }: { problems: ReturnType<typeof problemGroups<Job>>; ons
         {@const agent = j.lane === 'gpt' ? 'codex' : 'grok'}
         {@const verified = production.conn[j.lane] === 'ok'}
         {@const fixed = verified && accountError(s.err ?? '') && !s.pendingResult}
-        {@const fix = s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(s.err ?? '', production.service(j), s.pendingResult, verified)[0] : undefined}
+        {@const inHeader = j.id === late?.id}
+        {@const fix = !inHeader && s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(s.err ?? '', production.service(j), s.pendingResult, verified)[0] : undefined}
         {@const wait = fix?.action === 'retry' ? production.blockedJob(j) : undefined}
         {@const inactive = (fix?.action === 'collect' || fix?.action === 'retry') && production.running}
         <li class="flex flex-wrap items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">
           <span class="grid min-w-0 basis-56 grow gap-1 [overflow-wrap:anywhere]">
             <b>{j.label}{s.st === 'blocked' ? ' · Bloquée' : ''}</b>
-            <span class="text-fg">{fixed ? 'Compte vérifié. La tâche reste à reprendre.' : s.err || 'La tâche a échoué. Relance-la pour réessayer.'}</span>
+            <span class="text-fg">{inHeader ? 'Résultat en attente' : fixed ? 'Compte vérifié. La tâche reste à reprendre.' : s.err || 'La tâche a échoué. Relance-la pour réessayer.'}</span>
             {#if fix?.action === 'connect'}
               <span class="text-xs text-fg-muted">{desktop.instructions[agent] || 'Déjà reconnecté ? Vérifie ton compte avant de réessayer.'}</span>
             {/if}
@@ -41,10 +42,12 @@ let { problems, onshow }: { problems: ReturnType<typeof problemGroups<Job>>; ons
             </Button>
           {/if}
           {#if fix}
-            {@const label = fix.action === 'collect' ? recoveryLabel(j.kind,production.st(j).collectionFailed) : fix.short ?? fix.label}
+            {@const retryScene = fix.action === 'retry' && j.n}
+            {@const label = retryScene ? (j.kind === 'image' ? 'Réessayer l’image ' : 'Réessayer la vidéo ') + j.n
+              : fix.action === 'collect' ? recoveryLabel(j.kind,production.st(j).collectionFailed) : fix.short ?? fix.label}
             <Button
               size="sm" class="shrink-0"
-              disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : undefined} aria-label="{label} · {j.label}"
+              disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : undefined} aria-label={retryScene ? undefined : `${label} · ${j.label}`}
               title={fix.action === 'collect' && production.running ? 'Une production est en cours : attends la fin, ou clique sur Arrêter' : fix.label}
               onclick={() => applyRemedy(j, fix)}>{label}</Button>
           {/if}

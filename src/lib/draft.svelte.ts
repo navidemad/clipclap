@@ -714,7 +714,7 @@ class DraftStore {
       this.checkStop();
       const p = parsePackage(html);
       if (!p.scenes.length)
-        throw new Error('Aucune scène trouvée. Copie la réponse complète, puis clique sur « Importer un film ou un package ».');
+        throw new Error('Aucune scène trouvée. Copie la réponse complète, puis clique sur « Importer un film ou un scénario IA ».');
       this.d.pkgHtml = html;
       this.d.phase = 'import';
       await this.save();

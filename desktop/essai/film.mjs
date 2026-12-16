@@ -69,11 +69,11 @@ try {
   assert.ok(page, 'La fenêtre doit pouvoir rouvrir le film après la panne');
   await page.locator('nav [data-project]').filter({ hasText: 'La Robe Volée' }).first().click();
   await page
-    .getByText(/^Récupérer :/)
-    .first()
+    .getByRole('region', { name: 'Avancement' })
+    .getByRole('button', { name: /^Récupérer l’image/ })
     .click();
   await texte('Générer les planches').click();
-  await texte('Générer les images et la miniature').click();
+  await texte('Générer 3 images et la miniature').click();
   await texte('Valider les images').waitFor({ timeout: 60000 });
   assert.ok(commandes().some((c) => c.id === premier && c.phase === 'lecture'));
   assert.ok(!commandes().some((c) => c.agent === 'grok'));

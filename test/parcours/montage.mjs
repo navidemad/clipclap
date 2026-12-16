@@ -71,12 +71,10 @@ async function exportFilm(dir, music = false) {
       assert.equal(await review.locator('audio').count(), 2);
       assert.match(await review.getByText(/Vérifier les dialogues restants/).innerText(), /\(2\)/);
       await review.getByText('Raccords', { exact: true }).click();
-      assert.deepEqual(await review.locator('img').evaluateAll((imgs) => imgs.map((img) => img.alt)), [
-        'Fin de la scène 1',
-        'Début de la scène 2',
-        'Fin de la scène 2',
-        'Début de la scène 3',
-      ]);
+      for (const label of ['Fin · Scène 1', 'Début · Scène 2', 'Fin · Scène 2', 'Début · Scène 3']) {
+        const button = review.getByRole('button', { name: label + ' Voir la scène', exact: true });
+        await button.locator('img').waitFor();
+      }
       await review.locator('article button').last().click();
     }
     // Une correction de la dernière scène doit être décalée de la durée réelle des deux premières.

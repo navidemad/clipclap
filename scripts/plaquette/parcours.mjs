@@ -79,7 +79,7 @@ export async function parcours(page, photo) {
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
   await clic('Nouveau projet');
-  await clic('Importer un film ou un package');
+  await clic('Importer un film ou un scénario IA');
   await photo('I01', 'Import du texte', 'ImportDialog', '#importText');
   await page.locator('#importText').fill('La robe volée');
   await clic('Analyser le texte');
@@ -152,6 +152,8 @@ export async function parcours(page, photo) {
   }, film);
   await accueil();
   await clic(/^La Robe Volée/);
+  // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
+  await bouton('Contrôle qualité · 3 vidéos à vérifier').waitFor();
   await photo('M01', 'Montage du film', 'ProduceView', page.locator('[aria-current=step]').filter({ hasText: 'Montage' }));
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await dialogue(/^Voir les prises/, 'P08', 'Historique des prises', 'TakeHistory');
@@ -178,6 +180,15 @@ export async function parcours(page, photo) {
   await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
   await dialogue('Musique et sous-titres', 'M03', 'Mixage et texte', 'MixEditor');
   await clic('Aperçu TikTok');
+  // Le titre apparaît avant la première image. Attendre le fond rose de la vidéo de démonstration.
+  await page.waitForFunction(() => {
+    const video = document.querySelector('dialog[open] video');
+    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
+    const ctx = new OffscreenCanvas(1, 1).getContext('2d');
+    ctx.drawImage(video, 0, 0, 1, 1, 0, 0, 1, 1);
+    const [red, green] = ctx.getImageData(0, 0, 1, 1).data;
+    return red > green;
+  });
   await photo('M04', 'Lecture sur TikTok', 'TikTokPreview', '#tTik');
   await clic('La miniature');
   await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');
@@ -206,7 +217,7 @@ export async function parcours(page, photo) {
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
   await clic('Nouveau projet');
-  await clic('Importer un film ou un package');
+  await clic('Importer un film ou un scénario IA');
   await page.locator('#importText').fill(filmLong(fixture('conforme')));
   await clic('Analyser le texte');
   await clic('Importer ce package');
