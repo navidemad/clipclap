@@ -3,7 +3,7 @@
 // Prérequis : comme studio.mjs. Avec STUDIO_OUTILS_REELS=<dossier assemblé par desktop/outils/assembler.ts>,
 // un dernier test lance le vrai hôte (scripts/acp) avec le vrai Codex.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -19,9 +19,12 @@ const donnees = mkdtempSync(join(tmpdir(), 'studio-liaison-app-'));
 function fauxOutils() {
   const d = join(donnees, 'outils');
   mkdirSync(join(d, 'node_modules'), { recursive: true });
-  writeFileSync(join(d, 'node'), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} "$@"\n`, { mode: 0o755 });
+  const node = process.platform === 'win32' ? 'node.exe' : 'node';
+  if (process.platform === 'win32') {
+    if (!existsSync(join(d, node))) copyFileSync(process.execPath, join(d, node));
+  } else writeFileSync(join(d, node), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} "$@"\n`, { mode: 0o755 });
   for (const f of ['claude', 'codex', 'grok']) writeFileSync(join(d, f), '#!/bin/sh\n', { mode: 0o755 });
-  const chemins = { node: 'node', claude: 'claude', codex: 'codex', grok: 'grok' };
+  const chemins = { node, claude: 'claude', codex: 'codex', grok: 'grok' };
   writeFileSync(join(d, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   return d;
 }
@@ -104,7 +107,7 @@ before(() => {
 });
 after(() => rmSync(donnees, { recursive: true, force: true }));
 
-test('la page reçoit toutes les trames de l’hôte, dans l’ordre, puis la fin', { skip: process.platform === 'win32' }, async () => {
+test('la page reçoit toutes les trames de l’hôte, dans l’ordre, puis la fin', async () => {
   const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote() });
   try {
     const { recus, rupture } = await echange(page, { agent: 'codex-text', text: 'Bonjour', images: [] });
@@ -115,7 +118,7 @@ test('la page reçoit toutes les trames de l’hôte, dans l’ordre, puis la fi
   }
 });
 
-test('fermer le port arrête l’hôte et l’agent qu’il a lancé', { skip: process.platform === 'win32' }, async () => {
+test('fermer le port arrête l’hôte et l’agent qu’il a lancé', async () => {
   const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote() });
   try {
     await echange(page, { agent: 'bloque' }, { fermerApres: 'started' });
@@ -143,9 +146,7 @@ async function ouvrirBloque(reponse) {
   return { app, page, ...JSON.parse(readFileSync(join(donnees, 'pids.json'), 'utf8')) };
 }
 
-test('fermer pendant une génération, puis « Attendre la fin » : l’app et l’hôte continuent', {
-  skip: process.platform === 'win32',
-}, async () => {
+test('fermer pendant une génération, puis « Attendre la fin » : l’app et l’hôte continuent', async () => {
   const { app, hote, agent } = await ouvrirBloque('attendre');
   try {
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
@@ -162,9 +163,7 @@ test('fermer pendant une génération, puis « Attendre la fin » : l’app et l
   assert.ok(!vivant(hote) && !vivant(agent), 'Le nettoyage après attente doit arrêter le faux hôte et son agent');
 });
 
-test('fermer pendant une génération, puis « Quitter quand même » : l’app se ferme et arrête l’hôte', {
-  skip: process.platform === 'win32',
-}, async () => {
+test('fermer pendant une génération, puis « Quitter quand même » : l’app se ferme et arrête l’hôte', async () => {
   const { app, hote, agent } = await ouvrirBloque('quitter');
   const fermee = new Promise((ok) => app.process().once('exit', ok));
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());

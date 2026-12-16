@@ -15,11 +15,11 @@ const electron = createRequire(join(racine, 'desktop', 'package.json'))('electro
 const donnees = mkdtempSync(join(tmpdir(), 'studio-app-'));
 const telechargements = join(donnees, 'Téléchargements');
 
-async function lancer({ reseau = false } = {}) {
+async function lancer({ reseau = false, temoin = false, profil = 'profil' } = {}) {
   const app = await _electron.launch({
-    executablePath: electron,
+    executablePath: temoin ? createRequire(import.meta.url)('./temoin/node_modules/electron') : electron,
     args: [join(racine, 'desktop'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    env: { ...process.env, STUDIO_DONNEES: join(donnees, 'profil'), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements },
+    env: { ...process.env, STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements },
   });
   // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
   if (!reseau)
@@ -46,6 +46,10 @@ after(() => rmSync(donnees, { recursive: true, force: true }));
 test('le studio s’ouvre dans l’app avec une origine stable et sécurisée', async () => {
   const { app, page, erreurs } = await lancer();
   try {
+    const versions = await app.evaluate(() => process.versions);
+    const attendu = JSON.parse(readFileSync(join(racine, 'desktop/package.json'), 'utf8')).devDependencies.electron;
+    assert.equal(versions.electron, attendu);
+    console.log(`Electron ${versions.electron}, Node ${versions.node}, Chromium ${versions.chrome}`);
     const etat = await page.evaluate(async () => ({
       url: location.href,
       securise: isSecureContext,
@@ -68,8 +72,12 @@ test('le studio s’ouvre dans l’app avec une origine stable et sécurisée', 
 
 // Les projets et réglages doivent survivre à la fermeture : c'est là que vivent les films en cours.
 test('IndexedDB (avec des Blob) et les réglages se relisent au lancement suivant', async () => {
-  let { app, page } = await lancer();
+  // Sur Mac et Windows, créer un profil neuf sous 45 avant son tout premier démarrage sous 46.
+  const temoin = process.env.STUDIO_PROFIL_45 === '1';
+  const profil = 'persistance';
+  let { app, page } = await lancer({ temoin, profil });
   try {
+    if (temoin) assert.equal(await app.evaluate(() => process.versions.electron), '45.7.0');
     await page.evaluate(async () => {
       await chrome.storage.local.set({ essai: { dossier: 'Mes films' } });
       const db = await new Promise((ok, ko) => {
@@ -89,7 +97,7 @@ test('IndexedDB (avec des Blob) et les réglages se relisent au lancement suivan
   } finally {
     await app.close();
   }
-  ({ app, page } = await lancer());
+  ({ app, page } = await lancer({ profil }));
   try {
     const relu = await page.evaluate(async () => {
       const db = await new Promise((ok) => {
@@ -103,7 +111,7 @@ test('IndexedDB (avec des Blob) et les réglages se relisent au lancement suivan
       return { reglage: (await chrome.storage.local.get('essai')).essai, blob: [blob.type, await blob.text()] };
     });
     assert.deepEqual(relu, { reglage: { dossier: 'Mes films' }, blob: ['image/png', 'image clé'] });
-    assert.ok(existsSync(join(donnees, 'profil', 'reglages.json')));
+    assert.ok(existsSync(join(donnees, profil, 'reglages.json')));
   } finally {
     await app.close();
   }

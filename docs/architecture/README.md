@@ -1,7 +1,7 @@
 # Faire d’Electron le cœur du Studio
 
 Plan proposé le 16 décembre 2026 à partir de [6f29843](https://github.com/navidemad/studio-tiktok/commit/6f2984342a3275dbaf03713e8f590ad4e70847d059edd051a4a3ff9e06bb7e0b).
-Chaque fiche consigne une décision d’architecture (ADR). Ces décisions sont proposées jusqu’à la fusion de ce plan.
+Chaque fiche consigne une décision d’architecture (ADR). Le plan a été accepté dans la [PR #5](https://github.com/navidemad/studio-tiktok/pull/5).
 Seuls le code, les tests et les PR de réalisation attestent qu’une phase est terminée.
 
 **Scénario cible.** Lancer la production du film A, préparer B, fermer la fenêtre puis la rouvrir.
@@ -49,11 +49,14 @@ La file reste interne jusqu’à ce que le moteur sache conserver les résultats
 > Livre chaque unité vérifiable en PR brouillon, en pile si nécessaire. Pour chaque phase,
 > indique dans la PR son numéro, ses dépendances, les tests exécutés, les résultats par plateforme,
 > les limites et le retour arrière. Poursuis sur les branches dépendantes sans attendre les fusions.
-> Ne fusionne et ne publie rien. Utilise des profils jetables, des médias de test et des agents simulés.
+> Pour cette migration, fusionne au fur et à mesure les PR autorisées par le demandeur, après validation
+> de leur dernier commit, dans l’ordre des dépendances. Recible la PR suivante avant de fusionner sa base.
+> Vérifie le résultat sur `main` et corrige toute régression. Ne publie aucune version aux utilisateurs.
+> Utilise des profils jetables, des médias de test et des agents simulés.
 > Ne consomme aucun quota réel et ne modifie aucun projet utilisateur.
 >
 > Termine quand chaque condition de sortie a une preuve reproductible sur le code proposé,
-> que le parcours de 09 passe sur Mac et Windows et que les PR couvrent l’ensemble.
+> que le parcours de 09 passe sur Mac et Windows et que toutes les PR de migration sont fusionnées et que la CI de `main` est verte.
 > Récapitule les PR dans l’ordre de fusion, les résultats, les décisions différées et les risques restants.
 > Une phase bloquée reste ouverte. Avance sur les travaux indépendants et signale le blocage précis.
 

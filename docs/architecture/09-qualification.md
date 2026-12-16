@@ -22,4 +22,4 @@ L’API expérimentale ne fournit pas à elle seule un modèle. Reporter l’ess
 
 **Sortie et repli.** Relier chaque phase aux PR et rapports correspondants. Documenter les limites des simulations,
 les mesures, les choix retenus ou différés et l’essai de restauration. Désactiver les options expérimentales
-en cas de régression. Livrer les PR prêtes à examiner. La publication sur le canal signé reste une opération distincte.
+en cas de régression. Vérifier sur `main` le résultat des fusions autorisées. La publication sur le canal signé reste une opération distincte.

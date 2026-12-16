@@ -139,7 +139,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 
 ## Application de bureau (vérifié le 16 décembre 2026)
 
-La coquille `desktop/` (Electron 45.7.0 épinglé) sert le build WXT sous l'origine fixe `studio://app`, sur la session
+La coquille `desktop/` (Electron 46.0.0-beta.4 épinglé) sert le build WXT sous l'origine fixe `studio://app`, sur la session
 par défaut : IndexedDB, réglages et verrou survivent à un changement du dossier servi. Le schéma est déclaré
 `standard` et `secure` avant `ready`, sinon `navigator.locks`, le cache de Whisper et le choix de dossier manquent.
 - Pour Node, l'origine d'une URL `studio://…` vaut `null` : comparer protocole et hôte (`estStudio`), jamais `.origin`.
