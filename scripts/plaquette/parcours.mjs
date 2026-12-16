@@ -283,5 +283,8 @@ export async function parcours(page, photo) {
   await clic('Voir la scène · Image de départ, scène 9');
   await photo('P11', 'Film long · Scène 9 sur 12', 'FilmStrip', page.locator('#tScene').filter({ hasText: 'Scène 9' }));
   await page.goto('http://127.0.0.1/kit.html');
+  await page.getByRole('navigation', { name: 'Sommaire du Kit' }).waitFor();
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole('region', { name: 'Le film', exact: true }).getByRole('button', { name: 'Suivante →' }).waitFor();
   await photo('D04', 'Kit de composants', 'Kit', '#kColors');
 }

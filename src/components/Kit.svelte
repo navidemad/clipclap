@@ -13,6 +13,24 @@ import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 import Switch from './ui/Switch.svelte';
 
+const sections = {
+  kAdapt: 'Adaptation',
+  kCover: 'Illustration',
+  kBrand: 'Marque',
+  kColors: 'Couleurs',
+  kType: 'Typographie',
+  kProjects: 'Projets et comptes',
+  kControls: 'Commandes',
+  kBtn: 'Boutons',
+  kField: 'Champs',
+  kState: 'États',
+  kLoading: 'Ouverture des projets',
+  kFilm: 'Le film',
+  kPills: 'Pastilles et progression',
+  kMore: 'Repliables, dialogue, message',
+  kTik: 'Aperçu TikTok',
+  kEdit: 'Scénario et montage',
+};
 const demoStart = Date.now() - 15000;
 let exampleSite = $state('ChatGPT');
 let exampleLog = $state<Entry[]>([
@@ -25,7 +43,7 @@ let attached = $state(true);
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
 import { STATES, type StateKey } from '@/lib/states';
-import { filmDuration } from '@/lib/text';
+import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
 import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
@@ -116,7 +134,15 @@ let longScene = $state(2);
   <h3 class="text-xs font-semibold text-fg-muted">{title}</h3>
 {/snippet}
 
-<main class="mx-auto grid max-w-[1180px] gap-6 px-10 pt-8 pb-20">
+<div class="mx-auto grid max-w-[1400px] grid-cols-[184px_minmax(0,1fr)] items-start gap-6 px-6 pt-8 pb-20">
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <nav aria-label="Sommaire du Kit" tabindex="0" class="sticky top-[calc(var(--bandeau,0px)+1rem)] grid max-h-[calc(100dvh-2rem)] overflow-y-auto p-1 text-sm">
+    <p class="mb-2 px-2 font-semibold">Sommaire</p>
+    {#each Object.entries(sections) as [id,title] (id)}
+      <a href="#{id}" class="rounded-control px-2 py-1.5 text-fg-muted hover:bg-card-hover hover:text-fg">{title}</a>
+    {/each}
+  </nav>
+<main class="grid min-w-0 grid-cols-1 gap-6">
   <header class="grid gap-2">
     <h1 class="text-2xl font-semibold tracking-tight text-fg">Kit UI du studio</h1>
     <p class="text-fg-muted">Explore les composants du studio. Les choix que tu fais ici ne modifient pas tes projets.</p>
@@ -124,21 +150,21 @@ let longScene = $state(2);
 
   <section class="{card} grid gap-4" aria-labelledby="kAdapt">
     <div class="flex items-center gap-3">
-      <h2 id="kAdapt" class="mr-auto text-xl font-semibold">Adaptation</h2>
-      {@render motif('Bibliothèque de personnages')}
+      <h2 id="kAdapt" tabindex="-1" class="scroll-mt-6 mr-auto text-xl font-semibold">{sections.kAdapt}</h2>
       {@render motif('Réglages de l’adaptation')}
     </div>
     <Adaptation />
   </section>
 
-  <section class="{card} grid gap-3">
+  <section class="{card} grid gap-3" aria-labelledby="kCover">
+    <h2 id="kCover" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kCover}</h2>
     {@render motif('Miniature TikTok')}
     <ThumbnailEditor initial={{title:'La robe volée', part:'', moment:'Maëlle découvre le cintre vide.', refs:['char:MAELLE']}}
       sheets={[{out:'char:MAELLE',name:'Maëlle'},{out:'char:INES',name:'Inès'}]} onsave={async()=>true} />
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="kBrand">
-    <h2 id="kBrand" class="text-lg font-semibold">Marque</h2>
+    <h2 id="kBrand" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kBrand}</h2>
     <div class="flex flex-wrap items-end gap-10">
       <Brand />
       {#each [64, 32, 16] as s (s)}
@@ -149,7 +175,7 @@ let longScene = $state(2);
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="kColors">
-    <h2 id="kColors" class="text-lg font-semibold">Couleurs</h2>
+    <h2 id="kColors" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kColors}</h2>
     <div class="bg-drama rounded-control px-4 py-3 text-center font-semibold text-on-accent">Drama · Action principale</div>
     <div class="grid grid-cols-7 gap-3">
       {#each COLORS as [c, role] (c)}
@@ -164,14 +190,15 @@ let longScene = $state(2);
   </section>
 
   <section class="{card} grid gap-3" aria-labelledby="kType">
-    <h2 id="kType" class="text-lg font-semibold">Typographie</h2>
+    <h2 id="kType" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kType}</h2>
     <p class="font-display text-lg font-bold">Unbounded, nom du studio</p>
     {#each SIZES as [cls, desc] (cls)}
       <p class="{cls} flex items-baseline gap-3">Onest : la robe a disparu {@render name(`${cls}, ${desc}`)}</p>
     {/each}
   </section>
 
-  <section class="{card} grid gap-3">
+  <section class="{card} grid gap-3" aria-labelledby="kProjects">
+    <h2 id="kProjects" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kProjects}</h2>
     {@render motif('Projet')}
     <div class="w-56 bg-surface">
       <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Adaptation',at:0}} active status="Adaptation"
@@ -194,7 +221,8 @@ let longScene = $state(2);
     </div>
   </section>
 
-  <section class="{card} grid gap-3">
+  <section class="{card} grid gap-3" aria-labelledby="kControls">
+    <h2 id="kControls" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kControls}</h2>
     {@render motif('Bouton et interrupteur')}
     <div class="flex flex-wrap items-center gap-2">
       <Button variant="primary">Valider</Button>
@@ -213,7 +241,7 @@ let longScene = $state(2);
 
   <div class="grid grid-cols-2 gap-5">
     <section class="{card} grid content-start gap-4" aria-labelledby="kBtn">
-      <h2 id="kBtn" class="text-lg font-semibold">Boutons</h2>
+      <h2 id="kBtn" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kBtn}</h2>
       {@render motif('Pied de dialogue')}
       <div class={dialogActions}>
         <Button>Annuler</Button>
@@ -230,7 +258,7 @@ let longScene = $state(2);
     </section>
 
     <section class="{card} grid content-start gap-4" aria-labelledby="kField">
-      <h2 id="kField" class="text-lg font-semibold">Champs</h2>
+      <h2 id="kField" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kField}</h2>
       <label class={label}>Modèle <select class={field} disabled aria-describedby="modelHint"><option>Automatique</option></select></label>
       <p class={hint} id="modelHint">Lecture des modèles en cours…</p>
       <label class={label}>Type de personnage <input class="{field} font-normal" placeholder="ex. parfum humanoïde" /></label>
@@ -243,7 +271,7 @@ let longScene = $state(2);
   </div>
 
   <section class="{card} grid gap-4" aria-labelledby="kState">
-    <h2 id="kState" class="text-lg font-semibold">États</h2>
+    <h2 id="kState" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kState}</h2>
     <div class="grid grid-cols-2 gap-4">
       <div class="grid content-start gap-2">
         {@render motif("Étiquette d'état")}
@@ -295,7 +323,7 @@ let longScene = $state(2);
       <div class="grid content-start gap-2">
         {@render motif('Alerte')}
         <Notice tone="danger" title="Il manque une image">
-          <p>Planche de Maëlle. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».</p>
+          <p>Planche {deNom('Inès')}. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».</p>
         </Notice>
         <Notice tone="warning" title="À vérifier"><p>La réplique dépasse la durée de la scène.</p></Notice>
       </div>
@@ -309,7 +337,7 @@ let longScene = $state(2);
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="kLoading">
-    <h2 id="kLoading" class="text-lg font-semibold">Ouverture des projets</h2>
+    <h2 id="kLoading" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kLoading}</h2>
     <div class="flex h-[560px] overflow-hidden rounded-card border border-border-subtle bg-app [&>div:first-child]:h-full">
       <LoadingSkeleton part="sidebar" />
       <div class="min-w-0 flex-1 p-6"><LoadingSkeleton part="main" /></div>
@@ -317,11 +345,12 @@ let longScene = $state(2);
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="kFilm">
-    <h2 id="kFilm" class="text-lg font-semibold">Le film</h2>
+    <h2 id="kFilm" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kFilm}</h2>
     <div class="grid justify-items-start gap-4 [&>*:first-child]:justify-self-stretch">
       <div class="grid content-start gap-2">
         {@render motif('Frise du film')}
-        <FilmStrip shots={[...FILM,...Array.from({length:4},(_,i)=>({...FILM[0],n:i+4}))]} montage={false} bind:selected={longScene} />
+        <!-- Une frise assez longue pour montrer la navigation aux deux largeurs du Kit. -->
+        <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4}))]} montage={false} bind:selected={longScene} />
         <p class={hint}>Au montage, les plans gardent leur format vertical.</p>
         <FilmStrip shots={FILM.map(shot=>({...shot,vid:'ready' as const,image:'/affiche.svg'}))} montage bind:selected={scene} />
       </div>
@@ -382,7 +411,7 @@ let longScene = $state(2);
 
   <div class="grid grid-cols-2 gap-5">
     <section class="{card} grid content-start gap-4" aria-labelledby="kPills">
-      <h2 id="kPills" class="text-lg font-semibold">Pastilles et progression</h2>
+      <h2 id="kPills" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kPills}</h2>
       {@render motif('Pastille de choix')}
       <CharacterIdeas value={pick} onpick={(idea) => pick = idea} />
       <div class="flex items-start gap-8">
@@ -412,7 +441,7 @@ let longScene = $state(2);
     </section>
 
     <section class="{card} grid content-start gap-4" aria-labelledby="kMore">
-      <h2 id="kMore" class="text-lg font-semibold">Repliables, dialogue, message</h2>
+      <h2 id="kMore" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kMore}</h2>
       {@render motif('Section repliable')}
       <EditSection title="Ce qui est dit" summary="Ma robe ?! Qui a fait ça ?"><p class="text-sm">Contenu déplié.</p></EditSection>
       <div class="flex gap-8">
@@ -431,7 +460,7 @@ let longScene = $state(2);
 
   <section class="{card} grid gap-4" aria-labelledby="kTik">
     <div class="flex items-baseline gap-3">
-      <h2 id="kTik" class="grow text-lg font-semibold">Aperçu TikTok</h2>
+      <h2 id="kTik" tabindex="-1" class="scroll-mt-6 grow text-lg font-semibold">{sections.kTik}</h2>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Zones recouvertes</label>
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-link" bind:checked={chromeOn} /> Interface</label>
     </div>
@@ -447,20 +476,29 @@ let longScene = $state(2);
       </div>
     </div>
   </section>
-<section class="{card}">{@render motif('Rythme des dialogues')}
-    <DialogueCheck demo scenes={[{n:1,dur:6,vid:'RÉPLIQUE 1 — PAUL : "Reviens ici !"'}]}/>
+  <section class="{card} grid gap-5" aria-labelledby="kEdit">
+    <h2 id="kEdit" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kEdit}</h2>
+    <div class="grid gap-2">{@render motif('Rythme des dialogues')}
+      <DialogueCheck demo scenes={[{n:1,dur:6,vid:'RÉPLIQUE 1 — PAUL : "Reviens ici !"'}]}/>
+    </div>
+    <div class="grid gap-3">{@render motif('Historique des prises')}
+      <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">✓ Prise retenue</div><div class="rounded-control bg-input p-3">Prise précédente</div></div>
+      <TakeStrip takes={['b','a']} urls={{b:'/affiche.svg',a:'/icon128.png'}} selected={demoTake} onchoose={id=>demoTake=id}/>
+      <Button variant="danger-ghost" class="justify-self-start" onclick={()=>toast('Exemple sans suppression')}>Supprimer la prise affichée</Button>
+    </div>
+    <div class="grid gap-2">{@render motif('Scénario importé')}
+      <p class="text-fg-muted">{sentenceStart('on découvre que la robe a disparu.')}</p>
+      <p><strong>Maëlle</strong> · {FILM[0].line}</p>
+      <details class="text-fg-muted"><summary>Mise en scène</summary>Maëlle · question choquée</details>
+    </div>
+    <div class="grid justify-items-start gap-3">
+      {@render motif('Musique et sous-titres')}
+      <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p>
+      <MixEditor demo/>
+    </div>
   </section>
-<section class="{card} grid gap-3">{@render motif('Historique des prises')}
-    <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">✓ Prise retenue</div><div class="rounded-control bg-input p-3">Prise précédente</div></div>
-    <TakeStrip takes={['b','a']} urls={{b:'/affiche.svg',a:'/icon128.png'}} selected={demoTake} onchoose={id=>demoTake=id}/>
-    <Button variant="danger-ghost" class="justify-self-start" onclick={()=>toast('Exemple sans suppression')}>Supprimer la prise affichée</Button>
-  </section>
-<section class="{card} grid gap-2">{@render motif('Scénario importé')}
-    <p><strong>Maëlle</strong> · {FILM[0].line}</p>
-    <details class="text-fg-muted"><summary>Mise en scène</summary>Maëlle · question choquée</details>
-  </section>
-<section class="{card} grid justify-items-start gap-3">{@render motif('Musique et sous-titres')}<p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p><MixEditor demo/></section>
 </main>
+</div>
 
 <ImportDialog bind:open={importOpen} onimport={async () => {toast('Exemple du kit, sans enregistrer le film'); return true;}} />
 <Toast />
