@@ -46,10 +46,12 @@
   --color-disabled-bg: #1e2538;
   --color-disabled-fg: #98a4c4;
 
-  /* États : prêt (vert), en cours (bleu), à surveiller (ambre), échec (rouge) ; fond doux pour un bloc */
+  /* États : prêt (vert), en cours (bleu), à surveiller (ambre), échec (rouge) ; fond doux pour un bloc.
+     « En cours » est bleu partout, étiquette comme bloc d'avancement : l'ambre reste à ce qui demande un regard. */
   --color-success: #22c55e;
   --color-success-soft: #123528;
   --color-info: #38bdf8;
+  --color-info-soft: #0f2a3d;
   --color-warning: #ffb547;
   --color-warning-soft: #3a2a12;
   --color-danger: #ff8787;

@@ -62,8 +62,8 @@ async function sendAsk() {
     {#if draft.live}
       <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
     {:else if writingStatus}
-      <div role="status" aria-live="polite" class="flex items-center gap-3 rounded-control bg-warning-soft p-3">
-        <p class="grow font-semibold text-warning">{writingStatus}</p>
+      <div role="status" aria-live="polite" class="flex items-center gap-3 rounded-control bg-info-soft p-3">
+        <p class="grow font-semibold text-info">{writingStatus}</p>
         <Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>
       </div>
     {/if}

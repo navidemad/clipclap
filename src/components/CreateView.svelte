@@ -58,7 +58,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
       </div>
       <SourceAcquire {modelSize} />
       {#if dis}
-        <p role="status" class="font-semibold text-warning">{draft.status}</p>
+        <p role="status" class="font-semibold text-info">{draft.status}</p>
       {:else}
         <button type="button" class="justify-self-center text-sm font-semibold text-link underline-offset-4 hover:underline" onclick={startText}>Partir d’une transcription</button>
       {/if}
@@ -112,7 +112,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
       {:else}
         {@render adapt()}
         {#if writingStatus}
-          <p role="status" aria-live="polite" class="rounded-md bg-warning-soft p-3.5 font-semibold text-warning">{writingStatus}</p>
+          <p role="status" aria-live="polite" class="rounded-md bg-info-soft p-3.5 font-semibold text-info">{writingStatus}</p>
         {/if}
       {/if}
     </section>

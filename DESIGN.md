@@ -43,9 +43,10 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `disabled-fg` | `#98A4C4` | texte inactif |
 | `success` | `#22C55E` | prêt, enregistré |
 | `success-soft` | `#123528` | fond prêt |
-| `info` | `#38BDF8` | en cours (étiquette) |
-| `warning` | `#FFB547` | à surveiller, bloc d’avancement |
-| `warning-soft` | `#3A2A12` | fond du bloc d’avancement |
+| `info` | `#38BDF8` | en cours : étiquette et bloc d’avancement |
+| `info-soft` | `#0F2A3D` | fond du bloc d’avancement |
+| `warning` | `#FFB547` | à surveiller, à vérifier, à récupérer |
+| `warning-soft` | `#3A2A12` | fond d’un encart « À vérifier » |
 | `danger` | `#FF8787` | échec, bloqué, à régler |
 | `danger-soft` | `#3B1717` | fond d’alerte |
 | `danger-fg` | `#FECACA` | texte d’erreur dans le journal |
@@ -122,7 +123,7 @@ Autres motifs du studio :
 - **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le cyan `link` sur `bg-accent/15` pour rester lisible.
 - **Pastille d'origine** : `rounded-full bg-success-soft text-success text-xs` (« Sous-titres TikTok », « Collée à la main »).
-- **Bloc d'avancement** — Sur `bg-warning-soft`, le titre en `text-warning` et l’étape sont annoncés avec `role="status" aria-live="polite"`.
+- **Bloc d'avancement** — Sur `bg-info-soft`, le titre en `text-info` et l’étape sont annoncés avec `role="status" aria-live="polite"`.
   Dans `WritingProgress`, le temps écoulé et le texte provisoire restent hors des annonces. Le bouton « Arrêter » reste visible.
   Pendant le package, le titre suit la section en cours. Chaque relance rappelle le nombre de scènes
   déjà repérées et son motif. Le total n’apparaît que si l’IA l’a annoncé.

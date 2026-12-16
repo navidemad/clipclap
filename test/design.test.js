@@ -107,6 +107,26 @@ describe('système de design : les lois valent partout, primitives comprises', (
   });
 });
 
+describe('« en cours » a une seule couleur (DESIGN.md, section 2)', () => {
+  test('les blocs d’avancement sont bleus comme l’étiquette « en cours », jamais ambre', async () => {
+    // L'étiquette d'une tâche en cours était bleue et le bloc d'avancement ambre : la même information en deux
+    // couleurs, et l'ambre ne distinguait plus ce qui demande un regard (« À vérifier », « À récupérer »).
+    const { STATES } = await import('../src/lib/states');
+    expect(STATES.run.cls).toMatch(/text-info/);
+    for (const name of ['MediaProgress.svelte', 'WritingProgress.svelte']) {
+      const text = read(`${DIR}/${name}`);
+      expect(text, name).toMatch(/bg-info-soft/);
+      expect(text, name).not.toMatch(/warning/);
+    }
+    // Les statuts écrits à côté d'un bouton « Arrêter » suivent la même règle
+    expect(
+      hits(/[^\n]*role="status"[^\n]*text-warning[^\n]*(?:writingStatus|draft\.status)|Montage · \{rendu\.progression\}[^\n]*/g, (_, l) =>
+        /warning/.test(l),
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe('un écran assemble des blocs (DESIGN.md, section 4)', () => {
   test('aucun composant ne dépasse 260 lignes, hors la page Kit UI qui les montre tous', () => {
     // Produire a atteint 547 lignes et Créer 462 : mise en page, états et détails mêlés, chaque retouche

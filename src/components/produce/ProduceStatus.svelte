@@ -80,15 +80,15 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 <section aria-label="Avancement" class="{card} grid gap-4">
   <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
-      <div class="grow rounded-control bg-warning-soft p-3" role="status" aria-live="polite">
-        <span class="font-semibold text-warning">Montage · {rendu.progression} %</span>
+      <div class="grow rounded-control bg-info-soft p-3" role="status" aria-live="polite">
+        <span class="font-semibold text-info">Montage · {rendu.progression} %</span>
         <span class="ml-3 text-sm">{rendu.etape}</span>
       </div>
       <Button onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</Button>
     {:else if production.progress.montage}
       <p class="text-sm text-fg-muted">Garde le Studio ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
     {:else if production.running}
-      <span class="flex items-center gap-2 font-semibold text-warning"><span class="size-2.5 rounded-full bg-warning"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
+      <span class="flex items-center gap-2 font-semibold text-info"><span class="size-2.5 rounded-full bg-info"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
       <span class="min-w-36 flex-1 text-sm text-fg-muted">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
       <Button
         disabled={production.pausing}
