@@ -22,7 +22,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-' + nom + '.png', scale: 'css' });
     };
     page.setDefaultTimeout(16000);
-    await page.getByText('Importer un package', { exact: true }).first().click();
+    await page.getByText('Importer un film ou un package', { exact: true }).first().click();
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce package').click();
     for (let i = 1; i <= 3; i++) {

@@ -76,13 +76,24 @@ const next = $derived.by(() => {
 });
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
+// Si la demande est seule, la liste ne s’affiche pas. Annoncer alors le blocage avant les choix.
+const isolated = $derived(late && problems.length === 1 && problems[0].state.pendingResult);
 const flagged = $derived(reviewed.filter((c) => c.report?.warnings.length).length);
 const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
 
+{#snippet summary()}
+  <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
+    {#if !production.progress.montage && (!active.length || problems.length)}
+      {d3 && !production.running && !problems.length ? '' : verdict(production.running, [], problems.length)}
+    {/if}
+  </p>
+{/snippet}
+
 {#if P}
 <!-- Barre d'état : où en est le film, et la prochaine étape -->
 <section aria-label="Avancement" class="{card} grid gap-4">
+  {#if isolated}{@render summary()}{/if}
   <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
       <Notice tone="info" title="Montage · {rendu.progression} %" class="grow"><p>{rendu.etape}</p></Notice>
@@ -109,7 +120,11 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
           {@const media = task.kind === 'video' ? 'vidéo' : 'image'}
           <div class="grid w-full gap-3">
             <Notice tone="warning" title="{task.label} · Copie introuvable">{production.st(task).err} Ta demande est conservée.</Notice>
-            {#if missing}<p class="text-sm"><b>{missing.label}</b> · Cette image manque pour créer une autre {media}.</p>
+            {#if missing}
+              <div class="flex flex-wrap items-center gap-2 text-sm">
+                <p><b>{missing.label}</b> · Cette image manque pour créer une autre {media}.</p>
+                <Button size="sm" variant="ghost" onclick={() => onshow(missing)}>Voir l’image à ajouter</Button>
+              </div>
             {:else if reason}<p id="retryReason" class="text-sm">{reason}</p>{/if}
             <div class="flex flex-wrap items-center gap-3">
               <Button id="recover-{task.id}" variant="primary" onclick={() => production.collectOne(task.id)}>Réessayer la récupération</Button>
@@ -181,11 +196,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {/if}
     {/if}
   </div>
-  <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
-    {#if !production.progress.montage && (!active.length || problems.length)}
-      {d3 && !production.running && !problems.length ? '' : verdict(production.running, [], problems.length)}
-    {/if}
-  </p>
+  {#if !isolated}{@render summary()}{/if}
   {@render children()}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
@@ -194,9 +205,12 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
   {/if}
   {#if production.state.copyMissing}
     <Notice tone="warning" title="Copie à terminer">
-      Tes médias restent dans le Studio. Vérifie le dossier de sortie avant de réessayer.
+      ClipClap n’a pas pu écrire dans le dossier. Tes médias restent dans le Studio.
       {#snippet aside()}
-        <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
+        <div class="flex gap-2">
+          <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={() => production.chooseOutDir()}>Choisir un autre dossier</Button>
+          <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
+        </div>
       {/snippet}
     </Notice>
   {/if}

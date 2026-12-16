@@ -184,7 +184,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
 >
   <div class="grid gap-4">
     <header class="flex items-center justify-between gap-3">
-      <h2 id="tImport" class="font-display text-lg font-bold">Importer un package</h2>
+      <h2 id="tImport" class="font-display text-lg font-bold">Importer un film ou un package</h2>
       <Button variant="ghost" size="sm" aria-label="Fermer" title={busy ?? 'Fermer'} disabled={saving} onclick={close}>
         <X size={18} aria-hidden="true" />
       </Button>

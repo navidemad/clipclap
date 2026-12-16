@@ -49,7 +49,7 @@ let {
     </div>
     <div class="grid justify-items-start gap-2 border-t border-border-strong pt-3">
       <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}>Sauvegarder le film</Button>
-      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Pour reprendre le projet, ouvre le fichier .studio avec « Importer un package ». Pour publier la vidéo, crée le MP4 au montage.'}</p>
+      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Pour reprendre le projet, ouvre le fichier .studio avec « Importer un film ou un package ». Pour publier la vidéo, crée le MP4 au montage.'}</p>
     </div>
   </section>
 </aside>

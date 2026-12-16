@@ -77,7 +77,7 @@ export async function parcours(page, photo) {
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
   await clic('Nouveau projet');
-  await clic('Importer un package');
+  await clic('Importer un film ou un package');
   await photo('I01', 'Import du texte', 'ImportDialog', '#importText');
   await page.locator('#importText').fill('La robe volée');
   await clic('Analyser le texte');

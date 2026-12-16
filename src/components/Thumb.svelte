@@ -16,7 +16,7 @@ function ondrop(e: DragEvent) {
 </script>
 
 <button
-  type="button"
+  type="button" id="thumb-{job.id}"
   class="relative overflow-hidden text-center text-xs {job.group === 'char'
     ? 'w-24 aspect-[3/4] shrink-0 rounded-lg bg-input border border-dashed flex items-center justify-center text-fg-subtle'
     : `grid aspect-[9/16] w-full place-items-center rounded-md text-fg-muted bg-sunk ${ready ? '' : 'border-2 border-dashed'}`}
