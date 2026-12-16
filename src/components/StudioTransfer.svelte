@@ -122,6 +122,7 @@ async function restore() {
     {/if}
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
+      <p class="text-sm">Essaie une autre copie du fichier. Si tu n’en as pas, refais la sauvegarde sur l’ordinateur d’origine.</p>
       <p class="text-sm">Studio complet · <b>.clipclap</b> ou <b>.studio-local</b><br />Un seul film · <b>.studio</b></p>
     {/if}
     {#if !progress}

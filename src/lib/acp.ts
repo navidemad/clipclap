@@ -12,7 +12,7 @@ type Options = {
   info?: (message: Record<string, unknown>) => void;
 };
 type Result = { data: string; cut: boolean; catalog?: Catalog };
-const absent = 'Liaison locale indisponible. Redémarre le Studio, puis ouvre Dépannage si le problème continue.';
+export const liaisonIndisponible = 'Liaison locale indisponible. Redémarre le Studio, puis ouvre Dépannage si le problème continue.';
 
 // Garder les détails inconnus hors du journal partagé. Les trois derniers messages sont ceux de Chrome,
 // que la coquille de l'app reproduit (desktop/src/liaison.ts).
@@ -29,7 +29,7 @@ function rupture(message?: string): string {
     case 'Error when communicating with the native messaging host.':
       return 'Liaison • réponse illisible. Redémarre le Studio.';
     default:
-      return absent;
+      return liaisonIndisponible;
   }
 }
 
@@ -103,7 +103,7 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
       annuler = window.studio.liaison.demander(message, recevoir);
       if (finished) annuler();
     } catch {
-      finish(absent);
+      finish(liaisonIndisponible);
     }
   });
 }

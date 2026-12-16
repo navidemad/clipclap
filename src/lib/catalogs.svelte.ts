@@ -1,4 +1,4 @@
-import { acp, type Catalog } from './acp';
+import { acp, type Catalog, liaisonIndisponible } from './acp';
 import { choice, selectedWriter, steps, strictAgent, type Writer } from './settings.svelte';
 
 type Entry = { catalog?: Catalog; error?: string; loading: boolean };
@@ -49,7 +49,11 @@ export class Catalogs {
       if (!catalog?.models?.length) throw new Error('Aucun modèle disponible. Vérifie ton abonnement puis actualise les modèles.');
       entry.catalog = catalog;
     } catch (e) {
-      entry.error = (e as Error).message;
+      const message = (e as Error).message;
+      entry.error =
+        message === liaisonIndisponible
+          ? 'Liaison locale indisponible. Réessaie. Si la liste reste indisponible, redémarre le Studio.'
+          : message;
     } finally {
       entry.loading = false;
       if (!signal.aborted && !model && entry.catalog) this.load();

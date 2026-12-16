@@ -218,6 +218,8 @@ test('la progression des outils de montage explique pourquoi les comptes restent
   await w.evaluate((b) => b.webContents.send('studio:outils', { etat: 'installation', progression: 57 }));
   await page.getByRole('button', { name: 'Dépannage et journal' }).click();
   await page.getByText(/outils IA et de montage à 57 %/).waitFor();
+  const bar = page.getByRole('progressbar', { name: 'Installation des outils' });
+  assert.equal(await bar.evaluate((el) => el.position, undefined, { timeout: 2000 }), 0.57);
   assert.ok(await page.getByRole('button', { name: /Connecter Codex/ }).isDisabled());
   if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-outils.png' });
 });
@@ -939,6 +941,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await dialog.getByRole('alert').waitFor();
   assert.match(await dialog.innerText(), /cassé\.studio-local/);
+  assert.match(await dialog.innerText(), /refais la sauvegarde/i);
   assert.match(await dialog.innerText(), /Un seul film.*\.studio/);
   assert.match(await dialog.innerText(), /Studio complet.*\.clipclap.*\.studio-local/);
   const next = page.waitForEvent('filechooser');
@@ -1350,6 +1353,19 @@ test('les deux choix ChatGPT survivent au rechargement et permettent de passer e
   await page.getByRole('button', { name: /Valider l.adaptation/ }).click();
   await page.locator('#tChars').waitFor();
   assert.deepEqual(await page.evaluate(() => window.requests), ['codex-text', 'codex-text']);
+});
+
+test('une panne de liaison permet de réessayer la liste avant de redémarrer le Studio', async (page) => {
+  await page.evaluate(() => {
+    // Une réponse illisible suit le même chemin qu’une rupture sans détail.
+    window.simuler = (_, reply) => reply({ error: {} });
+  });
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('button', { name: 'Personnalisé' }).click();
+  await page.getByText('Liste des modèles indisponible').waitFor();
+  const info = await page.locator('[aria-labelledby="tWriters"]').innerText();
+  assert.match(info, /Réessaie[\s\S]*redémarre le Studio/i);
+  assert.doesNotMatch(info, /Redémarre le Studio[\s\S]*Réessaie pour/);
 });
 
 test('la réflexion dépend du modèle et un changement de forfait ne remplace pas un choix enregistré', async (page) => {

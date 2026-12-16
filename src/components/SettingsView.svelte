@@ -85,11 +85,11 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     </div>
     <p class={hint} aria-live="polite">{descriptions[settings.profile]}</p>
     {#if custom && failures.length}
-      <Notice tone="danger" title="Liste des modèles indisponible">
+      <Notice tone="warning" title="Liste des modèles indisponible">
         {#each failures as writer (writer)}
           <p>{writer==='claude'?'Claude Code':'Codex'} · {catalogs.get(writer)?.error}</p>
         {/each}
-        <p>Tes choix sont conservés. Réessaie pour modifier le modèle et la réflexion.</p>
+        <p>Tes choix sont conservés.</p>
         {#snippet aside()}
           <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>Réessayer</Button>
         {/snippet}
