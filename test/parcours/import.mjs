@@ -1616,7 +1616,11 @@ test('les connexions passent par le vrai pont sans ouvrir de terminal sur la mac
   const ouvertures = () => app.evaluate(({ shell }) => shell.openPath.ouvertures);
   // Ne jamais tenter la connexion si le lanceur a laissé la fonction native en place.
   assert.deepEqual(await ouvertures(), []);
-  const agents = ['claude', 'codex', 'grok'];
+  await assert.rejects(
+    page.evaluate(() => window.studio.comptes.connecter('claude')),
+    /Service inconnu/,
+  );
+  const agents = ['codex', 'grok'];
   for (const agent of agents) await page.evaluate((nom) => window.studio.comptes.connecter(nom), agent);
   const extension = process.platform === 'win32' ? 'cmd' : 'command';
   assert.deepEqual(

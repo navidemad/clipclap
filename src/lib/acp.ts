@@ -35,16 +35,7 @@ function rupture(message?: string): string {
 
 /** Un port natif par demande. Seule la fin explicite valide les fragments reçus. */
 export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<Result> {
-  const title =
-    agent === 'tiktok'
-      ? 'TikTok'
-      : agent === 'grok'
-        ? 'Grok Build'
-        : agent.startsWith('claude')
-          ? 'Claude Code'
-          : agent === 'codex'
-            ? 'Codex'
-            : 'ChatGPT (Codex)';
+  const title = agent === 'tiktok' ? 'TikTok' : agent === 'grok' ? 'Grok Build' : agent === 'codex' ? 'Codex' : 'ChatGPT (Codex)';
   return new Promise((resolve, reject) => {
     if (opts.signal?.aborted) return reject(new Error('Arrêté'));
     let annuler: (() => void) | undefined;

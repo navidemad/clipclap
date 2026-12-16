@@ -73,7 +73,6 @@ export function preparerLiaison(r: {
   const dossier = join(racine, r.cle);
   const config = {
     origin: ORIGINE_HOTE,
-    claude: r.chemins.claude,
     codex: r.chemins.codex,
     grok: r.chemins.grok,
     // Lancée depuis le Finder, l'app n'a qu'un PATH minimal : le Node des outils passe devant.

@@ -127,7 +127,7 @@ class DraftStore {
   hasContent = () => !!(this.d.url || this.d.transcript || this.d.frames.length || this.videoUrl || this.d.turns.length);
   get lastWriter(): Writer {
     const who = this.d.turns.findLast((turn) => turn.who !== 'me')?.who;
-    return who === 'chatgpt' ? who : 'claude';
+    return who === 'claude' ? who : 'chatgpt';
   }
 
   async save() {

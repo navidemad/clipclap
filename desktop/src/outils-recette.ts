@@ -1,5 +1,5 @@
-// Recette des outils IA livrés à part de l'app : Node, Claude Code, Codex et Grok Build, épinglés par
-// scripts/acp/bun.lock. Ils pèsent environ 1 Go par système : l'app les télécharge une fois par empreinte,
+// Recette des outils IA livrés à part de l'app : Node, Codex et Grok Build, épinglés par
+// scripts/acp/bun.lock. L'app les télécharge une fois par empreinte,
 // au lieu de les embarquer dans chaque mise à jour. Partagé par la CI (assembler.ts), la construction
 // (construire.ts) et la coquille.
 import { createHash } from 'node:crypto';
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 export const RECETTE = 3;
 export const CIBLES = ['darwin-arm64', 'win32-x64'] as const;
 export type Cible = (typeof CIBLES)[number];
-export const OUTILS = ['node', 'claude', 'codex', 'grok', 'ffmpeg', 'ffprobe'] as const;
+export const OUTILS = ['node', 'codex', 'grok', 'ffmpeg', 'ffprobe'] as const;
 export type Outil = (typeof OUTILS)[number];
 
 /** Identifie un jeu d'outils : même verrou et même recette donnent les mêmes octets. */
@@ -39,7 +39,6 @@ export function cheminsOutils(cible: Cible): Record<Outil, string> {
   const paquetNode = win ? 'node-win-x64' : 'node-bin-darwin-arm64';
   return {
     node: `node_modules/${paquetNode}/bin/node${exe}`,
-    claude: `node_modules/@anthropic-ai/claude-agent-sdk-${cible}/claude${exe}`,
     codex: `node_modules/@openai/codex-${cible}/vendor/${arch}-${systeme}/bin/codex${exe}`,
     // Décompressé à la racine par l'assemblage : le paquet npm ne livre que grok.br.
     grok: `grok${exe}`,

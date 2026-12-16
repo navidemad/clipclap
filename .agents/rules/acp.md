@@ -5,7 +5,6 @@
 - **ACP** (vérifié le 14 décembre 2026) : le port natif de `src/lib/acp.ts` lance `scripts/acp/hote.mjs`.
   Conserver le contrôle des abonnements après `session/new` (Codex peut répondre `unknown` avant).
   Pour tester le metaprompt complet, prévoir plus de trois minutes et vérifier les résultats avant toute relance.
-  Vérifié le 15 décembre 2026, Claude peut annoncer `default` malgré la demande de Sonnet à l’ouverture.
   Confirmer la sélection via `session/set_config_option` et relire les niveaux de réflexion renvoyés,
   qui dépendent du modèle chez Codex.
   Grok Build 1.0.112 (vérifié le 15 décembre 2026) peut terminer avec `end_turn` après un refus vidéo
