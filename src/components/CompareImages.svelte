@@ -1,7 +1,9 @@
 <script lang="ts">
 import { onDestroy, tick } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
-import { btn, btnPri, btnSm, fieldInline } from './ui';
+import { fieldInline } from './ui';
+import Button from './ui/Button.svelte';
+import FileButton from './ui/FileButton.svelte';
 
 let { job }: { job: Job } = $props();
 let dialog = $state<HTMLDialogElement>();
@@ -43,7 +45,7 @@ function use() {
   production.replaceMedia(job.out, image);
 }
 </script>
-<button type="button" class="{btn} {btnSm} justify-self-start" disabled={!!busy} title={busy} onclick={async()=>{ref=references[0]??'';open=true;await tick();dialog?.showModal()}}>Comparer une variante</button>
+<Button size="sm" class="justify-self-start" disabled={!!busy} title={busy} onclick={async()=>{ref=references[0]??'';open=true;await tick();dialog?.showModal()}}>Comparer une variante</Button>
 {#if open}
 <dialog bind:this={dialog} onclose={()=>{clear();open=false}} aria-label="Comparer les images" class="m-auto w-full max-w-[1040px] rounded-2xl bg-raised p-6 text-fg shadow-2xl backdrop:bg-black/60">
  <div class="grid gap-4">
@@ -71,9 +73,7 @@ function use() {
       <p class="text-xs text-fg-muted">{original}</p>
     </div>
     <div class="grid content-start gap-2">
-      <label class="{btn} cursor-pointer focus-within:outline-2">{preview?'Choisir une autre variante':'Choisir une variante'}
-       <input class="sr-only" type="file" accept="image/png,image/jpeg,image/webp,image/avif" onchange={e=>{choose(e.currentTarget.files?.[0]);e.currentTarget.value=''}}/>
-      </label>
+      <FileButton accept="image/png,image/jpeg,image/webp,image/avif" onpick={choose}>{preview?'Choisir une autre variante':'Choisir une variante'}</FileButton>
       {#if preview}
         {#key preview}
           <img src={preview} alt="Variante à comparer" class="h-[45vh] w-full rounded-md bg-sunk object-contain"
@@ -91,8 +91,8 @@ function use() {
   </div>
   <p class="text-sm">Si tu remplaces l’image, il faudra revalider les images et refaire les plans qui en dépendent.</p>
   <footer class="flex justify-end gap-3">
-    <button type="button" class={btn} onclick={()=>dialog?.close()}>Garder l’image actuelle</button>
-    {#if width}<button type="button" class={btnPri} disabled={!!busy} title={busy} onclick={use}>Utiliser la variante</button>{/if}
+    <Button onclick={()=>dialog?.close()}>Garder l’image actuelle</Button>
+    {#if width}<Button variant="primary" disabled={!!busy} title={busy} onclick={use}>Utiliser la variante</Button>{/if}
   </footer>
  </div>
 </dialog>

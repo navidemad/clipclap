@@ -2,7 +2,9 @@
 import { checkTrack, defaultMix, type Mix } from '@/lib/mix';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
-import { btn, btnPri, btnQuiet, btnSm, fieldInline, hint } from './ui';
+import { fieldInline, hint } from './ui';
+import Button from './ui/Button.svelte';
+import FileButton from './ui/FileButton.svelte';
 
 let { demo = false }: { demo?: boolean } = $props();
 let dialog: HTMLDialogElement;
@@ -61,7 +63,7 @@ async function save() {
   }
 }
 </script>
-<button class="{btn} {btnSm}" aria-haspopup="dialog" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={open}>Musique et sous-titres</button>
+<Button size="sm" aria-haspopup="dialog" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={open}>Musique et sous-titres</Button>
 <dialog bind:this={dialog} aria-label="Musique et sous-titres" class="m-auto w-full max-w-[800px] rounded-card bg-raised p-6 text-fg backdrop:bg-black/60"
   onclose={()=>{track=undefined;preview=''}} oncancel={e=>{if(busy)e.preventDefault()}}>
   <form class="grid grid-cols-[auto_1fr] items-center gap-6" onsubmit={e=>{e.preventDefault();save()}}>
@@ -73,15 +75,14 @@ async function save() {
       <h2 class="font-display text-lg font-bold">Musique et sous-titres</h2>
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
         <legend class="mb-1 font-semibold">Musique de fond</legend>
-        <label class="{btn} {btnSm} cursor-pointer focus-within:ring-2 focus-within:ring-link">
+        <FileButton size="sm" class="justify-self-start" accept=".mp3,.wav" disabled={busy} title={wait} onpick={choose}>
           {draft.music?'Changer la musique':'Choisir une musique'} · MP3 ou WAV
-          <input class="sr-only" type="file" accept=".mp3,.wav" onchange={e=>{choose(e.currentTarget.files?.[0]);e.currentTarget.value=''}}/>
-        </label>
+        </FileButton>
         {#if track instanceof File}<p class="{hint} truncate">{track.name}</p>{/if}
         {#if draft.music}
           <div class="flex items-center gap-2">
             {#if track && preview}<audio bind:this={player} src={preview} controls class="h-10 min-w-0 flex-1"></audio>{/if}
-            <button type="button" class="{btnQuiet} {btnSm}" onclick={()=>{track=undefined;draft.music=undefined;error=''}}>Retirer la musique</button>
+            <Button variant="ghost" size="sm" onclick={()=>{track=undefined;draft.music=undefined;error=''}}>Retirer la musique</Button>
           </div>
           <label class="flex gap-3">Volume <input type="range" min="0" max="100" class="grow accent-link" bind:value={draft.volume}/>{draft.volume} %</label>
           <label><input type="checkbox" class="accent-link" bind:checked={draft.duck}/> Baisser la musique pendant les dialogues</label>
@@ -107,8 +108,8 @@ async function save() {
       <p class={hint}>Le style s’applique si FFmpeg peut incruster le texte avec libass. Une piste séparée garde le style du lecteur.</p>
       {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
       <div class="flex justify-end gap-3">
-        <button type="button" class={btnQuiet} disabled={busy} title={wait} onclick={()=>dialog.close()}>Annuler</button>
-        <button type="submit" class={btnPri} disabled={busy} title={wait}>{busy?'Patiente…':'Enregistrer les réglages'}</button>
+        <Button variant="ghost" disabled={busy} title={wait} onclick={()=>dialog.close()}>Annuler</Button>
+        <Button type="submit" variant="primary" disabled={busy} title={wait}>{busy?'Patiente…':'Enregistrer les réglages'}</Button>
       </div>
     </div>
   </form>

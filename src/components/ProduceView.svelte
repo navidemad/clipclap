@@ -24,7 +24,7 @@ import TakeHistory from './TakeHistory.svelte';
 import Thumb from './Thumb.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
-import { btn, btnQuiet, btnSm, card, fieldInline } from './ui';
+import { card, fieldInline } from './ui';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
@@ -222,7 +222,7 @@ function show(j: Job) {
               </select>
             </label>
             {#if source && !production.running}
-              <button type="button" class="{btn} {btnSm}" onclick={() => production.copySheets(source)}>Copier les planches de même nom</button>
+              <Button size="sm" onclick={() => production.copySheets(source)}>Copier les planches de même nom</Button>
             {/if}
           </div>
         </details>
@@ -252,20 +252,18 @@ function show(j: Job) {
           <span class="font-semibold text-warning">Montage · {rendu.progression} %</span>
           <span class="ml-3 text-sm">{rendu.etape}</span>
         </div>
-        <button type="button" class={btn} onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</button>
+        <Button onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</Button>
       {:else if production.progress.montage}
         <p class="text-sm text-fg-muted">Garde le Studio ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
       {:else if production.running}
         <span class="flex items-center gap-2 font-semibold text-warning"><span class="size-2.5 rounded-full bg-warning"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
         <span class="min-w-36 flex-1 text-sm text-fg-muted">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
-        <button
-          type="button"
-          class={btn}
+        <Button
+         
           disabled={production.pausing}
           title={production.pausing ? 'Déjà demandé : la tâche en cours se termine, puis la production s’arrête' : 'La tâche en cours va au bout et son fichier est gardé ; la suite ne démarre pas'}
-          onclick={() => production.pauseAfter()}>{production.pausing ? 'Arrêt après cette tâche…' : 'Arrêter après cette tâche'}</button
-        >
-        <button type="button" class={btn} title="Abandonne aussi la tâche en cours" onclick={() => production.stopAll()}>Arrêter tout de suite</button>
+          onclick={() => production.pauseAfter()}>{production.pausing ? 'Arrêt après cette tâche…' : 'Arrêter après cette tâche'}</Button>
+        <Button title="Abandonne aussi la tâche en cours" onclick={() => production.stopAll()}>Arrêter tout de suite</Button>
       {:else if late}
         {#if !production.st(late).request}
           <Button disabled={production.running} onclick={() => production.keepPrevious(late.id)}>Oublier l’ancienne demande</Button>
@@ -290,19 +288,18 @@ function show(j: Job) {
         {:else}
           <span class="font-semibold text-success">Tout est prêt</span>
           {#if needsApproval}
-            <button type="button" class={btnQuiet} onclick={() => production.approveImages()}>Valider les images pour refaire des vidéos</button>
+            <Button variant="ghost" onclick={() => production.approveImages()}>Valider les images pour refaire des vidéos</Button>
           {/if}
         {/if}
         {#if problems.length === 1}
           {@const problem = problems[0].job}
-          <button type="button" class={btnQuiet} onclick={() => show(problem)}>Voir le blocage · {problem.label}</button>
+          <Button variant="ghost" onclick={() => show(problem)}>Voir le blocage · {problem.label}</Button>
         {/if}
         <span class="grow"></span>
         {#if next.n || (d3 && montage)}
           <!-- Le montage assemble les vidéos : sans elles, l'export ne sert à rien -->
-          <button type="button" class={btnQuiet} disabled={!d3} title={d3 ? '' : 'Possible quand toutes les vidéos sont prêtes'} onclick={() => production.exportMontage()}
-            >Préparer le montage</button
-          >
+          <Button variant="ghost" disabled={!d3} title={d3 ? '' : 'Possible quand toutes les vidéos sont prêtes'} onclick={() => production.exportMontage()}
+            >Préparer le montage</Button>
         {/if}
       {/if}
     </div>
@@ -318,11 +315,11 @@ function show(j: Job) {
       {@const clip = production.urls[pilot.out]}
       <div class="flex flex-wrap items-center gap-3">
         {#if clip}
-          <button type="button" class={btn} onclick={() => onview(clip, true)}>Écouter la scène {pilot.n}</button>
-          <button type="button" class={btnQuiet} onclick={() => pilot && show(pilot)}>Voir la scène pour la refaire</button>
+          <Button onclick={() => onview(clip, true)}>Écouter la scène {pilot.n}</Button>
+          <Button variant="ghost" onclick={() => pilot && show(pilot)}>Voir la scène pour la refaire</Button>
           <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
         {:else}
-          <button type="button" class={btn} onclick={() => { if (pilot) { sel = pilot.n ?? sel; production.runOne(pilot.id); } }}>Tester la voix sur la scène {pilot.n}</button>
+          <Button onclick={() => { if (pilot) { sel = pilot.n ?? sel; production.runOne(pilot.id); } }}>Tester la voix sur la scène {pilot.n}</Button>
           <span class="text-sm text-fg-muted">Génère uniquement cette scène de {pilot.duration} s pour vérifier la prononciation.</span>
         {/if}
       </div>
@@ -364,15 +361,13 @@ function show(j: Job) {
             </span>
             <!-- Le geste qui règle la cause, sur la ligne : pas besoin d'ouvrir la scène pour le trouver -->
             {#if fix}
-              <button
-                type="button"
-                class="{btn} {btnSm} shrink-0"
+              <Button
+                size="sm" class="shrink-0"
                 disabled={fix.action === 'collect' && production.running}
                 title={fix.action === 'collect' && production.running ? 'Une production est en cours : attends la fin, ou clique sur Arrêter' : fix.label}
-                onclick={() => applyRemedy(j, fix)}>{fix.short ?? fix.label}</button
-              >
+                onclick={() => applyRemedy(j, fix)}>{fix.short ?? fix.label}</Button>
             {/if}
-            <button type="button" class="{btnQuiet} {btnSm} shrink-0" onclick={() => show(j)}>Voir</button>
+            <Button variant="ghost" size="sm" class="shrink-0" onclick={() => show(j)}>Voir</Button>
           </li>
         {/each}
       </ul>
@@ -390,8 +385,8 @@ function show(j: Job) {
             <h2 class="text-lg font-semibold">Dernier MP4 vérifié</h2>
             <p class="text-sm text-fg-muted [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
           </div>
-          <button type="button" class={btn} onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</button>
-          <button type="button" class={btnQuiet} onclick={()=>montage.montrer(rendu?.projet ?? '').catch(()=>toast('Film introuvable. Relance le montage.'))}>Montrer le fichier</button>
+          <Button onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</Button>
+          <Button variant="ghost" onclick={()=>montage.montrer(rendu?.projet ?? '').catch(()=>toast('Film introuvable. Relance le montage.'))}>Montrer le fichier</Button>
         </div>
         {#if film.mode==='separes'}<p class="text-warning">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
       {/if}
@@ -412,9 +407,9 @@ function show(j: Job) {
         <p class="text-xs text-fg-muted">Le script réutilise les plans inchangés. Pour libérer de la place après le montage, tu peux supprimer le dossier .studio-cache du film. Le prochain montage recalculera les plans.</p>
         {#if production.state.script}
           <div class="flex flex-wrap gap-2">
-            <button type="button" class={btn} onclick={()=>findScript(false)}>Montrer {os==='windows'?'montage.bat':'montage.sh'} dans son dossier</button>
+            <Button onclick={()=>findScript(false)}>Montrer {os==='windows'?'montage.bat':'montage.sh'} dans son dossier</Button>
             {#if os==='mac'}
-              <button type="button" class={btn} onclick={()=>findScript(true)}>Copier la commande de montage</button>
+              <Button onclick={()=>findScript(true)}>Copier la commande de montage</Button>
             {/if}
           </div>
           {#if os==='mac'}<p class="text-sm">Colle la commande dans le Terminal et appuie sur Entrée. Tu peux aussi suivre ces étapes manuelles.</p>{/if}
@@ -479,7 +474,7 @@ function show(j: Job) {
                   <h3 class="text-sm font-semibold">{title}</h3>
                   <JobActions awaitingResult={!!late} job={j} />
                   {#if count}
-                    <button class="{btn} {btnSm}" disabled={production.running||!!late} title={late?'Récupère la demande en attente.':production.running?'Attends la fin de la production.':undefined} onclick={()=>historyJob=j}>Voir les prises ({count+Number(!!production.ready[j.out])})</button>
+                    <Button size="sm" disabled={production.running||!!late} title={late?'Récupère la demande en attente.':production.running?'Attends la fin de la production.':undefined} onclick={()=>historyJob=j}>Voir les prises ({count+Number(!!production.ready[j.out])})</Button>
                   {/if}
                   {#if j.kind === 'image' && j.refs.length}<p class="text-xs text-fg-muted">Avec : {j.refs.map(production.refLabel).join(', ')}</p>{/if}
                 </div>
@@ -512,7 +507,7 @@ function show(j: Job) {
             {#if mini}
               <JobActions awaitingResult={!!late} job={mini} />
               {#if production.ready.mini && mini.thumbnail && !late && !production.blockedJob(mini)}
-                <button type="button" class="{btnQuiet} {btnSm} justify-self-start" disabled={production.running} title={production.running?'Attends la fin de la production.':'Demander une nouvelle image à Codex'} onclick={()=>production.runOne('mini')}>Refaire la miniature</button>
+                <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={production.running?'Attends la fin de la production.':'Demander une nouvelle image à Codex'} onclick={()=>production.runOne('mini')}>Refaire la miniature</Button>
               {/if}
             {/if}
           </div>
@@ -522,11 +517,10 @@ function show(j: Job) {
         <h2 id="tFiles" class="px-3 text-xs font-semibold text-fg-muted">Fichiers du film</h2>
         <p class="px-3 text-xs text-fg-muted">Les images restent dans le studio. Clique sur « Télécharger » pour en garder une dans ton dossier.</p>
         <p class="select-text px-3 py-1 font-mono text-xs wrap-anywhere">{outLabel}</p>
-        <button type="button" class="{btnQuiet} {btnSm} justify-start" onclick={() => production.chooseOutDir()}
-          >{production.outDir ? 'Changer le dossier de sortie' : 'Choisir le dossier de sortie'}</button
-        >
-        <button type="button" class="{btnQuiet} {btnSm} justify-start" onclick={() => production.saveAll()}>Télécharger tous les fichiers</button>
-        <button type="button" class="{btnQuiet} {btnSm} justify-start" disabled={production.running || production.backingUp} title={production.running || production.backingUp ? "Attends la fin de la production ou de la sauvegarde" : undefined} onclick={() => production.backup()}>Sauvegarder le film</button>
+        <Button variant="ghost" size="sm" align="start" onclick={() => production.chooseOutDir()}
+          >{production.outDir ? 'Changer le dossier de sortie' : 'Choisir le dossier de sortie'}</Button>
+        <Button variant="ghost" size="sm" align="start" onclick={() => production.saveAll()}>Télécharger tous les fichiers</Button>
+        <Button variant="ghost" size="sm" align="start" disabled={production.running || production.backingUp} title={production.running || production.backingUp ? "Attends la fin de la production ou de la sauvegarde" : undefined} onclick={() => production.backup()}>Sauvegarder le film</Button>
         <p role="status" class="px-3 text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : 'Le fichier .studio contient le scénario et les médias prêts. Ouvre-le avec « Importer un package ».'}</p>
       </section>
     </aside>

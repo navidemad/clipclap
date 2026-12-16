@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Thumbnail } from '@/lib/thumbnail';
-import { btn, btnPri, btnQuiet, btnSm, field, hint, label } from './ui';
+import { field, hint, label } from './ui';
+import Button from './ui/Button.svelte';
 
 let {
   initial,
@@ -44,9 +45,9 @@ async function save() {
 }
 </script>
 
-<button type="button" class="{btn} {btnSm} justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
+<Button size="sm" class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
   {missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature'}
-</button>
+</Button>
 <dialog bind:this={dialog} aria-labelledby="miniEditor" class="m-auto w-full max-w-[560px] rounded-2xl bg-raised p-6 text-fg backdrop:bg-black/60">
   <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
     <header class="grid gap-1">
@@ -87,8 +88,8 @@ async function save() {
       {#if error}<p class="text-sm text-danger" role="alert">{error}</p>{/if}
     </div>
     <div class="flex justify-end gap-2">
-      <button type="button" class={btnQuiet} onclick={()=>dialog.close()}>Annuler</button>
-      <button type="submit" class={btnPri} disabled={saving} title={saving?'Enregistrement en cours':undefined}>Enregistrer</button>
+      <Button variant="ghost" onclick={()=>dialog.close()}>Annuler</Button>
+      <Button type="submit" variant="primary" disabled={saving} title={saving?'Enregistrement en cours':undefined}>Enregistrer</Button>
     </div>
   </form>
 </dialog>

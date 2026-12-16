@@ -1,7 +1,7 @@
 # DESIGN.md — Studio local, « banc de montage »
 
 Référence visuelle du studio pour les humains et les agents. Les valeurs font foi dans
-`src/styles/theme.css` (jetons) et `src/components/ui.ts` (classes des contrôles) ; ce fichier dit
+`src/styles/theme.css` (jetons), `src/components/ui/` (primitives) et `src/components/ui.ts` (classes des champs) ; ce fichier dit
 comment s'en servir. En cas d'écart, le code gagne et ce fichier est à corriger.
 
 ## 1. Ambiance
@@ -77,17 +77,27 @@ Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème
 
 ## 4. Composants
 
-Classes dans `src/components/ui.ts` ; les réutiliser plutôt que recomposer des utilitaires.
+Les primitives vivent dans `src/components/ui/` : elles seules portent la couleur, le rayon et la hauteur d'un contrôle.
+Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
+
+| Primitive | Usage |
+|---|---|
+| `<Button variant="primary">` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
+| `<Button>` (`secondary`) | action secondaire, fond `card`, contour `border-strong` |
+| `<Button variant="ghost">` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
+| `<Button variant="danger">`, `danger-ghost` | suppression à confirmer |
+| `size="sm"` | variante compacte (32 px au lieu de 40) dans les cartes et listes |
+| `<FileButton accept onpick>` | choisir un fichier : mêmes variantes, champ natif caché |
+| `<Switch>`, `<StatusBadge>` | interrupteur ; étiquette d'état (icône + mot, depuis `STATES`) |
+
+Les éléments natifs liés à une valeur gardent leur balise et prennent une classe de `src/components/ui.ts` :
 
 | Classe | Usage |
 |---|---|
-| `btnPri` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
-| `btn` | action secondaire, contour `border-strong` |
-| `btnQuiet` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
-| `btnSm` | variante compacte (36 px) à combiner, dans les cartes et listes |
 | `field` / `fieldInline` | champs et listes, 44 px, fond `input`, contour `border-strong`, anneau de focus `accent` |
 | `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `fg-muted`) |
 | `card` | fond `card`, coins `rounded-card`, 20 px de marge intérieure, bordure `border-subtle` |
+| `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed` |
 
 Le fond de page utilise `app`. Les contrôles de `src/components/ui/` utilisent `card`, `input`, `fg` et leurs variantes.
 Les boutons principaux actifs utilisent `bg-drama` (cyan `link`, violet `accent`, puis `magenta`) avec le texte sombre `on-accent`. Les couleurs des commandes sont ajustées pour garder au moins 4,5:1, même au survol.
@@ -221,10 +231,10 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 Avant d'écrire une interface, relis les sections 2, 4 et 8, puis :
 
 > Écran du studio « banc de montage », thème sombre seul, ordinateur (1180 px et plus). Fond `app`, cartes `card`
-> sans ombre, texte `fg` / `fg-muted`. Une seule action principale en `btnPri` ; le reste en `btn` ou `btnQuiet`.
+> sans ombre, texte `fg` / `fg-muted`. Une seule action principale en `<Button variant="primary">` ; le reste en `secondary` ou `ghost`.
 > Titres en Unbounded seulement pour le h1 et les titres de dialogue. États en étiquettes mot + symbole (✓ … ✕ ! ○) sur fond doux.
 > Texte en français, tutoiement, l'action nommée par son verbe, chaque erreur avec quoi faire.
-> Svelte 5 en runes, classes de `ui.ts`, aucune couleur en dur, aucun `{@html}` hors `renderMd()`.
+> Svelte 5 en runes, primitives de `ui/` et classes de `ui.ts`, aucune couleur en dur, aucun `{@html}` hors `renderMd()`.
 
 Puis vérifie l'écran construit à 1440 × 1000 (skill `studio-verifier-interface`).
 

@@ -3,7 +3,7 @@ import { onDestroy } from 'svelte';
 import { dialogueCheck } from '@/lib/dialogueCheck';
 import type { Scene } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
-import { btn, btnSm } from './ui';
+import Button from './ui/Button.svelte';
 
 let { scenes, pending = false }: { scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[]; pending?: boolean } = $props();
 const rows = $derived(scenes.map(dialogueCheck));
@@ -36,9 +36,9 @@ async function align() {
 {#if pending||controller||message}
   <div class="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
     {#if controller}
-      <button class="{btn} {btnSm}" onclick={()=>controller?.abort()}>Arrêter l’écoute</button>
+      <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
     {:else if pending}
-      <button class="{btn} {btnSm}" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={align}>Caler les sous-titres du film</button>
+      <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={align}>Caler les sous-titres du film</Button>
       Whisper écoute les vidéos en français et garde les temps déjà enregistrés. Le premier essai télécharge le modèle.
     {/if}
     <span role="status">{message}</span>

@@ -18,7 +18,7 @@ import {
   usesWriter,
 } from '@/lib/settings.svelte';
 import { safe } from '@/lib/util';
-import { btn, btnQuiet, btnSm, card, field, hint, label, segment, segmentGroup } from './ui';
+import { card, field, hint, label, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Switch from './ui/Switch.svelte';
 
@@ -50,7 +50,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
   {#if confirmation.failed}
     <div role="alert" class="flex items-center justify-between gap-3 rounded-lg border border-danger bg-danger-soft px-4 py-3">
       <span>Réglages non enregistrés. Vérifie l’espace libre puis réessaie.</span>
-      <button type="button" class="{btn} {btnSm}" onclick={() => changed(confirmation.failed)}>Réessayer</button>
+      <Button size="sm" onclick={() => changed(confirmation.failed)}>Réessayer</Button>
     </div>
   {/if}
 

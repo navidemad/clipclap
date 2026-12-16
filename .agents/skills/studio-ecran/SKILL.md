@@ -17,9 +17,11 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 
 - Svelte 5 en runes (voir AGENTS.md) : `$derived` pour tout calcul, `$effect` seulement pour un effet extérieur avec
   nettoyage, `{#each}` avec clé, événements en attributs.
-- Classes de `src/components/ui.ts` (`btnPri`, `btn`, `btnQuiet`, `btnSm`, `field`, `card`, `label`, `hint`) et jetons du
+- Primitives de `src/components/ui/` (`Button`, `FileButton`, `Switch`, `StatusBadge`), classes de `src/components/ui.ts`
+  (`field`, `card`, `label`, `hint`, `segment`) et jetons du
   thème (`bg-raised`, `text-fg-muted`, `bg-danger-soft`…). Aucune couleur en dur, aucune ombre sur une carte.
-- Une seule `btnPri` visible : si l'écran en a déjà une, la nouvelle action est `btn` ou `btnQuiet`.
+- Un seul `<Button variant="primary">` visible : si l'écran en a déjà un, la nouvelle action est `secondary` ou `ghost`.
+  Jamais de `<button>` stylé à la main pour une action : `Button`, et du placement seulement dans son `class`.
 - Grilles fixes pour 1180 px et plus ; pas de `sm:` / `md:` / `lg:`.
 - États : mot ou symbole + couleur (✓ … ✕ ! ○), jamais la couleur seule. Bouton désactivé : dis pourquoi.
 - Texte en français, tutoiement, verbe de l'action ; erreur = ce qui s'est passé + quoi faire.

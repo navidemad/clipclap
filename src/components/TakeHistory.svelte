@@ -1,7 +1,8 @@
 <script lang="ts">
 import { onMount } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
-import { btn, btnPri, btnQuiet, fieldInline } from './ui';
+import { fieldInline } from './ui';
+import Button from './ui/Button.svelte';
 
 let { job, onclose }: { job: Job; onclose: () => void } = $props();
 let dialog: HTMLDialogElement;
@@ -60,7 +61,7 @@ async function apply(remove: boolean) {
   {onclose} oncancel={e=>{if(busy)e.preventDefault()}}>
   <header class="flex items-center justify-between gap-3">
     <h2 class="font-display text-lg font-bold">Scène {job.n} · {job.kind==='video'?'Vidéos':'Images'}</h2>
-    <button class={btnQuiet} disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>dialog.close()}>Fermer</button>
+    <Button variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>dialog.close()}>Fermer</Button>
   </header>
   <div class="my-4 grid gap-4 {current?'grid-cols-2':'grid-cols-1'}">
     {#if current}{@render player(current,'✓ Prise retenue')}{/if}
@@ -73,11 +74,11 @@ async function apply(remove: boolean) {
     </select></label>
     {#if confirmDelete}
       <span>Supprimer définitivement cette prise ?</span>
-      <button class={btn} disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=false}>Annuler</button>
-      <button class="{btn} text-danger" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>apply(true)}>Oui, supprimer</button>
+      <Button disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=false}>Annuler</Button>
+      <Button variant="danger" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>apply(true)}>Oui, supprimer</Button>
     {:else}
-      <button class={btnQuiet} disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=true}>Supprimer</button>
-      <button class="{btnPri} ml-auto" disabled={busy||file?.key!==key} title={busy?'Enregistrement en cours':file?.key!==key?'Attends que la prise soit prête.':undefined} onclick={()=>apply(false)}>Retenir cette prise</button>
+      <Button variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=true}>Supprimer</Button>
+      <Button variant="primary" class="ml-auto" disabled={busy||file?.key!==key} title={busy?'Enregistrement en cours':file?.key!==key?'Attends que la prise soit prête.':undefined} onclick={()=>apply(false)}>Retenir cette prise</Button>
     {/if}
   </div>
   {#if error}<p class="mt-2 text-danger" role="alert">{error}</p>{/if}
