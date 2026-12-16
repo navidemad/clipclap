@@ -192,10 +192,20 @@ export class Liaisons {
     }, delai);
   }
 
-  toutFermer() {
-    for (const { proc, minuteur } of this.ouverts.values()) {
-      clearTimeout(minuteur);
-      arreterArbre(proc);
+  /** À la sortie de l'app : demande l'arrêt de chaque hôte, puis force ceux qui restent au bout de `delai`. */
+  async toutArreter(delai = 3000) {
+    const fini = () => this.ouverts.size === 0;
+    const attendre = async (ms: number) => {
+      const fin = Date.now() + ms;
+      while (!fini() && Date.now() < fin) await new Promise((r) => setTimeout(r, 50));
+    };
+    for (const ouvert of this.ouverts.values()) {
+      clearTimeout(ouvert.minuteur);
+      ouvert.minuteur = undefined;
+      arreterArbre(ouvert.proc);
     }
+    await attendre(delai);
+    for (const { proc } of this.ouverts.values()) arreterArbre(proc, 'SIGKILL');
+    await attendre(2000);
   }
 }

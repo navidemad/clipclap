@@ -19,6 +19,15 @@ ipcRenderer.on('studio:outils', (_event, etat: unknown) => {
   for (const f of ecouteursOutils) f(etat);
 });
 
+// Avant la fermeture : la page enregistre ce qui attend encore (journal, réglages), puis la coquille ferme.
+let avantFermeture: (() => unknown) | undefined;
+ipcRenderer.on('studio:fermeture', () => {
+  void Promise.resolve()
+    .then(() => avantFermeture?.())
+    .catch(() => {})
+    .finally(() => ipcRenderer.invoke('studio:fermeture:prete'));
+});
+
 contextBridge.exposeInMainWorld('studioBridge', {
   pont: 2,
   liaison: {
@@ -44,6 +53,11 @@ contextBridge.exposeInMainWorld('studioBridge', {
     },
   },
   comptes: { connecter: appel('comptes:connecter') },
+  fermeture: {
+    preparer(f: () => unknown) {
+      avantFermeture = f;
+    },
+  },
   version: appel('version'),
   stockage: {
     lire: appel('stockage:lire'),

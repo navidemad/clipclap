@@ -347,4 +347,27 @@ describe('hôte', () => {
     },
     15000,
   );
+
+  test.skipIf(process.platform === 'win32')(
+    'à la sortie de l’app, un hôte qui ignore l’arrêt est forcé, avec son agent',
+    async () => {
+      const pids = join(dossier(), 'pids.json');
+      const script = `
+      import { spawn } from 'node:child_process';
+      import { writeFileSync } from 'node:fs';
+      const agent = spawn(process.execPath, ['-e', "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000)"], { stdio: 'ignore' });
+      writeFileSync(${JSON.stringify(pids)}, JSON.stringify({ hote: process.pid, agent: agent.pid }));
+      process.on('SIGTERM', () => {});
+      setInterval(() => {}, 1000);`;
+      const r = preparer({ script });
+      const liaisons = new Liaisons(() => ({ node: r.chemins.node, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
+      liaisons.ouvrir('11111111-2222-3333-4444-555555555558', () => {});
+      await attendre(() => existsSync(pids));
+      const { hote, agent } = JSON.parse(readFileSync(pids, 'utf8'));
+      await liaisons.toutArreter(200);
+      expect(liaisons.nombre).toBe(0);
+      await attendre(() => !vivant(hote) && !vivant(agent), 3000);
+    },
+    15000,
+  );
 });

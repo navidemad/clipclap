@@ -3,7 +3,7 @@
 .wxt/
 *.log
 *.zip
-node_modules/
+node_modules
 test-results/
 desktop/out/
 desktop/paquets/

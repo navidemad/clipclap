@@ -5,16 +5,17 @@ import { realpath, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, Menu, type MenuItemConstructorOptions, Notification, protocol, session, shell } from 'electron';
+import { app, BrowserWindow, dialog, Menu, type MenuItemConstructorOptions, Notification, protocol, session, shell } from 'electron';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
+import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee } from './fermeture.ts';
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
 import { Outils } from './outils.ts';
-import { brancherPont, ORIGINE } from './pont.ts';
+import { brancherPont, ORIGINE, viderPage } from './pont.ts';
 import { Stockage } from './stockage.ts';
 import { Telechargements } from './telechargements.ts';
 
@@ -62,6 +63,43 @@ protocol.registerSchemesAsPrivileged([
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let fenetre: BrowserWindow | null = null;
+// Ce que fermer interromprait ; renseigné une fois la liaison et les téléchargements créés.
+let occupation: () => Occupation = () => ({ liaisons: 0, transferts: 0 });
+let fermetureAutorisee = false;
+let fermetureEnDemande = false;
+
+// Hors paquet, STUDIO_FERMETURE (attendre ou quitter) répond à la place de l'utilisateur dans les tests.
+async function confirmerFermeture(raison: string) {
+  const reponse = !app.isPackaged ? process.env.STUDIO_FERMETURE : undefined;
+  if (reponse) return reponse === 'quitter';
+  const options = {
+    type: 'warning' as const,
+    buttons: ['Attendre la fin', 'Quitter quand même'],
+    defaultId: 0,
+    cancelId: 0,
+    message: raison,
+    detail: 'Quitter maintenant l’arrête : une image ou une vidéo en cours peut être perdue, même si elle compte déjà dans ton quota.',
+  };
+  const choix = await (fenetre ? dialog.showMessageBox(fenetre, options) : dialog.showMessageBox(options));
+  return choix.response === 1;
+}
+
+async function demanderFermeture() {
+  if (fermetureEnDemande) return;
+  fermetureEnDemande = true;
+  try {
+    const ok = await peutFermer({
+      occupation: () => occupation(),
+      confirmer: confirmerFermeture,
+      vider: () => (fenetre ? viderPage(fenetre) : Promise.resolve()),
+    });
+    if (!ok) return;
+    fermetureAutorisee = true;
+    app.quit();
+  } finally {
+    fermetureEnDemande = false;
+  }
+}
 
 process.on('uncaughtException', (e) => log.error('Erreur non gérée', e));
 process.on('unhandledRejection', (e) => log.error('Promesse rejetée', e));
@@ -176,6 +214,11 @@ function ouvrir() {
     },
   });
   fenetre.once('ready-to-show', () => fenetre?.show());
+  fenetre.on('close', (event) => {
+    if (fermetureAutorisee) return;
+    event.preventDefault();
+    void demanderFermeture();
+  });
   fenetre.on('closed', () => {
     fenetre = null;
   });
@@ -193,8 +236,9 @@ app.on('window-all-closed', () => app.quit());
 
 // Vérifie le canal « coquille » au lancement puis toutes les 30 minutes. Une version prête s'installe
 // à la fermeture de l'app, ou tout de suite si l'utilisateur clique sur la notification.
-function surveillerMisesAJour(donnees: string) {
-  if (!app.isPackaged || !['darwin', 'win32'].includes(process.platform)) return;
+// Rend la fonction à appeler juste avant la sortie de l'app : elle installe la version prête, s'il y en a une.
+function surveillerMisesAJour(donnees: string): () => void {
+  if (!app.isPackaged || !['darwin', 'win32'].includes(process.platform)) return () => {};
   let prete: { version: string; chemin: string; nouvelle?: string } | null = null;
   let relancer = false;
   let enCours = false;
@@ -233,7 +277,11 @@ function surveillerMisesAJour(donnees: string) {
       });
       avis.on('click', () => {
         relancer = true;
-        app.quit();
+        // Une génération en cours se termine d'abord : le redémarrage suit tout seul.
+        const raison = raisonOccupee(occupation());
+        if (raison)
+          new Notification({ title: 'Redémarrage du Studio', body: `${raison} Le Studio redémarrera dès qu’elle sera finie.` }).show();
+        void attendreLibre(() => occupation()).then(() => app.quit());
       });
       avis.show();
     } catch (e) {
@@ -244,12 +292,13 @@ function surveillerMisesAJour(donnees: string) {
   };
   setTimeout(verifier, __CONFIG__.delai);
   setInterval(verifier, __CONFIG__.intervalle);
-  app.on('will-quit', () => {
+  return () => {
     if (!prete) return;
     log.info(`Installation de la version ${prete.version}`);
     if (process.platform === 'darwin' && prete.nouvelle) echangerMac(prete.nouvelle, bundleMac(process.execPath), process.pid, relancer);
     else if (process.platform === 'win32') installerWindows(prete.chemin, relancer);
-  });
+    prete = null;
+  };
 }
 
 void app.whenReady().then(() => {
@@ -335,10 +384,7 @@ void app.whenReady().then(() => {
       if (erreur) throw new Error(`Impossible d’ouvrir le terminal : ${erreur}`);
     },
   });
-  app.on('before-quit', () => {
-    liaisons.toutFermer();
-    void telechargements.fermer();
-  });
+  occupation = () => ({ liaisons: liaisons.nombre, transferts: telechargements.actifs });
   // L'app installée prépare ses outils dès le premier lancement, puis réessaie toutes les 30 minutes si besoin.
   if (app.isPackaged) {
     setTimeout(installerOutils, 3000);
@@ -348,5 +394,19 @@ void app.whenReady().then(() => {
   }
   ouvrir();
   log.info(`Studio local ${app.getVersion()} démarré`);
-  surveillerMisesAJour(donnees);
+  const installerMiseAJour = surveillerMisesAJour(donnees);
+  // Après la fermeture de la fenêtre (qui a pu demander confirmation) : arrêter les hôtes encore ouverts, en forçant
+  // ceux qui ne s'arrêtent pas, avant de sortir. Sinon un agent continuerait à tourner sans l'app.
+  let arretEnCours = false;
+  app.on('will-quit', (event) => {
+    if (liaisons.nombre > 0) {
+      event.preventDefault();
+      if (arretEnCours) return;
+      arretEnCours = true;
+      void liaisons.toutArreter().finally(() => app.quit());
+      return;
+    }
+    void telechargements.fermer();
+    installerMiseAJour();
+  });
 });

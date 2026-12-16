@@ -138,6 +138,11 @@ export class Telechargements {
     return this.chercher(id)?.filename ?? null;
   }
 
+  /** Fichiers en cours d'écriture : la fermeture de l'app attend ou demande confirmation. */
+  get actifs() {
+    return this.transferts.size;
+  }
+
   async fermer() {
     for (const id of [...this.transferts.keys()]) await this.annuler(id);
   }
