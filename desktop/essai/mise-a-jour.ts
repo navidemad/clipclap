@@ -53,6 +53,18 @@ writeFileSync(
   }),
 );
 
+async function piloter(app: string, script: string) {
+  const port = await jusqua(
+    'pilotage du profil jetable',
+    () => [profil, join(profil, 'session')].map((d) => join(d, 'DevToolsActivePort')).find((f) => existsSync(f)),
+    15000,
+  );
+  const pilote = Bun.spawn(['node', join(ici, 'essai', script), app, profil, port], { stdout: 'inherit', stderr: 'inherit' });
+  if (await pilote.exited) throw new Error('Échec du pilote ' + script);
+}
+
+const temoin = join(ici, '../test/electron/temoin');
+const version45 = JSON.parse(readFileSync(join(temoin, 'package.json'), 'utf8')).devDependencies.electron;
 function construire(version: string) {
   etape(`Construction de la version d’essai ${version}`);
   // CSC_FOR_PULL_REQUEST : sans lui, electron-builder ne signe pas sur une PR et codesign refuserait la nouvelle app.
@@ -60,6 +72,17 @@ function construire(version: string) {
   execFileSync('bun', ['construire.ts'], { cwd: ici, env, stdio: 'inherit' });
   const cibleBuilder = mac ? ['--mac', 'zip', `--${process.arch}`] : ['--win', 'nsis', '--x64'];
   const sortie = join(travail, `v${version}`);
+  // La page du témoin 45 ne doit pas migrer une bibliothèque vide avant la mise à jour.
+  const options = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).build;
+  if (version === '0.1.0') {
+    const contenu = join(travail, 'contenu');
+    mkdirSync(contenu);
+    writeFileSync(join(contenu, 'studio.html'), '<meta charset="utf-8"><h1>Profil témoin</h1>');
+    options.extraResources[0].from = contenu;
+    options.electronVersion = version45;
+  }
+  const construction = join(travail, 'construction.json');
+  writeFileSync(construction, JSON.stringify(options));
   // Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder sur les deux systèmes.
   execFileSync(
     'bun',
@@ -67,6 +90,8 @@ function construire(version: string) {
       'run',
       'electron-builder',
       ...cibleBuilder,
+      '--config',
+      construction,
       '--publish',
       'never',
       `-c.extraMetadata.version=${version}`,
@@ -99,6 +124,7 @@ function versionInstallee(app: string) {
 
 function lancer(app: string, args: string[] = []) {
   const executable = mac ? join(app, 'Contents', 'MacOS', 'Studio local') : app;
+  for (const d of [profil, join(profil, 'session')]) rmSync(join(d, 'DevToolsActivePort'), { force: true });
   const p = spawn(executable, [`--user-data-dir=${profil}`, ...args], { stdio: 'ignore', detached: !mac });
   return p;
 }
@@ -138,7 +164,19 @@ try {
   );
   writeFileSync(join(travail, 'coquille.json'), index);
   fichiers.set('/releases/download/canal-coquille/coquille.json', join(travail, 'coquille.json'));
-  fichiers.set(`/releases/download/coquille-v0.1.1/${nom}`, nouvelle);
+  const url = `/releases/download/coquille-v0.1.1/${nom}`;
+  const modifie = join(travail, 'fichier-altere');
+  console.log(
+    JSON.stringify({
+      commit: process.env.GITHUB_SHA ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+      cible: cible(process.platform, process.arch),
+      nom,
+      sha256: createHash('sha256').update(octets).digest('hex'),
+    }),
+  );
+  octets[0] ^= 1;
+  writeFileSync(modifie, octets);
+  fichiers.set(url, modifie);
 
   etape('Installation de la 0.1.0');
   let app: string;
@@ -156,6 +194,19 @@ try {
   }
   if (versionInstallee(app) !== '0.1.0') throw new Error(`Version installée : ${versionInstallee(app)}`);
 
+  etape('Créer le profil dans le paquet Electron 45 et refuser le téléchargement altéré');
+  const debut45 = lancer(app, ['--remote-debugging-port=0']);
+  try {
+    await jusqua('refus du paquet', () => existsSync(journal) && readFileSync(journal, 'utf8').includes('Empreinte SHA-256 différente'));
+    const log = readFileSync(journal, 'utf8');
+    if (!log.includes('(Electron ' + version45 + ',') || log.includes('Mise à jour 0.1.1 prête')) throw new Error(log);
+    await piloter(app, 'temoin.mjs');
+  } finally {
+    fermer(debut45.pid as number);
+    await jusqua('fermeture du témoin', () => !enVie(debut45.pid as number), 60000);
+  }
+  if (versionInstallee(app) !== '0.1.0') throw new Error('Un paquet altéré a été installé');
+  fichiers.set(url, nouvelle);
   etape('Lancement : la 0.1.0 doit trouver, télécharger et vérifier la 0.1.1');
   const premier = lancer(app);
   await jusqua('mise à jour prête', () => existsSync(journal) && readFileSync(journal, 'utf8').includes('Mise à jour 0.1.1 prête'));
@@ -202,13 +253,7 @@ try {
   if (!lancement.includes(`(Electron ${version},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
   console.log(lancement);
   try {
-    const port = await jusqua(
-      'pilotage du profil jetable',
-      () => [profil, join(profil, 'session')].map((d) => join(d, 'DevToolsActivePort')).find((f) => existsSync(f)),
-      15000,
-    );
-    const pilote = Bun.spawn(['node', join(ici, 'essai', 'archives.mjs'), app, profil, port], { stdout: 'inherit', stderr: 'inherit' });
-    if (await pilote.exited) throw new Error('Échec des associations');
+    await piloter(app, 'archives.mjs');
   } catch (e) {
     fermer(second.pid as number);
     throw e;
