@@ -85,3 +85,11 @@ test('arrêter une vérification ou un export coupe la lecture avant le bloc vid
     expect(seen[0]).toBeLessThan(100);
   }
 });
+
+test('les séries suivent la sauvegarde du Studio sans accepter de modèles ambigus', async () => {
+  const series = { title: 'La clé', part: '12', episode: '3', badge: 'short', style: 'fire' };
+  const restore = async (list) => unpackStudio(await packStudio({ rows: [['state', '__covers', list]], local: {} }));
+  expect((await restore([series])).rows[0][2]).toEqual([series]);
+  await expect(restore([series, series])).rejects.toThrow();
+  await expect(restore([{ ...series, part: '-1' }])).rejects.toThrow();
+});

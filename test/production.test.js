@@ -831,7 +831,15 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
   const { unpackFilm } = await import('../src/lib/backup');
   await p.importText(film.split('## 🖼️ MINIATURE')[0]);
   expect(p.producer('mini')).toBeUndefined();
-  const options = { title: 'Le vol', part: '3', moment: 'Le cintre vide', refs: ['char:MAELLE'] };
+  const options = {
+    title: 'Le vol',
+    part: '13',
+    episode: '2',
+    style: 'fire',
+    badge: 'short',
+    moment: 'Le cintre vide',
+    refs: ['char:MAELLE'],
+  };
   await p.setThumbnail(options);
   await p.replaceMedia('mini', png);
   const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
@@ -843,7 +851,7 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
     expect(p.pkg.id).not.toBe(id);
     expect(p.thumbnail).toEqual(options);
     expect(p.ready.mini).toBe(true);
-    expect(p.producer('mini').prompt).not.toContain('PARTIE 3');
+    expect(p.producer('mini').prompt).not.toContain('P.13');
     expect(renderThumbnail).not.toHaveBeenCalled();
   } finally {
     write.mockRestore();

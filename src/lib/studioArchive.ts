@@ -1,5 +1,6 @@
 import type { StudioRow } from './db';
 import { checkedMix } from './mix';
+import { validCover } from './thumbnail';
 
 export const preferences = ['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques'];
 export const pendingSettings = '__restoreSettings';
@@ -74,6 +75,16 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
     if (key === '__outDir' || key === pendingSettings) throw new Error(invalid);
     if (key.startsWith('__name:')) {
       if (typeof value !== 'string') throw new Error(invalid);
+      return value;
+    }
+    if (key === '__covers') {
+      if (
+        !Array.isArray(value) ||
+        value.length > 20 ||
+        !value.every(validCover) ||
+        new Set(value.map((c) => c.title)).size !== value.length
+      )
+        throw new Error(invalid);
       return value;
     }
     if (key === '__activity') {
