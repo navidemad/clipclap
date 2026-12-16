@@ -6,6 +6,7 @@ import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 import Notice from './ui/Notice.svelte';
 
+let { onfilm }: { onfilm: (file: File) => void } = $props();
 let dialog = $state<HTMLDialogElement>();
 let picker: HTMLInputElement;
 let copy = $state.raw<StudioCopy>();
@@ -17,6 +18,11 @@ let message = $state('');
 let error = $state('');
 export async function start(file?: File) {
   if (progress) return;
+  if (file && /\.studio$/i.test(file.name)) {
+    dialog?.close();
+    onfilm(file);
+    return;
+  }
   reading = !!file;
   fileName = file?.name ?? '';
   empty = false;
@@ -65,7 +71,7 @@ async function restore() {
   <div class="flex flex-wrap gap-3">
     <Button onclick={() => start()}>Sauvegarder tout le studio</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
-    <input hidden type="file" accept={BACKUP_ACCEPT} bind:this={picker} onchange={() => {
+    <input hidden type="file" accept={`${BACKUP_ACCEPT},.studio`} bind:this={picker} onchange={() => {
       const file = picker.files?.[0];
       picker.value = '';
       if (file) void start(file);
@@ -81,7 +87,7 @@ async function restore() {
     {#if progress || message}<p role="status" class="text-sm [overflow-wrap:anywhere]">{progress || message}</p>{/if}
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
-      <p class="text-sm">Choisis une sauvegarde complète <b>.clipclap</b>. Pour un seul film <b>.studio</b>, ferme cette fenêtre et clique sur « Importer un package ».</p>
+      <p class="text-sm">Choisis un autre fichier. Le Studio reconnaît les sauvegardes complètes <b>.clipclap</b> et les films <b>.studio</b>.</p>
     {/if}
     {#if !progress}
       {#if copy && !error}
@@ -91,12 +97,12 @@ async function restore() {
             <p class="text-sm text-fg-muted">Tu devras choisir à nouveau le dossier « {copy.folder} » dans Réglages.</p>
           {/if}
         {:else}
-          <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide. Ouvre cette sauvegarde dans le Studio sur un autre ordinateur sans projets ni réglages. Pour ajouter un seul film ici, utilise « Importer un package » avec son fichier .studio.</p>
+          <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide. Ouvre cette sauvegarde dans le Studio sur un autre ordinateur sans projets ni réglages. Pour ajouter un seul film ici, choisis son fichier .studio.</p>
         {/if}
       {/if}
       <footer class={dialogActions}>
         <Button onclick={() => dialog?.close()}>Fermer</Button>
-        {#if error && reading && !copy}
+        {#if reading && (!copy || !empty)}
           <Button variant="primary" onclick={() => picker.click()}>Choisir un autre fichier</Button>
         {/if}
         {#if copy && empty}
