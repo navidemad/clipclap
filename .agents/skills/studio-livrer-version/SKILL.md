@@ -68,8 +68,8 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
 1. Vérifie `gh pr checks <n>`. Les PR ordinaires du dépôt n’ont généralement que le contrôle de version.
    La suite Linux se rejoue sur les releases, les modifications de la CI et les PR externes. Pour la demander
    explicitement, lance `gh workflow run ci.yml --ref <branche>`. Ne lance pas de code externe non relu sur le Mac.
-2. Pour la qualification Mac du § 1, la copie isolée teste aussi le témoin Electron 45, le rendu et la mise
-   à jour avec les vrais outils. Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`.
+2. Pour la qualification Mac du § 1, la copie isolée teste le rendu et la mise à jour entre deux versions
+   du Studio avec le même Electron et les vrais outils. Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`.
    Prévois Python 3, les outils de développement Apple, `pkg-config` et une connexion. Meson et Ninja
    sont installés dans un environnement temporaire. `STUDIO_VIDEO` peut fournir le dossier `darwin-arm64`
    sous sa racine et court-circuite les deux caches. Aucune clé et aucun lancement Actions pour cet essai.
@@ -80,7 +80,7 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
    `gh workflow run desktop.yml --ref <branche>`. Il vérifie Windows sans publier. Note le commit et
    les résultats distincts dans la PR. Si l’installation change, mets à jour `SETUP.md`.
    Le job Ubuntu réutilise le lot Windows ou, à défaut, la compilation FFmpeg de la recette.
-   Sur deux postes Windows distincts, vérifier les jobs `electron` (types, témoin et tests de la coquille) et
+   Sur deux postes Windows distincts, vérifier les jobs `electron` (types et tests de la coquille) et
    `paquets` (rendu, mise à jour, licences, installateur sans compression conservé un jour et liaison).
    Pour rejouer en série avec compression, ajouter `-f complet=true`. C’est aussi le parcours des mesures,
    des révisions explicites et de la branche de release. La publication ne lit aucun de ces caches d’essai.

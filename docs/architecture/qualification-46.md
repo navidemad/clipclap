@@ -4,7 +4,10 @@ Révision du 16 décembre 2026. Le Studio utilise Electron 46.0.0-beta.4, Node 2
 La qualification est indépendante de la publication. Les versions 0.1.0 et 0.1.1 des essais emploient un dépôt
 local et une clé jetable. Les utilisateurs ne reçoivent aucun de ces paquets.
 
-## Résultat
+## Résultats historiques de la migration
+
+Les résultats et les révisions ci-dessous décrivent les essais initiaux. Le [parcours actuel](#ce-que-couvre-le-paquet-installé)
+utilise Electron 46 bêta pour les deux versions de ClipClap.
 
 Sous macOS arm64 et Windows x64, la mise à jour depuis le profil témoin Electron 45 a conservé les
 deux films et le brouillon. Après interruption de la première génération, les quatre essais ont relevé
@@ -87,8 +90,8 @@ case "$branche" in
 esac
 ```
 
-La commande Mac et le [workflow Windows](../../.github/workflows/desktop.yml) installent le témoin, exécutent les tests de fermeture et de migration,
-assemblent les outils et créent les deux paquets d’essai, puis construisent les paquets ordinaires. L’option `mesures` ajoute
+La commande Mac et le [workflow Windows](../../.github/workflows/desktop.yml) vérifient la fermeture et la persistance,
+préparent les outils et créent les deux paquets d’essai, puis construisent les paquets ordinaires. L’option `mesures` ajoute
 les [comparaisons de transcription et d’images](07-medias.md). Le parcours du film utilise Whisper dans le paquet
 même sans cette option. Le téléchargement initial du modèle nécessite une connexion.
 
@@ -98,7 +101,6 @@ Les commandes ci-dessous utilisent Bash et se lancent à la racine après instal
 
 ```sh
 bun run build
-bun install --cwd test/electron/temoin --frozen-lockfile
 export STUDIO_OUTILS_REELS="$(mktemp -d)/outils"
 bun desktop/outils/assembler.ts assembler "$(node -p 'process.platform + "-" + process.arch')" "$STUDIO_OUTILS_REELS"
 (cd desktop && bun essai/mise-a-jour.ts)
@@ -106,22 +108,21 @@ bun desktop/outils/assembler.ts assembler "$(node -p 'process.platform + "-" + p
 
 ## Ce que couvre le paquet installé
 
-1. [Créer sous Electron 45](../../test/electron/profil.mjs) deux films homonymes, un brouillon avec fichier
-   de plus de 8 Mio, une prise, une demande incertaine et des réglages. Le témoin utilise une page de préparation
-   et le mécanisme de mise à jour courant. Il ne reproduit pas l’intégralité d’une ancienne distribution.
+1. Construire les versions d’essai 0.1.0 et 0.1.1 avec le même Electron épinglé dans `desktop/package.json`.
+   Installer la première sur un profil jetable. Vérifier la version du moteur à chaque lancement contrôlé.
 2. [Servir un fichier modifié](../../desktop/essai/mise-a-jour.ts) à taille constante, attendre le refus de l’empreinte,
    quitter et contrôler que la version est inchangée. Servir la copie intacte, attendre sa vérification, quitter,
    contrôler le remplacement et cinq fusibles, vérifier la signature ad hoc sur Mac.
-3. [Rouvrir sous 46](../../desktop/essai/archives.mjs). Comparer les données migrées et contrôler les associations.
+3. [Relancer ClipClap](../../desktop/essai/archives.mjs), contrôler les associations et restaurer le film « La clé oubliée ».
    Le premier fichier arrive par les arguments de lancement. Ouvrir le suivant par le système dans la même instance,
    via `open` sur Mac et la commande enregistrée sur Windows avec un profil isolé. Le refus laisse la base intacte.
 4. [Importer une vidéo de synthèse](../../desktop/essai/film.mjs), la transcrire et valider l’adaptation.
    Passer sur un autre film après l’envoi de la première planche. Détruire la fenêtre, tuer le processus utilitaire,
    rouvrir le film, retrouver la réponse en cache. Les lectures du cache ne comptent pas comme des générations.
    Vérifier six envois d’images et trois de vidéos, un par tentative, aucune vidéo avant confirmation.
-5. Choisir la sortie temporaire après migration. Créer et ouvrir un MP4 vertical de 720 × 1 280, durée 6 s.
-   [Restaurer dans un autre profil](../../desktop/essai/restaurer.mjs), comparer les trois scénarios et les empreintes
-   des douze médias, vérifier les durées des trois clips et le retrait des identifiants de récupération.
+5. Créer et ouvrir un MP4 vertical de 720 × 1 280, durée 6 s.
+   [Restaurer dans un autre profil](../../desktop/essai/restaurer.mjs), comparer les deux scénarios et les empreintes
+   des dix médias et vérifier les durées des trois clips.
    Le rendu final est un export externe. La sauvegarde contient ce qui permet de le reconstruire.
 
 ## Limites avant diffusion
