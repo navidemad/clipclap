@@ -40,7 +40,7 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
     </Notice>
   {/if}
   {#if scene.change}<p class="text-sm text-fg-muted">{scene.change}</p>{/if}
-  {#each [[im, "Image · Codex"], [vi, 'Vidéo · Grok Imagine']] as const as [j, title] (title)}
+  {#each [[im, "Image · Codex"], [vi, 'Vidéo · Grok Build']] as const as [j, title] (title)}
     {#if j}
       {@const count=production.takesFor(j.out).length}
       <div class="grid grid-cols-[80px_minmax(0,1fr)] items-start gap-3 rounded-md bg-app p-3 [overflow-wrap:anywhere]">

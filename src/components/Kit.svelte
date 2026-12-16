@@ -235,12 +235,12 @@ let scene = $state(2);
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Panneau à régler')}
-        <details class="rounded-lg border-l-4 border-danger bg-card p-3 text-sm">
+        <details open class="rounded-control border border-danger bg-card px-4 py-3 text-sm">
           <summary class="cursor-pointer font-semibold text-danger">À régler (2)</summary>
           <p>Vidéo, scène 2 · non reçue après 15 min.</p>
           <Button size="sm">Récupérer le résultat</Button>
           <p>Image, scène 3 · page introuvable.</p>
-          <Button size="sm">Voir</Button>
+          <Button size="sm">Réessayer</Button>
         </details>
       </div>
       <div class="grid content-start gap-2">
@@ -248,7 +248,7 @@ let scene = $state(2);
         <p class="text-xs text-danger">Zone de texte introuvable : es-tu connecté ?</p>
         <div class="flex flex-wrap gap-2">
           <Button size="sm">Vérifier Codex</Button>
-          <Button size="sm">Apprendre la page</Button>
+          <Button size="sm">Voir le compte Codex</Button>
         </div>
       </div>
     </div>

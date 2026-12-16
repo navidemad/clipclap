@@ -21,7 +21,7 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     const card = target.querySelector('article');
     expect(card.textContent).toContain('À récupérer');
     const menu = card.querySelector('details');
-    for (const action of ['Vérifier la liaison ACP', 'Demander une nouvelle image']) {
+    for (const action of ['Allonger le délai', 'une génération de plus', 'Demander une nouvelle image']) {
       expect(menu.textContent).toContain(action);
     }
     const buttons = [...card.querySelectorAll('button')].filter((b) => !b.closest('details') && b.textContent.includes('Récupérer'));
@@ -32,9 +32,18 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     production.state.jobs['char:INES'] = { st: 'err', err: 'Page introuvable' };
     await tick();
     const panel = target.querySelector('details[aria-label="À régler"]');
-    expect(panel.open).toBe(false);
-    expect(panel.querySelector('summary').textContent).toContain('À régler (2)');
+    expect(panel.open).toBe(true);
+    expect(target.querySelector('[aria-label="Avancement"] [role="status"]').classList.contains('sr-only')).toBe(false);
+    expect(panel.querySelector('button[aria-label="Voir · Planche de Inès"]')).toBeTruthy();
+    expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelectorAll('li')).toHaveLength(2);
+    expect(panel.querySelector('summary').textContent).toContain('À régler (2)');
+    delete production.state.jobs[id];
+    await tick();
+    const relance = [...target.querySelectorAll('[aria-label="À régler"] button')].find((b) => b.textContent.includes('Réessayer'));
+    relance.click();
+    expect(retry).toHaveBeenCalledExactlyOnceWith('char:INES');
+    delete production.state.jobs['char:INES'];
   } finally {
     await unmount(app);
     vi.restoreAllMocks();

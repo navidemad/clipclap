@@ -29,7 +29,7 @@ const outils = $derived(desktop.outils);
 <div class="grid min-w-0 gap-5">
   {#if espace}<EtatBureau {espace} prets={desktop.prets} {bloques} {ouvrir} />{/if}
   <section class="{card} grid gap-2" aria-labelledby="tAcp">
-    <h2 id="tAcp" class="text-lg font-semibold">Comptes reliés au Studio</h2>
+    <h2 id="tAcp" tabindex="-1" class="text-lg font-semibold">Comptes reliés au Studio</h2>
     {#if desktop.disponible}
       <p class="text-sm text-fg-muted">Connecte chaque compte une fois avec ton abonnement : un terminal s’ouvre, suis ses instructions, puis clique sur « Vérifier les comptes » dans la barre latérale. Codex utilise ton compte ChatGPT. Claude Code ne sert que si tu l’as choisi dans Réglages.</p>
       {#if outils?.etat === 'installation'}
@@ -41,16 +41,16 @@ const outils = $derived(desktop.outils);
       {/if}
       <div class="flex flex-wrap gap-2">
         {#each comptes as [agent, nom] (agent)}
-          <Button disabled={!desktop.prets} title={desktop.prets ? undefined : 'Disponible une fois les outils IA installés'} onclick={() => desktop.connecter(agent)}>Connecter {nom}</Button>
+          <Button id="account-{agent}" disabled={!desktop.prets} title={desktop.prets ? undefined : 'Disponible une fois les outils IA installés'} onclick={() => desktop.connecter(agent)}>Connecter {nom}</Button>
         {/each}
       </div>
     {:else}
       <p class="text-sm text-fg-muted">Ouvre l’application de bureau Studio local pour connecter Codex (ton compte ChatGPT), Claude Code et Grok Build.</p>
     {/if}
-    <p class="text-xs text-fg-muted">Une clé API, un quota épuisé ou des crédits supplémentaires disponibles bloquent l’envoi. Consulte le journal ci-dessous pour connaître la cause.</p>
+    <p id="limites" tabindex="-1" class="text-sm text-fg-muted">Quota épuisé ? Attends son renouvellement avant de réessayer. Le Studio bloque aussi les envois avec une clé API ou des crédits supplémentaires. Consulte le journal pour identifier le compte concerné.</p>
   </section>
   <section class="{card} grid gap-2" aria-labelledby="tGrok">
-    <h2 id="tGrok" class="text-lg font-semibold">Vidéos avec Grok Build</h2>
+    <h2 id="tGrok" tabindex="-1" class="text-lg font-semibold">Vidéos avec Grok Build</h2>
     <p class="text-sm text-fg-muted">Le mode zéro rétention bloque la vidéo. Vérifie /privacy dans Grok Build. Si tu désactives ce mode, Grok pourra conserver les données envoyées. Tu peux aussi garder ce mode et importer tes MP4.</p>
   </section>
   <TroubleshootingLog entries={activity.entries} onclear={clearActivity} bind:filter />

@@ -119,7 +119,7 @@ Autres motifs du studio :
   `disabled-fg` sur `disabled-bg`. `Switch` annonce son état au clavier avec `aria-checked`.
 
 - **Étiquette d'état** — `StatusBadge` associe une icône Lucide et un mot. La frise affiche le type de fichier
-  et l’icône, avec le mot complet dans le nom accessible de la scène. Les états viennent de `STATES`.
+  et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. Les états viennent de `STATES`.
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
 - **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le cyan `link` sur `bg-accent/15` pour rester lisible.
@@ -136,7 +136,7 @@ Autres motifs du studio :
   Pour le montage, ce même bloc suit la vérification des vidéos et la copie des fichiers. Le script
   affiche ensuite l’avancement de FFmpeg dans sa propre fenêtre.
   L’aperçu suit la dernière ligne tant qu’on ne remonte pas dans la réponse.
-- **Panneau à régler** — accordéon au-delà d’une cause. Les tâches dépendantes restent sous leur cause.
+- **Panneau à régler** — accordéon ouvert à l’arrêt avant les compteurs et les contrôles facultatifs. Une demande isolée à récupérer garde son bouton principal. Les tâches dépendantes restent sous leur cause.
 - **Remède** — une demande en attente se récupère depuis le bandeau ou la carte. Regrouper les autres actions
   dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
 - **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ.

@@ -87,7 +87,7 @@ async function save() {
           <label class="flex gap-3">Volume <input type="range" min="0" max="100" class="grow accent-link" bind:value={draft.volume}/>{draft.volume} %</label>
           <label><input type="checkbox" class="accent-link" bind:checked={draft.duck}/> Baisser la musique pendant les dialogues</label>
           <label><input type="checkbox" class="accent-link" bind:checked={draft.fade}/> Fondus au début et à la fin</label>
-          <p class={hint}>Le morceau tourne en boucle. Écoute le mélange dans l’aperçu TikTok. FFmpeg ajuste le volume final selon le son des scènes.</p>
+          <p class={hint}>Le morceau tourne en boucle. Écoute le mélange dans l’aperçu TikTok. Le Studio ajuste le volume final selon le son des scènes.</p>
         {/if}
       </fieldset>
       <fieldset disabled={busy} class="grid grid-cols-2 gap-3">
@@ -105,7 +105,7 @@ async function save() {
           <option value={false}>Blanc</option><option value={true}>Jaune</option>
         </select></label>
       </fieldset>
-      <p class={hint}>Le style s’applique si FFmpeg peut incruster le texte avec libass. Une piste séparée garde le style du lecteur.</p>
+      <p class={hint}>Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
       {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
       <div class="flex justify-end gap-3">
         <Button variant="ghost" disabled={busy} title={wait} onclick={()=>dialog.close()}>Annuler</Button>

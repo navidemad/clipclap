@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { ComponentProps } from 'svelte';
+import type { ComponentProps, Snippet } from 'svelte';
 import type { Dialogues } from '@/lib/dialogues.svelte';
 import { repliques } from '@/lib/parse';
 import type { EtatMontage } from '@/lib/platform/montage';
@@ -15,6 +15,7 @@ import Notice from '../ui/Notice.svelte';
 
 // Barre d'état de Produire : où en est le film, et la seule action principale de l'écran.
 let {
+  children,
   rendu,
   d1,
   d3,
@@ -26,6 +27,7 @@ let {
   onshow,
   onselect,
 }: {
+  children: Snippet;
   rendu?: EtatMontage;
   d1: boolean;
   d3: boolean;
@@ -102,14 +104,11 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <span class="text-sm text-fg-muted">Recherche la copie locale avant de redemander une {late.kind === 'image' ? 'image' : 'vidéo'}.</span>
       {/if}
     {:else}
-      {#if next.n}
-        <span class="text-sm font-semibold">Étape {next.n} sur 3 · {next.n === 3 ? 'Grok Imagine' : 'Codex'}</span>
-      {/if}
       <Button variant="primary" onclick={next.run}>{next.label}</Button>
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
       {:else if d3 && reviewed.some(c=>c.report?.warnings.length)}
-        <span class="text-sm text-fg-muted">Vérifie les alertes avant d’assembler ton film.</span>
+        <span class="text-sm text-fg-muted">Vidéos disponibles. Vérifie les alertes avant le montage.</span>
       {:else if d3 && left}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left}
@@ -120,27 +119,21 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
           <Button variant="ghost" onclick={() => production.approveImages()}>Valider les images pour refaire des vidéos</Button>
         {/if}
       {/if}
-      {#if problems.length === 1}
-        {@const problem = problems[0].job}
-        <Button variant="ghost" onclick={() => onshow(problem)}>Voir le blocage · {problem.label}</Button>
-      {/if}
       <span class="grow"></span>
-      {#if next.n || (d3 && montage)}
+      {#if d3 && montage}
         <!-- Le montage assemble les vidéos : sans elles, l'export ne sert à rien -->
-        <Button variant="ghost" disabled={!d3} title={d3 ? '' : 'Possible quand toutes les vidéos sont prêtes'} onclick={() => production.exportMontage()}
+        <Button variant="ghost" onclick={() => production.exportMontage()}
           >Préparer le montage</Button>
       {/if}
     {/if}
   </div>
-  {#key P.id}
-    <DialogueCheck scenes={P.scenes} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
-  {/key}
-  {#if reviewed.some(c=>c.url)}
-    {#key P.id}
-      <QualityReview {dialogues} clips={reviewed} onscene={n=>{const job=jobOf(`vid:${n}`);if(job) onshow(job)}} />
-    {/key}
-  {/if}
-  {#if pilot && !production.running && !late}
+  <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
+    {#if !production.progress.montage && (!active.length || problems.length)}
+      {d3 && !production.running && !problems.length ? 'Vidéos disponibles. Consulte le contrôle qualité avant le montage.' : verdict(production.running, [], problems.length)}
+    {/if}
+  </p>
+  {@render children()}
+  {#if pilot && !production.running && !late && !problems.length}
     {@const clip = production.urls[pilot.out]}
     <div class="flex flex-wrap items-center gap-3">
       {#if clip}
@@ -167,8 +160,13 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
   {#each active as live (live.id)}
     <MediaProgress {live} />
   {/each}
-  <p role="status" aria-live="polite" class={production.running && (problems.length || !active.length) ? 'text-sm text-fg-muted' : 'sr-only'}>
-    {#if !production.progress.montage && (!active.length || problems.length)}{verdict(production.running, [], problems.length)}{/if}
-  </p>
+  {#key P.id}
+    <DialogueCheck scenes={P.scenes} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
+  {/key}
+  {#if reviewed.some(c=>c.url)}
+    {#key P.id}
+      <QualityReview {dialogues} clips={reviewed} onscene={n=>{const job=jobOf(`vid:${n}`);if(job) onshow(job)}} />
+    {/key}
+  {/if}
 </section>
 {/if}

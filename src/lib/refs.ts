@@ -10,13 +10,22 @@ export function refLabel(r: string, jobs: { out: string; name?: string }[]) {
 }
 
 /** `short` : le même geste en quelques mots, pour une ligne de « À régler » */
-export type Remedy = { label: string; short?: string; action: 'help' | 'settings' | 'collect' };
-/** Ce que l'utilisateur peut faire face à une erreur de génération : le remède, pas seulement le message */
+export type Remedy = { label: string; short?: string } & (
+  | { action: 'help'; target: 'limites' | 'account' | 'tGrok' }
+  | { action: 'collect' }
+  | { action: 'retry' }
+  | { action: 'settings' }
+);
+/** La récupération est prioritaire. Une erreur sur une demande envoyée ne justifie jamais un nouvel envoi. */
 export function remedies(err: string, site: string, pending = false): Remedy[] {
   const out: Remedy[] = [];
   if (pending) out.push({ label: `Récupérer la copie locale de ${site}`, short: 'Récupérer', action: 'collect' });
-  out.push({ label: 'Vérifier la liaison ACP', action: 'help' });
-  if (/Délai dépassé|non reçue après/i.test(err)) out.push({ label: 'Allonger le délai', action: 'settings' });
+  if (/délai dépassé|non reçue après/i.test(err)) out.push({ label: 'Allonger le délai', action: 'settings' });
+  else if (/quota|crédit|limite atteinte/i.test(err)) out.push({ label: 'Comprendre la limite', action: 'help', target: 'limites' });
+  else if (/rétention|privacy/i.test(err)) out.push({ label: 'Voir les options de Grok', action: 'help', target: 'tGrok' });
+  else if (/compte|liaison|connexion|connecté|abonnement|authentifi|installation/i.test(err))
+    out.push({ label: `Voir le compte ${site}`, action: 'help', target: 'account' });
+  else if (!pending) out.push({ label: 'Réessayer', action: 'retry' });
   return out;
 }
 
@@ -38,7 +47,7 @@ export function verdict(running: boolean, current: string[], problems: number): 
   }
   // « Prêt à lancer » à côté d'un échec ferait croire que tout va bien
   if (!problems) return 'Prêt à lancer.';
-  return `Production à l'arrêt : ${n}.${problems > 1 ? ' Ouvre « À régler » pour les voir.' : ''}`;
+  return `Production à l'arrêt : ${n}.`;
 }
 
 /** Ce qu'il reste à produire, en clair, au lieu d'un numéro d'étape qui ignore le travail fait à la main */
