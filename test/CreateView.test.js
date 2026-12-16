@@ -136,9 +136,13 @@ test('la bibliothèque permet de comparer les styles avant de remplacer le type 
       await tick();
     };
     expect(grid.querySelectorAll('[aria-pressed]')).toHaveLength(48);
+    // La sélection et sa loupe restent accessibles, même si le filtre masque la vignette précédente.
+    const stops = () => [...grid.querySelectorAll('button')].filter((b) => b.tabIndex === 0);
+    expect(stops()).toHaveLength(2);
     await filter('introuvable');
     expect(grid.textContent).toContain('Aucun style trouvé');
     await filter('coeur');
+    expect(stops()).toHaveLength(2);
     expect(grid.querySelectorAll('[aria-pressed]')).toHaveLength(1);
     grid.querySelector('[aria-haspopup="dialog"]').click();
     await tick();

@@ -122,16 +122,17 @@ const copy = async () => {
 {#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{s.err}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if collect || (ready && job.kind === 'image') || (!blocked && !late)}
+{#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}
 <div class="flex">
   {#if collect}
-    <Button size="sm" disabled={production.running} aria-label="Récupérer · {job.label}" title={busy ?? collect.label} onclick={() => production.collectOne(job.id)}>
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} aria-label="Récupérer · {job.label}" title={busy ?? collect.label} onclick={() => production.collectOne(job.id)}>
       {job.group === 'char' ? collect.short : 'Récupérer'}
     </Button>
   {:else if ready && job.kind === 'image'}
-    <Button size="sm" aria-label="Télécharger · {job.label}" title={busy ?? job.label}
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
-    <Button size="sm" disabled={production.running} aria-label="{ready ? 'Refaire' : 'Générer'} · {job.label}" title={busy} onclick={() => production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} aria-label="{ready ? 'Refaire' : 'Générer'} · {job.label}" title={busy} onclick={() => production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
   {/if}
 </div>
 {/if}

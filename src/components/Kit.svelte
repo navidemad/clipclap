@@ -196,6 +196,8 @@ let scene = $state(2);
 
     <section class="{card} grid content-start gap-4" aria-labelledby="kField">
       <h2 id="kField" class="text-lg font-semibold">Champs</h2>
+      <label class={label}>Modèle <select class={field} disabled aria-describedby="modelHint"><option>Automatique</option></select></label>
+      <p class={hint} id="modelHint">Lecture des modèles en cours…</p>
       <label class={label}>Type de personnage <input class="{field} font-normal" placeholder="ex. parfum humanoïde" /></label>
       <div class="flex items-center gap-3 text-sm">
         <label class="flex items-center gap-2">Langue <select class={fieldInline}><option>français</option><option>anglais</option></select></label>

@@ -17,7 +17,7 @@ let {
 
 <button type="button" role="switch" aria-checked={checked} {disabled}
   aria-label={label} aria-describedby={description ? hintId : undefined}
-  class="{description ? 'flex w-full justify-between gap-4 text-left' : 'inline-flex gap-2'} items-center rounded-control text-sm disabled:cursor-not-allowed disabled:text-disabled-fg"
+  class="{description ? 'flex w-full justify-between gap-4 text-left' : 'inline-flex gap-2 text-left'} items-center rounded-control text-sm disabled:cursor-not-allowed disabled:text-disabled-fg"
   onclick={() => {
     checked = !checked;
     onchange?.(checked);
