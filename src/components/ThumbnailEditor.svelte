@@ -1,6 +1,7 @@
 <script lang="ts">
 import type { Thumbnail } from '@/lib/thumbnail';
-import { btn, btnPri, btnQuiet, btnSm, field, hint, label } from './ui';
+import { field, hint, label } from './ui';
+import Button from './ui/Button.svelte';
 
 let {
   initial,
@@ -44,14 +45,14 @@ async function save() {
 }
 </script>
 
-<button type="button" class="{btn} {btnSm} justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
+<Button size="sm" class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
   {missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature'}
-</button>
-<dialog bind:this={dialog} aria-labelledby="miniEditor" class="m-auto w-full max-w-[560px] rounded-2xl bg-panel p-6 text-ink backdrop:bg-black/60">
+</Button>
+<dialog bind:this={dialog} aria-labelledby="miniEditor" class="m-auto w-full max-w-[560px] rounded-2xl bg-raised p-6 text-fg backdrop:bg-black/60">
   <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
     <header class="grid gap-1">
       <h2 id="miniEditor" class="font-display text-lg font-bold">Miniature TikTok</h2>
-      <p class="text-sm text-mut">Codex crée l’illustration. Le Studio ajoute le titre et le badge éventuel au format 9:16.</p>
+      <p class="text-sm text-fg-muted">Codex crée l’illustration. Le Studio ajoute le titre et le badge éventuel au format 9:16.</p>
     </header>
     <div class="grid grid-cols-[minmax(0,1fr)_9rem] gap-3">
       <label class={label}>Titre sur l’image
@@ -74,7 +75,7 @@ async function save() {
         <div class="flex flex-wrap gap-x-4">
           {#each sheets as sheet (sheet.out)}
             <label class="flex min-h-9 items-center gap-2 text-sm">
-              <input type="checkbox" class="size-4 accent-acc" bind:group={refs} value={sheet.out} disabled={refs.length>=2&&!refs.includes(sheet.out)} />
+              <input type="checkbox" class="size-4 accent-link" bind:group={refs} value={sheet.out} disabled={refs.length>=2&&!refs.includes(sheet.out)} />
               {sheet.name}
             </label>
           {/each}
@@ -84,11 +85,11 @@ async function save() {
     {/if}
     <div class="grid gap-1">
       <p class={hint}>{ready ? 'Tu gardes l’image actuelle jusqu’à la prochaine génération.' : 'Enregistrer ne lance aucune génération.'}</p>
-      {#if error}<p class="text-sm text-err" role="alert">{error}</p>{/if}
+      {#if error}<p class="text-sm text-danger" role="alert">{error}</p>{/if}
     </div>
     <div class="flex justify-end gap-2">
-      <button type="button" class={btnQuiet} onclick={()=>dialog.close()}>Annuler</button>
-      <button type="submit" class={btnPri} disabled={saving} title={saving?'Enregistrement en cours':undefined}>Enregistrer</button>
+      <Button variant="ghost" onclick={()=>dialog.close()}>Annuler</Button>
+      <Button type="submit" variant="primary" disabled={saving} title={saving?'Enregistrement en cours':undefined}>Enregistrer</Button>
     </div>
   </form>
 </dialog>

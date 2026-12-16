@@ -1,7 +1,8 @@
 <script lang="ts">
 import { onMount } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
-import { btn, btnPri, btnQuiet, fieldInline } from './ui';
+import { fieldInline } from './ui';
+import Button from './ui/Button.svelte';
 
 let { job, onclose }: { job: Job; onclose: () => void } = $props();
 let dialog: HTMLDialogElement;
@@ -56,29 +57,29 @@ async function apply(remove: boolean) {
     {/if}
   </figure>
 {/snippet}
-<dialog bind:this={dialog} aria-label="Historique des prises" class="m-auto w-full max-w-[840px] rounded-card bg-panel p-5 text-ink shadow-2xl backdrop:bg-black/60"
+<dialog bind:this={dialog} aria-label="Historique des prises" class="m-auto w-full max-w-[840px] rounded-card bg-raised p-5 text-fg shadow-2xl backdrop:bg-black/60"
   {onclose} oncancel={e=>{if(busy)e.preventDefault()}}>
   <header class="flex items-center justify-between gap-3">
     <h2 class="font-display text-lg font-bold">Scène {job.n} · {job.kind==='video'?'Vidéos':'Images'}</h2>
-    <button class={btnQuiet} disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>dialog.close()}>Fermer</button>
+    <Button variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>dialog.close()}>Fermer</Button>
   </header>
   <div class="my-4 grid gap-4 {current?'grid-cols-2':'grid-cols-1'}">
     {#if current}{@render player(current,'✓ Prise retenue')}{/if}
     {#if file && file.key===key}{@render player(file.url,'Prise précédente')}{:else if !error}<p role="status">Ouverture…</p>{/if}
   </div>
-  <p class="text-sm text-mut">La prise retenue reste dans l’historique si tu la remplaces. {job.kind==='image'?'Les scènes qui dépendent de cette image seront à revoir. Leurs prises seront conservées.':'Vérifie que la vidéo correspond encore à l’image de départ.'}</p>
+  <p class="text-sm text-fg-muted">La prise retenue reste dans l’historique si tu la remplaces. {job.kind==='image'?'Les scènes qui dépendent de cette image seront à revoir. Leurs prises seront conservées.':'Vérifie que la vidéo correspond encore à l’image de départ.'}</p>
   <div class="mt-4 flex flex-wrap items-center gap-3">
     <label>Historique <select class={fieldInline} value={key} disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onchange={e=>{selected=e.currentTarget.value;confirmDelete=false;error=''}}>
       {#each takes as id,i (id)}<option value={id}>Prise {takes.length-i}{i===0?' · dernière écartée':''}</option>{/each}
     </select></label>
     {#if confirmDelete}
       <span>Supprimer définitivement cette prise ?</span>
-      <button class={btn} disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=false}>Annuler</button>
-      <button class="{btn} text-err" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>apply(true)}>Oui, supprimer</button>
+      <Button disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=false}>Annuler</Button>
+      <Button variant="danger" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>apply(true)}>Oui, supprimer</Button>
     {:else}
-      <button class={btnQuiet} disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=true}>Supprimer</button>
-      <button class="{btnPri} ml-auto" disabled={busy||file?.key!==key} title={busy?'Enregistrement en cours':file?.key!==key?'Attends que la prise soit prête.':undefined} onclick={()=>apply(false)}>Retenir cette prise</button>
+      <Button variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>confirmDelete=true}>Supprimer</Button>
+      <Button variant="primary" class="ml-auto" disabled={busy||file?.key!==key} title={busy?'Enregistrement en cours':file?.key!==key?'Attends que la prise soit prête.':undefined} onclick={()=>apply(false)}>Retenir cette prise</Button>
     {/if}
   </div>
-  {#if error}<p class="mt-2 text-err" role="alert">{error}</p>{/if}
+  {#if error}<p class="mt-2 text-danger" role="alert">{error}</p>{/if}
 </dialog>

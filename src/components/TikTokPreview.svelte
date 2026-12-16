@@ -6,7 +6,7 @@ import Check from '@lucide/svelte/icons/check';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
-import { btn, btnPri, btnQuiet, btnSm } from './ui';
+import Button from './ui/Button.svelte';
 
 // onscene : quitter l'aperçu pour travailler sur la scène qu'on regarde
 let { open = $bindable(false), onscene }: { open: boolean; onscene?: (n: number) => void } = $props();
@@ -133,7 +133,7 @@ function close() {
   bind:this={dlg}
   onclose={close}
   aria-labelledby="tTik"
-  class="m-auto w-full max-w-[880px] rounded-2xl bg-panel p-0 text-ink shadow-2xl backdrop:bg-black/60"
+  class="m-auto w-full max-w-[880px] rounded-2xl bg-raised p-0 text-fg shadow-2xl backdrop:bg-black/60"
 >
   <div class="grid gap-5 p-6">
     <div class="flex items-center gap-3">
@@ -143,7 +143,7 @@ function close() {
           <button
             type="button"
             aria-pressed={mode === m}
-            class="min-h-9 rounded-sm px-3 text-sm font-semibold {mode === m ? 'bg-panel text-ink' : 'text-mut'}"
+            class="min-h-9 rounded-sm px-3 text-sm font-semibold {mode === m ? 'bg-raised text-fg' : 'text-fg-muted'}"
             onclick={() => {
               mode = m;
               playing = false;
@@ -152,11 +152,11 @@ function close() {
         {/each}
       </div>
       <span class="grow"></span>
-      <button type="button" class={btn} onclick={close}>Fermer</button>
+      <Button onclick={close}>Fermer</Button>
     </div>
 
     {#if !P}
-      <p class="text-mut">Importe ou génère d'abord un package.</p>
+      <p class="text-fg-muted">Importe ou génère d'abord un package.</p>
     {:else if mode === 'film'}
       <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6">
         <PhonePreview mix={production.mix} {subtitle} {safe} caption={P.title} chrome>
@@ -175,35 +175,33 @@ function close() {
           {:else if img}
             <img src={img} alt="Image de départ de la scène {scene?.n}" />
           {:else}
-            <div class="grid size-full place-items-center text-center text-sm text-mut">Scène {scene?.n}<br />à venir</div>
+            <div class="grid size-full place-items-center text-center text-sm text-fg-muted">Scène {scene?.n}<br />à venir</div>
           {/if}
         </PhonePreview>
 
         <div class="grid content-start gap-4">
           <div class="grid gap-1">
-            {#if production.mix.music && production.mix.volume}<p class="text-xs text-mut">{musicError?'Musique indisponible. Vérifie le fichier.':'Musique · aperçu du volume avant le mixage final'}</p>{/if}
+            {#if production.mix.music && production.mix.volume}<p class="text-xs text-fg-muted">{musicError?'Musique indisponible. Vérifie le fichier.':'Musique · aperçu du volume avant le mixage final'}</p>{/if}
             <p class="text-lg font-semibold">Scène {scene?.n} sur {scenes.length} : {scene?.title}</p>
-            <p class="text-sm text-mut tabular-nums">{fmt(t)} / {fmt(total)}, {readyVideos} vidéo{readyVideos > 1 ? 's' : ''} prête{readyVideos > 1 ? 's' : ''} sur {scenes.length}</p>
+            <p class="text-sm text-fg-muted tabular-nums">{fmt(t)} / {fmt(total)}, {readyVideos} vidéo{readyVideos > 1 ? 's' : ''} prête{readyVideos > 1 ? 's' : ''} sur {scenes.length}</p>
             {#if scene && !vid}
-              <p class="text-sm text-run">{img ? "Pas encore de vidéo : l'image de départ s'affiche pendant la durée de la scène." : 'Ni image ni vidéo pour cette scène.'}</p>
+              <p class="text-sm text-warning">{img ? "Pas encore de vidéo : l'image de départ s'affiche pendant la durée de la scène." : 'Ni image ni vidéo pour cette scène.'}</p>
             {/if}
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" class={btn} disabled={idx === 0} title={idx === 0 ? "C'est la première scène" : undefined} onclick={() => go(idx - 1)}>Scène précédente</button>
-            <button type="button" class={btnPri} onclick={() => (playing = !playing)}>{playing ? 'Pause' : 'Lire le film'}</button>
-            <button type="button" class={btn} disabled={idx >= scenes.length - 1} title={idx >= scenes.length - 1 ? "C'est la dernière scène" : undefined} onclick={() => go(idx + 1)}>Scène suivante</button>
+            <Button disabled={idx === 0} title={idx === 0 ? "C'est la première scène" : undefined} onclick={() => go(idx - 1)}>Scène précédente</Button>
+            <Button variant="primary" onclick={() => (playing = !playing)}>{playing ? 'Pause' : 'Lire le film'}</Button>
+            <Button disabled={idx >= scenes.length - 1} title={idx >= scenes.length - 1 ? "C'est la dernière scène" : undefined} onclick={() => go(idx + 1)}>Scène suivante</Button>
           </div>
           {#if onscene && scene}
             <!-- Un défaut repéré ici se corrige dans Produire : on y arrive sur la bonne scène, l'aperçu reprendra au même endroit -->
-            <button
-              type="button"
-              class="{btnQuiet} {btnSm} justify-self-start"
+            <Button
+              variant="ghost" size="sm" class="justify-self-start"
               onclick={() => {
                 const n = scene.n;
                 close();
                 onscene(n);
-              }}>Travailler sur la scène {scene.n}</button
-            >
+              }}>Travailler sur la scène {scene.n}</Button>
           {/if}
           <ol class="grid gap-1" aria-label="Scènes du film">
             {#each scenes as s, i (s.n)}
@@ -211,20 +209,20 @@ function close() {
                 <button
                   type="button"
                   aria-current={i === idx ? 'true' : undefined}
-                  class="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm {i === idx ? 'bg-acc-soft' : 'hover:bg-sunk'}"
+                  class="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm {i === idx ? 'bg-accent-soft' : 'hover:bg-sunk'}"
                   onclick={() => go(i)}
                 >
-                  <span class="w-16 shrink-0 text-mut tabular-nums">{fmt(starts[i])}</span>
+                  <span class="w-16 shrink-0 text-fg-muted tabular-nums">{fmt(starts[i])}</span>
                   <span class="min-w-0 grow truncate">Scène {s.n} : {s.title}</span>
-                  <span class="text-xs text-mut">{#if media(jobOut(`vid:${s.n}`))}vidéo <Check size={14} class="inline" aria-hidden="true" />{:else}{media(jobOut(`img:${s.n}`)) ? 'image seule' : 'à venir'}{/if}</span>
+                  <span class="text-xs text-fg-muted">{#if media(jobOut(`vid:${s.n}`))}vidéo <Check size={14} class="inline" aria-hidden="true" />{:else}{media(jobOut(`img:${s.n}`)) ? 'image seule' : 'à venir'}{/if}</span>
                 </button>
               </li>
             {/each}
           </ol>
           <label class="flex min-h-11 items-center gap-2.5 text-sm"
-            ><input type="checkbox" class="size-5 accent-acc" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
+            ><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
           >
-          <p class="text-xs text-mut">
+          <p class="text-xs text-fg-muted">
             Sous-titres placés comme dans le montage. Zones approximatives : textes et visages importants restent hors du rouge.
           </p>
         </div>
@@ -232,24 +230,24 @@ function close() {
     {:else}
       <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6">
         <PhonePreview {safe} caption={P.title} chrome>
-          {#if mini}<img src={mini} alt="Miniature du film" />{:else}<div class="grid size-full place-items-center text-sm text-mut">Miniature à venir</div>{/if}
+          {#if mini}<img src={mini} alt="Miniature du film" />{:else}<div class="grid size-full place-items-center text-sm text-fg-muted">Miniature à venir</div>{/if}
         </PhonePreview>
         <div class="grid content-start gap-3">
           <p class="text-lg font-semibold">Sur ton profil</p>
-          <p class="text-sm text-mut">La miniature est vue en petit, au milieu des autres vidéos : le titre doit se lire à cette taille.</p>
+          <p class="text-sm text-fg-muted">La miniature est vue en petit, au milieu des autres vidéos : le titre doit se lire à cette taille.</p>
           <div class="grid w-[300px] grid-cols-3 gap-0.5" aria-label="Grille du profil">
             {#each [0, 1, 2, 3, 4, 5] as i (i)}
               <div class="relative aspect-[3/4] overflow-hidden bg-sunk">
                 {#if i === 0 && mini}<img src={mini} alt="" class="size-full object-cover" />{/if}
-                {#if i === 0}<span class="absolute bottom-1 left-1 rounded-sm bg-sunk/85 px-1 text-xs font-semibold text-ink">▷ 0</span>{/if}
+                {#if i === 0}<span class="absolute bottom-1 left-1 rounded-sm bg-sunk/85 px-1 text-xs font-semibold text-fg">▷ 0</span>{/if}
               </div>
             {/each}
           </div>
           <label class="flex min-h-11 items-center gap-2.5 text-sm"
-            ><input type="checkbox" class="size-5 accent-acc" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
+            ><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
           >
-          {#if !mini}<p class="text-sm text-run">Génère la miniature dans Produire pour la voir ici.</p>{/if}
-          <button type="button" class="{btnQuiet} {btnSm} justify-self-start" onclick={() => (mode = 'film')}>Revenir au film</button>
+          {#if !mini}<p class="text-sm text-warning">Génère la miniature dans Produire pour la voir ici.</p>{/if}
+          <Button variant="ghost" size="sm" class="justify-self-start" onclick={() => (mode = 'film')}>Revenir au film</Button>
         </div>
       </div>
     {/if}

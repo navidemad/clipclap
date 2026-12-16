@@ -6,8 +6,14 @@ import { describe, expect, test } from 'vitest';
 import { read } from './load.js';
 
 const DIR = 'src/components';
-const files = readdirSync(DIR)
-  .filter((f) => /\.(svelte|ts)$/.test(f))
+const walk = (dir) =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(`${dir}/${e.name}`) : /\.(svelte|ts)$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+  );
+// Les écrans et leurs blocs (produce/, create/). Les primitives de ui/ ont leurs propres lois plus bas.
+const files = walk(DIR)
+  .map((p) => p.slice(DIR.length + 1))
+  .filter((name) => !name.startsWith('ui/'))
   .map((name) => ({ name, lines: read(`${DIR}/${name}`).split('\n') }));
 /** Lignes de tous les composants qui correspondent, sous la forme « Fichier:ligne  texte » */
 const hits = (re, keep = () => true) =>
@@ -19,6 +25,116 @@ const hits = (re, keep = () => true) =>
 // proportionnelles au cadre). C'est la seule exception.
 const PHONE = 'PhonePreview.svelte';
 const outsidePhone = (name) => name !== PHONE;
+
+// Les primitives, les états et les points d'entrée portent aussi des classes : un `text-red-400` et des
+// `bg-white/5` y sont restés longtemps parce que les lois ne lisaient que le premier niveau de src/components.
+const styled = ['src/components', 'src/lib', 'src/entrypoints']
+  .flatMap(walk)
+  .filter((p) => !p.endsWith(`/${PHONE}`))
+  .map((path) => ({ path, text: read(path) }));
+/** Occurrences dans tout ce qui porte des classes, sous la forme « chemin  texte » */
+const everywhere = (re, keep = () => true) => [
+  ...new Set(styled.flatMap(({ path, text }) => [...text.matchAll(re)].filter((m) => keep(m, path)).map((m) => `${path}  ${m[0]}`))),
+];
+
+describe('système de design : les lois valent partout, primitives comprises', () => {
+  const COLOR =
+    /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|accent|caret|divide|shadow)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?:\/\d+)?/g;
+  test('aucune couleur Tailwind fixe ni hex dans une primitive, un état ou un point d’entrée', () => {
+    expect(everywhere(COLOR, (m) => !/^backdrop:bg-black\/\d+$/.test(m[0]))).toEqual([]);
+    expect(
+      everywhere(
+        /#[0-9a-fA-F]{6}\b|\b(?:rgba?|hsla?|oklch)\(/g,
+        (_, path) => path.startsWith('src/components/ui/') || path === 'src/lib/states.ts',
+      ),
+    ).toEqual([]);
+  });
+  test('un rayon vient de l’échelle du thème, jamais d’une valeur écrite sur place', () => {
+    // Un coin de 26 px ici, de 4 px là : l'interface cesse de paraître d'une seule main
+    const RADIUS = /(?<![\w-])(?:[\w-]+:)*rounded(?:-(?:[trblse]{1,2}))?(?:-([\w.[\]]+))?(?![\w-])/g;
+    const scale = ['xs', 'sm', 'md', 'lg', 'card', 'control', '2xl', 'full', 'none'];
+    expect(everywhere(RADIUS, (m) => m[1] !== undefined && !scale.includes(m[1]))).toEqual([]);
+  });
+  test('une valeur entre crochets ne sert qu’à la mise en page', () => {
+    // Largeurs, hauteurs et grilles dépendent de l'écran ; couleur, texte, rayon, ombre et espacement viennent du thème
+    const ARBITRARY = /(?<![\w-])(?:[\w-]+:)*([a-z][a-z-]*?)-\[[^\]]+\]/g;
+    const layout =
+      /^(?:w|h|size|min-w|max-w|min-h|max-h|grid-cols|grid-rows|col-span|aspect|object|inset|top|left|right|bottom|basis|translate-[xy]|min|max|group-has|has|z)$/;
+    expect(everywhere(ARBITRARY, (m) => !layout.test(m[1]))).toEqual([]);
+  });
+  test('un écran ne passe à une primitive que du placement', () => {
+    // Button accepte `class` pour se ranger dans une grille ; y glisser une couleur ou une hauteur recréerait un second bouton
+    const placement =
+      /^(?:m[lrxytb]?-auto|shrink-0|grow|flex-1|min-w-0|w-full|(?:justify-|place-)?self-[a-z]+|(?:col|row)-(?:span|start|end)-\d+|order-\d+)$/;
+    const passed = styled.flatMap(({ path, text }) =>
+      [...text.matchAll(/<(Button|FileButton|Switch|StatusBadge)\b[^>]*?\sclass="([^"]*)"/g)].flatMap((m) =>
+        m[2]
+          .split(/\s+/)
+          .filter((c) => c && !placement.test(c))
+          .map((c) => `${path}  <${m[1]}> ${c}`),
+      ),
+    );
+    expect(passed).toEqual([]);
+    expect(everywhere(/<(?:Button|FileButton|Switch|StatusBadge)\b[^>]*?\sclass=\{/g)).toEqual([]);
+  });
+  test('une action est un Button : aucun contrôle recomposé à la main hors de ui/', () => {
+    // Deux boutons ont coexisté (40 px et 44 px, deux fonds) : chaque écran choisissait le sien
+    expect(read('src/components/ui.ts')).not.toMatch(/export const btn/);
+    const handmade = styled
+      .filter(({ path }) => !path.startsWith('src/components/ui/'))
+      .flatMap(({ path, text }) =>
+        [...text.matchAll(/<(button|label|summary|a)\b[^>]*?\sclass="([^"]*)"/g)]
+          // Un choix à cocher (aria-pressed) est un état, pas une action
+          .filter(
+            (m) =>
+              !/aria-(?:pressed|checked)/.test(
+                text
+                  .slice(m.index, m.index + 600)
+                  .split('\n\n')[0]
+                  .split(/>\s*\n/)[0],
+              ),
+          )
+          .filter(
+            (m) =>
+              /(?<![\w-])bg-drama(?![\w-])/.test(m[2]) ||
+              (/(?<![\w-])(?:min-h-(?:9|10|11)|h-(?:9|10|11))(?![\w-])/.test(m[2]) &&
+                /(?<![\w-])border-border-(?:strong|subtle)(?![\w-])/.test(m[2]) &&
+                /(?<![\w-])px-\d/.test(m[2])),
+          )
+          .map((m) => `${path}  <${m[1]}> ${m[2].slice(0, 70)}`),
+      );
+    expect(handmade).toEqual([]);
+  });
+});
+
+describe('« en cours » a une seule couleur (DESIGN.md, section 2)', () => {
+  test('les blocs d’avancement sont bleus comme l’étiquette « en cours », jamais ambre', async () => {
+    // L'étiquette d'une tâche en cours était bleue et le bloc d'avancement ambre : la même information en deux
+    // couleurs, et l'ambre ne distinguait plus ce qui demande un regard (« À vérifier », « À récupérer »).
+    const { STATES } = await import('../src/lib/states');
+    expect(STATES.run.cls).toMatch(/text-info/);
+    for (const name of ['MediaProgress.svelte', 'WritingProgress.svelte']) {
+      const text = read(`${DIR}/${name}`);
+      expect(text, name).toMatch(/bg-info-soft/);
+      expect(text, name).not.toMatch(/warning/);
+    }
+    // Les statuts écrits à côté d'un bouton « Arrêter » suivent la même règle
+    expect(
+      hits(/[^\n]*role="status"[^\n]*text-warning[^\n]*(?:writingStatus|draft\.status)|Montage · \{rendu\.progression\}[^\n]*/g, (_, l) =>
+        /warning/.test(l),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe('un écran assemble des blocs (DESIGN.md, section 4)', () => {
+  test('aucun composant ne dépasse 260 lignes, hors la page Kit UI qui les montre tous', () => {
+    // Produire a atteint 547 lignes et Créer 462 : mise en page, états et détails mêlés, chaque retouche
+    // relisait tout l'écran. Au-delà du seuil, on extrait un bloc dans produce/, create/ ou un dossier voisin.
+    const long = files.filter((f) => f.name.endsWith('.svelte') && f.name !== 'Kit.svelte' && f.lines.length > 260);
+    expect(long.map((f) => `${f.name}  ${f.lines.length} lignes`)).toEqual([]);
+  });
+});
 
 describe('couleurs (DESIGN.md, section 2)', () => {
   const NAMED =
@@ -51,7 +167,7 @@ describe('mise en page (DESIGN.md, section 5)', () => {
     expect(
       hits(
         /(?<![\w-])(?:max-)?(?:sm|md|lg|xl|2xl):[\w[-]/g,
-        (name, line) => !(name === 'ProduceView.svelte' && line.includes('grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')),
+        (name, line) => !(name === 'produce/SheetList.svelte' && line.includes('grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')),
       ),
     ).toEqual([]);
     expect(read('src/styles/theme.css')).not.toMatch(/@media[^{]*(?:min|max)-width/);
@@ -177,7 +293,10 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
     // Un mot d'état réécrit dans un composant finit par diverger (« en attente » pour « à faire »)
     const words = [...Object.values(STATES).map((s) => s.word), 'en attente', 'en échec'];
     const rewritten = files
-      .filter((f) => ['ProduceView.svelte', 'FilmStrip.svelte', 'JobActions.svelte', 'Thumb.svelte'].includes(f.name))
+      .filter(
+        (f) =>
+          ['ProduceView.svelte', 'FilmStrip.svelte', 'JobActions.svelte', 'Thumb.svelte'].includes(f.name) || f.name.startsWith('produce/'),
+      )
       .flatMap(({ name, lines }) =>
         lines.flatMap((l, i) =>
           words.filter((w) => new RegExp(`['"\`>]\\s*(?:[✓…✕!○–] )?${w}\\s*['"\`<]`, 'i').test(l)).map((w) => `${name}:${i + 1}  ${w}`),
@@ -213,7 +332,7 @@ describe('Kit UI (DESIGN.md, section 4)', () => {
   });
   test('une seule action principale par carte, kit compris', () => {
     const cards = kit.split(/<section /).slice(1);
-    expect(cards.map((c) => c.split('{btnPri}').length - 1).filter((n) => n > 1)).toEqual([]);
+    expect(cards.map((c) => c.split('variant="primary"').length - 1).filter((n) => n > 1)).toEqual([]);
   });
 });
 
@@ -228,21 +347,24 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
     return i;
   };
   test('« À régler » est au-dessus du film, et la scène choisie juste après la frise', () => {
-    expect(at('aria-label="À régler"')).toBeLessThan(at('id="tFilm"'));
-    expect(at('id="tFilm"')).toBeLessThan(at('id="detail"'));
+    expect(read('src/components/produce/ProblemList.svelte')).toContain('aria-label="À régler"');
+    expect(at('<ProblemList')).toBeLessThan(at('id="tFilm"'));
+    expect(at('id="tFilm"')).toBeLessThan(at('<SceneInspector'));
   });
   test('la scène choisie est un inspecteur à côté de la frise : cliquer une scène ne fait pas défiler', () => {
     // Sous la frise, le détail tombait sous le bas d'un écran de 800 px : on cliquait, rien ne semblait changer
-    const detail = body.slice(at('id="detail"'), at('id="detail"') + 200);
+    const inspector = read('src/components/produce/SceneInspector.svelte');
+    const detail = inspector.slice(inspector.indexOf('id="detail"'), inspector.indexOf('id="detail"') + 200);
     expect(detail).toMatch(/col-start-2/);
     expect(detail).toMatch(/row-start-1/);
     expect(detail).toMatch(/sticky/);
     // Miniature et fichiers ne s'intercalent pas entre la frise et la scène
-    expect(at('id="detail"')).toBeLessThan(at('id="job-mini"'));
+    expect(read('src/components/produce/Deliverables.svelte')).toContain('id="job-mini"');
+    expect(at('<SceneInspector')).toBeLessThan(at('<Deliverables'));
   });
   test('les planches prêtes passent sous le film : elles ne repoussent plus la frise', () => {
-    expect(at('{#if !d1 && !d3}{@render sheets()}{/if}')).toBeLessThan(at('id="tFilm"'));
-    expect(at('{#if d1 || d3}{@render sheets()}{/if}')).toBeGreaterThan(at('id="detail"'));
+    expect(at('{#if !d1 && !d3}<SheetList')).toBeLessThan(at('id="tFilm"'));
+    expect(at('{#if d1 || d3}<SheetList')).toBeGreaterThan(at('<SceneInspector'));
   });
 });
 
@@ -258,24 +380,28 @@ describe('Importer : le texte collé reste sous les yeux', () => {
 });
 
 describe('Produire : le bouton principal suit la décision à prendre', () => {
-  const src = read('src/components/ProduceView.svelte');
   test("une demande à récupérer passe avant le bouton de l'étape : jamais les deux en bleu", () => {
     // Sinon le bouton bleu invite à générer une vidéo qui existe peut-être déjà
-    const bar = src.slice(src.indexOf('aria-label="Avancement"'), src.indexOf('aria-label="À régler"'));
+    const bar = read('src/components/produce/ProduceStatus.svelte');
+    expect(bar).toContain('aria-label="Avancement"');
     expect(bar.indexOf('{:else if late}')).toBeGreaterThan(-1);
     expect(bar.indexOf('{:else if late}')).toBeLessThan(bar.indexOf('onclick={next.run}'));
     expect(bar.match(/<Button variant="primary"/g)).toHaveLength(2);
+    // Les autres blocs de l'écran n'ajoutent pas une seconde action principale
+    const others = files.filter(
+      (f) => f.name === 'ProduceView.svelte' || (f.name.startsWith('produce/') && f.name !== 'produce/ProduceStatus.svelte'),
+    );
+    expect(others.filter((f) => f.lines.join('\n').includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });
   test('chaque ligne de « À régler » porte le geste qui règle sa cause', () => {
-    const panel = src.slice(src.indexOf('aria-label="À régler"'), src.indexOf('id="tMontage"'));
-    expect(panel).toMatch(/applyRemedy\(j, fix\)/);
+    expect(read('src/components/produce/ProblemList.svelte')).toMatch(/applyRemedy\(j, fix\)/);
   });
 });
 
 describe("Accueil : une seule porte d'entrée en bleu", () => {
   test("« Nouveau projet » s'efface quand la page porte déjà l'action principale", () => {
     // Deux boutons bleus qui font la même chose : l'utilisateur hésite dès le premier écran
-    expect(read('src/components/Sidebar.svelte')).not.toContain('btnPri');
+    expect(read('src/components/Sidebar.svelte')).not.toContain('variant="primary"');
   });
   test("l'accueil parle de la vidéo à adapter, pas du « package » que l'utilisateur ne connaît pas encore", () => {
     const hero = read('src/components/CreateView.svelte').match(/<h2 id="tHero"[^>]*>([^<]+)</)[1];

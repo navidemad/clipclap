@@ -7,7 +7,7 @@ import { type Project, production, projects } from '@/lib/production.svelte';
 import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import ProjectRow from './ProjectRow.svelte';
-import { btn, btnQuiet, field } from './ui';
+import { field } from './ui';
 import Button from './ui/Button.svelte';
 
 export type View = 'create' | 'prod' | 'settings' | 'help';
@@ -86,17 +86,17 @@ async function submit(e: SubmitEvent) {
     <span class="font-display text-lg font-bold">Studio</span>
   </div>
   <div class="grid gap-2">
-    <button type="button" class={btn} disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours.' : undefined} onclick={onnew}>
+    <Button disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours.' : undefined} onclick={onnew}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"></path></svg>
       Nouveau projet
-    </button>
-    <button type="button" class={btnQuiet} onclick={onimport}>
+    </Button>
+    <Button variant="ghost" onclick={onimport}>
       <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
       Importer un package
-    </button>
+    </Button>
   </div>
   <nav aria-label="Projets" class="grid min-h-28 flex-1 auto-rows-min grid-cols-1 gap-1 overflow-y-auto p-1.5">
-    <p class="mb-1 ml-2 text-xs font-semibold text-mut">Mes projets</p>
+    <p class="mb-1 ml-2 text-xs font-semibold text-fg-muted">Mes projets</p>
     {#each projects.list as p (p.key)}
       {@const loaded = p.key === `pkg:${production.pkg?.id}`}
       <ProjectRow project={p} number={numbers.get(p.key)} active={p.key === current}
@@ -104,7 +104,7 @@ async function submit(e: SubmitEvent) {
         preview={loaded ? (production.ready.mini ? production.urls.mini : null) : undefined}
         busy={draft.busy || !!production.statutTravail(p.key) || (loaded && production.running)} onopen={() => onopen(p.key)} onaction={(action) => edit(p,action)} />
     {:else}
-      <p class="ml-2 text-xs text-mut">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
+      <p class="ml-2 text-xs text-fg-muted">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
     {/each}
   </nav>
   <Accounts conn={production.conn} oncheck={() => production.checkConnections()} />
@@ -114,8 +114,8 @@ async function submit(e: SubmitEvent) {
         type="button"
         onclick={() => onnav(v as View)}
         aria-current={view === v ? 'page' : undefined}
-        class="flex items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-sunk {view === v ? 'bg-acc-soft font-semibold' : ''}">
-        <svg aria-hidden="true" class="text-mut" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        class="flex items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-sunk {view === v ? 'bg-accent-soft font-semibold' : ''}">
+        <svg aria-hidden="true" class="text-fg-muted" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           {#if v === 'settings'}<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
           {:else}<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.1"/>{/if}
         </svg>
@@ -124,9 +124,9 @@ async function submit(e: SubmitEvent) {
     {/each}
     <a href="/kit.html" target="_blank" rel="noopener noreferrer" title="Ouvrir le Kit UI dans un nouvel onglet"
       class="flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-sunk">
-      <PanelsTopLeft size={19} strokeWidth={1.8} class="text-mut" aria-hidden="true" />
+      <PanelsTopLeft size={19} strokeWidth={1.8} class="text-fg-muted" aria-hidden="true" />
       Kit UI
-      <ArrowUpRight size={16} class="ml-auto text-mut" aria-hidden="true" />
+      <ArrowUpRight size={16} class="ml-auto text-fg-muted" aria-hidden="true" />
     </a>
   </div>
 </aside>

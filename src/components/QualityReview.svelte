@@ -1,7 +1,8 @@
 <script lang="ts">
 import type { Dialogues } from '@/lib/dialogues.svelte';
 import type { Reviewed } from '@/lib/quality';
-import { btn, btnSm, segment, segmentGroup } from './ui';
+import { segment, segmentGroup } from './ui';
+import Button from './ui/Button.svelte';
 
 let { clips, onscene, dialogues }: { dialogues?: Dialogues; clips: Reviewed[]; onscene: (n: number) => void } = $props();
 let dialog: HTMLDialogElement;
@@ -19,19 +20,19 @@ function go(n: number) {
 </script>
 
 <div class="flex flex-wrap items-center gap-3 text-sm">
-  <button type="button" class="{btn} {btnSm}" aria-haspopup="dialog" onclick={()=>dialog.showModal()}>Contrôle qualité</button>
-  <span role="status" class={flagged?'text-run':'text-mut'}>
+  <Button size="sm" aria-haspopup="dialog" onclick={()=>dialog.showModal()}>Contrôle qualité</Button>
+  <span role="status" class={flagged?'text-warning':'text-fg-muted'}>
     {#if flagged}{flagged} {flagged>1?'scènes':'scène'} à vérifier{/if}
     {#if pending}{flagged?' · ':''}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
   </span>
 </div>
 
 <dialog bind:this={dialog} onclose={()=>{dialogues?.stop();tab='Scènes'}} aria-labelledby="qualityTitle"
-  class="m-auto w-full max-w-[820px] rounded-2xl bg-panel p-0 text-ink backdrop:bg-black/60">
+  class="m-auto w-full max-w-[820px] rounded-2xl bg-raised p-0 text-fg backdrop:bg-black/60">
   <div class="grid gap-4 p-5 text-sm">
     <header class="flex items-center justify-between gap-3">
       <h2 class="font-display text-lg font-bold" id="qualityTitle">Contrôle qualité</h2>
-      <button type="button" class="{btn} {btnSm}" onclick={()=>dialog.close()}>Fermer</button>
+      <Button size="sm" onclick={()=>dialog.close()}>Fermer</Button>
     </header>
     <div class="{segmentGroup} justify-self-start" role="group" aria-label="Contrôle à afficher">
       {#each ['Scènes','Raccords','Dialogues'] as name (name)}
@@ -39,21 +40,21 @@ function go(n: number) {
       {/each}
     </div>
     {#if tab==='Dialogues'}
-      <p class="text-mut">Whisper écoute le français sur ton ordinateur. Le premier essai télécharge le modèle. Vérifie les écarts à l’oreille, tes sous-titres ne changent pas.</p>
+      <p class="text-fg-muted">Whisper écoute le français sur ton ordinateur. Le premier essai télécharge le modèle. Vérifie les écarts à l’oreille, tes sous-titres ne changent pas.</p>
       {#if dialogues && playable.length}
         <div class="flex items-center gap-3">
           {#if dialogues.progress}
-            <button type="button" class="{btn} {btnSm}" onclick={()=>dialogues?.stop()}>Arrêter l’écoute</button>
+            <Button size="sm" onclick={()=>dialogues?.stop()}>Arrêter l’écoute</Button>
           {:else if pendingLines.length}
-            <button type="button" class="{btn} {btnSm}" onclick={()=>dialogues?.check(pendingLines)}>Vérifier les dialogues restants ({pendingLines.length})</button>
+            <Button size="sm" onclick={()=>dialogues?.check(pendingLines)}>Vérifier les dialogues restants ({pendingLines.length})</Button>
           {/if}
-          <span role="status" class="text-mut">{dialogues.progress || (pendingLines.length?'':'Écoute terminée. Vérifie les résultats ci-dessous.')}</span>
+          <span role="status" class="text-fg-muted">{dialogues.progress || (pendingLines.length?'':'Écoute terminée. Vérifie les résultats ci-dessous.')}</span>
         </div>
       {/if}
     {:else if joins}
-      <p class="text-mut">Compare la fin de chaque scène au début de la suivante. Vérifie les personnages, les objets et le décor.</p>
+      <p class="text-fg-muted">Compare la fin de chaque scène au début de la suivante. Vérifie les personnages, les objets et le décor.</p>
     {:else}
-      <p class="text-mut">Le Studio vérifie la durée, des images et le son des scènes avec dialogue. Un plan fixe ou un silence peut être volontaire.</p>
+      <p class="text-fg-muted">Le Studio vérifie la durée, des images et le son des scènes avec dialogue. Un plan fixe ou un silence peut être volontaire.</p>
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <section class="grid max-h-[60vh] gap-3 overflow-y-auto pr-2 [overflow-wrap:anywhere]" tabindex="0" aria-label={tab==='Scènes'?'Résultats par scène':tab}>
@@ -62,21 +63,21 @@ function go(n: number) {
           <article class="grid gap-3 rounded-card bg-sunk p-4">
             <div class="flex items-center justify-between gap-3">
               <h3 class="font-semibold">Scène {clip.n} · {clip.title}</h3>
-              <button type="button" class="{btn} {btnSm} shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</button>
+              <Button size="sm" class="shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
             </div>
             <p><strong>Prévu</strong> · {clip.line}</p>
             {#if clip.report?.noAudioTrack}
-              <p class="text-run">Cette vidéo n’a pas de piste sonore. Remplace-la pour vérifier les répliques.</p>
+              <p class="text-warning">Cette vidéo n’a pas de piste sonore. Remplace-la pour vérifier les répliques.</p>
             {:else if clip.dialogue}
               {#if clip.dialogue.heard}<p><strong>Entendu</strong> · {clip.dialogue.heard}</p>{/if}
-              {#if clip.dialogue.warning}<p class="text-run">{clip.dialogue.warning}</p>
-              {:else}<p class="text-ok">Les mots correspondent.</p>{/if}
-            {:else}<p class="text-mut">Dialogue à écouter</p>{/if}
+              {#if clip.dialogue.warning}<p class="text-warning">{clip.dialogue.warning}</p>
+              {:else}<p class="text-success">Les mots correspondent.</p>{/if}
+            {:else}<p class="text-fg-muted">Dialogue à écouter</p>{/if}
             {#if dialogues && !clip.report?.noAudioTrack}
               <div class="flex items-center gap-3">
                 <audio class="h-10 grow" aria-label="Écouter la scène {clip.n}" controls preload="none" src={clip.url}></audio>
                 {#if !dialogues.progress}
-                  <button type="button" class="{btn} {btnSm}" onclick={()=>dialogues?.check([clip])}>{clip.dialogue?'Revérifier':'Vérifier'} la scène {clip.n}</button>
+                  <Button size="sm" onclick={()=>dialogues?.check([clip])}>{clip.dialogue?'Revérifier':'Vérifier'} la scène {clip.n}</Button>
                 {/if}
               </div>
             {/if}
@@ -89,14 +90,14 @@ function go(n: number) {
           <article class="grid grid-cols-2 gap-3 rounded-card bg-sunk p-3">
             {#each [clips[i],next] as clip,j (clip.n)}
               {@const src=j?clip.report?.first:clip.report?.last}
-              <button type="button" class="grid justify-items-center gap-2 rounded-md p-1 hover:bg-panel" onclick={()=>go(clip.n)}>
+              <button type="button" class="grid justify-items-center gap-2 rounded-md p-1 hover:bg-raised" onclick={()=>go(clip.n)}>
                 <span class="font-semibold">{j?'Début':'Fin'} · Scène {clip.n}</span>
                 {#if src}
                   <img class="h-60 rounded-md" {src} alt="{j?'Début':'Fin'} de la scène {clip.n}" />
                 {:else}
-                  <span class="self-center text-mut">{!clip.url?'Vidéo manquante':clip.report?'Image indisponible':'Analyse en cours…'}</span>
+                  <span class="self-center text-fg-muted">{!clip.url?'Vidéo manquante':clip.report?'Image indisponible':'Analyse en cours…'}</span>
                 {/if}
-                <span class="text-xs text-acc">Voir la scène</span>
+                <span class="text-xs text-link">Voir la scène</span>
               </button>
             {/each}
           </article>
@@ -109,15 +110,15 @@ function go(n: number) {
             {#if clip.report?.first}<img class="h-24 rounded-md" src={clip.report.first} alt="" />{/if}
             <div class="grid grow gap-1">
               <h3 class="font-semibold">Scène {clip.n} · {clip.title}</h3>
-              {#if !clip.url}<p class="text-mut">Vidéo manquante</p>
-              {:else if !clip.report}<p role="status" class="text-mut">Analyse en cours…</p>
+              {#if !clip.url}<p class="text-fg-muted">Vidéo manquante</p>
+              {:else if !clip.report}<p role="status" class="text-fg-muted">Analyse en cours…</p>
               {:else}
                 {#each clip.report.warnings as warning (warning)}
-                  <p class="text-run">{warning}</p>
-                {:else}<p class="text-ok">Aucune alerte</p>{/each}
+                  <p class="text-warning">{warning}</p>
+                {:else}<p class="text-success">Aucune alerte</p>{/each}
               {/if}
             </div>
-            <button type="button" class="{btn} {btnSm} shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</button>
+            <Button size="sm" class="shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
           </article>
         {/each}
       {/if}

@@ -13,8 +13,8 @@ export const STATES = {
   late: { status: 'to_recover', icon: AlertCircle, word: 'à récupérer', cls: 'bg-warning/15 text-warning border-warning/25' },
   err: { status: 'error', icon: XCircle, word: 'échec', cls: 'bg-danger/15 text-danger border-danger/25' },
   blocked: { status: 'blocked', icon: AlertTriangle, word: 'bloquée', cls: 'bg-danger/15 text-danger border-danger/25' },
-  todo: { status: 'pending', icon: Circle, word: 'à faire', cls: 'bg-white/5 text-fg-muted border-border-subtle' },
-  absent: { status: 'missing', icon: Minus, word: 'absente', cls: 'bg-white/5 text-fg-subtle border-border-subtle' },
+  todo: { status: 'pending', icon: Circle, word: 'à faire', cls: 'bg-fg/5 text-fg-muted border-border-subtle' },
+  absent: { status: 'missing', icon: Minus, word: 'absente', cls: 'bg-fg/5 text-fg-subtle border-border-subtle' },
 } as const;
 export type StateKey = keyof typeof STATES;
 export type Status = (typeof STATES)[StateKey]['status'];

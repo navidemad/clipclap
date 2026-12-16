@@ -12,7 +12,7 @@ const ideas = ['fruit humanoïde', 'parfum humanoïde', 'légume humanoïde', 'o
     {@const Icon = active ? Sparkles : Plus}
     <button type="button" aria-pressed={active} disabled={!!busy} title={busy} onclick={() => onpick(idea)}
       class="inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs hover:border-accent
-        {active ? 'bg-accent/15 border-accent text-acc' : 'border-border-strong text-fg-muted'}">
+        {active ? 'bg-accent/15 border-accent text-link' : 'border-border-strong text-fg-muted'}">
       <Icon size={12} aria-hidden="true" />{idea}
     </button>
   {/each}
