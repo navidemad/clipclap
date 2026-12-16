@@ -79,11 +79,14 @@ const copy = async () => {
 
 <div class="flex flex-wrap items-center justify-between gap-1">
   <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : stateWord(key)} />
-  <details aria-label="Actions · {job.label}" bind:this={menu} class="relative">
+  <details aria-label="Actions · {job.label}" bind:this={menu} class="relative"
+    ontoggle={() => {
+      if (menu?.open) menu.querySelector('.floating-menu')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }}>
     <summary aria-label="Autres actions : {job.label}" class="grid size-8 cursor-pointer list-none place-items-center rounded-control border border-border-strong hover:bg-card-hover [&::-webkit-details-marker]:hidden">
       <Ellipsis size={18} aria-hidden="true" />
     </summary>
-    <div class="floating-menu origin-top-right absolute right-0 z-20 mt-1 grid w-72 gap-0.5 rounded-control border border-border-strong bg-card p-1 shadow-lg">
+    <div class="floating-menu origin-top-right absolute right-0 z-20 mt-1 grid w-70 scroll-my-2 gap-0.5 rounded-control border border-border-strong bg-card p-1 shadow-lg">
       {#each others as r (r.label)}
         <button type="button" class={item} onclick={() => {close(); applyRemedy(job, r);}}>
           {#if r.action === 'settings'}<Clock size={16} aria-hidden="true" />
@@ -110,7 +113,7 @@ const copy = async () => {
         </button>
       {/if}
       <button type="button" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier la consigne</button>
-      <label class="{item} cursor-pointer">
+      <label class="{item} cursor-pointer focus-within:outline-2 focus-within:outline-link">
         <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
         <input
           type="file"
