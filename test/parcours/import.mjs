@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { verifierDiscretion } from '../electron/lancement.mjs';
+import { ouvrirImport, verifierDiscretion } from '../electron/lancement.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
 const film = await readFile('test/fixtures/conforme.md', 'utf8');
@@ -128,7 +128,7 @@ test('un fichier déposé sur la page reste modifiable, même après un refus', 
 });
 
 test('la fin de lecture d’un ancien fichier ne remplace pas une correction plus récente', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await ouvrirImport(page);
   await page.evaluate(() => {
     File.prototype.text = () =>
       new Promise((resolve) => {
@@ -145,7 +145,7 @@ test('la fin de lecture d’un ancien fichier ne remplace pas une correction plu
 });
 
 test('une écriture refusée conserve le package pour un nouvel essai sans double import', async (page, _downloads, app) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await ouvrirImport(page);
   await page.locator('#importText').fill(film);
   await page.getByText('Analyser le texte').click();
   const win = await app.browserWindow(page);
@@ -168,7 +168,7 @@ test('une écriture refusée conserve le package pour un nouvel essai sans doubl
 });
 
 test('coller une correction au milieu du package conserve le reste du texte', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await ouvrirImport(page);
   const field = page.locator('#importText');
   await field.fill(film);
   const nativePaste = await field.evaluate((input) => {
@@ -185,7 +185,7 @@ test('coller une correction au milieu du package conserve le reste du texte', as
 });
 
 async function importFilm(page, text) {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await ouvrirImport(page);
   await page.locator('#importText').fill(text);
   await page.getByText('Analyser le texte').click();
   await page.getByText('Importer ce package').click();
@@ -446,7 +446,7 @@ test('la lecture se poursuit entre deux clips consécutifs même si le premier l
 });
 
 test('un film à une scène reste au singulier de l’import à la frise', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await ouvrirImport(page);
   await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/claude-decembre.html');
   const confirm = page.getByText('Importer ce package');
   await confirm.waitFor();
@@ -672,7 +672,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     .first()
     .waitFor();
   const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await ouvrirImport(page);
   await page.locator('dialog[open] input[type=file]').setInputFiles(resolve(downloads, file));
   await page.getByText('Restaurer une copie', { exact: true }).click();
   await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor();

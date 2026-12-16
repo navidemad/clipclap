@@ -81,7 +81,7 @@ async function restore() {
     {#if progress || message}<p role="status" class="text-sm [overflow-wrap:anywhere]">{progress || message}</p>{/if}
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
-      <p class="text-sm">Choisis une sauvegarde complète <b>.clipclap</b>. Pour un seul film <b>.studio</b>, ferme cette fenêtre et clique sur « Importer un package ».</p>
+      <p class="text-sm">Choisis une sauvegarde complète <b>.clipclap</b>. Pour un seul film <b>.studio</b>, ferme cette fenêtre, ouvre un nouveau projet, puis clique sur « Importer un package ».</p>
     {/if}
     {#if !progress}
       {#if copy && !error}

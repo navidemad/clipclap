@@ -34,3 +34,10 @@ export async function verifierDiscretion(app, nombre, { reouverture = false } = 
     }
   }
 }
+
+/** Ouvre la fenêtre d'import. Le bouton vit sur l'écran « Nouveau projet » : depuis un film, passer d'abord par le « + ». */
+export async function ouvrirImport(page) {
+  const bouton = page.getByRole('button', { name: 'Importer un package', exact: true });
+  if (!(await bouton.isVisible())) await page.getByRole('button', { name: 'Nouveau projet', exact: true }).click();
+  await bouton.click();
+}

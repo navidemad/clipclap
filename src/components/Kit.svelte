@@ -1,5 +1,6 @@
 <script lang="ts">
 import Ellipsis from '@lucide/svelte/icons/ellipsis';
+import Plus from '@lucide/svelte/icons/plus';
 import GenerationDialog from './GenerationDialog.svelte';
 
 let generation: GenerationDialog;
@@ -204,6 +205,7 @@ let scene = $state(2);
         <Button variant="primary">Générer les vidéos</Button>
         <Button>Refaire</Button>
         <Button variant="ghost">Annuler</Button>
+        <Button variant="halo" aria-label="Nouveau projet"><Plus size={20} strokeWidth={2.4} aria-hidden="true" /></Button>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <Button size="sm">Aperçu TikTok</Button>

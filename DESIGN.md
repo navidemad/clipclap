@@ -85,6 +85,7 @@ Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
 |---|---|
 | `<Button variant="primary">` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
 | `<Button>` (`secondary`) | action secondaire, fond `card`, contour `border-strong` |
+| `<Button variant="halo">` | le « + » de la barre latérale, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
 | `<Button variant="ghost">` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
 | `<Button variant="danger">`, `danger-ghost` | suppression à confirmer |
 | `size="sm"` | variante compacte (32 px au lieu de 40) dans les cartes et listes |
@@ -178,7 +179,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
-- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque, « Nouveau projet » et l’import,
+- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque et, à sa droite, le bouton « + » (`variant="halo"`) qui ouvre un nouveau projet,
   « Mes projets » avec leur nombre, puis un pied fixe d’une rangée : le résumé des comptes à gauche, la roue dentée des
   Réglages et, dans le coin, le Dépannage. Ces deux icônes ont une infobulle et un nom accessible. Un projet choisi
   prend `bg-accent/12` et un contour `accent/25`, l’icône de la page ouverte `bg-accent/12` et le lilas `link`
@@ -188,7 +189,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte, 20 (`gap-5`) entre cartes.
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
-  « Récupérer » est l’action principale du lien. L’import de package reste dans la barre latérale.
+  « Récupérer » est l’action principale du lien. « Importer un package » se trouve sous le dépôt, à côté de « Partir d’une transcription ».
 - En production, la largeur d’une scène est proportionnelle à sa durée avec un minimum de 136 px.
   Au montage, chaque plan mesure 176 px de large au format 9:16. Seule la frise défile horizontalement.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
@@ -197,7 +198,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-L’étape active porte `shadow-sm`, les dialogues personnalisés peuvent utiliser `shadow-2xl`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus lilas
+L’étape active porte `shadow-sm`, les dialogues personnalisés peuvent utiliser `shadow-2xl`, les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » de la barre latérale porte la seule lueur, `shadow-halo`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
