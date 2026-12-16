@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { ouvrirImport, verifierDiscretion } from '../electron/lancement.mjs';
+import { filmLong } from '../fixtures/film-long.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
 const film = await readFile('test/fixtures/conforme.md', 'utf8');
@@ -558,6 +559,25 @@ test('sur petit écran la durée et les deux états restent lisibles même pour 
   const preview = await page.getByRole('button', { name: 'Aperçu TikTok' }).boundingBox();
   assert.ok(preview.y <= filmTitle.y + filmTitle.height, 'un chemin long ne repousse pas l’aperçu à la ligne');
   assert.match(await page.locator('section[aria-labelledby=tFiles]').innerText(), /Téléchargements/);
+});
+
+test('sur un film long le choix depuis une tâche rend la scène visible dans la frise sans prendre le focus', async (page) => {
+  await page.setViewportSize({ width: 1180, height: 1000 });
+  await importFilm(page, filmLong(film));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('state', id, { jobs: { 'img:9': { st: 'err', err: 'Image non reçue.' } } });
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  const strip = page.getByRole('group', { name: 'Frise du film' });
+  assert.equal(await strip.getByRole('button').count(), 12);
+  await page.getByRole('button', { name: 'Voir la scène · Image de départ, scène 9' }).click();
+  await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:9' || document.activeElement?.id === 'action-img:9');
+  const shot = strip.getByRole('button', { pressed: true });
+  assert.match(await shot.getAttribute('aria-label'), /^Scène 9,/);
+  const bounds = await strip.boundingBox(),
+    box = await shot.boundingBox();
+  assert.ok(box.x >= bounds.x && box.x + box.width <= bounds.x + bounds.width, 'la scène en panne doit être entièrement visible');
 });
 
 test('à 1180 px les actions restent dans leur carte et le menu de scène reste dans la fenêtre', async (page) => {
