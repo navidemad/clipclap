@@ -117,10 +117,10 @@ let safe = $state(true);
 let chromeOn = $state(true);
 let importOpen = $state(false);
 // Frise d'exemple : le package de démonstration « La Robe Volée »
-const FILM: { n: number; dur: number; img: StateKey; vid: StateKey; line: string }[] = [
-  { n: 1, dur: 6, img: 'ready', vid: 'ready', line: 'Ma robe ?! Qui a fait ça ?' },
-  { n: 2, dur: 6, img: 'ready', vid: 'err', line: "Je n'ai rien vu." },
-  { n: 3, dur: 10, img: 'blocked', vid: 'todo', line: "C'était toi. Depuis le début." },
+const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKey; line: string }[] = [
+  { title: 'La robe disparue', n: 1, dur: 6, img: 'ready', vid: 'ready', line: 'Ma robe ?! Qui a fait ça ?' },
+  { title: 'Le témoin', n: 2, dur: 6, img: 'ready', vid: 'err', line: "Je n'ai rien vu." },
+  { title: 'La vérité', n: 3, dur: 10, img: 'blocked', vid: 'todo', line: "C'était toi. Depuis le début." },
 ];
 let scene = $state(2);
 let demoTake = $state('b');

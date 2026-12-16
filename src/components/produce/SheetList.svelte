@@ -52,6 +52,9 @@ const previous = $derived(projects.list.filter((item) => item.key.startsWith('pk
           <Thumb job={j} {onview} />
           <div class="min-w-0 flex-1 flex flex-col gap-2.5 [overflow-wrap:anywhere]">
             <h3 class="font-semibold">{j.name}</h3>
+            {#if !production.ready[j.out] && j.description}
+              <p class="line-clamp-2 text-xs text-fg-muted" title={j.description}>{j.description}</p>
+            {/if}
             <JobActions awaitingResult={late} job={j} />
           </div>
         </article>

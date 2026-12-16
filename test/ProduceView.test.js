@@ -23,7 +23,12 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(target.textContent).not.toContain('Récupère d’abord le résultat de');
     expect(target.querySelector('#detail').textContent).toContain('On découvre que la robe a disparu.');
     expect(production.pkg.scenes[0].change).toBe('on découvre que la robe a disparu.');
+    const files = target.querySelector('[aria-labelledby="tFiles"]');
+    expect(files.textContent).not.toContain('Copier les images et vidéos');
+    expect(files.textContent).toContain('Sauvegarder le projet');
+    expect(target.querySelector('[aria-label="Scènes"]').textContent).toContain('La Robe Disparue');
     const card = target.querySelector('article');
+    expect(card.textContent).toContain('Framboise');
     expect(card.textContent).toContain('À récupérer');
     expect(card.querySelector('a').getAttribute('href')).toBe('#recover-char:MAELLE');
     const menu = card.querySelector('[role=menu]');
@@ -199,6 +204,8 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
     expect(top.querySelector('a[href="#tFiles"]').textContent).toContain('Voir les fichiers');
     expect(top.textContent).not.toContain('Choisir un dossier');
     const choose = vi.spyOn(production, 'chooseOutDir').mockResolvedValue();
+    production.ready['scene:1'] = true;
+    await tick();
     const inFiles = [...files.querySelectorAll('button')];
     inFiles.find((b) => b.textContent.includes('Choisir un dossier')).click();
     expect(choose).toHaveBeenCalledOnce();
@@ -215,6 +222,7 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
     expect(top.textContent).not.toContain('Copie à terminer');
     expect(production.state.jobs['vid:2'].request.id).toBe('demande');
   } finally {
+    production.ready = {};
     await unmount(app);
     vi.restoreAllMocks();
     production.state = { jobs: {} };
