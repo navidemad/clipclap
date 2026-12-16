@@ -72,8 +72,8 @@
     await wait(1000);
   }
   /** Production à mi-chemin : planches et scène 1 prêtes, vidéo 2 non reçue à temps, image 3 en échec, vidéo 3 qui l'attend */
-  async function seedProduction() {
-    await importFixture('conforme');
+  async function seedProduction({ importer = true } = {}) {
+    if (importer) await importFixture('conforme');
     const charCards = [...document.querySelector('#tChars').closest('section').querySelectorAll('article > button')];
     drop(charCards[0], await image('Planche|Maëlle', '#c2335a', '#5b1029'));
     await wait(400);
@@ -113,7 +113,7 @@
       pendingResult: true,
       err: 'Vidéo non reçue après 15 min. Essaie de récupérer la copie locale.',
     };
-    st.jobs['img:3'] = { st: 'err', err: 'Liaison locale indisponible. Ouvre Dépannage et vérifie l’installation ACP.' };
+    st.jobs['img:3'] = { st: 'err', err: 'Compte Codex déconnecté. Reconnecte-le pour créer l’image.' };
     st.jobs['vid:3'] = { st: 'blocked', err: '« Image de départ, scène 3 » est en échec ou bloquée. Corrige-la d’abord.' };
     await new Promise((r) => {
       const t = db.transaction('state', 'readwrite');

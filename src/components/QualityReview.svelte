@@ -22,7 +22,7 @@ function go(n: number) {
 <div class="flex flex-wrap items-center gap-3 text-sm">
   <Button size="sm" aria-haspopup="dialog" onclick={()=>dialog.showModal()}>Contrôle qualité</Button>
   <span role="status" class={flagged?'text-warning':'text-fg-muted'}>
-    {#if flagged}{flagged} {flagged>1?'scènes':'scène'} à vérifier{/if}
+    {#if flagged}{flagged} {flagged>1?'vidéos à revoir':'vidéo à revoir'}{/if}
     {#if pending}{flagged?' · ':''}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
   </span>
 </div>

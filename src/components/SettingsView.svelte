@@ -32,6 +32,11 @@ const descriptions = {
   custom: 'Choisis parmi les options de tes comptes. En automatique, la réflexion suit le profil Équilibré.',
 };
 const catalogs = new Catalogs();
+const failures = $derived(writers.filter((w) => usesWriter(w) && catalogs.get(w)?.error));
+function reloadModels() {
+  catalogs.clear();
+  catalogs.load();
+}
 const custom = $derived(settings.profile === 'custom');
 onMount(() => {
   if (custom) catalogs.load();
@@ -42,7 +47,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
 
 {#snippet ok(section: string)}
   <span class="text-sm font-semibold text-success fade {confirmation.saved === section ? 'opacity-100' : 'opacity-0'}" aria-live="polite"
-    >{#if confirmation.saved === section}Enregistré <Check size={16} class="inline" aria-hidden="true" />{/if}</span
+    >{#if confirmation.saved === section}{section === 'writers' ? 'Profil enregistré' : 'Enregistré'} <Check size={16} class="inline" aria-hidden="true" />{/if}</span
   >
 {/snippet}
 
@@ -71,13 +76,24 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
           }}>{profiles[key]}</button>
         {/each}
       </div>
-      {#if custom}
-        <Button size="sm" loading={catalogs.loading} onclick={() => { catalogs.clear(); catalogs.load(); }}>
+      {#if custom && !failures.length}
+        <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>
           {catalogs.loading ? 'Lecture des modèles…' : 'Actualiser les modèles'}
         </Button>
       {/if}
     </div>
     <p class={hint} aria-live="polite">{descriptions[settings.profile]}</p>
+    {#if custom && failures.length}
+      <Notice tone="danger" title="Liste des modèles indisponible">
+        {#each failures as writer (writer)}
+          <p>{writer==='claude'?'Claude Code':'Codex'} · {catalogs.get(writer)?.error}</p>
+        {/each}
+        <p>Tes choix sont conservés. Réessaie pour modifier le modèle et la réflexion.</p>
+        {#snippet aside()}
+          <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>Réessayer</Button>
+        {/snippet}
+      </Notice>
+    {/if}
     <div class="grid grid-cols-3 items-start gap-4">
       {#each steps as [key, title] (key)}
         {@const writer = selectedWriter(key)}
@@ -100,10 +116,10 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
               <option value="chatgpt">ChatGPT (Codex)</option>
             </select>
           </label>
-          {#if custom}
+          {#if custom && !base?.error}
             <label class="{label} min-w-0">Modèle <span class="sr-only">pour {title}</span>
               <select class="{field} min-w-0 truncate font-normal" value={saved.model}
-                disabled={!models.length && !saved.model}
+                aria-describedby={!models.length && !saved.model?`model-${key}`:undefined} disabled={!models.length && !saved.model}
                 onchange={(e) => { setChoice(key, e.currentTarget.value); catalogs.load(); changed('writers'); }}>
                 <option value="">Automatique{base?.catalog?.model ? ' · ' + base.catalog.model : ''}</option>
                 {#if saved.model && !models.some(m => m.value === saved.model)}
@@ -113,7 +129,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
               </select>
             </label>
             <label class={label}>Réflexion <span class="sr-only">pour {title}</span>
-              <select class="{field} font-normal" value={saved.effort} disabled={!efforts.length && !saved.effort}
+              <select class="{field} font-normal" value={saved.effort} aria-describedby={!efforts.length && !saved.effort?`effort-${key}`:undefined} disabled={!efforts.length && !saved.effort}
                 onchange={(e) => { setChoice(key, saved.model, e.currentTarget.value); changed('writers'); }}>
                 <option value="">{entry?.catalog && !efforts.length ? 'Gérée par le modèle' : 'Automatique'}</option>
                 {#if saved.effort && !efforts.includes(saved.effort)}
@@ -122,6 +138,12 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
                 {#each efforts as level (level)}<option value={level}>{effortNames[level] ?? level}</option>{/each}
               </select>
             </label>
+            {#if !models.length && !saved.model}
+              <p id="model-{key}" class={hint}>Lecture des modèles en cours…</p>
+            {/if}
+            {#if !efforts.length && !saved.effort}
+              <p id="effort-{key}" class={hint}>{entry?.loading || base?.loading ? 'Lecture des niveaux en cours…' : entry?.error ? 'Niveaux indisponibles. Actualise les modèles.' : 'Le modèle gère lui-même sa réflexion.'}</p>
+            {/if}
             {#if missing || lost || entry?.error && saved.model}
               <p class="text-xs text-danger" role="alert">{entry?.error || 'Choix indisponible. Sélectionne une autre option.'}</p>
             {/if}
@@ -133,9 +155,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
       <div class="flex flex-wrap gap-x-5 gap-y-1" aria-live="polite">
         {#each writers as writer (writer)}
           {@const base = catalogs.get(writer)}
-          {#if usesWriter(writer) && base?.error}
-            <p class="text-xs text-danger">{base.error}</p>
-          {:else if usesWriter(writer) && base?.catalog}
+          {#if usesWriter(writer) && base?.catalog}
             <p class={hint}>{base.catalog.plan} · {base.catalog.models.length} modèle{base.catalog.models.length > 1 ? 's' : ''}</p>
           {/if}
         {/each}
@@ -149,8 +169,9 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
 
   <section class="{card} grid gap-4" aria-labelledby="tOut">
     <h2 id="tOut" class="text-lg font-semibold">Dossier des films</h2>
+    <label class={label} for="projectPath">{production.folder?'Chemin du film ouvert':'Exemple de chemin pour un film'}</label>
     <div class="flex items-center gap-3">
-      <input readonly aria-label="Chemin du film" title={path} value={path}
+      <input id="projectPath" readonly aria-label="Chemin du film" title={path} value={path}
         class="min-w-0 flex-1 truncate rounded-control border border-border-subtle bg-input px-3 py-2 font-mono text-xs" />
       <Button variant="secondary" size="sm" title="Par exemple, {exampleDir()}" onclick={() => production.chooseOutDir()}>
         <FolderOpen size={16} aria-hidden="true" />Choisir un dossier
@@ -174,14 +195,14 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
       <label class={label}
         >Délai par image <span class="sr-only">en minutes</span>
         <span class="relative">
-          <input type="number" min="1" max="30" class="{field} pr-12 font-normal" bind:value={settings.imgTimeout} onchange={() => changed('run')} />
+          <input id="delay-image" type="number" min="1" max="30" class="{field} pr-12 font-normal" bind:value={settings.imgTimeout} onchange={() => changed('run')} />
           <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-normal text-fg-subtle">min</span>
         </span>
       </label>
       <label class={label}
         >Délai par vidéo <span class="sr-only">en minutes</span>
         <span class="relative">
-          <input type="number" min="2" max="60" class="{field} pr-12 font-normal" bind:value={settings.botTimeout} onchange={() => changed('run')} />
+          <input id="delay-video" type="number" min="2" max="60" class="{field} pr-12 font-normal" bind:value={settings.botTimeout} onchange={() => changed('run')} />
           <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-normal text-fg-subtle">min</span>
         </span>
       </label>

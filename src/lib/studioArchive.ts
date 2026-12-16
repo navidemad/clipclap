@@ -9,7 +9,7 @@ export interface StudioCopy {
   folder?: string;
 }
 const format = 'studio-local/1';
-const invalid = 'Sauvegarde incomplète ou illisible. Recrée-la depuis l’ancien studio.';
+const invalid = 'Sauvegarde incomplète ou illisible. Rien n’a été modifié. Choisis une autre copie du fichier.';
 type Progress = (percent: number) => void;
 
 // Empreinte de la suite ordonnée des empreintes de blocs. Même un gros MP4

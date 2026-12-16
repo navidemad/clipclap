@@ -434,6 +434,22 @@ test('un délai dépassé ne perd pas sa demande en continuant la file ou en rel
   await p.runStep(1);
   expect(codex).toHaveBeenCalledTimes(1);
 });
+test('si le dossier refuse la copie, le film garde sa vidéo et le journal désigne le bouton de reprise', async () => {
+  const { activity } = await import('../src/lib/feedback.svelte');
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue(6);
+  const output = vi.spyOn(p, 'saveFile').mockRejectedValueOnce(new Error('Accès refusé'));
+  try {
+    await p.replaceMedia('video:1', new Blob(['clip'], { type: 'video/mp4' }));
+    expect(await (await p.media('video:1')).text()).toBe('clip');
+    const incident = activity.entries.find((e) => e.filmId === p.pkg.id && e.error);
+    expect(incident?.text).toContain('Accès refusé');
+    expect(incident.text).toContain('« Télécharger les médias »');
+  } finally {
+    output.mockRestore();
+    validate.mockRestore();
+  }
+});
+
 test('remplacer une vidéo rend les anciens scripts caducs même si toutes les vidéos sont prêtes', async () => {
   const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue();
   try {

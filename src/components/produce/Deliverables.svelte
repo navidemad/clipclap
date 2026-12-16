@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Job, production } from '@/lib/production.svelte';
+import { downloadMediaLabel, type Job, production } from '@/lib/production.svelte';
 import JobActions from '../JobActions.svelte';
 import Thumb from '../Thumb.svelte';
 import ThumbnailEditor from '../ThumbnailEditor.svelte';
@@ -39,14 +39,16 @@ let {
       </div>
     </section>
   {/if}
-  <section aria-labelledby="tFiles" class="grid content-start gap-1">
-    <h2 id="tFiles" class="px-3 text-xs font-semibold text-fg-muted">Fichiers du film</h2>
-    <p class="px-3 text-xs text-fg-muted">Les images restent dans le studio. Clique sur « Télécharger » pour en garder une dans ton dossier.</p>
-    <p class="select-text px-3 py-1 font-mono text-xs wrap-anywhere">{outLabel}</p>
-    <Button variant="ghost" size="sm" align="start" onclick={() => production.chooseOutDir()}
-      >{production.outDir ? 'Changer le dossier de sortie' : 'Choisir le dossier de sortie'}</Button>
-    <Button variant="ghost" size="sm" align="start" onclick={() => production.saveAll()}>Télécharger tous les fichiers</Button>
-    <Button variant="ghost" size="sm" align="start" disabled={production.running || production.backingUp} title={production.running || production.backingUp ? "Attends la fin de la production ou de la sauvegarde" : undefined} onclick={() => production.backup()}>Sauvegarder le film</Button>
-    <p role="status" class="px-3 text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : 'Le fichier .studio contient le scénario et les médias prêts. Ouvre-le avec « Importer un package ».'}</p>
+  <section aria-labelledby="tFiles" class="col-span-2 grid min-w-0 gap-3 rounded-card border border-border-subtle bg-card p-4">
+    <h2 id="tFiles" class="text-lg font-semibold">Fichiers du film</h2>
+    <p class="select-text font-mono text-xs text-fg-muted wrap-anywhere">{outLabel}</p>
+    <div class="flex flex-wrap gap-2">
+      <Button size="sm" onclick={() => production.chooseOutDir()}>{production.outDir ? 'Changer le dossier de sortie' : 'Choisir le dossier de sortie'}</Button>
+      <Button size="sm" onclick={() => production.saveAll()}>{downloadMediaLabel}</Button>
+    </div>
+    <div class="grid justify-items-start gap-2 border-t border-border-strong pt-3">
+      <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}>Sauvegarder le film</Button>
+      <p id="backupHint" role="status" class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Pour reprendre le projet, ouvre le fichier .studio avec « Importer un package ». Pour publier la vidéo, crée le MP4 au montage.'}</p>
+    </div>
   </section>
 </aside>

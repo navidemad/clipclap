@@ -33,7 +33,7 @@ const busy = $derived(
 const blocked = $derived(production.blockedJob(job));
 const fixes = $derived(s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult) : []);
 const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
-const others = $derived(fixes.filter((r) => r.action !== 'collect'));
+const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
 // Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
 const late = $derived(production.awaitingResult(job));
 const what = $derived(job.kind === 'video' ? 'vidéo' : 'image');
@@ -88,7 +88,7 @@ const copy = async () => {
         <button type="button" class={item} disabled={production.running}
           title={busy ?? `Envoie une nouvelle demande à ${production.service(job)} : une génération de plus`}
           onclick={() => {close(); production.runOne(job.id);}}>
-          <RefreshCw size={16} aria-hidden="true" />Demander une nouvelle {what}
+          <RefreshCw size={16} aria-hidden="true" /><span>Demander une nouvelle {what}<br/>Compte pour une génération de plus.</span>
         </button>
       {/if}
       {#if collect && ready && job.kind === 'image'}
@@ -119,19 +119,20 @@ const copy = async () => {
   </details>
 </div>
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
-{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs text-danger">{s.err}</p>{/if}
+{#if (key === 'err' || key === 'late' || key === 'blocked') && s.err}<p class="text-xs {key==='late'?'text-warning':'text-danger'}">{s.err}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if collect || (ready && job.kind === 'image') || (!blocked && !late)}
+{#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}
 <div class="flex">
   {#if collect}
-    <Button size="sm" disabled={production.running} title={busy ?? collect.label} onclick={() => production.collectOne(job.id)}>
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} aria-label="Récupérer · {job.label}" title={busy ?? collect.label} onclick={() => production.collectOne(job.id)}>
       {job.group === 'char' ? collect.short : 'Récupérer'}
     </Button>
   {:else if ready && job.kind === 'image'}
-    <Button size="sm" aria-label="Télécharger · {job.label}" title={busy ?? job.label}
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
-    <Button size="sm" disabled={production.running} title={busy} onclick={() => production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} aria-label="{ready ? 'Refaire' : 'Générer'} · {job.label}" title={busy} onclick={() => production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
   {/if}
 </div>
 {/if}

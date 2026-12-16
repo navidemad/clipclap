@@ -196,6 +196,8 @@ let scene = $state(2);
 
     <section class="{card} grid content-start gap-4" aria-labelledby="kField">
       <h2 id="kField" class="text-lg font-semibold">Champs</h2>
+      <label class={label}>Modèle <select class={field} disabled aria-describedby="modelHint"><option>Automatique</option></select></label>
+      <p class={hint} id="modelHint">Lecture des modèles en cours…</p>
       <label class={label}>Type de personnage <input class="{field} font-normal" placeholder="ex. parfum humanoïde" /></label>
       <div class="flex items-center gap-3 text-sm">
         <label class="flex items-center gap-2">Langue <select class={fieldInline}><option>français</option><option>anglais</option></select></label>
@@ -235,12 +237,12 @@ let scene = $state(2);
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Panneau à régler')}
-        <details class="rounded-lg border-l-4 border-danger bg-card p-3 text-sm">
+        <details open class="rounded-control border border-danger bg-card px-4 py-3 text-sm">
           <summary class="cursor-pointer font-semibold text-danger">À régler (2)</summary>
           <p>Vidéo, scène 2 · non reçue après 15 min.</p>
           <Button size="sm">Récupérer le résultat</Button>
           <p>Image, scène 3 · page introuvable.</p>
-          <Button size="sm">Voir</Button>
+          <Button size="sm">Réessayer</Button>
         </details>
       </div>
       <div class="grid content-start gap-2">
@@ -248,7 +250,7 @@ let scene = $state(2);
         <p class="text-xs text-danger">Zone de texte introuvable : es-tu connecté ?</p>
         <div class="flex flex-wrap gap-2">
           <Button size="sm">Vérifier Codex</Button>
-          <Button size="sm">Apprendre la page</Button>
+          <Button size="sm">Voir le compte Codex</Button>
         </div>
       </div>
     </div>

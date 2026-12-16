@@ -70,7 +70,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
   </section>
 {:else}
 <div class="grid gap-5">
-  <div class="grid grid-cols-[minmax(240px,28%)_minmax(0,1fr)] items-start gap-5">
+  <div class="grid grid-cols-[minmax(320px,28%)_minmax(0,1fr)] items-start gap-5">
     <SourcePanel {chat} {modelSize} bind:video={sourceVideo} bind:changing={changingSource} />
 
     <div class="grid min-w-0 grid-cols-1 gap-4">

@@ -4,14 +4,9 @@ Studio local transforme une vidéo TikTok en court film d’animation 3D. Garde 
 
 ## Installer
 
-Télécharge la dernière version dans les [Releases](https://github.com/navidemad/studio-tiktok/releases/latest) :
+**[Télécharger Studio local](https://navidemad.github.io/studio-tiktok/)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
 
-- **Mac** (Apple Silicon, M1 et suivants) : ouvre le `.dmg` arm64 et glisse **Studio local** dans **Applications**. La première fois, ouvre **Réglages Système › Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**. L’app n’est pas signée par Apple.
-- **Windows** (x64) : lance le `.exe`. Si Windows affiche « Windows a protégé votre ordinateur », clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
-
-L’app se met à jour seule. Elle vérifie la signature de l’index et l’empreinte du fichier avant de l’installer.
-
-[Guide complet](SETUP.md) · [Passer de l’extension à l’app](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
+[Guide d’installation](https://navidemad.github.io/studio-tiktok/#installation) · [Connecter tes comptes](SETUP.md#relier-le-studio-aux-abonnements) · [Reprendre tes films de l’extension](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
 
 Le Studio utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ultérieure) et le montage (GPL 3 ou ultérieure). [Consulter les licences et télécharger les sources](SETUP.md#ffmpeg-et-ses-licences).
 
@@ -51,3 +46,10 @@ Voir la [procédure de livraison](.agents/skills/studio-livrer-version/SKILL.md)
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 
 Le [métaprompt d’origine](Metaprompt_V8_BIS.txt) sert de référence historique. L’app utilise les fichiers de [src/public/](src/public/) pour le métaprompt et les consignes de Grok Imagine.
+
+### Mettre à jour la page de téléchargement
+
+La [page de téléchargement](site/) interroge `releases/latest` à chaque ouverture et ne liste que les installateurs de cette version.
+Une nouvelle release ne demande aucune modification du site. Pour modifier la page elle-même, tester avec
+`python3 -m http.server 48121 --bind 127.0.0.1 --directory site`. GitHub Pages sert la racine de la branche
+`codex/studio-pages`, qui contient uniquement le dossier `site/` publié avec `git subtree push --prefix=site origin codex/studio-pages`.
