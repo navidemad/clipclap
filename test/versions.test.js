@@ -3,8 +3,8 @@ import { checkDesktopVersion, checkVersion } from '../scripts/ci/versions.mjs';
 
 const base = { version: '0.11.4', description: 'Studio' };
 
-test('les changements livrés par WXT ne doivent pas disparaître derrière un tag existant', () => {
-  for (const path of ['src/public/metaprompt.txt', 'src/lib/messages.ts', 'wxt.config.ts', 'bun.lock']) {
+test('les changements livrés par Vite ne doivent pas disparaître derrière un tag existant', () => {
+  for (const path of ['src/public/metaprompt.txt', 'src/lib/messages.ts', 'vite.config.ts', 'kit.html', 'studio.html', 'bun.lock']) {
     expect(() => checkVersion(base, base, [path])).toThrow('0.11.4');
   }
   expect(() => checkVersion(base, { ...base, description: 'Autre' }, ['package.json'])).toThrow('0.11.4');
@@ -19,7 +19,7 @@ test('une correction de la liaison seule doit parvenir aux installations existan
 });
 
 test('les tests, la documentation et la CI ne demandent pas de version et ne peuvent pas la faire reculer', () => {
-  const files = ['package.json', 'SETUP.md', 'test/chromium/import.mjs', '.github/workflows/ci.yml'];
+  const files = ['package.json', 'SETUP.md', 'test/parcours/import.mjs', '.github/workflows/ci.yml'];
   expect(checkVersion(base, { ...base, scripts: { test: 'vitest' } }, files)).toBe('v0.11.4');
   expect(() => checkVersion(base, { ...base, version: '0.11.3' }, files)).toThrow('0.11.4');
   expect(() => checkVersion(base, { version: '0.11.5-beta' }, files)).toThrow('invalide');
@@ -28,7 +28,16 @@ test('les tests, la documentation et la CI ne demandent pas de version et ne peu
 const coquille = { name: 'studio-local-desktop', version: '0.2.0', build: { appId: 'fr.studio.local' } };
 
 test('un changement livré dans l’app sans nouvelle version de la coquille n’atteindrait aucune app installée', () => {
-  for (const path of ['src/lib/acp.ts', 'scripts/acp/hote.mjs', 'desktop/src/main.ts', 'desktop/ressources/icon.png', 'bun.lock']) {
+  for (const path of [
+    'vite.config.ts',
+    'kit.html',
+    'studio.html',
+    'src/lib/acp.ts',
+    'scripts/acp/hote.mjs',
+    'desktop/src/main.ts',
+    'desktop/ressources/icon.png',
+    'bun.lock',
+  ]) {
     expect(() => checkDesktopVersion(coquille, coquille, [path])).toThrow('desktop/package.json');
   }
   expect(() => checkDesktopVersion(coquille, { ...coquille, build: { appId: 'autre' } }, ['desktop/package.json'])).toThrow('0.2.0');

@@ -7,7 +7,9 @@ on:
       - src/lib/parse.ts
       - src/lib/production.svelte.ts
       - src/components/ProduceView.svelte
-      - test/chromium/montage.mjs
+      - test/parcours/montage.mjs
+      - test/parcours/app.mjs
+      - vite.config.ts
       - test/fixtures/conforme.md
 
 permissions:
@@ -30,6 +32,7 @@ jobs:
           bun-version: 1.4.5
       - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       - run: bun install --frozen-lockfile
-      - run: bunx playwright install --no-shell chromium
+      - run: bun install --cwd desktop --frozen-lockfile
       - run: bun run build
-      - run: bun run test:montage
+      - run: bun run --cwd=desktop build
+      - run: xvfb-run -a bun run test:montage

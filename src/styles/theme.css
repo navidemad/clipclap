@@ -104,7 +104,8 @@ html {
 /* Studio pensé pour ordinateur : en dessous de 1180 px, la page défile de côté plutôt que
    de s'empiler comme sur un téléphone. */
 body {
-  min-width: 1180px;
+  /* Les 1180 px de la fenêtre comprennent la barre de défilement verticale. */
+  min-width: calc(1180px - (100vw - 100%));
 
   font-size: 15px;
   line-height: 1.5;

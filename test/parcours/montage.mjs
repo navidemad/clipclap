@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import test from 'node:test';
-import { chromium } from 'playwright';
+import { lancer } from './app.mjs';
 
 const clips = ['01-scene.mp4', '02-scene.webm', '03-scene.mp4'];
 
@@ -21,29 +21,10 @@ function makeClips(dir) {
 }
 
 async function exportFilm(dir, music = false) {
-  const profile = join(dir, 'profile');
-  const downloads = join(dir, 'downloads');
-  await mkdir(join(profile, 'Default'), { recursive: true });
-  await mkdir(downloads);
-  await writeFile(
-    join(profile, 'Default', 'Preferences'),
-    JSON.stringify({
-      download: { default_directory: downloads, prompt_for_download: false },
-    }),
-  );
-  const extension = resolve(process.env.STUDIO_EXTENSION || '.output/chrome-mv3');
-  const context = await chromium.launchPersistentContext(profile, {
-    channel: 'chromium',
-    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
-  });
+  const { app, downloads } = await lancer(dir);
   try {
-    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker', { timeout: 10000 }));
-    const page = await context.newPage();
+    const page = await app.firstWindow();
     page.setDefaultTimeout(10000);
-    // Playwright renomme sinon les téléchargements en UUID, masquant le comportement de Chrome.
-    const session = await context.newCDPSession(page);
-    await session.send('Browser.setDownloadBehavior', { behavior: 'default' });
-    await page.goto(new URL('/studio.html', worker.url()).href);
     await page.getByText('Importer un package', { exact: true }).first().click();
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce package').click();
@@ -73,7 +54,7 @@ async function exportFilm(dir, music = false) {
       last.x + last.width <= viewport.x + viewport.width,
       'le dernier plan doit être entièrement visible après la navigation au clavier',
     );
-    if (!process.env.STUDIO_EXTENSION) {
+    {
       // Contrôler les prises avant que le remplissage audio masque la scène muette.
       await page.getByRole('button', { name: 'Contrôle qualité' }).click();
       const review = page.getByRole('dialog', { name: 'Contrôle qualité' });
@@ -143,7 +124,7 @@ async function exportFilm(dir, music = false) {
     console.error('Fichiers reçus', await readdir(downloads, { recursive: true }));
     throw error;
   } finally {
-    await context.close();
+    await app.close();
   }
   const root = join(downloads, 'Studio');
   const folders = await readdir(root);
@@ -163,8 +144,7 @@ function verifyRender(cwd) {
   if (result.error) throw result.error;
   assert.equal(result.status, burn ? 0 : 2, result.stdout + result.stderr.slice(-2500));
   const file = burn ? 'film.mp4' : 'film-sous-titres-separes.mp4';
-  // Les anciens ZIP restent rejouables. Les scripts produits ici doivent guider le créateur jusqu’au bon fichier.
-  if (!process.env.STUDIO_EXTENSION) {
+  {
     const steps = result.stdout.split(/\r?\n/).filter((line) => line.startsWith('['));
     assert.deepEqual(
       steps.map((line) => line.slice(0, 5)),
@@ -334,18 +314,14 @@ test('le montage téléchargé conserve les clips, cale les répliques et produi
     assert.match(srt, /00:00:04,200 --> 00:00:09,800/);
     assert.match(srt, /00:00:10,750 --> 00:00:19,800/);
     const file = verifyRender(folder);
-    if (!process.env.STUDIO_EXTENSION) {
-      await checkReuse(folder);
-      await rejectShortRender(folder, file);
-    }
+    await checkReuse(folder);
+    await rejectShortRender(folder, file);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
 });
 
-test('la musique boucle au-delà de sa durée, baisse sous les voix et le texte choisi est jaune', {
-  skip: !!process.env.STUDIO_EXTENSION,
-}, async () => {
+test('la musique boucle au-delà de sa durée, baisse sous les voix et le texte choisi est jaune', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'studio-musique-'));
   try {
     makeClips(dir);

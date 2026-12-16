@@ -11,7 +11,7 @@ import { after, before, test } from 'node:test';
 import { _electron } from 'playwright';
 
 const racine = resolve(import.meta.dirname, '..', '..');
-const contenu = join(racine, '.output', 'chrome-mv3');
+const contenu = join(racine, '.output', 'studio');
 const electron = createRequire(join(racine, 'desktop', 'package.json'))('electron');
 const donnees = mkdtempSync(join(tmpdir(), 'studio-liaison-app-'));
 

@@ -1,28 +1,12 @@
 import assert from 'node:assert/strict';
-import { cp, readdir, readFile, rm } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { chromium } from 'playwright';
-import { testExtension } from './extension.mjs';
+import { lancer, testStudio as test } from './app.mjs';
 
 const film = await readFile('test/fixtures/conforme.md', 'utf8');
 
-function test(name, run, options) {
-  testExtension(
-    name,
-    async (context, downloads) => {
-      const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-      const page = await context.newPage();
-      page.setDefaultTimeout(5000);
-      await page.goto(new URL('/studio.html', worker.url()).href);
-      await page.getByText('Importer un package', { exact: true }).first().waitFor();
-      await run(page, downloads);
-    },
-    options,
-  );
-}
-
-test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l’extension', async (page) => {
-  const script = (await readdir('.output/chrome-mv3/assets')).find((file) => file.startsWith('asr.worker-'));
+test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l’application', async (page) => {
+  const script = (await readdir('.output/studio/assets')).find((file) => file.startsWith('asr.worker-'));
   assert.ok(script);
   const warnings = [];
   page.on('console', (message) => {
@@ -322,15 +306,19 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
 
 test('un second studio ne peut écraser le film avec une copie périmée et reprend après fermeture', async (page) => {
   await importFilm(page, film);
-  const other = await page.context().newPage();
-  await other.goto(page.url());
-  await other.locator('[role=alert], nav[aria-label=Projets] [data-project]').first().waitFor();
-  assert.equal(await other.getByText('Importer un package', { exact: true }).count(), 0);
-  assert.match(await other.getByRole('alert').innerText(), /autre onglet/);
-  await page.close();
-  await other.reload();
-  await other.locator('nav[aria-label=Projets] [data-project]').click();
-  await other.locator('#tChars').waitFor();
+  const [other] = await Promise.all([page.context().waitForEvent('page'), page.getByRole('link', { name: 'Kit UI' }).click()]);
+  await other.waitForURL('studio://app/kit.html');
+  // La seconde fenêtre partage la session sans recevoir le pont privilégié. Elle prend le verrou au rechargement.
+  await other.evaluate(() => {
+    void navigator.locks.request('studio-local', () => new Promise(() => {}));
+  });
+  await page.reload();
+  assert.match(await page.getByRole('alert').innerText(), /autre onglet/);
+  assert.equal(await page.getByText('Importer un package', { exact: true }).count(), 0);
+  await other.close();
+  await page.reload();
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.locator('#tChars').waitFor();
 });
 
 test('un réglage refusé ne reçoit jamais la confirmation Enregistré', async (page) => {
@@ -615,11 +603,7 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
     await new Promise((resolve) => (tx.oncomplete = resolve));
     db.close();
     window.attempts = [];
-    for (const [object, key] of [
-      [chrome.runtime, 'connectNative'],
-      [chrome.tabs, 'create'],
-      [chrome.tabs, 'sendMessage'],
-    ]) {
+    for (const [object, key] of [[chrome.runtime, 'connectNative']]) {
       object[key] = () => {
         window.attempts.push(key);
         throw new Error('Envoi interdit');
@@ -655,77 +639,64 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   assert.equal(await page.getByRole('group', { name: 'Moteur vidéo' }).count(), 0);
 });
 
-test(
-  'Chrome ne copie que l’image de la scène demandée, après le clic sur Télécharger',
-  async (page, downloads) => {
-    // Garder les vrais chemins de Chrome, sans l’interception des téléchargements de Playwright.
-    const session = await page.context().newCDPSession(page);
-    await session.send('Browser.setDownloadBehavior', { behavior: 'default' });
-    await importFilm(page, film);
-    await page.locator('button[aria-label^="Scène 2,"]').click();
-    const image = await readFile('src/public/icon128.png');
-    await page.locator('#detail input[accept="image/*"]').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: image });
-    await page.getByText('Fichier ajouté à la main : Image de départ, scène 2', { exact: true }).waitFor({ state: 'attached' });
-    assert.deepEqual(await readdir(downloads), []);
-    await page.getByRole('button', { name: 'Télécharger · Image de départ, scène 2' }).click();
-    await page.getByText(/Image téléchargée.*02-scene-image.png/).waitFor();
-    const images = (await readdir(downloads, { recursive: true })).filter((name) => name.endsWith('.png'));
-    assert.equal(images.length, 1);
-    assert.match(images[0], /02-scene-image\.png$/);
-    assert.deepEqual(await readFile(resolve(downloads, images[0])), image);
-  },
-  { nativeDownloads: true },
-);
+test('Le Studio ne copie que l’image de la scène demandée, après le clic sur Télécharger', async (page, downloads) => {
+  await importFilm(page, film);
+  await page.locator('button[aria-label^="Scène 2,"]').click();
+  const image = await readFile('src/public/icon128.png');
+  await page.locator('#detail input[accept="image/*"]').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: image });
+  await page.getByText('Fichier ajouté à la main : Image de départ, scène 2', { exact: true }).waitFor({ state: 'attached' });
+  assert.deepEqual(await readdir(downloads), []);
+  await page.getByRole('button', { name: 'Télécharger · Image de départ, scène 2' }).click();
+  await page.getByText(/Image téléchargée.*02-scene-image.png/).waitFor();
+  const images = (await readdir(downloads, { recursive: true })).filter((name) => name.endsWith('.png'));
+  assert.equal(images.length, 1);
+  assert.match(images[0], /02-scene-image\.png$/);
+  assert.deepEqual(await readFile(resolve(downloads, images[0])), image);
+});
 
-test(
-  'restaurer une sauvegarde recrée les médias dans un nouveau film sans relancer les IA',
-  async (page, downloads) => {
-    const session = await page.context().newCDPSession(page);
-    await session.send('Browser.setDownloadBehavior', { behavior: 'default' });
-    await importFilm(page, film);
-    const image = await readFile('src/public/icon128.png');
-    await page.locator('#detail input[accept="image/*"]').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: image });
-    await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
-    await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
-    await page.getByText('Voir les prises (2)').waitFor();
-    await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
-    await page.locator('dialog[open]').getByLabel('Couleur').selectOption({ label: 'Jaune' });
-    await page.getByText('Enregistrer les réglages').click();
-    await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
-    await page.getByText('Sauvegarder le film', { exact: true }).click();
-    await page
-      .getByText(/Sauvegarde créée/)
-      .first()
-      .waitFor();
-    const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
-    await page.getByText('Importer un package', { exact: true }).first().click();
-    await page.locator('dialog[open] input[type=file]').setInputFiles(resolve(downloads, file));
-    await page.getByText('Restaurer une copie', { exact: true }).click();
-    await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor();
-    const restored = await page.evaluate(async () => {
-      const db = await new Promise((r) => {
-        const q = indexedDB.open('studio-local');
+test('restaurer une sauvegarde recrée les médias dans un nouveau film sans relancer les IA', async (page, downloads) => {
+  await importFilm(page, film);
+  const image = await readFile('src/public/icon128.png');
+  await page.locator('#detail input[accept="image/*"]').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: image });
+  await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
+  await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
+  await page.getByText('Voir les prises (2)').waitFor();
+  await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
+  await page.locator('dialog[open]').getByLabel('Couleur').selectOption({ label: 'Jaune' });
+  await page.getByText('Enregistrer les réglages').click();
+  await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
+  await page.getByText('Sauvegarder le film', { exact: true }).click();
+  await page
+    .getByText(/Sauvegarde créée/)
+    .first()
+    .waitFor();
+  const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
+  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.locator('dialog[open] input[type=file]').setInputFiles(resolve(downloads, file));
+  await page.getByText('Restaurer une copie', { exact: true }).click();
+  await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor();
+  const restored = await page.evaluate(async () => {
+    const db = await new Promise((r) => {
+      const q = indexedDB.open('studio-local');
+      q.onsuccess = () => r(q.result);
+    });
+    const tx = db.transaction(['media', 'pkgs']);
+    const all = (store) =>
+      new Promise((r) => {
+        const q = tx.objectStore(store).getAllKeys();
         q.onsuccess = () => r(q.result);
       });
-      const tx = db.transaction(['media', 'pkgs']);
-      const all = (store) =>
-        new Promise((r) => {
-          const q = tx.objectStore(store).getAllKeys();
-          q.onsuccess = () => r(q.result);
-        });
-      const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
-      return pkgs.map((id) => media.includes(id + ':scene:1'));
-    });
-    await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
-    await page.getByText('Voir les prises (2)').click();
-    const images = page.locator('dialog[open] img');
-    await images.nth(1).waitFor();
-    await images.evaluateAll((nodes) => Promise.all(nodes.map((img) => img.decode())));
-    assert.deepEqual(await images.evaluateAll((nodes) => nodes.map((img) => img.naturalWidth)), [48, 128]);
-    assert.deepEqual(restored, [true, true]);
-  },
-  { nativeDownloads: true },
-);
+    const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
+    return pkgs.map((id) => media.includes(id + ':scene:1'));
+  });
+  await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
+  await page.getByText('Voir les prises (2)').click();
+  const images = page.locator('dialog[open] img');
+  await images.nth(1).waitFor();
+  await images.evaluateAll((nodes) => Promise.all(nodes.map((img) => img.decode())));
+  assert.deepEqual(await images.evaluateAll((nodes) => nodes.map((img) => img.naturalWidth)), [48, 128]);
+  assert.deepEqual(restored, [true, true]);
+});
 
 test('comparer une variante conserve l’image validée tant que le créateur ne choisit pas le remplacement', async (page) => {
   await importFilm(page, film);
@@ -773,11 +744,17 @@ test('les délais restent en minutes et le choix des planches survit au recharge
   await page.locator('summary').filter({ hasText: 'Avancé' }).press('Enter');
   assert.equal(await page.locator('#sRules').count(), 0);
   assert.ok(await page.getByLabel(/Message envoyé à Grok pour chaque scène/).isVisible());
-  const manifest = await page.evaluate(() => chrome.runtime.getManifest());
-  assert.doesNotMatch(
-    JSON.stringify([manifest.content_scripts, manifest.host_permissions, manifest.optional_host_permissions]),
-    /grok|x\.ai/,
-  );
+  // L'application ne doit pas obtenir d'accès direct aux sites des agents.
+  assert.equal(await page.evaluate(() => typeof chrome.tabs), 'undefined');
+  const violation = await page.evaluate(async () => {
+    const blocked = new Promise((resolve) => {
+      document.addEventListener('securitypolicyviolation', (e) => resolve(e.effectiveDirective), { once: true });
+      setTimeout(() => resolve('aucun refus CSP'), 1500);
+    });
+    await fetch('https://grok.com/').catch(() => {});
+    return blocked;
+  });
+  assert.equal(violation, 'connect-src');
 });
 
 test('l’aide des comptes reste visible avec le filtre et effacer les erreurs préserve les autres lignes', async (page) => {
@@ -812,10 +789,10 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
   };
   await help();
   await button('Erreurs (1)').click();
-  // Hors de l'app, aucun bouton de connexion ne peut marcher : l'aide renvoie vers l'app, sans lien vers l'ancien guide.
+  // Dans l'app, les trois comptes restent accessibles sans quitter le journal filtré.
   const comptes = page.locator('section[aria-labelledby="tAcp"]');
-  await comptes.getByText(/Ouvre l’application de bureau Studio local/).waitFor();
-  assert.equal(await comptes.getByRole('button').count(), 0);
+  await comptes.getByText(/Connecte chaque compte/).waitFor();
+  assert.equal(await comptes.getByRole('button', { name: /^Connecter / }).count(), 3);
   assert.equal(await comptes.locator('a').count(), 0);
   assert.ok(await page.locator('#tGrok').isVisible());
   assert.equal(await page.locator('#tCal').count(), 0);
@@ -833,8 +810,6 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
 });
 
 async function saveStudio(page, downloads) {
-  const session = await page.context().newCDPSession(page);
-  await session.send('Browser.setDownloadBehavior', { behavior: 'default' });
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.getByRole('button', { name: 'Sauvegarder tout le studio' }).click();
   await page.getByText(/Sauvegarde créée ✓/).waitFor();
@@ -845,19 +820,15 @@ async function saveStudio(page, downloads) {
   );
 }
 
-test(
-  'la sauvegarde complète se vérifie dans le studio source sans dupliquer le film',
-  async (page, downloads) => {
-    await importFilm(page, film);
-    const archive = await saveStudio(page, downloads);
-    await page.locator('input[accept=".studio-local"]').setInputFiles(archive);
-    await page.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
-    await page.getByText(/réservée à une installation vide/).waitFor();
-    assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
-    assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
-  },
-  { nativeDownloads: true },
-);
+test('la sauvegarde complète se vérifie dans le studio source sans dupliquer le film', async (page, downloads) => {
+  await importFilm(page, film);
+  const archive = await saveStudio(page, downloads);
+  await page.locator('input[accept=".studio-local"]').setInputFiles(archive);
+  await page.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
+  await page.getByText(/réservée à une installation vide/).waitFor();
+  assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
+  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
+});
 
 async function studioData(page) {
   return page.evaluate(async () => {
@@ -891,106 +862,104 @@ async function studioData(page) {
   });
 }
 
-test(
-  'migration entre deux extensions distinctes avec interruption de la copie puis des réglages',
-  async (page, downloads) => {
-    await importFilm(page, film);
-    await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon128.png');
-    await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
-    await importFilm(page, film);
-    await page.evaluate(async () => {
-      const db = await new Promise((r) => {
-        const q = indexedDB.open('studio-local');
-        q.onsuccess = () => r(q.result);
-      });
-      const tx = db.transaction(['state', 'media'], 'readwrite');
-      tx.objectStore('state').put('Titre personnalisé', '__name:draft:ancien');
-      tx.objectStore('state').put(
-        { id: 'ancien', desc: 'Montagne', transcript: 'Bonjour', turns: [], frames: [], phase: 'source' },
-        'draft:ancien',
-      );
-      tx.objectStore('media').put(new File(['vidéo'], 'Ma vidéo.mp4', { type: 'video/mp4', lastModified: 42 }), 'draft:ancien:video');
-      tx.objectStore('media').put(new Blob(['planche'], { type: 'image/png' }), 'partagée');
-      await new Promise((resolve) => {
-        tx.oncomplete = resolve;
-      });
-      db.close();
-      await chrome.storage.local.set({
-        settings: { folder: 'Travail', imgTimeout: 14, botTemplate: 'Test {prompt}' },
-        cal_gpt: { composer: '#abc' },
-        cal_grok: { send: '.test' },
-        cal_claude: { reply: 'p' },
-      });
+test('migration entre deux profils distincts avec interruption de la copie puis des réglages', async (page, downloads) => {
+  await importFilm(page, film);
+  await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon128.png');
+  await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
+  await importFilm(page, film);
+  await page.evaluate(async () => {
+    const db = await new Promise((r) => {
+      const q = indexedDB.open('studio-local');
+      q.onsuccess = () => r(q.result);
     });
-    const archive = await saveStudio(page, downloads);
-    const source = await studioData(page);
-    const path = resolve(downloads, 'nouveau');
-    await cp(resolve('.output/chrome-mv3'), path, { recursive: true });
-    const context = await chromium.launchPersistentContext('', {
-      channel: 'chromium',
-      args: [`--disable-extensions-except=${path}`, `--load-extension=${path}`],
+    const tx = db.transaction(['state', 'media'], 'readwrite');
+    tx.objectStore('state').put('Titre personnalisé', '__name:draft:ancien');
+    tx.objectStore('state').put(
+      { id: 'ancien', desc: 'Montagne', transcript: 'Bonjour', turns: [], frames: [], phase: 'source' },
+      'draft:ancien',
+    );
+    tx.objectStore('media').put(new File(['vidéo'], 'Ma vidéo.mp4', { type: 'video/mp4', lastModified: 42 }), 'draft:ancien:video');
+    tx.objectStore('media').put(new Blob(['planche'], { type: 'image/png' }), 'partagée');
+    await new Promise((resolve) => {
+      tx.oncomplete = resolve;
     });
-    try {
-      const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-      const fresh = await context.newPage();
-      fresh.setDefaultTimeout(5000);
-      await fresh.goto(new URL('/studio.html', worker.url()).href);
-      assert.notEqual(new URL(fresh.url()).host, new URL(page.url()).host);
-      await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
-      const picker = fresh.locator('input[accept=".studio-local"]');
-      await picker.setInputFiles(archive);
-      await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
-      const restore = fresh.getByText('Restaurer tout le studio');
-      // Un réglage enregistré après l’aperçu doit aussi bloquer la restauration.
-      await fresh.evaluate(() => chrome.storage.local.set({ settings: { folder: 'Ne pas remplacer' } }));
-      await restore.click();
-      await fresh.getByText(/Ce studio contient déjà des données/).waitFor();
-      assert.equal((await studioData(fresh)).local.settings.folder, 'Ne pas remplacer');
-      await fresh.evaluate(() => chrome.storage.local.remove('settings'));
-      await fresh.evaluate(() => {
-        const add = IDBObjectStore.prototype.add;
-        IDBObjectStore.prototype.add = function (...args) {
-          if (this.name === 'media') {
-            IDBObjectStore.prototype.add = add;
-            throw new DOMException('Disque plein', 'QuotaExceededError');
-          }
-          return add.apply(this, args);
-        };
-      });
-      await restore.click();
-      await fresh.getByText(/Copie interrompue/).waitFor();
-      assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
-      // Le premier redémarrage ne peut pas écrire les réglages. Le suivant doit les reprendre sans l’archive.
-      await fresh.addInitScript(() => {
-        if (!sessionStorage.once) {
-          sessionStorage.once = '1';
-          chrome.storage.local.set = async () => {
-            throw new Error('Indisponible');
-          };
+    db.close();
+    await chrome.storage.local.set({
+      settings: { folder: 'Travail', imgTimeout: 14, botTemplate: 'Test {prompt}' },
+      cal_gpt: { composer: '#abc' },
+      cal_grok: { send: '.test' },
+      cal_claude: { reply: 'p' },
+    });
+  });
+  const archive = await saveStudio(page, downloads);
+  const source = await studioData(page);
+  const { app } = await lancer(resolve(downloads, 'nouveau'));
+  try {
+    const fresh = await app.firstWindow();
+    fresh.setDefaultTimeout(7500);
+    assert.equal(fresh.url(), page.url());
+    await fresh.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
+    assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
+    await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
+    const picker = fresh.locator('input[accept=".studio-local"]');
+    await picker.setInputFiles(archive);
+    await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
+    const restore = fresh.getByText('Restaurer tout le studio');
+    // Un réglage enregistré après l’aperçu doit aussi bloquer la restauration.
+    await fresh.evaluate(() => chrome.storage.local.set({ settings: { folder: 'Ne pas remplacer' } }));
+    await restore.click();
+    await fresh.getByText(/Ce studio contient déjà des données/).waitFor();
+    assert.equal((await studioData(fresh)).local.settings.folder, 'Ne pas remplacer');
+    await fresh.evaluate(() => chrome.storage.local.remove('settings'));
+    await fresh.evaluate(() => {
+      const add = IDBObjectStore.prototype.add;
+      IDBObjectStore.prototype.add = function (...args) {
+        if (this.name === 'media') {
+          IDBObjectStore.prototype.add = add;
+          throw new DOMException('Disque plein', 'QuotaExceededError');
         }
-      });
-      await restore.click();
-      await fresh.getByText(/terminer la restauration des réglages/).waitFor();
-      await rm(archive);
-      await fresh.reload();
-      await fresh.getByText(/Studio restauré ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
-      assert.equal(await fresh.locator('nav[aria-label=Projets] [data-project]').count(), 3);
-      await fresh.locator('nav [data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor();
-      const expected = structuredClone(source);
-      // Une sauvegarde antérieure reste lisible, mais le Studio ne pilote plus la page Grok.
-      delete expected.local.cal_grok;
-      assert.deepEqual(await studioData(fresh), expected);
-      assert.deepEqual(await studioData(page), source);
-      await fresh.reload();
-      await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
-      assert.equal(await fresh.getByLabel('Chemin du film').inputValue(), 'Téléchargements/Travail/<titre du film>');
-      assert.equal(await fresh.getByText(/Studio restauré/).count(), 0);
-    } finally {
-      await context.close();
-    }
-  },
-  { nativeDownloads: true },
-);
+        return add.apply(this, args);
+      };
+    });
+    await restore.click();
+    await fresh.getByText(/Copie interrompue/).waitFor();
+    assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
+    // Le premier redémarrage ne peut pas écrire les réglages. Le suivant doit les reprendre sans l’archive.
+    await fresh.addInitScript(() => {
+      if (!sessionStorage.once) {
+        sessionStorage.once = '1';
+        // L'adaptateur est installé par le premier module de la page après le script d'initialisation.
+        Object.defineProperty(globalThis, 'chrome', {
+          configurable: true,
+          set(api) {
+            Object.defineProperty(globalThis, 'chrome', { configurable: true, writable: true, value: api });
+            api.storage.local.set = async () => {
+              throw new Error('Indisponible');
+            };
+          },
+        });
+      }
+    });
+    await restore.click();
+    await fresh.getByText(/terminer la restauration des réglages/).waitFor();
+    await rm(archive);
+    await fresh.reload();
+    await fresh.getByText(/Studio restauré ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
+    assert.equal(await fresh.locator('nav[aria-label=Projets] [data-project]').count(), 3);
+    await fresh.locator('nav [data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor();
+    const expected = structuredClone(source);
+    // Une sauvegarde antérieure reste lisible, mais le Studio ne pilote plus la page Grok.
+    delete expected.local.cal_grok;
+    assert.deepEqual(await studioData(fresh), expected);
+    assert.deepEqual(await studioData(page), source);
+    await fresh.reload();
+    await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
+    assert.equal(await fresh.getByLabel('Chemin du film').inputValue(), 'Téléchargements/Travail/<titre du film>');
+    assert.equal(await fresh.getByText(/Studio restauré/).count(), 0);
+  } finally {
+    await app.close();
+  }
+});
 
 test('le tiroir suit la poignée, revient après une hésitation et se ferme après un glissement franc', async (page) => {
   await importFilm(page, film);
@@ -1096,7 +1065,7 @@ test('les 48 styles restent illustrés hors ligne et agrandir la planche ne vali
   assert.equal(await library.locator('button[aria-pressed=true] img').count(), 0);
 });
 
-test('essayer les personnages du Kit UI dans un autre onglet préserve le brouillon du studio', async (page) => {
+test('essayer les personnages du Kit UI dans une autre fenêtre préserve le brouillon du studio', async (page, _downloads, app) => {
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   await page.locator('#cTr').fill('Un train entre en gare.');
   const link = page.getByRole('complementary').getByRole('link', { name: 'Kit UI' });
@@ -1104,6 +1073,14 @@ test('essayer les personnages du Kit UI dans un autre onglet préserve le brouil
   const [kit] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }), link.click()]);
   kit.setDefaultTimeout(5000);
   await kit.waitForURL(new URL('/kit.html', page.url()).href);
+  assert.equal(await kit.evaluate(() => typeof window.studioBridge), 'undefined');
+  for (const screen of [page, kit]) {
+    const win = await app.browserWindow(screen);
+    await win.evaluate((w) => w.setContentSize(1180, 900));
+    await screen.waitForFunction(() => innerWidth === 1180);
+    await screen.evaluate(() => document.fonts.ready);
+    assert.ok(await screen.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), screen.url());
+  }
   const examples = kit.getByRole('region', { name: 'Adaptation' });
   const library = examples.getByRole('region', { name: 'Bibliothèque de personnages' });
   const selected = examples.getByRole('region', { name: 'Personnage choisi' });
@@ -1267,26 +1244,28 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
   const button = (name) => page.getByRole('button', { name, exact: true });
   const select = (name) => page.getByRole('combobox', { name, exact: true });
   await page.addInitScript(() => {
-    window.requests = [];
-    chrome.runtime.connectNative = () => {
-      let reply;
-      return {
-        onMessage: {
-          addListener(fn) {
-            reply = fn;
+    window.addEventListener('DOMContentLoaded', () => {
+      window.requests = [];
+      chrome.runtime.connectNative = () => {
+        let reply;
+        return {
+          onMessage: {
+            addListener(fn) {
+              reply = fn;
+            },
           },
-        },
-        onDisconnect: { addListener() {} },
-        postMessage(q) {
-          window.requests.push(q);
-          const model = q.writing.model || 'a';
-          const models = (window.limited ? ['a'] : ['a', 'b']).map((value) => ({ value, name: value }));
-          const efforts = model === 'a' ? ['low', 'high'] : ['medium'];
-          reply({ done: true, catalog: { plan: 'ChatGPT Plus', models, model, efforts } });
-        },
-        disconnect() {},
+          onDisconnect: { addListener() {} },
+          postMessage(q) {
+            window.requests.push(q);
+            const model = q.writing.model || 'a';
+            const models = (window.limited ? ['a'] : ['a', 'b']).map((value) => ({ value, name: value }));
+            const efforts = model === 'a' ? ['low', 'high'] : ['medium'];
+            reply({ done: true, catalog: { plan: 'ChatGPT Plus', models, model, efforts } });
+          },
+          disconnect() {},
+        };
       };
-    };
+    });
   });
   await page.reload();
   await button('Réglages').click();
@@ -1321,111 +1300,103 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
   assert.equal(await effort.inputValue(), '');
 });
 
-test(
-  'TikTok garde les répliques françaises et demande la version suivante si la première vidéo est illisible',
-  async (page) => {
-    const url = 'https://www.tiktok.com/@studio/video/123';
-    await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
-    const clip = Buffer.from(
-      await page.evaluate(async () => Array.from(new Uint8Array(await (await window.studioDemo.video()).arrayBuffer()))),
-    ).toString('base64');
-    const vtt = (text) => `WEBVTT\n\n00:00.500 --> 00:01.500\n${text}`;
-    // La liaison locale lit TikTok : aucun onglet ne s'ouvre et le Studio ne contacte aucun site.
-    await page.evaluate(
-      ({ clip, subs, broken }) => {
-        window.requests = [];
-        chrome.tabs.create = async () => {
-          throw new Error('aucun onglet attendu');
-        };
-        chrome.runtime.connectNative = () => ({
-          onMessage: { addListener: (fn) => (window.reply = fn) },
-          onDisconnect: { addListener() {} },
-          postMessage(message) {
-            window.requests.push(message);
-            const { essai } = message;
-            window.reply({
-              info: { desc: 'Qui ?', author: 'studio', duration: 2 },
-              subs: essai ? [] : subs,
-              video: { index: essai, total: 3 },
-            });
-            window.reply({ part: essai ? clip : broken });
-            window.reply({ done: true });
-          },
-          disconnect() {},
-        });
-      },
-      {
-        clip,
-        subs: [
-          { lang: 'en', text: vtt('Who?') },
-          { lang: 'fr-FR', text: vtt('Qui est là ?') },
-        ],
-        broken: Buffer.alloc(30000).toString('base64'),
-      },
-    );
-    await page.locator('#cUrl').fill(url);
-    const automatic = page.getByRole('switch', { name: 'Transcrire si les sous-titres manquent' });
-    assert.equal(await automatic.getAttribute('aria-checked'), 'false');
-    await automatic.click();
-    await page.getByRole('button', { name: 'Récupérer', exact: true }).click();
-    await page.locator('#cTr').waitFor();
-    assert.deepEqual(await page.evaluate(() => window.requests), [
-      { agent: 'tiktok', url, essai: 0 },
-      { agent: 'tiktok', url, essai: 1 },
-    ]);
-    assert.equal(await page.locator('#cTr').inputValue(), 'Qui est là ?');
-    await page.getByLabel('Retrouver une réplique dans la source').selectOption('0.5');
-    await page.waitForFunction(() => document.querySelector('#sourcePanel video')?.currentTime === 0.5);
-    assert.equal(await page.locator('#sourcePanel img').count(), 6);
-  },
-  { offline: true },
-);
+test('TikTok garde les répliques françaises et demande la version suivante si la première vidéo est illisible', async (page) => {
+  const url = 'https://www.tiktok.com/@studio/video/123';
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  const clip = Buffer.from(
+    await page.evaluate(async () => Array.from(new Uint8Array(await (await window.studioDemo.video()).arrayBuffer()))),
+  ).toString('base64');
+  const vtt = (text) => `WEBVTT\n\n00:00.500 --> 00:01.500\n${text}`;
+  // La liaison locale lit TikTok : aucun onglet ne s'ouvre et le Studio ne contacte aucun site.
+  await page.evaluate(
+    ({ clip, subs, broken }) => {
+      window.requests = [];
+      window.open = () => {
+        throw new Error('aucun onglet attendu');
+      };
+      chrome.runtime.connectNative = () => ({
+        onMessage: { addListener: (fn) => (window.reply = fn) },
+        onDisconnect: { addListener() {} },
+        postMessage(message) {
+          window.requests.push(message);
+          const { essai } = message;
+          window.reply({
+            info: { desc: 'Qui ?', author: 'studio', duration: 2 },
+            subs: essai ? [] : subs,
+            video: { index: essai, total: 3 },
+          });
+          window.reply({ part: essai ? clip : broken });
+          window.reply({ done: true });
+        },
+        disconnect() {},
+      });
+    },
+    {
+      clip,
+      subs: [
+        { lang: 'en', text: vtt('Who?') },
+        { lang: 'fr-FR', text: vtt('Qui est là ?') },
+      ],
+      broken: Buffer.alloc(30000).toString('base64'),
+    },
+  );
+  await page.locator('#cUrl').fill(url);
+  const automatic = page.getByRole('switch', { name: 'Transcrire si les sous-titres manquent' });
+  assert.equal(await automatic.getAttribute('aria-checked'), 'false');
+  await automatic.click();
+  await page.getByRole('button', { name: 'Récupérer', exact: true }).click();
+  await page.locator('#cTr').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.requests), [
+    { agent: 'tiktok', url, essai: 0 },
+    { agent: 'tiktok', url, essai: 1 },
+  ]);
+  assert.equal(await page.locator('#cTr').inputValue(), 'Qui est là ?');
+  await page.getByLabel('Retrouver une réplique dans la source').selectOption('0.5');
+  await page.waitForFunction(() => document.querySelector('#sourcePanel video')?.currentTime === 0.5);
+  assert.equal(await page.locator('#sourcePanel img').count(), 6);
+});
 
-test(
-  'une variante reprend la source du film et attend le choix du concept après rechargement',
-  async (page) => {
-    const button = (name) => page.getByRole('button', { name });
-    const concepts = await readFile('test/fixtures/concepts.md', 'utf8');
-    const simulate = async (responses) =>
-      page.evaluate((answers) => {
-        chrome.runtime.connectNative = () => ({
-          onMessage: { addListener: (fn) => (window.reply = fn) },
-          onDisconnect: { addListener() {} },
-          postMessage({ text }) {
-            window.lastRequest = text;
-            window.reply({ part: answers.shift() });
-            window.reply({ done: true });
-          },
-          disconnect() {},
-        });
-      }, responses);
-    await simulate(['Le secret est révélé.', film, concepts]);
-    await button('Partir d’une transcription').click();
-    await page.locator('#cTr').fill('Qui a caché la robe ?');
-    await button(/^Verre$/).click();
-    await button(/Demander l.adaptation/).click();
-    await button(/Valider l.adaptation/).click();
-    await page.locator('#tChars').waitFor();
-    await button('Actions pour La Robe Volée').click();
-    await button('Créer une variante').click();
-    await page.locator('h1', { hasText: 'Variante · La Robe Volée' }).waitFor();
-    assert.equal(await page.locator('#cTr').inputValue(), 'Qui a caché la robe ?');
-    assert.equal(await button('Réinventer le concept').getAttribute('aria-pressed'), 'true');
-    assert.match(await page.getByRole('region', { name: 'Personnage choisi' }).innerText(), /Verre/);
-    await button('Avec de l’humour').click();
-    await button(/Demander trois concepts à/).click();
-    await button(/Développer le concept 2/).waitFor();
-    assert.doesNotMatch(await page.evaluate(() => window.lastRequest), /Le secret est révélé/);
-    await page.reload();
-    await simulate(['Le piano continue de jouer tout seul.']);
-    await page.locator('nav [data-project]', { hasText: 'Variante · La Robe Volée' }).click();
-    await button(/Développer le concept 2/).waitFor();
-    assert.equal(await button(/Valider l.adaptation/).count(), 0);
-    await button(/Développer le concept 2/).click();
-    await button(/Valider l.adaptation/).waitFor();
-    assert.match(await page.evaluate(() => window.lastRequest), /Je choisis le concept 2.*Le piano fantôme/);
-    await button(/^La Robe Volée/).click();
-    await page.locator('#tChars').waitFor();
-  },
-  { offline: true },
-);
+test('une variante reprend la source du film et attend le choix du concept après rechargement', async (page) => {
+  const button = (name) => page.getByRole('button', { name });
+  const concepts = await readFile('test/fixtures/concepts.md', 'utf8');
+  const simulate = async (responses) =>
+    page.evaluate((answers) => {
+      chrome.runtime.connectNative = () => ({
+        onMessage: { addListener: (fn) => (window.reply = fn) },
+        onDisconnect: { addListener() {} },
+        postMessage({ text }) {
+          window.lastRequest = text;
+          window.reply({ part: answers.shift() });
+          window.reply({ done: true });
+        },
+        disconnect() {},
+      });
+    }, responses);
+  await simulate(['Le secret est révélé.', film, concepts]);
+  await button('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('Qui a caché la robe ?');
+  await button(/^Verre$/).click();
+  await button(/Demander l.adaptation/).click();
+  await button(/Valider l.adaptation/).click();
+  await page.locator('#tChars').waitFor();
+  await button('Actions pour La Robe Volée').click();
+  await button('Créer une variante').click();
+  await page.locator('h1', { hasText: 'Variante · La Robe Volée' }).waitFor();
+  assert.equal(await page.locator('#cTr').inputValue(), 'Qui a caché la robe ?');
+  assert.equal(await button('Réinventer le concept').getAttribute('aria-pressed'), 'true');
+  assert.match(await page.getByRole('region', { name: 'Personnage choisi' }).innerText(), /Verre/);
+  await button('Avec de l’humour').click();
+  await button(/Demander trois concepts à/).click();
+  await button(/Développer le concept 2/).waitFor();
+  assert.doesNotMatch(await page.evaluate(() => window.lastRequest), /Le secret est révélé/);
+  await page.reload();
+  await simulate(['Le piano continue de jouer tout seul.']);
+  await page.locator('nav [data-project]', { hasText: 'Variante · La Robe Volée' }).click();
+  await button(/Développer le concept 2/).waitFor();
+  assert.equal(await button(/Valider l.adaptation/).count(), 0);
+  await button(/Développer le concept 2/).click();
+  await button(/Valider l.adaptation/).waitFor();
+  assert.match(await page.evaluate(() => window.lastRequest), /Je choisis le concept 2.*Le piano fantôme/);
+  await button(/^La Robe Volée/).click();
+  await page.locator('#tChars').waitFor();
+});
