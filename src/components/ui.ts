@@ -1,10 +1,11 @@
 /* Classes partagées des contrôles (Tailwind, jetons du thème) */
 const fieldBase =
-  'min-h-10 px-3 py-1.5 rounded-control border border-border-strong bg-input text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:bg-disabled-bg disabled:text-disabled-fg disabled:cursor-not-allowed disabled:opacity-100';
+  'min-h-10 px-3 py-1.5 rounded-control border border-border-field bg-input text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:bg-disabled-bg disabled:text-disabled-fg disabled:cursor-not-allowed disabled:opacity-100';
 export const field = `w-full ${fieldBase}`;
 /** Champ à sa largeur naturelle (listes courtes dans une rangée) */
 export const fieldInline = fieldBase;
 export const card = 'rounded-card border border-border-subtle bg-card p-5';
+export const dialogActions = 'flex flex-wrap items-center justify-end gap-3';
 export const label = 'grid gap-1.5 text-xs font-semibold';
 export const hint = 'text-xs font-normal text-fg-muted';
 

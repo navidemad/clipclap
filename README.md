@@ -14,7 +14,7 @@ Le Studio utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ult�
 
 Electron 46 bêta supervise la production, la transcription et le montage. Le processus utilitaire gère les projets SQLite, les médias et les tentatives de génération. L’interface Svelte 5 accède aux fonctions de l’application par `window.studio`. Voir les [décisions d’architecture et les contrôles](docs/architecture/README.md).
 
-Après `bun install` et `bun install --cwd desktop`, ouvre l’app avec `bun run app`. Pour travailler sur une page, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
+À la racine, `bun install` installe l’interface et le workspace `desktop/`. Ouvre l’app avec `bun run app`. Pour travailler sur une page, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
 
 Avant de pousser, lance `bun run ci` dans ton worktree. Une seule construction alimente les tests Electron
 et trois groupes de parcours en parallèle. En cas d’échec, consulte `test-results/`.

@@ -29,7 +29,8 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `card-hover` | `#1F1B2E` | carte survolée, choix courant |
 | `raised` | `#1B1728` | dialogues, panneaux au-dessus de la page |
 | `border-subtle` | `blanc à 8 %` | contour des cartes |
-| `border-strong` | `blanc à 14 %` | traits, contour des boutons secondaires et des champs |
+| `border-strong` | `blanc à 14 %` | traits, contour des boutons secondaires |
+| `border-field` | `#756D90` | contour des champs, contraste de 3:1 au minimum |
 | `fg` | `#F4F1FF` | texte principal |
 | `fg-muted` | `#AEA8C7` | texte secondaire, aide, horodatage |
 | `fg-subtle` | `#A49EBF` | texte discret, repères |
@@ -39,7 +40,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `accent-soft` | `#251E3E` | sélection douce : élément choisi, bulle de l’utilisateur |
 | `spark` | `#FF9E6B` | étincelle (pêche) : contour du style choisi, fin du dégradé et du logo |
 | `on-accent` | `#0A0911` | texte sur accent, lien ou dégradé |
-| `disabled-bg` | `#221E33` | fond inactif |
+| `disabled-bg` | `#0D0B15` | fond inactif |
 | `disabled-fg` | `#A49EBF` | texte inactif |
 | `success` | `#22C55E` | prêt, enregistré |
 | `success-soft` | `#123528` | fond prêt |
@@ -99,7 +100,7 @@ Les éléments natifs liés à une valeur gardent leur balise et prennent une cl
 
 | Classe | Usage |
 |---|---|
-| `field` / `fieldInline` | champs et listes, 40 px comme un bouton, fond `input`, contour `border-strong`, anneau de focus `accent` |
+| `field` / `fieldInline` | champs et listes, 40 px comme un bouton, fond `input`, contour `border-field`, anneau de focus `accent` |
 | `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `fg-muted`) |
 | `card` | fond `card`, coins `rounded-card`, 20 px de marge intérieure, bordure `border-subtle` |
 | `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed`, 40 px comme un bouton |
@@ -137,16 +138,16 @@ Autres motifs du studio :
   affiche ensuite l’avancement de FFmpeg dans sa propre fenêtre.
   L’aperçu suit la dernière ligne tant qu’on ne remonte pas dans la réponse.
 - **Panneau à régler** — accordéon ouvert à l’arrêt avant les compteurs et les contrôles facultatifs. Une demande isolée à récupérer garde son bouton principal. Les tâches dépendantes restent sous leur cause.
-- **Remède** — une demande en attente se récupère depuis le bandeau ou la carte. Regrouper les autres actions
+- **Remède** — une demande en attente se récupère depuis le bandeau. La carte place le focus sur ce bouton. Regrouper les autres actions
   dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
 - **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ.
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
   Le chevron de l’en-tête « Avancé » pivote à l’ouverture.
 - **Section repliable** : `<details>` + `<summary>` sans marqueur, titre, résumé tronqué en `fg-muted`, « Modifier » en `link`.
-- **Dialogue**. Le cadre commun utilise un `<dialog>` natif, `bg-raised rounded-card`, une bordure `border-strong` et un voile `backdrop:bg-black/60`. L’import utilise `backdrop:bg-black/70 backdrop:backdrop-blur-xs`, une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
+- **Dialogue**. Le cadre commun utilise un `<dialog>` natif, `bg-raised rounded-card`, une bordure `border-strong` et un voile `backdrop:bg-black/60`. L’import garde une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
 - **Message éphémère** : `Toast.svelte`, en bas au centre, seul élément clair (`bg-fg text-app`). La dernière confirmation reste lisible 3,5 s dans l’onglet visible. Une erreur à corriger reste dans la page.
 - **Menu « ⋯ »** : `<details>` qui se ferme au clic extérieur et sur Échap ; son panneau flotte (`border-border-strong`, `shadow-lg`).
-- **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé, s'agrandit au clic quand prête.
+- **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé. Un clic ouvre le sélecteur quand elle est vide et l’aperçu quand elle est prête.
 - **Zone de dépôt** — `VideoDrop` associe une bordure pointillée au bouton « Choisir un MP4 ». Seul un glisser de package fait apparaître l’invitation à le déposer sur la page.
 - **Musique et sous-titres** — Dans Le film, régler le son et le style face au téléphone témoin. L’aperçu TikTok estime la baisse de volume selon les répliques. Le montage suit le signal audio réel.
 - **Historique des prises** — L’inspecteur ouvre la comparaison de la prise retenue avec une prise écartée. Choisir une prise conserve la précédente. Confirmer toute suppression dans le dialogue.
@@ -190,14 +191,14 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
   « Récupérer » est l’action principale du lien. L’import de package reste dans la barre latérale.
 - En production, la largeur d’une scène est proportionnelle à sa durée avec un minimum de 136 px.
-  Au montage, chaque plan mesure 176 px de large au format 9:16. Seule la frise défile horizontalement.
+  Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
 
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-L’étape active porte `shadow-sm`, les dialogues personnalisés peuvent utiliser `shadow-2xl`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus lilas
+L’étape active porte `shadow-sm`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
@@ -305,6 +306,7 @@ la recherche de la copie, l’ajout manuel et la génération payante. Une relan
 
 Le composant `src/components/ui/Dialog.svelte` conserve le dialogue natif, son focus et la touche Échap. Il partage le fond
 surélevé, le voile et les marges. La bordure délimite la fenêtre sans ombre. La largeur dépend du contenu. Le titre utilise Unbounded en gras.
+En lecture, « Fermer » reste à droite du titre. Dans le pied commun `dialogActions`, « Annuler » précède l’action qui engage, toujours en dernier à droite.
 La confirmation de génération dans le Kit montre ce cadre. Le volet d’activité garde son ouverture latérale.
 
 ## 12. Marque
@@ -322,4 +324,3 @@ La confirmation de génération dans le Kit montre ce cadre. Le volet d’activi
   sont le logo seul. Les PNG se régénèrent avec `rsvg-convert`.
 - **Couleurs de marque** : nuit prune (`app`) pour le fond, ultraviolet (`accent`) et pêche (`spark`) pour le dégradé du logo
   et de l’action principale. `test/marque.test.js` vérifie que le logo garde les couleurs du thème.
-

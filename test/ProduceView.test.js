@@ -1,6 +1,7 @@
-import { mount, tick, unmount } from 'svelte';
+import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import ProduceView from '../src/components/ProduceView.svelte';
+import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import { production } from '../src/lib/production.svelte';
 import { fixture, parse } from './load';
 
@@ -20,11 +21,15 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(target.textContent).not.toContain('Récupère d’abord le résultat de');
     const card = target.querySelector('article');
     expect(card.textContent).toContain('À récupérer');
+    const shortcut = card.querySelector('[id="action-char:MAELLE"]');
+    expect(shortcut.textContent).toContain('Voir la récupération');
+    shortcut.click();
+    expect(collect).not.toHaveBeenCalled();
     const menu = card.querySelector('details');
     for (const action of ['Allonger le délai', 'une génération de plus', 'Demander une nouvelle image']) {
       expect(menu.textContent).toContain(action);
     }
-    const buttons = [...card.querySelectorAll('button')].filter((b) => !b.closest('details') && b.textContent.includes('Récupérer'));
+    const buttons = [...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'));
     expect(buttons).toHaveLength(1);
     buttons[0].click();
     expect(collect).toHaveBeenCalledWith(id);
@@ -37,6 +42,7 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(panel.querySelector('button[aria-label="Voir · Planche de Inès"]')).toBeTruthy();
     expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelectorAll('li')).toHaveLength(2);
+    expect([...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'))).toHaveLength(1);
     expect(panel.querySelector('summary').textContent).toContain('À régler (2)');
     delete production.state.jobs[id];
     await tick();
@@ -118,5 +124,83 @@ test('pendant une nouvelle préparation, les anciens scripts et les boutons de g
     production.montageError = '';
     production.ready = {};
     production.state = { jobs: {} };
+  }
+});
+
+test('une copie disque manquante se répare au-dessus du film sans la confondre avec une génération', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.buildJobs();
+  production.ready = {};
+  production.state = {
+    jobs: { 'vid:2': { st: 'err', pendingResult: true, collectionFailed: true, request: { id: 'demande' } } },
+    copyMissing: true,
+  };
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const save = vi.spyOn(production, 'saveAll').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  try {
+    const top = target.querySelector('[aria-label="Avancement"]');
+    expect(top.textContent).toContain('Copie à terminer');
+    expect(target.querySelector('[aria-labelledby="tFiles"]').textContent).toContain('Copie à terminer');
+    expect(target.querySelector('[aria-pressed=true][aria-label^="Scène"]').getAttribute('aria-label')).toMatch(/^Scène 2,/);
+    expect(target.querySelector('#detail [aria-label^="Ajouter un fichier"]').textContent).toContain('Ajouter');
+    expect(top.querySelector('details').open).toBe(false);
+    const status = top.querySelector('[role=status]');
+    expect(status.textContent).toContain('1 tâche');
+    expect(status.compareDocumentPosition(top.querySelector('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(top.textContent).toContain('écrire dans le dossier');
+    const choose = vi.spyOn(production, 'chooseOutDir').mockResolvedValue();
+    const directory = [...top.querySelectorAll('button')].find((b) => b.textContent.includes('dossier'));
+    directory.click();
+    expect(choose).toHaveBeenCalledOnce();
+    expect(save).not.toHaveBeenCalled();
+    const buttons = [...top.querySelectorAll('button')];
+    buttons.find((b) => b.textContent.includes('Télécharger les médias')).click();
+    expect(save).toHaveBeenCalledOnce();
+    expect(top.textContent).not.toContain('Rythme des dialogues');
+    // Tant qu’il manque une image, aucune nouvelle vidéo ne doit être proposée.
+    expect(buttons.some((b) => b.textContent.includes('Nouvelle vidéo'))).toBe(false);
+    expect(top.textContent).toContain('Planche de Maëlle');
+    production.state.copyMissing = false;
+    await tick();
+    expect(top.textContent).not.toContain('Copie à terminer');
+    expect(production.state.jobs['vid:2'].request.id).toBe('demande');
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.state = { jobs: {} };
+  }
+});
+
+test('une alerte de montage mène au contrôle sans lancer le montage', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state = { jobs: {} };
+  production.buildJobs();
+  production.ready = { 'video:1': true, 'video:2': true, 'video:3': true };
+  const quality = vi.fn();
+  const prepare = vi.spyOn(production, 'exportMontage').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(ProduceStatus, {
+    target,
+    props: {
+      d1: false,
+      d3: true,
+      problems: [],
+      reviewed: [{ n: 1, url: 'clip', report: { warnings: ['Durée'] } }],
+      onquality: quality,
+      children: createRawSnippet(() => ({ render: () => '<span></span>' })),
+    },
+  });
+  try {
+    const button = target.querySelector('[aria-haspopup="dialog"]');
+    expect(button.textContent).toContain('Vérifier 1 vidéo');
+    button.click();
+    expect(quality).toHaveBeenCalledOnce();
+    expect(prepare).not.toHaveBeenCalled();
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
   }
 });

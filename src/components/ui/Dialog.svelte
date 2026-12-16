@@ -8,6 +8,9 @@ const widths = {
   edit: 'max-w-[560px]',
   review: 'max-w-[640px]',
   archive: 'max-w-[680px]',
+  media: 'max-w-[520px]',
+  wide: 'max-w-[840px]',
+  comparison: 'max-w-[1040px]',
   gallery: 'max-w-[880px]',
 };
 let {

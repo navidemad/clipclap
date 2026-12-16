@@ -77,7 +77,7 @@ export async function parcours(page, photo) {
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
   await clic('Nouveau projet');
-  await clic('Importer un package');
+  await clic('Importer un film ou un package');
   await photo('I01', 'Import du texte', 'ImportDialog', '#importText');
   await page.locator('#importText').fill('La robe volée');
   await clic('Analyser le texte');
@@ -184,7 +184,7 @@ export async function parcours(page, photo) {
   await clic('Personnalisé');
   await photo('R03', 'Choix des modèles', 'SettingsView', page.getByText('Liste des modèles indisponible', { exact: true }));
   await page
-    .locator('input[accept=".clipclap,.studio-local"]')
+    .locator('input[accept=".clipclap,.studio-local,.studio"]')
     .setInputFiles({ name: 'exemple.clipclap', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
   await photo('R04', 'Sauvegarde illisible', 'StudioTransfer', 'dialog[open] [role=alert]');
   await fermer();

@@ -2,12 +2,13 @@
 import { checkTrack, defaultMix, type Mix } from '@/lib/mix';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
-import { fieldInline, hint } from './ui';
+import { dialogActions, fieldInline, hint } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 import FileButton from './ui/FileButton.svelte';
 
 let { demo = false }: { demo?: boolean } = $props();
-let dialog: HTMLDialogElement;
+let dialog = $state<HTMLDialogElement>();
 let draft = $state<Mix>({ ...defaultMix });
 let busy = $state(false);
 let track = $state<Blob>();
@@ -27,7 +28,7 @@ $effect(() => {
 async function open() {
   draft = { ...production.mix };
   error = '';
-  dialog.showModal();
+  dialog?.showModal();
   if (draft.music) {
     busy = true;
     try {
@@ -56,7 +57,7 @@ async function save() {
   if (busy) return;
   busy = true;
   try {
-    if (demo || (await production.setMix(draft, track))) dialog.close();
+    if (demo || (await production.setMix(draft, track))) dialog?.close();
     else error = 'Réglages non enregistrés. Vérifie la musique et l’espace disponible.';
   } finally {
     busy = false;
@@ -64,7 +65,7 @@ async function save() {
 }
 </script>
 <Button size="sm" aria-haspopup="dialog" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={open}>Musique et sous-titres</Button>
-<dialog bind:this={dialog} aria-label="Musique et sous-titres" class="m-auto w-full max-w-[800px] rounded-card bg-raised p-6 text-fg backdrop:bg-black/60"
+<Dialog width="wide" bind:element={dialog} aria-label="Musique et sous-titres"
   onclose={()=>{track=undefined;preview=''}} oncancel={e=>{if(busy)e.preventDefault()}}>
   <form class="grid grid-cols-[auto_1fr] items-center gap-6" onsubmit={e=>{e.preventDefault();save()}}>
     <PhonePreview width={250} mix={draft} subtitle="Tu croyais que j’allais abandonner ?">
@@ -107,10 +108,10 @@ async function save() {
       </fieldset>
       <p class={hint}>Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
       {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
-      <div class="flex justify-end gap-3">
-        <Button variant="ghost" disabled={busy} title={wait} onclick={()=>dialog.close()}>Annuler</Button>
+      <footer class={dialogActions}>
+        <Button disabled={busy} title={wait} onclick={()=>dialog?.close()}>Annuler</Button>
         <Button type="submit" variant="primary" disabled={busy} title={wait}>{busy?'Patiente…':'Enregistrer les réglages'}</Button>
-      </div>
+      </footer>
     </div>
   </form>
-</dialog>
+</Dialog>

@@ -49,7 +49,6 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const bun = (...args) => execFileSync('bun', args, { stdio: 'inherit' });
   console.time('CI du Studio');
   bun('install', '--frozen-lockfile');
-  bun('install', '--cwd', 'desktop', '--frozen-lockfile');
   bun('run', 'lint');
   bun('run', 'check');
   // Un environnement DOM par processus. Limiter la mémoire quand plusieurs worktrees tournent.

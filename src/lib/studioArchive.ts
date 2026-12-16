@@ -15,23 +15,27 @@ const formats = [format, 'studio-local/1'];
 export const BACKUP_EXT = '.clipclap';
 export const BACKUP_ACCEPT = '.clipclap,.studio-local';
 export const isBackup = (name: string) => /\.(?:clipclap|studio-local)$/i.test(name);
-const invalid = 'Sauvegarde incomplète ou illisible. Rien n’a été modifié. Choisis une autre copie du fichier.';
+const invalid = 'Sauvegarde incomplète ou illisible. Rien n’a été modifié.';
 type Progress = (percent: number) => void;
 
 // Empreinte de la suite ordonnée des empreintes de blocs. Même un gros MP4
 // ne demande que 8 Mio à la fois, sans conversion en texte.
-export async function digest(blob: Blob, progress?: Progress) {
+export async function digest(blob: Blob, progress?: Progress, signal?: AbortSignal) {
   const block = 8 * 1024 * 1024;
   const hashes = new Uint8Array(32 * Math.ceil(blob.size / block));
   for (let i = 0; i < blob.size; i += block) {
+    signal?.throwIfAborted();
     const bytes = await blob.slice(i, i + block).arrayBuffer();
     hashes.set(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (32 * i) / block);
     progress?.(Math.round((100 * (i + bytes.byteLength)) / blob.size));
   }
-  return new Uint8Array(await crypto.subtle.digest('SHA-256', hashes));
+  signal?.throwIfAborted();
+  const result = await crypto.subtle.digest('SHA-256', hashes);
+  signal?.throwIfAborted();
+  return new Uint8Array(result);
 }
 
-export async function packStudio(copy: StudioCopy, progress?: Progress) {
+export async function packStudio(copy: StudioCopy, progress?: Progress, signal?: AbortSignal) {
   const parts: Blob[] = [];
   const index = copy.rows.map(([store, key, value]) => {
     const data = store === 'media' ? value : new Blob([JSON.stringify(value)]);
@@ -45,7 +49,7 @@ export async function packStudio(copy: StudioCopy, progress?: Progress) {
   const length = new DataView(new ArrayBuffer(4));
   length.setUint32(0, header.size);
   const payload = new Blob([length, header, ...parts]);
-  return new Blob([await digest(payload, progress), payload], { type: 'application/octet-stream' });
+  return new Blob([await digest(payload, progress, signal), payload], { type: 'application/octet-stream' });
 }
 
 function parse(text: string) {
@@ -104,13 +108,13 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
   return value;
 }
 
-export async function unpackStudio(file: Blob, progress?: Progress): Promise<StudioCopy> {
+export async function unpackStudio(file: Blob, progress?: Progress, signal?: AbortSignal): Promise<StudioCopy> {
   const prefix = await file.slice(0, 36).arrayBuffer();
   if (prefix.byteLength !== 36) throw new Error(invalid);
   const length = new DataView(prefix).getUint32(32);
   let offset = 36 + length;
   if (length > 16 * 1024 * 1024 || offset > file.size) throw new Error(invalid);
-  const actual = await digest(file.slice(32), progress);
+  const actual = await digest(file.slice(32), progress, signal);
   if (actual.some((byte, i) => byte !== new Uint8Array(prefix)[i])) throw new Error(invalid);
   const header = parse(await file.slice(36, offset).text());
   if (!formats.includes(header.format)) throw new Error('Format inconnu. Mets à jour le studio et choisis une sauvegarde complète.');
@@ -130,6 +134,7 @@ export async function unpackStudio(file: Blob, progress?: Progress): Promise<Stu
   const rows: StudioRow[] = [];
   const seen = new Set<string>();
   for (const { store, key, size, type, file: meta } of index) {
+    signal?.throwIfAborted();
     const id = `${store}:${key}`;
     if (
       typeof key !== 'string' ||
@@ -148,6 +153,7 @@ export async function unpackStudio(file: Blob, progress?: Progress): Promise<Stu
     rows.push([store, key, store === 'media' ? media : portable(store, key, parse(await part.text()))]);
     offset += size;
   }
+  signal?.throwIfAborted();
   if (offset !== file.size) throw new Error(invalid);
   return { rows, local, folder };
 }

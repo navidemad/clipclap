@@ -66,14 +66,14 @@ test('aucun import ne peut partir avant l’ouverture de la base de projets', as
     while (!w.startDB) await new Promise((r) => setTimeout(r, 20));
   });
   await page.getByText('Ouverture des projets…').waitFor();
-  assert.equal(await page.getByText('Importer un package', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Importer un film ou un package', { exact: true }).count(), 0);
   await win.evaluate((w) => w.startDB(true));
   await importFilm(page, film);
 });
 
 test('l’import se ferme au clavier, par la croix et au clic extérieur sans conserver le texte abandonné', async (page) => {
-  const open = page.getByRole('button', { name: 'Importer un package', exact: true });
-  const modal = page.getByRole('dialog', { name: 'Importer un package' });
+  const open = page.getByRole('button', { name: 'Importer un film ou un package', exact: true });
+  const modal = page.getByRole('dialog', { name: 'Importer un film ou un package' });
   for (const method of ['escape', 'croix', 'voile']) {
     await open.click();
     const text = modal.locator('textarea');
@@ -99,7 +99,7 @@ test('un fichier déposé sur la page reste modifiable, même après un refus', 
       },
       [event, name, type],
     );
-  assert.equal(await page.getByRole('button', { name: 'Importer un package', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Importer un film ou un package', exact: true }).count(), 1);
   await drag('dragenter', 'video.mp4', 'video/mp4');
   assert.equal(await overlay.count(), 0);
   await drag('dragenter', 'film.html', 'text/html');
@@ -128,7 +128,7 @@ test('un fichier déposé sur la page reste modifiable, même après un refus', 
 });
 
 test('la fin de lecture d’un ancien fichier ne remplace pas une correction plus récente', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   await page.evaluate(() => {
     File.prototype.text = () =>
       new Promise((resolve) => {
@@ -145,7 +145,7 @@ test('la fin de lecture d’un ancien fichier ne remplace pas une correction plu
 });
 
 test('une écriture refusée conserve le package pour un nouvel essai sans double import', async (page, _downloads, app) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   await page.locator('#importText').fill(film);
   await page.getByText('Analyser le texte').click();
   const win = await app.browserWindow(page);
@@ -168,7 +168,7 @@ test('une écriture refusée conserve le package pour un nouvel essai sans doubl
 });
 
 test('coller une correction au milieu du package conserve le reste du texte', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   const field = page.locator('#importText');
   await field.fill(film);
   const nativePaste = await field.evaluate((input) => {
@@ -185,7 +185,7 @@ test('coller une correction au milieu du package conserve le reste du texte', as
 });
 
 async function importFilm(page, text) {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   await page.locator('#importText').fill(text);
   await page.getByText('Analyser le texte').click();
   await page.getByText('Importer ce package').click();
@@ -323,7 +323,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   });
   await page.reload();
   assert.match(await page.getByRole('alert').innerText(), /autre fenêtre/);
-  assert.equal(await page.getByText('Importer un package', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Importer un film ou un package', { exact: true }).count(), 0);
   await other.close();
   await page.reload();
   await page.locator('nav[aria-label=Projets] [data-project]').click();
@@ -375,7 +375,7 @@ test('le Studio conserve uniquement la référence du dossier choisi et refuse u
   assert.deepEqual(await readFile(resolve(dossierFilm, 'A/image.png')), Buffer.from([1, 2, 3]));
   await page.reload();
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-  assert.match(await page.getByLabel('Chemin du film').inputValue(), /^Mes films\//);
+  assert.match(await page.getByLabel('Exemple de chemin pour un film', { exact: true }).inputValue(), /^Mes films\//);
   await page.getByRole('button', { name: 'Revenir à Téléchargements' }).click();
   await page.getByRole('button', { name: 'Revenir à Téléchargements' }).waitFor({ state: 'hidden' });
   await assert.rejects(
@@ -446,7 +446,7 @@ test('la lecture se poursuit entre deux clips consécutifs même si le premier l
 });
 
 test('un film à une scène reste au singulier de l’import à la frise', async (page) => {
-  await page.getByText('Importer un package', { exact: true }).first().click();
+  await page.getByText('Importer un film ou un package', { exact: true }).first().click();
   await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/claude-decembre.html');
   const confirm = page.getByText('Importer ce package');
   await confirm.waitFor();
@@ -572,6 +572,19 @@ test('à 1180 px les actions restent dans leur carte et le menu de scène reste 
   const more = await mini.locator('summary').boundingBox();
   assert.ok(more.x + more.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
   const strip = page.getByRole('group', { name: 'Frise du film' });
+  const first = strip.getByRole('button').first();
+  await first.focus();
+  await page.keyboard.press('End');
+  assert.equal(await strip.getByRole('button').last().getAttribute('aria-pressed'), 'true');
+  await page.keyboard.press('Tab');
+  assert.ok(await strip.evaluate((el) => !el.contains(document.activeElement)));
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(
+    await strip
+      .getByRole('button')
+      .last()
+      .evaluate((el) => el === document.activeElement),
+  );
   assert.ok(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth), 'les trois scènes tiennent côte à côte');
 });
 
@@ -672,8 +685,11 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     .first()
     .waitFor();
   const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
-  await page.getByText('Importer un package', { exact: true }).first().click();
-  await page.locator('dialog[open] input[type=file]').setInputFiles(resolve(downloads, file));
+  // Même depuis les réglages, un film isolé reste une copie à confirmer, sans remplacer le studio.
+  await page.getByText('Réglages', { exact: true }).click();
+  await page.locator('input[accept=".clipclap,.studio-local,.studio"]').setInputFiles(resolve(downloads, file));
+  await page.getByText('Restaurer une copie', { exact: true }).waitFor();
+  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
   await page.getByText('Restaurer une copie', { exact: true }).click();
   await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor();
   const restored = await page.evaluate(async () => {
@@ -713,7 +729,7 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
 });
 test('les délais restent en minutes et le choix des planches survit au rechargement', async (page) => {
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-  const path = page.getByLabel('Chemin du film');
+  const path = page.getByLabel('Exemple de chemin pour un film', { exact: true });
   assert.equal(await path.inputValue(), 'Téléchargements/Studio/<titre du film>');
   assert.equal(await path.isEditable(), false);
   const image = page.getByRole('spinbutton', { name: /Délai par image en minutes/ });
@@ -735,7 +751,7 @@ test('les délais restent en minutes et le choix des planches survit au recharge
   assert.equal(await raccord.isChecked(), false);
   await page.locator('summary').filter({ hasText: 'Avancé' }).press('Enter');
   assert.equal(await page.locator('#sRules').count(), 0);
-  assert.ok(await page.getByLabel(/Message envoyé à Grok pour chaque scène/).isVisible());
+  assert.ok(await page.getByRole('textbox', { name: 'Message envoyé à Grok pour chaque scène', exact: true }).isVisible());
   // L'application ne doit pas obtenir d'accès direct aux sites des agents.
   assert.deepEqual(await page.evaluate(() => Object.keys(window.studio.liaison)), ['demander']);
   const violation = await page.evaluate(async () => {
@@ -801,18 +817,23 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   const archive = await saveStudio(page, downloads);
   // Un fichier tronqué ne doit ni écraser le film ni obliger à quitter le dialogue pour reprendre.
   await page
-    .locator('input[accept=".clipclap,.studio-local"]')
+    .locator('input[accept=".clipclap,.studio-local,.studio"]')
     .setInputFiles({ name: 'cassé.studio-local', mimeType: 'application/octet-stream', buffer: Buffer.from('x') });
   const dialog = page.getByRole('dialog', { name: 'Sauvegarde illisible' });
   await dialog.getByRole('alert').waitFor();
   assert.match(await dialog.innerText(), /cassé\.studio-local/);
-  assert.match(await dialog.innerText(), /Importer un package/);
+  assert.match(await dialog.innerText(), /films .studio/);
   const next = page.waitForEvent('filechooser');
   await dialog.getByRole('button', { name: 'Choisir un autre fichier' }).click();
   await (await next).setFiles(archive);
   await page.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
   await page.getByText(/réservée à une installation vide/).waitFor();
   assert.doesNotMatch(await page.getByRole('dialog').innerText(), /cassé\.studio-local/);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Importer un film ou un package', exact: true }).click();
+  await page.locator('dialog[open] input[type=file]').setInputFiles(archive);
+  await page.getByText(/réservée à une installation vide/).waitFor();
+  assert.equal(await page.locator('dialog[open]').count(), 1);
   assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
 });
@@ -871,7 +892,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
     assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
-    const picker = fresh.locator('input[accept=".clipclap,.studio-local"]');
+    const picker = fresh.locator('input[accept=".clipclap,.studio-local,.studio"]');
     await picker.setInputFiles(archive);
     await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
     const restore = fresh.getByText('Restaurer tout le studio');
@@ -911,7 +932,10 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     assert.deepEqual(await studioData(page), source);
     await fresh.reload();
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
-    assert.equal(await fresh.getByLabel('Chemin du film').inputValue(), 'Téléchargements/Travail/<titre du film>');
+    assert.equal(
+      await fresh.getByLabel('Exemple de chemin pour un film', { exact: true }).inputValue(),
+      'Téléchargements/Travail/<titre du film>',
+    );
     assert.equal(await fresh.getByText(/Studio restauré/).count(), 0);
   } finally {
     await app.close();
@@ -946,7 +970,7 @@ test('le tiroir suit la poignée, revient après une hésitation et se ferme apr
 });
 
 test('la touche Entrée ouvre directement l’import et le mouvement réduit conserve seulement le fondu', async (page) => {
-  const button = page.getByRole('button', { name: 'Importer un package', exact: true });
+  const button = page.getByRole('button', { name: 'Importer un film ou un package', exact: true });
   const modal = page.getByRole('dialog');
   await button.press('Enter');
   assert.equal(await modal.evaluate((el) => el.getAnimations().length), 0);
@@ -1365,7 +1389,7 @@ test('le personnage par défaut laisse la demande à portée de clavier, les aut
   assert.equal(await choices.nth(1).getAttribute('aria-pressed'), 'true');
 });
 
-test('une copie vidéo absente laisse les trois issues visibles sans renvoyer de demande', async (page) => {
+test('une copie vidéo absente laisse la relance payante au second plan sans renvoyer de demande', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
   await page.evaluate(async () => {
@@ -1384,7 +1408,10 @@ test('une copie vidéo absente laisse les trois issues visibles sans renvoyer de
   await page.getByRole('button', { name: /^Récupérer : Vidéo/ }).click();
   await page.getByRole('button', { name: /^Réessayer la récupération/ }).waitFor();
   await page.getByRole('button', { name: 'Ajouter le fichier à la main' }).waitFor();
-  await page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ }).click();
+  const paid = page.getByRole('button', { name: /Nouvelle vidéo · 1 génération/ });
+  assert.equal(await paid.isVisible(), false);
+  await page.getByText('Créer une autre vidéo · 1 génération de plus').click();
+  await paid.click();
   await page.getByRole('dialog', { name: 'Nouvelle génération' }).waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'grok', collect: 'initiale' }]);
@@ -1418,4 +1445,89 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
   await panel.getByRole('button', { name: 'Vérifier Codex' }).click();
   await panel.getByRole('button', { name: /Réessayer/ }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex', check: true }]);
+});
+
+test('une vidéo sans copie ne bloque plus les images après abandon explicite, sans achat automatique', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'mini']) await window.seed('media', id + ':' + key, blob);
+    await window.seed('state', id, {
+      jobs: { 'vid:2': { st: 'err', pendingResult: true, request: { id: 'initiale' }, sent: 123, collectionFailed: true } },
+    });
+    window.envois = [];
+    window.simuler = (q) => window.envois.push(q);
+  });
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  const top = page.getByRole('region', { name: 'Avancement' });
+  await top.getByText('Image de départ, scène 3', { exact: true }).waitFor();
+  const shortcut = page.locator('#detail').getByRole('button', { name: /Voir la récupération/ });
+  await shortcut.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'recover-vid:2');
+  const choose = page.waitForEvent('filechooser');
+  await page
+    .locator('#detail')
+    .getByRole('button', { name: /Ajouter un fichier.*Vidéo/ })
+    .click();
+  const picker = await choose;
+  assert.equal(await picker.element().getAttribute('accept'), 'video/*');
+  await picker.setFiles([]);
+  await top.getByText('Voir l’image à ajouter').click();
+  await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:3');
+  await top.getByText('Terminer les images').click();
+  const resume = top.getByRole('button', { name: 'Abandonner la demande pour créer l’image' });
+  await resume.click();
+  await page.keyboard.press('Escape');
+  await top.getByText('Réessayer la récupération').waitFor();
+  await resume.click();
+  await page.getByRole('button', { name: 'Abandonner et voir l’image' }).click();
+  await page.waitForFunction(() => document.activeElement?.id === 'action-img:3');
+  await top.getByText('Générer les images et la miniature').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), []);
+});
+
+test('un délai vidéo hors limites garde le dernier réglage valide, même en enregistrant une image', async (page) => {
+  await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  const video = page.locator('#delay-video');
+  await video.fill('24');
+  await video.press('Tab');
+  for (const value of ['', '0', '61', '3.5']) {
+    await video.fill(value);
+    await video.press('Tab');
+    assert.equal(await video.getAttribute('aria-invalid'), 'true');
+    assert.match(await page.locator('#delay-video-hint').innerText(), /24 min/);
+  }
+  await page.locator('#delay-image').fill('12');
+  await page.locator('#delay-image').press('Tab');
+  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings?.imgTimeout === 12);
+  assert.equal(await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings.botTimeout), 24);
+});
+
+test('arrêter la vérification d’une archive laisse le film intact et permet de réessayer', async (page, downloads) => {
+  await importFilm(page, film);
+  const archive = await saveStudio(page, downloads);
+  // Retenir le premier calcul pour essayer le bouton même sur un petit film.
+  await page.evaluate(() => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = (...args) => {
+      crypto.subtle.digest = digest;
+      return new Promise((resolve) => {
+        window.continuer = () => resolve(digest(...args));
+      });
+    };
+  });
+  const picker = page.locator('input[accept=".clipclap,.studio-local,.studio"]');
+  await picker.setInputFiles(archive);
+  await page.waitForFunction(() => !!window.continuer);
+  const dialog = page.getByRole('dialog');
+  assert.doesNotMatch(await dialog.getByRole('status').innerText(), /%/);
+  await dialog.getByRole('button', { name: 'Arrêter' }).click();
+  await page.evaluate(() => window.continuer());
+  await dialog.getByText(/Opération arrêtée/).waitFor();
+  assert.equal(await dialog.getByText('Restaurer tout le studio').count(), 0);
+  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
+  await picker.setInputFiles(archive);
+  await dialog.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
 });

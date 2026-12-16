@@ -49,3 +49,18 @@ test.each(['croix', 'Échap', 'voile'])('fermer par %s abandonne la saisie sans 
   expect(dialog.open).toBe(false);
   expect(onimport).not.toHaveBeenCalled();
 });
+
+test('une sauvegarde complète déposée dans l’import rejoint la vérification du Studio sans créer de film', async () => {
+  const target = document.createElement('div');
+  document.body.append(target);
+  const onstudio = vi.fn().mockResolvedValue(undefined);
+  app = mount(ImportDialog, { target, props: { open: true, onimport, onstudio } });
+  await tick();
+  const file = new File(['archive'], 'Sauvegarde.STUDIO-LOCAL');
+  const drop = Object.assign(new Event('drop', { cancelable: true, bubbles: true }), { dataTransfer: { files: [file] } });
+  target.querySelector('textarea')?.dispatchEvent(drop);
+  await tick();
+  expect(onstudio).toHaveBeenCalledExactlyOnceWith(file);
+  expect(target.querySelector('dialog')?.open).toBe(false);
+  expect(onimport).not.toHaveBeenCalled();
+});

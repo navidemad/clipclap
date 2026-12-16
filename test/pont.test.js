@@ -135,3 +135,18 @@ describe('liaison locale', () => {
     expect(liaison.postes).toEqual([]);
   });
 });
+
+test('arrêter pendant le dernier bloc annule le fichier temporaire au lieu de publier une sauvegarde', async () => {
+  const { pont, appels } = fauxPont();
+  const controller = new AbortController();
+  const finalize = vi.fn();
+  pont.telechargements.bloc = async () => controller.abort();
+  await expect(
+    enregistrer(new Blob(['film']), 'copie.clipclap', 'uniquify', undefined, pont, {
+      signal: controller.signal,
+      finalize,
+    }),
+  ).rejects.toMatchObject({ name: 'AbortError' });
+  expect(appels.at(-1)).toEqual(['annuler', 'transfert']);
+  expect(finalize).not.toHaveBeenCalled();
+});
