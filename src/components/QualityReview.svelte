@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tick } from 'svelte';
 import type { Dialogues } from '@/lib/dialogues.svelte';
-import type { Reviewed } from '@/lib/quality';
+import { qualitySummary, type Reviewed } from '@/lib/quality';
 import GenerationDialog from './GenerationDialog.svelte';
 import { segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
@@ -27,8 +27,7 @@ const spoken = $derived(clips.filter((c) => c.line && c.url));
 const playable = $derived(spoken.filter((c) => !c.report?.noAudioTrack));
 const pendingLines = $derived(playable.filter((c) => !c.dialogue));
 const joins = $derived(tab === 'Raccords');
-const flagged = $derived(clips.filter((c) => c.report?.warnings.length).length);
-const pending = $derived(clips.filter((c) => c.url && !c.report).length);
+const { pending, flagged } = $derived(qualitySummary(clips));
 export function open() {
   dialog?.showModal();
 }
@@ -111,7 +110,7 @@ function go(n: number) {
               <button type="button" class="grid justify-items-center gap-2 rounded-md p-1 hover:bg-raised" onclick={()=>go(clip.n)}>
                 <span class="font-semibold">{j?'Début':'Fin'} · Scène {clip.n}</span>
                 {#if src}
-                  <img class="h-60 rounded-md" {src} alt="{j?'Début':'Fin'} de la scène {clip.n}" />
+                  <img class="h-60 rounded-md" {src} alt="" />
                 {:else}
                   <span class="self-center text-fg-muted">{!clip.url?'Vidéo manquante':clip.report?'Image indisponible':'Analyse en cours…'}</span>
                 {/if}

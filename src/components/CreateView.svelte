@@ -65,7 +65,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
       {:else}
         <div class="flex justify-center gap-6 text-sm font-semibold text-link">
           <button type="button" class="underline-offset-4 hover:underline" onclick={startText}>Partir d’une transcription</button>
-          <button type="button" class="underline-offset-4 hover:underline" onclick={onimport}>Importer un film ou un package</button>
+          <button type="button" class="underline-offset-4 hover:underline" onclick={onimport}>Importer un film ou un scénario IA</button>
         </div>
       {/if}
     </div>

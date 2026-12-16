@@ -2,7 +2,8 @@
 import type { ComponentProps, Snippet } from 'svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
-import { discardLabel, type problemGroups, recoveryLabel, remaining, verdict } from '@/lib/refs';
+import { qualitySummary } from '@/lib/quality';
+import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict } from '@/lib/refs';
 import { voiceSample } from '@/lib/voice';
 import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
@@ -80,7 +81,7 @@ const next = $derived.by(() => {
   if (d3 && montage) return { label: rendu?.film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
   if (d3) return { label: 'Préparer le montage', run: () => production.exportMontage(), n: 0 };
   if (has1 && !d1) return { label: 'Générer les planches', run: () => production.runStep(1), n: 1 };
-  if (!d2) return { label: 'Générer les images et la miniature', run: () => production.runStep(2), n: 2 };
+  if (!d2) return { label: imageBatchLabel(J, production.ready), run: () => production.runStep(2), n: 2 };
   if (needsApproval) return { label: 'Valider les images', run: () => production.approveImages(), n: 2 };
   return { label: 'Générer les vidéos', run: () => production.runStep(3), n: 3 };
 });
@@ -92,7 +93,7 @@ const retries = $derived(
 );
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
-const flagged = $derived(reviewed.filter((c) => c.report?.warnings.length).length);
+const { pending, flagged, total } = $derived(qualitySummary(reviewed));
 const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
 
@@ -102,7 +103,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
   <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
-        {#if flagged}{flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier. Tu peux monter malgré les alertes.{/if}
+        {#if pending}Analyse en cours · {total - pending} sur {total}{:else if flagged}{flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier. Tu peux monter malgré les alertes.{/if}
       {:else}{verdict(production.running, [], problems.length)}{/if}
     {/if}
   </p>
@@ -191,9 +192,12 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {/if}
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
+      {:else if d3 && pending}
+        <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
+        <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Voir le contrôle qualité</Button>
       {:else if d3 && flagged}
         <span class="text-sm text-fg-muted">Tu peux monter malgré les alertes.</span>
-        <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Contrôle qualité · {flagged} vidéo{flagged > 1 ? 's' : ''}</Button>
+        <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Contrôle qualité · {flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier</Button>
       {:else if d3 && left}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left}

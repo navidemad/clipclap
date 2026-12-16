@@ -321,3 +321,23 @@ test('un passage de Whisper reste près de la source même si son libellé ne co
     draft.reset();
   }
 });
+
+test('avant envoi le résumé rappelle la durée choisie et la présence d’une instruction libre', async () => {
+  draft.reset();
+  draft.d.transcript = 'Une clé';
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  try {
+    const link = target.querySelector('a[href="#adaptOptions"]');
+    expect(link.textContent).toContain('Ton et durée');
+    draft.d.options = ['longue'];
+    draft.d.changes = 'Au café';
+    await tick();
+    expect(link.textContent).toContain('90 à 110 s');
+    expect(link.textContent).toContain('Instruction ajoutée');
+    expect(target.querySelector('#adaptOptions')).toBeTruthy();
+  } finally {
+    await unmount(app);
+    draft.reset();
+  }
+});

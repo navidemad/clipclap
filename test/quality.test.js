@@ -30,3 +30,12 @@ test('une prise remplacée pendant le contrôle ne récupère pas les alertes du
     scan.mockRestore();
   }
 });
+
+test('un bilan sans alerte est provisoire tant que les vidéos reçues ne sont pas toutes analysées', () => {
+  const clips = [{ url: 'a' }, { url: 'b' }, { url: 'c' }, {}];
+  expect(checks.qualitySummary(clips)).toEqual({ pending: 3, flagged: 0, total: 3 });
+  clips[0].report = { warnings: ['Durée', 'Silence'] };
+  expect(checks.qualitySummary(clips)).toEqual({ pending: 2, flagged: 1, total: 3 });
+  clips[1].report = clips[2].report = { warnings: [] };
+  expect(checks.qualitySummary(clips)).toEqual({ pending: 0, flagged: 1, total: 3 });
+});

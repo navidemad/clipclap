@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import ProduceView from '../src/components/ProduceView.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import { production } from '../src/lib/production.svelte';
+import { filmLong } from './fixtures/film-long.mjs';
 import { fixture, parse } from './load';
 
 test('un résultat en attente se récupère sans nouvelle génération ni troisième alerte', async () => {
@@ -52,12 +53,15 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(panel.querySelector('button[aria-label="Voir · Planche de Inès"]')).toBeTruthy();
     expect(retry).not.toHaveBeenCalled();
     expect(panel.querySelectorAll('li')).toHaveLength(2);
-    // Le remède doit exister sur la ligne elle-même, sans détour par la scène.
+    // Le bandeau traite déjà cette demande. La ligne garde la navigation et les autres récupérations.
+    expect(panel.querySelector('button[aria-label^="Récupérer"]')).toBeNull();
+    expect(panel.querySelector('button[aria-label="Voir · Planche de Maëlle"]')).toBeTruthy();
+    production.state.jobs['char:INES'] = { st: 'err', pendingResult: true, request: { id: 'autre' } };
+    await tick();
     collect.mockClear();
-    const row = panel.querySelector('li button[aria-label^="Récupérer"]');
-    row.click();
-    expect(collect).toHaveBeenCalledExactlyOnceWith(id);
-    expect(retry).not.toHaveBeenCalled();
+    panel.querySelector('button[aria-label^="Récupérer"]').click();
+    expect(collect).toHaveBeenCalledExactlyOnceWith('char:INES');
+    production.state.jobs['char:INES'] = { st: 'err', err: 'Page introuvable' };
     expect(panel.querySelector('summary').textContent).toContain('À régler (2)');
     delete production.state.jobs[id];
     await tick();
@@ -209,6 +213,33 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
   }
 });
 
+test('la première alerte ne doit pas faire passer une analyse en cours pour le bilan final', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.buildJobs();
+  const target = document.createElement('div');
+  const app = mount(ProduceStatus, {
+    target,
+    props: {
+      d1: true,
+      d3: true,
+      problems: [],
+      reviewed: [
+        { n: 1, url: 'clip', report: { warnings: ['Durée'] } },
+        { n: 2, url: 'suite' },
+        { n: 3, url: 'fin' },
+      ],
+      children: createRawSnippet(() => ({ render: () => '<span></span>' })),
+    },
+  });
+  try {
+    expect(target.querySelector('[role=status]').textContent).toContain('Analyse en cours · 1 sur 3');
+    expect(target.querySelector('[role=status]').nextElementSibling.textContent).toContain('Analyse en cours · 1 sur 3');
+    expect(target.textContent).not.toContain('1 vidéo à vérifier');
+  } finally {
+    await unmount(app);
+  }
+});
+
 test('une alerte de montage mène au contrôle sans lancer le montage', async () => {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.state = { jobs: {} };
@@ -231,7 +262,7 @@ test('une alerte de montage mène au contrôle sans lancer le montage', async ()
   try {
     const button = target.querySelector('[aria-haspopup="dialog"]');
     expect(target.textContent).toContain('Tu peux monter malgré les alertes');
-    expect(button.textContent).toContain('Contrôle qualité · 1 vidéo');
+    expect(button.textContent).toContain('Contrôle qualité · 1 vidéo à vérifier');
     button.click();
     expect(quality).toHaveBeenCalledOnce();
     expect(prepare).not.toHaveBeenCalled();
@@ -263,5 +294,39 @@ test('le titre de la première section dit si un geste est attendu, s’il faut 
     expect(await title([])).toBe('Suivi de la production');
   } finally {
     production.running = false;
+  }
+});
+
+test('réparer la scène 9 ne lance pas les douze images et la miniature du lot', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(filmLong(fixture('conforme'))));
+  production.state = { jobs: { 'img:9': { st: 'err', err: 'Image non reçue.' } } };
+  production.buildJobs();
+  production.ready = { 'char:MAELLE': true, 'char:INES': true };
+  const one = vi.spyOn(production, 'runOne').mockResolvedValue();
+  const batch = vi.spyOn(production, 'runStep').mockResolvedValue();
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  try {
+    await tick();
+    const top = target.querySelector('[aria-label="Avancement"]');
+    const retry = top.querySelector('[aria-label="À régler"] button');
+    expect(retry.textContent).toContain('Réessayer l’image 9');
+    retry.click();
+    expect(one).toHaveBeenCalledExactlyOnceWith('img:9');
+    expect(batch).not.toHaveBeenCalled();
+    const group = top.querySelector('button[aria-describedby="stepRetry"]');
+    expect(group.textContent).toContain('Générer 12 images et la miniature');
+    group.click();
+    expect(batch).toHaveBeenCalledExactlyOnceWith(2);
+    expect(one).toHaveBeenCalledOnce();
+    production.ready = { ...production.ready, mini: true, 'scene:2': true };
+    await tick();
+    expect(group.textContent.trim()).toBe('Générer 11 images');
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
   }
 });
