@@ -1,0 +1,128 @@
+// @vitest-environment node
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, test } from 'vitest';
+import { Base } from '../desktop/src/moteur/base';
+import { Bibliotheque } from '../desktop/src/moteur/bibliotheque';
+import { BLOC } from '../desktop/src/moteur/originaux';
+
+let dossier, base, b;
+function ouvrir() {
+  base = new Base(join(dossier, 'studio.sqlite'));
+  b = new Bibliotheque(base, dossier);
+}
+beforeEach(() => {
+  dossier = mkdtempSync(join(tmpdir(), 'studio-bibliotheque-'));
+  ouvrir();
+});
+afterEach(() => {
+  b.fichiers.annulerTout();
+  base.sql.close();
+  rmSync(dossier, { recursive: true, force: true });
+});
+
+const film = (id) => ['pkgs', id, JSON.stringify({ id, title: 'Même film' })];
+const etat = ['state', 'a', JSON.stringify({ jobs: { scene: { request: { id: 'incertaine' } } } })];
+const contenu = Buffer.alloc(BLOC + 129, 4);
+const hash = (v) => createHash('sha256').update(v).digest();
+const media = {
+  id: hash(Buffer.concat([hash(contenu.subarray(0, BLOC)), hash(contenu.subarray(BLOC))])).toString('hex'),
+  taille: contenu.length,
+  type: 'video/mp4',
+  nom: 'extrait.mp4',
+  modifie: 12,
+};
+const lignes = [film('a'), film('ab'), etat, ['media', 'a:video:1', media], ['media', 'ab:video:1', media]];
+function copier() {
+  const id = b.fichiers.ouvrir(media);
+  b.fichiers.bloc(id, contenu.subarray(0, BLOC));
+  b.fichiers.bloc(id, contenu.subarray(BLOC));
+  b.fichiers.terminer(id);
+}
+
+test('interrompre avant ou après le renommage ne publie jamais un film incomplet et ne duplique pas les prises', () => {
+  expect(b.preparer(lignes)).toEqual([media.id]);
+  const cle = b.fichiers.ouvrir(media);
+  b.fichiers.bloc(cle, contenu.subarray(0, BLOC));
+  expect(() => b.valider(lignes, 'migration')).toThrow(/manquante/);
+  b.fichiers.annulerTout();
+  writeFileSync(join(dossier, 'originaux', cle + '.part'), contenu.subarray(0, BLOC));
+  base.sql.close();
+  ouvrir();
+  expect(b.active()).toBe(false);
+  expect(readdirSync(join(dossier, 'originaux'))).toEqual([]);
+  copier();
+  base.sql.close();
+  ouvrir();
+  expect(b.preparer(lignes)).toEqual([]);
+  expect(() => b.valider([...lignes.slice(0, 4), ['media', 'autre', media]], 'migration')).toThrow(/Inventaire/);
+  expect(b.active()).toBe(false);
+  b.valider(lignes, 'migration');
+  base.sql.close();
+  ouvrir();
+  expect(b.active()).toBe(true);
+  expect(() => b.valider(lignes, 'migration')).toThrow();
+  expect(() => b.preparer(lignes)).toThrow();
+  expect(b.lire('state', 'a')).toBe(etat[2]);
+  expect(b.lire('media', 'a:video:1')).toEqual(media);
+  expect(b.cles('pkgs')).toEqual(['a', 'ab']);
+  expect(readFileSync(join(dossier, 'originaux', media.id)).equals(contenu)).toBe(true);
+  b.supprimer('pkg:a');
+  expect(b.cles('pkgs')).toEqual(['ab']);
+  expect(b.cles('media')).toEqual(['ab:video:1']);
+  expect(b.lire('state', 'a')).toBeUndefined();
+});
+
+test('la référence de la prise précédente et son état restent ensemble en cas de panne ou de restauration concurrente', () => {
+  b.preparer(lignes);
+  copier();
+  b.valider(lignes, 'migration');
+  const avant = b.instantane();
+  expect(() =>
+    b.valider(
+      [
+        ['state', 'a', 'null'],
+        ['media', 'a:video:1', { ...media, id: '1'.repeat(64) }],
+      ],
+      'save',
+      ['a:video:1'],
+    ),
+  ).toThrow();
+  expect(() => b.valider([film('b')], 'restore')).toThrow(/vide/);
+  expect(b.instantane()).toEqual(avant);
+});
+
+test('manque de place, jeton périmé, mauvais contenu et chemin fourni par la page sont refusés avant la bascule', () => {
+  expect(() => b.preparer([['media', 'x', { ...media, taille: Number.MAX_SAFE_INTEGER }]])).toThrow(/disque/);
+  expect(() => b.fichiers.ouvrir({ ...media, id: '../projet' })).toThrow();
+  const id = b.fichiers.ouvrir(media);
+  b.fichiers.bloc(id, Buffer.alloc(BLOC));
+  b.fichiers.bloc(id, contenu.subarray(BLOC));
+  expect(() => b.fichiers.terminer(id)).toThrow(/incomplète/);
+  expect(() => b.fichiers.bloc(id, Buffer.alloc(1))).toThrow();
+  expect(b.active()).toBe(false);
+  expect(readdirSync(join(dossier, 'originaux'))).toEqual([]);
+  copier();
+  writeFileSync(join(dossier, 'originaux', media.id), Buffer.alloc(media.taille));
+  expect(() => b.preparer(lignes)).toThrow(/endommagé/);
+});
+
+test.skipIf(process.platform === 'win32')('un lien glissé à la place du temporaire ne reçoit pas les images privées', () => {
+  const cle = b.fichiers.ouvrir(media);
+  const chemin = join(dossier, 'originaux', cle + '.part');
+  const autre = join(dossier, 'autre');
+  writeFileSync(autre, 'intact');
+  rmSync(chemin);
+  symlinkSync(autre, chemin);
+  expect(() => b.fichiers.bloc(cle, contenu.subarray(0, 20))).toThrow();
+  expect(readFileSync(autre, 'utf8')).toBe('intact');
+});
+test('après bascule, une base disparue ne réimporte pas silencieusement les vieux projets', () => {
+  b.preparer([]);
+  b.valider([], 'migration');
+  base.sql.close();
+  rmSync(join(dossier, 'studio.sqlite'));
+  expect(ouvrir).toThrow(/Base de projets absente/);
+});
