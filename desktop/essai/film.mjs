@@ -75,12 +75,14 @@ try {
     .click();
   await bouton('Générer les planches').click();
   await bouton('Générer 3 images et la miniature').click();
+  await bouton('Confirmer les 4 générations').click();
   await bouton('Valider les images').waitFor({ timeout: 60000 });
   assert.ok(commandes().some((c) => c.id === premier && c.phase === 'lecture'));
   assert.ok(!commandes().some((c) => c.agent === 'grok'));
   assert.equal(await bouton('Générer les vidéos').count(), 0);
   await bouton('Valider les images').click();
   await bouton('Générer les vidéos').click();
+  await bouton('Confirmer les 3 générations').click();
   await bouton('Créer le MP4').waitFor({ timeout: 60000 });
   await bouton('Créer le MP4').click();
   await bouton('Regarder le film').waitFor({ timeout: 90000 });
