@@ -1,3 +1,4 @@
+// Les anciens échanges gardent leur auteur. Les nouvelles demandes passent toutes par Codex.
 export type Writer = 'claude' | 'chatgpt';
 export const writerName = (writer: Writer) => (writer === 'chatgpt' ? 'ChatGPT' : 'Claude');
 export const steps = [
@@ -13,11 +14,7 @@ export const profiles = {
   custom: 'Personnalisé',
 };
 type Choice = { model: string; effort: string };
-const writerAgent = (writer: Writer) => (writer === 'chatgpt' ? 'codex-text' : 'claude');
 export interface Settings {
-  adaptationWriter: Writer;
-  packageWriter: Writer;
-  changeWriter: Writer | 'same';
   profile: keyof typeof profiles;
   writingChoices: Record<string, Choice>;
   botTemplate: string;
@@ -30,9 +27,6 @@ export interface Settings {
 const OLD_TPL =
   "Crée une vidéo à partir de l'image jointe, qui est la toute première image de la vidéo. Durée : {duree} secondes. Format vertical 9:16, 720p. Dialogues en français, prononciation naturelle. Suis exactement le prompt ci-dessous.\n\n{prompt}";
 export const DEF: Settings = {
-  adaptationWriter: 'claude',
-  packageWriter: 'claude',
-  changeWriter: 'same',
   profile: 'balanced',
   writingChoices: {},
   botTemplate: 'Scène {scene} — durée {duree} s\n\n{prompt}',
@@ -54,13 +48,7 @@ export function delayMinutes(key: Delay, value = settings[key]) {
   const { min, max } = key === 'imgTimeout' ? delays[0] : delays[1];
   return Number.isInteger(value) && value >= min && value <= max ? value : DEF[key];
 }
-export function selectedWriter(step: Step) {
-  const value = settings[step];
-  return value === 'same' ? settings.adaptationWriter : value;
-}
-export const usesWriter = (writer: Writer) => steps.some(([step]) => selectedWriter(step) === writer);
-export const strictAgent = (writer: Writer) => (writer === 'claude' ? 'claude-write' : 'codex-write');
-const choiceKey = (step: Step) => `${step}:${selectedWriter(step)}`;
+const choiceKey = (step: Step) => `${step}:chatgpt`;
 export const choice = (step: Step): Choice => settings.writingChoices[choiceKey(step)] ?? { model: '', effort: '' };
 export function setChoice(step: Step, model: string, effort = '') {
   settings.writingChoices = { ...settings.writingChoices, [choiceKey(step)]: { model, effort } };
@@ -68,12 +56,11 @@ export function setChoice(step: Step, model: string, effort = '') {
 
 // Un instantané par tâche. Les suites du scénario doivent conserver les mêmes choix.
 export function writingTask(step: Step) {
-  const writer = selectedWriter(step);
   const profile = settings.profile;
-  const agent = profile === 'balanced' ? writerAgent(writer) : strictAgent(writer);
+  const agent = profile === 'balanced' ? 'codex-text' : 'codex-write';
   const target = profile === 'quality' ? 'high' : profile === 'eco' || step === 'changeWriter' ? 'low' : 'medium';
   const writing = profile === 'custom' ? { ...choice(step), target } : { target };
-  return { writer, agent, writing } as const;
+  return { writer: 'chatgpt', agent, writing } as const;
 }
 export type WritingTask = ReturnType<typeof writingTask>;
 
@@ -90,6 +77,9 @@ export async function loadSettings() {
   const o = await window.studio.stockage.lire('settings');
   const s = (o.settings || {}) as Partial<Settings> & Record<string, unknown>;
   for (const k of [
+    'adaptationWriter',
+    'packageWriter',
+    'changeWriter',
     'grokTab',
     'botRules',
     'retries',
@@ -108,21 +98,13 @@ export async function loadSettings() {
     delete s[k]; // theme : réglage retiré en 0.7 (sombre seul)
   Object.assign(settings, DEF, s);
   for (const { key } of delays) settings[key] = delayMinutes(key);
-  for (const key of ['adaptationWriter', 'packageWriter', 'changeWriter'] as const) {
-    if (settings[key] !== 'chatgpt' && settings[key] !== 'claude') {
-      if (key === 'changeWriter') settings.changeWriter = DEF.changeWriter;
-      else settings[key] = DEF[key];
-    }
-  }
   if (!Object.hasOwn(profiles, settings.profile)) settings.profile = DEF.profile;
   settings.writingChoices = {};
   for (const [step] of steps) {
-    for (const writer of ['claude', 'chatgpt']) {
-      const key = `${step}:${writer}`;
-      const item = s.writingChoices?.[key];
-      if (item && typeof item.model === 'string' && typeof item.effort === 'string') {
-        settings.writingChoices[key] = { model: item.model, effort: item.effort };
-      }
+    const key = choiceKey(step);
+    const item = s.writingChoices?.[key];
+    if (item && typeof item.model === 'string' && typeof item.effort === 'string') {
+      settings.writingChoices[key] = { model: item.model, effort: item.effort };
     }
   }
   if (settings.botTemplate === OLD_TPL || settings.botTemplate === '{prompt}' || !String(settings.botTemplate).trim())

@@ -188,7 +188,7 @@ test('les ajustements reprennent les images et le brief complet même après ré
   await draft.askChange('raccourcis');
   expect(acp).toHaveBeenCalledTimes(2);
   const [agent, action] = acp.mock.calls[1];
-  expect(agent).toBe('claude');
+  expect(agent).toBe('codex-text');
   for (const mot of ['règles du studio', 'indice final', 'proposition', 'raccourcis']) expect(action.text).toContain(mot);
   expect(action.images).toEqual(['data:image/jpeg;base64,QQ==']);
 });
@@ -232,9 +232,7 @@ test('une première écriture refusée permet de rattacher le brouillon à la li
     keys.mockImplementation(async () => []);
   }
 });
-test.each(['claude', 'chatgpt'])('reprendre un import de %s garde son origine sans nouvel envoi', async (writer) => {
-  const { settings } = await import('../src/lib/settings.svelte');
-  settings.packageWriter = writer;
+test('reprendre un import ChatGPT garde son origine sans nouvel envoi', async () => {
   chat();
   acp.mockResolvedValue(result);
   const { commit } = await import('../src/lib/db');
@@ -248,14 +246,13 @@ test.each(['claude', 'chatgpt'])('reprendre un import de %s garde son origine sa
     expect(await draft.generate()).toBe(false);
     expect(draft.d.phase).toBe('import');
   } finally {
-    settings.packageWriter = 'claude';
     put.mockImplementation(save);
     commit.mockClear();
   }
   await draft.open('a');
   expect(await draft.generate()).toBe(true);
   expect(records.get('statedraft:a').phase).toBe('done');
-  expect(records.get(`pkgs${p.pkg.id}`).origin).toBe(writer);
+  expect(records.get(`pkgs${p.pkg.id}`).origin).toBe('chatgpt');
   expect(acp).toHaveBeenCalledTimes(1);
 });
 test('des images décochées ne permettent pas un envoi sans source', async () => {
@@ -325,14 +322,13 @@ test('le rendu de Claude ne déclenche pas une seconde génération pour un pack
   expect(p.jobs.find((j) => j.id === 'img:1').refs).toEqual(['char:POIRE']);
 });
 
-test('les diagnostics vérifient les trois comptes via ACP sans ouvrir le moindre onglet', async () => {
+test('les diagnostics vérifient les deux comptes via ACP sans ouvrir le moindre onglet', async () => {
   acp.mockRejectedValueOnce(new Error('Quota épuisé'));
   await p.checkConnections();
-  expect(p.conn).toEqual({ gpt: 'bad', grok: 'ok', claude: 'ok' });
+  expect(p.conn).toEqual({ gpt: 'bad', grok: 'ok' });
   expect(acp.mock.calls.map(([agent, action]) => [agent, action])).toEqual([
-    ['codex', { check: true }],
+    ['codex-text', { check: true }],
     ['grok', { check: true }],
-    ['claude', { check: true }],
   ]);
 });
 
@@ -389,7 +385,7 @@ test('pendant un ajustement, le texte en cours reste hors du brouillon même si 
   expect(draft.d.turns).toHaveLength(1);
 });
 
-test('le style du brouillon remplace le type libre et suit la proposition dans les échanges avec Claude', async () => {
+test('le style du brouillon remplace le type libre et suit la proposition dans les échanges avec ChatGPT', async () => {
   Object.assign(draft.d, { transcript: 'On part ?', ctype: 'parfum humanoïde', styleId: 'dragons', changes: 'Dans un train' });
   await draft.save();
   const id = draft.d.id;
@@ -451,87 +447,55 @@ test('une réécriture sans scène reconnue compte dans les six relances et rest
   for (const retry of retries) expect(activity.entries.some((e) => e.text === `Package · ${retry}`)).toBe(true);
 });
 
-test.each([
-  ['chatgpt', 'claude'],
-  ['claude', 'chatgpt'],
-  ['chatgpt', 'chatgpt'],
-])('adaptation avec %s et package avec %s gardent le brief et la même IA jusqu’à la dernière suite', async (adaptation, bundle) => {
+test('Codex garde le brief depuis l’adaptation jusqu’à la dernière suite du scénario', async () => {
+  draft.d.transcript = 'Une clé';
+  draft.d.frames = [{ data: 'data:image/jpeg;base64,QQ==' }];
+  await draft.startAdaptation();
+  await draft.open(draft.d.id);
+  await draft.askChange('Une clé bleue');
+  expect(draft.d.turns.map((t) => t.who)).toEqual(['me', 'chatgpt', 'me', 'chatgpt']);
+  acp
+    .mockImplementationOnce(async () => {
+      return { data: fixture('coupe-partie1'), cut: true };
+    })
+    .mockResolvedValueOnce({ data: fixture('coupe-partie2'), cut: false });
+  expect(await draft.generate()).toBe(true);
+  expect(acp.mock.calls.map(([id]) => id)).toEqual(Array(4).fill('codex-text'));
+  const request = acp.mock.calls[2][1];
+  expect(request.images).toEqual(['data:image/jpeg;base64,QQ==']);
+  for (const word of ['Une clé bleue', 'proposition', 'règles du studio']) expect(request.text).toContain(word);
+  expect(records.get(`pkgs${p.pkg.id}`).origin).toBe('chatgpt');
+});
+
+test('une panne de ChatGPT ne transmet pas un ancien brouillon à Claude', async () => {
+  await p.checkConnections();
+  expect(acp.mock.calls.map(([agent, action]) => [agent, action])).toEqual([
+    ['codex-text', { check: true }],
+    ['grok', { check: true }],
+  ]);
+  chat();
+  acp.mockRejectedValue(new Error('quota'));
+  expect(await draft.askChange('bleu')).toBe(false);
+  expect(acp.mock.calls.map(([agent]) => agent)).toEqual(['codex-text', 'grok', 'codex-text']);
+  expect(draft.d.turns).toEqual([{ who: 'claude', text: 'proposition' }]);
+});
+
+test('les corrections peuvent changer de modèle et les suites gardent le modèle choisi au départ', async () => {
   const { settings, DEF } = await import('../src/lib/settings.svelte');
-  const agent = (writer) => (writer === 'chatgpt' ? 'codex-text' : 'claude');
-  try {
-    Object.assign(settings, { adaptationWriter: adaptation, packageWriter: bundle });
-    draft.d.transcript = 'Une clé';
-    draft.d.frames = [{ data: 'data:image/jpeg;base64,QQ==' }];
-    await draft.startAdaptation();
-    await draft.open(draft.d.id);
-    await draft.askChange('Une clé bleue');
-    expect(draft.d.turns.map((t) => t.who)).toEqual(['me', adaptation, 'me', adaptation]);
-    acp
-      .mockImplementationOnce(async () => {
-        settings.packageWriter = bundle === 'claude' ? 'chatgpt' : 'claude';
-        return { data: fixture('coupe-partie1'), cut: true };
-      })
-      .mockResolvedValueOnce({ data: fixture('coupe-partie2'), cut: false });
-    expect(await draft.generate()).toBe(true);
-    expect(acp.mock.calls.map(([id]) => id)).toEqual([agent(adaptation), agent(adaptation), agent(bundle), agent(bundle)]);
-    const request = acp.mock.calls[2][1];
-    expect(request.images).toEqual(['data:image/jpeg;base64,QQ==']);
-    for (const word of ['Une clé bleue', 'proposition', 'règles du studio']) expect(request.text).toContain(word);
-    expect(records.get(`pkgs${p.pkg.id}`).origin).toBe(bundle);
-  } finally {
-    Object.assign(settings, DEF);
-  }
-});
-
-test('sans abonnement Claude le diagnostic ne le lance pas et une panne de ChatGPT ne lui transmet rien', async () => {
-  const { settings, DEF } = await import('../src/lib/settings.svelte');
-  try {
-    Object.assign(settings, { adaptationWriter: 'chatgpt', packageWriter: 'chatgpt' });
-    await p.checkConnections();
-    expect(acp.mock.calls.map(([agent, action]) => [agent, action])).toEqual([
-      ['codex-text', { check: true }],
-      ['grok', { check: true }],
-    ]);
-    chat();
-    acp.mockRejectedValue(new Error('quota'));
-    expect(await draft.askChange('bleu')).toBe(false);
-    expect(acp.mock.calls.map(([agent]) => agent)).toEqual(['codex-text', 'grok', 'codex-text']);
-    expect(draft.d.turns).toEqual([{ who: 'claude', text: 'proposition' }]);
-  } finally {
-    Object.assign(settings, DEF);
-  }
-});
-
-test('une vérification des images encore en vol ne valide pas une ancienne liaison pour l’écriture', async () => {
-  const check = Promise.withResolvers();
-  acp.mockReturnValueOnce(check.promise);
-  const pending = p.checkConnections();
-  expect(p.conn.gpt).toBe('checking');
-  p.resetWriterChecks();
-  check.resolve({});
-  await pending;
-  expect(p.conn.gpt).toBe('unknown');
-  expect(acp).toHaveBeenCalledOnce();
-});
-
-test('les corrections peuvent changer d’IA et les suites gardent le modèle choisi au départ', async () => {
-  const { settings, DEF, usesWriter } = await import('../src/lib/settings.svelte');
   try {
     Object.assign(settings, {
       profile: 'custom',
-      changeWriter: 'chatgpt',
       writingChoices: {
         'changeWriter:chatgpt': { model: 'rapide', effort: 'low' },
-        'packageWriter:claude': { model: 'sonnet', effort: 'high' },
+        'packageWriter:chatgpt': { model: 'precis', effort: 'high' },
       },
     });
-    expect(usesWriter('chatgpt')).toBe(true);
     chat();
     await draft.askChange('Une clé bleue');
     expect(draft.lastWriter).toBe('chatgpt');
     acp
       .mockImplementationOnce(async () => {
-        settings.writingChoices['packageWriter:claude'].model = 'autre';
+        settings.writingChoices['packageWriter:chatgpt'].model = 'autre';
         settings.profile = 'eco';
         return { data: fixture('coupe-partie1'), cut: true };
       })
@@ -539,23 +503,22 @@ test('les corrections peuvent changer d’IA et les suites gardent le modèle ch
     expect(await draft.generate()).toBe(true);
     expect(acp.mock.calls.map(([agent, q]) => [agent, q.writing.model, q.writing.effort])).toEqual([
       ['codex-write', 'rapide', 'low'],
-      ['claude-write', 'sonnet', 'high'],
-      ['claude-write', 'sonnet', 'high'],
+      ['codex-write', 'precis', 'high'],
+      ['codex-write', 'precis', 'high'],
     ]);
   } finally {
     Object.assign(settings, DEF);
   }
 });
 
-test('les profils règlent chaque étape et retrouvent les choix propres à chaque IA', async () => {
+test('les profils règlent chaque étape et retrouvent les choix propres à chaque étape', async () => {
   const { settings, DEF, steps, setChoice, writingTask } = await import('../src/lib/settings.svelte');
   try {
     const targets = () => steps.map(([step]) => writingTask(step).writing.target);
     Object.assign(settings, DEF);
     expect(targets()).toEqual(['medium', 'low', 'medium']);
     settings.profile = 'custom';
-    setChoice('changeWriter', 'sonnet', 'high');
-    settings.adaptationWriter = 'chatgpt';
+    setChoice('packageWriter', 'precis', 'high');
     expect(writingTask('changeWriter')).toMatchObject({ agent: 'codex-write', writing: { model: '', effort: '' } });
     setChoice('changeWriter', 'autre', 'medium');
     settings.profile = 'eco';
@@ -564,8 +527,7 @@ test('les profils règlent chaque étape et retrouvent les choix propres à chaq
     settings.profile = 'quality';
     expect(targets()).toEqual(['high', 'high', 'high']);
     settings.profile = 'custom';
-    settings.adaptationWriter = 'claude';
-    expect(writingTask('changeWriter')).toMatchObject({ agent: 'claude-write', writing: { model: 'sonnet', effort: 'high' } });
+    expect(writingTask('packageWriter')).toMatchObject({ agent: 'codex-write', writing: { model: 'precis', effort: 'high' } });
   } finally {
     Object.assign(settings, DEF);
   }

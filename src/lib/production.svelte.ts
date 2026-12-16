@@ -20,7 +20,7 @@ import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliq
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
 import { accountError, projectStatus, refLabel } from './refs';
-import { delayMinutes, flushSettings, files as prompts, settings, usesWriter } from './settings.svelte';
+import { delayMinutes, flushSettings, files as prompts, settings } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
 import { cleanTitle, sceneCount } from './text';
@@ -117,7 +117,7 @@ class Production {
     current.stage = stage;
     this.logFilm(`${j.label} · ${stage}`);
   }
-  conn = $state<Record<Site, Conn>>({ claude: 'unknown', gpt: 'unknown', grok: 'unknown' });
+  conn = $state<Record<Site, Conn>>({ gpt: 'unknown', grok: 'unknown' });
   outDir = $state<Dossier | null>(null);
 
   get folder() {
@@ -420,33 +420,21 @@ class Production {
     const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => j.prompt) : `${m}\n\n${j.prompt}`;
     return [prompts.imagine, cast && `Personnages et voix du film\n${cast}`, scene].filter(Boolean).join('\n\n');
   }
-  private connectionRevision = 0;
-  // Un contrôle des images ne garantit pas que la liaison sait aussi écrire avec Codex.
-  resetWriterChecks() {
-    this.connectionRevision++;
-    if (this.conn.grok === 'checking') this.conn.grok = 'unknown';
-    this.conn.gpt = this.conn.claude = 'unknown';
-  }
   service(j: Job) {
     return siteName(j.lane);
   }
   private verifiedAt: Partial<Record<Site, number>> = {};
   async checkConnections(only?: Site) {
     if (Object.values(this.conn).includes('checking')) return;
-    const revision = ++this.connectionRevision;
-    for (const site of ['gpt', 'grok', 'claude'] as const) {
-      if (revision !== this.connectionRevision) return;
-      if (only ? site !== only : site === 'claude' && !usesWriter('claude')) continue;
+    for (const site of ['gpt', 'grok'] as const) {
+      if (only && site !== only) continue;
       this.conn[site] = 'checking';
       try {
-        const agent = site === 'grok' ? 'grok' : site === 'claude' ? 'claude' : usesWriter('chatgpt') ? 'codex-text' : 'codex';
+        const agent = site === 'grok' ? 'grok' : 'codex-text';
         await acp(agent, { check: true }, { timeout: 60000 });
-        if (revision === this.connectionRevision) {
-          this.conn[site] = 'ok';
-          this.verifiedAt[site] = Date.now();
-        }
+        this.conn[site] = 'ok';
+        this.verifiedAt[site] = Date.now();
       } catch (e) {
-        if (revision !== this.connectionRevision) return;
         this.conn[site] = 'bad';
         log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
       }

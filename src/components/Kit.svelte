@@ -179,9 +179,9 @@ let scene = $state(2);
     {@render motif('Infobulle')}
     <p class={hint}>Survole un compte pour lire le détail de son état. Dans le Studio, clique pour ouvrir son aide.</p>
     {@render motif('Comptes')}
-    <AccountGuide site="claude" writing demo />
+    <AccountGuide site="gpt" writing demo />
     <div class="w-56 bg-surface">
-      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <Accounts conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
   </section>
 
@@ -227,7 +227,7 @@ let scene = $state(2);
       <label class={label}>Type de personnage <input class="{field} font-normal" placeholder="ex. parfum humanoïde" /></label>
       <div class="flex items-center gap-3 text-sm">
         <label class="flex items-center gap-2">Langue <select class={fieldInline}><option>français</option><option>anglais</option></select></label>
-        <label class="flex items-center gap-2"><input type="checkbox" class="size-5 accent-link" checked /> Les envoyer à Claude</label>
+        <label class="flex items-center gap-2"><input type="checkbox" class="size-5 accent-link" checked /> Les envoyer à ChatGPT</label>
       </div>
       <label class={label}>Précisions <textarea rows="2" class="{field} font-normal"></textarea><span class={hint}>Aide sous le champ, en {@render name('hint')}.</span></label>
     </section>
@@ -329,7 +329,7 @@ let scene = $state(2);
         {@render motif('Sélecteur segmenté')}
         <div class="justify-self-start">
           <div class={segmentGroup} role="group" aria-label="Service">
-            {#each ['ChatGPT', 'Grok', 'Claude'] as site (site)}
+            {#each ['ChatGPT', 'Grok'] as site (site)}
               <button type="button" class={segment} aria-pressed={exampleSite === site} onclick={() => exampleSite = site}>{site}</button>
             {/each}
           </div>

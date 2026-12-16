@@ -62,7 +62,7 @@ export async function parcours(page, photo) {
           turns: reponse
             ? [
                 { who: 'me', text: 'Adapte cette histoire.' },
-                { who: 'claude', text: reponse },
+                { who: 'chatgpt', text: reponse },
               ]
             : [],
         },

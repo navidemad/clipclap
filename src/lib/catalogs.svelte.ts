@@ -1,5 +1,5 @@
 import { acp, type Catalog, liaisonIndisponible } from './acp';
-import { choice, selectedWriter, steps, strictAgent, type Writer } from './settings.svelte';
+import { choice, steps } from './settings.svelte';
 
 type Entry = { catalog?: Catalog; error?: string; loading: boolean };
 export const effortNames: Record<string, string> = {
@@ -21,9 +21,9 @@ export class Catalogs {
   get loading() {
     return Object.values(this.items).some((item) => item.loading);
   }
-  get(writer: Writer, model = '') {
-    const base = this.items[writer];
-    return !model || base?.catalog?.model === model ? base : this.items[`${writer}:${model}`];
+  get(model = '') {
+    const base = this.items[''];
+    return !model || base?.catalog?.model === model ? base : this.items[model];
   }
   clear() {
     this.controller.abort();
@@ -31,21 +31,20 @@ export class Catalogs {
     this.items = {};
   }
   load() {
-    for (const [step] of steps) this.ensure(selectedWriter(step), choice(step).model);
+    for (const [step] of steps) this.ensure(choice(step).model);
   }
-  private ensure(writer: Writer, model: string) {
-    if (!this.get(writer)) return void this.fetch(writer, '');
-    const base = this.get(writer);
-    if (!base?.catalog || !model || this.get(writer, model)) return;
-    if (base.catalog.models.some((m) => m.value === model)) void this.fetch(writer, model);
+  private ensure(model: string) {
+    if (!this.get()) return void this.fetch('');
+    const base = this.get();
+    if (!base?.catalog || !model || this.get(model)) return;
+    if (base.catalog.models.some((m) => m.value === model)) void this.fetch(model);
   }
-  private async fetch(writer: Writer, model: string) {
-    const key = model ? `${writer}:${model}` : writer;
-    this.items[key] = { loading: true };
-    const entry = this.items[key];
+  private async fetch(model: string) {
+    this.items[model] = { loading: true };
+    const entry = this.items[model];
     const signal = this.controller.signal;
     try {
-      const { catalog } = await acp(strictAgent(writer), { check: true, writing: { model } }, { timeout: 60000, signal });
+      const { catalog } = await acp('codex-write', { check: true, writing: { model } }, { timeout: 60000, signal });
       if (!catalog?.models?.length) throw new Error('Aucun modèle disponible. Vérifie ton abonnement puis actualise les modèles.');
       entry.catalog = catalog;
     } catch (e) {

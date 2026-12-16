@@ -12,9 +12,9 @@
 
 Laisse le Studio télécharger ses outils (500 à 550 Mo). Tu peux suivre l’avancement dans **Dépannage et journal**.
 
-1. Dans **Dépannage → Comptes reliés au Studio**, clique sur **Connecter Codex (ChatGPT)**.
+1. Dans **Dépannage → Comptes reliés au Studio**, clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
-3. Recommence avec **Connecter Grok Build** pour les vidéos et **Connecter Claude Code** si tu utilises Claude.
+3. Recommence avec **Connecter Grok** pour les vidéos.
 4. En bas de la barre latérale, ouvre **Comptes**, puis clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
 
 Sur Mac, le terminal peut te demander d’ouvrir le fichier `connexion-….command` que le Studio vient de créer.
@@ -62,17 +62,17 @@ Le Studio vérifie la signature de la liste des mises à jour, la taille et l’
 ## Utiliser le Studio après installation
 
 <details>
-<summary>Choisir entre Claude et ChatGPT, régler le niveau de réflexion</summary>
+<summary>Régler le niveau de réflexion</summary>
 
-### Choisir qui écrit
+### Régler la réflexion de ChatGPT
 
-Dans **Réglages → IA pour l’écriture**, choisis qui adapte la vidéo, retravaille la proposition et rédige le package. Par défaut, Claude assure les trois étapes.
+ChatGPT (Codex) adapte la vidéo, retravaille la proposition et rédige le scénario. Dans **Réglages → IA pour l’écriture**, choisis ton profil de réflexion.
 
-**Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. Le Studio ajuste ces niveaux selon les options disponibles. Il utilise Sonnet chez Claude quand il est proposé et le modèle par défaut de Codex chez ChatGPT. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
+**Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. Le Studio ajuste ces niveaux selon les options disponibles. Il utilise le modèle par défaut de Codex. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
 
-Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par étape. Le Studio interroge les comptes choisis sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. Le Studio vérifie à nouveau les choix avant chaque envoi.
+Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par étape. Le Studio interroge ton compte ChatGPT sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. Le Studio vérifie à nouveau les choix avant chaque envoi.
 
-Tu peux aussi choisir une IA différente pour chaque étape. À la prochaine demande, l’IA choisie reçoit les échanges précédents et les images cochées. Si tu changes de réglage pendant la rédaction du package, l’IA qui a commencé le termine. En cas d’échec, le Studio ne passe jamais tout seul à l’autre service.
+ChatGPT reçoit les échanges précédents et les images cochées. Si tu modifies les réglages pendant la rédaction du scénario, les changements s’appliqueront à ta prochaine demande.
 
 </details>
 

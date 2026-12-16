@@ -5,7 +5,6 @@ import CircleX from '@lucide/svelte/icons/circle-x';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { accountsSummary } from '@/lib/accounts';
 import type { Conn } from '@/lib/production.svelte';
-import { usesWriter } from '@/lib/settings.svelte';
 import { type Site, siteName } from '@/lib/tabs';
 
 import { tooltip } from './tooltip';
@@ -13,8 +12,7 @@ import Button from './ui/Button.svelte';
 
 let { conn, oncheck, onaccount }: { onaccount?: (site: Site) => void; conn: Record<Site, Conn>; oncheck: () => void } = $props();
 const checking = $derived(Object.values(conn).includes('checking'));
-const services: Site[] = ['claude', 'gpt', 'grok'];
-const active = $derived(services.filter((site) => site !== 'claude' || usesWriter('claude')));
+const active: Site[] = ['gpt', 'grok'];
 const states: Record<Conn, [string, string, string]> = {
   unknown: ['Non vérifié', 'Le compte sera vérifié au lancement.', 'border border-fg-muted'],
   checking: ['Vérif…', 'Vérification en cours.', 'bg-info'],

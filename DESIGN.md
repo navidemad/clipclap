@@ -216,7 +216,7 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 - Avancement, erreurs et « Enregistré » annoncés par `aria-live`. La région existe avant le message : « À régler »
   s'affiche dans un conteneur `aria-live` toujours présent.
 - Un bouton désactivé dit pourquoi (texte dessous ou `title`).
-- Zones qui défilent focusables (`tabindex="0"`) avec un `aria-label` (journal, échange avec Claude, frise du film).
+- Zones qui défilent focusables (`tabindex="0"`) avec un `aria-label` (journal, échange avec ChatGPT, frise du film).
   La barre latérale, qui ne contient que des boutons, a son `aria-label` sans arrêt de tabulation en plus.
 - Clavier, navigation et choix des scènes immédiats. Activer le survol seulement avec un pointeur précis qui le permet.
 - À la souris, pression à 97 % sur 120 ms, fondus de 130 à 180 ms, menus depuis leur bouton et dialogues depuis leur centre.
@@ -247,7 +247,7 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 | Étiquette « Vidéo ✕ » | Un point rouge seul |
 | L'erreur et son remède sous la tâche | Un message éphémère pour une erreur |
 | Jetons du thème | Couleur en dur, ombre sur une carte, thème clair |
-| `renderMd()` pour le texte de Claude | `{@html}` sur du texte venu d'ailleurs |
+| `renderMd()` pour le texte de ChatGPT | `{@html}` sur du texte venu d'ailleurs |
 | Grille fixe pour 1180 px et plus | Points de rupture mobiles (`sm:`, `md:`) |
 
 ### Lois vérifiées par les tests
