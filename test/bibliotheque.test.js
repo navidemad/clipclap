@@ -126,3 +126,22 @@ test('après bascule, une base disparue ne réimporte pas silencieusement les vi
   rmSync(join(dossier, 'studio.sqlite'));
   expect(ouvrir).toThrow(/Base de projets absente/);
 });
+
+test('une transcription vide ou tardive ne remplace ni une correction ni la source d’un autre brouillon', () => {
+  const cle = 'draft:a';
+  const avant = JSON.stringify({ id: 'a', transcript: 'Texte valide', desc: 'Montagne' });
+  const inventaire = [
+    ['state', cle, avant],
+    ['media', cle + ':video', media],
+  ];
+  b.preparer(inventaire);
+  copier();
+  b.valider(inventaire, 'migration');
+  const resultat = { transcript: 'Bonjour', tsource: 'Whisper', id: 'autre' };
+  expect(() => b.transcrire(cle, avant, media.id, { ...resultat, transcript: '  ' })).toThrow(/vide/);
+  expect(() => b.transcrire(cle, avant, 'ancienne', resultat)).toThrow(/changé/);
+  expect(b.lire('state', cle)).toEqual(avant);
+  b.transcrire(cle, avant, media.id, resultat);
+  expect(() => b.transcrire(cle, avant, media.id, { ...resultat, transcript: 'Trop tard' })).toThrow(/changé/);
+  expect(JSON.parse(b.lire('state', cle))).toEqual({ id: 'a', transcript: 'Bonjour', tsource: 'Whisper', desc: 'Montagne' });
+});

@@ -4,6 +4,7 @@ import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notificat
 import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
 import type { DemandeMontage } from '../../src/lib/platform/montage.ts';
 import type { Projets } from '../../src/lib/platform/projets.ts';
+import type { Choix } from '../../src/lib/platform/transcription.ts';
 import type { Avancement, OrdreProduction } from '../../src/lib/platform/travaux.ts';
 import { montageCommand } from './commande.ts';
 import type { Dossiers } from './dossiers.ts';
@@ -13,6 +14,7 @@ import type { Atelier } from './moteur/atelier.ts';
 import type { Operation } from './moteur/commandes.ts';
 import type { Montages } from './moteur/montages.ts';
 import type { Moteur } from './moteur/supervision.ts';
+import type { Transcriptions } from './moteur/transcription.ts';
 import type { Outils } from './outils.ts';
 import type { Stockage } from './stockage.ts';
 import type { Telechargements } from './telechargements.ts';
@@ -42,6 +44,7 @@ export function brancherPont({
   generations,
   montages,
   atelier,
+  transcription,
   stockage,
   telechargements,
   dossiers,
@@ -56,6 +59,7 @@ export function brancherPont({
   generations: Generations;
   montages: Montages;
   atelier: Atelier;
+  transcription: Transcriptions;
   stockage: Stockage;
   telechargements: Telechargements;
   dossiers: Dossiers;
@@ -131,6 +135,9 @@ export function brancherPont({
       if (canal === 'liaison:ouvrir') args.push(event.sender);
       return f(...args);
     });
+  gerer('transcription:lancer', (d) => transcription.lancer(d as Choix));
+  gerer('transcription:etat', () => transcription.etat());
+  gerer('transcription:annuler', (p) => transcription.annuler(String(p)));
   gerer('travaux:revision', (p) => atelier.revision(String(p)));
   gerer('travaux:liste', () => atelier.liste());
   gerer('travaux:lancer', (o) => atelier.lancer(o as OrdreProduction));

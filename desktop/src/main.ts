@@ -35,6 +35,7 @@ import { chercher } from './mise-a-jour.ts';
 import { Atelier } from './moteur/atelier.ts';
 import { Montages } from './moteur/montages.ts';
 import { Moteur } from './moteur/supervision.ts';
+import { Transcriptions } from './moteur/transcription.ts';
 import { Outils } from './outils.ts';
 import { brancherPont, ORIGINE, viderPage } from './pont.ts';
 import { Stockage } from './stockage.ts';
@@ -458,7 +459,12 @@ void app.whenReady().then(() => {
     actualiser();
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:travaux', suivi);
   });
+  const transcription = new Transcriptions(moteur, join(ici, 'preload.cjs'), (suivi) => {
+    actualiser();
+    if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:transcription', suivi);
+  });
   brancherPont({
+    transcription,
     atelier,
     montages,
     generations,
@@ -481,7 +487,12 @@ void app.whenReady().then(() => {
       if (erreur) throw new Error(`Impossible d’ouvrir le terminal : ${erreur}`);
     },
   });
-  occupation = () => ({ liaisons: liaisons.nombre + Number(atelier.actif), montage: montages.actif, transferts: telechargements.actifs });
+  occupation = () => ({
+    liaisons: liaisons.nombre + Number(atelier.actif),
+    transcription: transcription.active,
+    montage: montages.actif,
+    transferts: telechargements.actifs,
+  });
   // L'app installée prépare ses outils dès le premier lancement, puis réessaie toutes les 30 minutes si besoin.
   if (app.isPackaged) {
     setTimeout(installerOutils, 3000);
@@ -546,6 +557,7 @@ void app.whenReady().then(() => {
     actualiser = () => {};
     veille.liberer();
     atelier.fermer();
+    transcription.annuler(transcription.etat()?.projet ?? '');
     icone?.destroy();
     void Promise.allSettled([
       liaisons.toutArreter(),

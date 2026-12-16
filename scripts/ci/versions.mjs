@@ -22,7 +22,16 @@ function buildInputs(pkg) {
 // Les essais, l'assemblage des outils et la signature des index ne tournent qu'en CI.
 const interfaceStudio = (path) =>
   path.startsWith('src/') ||
-  ['studio.html', 'atelier.html', 'kit.html', 'vite.config.ts', 'svelte.config.js', 'tsconfig.json', 'bun.lock'].includes(path);
+  [
+    'studio.html',
+    'atelier.html',
+    'transcription.html',
+    'kit.html',
+    'vite.config.ts',
+    'svelte.config.js',
+    'tsconfig.json',
+    'bun.lock',
+  ].includes(path);
 const livreDansLApp = (path) =>
   interfaceStudio(path) ||
   /^scripts\/acp\/(?:[^/]+\.mjs|package\.json|bun\.lock)$/.test(path) ||

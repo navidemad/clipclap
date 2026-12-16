@@ -5,6 +5,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import type { EtatOutils, Evenement, Pont } from '../../src/lib/platform/contrat.ts';
 
 import type { EtatMontage } from '../../src/lib/platform/montage.ts';
+import type { SuiviVoix } from '../../src/lib/platform/transcription.ts';
 import type { TravailProduction } from '../../src/lib/platform/travaux.ts';
 import { liaison } from './demande.ts';
 
@@ -60,7 +61,23 @@ const ecouteursProduction = new Set<(e: TravailProduction) => void>();
 ipcRenderer.on('studio:travaux', (_event, etat: TravailProduction) => {
   for (const f of ecouteursProduction) f(etat);
 });
+const ecouteursVoix = new Set<(e: SuiviVoix) => void>();
+ipcRenderer.on('studio:transcription', (_e, etat: SuiviVoix) => {
+  for (const f of ecouteursVoix) f(etat);
+});
+if (process.isMainFrame && location.href === 'studio://app/transcription.html') {
+  contextBridge.exposeInMainWorld('voix', { source: appel('voix:source'), progression: appel('voix:progression'), fin: appel('voix:fin') });
+}
 const studio = {
+  transcription: {
+    lancer: appel('transcription:lancer'),
+    annuler: appel('transcription:annuler'),
+    etat: appel('transcription:etat'),
+    ecouter(f: (s: SuiviVoix) => void) {
+      ecouteursVoix.add(f);
+      return () => ecouteursVoix.delete(f);
+    },
+  },
   travaux: {
     revision: appel('travaux:revision'),
     lancer: appel('travaux:lancer'),

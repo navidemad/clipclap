@@ -1,7 +1,8 @@
 import type { Media, Projets } from '../../../src/lib/platform/projets.ts';
 import type { Bibliotheque } from './bibliotheque.ts';
 
-type Operations = Projets & { apercu(id: string): Promise<Media | undefined>; abandonner(): Promise<void> };
+type Operations = Projets &
+  Pick<Bibliotheque, 'transcrire'> & { apercu(id: string): Promise<Media | undefined>; abandonner(): Promise<void> };
 export type Operation = { [K in keyof Operations]: { nom: K; args: Parameters<Operations[K]> } }[keyof Operations];
 
 export function traiter(b: Bibliotheque, op: Operation) {
@@ -26,6 +27,8 @@ export function traiter(b: Bibliotheque, op: Operation) {
       return b.fichiers.bloc(...op.args);
     case 'terminer':
       return b.fichiers.terminer(...op.args);
+    case 'transcrire':
+      return b.transcrire(...op.args);
     case 'apercu':
       return b.apercu(...op.args);
     case 'abandonner':
