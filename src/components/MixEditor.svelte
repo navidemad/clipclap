@@ -1,5 +1,6 @@
 <script lang="ts">
 import { checkTrack, defaultMix, type Mix } from '@/lib/mix';
+import { repliques } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import { dialogActions, fieldInline, hint } from './ui';
@@ -8,6 +9,13 @@ import Dialog from './ui/Dialog.svelte';
 import FileButton from './ui/FileButton.svelte';
 
 let { demo = false }: { demo?: boolean } = $props();
+const line = $derived.by(() => {
+  for (const scene of production.timeline) {
+    const subtitle = repliques(scene.vid)[0];
+    if (subtitle) return { subtitle, image: production.urls[`scene:${scene.n}`] };
+  }
+  return { subtitle: 'Exemple de sous-titres', image: production.urls['scene:1'] };
+});
 let dialog = $state<HTMLDialogElement>();
 let draft = $state<Mix>({ ...defaultMix });
 let busy = $state(false);
@@ -68,8 +76,8 @@ async function save() {
 <Dialog heading="Musique et sous-titres" locked={wait} width="wide" bind:element={dialog} aria-label="Musique et sous-titres"
   onclose={()=>{track=undefined;preview=''}} oncancel={e=>{if(busy)e.preventDefault()}}>
   <form class="grid grid-cols-[auto_1fr] items-center gap-6" onsubmit={e=>{e.preventDefault();save()}}>
-    <PhonePreview width={250} mix={draft} subtitle="Tu croyais que j’allais abandonner ?">
-      {#if production.urls['scene:1']}<img src={production.urls['scene:1']} alt="Première scène"/>
+    <PhonePreview width={250} mix={draft} subtitle={line.subtitle}>
+      {#if line.image}<img src={line.image} alt="Décor de la scène"/>
       {:else}<div class="size-full bg-linear-to-b from-link to-sunk"></div>{/if}
     </PhonePreview>
     <div class="grid min-w-0 gap-4 text-sm">
@@ -93,13 +101,13 @@ async function save() {
       <fieldset disabled={busy} class="grid grid-cols-2 gap-3">
         <legend class="mb-2 font-semibold">Sous-titres incrustés</legend>
         <label class="grid gap-1">Taille<select class={fieldInline} bind:value={draft.font}>
-          {#each [9,10,11,12,13,14] as n (n)}<option value={n}>{n}</option>{/each}
+          {#each [[9,'Petit'],[10,'Standard'],[11,'Moyen'],[12,'Grand'],[13,'Très grand'],[14,'Maximum']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Position<select class={fieldInline} bind:value={draft.marginV}>
           {#each [[60,'Bas'],[70,'Standard'],[85,'Relevés'],[100,'Plus haut'],[120,'Centre']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Contour<select class={fieldInline} bind:value={draft.outline}>
-          {#each [0.5,1,1.5,2] as n (n)}<option value={n}>{n.toLocaleString('fr')}</option>{/each}
+          {#each [[0.5,'Très fin'],[1,'Fin'],[1.5,'Normal'],[2,'Épais']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Couleur<select class={fieldInline} bind:value={draft.yellow}>
           <option value={false}>Blanc</option><option value={true}>Jaune</option>
