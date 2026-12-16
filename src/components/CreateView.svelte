@@ -6,6 +6,7 @@ import Proposal from './create/Proposal.svelte';
 import SourceAcquire from './create/SourceAcquire.svelte';
 import SourcePanel from './create/SourcePanel.svelte';
 import Transcript from './create/Transcript.svelte';
+import ThumbnailEditor from './ThumbnailEditor.svelte';
 import { card } from './ui';
 import EditSection from './ui/EditSection.svelte';
 import Notice from './ui/Notice.svelte';
@@ -73,6 +74,7 @@ const modelSize = $derived(MODELS.find((m) => m.id === draft.model)?.label.match
       <img class="absolute inset-0 size-full object-cover" src="/affiche.svg" alt="Exemple de personnage, une orange en lunettes de soleil sur la plage" />
     </div>
   </section>
+  {#if !dis}<div class="mt-4"><ThumbnailEditor /></div>{/if}
 {:else}
 <div class="grid gap-5">
   <div class="grid grid-cols-[minmax(320px,28%)_minmax(0,1fr)] items-start gap-5">
