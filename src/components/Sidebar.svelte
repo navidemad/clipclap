@@ -11,6 +11,7 @@ import Accounts from './Accounts.svelte';
 import Brand from './Brand.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
+import RadarTikTok from './RadarTikTok.svelte';
 import { tooltip } from './tooltip';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
@@ -115,6 +116,7 @@ async function submit(e: SubmitEvent) {
       </Button>
     </div>
   </div>
+  <RadarTikTok />
   <nav aria-label="Projets" class="flex min-h-28 flex-1 flex-col gap-1 overflow-y-auto border-t border-border-subtle pt-3">
     {#if searchable}
       <input type="search" class="{field} shrink-0" placeholder="Chercher un projet" aria-label="Chercher un projet" bind:value={query} />

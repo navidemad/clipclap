@@ -2112,3 +2112,67 @@ test('trois calques en parallèle, seule la proposition manquante est relancée 
   }, file.toString('base64'));
   assert.deepEqual(pixels, [10, 0, 39, 8, 68, 255]);
 });
+
+test('le Radar refuse une clé de compte et isole son accès des préférences du Studio', async (page) => {
+  await page.getByRole('button', { name: 'Radar TikTok' }).click();
+  const fenetre = page.getByRole('dialog', { name: 'Radar TikTok' });
+  await fenetre.getByText('Ouvrir mon accès').waitFor();
+  await fenetre.locator('input[type=file]').setInputFiles({
+    name: 'invalide.radar',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('https://api.apify.com/v2/users/me?token=exemple'),
+  });
+  await fenetre.getByRole('alert').waitFor();
+  await assert.rejects(
+    page.evaluate(() => window.studio.stockage.lire('accesRadar')),
+    /inconnue/,
+  );
+  await fenetre.getByRole('button', { name: 'Oublier l’accès' }).click();
+  await fenetre.getByRole('alert').waitFor({ state: 'hidden' });
+});
+
+test('le Radar retrouve les relevés après rechargement et permet de retirer cet accès', async (page, _downloads, app) => {
+  // Le vrai pont reste en place. Aucun secret système ou réseau dans le parcours.
+  await app.evaluate(({ safeStorage }) => {
+    safeStorage.encryptStringAsync = async (texte) => Buffer.from(texte);
+    safeStorage.decryptStringAsync = async (octets) => ({ result: octets.toString() });
+    const initial = globalThis.fetch;
+    globalThis.fetch = (url, options) => {
+      if (!String(url).startsWith('https://api.apify.com/')) return initial(url, options);
+      return Promise.resolve(
+        Response.json({
+          date: '2026-01-02T00:00:00.000Z',
+          profiles: { exemple: 'ES', autre: 'FR' },
+          rows: [
+            {
+              auteur: 'exemple',
+              video: '7700000000000000001',
+              publication: '2026-01-01T10:00:00.000Z',
+              releve: '2026-01-01T13:00:00.000Z',
+              vues: 190,
+              likes: 5,
+              partages: 1,
+              depuis: '2026-01-01T11:30:00.000Z',
+              avant: 100,
+            },
+          ],
+        }),
+      );
+    };
+  });
+  const bouton = page.getByRole('button', { name: 'Radar TikTok' });
+  const radar = page.getByRole('dialog', { name: 'Radar TikTok' });
+  await bouton.click();
+  const url = 'https://api.apify.com/v2/key-value-stores/demo/records/radar-12345678901234567890123456789012?signature=exemple';
+  await radar.locator('input[type=file]').setInputFiles({ name: 'demo.radar', mimeType: 'text/plain', buffer: Buffer.from(url) });
+  await radar.getByRole('cell', { name: '60', exact: true }).waitFor();
+  await page.reload();
+  await bouton.click();
+  await radar.getByRole('button', { name: 'Chaînes (2)' }).click();
+  await radar.getByRole('combobox', { name: 'Langue' }).selectOption('FR');
+  await radar.getByRole('link', { name: /@autre/ }).waitFor();
+  assert.equal(await radar.getByRole('link').count(), 1);
+  await radar.getByRole('button', { name: 'Oublier l’accès' }).click();
+  await radar.getByText('Ouvrir mon accès').waitFor();
+  assert.equal(await page.evaluate(() => window.studio.radar.lire()), null);
+});
