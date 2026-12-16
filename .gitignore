@@ -6,3 +6,5 @@ node_modules
 test-results/
 desktop/out/
 desktop/paquets/
+.agents/skills/impeccable/
+.impeccable/critique/
