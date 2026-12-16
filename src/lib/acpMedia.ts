@@ -1,0 +1,53 @@
+import { acp } from './acp';
+import { errText } from './util';
+
+export interface JobFile {
+  name: string;
+  data: string;
+}
+type Command =
+  | { cmd: 'collect'; requestId: string }
+  | { cmd: 'run'; requestId: string; prompt: string; files: JobFile[]; timeout: number; duration?: number };
+export const codex = mediaAgent('codex');
+export const grok = mediaAgent('grok');
+
+function mediaAgent(agent: 'codex' | 'grok') {
+  return async (command: Command, signal: AbortSignal, progress?: (stage: 'sent' | 'receiving') => void) => {
+    let submitted = false;
+    let receiving = false;
+    try {
+      if (agent === 'grok' && command.cmd === 'run') {
+        if (!command.duration || !Number.isInteger(command.duration) || command.duration < 1 || command.duration > 15)
+          throw new Error('Choisis une durée de 1 à 15 secondes pour Grok Build.');
+        if (command.files.length > 15) throw new Error('Trop de références pour Grok Build. Désactive les planches dans Réglages.');
+      }
+      const action =
+        command.cmd === 'collect'
+          ? { collect: command.requestId }
+          : {
+              id: command.requestId,
+              ...(agent === 'grok' && { duration: command.duration }),
+              text: command.prompt,
+              images: command.files.map((f) => f.data),
+            };
+      const { data } = await acp(agent, action, {
+        signal,
+        timeout: command.cmd === 'collect' ? 30000 : command.timeout,
+        started: () => {
+          submitted = true;
+          progress?.('sent');
+        },
+        part: () => {
+          if (!receiving) progress?.('receiving');
+          receiving = true;
+        },
+      });
+      if (agent === 'grok') return { ok: true as const, results: [{ url: `data:video/mp4;base64,${data}` }] };
+      if (!data.startsWith('iVBORw0KGgo'))
+        throw new Error('Image Codex illisible. Récupère le résultat ou ajoute le fichier manuellement.');
+      return { ok: true as const, results: [{ url: `data:image/png;base64,${data}` }] };
+    } catch (e) {
+      return { ok: false as const, submitted, error: errText(e) };
+    }
+  };
+}

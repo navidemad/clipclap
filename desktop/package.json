@@ -1,0 +1,78 @@
+{
+  "name": "studio-local-desktop",
+  "productName": "Studio local",
+  "description": "Application de bureau du Studio local (coquille Electron).",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "out/main.js",
+  "scripts": {
+    "build": "bun construire.ts",
+    "check": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.scripts.json",
+    "start": "bun run build && electron .",
+    "paquet": "bun run build && electron-builder --publish never"
+  },
+  "dependencies": {
+    "electron-context-menu": "5.1.0",
+    "electron-log": "5.4.4"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "@types/node": "24.19.5",
+    "electron": "45.7.0",
+    "electron-builder": "26.18.1",
+    "typescript": "6.0.3"
+  },
+  "build": {
+    "appId": "fr.studio.local",
+    "productName": "Studio local",
+    "directories": {
+      "output": "paquets",
+      "buildResources": "ressources"
+    },
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../.output/chrome-mv3",
+        "to": "contenu"
+      }
+    ],
+    "npmRebuild": false,
+    "publish": null,
+    "mac": {
+      "target": [
+        "zip",
+        "dmg"
+      ],
+      "category": "public.app-category.video",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "Studio-local-${version}-mac-${arch}.${ext}"
+    },
+    "dmg": {
+      "writeUpdateInfo": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Studio-local-${version}-windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "allowElevation": false,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    }
+  }
+}

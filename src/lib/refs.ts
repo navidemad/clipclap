@@ -1,0 +1,113 @@
+/* Libellés et navigation sans état : testables sans Svelte ni Chrome. */
+import { cap } from './parse';
+
+/** Nom d'une référence tel que le package l'écrit. La clé interne (char:MAELLE) est sans accents :
+    on reprend le nom de la planche qui la produit, et on ne retombe sur la clé que pour une
+    planche d'une partie précédente, absente de ce package. */
+export function refLabel(r: string, jobs: { out: string; name?: string }[]) {
+  if (!r.startsWith('char:')) return `décor scène ${r.slice(6)}`;
+  return jobs.find((j) => j.out === r)?.name || cap(r.slice(5));
+}
+
+/** `short` : le même geste en quelques mots, pour une ligne de « À régler » */
+export type Remedy = { label: string; short?: string; action: 'help' | 'settings' | 'collect' };
+/** Ce que l'utilisateur peut faire face à une erreur de génération : le remède, pas seulement le message */
+export function remedies(err: string, site: string, pending = false): Remedy[] {
+  const out: Remedy[] = [];
+  if (pending) out.push({ label: `Récupérer la copie locale de ${site}`, short: 'Récupérer', action: 'collect' });
+  out.push({ label: 'Vérifier la liaison ACP', action: 'help' });
+  if (/Délai dépassé|non reçue après/i.test(err)) out.push({ label: 'Allonger le délai', action: 'settings' });
+  return out;
+}
+
+/** Où en est un film, en une ligne de la liste des projets : de quoi retrouver le bon le lendemain */
+export function projectStatus(p: { videos: number; ready: number; problems: number; exported: boolean }): string {
+  const count = `${p.ready} vidéo${p.ready > 1 ? 's' : ''} sur ${p.videos}`;
+  if (p.problems) return `À régler · ${count}`;
+  if (p.videos && p.ready === p.videos) return p.exported ? 'Montage préparé' : 'Vidéos prêtes · montage à préparer';
+  return `Production · ${count}`;
+}
+
+/** Peut-on laisser tourner ? Une phrase qui répond avant le détail : ce qui avance seul, ce qui attend l'utilisateur. */
+export function verdict(running: boolean, current: string[], problems: number): string {
+  const n = `${problems} ${problems > 1 ? 'tâches attendent' : 'tâche attend'} ton intervention`;
+  const now = current.length ? ` En cours : ${current.join(' ; ')}.` : '';
+  if (running) {
+    if (problems) return `Production partielle : ${n}, le reste continue.${now}`;
+    return current.length ? `Tu peux laisser tourner.${now}` : 'Tu peux laisser tourner : la prochaine tâche démarre.';
+  }
+  // « Prêt à lancer » à côté d'un échec ferait croire que tout va bien
+  if (!problems) return 'Prêt à lancer.';
+  return `Production à l'arrêt : ${n}.${problems > 1 ? ' Ouvre « À régler » pour les voir.' : ''}`;
+}
+
+/** Ce qu'il reste à produire, en clair, au lieu d'un numéro d'étape qui ignore le travail fait à la main */
+export function remaining(jobs: { group: string; kind: string; out: string }[], ready: Record<string, boolean>): string {
+  const left = (f: (j: { group: string; kind: string }) => boolean) => jobs.filter((j) => f(j) && !ready[j.out]).length;
+  const n = (k: number, one: string, many: string) => (k ? `${k} ${k > 1 ? many : one}` : '');
+  const parts = [
+    n(
+      left((j) => j.group === 'char'),
+      'planche',
+      'planches',
+    ),
+    n(
+      left((j) => j.group === 'scene' && j.kind === 'image'),
+      'image de départ',
+      'images de départ',
+    ),
+    n(
+      left((j) => j.kind === 'video'),
+      'vidéo',
+      'vidéos',
+    ),
+    left((j) => j.group === 'mini') ? 'la miniature' : '',
+  ].filter(Boolean);
+  if (!parts.length) return '';
+  return `Il reste ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}` : parts[0]}`;
+}
+
+/** Tâches à régler, regroupées par cause : une tâche bloquée par une autre en échec n'est pas un second problème,
+    elle se débloque quand la première est réglée. */
+export function problemGroups<J extends { id: string; out: string; refs: string[] }>(
+  jobs: J[],
+  ready: Record<string, boolean>,
+  st: (j: J) => { st?: string; err?: string; pendingResult?: boolean },
+): { job: J; state: { st?: string; err?: string; pendingResult?: boolean }; waiting: J[] }[] {
+  const bad = jobs.filter((j) => {
+    const state = st(j);
+    return (state.st === 'err' && state.pendingResult) || (!ready[j.out] && ['err', 'blocked'].includes(state.st || ''));
+  });
+  const byOut = new Map(bad.map((j) => [j.out, j]));
+  // Mémoriser chaque chemin une fois. Dans un cycle, chaque scène reste une entrée accessible.
+  const causes = new Map<string, J>();
+  for (const start of bad) {
+    const path = new Set<J>();
+    let current = start;
+    while (!causes.has(current.id)) {
+      if (path.has(current)) {
+        let cycle = false;
+        for (const j of path) {
+          if (j === current) cycle = true;
+          if (cycle) causes.set(j.id, j);
+        }
+        break;
+      }
+      path.add(current);
+      if (st(current).st !== 'blocked') break;
+      const parent = current.refs.map((r) => byOut.get(r)).find((p) => p && p.id !== current.id);
+      if (!parent) break;
+      current = parent;
+    }
+    const root = causes.get(current.id) ?? current;
+    for (const j of path) if (!causes.has(j.id)) causes.set(j.id, root);
+  }
+  const cause = (j: J) => causes.get(j.id) ?? j;
+  const groups = new Map<string, { job: J; state: { st?: string; err?: string; pendingResult?: boolean }; waiting: J[] }>();
+  for (const j of bad) if (cause(j).id === j.id) groups.set(j.id, { job: j, state: st(j), waiting: [] });
+  for (const j of bad) {
+    const c = cause(j);
+    if (c.id !== j.id) groups.get(c.id)?.waiting.push(j);
+  }
+  return [...groups.values()];
+}

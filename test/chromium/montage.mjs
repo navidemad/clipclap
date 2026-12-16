@@ -1,0 +1,398 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import test from 'node:test';
+import { chromium } from 'playwright';
+
+const clips = ['01-scene.mp4', '02-scene.webm', '03-scene.mp4'];
+
+function makeClips(dir) {
+  // La première scène dure 4 s au lieu des 6 s demandées. Le WebM muet impose de compléter le son.
+  for (const [i, name] of clips.entries()) {
+    const color = ['red', 'green', 'blue'][i];
+    const args = ['-v', 'error', '-f', 'lavfi', '-i', `color=${color}:s=144x256:r=30`];
+    if (i === 1) args.push('-c:v', 'libvpx-vp9');
+    else args.push('-f', 'lavfi', '-i', 'sine=frequency=440', '-c:v', 'libx264', '-c:a', 'aac');
+    if (i === 2) args.push('-af', 'volume=0.1');
+    execFileSync('ffmpeg', [...args, '-t', ['4', '6', '10'][i], join(dir, name)]);
+  }
+}
+
+async function exportFilm(dir, music = false) {
+  const profile = join(dir, 'profile');
+  const downloads = join(dir, 'downloads');
+  await mkdir(join(profile, 'Default'), { recursive: true });
+  await mkdir(downloads);
+  await writeFile(
+    join(profile, 'Default', 'Preferences'),
+    JSON.stringify({
+      download: { default_directory: downloads, prompt_for_download: false },
+    }),
+  );
+  const extension = resolve(process.env.STUDIO_EXTENSION || '.output/chrome-mv3');
+  const context = await chromium.launchPersistentContext(profile, {
+    channel: 'chromium',
+    args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
+  });
+  try {
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker', { timeout: 10000 }));
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    // Playwright renomme sinon les téléchargements en UUID, masquant le comportement de Chrome.
+    const session = await context.newCDPSession(page);
+    await session.send('Browser.setDownloadBehavior', { behavior: 'default' });
+    await page.goto(new URL('/studio.html', worker.url()).href);
+    await page.getByText('Importer un package', { exact: true }).first().click();
+    await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
+    await page.getByText('Importer ce package').click();
+    for (const [i, file] of clips.entries()) {
+      await page.locator(`button[aria-label^="Scène ${i + 1},"]`).click();
+      await page.locator('#detail input[accept="video/*"]').setInputFiles(join(dir, file));
+      // La vignette apparaît avant la fin de la copie. Attendre la fin de la commande avant la suivante.
+      await page.getByText(`Fichier ajouté à la main : Vidéo, scène ${i + 1}`, { exact: true }).waitFor({ state: 'attached' });
+    }
+    // Avec les clips seuls, le bandeau doit proposer l’export et chaque scène conserver son cadre vertical.
+    const action = page.locator('section[aria-label=Avancement] button').first();
+    assert.equal((await action.innerText()).trim(), 'Préparer le montage');
+    await page.setViewportSize({ width: 1180, height: 800 });
+    const strip = page.locator('[aria-label="Scènes"]');
+    const video = strip.locator('video').first();
+    const box = await video.boundingBox();
+    assert.ok(Math.abs(box.width / box.height - 9 / 16) < 0.001);
+    assert.equal(await video.evaluate((el) => getComputedStyle(el).objectPosition), '50% 0%');
+    await strip.locator('button').first().focus();
+    await page.keyboard.press('ArrowRight');
+    assert.match(await page.locator('#tScene').innerText(), /Scène 2/);
+    await page.keyboard.press('ArrowRight');
+    assert.match(await page.locator('#tScene').innerText(), /Scène 3/);
+    const last = await strip.locator('button').last().boundingBox();
+    const viewport = await page.locator('[aria-label="Frise du film"]').boundingBox();
+    assert.ok(
+      last.x + last.width <= viewport.x + viewport.width,
+      'le dernier plan doit être entièrement visible après la navigation au clavier',
+    );
+    if (!process.env.STUDIO_EXTENSION) {
+      // Contrôler les prises avant que le remplissage audio masque la scène muette.
+      await page.getByRole('button', { name: 'Contrôle qualité' }).click();
+      const review = page.getByRole('dialog', { name: 'Contrôle qualité' });
+      await review.getByText('Analyse en cours…').first().waitFor({ state: 'hidden' });
+      const rows = await review.locator('article').allTextContents();
+      assert.match(rows[0], /4 s au lieu de 6 s/);
+      assert.match(rows[1], /Aucune piste sonore/);
+      assert.doesNotMatch(rows[2], /sonore|Son /);
+      for (const row of rows) assert.match(row, /immobile/);
+      // Ne pas envoyer une scène sans piste au moteur de transcription.
+      await review.getByText('Dialogues', { exact: true }).click();
+      assert.match(await review.locator('article').nth(1).innerText(), /pas de piste sonore/);
+      assert.equal(await review.locator('audio').count(), 2);
+      assert.match(await review.getByText(/Vérifier les dialogues restants/).innerText(), /\(2\)/);
+      await review.getByText('Raccords', { exact: true }).click();
+      assert.deepEqual(await review.locator('img').evaluateAll((imgs) => imgs.map((img) => img.alt)), [
+        'Fin de la scène 1',
+        'Début de la scène 2',
+        'Fin de la scène 2',
+        'Début de la scène 3',
+      ]);
+      await review.locator('article button').last().click();
+    }
+    // Une correction de la dernière scène doit être décalée de la durée réelle des deux premières.
+    await page.getByText('Sous-titres · temps estimés').click();
+    await page.locator('#detail input[name="start0"]').fill('0.75');
+    await page.getByText('Enregistrer les temps', { exact: true }).click();
+    await page.getByText('Sous-titres · temps enregistrés').waitFor();
+    if (music) {
+      await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
+      const editor = page.getByRole('dialog', { name: 'Musique et sous-titres' });
+      await editor.locator('input[type=file]').setInputFiles(join(dir, 'court.wav'));
+      await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
+      await editor.getByLabel('Taille').selectOption({ label: '13' });
+      await editor.locator('audio').waitFor();
+      await editor.getByText('Enregistrer les réglages').click();
+      await editor.waitFor({ state: 'hidden' });
+    }
+    await page.getByText('Préparer le montage', { exact: true }).click();
+    await page.locator('#tMontage').waitFor();
+    // Observer le téléchargement visé sans ouvrir le Finder ou l’explorateur sur la machine de test.
+    await page.evaluate(() => {
+      chrome.downloads.show = (id) => {
+        window.scriptSelected = id;
+      };
+    });
+    await page.getByRole('button', { name: /Montrer montage/ }).click();
+    await page.waitForFunction(() => window.scriptSelected !== undefined, null, { timeout: 3000 });
+    const selected = await page.evaluate(async () => (await chrome.downloads.search({ id: window.scriptSelected }))[0].filename);
+    assert.ok(selected.endsWith(process.platform === 'win32' ? 'montage.bat' : 'montage.sh'), selected);
+    if (process.platform === 'darwin') {
+      await page.evaluate(() => {
+        navigator.clipboard.writeText = async (text) => {
+          window.command = text;
+        };
+      });
+      await page.getByText('Copier la commande de montage').click();
+      await page.waitForFunction(() => window.command, null, { timeout: 3000 });
+      assert.equal(await page.evaluate(() => window.command), `bash '${selected}'`);
+    }
+    assert.equal(
+      await page.locator('section[aria-labelledby=tMontage] ol li').count(),
+      3,
+      'les consignes sont visibles une fois les fichiers prêts',
+    );
+  } catch (error) {
+    console.error('Fichiers reçus', await readdir(downloads, { recursive: true }));
+    throw error;
+  } finally {
+    await context.close();
+  }
+  const root = join(downloads, 'Studio');
+  const folders = await readdir(root);
+  assert.equal(folders.length, 1);
+  return join(root, folders[0]);
+}
+
+function verifyRender(cwd) {
+  const burn = execFileSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).includes(' subtitles ');
+  const windows = process.platform === 'win32';
+  const result = spawnSync(windows ? 'cmd.exe' : 'bash', windows ? ['/d', '/c', 'montage.bat'] : ['montage.sh'], {
+    cwd,
+    input: '\n',
+    encoding: 'utf8',
+    timeout: 90000,
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, burn ? 0 : 2, result.stdout + result.stderr.slice(-2500));
+  const file = burn ? 'film.mp4' : 'film-sous-titres-separes.mp4';
+  // Les anciens ZIP restent rejouables. Les scripts produits ici doivent guider le créateur jusqu’au bon fichier.
+  if (!process.env.STUDIO_EXTENSION) {
+    const steps = result.stdout.split(/\r?\n/).filter((line) => line.startsWith('['));
+    assert.deepEqual(
+      steps.map((line) => line.slice(0, 5)),
+      ['[1/4]', '[2/4]', '[2/4]', '[2/4]', '[3/4]', '[4/4]'],
+    );
+    for (const [i, name] of clips.entries()) {
+      assert.ok(steps[i + 1].includes(`${i + 1} sur 3`) && steps[i + 1].includes(name), steps[i + 1]);
+    }
+    assert.match(result.stdout, /Ajout de silence/);
+    assert.ok(result.stdout.includes(file));
+    if (!burn) assert.ok(!result.stdout.includes('film.mp4'));
+  }
+  const { streams } = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-of', 'json', file], { cwd }));
+  console.log(execFileSync('ffmpeg', ['-version'], { encoding: 'utf8' }).split('\n')[0]);
+  console.table(streams.map(({ codec_name, start_time, duration, nb_frames }) => ({ codec_name, start_time, duration, nb_frames })));
+  console.log(
+    result.stderr
+      .split('\n')
+      .filter((l) => /Duration:|anullsrc|FINDSTR|Audio:|Error/i.test(l))
+      .join('\n'),
+  );
+  const video = streams.find((s) => s.codec_type === 'video');
+  assert.deepEqual([video.width, video.height, video.nb_frames], [720, 1280, '600']);
+  assert.ok(Math.abs(Number(video.duration) - 20) < 0.04);
+  assert.ok(streams.some((s) => s.codec_name === 'aac' && Math.abs(Number(s.duration) - 20) < 0.05));
+  if (!burn) assert.ok(streams.some((s) => s.codec_name === 'mov_text'));
+  // Une piste AAC silencieuse ou décalée peut très bien se décoder. Contrôler les deux raccords.
+  const pcm = execFileSync(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-xerror',
+      '-i',
+      file,
+      '-map',
+      '0:v:0',
+      '-f',
+      'null',
+      '-',
+      '-map',
+      '0:a:0',
+      '-ac',
+      '1',
+      '-ar',
+      '8000',
+      '-f',
+      's16le',
+      'pipe:1',
+    ],
+    { cwd },
+  );
+  const audible = (seconds) => {
+    const start = Math.round(seconds * 8000) * 2;
+    for (let i = start; i < start + 1600; i += 2) if (Math.abs(pcm.readInt16LE(i)) > 500) return true;
+    return false;
+  };
+
+  // Un écart de 20 dB entre les prises ne doit pas obliger à remonter le volume.
+  const rms = (seconds) => {
+    let sum = 0;
+    for (let i = seconds * 8000; i < (seconds + 1) * 8000; i++) sum += pcm.readInt16LE(i * 2) ** 2;
+    return Math.sqrt(sum / 8000);
+  };
+  console.log('Niveaux PCM', [1, 3, 5, 11, 15, 18].map(rms));
+  assert.deepEqual([3.8, 4.1, 9.8, 10.1].map(audible), [true, false, false, true]);
+  if (execFileSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).includes(' loudnorm ')) {
+    assert.ok(Math.abs(20 * Math.log10(rms(1) / rms(12))) < 3, 'Écart de volume supérieur à 3 dB');
+  }
+  if (burn) {
+    // Une image rouge unie ne contient du blanc que si la première réplique est incrustée.
+    const frame = execFileSync(
+      'ffmpeg',
+      ['-v', 'error', '-ss', '1', '-i', file, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', 'pipe:1'],
+      { cwd },
+    );
+    assert.ok(
+      frame.some((pixel) => pixel > 200),
+      'Première réplique invisible',
+    );
+  }
+  console.log(file, 'décodé avec 600 images et une piste AAC');
+  return file;
+}
+
+// Simuler un encodeur qui rend un MP4 lisible, mais s'arrête après la première seconde.
+// Le script doit le refuser même si FFmpeg a quitté avec succès.
+async function rejectShortRender(cwd, file) {
+  const windows = process.platform === 'win32';
+  const path = join(cwd, windows ? 'montage.bat' : 'montage.sh');
+  const script = await readFile(path, 'utf8');
+  // Forcer le réassemblage, sinon le rendu valide masquerait l’encodeur fautif.
+  await rm(join(cwd, '.studio-cache', 'assemblage.txt'), { force: true });
+  const short = script.replace('-b:a 192k ', '-b:a 192k -t 1 ');
+  assert.notEqual(short, script);
+  await writeFile(path, short);
+  const original = await readFile(join(cwd, file));
+  const raw = join(cwd, 'film-sans-sous-titres.mp4');
+  const previous = await readFile(raw);
+  const result = spawnSync(windows ? 'cmd.exe' : 'bash', windows ? ['/d', '/c', 'montage.bat'] : ['montage.sh'], {
+    cwd,
+    input: '\n',
+    encoding: 'utf8',
+    timeout: 90000,
+  });
+  if (result.error) throw result.error;
+  assert.equal(result.status, 1, result.stdout + result.stderr.slice(-1000));
+  assert.match(result.stdout, /Vérification des images et du son/);
+  assert.deepEqual(await readFile(join(cwd, file)), original);
+  assert.deepEqual(await readFile(raw), previous);
+  assert.deepEqual(
+    (await readdir(cwd)).filter((f) => f.startsWith('studio-')),
+    [],
+  );
+}
+
+function rerun(cwd, count, assembly) {
+  const windows = process.platform === 'win32';
+
+  const run = spawnSync(windows ? 'cmd.exe' : 'bash', windows ? ['/d', '/c', 'montage.bat'] : ['montage.sh'], {
+    cwd,
+    input: '\n',
+    encoding: 'utf8',
+    timeout: 90000,
+  });
+  assert.ok([0, 2].includes(run.status), run.stdout + run.stderr.slice(-1000));
+  assert.equal(run.stdout.match(/Plan repris/g)?.length ?? 0, count, run.stdout);
+  assert.equal(run.stdout.includes('Assemblage repris'), assembly, run.stdout);
+}
+async function checkReuse(cwd) {
+  // Un changement de texte seul doit éviter les trois encodages et le mixage.
+  const path = join(cwd, 'sous-titres.srt');
+  await writeFile(path, (await readFile(path, 'utf8')).replace('Ma robe', 'La robe'));
+  rerun(cwd, 3, true);
+  // Même nom et même durée, autres pixels. Ne refaire que ce plan et le raccord.
+  execFileSync('ffmpeg', [
+    '-v',
+    'error',
+    '-y',
+    '-f',
+    'lavfi',
+    '-i',
+    'color=yellow:s=144x256:r=30',
+    '-t',
+    '6',
+    '-c:v',
+    'libvpx-vp9',
+    join(cwd, clips[1]),
+  ]);
+  rerun(cwd, 2, false);
+  // Même taille, mais cache illisible. Le plan doit redevenir utilisable.
+  const wav = join(cwd, '.studio-cache', clips[0] + '.wav');
+  const bytes = await readFile(wav);
+  await writeFile(wav, Buffer.alloc(bytes.length));
+  rerun(cwd, 2, true);
+  assert.deepEqual(await readFile(wav), bytes);
+}
+
+test('le montage téléchargé conserve les clips, cale les répliques et produit un film lisible', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'studio-montage-'));
+  try {
+    makeClips(dir);
+    const folder = await exportFilm(dir);
+    for (const name of clips) assert.deepEqual(await readFile(join(folder, name)), await readFile(join(dir, name)));
+    assert.match(await readFile(join(folder, 'montage.bat'), 'utf8'), /02-scene\.webm/);
+    const srt = await readFile(join(folder, 'sous-titres.srt'), 'utf8');
+    assert.match(srt, /00:00:04,200 --> 00:00:09,800/);
+    assert.match(srt, /00:00:10,750 --> 00:00:19,800/);
+    const file = verifyRender(folder);
+    if (!process.env.STUDIO_EXTENSION) {
+      await checkReuse(folder);
+      await rejectShortRender(folder, file);
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('la musique boucle au-delà de sa durée, baisse sous les voix et le texte choisi est jaune', {
+  skip: !!process.env.STUDIO_EXTENSION,
+}, async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'studio-musique-'));
+  try {
+    makeClips(dir);
+    execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=880:duration=1', join(dir, 'court.wav')]);
+    const cwd = await exportFilm(dir, true);
+    const windows = process.platform === 'win32';
+    const burn = execFileSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).includes(' subtitles ');
+    const run = spawnSync(windows ? 'cmd.exe' : 'bash', windows ? ['/d', '/c', 'montage.bat'] : ['montage.sh'], {
+      cwd,
+      input: '\n',
+      encoding: 'utf8',
+      timeout: 90000,
+    });
+    assert.equal(run.status, burn ? 0 : 2, run.stdout + run.stderr.slice(-1000));
+    const file = burn ? 'film.mp4' : 'film-sous-titres-separes.mp4';
+    const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', '8000', '-f', 's16le', 'pipe:1'], { cwd });
+    assert.ok(Math.abs(pcm.length / 16000 - 20) < 0.05);
+    // Mesurer le 880 Hz de la musique indépendamment du 440 Hz des voix.
+    function tone(time) {
+      let x = 0,
+        y = 0;
+      for (let i = 0; i < 2000; i++) {
+        const sample = pcm.readInt16LE(2 * (time * 8000 + i));
+        const angle = (i * 2 * Math.PI * 880) / 8000;
+        x += sample * Math.cos(angle);
+        y += sample * Math.sin(angle);
+      }
+      return Math.hypot(x, y) / 1000;
+    }
+    const quiet = tone(7);
+    console.log('Musique à 880 Hz', [2, 7, 12].map(tone));
+    assert.ok(quiet > 100 && tone(2) < quiet * 0.8 && tone(12) < quiet * 0.8);
+    if (burn) {
+      const rgb = execFileSync(
+        'ffmpeg',
+        ['-v', 'error', '-ss', '1', '-i', file, '-frames:v', '1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', 'pipe:1'],
+        { cwd, maxBuffer: 4000000 },
+      );
+      assert.ok(
+        rgb.some((r, i) => i % 3 === 0 && r > 190 && rgb[i + 1] > 190 && rgb[i + 2] < 60),
+        'Sous-titre jaune absent',
+      );
+    }
+    // Remplacer la musique sous le même nom doit invalider le mixage seul.
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=660:duration=1', join(cwd, 'musique.wav')]);
+    rerun(cwd, 3, false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -1,0 +1,229 @@
+# DESIGN.md — Studio local, « banc de montage »
+
+Référence visuelle du studio pour les humains et les agents. Les valeurs font foi dans
+`src/styles/theme.css` (jetons) et `src/components/ui.ts` (classes des contrôles) ; ce fichier dit
+comment s'en servir. En cas d'écart, le code gagne et ce fichier est à corriger.
+
+## 1. Ambiance
+
+Un outil de studio vidéo, sombre comme une salle de montage : l'interface s'efface pour que les
+images et les vidéos générées ressortent. Calme, précis, lisible au premier coup d'œil pendant une
+production qui dure des dizaines de minutes. Pas de décoration : chaque bordure, couleur ou
+étiquette porte une information.
+
+- **Pour qui** : un créateur seul, pressé, non développeur, sur un ordinateur (portable 13–15 pouces ou écran externe).
+- **Ce qu'il fait le plus** : surveiller une file de générations lentes et réparer ce qui rate.
+- **Ce qui doit se voir tout de suite** : où en est le film, ce qui bloque, la prochaine action.
+
+## 2. Couleurs et rôles
+
+Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: dark`).
+
+| Jeton Tailwind | Hex | Rôle |
+|---|---|---|
+| `bg` | `#070B14` | fond de page (la table de montage) ; fond des champs |
+| `panel` | `#151C2E` | cartes, barre latérale, dialogues |
+| `sunk` | `#070B14` | creux : zones de dépôt vides, pistes, code |
+| `line` | `#2B3858` | traits, contours des boutons secondaires et des champs |
+| `ink` | `#EEF3FF` | texte principal |
+| `mut` | `#A1ACC8` | texte secondaire, aide, horodatage |
+| `acc` | `#5EEAF0` | action principale, focus, liens, sélection (cyan) |
+| `acc-ink` | `#070B14` | texte sur `acc` |
+| `acc-soft` | `#211E39` | sélection douce : élément choisi, bulle de l'utilisateur |
+| `run` / `run-soft` | `#FFB547` / `#3A2A12` | en cours |
+| `ok` / `ok-soft` | `#3EE0B0` / `#123528` | prêt, enregistré |
+| `err` / `err-soft` | `#FF8A80` / `#3B1717` | échec, bloqué, à régler |
+
+- Le texte d'état va sur son fond doux (`text-run` sur `bg-run-soft`) ou sur `bg` / `panel`.
+- Les paires texte / fond sont testées à 4,5:1 (`test/theme.test.js`) : un nouveau couple texte / fond s'y ajoute.
+- Jamais de couleur en dur dans un composant : toujours un jeton (`bg-panel`, `text-mut`…). Sur une image ou une vidéo,
+  une étiquette prend `bg-sunk/85 text-ink`, pas du blanc sur noir. `test/design.test.js` le vérifie, comme les points
+  de rupture, les tailles de texte, les ombres et l'usage d'Unbounded.
+- `acc` sert à agir ou à montrer la sélection, jamais à décorer.
+
+## 3. Typographie
+
+| Rôle | Police | Taille / graisse |
+|---|---|---|
+| Titre d'écran (h1) | Onest Variable | 32 px (`text-2xl`), 600, `tracking-tight` |
+| Titres de dialogue, nom « Studio » de la barre latérale | Unbounded Variable | 18 px (`text-lg`), 700 |
+| Titre de l'écran d'accueil (h2) | Onest Variable | 24 px (`text-xl`), 600 |
+| Titre de section (h2) | Onest Variable | 18 px (`text-lg`), 600 |
+| Corps | Onest Variable | 15 px (`text-sm` / `text-base`) |
+| Libellés, aide, compteurs | Onest Variable | 13 px (`text-xs`) |
+
+- Échelle fixe : 13, 15, 18, 24, 32, 44 px. Pas d'autre taille, sauf dans l'aperçu du téléphone (section 11).
+- Polices embarquées (`@fontsource-variable`), identiques sur Mac et Windows.
+- Chiffres qui changent (durées, compteurs, heures) : `tabular-nums`.
+- Seul le repère « Comptes » est en capitales. Réserver la chasse fixe aux chemins, identifiants et journaux.
+
+## 4. Composants
+
+Classes dans `src/components/ui.ts` ; les réutiliser plutôt que recomposer des utilitaires.
+
+| Classe | Usage |
+|---|---|
+| `btnPri` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
+| `btn` | action secondaire, contour `line` |
+| `btnQuiet` | action discrète (texte `mut`) : annuler, oublier, copier |
+| `btnSm` | variante compacte (36 px) à combiner, dans les cartes et listes |
+| `field` / `fieldInline` | champs et listes, 44 px, fond `input`, contour `border-strong`, anneau de focus `accent` |
+| `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `mut`) |
+| `card` | fond `card`, coins `rounded-card`, 20 px de marge intérieure, bordure `border-subtle` |
+
+Le fond de page utilise `app`. Les contrôles de `src/components/ui/` utilisent `card`, `input`, `fg` et leurs variantes.
+Les boutons principaux actifs utilisent `bg-drama` (cyan `acc`, violet `accent`, puis `magenta`) avec le texte sombre `on-accent`. Les couleurs des commandes sont ajustées pour garder au moins 4,5:1, même au survol.
+
+Autres motifs du studio :
+
+- **Miniature TikTok** — Dans Produire, un dialogue règle le titre, le badge facultatif, le moment et les planches de la prochaine image. Enregistrer ne déclenche aucune génération.
+- **Projet** — Miniature ou pictogramme, titre et état court. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
+
+- **Comptes** — Dans la barre latérale sur fond `surface`, une ligne par service avec son état en clair. Le bouton de vérification tourne pendant le diagnostic.
+- **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
+
+- **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Désactivé ou en cours d’envoi, il utilise
+  `disabled-fg` sur `disabled-bg`. `Switch` annonce son état au clavier avec `aria-checked`.
+
+- **Étiquette d'état** — `StatusBadge` associe une icône Lucide et un mot. La frise affiche le type de fichier
+  et l’icône, avec le mot complet dans le nom accessible de la scène. Les états viennent de `STATES`.
+- **Bibliothèque de personnages** — Dans le Kit et dans Créer, une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
+- **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
+- **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le cyan `acc` sur `bg-accent/15` pour rester lisible.
+- **Pastille d'origine** : `rounded-full bg-ok-soft text-ok text-xs` (« Sous-titres TikTok », « Collée à la main »).
+- **Bloc d'avancement** — Sur `bg-run-soft`, le titre en `text-run` et l’étape sont annoncés avec `role="status" aria-live="polite"`.
+  Dans `WritingProgress`, le temps écoulé et le texte provisoire restent hors des annonces. Le bouton « Arrêter » reste visible.
+  Pendant le package, le titre suit la section en cours. Chaque relance rappelle le nombre de scènes
+  déjà repérées et son motif. Le total n’apparaît que si l’IA l’a annoncé.
+  Dans Source, `MediaProgress` suit la transcription locale, du chargement à l’enregistrement.
+  Les Mo lus et le temps écoulé restent hors des annonces. Chaque passage suit le découpage de Whisper.
+  Dans Produire, `MediaProgress` indique la planche ou la scène, le nombre de références et la dernière
+  étape observée. Le délai réglé concerne l’attente du résultat. Le chronomètre mesure toute la tâche
+  et reste hors des annonces, y compris pendant une relance.
+  Pour le montage, ce même bloc suit la vérification des vidéos et la copie des fichiers. Le script
+  affiche ensuite l’avancement de FFmpeg dans sa propre fenêtre.
+  L’aperçu suit la dernière ligne tant qu’on ne remonte pas dans la réponse.
+- **Panneau à régler** — accordéon au-delà d’une cause. Les tâches dépendantes restent sous leur cause.
+- **Remède** — une demande en attente se récupère depuis le bandeau ou la carte. Regrouper les autres actions
+  dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
+- **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ.
+  Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
+  Le chevron de l’en-tête « Avancé » pivote à l’ouverture.
+- **Section repliable** : `<details>` + `<summary>` sans marqueur, titre, résumé tronqué en `mut`, « Modifier » en `acc`.
+- **Dialogue** : `<dialog>` natif, `bg-panel rounded-2xl`, voile `backdrop:bg-black/60` par défaut. L’import utilise `backdrop:bg-black/70 backdrop:backdrop-blur-xs`, une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
+- **Message éphémère** : `Toast.svelte`, en bas au centre, seul élément clair (`bg-ink text-bg`). La dernière confirmation reste lisible 3,5 s dans l’onglet visible. Une erreur à corriger reste dans la page.
+- **Menu « ⋯ »** : `<details>` qui se ferme au clic extérieur et sur Échap ; son panneau flotte (`border-line`, `shadow-lg`).
+- **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé, s'agrandit au clic quand prête.
+- **Zone de dépôt** — `VideoDrop` associe une bordure pointillée au bouton « Choisir un MP4 ». Seul un glisser de package fait apparaître l’invitation à le déposer sur la page.
+- **Musique et sous-titres** — Dans Le film, régler le son et le style face au téléphone témoin. L’aperçu TikTok estime la baisse de volume selon les répliques. Le montage suit le signal audio réel.
+- **Historique des prises** — L’inspecteur ouvre la comparaison de la prise retenue avec une prise écartée. Choisir une prise conserve la précédente. Confirmer toute suppression dans le dialogue.
+- **Rythme des dialogues** — Dans Produire, replier le détail des écarts sous le nombre de scènes à vérifier. Le calage du film préserve les temps déjà enregistrés.
+- **Contrôle qualité** — Dans Produire, les alertes sur les vidéos restent indicatives. La frise repère les scènes à vérifier. Le dialogue juxtapose la fin et le début des plans voisins dans l’ordre du film, même si une vidéo manque. Dans Dialogues, juxtaposer le texte prévu et la transcription locale avec la piste à réécouter. Fermer le dialogue interrompt l’écoute.
+- **Frise du film** — `FilmStrip` conserve les deux états en production. Au montage, l’image ou le clip est cadré en haut, avec numéro, durée, état de la vidéo et trois lignes de répliques. La scène choisie porte `ring-2 ring-acc` et `aria-pressed`.
+- **Activité du projet** — `ActivityDrawer` ouvre à droite un dialogue de 420 px. Glisser l’en-tête vers la droite le ferme au-delà du tiers de sa largeur ou sur un geste rapide. La liste reste sélectionnable. Les événements portent l’identifiant du film. Dépannage conserve aussi les anciens événements sans identifiant.
+- **Étapes du film** — Dans `FilmSteps.svelte`, le segment encadré porte `aria-current="step"`. Une coche verte signale les étapes consultables. Les étapes à venir ne sont pas interactives. Revoir une étape conserve la progression du film.
+- **Sélecteur segmenté** — Dépannage utilise `segmentGroup` et `segment` avec `aria-pressed`. Dans l’aperçu, rangée `bg-sunk p-1`, le choix courant en `bg-panel text-ink` (`aria-current` ou
+  `aria-pressed`) : « Le film / La miniature ».
+- **Pastille de durée** : `rounded-full bg-sunk text-xs font-bold tabular-nums` (« 6 s »).
+- **Compteur d'avancement** : catégories présentes uniquement, libellé, « 1 sur 3 », barre `role="progressbar"` en `bg-ok` sur `bg-sunk`.
+- **Alerte** : `role="alert"`, `border border-err bg-err-soft`, pour ce qui empêche de continuer ; dit quoi faire.
+- **États partagés** : `src/lib/states.ts` (`STATES`, `stateOf`) donne symbole, mot et classes ; ne pas les redéfinir.
+  Les badges de la frise et les libellés lus par un lecteur d'écran en sortent aussi.
+- **Ligne de journal** — Dans Dépannage, heure fixe et message en chasse fixe. Un cercle barré, un liseré et
+  la mention « Échec » pour les lecteurs d’écran signalent les erreurs. Copier et Effacer visent les lignes filtrées.
+  L’activité du film garde le badge « Échec ».
+
+Tous ces motifs sont rendus sur la page **Kit UI**, sous le même nom (`src/components/Kit.svelte`, ouverte par
+`kit.html` dans l'extension ou `http://127.0.0.1:4173/kit.html` avec `bun run preview`). Un motif nouveau s'y ajoute :
+`test/design.test.js` échoue si un motif de cette section n'y est pas.
+
+## 5. Mise en page
+
+- Ordinateur seulement : `body { min-width: 1180px }`, la page défile de côté plutôt que de s'empiler.
+- Le lien « Kit UI » en bas de la barre latérale ouvre un nouvel onglet pour préserver le projet en cours.
+- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), contenu à 40 px des bords, 1 180 px au plus.
+- Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (240 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
+  Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
+- Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte, 20 (`gap-5`) entre cartes.
+- Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
+  (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
+  « Récupérer » est l’action principale du lien. L’import de package reste dans la barre latérale.
+- En production, la largeur d’une scène est proportionnelle à sa durée avec un minimum de 136 px.
+  Au montage, chaque plan mesure 176 px de large au format 9:16. Seule la frise défile horizontalement.
+  Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
+- L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
+
+## 6. Profondeur
+
+La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
+L’étape active porte `shadow-sm`, les dialogues `shadow-2xl`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus cyan
+de 3 px (`outline-acc`) ou anneau et bordure pour les champs.
+
+## 7. États et accessibilité
+
+- Chaque état a un mot ou un symbole en plus de sa couleur, frise comprise.
+- Avancement, erreurs et « Enregistré » annoncés par `aria-live`. La région existe avant le message : « À régler »
+  s'affiche dans un conteneur `aria-live` toujours présent.
+- Un bouton désactivé dit pourquoi (texte dessous ou `title`).
+- Zones qui défilent focusables (`tabindex="0"`) avec un `aria-label` (journal, échange avec Claude, frise du film).
+  La barre latérale, qui ne contient que des boutons, a son `aria-label` sans arrêt de tabulation en plus.
+- Clavier, navigation et choix des scènes immédiats. Activer le survol seulement avec un pointeur précis qui le permet.
+- À la souris, pression à 97 % sur 120 ms, fondus de 130 à 180 ms, menus depuis leur bouton et dialogues depuis leur centre.
+  Les transitions CSS utilisent `--ease-out` à l’ouverture et `--ease-in-out` pour déplacer un contrôle déjà visible (160 ms).
+  Animer seulement l’opacité et les transformations. En mouvement réduit, conserver les fondus et le suivi direct du geste.
+- Lien d'évitement « Aller au contenu » en tête de page.
+
+## 8. Texte
+
+- Français, tutoiement, phrases courtes, mots de l'utilisateur (« planche », « image de départ », « Grok Build »),
+  pas ceux du code (« job », « lane », « calibrage » sauf dans Dépannage).
+- Un bouton nomme l'action : « Générer les scènes et la miniature », « Importer ce package ».
+  Le message qui suit reprend le même verbe (« Importé : 3 scènes, 2 personnages »).
+- Une erreur dit ce qui s'est passé et quoi faire : « Vidéo non reçue après 15 min. Essaie de récupérer la copie locale. »
+- Un écran vide invite à agir (« Dépose le MP4 ici »).
+- Ponctuation française : espace avant `: ; ? !`, guillemets « ».
+
+## 9. À faire, à éviter
+
+| À faire | À éviter |
+|---|---|
+| Une action principale, la suivante du film | Deux boutons en dégradé côte à côte |
+| « Il reste 2 vidéos et la miniature » | « Étape 2 sur 3 » |
+| Étiquette « Vidéo ✕ » | Un point rouge seul |
+| L'erreur et son remède sous la tâche | Un message éphémère pour une erreur |
+| Jetons du thème | Couleur en dur, ombre sur une carte, thème clair |
+| `renderMd()` pour le texte de Claude | `{@html}` sur du texte venu d'ailleurs |
+| Grille fixe pour 1180 px et plus | Points de rupture mobiles (`sm:`, `md:`) |
+
+## 10. Guide pour un agent
+
+Avant d'écrire une interface, relis les sections 2, 4 et 8, puis :
+
+> Écran du studio « banc de montage », thème sombre seul, ordinateur (1180 px et plus). Fond `bg`, cartes `panel`
+> sans ombre, texte `ink` / `mut`. Une seule action principale en `btnPri` ; le reste en `btn` ou `btnQuiet`.
+> Titres en Unbounded seulement pour le h1 et les titres de dialogue. États en étiquettes mot + symbole (✓ … ✕ ! ○) sur fond doux.
+> Texte en français, tutoiement, l'action nommée par son verbe, chaque erreur avec quoi faire.
+> Svelte 5 en runes, classes de `ui.ts`, aucune couleur en dur, aucun `{@html}` hors `renderMd()`.
+
+Puis vérifie l'écran construit à 1440 × 1000 (skill `studio-verifier-interface`).
+
+## 11. Aperçu TikTok
+
+Le studio montre le film comme il sera vu sur le téléphone, pour juger cadrage, sous-titres et miniature
+avant de publier.
+
+- **`PhonePreview.svelte`** : écran 9:16 façon fil vertical. En haut « Abonnements / Pour toi », à droite la colonne
+  d'actions (avatar, j'aime, commentaires, favoris, partage), en bas à gauche `@compte`, la légende sur 2 lignes et
+  « ♪ son original », sous le cadre la barre de navigation. Option `safe` : zones que l'application recouvre, en rouge
+  (approximatives, `PHONE_ZONES` dans `montage.ts` : 9 % en haut, 20 % en bas, 15 % à droite entre 30 % et 80 % de la
+  hauteur). Les sous-titres du montage restent hors de ces zones (test dans `test/srt.test.js`).
+- **Sous-titres** : mêmes police (Arial grasse), taille, contour et marges que l'incrustation du montage, calculés
+  depuis `SUB_STYLE` (`src/lib/montage.ts`) en unités de la hauteur du cadre ; mêmes instants que le SRT
+  (`subtitleCues` / `cueAt` dans `parse.ts`). Changer le style du montage change l'aperçu.
+- **`TikTokPreview.svelte`** : dialogue ouvert par « Aperçu TikTok » dans Produire. « Le film » lit les scènes
+  bout à bout (une scène sans vidéo montre son image de départ pendant sa durée) ; « La miniature » la montre en plein
+  écran et dans la grille du profil. « Travailler sur la scène N » ferme l'aperçu et sélectionne cette scène dans
+  Produire.
+- `PhonePreview.svelte` est le seul fichier où des couleurs fixes sont permises (texte et icônes blancs sur la vidéo,
+  fond noir), comme l'application imitée. Ses textes suivent la taille du cadre (`cqh`) et sa barre de navigation est
+  en 11 px : l'échelle de la section 3 ne s'y applique pas. `TikTokPreview.svelte`, autour, reste aux jetons. **Ni logo, ni nom de marque, ni couleurs de la marque** dans l'aperçu : icônes génériques.

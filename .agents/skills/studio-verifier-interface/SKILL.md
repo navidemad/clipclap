@@ -1,0 +1,50 @@
+---
+name: studio-verifier-interface
+description: Voir et capturer une page du Studio local construite, hors de Chrome, avec un faux chrome.* et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à 1440 × 1000, ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
+---
+
+# Vérifier l'interface
+
+## Lancer l'aperçu
+
+```bash
+bun run preview                  # construit, puis sert /studio.html et /kit.html sur http://127.0.0.1:4173
+bun run preview -- --no-build    # resservir le dernier build
+PORT=4180 bun run preview        # autre port
+```
+
+Lance-le en arrière-plan : il tourne jusqu'à ce que tu l'arrêtes. Il copie le build dans `.output/preview` au démarrage : après un
+nouveau `bun run build`, arrête-le et relance-le, sinon tu captures l'ancienne interface. `scripts/preview/stub.js` remplace `chrome.*` ;
+`scripts/preview/demo.js` expose `window.studioDemo` dans la page.
+
+## Données de démonstration
+
+Dans la page (console, ou `eval` de ton outil de navigateur) :
+
+| Appel | Effet |
+|---|---|
+| `await studioDemo.importFixture('conforme')` | importe `test/fixtures/conforme.md` par la fenêtre d'import |
+| `await studioDemo.seedProduction()` | production à mi-chemin : planches et scène 1 prêtes, vidéo 2 en échec, image 3 bloquée |
+| `await studioDemo.image('Titre\|ligne 2', '#hex', '#hex')` | `File` PNG 9:16 en dégradé |
+| `await studioDemo.video('#hex', '#hex', 2)` | `File` WebM 9:16 de 2 s |
+| `studioDemo.drop(element, file)` | dépose un fichier sur un élément (vignette, zone de dépôt) |
+| `studioDemo.button('Texte exact')` | trouve un bouton par son texte |
+
+L'état vit dans l'IndexedDB du navigateur : pour repartir de zéro (écran d'accueil), ouvre une nouvelle session ou
+un profil vierge.
+
+## Capturer
+
+- Taille : **1440 × 1000**, thème sombre (le studio l'impose). Capture la fenêtre pour ce que l'utilisateur voit
+  d'abord, la page entière pour un écran long.
+- Avec agent-browser : `open` l'URL, puis `set viewport 1440 1000`, puis `eval` / `screenshot`. Avec un autre outil
+  (Playwright, navigateur intégré), même principe.
+- Regarde chaque capture : texte coupé ou qui passe à la ligne, deux boutons principaux, état sans mot, contraste,
+  message éphémère qui masque une zone, action principale sous la ligne de flottaison.
+- Lis aussi les erreurs de la console.
+
+## Limites
+
+L'aperçu ne pilote rien : liaison locale (IA, TikTok), téléchargements, dossier de sortie, notifications
+et permissions ne font rien. Ce qui en dépend se vérifie dans l'app (`bun run app` ouvre le studio dans la coquille
+Electron, `bun run test:electron` le contrôle) et se signale sinon en « Pas vérifié » dans la PR.

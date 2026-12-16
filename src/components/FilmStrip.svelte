@@ -1,0 +1,86 @@
+<script lang="ts">
+import { STATES, type StateKey } from '@/lib/states';
+import { durationLabel } from '@/lib/text';
+import { tooltip } from './tooltip';
+import StatusBadge from './ui/StatusBadge.svelte';
+
+interface Shot {
+  n: number;
+  dur: number;
+  img: StateKey;
+  vid: StateKey;
+  image?: string;
+  clip?: string;
+  line: string;
+  warning?: boolean;
+}
+
+let { shots, selected = $bindable(), montage }: { shots: Shot[]; selected: number; montage: boolean } = $props();
+
+const stripId = $props.id();
+let strip: HTMLDivElement;
+
+// Le navigateur peut laisser un bouton partiellement visible après le déplacement du focus.
+// Ne faire défiler que la frise, sans déplacer l’inspecteur ni le reste de la page.
+function reveal(button: HTMLButtonElement) {
+  const left = button.offsetLeft - 4;
+  const right = button.offsetLeft + button.offsetWidth + 4;
+  if (left < strip.scrollLeft) strip.scrollLeft = left;
+  else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth;
+}
+
+function arrows(event: KeyboardEvent) {
+  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+  const buttons = Array.from((event.currentTarget as HTMLElement).querySelectorAll('button'));
+  const i = buttons.indexOf(event.target as HTMLButtonElement) + (event.key === 'ArrowRight' ? 1 : -1);
+  if (!buttons[i]) return;
+  event.preventDefault();
+  selected = shots[i].n;
+  buttons[i].focus({ preventScroll: true });
+  reveal(buttons[i]);
+}
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div bind:this={strip} class="relative overflow-x-auto p-1 pb-2" role="group" tabindex="0" aria-label="Frise du film">
+  <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+  <div class="flex items-start {montage ? 'gap-4' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
+    {#each shots as shot (shot.n)}
+      {@const duration = durationLabel(shot.dur)}
+      {@const status = `Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`}
+      <button type="button" aria-pressed={selected === shot.n}
+        aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
+        aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
+        class="grid gap-2 rounded-md text-left {montage ? 'w-44 shrink-0' : 'min-w-34'}"
+        style:flex={montage ? undefined : `${Math.max(shot.dur,1)} 1 0`}
+        onclick={(e)=>{selected = shot.n; reveal(e.currentTarget)}}>
+        <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
+          {montage ? 'aspect-[9/16] justify-end' : 'h-28 justify-between p-1.5'}
+          {selected === shot.n ? 'ring-2 ring-acc ring-offset-2 ring-offset-card' : ''}">
+          {#if shot.image}
+            <img src={shot.image} alt="" class="absolute inset-0 size-full object-cover object-top" />
+          {:else if montage && shot.clip}
+            <video muted playsinline preload="metadata" src={shot.clip} class="absolute inset-0 size-full object-cover object-top"></video>
+          {/if}
+          <span class="relative flex items-center justify-between gap-1 text-xs font-semibold {montage ? 'bg-linear-to-t from-sunk/95 to-transparent px-2.5 pt-8 pb-1' : ''}">
+            <span class="rounded-sm bg-sunk/85 px-1">Scène {shot.n}</span>
+            <span class="rounded-sm bg-sunk/85 px-1 font-bold whitespace-nowrap tabular-nums">{duration}</span>
+          </span>
+          {#if montage}
+            <span class="relative flex bg-sunk/95 px-2.5 pt-1 pb-2.5">
+              <StatusBadge status={STATES[shot.vid].status} size="sm" />
+            </span>
+          {:else}
+            <span class="relative flex gap-1 whitespace-nowrap [&_svg]:size-3 [&_.badge]:gap-0.5 [&_.badge]:px-0.5" aria-hidden="true">
+              {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
+                <span class="rounded-full bg-sunk"><StatusBadge status={STATES[key].status} label={name}/></span>
+              {/each}
+            </span>
+          {/if}
+        </span>
+        {#if shot.warning}<span class="rounded-md bg-run-soft px-2 py-1 text-xs font-semibold text-run">À vérifier</span>{/if}
+        <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted [overflow-wrap:anywhere] {montage ? 'line-clamp-3' : 'line-clamp-2 rounded-sm bg-input px-2 py-1'}">{shot.line || 'Pas de réplique'}</span>
+      </button>
+    {/each}
+  </div>
+</div>

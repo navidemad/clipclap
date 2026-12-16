@@ -1,0 +1,133 @@
+name: Application de bureau
+
+# Construit la coquille Electron sur Mac et Windows, prouve sa mise à jour de bout en bout sur chaque système,
+# puis (sur main) publie la version de desktop/package.json dans les Releases de ce dépôt.
+on:
+  pull_request:
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Sur une PR, electron-builder saute la signature : l'app, modifiée après la signature d'Electron, serait refusée
+  # par codesign. La signature ad hoc ne demande aucun secret.
+  CSC_FOR_PULL_REQUEST: 'true'
+
+jobs:
+  paquets:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            nom: mac
+            cibles: --mac zip dmg --arm64 --x64
+          - os: windows-latest
+            nom: windows
+            cibles: --win nsis --x64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - name: Construire le contenu du studio
+        run: bun run build
+      - run: bun install --frozen-lockfile --cwd desktop
+      - name: Vérifier la mise à jour de bout en bout
+        # Deux versions d'essai, un dépôt local et une clé jetable : installe, met à jour, relance.
+        working-directory: desktop
+        run: bun essai/mise-a-jour.ts
+      - name: Construire les paquets
+        working-directory: desktop
+        # Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder partout.
+        run: bun run build && bun run electron-builder ${{ matrix.cibles }} --publish never
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquets-${{ matrix.nom }}
+          path: |
+            desktop/paquets/*.zip
+            desktop/paquets/*.dmg
+            desktop/paquets/*.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  publier:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: paquets
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      # Une seule publication à la fois ; l'index ne recule jamais (voir plus bas).
+      group: studio-coquille
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: desktop
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: paquets-*
+          merge-multiple: true
+          path: paquets
+      - name: Signer l'index de la coquille
+        env:
+          STUDIO_UPDATE_KEY: ${{ secrets.STUDIO_UPDATE_KEY }}
+        run: |
+          echo "VERSION=$(jq -r .version desktop/package.json)" >> "$GITHUB_ENV"
+          bun desktop/publier.ts paquets "$(jq -r .version desktop/package.json)"
+      - name: Publier les paquets, puis l'index
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="coquille-v$VERSION"
+          shopt -s nullglob
+          paquets=(paquets/*.zip paquets/*.dmg paquets/*.exe)
+          cat > notes.md <<'EOF'
+          Mac : ouvre le fichier `.dmg` qui correspond à ton Mac (`arm64` pour Apple Silicon, `x64` pour Intel) et glisse Studio local dans Applications.
+          Windows : lance le fichier `.exe`.
+          Une app déjà installée se met à jour seule.
+          EOF
+          # Les paquets d'abord : l'index ne doit jamais pointer vers un fichier absent. Une relance complète une publication partielle.
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" --clobber "${paquets[@]}"
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "Studio local $VERSION" --notes-file notes.md --latest "${paquets[@]}"
+          fi
+          if ! gh release view canal-coquille > /dev/null 2>&1; then
+            gh release create canal-coquille --target "$GITHUB_SHA" --title "Canal de mise à jour de la coquille" \
+              --notes "Index signé lu par l'application installée. Pour installer, prends la dernière version." --latest=false
+          fi
+          # Un vieux workflow relancé après une version plus récente ne fait pas reculer les apps installées.
+          actuelle=$(gh release download canal-coquille -p coquille.json -O - 2> /dev/null | jq -r '.corps | fromjson | .version' || true)
+          actuelle=${actuelle:-0.0.0}
+          if [ "$(printf '%s\n%s\n' "$actuelle" "$VERSION" | sort -V | tail -1)" != "$VERSION" ]; then
+            echo "L'index annonce déjà $actuelle, plus récente que $VERSION : index inchangé."
+            exit 0
+          fi
+          gh release upload canal-coquille --clobber paquets/coquille.json
+          echo "Coquille $VERSION publiée dans $GH_REPO."

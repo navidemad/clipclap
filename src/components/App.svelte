@@ -1,0 +1,195 @@
+<script lang="ts">
+import { onMount } from 'svelte';
+import type { FilmFiles } from '@/lib/backup';
+import { openDB } from '@/lib/db';
+import { draft } from '@/lib/draft.svelte';
+import { activity, loadActivity, toast } from '@/lib/feedback.svelte';
+import { loadProjects, production, projects } from '@/lib/production.svelte';
+import { loadSettings } from '@/lib/settings.svelte';
+import { finishRestore } from '@/lib/studioTransfer';
+import { cleanTitle } from '@/lib/text';
+import ActivityDrawer from './ActivityDrawer.svelte';
+import CreateView from './CreateView.svelte';
+import FilmReview from './FilmReview.svelte';
+import FilmSteps from './FilmSteps.svelte';
+import HelpView from './HelpView.svelte';
+import ImportDialog from './ImportDialog.svelte';
+import ProduceView from './ProduceView.svelte';
+import SettingsView from './SettingsView.svelte';
+import Sidebar, { type View } from './Sidebar.svelte';
+import StudioTransfer from './StudioTransfer.svelte';
+import Toast from './Toast.svelte';
+import Viewer from './Viewer.svelte';
+
+let view = $state<View>('create');
+let ready = $state(false);
+let restored = $state('');
+let failure = $state('');
+let importOpen = $state(false);
+let viewSrc = $state<string | null>(null);
+let viewVideo = $state(false);
+
+onMount(async () => {
+  try {
+    await openDB();
+    restored = await finishRestore();
+    await loadSettings();
+    await production.loadOutDir();
+    // Les versions ≤ 0.3 pouvaient garder un metaprompt de remplacement : on l'efface, il ne serait plus jamais envoyé
+    await chrome.storage.local.remove(['metaprompt', 'cal_grok']);
+    await draft.migrateOld();
+    await loadProjects();
+    await loadActivity();
+    ready = true;
+  } catch (e) {
+    failure = String((e as Error).message || e);
+  }
+});
+
+const current = $derived(
+  view === 'prod' && production.pkg ? `pkg:${production.pkg.id}` : view === 'create' && draft.d.id ? `draft:${draft.d.id}` : '',
+);
+const project = $derived(projects.list.find((p) => p.key === current));
+const projectTitle = $derived(project?.title);
+let createView: CreateView | undefined = $state();
+let review = $state<number | null>(null);
+function reviewStep(index: number) {
+  if (view === 'create') return createView?.showSource();
+  // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
+  if (index < 2) {
+    review = index;
+    return;
+  }
+  const heading = document.getElementById('tFilm');
+  heading?.focus({ preventScroll: true });
+  heading?.scrollIntoView({ block: 'start' });
+}
+const title = $derived(
+  projectTitle ||
+    (view === 'settings'
+      ? 'Réglages'
+      : view === 'help'
+        ? 'Dépannage et journal'
+        : view === 'prod'
+          ? production.pkg?.title || 'Film sans titre'
+          : cleanTitle(draft.d.desc, draft.d.url, draft.d.author) || (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
+);
+// Le brouillon et le film ouverts peuvent être deux projets différents.
+const step = $derived(
+  view === 'create' ? (draft.d.phase === 'source' && !draft.live ? 0 : 1) : production.hasStep(3) && production.stepDone(3) ? 3 : 2,
+);
+
+// Le défilement appartient au projet et à la vue. Changer de scène ou écrire dans le brouillon garde la position.
+$effect(() => {
+  if (view === 'create') void draft.d;
+  if (view === 'prod') void production.pkg?.id;
+  window.scrollTo(0, 0);
+});
+
+// Un remède (« Apprendre la page », « Allonger le délai ») peut demander d'aller sur une autre page
+$effect(() => {
+  const go = (e: Event) => (view = (e as CustomEvent<View>).detail);
+  window.addEventListener('studio:nav', go);
+  return () => window.removeEventListener('studio:nav', go);
+});
+
+async function removeProject(key: string) {
+  const active = key === current;
+  if (draft.busy || !(await production.removeProject(key))) return false;
+  if (key === `draft:${draft.d.id}`) draft.reset();
+  if (active) view = 'create';
+  return true;
+}
+async function openProject(key: string) {
+  if (key.startsWith('pkg:')) {
+    await production.open(key.slice(4));
+    view = 'prod';
+  } else if (key.startsWith('draft:')) {
+    await draft.open(key.slice(6));
+    view = 'create';
+  }
+}
+async function importText(text: string, files?: FilmFiles) {
+  const id = await production.importText(text, 'fichier', undefined, files);
+  if (!id) return false;
+  const active = production.pkg?.id === id;
+  if (active) view = 'prod';
+  try {
+    await loadProjects();
+    if (!active) toast('Package enregistré. Ouvre-le dans Projets pour continuer.');
+  } catch {
+    toast('Package enregistré. Recharge le studio pour actualiser les projets.');
+  }
+  return true;
+}
+function newProject() {
+  draft.reset();
+  view = 'create';
+}
+function onbeforeunload(e: BeforeUnloadEvent) {
+  if (production.running) e.preventDefault();
+}
+</script>
+
+<svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
+
+<a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-acc px-3 py-2 text-acc-ink focus:left-2">Aller au contenu</a>
+<div class="flex min-h-screen bg-app">
+  {#if ready}
+    <Sidebar onremove={removeProject} {view} {current} onnew={newProject} onimport={() => (importOpen = true)} onopen={openProject} onnav={(v) => (view = v)} />
+  {/if}
+  <main id="main" tabindex="-1" class="min-w-0 flex-1 px-10 pt-7 pb-16">
+    <div class="mx-auto grid max-w-[1180px] gap-6">
+      <header class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="min-w-0 text-2xl font-semibold tracking-tight text-fg break-words">{ready ? title : 'Studio local'}</h1>
+        {#if ready && (view === 'create' || (view === 'prod' && production.pkg))}
+          <div class="flex flex-wrap items-center gap-3">
+            {#if view === 'prod' && production.pkg}
+              <ActivityDrawer {title} entries={activity.entries.filter(e => e.filmId === production.pkg?.id)} />
+            {/if}
+            <FilmSteps current={step} onreview={reviewStep} />
+          </div>
+        {/if}
+      </header>
+      {#if ready && restored}
+        <div class="flex items-center justify-between gap-4 rounded-card border border-border-subtle bg-card px-5 py-3 text-sm">
+          <p role="status">{restored}</p>
+          <button type="button" class="min-h-11 shrink-0 text-acc" onclick={() => restored = ''}>Fermer</button>
+        </div>
+      {/if}
+      {#if failure}
+        <div role="alert" class="rounded-lg border border-err bg-err-soft px-4 py-3">Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Ferme ses autres onglets, puis recharge cette page.</div>
+      {:else if !ready}
+        <p role="status" class="text-mut">Ouverture des projets…</p>
+      {:else}
+        {#if view === 'create'}
+          {#key draft.d}
+            <CreateView bind:this={createView} ondone={() => (view = 'prod')} />
+          {/key}
+        {:else if view === 'prod'}
+          {#key production.pkg?.id}
+          <ProduceView
+            onview={(src, video) => {
+              viewVideo = video;
+              viewSrc = src;
+            }}
+          />
+          {/key}
+        {:else if view === 'settings'}
+          <StudioTransfer />
+          <SettingsView />
+        {:else}
+          <HelpView />
+        {/if}
+      {/if}
+    </div>
+  </main>
+</div>
+{#if ready}
+  <ImportDialog bind:open={importOpen} onimport={importText} />
+{/if}
+{#if review !== null && view === 'prod' && production.pkg}
+  <FilmReview film={production.pkg} origin={project?.origin} source={review === 0} onclose={()=> review = null} />
+{/if}
+<Viewer bind:src={viewSrc} video={viewVideo} />
+<Toast />

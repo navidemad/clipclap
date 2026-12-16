@@ -1,0 +1,219 @@
+/* Thème « banc de montage » : couleurs, polices et échelle partagées par toutes les pages du studio.
+   Sombre uniquement, comme une salle de montage : les images et vidéos générées ressortent,
+   et l'interface ne change pas d'un ordinateur à l'autre selon le réglage du système. */
+@import "tailwindcss";
+
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+@theme {
+  --animate-spin: spin 700ms linear infinite;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Surfaces (hiérarchie sombre progressive) */
+  --color-app: #070b14;
+  --color-surface: #0b1120;
+  --color-card: #0e1422;
+  --color-card-hover: #171f33;
+  --color-input: #080d18;
+
+  /* Bordures */
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Textes */
+  --color-fg: #eef3ff;
+  --color-fg-muted: #a1acc8;
+  --color-fg-subtle: #98a4c4;
+
+  /* Actions & Accent */
+  --color-accent: #a68cf5;
+  --color-accent-hover: #b9a2ff;
+  --color-on-accent: #070b14;
+  --color-disabled-bg: #1e2538;
+  --color-disabled-fg: #98a4c4;
+
+  /* Sémantique statuts */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ff8787;
+  --color-danger-fg: #fecaca;
+  --color-info: #38bdf8;
+
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Rayons */
+  --radius-card: 0.75rem;
+  --radius-control: 0.5rem;
+
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --font-display: "Unbounded Variable", "Onest Variable", system-ui, sans-serif;
+
+  /* Échelle : 13, 15, 18, 24, 32, 44 */
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 44px;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Surfaces : fond (table de montage), panneau, creux */
+  --color-bg: #070b14;
+  --color-panel: #151c2e;
+  --color-sunk: #070b14;
+  --color-line: #2b3858;
+  --color-ink: #eef3ff;
+  --color-mut: #a1acc8;
+  /* Palette Drama : liens cyan, sélections violettes et action principale en dégradé. */
+  --color-acc: #5eeaf0;
+  --color-acc-ink: #070b14;
+  --color-magenta: #e25bee;
+  --background-image-drama: linear-gradient(112deg, var(--color-acc), var(--color-accent) 52%, var(--color-magenta));
+  --color-acc-soft: #211e39;
+  /* États : en cours (ambre), prêt (vert), échec (rouge) */
+  --color-run: #ffb547;
+  --color-run-soft: #3a2a12;
+  --color-ok: #3ee0b0;
+  --color-ok-soft: #123528;
+  --color-err: #ff8a80;
+  --color-err-soft: #3b1717;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/* Barres de défilement et contrôles natifs aux couleurs du thème : sous Windows, Chrome
+   affiche sinon de larges barres grises, et les cases et listes gardent le bleu système. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line) transparent;
+  accent-color: var(--color-acc);
+}
+/* Studio pensé pour ordinateur : en dessous de 1180 px, la page défile de côté plutôt que
+   de s'empiler comme sur un téléphone. */
+body {
+  min-width: 1180px;
+
+  font-size: 15px;
+  line-height: 1.5;
+}
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-acc);
+    outline-offset: 2px;
+  }
+}
+@layer base {
+  html,
+  body {
+    background-color: var(--color-app);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Empêche les liens natifs bleus soulignés du navigateur */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+/* Sur un écran tactile le menu reste accessible sans survol. */
+@layer base {
+  @media (hover: hover) and (pointer: fine) {
+    .project-actions {
+      opacity: 0;
+    }
+  }
+}
+
+.studio-tip {
+  transition: opacity 130ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/* Les sélections, raccourcis et changements de vue restent immédiats. */
+:root[data-pointer] {
+  .fade {
+    transition: opacity 140ms var(--ease-out);
+  }
+
+  dialog,
+  dialog::backdrop,
+  .floating-menu {
+    transition: opacity 180ms var(--ease-out);
+  }
+
+  @starting-style {
+    dialog[open],
+    dialog[open]::backdrop,
+    .floating-menu {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .press:enabled {
+      transition: transform 120ms var(--ease-out);
+      &:active {
+        transform: scale(0.97);
+      }
+    }
+
+    .move {
+      transition:
+        transform 160ms var(--ease-in-out),
+        translate 160ms var(--ease-in-out),
+        rotate 160ms var(--ease-in-out);
+    }
+
+    dialog,
+    .floating-menu {
+      transition-property: opacity, transform;
+    }
+
+    @starting-style {
+      dialog[open],
+      .floating-menu {
+        transform: scale(0.97);
+      }
+    }
+
+    dialog.activity {
+      transition-property: transform, opacity, display, overlay;
+      transition-behavior: allow-discrete;
+
+      &:not([open]) {
+        transform: translateX(100%);
+        pointer-events: none;
+      }
+
+      @starting-style {
+        &[open] {
+          transform: translateX(100%);
+        }
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin {
+    animation: none;
+  }
+}

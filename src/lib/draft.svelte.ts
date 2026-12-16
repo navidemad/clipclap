@@ -1,0 +1,707 @@
+/* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Whisper local si besoin)
+   -> images clés -> brief -> conversation avec metaprompt.txt (mode 3) -> package Markdown -> import. */
+
+import { acp } from './acp';
+import { type Direction, instructions } from './adaptation';
+import { readCaptions, type SourceCue } from './captions';
+import { characterStyle } from './characterStyles';
+import { commit, get, keys, projectNameKey, put, type StudioRow } from './db';
+import { log, toast } from './feedback.svelte';
+import { capture, type Frame, keyFrames } from './frames';
+import type { MediaProgress } from './mediaProgress';
+import { MAX_RETRIES, packageRetry } from './packageProgress';
+import { mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
+import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
+import { type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
+import { BASE_MODEL, recognize } from './speech';
+import { elapsed } from './text';
+import { pickCaptions, readTikTok } from './tiktok';
+import { errText, sleep } from './util';
+
+export interface Turn {
+  who: 'me' | Writer;
+  text: string;
+  html?: string;
+  cut?: boolean;
+  characterType?: string;
+}
+export interface Draft {
+  id: string;
+  at: number;
+  url: string;
+  desc: string;
+  author: string;
+  duration: number;
+  transcript: string;
+  sourceCues?: SourceCue[];
+  tsource: string;
+  frames: Frame[];
+  useFrames: boolean;
+  ctype: string;
+  styleId?: string;
+  options: Direction[];
+  changes: string;
+  lang: string;
+  chatUrl: string;
+  turns: Turn[];
+  reinvent: boolean;
+  phase: 'source' | 'concepts' | 'chat' | 'import' | 'done';
+  pkgHtml: string;
+}
+const EMPTY = (): Draft => ({
+  id: '',
+  at: 0,
+  url: '',
+  desc: '',
+  author: '',
+  duration: 0,
+  transcript: '',
+  tsource: '',
+  frames: [],
+  useFrames: true,
+  ctype: '',
+  options: [],
+  changes: '',
+  lang: 'french',
+  chatUrl: '',
+  turns: [],
+  reinvent: false,
+  phase: 'source',
+  pkgHtml: '',
+});
+export const LANGS: Record<string, string> = {
+  french: 'français',
+  english: 'anglais',
+  spanish: 'espagnol',
+  portuguese: 'portugais',
+  italian: 'italien',
+  german: 'allemand',
+  arabic: 'arabe',
+};
+export const MODELS = [
+  { id: BASE_MODEL, label: 'Rapide (≈ 80 Mo)' },
+  { id: 'onnx-community/whisper-small', label: 'Plus précis (≈ 250 Mo)' },
+];
+
+export const FILM_SCRIPT = 'Scénario du film';
+const TT = /^https?:\/\/([a-z]+\.)?tiktok\.com\//i;
+const GEN_MSG =
+  "C'est validé. Génère maintenant le package de production complet.\n" +
+  "IMPORTANT pour mon outil d'automatisation : écris le package directement dans ta réponse, en Markdown, sans artifact, sans fichier, sans HTML. " +
+  'Suis exactement la section « TITRES DU PACKAGE » du metaprompt : « # 🎬 HISTOIRE : titre », « ## 👤 PERSONNAGES DE RÉFÉRENCE » puis un ## par personnage (« ## SURNOM — espèce, rôle »), « ## SCÈNE n — titre — n secondes » pour chaque scène, « ## 🖼️ MINIATURE », chaque prompt dans son propre bloc de code ```, et la toute dernière ligne [FIN DU PACKAGE]. ' +
+  "Si c'est trop long pour une seule réponse, arrête-toi après une scène complète et termine par la ligne [SUITE] : je t'écrirai SUITE.";
+const SUITE_MSG = "SUITE (continue exactement là où tu t'es arrêté, même format Markdown, sans répéter ce qui est déjà écrit)";
+const RETRY_MSG =
+  'Je ne vois pas le package dans ta réponse (peut-être dans un artifact). Réécris-le en entier directement ici dans le chat, en Markdown, avec les mêmes titres # / ## et les prompts dans des blocs de code ```.';
+
+/* Toujours le metaprompt mode 3 livré avec l'extension : pas de fichier de remplacement */
+export const metaprompt = async () => ({
+  name: 'metaprompt.txt',
+  text: await (await fetch(chrome.runtime.getURL('/metaprompt.txt'))).text(),
+});
+
+const progressKey = (p: ReturnType<typeof parsePackage>) =>
+  [p.scenes.filter((s) => s.img && s.vid).length, p.chars.length, p.others.length, p.end].join('|');
+
+export interface WritingProgress {
+  writer: Writer;
+  package?: { total: number; retry?: string };
+  since: number;
+  phase: 'connecting' | 'waiting' | 'legacy';
+  text: string;
+}
+
+class DraftStore {
+  live = $state<WritingProgress | null>(null);
+  d = $state<Draft>(EMPTY());
+  videoUrl = $state<string | null>(null);
+  busy = $state(false);
+  status = $state('');
+  model = $state(MODELS[0].id);
+  stop = false;
+  private writingRequest?: AbortController;
+  canAsk = () => !!this.d.transcript.trim() || (this.d.useFrames && this.d.frames.length > 0);
+  private checkStop() {
+    if (this.stop) throw new Error('Arrêté');
+  }
+  private transcription?: AbortController;
+  private tiktokRequest?: AbortController;
+  asr = $state<(MediaProgress & { loadedMB?: number; saving?: boolean }) | null>(null);
+  asrError = $state('');
+
+  vkey = () => `draft:${this.d.id}:video`;
+  hasContent = () => !!(this.d.url || this.d.transcript || this.d.frames.length || this.videoUrl || this.d.turns.length);
+  get lastWriter(): Writer {
+    const who = this.d.turns.findLast((turn) => turn.who !== 'me')?.who;
+    return who === 'chatgpt' ? who : 'claude';
+  }
+
+  async save() {
+    if (!this.d.id) {
+      if (!this.hasContent()) return;
+      this.d.id = `d${crypto.randomUUID()}`;
+      this.d.at = Date.now();
+    }
+    const key = `draft:${this.d.id}`;
+    const saved = $state.snapshot(this.d);
+    await put('state', key, saved);
+    const project = projects.list.find((p) => p.key === key);
+    if (project) project.status = draftStatus(saved.phase);
+    else await loadProjects();
+  }
+  setVideo(blob: Blob | null) {
+    this.asrError = '';
+    if (this.videoUrl) URL.revokeObjectURL(this.videoUrl);
+    this.videoUrl = blob ? URL.createObjectURL(blob) : null;
+  }
+  async open(id: string) {
+    if (this.busy) return;
+    await this.job('Ouverture du projet…', async () => {
+      const saved = await get<Draft & { species?: string }>('state', `draft:${id}`);
+      if (!saved) throw new Error('Brouillon introuvable. Recharge le studio.');
+      const video = await get<Blob>('media', `draft:${id}:video`);
+      this.checkStop();
+      this.d = Object.assign(EMPTY(), saved, { id });
+      if (!this.d.ctype && saved?.species) this.d.ctype = saved.species;
+      this.setVideo(video || null);
+    });
+  }
+  reset() {
+    if (this.busy) return;
+    this.d = EMPTY();
+    this.setVideo(null);
+  }
+  /** Les versions ≤ 0.3 gardaient un seul brouillon sous __draft : il devient un projet de la liste */
+  async migrateOld() {
+    const old = await get<Draft>('state', '__draft');
+    if (!old || !(old.url || old.transcript)) return;
+    const id = `d${Date.now()}`;
+    const v = await get<Blob>('media', '__draft:video');
+    const writes: Parameters<typeof commit>[0] = [
+      ['state', `draft:${id}`, { ...old, id, at: Date.now() - 1 }],
+      ['state', '__draft', null],
+    ];
+    if (v) writes.push(['media', `draft:${id}:video`, v]);
+    await commit(writes);
+    await loadProjects();
+  }
+
+  async job(label: string, fn: () => Promise<void>) {
+    if (this.busy) return;
+    this.busy = true;
+    this.stop = false;
+    this.status = label;
+    try {
+      await fn();
+      this.status = '';
+    } catch (e) {
+      this.status = '';
+      toast(errText(e));
+      log(`Assistant : ${errText(e)}`, true);
+    } finally {
+      this.live = null;
+      this.writingRequest = undefined;
+      this.busy = false;
+    }
+  }
+  abort() {
+    this.stop = true;
+    this.transcription?.abort();
+    this.writingRequest?.abort();
+    this.tiktokRequest?.abort();
+  }
+
+  /* ---------- 1. TikTok ---------- */
+  async fetchTikTok(url: string, autoTranscribe = false) {
+    if (!TT.test(url)) {
+      toast('Colle un lien TikTok (https://www.tiktok.com/@…/video/…)');
+      return;
+    }
+    let needsSpeech = false;
+    await this.job('Récupération de la vidéo TikTok…', async () => {
+      this.tiktokRequest = new AbortController();
+      const { signal } = this.tiktokRequest;
+      try {
+        const first = await readTikTok(url, 0, signal);
+        this.checkStop();
+        const d = this.newSource();
+        d.url = url;
+        d.desc = first.info.desc;
+        d.author = first.info.author;
+        d.duration = first.info.duration;
+        const sub = pickCaptions(first.subs);
+        if (sub) {
+          d.transcript = sub.text;
+          d.sourceCues = sub.cues;
+          d.tsource = `Sous-titres TikTok (${sub.lang || '?'})`;
+        }
+        // Le lecteur du Studio peut refuser une version (codec, fichier coupé) : demander la suivante.
+        const deadline = Date.now() + 3 * 60000;
+        let read: typeof first | undefined = first;
+        while (read?.video && Date.now() < deadline) {
+          const { index, total, blob } = read.video;
+          this.status = `Préparation des images clés… Version ${index + 1} sur ${total}`;
+          if (await this.useVideo(blob, false, { ...d })) {
+            needsSpeech = autoTranscribe && !sub;
+            log(`TikTok récupéré ${sub ? 'avec' : 'sans'} sous-titres`);
+            return;
+          }
+          this.checkStop();
+          if (index + 1 >= total) break;
+          this.status = `Récupération de la vidéo TikTok… Version ${index + 2} sur ${total}`;
+          read = await readTikTok(url, index + 1, signal);
+        }
+        await this.publishSource(d, null);
+        toast('Vidéo non téléchargée. Enregistre-la depuis TikTok et dépose le MP4 ici.');
+      } finally {
+        this.tiktokRequest = undefined;
+      }
+    });
+    // Le brouillon est enregistré et le verrou de l'import libéré avant de démarrer Whisper.
+    if (needsSpeech && !this.stop) await this.transcribe();
+  }
+  private newSource(): Draft {
+    const { ctype, styleId, options, changes, lang, useFrames, reinvent } = this.d;
+    return { ...EMPTY(), ctype, styleId, options: [...options], changes, lang, useFrames, reinvent };
+  }
+  /** Un ancien film n’a pas d’identifiant de source. Un titre, même unique, ne suffit pas. */
+  private async sourceForVariant(key: string) {
+    if (key.startsWith('draft:')) return get<Draft>('state', key);
+    const film = await get<StoredPkg>('pkgs', key.slice(4));
+    if (!film) return;
+    if (film.draftId) {
+      const source = await get<Draft>('state', `draft:${film.draftId}`);
+      if (source) return source;
+    } else if (film.origin === 'claude' || film.origin === 'chatgpt') {
+      let match: Draft | undefined;
+      for (const k of await keys('state')) {
+        if (!/^draft:[^:]+$/.test(k)) continue;
+        const candidate = await get<Draft>('state', k);
+        if (candidate?.pkgHtml !== film.html) continue;
+        if (match) {
+          match = undefined;
+          break;
+        }
+        match = candidate;
+      }
+      if (match) return match;
+    }
+    const pkg = parsePackage(film.html);
+    const transcript = pkg.scenes
+      .map((s) => [`Scène ${s.n} — ${s.title}`, s.change, ...repliques(s.vid)].filter(Boolean).join('\n'))
+      .join('\n\n');
+    return { ...EMPTY(), transcript, tsource: FILM_SCRIPT };
+  }
+  async variant(project: Project) {
+    let created = false;
+    await this.job('Création de la variante…', async () => {
+      const source = await this.sourceForVariant(project.key);
+      if (!source) throw new Error('Projet introuvable. Recharge le studio.');
+      const video = source.id ? await get<Blob>('media', `draft:${source.id}:video`) : null;
+      const { url, desc, author, duration, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
+        ...EMPTY(),
+        ...source,
+      };
+      if (!video && !url && !transcript && !frames.length) throw new Error('Source introuvable. Ajoute la vidéo dans un nouveau projet.');
+      const next = {
+        ...EMPTY(),
+        url,
+        desc,
+        author,
+        duration,
+        transcript,
+        sourceCues,
+        tsource,
+        frames,
+        useFrames,
+        ctype,
+        styleId,
+        lang,
+        reinvent: true,
+      };
+      const name = `Variante · ${project.title.replace(/^Variante · /, '')}`;
+      await this.publishSource(next, video ?? null, name);
+      created = true;
+    });
+    return created;
+  }
+  private async publishSource(d: Draft, blob: Blob | null, name?: string) {
+    this.checkStop();
+    if (!d.id) {
+      d.id = `d${crypto.randomUUID()}`;
+      d.at = Date.now();
+    }
+    const key = `draft:${d.id}`;
+    const writes: StudioRow[] = [['state', key, d]];
+    if (blob) writes.push(['media', `${key}:video`, blob]);
+    if (name) writes.push(['state', projectNameKey(key), name]);
+    try {
+      await commit(writes);
+    } catch (error) {
+      if (name) throw new Error('Variante non enregistrée. Vérifie l’espace libre et réessaie.', { cause: error });
+      throw error;
+    }
+    this.d = d;
+    this.setVideo(blob);
+    await loadProjects();
+  }
+  async useVideo(input: Blob, complete: boolean, source?: Draft) {
+    const d = source ?? (complete && !this.videoUrl && !this.d.turns.length ? $state.snapshot(this.d) : this.newSource());
+    const blob = /^video\//.test(input.type) ? input : new Blob([input], { type: 'video/mp4' });
+    const url = URL.createObjectURL(blob);
+    try {
+      await this.makeFrames(url, d);
+    } catch (error) {
+      if (!source) throw error;
+      this.checkStop();
+      return false;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+    await this.publishSource(d, blob);
+    return true;
+  }
+  dropVideo(f: File) {
+    if (this.busy) return;
+    const complete = !this.videoUrl && !this.d.turns.length;
+    if (
+      complete &&
+      (this.d.url || this.d.transcript) &&
+      !window.confirm(
+        'Ce fichier correspond à la source affichée ? Confirme pour garder sa description et sa transcription. Pour une autre vidéo, clique sur Annuler puis Nouveau projet.',
+      )
+    )
+      return;
+    return this.job('Lecture de la vidéo…', async () => {
+      await this.useVideo(f, complete);
+    });
+  }
+
+  /* ---------- 2. Images clés ---------- */
+  async makeFrames(url: string, d: Draft, n = 6) {
+    const v = document.createElement('video');
+    v.muted = true;
+    v.preload = 'auto';
+    v.src = url;
+    await new Promise<void>((res, rej) => {
+      const timer = setTimeout(() => rej(new Error('Vidéo illisible. Vérifie le MP4.')), 15000);
+      v.onloadedmetadata = () => {
+        clearTimeout(timer);
+        res();
+      };
+      v.onerror = () => {
+        clearTimeout(timer);
+        rej(new Error('Vidéo illisible. Vérifie le MP4.'));
+      };
+    });
+    const dur = Number.isFinite(v.duration) ? v.duration : d.duration || 30;
+    if (!d.duration) d.duration = Math.round(dur);
+    d.frames = await keyFrames(v, dur, n, () => this.checkStop());
+  }
+
+  replaceFrame(index: number, video: HTMLVideoElement) {
+    if (!this.d.frames[index] || this.d.turns.length) return;
+    return this.job('Remplacement de l’image…', async () => {
+      video.pause();
+      const frame = capture(video);
+      const before = this.d.frames;
+      this.d.frames = before.map((old, i) => (index === i ? frame : old)).sort((a, b) => a.t - b.t);
+      try {
+        await this.save();
+      } catch (error) {
+        this.d.frames = before;
+        throw error;
+      }
+      toast('Image remplacée et remise dans l’ordre de la vidéo');
+    });
+  }
+
+  /* ---------- 3. Transcription locale (Whisper dans l'extension) ---------- */
+  async importCaptions(file: File) {
+    return this.job('Lecture des sous-titres…', async () => {
+      if (file.size > 2_000_000) throw new Error('Choisis un fichier de sous-titres de moins de 2 Mo.');
+      const cues = readCaptions(await file.text());
+      this.checkStop();
+      if (!cues.length) throw new Error('Aucune réplique trouvée. Choisis un fichier SRT ou VTT.');
+      if (this.d.transcript.trim() && !window.confirm('Remplacer la transcription actuelle par ces sous-titres ?')) return;
+      this.asrError = '';
+      this.d.transcript = cues.map((c) => c.text).join('\n');
+      this.d.sourceCues = cues;
+      this.d.tsource = 'Sous-titres importés';
+      await this.save();
+    });
+  }
+  async transcribe() {
+    await this.job('Transcription locale…', async () => {
+      const model = this.model;
+      const language = this.d.lang || 'french';
+      const lang = LANGS[language] || language;
+      const title = `Transcription locale · ${lang} · ${model === BASE_MODEL ? 'Whisper Base' : 'Whisper Small'}`;
+      this.asrError = '';
+      this.asr = { id: 'source', title, since: Date.now(), stage: 'Ouverture de la vidéo…' };
+      const live = this.asr;
+      this.transcription = new AbortController();
+      const { signal } = this.transcription;
+      const show = (stage: string) => {
+        if (signal.aborted) return;
+        this.status = stage;
+        live.stage = stage;
+        live.loadedMB = undefined;
+        log(`Transcription · ${stage}`);
+      };
+      log(title);
+      try {
+        const blob = this.d.id && (await get<Blob>('media', this.vkey()));
+        signal.throwIfAborted();
+        if (!blob) throw new Error('Ajoute la vidéo source avant de la transcrire.');
+        const r = await recognize(blob, show, {
+          model,
+          language,
+          timestamps: true,
+          signal,
+          onModelLoad: (mb) => {
+            live.loadedMB = mb;
+          },
+        });
+        signal.throwIfAborted();
+        if (!r.text?.trim()) throw new Error('Aucune voix reconnue. Vérifie la langue ou colle le texte.');
+        live.saving = true;
+        show('Enregistrement de la transcription…');
+        this.d.sourceCues = r.chunks?.flatMap(({ text, timestamp: [start, end] }) =>
+          text.trim() && Number.isFinite(start) && start >= 0 && end !== null && Number.isFinite(end) && end > start
+            ? [{ text: text.trim(), start, end }]
+            : [],
+        );
+        this.d.transcript = r.text.trim();
+        this.d.tsource = `Whisper local (${model.split('/').pop()}, ${lang})`;
+        await this.save();
+        const done = `Transcription terminée en ${elapsed(live.since, Date.now())}`;
+        log(done);
+        toast(done);
+      } catch (error) {
+        if (signal.aborted) {
+          log('Transcription arrêtée');
+          toast('Transcription arrêtée');
+          return;
+        }
+        this.asrError = live.saving ? 'Texte transcrit mais non enregistré. Copie-le et vérifie l’espace libre.' : errText(error);
+        throw new Error(`${live.stage} · ${this.asrError}`);
+      } finally {
+        this.transcription = undefined;
+        this.asr = null;
+      }
+    });
+  }
+
+  /* ---------- 4. Conversation ---------- */
+  get characterType() {
+    return characterStyle(this.d.styleId)?.name || this.d.ctype?.trim() || 'fruit humanoïde';
+  }
+  firstMessage() {
+    const D = this.d;
+    const nf = D.useFrames ? D.frames.length : 0;
+    const style = characterStyle(D.styleId);
+    const directions = instructions(D.options);
+    return [
+      'Applique les règles du metaprompt pour toute cette conversation. Voici la vidéo virale à refaire.',
+      nf ? `Les ${nf} images jointes sont des images clés de la vidéo source, dans l'ordre chronologique.` : '',
+      '',
+      '— VIDÉO SOURCE —',
+      D.url ? `Lien : ${D.url}` : '',
+      D.desc ? `Description : ${D.desc}` : '',
+      D.duration ? `Durée : ${D.duration} secondes` : '',
+      `Transcription (${D.tsource || 'collée à la main'}) :`,
+      `« ${D.transcript || '(pas de dialogue)'} »`,
+      '',
+      '— CE QUE JE VEUX —',
+      D.reinvent
+        ? `Réinventer le concept. Personnages de type : ${this.characterType}. Applique la règle des trois pistes du metaprompt.`
+        : directions
+          ? `Adapte l’histoire avec des personnages de type : ${this.characterType}. Change les variétés et préserve le déroulé, le ton et la fin de la source sauf là où mes réglages demandent un changement.`
+          : `Crée exactement la même histoire avec des personnages de type : ${this.characterType}. Bien sûr, prends d'autres variétés que dans la vidéo pour ne pas faire exactement la même chose. Tu peux changer un peu le texte ainsi que le décor, mais dans l'ensemble je veux exactement la même histoire et le même style : même hook, même cliffhanger, même déroulé, même ton.`,
+      directions ? `Réglages à appliquer à l’adaptation :\n${directions}` : '',
+      style
+        ? `Pour les personnages, applique ce style en priorité dès la proposition, puis dans les planches, les scènes et la miniature. Aucune image de style n’est jointe. Les images éventuelles montrent la vidéo source.\n${style.prompt}`
+        : '',
+      D.changes ? `Précisions : ${D.changes}` : '',
+      '',
+      D.reinvent
+        ? 'Propose trois concepts numérotés et recommande ton préféré. Attends mon choix avant de détailler les scènes. Aucun package à ce stade.'
+        : "Pour l'instant : fais-moi le résumé de la vidéo source puis ta proposition d'adaptation (personnages, décors, déroulé scène par scène avec durées, hook, cliffhanger). Ne génère pas encore le package. Réponds directement ici dans le chat, sans artifact et sans fichier.",
+    ]
+      .filter((x) => x !== '')
+      .join('\n')
+      .replace(/\n— /g, '\n\n— ');
+  }
+  private async send(
+    { writer, agent, writing }: WritingTask,
+    text: string,
+    { fresh, concepts, progress }: { fresh?: boolean; concepts?: boolean; progress?: WritingProgress['package'] } = {},
+  ) {
+    this.checkStop();
+    this.live = { writer, since: this.live?.since ?? Date.now(), phase: 'connecting', text: '', package: progress };
+    const live = this.live;
+    const mp = await metaprompt();
+    this.checkStop();
+    // Une session indépendante par tour permet aussi de reprendre les anciens brouillons web.
+    const history = fresh ? [] : this.d.turns.map(({ who, text }) => ({ who, text }));
+    if (!fresh && history[0]?.who !== 'me') history.unshift({ who: 'me', text: this.firstMessage() });
+    const message = [
+      mp.text,
+      history.length ? `Échange précédent, à poursuivre sans le répéter (me = utilisateur) :\n${JSON.stringify(history)}` : '',
+      `Message actuel :\n${text}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+    this.writingRequest = new AbortController();
+    const { data, cut } = await acp(
+      agent,
+      { writing, text: message, images: this.d.useFrames ? this.d.frames.map((f) => f.data) : [] },
+      {
+        signal: this.writingRequest.signal,
+        started: (stream) => {
+          live.phase = stream ? 'waiting' : 'legacy';
+        },
+        part: (part) => {
+          live.text += part;
+        },
+      },
+    );
+    this.checkStop();
+    if (!fresh && !concepts && this.d.phase === 'concepts' && (cut || !data.trim() || parseConcepts(data).length)) {
+      throw new Error('Adaptation incomplète. Choisis à nouveau ton concept pour obtenir les scènes.');
+    }
+    const res = { text: data, html: mdToHtml(data), cut };
+    if (fresh) this.d.turns = [];
+    this.d.chatUrl = '';
+    this.d.phase = concepts ? 'concepts' : 'chat';
+    this.d.pkgHtml = '';
+    this.d.turns.push({ who: 'me', text, ...(fresh && { characterType: this.characterType }) });
+    this.d.turns.push({ who: writer, ...res });
+    await this.save();
+    this.checkStop();
+    return res;
+  }
+  async startAdaptation() {
+    if (!this.canAsk()) {
+      toast('Ajoute la transcription ou coche les images à envoyer.');
+      return;
+    }
+    const task = writingTask('adaptationWriter');
+    const { writer } = task;
+    const concepts = this.d.reinvent;
+    await this.job(`${writerName(writer)} prépare ${concepts ? 'trois concepts' : 'l’adaptation'}…`, async () => {
+      await this.send(task, this.firstMessage(), { fresh: true, concepts });
+      log(`${writerName(writer)} a répondu à la demande ${concepts ? 'de concepts' : 'd’adaptation'}`);
+    });
+  }
+  get concepts() {
+    const last = this.d.turns.at(-1);
+    return this.d.phase === 'concepts' && last && !last.cut ? parseConcepts(last.text) : [];
+  }
+  async moreConcepts() {
+    if (this.d.phase !== 'concepts') return;
+    const task = writingTask('adaptationWriter');
+    await this.job(`${writerName(task.writer)} prépare trois autres concepts…`, async () => {
+      await this.send(
+        task,
+        'Propose trois autres concepts inédits pour la même source, au même format numéroté de 1 à 3, avec ta recommandation. Attends mon choix.',
+        { concepts: true },
+      );
+    });
+  }
+  async chooseConcept(n: number) {
+    const choice = this.concepts.find((c) => c.n === n);
+    if (!choice) return;
+    const task = writingTask('adaptationWriter');
+    await this.job(`${writerName(task.writer)} développe le concept ${n}…`, async () => {
+      await this.send(
+        task,
+        `Je choisis le concept ${n} de la dernière liste (« ${choice.title} »). Développe seulement cette adaptation avec personnages, décors, hook, déroulé scène par scène, durées et fin. Attends ma validation avant le package.`,
+      );
+    });
+  }
+  async askChange(t: string) {
+    if (this.d.phase === 'concepts') return false;
+    if (!t.trim()) return false;
+    let sent = false;
+    const task = writingTask('changeWriter');
+    const { writer } = task;
+    await this.job(`${writerName(writer)} retravaille la proposition…`, async () => {
+      await this.send(task, `${t.trim()}\n\n(Reste à l'étape d'adaptation : pas encore le package, réponds dans le chat.)`);
+      sent = true;
+    });
+    return sent;
+  }
+  /** Fait écrire le package, relance avec SUITE tant qu'il est incomplet, puis l'importe. Renvoie vrai si le nouveau film est ouvert. */
+  async generate() {
+    if (this.d.phase === 'concepts') return false;
+    let imported = false;
+    const resume = this.d.phase === 'import' && this.d.pkgHtml;
+    // Tout le package, y compris les suites automatiques, reste chez le même destinataire.
+    const task = writingTask('packageWriter');
+    const writer = resume ? this.lastWriter : task.writer;
+    await this.job(resume ? 'Enregistrement du package…' : `${writerName(writer)} écrit le package…`, async () => {
+      const html = resume || (await this.writePackage(task));
+      this.live = null;
+      this.status = 'Enregistrement du package…';
+      this.checkStop();
+      const p = parsePackage(html);
+      if (!p.scenes.length) throw new Error('Aucune scène trouvée. Copie la réponse complète, puis clique sur « Importer un package ».');
+      this.d.pkgHtml = html;
+      this.d.phase = 'import';
+      await this.save();
+      this.checkStop();
+      const id = await production.importText(html, writer, $state.snapshot(this.d));
+      if (!id) throw new Error('Package non importé. Vérifie l’espace libre puis reprends l’import.');
+      this.d.phase = 'done';
+      imported = production.pkg?.id === id;
+      await loadProjects();
+      if (!packageComplete(p)) toast(`Importé, mais le package semble incomplet (${p.scenes.length} scènes) : vérifie-le`);
+    });
+    return imported;
+  }
+  private async writePackage(task: WritingTask) {
+    const { writer } = task;
+    let res = await this.send(task, GEN_MSG, { progress: { total: 0 } });
+    let html = res.html;
+    let retried = false;
+    let last: string | null = null;
+    for (let i = 0; i < MAX_RETRIES && !this.stop; i++) {
+      const p = parsePackage(html);
+      const requested = /\[SUITE\]/i.test(res.text);
+      const more = requested || res.cut;
+      if (!more && packageComplete(p)) break;
+      const restart = !p.scenes.length && !retried;
+      // Une SUITE qui n'a rien apporté : la réponse semble terminée, on n'insiste pas
+      if (!restart && !more && last === progressKey(p)) break;
+      const progress = packageRetry(p, i + 1, res.cut, requested);
+      log(`Package · ${progress.retry}`);
+      if (restart) {
+        retried = true;
+        this.status = 'Le Studio redemande le package entier…';
+        res = await this.send(task, RETRY_MSG, { progress });
+        html = res.html;
+        continue;
+      }
+      last = progressKey(p);
+      this.status = `${writerName(writer)} poursuit le package…`;
+      res = await this.send(task, SUITE_MSG, { progress });
+      html += `\n${res.html}`;
+    }
+    return html.replace(/<p>\s*\[SUITE\]\s*<\/p>/gi, '');
+  }
+  async copyBrief() {
+    try {
+      await navigator.clipboard.writeText(this.firstMessage());
+      toast('Message copié. Joins le metaprompt si tu travailles à la main.');
+      return true;
+    } catch {
+      toast('Copie refusée. Autorise le presse-papiers, puis réessaie.');
+      return false;
+    }
+  }
+}
+
+export const draft = new DraftStore();
+export { sleep };

@@ -1,0 +1,284 @@
+/* Les règles de DESIGN.md qui se vérifient en lisant le code des composants. Le studio n'a qu'un thème
+   et ne vise que l'ordinateur : une couleur en dur échappe au test de contraste (theme.test.js) et ne
+   suit plus un changement de jeton ; un point de rupture mobile empile un écran pensé pour 1180 px. */
+import { readdirSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { read } from './load.js';
+
+const DIR = 'src/components';
+const files = readdirSync(DIR)
+  .filter((f) => /\.(svelte|ts)$/.test(f))
+  .map((name) => ({ name, lines: read(`${DIR}/${name}`).split('\n') }));
+/** Lignes de tous les composants qui correspondent, sous la forme « Fichier:ligne  texte » */
+const hits = (re, keep = () => true) =>
+  files.flatMap(({ name, lines }) =>
+    lines.flatMap((l, i) => (keep(name, l) && [...l.matchAll(re)].length ? [`${name}:${i + 1}  ${l.match(re)[0]}`] : [])),
+  );
+
+// DESIGN.md, section 11 : l'aperçu du téléphone imite l'application (blanc sur la vidéo, tailles
+// proportionnelles au cadre). C'est la seule exception.
+const PHONE = 'PhonePreview.svelte';
+const outsidePhone = (name) => name !== PHONE;
+
+describe('couleurs (DESIGN.md, section 2)', () => {
+  const NAMED =
+    /(?<![\w-])(?:[\w-]+:)*(?:text|bg|border|ring|fill|stroke|from|via|to|outline|decoration|accent|caret|divide|shadow)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3})(?:\/\d+)?/g;
+  // L’import isole la saisie avec un voile plus dense que les autres dialogues.
+  const veil = (name) => (name === 'ImportDialog.svelte' ? 'backdrop:bg-black/70' : 'backdrop:bg-black/60');
+
+  test('aucune couleur Tailwind fixe hors de PhonePreview : un jeton du thème à la place', () => {
+    const found = files.flatMap(({ name, lines }) =>
+      outsidePhone(name)
+        ? lines.flatMap((l, i) => [...l.matchAll(NAMED)].filter((m) => m[0] !== veil(name)).map((m) => `${name}:${i + 1}  ${m[0]}`))
+        : [],
+    );
+    expect(found).toEqual([]);
+  });
+  test('aucune couleur écrite en hex, rgb ou hsl hors de PhonePreview', () => {
+    expect(hits(/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(/g, outsidePhone)).toEqual([]);
+  });
+  test('chaque dialogue garde le voile prévu pour sa vue', () => {
+    const count = (text, part) => text.split(part).length - 1;
+    const odd = files
+      .map(({ name, lines }) => [name, lines.join('\n')])
+      .filter(([name, text]) => count(text, '<dialog') !== count(text, veil(name)));
+    expect(odd.map(([name]) => name)).toEqual([]);
+  });
+});
+
+describe('mise en page (DESIGN.md, section 5)', () => {
+  test('seule la grille des personnages adapte le nombre de colonnes à la largeur', () => {
+    expect(
+      hits(
+        /(?<![\w-])(?:max-)?(?:sm|md|lg|xl|2xl):[\w[-]/g,
+        (name, line) => !(name === 'ProduceView.svelte' && line.includes('grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')),
+      ),
+    ).toEqual([]);
+    expect(read('src/styles/theme.css')).not.toMatch(/@media[^{]*(?:min|max)-width/);
+  });
+});
+
+describe('typographie (DESIGN.md, section 3)', () => {
+  test('aucune taille de texte hors de l’échelle 13 / 15 / 18 / 24 / 32 / 44', () => {
+    expect(hits(/text-\[[\d.]+(?:px|rem|em|cqh|vh|vw)\]|font-size/g, outsidePhone)).toEqual([]);
+    // L'échelle elle-même : la changer se décide dans DESIGN.md
+    const sizes = [...read('src/styles/theme.css').matchAll(/--text-[\w-]+:\s*(\d+)px/g)].map((m) => Number(m[1]));
+    expect([...new Set(sizes)]).toEqual([13, 15, 18, 24, 32, 44]);
+  });
+  test('Unbounded seulement sur les titres de dialogue et le nom du studio', () => {
+    const allowed = (name, line) =>
+      (/<h2[\s>]/.test(line) && read(`${DIR}/${name}`).includes('<dialog')) ||
+      (name === 'Sidebar.svelte' && />Studio</.test(line)) ||
+      // Le kit montre la police elle-même
+      (name === 'Kit.svelte' && /Unbounded, nom du studio/.test(line));
+    expect(hits(/font-display/g, (name, line) => !allowed(name, line))).toEqual([]);
+  });
+  test('le nom du film et les titres d’écran gardent la même hiérarchie que le kit', () => {
+    expect(hits(/<h1\b/g, (_, line) => !line.includes('text-2xl font-semibold tracking-tight text-fg'))).toEqual([]);
+  });
+  test('seul le repère compact des comptes utilise les capitales', () => {
+    expect(
+      hits(/(?<![\w-])(?:uppercase|small-caps)(?![\w-])/g, (name, line) => name !== 'Accounts.svelte' || !line.includes('>Comptes</h2>')),
+    ).toEqual([]);
+  });
+});
+
+describe('profondeur (DESIGN.md, section 6)', () => {
+  // L’étape active se détache du rail. Les cartes restent sans ombre.
+  const FLOATING = {
+    'ProjectRow.svelte': 'shadow-lg',
+    'Sidebar.svelte': 'shadow-2xl',
+    'FilmSteps.svelte': 'shadow-sm',
+    'FilmReview.svelte': 'shadow-2xl',
+    'Toast.svelte': 'shadow-lg',
+    'JobActions.svelte': 'shadow-lg',
+    'CompareImages.svelte': 'shadow-2xl',
+    'TakeHistory.svelte': 'shadow-2xl',
+    'ImportDialog.svelte': 'shadow-2xl',
+    'TikTokPreview.svelte': 'shadow-2xl',
+    'Viewer.svelte': 'shadow-2xl',
+    'Kit.svelte': 'shadow-2xl|shadow-lg',
+  };
+  test('une ombre seulement sur l’étape active, les dialogues, le menu flottant et le message éphémère', () => {
+    const SHADOW = /(?<![\w-])(?:[\w-]+:)*(?:drop-)?shadow(?:-[\w/[\].-]+)?(?![\w-])/g;
+    const found = files.flatMap(({ name, lines }) =>
+      lines.flatMap((l, i) =>
+        [...l.matchAll(SHADOW)]
+          .filter((m) => !new RegExp(`^(?:${FLOATING[name] || '$^'})$`).test(m[0]) || l.includes('{card}'))
+          .map((m) => `${name}:${i + 1}  ${m[0]}`),
+      ),
+    );
+    expect(found.filter((f) => !f.startsWith(PHONE))).toEqual([]);
+  });
+});
+
+describe('texte venu de l’extérieur (AGENTS.md)', () => {
+  test('{@html} seulement avec renderMd(), qui échappe tout : la page du studio a accès aux API Chrome', () => {
+    expect(hits(/\{@html\s+(?!renderMd\()/g)).toEqual([]);
+  });
+});
+
+/** Balises ouvrantes d'un composant, attributs compris : une accolade peut contenir « > » ou « => » */
+function openTags(text) {
+  const tags = [];
+  for (const m of text.matchAll(/<([a-z][\w:.-]*)(?=[\s>])/g)) {
+    let depth = 0;
+    let quote = '';
+    let i = m.index + m[0].length;
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (quote) quote = c === quote ? '' : quote;
+      else if (depth === 0 && (c === '"' || c === "'")) quote = c;
+      else if (c === '{') depth++;
+      else if (c === '}') depth--;
+      else if (c === '>' && depth === 0) break;
+    }
+    const end = text.slice(i).search(new RegExp(`</${m[1]}\\s*>`));
+    tags.push({
+      tag: m[1],
+      attrs: text.slice(m.index, i + 1),
+      body:
+        end < 0
+          ? ''
+          : text
+              .slice(i + 1, i + end)
+              .replace(/\s+/g, ' ')
+              .trim(),
+    });
+  }
+  return tags;
+}
+const markup = files
+  .filter((f) => f.name.endsWith('.svelte'))
+  .flatMap(({ name, lines }) => openTags(lines.join('\n').replace(/<script[\s\S]*?<\/script>/, '')).map((t) => ({ name, ...t })));
+
+describe('états et accessibilité (DESIGN.md, section 7)', () => {
+  test('un bouton désactivé dit pourquoi : un title, ou un texte affiché à côté', () => {
+    // Ici la raison est écrite sous le bouton (« Ajoute d'abord la vidéo… ») ou dans le bloc d'avancement voisin
+    const EXPLAINED_NEARBY = ['Recommencer avec Claude', "Demander l'adaptation à Claude", "C'est bon : générer le package"];
+    const mute = markup
+      .filter((t) => t.tag === 'button' && /\sdisabled[\s=>]/.test(t.attrs) && !/\stitle=/.test(t.attrs))
+      .filter((t) => !EXPLAINED_NEARBY.includes(t.body))
+      .map((t) => `${t.name}  ${t.body}`);
+    expect(mute).toEqual([]);
+  });
+  test('une zone qui défile a un nom, et le focus du clavier si elle ne contient pas que des boutons', () => {
+    // La barre latérale ne contient que des boutons : le focus la fait défiler, un arrêt de tabulation en plus gênerait
+    const BUTTONS_ONLY = ['Sidebar.svelte'];
+    const scrolling = markup.filter((t) => /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/.test(t.attrs));
+    expect(scrolling.length).toBeGreaterThan(0);
+    const bad = scrolling
+      .filter((t) => !/aria-label=/.test(t.attrs) || !(/tabindex="0"/.test(t.attrs) || BUTTONS_ONLY.includes(t.name)))
+      .map((t) => `${t.name}  ${t.attrs.replace(/\s+/g, ' ').slice(0, 90)}`);
+    expect(bad).toEqual([]);
+  });
+  test("les états d'une tâche viennent de states.ts : un seul vocabulaire, symbole et mot", async () => {
+    const { STATES } = await import('../src/lib/states');
+    // Un mot d'état réécrit dans un composant finit par diverger (« en attente » pour « à faire »)
+    const words = [...Object.values(STATES).map((s) => s.word), 'en attente', 'en échec'];
+    const rewritten = files
+      .filter((f) => ['ProduceView.svelte', 'FilmStrip.svelte', 'JobActions.svelte', 'Thumb.svelte'].includes(f.name))
+      .flatMap(({ name, lines }) =>
+        lines.flatMap((l, i) =>
+          words.filter((w) => new RegExp(`['"\`>]\\s*(?:[✓…✕!○–] )?${w}\\s*['"\`<]`, 'i').test(l)).map((w) => `${name}:${i + 1}  ${w}`),
+        ),
+      );
+    expect(rewritten).toEqual([]);
+    // Une pastille de couleur sans symbole ne dit rien à qui ne distingue pas le vert du rouge
+    expect(read(`${DIR}/JobActions.svelte`)).not.toMatch(/rounded-full \{status\.dot\}/);
+    expect(read(`${DIR}/JobActions.svelte`)).toMatch(/STATES\[/);
+  });
+  test("une erreur du journal porte le symbole d'échec, pas seulement du rouge", () => {
+    expect(read(`${DIR}/ActivityDrawer.svelte`)).toMatch(/e\.error[^\n]*<StatusBadge status="error"/);
+    const journal = read(`${DIR}/TroubleshootingLog.svelte`);
+    expect(journal).toContain('<CircleX');
+    expect(journal).toContain('<span class="sr-only">Échec</span>');
+  });
+});
+
+describe('Kit UI (DESIGN.md, section 4)', () => {
+  const kit = read(`${DIR}/Kit.svelte`);
+  test('chaque motif nommé dans DESIGN.md est rendu sur la page Kit UI, sous le même nom', () => {
+    // Le kit est ce qu'un agent ou un humain regarde avant d'écrire un écran : un motif absent sera réinventé
+    const section = read('DESIGN.md')
+      .split(/^## /m)
+      .find((s) => s.startsWith('4. Composants'));
+    const motifs = [...section.matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);
+    expect(motifs.length).toBeGreaterThan(15);
+    expect(motifs.filter((m) => !kit.includes(`motif('${m}')`) && !kit.includes(`motif("${m}")`))).toEqual([]);
+  });
+  test('chaque classe de ui.ts y est montrée', () => {
+    const exported = [...read(`${DIR}/ui.ts`).matchAll(/export const (\w+)/g)].map((m) => m[1]);
+    expect(exported.filter((c) => !new RegExp(`\\{${c}\\}|class=\\{${c}\\}`).test(kit))).toEqual([]);
+  });
+  test('une seule action principale par carte, kit compris', () => {
+    const cards = kit.split(/<section /).slice(1);
+    expect(cards.map((c) => c.split('{btnPri}').length - 1).filter((n) => n > 1)).toEqual([]);
+  });
+});
+
+describe('Produire : ce qui demande un geste passe avant le reste', () => {
+  // Une production se surveille de loin : en revenant sur l'onglet, ce qu'il faut régler doit se lire
+  // sans défiler, et le détail d'une scène doit suivre la frise où on vient de cliquer.
+  const view = read('src/components/ProduceView.svelte');
+  const body = view.slice(view.indexOf('{#if P}'));
+  const at = (needle) => {
+    const i = body.indexOf(needle);
+    expect(i, needle).toBeGreaterThan(-1);
+    return i;
+  };
+  test('« À régler » est au-dessus du film, et la scène choisie juste après la frise', () => {
+    expect(at('aria-label="À régler"')).toBeLessThan(at('id="tFilm"'));
+    expect(at('id="tFilm"')).toBeLessThan(at('id="detail"'));
+  });
+  test('la scène choisie est un inspecteur à côté de la frise : cliquer une scène ne fait pas défiler', () => {
+    // Sous la frise, le détail tombait sous le bas d'un écran de 800 px : on cliquait, rien ne semblait changer
+    const detail = body.slice(at('id="detail"'), at('id="detail"') + 200);
+    expect(detail).toMatch(/col-start-2/);
+    expect(detail).toMatch(/row-start-1/);
+    expect(detail).toMatch(/sticky/);
+    // Miniature et fichiers ne s'intercalent pas entre la frise et la scène
+    expect(at('id="detail"')).toBeLessThan(at('id="job-mini"'));
+  });
+  test('les planches prêtes passent sous le film : elles ne repoussent plus la frise', () => {
+    expect(at('{#if !d1 && !d3}{@render sheets()}{/if}')).toBeLessThan(at('id="tFilm"'));
+    expect(at('{#if d1 || d3}{@render sheets()}{/if}')).toBeGreaterThan(at('id="detail"'));
+  });
+});
+
+describe('Importer : le texte collé reste sous les yeux', () => {
+  // Après un refus, l'utilisateur doit voir ce qu'il a réellement collé et le corriger sur place,
+  // sans retourner le chercher dans son document.
+  const src = read('src/components/ImportDialog.svelte');
+  test('la zone de collage est un vrai champ, qui garde sa valeur', () => {
+    expect(src).toMatch(/<textarea[^>]*\n?[\s\S]*?bind:value=\{text\}/);
+    expect(src).not.toMatch(/textContent\s*=\s*''/);
+    expect(src).not.toMatch(/contenteditable/);
+  });
+});
+
+describe('Produire : le bouton principal suit la décision à prendre', () => {
+  const src = read('src/components/ProduceView.svelte');
+  test("une demande à récupérer passe avant le bouton de l'étape : jamais les deux en bleu", () => {
+    // Sinon le bouton bleu invite à générer une vidéo qui existe peut-être déjà
+    const bar = src.slice(src.indexOf('aria-label="Avancement"'), src.indexOf('aria-label="À régler"'));
+    expect(bar.indexOf('{:else if late}')).toBeGreaterThan(-1);
+    expect(bar.indexOf('{:else if late}')).toBeLessThan(bar.indexOf('onclick={next.run}'));
+    expect(bar.match(/<Button variant="primary"/g)).toHaveLength(2);
+  });
+  test('chaque ligne de « À régler » porte le geste qui règle sa cause', () => {
+    const panel = src.slice(src.indexOf('aria-label="À régler"'), src.indexOf('id="tMontage"'));
+    expect(panel).toMatch(/applyRemedy\(j, fix\)/);
+  });
+});
+
+describe("Accueil : une seule porte d'entrée en bleu", () => {
+  test("« Nouveau projet » s'efface quand la page porte déjà l'action principale", () => {
+    // Deux boutons bleus qui font la même chose : l'utilisateur hésite dès le premier écran
+    expect(read('src/components/Sidebar.svelte')).not.toContain('btnPri');
+  });
+  test("l'accueil parle de la vidéo à adapter, pas du « package » que l'utilisateur ne connaît pas encore", () => {
+    const hero = read('src/components/CreateView.svelte').match(/<h2 id="tHero"[^>]*>([^<]+)</)[1];
+    expect(hero).not.toMatch(/package/i);
+  });
+});

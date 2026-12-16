@@ -1,0 +1,95 @@
+<script lang="ts">
+import { type StudioCopy, unpackStudio } from '@/lib/studioArchive';
+import { canRestore, exportStudio, inventory, restoreStudio } from '@/lib/studioTransfer';
+import { card, hint } from './ui';
+import Button from './ui/Button.svelte';
+
+let dialog: HTMLDialogElement;
+let picker: HTMLInputElement;
+let copy = $state.raw<StudioCopy>();
+let empty = $state(false);
+let progress = $state('');
+let message = $state('');
+let error = $state('');
+async function start(file?: File) {
+  if (progress) return;
+  empty = false;
+  copy = undefined;
+  error = message = '';
+  progress = 'Lecture en cours…';
+  dialog.showModal();
+  try {
+    if (file) {
+      copy = await unpackStudio(file, (p) => (progress = `Vérification du fichier… ${p} %`));
+      empty = await canRestore();
+      message = `Sauvegarde vérifiée ✓ ${inventory(copy)}`;
+    } else {
+      message = await exportStudio((text) => (progress = text));
+    }
+  } catch (e) {
+    error =
+      e instanceof Error && e.name === 'Error' ? e.message : 'Opération interrompue. Vérifie le fichier et l’espace libre, puis réessaie.';
+  } finally {
+    progress = '';
+  }
+}
+
+async function restore() {
+  if (!copy || !empty || progress) return;
+  progress = 'Copie de tes projets et médias… Garde cette page ouverte.';
+  error = '';
+  try {
+    await restoreStudio(copy);
+    progress = '';
+    location.reload();
+  } catch (e) {
+    progress = '';
+    error =
+      e instanceof Error && e.name === 'Error'
+        ? e.message
+        : 'Copie interrompue. Rien n’a été remplacé. Vérifie l’espace libre et réessaie.';
+  }
+}
+</script>
+
+<svelte:window onbeforeunload={(e) => { if (progress) e.preventDefault(); }} />
+<section class="{card} grid gap-3" aria-labelledby="tStudioCopy">
+  <h2 class="text-lg font-semibold" id="tStudioCopy">Sauvegarde complète</h2>
+  <p class="text-sm text-fg-muted">Garde tes films, brouillons, médias et réglages dans un seul fichier privé.</p>
+  <div class="flex flex-wrap gap-3">
+    <Button onclick={() => start()}>Sauvegarder tout le studio</Button>
+    <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
+    <input hidden type="file" accept=".studio-local" bind:this={picker} onchange={() => {
+      const file = picker.files?.[0];
+      picker.value = '';
+      if (file) void start(file);
+    }} />
+  </div>
+  <p class={hint}>Ce fichier n’est pas chiffré. Garde-le en lieu sûr et conserve à part tes fichiers de montage déjà exportés.</p>
+</section>
+<dialog bind:this={dialog} aria-labelledby="tTransfer" class="m-auto w-full max-w-[680px] rounded-card border border-border-subtle bg-card p-6 text-fg backdrop:bg-black/60"
+  oncancel={(e) => { if (progress) e.preventDefault(); }} onclose={() => copy = undefined}>
+  <div class="grid gap-4">
+    <h2 id="tTransfer" class="text-lg font-semibold">Sauvegarde complète</h2>
+    <p role="status" aria-live="polite" class="text-sm [overflow-wrap:anywhere]">{progress || message}</p>
+    {#if error}<p class="text-err" role="alert">{error}</p>{/if}
+    {#if !progress}
+      {#if copy && !error}
+        {#if empty}
+          <p class="text-sm text-fg-muted">Restaure uniquement ta propre sauvegarde. Le studio va copier les projets, les médias et les réglages, puis se rouvrir.</p>
+          {#if copy.folder}
+            <p class="text-sm text-fg-muted">Tu devras choisir à nouveau le dossier « {copy.folder} » dans Réglages.</p>
+          {/if}
+        {:else}
+          <p class="text-sm text-fg-muted">Ce studio contient déjà des données. Pour les conserver, la restauration est réservée à une installation vide.</p>
+        {/if}
+      {/if}
+      <div class="flex justify-end gap-3">
+        <Button variant="ghost" onclick={() => dialog.close()}>Fermer</Button>
+        {#if copy && empty}
+          <Button variant="primary" onclick={restore}>Restaurer tout le studio</Button>
+        {/if}
+      </div>
+    {/if}
+  </div>
+</dialog>

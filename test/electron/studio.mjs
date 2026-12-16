@@ -1,0 +1,245 @@
+// Ouvre la coquille Electron réelle (desktop/) sur le build WXT et vérifie ce dont le studio a besoin
+// hors de Chrome : origine stable, verrou, IndexedDB, réglages, téléchargements, Whisper, sécurité.
+// Prérequis : `bun run build` puis `cd desktop && bun install && bun run build`. Sous Linux sans écran : xvfb-run.
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { after, before, test } from 'node:test';
+import { _electron } from 'playwright';
+
+const racine = resolve(import.meta.dirname, '..', '..');
+const contenu = join(racine, '.output', 'chrome-mv3');
+const electron = createRequire(join(racine, 'desktop', 'package.json'))('electron');
+const donnees = mkdtempSync(join(tmpdir(), 'studio-app-'));
+const telechargements = join(donnees, 'Téléchargements');
+
+async function lancer({ reseau = false } = {}) {
+  const app = await _electron.launch({
+    executablePath: electron,
+    args: [join(racine, 'desktop'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    env: { ...process.env, STUDIO_DONNEES: join(donnees, 'profil'), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements },
+  });
+  // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
+  if (!reseau)
+    await app
+      .context()
+      .route(/^https:\/\/([a-z0-9-]+\.)*(huggingface\.co|hf\.co)\//, (route) => route.fulfill({ status: 404, body: 'absent' }));
+  // Un site tiers qui répondrait : sans les protections de la coquille, la page pourrait l'atteindre.
+  await app
+    .context()
+    .route('https://exemple.invalid/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>tiers</p>' }));
+  const page = await app.firstWindow();
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(String(e)));
+  await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
+  return { app, page, erreurs };
+}
+
+before(() => {
+  assert.ok(existsSync(join(contenu, 'studio.html')), 'Lance d’abord bun run build');
+  assert.ok(existsSync(join(racine, 'desktop', 'out', 'main.js')), 'Lance d’abord bun run build dans desktop/');
+});
+after(() => rmSync(donnees, { recursive: true, force: true }));
+
+test('le studio s’ouvre dans l’app avec une origine stable et sécurisée', async () => {
+  const { app, page, erreurs } = await lancer();
+  try {
+    const etat = await page.evaluate(async () => ({
+      url: location.href,
+      securise: isSecureContext,
+      verrou: (await navigator.locks.query()).held.map((l) => l.name),
+      alerte: document.querySelector('[role=alert]')?.textContent ?? null,
+      id: chrome.runtime.id,
+    }));
+    assert.deepEqual(etat, {
+      url: 'studio://app/studio.html',
+      securise: true,
+      verrou: ['studio-local'],
+      alerte: null,
+      id: 'studio-desktop',
+    });
+    assert.deepEqual(erreurs, []);
+  } finally {
+    await app.close();
+  }
+});
+
+// Les projets et réglages doivent survivre à la fermeture : c'est là que vivent les films en cours.
+test('IndexedDB (avec des Blob) et les réglages se relisent au lancement suivant', async () => {
+  let { app, page } = await lancer();
+  try {
+    await page.evaluate(async () => {
+      await chrome.storage.local.set({ essai: { dossier: 'Mes films' } });
+      const db = await new Promise((ok, ko) => {
+        const r = indexedDB.open('essai-app', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('media');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => ko(r.error);
+      });
+      await new Promise((ok, ko) => {
+        const tx = db.transaction('media', 'readwrite');
+        tx.objectStore('media').put(new Blob(['image clé'], { type: 'image/png' }), 'cle');
+        tx.oncomplete = ok;
+        tx.onerror = () => ko(tx.error);
+      });
+      db.close();
+    });
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer());
+  try {
+    const relu = await page.evaluate(async () => {
+      const db = await new Promise((ok) => {
+        const r = indexedDB.open('essai-app', 1);
+        r.onsuccess = () => ok(r.result);
+      });
+      const blob = await new Promise((ok) => {
+        const r = db.transaction('media').objectStore('media').get('cle');
+        r.onsuccess = () => ok(r.result);
+      });
+      return { reglage: (await chrome.storage.local.get('essai')).essai, blob: [blob.type, await blob.text()] };
+    });
+    assert.deepEqual(relu, { reglage: { dossier: 'Mes films' }, blob: ['image/png', 'image clé'] });
+    assert.ok(existsSync(join(donnees, 'profil', 'reglages.json')));
+  } finally {
+    await app.close();
+  }
+});
+
+// Une sauvegarde .studio-local peut peser plusieurs Go : elle traverse la coquille par blocs et arrive entière.
+test('un gros téléchargement arrive entier dans le dossier du film', async () => {
+  const { app, page } = await lancer();
+  try {
+    const taille = 20 * 1024 * 1024 + 17;
+    const item = await page.evaluate(async (taille) => {
+      const octets = new Uint8Array(taille);
+      for (let i = 0; i < taille; i += 1024) octets[i] = (i / 1024) % 251;
+      const url = URL.createObjectURL(new Blob([octets]));
+      const id = await chrome.downloads.download({ url, filename: 'Studio local/Essai/gros.studio-local', conflictAction: 'overwrite' });
+      URL.revokeObjectURL(url);
+      return (await chrome.downloads.search({ id }))[0];
+    }, taille);
+    const fichier = join(telechargements, 'Studio local', 'Essai', 'gros.studio-local');
+    assert.equal(item.state, 'complete');
+    assert.equal(item.exists, true);
+    assert.equal(item.fileSize, taille);
+    assert.ok(
+      item.filename.endsWith('/Studio local/Essai/gros.studio-local') || item.filename.endsWith('\\Studio local\\Essai\\gros.studio-local'),
+    );
+    assert.equal(statSync(fichier).size, taille);
+    const octets = readFileSync(fichier);
+    assert.equal(octets[1024 * 300], 300 % 251);
+    assert.deepEqual(readdirSync(join(telechargements, 'Studio local', 'Essai')), ['gros.studio-local']);
+    // Un chemin qui sort du dossier est refusé sans rien écrire.
+    const refus = await page.evaluate(async () => {
+      const url = URL.createObjectURL(new Blob(['x']));
+      return chrome.downloads.download({ url, filename: '../evade.txt' }).then(
+        () => 'écrit',
+        (e) => e.message,
+      );
+    });
+    assert.match(refus, /Chemin invalide/);
+    assert.equal(existsSync(join(donnees, 'evade.txt')), false);
+  } finally {
+    await app.close();
+  }
+});
+
+// La transcription locale charge transformers.js dans un worker module et compile le moteur WebAssembly.
+test('Whisper démarre dans son worker et ne s’arrête qu’au téléchargement du modèle', async () => {
+  const { app, page } = await lancer();
+  try {
+    const worker = readdirSync(join(contenu, 'assets')).find((f) => /^asr\.worker-.*\.js$/.test(f));
+    assert.ok(worker, 'worker Whisper introuvable dans le build');
+    const resultat = await page.evaluate(async (worker) => {
+      const wasm = await WebAssembly.compileStreaming(fetch('/lib/ort-wasm-simd-threaded.jsep.wasm')).then(
+        () => 'compilé',
+        (e) => String(e),
+      );
+      const w = new Worker(`/assets/${worker}`, { type: 'module' });
+      const reponse = await new Promise((ok) => {
+        w.onerror = (e) => ok({ error: `worker: ${e.message}` });
+        w.onmessage = ({ data }) => {
+          if (data.error || data.result) ok(data);
+        };
+        w.postMessage({
+          base: chrome.runtime.getURL('/lib/'),
+          model: 'onnx-community/absent',
+          pcm: new Float32Array(16000),
+          language: 'fr',
+        });
+      });
+      w.terminate();
+      return { wasm, reponse };
+    }, worker);
+    assert.equal(resultat.wasm, 'compilé');
+    // L'erreur vient du modèle absent (404 simulé), pas d'un import ou d'une politique de sécurité.
+    assert.match(resultat.reponse.error ?? '', /absent|404|locate/i, JSON.stringify(resultat.reponse));
+    assert.doesNotMatch(resultat.reponse.error, /dynamically imported|Content Security Policy|worker:/i);
+  } finally {
+    await app.close();
+  }
+});
+
+// La page a accès au disque par la coquille : une injection ne doit ni sortir de l'app ni exfiltrer.
+test('la page ne contacte que Hugging Face et ne quitte pas le studio', async () => {
+  const { app, page } = await lancer();
+  try {
+    const etat = await page.evaluate(async () => ({
+      exfiltration: await fetch('https://exemple.invalid/').then(
+        () => 'envoyé',
+        () => 'bloqué',
+      ),
+      traversee: (await fetch('/%2e%2e/%2e%2e/package.json')).status,
+      fenetre: window.open('studio://app/kit.html') === null,
+    }));
+    assert.deepEqual(etat, { exfiltration: 'bloqué', traversee: 404, fenetre: true });
+    await page.evaluate(() => {
+      location.href = 'https://exemple.invalid/';
+    });
+    await page.waitForTimeout(500);
+    assert.equal(page.url(), 'studio://app/studio.html');
+    assert.equal(app.windows().length, 1);
+  } finally {
+    await app.close();
+  }
+});
+
+// Essai réel, hors CI (≈ 80 Mo téléchargés) : STUDIO_WHISPER_WAV=fichier.wav (16 kHz, mono, 16 bits).
+// Transcrit une phrase française, puis la même hors ligne depuis le cache, comme après un redémarrage sans réseau.
+test('Whisper transcrit en français puis fonctionne hors ligne', { skip: !process.env.STUDIO_WHISPER_WAV }, async () => {
+  const wav = readFileSync(process.env.STUDIO_WHISPER_WAV);
+  const debut = wav.indexOf('data') + 8;
+  const pcm = Array.from({ length: (wav.length - debut) >> 1 }, (_, i) => wav.readInt16LE(debut + i * 2) / 32768);
+  const worker = readdirSync(join(contenu, 'assets')).find((f) => /^asr\.worker-.*\.js$/.test(f));
+  const transcrire = (page) =>
+    page.evaluate(
+      ({ worker, pcm }) =>
+        new Promise((ok) => {
+          const w = new Worker(`/assets/${worker}`, { type: 'module' });
+          w.onmessage = ({ data }) => {
+            if (data.error || data.result) ok(data.error ?? data.result.text);
+          };
+          w.postMessage({
+            base: chrome.runtime.getURL('/lib/'),
+            model: 'onnx-community/whisper-base',
+            pcm: new Float32Array(pcm),
+            language: 'fr',
+          });
+        }),
+      { worker, pcm },
+    );
+  for (const reseau of [true, false]) {
+    const { app, page } = await lancer({ reseau });
+    try {
+      const texte = await transcrire(page);
+      console.log(reseau ? 'en ligne :' : 'hors ligne :', texte);
+      assert.match(texte.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(), /bonjour.*studio/);
+    } finally {
+      await app.close();
+    }
+  }
+});

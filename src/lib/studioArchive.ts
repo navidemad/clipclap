@@ -1,0 +1,147 @@
+import type { StudioRow } from './db';
+import { checkedMix } from './mix';
+
+export const preferences = ['settings', 'cal_gpt', 'cal_grok', 'cal_claude'];
+export const pendingSettings = '__restoreSettings';
+export interface StudioCopy {
+  rows: StudioRow[];
+  local: Record<string, unknown>;
+  folder?: string;
+}
+const format = 'studio-local/1';
+const invalid = 'Sauvegarde incomplète ou illisible. Recrée-la depuis l’ancien studio.';
+type Progress = (percent: number) => void;
+
+// Empreinte de la suite ordonnée des empreintes de blocs. Même un gros MP4
+// ne demande que 8 Mio à la fois, sans conversion en texte.
+async function digest(blob: Blob, progress?: Progress) {
+  const block = 8 * 1024 * 1024;
+  const hashes = new Uint8Array(32 * Math.ceil(blob.size / block));
+  for (let i = 0; i < blob.size; i += block) {
+    const bytes = await blob.slice(i, i + block).arrayBuffer();
+    hashes.set(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (32 * i) / block);
+    progress?.(Math.round((100 * (i + bytes.byteLength)) / blob.size));
+  }
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', hashes));
+}
+
+export async function packStudio(copy: StudioCopy, progress?: Progress) {
+  const parts: Blob[] = [];
+  const index = copy.rows.map(([store, key, value]) => {
+    const data = store === 'media' ? value : new Blob([JSON.stringify(value)]);
+    if (!(data instanceof Blob)) throw new Error('Média illisible. Vérifie les fichiers du studio.');
+    parts.push(data);
+    const file = data instanceof File ? { name: data.name, lastModified: data.lastModified } : undefined;
+    return { store, key, size: data.size, type: data.type, file };
+  });
+  const header = new Blob([JSON.stringify({ format, local: copy.local, folder: copy.folder, index })]);
+  if (header.size > 16 * 1024 * 1024) throw new Error('Liste des fichiers trop volumineuse. Garde ton ancienne installation.');
+  const length = new DataView(new ArrayBuffer(4));
+  length.setUint32(0, header.size);
+  const payload = new Blob([length, header, ...parts]);
+  return new Blob([await digest(payload, progress), payload], { type: 'application/octet-stream' });
+}
+
+function parse(text: string) {
+  return JSON.parse(text, (key, value) => {
+    if (['__proto__', 'constructor', 'prototype'].includes(key)) throw new Error(invalid);
+    return value;
+  });
+}
+
+// Un fichier importé ne doit pas introduire de liens arbitraires ni de références
+// à un téléchargement ou à un onglet appartenant à une autre installation.
+function portable(store: string, key: string, value: ReturnType<typeof parse>) {
+  if (store === 'pkgs') {
+    if (
+      value?.id !== key ||
+      typeof value.html !== 'string' ||
+      typeof value.title !== 'string' ||
+      (value.scenes && !Array.isArray(value.scenes))
+    )
+      throw new Error(invalid);
+  } else if (store === 'state') {
+    if (key === '__outDir' || key === pendingSettings) throw new Error(invalid);
+    if (key.startsWith('__name:')) {
+      if (typeof value !== 'string') throw new Error(invalid);
+      return value;
+    }
+    if (key === '__activity') {
+      if (!Array.isArray(value) || value.some((entry) => typeof entry?.text !== 'string')) throw new Error(invalid);
+      return value;
+    }
+    if (key === '__draft' && !value) return value;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(invalid);
+    if (key.startsWith('draft:') || key === '__draft') {
+      if (
+        (key !== '__draft' && (typeof value.id !== 'string' || `draft:${value.id}` !== key)) ||
+        ['desc', 'url', 'author', 'transcript'].some((k) => value[k] != null && typeof value[k] !== 'string') ||
+        (value.chatUrl && !/^https:\/\/claude\.ai\//.test(value.chatUrl)) ||
+        value.frames?.some((frame: { data: string }) => !/^data:image\/(jpeg|png|webp);base64,/.test(frame.data))
+      )
+        throw new Error(invalid);
+    } else {
+      if (
+        (value.gptUrl && !/^https:\/\/chatgpt\.com\//.test(value.gptUrl)) ||
+        (value.botUrl && !/^https:\/\/grok\.com\//.test(value.botUrl))
+      )
+        throw new Error(invalid);
+      if (value.mix !== undefined) value.mix = checkedMix(value.mix);
+      delete value.script;
+      for (const id of Object.keys(value.jobs ?? {})) {
+        const job = value.jobs[id];
+        if (!job || typeof job !== 'object') throw new Error(invalid);
+        delete job.request;
+      }
+    }
+  } else throw new Error(invalid);
+  return value;
+}
+
+export async function unpackStudio(file: Blob, progress?: Progress): Promise<StudioCopy> {
+  const prefix = await file.slice(0, 36).arrayBuffer();
+  if (prefix.byteLength !== 36) throw new Error(invalid);
+  const length = new DataView(prefix).getUint32(32);
+  let offset = 36 + length;
+  if (length > 16 * 1024 * 1024 || offset > file.size) throw new Error(invalid);
+  const actual = await digest(file.slice(32), progress);
+  if (actual.some((byte, i) => byte !== new Uint8Array(prefix)[i])) throw new Error(invalid);
+  const header = parse(await file.slice(36, offset).text());
+  if (header.format !== format) throw new Error('Format inconnu. Mets à jour le studio et choisis une sauvegarde complète.');
+  const { local, folder, index } = header;
+  if (
+    !Array.isArray(index) ||
+    !local ||
+    typeof local !== 'object' ||
+    Array.isArray(local) ||
+    Object.entries(local).some(([k, v]) => !preferences.includes(k) || !v || typeof v !== 'object' || Array.isArray(v)) ||
+    ['folder', 'botRules', 'botTemplate', 'attach'].some(
+      (k) => local.settings?.[k] !== undefined && typeof local.settings[k] !== 'string',
+    ) ||
+    (folder !== undefined && typeof folder !== 'string')
+  )
+    throw new Error(invalid);
+  const rows: StudioRow[] = [];
+  const seen = new Set<string>();
+  for (const { store, key, size, type, file: meta } of index) {
+    const id = `${store}:${key}`;
+    if (
+      typeof key !== 'string' ||
+      !key ||
+      seen.has(id) ||
+      !Number.isSafeInteger(size) ||
+      size < 0 ||
+      size > file.size - offset ||
+      typeof type !== 'string' ||
+      (meta !== undefined && (store !== 'media' || typeof meta?.name !== 'string' || !Number.isSafeInteger(meta.lastModified)))
+    )
+      throw new Error(invalid);
+    seen.add(id);
+    const part = file.slice(offset, offset + size, type);
+    const media = meta ? new File([part], meta.name, { type, lastModified: meta.lastModified }) : part;
+    rows.push([store, key, store === 'media' ? media : portable(store, key, parse(await part.text()))]);
+    offset += size;
+  }
+  if (offset !== file.size) throw new Error(invalid);
+  return { rows, local, folder };
+}

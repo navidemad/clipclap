@@ -1,0 +1,329 @@
+{
+  "common": "Le métaprompt invente librement les identités, apparences, âges, rôles et tenues adaptés à chaque nouvelle histoire. L’image illustre uniquement le style, pas des personnages à reproduire. Une fois les personnages inventés pour une histoire, leur apparence reste cohérente entre leurs vues et leurs scènes.",
+  "groups": [
+    {
+      "name": "Fruits",
+      "intro": "Créer des fruits humanoïdes dans un rendu de film d’animation 3D haut de gamme, semi-réaliste et texturé : corps humain articulé et habillé, proportions adaptées à l’âge, tête reconnaissable comme un fruit et visage humain expressif intégré à sa matière. Toute la peau visible reprend la matière du fruit.",
+      "styles": [
+        {
+          "id": "fruits-humanoides",
+          "name": "Fruits humanoïdes",
+          "text": "Peau fruitée naturelle, fraîche et souple, avec pores, graines, duvet ou reliefs propres à l’espèce, couleurs riches et légère humidité. Tiges, feuilles ou couronnes botaniques identifiables. Éclairage doux et diffusion de la lumière sous la surface. Les coiffures éventuelles sont inventées pour les nouveaux personnages.",
+          "image": "01-fruits-humanoides.png"
+        },
+        {
+          "id": "fruits-tres-humanoides",
+          "name": "Fruits très humanoïdes",
+          "text": "Renforcer l’anatomie humaine : tête proportionnée, cou visible, nez, pommettes et mâchoire définis, membres humains et expressions nuancées. Les contours botaniques, couleurs et textures du fruit restent identifiables sur la tête et la peau. Éviter l’aspect mascotte ou chibi.",
+          "image": "02-fruits-plus-humains.png"
+        },
+        {
+          "id": "fruits-diamant",
+          "name": "Fruits diamant",
+          "text": "Transformer leur matière fruitée en diamant coloré taillé : facettes géométriques translucides sur le visage, le cou, les mains et toutes les zones de peau visibles, arêtes nettes, profondeur cristalline, réfraction interne et éclats lumineux. Facettes plus fines autour des yeux et de la bouche pour préserver l’expressivité. Les couleurs viennent des fruits choisis pour l’histoire. Les vêtements restent en tissu.",
+          "image": "03-fruits-diamant.jpg"
+        },
+        {
+          "id": "fruits-liquides",
+          "name": "Fruits à cœur liquide",
+          "text": "Donner à leur tête et à leur peau visible une fine enveloppe transparente contenant du jus coloré. Montrer un niveau de liquide lisible, une zone d’air, de petites bulles et quelques graines en suspension. Visages expressifs modelés dans la paroi, réfractions crédibles et lumière traversant le liquide. Cou, mains et membres visibles reprennent cette matière. Garder une anatomie humaine habillée.",
+          "image": "04-fruits-liquides.jpg"
+        },
+        {
+          "id": "fruits-givres",
+          "name": "Fruits givrés",
+          "text": "Leur matière fruitée est givrée : surface fraîche légèrement translucide, fin voile de givre et petits cristaux de glace sur la peau, les contours et les éléments botaniques. Reflets froids, détails de gel délicats et couleurs du fruit toujours reconnaissables. Le givre ne masque ni les yeux ni les expressions. Il s’agit d’un style de matière, sans imposer une histoire hivernale ou des vêtements particuliers.",
+          "image": "05-fruits-givres.jpg"
+        },
+        {
+          "id": "fruits-nacres",
+          "name": "Fruits nacrés",
+          "text": "Donner à la peau fruitée un fini nacré lisse et lumineux : couches perlées, irisations subtiles changeant avec l’angle et reflets doux. La couleur de chaque espèce reste perceptible dans la nacre. Pas de facettes de diamant ni d’effet métal miroir.",
+          "image": "06-fruits-nacres.jpg"
+        },
+        {
+          "id": "fruits-porcelaine",
+          "name": "Fruits en porcelaine",
+          "text": "Créer une peau en porcelaine émaillée : reliefs du visage finement moulés, reflets de glaçure et délicats motifs botaniques peints adaptés aux espèces inventées. Formes de fruits reconnaissables, couleurs harmonieuses et détails de céramique crédibles.",
+          "image": "07-fruits-porcelaine.jpg"
+        },
+        {
+          "id": "fruits-metalliques",
+          "name": "Fruits métalliques",
+          "text": "Créer une peau métallique colorée selon les fruits inventés : surfaces polies ou brossées, reflets physiques maîtrisés et nuances métalliques riches. Visages expressifs sculptés dans la matière, signes botaniques reconnaissables et vêtements textiles détaillés. Le corps reste humanoïde, sans devenir un robot mécanique.",
+          "image": "08-fruits-metalliques.jpg"
+        },
+        {
+          "id": "fruits-lumineux",
+          "name": "Fruits lumineux",
+          "text": "Faire apparaître dans leur peau fruitée des graines lumineuses et de très fines veines bioluminescentes. Lueur douce, intégrée à la matière et accordée aux couleurs de l’espèce, sans masquer les textures fraîches ni surexposer les expressions.",
+          "image": "09-fruits-bioluminescents.jpg"
+        },
+        {
+          "id": "fruits-marbre",
+          "name": "Fruits en marbre",
+          "text": "Transformer la peau fruitée en marbre poli coloré, avec fines veines minérales, profondeur naturelle et reflets satinés. Silhouettes de fruits reconnaissables et visages expressifs sculptés avec finesse. Les vêtements restent des textiles crédibles.",
+          "image": "10-fruits-marbre.jpg"
+        }
+      ]
+    },
+    {
+      "name": "Boissons et confiseries",
+      "intro": "",
+      "styles": [
+        {
+          "id": "tasses-cafe",
+          "name": "Tasses de café",
+          "text": "Créer des humanoïdes à tête de tasse de café, dans un rendu 3D semi-réaliste de film d’animation. Corps humain habillé, cou et membres articulés ; tasse avec anse et café visible au sommet. Visage expressif sculpté dans la céramique, peau visible assortie. Varier librement formes de tasses, cafés, mousse, couleurs et détails selon les personnages inventés.",
+          "image": "11-cafes-porcelaine.jpg"
+        },
+        {
+          "id": "cafes-verre",
+          "name": "Cafés en verre",
+          "text": "Créer des humanoïdes à tête de tasse en verre contenant du café. Rendu 3D semi-réaliste, corps humain habillé et visage expressif intégré au verre. Liquide, couches de lait, mousse ou glace visibles avec des réfractions crédibles ; cou et mains également translucides. Inventer des formes de tasses et des boissons différentes selon les personnages.",
+          "image": "12-cafes-transparents.jpg"
+        },
+        {
+          "id": "thes-matcha",
+          "name": "Thés et matcha",
+          "text": "Créer des humanoïdes inspirés du thé et des infusions, avec tête en tasse ou en bol, boisson visible, visage expressif intégré à la matière et corps humain habillé. Rendu 3D semi-réaliste haut de gamme, céramique ou verre détaillés, éventuelle vapeur légère. Inventer librement variétés de thé, contenants, couleurs et détails botaniques.",
+          "image": "13-thes-matcha.jpg"
+        },
+        {
+          "id": "bubble-tea",
+          "name": "Bubble tea",
+          "text": "Créer des humanoïdes dont la tête est un gobelet transparent de bubble tea : lait aromatisé, perles et paille lisibles, visage expressif intégré à la paroi. Corps humain habillé, cou et mains translucides, lumière et réfractions réalistes dans un rendu 3D d’animation. Inventer parfums, formes et couleurs propres à chaque personnage.",
+          "image": "14-bubble-tea.jpg"
+        },
+        {
+          "id": "chocolats",
+          "name": "Chocolats — confiserie vivante",
+          "text": "Créer des êtres anthropomorphes faits de chocolat dans un rendu 3D d’animation haut de gamme. Visages sculptés dans la matière, membres articulés, surfaces gourmandes et garnitures éventuellement visibles. Inventer les types de chocolat, formes de confiserie et morphologies propres aux personnages ; ne pas reprendre une sélection fixe de bonbons.",
+          "image": "21-chocolats-creatifs.jpg"
+        }
+      ]
+    },
+    {
+      "name": "Humains 3D",
+      "intro": "",
+      "styles": [
+        {
+          "id": "humains-comedie",
+          "name": "Humains 3D — comédie du quotidien",
+          "text": "Créer des humains dans un style de film d’animation 3D haut de gamme façon Pixar : peau naturelle, yeux expressifs, volumes sculptés, proportions doucement stylisées, tissus détaillés et gestes spontanés. Donner aux nouveaux personnages des visages, coiffures et silhouettes nettement distincts, avec une tonalité chaleureuse et attachante.",
+          "image": "16-humains-pixar-quotidien.jpg"
+        },
+        {
+          "id": "humains-streetwear",
+          "name": "Humains 3D — streetwear",
+          "text": "Créer des humains en animation 3D semi-réaliste avec une direction streetwear contemporaine. Peau naturelle, visages expressifs, silhouettes variées, vêtements urbains aux coupes travaillées et textures de denim, maille ou nylon crédibles. Inventer de nouvelles associations de vêtements pour les personnages, avec marques uniquement si elles sont demandées.",
+          "image": "17-humains-streetwear.jpg"
+        },
+        {
+          "id": "humains-famille",
+          "name": "Humains 3D — famille excentrique",
+          "text": "Créer des humains en animation 3D chaleureuse et expressive, avec des contrastes marqués entre silhouettes, proportions et formes de visage. Matières naturelles, coiffures individuelles et vêtements du quotidien texturés. L’âge et le caractère inspirent l’anatomie ; un air de famille apparaît seulement si la nouvelle histoire le demande. Aucun groupe familial fixe à reproduire.",
+          "image": "18-humains-famille.jpg"
+        },
+        {
+          "id": "humains-aventure",
+          "name": "Humains 3D — aventuriers",
+          "text": "Créer des humains en 3D cinématographique stylisée, dans une esthétique d’aventure : visages expressifs, proportions crédibles, tissus résistants, cuir et équipements fonctionnels détaillés avec une légère usure. Inventer les vêtements et accessoires en fonction des rôles et du contexte de la nouvelle histoire.",
+          "image": "19-humains-aventuriers.jpg"
+        },
+        {
+          "id": "humains-drame",
+          "name": "Humains 3D — drame cinématographique",
+          "text": "Créer des humains dans un rendu cinématographique très réaliste, proche de la photographie : proportions naturelles, yeux de taille normale, pores, duvet, rides et asymétries légères. Cheveux détaillés, tissus physiques, éclairage crédible et expressions retenues. Éviter les visages de poupée, la peau plastique et le lissage beauté excessif.",
+          "image": "20-humains-dramatiques.jpg"
+        }
+      ]
+    },
+    {
+      "name": "Objets et machines",
+      "intro": "",
+      "styles": [
+        {
+          "id": "smartphones",
+          "name": "Smartphones premium",
+          "text": "Créer des humanoïdes à tête de smartphone dans un rendu 3D de film d’animation. Corps humain habillé, visage expressif intégré à l’écran, cadre métallique, verre et boutons crédibles ; cou et mains assortis. Inventer librement formes, couleurs et finitions des appareils, sans recopier une série précise de modèles ou de tenues.",
+          "image": "15-smartphones-premium.jpg"
+        },
+        {
+          "id": "robots",
+          "name": "Robots de récupération",
+          "text": "Créer des robots attachants construits à partir d’objets et de pièces récupérés. Silhouettes inventives, membres mécaniques, visages expressifs, métal patiné, émail, vis et réparations crédibles. Rendu 3D cinématographique détaillé. Inventer pour chaque robot une construction et une combinaison d’objets différentes, liées à sa personnalité.",
+          "image": "22-robots-recuperation.jpg"
+        },
+        {
+          "id": "automates",
+          "name": "Automates d’horlogerie",
+          "text": "Créer des automates humanoïdes d’horlogerie dans un rendu 3D cinématographique détaillé. Visages expressifs, articulations mécaniques, métaux patinés, bois ou porcelaine, engrenages et ressorts finement travaillés. Inventer leurs silhouettes et mécanismes selon leurs personnalités, dans une esthétique rétro artisanale.",
+          "image": "27-steampunk-horlogerie.jpg"
+        },
+        {
+          "id": "marionnettes",
+          "name": "Personnages textiles et bois",
+          "text": "Créer des personnages comme des marionnettes artisanales en textile, bois ou porcelaine, avec un rendu 3D éclairé comme un film en stop-motion. Fibres, laine, coutures, patchwork, grain du bois et petits raccords visibles. Visages expressifs et proportions inventives. Inventer pour chaque personnage sa matière dominante et son mode de fabrication.",
+          "image": "29-jouets-artisanaux.jpg"
+        }
+      ]
+    },
+    {
+      "name": "Animaux et créatures",
+      "intro": "",
+      "styles": [
+        {
+          "id": "animaux",
+          "name": "Animaux humanoïdes — ville",
+          "text": "Créer des animaux anthropomorphes habillés en 3D de film d’animation : visages, museaux, oreilles, pelages et pattes propres à leurs espèces, posture humaine et gestes expressifs. Inventer librement les espèces et morphologies, avec fourrure détaillée, yeux vivants et vêtements adaptés aux rôles de la nouvelle histoire.",
+          "image": "23-animaux-urbains.jpg"
+        },
+        {
+          "id": "esprits",
+          "name": "Esprits des éléments",
+          "text": "Créer des esprits humanoïdes dont la matière et la silhouette incarnent des éléments naturels. Visages expressifs intégrés à la matière, membres cohérents, effets physiques crédibles et rendu 3D cinématographique. Inventer les éléments, leurs combinaisons et les formes des personnages en fonction de l’histoire ; aucune équipe d’éléments prédéfinie.",
+          "image": "24-esprits-elements.jpg"
+        },
+        {
+          "id": "champignons",
+          "name": "Peuple des champignons",
+          "text": "Créer des humanoïdes inspirés des champignons, avec visage expressif dans la matière fongique, couronne ou chapeau botanique et membres articulés. Rendu 3D de conte, lamelles et textures organiques détaillées, vêtements artisanaux naturels. Inventer les espèces, formes et morphologies selon les nouveaux personnages.",
+          "image": "25-champignons-foret.jpg"
+        },
+        {
+          "id": "ocean",
+          "name": "Peuple de l’océan",
+          "text": "Créer des humanoïdes inspirés du monde marin, avec visages expressifs, silhouettes adaptées à leurs espèces et matières nacrées, translucides, humides ou minérales. Rendu 3D d’animation haut de gamme, accessoires cohérents avec leur univers. Inventer librement les espèces marines et leurs interprétations, sans reprendre un groupe fixe.",
+          "image": "26-peuple-ocean.jpg"
+        },
+        {
+          "id": "dragons",
+          "name": "Dragons miniatures",
+          "text": "Créer des dragons originaux attachants en 3D de film d’animation. Yeux expressifs, anatomie fantastique cohérente, écailles et autres matières détaillées. Inventer librement corps, museaux, cornes, ailes, queues, couleurs et proportions afin que chaque dragon ait une personnalité visuelle propre.",
+          "image": "28-dragons-miniatures.jpg"
+        },
+        {
+          "id": "monstres",
+          "name": "Monstres du quotidien",
+          "text": "Créer des monstres originaux sympathiques dans un rendu 3D d’animation haut de gamme. Fourrure ou peau très tactile, expressions chaleureuses, silhouettes clairement distinctes. Inventer librement morphologies, yeux, oreilles, cornes et membres, ainsi que leurs éventuels vêtements, sans reprendre les créatures de l’image d’exemple.",
+          "image": "30-monstres-gentils.jpg"
+        }
+      ]
+    },
+    {
+      "name": "Portraits Drama",
+      "intro": "",
+      "styles": [
+        {
+          "id": "drama-classique",
+          "name": "Classique",
+          "text": "Fruits humanoïdes en animation 3D semi-réaliste, tête fruitée expressive, peau fraîche et texturée, silhouettes élancées.",
+          "image": "drama-classique.jpg"
+        },
+        {
+          "id": "drama-humanoide",
+          "name": "Fruit Humanoïde",
+          "text": "Visage et anatomie humains, peau satinée de la couleur du fruit, cheveux assortis et feuilles dans la coiffure.",
+          "image": "drama-humanoide.jpg"
+        },
+        {
+          "id": "drama-laque",
+          "name": "Laqué",
+          "text": "Fruits humanoïdes à la peau laquée et brillante, reflets nets et éclairage dramatique de cinématique de jeu vidéo.",
+          "image": "drama-laque.jpg"
+        },
+        {
+          "id": "drama-expressif",
+          "name": "Expressif",
+          "text": "Fruits humanoïdes frais et juteux, sourcils mobiles, mimiques théâtrales et émotions lisibles dès le premier regard.",
+          "image": "drama-expressif.jpg"
+        },
+        {
+          "id": "drama-cinema",
+          "name": "Cinéma",
+          "text": "Fruits humanoïdes photoréalistes, jeu d’acteur subtil, lumière naturelle et profondeur de champ cinématographique.",
+          "image": "drama-cinema.jpg"
+        },
+        {
+          "id": "drama-verre",
+          "name": "Verre",
+          "text": "Fruits humanoïdes en verre soufflé coloré et transparent. La lumière traverse les visages et les corps, avec des reflets délicats.",
+          "image": "drama-verre.jpg"
+        },
+        {
+          "id": "drama-holographique",
+          "name": "Holographique",
+          "text": "Fruits humanoïdes à la surface irisée, reflets arc-en-ciel changeants comme de la nacre.",
+          "image": "drama-holographique.jpg"
+        },
+        {
+          "id": "drama-liquide",
+          "name": "Fruit Liquide",
+          "text": "Tête en verre en forme de fruit, remplie de liquide lumineux qui ondule avec le mouvement. Corps humanoïde laqué assorti.",
+          "image": "drama-liquide.jpg"
+        },
+        {
+          "id": "drama-diamant",
+          "name": "Diamant",
+          "text": "Fruits humanoïdes couverts de petits diamants colorés scintillants. Préserve la lisibilité des yeux et des expressions.",
+          "image": "drama-diamant.jpg"
+        },
+        {
+          "id": "drama-cristal",
+          "name": "Cristal Taillé",
+          "text": "Fruits humanoïdes en cristal translucide, grandes facettes géométriques aux arêtes franches et réfractions colorées.",
+          "image": "drama-cristal.jpg"
+        },
+        {
+          "id": "drama-stylise",
+          "name": "Fruit Stylisé",
+          "text": "Fruits humanoïdes en animation 3D stylisée, peau finement texturée, visages expressifs, décors réalistes et lumière dorée.",
+          "image": "drama-stylise.jpg"
+        },
+        {
+          "id": "drama-oiseaux",
+          "name": "Oiseaux",
+          "text": "Tous les personnages sont des oiseaux anthropomorphes habillés, bec et plumage détaillés, gestes et émotions humains.",
+          "image": "drama-oiseaux.jpg"
+        },
+        {
+          "id": "drama-cristalpop",
+          "name": "Cristal Pop",
+          "text": "Fruits humanoïdes en cristal aux couleurs pop saturées, éclats lumineux et contours graphiques.",
+          "image": "drama-cristalpop.jpg"
+        },
+        {
+          "id": "drama-cafards",
+          "name": "Cafards",
+          "text": "Tous les personnages sont des cafards anthropomorphes élégants, carapace brillante, antennes fines et postures humaines.",
+          "image": "drama-cafards.jpg"
+        },
+        {
+          "id": "drama-bubbletea",
+          "name": "Bubble Tea",
+          "text": "Personnages humanoïdes à tête de gobelet transparent de bubble tea, perles de tapioca, boissons colorées et pailles.",
+          "image": "drama-bubbletea.jpg"
+        },
+        {
+          "id": "drama-tasse",
+          "name": "Tasse",
+          "text": "Personnages humanoïdes à tête de tasse en céramique, anse visible, café et mousse dessinée, visage expressif.",
+          "image": "drama-tasse.jpg"
+        },
+        {
+          "id": "drama-humain3d",
+          "name": "3D Pixar",
+          "text": "Personnages humains en film d’animation 3D familial, formes douces, yeux expressifs et éclairage chaleureux.",
+          "image": "drama-humain3d.jpg"
+        },
+        {
+          "id": "drama-humainreel",
+          "name": "Humain réaliste",
+          "text": "Personnages humains photoréalistes, proportions naturelles, détails de peau et expressions de cinéma en prise de vue réelle.",
+          "image": "drama-humainreel.jpg"
+        }
+      ]
+    }
+  ]
+}
