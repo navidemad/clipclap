@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
 import { montageSteps } from '../src/lib/platform';
-import { problemGroups, projectStatus, refLabel, remaining, remedies, verdict } from '../src/lib/refs';
+import { problemGroups, projectStage, projectStatus, refLabel, remaining, remedies, verdict } from '../src/lib/refs';
 import { read } from './load.js';
 
 describe('libellés des références', () => {
@@ -227,5 +227,32 @@ describe('la liste des projets dit où en est chaque film', () => {
   test('toutes les vidéos prêtes : il reste le montage, puis plus rien', () => {
     expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: false })).toBe('Vidéos prêtes · montage à préparer');
     expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: true })).toBe('Montage préparé');
+  });
+});
+
+describe('état d’un projet dans la liste', () => {
+  // La liste range et colore les projets d'après cet état. Un film bloqué pris pour un film fini
+  // disparaîtrait sous « Terminés » : le créateur ne verrait plus qu'il doit intervenir.
+  test('un film à régler ou un package à importer attend l’utilisateur, jamais « terminé »', () => {
+    expect(projectStage('À régler · 3 vidéos sur 7')).toEqual({ group: 'todo', tone: 'bad', count: '3/7' });
+    expect(projectStage('À régler · Préparation du montage interrompue')).toEqual({ group: 'todo', tone: 'bad' });
+    expect(projectStage('Package à importer')).toEqual({ group: 'todo', tone: 'warn' });
+    expect(projectStage('Vidéos prêtes · montage à préparer').group).toBe('todo');
+  });
+  test('seul un montage préparé ou un package généré est terminé', () => {
+    expect(projectStage('Montage préparé')).toEqual({ group: 'done', tone: 'ok' });
+    expect(projectStage('Package généré').group).toBe('done');
+  });
+  test('le travail du Studio se reconnaît, qu’il vienne du moteur ou d’une tâche en cours', () => {
+    for (const status of ['En production', 'En attente', 'Pause demandée', 'Transcription…', 'Claude écrit…', 'Préparation…'])
+      expect(projectStage(status)).toMatchObject({ group: 'run', tone: 'run' });
+  });
+  test('une production arrêtée montre ses vidéos prêtes et attend qu’on la relance', () => {
+    expect(projectStage(projectStatus({ videos: 7, ready: 4, problems: 0, exported: false }))).toEqual({
+      group: 'todo',
+      tone: 'wait',
+      count: '4/7',
+    });
+    expect(projectStage('Source · adaptation à demander')).toEqual({ group: 'todo', tone: 'wait' });
   });
 });

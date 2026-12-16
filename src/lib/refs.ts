@@ -53,6 +53,29 @@ export function projectStatus(p: { videos: number; ready: number; problems: numb
   return `Production · ${count}`;
 }
 
+export type ProjectStage = {
+  /** Ce que le projet attend : un geste de l'utilisateur, la fin d'un travail du Studio, ou plus rien */
+  group: 'todo' | 'run' | 'done';
+  tone: 'bad' | 'warn' | 'ok' | 'run' | 'wait';
+  /** Vidéos prêtes sur le total (« 3/7 »), quand la ligne d'état les donne */
+  count?: string;
+};
+const WORKING = ['En attente', 'En production', 'Pause demandée', 'Arrêt en cours'];
+
+/** L'état d'un projet lu depuis sa ligne de la liste, seul endroit où ces libellés sont interprétés.
+    Un film à régler ou un package à importer attend l'utilisateur : il ne doit jamais passer pour terminé. */
+export function projectStage(status: string): ProjectStage {
+  const short = status.split(' · ')[0];
+  const videos = status.match(/(\d+) vidéos? sur (\d+)/);
+  const count = videos ? { count: `${videos[1]}/${videos[2]}` } : {};
+  if (short === 'À régler') return { group: 'todo', tone: 'bad', ...count };
+  if (short.endsWith('…') || WORKING.includes(short)) return { group: 'run', tone: 'run', ...count };
+  if (short === 'Package à importer') return { group: 'todo', tone: 'warn' };
+  if (short === 'Vidéos prêtes') return { group: 'todo', tone: 'ok' };
+  if (short === 'Montage préparé' || short === 'Package généré') return { group: 'done', tone: 'ok' };
+  return { group: 'todo', tone: 'wait', ...count };
+}
+
 /** Peut-on laisser tourner ? Une phrase qui répond avant le détail : ce qui avance seul, ce qui attend l'utilisateur. */
 export function verdict(running: boolean, current: string[], problems: number): string {
   const n = `${problems} ${problems > 1 ? 'tâches attendent' : 'tâche attend'} ton intervention`;
