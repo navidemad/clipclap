@@ -28,7 +28,7 @@ const ratio = (a, b) => {
 
 const pairs = [
   ...['fg', 'fg-muted', 'fg-subtle'].flatMap((fg) => ['app', 'sunk', 'input', 'surface', 'card', 'raised'].map((bg) => [fg, bg])),
-  ...['link', 'success', 'warning', 'danger'].flatMap((fg) => ['app', 'card', 'raised'].map((bg) => [fg, bg])),
+  ...['link', 'success', 'info', 'warning', 'danger'].flatMap((fg) => ['app', 'card', 'raised'].map((bg) => [fg, bg])),
   ['on-accent', 'accent'],
   ['on-accent', 'link'],
   ['on-accent', 'magenta'],
@@ -39,6 +39,7 @@ const pairs = [
   ['disabled-fg', 'disabled-bg'],
   ['success', 'success-soft'],
   ['warning', 'warning-soft'],
+  ['info', 'info-soft'],
   ['danger', 'danger-soft'],
   ['danger-fg', 'danger-soft'],
   // Message éphémère, seul élément clair

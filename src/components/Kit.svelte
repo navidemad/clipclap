@@ -63,8 +63,9 @@ const COLORS: [string, string][] = [
   ['success', 'prêt'],
   ['success-soft', 'fond prêt'],
   ['info', 'en cours'],
+  ['info-soft', 'fond d’avancement'],
   ['warning', 'à surveiller'],
-  ['warning-soft', 'fond d’avancement'],
+  ['warning-soft', 'fond à vérifier'],
   ['danger', 'échec'],
   ['danger-soft', 'fond d’alerte'],
   ['danger-fg', 'erreur du journal'],
@@ -345,8 +346,8 @@ let scene = $state(2);
         </div>
       </div>
       <div class="flex items-center gap-3">
-        <div class="grow rounded-control bg-warning-soft p-3" role="status">
-          <span class="font-semibold text-warning">Montage · 70 %</span>
+        <div class="grow rounded-control bg-info-soft p-3" role="status">
+          <span class="font-semibold text-info">Montage · 70 %</span>
           <span class="ml-3 text-sm">Assemblage des images et du son</span>
         </div>
         <Button>Arrêter le montage</Button>
