@@ -5,7 +5,7 @@
 // Prérequis : `bun run build` à la racine (contenu Vite) et `bun install` dans desktop/. Lancement : bun essai/mise-a-jour.ts
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
@@ -70,13 +70,18 @@ const temoin = join(ici, '../test/electron/temoin');
 const version45 = JSON.parse(readFileSync(join(temoin, 'package.json'), 'utf8')).devDependencies.electron;
 function construire(version: string) {
   etape(`Construction de la version d’essai ${version}`);
+  const debut = performance.now();
   // CSC_FOR_PULL_REQUEST : sans lui, electron-builder ne signe pas sur une PR et codesign refuserait la nouvelle app.
-  const env = { ...process.env, STUDIO_ESSAI_CONFIG: config, CSC_FOR_PULL_REQUEST: 'true' };
+  const env: NodeJS.ProcessEnv = { ...process.env, STUDIO_ESSAI_CONFIG: config, CSC_FOR_PULL_REQUEST: 'true' };
+  // Cette variable primerait sur la configuration des deux paquets jetables.
+  delete env.ELECTRON_BUILDER_COMPRESSION_LEVEL;
   execFileSync('bun', ['construire.ts'], { cwd: ici, env, stdio: 'inherit' });
   const cibleBuilder = mac ? ['--mac', 'zip', '--arm64'] : ['--win', 'nsis', '--x64'];
   const sortie = join(travail, `v${version}`);
-  // La page du témoin 45 ne doit pas migrer une bibliothèque vide avant la mise à jour.
   const options = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).build;
+  // Ces ZIP et NSIS ne quittent pas la machine. La construction finale relit le manifeste inchangé.
+  options.compression = 'store';
+  // La page du témoin 45 ne doit pas migrer une bibliothèque vide avant la mise à jour.
   if (version === '0.1.0') {
     const contenu = join(travail, 'contenu');
     mkdirSync(contenu);
@@ -105,7 +110,9 @@ function construire(version: string) {
   );
   const nom = readdirSync(sortie).find((n) => (mac ? n.endsWith('.zip') : n.endsWith('.exe')));
   if (!nom) throw new Error(`Artefact ${version} introuvable`);
-  return join(sortie, nom);
+  const fichier = join(sortie, nom);
+  console.log(`${nom} — ${(statSync(fichier).size / 2 ** 20).toFixed(1)} Mio en ${((performance.now() - debut) / 1000).toFixed(1)} s`);
+  return fichier;
 }
 
 function versionInstallee(app: string) {
