@@ -50,6 +50,8 @@ writeFileSync(
   JSON.stringify({
     depot,
     parcours: !!lot,
+    // Sous Windows, taskkill doit pouvoir envoyer WM_CLOSE à une fenêtre ouverte.
+    fenetresEssai: process.env.STUDIO_VISIBLE === '1' ? 'visible' : mac ? 'masquee' : 'inactive',
     cles: { essai: publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64') },
     delai: 1000,
     intervalle: 600_000,

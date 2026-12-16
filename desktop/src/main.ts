@@ -44,7 +44,24 @@ import { Stockage } from './stockage.ts';
 import { Telechargements } from './telechargements.ts';
 
 // Figé par construire.ts : dépôt des versions, clés de confiance et rythme des vérifications.
-declare const __CONFIG__: { depot: string; cles: Record<string, string>; delai: number; intervalle: number; outils: string };
+declare const __CONFIG__: {
+  depot: string;
+  cles: Record<string, string>;
+  delai: number;
+  intervalle: number;
+  outils: string;
+  fenetresEssai?: string;
+};
+
+// Seule la construction jetable de mise à jour peut activer ce mode dans un paquet.
+const mode = app.isPackaged ? __CONFIG__.fenetresEssai : process.env.STUDIO_FENETRES_ESSAI;
+const masqueeEnTest = mode === 'masquee';
+const inactiveEnTest = mode === 'inactive';
+const discret = masqueeEnTest || inactiveEnTest;
+if (discret) {
+  if (process.platform === 'darwin') app.setActivationPolicy('accessory');
+  app.commandLine.appendSwitch('mute-audio');
+}
 
 const ici = dirname(fileURLToPath(import.meta.url));
 const PAGE = `${ORIGINE}/studio.html`;
@@ -194,11 +211,13 @@ function verrouiller() {
 let kit: BrowserWindow | null = null;
 function ouvrirKit(parent: BrowserWindow) {
   if (kit && !kit.isDestroyed()) {
-    kit.focus();
+    if (!discret) kit.focus();
     return;
   }
   kit = new BrowserWindow({
     parent,
+    show: !discret,
+    focusable: !discret,
     width: 1440,
     height: 1000,
     minWidth: 1180,
@@ -306,6 +325,12 @@ function menu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate(modele));
 }
 
+function montrer(w: BrowserWindow) {
+  if (masqueeEnTest) return;
+  if (inactiveEnTest) w.showInactive();
+  else w.show();
+}
+
 function ouvrir() {
   fenetre = new BrowserWindow({
     width: 1440,
@@ -315,6 +340,8 @@ function ouvrir() {
     title: 'Studio local',
     backgroundColor: '#070b14',
     show: false,
+    focusable: !discret,
+    ...(inactiveEnTest ? { opacity: 0, skipTaskbar: true } : {}),
     webPreferences: {
       preload: join(ici, 'preload.cjs'),
       contextIsolation: true,
@@ -325,8 +352,9 @@ function ouvrir() {
     },
   });
   const ouverte = fenetre;
+  if (inactiveEnTest) ouverte.setIgnoreMouseEvents(true);
   ouverte.once('ready-to-show', () => {
-    if (!masquee && fenetre === ouverte) ouverte.show();
+    if (!masquee && fenetre === ouverte) montrer(ouverte);
   });
   fenetre.on('close', (event) => {
     if (fermetureAutorisee) return;
@@ -577,11 +605,11 @@ void app.whenReady().then(() => {
       return;
     }
     if (fenetre.isMinimized()) fenetre.restore();
-    fenetre.show();
-    fenetre.focus();
+    montrer(fenetre);
+    if (!discret) fenetre.focus();
   };
   let icone: Tray | undefined;
-  if (process.platform === 'darwin' || process.platform === 'win32') {
+  if (!masqueeEnTest && (process.platform === 'darwin' || process.platform === 'win32')) {
     try {
       const image = nativeImage.createFromPath(join(racine, 'icon128.png'));
       if (!image.isEmpty()) {

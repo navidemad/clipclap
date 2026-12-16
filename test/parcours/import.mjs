@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { verifierDiscretion } from '../electron/lancement.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
 const film = await readFile('test/fixtures/conforme.md', 'utf8');
@@ -1049,6 +1050,7 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await library.getByRole('button', { name: 'Voir les 48 styles' }).click();
   assert.equal(await library.locator('button[aria-pressed] img').count(), 48);
   assert.equal(await library.locator('button[aria-pressed=true]:has(img)').innerText(), 'Robots de récupération');
+  await verifierDiscretion(app, 2);
   await kit.close();
   assert.equal(await page.locator('#cTr').inputValue(), 'Un train entre en gare.');
   assert.equal(await page.locator('button[aria-pressed=true] img').count(), 0);
