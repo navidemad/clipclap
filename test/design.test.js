@@ -225,7 +225,6 @@ describe('profondeur (DESIGN.md, section 6)', () => {
     'Accounts.svelte': 'shadow-lg',
     'Button.svelte': 'shadow-halo',
     'Toast.svelte': 'shadow-lg',
-    'JobActions.svelte': 'shadow-lg',
     'Kit.svelte': 'shadow-2xl|shadow-lg',
   };
   test('une ombre seulement sur les dialogues, le menu flottant et le message éphémère', () => {

@@ -204,9 +204,11 @@ async function lienKit(page) {
 test('la copie manuelle reste utilisable quand le presse-papiers est indisponible', async (page) => {
   await importFilm(page, film);
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
-  const details = page.locator('#detail details').filter({ hasText: 'Copier la consigne' }).first();
-  await details.locator('summary').first().click();
-  await details.getByText('Copier la consigne', { exact: true }).click();
+  await page
+    .getByRole('button', { name: /Plus d’actions · Image de départ/ })
+    .first()
+    .click();
+  await page.getByRole('menuitem', { name: 'Copier la consigne' }).click();
   const zone = page.locator('#detail textarea[id^=prompt-]').first();
   await zone.waitFor();
   assert.ok(await zone.evaluate((el) => el.value.length > 0 && el.selectionStart === 0 && el.selectionEnd === el.value.length));
@@ -610,13 +612,13 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
 test('à 1180 px les actions restent dans leur carte et le menu de scène reste dans la fenêtre', async (page) => {
   await page.setViewportSize({ width: 1180, height: 800 });
   await importFilm(page, film);
-  await page.locator('#detail summary').first().click();
-  const menu = await page.locator('#detail details[open] > div').boundingBox();
+  await page.locator('#detail [aria-haspopup=menu]').first().click();
+  const menu = await page.locator('#detail [role=menu]:visible').boundingBox();
   assert.ok(menu.x + menu.width <= page.viewportSize().width, 'le menu ne doit pas obliger à faire défiler la page de côté');
   await page.keyboard.press('Escape');
   const mini = page.locator('#job-mini');
   const edge = await mini.boundingBox();
-  const more = await mini.locator('summary').boundingBox();
+  const more = await mini.locator('[aria-haspopup=menu]').boundingBox();
   assert.ok(more.x + more.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
   const strip = page.getByRole('group', { name: 'Frise du film' });
   const first = strip.getByRole('button').first();
@@ -1636,19 +1638,24 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.setViewportSize({ width: 1180, height: 720 });
-  const menu = page.locator('#detail summary[aria-label*="Vidéo"]');
-  await page.locator('#detail').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  const menu = page.getByRole('button', { name: 'Plus d’actions · Vidéo, scène 2' });
+  assert.equal(await menu.count(), 1);
+  assert.equal(await menu.getAttribute('aria-expanded'), 'false');
   await menu.focus();
   await page.keyboard.press('Enter');
-  // Le champ invisible peut recevoir le focus même si le libellé est coupé par le bas de l’inspecteur.
-  const entries = page.locator('#detail details[open] .floating-menu').locator('button, input');
-  const count = await entries.count();
-  for (let i = 0; i < count; i++) await page.keyboard.press('Tab');
-  const upload = page.locator('#detail details[open] label');
-  assert.ok(await upload.evaluate((el) => el.contains(document.activeElement)));
+  assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+  const items = page.getByRole('menuitem');
+  const focused = (el) => el === document.activeElement;
+  assert.ok(await items.first().evaluate(focused));
+  await page.keyboard.press('ArrowUp');
+  const upload = page.getByRole('menuitem', { name: 'Remplacer par un fichier' });
+  assert.ok(await upload.evaluate(focused));
+  await page.keyboard.press('ArrowDown');
+  assert.ok(await items.first().evaluate(focused));
+  await page.keyboard.press('End');
   await page.waitForFunction(
     () => {
-      const el = document.querySelector('#detail details[open] label');
+      const el = document.querySelector('#detail [role=menuitem]:focus');
       if (!el) return false;
       const { left, right, bottom } = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint((left + right) / 2, bottom - 2));
@@ -1659,9 +1666,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   await page.keyboard.press('Escape');
   assert.ok(await menu.evaluate((el) => el === document.activeElement));
   await menu.click();
-  const action = page
-    .locator('#detail details[open]')
-    .getByRole('button', { name: /Oublier cette demande|Abandonner la demande de vidéo/ });
+  const action = page.getByRole('menuitem', { name: /Abandonner la demande de vidéo/ });
   await action.click();
   const dialog = page.getByRole('dialog', { name: /Abandonner la demande/ });
   assert.ok(await dialog.isVisible(), 'le menu doit demander confirmation');

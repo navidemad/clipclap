@@ -1,7 +1,6 @@
 <script lang="ts">
 import Clock from '@lucide/svelte/icons/clock';
 import Copy from '@lucide/svelte/icons/copy';
-import Ellipsis from '@lucide/svelte/icons/ellipsis';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import FileUp from '@lucide/svelte/icons/file-up';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -15,6 +14,7 @@ import CompareImages from './CompareImages.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
 import { field } from './ui';
+import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
@@ -49,11 +49,9 @@ let promptBox = $state<HTMLTextAreaElement>();
 $effect(() => {
   if (manualCopy) promptBox?.select();
 });
-let menu: HTMLDetailsElement;
+let picker: HTMLInputElement;
 let confirmation = $state<GenerationDialog>();
-const close = () => menu.removeAttribute('open');
 const copy = async () => {
-  close();
   try {
     await navigator.clipboard.writeText(job.prompt);
     manualCopy = false;
@@ -64,71 +62,47 @@ const copy = async () => {
 };
 </script>
 
-<svelte:window
-  onclick={(e) => {
-    if (menu && !menu.contains(e.target as Node)) close();
-  }}
-  onkeydown={(e) => {
-    // Échap ferme le menu ouvert et rend le focus à son bouton
-    if (e.key === 'Escape' && menu?.open) {
-      close();
-      menu.querySelector('summary')?.focus();
-    }
-  }}
-/>
-
 <div class="flex flex-wrap items-center justify-between gap-1">
   <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : stateWord(key)} />
-  <details aria-label="Actions · {job.label}" bind:this={menu} class="relative"
-    ontoggle={() => {
-      if (menu?.open) menu.querySelector('.floating-menu')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    }}>
-    <summary aria-label="Autres actions : {job.label}" class="grid size-8 cursor-pointer list-none place-items-center rounded-control border border-border-strong hover:bg-card-hover [&::-webkit-details-marker]:hidden">
-      <Ellipsis size={18} aria-hidden="true" />
-    </summary>
-    <div class="floating-menu origin-top-right absolute right-0 z-20 mt-1 grid w-70 scroll-my-2 gap-0.5 rounded-control border border-border-strong bg-card p-1 shadow-lg">
-      {#each others as r (r.label)}
-        <button type="button" class={item} onclick={() => {close(); applyRemedy(job, r);}}>
-          {#if r.action === 'settings'}<Clock size={16} aria-hidden="true" />
-          {:else}<ExternalLink size={16} aria-hidden="true" />{/if}
-          {r.label}
-        </button>
-      {/each}
-      {#if !blocked && (late || collect || (ready && job.kind === 'image'))}
-        <button type="button" class={item} disabled={production.running}
-          title={busy ?? `Envoie une nouvelle demande à ${production.service(job)} : une génération de plus`}
-          onclick={() => {close(); confirmation?.open();}}>
-          <RefreshCw size={16} aria-hidden="true" /><span>Demander une nouvelle {what}<br/>Compte pour une génération de plus.</span>
-        </button>
-      {/if}
-      {#if collect && ready && job.kind === 'image'}
-        <button type="button" class={item} disabled={production.running} title={busy} onclick={() => {close(); production.downloadImage(job.id);}}>Télécharger le fichier précédent</button>
-      {/if}
-      {#if late && blocked && production.imagesReady && !production.state.imagesApproved}
-        <button type="button" class={item} disabled={production.running} title={busy} onclick={() => {close(); production.approveImages();}}>Valider les images</button>
-      {/if}
-      {#if late && !s.collectionFailed && (ready || blocked)}
-        <button type="button" class="{item} text-danger" aria-haspopup="dialog" disabled={production.running} title={busy} onclick={() => {close();menu?.querySelector('summary')?.focus();discard?.open();}}>
-          {discardLabel(job.kind)}
-        </button>
-      {/if}
-      <button type="button" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier la consigne</button>
-      <label class="{item} cursor-pointer focus-within:outline-2 focus-within:outline-link">
-        <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
-        <input
-          type="file"
-          id="media-{job.id}" class="sr-only"
-          accept={job.kind === 'video' ? 'video/*' : 'image/*'}
-          onchange={(e) => {
-            close();
-            const file = e.currentTarget.files?.[0];
-            e.currentTarget.value = '';
-            if (file) production.replaceMedia(job.out, file);
-          }}
-        />
-      </label>
-    </div>
-  </details>
+  <ActionMenu label={job.label}>
+    {#each others as r (r.label)}
+      <button type="button" role="menuitem" tabindex="-1" class={item} onclick={() => { applyRemedy(job, r);}}>
+        {#if r.action === 'settings'}<Clock size={16} aria-hidden="true" />
+        {:else}<ExternalLink size={16} aria-hidden="true" />{/if}
+        {r.label}
+      </button>
+    {/each}
+    {#if !blocked && (late || collect || (ready && job.kind === 'image'))}
+      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running}
+        title={busy ?? `Envoie une nouvelle demande à ${production.service(job)} : une génération de plus`}
+        onclick={() => { confirmation?.open();}}>
+        <RefreshCw size={16} aria-hidden="true" /><span>Demander une nouvelle {what}<br/>Compte pour une génération de plus.</span>
+      </button>
+    {/if}
+    {#if collect && ready && job.kind === 'image'}
+      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.downloadImage(job.id);}}>Télécharger le fichier précédent</button>
+    {/if}
+    {#if late && blocked && production.imagesReady && !production.state.imagesApproved}
+      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.approveImages();}}>Valider les images</button>
+    {/if}
+    {#if late && !s.collectionFailed && (ready || blocked)}
+      <button type="button" role="menuitem" tabindex="-1" class="{item} text-danger" aria-haspopup="dialog" disabled={production.running} title={busy} onclick={() => {discard?.open();}}>
+        {discardLabel(job.kind)}
+      </button>
+    {/if}
+    <button type="button" role="menuitem" tabindex="-1" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier la consigne</button>
+    <button type="button" role="menuitem" tabindex="-1" class={item} onclick={()=>picker.click()}>
+      <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
+    </button>
+  </ActionMenu>
+  <input type="file" hidden bind:this={picker} id="media-{job.id}"
+    accept={job.kind === 'video' ? 'video/*' : 'image/*'}
+    onchange={(e) => {
+      const file = e.currentTarget.files?.[0];
+      e.currentTarget.value = '';
+      if (file) production.replaceMedia(job.out, file);
+    }}
+  />
 </div>
 {#if late}<DiscardDialog bind:this={discard} {job}/>{/if}
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}

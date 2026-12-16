@@ -1,7 +1,7 @@
 <script lang="ts">
-import Ellipsis from '@lucide/svelte/icons/ellipsis';
 import Plus from '@lucide/svelte/icons/plus';
 import GenerationDialog from './GenerationDialog.svelte';
+import ActionMenu from './ui/ActionMenu.svelte';
 
 let generation: GenerationDialog;
 
@@ -348,13 +348,11 @@ let scene = $state(2);
         {@render motif('Menu « ⋯ »')}
         <div class="flex items-center gap-1.5">
           <Button size="sm">Générer</Button>
-          <details class="relative">
-            <summary aria-label="Autres actions" class="grid size-8 cursor-pointer list-none place-items-center rounded-control border border-border-strong hover:bg-card-hover [&::-webkit-details-marker]:hidden"><Ellipsis size={16} /></summary>
-            <div class="floating-menu origin-top-left absolute left-0 z-20 mt-1 grid w-56 gap-0.5 rounded-md border border-border-strong bg-raised p-1 shadow-lg">
-              <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Copier la consigne</button>
-              <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Remplacer par un fichier</button>
-            </div>
-          </details>
+          <ActionMenu label="Image de départ, scène 1">
+            {#each ['Copier la consigne','Remplacer par un fichier'] as action (action)}
+              <button type="button" role="menuitem" tabindex="-1" class="rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover" onclick={()=>toast('Exemple du kit')}>{action}</button>
+            {/each}
+          </ActionMenu>
         </div>
         <p class={hint}>{@render name('JobActions.svelte')}</p>
       </div>
