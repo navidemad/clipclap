@@ -133,6 +133,8 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   rubrique « Pas vérifié ».
 - `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
+- Vérifié le 16 décembre 2026, Whisper lit quatre JSON en parallèle. Dans le parcours hors ligne sans
+  taille annoncée, alimente les quatre entrées du cache. Un refus réseau peut masquer l’erreur JSON attendue.
 - Avant de simuler un site IA avec Playwright, lis [les règles Chromium](.agents/rules/chromium.md)
   pour éviter que le premier onglet contacte le site réel.
 
