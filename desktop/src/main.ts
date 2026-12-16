@@ -393,7 +393,9 @@ void app.whenReady().then(() => {
     }, __CONFIG__.intervalle);
   }
   ouvrir();
-  log.info(`Studio local ${app.getVersion()} démarré`);
+  log.info(
+    `Studio local ${app.getVersion()} démarré (Electron ${process.versions.electron}, Node ${process.versions.node}, Chromium ${process.versions.chrome})`,
+  );
   const installerMiseAJour = surveillerMisesAJour(donnees);
   // Après la fermeture de la fenêtre (qui a pu demander confirmation) : arrêter les hôtes encore ouverts, en forçant
   // ceux qui ne s'arrêtent pas, avant de sortir. Sinon un agent continuerait à tourner sans l'app.

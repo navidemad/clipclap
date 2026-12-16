@@ -8,6 +8,7 @@ import { createHash, generateKeyPairSync } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
 import { cible, signerIndex } from '../src/index-signe.ts';
 
 const ici = resolve(import.meta.dirname, '..');
@@ -169,9 +170,25 @@ try {
     if (restes.length) throw new Error(`Fichiers laissés à côté de l’app : ${restes.join(', ')}`);
   }
 
-  etape('Relance de la 0.1.1');
+  // Le binaire de développement garde les fusibles d’origine. Lire celui réellement installé.
+  const fusibles = await getCurrentFuseWire(app);
+  for (const option of [
+    FuseV1Options.RunAsNode,
+    FuseV1Options.EnableNodeOptionsEnvironmentVariable,
+    FuseV1Options.EnableNodeCliInspectArguments,
+    FuseV1Options.OnlyLoadAppFromAsar,
+    FuseV1Options.GrantFileProtocolExtraPrivileges,
+  ]) {
+    const attendu = option === FuseV1Options.OnlyLoadAppFromAsar ? FuseState.ENABLE : FuseState.DISABLE;
+    if (fusibles[option] !== attendu) throw new Error(`Fusible inattendu : ${FuseV1Options[option]}`);
+  }
+  etape('Fusibles vérifiés. Relance de la 0.1.1');
   const second = lancer(app);
   await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('Studio local 0.1.1 démarré'), 60_000);
+  const version = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).devDependencies.electron;
+  const lancement = readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].split('\n')[0];
+  if (!lancement.includes(`(Electron ${version},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
+  console.log(lancement);
   // Rien de plus récent : la 0.1.1 ne doit rien retélécharger.
   await attendre(3000);
   if (readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
