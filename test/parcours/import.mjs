@@ -1375,6 +1375,17 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
   await page.getByLabel('Retrouver une réplique dans la source').selectOption('0.5');
   await page.waitForFunction(() => document.querySelector('#sourcePanel video')?.currentTime === 0.5);
   assert.equal(await page.locator('#sourcePanel img').count(), 6);
+  for (const width of [1180, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const ask = page.getByRole('button', { name: /Demander l’adaptation/ });
+    const box = await ask.boundingBox();
+    assert.ok(
+      box.y >= 0 && box.y + box.height <= 1000,
+      `la vidéo et les six images ne repoussent pas la prochaine action sous la fenêtre de ${width} px`,
+    );
+    assert.equal(await page.getByLabel('Personnage choisi', { exact: true }).count(), 1);
+  }
 });
 
 test('une variante reprend la source du film et attend le choix du concept après rechargement', async (page) => {
