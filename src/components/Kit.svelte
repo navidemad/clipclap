@@ -50,6 +50,7 @@ import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
 import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
+import EmptyProjects from './EmptyProjects.svelte';
 /* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
    les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
    montrer aux agents ce qu'il faut réutiliser. */
@@ -204,6 +205,8 @@ let longScene = $state(2);
       <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Adaptation',at:0}} active status="Adaptation"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     </div>
+    {@render motif('Projets à venir')}
+    <div class="w-64 bg-surface p-3"><EmptyProjects /></div>
     {@render motif('Nouvelle génération')}
     <div><Button onclick={()=>generation.open()}>Refaire la vidéo</Button></div>
     <div><Button onclick={()=>batch.open()}>Générer les images et la miniature</Button> <span class={hint}>13 générations sur ChatGPT · Durée variable selon le service.</span></div>

@@ -285,6 +285,15 @@ test('deux imports au même titre et au même stade restent identifiables sans s
   assert.match(await page.locator('nav [data-project]').first().getAttribute('title'), /[0-9a-f]{8}/);
 });
 
+test('les repères de la liste vide expliquent le classement sans proposer de faux projets', async (page) => {
+  const nav = page.getByRole('navigation', { name: 'Projets' });
+  assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['À toi de jouer', 'En cours', 'Terminés']);
+  assert.equal(await nav.getByRole('button').count(), 0);
+  await importFilm(page, film);
+  await nav.locator('[data-project]').waitFor();
+  assert.doesNotMatch(await nav.innerText(), /En cours|Terminés/);
+});
+
 test('renommer puis supprimer un film préserve son homonyme et les médias de celui-ci', async (page) => {
   await importFilm(page, film);
   await importFilm(page, film);
