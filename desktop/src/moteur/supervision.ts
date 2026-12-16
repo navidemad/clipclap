@@ -1,9 +1,10 @@
 import { join } from 'node:path';
 import { type UtilityProcess, utilityProcess } from 'electron';
+import type { Operation } from './commandes.ts';
 import type { Commande, Travail } from './file.ts';
 
-type Reponse = { numero: number; valeur?: Travail; erreur?: string } | { travail: Travail } | { annuler: string } | { pret: true };
-type Rappel = (valeur?: Travail, erreur?: string) => void;
+type Reponse = { numero: number; valeur?: unknown; erreur?: string } | { travail: Travail } | { annuler: string } | { pret: true };
+type Rappel = (valeur?: unknown, erreur?: string) => void;
 type Accomplir = (travail: Travail, signal: AbortSignal) => Promise<string | undefined>;
 
 // La fenêtre n'a aucune responsabilité dans le lancement, la reprise ou l'arrêt du moteur.
@@ -56,12 +57,23 @@ export class Moteur {
     return this.processus?.pid;
   }
 
-  appeler(action: Commande): Promise<Travail | undefined> {
+  appeler(action: Commande) {
+    return this.envoyer({ action }) as Promise<Travail | undefined>;
+  }
+  projets(operation: Operation) {
+    return this.envoyer({ operation });
+  }
+  private envoyer(message: { operation: Operation } | { action: Commande }): Promise<unknown> {
     return new Promise((ok, non) => {
       if (this.arret || !this.processus) return non(new Error('Moteur indisponible. Redémarre le Studio.'));
       const numero = ++this.numero;
       this.rappels.set(numero, (valeur, erreur) => (erreur ? non(new Error(erreur)) : ok(valeur)));
-      this.processus.postMessage({ numero, action });
+      try {
+        this.processus.postMessage({ numero, ...message });
+      } catch (e) {
+        this.rappels.delete(numero);
+        non(e);
+      }
     });
   }
 

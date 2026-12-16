@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { app, BrowserWindow, dialog, Menu, type MenuItemConstructorOptions, Notification, protocol, session, shell } from 'electron';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
+import type { Media } from '../../src/lib/platform/projets.ts';
+import { apercu } from './apercu.ts';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { Dossiers } from './dossiers.ts';
@@ -15,6 +17,7 @@ import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee } 
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
+import { Moteur } from './moteur/supervision.ts';
 import { Outils } from './outils.ts';
 import { brancherPont, ORIGINE, viderPage } from './pont.ts';
 import { Stockage } from './stockage.ts';
@@ -105,11 +108,19 @@ async function demanderFermeture() {
 process.on('uncaughtException', (e) => log.error('Erreur non gérée', e));
 process.on('unhandledRejection', (e) => log.error('Promesse rejetée', e));
 
-function servir(racine: string) {
+function servir(racine: string, moteur: Moteur) {
   const reelle = realpathSync(racine);
   protocol.handle('studio', async (request) => {
     const url = new URL(request.url);
     const chemin = url.pathname === '/' ? '/studio.html' : url.pathname;
+    const id = /^\/media\/([0-9a-f]{64})$/.exec(chemin)?.[1];
+    if (id && estStudio(request.url) && request.method === 'GET') {
+      try {
+        const media = (await moteur.projets({ nom: 'apercu', args: [id] })) as Media | undefined;
+        if (media) return await apercu(app.getPath('userData'), media, request.headers.get('range'));
+      } catch {}
+      return new Response(null, { status: 404 });
+    }
     const fichier = url.host === 'app' && request.method === 'GET' ? fichierServi(reelle, chemin) : null;
     // Un lien symbolique placé dans le contenu ne doit rien servir d'autre que le contenu.
     const vrai = fichier && (await realpath(fichier).catch(() => null));
@@ -337,7 +348,12 @@ void app.whenReady().then(() => {
   const dossier = () => (!app.isPackaged && process.env.STUDIO_TELECHARGEMENTS) || app.getPath('downloads');
   const dossiers = new Dossiers(join(donnees, 'sortie.json'), dossier);
   const telechargements = new Telechargements((id) => dossiers.chemin(id), join(donnees, 'telechargements.json'));
-  servir(racine);
+  const moteur = new Moteur(donnees, async () => undefined);
+  void moteur.projets({ nom: 'active', args: [] }).then(
+    () => log.info(`Moteur ${app.getVersion()} disponible`),
+    () => log.error('La bibliothèque ne répond pas.'),
+  );
+  servir(racine, moteur);
   verrouiller();
   menu();
   contextMenu({
@@ -392,6 +408,7 @@ void app.whenReady().then(() => {
     return { node: chemins.node, dossier };
   });
   brancherPont({
+    moteur,
     fenetre: () => fenetre,
     stockage: new Stockage(join(donnees, 'reglages.json')),
     telechargements,
@@ -419,6 +436,9 @@ void app.whenReady().then(() => {
     }, __CONFIG__.intervalle);
   }
   ouvrir();
+  fenetre?.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) void moteur.projets({ nom: 'abandonner', args: [] }).catch(() => {});
+  });
   log.info(
     `Studio local ${app.getVersion()} démarré (Electron ${process.versions.electron}, Node ${process.versions.node}, Chromium ${process.versions.chrome})`,
   );
@@ -426,15 +446,17 @@ void app.whenReady().then(() => {
   // Après la fermeture de la fenêtre (qui a pu demander confirmation) : arrêter les hôtes encore ouverts, en forçant
   // ceux qui ne s'arrêtent pas, avant de sortir. Sinon un agent continuerait à tourner sans l'app.
   let arretEnCours = false;
+  let termine = false;
   app.on('will-quit', (event) => {
-    if (liaisons.nombre > 0) {
-      event.preventDefault();
-      if (arretEnCours) return;
-      arretEnCours = true;
-      void liaisons.toutArreter().finally(() => app.quit());
-      return;
-    }
-    void telechargements.fermer();
-    installerMiseAJour();
+    if (termine) return;
+    event.preventDefault();
+    if (arretEnCours) return;
+    arretEnCours = true;
+    void Promise.allSettled([liaisons.toutArreter(), moteur.fermer(), telechargements.fermer()]).then((resultats) => {
+      termine = true;
+      if (resultats.every((r) => r.status === 'fulfilled')) installerMiseAJour();
+      else log.warn('Mise à jour reportée après un arrêt incomplet.');
+      app.quit();
+    });
   });
 });

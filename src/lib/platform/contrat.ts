@@ -1,4 +1,6 @@
 // Contrat de la page et du preload. Aucune dépendance à Node, Electron ou Svelte.
+import type { Projets } from './projets.ts';
+
 declare global {
   interface Window {
     readonly studio: Pont;
@@ -23,6 +25,7 @@ export type AgentCompte = 'claude' | 'codex' | 'grok';
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
 export interface Pont {
+  projets: Projets;
   pont: 3;
   version(): Promise<{ coquille: string; pont: 3; plateforme: string }>;
   liaison: {
