@@ -943,6 +943,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   await dialog.getByRole('alert').waitFor();
   assert.match(await dialog.innerText(), /cassé\.studio-local/);
   assert.match(await dialog.innerText(), /refais la sauvegarde/i);
+  await dialog.getByText('Quels fichiers puis-je ouvrir ?').click();
   assert.match(await dialog.innerText(), /Un seul film.*\.studio/);
   assert.match(await dialog.innerText(), /Studio complet.*\.clipclap.*\.studio-local/);
   const next = page.waitForEvent('filechooser');

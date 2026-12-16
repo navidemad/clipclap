@@ -123,7 +123,10 @@ async function restore() {
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
       <p class="text-sm">Essaie une autre copie du fichier. Si tu n’en as pas, refais la sauvegarde sur l’ordinateur d’origine.</p>
-      <p class="text-sm">Choisis une sauvegarde complète du Studio ou le fichier d’un seul film.</p>
+      <details class="text-sm text-fg-muted">
+        <summary class="cursor-pointer text-link">Quels fichiers puis-je ouvrir ?</summary>
+        <p>Studio complet · <b>.clipclap</b> ou <b>.studio-local</b><br />Un seul film · <b>.studio</b></p>
+      </details>
     {/if}
     {#if !progress}
       {#if copy && !error}

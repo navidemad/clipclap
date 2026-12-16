@@ -16,6 +16,7 @@ import {
   settings,
   steps,
   usesWriter,
+  writerName,
 } from '@/lib/settings.svelte';
 import { safe } from '@/lib/util';
 import DelayFields from './DelayFields.svelte';
@@ -87,7 +88,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     {#if custom && failures.length}
       <Notice tone="warning" title="Liste des modèles indisponible">
         {#each failures as writer (writer)}
-          <p>{writer==='claude'?'Claude':'ChatGPT'} · {catalogs.get(writer)?.error}</p>
+          <p>{writerName(writer)} · {catalogs.get(writer)?.error}</p>
         {/each}
         <p>Tes choix sont conservés.</p>
         {#snippet aside()}

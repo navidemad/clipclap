@@ -77,7 +77,7 @@ const outils = $derived(desktop.outils);
     <h2 id="tGrok" tabindex="-1" class="text-lg font-semibold">Vidéos avec Grok</h2>
     <p class="text-sm text-fg-muted">Si Grok ne peut pas conserver tes données, il ne peut pas créer la vidéo. Tu peux garder ce réglage et ajouter tes MP4 à la main.</p>
     <details class="text-sm"><summary class="cursor-pointer text-link">Voir le réglage de confidentialité de Grok</summary>
-      <p class="mt-2">Dans Grok, saisis /privacy pour vérifier le mode zéro rétention. Si tu le désactives, Grok pourra conserver les données envoyées.</p>
+      <p class="mt-2">Dans la fenêtre de connexion de Grok, saisis /privacy pour vérifier le mode zéro rétention. Si tu le désactives, Grok pourra conserver les données envoyées.</p>
     </details>
   </section>
   <TroubleshootingLog entries={activity.entries} onclear={clearActivity} bind:filter />

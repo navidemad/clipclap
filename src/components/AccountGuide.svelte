@@ -27,7 +27,7 @@ async function verify() {
   <div role="group" aria-label={title} class="flex flex-wrap items-center gap-2 rounded-control border border-border-strong bg-surface p-3 text-xs">
     <p role="status" class="min-w-0 grow basis-48">
       <b>{title}</b> ·
-      {state==='checking'?'Vérification en cours…':desktop.instructions[agent] || (state==='bad'?'Reconnecte ton compte puis vérifie-le ici.':'Compte non vérifié. Vérifie-le avant ta première demande.')}
+      {state==='checking'?'Vérification en cours…':unavailable || desktop.instructions[agent] || (state==='bad'?'Reconnecte ton compte puis vérifie-le ici.':'Compte non vérifié. Vérifie-le avant ta première demande.')}
     </p>
     {#if desktop.disponible || demo}
       <Button size="sm" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={verify}>Vérifier {name}</Button>
