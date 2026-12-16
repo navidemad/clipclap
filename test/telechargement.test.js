@@ -16,38 +16,47 @@ function publication(version) {
   };
 }
 
-const liens = () => [...document.querySelectorAll('li a')].map((a) => a.href);
+const liens = () => [...document.querySelectorAll('ul a')].map((a) => a.href);
 beforeEach(() => {
   const html = readFileSync('site/index.html', 'utf8');
   document.body.replaceChildren(new DOMParser().parseFromString(html.slice(html.indexOf('<main>')), 'text/html').querySelector('main'));
 });
 
-test('une nouvelle publication remplace les trois liens, même si les ZIP précèdent les installateurs', () => {
+test('chaque version propose seulement les deux installateurs utiles, même si elle contient aussi des ZIP et un DMG Intel', () => {
   for (const version of ['0.9.3', '1.12.10']) {
     afficher(publication(version));
     expect(liens()).toEqual(
-      ['mac-arm64.dmg', 'mac-x64.dmg', 'windows-x64.exe'].map(
-        (nom) => `${depot}/download/coquille-v${version}/Studio-local-${version}-${nom}`,
-      ),
+      ['mac-arm64.dmg', 'windows-x64.exe'].map((nom) => `${depot}/download/coquille-v${version}/Studio-local-${version}-${nom}`),
     );
     expect(document.querySelector('main').textContent).toContain(version);
-    expect(document.querySelector('li').textContent).toContain('139 Mo');
+    expect(document.querySelector('ul li').textContent).toContain('139 Mo');
   }
 });
 
-test('la fin du support Intel ne bloque ni Apple Silicon ni Windows et ne laisse aucun ancien lien', () => {
+test('le guide reste lisible sans GitHub et suit le téléchargement choisi même sur un autre système', () => {
+  const guide = document.querySelector('#installation');
+  expect(guide.querySelectorAll('ol')).toHaveLength(2);
   afficher(publication('0.9.3'));
-  const edition = publication('0.10.0');
-  edition.assets = edition.assets.filter((f) => !f.name.endsWith('mac-x64.dmg'));
-  afficher(edition);
-  expect(liens()).toEqual([edition.assets[2].browser_download_url, edition.assets[1].browser_download_url]);
-  expect(document.querySelector('details').textContent).toContain('aucun fichier pour les Mac Intel');
+  for (const [index, cible] of [
+    [1, 'windows'],
+    [0, 'mac'],
+  ]) {
+    const lien = document.querySelectorAll('ul a')[index];
+    lien.addEventListener('click', (e) => e.preventDefault());
+    lien.click();
+    expect(guide.querySelector('input:checked').value).toBe(cible);
+  }
+  afficher(undefined);
+  expect(guide.querySelector('details').closest('[hidden]')).toBeNull();
 });
 
 test('la page ne dirige jamais les visiteurs vers un autre dépôt ou un transfert en cours', () => {
   const edition = publication('1.0.0');
   edition.assets[2].browser_download_url = 'https://exemple.invalid/faux.exe';
-  edition.assets[1].state = 'starter';
+  edition.assets[3].state = 'starter';
+  afficher(edition);
+  expect(liens()).toHaveLength(0);
+  edition.assets[3].state = 'uploaded';
   afficher(edition);
   expect(liens()).toEqual([edition.assets[3].browser_download_url]);
 });
@@ -56,6 +65,7 @@ test('le lien GitHub reste visible si aucune version publiquement installable n�
   for (const entree of [
     undefined,
     { ...publication('1.0.0'), assets: [] },
+    { ...publication('1.0.0'), assets: [publication('1.0.0').assets[1]] },
     { ...publication('1.0.0'), prerelease: true },
     { tag_name: 'canal-coquille' },
   ]) {

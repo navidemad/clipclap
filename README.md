@@ -34,11 +34,13 @@ propose les notes depuis la dernière publication. `bun run release patch` ou `b
 ouvre ou actualise la même PR brouillon sur `origin/main`. Relis les notes dans `CHANGELOG.md` et
 relance la commande si la base a changé. Aucune de ces commandes ne fusionne ni ne publie.
 
+Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
+
+Le [métaprompt d’origine](Metaprompt_V8_BIS.txt) sert de référence historique. L’app utilise les fichiers de [src/public/](src/public/) pour le métaprompt et les consignes de Grok Imagine.
+
+### Mettre à jour la page de téléchargement
+
 La [page de téléchargement](site/) interroge `releases/latest` à chaque ouverture et ne liste que les installateurs de cette version.
 Une nouvelle release ne demande aucune modification du site. Pour modifier la page elle-même, tester avec
 `python3 -m http.server 48121 --bind 127.0.0.1 --directory site`. GitHub Pages sert la racine de la branche
 `codex/studio-pages`, qui contient uniquement le dossier `site/` publié avec `git subtree push --prefix=site origin codex/studio-pages`.
-
-Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
-
-Le [métaprompt d’origine](Metaprompt_V8_BIS.txt) sert de référence historique. L’app utilise les fichiers de [src/public/](src/public/) pour le métaprompt et les consignes de Grok Imagine.
