@@ -21,3 +21,5 @@ Pour livrer une nouvelle coquille, augmente la version de `desktop/package.json`
 Commence par [AGENTS.md](AGENTS.md) pour l’architecture, les commandes et les contrôles avant livraison. Les choix d’interface sont dans [DESIGN.md](DESIGN.md) et les procédures du projet dans [.agents/skills/](.agents/skills/).
 
 Le [métaprompt d’origine](Metaprompt_V8_BIS.txt) sert de référence historique. L’app utilise les fichiers de [src/public/](src/public/) pour le métaprompt et les consignes de Grok Imagine.
+
+Le [plan de migration vers Electron 46 bêta](docs/architecture/README.md) regroupe les décisions d’architecture proposées, les critères de validation et l’objectif à confier à Codex.

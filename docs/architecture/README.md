@@ -1,0 +1,77 @@
+# Faire d’Electron le cœur du Studio
+
+Plan proposé le 16 décembre 2026 à partir de [6f29843](https://github.com/navidemad/studio-tiktok/commit/6f2984342a3275dbaf03713e8f590ad4e70847d059edd051a4a3ff9e06bb7e0b).
+Chaque fiche consigne une décision d’architecture (ADR). Ces décisions sont proposées jusqu’à la fusion de ce plan.
+Seuls le code, les tests et les PR de réalisation attestent qu’une phase est terminée.
+
+**Scénario cible.** Lancer la production du film A, préparer B, fermer la fenêtre puis la rouvrir.
+Retrouver A au bon stade, valider ses images, produire ses vidéos et regarder le MP4 dans le Studio.
+Après une coupure, récupérer les résultats disponibles sans commander deux fois une scène.
+
+## Répartition des responsabilités
+
+| Composant | Ce qui lui appartient |
+| --- | --- |
+| Svelte | Affichage et interactions. Une fenêtre peut se reconstruire à partir de l’état du moteur. |
+| Preload | Contrat typé et limité aux opérations du Studio. |
+| Processus principal Electron | Fenêtres, permissions, cycle de vie, supervision, outils et mises à jour. |
+| Moteur dans un processus dédié | File, projets, stockage et décisions de reprise. Il délègue aux agents ACP et aux traitements multimédias. |
+
+Conserver les règles métier testables indépendamment d’Electron et de Svelte. Extraire les responsabilités
+au fil des PR, sans déplacement global des fichiers. Les projets restent locaux sur une seule machine.
+
+## Ordre de réalisation
+
+| Phase et décision | Résultat observable |
+| --- | --- |
+| [00 · Electron 46 bêta](00-electron.md) | L’application de référence démarre et se met à jour sur Mac et Windows. |
+| [01 · Vite et Svelte](01-vite.md) | Studio et Kit se construisent sans WXT. Les scénarios utiles de l’extension tournent dans Electron. |
+| [02 · API Studio](02-api.md) | L’interface ne dépend plus de `chrome.*`. |
+| [03 · Moteur autonome](03-moteur.md) | Une première tâche survit à la destruction de la fenêtre. |
+| [04 · Projets et médias](04-donnees.md) | Les anciens films et brouillons sont utilisables après migration et restauration. |
+| [05 · Montage intégré](05-montage.md) | Un clic produit un MP4 vérifié, sans commande à copier. |
+| [06 · Production en arrière-plan](06-production.md) | La file poursuit le film A pendant que le créateur travaille sur B. |
+| [07 · Transcription et médias](07-medias.md) | La transcription est indépendante de la fenêtre et sa qualité est mesurée. |
+| [08 · Bureau Mac et Windows](08-bureau.md) | Le créateur suit, retrouve et ouvre ses films depuis le système. |
+| [09 · Qualification et évolutions](09-qualification.md) | Un parcours complet valide le paquet et tranche les essais expérimentaux. |
+
+Suivre cet ordre par défaut. Après 04, le montage et la production peuvent avancer indépendamment.
+Le premier test de résilience arrive en 03, avant tout déplacement des projets.
+La file reste interne jusqu’à ce que le moteur sache conserver les résultats sans la fenêtre.
+
+## Goal à copier dans Codex
+
+> Réalise les phases 00 à 09 de `docs/architecture/README.md` sur Electron 46 bêta.
+> Lis `AGENTS.md` et les ADR. À chaque reprise, vérifie les PR ouvertes et fusionnées,
+> les différences avec `origin/main` et les preuves de validation. Reprends à la première
+> condition non satisfaite. Réutilise les changements existants et conserve les travaux en cours.
+>
+> Livre chaque unité vérifiable en PR brouillon, en pile si nécessaire. Pour chaque phase,
+> indique dans la PR son numéro, ses dépendances, les tests exécutés, les résultats par plateforme,
+> les limites et le retour arrière. Poursuis sur les branches dépendantes sans attendre les fusions.
+> Ne fusionne et ne publie rien. Utilise des profils jetables, des médias de test et des agents simulés.
+> Ne consomme aucun quota réel et ne modifie aucun projet utilisateur.
+>
+> Termine quand chaque condition de sortie a une preuve reproductible sur le code proposé,
+> que le parcours de 09 passe sur Mac et Windows et que les PR couvrent l’ensemble.
+> Récapitule les PR dans l’ordre de fusion, les résultats, les décisions différées et les risques restants.
+> Une phase bloquée reste ouverte. Avance sur les travaux indépendants et signale le blocage précis.
+
+## Contrôles communs
+
+Sur un nouveau worktree, installer les deux jeux de dépendances avant le contrôle des types.
+Les tests importent du code de bureau qui référence les types Electron.
+
+```sh
+bun install --frozen-lockfile
+bun install --cwd desktop --frozen-lockfile
+```
+
+- Appliquer les [règles du dépôt](../../AGENTS.md), notamment les versions, les tests de régression et la vérification visuelle.
+  Exécuter `bun run lint && bun run check && bun run test && bun run build` pour chaque unité.
+- Vérifier le bureau avec `bun run --cwd=desktop check && bun run --cwd=desktop build && bun run test:electron`.
+  Maintenir les commandes valides pendant la migration ou documenter leur remplacement dans la même PR.
+- Pour les changements de bureau, de liaison ou d’outils, lancer `desktop.yml` sur la branche de travail poussée
+  et conserver le lien du run et son SHA. **Sur `main`, ce workflow publie.** Distinguer compilation et exécution réelle.
+- Conserver une application utilisable à chaque étape. Si une décision change, consigner le motif et la preuve
+  dans l’ADR concerné. Ne jamais présenter comme validé un scénario ignoré, simulé à une autre couche ou non exécuté.
