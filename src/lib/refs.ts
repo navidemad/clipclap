@@ -83,7 +83,7 @@ export function projectStage(status: string): ProjectStage {
   return { group: 'todo', tone: 'wait', ...count };
 }
 
-const GROUPS = [
+export const GROUPS = [
   ['todo', 'À toi de jouer'],
   ['run', 'En cours'],
   ['done', 'Terminés'],

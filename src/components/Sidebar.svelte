@@ -9,6 +9,7 @@ import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/ref
 import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import Brand from './Brand.svelte';
+import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import { tooltip } from './tooltip';
 import { dialogActions, field } from './ui';
@@ -134,7 +135,11 @@ async function submit(e: SubmitEvent) {
         </Button>
       {/if}
     {:else}
-      <p class="px-2 text-xs text-fg-muted">{q ? `Aucun projet ne correspond à « ${q} ». Vérifie l’orthographe ou efface la recherche.` : 'Tes projets s’enregistrent ici, sur cet ordinateur.'}</p>
+      {#if q}
+        <p class="px-2 text-xs text-fg-muted">Aucun projet ne correspond à « {q} ». Vérifie l’orthographe ou efface la recherche.</p>
+      {:else}
+        <EmptyProjects />
+      {/if}
     {/each}
   </nav>
   <div class="flex items-center gap-1 border-t border-border-subtle pt-3">
