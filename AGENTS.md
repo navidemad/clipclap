@@ -189,7 +189,9 @@ Dans `.agents/skills/` (lus par Codex, et par Claude Code via `.claude/skills`) 
 | `studio-contrat-package` | toucher au metaprompt, au format du package ou à `parse.ts` |
 | `studio-verifier-interface` | voir une page construite, faire des captures, vérifier un écran |
 | `studio-livrer-version` | gates, numéro de version, PR, CI et Release |
-| revue | critique et audit de la plaquette avec le modèle courant, ou comparaison des revues locales |
+| `studio-diagnostiquer-ia` | isoler une panne ACP, un refus de compte ou une génération interrompue |
+| `studio-optimiser-ci` | mesurer et réduire les délais de CI ou de qualification à couverture constante |
+| `revue` | critique et audit de la plaquette avec le modèle courant, ou comparaison des revues locales |
 
 ### Revue de la plaquette
 

@@ -29,6 +29,17 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 - Texte venu de l'extérieur affiché comme texte ; `{@html}` uniquement avec `renderMd()`.
 - Logique non triviale (formatage, calcul d'état, libellé) : fonction pure dans `src/lib/`, testée dans `test/`.
 
+## Si l’opération prend du temps
+
+- Reprends le bloc d’avancement de `DESIGN.md` (`WritingProgress` ou `MediaProgress`).
+  Affiche la dernière étape observée et la scène concernée. Si le total est inconnu, reste
+  sur le nombre déjà traité. Annonce les changements d’étape, garde le chrono hors des annonces.
+- Quand l’arrêt est possible, garde la commande accessible pendant l’attente. Après interruption,
+  indique ce qui a été conservé et propose la reprise appropriée. Pour un média en attente,
+  sépare la récupération d’un nouvel envoi et annonce le coût avant confirmation.
+- Exerce la transition en cours → interruption → reprise dans le test concerné. Vérifie que le
+  résultat partiel reste disponible et qu’une récupération ne déclenche aucune génération.
+
 ## Après
 
 1. Pendant les retouches, cible les tests du composant ou de sa logique. Pour un parcours, suis
