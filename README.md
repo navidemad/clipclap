@@ -23,11 +23,12 @@ GitHub contrôle toujours la version et le changelog. Il rejoue la suite sur Lin
 les changements de CI, les contributions externes et sur demande (`gh workflow run ci.yml --ref <branche>`).
 
 Les PR de développement ne modifient ni la version ni le changelog. Seule la PR de release les met à jour.
-Le [workflow de qualification](.github/workflows/desktop.yml) teste les paquets Mac et Windows sans publier,
-même sur `main` (`gh workflow run desktop.yml --ref <branche>`).
-
-Pour qualifier une révision déjà intégrée à la branche, ajoute `-f revision="$sha" -f version_attendue="$version"`.
-Le contrôle refuse une autre version et une révision hors de la branche.
+Pour tester les paquets sans publier, lance `bun run ci:mac` sur le commit propre d’un Mac Apple Silicon.
+La commande inclut la suite locale puis vérifie les outils, le rendu, la mise à jour et les licences.
+Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`. Prévois Python 3, les outils de développement Apple,
+`pkg-config` et une connexion pour les sources, les dépendances et le modèle de transcription.
+Le [workflow Windows](.github/workflows/desktop.yml) se lance si nécessaire avec `gh workflow run desktop.yml --ref <branche>`.
+Pour y vérifier une révision déjà intégrée à la branche, ajoute `-f revision="$sha" -f version_attendue="$version"`.
 
 Pour préparer une release depuis le terminal, utilise Git et `gh` connecté au dépôt officiel.
 `bun run release status` affiche le canal signé et les livraisons en attente. `bun run release preview`

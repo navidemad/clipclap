@@ -76,17 +76,19 @@ le pilote de panne. Les paquets ordinaires du Studio 0.9.2 puis 0.9.3 sont const
 ## Rejouer sur une branche
 
 Depuis un worktree de la branche à vérifier, après les [contrôles communs](README.md#contrôles-communs),
-lancer le workflow sur la révision poussée. Ce workflow de qualification ne publie jamais, même sur `main`.
+vérifier le commit local sur Apple Silicon. Pour Windows, utiliser la même révision poussée.
+Les deux essais ci-dessous incluent les mesures facultatives et ne publient rien.
 
 ```sh
+bun run ci:mac --mesures
 branche=$(git branch --show-current)
 case "$branche" in
   codex/*) gh workflow run desktop.yml --ref "$branche" -f mesures=true ;;
 esac
 ```
 
-Le [workflow](../../.github/workflows/desktop.yml) installe le témoin, exécute les tests de fermeture et de migration,
-assemble les outils et crée les deux paquets d’essai, puis construit les paquets ordinaires. L’option `mesures` ajoute
+La commande Mac et le [workflow Windows](../../.github/workflows/desktop.yml) installent le témoin, exécutent les tests de fermeture et de migration,
+assemblent les outils et créent les deux paquets d’essai, puis construisent les paquets ordinaires. L’option `mesures` ajoute
 les [comparaisons de transcription et d’images](07-medias.md). Le parcours du film utilise Whisper dans le paquet
 même sans cette option. Le téléchargement initial du modèle nécessite une connexion.
 
