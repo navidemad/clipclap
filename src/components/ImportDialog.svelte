@@ -1,7 +1,6 @@
 <script lang="ts">
 import FileUp from '@lucide/svelte/icons/file-up';
 import Upload from '@lucide/svelte/icons/upload';
-import X from '@lucide/svelte/icons/x';
 import type { FilmFiles } from '@/lib/backup';
 import { unpackFilm } from '@/lib/backup';
 import { type Preview, previewPackage } from '@/lib/parse';
@@ -164,8 +163,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
   </div>
 {/if}
 
-<Dialog width="archive"
-  aria-modal="true"
+<Dialog heading="Importer un film ou un scénario IA" locked={busy} width="archive"
   oncancel={(e) => { e.preventDefault(); close(); }}
   onclick={(e) => { if (e.target !== dlg || !dlg) return;
     const rect = dlg.getBoundingClientRect();
@@ -183,12 +181,6 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
   aria-labelledby="tImport"
 >
   <div class="grid gap-4">
-    <header class="flex items-center justify-between gap-3">
-      <h2 id="tImport" class="font-display text-lg font-bold">Importer un film ou un scénario IA</h2>
-      <Button variant="ghost" size="sm" aria-label="Fermer" title={busy ?? 'Fermer'} disabled={saving} onclick={close}>
-        <X size={18} aria-hidden="true" />
-      </Button>
-    </header>
     {#if busy}<p role="status">{busy}</p>{/if}
     {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
     {#if pv?.ok}
@@ -216,11 +208,11 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
           </Notice>
         {/if}
       </section>
-      <footer class={dialogActions}>
+      <div class={dialogActions}>
         {#if !files}<Button variant="ghost" disabled={saving} title={busy} onclick={() => { revision++; pv = null; error = ''; }}>Modifier le texte</Button>{/if}
         <Button disabled={saving} title={busy} onclick={close}>Annuler</Button>
         <Button variant="primary" disabled={saving} title={busy} onclick={confirm}>{files ? 'Restaurer une copie' : 'Importer ce scénario'}</Button>
-      </footer>
+      </div>
     {:else}
       <label for="importText" class="text-fg-muted">
         Colle la réponse complète de l’IA ({modKey()} + V) ou dépose ton scénario, ton film ou ta sauvegarde complète. Tu vérifieras le contenu avant de confirmer.
@@ -249,11 +241,11 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
       {#if pv && !pv.ok}
         <Notice tone="danger" id="importErr"><p>{pv.error} Corrige le texte ci-dessus ou colle une nouvelle version.</p></Notice>
       {/if}
-      <footer class={dialogActions}>
+      <div class={dialogActions}>
         <input bind:this={picker} type="file" accept={`.html,.htm,.md,.markdown,.txt,.studio,${BACKUP_ACCEPT}`} hidden onchange={onfile} />
         <Button variant="secondary" onclick={() => picker?.click()}><Upload size={16} aria-hidden="true" />Choisir un fichier</Button>
         <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du scénario"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>
-      </footer>
+      </div>
     {/if}
   </div>
 </Dialog>

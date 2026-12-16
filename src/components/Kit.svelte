@@ -206,10 +206,10 @@ let scene = $state(2);
     <section class="{card} grid content-start gap-4" aria-labelledby="kBtn">
       <h2 id="kBtn" class="text-lg font-semibold">Boutons</h2>
       {@render motif('Pied de dialogue')}
-      <footer class={dialogActions}>
+      <div class={dialogActions}>
         <Button>Annuler</Button>
         <Button variant="primary">Confirmer la génération</Button>
-      </footer>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <Button size="sm">Aperçu TikTok</Button>
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
@@ -409,6 +409,7 @@ let scene = $state(2);
       <div class="flex gap-8">
         <div class="grid gap-2">
           {@render motif('Dialogue')}
+          <p class={hint}>Fermer ou Échap te ramène au bouton d’ouverture.</p>
           <Button onclick={() => importOpen = true}>Ouvrir un dialogue</Button>
         </div>
         <div class="grid gap-2">

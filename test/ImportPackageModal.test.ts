@@ -37,11 +37,14 @@ test('éviter une analyse vide et compter le texte à vérifier avant import', a
   }
 });
 
-test.each(['croix', 'Échap', 'voile'])('fermer par %s abandonne la saisie sans importer', async (method) => {
+test.each(['Fermer', 'Échap', 'voile'])('fermer par %s abandonne la saisie sans importer', async (method) => {
   const dialog = await openImport();
   dialog.querySelector('textarea')?.click();
   expect(dialog.open).toBe(true);
-  if (method === 'croix') dialog.querySelector<HTMLButtonElement>('button[aria-label="Fermer"]')?.click();
+  if (method === 'Fermer')
+    Array.from(dialog.querySelectorAll('button'))
+      .find((b) => b.textContent?.trim() === 'Fermer')
+      ?.click();
   // Le dialogue natif reçoit cancel à la touche Échap. Chromium teste aussi la touche elle-même.
   if (method === 'Échap') dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
   if (method === 'voile') dialog.click();

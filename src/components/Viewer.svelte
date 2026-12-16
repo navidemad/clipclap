@@ -1,5 +1,4 @@
 <script lang="ts">
-import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
 let { src = $bindable<string | null>(null), video = false }: { src: string | null; video?: boolean } = $props();
@@ -10,16 +9,12 @@ $effect(() => {
 });
 </script>
 
-<Dialog width="media"
+<Dialog heading="Aperçu {video?'de la vidéo':'de l’image'}" width="media"
   bind:element={dlg}
   onclose={() => (src = null)}
   aria-labelledby="viewerTitle"
 >
   <div class="grid gap-4">
-    <header class="flex items-center justify-between gap-3">
-      <h2 id="viewerTitle" class="font-display text-lg font-bold">Aperçu {video?'de la vidéo':'de l’image'}</h2>
-      <Button size="sm" onclick={() => (src = null)}>Fermer</Button>
-    </header>
     {#if src}
       {#if video}
         <!-- svelte-ignore a11y_media_has_caption -->

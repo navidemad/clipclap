@@ -49,12 +49,9 @@ async function save() {
 <Button size="sm" class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
   {missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature'}
 </Button>
-<Dialog width="edit" bind:element={dialog} aria-labelledby="miniEditor">
+<Dialog heading="Miniature TikTok" locked={saving?"Enregistrement en cours":undefined} width="edit" bind:element={dialog} aria-labelledby="miniEditor" oncancel={e=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
-    <header class="grid gap-1">
-      <h2 id="miniEditor" class="font-display text-lg font-bold">Miniature TikTok</h2>
       <p class="text-sm text-fg-muted">ChatGPT crée l’illustration. Le Studio ajoute le titre et le badge éventuel au format 9:16.</p>
-    </header>
     <div class="grid grid-cols-[minmax(0,1fr)_9rem] gap-3">
       <label class={label}>Titre sur l’image
         <input class="{field} text-sm" required bind:value={title} />
@@ -88,9 +85,9 @@ async function save() {
       <p class={hint}>{ready ? 'Tu gardes l’image actuelle jusqu’à la prochaine génération.' : 'Enregistrer ne lance aucune génération.'}</p>
       {#if error}<p class="text-sm text-danger" role="alert">{error}</p>{/if}
     </div>
-    <footer class={dialogActions}>
-      <Button onclick={()=>dialog?.close()}>Annuler</Button>
+    <div class={dialogActions}>
+      <Button disabled={saving} title={saving?"Enregistrement en cours":undefined} onclick={()=>dialog?.close()}>Annuler</Button>
       <Button type="submit" variant="primary" disabled={saving} title={saving?'Enregistrement en cours':undefined}>Enregistrer</Button>
-    </footer>
+    </div>
   </form>
 </Dialog>

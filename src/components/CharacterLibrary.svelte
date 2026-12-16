@@ -3,7 +3,6 @@ import Check from '@lucide/svelte/icons/check';
 import Library from '@lucide/svelte/icons/library';
 import PencilLine from '@lucide/svelte/icons/pencil-line';
 import Search from '@lucide/svelte/icons/search';
-import X from '@lucide/svelte/icons/x';
 import ZoomIn from '@lucide/svelte/icons/zoom-in';
 import { type CharacterStyle, families, matchingStyles, styles } from '@/lib/characterStyles';
 import { field } from './ui';
@@ -139,24 +138,20 @@ function filter(name: string) {
   </div>
 </section>
 
-<Dialog width="gallery" bind:element={dialog} aria-label={preview?.name} onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
+<Dialog heading="{preview?.name} · {preview?.group}" width="gallery" bind:element={dialog} aria-label={preview?.name} onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
   <div class="grid gap-4">
-    <header class="flex items-center justify-between gap-2">
-      <h2 class="font-display text-lg font-bold">{preview?.name} · {preview?.group}</h2>
-      <Button size="sm" variant="ghost" aria-label="Fermer" onclick={() => dialog?.close()}><X size={18} aria-hidden="true" /></Button>
-    </header>
     {#if preview}
       {@const current = preview}
       <img src={current.image} alt="Exemple de {current.name}" class="mx-auto max-h-[50vh] max-w-full rounded-control object-contain" />
       <p class="text-sm">{current.prompt}</p>
-      <footer class="flex items-center justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
         <span class="text-xs text-fg-muted">Seule la description du style sera envoyée.</span>
         {#if current.id === value}
           <Button onclick={() => dialog?.close()}>Retour à la bibliothèque</Button>
         {:else}
           <Button variant="primary" disabled={!!busy} title={busy} onclick={() => { onpick(current.id); dialog?.close(); }}>Choisir ce style</Button>
         {/if}
-      </footer>
+      </div>
     {/if}
   </div>
 </Dialog>

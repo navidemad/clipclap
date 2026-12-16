@@ -58,12 +58,8 @@ async function apply(remove: boolean) {
     {/if}
   </figure>
 {/snippet}
-<Dialog width="wide" bind:element={dialog} aria-labelledby="takesTitle"
+<Dialog heading="Scène {job.n} · {job.kind==='video'?'Vidéos':'Images'}" locked={busy?"Enregistrement en cours":undefined} width="wide" bind:element={dialog} aria-labelledby="takesTitle"
   {onclose} oncancel={e=>{if(busy)e.preventDefault()}}>
-  <header class="flex items-center justify-between gap-3">
-    <h2 id="takesTitle" class="font-display text-lg font-bold">Scène {job.n} · {job.kind==='video'?'Vidéos':'Images'}</h2>
-    <Button size="sm" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={()=>dialog?.close()}>Fermer</Button>
-  </header>
   <div class="my-4 grid gap-4 {current?'grid-cols-2':'grid-cols-1'}">
     {#if current}{@render player(current,'✓ Prise retenue')}{/if}
     {#if file && file.key===key}{@render player(file.url,'Prise précédente')}{:else if !error}<p role="status">Ouverture…</p>{/if}

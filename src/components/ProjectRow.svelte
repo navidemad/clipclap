@@ -38,6 +38,7 @@ const Icon = $derived({ bad: CircleX, warn: CircleAlert, ok: CircleCheck, run: L
 const color = $derived(
   { bad: 'text-danger', warn: 'text-warning', ok: 'text-success', run: 'text-info', wait: 'text-fg-muted' }[stage.tone],
 );
+let trigger: HTMLButtonElement;
 let menu: HTMLElement;
 const menuId = $props.id();
 
@@ -91,7 +92,7 @@ const src = $derived(preview === undefined ? saved : preview);
   </button>
   <button type="button" aria-label="Actions pour {label}" disabled={busy} title={busy ? 'Attends la fin de la tâche en cours.' : 'Actions du projet'}
     class="grid size-8 shrink-0 place-items-center rounded-control text-fg-muted project-actions group-hover:opacity-100 group-has-[:popover-open]:opacity-100 hover:text-fg focus:opacity-100"
-    popovertarget={menuId} onclick={(e) => place(e.currentTarget)}>
+    bind:this={trigger} popovertarget={menuId} onclick={(e) => place(e.currentTarget)}>
     <Ellipsis size={18} aria-hidden="true" />
   </button>
   <div bind:this={menu} id={menuId} popover="auto" class="floating-menu origin-top-left fixed inset-auto m-0 rounded-control border border-border-strong bg-card p-1 text-fg shadow-lg">
@@ -100,7 +101,7 @@ const src = $derived(preview === undefined ? saved : preview);
         onclick={() => {menu.hidePopover(); onaction('variant')}}>Créer une variante</button>
       {#each ['rename', 'delete'] as action (action)}
         <button type="button" class="rounded-control px-4 py-2 text-left text-sm hover:bg-card-hover {action === 'delete' ? 'text-danger' : ''}"
-          onclick={() => {menu.hidePopover(); onaction(action === 'delete' ? 'delete' : 'rename')}}>{action === 'delete' ? 'Supprimer' : 'Renommer'}</button>
+          onclick={() => {menu.hidePopover(); trigger.focus(); onaction(action === 'delete' ? 'delete' : 'rename')}}>{action === 'delete' ? 'Supprimer' : 'Renommer'}</button>
       {/each}
     </div>
   </div>

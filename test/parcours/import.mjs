@@ -72,16 +72,23 @@ test('aucun import ne peut partir avant l’ouverture de la base de projets', as
   await importFilm(page, film);
 });
 
-test('l’import se ferme au clavier, par la croix et au clic extérieur sans conserver le texte abandonné', async (page) => {
+test('l’import se ferme au clavier, avec Fermer et au clic extérieur sans conserver le texte abandonné', async (page) => {
   const open = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
   const modal = page.getByRole('dialog', { name: 'Importer un film ou un scénario IA' });
-  for (const method of ['escape', 'croix', 'voile']) {
+  for (const method of ['escape', 'fermer', 'voile']) {
     await open.click();
+    assert.equal((await modal.getByRole('banner').count()) + (await modal.getByRole('contentinfo').count()), 0);
     const text = modal.locator('textarea');
     assert.equal(await text.inputValue(), '');
     await text.fill('Un essai');
+    const close = modal.getByRole('button', { name: 'Fermer', exact: true });
+    await close.focus();
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await modal.getByRole('button', { name: 'Analyser le texte' }).evaluate((el) => document.activeElement === el));
+    await page.keyboard.press('Tab');
+    assert.ok(await close.evaluate((el) => document.activeElement === el));
     if (method === 'escape') await page.keyboard.press('Escape');
-    if (method === 'croix') await modal.locator('header button[aria-label=Fermer]').click();
+    if (method === 'fermer') await close.click();
     if (method === 'voile') await page.mouse.click(20, 30);
     await modal.waitFor({ state: 'hidden' });
     assert.equal(await open.evaluate((el) => document.activeElement === el), true);
@@ -1770,6 +1777,7 @@ test('arrêter la vérification d’une archive laisse le film intact et permet 
   await page.waitForFunction(() => !!window.continuer);
   const dialog = page.getByRole('dialog');
   assert.doesNotMatch(await dialog.getByRole('status').innerText(), /%/);
+  assert.ok(await dialog.getByRole('button', { name: 'Fermer' }).isDisabled());
   await dialog.getByRole('button', { name: 'Arrêter' }).click();
   await page.evaluate(() => window.continuer());
   await dialog.getByText(/Opération arrêtée/).waitFor();
