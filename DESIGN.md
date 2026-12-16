@@ -90,6 +90,9 @@ Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
 | `<FileButton accept onpick>` | choisir un fichier : mêmes variantes, champ natif caché |
 | `<Switch>`, `<StatusBadge>` | interrupteur ; étiquette d'état (icône + mot, depuis `STATES`) |
 
+Trois niveaux, pas plus : les primitives (`ui/`), les blocs d'un écran (`produce/`, `create/`, et les composants partagés
+à la racine de `src/components/`), puis l'écran (`ProduceView`, `CreateView`…) qui les assemble et garde ce qu'ils partagent.
+
 Les éléments natifs liés à une valeur gardent leur balise et prennent une classe de `src/components/ui.ts` :
 
 | Classe | Usage |
@@ -239,6 +242,7 @@ une primitive (`src/components/ui/`), un état (`src/lib/states.ts`) ou un point
 | Une valeur entre crochets ne sert qu'à la mise en page (largeur, hauteur, grille, proportion) | couleur, texte, rayon, ombre et espacement se règlent dans le thème |
 | Une action est un `Button` ; aucun bouton recomposé à la main hors de `ui/` | deux boutons de 40 et 44 px ont coexisté |
 | Un écran ne passe à une primitive que du placement (`ml-auto`, `shrink-0`, `justify-self-start`…) | un `class` libre recrée des variantes cachées |
+| Aucun composant au-delà de 260 lignes, hors Kit UI | un écran assemble des blocs (`produce/`, `create/`) ; il ne les contient pas |
 
 Une exception se décide ici d'abord, puis dans le test, avec sa raison.
 

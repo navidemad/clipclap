@@ -31,6 +31,8 @@ src/
   entrypoints/atelier.svelte.ts   production sans la fenêtre du Studio
   entrypoints/transcription.ts    transcription isolée avec Whisper
   components/           écrans Svelte (App, Sidebar, CreateView, ProduceView, SettingsView, HelpView…)
+  components/produce/   blocs de l'écran Produire (avancement, à régler, inspecteur de scène, livrables…)
+  components/create/    blocs de l'écran Créer (source, transcription, choix d'adaptation, proposition)
   components/ui/        primitives : Button, FileButton, Switch, StatusBadge (seules à porter couleur et rayon d'un contrôle)
   components/ui.ts      classes des éléments natifs (field, card, label, hint, segment)
   components/Kit.svelte page Kit UI (entrypoints/kit) : tous les composants, à tenir à jour
