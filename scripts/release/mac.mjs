@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { CIBLES } from '../../desktop/src/outils-recette.ts';
 import { channelVersion, gh, repo } from './depot.mjs';
 import { asset, candidate, checkTarget, digest, proof, release, signed, staged, upload } from './publication.mjs';
 import { assemble, qualify, sourceName, toolName } from './qualifier.mjs';
+import { compileMac } from './video-mac.mjs';
 
 function draft(tag, sha, title, notes, dir, files) {
   const entry = release(tag);
@@ -25,21 +25,23 @@ function draft(tag, sha, title, notes, dir, files) {
   upload(tag, dir, missing);
 }
 
-function workflow(file, ...inputs) {
+function workflow(file, inputs, during) {
   const url = gh('workflow', 'run', file, '--ref', 'main', ...inputs);
   console.log(url);
   const id = url.match(/\/actions\/runs\/(\d+)/)?.[1];
   if (!id) throw new Error('Lancement demandé. Vérifie le suivi dans Actions avant toute relance.');
+  during?.();
   execFileSync('gh', ['run', 'watch', id, '--repo', repo, '--exit-status'], { stdio: 'inherit' });
   return id;
 }
 
-function videoSources(plan) {
+export function videoSources(plan) {
   if (process.env.STUDIO_VIDEO) return resolve(process.env.STUDIO_VIDEO);
-  const id = workflow('desktop.yml', '-f', 'video_seule=true', '-f', `revision=${plan.sha}`, '-f', `version_attendue=${plan.version}`);
   const dir = resolve('.output/video');
-  gh('run', 'download', id, '--pattern', 'video-*', '--dir', dir);
-  for (const target of CIBLES) renameSync(join(dir, `video-${target}`), join(dir, target));
+  const inputs = ['-f', 'video_seule=true', '-f', `revision=${plan.sha}`, '-f', `version_attendue=${plan.version}`];
+  // Pendant que Linux compile la version Windows, le Mac construit sa version du même commit.
+  const id = workflow('desktop.yml', inputs, () => compileMac(process.cwd(), dir));
+  gh('run', 'download', id, '--name', 'video-win32-x64', '--dir', join(dir, 'win32-x64'));
   return dir;
 }
 
@@ -84,7 +86,7 @@ function publish() {
   }
   draft(plan.appTag, plan.sha, `Studio local ${plan.version}`, plan.text, output, plan.mac);
   staged(plan, expected);
-  workflow('publier.yml', '-f', `commit=${plan.sha}`, '-f', `empreinte=${expected}`);
+  workflow('publier.yml', ['-f', `commit=${plan.sha}`, '-f', `empreinte=${expected}`]);
   if (channelVersion() !== plan.version) throw new Error('Le canal ne confirme pas la publication.');
   console.log(`Studio local ${plan.version} publié.`);
   rmSync(output, { recursive: true, force: true });
