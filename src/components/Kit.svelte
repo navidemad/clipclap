@@ -446,7 +446,7 @@ let longScene = $state(2);
     <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">✓ Prise retenue</div><div class="rounded-control bg-input p-3">Prise précédente</div></div>
     <Button class="justify-self-start">Voir les prises (2)</Button>
   </section>
-<section class="{card} grid justify-items-start gap-3">{@render motif('Musique et sous-titres')}<MixEditor demo/></section>
+<section class="{card} grid justify-items-start gap-3">{@render motif('Musique et sous-titres')}<p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p><MixEditor demo/></section>
 </main>
 
 <ImportDialog bind:open={importOpen} onimport={async () => {toast('Exemple du kit, sans enregistrer le film'); return true;}} />

@@ -87,7 +87,14 @@ async function exportFilm(dir, music = false) {
       const editor = page.getByRole('dialog', { name: 'Musique et sous-titres' });
       await editor.locator('input[type=file]').setInputFiles(join(dir, 'court.wav'));
       await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
-      await editor.getByLabel('Taille').selectOption({ label: '13' });
+      assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), 'Ma robe ?! Qui a fait ça ?');
+      const size = editor.getByRole('combobox', { name: 'Taille' });
+      await size.focus();
+      await page.keyboard.press('Tab');
+      assert.ok(await editor.getByRole('combobox', { name: 'Position' }).evaluate((el) => el === document.activeElement));
+      await size.selectOption({ label: 'Très grand' });
+      assert.equal(await size.locator('option:checked').innerText(), 'Très grand');
+      assert.equal(await editor.getByLabel('Contour').locator('option:checked').innerText(), 'Normal');
       await editor.locator('audio').waitFor();
       await editor.getByText('Enregistrer les réglages').click();
       await editor.waitFor({ state: 'hidden' });
