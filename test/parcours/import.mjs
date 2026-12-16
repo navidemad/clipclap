@@ -19,7 +19,7 @@ test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l
     const model = 'onnx-community/whisper-base';
     const cache = await caches.open('transformers-cache');
     await cache.put(`https://huggingface.co/${model}/resolve/main/config.json`, new Response('!'.repeat(1_000_000)));
-    const worker = new Worker(chrome.runtime.getURL(`assets/${file}`), { type: 'module' });
+    const worker = new Worker(`/assets/${file}`, { type: 'module' });
     const output = [];
     return new Promise((resolve, reject) => {
       worker.onerror = (event) => reject(new Error(event.message));
@@ -30,7 +30,7 @@ test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l
           resolve(output);
         }
       };
-      worker.postMessage({ base: chrome.runtime.getURL('lib/'), model, pcm: new Float32Array(16000), language: 'french' });
+      worker.postMessage({ base: new URL('/lib/', location.href).href, model, pcm: new Float32Array(16000), language: 'french' });
     });
   }, script);
   assert.ok(
@@ -321,12 +321,13 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   await page.locator('#tChars').waitFor();
 });
 
-test('un réglage refusé ne reçoit jamais la confirmation Enregistré', async (page) => {
+test('un réglage refusé ne reçoit jamais la confirmation Enregistré', async (page, _downloads, app) => {
   await page.getByText('Réglages', { exact: true }).click();
-  await page.evaluate(() => {
-    chrome.storage.local.set = async () => {
+  const win = await app.browserWindow(page);
+  await win.evaluate((w) => {
+    w.webContents.ipc.handle('studio:stockage:ecrire', () => {
       throw new Error('quota');
-    };
+    });
   });
   await page.getByRole('switch', { name: /Joindre les planches/ }).click();
   assert.equal(await page.getByText('Enregistré', { exact: true }).count(), 0);
@@ -344,29 +345,30 @@ test('annuler le choix du dossier ne confirme aucune écriture', async (page) =>
   assert.equal(await page.getByText('Enregistré', { exact: true }).count(), 0);
 });
 
-test('une confirmation tardive ne masque pas un échec plus récent et le nouvel essai garde le choix', async (page) => {
+test('une confirmation tardive ne masque pas un échec plus récent et le nouvel essai garde le choix', async (page, _downloads, app) => {
   await page.getByText('Réglages', { exact: true }).click();
-  await page.evaluate(() => {
+  const win = await app.browserWindow(page);
+  await win.evaluate((w) => {
     let count = 0;
-    chrome.storage.local.set = async ({ settings }) => {
+    w.webContents.ipc.handle('studio:stockage:ecrire', async (_event, { settings }) => {
       count++;
       if (count === 1)
         return new Promise((resolve) => {
-          window.finish = resolve;
+          w.finish = resolve;
         });
       if (count === 2) throw new Error('quota');
-      window.written = settings.botRefs;
-    };
+      w.written = settings.botRefs;
+    });
   });
   const mode = page.getByRole('switch', { name: /Joindre les planches/ });
   await mode.click();
   await mode.click();
-  await page.evaluate(() => window.finish());
+  await win.evaluate((w) => w.finish());
   await page.getByRole('alert').waitFor();
   assert.equal(await page.getByText('Enregistré', { exact: true }).count(), 0);
   await page.getByText('Réessayer', { exact: true }).click();
   await page.getByText('Enregistré', { exact: true }).waitFor();
-  assert.equal(await page.evaluate(() => window.written), true);
+  assert.equal(await win.evaluate((w) => w.written), true);
 });
 
 test('la lecture se poursuit entre deux clips consécutifs même si le premier lecteur est remplacé', async (page) => {
@@ -734,7 +736,7 @@ test('les délais restent en minutes et le choix des planches survit au recharge
   assert.equal(await raccord.isChecked(), true);
   await refs.press('Space');
   await raccord.press('Space');
-  await page.waitForFunction(async () => (await chrome.storage.local.get('settings')).settings?.continuity === false);
+  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings?.continuity === false);
   await page.reload();
   await page.getByText('Réglages', { exact: true }).click();
   assert.equal(await image.inputValue(), '9');
@@ -759,7 +761,7 @@ test('les délais restent en minutes et le choix des planches survit au recharge
 
 test('l’aide des comptes reste visible avec le filtre et effacer les erreurs préserve les autres lignes', async (page) => {
   await page.evaluate(async () => {
-    await chrome.storage.local.set({ settings: { grokTab: true }, cal_grok: { send: '#bouton' } });
+    await window.studio.stockage.ecrire({ settings: { grokTab: true }, cal_grok: { send: '#bouton' } });
     await new Promise((resolve, reject) => {
       const request = indexedDB.open('studio-local');
       request.onerror = () => reject(request.error);
@@ -796,7 +798,7 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
   assert.equal(await comptes.locator('a').count(), 0);
   assert.ok(await page.locator('#tGrok').isVisible());
   assert.equal(await page.locator('#tCal').count(), 0);
-  assert.equal(await page.evaluate(async () => (await chrome.storage.local.get('cal_grok')).cal_grok), undefined);
+  assert.equal(await page.evaluate(async () => (await window.studio.stockage.lire('cal_grok')).cal_grok), undefined);
   assert.ok(await page.locator('#tAcp').isVisible());
   assert.equal(await button('Montrer une réponse sur Claude').count(), 0);
   assert.equal(await page.getByText('Image reçue').count(), 0);
@@ -857,7 +859,7 @@ async function studioData(page) {
       }
     }
     db.close();
-    data.local = await chrome.storage.local.get(null);
+    data.local = await window.studio.stockage.lire(null);
     return data;
   });
 }
@@ -884,7 +886,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
       tx.oncomplete = resolve;
     });
     db.close();
-    await chrome.storage.local.set({
+    await window.studio.stockage.ecrire({
       settings: { folder: 'Travail', imgTimeout: 14, botTemplate: 'Test {prompt}' },
       cal_gpt: { composer: '#abc' },
       cal_grok: { send: '.test' },
@@ -906,11 +908,11 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
     const restore = fresh.getByText('Restaurer tout le studio');
     // Un réglage enregistré après l’aperçu doit aussi bloquer la restauration.
-    await fresh.evaluate(() => chrome.storage.local.set({ settings: { folder: 'Ne pas remplacer' } }));
+    await fresh.evaluate(() => window.studio.stockage.ecrire({ settings: { folder: 'Ne pas remplacer' } }));
     await restore.click();
     await fresh.getByText(/Ce studio contient déjà des données/).waitFor();
     assert.equal((await studioData(fresh)).local.settings.folder, 'Ne pas remplacer');
-    await fresh.evaluate(() => chrome.storage.local.remove('settings'));
+    await fresh.evaluate(() => window.studio.stockage.retirer('settings'));
     await fresh.evaluate(() => {
       const add = IDBObjectStore.prototype.add;
       IDBObjectStore.prototype.add = function (...args) {
@@ -925,20 +927,11 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByText(/Copie interrompue/).waitFor();
     assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
     // Le premier redémarrage ne peut pas écrire les réglages. Le suivant doit les reprendre sans l’archive.
-    await fresh.addInitScript(() => {
-      if (!sessionStorage.once) {
-        sessionStorage.once = '1';
-        // L'adaptateur est installé par le premier module de la page après le script d'initialisation.
-        Object.defineProperty(globalThis, 'chrome', {
-          configurable: true,
-          set(api) {
-            Object.defineProperty(globalThis, 'chrome', { configurable: true, writable: true, value: api });
-            api.storage.local.set = async () => {
-              throw new Error('Indisponible');
-            };
-          },
-        });
-      }
+    const win = await app.browserWindow(fresh);
+    await win.evaluate((w) => {
+      w.webContents.ipc.handleOnce('studio:stockage:ecrire', () => {
+        throw new Error('Indisponible');
+      });
     });
     await restore.click();
     await fresh.getByText(/terminer la restauration des réglages/).waitFor();
@@ -1073,7 +1066,7 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   const [kit] = await Promise.all([page.context().waitForEvent('page', { timeout: 5000 }), link.click()]);
   kit.setDefaultTimeout(5000);
   await kit.waitForURL(new URL('/kit.html', page.url()).href);
-  assert.equal(await kit.evaluate(() => typeof window.studioBridge), 'undefined');
+  assert.equal(await kit.evaluate(() => typeof window.studio), 'undefined');
   for (const screen of [page, kit]) {
     const win = await app.browserWindow(screen);
     await win.evaluate((w) => w.setContentSize(1180, 900));
@@ -1213,7 +1206,7 @@ test('les deux choix ChatGPT survivent au rechargement et permettent de passer e
     assert.equal(await field.inputValue(), 'claude');
     await field.selectOption('chatgpt');
   }
-  await page.waitForFunction(async () => (await chrome.storage.local.get('settings')).settings?.packageWriter === 'chatgpt');
+  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings?.packageWriter === 'chatgpt');
   await page.reload();
   await page.getByText('Partir d’une transcription').click();
   assert.doesNotMatch(await page.getByRole('region', { name: 'Comptes' }).innerText(), /Claude/);
@@ -1283,7 +1276,7 @@ test('la réflexion dépend du modèle et un changement de forfait ne remplace p
     { agent: 'codex-write', check: true, writing: { model: 'b' } },
   ]);
   await page.waitForFunction(
-    async () => (await chrome.storage.local.get('settings')).settings.writingChoices['changeWriter:chatgpt']?.effort === 'medium',
+    async () => (await window.studio.stockage.lire('settings')).settings.writingChoices['changeWriter:chatgpt']?.effort === 'medium',
   );
   await page.reload();
   await button('Réglages').click();

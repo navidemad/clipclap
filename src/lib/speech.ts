@@ -44,9 +44,7 @@ export async function recognize(
           reject(new Error('Transcription impossible. Vérifie la connexion pour le premier téléchargement ou colle le texte.'));
         else resolve(data.result);
       };
-      worker.postMessage({ base: new URL(chrome.runtime.getURL('/lib/'), location.href).href, pcm, language, model, timestamps }, [
-        pcm.buffer,
-      ]);
+      worker.postMessage({ base: new URL('/lib/', location.href).href, pcm, language, model, timestamps }, [pcm.buffer]);
     });
   } finally {
     worker.terminate();

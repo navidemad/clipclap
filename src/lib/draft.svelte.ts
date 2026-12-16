@@ -97,7 +97,7 @@ const RETRY_MSG =
 /* Toujours le metaprompt mode 3 livré avec l'extension : pas de fichier de remplacement */
 export const metaprompt = async () => ({
   name: 'metaprompt.txt',
-  text: await (await fetch(chrome.runtime.getURL('/metaprompt.txt'))).text(),
+  text: await (await fetch('/metaprompt.txt')).text(),
 });
 
 const progressKey = (p: ReturnType<typeof parsePackage>) =>

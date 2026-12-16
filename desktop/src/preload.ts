@@ -1,6 +1,8 @@
 // Seul pont entre la page et la coquille. La page ne transmet jamais un chemin absolu ni un programme :
 // la coquille choisit les dossiers et vérifie chaque appel (voir pont.ts).
+
 import { contextBridge, ipcRenderer } from 'electron';
+import type { EtatOutils, Evenement, Pont } from '../../src/lib/platform/contrat.ts';
 
 const appel =
   (canal: string) =>
@@ -8,14 +10,13 @@ const appel =
     ipcRenderer.invoke(`studio:${canal}`, ...args);
 
 // Messages de l'hôte vers la page : un rappel par port, inscrit avant le lancement pour ne rien perdre.
-type Evenement = { message: unknown } | { fin: true; erreur?: string };
 const rappels = new Map<string, (e: Evenement) => void>();
 ipcRenderer.on('studio:liaison', (_event, id: string, e: Evenement) => {
   rappels.get(id)?.(e);
   if ('fin' in e) rappels.delete(id);
 });
-const ecouteursOutils = new Set<(etat: unknown) => void>();
-ipcRenderer.on('studio:outils', (_event, etat: unknown) => {
+const ecouteursOutils = new Set<(etat: EtatOutils) => void>();
+ipcRenderer.on('studio:outils', (_event, etat: EtatOutils) => {
   for (const f of ecouteursOutils) f(etat);
 });
 
@@ -28,8 +29,8 @@ ipcRenderer.on('studio:fermeture', () => {
     .finally(() => ipcRenderer.invoke('studio:fermeture:prete'));
 });
 
-contextBridge.exposeInMainWorld('studioBridge', {
-  pont: 2,
+const studio = {
+  pont: 3,
   liaison: {
     async ouvrir(rappel: (e: Evenement) => void) {
       const id = crypto.randomUUID();
@@ -43,11 +44,14 @@ contextBridge.exposeInMainWorld('studioBridge', {
       return id;
     },
     poster: appel('liaison:poster'),
-    fermer: appel('liaison:fermer'),
+    async fermer(id: string) {
+      rappels.delete(id);
+      await ipcRenderer.invoke('studio:liaison:fermer', id);
+    },
   },
   outils: {
     etat: appel('outils:etat'),
-    ecouter(f: (etat: unknown) => void) {
+    ecouter(f: (etat: EtatOutils) => void) {
       ecouteursOutils.add(f);
       return () => ecouteursOutils.delete(f);
     },
@@ -73,4 +77,7 @@ contextBridge.exposeInMainWorld('studioBridge', {
     montrer: appel('telechargements:montrer'),
   },
   notifier: appel('notifier'),
-});
+} satisfies Pont;
+if (process.isMainFrame && location.href.split('#')[0] === 'studio://app/studio.html') {
+  contextBridge.exposeInMainWorld('studio', studio);
+}

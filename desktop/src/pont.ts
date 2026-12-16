@@ -1,7 +1,6 @@
 // Appels de la page vers la coquille. Chaque appel doit venir du cadre principal de la fenêtre du Studio,
 // chargé depuis studio://app : une page tierce ou un cadre intégré ne peut rien demander.
 import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain, Notification, shell } from 'electron';
-import { estStudio } from './chemins.ts';
 import type { Liaisons } from './liaison.ts';
 import type { Outils } from './outils.ts';
 import type { Stockage } from './stockage.ts';
@@ -23,7 +22,7 @@ export function appelValide(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFr
   const frame = event.senderFrame;
   if (!fenetre || fenetre.isDestroyed() || event.sender !== fenetre.webContents || !frame) return false;
   if (frame !== event.sender.mainFrame) return false;
-  return estStudio(frame.url);
+  return frame.url.split('#')[0] === `${ORIGINE}/studio.html`;
 }
 
 export function brancherPont({
@@ -50,7 +49,7 @@ export function brancherPont({
       if (!appelValide(event, fenetre())) throw new Error('Appel refusé');
       return f(...args);
     });
-  gerer('version', () => ({ coquille: version, pont: 2, plateforme: process.platform }));
+  gerer('version', () => ({ coquille: version, pont: 3, plateforme: process.platform }));
   // Les messages de l'hôte ne partent que vers la page du studio qui a ouvert le port.
   gerer('liaison:ouvrir', (id) => {
     const destinataire = fenetre()?.webContents;
@@ -74,9 +73,25 @@ export function brancherPont({
     pageVidee?.();
     pageVidee = undefined;
   });
-  gerer('stockage:lire', (cles) => stockage.lire(cles));
-  gerer('stockage:ecrire', (objet) => stockage.ecrire(objet));
-  gerer('stockage:retirer', (cles) => stockage.retirer(cles));
+  const permises = new Set(['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'metaprompt']);
+  function clesValides(cles: unknown) {
+    const liste = Array.isArray(cles) ? cles : [cles];
+    if (liste.some((cle) => typeof cle !== 'string' || !permises.has(cle))) throw new Error('Clé de réglage inconnue');
+    return liste;
+  }
+  gerer('stockage:lire', (cles) => stockage.lire(cles == null ? [...permises] : clesValides(cles)));
+  gerer('stockage:ecrire', (objet) => {
+    if (
+      !objet ||
+      typeof objet !== 'object' ||
+      Array.isArray(objet) ||
+      Object.values(objet).some((v) => !v || typeof v !== 'object' || Array.isArray(v))
+    )
+      throw new Error('Réglages invalides');
+    clesValides(Object.keys(objet));
+    return stockage.ecrire(objet);
+  });
+  gerer('stockage:retirer', (cles) => stockage.retirer(clesValides(cles)));
   gerer('telechargements:ouvrir', (demande) => telechargements.ouvrir((demande ?? {}) as { chemin: unknown; taille: unknown }));
   gerer('telechargements:bloc', (id, donnees) => telechargements.bloc(id, donnees));
   gerer('telechargements:terminer', (id) => telechargements.terminer(id));
@@ -86,11 +101,12 @@ export function brancherPont({
     const chemin = telechargements.chemin(id);
     if (chemin) shell.showItemInFolder(chemin);
   });
-  gerer('notifier', (titre, message) => {
+  gerer('notifier', (message) => {
+    if (typeof message !== 'string' || !message.trim()) throw new Error('Notification invalide');
     if (!Notification.isSupported()) return;
     new Notification({
-      title: String(titre ?? 'Studio local').slice(0, 120),
-      body: String(message ?? '').slice(0, 500),
+      title: 'Studio local',
+      body: message.slice(0, 500),
       icon: icone,
     }).show();
   });

@@ -21,8 +21,8 @@ test("l'extension envoie toujours metaprompt.txt, sans fichier de remplacement",
   // Un metaprompt de remplacement contournerait le contrat « TITRES DU PACKAGE » testé ailleurs
   const src = read('src/lib/draft.svelte.ts');
   const fn = src.slice(src.indexOf('export const metaprompt ='), src.indexOf('});', src.indexOf('export const metaprompt =')));
-  expect(fn).toContain("getURL('/metaprompt.txt')");
-  expect(fn).not.toContain('chrome.storage');
+  expect(fn).toContain("fetch('/metaprompt.txt')");
+  expect(fn).not.toContain('stockage');
   expect(read('src/components/SettingsView.svelte')).not.toMatch(/metaprompt/i);
 });
 

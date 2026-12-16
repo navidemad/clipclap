@@ -56,8 +56,7 @@ export async function loadActivity() {
 }
 /** Prévient l'utilisateur hors de l'onglet (production longue laissée tourner) */
 export function notify(text: string) {
-  if (!document.hidden || !chrome.notifications) return;
-  chrome.notifications.create({ type: 'basic', iconUrl: chrome.runtime.getURL('/icon128.png'), title: 'Studio local', message: text });
+  if (document.hidden) void window.studio?.notifier(text).catch(() => {});
 }
 let cancelToast: (() => void) | undefined;
 export function toast(text: string) {

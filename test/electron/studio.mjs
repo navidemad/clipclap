@@ -55,16 +55,58 @@ test('le studio s’ouvre dans l’app avec une origine stable et sécurisée', 
       securise: isSecureContext,
       verrou: (await navigator.locks.query()).held.map((l) => l.name),
       alerte: document.querySelector('[role=alert]')?.textContent ?? null,
-      id: chrome.runtime.id,
+      pont: window.studio.pont,
     }));
     assert.deepEqual(etat, {
       url: 'studio://app/studio.html',
       securise: true,
       verrou: ['studio-local'],
       alerte: null,
-      id: 'studio-desktop',
+      pont: 3,
     });
     assert.deepEqual(erreurs, []);
+  } finally {
+    await app.close();
+  }
+});
+
+test('le pont refuse les commandes mal formées et un rechargement ne multiplie pas les notifications', async () => {
+  const { app, page } = await lancer({ profil: 'contrat' });
+  try {
+    assert.equal(await page.evaluate(() => Object.isFrozen(window.studio) && !window.studio.invoke), true);
+    await assert.rejects(
+      page.evaluate(() => window.studio.stockage.ecrire({ inconnue: {} })),
+      /Clé de réglage inconnue/,
+    );
+    await assert.rejects(
+      page.evaluate(() => window.studio.stockage.ecrire({ settings: 'texte' })),
+      /Réglages invalides/,
+    );
+    await assert.rejects(
+      page.evaluate(() => window.studio.notifier({})),
+      /Notification invalide/,
+    );
+    assert.deepEqual(await page.evaluate(() => window.studio.stockage.lire()), {});
+    const win = await app.browserWindow(page);
+    await win.evaluate((w) => {
+      w.alertes = [];
+      w.webContents.ipc.handle('studio:notifier', (_e, message) => {
+        w.alertes.push(message);
+      });
+    });
+    for (let i = 0; i < 10; i++) {
+      await page.reload();
+      await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
+      await page.evaluate(() => {
+        window.arreter = window.studio.outils.ecouter((etat) => window.studio.notifier(etat.etat));
+      });
+    }
+    await win.evaluate((w) => w.webContents.send('studio:outils', { etat: 'prets' }));
+    await page.evaluate(() => window.arreter());
+    await win.evaluate((w) => w.webContents.send('studio:outils', { etat: 'absents' }));
+    // Une commande aller-retour laisse passer les événements précédents.
+    await page.evaluate(() => window.studio.version());
+    assert.deepEqual(await win.evaluate((w) => w.alertes), ['prets']);
   } finally {
     await app.close();
   }
@@ -79,7 +121,7 @@ test('IndexedDB (avec des Blob) et les réglages se relisent au lancement suivan
   try {
     if (temoin) assert.equal(await app.evaluate(() => process.versions.electron), '45.7.0');
     await page.evaluate(async () => {
-      await chrome.storage.local.set({ essai: { dossier: 'Mes films' } });
+      await window.studio.stockage.ecrire({ settings: { folder: 'Mes films' } });
       const db = await new Promise((ok, ko) => {
         const r = indexedDB.open('essai-app', 1);
         r.onupgradeneeded = () => r.result.createObjectStore('media');
@@ -108,9 +150,9 @@ test('IndexedDB (avec des Blob) et les réglages se relisent au lancement suivan
         const r = db.transaction('media').objectStore('media').get('cle');
         r.onsuccess = () => ok(r.result);
       });
-      return { reglage: (await chrome.storage.local.get('essai')).essai, blob: [blob.type, await blob.text()] };
+      return { reglage: (await window.studio.stockage.lire('settings')).settings, blob: [blob.type, await blob.text()] };
     });
-    assert.deepEqual(relu, { reglage: { dossier: 'Mes films' }, blob: ['image/png', 'image clé'] });
+    assert.deepEqual(relu, { reglage: { folder: 'Mes films' }, blob: ['image/png', 'image clé'] });
     assert.ok(existsSync(join(donnees, profil, 'reglages.json')));
   } finally {
     await app.close();
@@ -174,7 +216,7 @@ test('Whisper démarre dans son worker et ne s’arrête qu’au téléchargemen
           if (data.error || data.result) ok(data);
         };
         w.postMessage({
-          base: chrome.runtime.getURL('/lib/'),
+          base: new URL('/lib/', location.href).href,
           model: 'onnx-community/absent',
           pcm: new Float32Array(16000),
           language: 'fr',
@@ -232,7 +274,7 @@ test('Whisper transcrit en français puis fonctionne hors ligne', { skip: !proce
             if (data.error || data.result) ok(data.error ?? data.result.text);
           };
           w.postMessage({
-            base: chrome.runtime.getURL('/lib/'),
+            base: new URL('/lib/', location.href).href,
             model: 'onnx-community/whisper-base',
             pcm: new Float32Array(pcm),
             language: 'fr',

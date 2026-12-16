@@ -71,13 +71,13 @@ export type WritingTask = ReturnType<typeof writingTask>;
 export const files = $state({ imagine: '', thumbnail: '' });
 
 export async function loadSettings() {
-  const thumbnail = await fetch(chrome.runtime.getURL('/prompt-miniature.txt'));
+  const thumbnail = await fetch('/prompt-miniature.txt');
   if (!thumbnail.ok) throw new Error('Modèle de miniature introuvable. Recharge le Studio.');
   files.thumbnail = (await thumbnail.text()).trim();
-  const imagine = await fetch(chrome.runtime.getURL('/prompt-imagine.txt'));
+  const imagine = await fetch('/prompt-imagine.txt');
   if (!imagine.ok) throw new Error('Consigne Grok Imagine introuvable. Recharge le Studio.');
   files.imagine = (await imagine.text()).trim();
-  const o = await chrome.storage.local.get('settings');
+  const o = await window.studio.stockage.lire('settings');
   const s = (o.settings || {}) as Partial<Settings> & Record<string, unknown>;
   for (const k of [
     'grokTab',
@@ -131,7 +131,7 @@ export async function saveSettings(section: string) {
   const out: Partial<Settings> = { ...$state.snapshot(settings) };
   clearTimeout(timer);
   confirmation.saved = confirmation.failed = '';
-  const writing = lastWrite.then(() => chrome.storage.local.set({ settings: out }));
+  const writing = lastWrite.then(() => window.studio.stockage.ecrire({ settings: out }));
   const settled = writing.catch(() => {});
   lastWrite = settled;
   try {
