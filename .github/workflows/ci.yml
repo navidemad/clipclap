@@ -43,11 +43,11 @@ jobs:
       - run: bun run test
       - run: bun run build
       - name: Comparer le contenu construit aux sources, y compris le moteur Whisper
-        # La coquille embarque .output/chrome-mv3 tel quel : un fichier altéré par la construction partirait chez les utilisateurs.
+        # La coquille embarque .output/studio tel quel : un fichier altéré par la construction partirait chez les utilisateurs.
         shell: bash
         run: |
           for file in metaprompt.txt prompt-imagine.txt prompt-miniature.txt lib/transformers.min.js lib/ort-wasm-simd-threaded.jsep.{mjs,wasm}; do
-            cmp "src/public/$file" ".output/chrome-mv3/$file"
+            cmp "src/public/$file" ".output/studio/$file"
           done
       - wait: electron
       - name: Vérifier et construire la coquille Electron

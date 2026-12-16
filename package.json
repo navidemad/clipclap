@@ -1,22 +1,21 @@
 {
   "name": "studio-local",
   "description": "Transforme une vidéo TikTok en scénario, images et vidéos avec Claude Code, Codex et Grok Imagine.",
-  "version": "0.57.1",
+  "version": "0.57.2",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wxt",
-    "build": "wxt build",
+    "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
+    "build": "node node_modules/vite/bin/vite.js build",
     "preview": "bun scripts/preview/serve.ts",
-    "check": "wxt prepare && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
     "test:montage": "node --test test/parcours/montage.mjs",
     "test:parcours": "node --test test/parcours/import.mjs",
     "test:electron": "node --test --test-concurrency=1 --test-timeout=120000 test/electron/studio.mjs test/electron/liaison.mjs",
-    "app": "bun run build && bun install --cwd desktop && bun run --cwd=desktop start",
-    "postinstall": "wxt prepare"
+    "app": "bun run build && bun install --cwd desktop && bun run --cwd=desktop start"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -26,15 +25,15 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/chrome": "^0.3.10",
-    "@wxt-dev/module-svelte": "^2.0.5",
+    "@types/node": "26.6.12",
     "happy-dom": "^21.0.4",
     "playwright": "^1.66.0",
     "svelte": "^5.61.0",
     "svelte-check": "^4.8.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6",
-    "vitest": "^5.1.2",
-    "wxt": "^0.21.5"
+    "vite": "8.4.4",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "mediabunny": "1.66.7"

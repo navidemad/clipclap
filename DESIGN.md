@@ -139,8 +139,8 @@ Tous ces motifs sont rendus sur la page **Kit UI**, sous le même nom (`src/comp
 
 ## 5. Mise en page
 
-- Ordinateur seulement : `body { min-width: 1180px }`, la page défile de côté plutôt que de s'empiler.
-- Le lien « Kit UI » en bas de la barre latérale ouvre un nouvel onglet pour préserver le projet en cours.
+- Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
+- Le lien « Kit UI » en bas de la barre latérale ouvre une fenêtre isolée pour préserver le projet en cours.
 - Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), contenu à 40 px des bords, 1 180 px au plus.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (240 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
