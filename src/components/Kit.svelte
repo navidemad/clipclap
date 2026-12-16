@@ -43,7 +43,7 @@ let attached = $state(true);
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
 import { STATES, type StateKey } from '@/lib/states';
-import { filmDuration } from '@/lib/text';
+import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
 import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
@@ -323,7 +323,7 @@ let longScene = $state(2);
       <div class="grid content-start gap-2">
         {@render motif('Alerte')}
         <Notice tone="danger" title="Il manque une image">
-          <p>Planche de Maëlle. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».</p>
+          <p>Planche {deNom('Inès')}. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».</p>
         </Notice>
         <Notice tone="warning" title="À vérifier"><p>La réplique dépasse la durée de la scène.</p></Notice>
       </div>
@@ -487,6 +487,7 @@ let longScene = $state(2);
       <Button variant="danger-ghost" class="justify-self-start" onclick={()=>toast('Exemple sans suppression')}>Supprimer la prise affichée</Button>
     </div>
     <div class="grid gap-2">{@render motif('Scénario importé')}
+      <p class="text-fg-muted">{sentenceStart('on découvre que la robe a disparu.')}</p>
       <p><strong>Maëlle</strong> · {FILM[0].line}</p>
       <details class="text-fg-muted"><summary>Mise en scène</summary>Maëlle · question choquée</details>
     </div>

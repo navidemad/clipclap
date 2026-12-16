@@ -25,7 +25,7 @@ import { accountError, projectStatus, refLabel } from './refs';
 import { delayMinutes, flushSettings, files as prompts, settings } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
-import { cleanTitle, filmDuration, sceneCount } from './text';
+import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
 import { renderThumbnail } from './thumbnailRender';
 import { alignSpeech, fits, type Timing } from './timing';
@@ -179,7 +179,7 @@ class Production {
         lane: 'gpt',
         kind: 'image',
         name: cap(c.name),
-        label: `Planche de ${cap(c.name)}`,
+        label: `Planche ${deNom(cap(c.name))}`,
         prompt: c.sheet,
         refs: [],
         out: `char:${norm(c.name)}`,

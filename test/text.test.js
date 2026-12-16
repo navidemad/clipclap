@@ -1,5 +1,21 @@
 import { describe, expect, test } from 'vitest';
-import { cleanTitle, filmInfo, renderMd } from '../src/lib/text';
+import { cleanTitle, deNom, filmInfo, renderMd, sentenceStart } from '../src/lib/text';
+
+test('les noms des planches gardent leurs accents et la bonne élision', () => {
+  expect(deNom('Inès')).toBe('d’Inès');
+  expect(deNom('Maëlle')).toBe('de Maëlle');
+  expect(deNom('Éloïse')).toBe('d’Éloïse');
+  expect(deNom('Hélène')).toBe('d’Hélène');
+  expect(deNom('Haricot')).toBe('de Haricot');
+  expect(deNom('Œillet')).toBe('d’Œillet');
+});
+
+test('la majuscule du résumé respecte les guillemets, les sigles et la ponctuation du scénario', () => {
+  expect(sentenceStart('« écoute Inès et son IA ! »')).toBe('« Écoute Inès et son IA ! »');
+  expect(sentenceStart('Maëlle ouvre la porte…')).toBe('Maëlle ouvre la porte…');
+  expect(sentenceStart('2 amies se retrouvent.')).toBe('2 amies se retrouvent.');
+  expect(sentenceStart('')).toBe('');
+});
 
 describe('titre tiré de la description TikTok', () => {
   // La description sert de titre de page et de nom de projet : emoji et hashtags y font du bruit
