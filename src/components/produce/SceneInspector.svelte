@@ -7,6 +7,7 @@ import SubtitleEditor from '../SubtitleEditor.svelte';
 import Thumb from '../Thumb.svelte';
 import { card } from '../ui';
 import Button from '../ui/Button.svelte';
+import Notice from '../ui/Notice.svelte';
 
 // Inspecteur de la scène choisie dans la frise : son image, sa vidéo, ses sous-titres.
 let {
@@ -34,10 +35,9 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
     <span class="rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold">{durationLabel(scene.dur)}</span>
   </header>
   {#if alerts.length}
-    <div class="grid gap-1 rounded-md bg-warning-soft p-3 text-sm text-warning">
-      <strong>À vérifier</strong>
+    <Notice tone="warning" title="À vérifier">
       {#each alerts as alert (alert)}<p>{alert}</p>{/each}
-    </div>
+    </Notice>
   {/if}
   {#if scene.change}<p class="text-sm text-fg-muted">{scene.change}</p>{/if}
   {#each [[im, "Image · Codex"], [vi, 'Vidéo · Grok Imagine']] as const as [j, title] (title)}

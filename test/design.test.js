@@ -115,15 +115,37 @@ describe('« en cours » a une seule couleur (DESIGN.md, section 2)', () => {
     expect(STATES.run.cls).toMatch(/text-info/);
     for (const name of ['MediaProgress.svelte', 'WritingProgress.svelte']) {
       const text = read(`${DIR}/${name}`);
-      expect(text, name).toMatch(/bg-info-soft/);
+      expect(text, name).toMatch(/<Notice tone="info"/);
       expect(text, name).not.toMatch(/warning/);
     }
+    expect(read(`${DIR}/ui/Notice.svelte`)).toMatch(/info: \{ box: 'bg-info-soft', title: 'text-info'/);
     // Les statuts écrits à côté d'un bouton « Arrêter » suivent la même règle
     expect(
       hits(/[^\n]*role="status"[^\n]*text-warning[^\n]*(?:writingStatus|draft\.status)|Montage · \{rendu\.progression\}[^\n]*/g, (_, l) =>
         /warning/.test(l),
       ),
     ).toEqual([]);
+  });
+});
+
+describe('un sens, une primitive (DESIGN.md, section 4)', () => {
+  test('un encart d’état passe par Notice : hors de ui/, un fond d’état ne sert qu’à une pastille', () => {
+    // Quatorze encarts recomposés à la main avaient trois rayons et quatre marges ; passer « en cours » de
+    // l'ambre au bleu a demandé de retoucher six fichiers. Le ton (`info`, `warning`, `danger`) se dit à
+    // Notice, qui choisit fond, contour et rôle annoncé. Seule une pastille (`text-xs`) garde son fond doux.
+    const soft = /(?:class(?:Name)?\s*=\s*|['"`])[^\n]*?\bbg-(?:info|warning|danger|success)-soft\b[^\n]*/g;
+    expect(everywhere(soft, (m, path) => !path.includes('/ui/') && !/\btext-xs\b/.test(m[0]))).toEqual([]);
+  });
+  test('champs, boutons et sélecteurs segmentés d’une même rangée ont la même hauteur', () => {
+    // Un champ de 44 px à côté d'un bouton de 40 px : la rangée « lien TikTok + Récupérer » était en escalier.
+    const ui = read(`${DIR}/ui.ts`);
+    const button = Number(read(`${DIR}/ui/Button.svelte`).match(/: 'h-(\d+) px-4 text-sm'/)[1]);
+    expect(Number(ui.match(/fieldBase =\s*'min-h-(\d+) /)[1])).toBe(button);
+    // Le groupe n'a pas de bordure (anneau intérieur) : sa hauteur est sa marge plus celle d'un segment.
+    const group = ui.match(/segmentGroup = '([^']+)'/)[1];
+    expect(group.split(' ').filter((c) => c.startsWith('border'))).toEqual([]);
+    const pad = Number(group.match(/\bp-(\d+)\b/)[1]);
+    expect(Number(ui.match(/segment =\s*'min-h-(\d+) /)[1]) + 2 * pad).toBe(button);
   });
 });
 

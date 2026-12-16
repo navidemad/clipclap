@@ -90,6 +90,7 @@ Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
 | `size="sm"` | variante compacte (32 px au lieu de 40) dans les cartes et listes |
 | `<FileButton accept onpick>` | choisir un fichier : mêmes variantes, champ natif caché |
 | `<Switch>`, `<StatusBadge>` | interrupteur ; étiquette d'état (icône + mot, depuis `STATES`) |
+| `<Notice tone title>` | encart d'état : `info` en cours, `warning` à vérifier, `danger` échec. Le titre prend la couleur du ton, le message reste en `fg`. `aside` (bouton, chronomètre) et `extra` (détail dessous) restent hors des annonces |
 
 Trois niveaux, pas plus : les primitives (`ui/`), les blocs d'un écran (`produce/`, `create/`, et les composants partagés
 à la racine de `src/components/`), puis l'écran (`ProduceView`, `CreateView`…) qui les assemble et garde ce qu'ils partagent.
@@ -98,10 +99,10 @@ Les éléments natifs liés à une valeur gardent leur balise et prennent une cl
 
 | Classe | Usage |
 |---|---|
-| `field` / `fieldInline` | champs et listes, 44 px, fond `input`, contour `border-strong`, anneau de focus `accent` |
+| `field` / `fieldInline` | champs et listes, 40 px comme un bouton, fond `input`, contour `border-strong`, anneau de focus `accent` |
 | `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `fg-muted`) |
 | `card` | fond `card`, coins `rounded-card`, 20 px de marge intérieure, bordure `border-subtle` |
-| `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed` |
+| `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed`, 40 px comme un bouton |
 
 Le fond de page utilise `app`. Les contrôles de `src/components/ui/` utilisent `card`, `input`, `fg` et leurs variantes.
 Les boutons principaux actifs utilisent `bg-drama` (cyan `link`, violet `accent`, puis `magenta`) avec le texte sombre `on-accent`. Les couleurs des commandes sont ajustées pour garder au moins 4,5:1, même au survol.
@@ -123,7 +124,7 @@ Autres motifs du studio :
 - **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le cyan `link` sur `bg-accent/15` pour rester lisible.
 - **Pastille d'origine** : `rounded-full bg-success-soft text-success text-xs` (« Sous-titres TikTok », « Collée à la main »).
-- **Bloc d'avancement** — Sur `bg-info-soft`, le titre en `text-info` et l’étape sont annoncés avec `role="status" aria-live="polite"`.
+- **Bloc d'avancement** — `<Notice tone="info">` : le titre et l’étape sont annoncés avec `role="status" aria-live="polite"`.
   Dans `WritingProgress`, le temps écoulé et le texte provisoire restent hors des annonces. Le bouton « Arrêter » reste visible.
   Pendant le package, le titre suit la section en cours. Chaque relance rappelle le nombre de scènes
   déjà repérées et son motif. Le total n’apparaît que si l’IA l’a annoncé.
@@ -158,7 +159,8 @@ Autres motifs du studio :
   `aria-pressed`) : « Le film / La miniature ».
 - **Pastille de durée** : `rounded-full bg-sunk text-xs font-bold tabular-nums` (« 6 s »).
 - **Compteur d'avancement** : catégories présentes uniquement, libellé, « 1 sur 3 », barre `role="progressbar"` en `bg-success` sur `bg-sunk`.
-- **Alerte** : `role="alert"`, `border border-danger bg-danger-soft`, pour ce qui empêche de continuer ; dit quoi faire.
+- **Alerte** : `<Notice tone="danger">` (annoncée avec `role="alert"`), pour ce qui empêche de continuer ; dit quoi faire.
+  `tone="warning"` pour ce qui demande un regard sans bloquer (« À vérifier », « Package incomplet »).
 - **États partagés** : `src/lib/states.ts` (`STATES`, `stateOf`) donne symbole, mot et classes ; ne pas les redéfinir.
   Les badges de la frise et les libellés lus par un lecteur d'écran en sortent aussi.
 - **Ligne de journal** — Dans Dépannage, heure fixe et message en chasse fixe. Un cercle barré, un liseré et
@@ -242,6 +244,8 @@ une primitive (`src/components/ui/`), un état (`src/lib/states.ts`) ou un point
 | Un rayon vient de l'échelle : `xs` 4, `sm` 8, `md` 10, `lg` 14, `card` 12, `control` 8, `2xl` (dialogues), `full` | des coins de toutes tailles donnent une interface de plusieurs mains |
 | Une valeur entre crochets ne sert qu'à la mise en page (largeur, hauteur, grille, proportion) | couleur, texte, rayon, ombre et espacement se règlent dans le thème |
 | Une action est un `Button` ; aucun bouton recomposé à la main hors de `ui/` | deux boutons de 40 et 44 px ont coexisté |
+| Un encart d'état est un `Notice` ; hors de `ui/`, un fond d'état (`*-soft`) ne sert qu'à une pastille (`text-xs`) | quatorze encarts à la main, trois rayons, quatre marges ; changer la couleur d'« en cours » a touché six fichiers |
+| Champ, bouton et sélecteur segmenté ont la même hauteur (40 px) | un champ de 44 px à côté d'un bouton de 40 px met la rangée en escalier |
 | Un écran ne passe à une primitive que du placement (`ml-auto`, `shrink-0`, `justify-self-start`…) | un `class` libre recrée des variantes cachées |
 | Aucun composant au-delà de 260 lignes, hors Kit UI | un écran assemble des blocs (`produce/`, `create/`) ; il ne les contient pas |
 

@@ -3,6 +3,7 @@ import Ellipsis from '@lucide/svelte/icons/ellipsis';
 import DialogueCheck from './DialogueCheck.svelte';
 import MixEditor from './MixEditor.svelte';
 import Button from './ui/Button.svelte';
+import Notice from './ui/Notice.svelte';
 import Switch from './ui/Switch.svelte';
 
 const demoStart = Date.now() - 15000;
@@ -254,9 +255,10 @@ let scene = $state(2);
     <div class="grid grid-cols-2 gap-4">
       <div class="grid content-start gap-2">
         {@render motif('Alerte')}
-        <div class="rounded-lg border border-danger bg-danger-soft px-4 py-3">
-          <b>Il manque une image :</b> planche de Maëlle. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».
-        </div>
+        <Notice tone="danger" title="Il manque une image">
+          <p>Planche de Maëlle. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».</p>
+        </Notice>
+        <Notice tone="warning" title="À vérifier"><p>La réplique dépasse la durée de la scène.</p></Notice>
       </div>
       <div class="grid content-start gap-2">
         {@render motif('État du Studio')}
@@ -346,10 +348,7 @@ let scene = $state(2);
         </div>
       </div>
       <div class="flex items-center gap-3">
-        <div class="grow rounded-control bg-info-soft p-3" role="status">
-          <span class="font-semibold text-info">Montage · 70 %</span>
-          <span class="ml-3 text-sm">Assemblage des images et du son</span>
-        </div>
+        <Notice tone="info" title="Montage · 70 %" class="grow"><p>Assemblage des images et du son</p></Notice>
         <Button>Arrêter le montage</Button>
       </div>
       <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Whisper Base', stage: 'Chargement du modèle Whisper', since: demoStart }} detail="42 Mo lus" />

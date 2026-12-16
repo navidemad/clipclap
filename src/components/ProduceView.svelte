@@ -21,6 +21,7 @@ import TakeHistory from './TakeHistory.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import { card } from './ui';
 import Button from './ui/Button.svelte';
+import Notice from './ui/Notice.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
 // contrôle qualité, problèmes). Chaque bloc lit `production` pour le reste.
@@ -153,11 +154,10 @@ function show(j: Job) {
   <MontagePanel {rendu} {d3} {outLabel} {onview} />
 
   {#if absent.length}
-    <div role="alert" class="rounded-lg border border-danger bg-danger-soft px-4 py-3">
-      <b>Il manque {absent.length > 1 ? 'des images' : 'une image'} :</b>
-      {absent.map(production.refLabel).join(', ')}. Ce package les réutilise sans les recréer. Importe d'abord la partie précédente, ou ajoute l'image avec
-      « Remplacer par un fichier » sur une tâche qui en a besoin.
-    </div>
+    <Notice tone="danger" title="Il manque {absent.length > 1 ? 'des images' : 'une image'}">
+      <p>{absent.map(production.refLabel).join(', ')}. Ce package les réutilise sans les recréer. Importe d'abord la partie précédente, ou ajoute l'image avec
+      « Remplacer par un fichier » sur une tâche qui en a besoin.</p>
+    </Notice>
   {/if}
 
   <!-- Les planches sont la première étape : en tête tant qu'il en manque, sous le film ensuite -->

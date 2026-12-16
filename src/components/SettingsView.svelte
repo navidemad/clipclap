@@ -20,6 +20,7 @@ import {
 import { safe } from '@/lib/util';
 import { card, field, hint, label, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
+import Notice from './ui/Notice.svelte';
 import Switch from './ui/Switch.svelte';
 
 const profileKeys = Object.keys(profiles) as (keyof typeof profiles)[];
@@ -48,10 +49,10 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
 <div class="grid gap-5">
   <p class="text-fg-muted">Le studio enregistre tes réglages sur cet ordinateur.</p>
   {#if confirmation.failed}
-    <div role="alert" class="flex items-center justify-between gap-3 rounded-lg border border-danger bg-danger-soft px-4 py-3">
-      <span>Réglages non enregistrés. Vérifie l’espace libre puis réessaie.</span>
-      <Button size="sm" onclick={() => changed(confirmation.failed)}>Réessayer</Button>
-    </div>
+    <Notice tone="danger">
+      <p>Réglages non enregistrés. Vérifie l’espace libre puis réessaie.</p>
+      {#snippet aside()}<Button size="sm" onclick={() => changed(confirmation.failed)}>Réessayer</Button>{/snippet}
+    </Notice>
   {/if}
 
   <section class="{card} grid gap-3" aria-labelledby="tWriters">

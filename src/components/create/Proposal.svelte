@@ -7,6 +7,7 @@ import { selectedWriter, settings, writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
 import { field } from '../ui';
 import Button from '../ui/Button.svelte';
+import Notice from '../ui/Notice.svelte';
 import WritingProgress from '../WritingProgress.svelte';
 
 // La proposition de l'IA, les demandes de modification, puis la validation qui ouvre la production.
@@ -62,15 +63,14 @@ async function sendAsk() {
     {#if draft.live}
       <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
     {:else if writingStatus}
-      <div role="status" aria-live="polite" class="flex items-center gap-3 rounded-control bg-info-soft p-3">
-        <p class="grow font-semibold text-info">{writingStatus}</p>
-        <Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>
-      </div>
+      <Notice tone="info" title={writingStatus}>
+        {#snippet aside()}<Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>{/snippet}
+      </Notice>
     {/if}
     {#if D.phase === 'concepts'}
       {#if !dis}
         {#if !draft.concepts.length}
-          <p role="alert" class="rounded-control border border-danger bg-danger-soft p-3 text-sm text-danger">La liste est incomplète ou mal numérotée. Redemande trois concepts.</p>
+          <Notice tone="danger"><p>La liste est incomplète ou mal numérotée. Redemande trois concepts.</p></Notice>
         {:else}
           <p class="text-sm text-fg-muted">Choisis une idée de la dernière liste. {writer} écrira les scènes avant ta validation.</p>
         {/if}

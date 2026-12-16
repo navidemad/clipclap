@@ -9,6 +9,7 @@ import { modKey } from '@/lib/platform';
 import { durationLabel, sceneCount } from '@/lib/text';
 import { field } from './ui';
 import Button from './ui/Button.svelte';
+import Notice from './ui/Notice.svelte';
 
 let { open = $bindable(false), onimport }: { open: boolean; onimport: (text: string, files?: FilmFiles) => Promise<boolean> } = $props();
 let dlg: HTMLDialogElement;
@@ -196,10 +197,9 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
           {#if pv.pkg.chars.length}Personnage{pv.pkg.chars.length > 1 ? 's' : ''} : {pv.pkg.chars.map((c) => c.name).join(', ')}{:else}<span class="text-fg-muted">Aucune planche de personnage</span>{/if}
         </p>
         {#if pv.missing.length || !pv.complete}
-          <div class="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">
-            <p class="font-semibold">Package incomplet : tu pourras le produire, mais il manquera des fichiers.</p>
+          <Notice tone="warning" title="Package incomplet : tu pourras le produire, mais il manquera des fichiers.">
             {#if pv.missing.length}<p>{pv.missing.join(' ; ')}</p>{:else}<p>Pas de ligne [FIN DU PACKAGE] ni de miniature : la fin a peut-être été coupée.</p>{/if}
-          </div>
+          </Notice>
         {/if}
       </section>
       <div class="flex items-center gap-2">
@@ -234,7 +234,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
         {text.length.toLocaleString('fr-FR')} caractère{text.length === 1 ? '' : 's'}
       </p>
       {#if pv && !pv.ok}
-        <p id="importErr" role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{pv.error} Corrige le texte ci-dessus ou colle une nouvelle version.</p>
+        <Notice tone="danger" id="importErr"><p>{pv.error} Corrige le texte ci-dessus ou colle une nouvelle version.</p></Notice>
       {/if}
       <div class="flex items-center gap-2">
         <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du package"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>

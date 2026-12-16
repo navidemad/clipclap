@@ -5,6 +5,7 @@ import MediaProgress from '../MediaProgress.svelte';
 import { field, fieldInline, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
+import Notice from '../ui/Notice.svelte';
 
 // Ce qui se dit dans la vidéo : collé, importé en sous-titres, ou transcrit sur l'ordinateur.
 let {
@@ -41,7 +42,7 @@ const save = () => draft.save().catch(() => toast('Brouillon non enregistré. V�
     </label>
   {/if}
   {#if draft.asrError}
-    <p role="alert" class="rounded-control border border-danger bg-danger-soft p-3 text-sm [overflow-wrap:anywhere]">{draft.asrError}</p>
+    <Notice tone="danger"><p>{draft.asrError}</p></Notice>
   {/if}
   {#if !draft.videoUrl}
     {#if !D.transcript.trim()}<p class="text-xs text-fg-muted">Tu peux aussi ajouter un MP4 pour transcrire les dialogues sur ton ordinateur.</p>{/if}

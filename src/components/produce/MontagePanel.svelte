@@ -5,6 +5,7 @@ import type { EtatMontage } from '@/lib/platform/montage';
 import { production } from '@/lib/production.svelte';
 import { card } from '../ui';
 import Button from '../ui/Button.svelte';
+import Notice from '../ui/Notice.svelte';
 import StatusBadge from '../ui/StatusBadge.svelte';
 
 // Dernier MP4 créé par l'app, puis les fichiers et le script de secours pour monter à la main.
@@ -51,10 +52,10 @@ const staleScenes = $derived(
   </section>
 {/if}
 {#if production.montageError && d3}
-  <p role="alert" class="rounded-control border border-danger bg-danger-soft p-3 text-sm [overflow-wrap:anywhere]">
-    <strong>Préparation interrompue.</strong> {production.montageError}
-    <span class="block">Une fois le problème réglé, relance « Préparer le montage ».</span>
-  </p>
+  <Notice tone="danger" title="Préparation interrompue">
+    <p>{production.montageError}</p>
+    <p>Une fois le problème réglé, relance « Préparer le montage ».</p>
+  </Notice>
 {:else if production.state.exported && !production.progress.montage}
   <section aria-labelledby="tMontage" class="{card} grid gap-2" role="status">
     <!-- Le titre dit l'état réel : des fichiers de montage périmés ne sont pas « prêts » -->
