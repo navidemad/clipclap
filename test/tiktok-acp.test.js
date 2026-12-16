@@ -109,3 +109,11 @@ test('la bibliothèque reçoit le crédit TikTok sans adresse de lecture ni nouv
   expect(info.son).toEqual({ id: music.id, titre: 'Son original', artiste: 'studio' });
   expect(appels.map((a) => a.url)).toEqual([lien]);
 });
+
+test('pour transcrire une vidéo avec piste audio séparée, préférer le MP4 complet au flux DASH muet même en plus haute définition', () => {
+  const hd = { ...item.video.bitrateInfo[0], Format: 'dash' };
+  const mp4 = { Format: 'mp4', PlayAddr: { Width: 540, Height: 960, UrlList: [item.video.playAddr] } };
+  const video = { bitrateInfo: [hd, mp4], bitrateAudioInfo: [{}] };
+  expect(videos(video)).toEqual([item.video.playAddr, hd.PlayAddr.UrlList[0]]);
+  expect(videos({ ...video, bitrateAudioInfo: [] })[0]).toBe(hd.PlayAddr.UrlList[0]);
+});
