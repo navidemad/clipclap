@@ -4,6 +4,7 @@ import { resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 import { catalogue } from './catalogue.mjs';
 import { parcours } from './parcours.mjs';
+import { publier } from './planche.mjs';
 
 const destination = '.output/plaquette';
 const build = resolve('.output/studio');
@@ -79,6 +80,7 @@ try {
     vues,
   };
   writeFileSync(`${dossier}/manifest.json`, JSON.stringify(manifeste, null, 2));
+  await publier(browser, dossier, manifeste);
   rmSync(destination, { force: true, recursive: true });
   renameSync(dossier, destination);
   console.log(`${vues.length} références dans ${destination}`);

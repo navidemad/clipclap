@@ -1,6 +1,6 @@
 ---
 name: studio-verifier-interface
-description: Voir et capturer une page du Studio local construite, hors d’Electron, avec un faux pont Studio et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à 1440 × 1000, ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
+description: Voir et capturer une page du Studio local construite, hors d’Electron, avec un faux pont Studio et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à 1440 × 1000, produire une plaquette de revue UX/UI/DX ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
 ---
 
 # Vérifier l'interface
@@ -59,6 +59,12 @@ Lance `bun run plaquette` à la racine. Le script reconstruit le Studio et rempl
 Les deux profils Playwright sont jetables. Les requêtes HTTP de la page sont interceptées et le pont,
 les médias, les échanges IA et l’état du disque sont simulés.
 
+- Pour un designer, donne `Studio.html` seul (navigation au clavier, taille réelle et deux largeurs)
+  ou `Studio.png` pour la planche fixe. Cite les retours avec la référence et la largeur, par exemple `P02-1180`.
+- Pour un agent, joins `REVUE.md`, `manifest.json`, `Studio.png` et les PNG et fichiers ARIA concernés.
+  Pour une revue complète, transmets le dossier. Avec Impeccable installé, demande `$impeccable critique`
+  sur le parcours ou `$impeccable audit` avec le dépôt, en lecture seule et en citant ces références.
+
 Dans `manifest.json`, chaque référence donne le composant principal et, pour chaque largeur (1 440 et 1 180 px),
 le PNG et la représentation accessible Playwright (`.aria.yml`, page ou dialogue actif).
 La fenêtre mesure 1 000 px de haut. Les pages longues sont entières, les dialogues et les sections ciblées sont cadrés.
@@ -66,3 +72,4 @@ Les fenêtres du système, les états transitoires et les services réels resten
 
 Pour ajouter une vue, reproduis son état dans `scripts/plaquette/parcours.mjs`, donne à `photo` une référence
 inédite, le titre, le composant et un repère visible propre à cet état. Garde les anciennes références stables.
+Pour un nouveau préfixe, complète l’ordre du catalogue et les groupes dans `scripts/plaquette/planche.mjs`.
