@@ -36,7 +36,7 @@ async function exportFilm(dir, music = false) {
     }
     // Avec les clips seuls, le bandeau doit proposer l’export et chaque scène conserver son cadre vertical.
     const action = page.locator('section[aria-label=Avancement] button').first();
-    assert.equal((await action.innerText()).trim(), 'Préparer le montage');
+    assert.equal((await action.innerText()).trim(), 'Créer le MP4');
     await page.setViewportSize({ width: 1180, height: 800 });
     const strip = page.locator('[aria-label="Scènes"]');
     const video = strip.locator('video').first();

@@ -4,6 +4,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { EtatOutils, Evenement, Pont } from '../../src/lib/platform/contrat.ts';
 
+import type { EtatMontage } from '../../src/lib/platform/montage.ts';
 import { liaison } from './demande.ts';
 
 const appel =
@@ -50,7 +51,21 @@ const transport = {
   },
 };
 
+const ecouteursMontage = new Set<(e: EtatMontage) => void>();
+ipcRenderer.on('studio:montage', (_event, etat: EtatMontage) => {
+  for (const f of ecouteursMontage) f(etat);
+});
 const studio = {
+  montage: {
+    lancer: appel('montage:lancer'),
+    etat: appel('montage:etat'),
+    annuler: appel('montage:annuler'),
+    montrer: appel('montage:montrer'),
+    ecouter(f: (e: EtatMontage) => void) {
+      ecouteursMontage.add(f);
+      return () => ecouteursMontage.delete(f);
+    },
+  },
   pont: 3,
   liaison: liaison(transport),
   projets: {

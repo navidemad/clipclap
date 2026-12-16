@@ -3,6 +3,7 @@ import { Dialogues } from '@/lib/dialogues.svelte';
 import { toast } from '@/lib/feedback.svelte';
 import { repliques } from '@/lib/parse';
 import { montageSteps, os } from '@/lib/platform';
+import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production, projects } from '@/lib/production.svelte';
 import { Quality } from '@/lib/quality.svelte';
 import { problemGroups, remaining, remedies, verdict } from '@/lib/refs';
@@ -44,6 +45,29 @@ async function findScript(copy: boolean) {
 }
 const P = $derived(production.pkg);
 const J = $derived(production.jobs);
+const montage = window.studio?.montage;
+let rendu = $state<EtatMontage>();
+$effect(() => {
+  const id = P?.id;
+  if (!id || !montage) return;
+  let init = true;
+  const retirer = montage.ecouter((e) => {
+    if (e.projet === id) {
+      init = false;
+      rendu = e;
+    }
+  });
+  void montage
+    .etat(id)
+    .then((e) => {
+      if (init) rendu = e;
+    })
+    .catch((e) => production.report(e));
+  return () => {
+    init = false;
+    retirer();
+  };
+});
 let source = $state('');
 const previous = $derived(projects.list.filter((item) => item.key.startsWith('pkg:') && item.key !== `pkg:${P?.id}`));
 const chars = $derived(J.filter((j) => j.group === 'char'));
@@ -87,6 +111,7 @@ $effect(() => {
 const late = $derived(J.find((j) => production.awaitingResult(j)));
 const next = $derived.by(() => {
   // Un film peut déjà avoir tous ses clips sans planches ni miniature (import manuel).
+  if (d3 && montage) return { label: rendu?.film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
   if (d3) return { label: 'Préparer le montage', run: () => production.exportMontage(), n: 0 };
   if (has1 && !d1) return { label: 'Générer les planches', run: () => production.runStep(1), n: 1 };
   if (!d2) return { label: 'Générer les images et la miniature', run: () => production.runStep(2), n: 2 };
@@ -222,7 +247,13 @@ function show(j: Job) {
   <!-- Barre d'état : où en est le film, et la prochaine étape -->
   <section aria-label="Avancement" class="{card} grid gap-4">
     <div class="flex flex-wrap items-center gap-3">
-      {#if production.progress.montage}
+      {#if rendu?.etape}
+        <div class="grow rounded-control bg-run-soft p-3" role="status" aria-live="polite">
+          <span class="font-semibold text-run">Montage · {rendu.progression} %</span>
+          <span class="ml-3 text-sm">{rendu.etape}</span>
+        </div>
+        <button type="button" class={btn} onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</button>
+      {:else if production.progress.montage}
         <p class="text-sm text-mut">Garde le Studio ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
       {:else if production.running}
         <span class="flex items-center gap-2 font-semibold text-run"><span class="size-2.5 rounded-full bg-run"></span>Production en cours</span>
@@ -267,7 +298,7 @@ function show(j: Job) {
           <button type="button" class={btnQuiet} onclick={() => show(problem)}>Voir le blocage · {problem.label}</button>
         {/if}
         <span class="grow"></span>
-        {#if next.n}
+        {#if next.n || (d3 && montage)}
           <!-- Le montage assemble les vidéos : sans elles, l'export ne sert à rien -->
           <button type="button" class={btnQuiet} disabled={!d3} title={d3 ? '' : 'Possible quand toutes les vidéos sont prêtes'} onclick={() => production.exportMontage()}
             >Préparer le montage</button
@@ -349,6 +380,23 @@ function show(j: Job) {
   {/if}
   </div>
 
+  {#if rendu?.film || rendu?.erreur}
+    <section aria-label="Dernier montage" class="{card} grid gap-2" role="status" aria-live="polite">
+      {#if rendu.erreur}<p class="text-run">{rendu.erreur} Tu peux relancer le montage ou préparer les fichiers pour le faire à la main.</p>{/if}
+      {#if rendu.film}
+        {@const film=rendu.film}
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-lg font-semibold">Dernier MP4 vérifié</h2>
+            <p class="text-sm text-mut [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
+          </div>
+          <button type="button" class={btn} onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</button>
+          <button type="button" class={btnQuiet} onclick={()=>montage.montrer(rendu?.projet ?? '').catch(()=>toast('Film introuvable. Relance le montage.'))}>Montrer le fichier</button>
+        </div>
+        {#if film.mode==='separes'}<p class="text-run">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
+      {/if}
+    </section>
+  {/if}
   {#if production.montageError && d3}
     <p role="alert" class="rounded-control border border-err bg-err-soft p-3 text-sm [overflow-wrap:anywhere]">
       <strong>Préparation interrompue.</strong> {production.montageError}

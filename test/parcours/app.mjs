@@ -31,7 +31,7 @@ let rang = 0;
 
 const electron = createRequire(resolve('desktop/package.json'))('electron');
 
-export async function lancer(dir) {
+export async function lancer(dir, lot) {
   const downloads = resolve(dir, 'sortie');
   const outils = resolve(dir, 'outils');
   await mkdir(downloads, { recursive: true });
@@ -53,7 +53,7 @@ export async function lancer(dir) {
       STUDIO_DONNEES: resolve(dir, 'profil'),
       STUDIO_CONTENU: resolve('.output/studio'),
       STUDIO_TELECHARGEMENTS: downloads,
-      STUDIO_OUTILS: outils,
+      STUDIO_OUTILS: lot ?? outils,
       STUDIO_LIAISON: resolve(dir, 'absent'),
       STUDIO_FERMETURE: 'quitter',
     },

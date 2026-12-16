@@ -227,3 +227,10 @@ avant de publier.
 - `PhonePreview.svelte` est le seul fichier où des couleurs fixes sont permises (texte et icônes blancs sur la vidéo,
   fond noir), comme l'application imitée. Ses textes suivent la taille du cadre (`cqh`) et sa barre de navigation est
   en 11 px : l'échelle de la section 3 ne s'y applique pas. `TikTokPreview.svelte`, autour, reste aux jetons. **Ni logo, ni nom de marque, ni couleurs de la marque** dans l'aperçu : icônes génériques.
+
+### Montage intégré
+
+Dans le bandeau d’avancement, « Créer le MP4 » devient l’action principale une fois les vidéos prêtes.
+Pendant le rendu, afficher le pourcentage et l’étape dans le fond de progression avec « Arrêter le montage ».
+La carte « Dernier MP4 vérifié » reste disponible après une interruption. « Préparer le montage » garde
+les fichiers et les scripts de secours accessibles séparément.

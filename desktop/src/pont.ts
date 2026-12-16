@@ -2,12 +2,14 @@
 // chargé depuis studio://app : une page tierce ou un cadre intégré ne peut rien demander.
 import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notification, shell } from 'electron';
 import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
+import type { DemandeMontage } from '../../src/lib/platform/montage.ts';
 import type { Projets } from '../../src/lib/platform/projets.ts';
 import { montageCommand } from './commande.ts';
 import type { Dossiers } from './dossiers.ts';
 import type { Generations } from './generations.ts';
 import type { Liaisons } from './liaison.ts';
 import type { Operation } from './moteur/commandes.ts';
+import type { Montages } from './moteur/montages.ts';
 import type { Moteur } from './moteur/supervision.ts';
 import type { Outils } from './outils.ts';
 import type { Stockage } from './stockage.ts';
@@ -36,6 +38,7 @@ export function brancherPont({
   fenetre,
   moteur,
   generations,
+  montages,
   stockage,
   telechargements,
   dossiers,
@@ -48,6 +51,7 @@ export function brancherPont({
   fenetre: () => BrowserWindow | null;
   moteur: Moteur;
   generations: Generations;
+  montages: Montages;
   stockage: Stockage;
   telechargements: Telechargements;
   dossiers: Dossiers;
@@ -62,6 +66,10 @@ export function brancherPont({
       if (!appelValide(event, fenetre())) throw new Error('Appel refusé');
       return f(...args);
     });
+  gerer('montage:lancer', (d) => montages.lancer(d as DemandeMontage));
+  gerer('montage:annuler', (p) => montages.annuler(String(p)));
+  gerer('montage:etat', (p) => montages.etat(String(p)));
+  gerer('montage:montrer', (p) => shell.showItemInFolder(montages.chemin(String(p))));
   gerer('version', () => ({ coquille: version, pont: 3, plateforme: process.platform }));
   // Seules ces opérations sont appelables depuis la page. Le moteur valide chaque valeur avant écriture.
   const operations = [

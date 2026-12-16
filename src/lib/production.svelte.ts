@@ -4,6 +4,7 @@ import { castFor, continuitySource } from './continuity';
 import { continuityFrame } from './frames';
 import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
 import type { Dossier } from './platform/contrat';
+import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import { takeKey, takeSource } from './takes';
 /* Production d'un package : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
@@ -1024,6 +1025,25 @@ class Production {
       return true;
     });
   }
+  async creerFilm() {
+    return this.exclusive(async () => {
+      if (!this.pkg) return;
+      const { dir, folder, root } = this.destination();
+      if (dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages.');
+      try {
+        await window.studio.montage.lancer({
+          projet: this.pkg.id,
+          scenes: this.pkg.scenes.map((s) => s.n),
+          srt: buildSrt(this.timeline),
+          dossier: dir?.id,
+          repertoire: dir ? folder : root + '/' + folder,
+        });
+      } catch (e) {
+        throw cause(e);
+      }
+    });
+  }
+
   async exportMontage() {
     return this.exclusive(async () => {
       if (!this.pkg) return;

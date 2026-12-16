@@ -4,13 +4,15 @@
 export interface Occupation {
   /** Ports ouverts vers la liaison : une demande d'IA ou une lecture TikTok est en cours. */
   liaisons: number;
+  montage?: boolean;
   /** Fichiers en cours d'écriture dans Téléchargements (sauvegarde, export du film). */
   transferts: number;
 }
 
 /** Ce qui serait interrompu, en mots simples, ou null si rien n'est en cours. */
-export function enCours({ liaisons, transferts }: Occupation): string | null {
+export function enCours({ liaisons, transferts, montage }: Occupation): string | null {
   if (liaisons > 0) return 'Une génération est en cours.';
+  if (montage) return 'Le montage du film est en cours.';
   if (transferts > 0) return 'Un fichier est en cours d’enregistrement.';
   return null;
 }

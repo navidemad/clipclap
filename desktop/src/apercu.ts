@@ -14,6 +14,13 @@ function plage(demande: string, taille: number) {
 // Refuser les types actifs, même pour les fichiers importés d'une sauvegarde.
 export async function apercu(dossier: string, media: Media, range: string | null) {
   const { id, taille, type } = media;
+  const racine = await realpath(dossier);
+  if (!/^[a-f0-9]{64}$/.test(id)) throw new Error('Média inconnu');
+  const fichier = join(racine, 'originaux', id);
+  if ((await realpath(fichier)) !== fichier) throw new Error('Média déplacé');
+  return lireVideo(fichier, taille, range, type);
+}
+export async function lireVideo(fichier: string, taille: number, range: string | null, type = 'video/mp4') {
   const headers = new Headers({
     'content-type': /^(image\/(png|jpeg|webp|gif)|video\/(mp4|webm|quicktime)|audio\/(wav|mpeg|mp4|ogg|webm))$/.test(type)
       ? type
@@ -28,10 +35,6 @@ export async function apercu(dossier: string, media: Media, range: string | null
   const { debut, fin } = portion;
   if (range !== null) headers.set('content-range', `bytes ${debut}-${fin}/${taille}`);
   headers.set('content-length', String(fin - debut + 1));
-  const racine = await realpath(dossier);
-  if (!/^[a-f0-9]{64}$/.test(id)) throw new Error('Média inconnu');
-  const fichier = join(racine, 'originaux', id);
-  if ((await realpath(fichier)) !== fichier) throw new Error('Média déplacé');
   const fd = await open(fichier, 'r');
   try {
     const stat = await fd.stat();
