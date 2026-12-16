@@ -28,11 +28,11 @@ $effect.pre(() => {
 });
 </script>
 
-<div class="grid min-w-0 gap-2 rounded-control bg-run-soft p-3">
+<div class="grid min-w-0 gap-2 rounded-control bg-warning-soft p-3">
   <div class="flex items-center gap-3">
     <div class="min-w-0 grow">
       <div role="status" aria-live="polite">
-        <p class="font-semibold text-run">{step || label}</p>
+        <p class="font-semibold text-warning">{step || label}</p>
         {#if live.package?.retry}
           <p class="my-1 text-sm">{live.package.retry}</p>
         {/if}

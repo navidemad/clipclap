@@ -144,7 +144,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
 {#if dragging}
   <div role="status" class="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-app/85">
     <div class="grid justify-items-center gap-4 rounded-card border-2 border-dashed border-accent bg-card p-10 text-lg font-semibold">
-      <FileUp size={32} aria-hidden="true" class="text-acc" />
+      <FileUp size={32} aria-hidden="true" class="text-link" />
       Dépose ton package .md ou .html
     </div>
   </div>
@@ -175,28 +175,28 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
       </Button>
     </header>
     {#if busy}<p role="status">{busy}</p>{/if}
-    {#if error}<p role="alert" class="text-err">{error}</p>{/if}
+    {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
     {#if pv?.ok}
       <section class="grid gap-3 rounded-card border border-border-subtle bg-card p-4" aria-label="Aperçu du package">
         <div class="flex items-baseline justify-between gap-3">
           <h3 class="text-lg font-semibold">{pv.pkg.title || 'Package sans titre'}</h3>
-          <span class="text-sm text-mut tabular-nums">{sceneCount(pv.pkg.scenes.length)}, {durationLabel(totalDur)}</span>
+          <span class="text-sm text-fg-muted tabular-nums">{sceneCount(pv.pkg.scenes.length)}, {durationLabel(totalDur)}</span>
         </div>
         {#if files}<p class="text-sm">Sauvegarde · {files.size} {files.size > 1 ? 'fichiers' : 'fichier'}. Une copie sera créée avec tes médias. Vérifie les images avant de reprendre les vidéos.</p>{/if}
         <ol class="grid gap-1 text-sm">
           {#each pv.pkg.scenes as s (s.n)}
             <li class="flex gap-3">
-              <span class="w-16 shrink-0 text-mut tabular-nums">Scène {s.n}</span>
+              <span class="w-16 shrink-0 text-fg-muted tabular-nums">Scène {s.n}</span>
               <span class="min-w-0 grow truncate">{s.title || 'Sans titre'}</span>
-              <span class="text-mut tabular-nums">{durationLabel(s.dur)}</span>
+              <span class="text-fg-muted tabular-nums">{durationLabel(s.dur)}</span>
             </li>
           {/each}
         </ol>
         <p class="text-sm">
-          {#if pv.pkg.chars.length}Personnage{pv.pkg.chars.length > 1 ? 's' : ''} : {pv.pkg.chars.map((c) => c.name).join(', ')}{:else}<span class="text-mut">Aucune planche de personnage</span>{/if}
+          {#if pv.pkg.chars.length}Personnage{pv.pkg.chars.length > 1 ? 's' : ''} : {pv.pkg.chars.map((c) => c.name).join(', ')}{:else}<span class="text-fg-muted">Aucune planche de personnage</span>{/if}
         </p>
         {#if pv.missing.length || !pv.complete}
-          <div class="rounded-md bg-run-soft px-3 py-2 text-sm text-run" role="status">
+          <div class="rounded-md bg-warning-soft px-3 py-2 text-sm text-warning" role="status">
             <p class="font-semibold">Package incomplet : tu pourras le produire, mais il manquera des fichiers.</p>
             {#if pv.missing.length}<p>{pv.missing.join(' ; ')}</p>{:else}<p>Pas de ligne [FIN DU PACKAGE] ni de miniature : la fin a peut-être été coupée.</p>{/if}
           </div>
@@ -209,7 +209,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
         <Button variant="ghost" disabled={saving} title={busy} onclick={close}>Annuler</Button>
       </div>
     {:else}
-      <label for="importText" class="text-mut">
+      <label for="importText" class="text-fg-muted">
         Colle la réponse complète de l’IA ({modKey()} + V) ou dépose un fichier .md, .html, .txt ou une sauvegarde .studio. Tu pourras vérifier les scènes avant l’import.
       </label>
       <textarea
@@ -234,7 +234,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
         {text.length.toLocaleString('fr-FR')} caractère{text.length === 1 ? '' : 's'}
       </p>
       {#if pv && !pv.ok}
-        <p id="importErr" role="alert" class="rounded-md bg-err-soft px-3 py-2 text-sm text-err">{pv.error} Corrige le texte ci-dessus ou colle une nouvelle version.</p>
+        <p id="importErr" role="alert" class="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{pv.error} Corrige le texte ci-dessus ou colle une nouvelle version.</p>
       {/if}
       <div class="flex items-center gap-2">
         <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du package"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>

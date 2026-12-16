@@ -16,12 +16,15 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-  /* Surfaces (hiérarchie sombre progressive) */
+  /* Un rôle, un jeton : DESIGN.md (section 2) en donne l'usage, test/theme.test.js le contraste. */
+  /* Surfaces, de la plus profonde à la plus proche */
   --color-app: #070b14;
+  --color-sunk: #070b14;
+  --color-input: #080d18;
   --color-surface: #0b1120;
   --color-card: #0e1422;
   --color-card-hover: #171f33;
-  --color-input: #080d18;
+  --color-raised: #151c2e;
 
   /* Bordures */
   --color-border-subtle: rgba(255, 255, 255, 0.08);
@@ -32,19 +35,26 @@
   --color-fg-muted: #a1acc8;
   --color-fg-subtle: #98a4c4;
 
-  /* Actions & Accent */
+  /* Palette Drama : liens et focus cyan, sélections violettes, action principale en dégradé. */
+  --color-link: #5eeaf0;
   --color-accent: #a68cf5;
   --color-accent-hover: #b9a2ff;
+  --color-accent-soft: #211e39;
+  --color-magenta: #e25bee;
   --color-on-accent: #070b14;
+  --background-image-drama: linear-gradient(112deg, var(--color-link), var(--color-accent) 52%, var(--color-magenta));
   --color-disabled-bg: #1e2538;
   --color-disabled-fg: #98a4c4;
 
-  /* Sémantique statuts */
+  /* États : prêt (vert), en cours (bleu), à surveiller (ambre), échec (rouge) ; fond doux pour un bloc */
   --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-danger: #ff8787;
-  --color-danger-fg: #fecaca;
+  --color-success-soft: #123528;
   --color-info: #38bdf8;
+  --color-warning: #ffb547;
+  --color-warning-soft: #3a2a12;
+  --color-danger: #ff8787;
+  --color-danger-soft: #3b1717;
+  --color-danger-fg: #fecaca;
 
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
@@ -67,27 +77,6 @@
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
-
-  /* Surfaces : fond (table de montage), panneau, creux */
-  --color-bg: #070b14;
-  --color-panel: #151c2e;
-  --color-sunk: #070b14;
-  --color-line: #2b3858;
-  --color-ink: #eef3ff;
-  --color-mut: #a1acc8;
-  /* Palette Drama : liens cyan, sélections violettes et action principale en dégradé. */
-  --color-acc: #5eeaf0;
-  --color-acc-ink: #070b14;
-  --color-magenta: #e25bee;
-  --background-image-drama: linear-gradient(112deg, var(--color-acc), var(--color-accent) 52%, var(--color-magenta));
-  --color-acc-soft: #211e39;
-  /* États : en cours (ambre), prêt (vert), échec (rouge) */
-  --color-run: #ffb547;
-  --color-run-soft: #3a2a12;
-  --color-ok: #3ee0b0;
-  --color-ok-soft: #123528;
-  --color-err: #ff8a80;
-  --color-err-soft: #3b1717;
 }
 
 :root {
@@ -98,8 +87,8 @@
    affiche sinon de larges barres grises, et les cases et listes gardent le bleu système. */
 html {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-line) transparent;
-  accent-color: var(--color-acc);
+  scrollbar-color: var(--color-border-strong) transparent;
+  accent-color: var(--color-link);
 }
 /* Studio pensé pour ordinateur : en dessous de 1180 px, la page défile de côté plutôt que
    de s'empiler comme sur un téléphone. */
@@ -112,7 +101,7 @@ body {
 }
 @layer base {
   :focus-visible {
-    outline: 3px solid var(--color-acc);
+    outline: 3px solid var(--color-link);
     outline-offset: 2px;
   }
 }

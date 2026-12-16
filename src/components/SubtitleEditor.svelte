@@ -29,10 +29,10 @@ async function save(form: HTMLFormElement) {
     )) ?? '';
 }
 </script>
-<details class="rounded-md bg-bg p-3 text-sm">
+<details class="rounded-md bg-app p-3 text-sm">
   <summary class="cursor-pointer font-semibold">Sous-titres · {scene.timing?'temps enregistrés':'temps estimés'}</summary>
   <div class="mt-3 grid gap-3">
-    <p class="text-xs text-mut">Whisper écoute le français sur cet ordinateur et garde ton texte. Le premier essai télécharge le modèle.</p>
+    <p class="text-xs text-fg-muted">Whisper écoute le français sur cet ordinateur et garde ton texte. Le premier essai télécharge le modèle.</p>
     {#if controller}
       <button class="{btn} {btnSm}" onclick={()=>controller?.abort()}>Arrêter l’écoute</button>
     {:else}
@@ -45,7 +45,7 @@ async function save(form: HTMLFormElement) {
           <fieldset disabled={!!controller||production.running} title={reason} class="flex flex-wrap gap-2">
             <legend class="mb-1">{cue.text}</legend>
             {#each ['start','end'] as edge (edge)}
-              <label class="text-xs text-mut">{edge==='start'?'Début':'Fin'} (s)
+              <label class="text-xs text-fg-muted">{edge==='start'?'Début':'Fin'} (s)
                 <input class="{fieldInline} w-24" type="number" required min="0" max={scene.dur} step="any" name={edge+i} value={Number((edge==='start'?cue.start:cue.end).toFixed(3))} />
               </label>
             {/each}

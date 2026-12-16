@@ -41,28 +41,33 @@ import WritingProgress from './WritingProgress.svelte';
 
 const COLORS: [string, string][] = [
   ['app', 'fond de page'],
-  ['card', 'carte'],
-  ['surface', 'barre latérale'],
+  ['sunk', 'creux'],
   ['input', 'champ'],
+  ['surface', 'barre latérale'],
+  ['card', 'carte'],
+  ['card-hover', 'carte survolée'],
+  ['raised', 'dialogues'],
+  ['border-subtle', 'contour discret'],
+  ['border-strong', 'traits'],
+  ['fg', 'texte'],
+  ['fg-muted', 'texte secondaire'],
+  ['fg-subtle', 'texte discret'],
+  ['link', 'liens, focus'],
   ['accent', 'sélection'],
+  ['accent-hover', 'sélection survolée'],
+  ['accent-soft', 'sélection douce'],
   ['magenta', 'contour du style'],
   ['on-accent', 'texte sur accent'],
   ['disabled-bg', 'fond inactif'],
   ['disabled-fg', 'texte inactif'],
-  ['bg', 'fond secondaire'],
-  ['panel', 'dialogues'],
-  ['sunk', 'creux'],
-  ['line', 'traits'],
-  ['ink', 'texte'],
-  ['mut', 'texte secondaire'],
-  ['acc', 'action'],
-  ['acc-soft', 'sélection douce'],
-  ['run', 'en cours'],
-  ['run-soft', 'fond en cours'],
-  ['ok', 'prêt'],
-  ['ok-soft', 'fond prêt'],
-  ['err', 'échec'],
-  ['err-soft', 'fond échec'],
+  ['success', 'prêt'],
+  ['success-soft', 'fond prêt'],
+  ['info', 'en cours'],
+  ['warning', 'à surveiller'],
+  ['warning-soft', 'fond d’avancement'],
+  ['danger', 'échec'],
+  ['danger-soft', 'fond d’alerte'],
+  ['danger-fg', 'erreur du journal'],
 ];
 const hex = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--color-${name}`).trim();
 const SIZES: [string, string][] = [
@@ -86,17 +91,17 @@ let scene = $state(2);
 </script>
 
 {#snippet name(text: string)}
-  <code class="rounded-sm bg-sunk px-1.5 py-0.5 text-xs text-mut">{text}</code>
+  <code class="rounded-sm bg-sunk px-1.5 py-0.5 text-xs text-fg-muted">{text}</code>
 {/snippet}
 <!-- Nom du motif, tel que DESIGN.md (section 4) l'appelle : test/design.test.js vérifie qu'aucun ne manque ici -->
 {#snippet motif(title: string)}
-  <h3 class="text-xs font-semibold text-mut">{title}</h3>
+  <h3 class="text-xs font-semibold text-fg-muted">{title}</h3>
 {/snippet}
 
 <main class="mx-auto grid max-w-[1180px] gap-6 px-10 pt-8 pb-20">
   <header class="grid gap-2">
     <h1 class="text-2xl font-semibold tracking-tight text-fg">Kit UI du studio</h1>
-    <p class="text-mut">Explore les composants du studio. Les choix que tu fais ici ne modifient pas tes projets.</p>
+    <p class="text-fg-muted">Explore les composants du studio. Les choix que tu fais ici ne modifient pas tes projets.</p>
   </header>
 
   <section class="{card} grid gap-4" aria-labelledby="kAdapt">
@@ -120,10 +125,10 @@ let scene = $state(2);
     <div class="grid grid-cols-7 gap-3">
       {#each COLORS as [c, role] (c)}
         <div class="grid gap-1 text-xs">
-          <span class="h-12 rounded-md ring-1 ring-line" style:background="var(--color-{c})"></span>
+          <span class="h-12 rounded-md ring-1 ring-border-strong" style:background="var(--color-{c})"></span>
           <b>{c}</b>
-          <span class="text-mut">{role}</span>
-          <span class="text-mut tabular-nums">{hex(c)}</span>
+          <span class="text-fg-muted">{role}</span>
+          <span class="text-fg-muted tabular-nums">{hex(c)}</span>
         </div>
       {/each}
     </div>
@@ -192,7 +197,7 @@ let scene = $state(2);
       <label class={label}>Type de personnage <input class="{field} font-normal" placeholder="ex. parfum humanoïde" /></label>
       <div class="flex items-center gap-3 text-sm">
         <label class="flex items-center gap-2">Langue <select class={fieldInline}><option>français</option><option>anglais</option></select></label>
-        <label class="flex items-center gap-2"><input type="checkbox" class="size-5 accent-acc" checked /> Les envoyer à Claude</label>
+        <label class="flex items-center gap-2"><input type="checkbox" class="size-5 accent-link" checked /> Les envoyer à Claude</label>
       </div>
       <label class={label}>Précisions <textarea rows="2" class="{field} font-normal"></textarea><span class={hint}>Aide sous le champ, en {@render name('hint')}.</span></label>
     </section>
@@ -212,7 +217,7 @@ let scene = $state(2);
         <div class="flex flex-wrap items-center gap-2">
           <StatusBadge status="running" label="Codex génère" size="md" />
           <StatusBadge status="ready" />
-          <span class="text-xs text-mut">ajoutée à la main</span>
+          <span class="text-xs text-fg-muted">ajoutée à la main</span>
         </div>
         <p class={hint}>Symbole, mot et classes viennent de {@render name('STATES')} ({@render name('src/lib/states.ts')}) : la frise et les cartes disent la même chose.</p>
       </div>
@@ -228,8 +233,8 @@ let scene = $state(2);
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Panneau à régler')}
-        <details class="rounded-lg border-l-4 border-err bg-card p-3 text-sm">
-          <summary class="cursor-pointer font-semibold text-err">À régler (2)</summary>
+        <details class="rounded-lg border-l-4 border-danger bg-card p-3 text-sm">
+          <summary class="cursor-pointer font-semibold text-danger">À régler (2)</summary>
           <p>Vidéo, scène 2 · non reçue après 15 min.</p>
           <Button size="sm">Récupérer le résultat</Button>
           <p>Image, scène 3 · page introuvable.</p>
@@ -238,7 +243,7 @@ let scene = $state(2);
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Remède')}
-        <p class="text-xs text-err">Zone de texte introuvable : es-tu connecté ?</p>
+        <p class="text-xs text-danger">Zone de texte introuvable : es-tu connecté ?</p>
         <div class="flex flex-wrap gap-2">
           <Button size="sm">Vérifier Codex</Button>
           <Button size="sm">Apprendre la page</Button>
@@ -248,7 +253,7 @@ let scene = $state(2);
     <div class="grid grid-cols-2 gap-4">
       <div class="grid content-start gap-2">
         {@render motif('Alerte')}
-        <div class="rounded-lg border border-err bg-err-soft px-4 py-3">
+        <div class="rounded-lg border border-danger bg-danger-soft px-4 py-3">
           <b>Il manque une image :</b> planche de Maëlle. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».
         </div>
       </div>
@@ -289,9 +294,9 @@ let scene = $state(2);
       <div class="grid content-start gap-2">
         {@render motif('Vignette 9:16')}
         <div class="flex gap-3">
-          <div class="grid aspect-[9/16] w-24 place-items-center rounded-md border-2 border-dashed border-line bg-sunk text-center text-xs text-mut">Image<br />à venir</div>
-          <div class="relative aspect-[9/16] w-24 overflow-hidden rounded-md bg-linear-to-b from-acc to-sunk">
-            <span class="absolute bottom-2 left-2 rounded-full bg-sunk/85 px-2.5 py-0.5 text-xs font-semibold text-ink">Voir</span>
+          <div class="grid aspect-[9/16] w-24 place-items-center rounded-md border-2 border-dashed border-border-strong bg-sunk text-center text-xs text-fg-muted">Image<br />à venir</div>
+          <div class="relative aspect-[9/16] w-24 overflow-hidden rounded-md bg-linear-to-b from-link to-sunk">
+            <span class="absolute bottom-2 left-2 rounded-full bg-sunk/85 px-2.5 py-0.5 text-xs font-semibold text-fg">Voir</span>
           </div>
         </div>
         <p class={hint}>{@render name('Thumb.svelte')}</p>
@@ -302,7 +307,7 @@ let scene = $state(2);
           <button type="button" class="{btn} {btnSm}">Générer</button>
           <details class="relative">
             <summary aria-label="Autres actions" class="{btn} {btnSm} cursor-pointer list-none px-2.5 [&::-webkit-details-marker]:hidden"><Ellipsis size={16} /></summary>
-            <div class="floating-menu origin-top-left absolute left-0 z-20 mt-1 grid w-56 gap-0.5 rounded-md border border-line bg-panel p-1 shadow-lg">
+            <div class="floating-menu origin-top-left absolute left-0 z-20 mt-1 grid w-56 gap-0.5 rounded-md border border-border-strong bg-raised p-1 shadow-lg">
               <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Copier le prompt</button>
               <button type="button" class="rounded-sm px-3 py-2 text-left text-sm hover:bg-sunk">Remplacer par un fichier</button>
             </div>
@@ -325,7 +330,7 @@ let scene = $state(2);
       <div class="flex items-start gap-8">
         <div class="grid gap-2">
           {@render motif("Pastille d'origine")}
-          <span class="w-fit rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-semibold text-ok">Sous-titres TikTok</span>
+          <span class="w-fit rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Sous-titres TikTok</span>
         </div>
         <div class="grid gap-2">
           {@render motif('Pastille de durée')}
@@ -334,14 +339,14 @@ let scene = $state(2);
       </div>
       {@render motif("Compteur d'avancement")}
       <div>
-        <div class="flex justify-between text-xs"><span class="text-mut">Vidéos</span><b class="tabular-nums">1 sur 3</b></div>
+        <div class="flex justify-between text-xs"><span class="text-fg-muted">Vidéos</span><b class="tabular-nums">1 sur 3</b></div>
         <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1}>
-          <i class="block h-full origin-left bg-ok move [transform:scaleX(0.33333)]"></i>
+          <i class="block h-full origin-left bg-success move [transform:scaleX(0.33333)]"></i>
         </div>
       </div>
       <div class="flex items-center gap-3">
-        <div class="grow rounded-control bg-run-soft p-3" role="status">
-          <span class="font-semibold text-run">Montage · 70 %</span>
+        <div class="grow rounded-control bg-warning-soft p-3" role="status">
+          <span class="font-semibold text-warning">Montage · 70 %</span>
           <span class="ml-3 text-sm">Assemblage des images et du son</span>
         </div>
         <button type="button" class={btn}>Arrêter le montage</button>
@@ -354,9 +359,9 @@ let scene = $state(2);
     <section class="{card} grid content-start gap-4" aria-labelledby="kMore">
       <h2 id="kMore" class="text-lg font-semibold">Repliables, dialogue, message</h2>
       {@render motif('Section repliable')}
-      <details class="group rounded-md bg-bg p-3">
+      <details class="group rounded-md bg-app p-3">
         <summary class="flex cursor-pointer list-none items-baseline gap-3 [&::-webkit-details-marker]:hidden">
-          <b>Ce qui est dit</b><span class="min-w-0 grow truncate text-sm text-mut">Ma robe ?! Qui a fait ça ?</span><span class="text-sm text-acc group-open:hidden">Modifier</span>
+          <b>Ce qui est dit</b><span class="min-w-0 grow truncate text-sm text-fg-muted">Ma robe ?! Qui a fait ça ?</span><span class="text-sm text-link group-open:hidden">Modifier</span>
         </summary>
         <p class="mt-2 text-sm">Contenu déplié.</p>
       </details>
@@ -376,14 +381,14 @@ let scene = $state(2);
   <section class="{card} grid gap-4" aria-labelledby="kTik">
     <div class="flex items-baseline gap-3">
       <h2 id="kTik" class="grow text-lg font-semibold">Aperçu TikTok</h2>
-      <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-acc" bind:checked={safe} /> Zones recouvertes</label>
-      <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-acc" bind:checked={chromeOn} /> Interface</label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Zones recouvertes</label>
+      <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-link" bind:checked={chromeOn} /> Interface</label>
     </div>
     <div class="flex items-start gap-6">
       <PhonePreview subtitle="Ma robe ?! Qui a fait ça ?" caption="La Robe Volée : elle découvre qui a volé sa robe le jour J" {safe} chrome={chromeOn}>
-        <div class="size-full bg-linear-to-b from-acc to-sunk"></div>
+        <div class="size-full bg-linear-to-b from-link to-sunk"></div>
       </PhonePreview>
-      <div class="grid max-w-[60ch] gap-2 text-sm text-mut">
+      <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
         <p>{@render name('PhonePreview.svelte')} : écran de téléphone 9:16 avec la colonne d'actions, la légende et la barre de navigation. Les sous-titres reprennent la police, la taille et la marge du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
         <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil.</p>
         <p>Icônes génériques, ni logo ni nom de marque. Les zones rouges sont approximatives.</p>

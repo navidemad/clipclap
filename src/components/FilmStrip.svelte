@@ -56,7 +56,7 @@ function arrows(event: KeyboardEvent) {
         onclick={(e)=>{selected = shot.n; reveal(e.currentTarget)}}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
           {montage ? 'aspect-[9/16] justify-end' : 'h-28 justify-between p-1.5'}
-          {selected === shot.n ? 'ring-2 ring-acc ring-offset-2 ring-offset-card' : ''}">
+          {selected === shot.n ? 'ring-2 ring-link ring-offset-2 ring-offset-card' : ''}">
           {#if shot.image}
             <img src={shot.image} alt="" class="absolute inset-0 size-full object-cover object-top" />
           {:else if montage && shot.clip}
@@ -78,7 +78,7 @@ function arrows(event: KeyboardEvent) {
             </span>
           {/if}
         </span>
-        {#if shot.warning}<span class="rounded-md bg-run-soft px-2 py-1 text-xs font-semibold text-run">À vérifier</span>{/if}
+        {#if shot.warning}<span class="rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning">À vérifier</span>{/if}
         <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted [overflow-wrap:anywhere] {montage ? 'line-clamp-3' : 'line-clamp-2 rounded-sm bg-input px-2 py-1'}">{shot.line || 'Pas de réplique'}</span>
       </button>
     {/each}

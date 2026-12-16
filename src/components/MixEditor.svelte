@@ -62,18 +62,18 @@ async function save() {
 }
 </script>
 <button class="{btn} {btnSm}" aria-haspopup="dialog" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={open}>Musique et sous-titres</button>
-<dialog bind:this={dialog} aria-label="Musique et sous-titres" class="m-auto w-full max-w-[800px] rounded-card bg-panel p-6 text-ink backdrop:bg-black/60"
+<dialog bind:this={dialog} aria-label="Musique et sous-titres" class="m-auto w-full max-w-[800px] rounded-card bg-raised p-6 text-fg backdrop:bg-black/60"
   onclose={()=>{track=undefined;preview=''}} oncancel={e=>{if(busy)e.preventDefault()}}>
   <form class="grid grid-cols-[auto_1fr] items-center gap-6" onsubmit={e=>{e.preventDefault();save()}}>
     <PhonePreview width={250} mix={draft} subtitle="Tu croyais que j’allais abandonner ?">
       {#if production.urls['scene:1']}<img src={production.urls['scene:1']} alt="Première scène"/>
-      {:else}<div class="size-full bg-linear-to-b from-acc to-sunk"></div>{/if}
+      {:else}<div class="size-full bg-linear-to-b from-link to-sunk"></div>{/if}
     </PhonePreview>
     <div class="grid min-w-0 gap-4 text-sm">
       <h2 class="font-display text-lg font-bold">Musique et sous-titres</h2>
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
         <legend class="mb-1 font-semibold">Musique de fond</legend>
-        <label class="{btn} {btnSm} cursor-pointer focus-within:ring-2 focus-within:ring-acc">
+        <label class="{btn} {btnSm} cursor-pointer focus-within:ring-2 focus-within:ring-link">
           {draft.music?'Changer la musique':'Choisir une musique'} · MP3 ou WAV
           <input class="sr-only" type="file" accept=".mp3,.wav" onchange={e=>{choose(e.currentTarget.files?.[0]);e.currentTarget.value=''}}/>
         </label>
@@ -83,9 +83,9 @@ async function save() {
             {#if track && preview}<audio bind:this={player} src={preview} controls class="h-10 min-w-0 flex-1"></audio>{/if}
             <button type="button" class="{btnQuiet} {btnSm}" onclick={()=>{track=undefined;draft.music=undefined;error=''}}>Retirer la musique</button>
           </div>
-          <label class="flex gap-3">Volume <input type="range" min="0" max="100" class="grow accent-acc" bind:value={draft.volume}/>{draft.volume} %</label>
-          <label><input type="checkbox" class="accent-acc" bind:checked={draft.duck}/> Baisser la musique pendant les dialogues</label>
-          <label><input type="checkbox" class="accent-acc" bind:checked={draft.fade}/> Fondus au début et à la fin</label>
+          <label class="flex gap-3">Volume <input type="range" min="0" max="100" class="grow accent-link" bind:value={draft.volume}/>{draft.volume} %</label>
+          <label><input type="checkbox" class="accent-link" bind:checked={draft.duck}/> Baisser la musique pendant les dialogues</label>
+          <label><input type="checkbox" class="accent-link" bind:checked={draft.fade}/> Fondus au début et à la fin</label>
           <p class={hint}>Le morceau tourne en boucle. Écoute le mélange dans l’aperçu TikTok. FFmpeg ajuste le volume final selon le son des scènes.</p>
         {/if}
       </fieldset>
@@ -105,7 +105,7 @@ async function save() {
         </select></label>
       </fieldset>
       <p class={hint}>Le style s’applique si FFmpeg peut incruster le texte avec libass. Une piste séparée garde le style du lecteur.</p>
-      {#if error}<p role="alert" class="text-err">{error}</p>{/if}
+      {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
       <div class="flex justify-end gap-3">
         <button type="button" class={btnQuiet} disabled={busy} title={wait} onclick={()=>dialog.close()}>Annuler</button>
         <button type="submit" class={btnPri} disabled={busy} title={wait}>{busy?'Patiente…':'Enregistrer les réglages'}</button>

@@ -29,13 +29,13 @@ function taille(n: number) {
     </dl>
     <p class="text-xs text-fg-muted">Le cache du navigateur ({taille(disque.cache)}) peut se recréer. Garde tes originaux et sauvegarde tes projets avant de libérer de l’espace.</p>
   {:catch}
-    <p class="text-sm text-mut">Vérifie l’espace libre dans les réglages de ton ordinateur.</p>
+    <p class="text-sm text-fg-muted">Vérifie l’espace libre dans les réglages de ton ordinateur.</p>
   {/await}
   {#if bloques.length}
     <div class="grid justify-items-start gap-1">
       <p class="text-sm font-semibold">Productions à vérifier</p>
       {#each bloques as film (film.key)}
-        <button class="max-w-full truncate text-left text-sm text-acc hover:underline" onclick={()=>ouvrir(film.key)}>Ouvrir {film.title}</button>
+        <button class="max-w-full truncate text-left text-sm text-link hover:underline" onclick={()=>ouvrir(film.key)}>Ouvrir {film.title}</button>
       {/each}
     </div>
   {/if}
