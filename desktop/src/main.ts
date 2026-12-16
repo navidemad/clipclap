@@ -390,9 +390,11 @@ void app.whenReady().then(() => {
     void installerOutils();
     throw new Error(enErreur ? 'Outils indisponibles' : 'Outils en cours d’installation');
   };
+  // Deux ports peuvent se chevaucher. Sous Windows, un hôte retient son répertoire jusqu’à sa sortie.
+  let dossierLiaison: string | undefined;
   const liaisons = new Liaisons(() => {
     const chemins = executables();
-    const dossier = preparerLiaison({
+    dossierLiaison ??= preparerLiaison({
       source: sourceLiaison(),
       outils: outils.dossier,
       chemins,
@@ -401,7 +403,7 @@ void app.whenReady().then(() => {
       // En développement, les scripts changent sans que la version change.
       toujours: !app.isPackaged,
     });
-    return { node: chemins.node, dossier };
+    return { node: chemins.node, dossier: dossierLiaison };
   });
   const generations = new Generations(liaisons);
   const moteur = new Moteur(donnees, (t, signal) => generations.executer(t, signal));

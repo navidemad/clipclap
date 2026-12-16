@@ -3,7 +3,7 @@
 // Prérequis : comme studio.mjs. Avec STUDIO_OUTILS_REELS=<dossier assemblé par desktop/outils/assembler.ts>,
 // un dernier test lance le vrai hôte (scripts/acp) avec le vrai Codex.
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -206,7 +206,16 @@ test('un envoi d’image exige une tentative du bon film et ne peut pas être re
   const q = { agent: 'codex', id, text: 'Scène du film', images: [] };
   let { app, page } = await lancer(env);
   try {
-    assert.deepEqual((await echange(page, q)).recus, []);
+    const refuse = await echange(page, q);
+    assert.deepEqual(refuse.recus, []);
+    // Sous Windows, le premier hôte peut encore retenir son répertoire pendant que le second démarre.
+    const liaison = join(env.STUDIO_DONNEES, 'liaison');
+    const repere = join(
+      liaison,
+      readdirSync(liaison).find((nom) => nom.endsWith('-local')),
+      'encore-utilise',
+    );
+    writeFileSync(repere, '');
     await page.evaluate(
       (id) =>
         window.studio.projets.valider(
@@ -219,7 +228,9 @@ test('un envoi d’image exige une tentative du bon film et ne peut pas être re
         ),
       id,
     );
-    assert.deepEqual((await echange(page, q)).recus.at(-1), { done: true });
+    const reponse = await echange(page, q);
+    assert.ok(existsSync(repere), 'Le répertoire de travail du premier hôte doit rester disponible');
+    assert.deepEqual(reponse.recus.at(-1), { done: true }, reponse.rupture);
     assert.deepEqual((await echange(page, q)).recus, []);
   } finally {
     await app.close();
