@@ -126,6 +126,47 @@ test('fermer le port arrête l’hôte et l’agent qu’il a lancé', { skip: p
   }
 });
 
+// Une génération en cours : fermer la fenêtre demande d'abord (réponse simulée par STUDIO_FERMETURE).
+async function ouvrirBloque(reponse) {
+  rmSync(join(donnees, 'pids.json'), { force: true });
+  const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_FERMETURE: reponse });
+  await page.evaluate(
+    () =>
+      new Promise((ok) => {
+        const port = chrome.runtime.connectNative('fr.studio.acp');
+        port.onMessage.addListener((m) => m.started && ok());
+        port.postMessage({ agent: 'bloque' });
+      }),
+  );
+  return { app, page, ...JSON.parse(readFileSync(join(donnees, 'pids.json'), 'utf8')) };
+}
+
+test('fermer pendant une génération, puis « Attendre la fin » : l’app et l’hôte continuent', {
+  skip: process.platform === 'win32',
+}, async () => {
+  const { app, hote } = await ouvrirBloque('attendre');
+  try {
+    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
+    assert.ok(vivant(hote), 'L’hôte a été arrêté alors que l’utilisateur attend la fin');
+  } finally {
+    await app.evaluate(({ app }) => app.exit(0)).catch(() => {});
+  }
+});
+
+test('fermer pendant une génération, puis « Quitter quand même » : l’app se ferme et arrête l’hôte', {
+  skip: process.platform === 'win32',
+}, async () => {
+  const { app, hote, agent } = await ouvrirBloque('quitter');
+  const fermee = new Promise((ok) => app.process().once('exit', ok));
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+  await fermee;
+  const fin = Date.now() + 15000;
+  while ((vivant(hote) || vivant(agent)) && Date.now() < fin) await new Promise((r) => setTimeout(r, 100));
+  assert.ok(!vivant(hote) && !vivant(agent), 'L’hôte ou son agent tourne encore après la fermeture de l’app');
+});
+
 test('sans outils, la page apprend qu’ils s’installent au lieu d’une liaison indisponible', async () => {
   const { app, page } = await lancer({ STUDIO_OUTILS: join(donnees, 'absent') });
   try {

@@ -22,6 +22,7 @@ export interface Pont {
   };
   outils: { etat(): Promise<EtatOutils>; ecouter(f: (etat: EtatOutils) => void): () => void };
   comptes: { connecter(agent: AgentCompte): Promise<void> };
+  fermeture: { preparer(f: () => Promise<void>): void };
   stockage: {
     lire(cles?: unknown): Promise<Record<string, unknown>>;
     ecrire(objet: Record<string, unknown>): Promise<void>;
@@ -167,4 +168,4 @@ const pont = (globalThis as { studioBridge?: Pont }).studioBridge;
 if (pont) (globalThis as { chrome?: typeof chrome }).chrome = chromeDeBureau(pont, location.origin);
 
 /** Services propres à l'app de bureau (outils IA, connexion des comptes) ; absents ailleurs. */
-export const bureau = pont?.outils && pont.comptes ? { outils: pont.outils, comptes: pont.comptes } : undefined;
+export const bureau = pont?.outils && pont.comptes ? { outils: pont.outils, comptes: pont.comptes, fermeture: pont.fermeture } : undefined;

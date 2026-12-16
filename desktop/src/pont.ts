@@ -9,6 +9,16 @@ import type { Telechargements } from './telechargements.ts';
 
 export const ORIGINE = 'studio://app';
 
+// Avant de fermer, la page enregistre son journal et ses réglages, puis répond.
+let pageVidee: (() => void) | undefined;
+export function viderPage(fenetre: BrowserWindow) {
+  return new Promise<void>((ok) => {
+    pageVidee = ok;
+    if (fenetre.isDestroyed()) ok();
+    else fenetre.webContents.send('studio:fermeture');
+  });
+}
+
 export function appelValide(event: Pick<IpcMainInvokeEvent, 'sender' | 'senderFrame'>, fenetre: BrowserWindow | null) {
   const frame = event.senderFrame;
   if (!fenetre || fenetre.isDestroyed() || event.sender !== fenetre.webContents || !frame) return false;
@@ -60,6 +70,10 @@ export function brancherPont({
     if (contenu && !contenu.isDestroyed()) contenu.send('studio:outils', etat);
   });
   gerer('comptes:connecter', (agent) => connecter(agent));
+  gerer('fermeture:prete', () => {
+    pageVidee?.();
+    pageVidee = undefined;
+  });
   gerer('stockage:lire', (cles) => stockage.lire(cles));
   gerer('stockage:ecrire', (objet) => stockage.ecrire(objet));
   gerer('stockage:retirer', (cles) => stockage.retirer(cles));

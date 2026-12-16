@@ -188,6 +188,15 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - Hors paquet : `STUDIO_OUTILS` (dossier assemblé, rien n'est téléchargé) et `STUDIO_LIAISON` (scripts).
   `STUDIO_OUTILS_REELS=<dossier> node --test test/electron/liaison.mjs` lance le vrai hôte avec le vrai Codex.
 
+### Fermeture de l'app (vérifié le 16 décembre 2026)
+
+- Fermer la fenêtre pendant une génération (port de liaison ouvert) ou un enregistrement demande confirmation
+  (`desktop/src/fermeture.ts`). La page enregistre ensuite son journal (500 ms de délai) et ses réglages, 3 s au plus.
+- Le redémarrage proposé par la notification de mise à jour attend que plus rien ne soit en cours.
+- À la sortie, `will-quit` arrête les hôtes encore ouverts et force au bout de 3 s ceux qui ignorent SIGTERM :
+  sinon un hôte et son agent survivent à l'app. L'installation d'une mise à jour passe après.
+- Hors paquet, `STUDIO_FERMETURE=attendre|quitter` répond à la confirmation dans les tests.
+
 ## Ne pas toucher sans raison
 
 - `src/public/lib/` (transformers.js embarqué), `.wxt/`, `.output/`, `bun.lock` à la main.
