@@ -1,4 +1,4 @@
-# DESIGN.md — Studio local, « banc de montage »
+# DESIGN.md — Studio TikTok, « banc de montage »
 
 Référence visuelle du studio pour les humains et les agents. Les valeurs font foi dans
 `src/styles/theme.css` (jetons), `src/components/ui/` (primitives) et `src/components/ui.ts` (classes des champs) ; ce fichier dit
@@ -21,26 +21,26 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 
 | Jeton Tailwind | Valeur | Rôle |
 |---|---|---|
-| `app` | `#070B14` | fond de page |
-| `sunk` | `#070B14` | creux : zones de dépôt vides, pistes, code |
-| `input` | `#080D18` | fond des champs |
-| `surface` | `#0B1120` | barre latérale |
-| `card` | `#0E1422` | cartes |
-| `card-hover` | `#171F33` | carte survolée, choix courant |
-| `raised` | `#151C2E` | dialogues, panneaux au-dessus de la page |
+| `app` | `#0A0911` | fond de page (nuit prune) |
+| `sunk` | `#0A0911` | creux : zones de dépôt vides, pistes, code |
+| `input` | `#0D0B15` | fond des champs |
+| `surface` | `#110F1B` | barre latérale |
+| `card` | `#15121F` | cartes |
+| `card-hover` | `#1F1B2E` | carte survolée, choix courant |
+| `raised` | `#1B1728` | dialogues, panneaux au-dessus de la page |
 | `border-subtle` | `blanc à 8 %` | contour des cartes |
 | `border-strong` | `blanc à 14 %` | traits, contour des boutons secondaires et des champs |
-| `fg` | `#EEF3FF` | texte principal |
-| `fg-muted` | `#A1ACC8` | texte secondaire, aide, horodatage |
-| `fg-subtle` | `#98A4C4` | texte discret, repères |
-| `link` | `#5EEAF0` | liens, focus, « Modifier » (cyan) |
-| `accent` | `#A68CF5` | sélection (violet) |
-| `accent-hover` | `#B9A2FF` | sélection survolée |
-| `accent-soft` | `#211E39` | sélection douce : élément choisi, bulle de l’utilisateur |
-| `magenta` | `#E25BEE` | contour du style choisi, fin du dégradé |
-| `on-accent` | `#070B14` | texte sur accent, lien ou dégradé |
-| `disabled-bg` | `#1E2538` | fond inactif |
-| `disabled-fg` | `#98A4C4` | texte inactif |
+| `fg` | `#F4F1FF` | texte principal |
+| `fg-muted` | `#AEA8C7` | texte secondaire, aide, horodatage |
+| `fg-subtle` | `#A49EBF` | texte discret, repères |
+| `link` | `#B8A4FF` | liens, focus, « Modifier » (lilas) |
+| `accent` | `#9B82FF` | sélection (ultraviolet), début du dégradé et du logo |
+| `accent-hover` | `#B19DFF` | sélection survolée |
+| `accent-soft` | `#251E3E` | sélection douce : élément choisi, bulle de l’utilisateur |
+| `spark` | `#FF9E6B` | étincelle (pêche) : contour du style choisi, fin du dégradé et du logo |
+| `on-accent` | `#0A0911` | texte sur accent, lien ou dégradé |
+| `disabled-bg` | `#221E33` | fond inactif |
+| `disabled-fg` | `#A49EBF` | texte inactif |
 | `success` | `#22C55E` | prêt, enregistré |
 | `success-soft` | `#123528` | fond prêt |
 | `info` | `#38BDF8` | en cours : étiquette et bloc d’avancement |
@@ -65,7 +65,7 @@ Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème
 | Rôle | Police | Taille / graisse |
 |---|---|---|
 | Titre d'écran (h1) | Onest Variable | 32 px (`text-2xl`), 600, `tracking-tight` |
-| Titres de dialogue, nom « Studio » de la barre latérale | Unbounded Variable | 18 px (`text-lg`), 700 |
+| Titres de dialogue, nom « Studio TikTok » (`Brand.svelte`) | Unbounded Variable | 18 px (`text-lg`), 700 |
 | Titre de l'écran d'accueil (h2) | Onest Variable | 24 px (`text-xl`), 600 |
 | Titre de section (h2) | Onest Variable | 18 px (`text-lg`), 600 |
 | Corps | Onest Variable | 15 px (`text-sm` / `text-base`) |
@@ -105,14 +105,14 @@ Les éléments natifs liés à une valeur gardent leur balise et prennent une cl
 | `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed`, 40 px comme un bouton |
 
 Le fond de page utilise `app`. Les contrôles de `src/components/ui/` utilisent `card`, `input`, `fg` et leurs variantes.
-Les boutons principaux actifs utilisent `bg-drama` (cyan `link`, violet `accent`, puis `magenta`) avec le texte sombre `on-accent`. Les couleurs des commandes sont ajustées pour garder au moins 4,5:1, même au survol.
+Les boutons principaux actifs utilisent `bg-drama` (de l’ultraviolet `accent` à la pêche `spark`, interpolé en oklch) avec le texte sombre `on-accent`. Les couleurs des commandes sont ajustées pour garder au moins 4,5:1, même au survol.
 
 Autres motifs du studio :
 
 - **Miniature TikTok** — Dans Produire, un dialogue règle le titre, le badge facultatif, le moment et les planches de la prochaine image. Enregistrer ne déclenche aucune génération.
-- **Projet** — Miniature ou pictogramme, titre et état court. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
+- **Projet** — Miniature 9:16 ou pictogramme, titre et état court. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans la barre latérale sur fond `surface`, une ligne par service avec son état en clair. Le bouton de vérification tourne pendant le diagnostic.
+- **Comptes** — Dans la barre latérale, une carte `card` avec une ligne par service avec son état en clair. Le bouton de vérification tourne pendant le diagnostic.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Désactivé ou en cours d’envoi, il garde un fond transparent pour une action discrète. Sinon il utilise
@@ -122,7 +122,7 @@ Autres motifs du studio :
   et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. Les états viennent de `STATES`.
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
 - **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. Le Kit garde ses choix dans la page, indépendamment du brouillon.
-- **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le cyan `link` sur `bg-accent/15` pour rester lisible.
+- **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le lilas `link` sur `bg-accent/15` pour rester lisible.
 - **Pastille d'origine** : `rounded-full bg-success-soft text-success text-xs` (« Sous-titres TikTok », « Collée à la main »).
 - **Bloc d'avancement** — `<Notice tone="info">` : le titre et l’étape sont annoncés avec `role="status" aria-live="polite"`.
   Dans `WritingProgress`, le temps écoulé et le texte provisoire restent hors des annonces. Le bouton « Arrêter » reste visible.
@@ -178,7 +178,9 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « Kit UI » en bas de la barre latérale ouvre une fenêtre isolée pour préserver le projet en cours.
-- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), contenu à 40 px des bords, 1 180 px au plus.
+- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque, « Nouveau projet » et l’import,
+  « Mes projets » avec leur nombre, la carte des comptes, puis Réglages, Dépannage et Kit UI. Une ligne choisie (projet ou page)
+  prend `bg-accent/12` et un contour `accent/25`. Contenu à 40 px des bords, 1 180 px au plus.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (320 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte, 20 (`gap-5`) entre cartes.
@@ -193,7 +195,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-L’étape active porte `shadow-sm`, les dialogues `shadow-2xl`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus cyan
+L’étape active porte `shadow-sm`, les dialogues `shadow-2xl`, les messages éphémères et menus flottants `shadow-lg`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
@@ -290,3 +292,19 @@ Dans le bandeau d’avancement, « Créer le MP4 » devient l’action principal
 Pendant le rendu, afficher le pourcentage et l’étape dans le fond de progression avec « Arrêter le montage ».
 La carte « Dernier MP4 vérifié » reste disponible après une interruption. « Préparer le montage » garde
 les fichiers et les scripts de secours accessibles séparément.
+
+## 12. Marque
+
+- **Nom** : « Studio TikTok », écrit ainsi dans l’interface, les titres de fenêtre, les menus et les notifications.
+  Les identifiants techniques gardent « Studio local » (voir AGENTS.md, « Application de bureau »).
+- **Logo** : `src/public/logo.svg`, seule source du dessin. Un écran vertical 9:16 qui est aussi un personnage,
+  coiffé d’un clap de tournage, avec l’étincelle de l’IA en haut à droite : le format, les personnages, le tournage et l’IA.
+  Il ne reprend ni la note, ni le décalage cyan et rouge, ni les couleurs de la marque TikTok.
+- **Dans l’interface** : `Brand.svelte` (logo de 40 px et nom en Unbounded 18 px gras) en tête de la barre latérale.
+  Ailleurs, le logo seul en `<img src="/logo.svg" alt="">`. Le logo reste au moins à 16 px et ne se déforme pas.
+- **Icônes** : `desktop/ressources/icon.svg` pose le logo sur un carré arrondi nuit prune, avec la marge des icônes macOS
+  (`icon.png`, 1 024 px). `src/public/icon16.png`, `icon48.png` et `icon128.png` (barre des menus, notifications)
+  sont le logo seul. Les PNG se régénèrent avec `rsvg-convert`.
+- **Couleurs de marque** : nuit prune (`app`) pour le fond, ultraviolet (`accent`) et pêche (`spark`) pour le dégradé du logo
+  et de l’action principale. `test/marque.test.js` vérifie que le logo garde les couleurs du thème.
+

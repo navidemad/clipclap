@@ -6,6 +6,7 @@ import { draft } from '@/lib/draft.svelte';
 import { type Project, production, projects } from '@/lib/production.svelte';
 import { writerName } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
+import Brand from './Brand.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import { field } from './ui';
 import Button from './ui/Button.svelte';
@@ -78,14 +79,9 @@ async function submit(e: SubmitEvent) {
 }
 </script>
 
-<aside aria-label="Projets, comptes et réglages" class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border-subtle bg-surface px-4 py-5">
-  <div class="flex items-center gap-2.5 px-2 py-1">
-    <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"
-      ><rect x="8" y="3" width="12" height="22" rx="2.5"></rect><path d="M12.5 11l4 3-4 3z" fill="currentColor" stroke="none"></path></svg
-    >
-    <span class="font-display text-lg font-bold">Studio</span>
-  </div>
-  <div class="grid gap-2">
+<aside aria-label="Projets, comptes et réglages" class="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r border-border-subtle bg-surface px-3 pt-4 pb-3">
+  <div class="px-1.5"><Brand /></div>
+  <div class="grid gap-1">
     <Button disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours.' : undefined} onclick={onnew}>
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3v10M3 8h10"></path></svg>
       Nouveau projet
@@ -95,8 +91,10 @@ async function submit(e: SubmitEvent) {
       Importer un package
     </Button>
   </div>
-  <nav aria-label="Projets" class="grid min-h-28 flex-1 auto-rows-min grid-cols-1 gap-1 overflow-y-auto p-1.5">
-    <p class="mb-1 ml-2 text-xs font-semibold text-fg-muted">Mes projets</p>
+  <nav aria-label="Projets" class="flex min-h-28 flex-1 flex-col gap-1 overflow-y-auto border-t border-border-subtle pt-3">
+    <p class="mb-1 flex items-baseline justify-between px-2 text-xs font-semibold text-fg-muted">
+      Mes projets{#if projects.list.length}<span class="font-normal tabular-nums">{projects.list.length}</span>{/if}
+    </p>
     {#each projects.list as p (p.key)}
       {@const loaded = p.key === `pkg:${production.pkg?.id}`}
       <ProjectRow project={p} number={numbers.get(p.key)} active={p.key === current}
@@ -104,7 +102,7 @@ async function submit(e: SubmitEvent) {
         preview={loaded ? (production.ready.mini ? production.urls.mini : null) : undefined}
         busy={draft.busy || !!production.statutTravail(p.key) || (loaded && production.running)} onopen={() => onopen(p.key)} onaction={(action) => edit(p,action)} />
     {:else}
-      <p class="ml-2 text-xs text-fg-muted">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
+      <p class="px-2 text-xs text-fg-muted">Tes projets s’enregistrent ici, sur cet ordinateur.</p>
     {/each}
   </nav>
   <Accounts conn={production.conn} oncheck={() => production.checkConnections()} />
@@ -114,8 +112,8 @@ async function submit(e: SubmitEvent) {
         type="button"
         onclick={() => onnav(v as View)}
         aria-current={view === v ? 'page' : undefined}
-        class="flex items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-sunk {view === v ? 'bg-accent-soft font-semibold' : ''}">
-        <svg aria-hidden="true" class="text-fg-muted" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        class="flex items-center gap-3 rounded-control border px-2 py-2 text-left {view === v ? 'border-accent/25 bg-accent/12 font-semibold' : 'border-transparent hover:bg-card-hover'}">
+        <svg aria-hidden="true" class={view === v ? 'text-link' : 'text-fg-muted'} width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
           {#if v === 'settings'}<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>
           {:else}<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.1"/>{/if}
         </svg>
@@ -123,7 +121,7 @@ async function submit(e: SubmitEvent) {
       >
     {/each}
     <a href="/kit.html" target="_blank" rel="noopener noreferrer" title="Ouvrir le Kit UI dans un nouvel onglet"
-      class="flex items-center gap-3 rounded-md px-2 py-2.5 hover:bg-sunk">
+      class="flex items-center gap-3 rounded-control border border-transparent px-2 py-2 hover:bg-card-hover">
       <PanelsTopLeft size={19} strokeWidth={1.8} class="text-fg-muted" aria-hidden="true" />
       Kit UI
       <ArrowUpRight size={16} class="ml-auto text-fg-muted" aria-hidden="true" />

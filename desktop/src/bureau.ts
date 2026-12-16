@@ -51,7 +51,7 @@ export class Bureau {
     this.actualiser();
     if (!app.isPackaged || this.fenetre()?.isFocused() || !Notification.isSupported()) return;
     try {
-      const n = new Notification({ title: 'Studio local', body: texte });
+      const n = new Notification({ title: 'Studio TikTok', body: texte });
       n.once('click', () => this.ouvrir(cle));
       n.show();
     } catch {
@@ -104,7 +104,7 @@ export class Bureau {
       items.push({ label: dernier.texte, click: () => this.ouvrir(dernier.cle) });
     }
     items.push({ type: 'separator' }, { label: 'Quitter le Studio', click: () => app.quit() });
-    this.icone.setToolTip(['Studio local', ...[...this.actifs.values()].map((s) => s.texte)].join(' · ').slice(0, 120));
+    this.icone.setToolTip(['Studio TikTok', ...[...this.actifs.values()].map((s) => s.texte)].join(' · ').slice(0, 120));
     this.icone.setContextMenu(Menu.buildFromTemplate(items));
   }
 }

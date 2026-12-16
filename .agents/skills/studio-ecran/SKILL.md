@@ -1,6 +1,6 @@
 ---
 name: studio-ecran
-description: Ajouter ou modifier un écran, un composant, un dialogue ou un texte de l'interface du Studio local (Svelte 5, Tailwind v4, thème « banc de montage »). À utiliser dès qu'un fichier de src/components/ ou src/styles/theme.css change, ou qu'un libellé visible par l'utilisateur est écrit.
+description: Ajouter ou modifier un écran, un composant, un dialogue ou un texte de l'interface du Studio TikTok (Svelte 5, Tailwind v4, thème « banc de montage »). À utiliser dès qu'un fichier de src/components/ ou src/styles/theme.css change, ou qu'un libellé visible par l'utilisateur est écrit.
 ---
 
 # Écran ou composant du studio

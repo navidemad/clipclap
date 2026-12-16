@@ -20,6 +20,7 @@ import { STATES, type StateKey } from '@/lib/states';
 import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
+import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 /* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
    les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
@@ -57,7 +58,7 @@ const COLORS: [string, string][] = [
   ['accent', 'sélection'],
   ['accent-hover', 'sélection survolée'],
   ['accent-soft', 'sélection douce'],
-  ['magenta', 'contour du style'],
+  ['spark', 'étincelle, contour du style'],
   ['on-accent', 'texte sur accent'],
   ['disabled-bg', 'fond inactif'],
   ['disabled-fg', 'texte inactif'],
@@ -119,6 +120,17 @@ let scene = $state(2);
     {@render motif('Miniature TikTok')}
     <ThumbnailEditor initial={{title:'La robe volée', part:'', moment:'Maëlle découvre le cintre vide.', refs:['char:MAELLE']}}
       sheets={[{out:'char:MAELLE',name:'Maëlle'},{out:'char:INES',name:'Inès'}]} onsave={async()=>true} />
+  </section>
+
+  <section class="{card} grid gap-4" aria-labelledby="kBrand">
+    <h2 id="kBrand" class="text-lg font-semibold">Marque</h2>
+    <div class="flex flex-wrap items-end gap-10">
+      <Brand />
+      {#each [64, 32, 16] as s (s)}
+        <span class="grid justify-items-center gap-1 text-xs text-fg-muted"><img src="/logo.svg" alt="" width={s} height={s} />{s} px</span>
+      {/each}
+    </div>
+    <p class="text-sm text-fg-muted">Un écran vertical qui est aussi un personnage, coiffé d’un clap, avec l’étincelle de l’IA. Dégradé ultraviolet → pêche, comme l’action principale.</p>
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="kColors">

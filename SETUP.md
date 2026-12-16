@@ -1,4 +1,4 @@
-# Bien démarrer avec Studio local
+# Bien démarrer avec Studio TikTok
 
 ## Installer l’application
 

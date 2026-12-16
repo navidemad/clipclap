@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Studio TikTok</title>
+  <!-- Marque du studio (DESIGN.md, section 12) : un écran vertical 9:16 qui est aussi un personnage,
+       coiffé d'un clap de tournage, avec l'étincelle de l'IA. Dégradé de l'ultraviolet (`accent`)
+       à la pêche (`spark`), traits en nuit (`app`) : test/marque.test.js vérifie ces couleurs. -->
+  <defs>
+    <linearGradient id="peau" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#9b82ff"/>
+      <stop offset="0.55" stop-color="#e86fd0"/>
+      <stop offset="1" stop-color="#ff9e6b"/>
+    </linearGradient>
+    <clipPath id="tete"><rect x="13" y="8" width="34" height="50" rx="11"/></clipPath>
+  </defs>
+  <rect x="13" y="8" width="34" height="50" rx="11" fill="url(#peau)"/>
+  <g clip-path="url(#tete)">
+    <rect x="13" y="8" width="34" height="11" fill="#f4f1ff"/>
+    <path d="M13 19l5.5-11h5L18 19zM24 19l5.5-11h5L29 19zM35 19l5.5-11h5L40 19z" fill="#0a0911"/>
+    <rect x="13" y="19" width="34" height="1.6" fill="#0a0911"/>
+  </g>
+  <rect x="21" y="26" width="6.5" height="10" rx="3.25" fill="#0a0911"/>
+  <rect x="32.5" y="26" width="6.5" height="10" rx="3.25" fill="#0a0911"/>
+  <circle cx="25.9" cy="28.2" r="1.6" fill="#f4f1ff"/>
+  <circle cx="37.4" cy="28.2" r="1.6" fill="#f4f1ff"/>
+  <path d="M24.5 44q5.5 4.5 11 0" fill="none" stroke="#0a0911" stroke-width="3" stroke-linecap="round"/>
+  <path d="M51 1c.9 5.6 2.4 7.1 8 8-5.6.9-7.1 2.4-8 8-.9-5.6-2.4-7.1-8-8 5.6-.9 7.1-2.4 8-8z" fill="#ffc9a6" stroke="#0a0911" stroke-width="2.5" paint-order="stroke"/>
+</svg>

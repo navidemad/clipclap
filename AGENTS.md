@@ -1,4 +1,4 @@
-# AGENTS.md — Studio local
+# AGENTS.md — Studio TikTok
 
 Consignes pour tout agent de code (Claude Code, Codex…) qui travaille dans ce dépôt.
 `CLAUDE.md` est un lien symbolique vers ce fichier, et `.claude/skills` pointe sur `.agents/skills` :
@@ -8,7 +8,7 @@ L’introduction du README présente le studio aux utilisateurs et `SETUP.md` le
 
 ## Projet
 
-Application de bureau « Studio local » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
+Application de bureau « Studio TikTok » (Electron, Mac et Windows) : elle aide un créateur, non développeur,
 à refaire une vidéo TikTok virale avec des personnages IA (fruits, parfums, objets humanoïdes…).
 Vite construit le Studio, le Kit, l’atelier de production et la transcription dans `.output/studio`. Electron les sert depuis
 `desktop/` sous `studio://app`. L'ancienne extension reste figée dans le dépôt privé d'origine : on ne la maintient plus ici.
@@ -169,6 +169,10 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - Déclarer toute commande de `window.studio` dans `src/lib/platform/contrat.ts`, valider ses arguments côté bureau et tester le refus.
 - Le dossier de données s'appelle `Studio local app` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows) :
   `Studio local` appartient à l'installateur de l'extension (liaison ACP, programme de mise à jour).
+- Vérifié le 16 décembre 2026, la marque affichée est « Studio TikTok » (DESIGN.md, section 12), mais le paquet garde
+  « Studio local » : `productName`, `appId`, nom du `.app` et de l’exécutable, noms des fichiers de release, dossier de données
+  et extension `.studio-local`. `preparerMac` refuse une archive dont le `.app` change de nom : renommer le paquet demande
+  d’abord une version dont l’installateur accepte les deux noms. `test/marque.test.js` garde ces identifiants.
 
 ### Migration des projets (vérifié le 16 décembre 2026)
 

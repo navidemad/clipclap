@@ -1,4 +1,4 @@
-// Coquille Electron du Studio local : sert la page du studio sous studio://app et lui donne un pont restreint.
+// Coquille Electron du Studio TikTok : sert la page du studio sous studio://app et lui donne un pont restreint.
 // Vite construit les deux pages. Seule la fenêtre principale reçoit le pont.
 import { createReadStream, existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
@@ -51,6 +51,7 @@ const PAGE = `${ORIGINE}/studio.html`;
 
 // « Studio local » est déjà pris par l'installateur de l'extension (liaison ACP, programme de mise à jour) :
 // l'app range ses projets à part. Sous Windows, dans LOCALAPPDATA, car les vidéos ne doivent pas suivre un profil itinérant.
+// Le dossier garde ce nom depuis le passage à « Studio TikTok » : le renommer ferait perdre les projets enregistrés.
 if (!app.commandLine.hasSwitch('user-data-dir')) {
   const base = process.platform === 'win32' && process.env.LOCALAPPDATA ? process.env.LOCALAPPDATA : app.getPath('appData');
   app.setPath('userData', join(base, 'Studio local app'));
@@ -203,7 +204,7 @@ function ouvrirKit(parent: BrowserWindow) {
     height: 1000,
     minWidth: 1180,
     minHeight: 700,
-    backgroundColor: '#070b14',
+    backgroundColor: '#0a0911',
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
   });
   kit.once('closed', () => {
@@ -259,18 +260,21 @@ function zoomClavier(w: BrowserWindow) {
 
 function menu() {
   if (process.platform !== 'darwin') return Menu.setApplicationMenu(null);
+  // Le paquet s'appelle encore « Studio local » (nom du bundle, attendu par la mise à jour) : le panneau
+  // « À propos » affiche le nom de la marque.
+  app.setAboutPanelOptions({ applicationName: 'Studio TikTok' });
   // Sous Mac, copier, coller et annuler passent par le menu : sans lui, ⌘C et ⌘V ne font rien.
   const modele: MenuItemConstructorOptions[] = [
     {
-      label: 'Studio local',
+      label: 'Studio TikTok',
       submenu: [
-        { role: 'about', label: 'À propos du Studio local' },
+        { role: 'about', label: 'À propos du Studio TikTok' },
         { type: 'separator' },
-        { role: 'hide', label: 'Masquer le Studio local' },
+        { role: 'hide', label: 'Masquer le Studio TikTok' },
         { role: 'hideOthers', label: 'Masquer les autres' },
         { role: 'unhide', label: 'Tout afficher' },
         { type: 'separator' },
-        { role: 'quit', label: 'Quitter le Studio local' },
+        { role: 'quit', label: 'Quitter le Studio TikTok' },
       ],
     },
     {
@@ -312,8 +316,8 @@ function ouvrir() {
     height: 1000,
     minWidth: 1180,
     minHeight: 700,
-    title: 'Studio local',
-    backgroundColor: '#070b14',
+    title: 'Studio TikTok',
+    backgroundColor: '#0a0911',
     show: false,
     webPreferences: {
       preload: join(ici, 'preload.cjs'),
@@ -399,7 +403,7 @@ function surveillerMisesAJour(donnees: string): () => void {
       prete = { version: trouvee.version, chemin: trouvee.chemin, nouvelle };
       log.info(`Mise à jour ${trouvee.version} prête`);
       const avis = new Notification({
-        title: `Studio local ${trouvee.version} est prêt`,
+        title: `Studio TikTok ${trouvee.version} est prêt`,
         body: 'Il s’installera quand tu fermeras le Studio. Clique ici pour redémarrer maintenant.',
       });
       avis.on('click', () => {

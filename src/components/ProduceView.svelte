@@ -131,14 +131,14 @@ const problems = $derived(
 $effect(() => {
   const t = P?.title || '';
   document.title = !t
-    ? 'Studio local'
+    ? 'Studio TikTok'
     : problems.length && !production.running
       ? `À régler · ${t}`
       : production.running
         ? `En cours · ${t}`
         : t;
   return () => {
-    document.title = 'Studio local';
+    document.title = 'Studio TikTok';
   };
 });
 function show(j: Job) {
