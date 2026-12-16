@@ -12,7 +12,7 @@ et données synthétiques. Conserver les preuves de chaque étape, le commit tes
    Pendant ce parcours, changer de film, détruire la fenêtre, couper le moteur puis récupérer un résultat.
    Comparer les compteurs d’envois par tentative et vérifier l’absence de commande en double.
 3. Monter, regarder le MP4, sauvegarder, restaurer sur un profil vide et comparer contenus et durées.
-   Vérifier sur Mac arm64 et Windows x64. Consigner séparément les résultats sur Mac Intel.
+   Vérifier sur Mac arm64 et Windows x64.
 
 **Expériences bornées.** Évaluer [`protocol.registerSource`](https://github.com/electron/electron/blob/v46.0.0-beta.4/docs/api/protocol.md)
 sur les seuls fichiers embarqués. Mesurer le démarrage et vérifier CSP, origine, chemins refusés, types WASM et ressources absentes.

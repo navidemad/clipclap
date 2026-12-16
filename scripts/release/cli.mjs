@@ -23,9 +23,10 @@ if (command === 'publish') {
   const app = release(`coquille-v${state.channel}`);
   if (!app || app.draft) throw new Error('Release du canal absente.');
   signed(app, 'coquille', state.channel, 'canal-coquille');
-  for (const name of [...macNames(state.channel), exeName(state.channel)]) asset(app, name);
+  const packages = [...macNames(state.channel), exeName(state.channel)];
+  for (const name of packages) asset(app, name);
   const latest = api('releases/latest').tag_name;
-  console.log(`Cinq paquets disponibles · dernière release GitHub ${latest}`);
+  console.log(`${packages.length} paquets vérifiés · dernière release GitHub ${latest}`);
   if (latest !== app.tag_name) throw new Error('Le canal et la dernière release diffèrent.');
   if (state.pending) {
     const run = api('actions/workflows/publier.yml/runs?per_page=5').workflow_runs.find((r) => r.display_title.endsWith(state.pending));

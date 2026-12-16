@@ -65,17 +65,17 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
   Vérifie la PR fusionnée et la réussite du workflow CI sur son commit de fusion. Aucune clé privée en local.
 - Lance `bun run release publish` depuis le dépôt officiel. Le script utilise le commit complet de la fusion
   pour les tests, les paquets, les tags et les notes. Ne déplace pas le tag et ne substitue pas la tête de main.
-- Quand le lot d’outils signé existe, il est réutilisé. Sinon la commande demande les trois compilations FFmpeg
+- Quand le lot d’outils signé existe, il est réutilisé. Sinon la commande demande les deux compilations FFmpeg
   à `desktop.yml` en mode `video_seule`, puis assemble les outils localement. Pour éviter cette compilation distante,
-  `STUDIO_VIDEO` peut pointer sur les trois dossiers locaux de la recette contrôlée du même commit
-  (`darwin-arm64`, `darwin-x64`, `win32-x64`). Les sources de lecture sont rassemblées sur le Mac.
-- Le Mac teste sa mise à jour et construit les ZIP et DMG arm64 et Intel. Il prépare les brouillons GitHub.
+  `STUDIO_VIDEO` peut pointer sur les deux dossiers locaux de la recette contrôlée du même commit
+  (`darwin-arm64`, `win32-x64`). Les sources de lecture sont rassemblées sur le Mac.
+- Le Mac teste sa mise à jour et construit le ZIP et le DMG pour Apple Silicon. Il prépare les brouillons GitHub.
   Le script suit `publier.yml`, qui teste et construit Windows, vérifie les empreintes, signe dans Actions
   puis publie les outils, l’application et enfin l’index. Ne lance pas ce workflow directement.
 - Après une interruption, vérifie le run et `bun run release status`. Pour reprendre une publication demandée
   après échec, relance `publish`. Le dossier `~/Library/Caches/studio-release/<commit>` conserve le lot Mac
   jusqu’à la confirmation du canal. En cas d’écart d’empreinte, arrête et compare les fichiers.
-- Après publication, vérifie les cinq paquets, les deux archives de sources dans leurs releases respectives,
+- Après publication, vérifie les trois paquets (ZIP et DMG arm64, EXE Windows x64), les deux archives de sources dans leurs releases respectives,
   le changelog et le canal signé avec `bun run release status` et `gh release view`.
 
 `releases/latest` doit désigner la coquille la plus récente : le README y envoie pour l'installation.

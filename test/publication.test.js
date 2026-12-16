@@ -41,7 +41,8 @@ test('un main plus récent ou une PR ordinaire verte ne donne pas le droit de pu
 
 const file = (name) => ({ name, state: 'uploaded', size: 10, digest: `sha256:${sha}` });
 
-test('la reprise Windows est liée au commit, aux quatre paquets Mac et aux sources des deux FFmpeg', () => {
+test('la reprise Windows est liée au commit, aux deux paquets Mac et aux sources des deux FFmpeg', () => {
+  expect(macNames(version)).toEqual(['Studio-local-0.10.0-mac-arm64.zip', 'Studio-local-0.10.0-mac-arm64.dmg']);
   const plan = { sha, mac: [...macNames(version), sourceName('.')], tools: ['lot.tgz', montage], appTag: 'app', toolsTag: 'tools' };
   const expected = proof(plan, () => `sha256:${sha}`);
   const app = { target_commitish: sha, draft: true, assets: plan.mac.map(file) };
@@ -65,14 +66,14 @@ test('la reprise Windows est liée au commit, aux quatre paquets Mac et aux sour
 test('un index signé ne suffit pas si l’installateur Windows a été remplacé après l’envoi', () => {
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
   keys.essai = publicKey.export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64');
-  const targets = ['darwin-arm64', 'darwin-x64', 'win32-x64'];
+  const targets = ['darwin-arm64', 'win32-x64'];
   const fichiers = Object.fromEntries(targets.map((nom) => [nom, { nom, taille: 10, sha256: sha }]));
   gh.mockReturnValue(
     signerIndex({ format: 1, canal: 'coquille', version, publie: new Date().toISOString(), fichiers }, privateKey, 'essai'),
   );
   const entry = { assets: targets.map(file) };
   expect(() => signed(entry, 'coquille', version)).not.toThrow();
-  entry.assets[2].digest = `sha256:${other}`;
+  entry.assets[1].digest = `sha256:${other}`;
   expect(() => signed(entry, 'coquille', version)).toThrow('win32-x64');
 });
 

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { CLES } from './src/cles.ts';
 import { type Fichier, signerIndex, verifierIndex } from './src/index-signe.ts';
-import { CIBLES } from './src/outils-recette.ts';
+import { CIBLES, type Cible } from './src/outils-recette.ts';
 
 const [canal, dossier, version, idCle = 'principale'] = process.argv.slice(2);
 if (!['coquille', 'outils'].includes(canal) || !dossier || !version)
@@ -21,11 +21,10 @@ if (!cle) throw new Error('STUDIO_UPDATE_KEY manquant');
 // et une archive d'outils par plateforme.
 const attendus: Record<string, string> =
   canal === 'coquille'
-    ? {
+    ? ({
         'darwin-arm64': `Studio-local-${version}-mac-arm64.zip`,
-        'darwin-x64': `Studio-local-${version}-mac-x64.zip`,
         'win32-x64': `Studio-local-${version}-windows-x64.exe`,
-      }
+      } satisfies Record<Cible, string>)
     : Object.fromEntries(CIBLES.map((cible) => [cible, `outils-${version}-${cible}.tar.gz`]));
 
 async function empreinte(chemin: string) {

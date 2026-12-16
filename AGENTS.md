@@ -210,12 +210,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
   (des liens, que le tar de Windows refuse). Ils sont distribués dans la release `outils-<empreinte>`
   avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
-  darwin-x64 n'est démarré nulle part.
-- L'empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `VIDEO`, `scripts/acp/package.json` et `bun.lock`.
-  Vérifié le 16 décembre 2026, la recette 2 de la 0.9.3 conserve les anciennes valeurs de `VIDEO` comme entrée
-  de hachage uniquement. Les programmes sont compilés depuis `desktop/outils/video/sources.txt` par `construire.sh`.
-  Au prochain changement, monter `RECETTE` et remplacer `VIDEO` par l’empreinte des fichiers de construction.
-  Vérifié le 16 décembre 2026, laisser les deux fichiers ACP en LF dans `.gitattributes`. Avec CRLF l’empreinte
+  Les seules cibles de l’application et des outils sont `darwin-arm64` et `win32-x64`.
+- Depuis la recette 3, l’empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `CIBLES`, les fichiers
+  `package.json` et `bun.lock` de `scripts/acp` ainsi que `construire.sh`, `sources.txt`, `NOTICE.txt` et
+  `unicode.txt` de `desktop/outils/video`. Monter `RECETTE` si l’assemblage change sans modifier ces fichiers.
+  Vérifié le 16 décembre 2026, garder ces fichiers en LF dans `.gitattributes`. Avec CRLF l’empreinte
   Windows diffère du lot Linux. Un essai avec des outils assemblés sur la machine cible masque cette panne.
   Sous Windows, Meson a besoin de windres et libvpx de CROSS et LD pour utiliser MinGW jusqu’à la liaison.
 - Pour chaque changement d’Electron, mettre à jour `desktop/outils/sources-electron.sh` et `FFmpeg.txt` ensemble.

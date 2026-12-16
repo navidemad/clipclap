@@ -57,7 +57,7 @@ function finish(plan, expected, dir) {
     const notes = join(dir, 'notes.md');
     writeFileSync(
       notes,
-      `${plan.text}\n\nMac • Ouvre le DMG arm64 (Apple Silicon) ou x64 (Intel).\nWindows • Lance le fichier EXE.\nUne app installée se met à jour seule.\n\nLe Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Pour la lecture, Electron charge une bibliothèque sous LGPL 2.1 ou ultérieure. Les sources et le correctif sont dans ${sourceName('.')}, les avis dans contenu/licences. Pour le montage, FFmpeg et ffprobe 8.1.4 sont des programmes distincts sous GPL 3 ou ultérieure. [Sources et licences des outils](https://github.com/${repo}/releases/tag/${plan.toolsTag})\n`,
+      `${plan.text}\n\nMac • Ouvre le DMG arm64 sur ton Mac Apple Silicon.\nWindows • Lance le fichier EXE.\nUne app installée se met à jour seule.\n\nLe Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Pour la lecture, Electron charge une bibliothèque sous LGPL 2.1 ou ultérieure. Les sources et le correctif sont dans ${sourceName('.')}, les avis dans contenu/licences. Pour le montage, FFmpeg et ffprobe 8.1.4 sont des programmes distincts sous GPL 3 ou ultérieure. [Sources et licences des outils](https://github.com/${repo}/releases/tag/${plan.toolsTag})\n`,
     );
     gh('release', 'edit', plan.appTag, '--notes-file', notes, '--draft=false', '--latest');
   } else download(dir, app, 'coquille.json');

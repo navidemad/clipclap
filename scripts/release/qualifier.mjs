@@ -7,8 +7,7 @@ export const montage = 'sources-ffmpeg-montage-8.1.4.tar.gz';
 export const sourceName = (dir) =>
   `sources-ffmpeg-electron-${JSON.parse(readFileSync(join(dir, 'desktop/package.json'), 'utf8')).devDependencies.electron}.tar.gz`;
 export const toolName = (id, target) => `outils-${id}-${target}.tar.gz`;
-export const macNames = (version) =>
-  ['arm64', 'x64'].flatMap((arch) => ['zip', 'dmg'].map((ext) => `Studio-local-${version}-mac-${arch}.${ext}`));
+export const macNames = (version) => ['zip', 'dmg'].map((ext) => `Studio-local-${version}-mac-arm64.${ext}`);
 export const exeName = (version) => `Studio-local-${version}-windows-x64.exe`;
 
 function run(cwd, args, extra = {}) {
@@ -30,7 +29,6 @@ export function archiveSources(video, output) {
     'licences',
     '-C',
     video,
-    ...config.map((f) => `darwin-x64/sources/${f}`),
     ...[...config, 'ffmpeg-dll.txt', 'ffprobe-dll.txt'].map((f) => `win32-x64/sources/${f}`),
   ]);
   run(video, ['tar', 'tzf', join(output, montage), 'sources/ffmpeg.tar.xz', 'licences/COPYING.GPLv3', 'sources/construire.sh']);
@@ -59,12 +57,10 @@ function notices(dir, output, tar) {
 }
 
 export function verifyNotices(desktop, expected, mac) {
-  const resources = mac ? ['mac', 'mac-arm64'].map((d) => `${d}/Studio local.app/Contents/Resources`) : ['win-unpacked/resources'];
-  for (const path of resources) {
-    for (const name of ['FFmpeg.txt', 'COPYING.LGPLv2.1', 'CREDITS.chromium', 'LICENSES.chromium.txt', 'Electron.txt']) {
-      const notice = readFileSync(join(desktop, 'paquets', path, 'contenu/licences', name));
-      if (!notice.length || !notice.equals(readFileSync(join(expected, name)))) throw new Error(`Avis différent : ${name}`);
-    }
+  const path = mac ? 'mac-arm64/Studio local.app/Contents/Resources' : 'win-unpacked/resources';
+  for (const name of ['FFmpeg.txt', 'COPYING.LGPLv2.1', 'CREDITS.chromium', 'LICENSES.chromium.txt', 'Electron.txt']) {
+    const notice = readFileSync(join(desktop, 'paquets', path, 'contenu/licences', name));
+    if (!notice.length || !notice.equals(readFileSync(join(expected, name)))) throw new Error(`Avis différent : ${name}`);
   }
 }
 
@@ -100,7 +96,7 @@ export function packageApp(dir, output, version, tar) {
   const desktop = join(dir, 'desktop');
   const mac = process.platform === 'darwin';
   const licenses = notices(dir, output, tar);
-  const targets = mac ? ['--mac', 'zip', 'dmg', '--arm64', '--x64'] : ['--win', 'nsis', '--x64'];
+  const targets = mac ? ['--mac', 'zip', 'dmg', '--arm64'] : ['--win', 'nsis', '--x64'];
   run(desktop, ['bun', 'run', 'electron-builder', ...targets, '--publish', 'never']);
   verifyNotices(desktop, licenses, mac);
   for (const name of mac ? macNames(version) : [exeName(version)]) copyFileSync(join(desktop, 'paquets', name), join(output, name));

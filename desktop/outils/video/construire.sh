@@ -3,7 +3,7 @@
 # Sur un Mac Apple Silicon (Xcode, pkg-config, nasm) ou Ubuntu (Windows via MinGW).
 # Voir NOTICE.txt. Relancer depuis le dossier sources livré pour compiler sans réseau.
 set -euo pipefail
-cible=${1:?darwin-arm64, darwin-x64 ou win32-x64}
+cible=${1:?darwin-arm64 ou win32-x64}
 ici=$(cd "$(dirname "$0")" && pwd)
 mkdir "${2:?dossier de sortie neuf}"
 dest=$(cd "$2" && pwd)
@@ -48,9 +48,8 @@ export PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
 export LC_ALL=C
 exe=
 case "$cible" in
-  darwin-arm64|darwin-x64)
+  darwin-arm64)
     cpu=arm64
-    if [[ $cible == darwin-x64 ]]; then cpu=x86_64; fi
     system=darwin
     export MACOSX_DEPLOYMENT_TARGET=12.0
     export CC=clang CXX=clang++ AR=ar CFLAGS="-arch $cpu" CXXFLAGS="-arch $cpu" LDFLAGS="-arch $cpu"

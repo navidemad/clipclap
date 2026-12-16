@@ -22,7 +22,7 @@ import { estAgent, scriptConnexion } from '../desktop/src/comptes.ts';
 import { signerIndex, verifierIndex } from '../desktop/src/index-signe.ts';
 import { Decodeur, Liaisons, preparerLiaison, RUPTURES, trame } from '../desktop/src/liaison.ts';
 import { lireManifeste, Outils, urlOutils } from '../desktop/src/outils.ts';
-import { CIBLES, cheminsOutils, empreinteOutils } from '../desktop/src/outils-recette.ts';
+import { CIBLES, cheminsOutils, empreinteOutils, estCible } from '../desktop/src/outils-recette.ts';
 
 const dossiers = [];
 function dossier() {
@@ -109,6 +109,11 @@ describe('connexion des comptes', () => {
 });
 
 describe('outils', () => {
+  test('ne plus assembler ni attendre un lot Intel lors de la publication des outils', () => {
+    expect(CIBLES).toEqual(['darwin-arm64', 'win32-x64']);
+    expect(estCible('darwin-x64')).toBe(false);
+  });
+
   test('les chemins des exécutables suivent les paquets npm de chaque plateforme', () => {
     expect(cheminsOutils('darwin-arm64')).toEqual({
       node: 'node_modules/node-bin-darwin-arm64/bin/node',
@@ -118,7 +123,6 @@ describe('outils', () => {
       ffmpeg: 'video/ffmpeg',
       ffprobe: 'video/ffprobe',
     });
-    expect(cheminsOutils('darwin-x64').node).toBe('node_modules/node-darwin-x64/bin/node');
     expect(cheminsOutils('win32-x64')).toEqual({
       node: 'node_modules/node-win-x64/bin/node.exe',
       claude: 'node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe',
