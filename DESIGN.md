@@ -137,7 +137,7 @@ Autres motifs du studio :
   affiche ensuite l’avancement de FFmpeg dans sa propre fenêtre.
   L’aperçu suit la dernière ligne tant qu’on ne remonte pas dans la réponse.
 - **Panneau à régler** — accordéon ouvert à l’arrêt avant les compteurs et les contrôles facultatifs. Une demande isolée à récupérer garde son bouton principal. Les tâches dépendantes restent sous leur cause.
-- **Remède** — une demande en attente se récupère depuis le bandeau ou la carte. Regrouper les autres actions
+- **Remède** — une demande en attente se récupère depuis le bandeau. La carte place le focus sur ce bouton. Regrouper les autres actions
   dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
 - **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ.
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
@@ -146,7 +146,7 @@ Autres motifs du studio :
 - **Dialogue**. Le cadre commun utilise un `<dialog>` natif, `bg-raised rounded-card`, une bordure `border-strong` et un voile `backdrop:bg-black/60`. L’import garde une croix et le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
 - **Message éphémère** : `Toast.svelte`, en bas au centre, seul élément clair (`bg-fg text-app`). La dernière confirmation reste lisible 3,5 s dans l’onglet visible. Une erreur à corriger reste dans la page.
 - **Menu « ⋯ »** : `<details>` qui se ferme au clic extérieur et sur Échap ; son panneau flotte (`border-border-strong`, `shadow-lg`).
-- **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé, s'agrandit au clic quand prête.
+- **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé. Un clic ouvre le sélecteur quand elle est vide et l’aperçu quand elle est prête.
 - **Zone de dépôt** — `VideoDrop` associe une bordure pointillée au bouton « Choisir un MP4 ». Seul un glisser de package fait apparaître l’invitation à le déposer sur la page.
 - **Musique et sous-titres** — Dans Le film, régler le son et le style face au téléphone témoin. L’aperçu TikTok estime la baisse de volume selon les répliques. Le montage suit le signal audio réel.
 - **Historique des prises** — L’inspecteur ouvre la comparaison de la prise retenue avec une prise écartée. Choisir une prise conserve la précédente. Confirmer toute suppression dans le dialogue.
@@ -188,7 +188,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
   « Récupérer » est l’action principale du lien. L’import de package reste dans la barre latérale.
 - En production, la largeur d’une scène est proportionnelle à sa durée avec un minimum de 136 px.
-  Au montage, chaque plan mesure 176 px de large au format 9:16. Seule la frise défile horizontalement.
+  Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
 
@@ -321,4 +321,3 @@ La confirmation de génération dans le Kit montre ce cadre. Le volet d’activi
   sont le logo seul. Les PNG se régénèrent avec `rsvg-convert`.
 - **Couleurs de marque** : nuit prune (`app`) pour le fond, ultraviolet (`accent`) et pêche (`spark`) pour le dégradé du logo
   et de l’action principale. `test/marque.test.js` vérifie que le logo garde les couleurs du thème.
-

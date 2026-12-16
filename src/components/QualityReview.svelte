@@ -14,6 +14,9 @@ const pendingLines = $derived(playable.filter((c) => !c.dialogue));
 const joins = $derived(tab === 'Raccords');
 const flagged = $derived(clips.filter((c) => c.report?.warnings.length).length);
 const pending = $derived(clips.filter((c) => c.url && !c.report).length);
+export function open() {
+  dialog?.showModal();
+}
 function go(n: number) {
   dialog?.close();
   onscene(n);
@@ -21,7 +24,7 @@ function go(n: number) {
 </script>
 
 <div class="flex flex-wrap items-center gap-3 text-sm">
-  <Button size="sm" aria-haspopup="dialog" onclick={()=>dialog?.showModal()}>Contrôle qualité</Button>
+  <Button size="sm" aria-haspopup="dialog" onclick={open}>Contrôle qualité</Button>
   <span role="status" class={flagged?'text-warning':'text-fg-muted'}>
     {#if flagged}{flagged} {flagged>1?'vidéos à vérifier':'vidéo à vérifier'}{/if}
     {#if pending}{flagged?' · ':''}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
