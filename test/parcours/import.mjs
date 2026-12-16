@@ -18,7 +18,11 @@ test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l
     // Un JSON volontairement invalide doit encore déclencher une vraie erreur après la lecture.
     const model = 'onnx-community/whisper-base';
     const cache = await caches.open('transformers-cache');
-    await cache.put(`https://huggingface.co/${model}/resolve/main/config.json`, new Response('!'.repeat(1_000_000)));
+    // Ces quatre lectures démarrent en parallèle. Si l'une est absente, son refus réseau peut
+    // masquer l’erreur JSON attendue, même après lecture du premier Mo depuis le cache.
+    for (const name of ['config.json', 'preprocessor_config.json', 'tokenizer.json', 'tokenizer_config.json']) {
+      await cache.put(`https://huggingface.co/${model}/resolve/main/${name}`, new Response('!'.repeat(1_000_000)));
+    }
     const worker = new Worker(`/assets/${file}`, { type: 'module' });
     const output = [];
     return new Promise((resolve, reject) => {
