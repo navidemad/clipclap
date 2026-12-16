@@ -17,6 +17,10 @@ export function fits(times: Timing[], length: number, duration: number) {
   );
 }
 
+// Comparer les sons courants de la dictée sans toucher au texte incrusté.
+export function spokenWords(text: string) {
+  return words(text.replace(/\bm['’]attache\b/gi, 'ma tache').replace(/\bregardes\b/gi, 'regarde'));
+}
 export const words = (s: string) =>
   s
     .toLowerCase()
@@ -39,7 +43,7 @@ export function alignSpeech(lines: string[], result: Recognition, duration: numb
     text,
     timestamp: [start, stop],
   } of result.chunks) {
-    const heard = words(text);
+    const heard = spokenWords(text);
     if (!heard.length || stop === null || !Number.isFinite(stop) || !Number.isFinite(start) || start < previous) return;
     const end = Math.min(stop, duration);
     if (end <= start) return;
@@ -54,7 +58,7 @@ export function alignSpeech(lines: string[], result: Recognition, duration: numb
   let approximate = false;
   const times: Timing[] = [];
   for (const line of lines) {
-    const target = words(line);
+    const target = spokenWords(line);
     const first = tokens[cursor];
     if (!first || !target.length) return;
     let edits = 0;

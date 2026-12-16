@@ -17,11 +17,14 @@ const rows = $derived(scenes.map(dialogueCheck));
 const warnings = $derived(rows.filter((r) => r.issues.length).length);
 let controller = $state<AbortController>();
 let message = $state('');
+let revision = $state(0);
+const summary = $derived(controller || revision === production.manualTiming ? message : '');
 onDestroy(() => controller?.abort());
 async function align() {
   controller = new AbortController();
   try {
     message = (await production.alignFilm(controller.signal, (text) => (message = text))) ?? 'Termine l’opération en cours puis réessaie.';
+    revision = production.manualTiming;
   } finally {
     controller = undefined;
   }
@@ -45,7 +48,8 @@ async function align() {
   {/each}
 </details>
 {/if}
-{#if pending||controller||message}
+
+{#if pending||controller||summary}
   <div class="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
@@ -53,6 +57,6 @@ async function align() {
       <Button size="sm" aria-describedby={hint} disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={align}>Caler les sous-titres du film</Button>
       <p id={hint} class="min-w-36 flex-1">{production.running ? 'Attends la fin de la production.' : 'Synchronise le texte avec les voix des scènes reçues.'}</p>
     {/if}
-    <span role="status" class={message?'w-full':'sr-only'}>{message}</span>
+    <span role="status" class={summary?'w-full':'sr-only'}>{summary}</span>
   </div>
 {/if}

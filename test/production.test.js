@@ -1021,7 +1021,12 @@ test('le calage collectif préserve une correction manuelle et continue après u
     const message = await p.alignFilm(new AbortController().signal, () => {});
     expect(heard).toHaveBeenCalledTimes(2);
     expect(message).toContain('2');
+    const before = p.manualTiming;
+    await p.setTiming(2, [{ start: 1, end: 0 }]);
+    expect(p.manualTiming).toBe(before);
     expect(p.state.timings).toEqual({ 'video:1': manual, 'video:3': [{ start: 1, end: 4 }] });
+    await p.setTiming(2, manual);
+    expect(p.manualTiming).toBeGreaterThan(before);
     expect(p.state.exported).toBeUndefined();
   } finally {
     heard.mockRestore();
