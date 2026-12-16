@@ -1237,6 +1237,23 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
     await screen.evaluate(() => document.fonts.ready);
     assert.ok(await screen.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), screen.url());
   }
+  const toc = kit.getByRole('navigation', { name: 'Sommaire du Kit' });
+  assert.equal(await toc.count(), 1);
+  const subtitles = kit.getByRole('heading', { level: 3 });
+  assert.equal(await subtitles.filter({ hasText: 'Bibliothèque de personnages' }).count(), 1);
+  assert.deepEqual(
+    await subtitles.evaluateAll((titles) =>
+      titles.filter((h) => !h.closest('section[aria-labelledby],section[aria-label]')).map((h) => h.textContent),
+    ),
+    [],
+  );
+  const links = toc.getByRole('link');
+  assert.deepEqual(await links.allTextContents(), await kit.locator('main h2[id^=k]').allTextContents());
+  await links.last().press('Enter');
+  await kit.waitForFunction(() => document.activeElement === document.querySelector('main h2#kEdit'));
+  assert.ok(await toc.evaluate((nav) => nav.getBoundingClientRect().top >= 0 && nav.getBoundingClientRect().bottom <= innerHeight));
+  await links.first().press('Enter');
+  await kit.waitForFunction(() => document.activeElement === document.getElementById('kAdapt'));
   const examples = kit.getByRole('region', { name: 'Adaptation' });
   const library = examples.getByRole('region', { name: 'Bibliothèque de personnages' });
   const selected = examples.getByRole('region', { name: 'Personnage choisi' });

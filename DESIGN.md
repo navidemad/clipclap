@@ -22,7 +22,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | Jeton Tailwind | Valeur | Rôle |
 |---|---|---|
 | `app` | `#0A0911` | fond de page (nuit prune) |
-| `sunk` | `#0A0911` | creux : zones de dépôt vides, pistes, code |
+| `sunk` | `#06050B` | creux : zones de dépôt vides, pistes, code |
 | `input` | `#0D0B15` | fond des champs |
 | `surface` | `#110F1B` | barre latérale |
 | `card` | `#15121F` | cartes |
