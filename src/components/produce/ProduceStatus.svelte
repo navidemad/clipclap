@@ -171,7 +171,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
       {:else if d3 && flagged}
         <span class="text-sm text-fg-muted">Tu peux monter malgré les alertes.</span>
-        <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Vérifier {flagged} vidéo{flagged > 1 ? 's' : ''}</Button>
+        <Button size="sm" aria-haspopup="dialog" onclick={onquality}>Contrôle qualité · {flagged} vidéo{flagged > 1 ? 's' : ''}</Button>
       {:else if d3 && left}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left}

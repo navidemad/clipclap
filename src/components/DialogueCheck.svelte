@@ -6,6 +6,7 @@ import { production } from '@/lib/production.svelte';
 import Button from './ui/Button.svelte';
 
 let { scenes, pending = false }: { scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[]; pending?: boolean } = $props();
+const hint = $props.id();
 const rows = $derived(scenes.map(dialogueCheck));
 const warnings = $derived(rows.filter((r) => r.issues.length).length);
 let controller = $state<AbortController>();
@@ -38,9 +39,9 @@ async function align() {
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
     {:else if pending}
-      <Button size="sm" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={align}>Caler les sous-titres du film</Button>
-      Le Studio écoute les vidéos en français sur ton ordinateur. Le premier essai télécharge le modèle.
+      <Button size="sm" aria-describedby={hint} disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={align}>Caler les sous-titres du film</Button>
+      <p id={hint} class="min-w-36 flex-1">{production.running ? 'Attends la fin de la production.' : 'Synchronise le texte avec les voix des scènes reçues.'}</p>
     {/if}
-    <span role="status">{message}</span>
+    <span role="status" class={message?'w-full':'sr-only'}>{message}</span>
   </div>
 {/if}

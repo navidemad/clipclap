@@ -221,7 +221,7 @@ test('une alerte de montage mène au contrôle sans lancer le montage', async ()
   try {
     const button = target.querySelector('[aria-haspopup="dialog"]');
     expect(target.textContent).toContain('Tu peux monter malgré les alertes');
-    expect(button.textContent).toContain('Vérifier 1 vidéo');
+    expect(button.textContent).toContain('Contrôle qualité · 1 vidéo');
     button.click();
     expect(quality).toHaveBeenCalledOnce();
     expect(prepare).not.toHaveBeenCalled();

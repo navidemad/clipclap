@@ -636,7 +636,15 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     await window.seed('state', id, { imagesApproved: true, jobs: {} });
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
-  const verify = page.getByRole('button', { name: 'Vérifier 3 vidéos' });
+  const finish = page.getByRole('region', { name: 'Finitions' });
+  for (const name of ['Contrôle qualité', 'Caler les sous-titres du film']) {
+    const btn = finish.getByRole('button', { name, exact: true });
+    const hint = await btn.getAttribute('aria-describedby');
+    assert.ok(hint);
+    assert.ok((await finish.locator('[id="' + hint + '"]').innerText()).length > 10);
+  }
+  assert.doesNotMatch(await page.locator('#job-mini').innerText(), /Prochaine image/);
+  const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos' });
   await verify.waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');

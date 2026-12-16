@@ -13,6 +13,7 @@ let {
   dialogues,
   onretry,
 }: { onretry?: (n: number) => void; dialogues?: Dialogues; clips: Reviewed[]; onscene: (n: number) => void } = $props();
+const hint = $props.id();
 let confirmation = $state<GenerationDialog>();
 let selected = $state<number>();
 async function retry(n: number) {
@@ -38,10 +39,11 @@ function go(n: number) {
 </script>
 
 <div class="flex flex-wrap items-center gap-3 text-sm">
-  <Button size="sm" aria-haspopup="dialog" onclick={open}>Contrôle qualité</Button>
-  <span role="status" class="text-fg-muted">
-    {#if pending}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
-  </span>
+  <Button size="sm" aria-describedby={hint} aria-haspopup="dialog" onclick={open}>Contrôle qualité</Button>
+  <div class="min-w-36 flex-1 text-xs text-fg-muted">
+    <p id={hint}>Vérifie les vidéos, les raccords et les dialogues.</p>
+    <p role="status">{#if pending}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}</p>
+  </div>
 </div>
 
 <Dialog width="wide" bind:element={dialog} onclose={()=>{dialogues?.stop();tab='Scènes'}} aria-labelledby="qualityTitle">
@@ -56,7 +58,7 @@ function go(n: number) {
       {/each}
     </div>
     {#if tab==='Dialogues'}
-      <p class="text-fg-muted">Le Studio écoute le français sur ton ordinateur. Le premier essai télécharge le modèle. Vérifie les écarts à l’oreille, tes sous-titres ne changent pas.</p>
+      <p class="text-fg-muted">Compare les mots entendus aux répliques prévues. Tes sous-titres restent intacts.</p>
       {#if dialogues && playable.length}
         <div class="flex items-center gap-3">
           {#if dialogues.progress}
@@ -70,7 +72,7 @@ function go(n: number) {
     {:else if joins}
       <p class="text-fg-muted">Compare la fin de chaque scène au début de la suivante. Vérifie les personnages, les objets et le décor.</p>
     {:else}
-      <p class="text-fg-muted">Le Studio vérifie la durée, des images et le son des scènes avec dialogue. Un plan fixe ou un silence peut être volontaire.</p>
+      <p class="text-fg-muted">Le Studio vérifie la durée, l’image et le son des scènes avec dialogue. Un plan fixe ou un silence peut être volontaire.</p>
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <section class="grid max-h-[60vh] gap-3 overflow-y-auto pr-2 [overflow-wrap:anywhere]" tabindex="0" aria-label={tab==='Scènes'?'Résultats par scène':tab}>
