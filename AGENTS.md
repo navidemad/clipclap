@@ -228,6 +228,8 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   La préparation de release régénère donc `bun.lock` hors ligne. La CI n’y accepte que la nouvelle version du bureau.
   Elle refuse aussi une base périmée. Voir la skill `studio-livrer-version`.
 - Garde `scripts/acp` et `test/electron/temoin` hors des workspaces, chacun avec son propre verrou.
+- Vérifié en décembre 2026 sous Windows, le processus Bun de qualification a résolu Electron dans son cache
+  global sans `dist/LICENSE`. Résoudre le paquet depuis `desktop/` dans un nouveau processus Node après installation.
 - La fusion ne publie rien. `bun run release publish` retrouve le commit de fusion de la dernière
   PR de release sur le premier parent de `origin/main`. Il vérifie la PR, sa CI, son changelog et le canal signé.
   Construire dans la copie isolée de ce commit. Ne jamais substituer la tête de main.

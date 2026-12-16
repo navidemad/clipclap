@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { CIBLES, empreinteOutils } from '../../desktop/src/outils-recette.ts';
 
@@ -53,11 +52,19 @@ function notices(dir, output, tar) {
   const dest = join(dir, '.output/studio/licences');
   mkdirSync(dest, { recursive: true });
   run(dir, [tar, 'xzf', source, '-C', dest, '--strip-components=1', 'avis']);
-  const desktop = createRequire(resolve(dir, 'desktop/package.json'));
-  const dist = join(dirname(desktop.resolve('electron/package.json')), 'dist');
+  copyElectronNotices(dir, dest);
+  return dest;
+}
+
+export function copyElectronNotices(dir, dest) {
+  // Le processus Bun démarre avant l’installation. Résoudre à neuf avec le même Node que les tests Electron.
+  const manifest = execFileSync('node', ['-p', "require.resolve('electron/package.json')"], {
+    cwd: join(dir, 'desktop'),
+    encoding: 'utf8',
+  });
+  const dist = join(dirname(manifest.trim()), 'dist');
   copyFileSync(join(dist, 'LICENSE'), join(dest, 'Electron.txt'));
   copyFileSync(join(dist, 'LICENSES.chromium.html'), join(dest, 'LICENSES.chromium.txt'));
-  return dest;
 }
 
 export function verifyNotices(desktop, expected, mac) {
