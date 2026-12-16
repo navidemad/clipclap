@@ -2013,7 +2013,7 @@ test('une image de scène donne un épisode complet sans remplacer la miniature 
   assert.equal(await mini.evaluate((img) => img.src), before);
 });
 
-test('un calque ChatGPT reste transparent et réutilisable après arrêt et changement de partie', async (page, downloads) => {
+test('trois calques en parallèle, seule la proposition manquante est relancée et le choix reste exportable après réouverture', async (page, downloads) => {
   const open = page.getByRole('button', { name: 'Atelier de miniatures' });
   await open.click();
   const dialog = page.getByRole('dialog', { name: 'Atelier de miniatures' });
@@ -2023,28 +2023,61 @@ test('un calque ChatGPT reste transparent et réutilisable après arrêt et chan
   await page.evaluate(
     (data) => {
       window.calls = [];
+      const pending = [];
       window.simuler = (q, reply) => {
         window.calls.push(q);
+        pending.push(reply);
         reply({ started: true, stream: true });
-        if (window.calls.length === 1) return;
-        reply({ part: window.calls.length === 2 ? data : '{}' });
-        reply({ done: true });
+      };
+      window.finishChoice = (i, valid = true) => {
+        const example = JSON.parse(data);
+        if (i !== 4) example.shapes[0].fill = '#010203';
+        pending[i]({ part: valid ? JSON.stringify(example) : '{}' });
+        pending[i]({ done: true });
       };
     },
     await readFile('test/fixtures/calque.json', 'utf8'),
   );
-  const create = dialog.getByText('Créer le calque avec ChatGPT', { exact: true });
+  const create = dialog.getByText('Créer 3 calques avec ChatGPT', { exact: true });
+  const choices = dialog.getByRole('group', { name: 'Propositions de calque' });
   await create.click();
-  await dialog.getByText('ChatGPT dessine le calque…').waitFor();
+  // Aucune réponse avant les trois départs. L’annulation conserve la première arrivée.
+  await page.waitForFunction(() => window.calls.length === 3);
+  await page.evaluate(() => window.finishChoice(2));
+  await choices.getByText('Mystère').waitFor();
   await dialog.getByText('Arrêter la création').click();
+  await choices.getByText('Mystère').click();
   await create.click();
-  await dialog.getByText('Exporter le calque en PNG').waitFor();
-  const call = await page.evaluate(() => window.calls[1]);
-  assert.match(call.text, /Éclairs/);
-  assert.match(call.images[0], /^data:image\/jpeg;base64,/);
-  await dialog.getByText('Recréer le calque avec ChatGPT').click();
+  await page.waitForFunction(() => window.calls.length === 6);
+  const calls = await page.evaluate(() => window.calls.slice(3));
+  assert.equal(new Set(calls.map((c) => c.text)).size, 3);
+  for (const call of calls) {
+    assert.match(call.text, /Éclairs/);
+    assert.match(call.images[0], /^data:image\/jpeg;base64,/);
+  }
+  await page.evaluate(() => {
+    window.finishChoice(4);
+    window.finishChoice(5, false);
+    window.finishChoice(3);
+  });
+  await dialog.getByText(/Relancer Mystère/).click();
+  await page.waitForFunction(() => window.calls.length === 7);
+  assert.equal(await page.evaluate(() => window.calls[6].text), calls[2].text);
+  await page.evaluate(() => window.finishChoice(6));
+  await choices.getByText('Mystère').waitFor();
+  assert.equal(await choices.locator('[aria-pressed=true]').count(), 0);
+  await choices.getByText('Pop').click();
+  await choices.locator('[aria-pressed=true]').filter({ hasText: 'Pop' }).waitFor();
+  // Un nouveau lot entièrement illisible ne doit effacer ni la sélection ni les autres propositions.
+  await create.click();
+  await page.waitForFunction(() => window.calls.length === 10);
+  await page.evaluate(() => {
+    for (const i of [7, 8, 9]) window.finishChoice(i, false);
+  });
   await dialog.getByText(/Calque incomplet/).waitFor();
-  await dialog.getByText('Mémoriser la série').click();
+  assert.equal(await choices.getByRole('button').count(), 3);
+  assert.match(await choices.locator('[aria-pressed=true]').innerText(), /Pop/);
+  await dialog.getByRole('button', { name: 'Mémoriser la série' }).click();
   await dialog.getByText(/Série mémorisée/).waitFor();
   await dialog.getByText('Annuler').click();
   await open.click();
@@ -2061,5 +2094,5 @@ test('un calque ChatGPT reste transparent et réutilisable après arrêt et chan
     ctx.drawImage(img, 0, 0);
     return [window.calls.length, ctx.getImageData(540, 200, 1, 1).data[3], ...ctx.getImageData(540, 1190, 1, 1).data];
   }, file.toString('base64'));
-  assert.deepEqual(pixels, [3, 0, 39, 8, 68, 255]);
+  assert.deepEqual(pixels, [10, 0, 39, 8, 68, 255]);
 });
