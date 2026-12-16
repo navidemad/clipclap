@@ -210,6 +210,7 @@ let scene = $state(2);
       <div class="flex flex-wrap items-center gap-2">
         <Button size="sm">Aperçu TikTok</Button>
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
+        <Button variant="ghost" size="sm" disabled title="Attends la fin de la production">Refaire la miniature</Button>
         <Button disabled title="Possible quand toutes les vidéos sont prêtes">Préparer le montage</Button>
         <Button variant="halo" aria-label="Nouveau projet"><Plus size={20} strokeWidth={2.4} aria-hidden="true" /></Button>
       </div>
@@ -243,6 +244,7 @@ let scene = $state(2);
         <div class="flex flex-wrap items-center gap-2">
           <StatusBadge status="running" label="Codex génère" size="md" />
           <StatusBadge status="ready" />
+          <StatusBadge status="unfound" size="strip" label="Vidéo" detail={STATES.unfound.word} />
           <span class="text-xs text-fg-muted">ajoutée à la main</span>
         </div>
         <p class={hint}>Symbole, mot et classes viennent de {@render name('STATES')} ({@render name('src/lib/states.ts')}) : la frise et les cartes disent la même chose.</p>

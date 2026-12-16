@@ -27,6 +27,7 @@ test.each(['primary', 'secondary', 'ghost', 'danger-ghost'] as const)(
     expect(button.classList.contains('text-disabled-fg')).toBe(true);
     // Garder les actions discrètes en retrait et permettre le survol du motif d'indisponibilité.
     expect(button.classList.contains('bg-disabled-bg')).toBe(!variant.endsWith('ghost'));
+    expect(button.classList.contains('border-dashed')).toBe(variant.endsWith('ghost'));
     expect(button.classList.contains('pointer-events-none')).toBe(false);
     expect(button.className).not.toContain('bg-drama');
     button.click();

@@ -41,7 +41,7 @@ const inactive = $derived(disabled || loading);
   aria-busy={loading}
   class="inline-flex items-center {align === 'start' ? 'justify-start' : 'justify-center'} gap-2 rounded-control font-medium whitespace-nowrap press current:bg-accent/12 current:text-link {place}
     {fullWidth ? 'w-full' : ''} {size === 'sm' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'}
-    {inactive ? (variant==='ghost'||variant==='danger-ghost' ? 'text-disabled-fg cursor-not-allowed' : 'bg-disabled-bg text-disabled-fg border border-border-subtle cursor-not-allowed opacity-100') : variants[variant]}"
+    {inactive ? (variant==='ghost'||variant==='danger-ghost' ? 'text-disabled-fg bg-transparent border border-dashed border-border-strong cursor-not-allowed' : 'bg-disabled-bg text-disabled-fg border border-border-subtle cursor-not-allowed opacity-100') : variants[variant]}"
 >
   {#if loading}<Loader2 size={16} class="animate-spin" aria-hidden="true" />{/if}
   {@render children?.()}
