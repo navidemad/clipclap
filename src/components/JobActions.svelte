@@ -37,6 +37,7 @@ const blocked = $derived(production.blockedJob(job));
 const fixes = $derived(
   s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult, production.conn[job.lane] === 'ok') : [],
 );
+const actionLabel = $derived(ready ? 'Refaire' : s.st === 'err' ? 'Réessayer' : 'Générer');
 const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
 const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
 // Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
@@ -142,7 +143,7 @@ const copy = async () => {
     <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} id="action-{job.id}" aria-label="{ready ? 'Refaire' : 'Générer'} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{ready ? 'Refaire' : 'Générer'}</Button>
+    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
   {/if}
 </div>
 {/if}

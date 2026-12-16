@@ -582,6 +582,8 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
   await importFilm(page, filmLong(film));
   await page.evaluate(async () => {
     const [id] = await window.studio.projets.cles('pkgs');
+    const sheet = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    for (const who of ['MAELLE', 'INES']) await window.seed('media', id + ':char:' + who, sheet);
     await window.seed('state', id, { jobs: { 'img:9': { st: 'err', err: 'Image non reçue.' } } });
   });
   await page.locator('nav[aria-label=Projets] [data-project]').click();
@@ -591,6 +593,14 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
   await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:9' || document.activeElement?.id === 'action-img:9');
   const shot = strip.getByRole('button', { pressed: true });
   assert.match(await shot.getAttribute('aria-label'), /^Scène 9,/);
+  const retry = 'Réessayer · Image de départ, scène 9';
+  for (const zone of ['[aria-label="À régler"]', '#detail']) {
+    assert.equal(await page.locator(zone).getByRole('button', { name: retry }).count(), 1);
+  }
+  const group = page.getByRole('button', { name: 'Générer les images et la miniature' });
+  const hint = await group.getAttribute('aria-describedby');
+  assert.ok(hint);
+  assert.match(await page.locator('#' + hint).innerText(), /scène 9/);
   const bounds = await strip.boundingBox(),
     box = await shot.boundingBox();
   assert.ok(box.x >= bounds.x && box.x + box.width <= bounds.x + bounds.width, 'la scène en panne doit être entièrement visible');
