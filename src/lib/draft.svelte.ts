@@ -760,7 +760,7 @@ class DraftStore {
   async copyBrief() {
     try {
       await navigator.clipboard.writeText(this.firstMessage());
-      toast('Message copié. Joins le metaprompt si tu travailles à la main.');
+      toast('Message copié. Si tu travailles à la main, joins le fichier de consignes metaprompt.txt.');
       return true;
     } catch {
       toast('Copie refusée. Autorise le presse-papiers, puis réessaie.');

@@ -1,5 +1,6 @@
 <script lang="ts">
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 
 let {
   label,
@@ -15,14 +16,13 @@ let {
   onconfirm: () => void;
 } = $props();
 const id = $props.id();
-let dialog: HTMLDialogElement;
+let dialog = $state<HTMLDialogElement>();
 export function open() {
-  dialog.showModal();
+  dialog?.showModal();
 }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby={id} aria-describedby="{id}-detail"
-  class="m-auto w-full max-w-[500px] rounded-card border border-border-strong bg-raised p-6 text-fg backdrop:bg-black/60">
+<Dialog width="short" bind:element={dialog} aria-labelledby={id} aria-describedby="{id}-detail">
   <div class="grid gap-4">
     <h2 {id} class="font-display text-lg font-bold">Nouvelle génération</h2>
     <div id="{id}-detail" class="grid gap-2 text-sm">
@@ -33,8 +33,8 @@ export function open() {
       {:else if ready}<p>L’image actuelle restera dans les prises. Vérifie les éléments qui en dépendent après son remplacement.</p>{/if}
     </div>
     <div class="flex flex-wrap justify-end gap-3">
-      <Button onclick={() => dialog.close()}>Annuler</Button>
-      <Button variant="primary" onclick={() => {dialog.close();onconfirm();}}>Confirmer la génération</Button>
+      <Button onclick={() => dialog?.close()}>Annuler</Button>
+      <Button variant="primary" onclick={() => {dialog?.close();onconfirm();}}>Confirmer la génération</Button>
     </div>
   </div>
-</dialog>
+</Dialog>

@@ -135,6 +135,9 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
   rubrique « Pas vérifié ».
 - `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
+- Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
+  Si le tiroir reste ouvert sous Linux, comparer les instantanés de `trace.zip` avant et après `mouseUp`.
+  Un geste de 200 px a été interrompu avant le relâchement, avec le style de glissement déjà effacé.
 - Vérifié le 16 décembre 2026, Whisper lit quatre JSON en parallèle. Dans le parcours hors ligne sans
   taille annoncée, alimente les quatre entrées du cache. Un refus réseau peut masquer l’erreur JSON attendue.
 - Avant de simuler un site IA avec Playwright, lis [les règles Chromium](.agents/rules/chromium.md)

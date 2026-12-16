@@ -33,7 +33,7 @@ async function save(form: HTMLFormElement) {
 <details class="rounded-md bg-app p-3 text-sm">
   <summary class="cursor-pointer font-semibold">Sous-titres · {scene.timing?'temps enregistrés':'temps estimés'}</summary>
   <div class="mt-3 grid gap-3">
-    <p class="text-xs text-fg-muted">Whisper écoute le français sur cet ordinateur et garde ton texte. Le premier essai télécharge le modèle.</p>
+    <p class="text-xs text-fg-muted">Le Studio écoute le français sur cet ordinateur et garde ton texte. Le premier essai télécharge le modèle.</p>
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
     {:else}

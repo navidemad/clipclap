@@ -3,9 +3,10 @@ import { type StudioCopy, unpackStudio } from '@/lib/studioArchive';
 import { canRestore, exportStudio, inventory, restoreStudio } from '@/lib/studioTransfer';
 import { card, hint } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 import Notice from './ui/Notice.svelte';
 
-let dialog: HTMLDialogElement;
+let dialog = $state<HTMLDialogElement>();
 let picker: HTMLInputElement;
 let copy = $state.raw<StudioCopy>();
 let reading = $state(false);
@@ -22,7 +23,7 @@ export async function start(file?: File) {
   copy = undefined;
   error = message = '';
   progress = 'Lecture en cours…';
-  if (!dialog.open) dialog.showModal();
+  if (!dialog?.open) dialog?.showModal();
   try {
     if (file) {
       copy = await unpackStudio(file, (p) => (progress = `Vérification du fichier… ${p} %`));
@@ -72,7 +73,7 @@ async function restore() {
   </div>
   <p class={hint}>Ce fichier n’est pas chiffré. Garde-le en lieu sûr et conserve à part tes fichiers de montage déjà exportés.</p>
 </section>
-<dialog bind:this={dialog} aria-labelledby="tTransfer" class="m-auto w-full max-w-[680px] rounded-2xl bg-raised p-6 text-fg backdrop:bg-black/60"
+<Dialog width="archive" bind:element={dialog} aria-labelledby="tTransfer"
   oncancel={(e) => { if (progress) e.preventDefault(); }} onclose={() => copy = undefined}>
   <div class="grid gap-4">
     <h2 id="tTransfer" class="font-display text-lg font-bold">{error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'}</h2>
@@ -94,7 +95,7 @@ async function restore() {
         {/if}
       {/if}
       <div class="flex justify-end gap-3">
-        <Button variant="ghost" onclick={() => dialog.close()}>Fermer</Button>
+        <Button variant="ghost" onclick={() => dialog?.close()}>Fermer</Button>
         {#if error && reading && !copy}
           <Button variant="primary" onclick={() => picker.click()}>Choisir un autre fichier</Button>
         {/if}
@@ -104,4 +105,4 @@ async function restore() {
       </div>
     {/if}
   </div>
-</dialog>
+</Dialog>

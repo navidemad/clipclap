@@ -2,6 +2,7 @@
 import type { Thumbnail } from '@/lib/thumbnail';
 import { field, hint, label } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 
 let {
   initial,
@@ -19,7 +20,7 @@ let {
   ready?: boolean;
 } = $props();
 
-let dialog: HTMLDialogElement;
+let dialog = $state<HTMLDialogElement>();
 let title = $state('');
 let part = $state('');
 let moment = $state('');
@@ -30,14 +31,14 @@ function open() {
   ({ title, part, moment } = initial);
   refs = [...initial.refs];
   error = '';
-  dialog.showModal();
+  dialog?.showModal();
 }
 async function save() {
   error = !title.trim() ? 'Écris le titre à afficher.' : sheets.length && !refs.length ? 'Choisis au moins un personnage.' : '';
   if (error || saving) return;
   saving = true;
   try {
-    if (await onsave({ title: title.trim(), part, moment: moment.trim(), refs: [...refs] })) dialog.close();
+    if (await onsave({ title: title.trim(), part, moment: moment.trim(), refs: [...refs] })) dialog?.close();
     else error = 'Réglages non enregistrés. Vérifie le film et réessaie.';
   } finally {
     saving = false;
@@ -48,7 +49,7 @@ async function save() {
 <Button size="sm" class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
   {missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature'}
 </Button>
-<dialog bind:this={dialog} aria-labelledby="miniEditor" class="m-auto w-full max-w-[560px] rounded-2xl bg-raised p-6 text-fg backdrop:bg-black/60">
+<Dialog width="edit" bind:element={dialog} aria-labelledby="miniEditor">
   <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
     <header class="grid gap-1">
       <h2 id="miniEditor" class="font-display text-lg font-bold">Miniature TikTok</h2>
@@ -88,8 +89,8 @@ async function save() {
       {#if error}<p class="text-sm text-danger" role="alert">{error}</p>{/if}
     </div>
     <div class="flex justify-end gap-2">
-      <Button variant="ghost" onclick={()=>dialog.close()}>Annuler</Button>
+      <Button variant="ghost" onclick={()=>dialog?.close()}>Annuler</Button>
       <Button type="submit" variant="primary" disabled={saving} title={saving?'Enregistrement en cours':undefined}>Enregistrer</Button>
     </div>
   </form>
-</dialog>
+</Dialog>

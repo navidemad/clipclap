@@ -15,6 +15,7 @@ import CharacterIdeas from './CharacterIdeas.svelte';
 import CharacterLibrary from './CharacterLibrary.svelte';
 import { field, label } from './ui';
 import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
 
 let {
   styleId = $bindable(),
@@ -42,11 +43,11 @@ function skipLibrary() {
   const first = optionsPanel.querySelector<HTMLElement>('button:enabled, textarea:enabled, summary');
   first?.focus();
 }
-let description: HTMLDialogElement;
+let description = $state<HTMLDialogElement>();
 let idea = $state('');
 function describe() {
   idea = ctype;
-  description.showModal();
+  description?.showModal();
 }
 function pick(id?: string, type = ctype) {
   styleId = id;
@@ -59,7 +60,7 @@ function choose(ids: Direction[]) {
 }
 </script>
 
-<button type="button" class="sr-only focus:not-sr-only focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
+<button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
 <div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-5">
   <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
   <div class="sticky top-3 grid min-w-0 grid-cols-1 gap-3">
@@ -128,19 +129,18 @@ function choose(ids: Direction[]) {
   </div>
 </div>
 
-<dialog bind:this={description} aria-labelledby="describeTitle" onclick={(e) => { if (e.target === description) description.close(); }}
-  class="m-auto w-full max-w-[500px] rounded-2xl bg-raised p-0 text-fg backdrop:bg-black/60">
-  <div class="grid gap-4 p-5">
-    <h2 id="describeTitle" class="text-lg font-semibold">Décris ton personnage</h2>
+<Dialog width="short" bind:element={description} aria-labelledby="describeTitle" onclick={(e) => { if (e.target === description) description?.close(); }}>
+  <div class="grid gap-4">
+    <h2 id="describeTitle" class="font-display text-lg font-bold">Décris ton personnage</h2>
     {#if selectedStyle}<p class="text-sm text-fg-muted">Ta description remplacera le style « {selectedStyle.name} ».</p>{/if}
     <label class={label}>Type de personnage
       <textarea class="{field} font-normal" rows="3" placeholder="Ex. Un flacon de parfum en costume de soirée" bind:value={idea}></textarea>
     </label>
     <CharacterIdeas value={idea} {busy} onpick={(value) => idea = value} />
     <div class="flex items-center justify-between gap-2">
-      <Button onclick={() => description.close()}>Annuler</Button>
+      <Button onclick={() => description?.close()}>Annuler</Button>
       <Button variant="primary" disabled={!!busy || !idea.trim()} title={busy || (!idea.trim() ? 'Décris ton personnage ou choisis une idée' : undefined)}
-        onclick={() => { pick(undefined, idea.trim()); description.close(); }}>Utiliser ma description</Button>
+        onclick={() => { pick(undefined, idea.trim()); description?.close(); }}>Utiliser ma description</Button>
     </div>
   </div>
-</dialog>
+</Dialog>

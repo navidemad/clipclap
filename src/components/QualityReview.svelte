@@ -22,7 +22,7 @@ function go(n: number) {
 <div class="flex flex-wrap items-center gap-3 text-sm">
   <Button size="sm" aria-haspopup="dialog" onclick={()=>dialog.showModal()}>Contrôle qualité</Button>
   <span role="status" class={flagged?'text-warning':'text-fg-muted'}>
-    {#if flagged}{flagged} {flagged>1?'vidéos à revoir':'vidéo à revoir'}{/if}
+    {#if flagged}{flagged} {flagged>1?'vidéos à vérifier':'vidéo à vérifier'}{/if}
     {#if pending}{flagged?' · ':''}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}
   </span>
 </div>
@@ -40,7 +40,7 @@ function go(n: number) {
       {/each}
     </div>
     {#if tab==='Dialogues'}
-      <p class="text-fg-muted">Whisper écoute le français sur ton ordinateur. Le premier essai télécharge le modèle. Vérifie les écarts à l’oreille, tes sous-titres ne changent pas.</p>
+      <p class="text-fg-muted">Le Studio écoute le français sur ton ordinateur. Le premier essai télécharge le modèle. Vérifie les écarts à l’oreille, tes sous-titres ne changent pas.</p>
       {#if dialogues && playable.length}
         <div class="flex items-center gap-3">
           {#if dialogues.progress}
