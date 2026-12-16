@@ -33,7 +33,12 @@ export interface Pont {
   projets: Projets;
   transcription?: Transcription;
   travaux?: Travaux;
-  bureau?: { espace(): Promise<Espace>; destination(): Promise<string | undefined>; ecouter(f: () => void): () => void };
+  bureau?: {
+    archive(): Promise<{ id: string; nom: string } | undefined>;
+    espace(): Promise<Espace>;
+    destination(): Promise<string | undefined>;
+    ecouter(f: () => void): () => void;
+  };
   montage: Montage;
   pont: 3;
   version(): Promise<{ coquille: string; pont: 3; plateforme: string }>;

@@ -58,7 +58,7 @@ function onpaste(e: ClipboardEvent) {
   const plain = d.getData('text/plain');
   take(d.getData('text/html') || plain, plain || d.getData('text/html'));
 }
-async function readFile(file: File) {
+export async function readFile(file: File) {
   if (saving) return;
   open = true;
   pv = null;

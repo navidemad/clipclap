@@ -2,6 +2,7 @@
 // hors de Chrome : origine stable, verrou, IndexedDB, réglages, téléchargements, Whisper, sécurité.
 // Prérequis : `bun run build` puis `cd desktop && bun install && bun run build`. Sous Linux sans écran : xvfb-run.
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -15,10 +16,10 @@ const electron = createRequire(join(racine, 'desktop', 'package.json'))('electro
 const donnees = mkdtempSync(join(tmpdir(), 'studio-app-'));
 const telechargements = join(donnees, 'Téléchargements');
 
-async function lancer({ reseau = false, temoin = false, profil = 'profil', racinePage = contenu } = {}) {
+async function lancer({ reseau = false, temoin = false, profil = 'profil', racinePage = contenu, fichier } = {}) {
   const app = await _electron.launch({
     executablePath: temoin ? createRequire(import.meta.url)('./temoin/node_modules/electron') : electron,
-    args: [join(racine, 'desktop'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    args: [join(racine, 'desktop'), ...(fichier ? [fichier] : []), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     env: { ...process.env, STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: racinePage, STUDIO_TELECHARGEMENTS: telechargements },
   });
   // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
@@ -428,6 +429,41 @@ test('la migration locale conserve les demandes et le profil d’origine sans le
       }),
       ['f-100', 'f-101'],
     );
+  } finally {
+    await app.close();
+  }
+});
+
+test('ouvrir depuis le système à froid puis à chaud prévisualise un seul fichier à la fois sans importer ni exécuter', async () => {
+  const fichier = join(donnees, 'Film du jour.studio');
+  const copie = join(donnees, 'Copie du studio.studio-local');
+  const invalide = join(donnees, 'Erreur.studio');
+  const bloc = (o) => {
+    const json = Buffer.from(JSON.stringify(o));
+    const n = Buffer.alloc(4);
+    n.writeUInt32BE(json.length);
+    return Buffer.concat([n, json]);
+  };
+  const h = (b) => createHash('sha256').update(b).digest();
+  writeFileSync(fichier, bloc({ version: 1, items: [], html: readFileSync(join(racine, 'test/fixtures/conforme.md'), 'utf8') }));
+  const contenu = bloc({ format: 'studio-local/1', local: {}, index: [] });
+  writeFileSync(copie, Buffer.concat([h(h(contenu)), contenu]));
+  writeFileSync(invalide, '<script>window.pirate=true</script>');
+  const { app, page } = await lancer({ profil: 'archives', fichier });
+  try {
+    page.setDefaultTimeout(7500);
+    const boite = page.locator('dialog[open]');
+    await boite.getByText('Restaurer une copie', { exact: true }).waitFor();
+    await app.evaluate(({ app }, f) => app.emit('second-instance', {}, ['studio', f], process.cwd(), {}), copie);
+    await page.keyboard.press('Escape');
+    await boite.getByText('Restaurer tout le studio', { exact: true }).waitFor();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-archive.png' });
+    await page.keyboard.press('Escape');
+    await app.evaluate(({ app }, f) => app.emit('open-file', { preventDefault() {} }, f), invalide);
+    await boite.getByText(/Lecture impossible/).waitFor();
+    assert.equal(await page.evaluate(() => window.pirate), undefined);
+    assert.deepEqual(await page.evaluate(() => window.studio.projets.instantane()), []);
+    assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length), 1);
   } finally {
     await app.close();
   }

@@ -97,9 +97,9 @@ function versionInstallee(app: string) {
   }
 }
 
-function lancer(app: string) {
+function lancer(app: string, args: string[] = []) {
   const executable = mac ? join(app, 'Contents', 'MacOS', 'Studio local') : app;
-  const p = spawn(executable, [`--user-data-dir=${profil}`], { stdio: 'ignore', detached: !mac });
+  const p = spawn(executable, [`--user-data-dir=${profil}`, ...args], { stdio: 'ignore', detached: !mac });
   return p;
 }
 
@@ -183,7 +183,14 @@ try {
     if (fusibles[option] !== attendu) throw new Error(`Fusible inattendu : ${FuseV1Options[option]}`);
   }
   etape('Fusibles vérifiés. Relance de la 0.1.1');
-  const second = lancer(app);
+  const film = join(travail, 'Film du jour.studio');
+  const debut = Buffer.from(
+    JSON.stringify({ version: 1, items: [], html: readFileSync(join(ici, '../test/fixtures/conforme.md'), 'utf8') }),
+  );
+  const taille = Buffer.alloc(4);
+  taille.writeUInt32BE(debut.length);
+  writeFileSync(film, Buffer.concat([taille, debut]));
+  const second = lancer(app, ['--remote-debugging-port=0', film]);
   await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('Studio local 0.1.1 démarré'), 60_000);
   await jusqua(
     'moteur SQLite du paquet installé',
@@ -194,6 +201,18 @@ try {
   const lancement = readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].split('\n')[0];
   if (!lancement.includes(`(Electron ${version},`)) throw new Error(`Mauvais moteur embarqué : ${lancement}`);
   console.log(lancement);
+  try {
+    const port = await jusqua(
+      'pilotage du profil jetable',
+      () => [profil, join(profil, 'session')].map((d) => join(d, 'DevToolsActivePort')).find((f) => existsSync(f)),
+      15000,
+    );
+    const pilote = Bun.spawn(['node', join(ici, 'essai', 'archives.mjs'), app, profil, port], { stdout: 'inherit', stderr: 'inherit' });
+    if (await pilote.exited) throw new Error('Échec des associations');
+  } catch (e) {
+    fermer(second.pid as number);
+    throw e;
+  }
   // Rien de plus récent : la 0.1.1 ne doit rien retélécharger.
   await attendre(3000);
   if (readFileSync(journal, 'utf8').split('Studio local 0.1.1 démarré')[1].includes('prête')) throw new Error('Mise à jour en boucle');
