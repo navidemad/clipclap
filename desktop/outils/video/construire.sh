@@ -76,6 +76,7 @@ cat > cross.ini <<EOF
 c = '$CC'
 cpp = '$CXX'
 ar = '$AR'
+windres = '${pre:-}windres'
 pkg-config = 'pkg-config'
 [host_machine]
 system = '$system'
