@@ -34,6 +34,7 @@ import EtatBureau from './EtatBureau.svelte';
 import FilmSteps from './FilmSteps.svelte';
 import FilmStrip from './FilmStrip.svelte';
 import ImportDialog from './ImportDialog.svelte';
+import LoadingSkeleton from './LoadingSkeleton.svelte';
 import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
@@ -295,6 +296,14 @@ let scene = $state(2);
     </div>
   </section>
 
+  <section class="{card} grid gap-4" aria-labelledby="kLoading">
+    <h2 id="kLoading" class="text-lg font-semibold">Ouverture des projets</h2>
+    <div class="flex h-[560px] overflow-hidden rounded-card border border-border-subtle bg-app [&>div:first-child]:h-full">
+      <LoadingSkeleton part="sidebar" />
+      <div class="min-w-0 flex-1 p-6"><LoadingSkeleton part="main" /></div>
+    </div>
+  </section>
+
   <section class="{card} grid gap-4" aria-labelledby="kFilm">
     <h2 id="kFilm" class="text-lg font-semibold">Le film</h2>
     <div class="grid justify-items-start gap-4 [&>*:first-child]:justify-self-stretch">
@@ -308,7 +317,7 @@ let scene = $state(2);
         {@render motif('Contrôle qualité')}
         <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
         {@render motif('Étapes du film')}
-        <div class="w-fit"><FilmSteps current={2} onreview={(index)=>toast(index === 0 ? 'Revoir la source' : 'Revoir l’adaptation')} /></div>
+        <div class="max-w-[720px]"><FilmSteps current={2} onreview={(index)=>toast(index === 0 ? 'Revoir la source' : 'Revoir l’adaptation')} /></div>
         {@render motif('Sélecteur segmenté')}
         <div class="justify-self-start">
           <div class={segmentGroup} role="group" aria-label="Service">

@@ -1,7 +1,0 @@
-{
-  "name": "studio-profil-temoin",
-  "private": true,
-  "devDependencies": {
-    "electron": "45.7.0"
-  }
-}
