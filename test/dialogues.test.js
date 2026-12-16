@@ -49,3 +49,13 @@ test('fermer pendant une écoute écarte la réponse tardive et ne lance pas la 
   expect(check.progress).toBe('');
   expect(recognize).toHaveBeenCalledOnce();
 });
+
+test('un homophone de Whisper ne justifie pas une nouvelle vidéo, un mot manquant reste à écouter', () => {
+  expect(compareDialogue('Regarde ma tache.', 'Regardes m’attache.').warning).toBeUndefined();
+  expect(compareDialogue('J’en suis fière.', 'Je suis fier.').warning).toBeTruthy();
+  const d = new Dialogues();
+  d.results = { a: { heard: 'je suis fier', warning: 'écart' }, b: { warning: 'autre scène' } };
+  d.accept('a');
+  expect(d.results.a).toEqual({ heard: 'je suis fier', accepted: true });
+  expect(d.results.b.warning).toBeTruthy();
+});

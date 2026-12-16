@@ -84,12 +84,16 @@ function go(n: number) {
             {:else if clip.dialogue}
               {#if clip.dialogue.heard}<p><strong>Entendu</strong> · {clip.dialogue.heard}</p>{/if}
               {#if clip.dialogue.warning}<p class="text-warning">{clip.dialogue.warning}</p>
+              {:else if clip.dialogue.accepted}<p class="text-success">Dialogue validé à l’écoute.</p>
               {:else}<p class="text-success">Les mots correspondent.</p>{/if}
             {:else}<p class="text-fg-muted">Dialogue à écouter</p>{/if}
             {#if dialogues && !clip.report?.noAudioTrack}
-              <div class="flex items-center gap-3">
+              <div class="flex flex-wrap items-center gap-3">
                 <audio class="h-10 grow" aria-label="Écouter la scène {clip.n}" controls preload="none" src={clip.url}></audio>
                 {#if !dialogues.progress}
+                  {#if clip.dialogue?.warning && clip.dialogue.heard && clip.url}
+                    <Button size="sm" onclick={()=>clip.url && dialogues?.accept(clip.url)}>J’ai écouté, la voix est bonne</Button>
+                  {/if}
                   <Button size="sm" onclick={()=>dialogues?.check([clip])}>{clip.dialogue?'Revérifier':'Vérifier'} la scène {clip.n}</Button>
                 {/if}
               </div>

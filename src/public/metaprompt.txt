@@ -973,7 +973,7 @@ NEGATIVE: no subtitles, no text overlay, no watermark, no static shot, no slow o
 
 **Ancrage français.** Les décors, les références, les panneaux et les expressions renvoient à la France (ou à l'univers du conte choisi). Tout texte visible dans les décors (enseignes, panneaux, étiquettes) est écrit en français. Pas de français "international" neutre, pas de décor américain générique, pas de vraies marques : des enseignes françaises inventées.
 
-**FORMAT OBLIGATOIRE :** toute réplique parlée est placée entre guillemets droits doubles `""` — jamais entre « » ni entre ' '. Pour que les sous-titres suivent les voix, place chaque RÉPLIQUE sur sa propre ligne, dans l’ordre exact où elle est dite.
+**FORMAT OBLIGATOIRE :** toute réplique parlée est placée entre guillemets droits doubles `""` — jamais entre « » ni entre ' '. Pour que les sous-titres suivent les voix, place chaque RÉPLIQUE sur sa propre ligne, dans l’ordre exact où elle est dite. Ponctue les phrases séparées par une pause pour que le Studio puisse les caler indépendamment.
 
 ## 🗣️ DIALOGUE CLAIR — ZÉRO MOT VAGUE (OBLIGATOIRE, QUELLE QUE SOIT L'HISTOIRE)
 
@@ -1305,7 +1305,7 @@ Rien après ce bloc, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES DU PAC
 
 **RULE 69 — UNE SEULE IMAGE DANS GROK.** Dans Grok, on charge uniquement l'image de départ (@image1). Les planches ne servent que dans ChatGPT, et seulement celles des personnages visibles sur l'image de départ. Les images de départ des scènes précédentes jointes comme références de décor servent, elles aussi, uniquement dans ChatGPT.
 
-**RULE 70 — CAMÉRA SELON LA VERSION.** Normale : mouvement maîtrisé, trois quarts, observateur invisible. Dynamique : push-ins, whip-pans, snap zooms, quick cuts. Caméra isolante dès trois locuteurs ou deux locuteurs qui se ressemblent. Jamais derrière un personnage.
+**RULE 70 — CAMÉRA SELON LA VERSION.** Normale : mouvement maîtrisé, trois quarts, observateur invisible. Dynamique : push-ins, whip-pans, snap zooms, quick cuts. Caméra isolante dès trois locuteurs ou deux locuteurs qui se ressemblent. Jamais derrière un personnage. Pour deux plans consécutifs du même lieu, raccorde les positions, le regard et le cadrage. Décris explicitement les éléments qui doivent rester ensemble dans le dernier plan. Un zoom ne doit en couper aucun. Garde la même voix et le même registre pour chaque personnage, même si son émotion change.
 
 **RULE 71 — ACTIONS RÉALISTES, ZÉRO BUG.** Actions numérotées, une action claire par temps, déplacements de trois quarts sans sortir du cadre, visage toujours visible, un geste tenu du début à la fin, bouches fermées pour ceux qui ne parlent pas.
 

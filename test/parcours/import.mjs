@@ -754,6 +754,11 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
   await inspector.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await inspector.getByText('Sous-titres · temps estimés').click();
   const save = inspector.getByRole('button', { name: 'Enregistrer les temps' });
+  await inspector.getByRole('button', { name: 'Séparer les phrases' }).click();
+  assert.equal(await inspector.getByRole('spinbutton').count(), 4);
+  await save.click();
+  await inspector.getByText('Sous-titres · temps enregistrés').waitFor();
+  assert.equal(await inspector.getByRole('spinbutton').count(), 4);
   await save.scrollIntoViewIfNeeded();
   const scene = await player.locator('figure').boundingBox();
   const button = await save.boundingBox();

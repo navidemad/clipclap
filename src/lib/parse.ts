@@ -361,11 +361,33 @@ export interface Cue {
   /** Indice de la scène dans la liste (0 pour la première) */
   scene: number;
 }
+const phrases = (line: string) => line.split(/(?<=[.!?…])\s+(?=[\p{L}\d])/u);
+
+// Les anciens films ont un repère par réplique. Le nombre de repères distingue
+// une correction par phrase sans changer le scénario ni les sauvegardes.
+export function subtitleLines(vid: string, count?: number) {
+  const lines = repliques(vid);
+  if (count === undefined || count === lines.length) return lines;
+  const split = lines.flatMap(phrases);
+  return split.length === count ? split : lines;
+}
+export function splitCues(cues: Cue[]) {
+  return cues.flatMap((cue) => {
+    const parts = phrases(cue.text);
+    const step = (cue.end - cue.start) / parts.length;
+    return parts.map((text, i) => ({
+      ...cue,
+      text,
+      start: cue.start + i * step,
+      end: i === parts.length - 1 ? cue.end : cue.start + (i + 1) * step,
+    }));
+  });
+}
 export function subtitleCues(scenes: Pick<Scene, 'vid' | 'dur' | 'timing'>[]): Cue[] {
   const cues: Cue[] = [];
   let t0 = 0;
   scenes.forEach((s, scene) => {
-    const lines = repliques(s.vid);
+    const lines = subtitleLines(s.vid, s.timing?.length);
     const timing = s.timing && fits(s.timing, lines.length, s.dur) ? s.timing : undefined;
     const words = lines.map((l) => l.split(/\s+/).length);
     const tot = words.reduce((a, b) => a + b, 0) || 1;

@@ -93,3 +93,16 @@ test("les sous-titres incrustés restent hors des zones que l'application recouv
   expect(pctH(S.font)).toBeGreaterThanOrEqual(3);
   expect(pctH(S.font)).toBeLessThanOrEqual(4);
 });
+
+test('la pause de la cheffe reste sans texte sans redécouper les anciens films', () => {
+  const scene = { vid: fixture('pause'), dur: 6 };
+  expect(cues(buildSrt([scene]))).toHaveLength(1);
+  const timing = [
+    { start: 0, end: 1.3 },
+    { start: 3.3, end: 5.2 },
+  ];
+  expect(cues(buildSrt([{ ...scene, timing }]))).toEqual([
+    { a: 0, z: 1.3, text: "J'étais boursière aussi." },
+    { a: 3.3, z: 5.2, text: "Regarde ce que j'ai fait de ma tache." },
+  ]);
+});

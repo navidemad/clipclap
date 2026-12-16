@@ -1,13 +1,15 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
-import { type Scene, subtitleCues } from '@/lib/parse';
+import { type Scene, splitCues, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import { fieldInline, label } from './ui';
 import Button from './ui/Button.svelte';
 
 let { scene }: { scene: Scene } = $props();
 const hint = $props.id();
-const cues = $derived(subtitleCues([scene]));
+const original = $derived(subtitleCues([scene]));
+const split = $derived(splitCues(original));
+let cues = $derived(original);
 let controller = $state<AbortController>();
 let message = $state('');
 onDestroy(() => controller?.abort());
@@ -42,7 +44,10 @@ async function save(form: HTMLFormElement) {
     {/if}
     {#if reason}<p id={hint} class="text-fg-muted">{reason}</p>{/if}
     <p role="status" class={message ? undefined : 'sr-only'}>{message}</p>
-    {#key scene.timing}
+    {#if split.length>original.length}
+      <Button size="sm" disabled={!!reason} title={reason} onclick={()=>cues=cues===original?split:original}>{cues!==original?'Annuler la séparation':'Séparer les phrases'}</Button>
+    {/if}
+    {#key cues}
       <form class="grid gap-3" onsubmit={event=>{event.preventDefault();save(event.currentTarget)}}>
         {#each cues as cue,i (i+cue.text)}
           <fieldset disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} class="grid min-w-0 grid-cols-2 gap-2">
