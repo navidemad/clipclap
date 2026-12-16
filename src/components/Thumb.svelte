@@ -6,6 +6,12 @@ let over = $state(false);
 const src = $derived(production.urls[job.out]);
 const ready = $derived(!!production.ready[job.out]);
 
+const action = $derived(
+  job.kind === 'video'
+    ? `${ready ? 'Voir' : 'Ajouter'} la vidéo, scène ${job.n}`
+    : `${ready ? 'Agrandir' : 'Ajouter l’image'} : ${job.label}`,
+);
+
 function ondrop(e: DragEvent) {
   e.preventDefault();
   e.stopPropagation();
@@ -21,7 +27,7 @@ function ondrop(e: DragEvent) {
     ? 'w-24 aspect-[3/4] shrink-0 rounded-lg bg-input border border-dashed flex items-center justify-center text-fg-subtle'
     : `grid aspect-[9/16] w-full place-items-center rounded-md text-fg-muted bg-sunk ${ready ? '' : 'border-2 border-dashed'}`}
     {over ? 'border-link' : job.group === 'char' ? 'border-border-strong' : 'border-border-strong'}"
-  aria-label="{ready ? 'Agrandir : ' : 'Ajouter un fichier : '}{job.label}"
+  aria-label={action}
   onclick={() => {
     if (!ready) document.getElementById(`media-${job.id}`)?.click();
     else if (src) onview(src, job.kind === 'video');

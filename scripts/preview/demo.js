@@ -80,10 +80,7 @@
     drop(charCards[1], await image('Planche|Inès', '#8fbf3a', '#2f5410'));
     await wait(400);
     const scene = (n) => [...document.querySelectorAll('[aria-label="Scènes"] button')][n - 1];
-    const thumbs = () =>
-      [...document.querySelector('#tScene').closest('section').querySelectorAll('button[aria-label]')].filter((b) =>
-        /fichier|Agrandir/.test(b.getAttribute('aria-label')),
-      );
+    const thumbs = () => document.querySelector('#tScene').closest('section').querySelectorAll('button[id^="thumb-"]');
     scene(1).click();
     await wait(300);
     drop(thumbs()[0], await image('Scène 1|La robe'));

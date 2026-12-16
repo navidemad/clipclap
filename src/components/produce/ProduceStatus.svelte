@@ -82,7 +82,8 @@ const flagged = $derived(reviewed.filter((c) => c.report?.warnings.length).lengt
 const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
 
-{#snippet summary()}
+{#if P}
+<section aria-label="Avancement" class="{card} grid gap-4">
   <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
@@ -90,13 +91,8 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {:else}{verdict(production.running, [], problems.length)}{/if}
     {/if}
   </p>
-{/snippet}
 
-{#if P}
-<!-- Barre d'état : où en est le film, et la prochaine étape -->
-<section aria-label="Avancement" class="{card} grid gap-4">
-  {#if isolated}{@render summary()}{/if}
-  <div class="flex flex-wrap items-center gap-3">
+  <div class="flex flex-wrap items-center gap-3" class:order-first={!isolated}>
     {#if rendu?.etape}
       <Notice tone="info" title="Montage · {rendu.progression} %" class="grow"><p>{rendu.etape}</p></Notice>
       <Button onclick={()=>montage.annuler(rendu?.projet ?? '').catch(e=>production.report(e))}>Arrêter le montage</Button>
@@ -106,9 +102,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <span class="flex items-center gap-2 font-semibold text-info"><span class="size-2.5 rounded-full bg-info"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
       <span class="min-w-36 flex-1 text-sm text-fg-muted">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
       <Button
-        disabled={production.pausing}
+        disabled={production.pausing} aria-describedby={production.pausing ? 'pauseHint' : undefined}
         title={production.pausing ? 'Déjà demandé : la tâche en cours se termine, puis la production s’arrête' : 'La tâche en cours va au bout et son fichier est gardé ; la suite ne démarre pas'}
         onclick={() => production.pauseAfter()}>{production.pausing ? 'Arrêt après cette tâche…' : 'Arrêter après cette tâche'}</Button>
+      {#if production.pausing}<span id="pauseHint" class="text-sm text-fg-muted">Arrêt demandé. Le Studio termine la tâche en cours.</span>{/if}
       <Button title="Abandonne aussi la tâche en cours" onclick={() => production.stopAll()}>Arrêter tout de suite</Button>
     {:else if late}
       {#if !production.st(late).request}
@@ -198,7 +195,6 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {/if}
     {/if}
   </div>
-  {#if !isolated}{@render summary()}{/if}
   {@render children()}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}

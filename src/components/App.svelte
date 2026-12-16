@@ -15,15 +15,16 @@ import FilmSteps from './FilmSteps.svelte';
 import HelpView from './HelpView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import ProduceView from './ProduceView.svelte';
+import ProjectStatus from './ProjectStatus.svelte';
 import SettingsView from './SettingsView.svelte';
 import Sidebar, { type View } from './Sidebar.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
-import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 import Viewer from './Viewer.svelte';
 
 let view = $state<View>('create');
+
 let ready = $state(false);
 let restored = $state('');
 let failure = $state('');
@@ -32,7 +33,6 @@ let transfert = $state<StudioTransfer>();
 let importOpen = $state(false);
 let viewSrc = $state<string | null>(null);
 let viewVideo = $state(false);
-
 onMount(() => production.suivre());
 onMount(async () => {
   try {
@@ -87,24 +87,26 @@ const step = $derived(
 // Le défilement appartient au projet et à la vue. Changer de scène ou écrire dans le brouillon garde la position.
 $effect(() => {
   if (view === 'create') void draft.d;
-  if (view === 'prod') void production.pkg?.id;
   window.scrollTo(0, 0);
+  if (view === 'prod' && production.pkg?.id) {
+    const focus = () => document.querySelector('h1')?.focus({ preventScroll: true });
+    const modal = document.querySelector('dialog[open]');
+    if (!modal) return focus();
+    modal.addEventListener('close', focus, { once: true });
+    return () => modal.removeEventListener('close', focus);
+  }
 });
-
-// Un remède (« Apprendre la page », « Allonger le délai ») peut demander d'aller sur une autre page
 $effect(() => {
   const go = (e: Event) => (view = (e as CustomEvent<View>).detail);
   window.addEventListener('studio:nav', go);
   return () => window.removeEventListener('studio:nav', go);
 });
-
 // Le sélecteur, le dépôt et l’ouverture depuis le bureau partagent la même vérification.
 async function openStudio(file: File) {
   view = 'settings';
   await tick();
   await transfert?.start(file);
 }
-
 $effect(() => {
   const bureau = window.studio?.bureau;
   if (!ready || !bureau) return;
@@ -196,7 +198,6 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 </script>
 
 <svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
-
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   {#if ready}
@@ -205,7 +206,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   <main id="main" tabindex="-1" class="min-w-0 flex-1 px-10 pt-7 pb-16">
     <div class="mx-auto grid max-w-[1180px] gap-6">
       <header class="flex flex-wrap items-center justify-between gap-4">
-        <h1 {title} class="min-w-0 grow text-2xl font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{ready ? title : 'ClipClap'}</h1>
+        <h1 {title} tabindex="-1" class="min-w-0 grow text-2xl font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{ready ? title : 'ClipClap'}</h1>
         {#if ready && (view === 'create' || (view === 'prod' && production.pkg))}
           <div class="flex flex-wrap items-center gap-3">
             {#if view === 'prod' && production.pkg}
@@ -215,17 +216,10 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           </div>
         {/if}
       </header>
-      {#if ready && restored}
-        <div class="flex items-center justify-between gap-4 rounded-card border border-border-subtle bg-card px-5 py-3 text-sm">
-          <p role="status">{restored}</p>
-          <Button variant="ghost" onclick={() => restored = ''}>Fermer</Button>
-        </div>
-      {/if}
+      <ProjectStatus {ready} {failure} bind:restored />
       {#if failure}
         <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>
-      {:else if !ready}
-        <p role="status" class="text-fg-muted">Ouverture des projets…</p>
-      {:else}
+      {:else if ready}
         {#if view === 'create'}
           {#key draft.d}
             <CreateView bind:this={createView} ondone={() => (view = 'prod')} />

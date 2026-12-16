@@ -581,6 +581,21 @@ test('à 1180 px les actions restent dans leur carte et le menu de scène reste 
   assert.ok(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth), 'les trois scènes tiennent côte à côte');
 });
 
+test('au clavier la source explique le bouton inactif et le film importé reprend le focus', async (page) => {
+  const get = page.getByRole('form', { name: 'Vidéo source' }).getByRole('button', { name: 'Récupérer' });
+  assert.ok(await get.isDisabled());
+  const hint = await get.getAttribute('aria-describedby');
+  assert.ok(hint);
+  assert.match(await page.locator('#' + hint).innerText(), /Colle.*TikTok/);
+  await page.locator('#cUrl').fill('https://www.tiktok.com/@demo/video/1');
+  assert.ok(await get.isEnabled());
+  assert.equal(await get.getAttribute('aria-describedby'), null);
+  await importFilm(page, film);
+  assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
+  await page.keyboard.press('Tab');
+  assert.ok(await page.locator('main').evaluate((el) => el.contains(document.activeElement)));
+});
+
 test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un accord', async (page) => {
   await page.setViewportSize({ width: 1180, height: 800 });
   const title = 'La robe volée et le mystère des trois témoins qui avaient tout vu depuis leur fenêtre';
@@ -604,6 +619,7 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     await h1.evaluate((el) => el.clientWidth >= el.scrollWidth && el.clientHeight > parseFloat(getComputedStyle(el).lineHeight)),
     'le titre se lit sur plusieurs lignes',
   );
+  assert.equal(await page.getByRole('button', { name: 'Voir la vidéo, scène 1' }).count(), 1);
   await verify.click();
   await page.getByRole('button', { name: 'Refaire la vidéo de la scène 2' }).click();
   const confirm = page.getByRole('dialog', { name: 'Nouvelle génération' });
@@ -1491,7 +1507,7 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   const choose = page.waitForEvent('filechooser');
   await page
     .locator('#detail')
-    .getByRole('button', { name: /Ajouter un fichier.*Vidéo/ })
+    .getByRole('button', { name: /^Ajouter la vidéo, scène 2/ })
     .click();
   const picker = await choose;
   assert.equal(await picker.element().getAttribute('accept'), 'video/*');
