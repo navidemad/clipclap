@@ -1,0 +1,4 @@
+# L’application et les outils sont construits sur des OS différents. Leur empreinte dépend des octets.
+scripts/acp/bun.lock text eol=lf
+scripts/acp/package.json text eol=lf
+desktop/outils/video/* text eol=lf
