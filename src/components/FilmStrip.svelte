@@ -33,6 +33,12 @@ function reveal(button: HTMLButtonElement) {
 }
 
 const current = $derived(shots.findIndex((shot) => shot.n === selected));
+// Une sélection peut aussi venir du bilan, de l’inspecteur ou de la réouverture du projet.
+$effect(() => {
+  if (!available || !content) return;
+  const button = strip.querySelectorAll('button')[current];
+  if (button) reveal(button);
+});
 function move(step: number) {
   const button = strip.querySelectorAll('button')[current + step];
   button?.click();
@@ -50,7 +56,6 @@ function arrows(event: KeyboardEvent) {
   event.preventDefault();
   selected = shots[i].n;
   buttons[i].focus({ preventScroll: true });
-  reveal(buttons[i]);
 }
 </script>
 
@@ -72,7 +77,7 @@ function arrows(event: KeyboardEvent) {
         aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
         class="grid grid-cols-1 gap-2 rounded-md text-left {montage ? 'w-44 min-w-34' : 'min-w-34'}"
         style:flex={montage ? undefined : `${Math.max(shot.dur,1)} 1 0`}
-        onclick={(e)=>{selected = shot.n; reveal(e.currentTarget)}}>
+        onclick={()=>selected = shot.n}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
           {montage ? 'aspect-[9/16] justify-end' : 'h-28 justify-between p-1'}
           {selected === shot.n ? 'ring-2 ring-link ring-offset-2 ring-offset-card' : ''}">
