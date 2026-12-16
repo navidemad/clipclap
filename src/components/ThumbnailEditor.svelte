@@ -42,6 +42,7 @@ let cover = $state<Cover>({ title: '', part: '' });
 let moment = $state('');
 let refs = $state<string[]>([]);
 let writing = $state(false);
+let idea = $state('');
 let designing = $state(false);
 const saving = $derived(writing || designing);
 let error = $state('');
@@ -89,6 +90,7 @@ function open() {
   selected = '';
   profile = false;
   models = [];
+  idea = '';
   opened = true;
   dialog?.showModal();
   if (!window.studio) return;
@@ -192,7 +194,7 @@ async function save(action: 'model' | 'file' | 'film') {
         </label>
         </fieldset>
         {#if window.studio}
-          <OverlayDesigner bind:cover {image} bind:busy={designing} disabled={writing}/>
+          {#key cover.title}<OverlayDesigner bind:idea onchoose={()=>message=''} bind:cover {image} bind:busy={designing} disabled={writing}/>{/key}
         {/if}
         <fieldset disabled={saving} class="grid min-w-0 gap-3">
         <div class="grid grid-cols-2 gap-3">
