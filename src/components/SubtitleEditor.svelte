@@ -2,7 +2,7 @@
 import { onDestroy } from 'svelte';
 import { type Scene, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
-import { fieldInline } from './ui';
+import { fieldInline, label } from './ui';
 import Button from './ui/Button.svelte';
 
 let { scene }: { scene: Scene } = $props();
@@ -45,11 +45,11 @@ async function save(form: HTMLFormElement) {
     {#key scene.timing}
       <form class="grid gap-3" onsubmit={event=>{event.preventDefault();save(event.currentTarget)}}>
         {#each cues as cue,i (i+cue.text)}
-          <fieldset disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} class="flex flex-wrap gap-2">
+          <fieldset disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} class="grid min-w-0 grid-cols-2 gap-2">
             <legend class="mb-1">{cue.text}</legend>
             {#each ['start','end'] as edge (edge)}
-              <label class="text-xs text-fg-muted">{edge==='start'?'Début':'Fin'} (s)
-                <input class="{fieldInline} w-24" type="number" required min="0" max={scene.dur} step="any" name={edge+i} value={Number((edge==='start'?cue.start:cue.end).toFixed(3))} />
+              <label class="{label} min-w-0">{edge==='start'?'Début':'Fin'} (s)
+                <input class="{fieldInline} w-full min-w-0" type="number" required min="0" max={scene.dur} step="any" name={edge+i} value={Number((edge==='start'?cue.start:cue.end).toFixed(3))} />
               </label>
             {/each}
           </fieldset>

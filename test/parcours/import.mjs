@@ -665,6 +665,17 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     'le titre se lit sur plusieurs lignes',
   );
   assert.equal(await page.getByRole('button', { name: 'Voir la vidéo, scène 1' }).count(), 1);
+  // Sur un portable, atteindre le bas du calage ne doit pas faire perdre la scène de vue.
+  await page.setViewportSize({ width: 1180, height: 760 });
+  const inspector = page.locator('#detail');
+  await inspector.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await inspector.getByText('Sous-titres · temps estimés').click();
+  const save = inspector.getByRole('button', { name: 'Enregistrer les temps' });
+  await save.scrollIntoViewIfNeeded();
+  const scene = await strip.getByRole('button', { pressed: true }).boundingBox();
+  const button = await save.boundingBox();
+  assert.ok(scene.y >= 0 && scene.y + scene.height <= 760, 'la scène reste visible');
+  assert.ok(button.y >= 0 && button.y + button.height <= 760, 'le calage reste accessible');
   await verify.click();
   await page.getByRole('button', { name: 'Refaire la vidéo de la scène 2' }).click();
   const confirm = page.getByRole('dialog', { name: 'Nouvelle génération' });

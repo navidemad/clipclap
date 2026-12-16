@@ -150,7 +150,9 @@ function show(j: Job) {
   requestAnimationFrame(() => {
     const target = document.getElementById(j.group === 'scene' ? 'detail' : `job-${j.id}`);
     target?.scrollIntoView({ block: 'center' });
-    (document.getElementById(`action-${j.id}`) ?? document.getElementById(`thumb-${j.id}`))?.focus({ preventScroll: true });
+    const action = document.getElementById(`action-${j.id}`) ?? document.getElementById(`thumb-${j.id}`);
+    action?.scrollIntoView({ block: 'nearest' });
+    action?.focus({ preventScroll: true });
   });
 }
 </script>
@@ -190,7 +192,9 @@ function show(j: Job) {
       </section>
 
       {#if scene}
-        <SceneInspector {scene} {alerts} late={!!late} {onview} onhistory={(j) => (historyJob = j)} />
+        {#key scene.n}
+          <SceneInspector {scene} {alerts} late={!!late} {onview} onhistory={(j) => (historyJob = j)} />
+        {/key}
       {/if}
 
     <section class="{card} col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
