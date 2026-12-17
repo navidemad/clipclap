@@ -82,7 +82,8 @@ export async function continuityFrame(blob: Blob | string, fraction = 0.9): Prom
       video.onerror = () => done();
       video.onloadedmetadata = () => {
         if (!Number.isFinite(video.duration) || video.duration <= 0) return done();
-        video.currentTime = video.duration * fraction;
+        // Chercher juste avant la fin pour décoder la dernière image plutôt que l'état ended.
+        video.currentTime = fraction === 1 ? Math.max(0, video.duration - 0.001) : video.duration * fraction;
       };
       video.onseeked = () => {
         try {

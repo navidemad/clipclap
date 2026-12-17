@@ -782,3 +782,35 @@ test('le Radar transmet les pistes choisies au bon projet sans mettre le titre m
   await p.open(radar);
   expect(p.musiqueRadar).toBe(musique);
 });
+
+test('une suite garde la planche validée et le dernier photogramme même après suppression du premier film', async () => {
+  const frames = await import('../src/lib/frames');
+  const fin = 'data:image/jpeg;base64,Qg==';
+  const capture = vi.spyOn(frames, 'continuityFrame').mockResolvedValue(fin);
+  const id = p.pkg.id;
+  const projet = { key: 'pkg:' + id, title: 'La robe' };
+  const cle = 'media' + id + ':char:MAELLE';
+  records.set(cle, new Blob(['A'], { type: 'image/png' }));
+  await draft.nextEpisode(projet);
+  expect(draft.d.visuels).toBeUndefined();
+  records.set('state' + id, { jobs: {}, imagesApproved: true, stale: { 'char:INES': true } });
+  records.set('media' + id + ':char:INES', new Blob(['X'], { type: 'image/png' }));
+  records.set('media' + id + ':video:3', new Blob(['video']));
+  await draft.nextEpisode(projet);
+  const suite = draft.d.id;
+  records.delete(cle);
+  draft.reset();
+  await draft.open(suite);
+  await draft.startAdaptation();
+  expect(acp.mock.calls.at(-1)[1].images).toEqual(['data:image/png;base64,QQ==', fin]);
+  acp.mockResolvedValueOnce({ data: film, cut: false });
+  expect(await draft.generate()).toBe(true);
+  expect(await records.get('media' + p.pkg.id + ':char:MAELLE').text()).toBe('A');
+  expect(p.ready['char:INES']).toBeFalsy();
+  expect(p.state.imagesApproved).toBeFalsy();
+  const img = p.producer('scene:1');
+  const fichiers = await p.filesFor({ ...img, refs: [] });
+  expect(fichiers.files.at(-1)?.data).toBe(fin);
+  expect((await p.filesFor({ ...p.producer('scene:2'), refs: [] })).files).toEqual([]);
+  capture.mockRestore();
+});

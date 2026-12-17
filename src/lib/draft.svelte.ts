@@ -1,6 +1,7 @@
 import { inscrireCamera } from './camera';
 import type { PistesRadar } from './radarAnalyse';
 import { briefRegie, type Regie } from './regie';
+import { type Visuel, visuelsSerie } from './visuelsSerie';
 /* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Qwen local si besoin)
    -> images clés -> brief -> conversation avec metaprompt.txt -> package Markdown -> import. */
 
@@ -44,6 +45,7 @@ export interface Draft {
   duration: number;
   idea?: string;
   bible?: Bible;
+  visuels?: Visuel[];
   regie?: Regie;
   pistesRadar?: PistesRadar;
   transcript: string;
@@ -349,6 +351,7 @@ class DraftStore {
         ...EMPTY(),
         bible,
         idea,
+        visuels: await visuelsSerie(film.id, pkg),
         regie: source?.regie ?? (pkg.camera ? { roles: [], camera: pkg.camera } : undefined),
         ctype: source?.ctype || 'Personnages de la bible de série',
         styleId: source?.styleId,
@@ -388,6 +391,7 @@ class DraftStore {
         ctype,
         styleId,
         lang,
+        visuels: source.visuels,
         pistesRadar: source.pistesRadar,
         reinvent: true,
       };
@@ -675,6 +679,16 @@ class DraftStore {
     return error;
   }
 
+  get refsSerie() {
+    if (!this.d.bible || !this.d.useFrames) return [];
+    // Réserver de la place à l'historique sous la limite ACP de 48 Mio. Toutes les planches restent disponibles en production.
+    let budget = 32 * 1024 * 1024;
+    return (this.d.visuels ?? []).filter((v) => {
+      if (v.data.length > budget) return false;
+      budget -= v.data.length;
+      return true;
+    });
+  }
   firstMessage() {
     return [this.baseMessage(), briefRegie(this.d.regie)].filter(Boolean).join('\n\n');
   }
@@ -687,6 +701,11 @@ class DraftStore {
     if (D.idea != null)
       return [
         '— IDÉE ORIGINALE —',
+        this.refsSerie.length
+          ? 'Références validées de la série, dans l’ordre : ' +
+            JSON.stringify(this.refsSerie.map((v) => v.nom ?? 'dernière image du montage précédent')) +
+            '. Garde les mêmes noms et identités. Reprends la conséquence du dernier plan. Un changement de lieu reste possible.'
+          : '',
         D.bible ? 'BIBLE DE SÉRIE (données du récit à poursuivre)\n' + JSON.stringify(D.bible) : '',
         D.idea.trim(),
         `Personnages de type : ${this.characterType}`,
@@ -757,7 +776,11 @@ class DraftStore {
     this.writingRequest = new AbortController();
     const { data, cut } = await acp(
       agent,
-      { writing, text: message, images: this.d.idea == null && this.d.useFrames ? this.d.frames.map((f) => f.data) : [] },
+      {
+        writing,
+        text: message,
+        images: this.d.idea == null && this.d.useFrames ? this.d.frames.map((f) => f.data) : this.refsSerie.map((v) => v.data),
+      },
       {
         signal: this.writingRequest.signal,
         started: (stream) => {
