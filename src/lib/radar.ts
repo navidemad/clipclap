@@ -8,6 +8,10 @@ export type Mesure = {
   partages: number | null;
   avant?: number;
   depuis?: string;
+  /** Champs facultatifs du collecteur, lus comme du texte et des nombres (docs/architecture/radar/format-du-releve.md). */
+  legende?: string;
+  duree?: number;
+  commentaires?: number | null;
 };
 export type Radar = { date: string; profiles: Record<string, string>; rows: Mesure[] };
 
@@ -38,7 +42,10 @@ export function verifierRadar(data: Radar) {
         x.releve > passage ||
         !compteur(x.vues) ||
         ![x.likes, x.partages].every((v) => v === null || compteur(v)) ||
-        ((x.avant !== undefined || x.depuis !== undefined) && (!compteur(x.avant) || !date(x.depuis) || x.depuis >= x.releve)),
+        ((x.avant !== undefined || x.depuis !== undefined) && (!compteur(x.avant) || !date(x.depuis) || x.depuis >= x.releve)) ||
+        (x.legende !== undefined && (typeof x.legende !== 'string' || x.legende.length > 2200)) ||
+        (x.duree !== undefined && (!Number.isInteger(x.duree) || x.duree < 1 || x.duree > 3600)) ||
+        (x.commentaires !== undefined && x.commentaires !== null && !compteur(x.commentaires)),
     )
   )
     throw new Error('Relevé invalide');
@@ -83,6 +90,7 @@ export type Ligne = Mesure & {
   tendance: Tendance;
   jaime: number | null;
   partage: number | null;
+  commentaire: number | null;
   /** Vues divisées par la médiane des autres vidéos de la chaîne dans ce relevé. */
   ecart: number | null;
   score: number | null;
@@ -135,6 +143,7 @@ function signaux(x: Mesure, autres: number[], points: Point[] = []): Omit<Ligne,
     tendance,
     jaime: taux(x.likes, x.vues, 100),
     partage: taux(x.partages, x.vues, 1000),
+    commentaire: taux(x.commentaires ?? null, x.vues, 1000),
     ecart: ref ? x.vues / ref : null,
   };
 }
@@ -151,13 +160,14 @@ export function centiles(valeurs: (number | null)[]) {
   });
 }
 
-// Poids de R05. Les commentaires (5 %) manquent encore au relevé : ils comptent dans le poids exigé.
+// Poids de R05. Sans commentaires dans le relevé, leurs 5 % manquent mais comptent dans le poids exigé.
 const POIDS = [
   ['vitesse', 30, 'Parmi les plus rapides'],
   ['elan', 20, 'En pleine accélération'],
   ['ecart', 20, 'Loin devant sa chaîne'],
   ['partage', 15, 'Très partagée'],
   ['jaime', 10, 'Très aimée'],
+  ['commentaire', 5, 'Très commentée'],
 ] as const;
 
 /** Signaux, score expliqué et raisons du rang, pour chaque vidéo du relevé. */
@@ -344,4 +354,34 @@ export function serieChaine(series: Point[][]): Point[] {
       total += g;
       return [t, total];
     });
+}
+
+/* ---------- Créneaux de publication ---------- */
+
+export const JOURS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+export const TRANCHES = ['0 h', '4 h', '8 h', '12 h', '16 h', '20 h'];
+export type Creneau = { jour: number; tranche: number; vitesse: number | null; videos: number };
+/**
+ * Vitesse médiane depuis la publication, par jour et tranche de 4 h (heure de cet ordinateur).
+ * Seules comptent les vidéos de plus de 6 h, et une case n'a de valeur qu'à partir de deux vidéos.
+ */
+export function creneaux(lignes: Ligne[], minimum = 2): Creneau[][] {
+  const cases = JOURS.map(() => TRANCHES.map(() => [] as number[]));
+  for (const l of lignes) {
+    if (l.heures < 6 || l.moyenne === null) continue;
+    const d = new Date(l.publication);
+    cases[(d.getDay() + 6) % 7][Math.floor(d.getHours() / 4)].push(l.moyenne);
+  }
+  return cases.map((jour, j) =>
+    jour.map((v, t) => ({ jour: j, tranche: t, videos: v.length, vitesse: v.length >= minimum ? mediane(v) : null })),
+  );
+}
+
+/** Chaque relevé avec le gain et la vitesse depuis le précédent, pour la fiche d'une vidéo. */
+export function detailSerie(points: Point[]) {
+  return points.map(([t, vues], i) => {
+    const prec = points[i - 1];
+    const gain = prec ? vues - prec[1] : null;
+    return { t, vues, gain, vitesse: prec && gain !== null && gain >= 0 && t > prec[0] ? (gain * 3600000) / (t - prec[0]) : null };
+  });
 }

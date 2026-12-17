@@ -75,9 +75,13 @@ const f = $derived(radar.filtres);
             {@const projet = adaptees.get(l.video)}
             <tr class="border-t border-border-subtle hover:bg-card-hover">
               <th scope="row" class="p-3 text-left font-normal">
-                <a class="inline-flex items-center gap-2 text-link hover:underline" target="_blank" rel="noopener noreferrer" href={lienVideo(l)}>
-                  <span class="text-fg-muted">{radar.data?.profiles[l.auteur]}</span>@{l.auteur}<ExternalLink size={14} aria-hidden="true" />
-                </a>
+                <div class="flex items-center gap-2">
+                  <span class="text-fg-muted">{radar.data?.profiles[l.auteur]}</span>
+                  <button type="button" class="font-semibold text-link hover:underline" onclick={() => (radar.fiche = l.video)}>@{l.auteur}</button>
+                  <a class="text-link" target="_blank" rel="noopener noreferrer" href={lienVideo(l)} aria-label="Voir sur TikTok" title="Voir sur TikTok"><ExternalLink size={14} aria-hidden="true" /></a>
+                  {#if l.duree}<span class="rounded-full bg-sunk px-2 text-xs font-bold">{Math.floor(l.duree / 60)}:{String(l.duree % 60).padStart(2, '0')}</span>{/if}
+                </div>
+                {#if l.legende}<p class="mt-0.5 max-w-[320px] truncate text-fg" title={l.legende}>{l.legende}</p>{/if}
                 {#if l.raisons.length}<p class="{hint} mt-0.5">{l.raisons.join(' · ')}</p>{/if}
               </th>
               <td class="p-3">{ageTexte(l.heures)}</td>

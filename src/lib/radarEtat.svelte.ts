@@ -10,6 +10,8 @@ class RadarEtat {
   /** Relevés précédents gardés sur cet ordinateur, par vidéo. */
   series = $state<Series>({});
   suivies = $state<ReadonlySet<string>>(new Set());
+  /** Vidéo dont la fiche est ouverte. */
+  fiche = $state<string | null>(null);
   lignes = $derived(this.data ? analyser(this.data.rows, this.series) : []);
 
   async lire(file?: File) {

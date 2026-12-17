@@ -33,6 +33,7 @@ Si seule la saisie manuelle passe, livrer une bibliothèque et des séries corri
 R07 et R13 restent utiles dans ce mode. R10 est facultatif et ne bloque aucun classement.
 R14 définit aussi le protocole d’évaluation à figer avant les premiers essais de R05 et R08.
 
+Le relevé actuellement lu par le Studio et son historique local sont décrits dans [Format du relevé](format-du-releve.md).
 Conserver la [répartition Electron](../README.md) et le [contrat des projets](../04-donnees.md).
 Le flux va des candidats filtrés aux observations, puis aux classements explicables et enfin à une sélection humaine.
 Seule cette dernière peut alimenter un brouillon. Une tendance n’ordonne jamais de génération ou de publication.

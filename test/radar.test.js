@@ -7,6 +7,8 @@ import {
   centiles,
   chaines,
   courbe,
+  creneaux,
+  detailSerie,
   elanSerie,
   filtrer,
   idVideo,
@@ -233,5 +235,44 @@ test('une chaîne ne gagne que les vues réellement gagnées, pas celles d’une
   expect(serieChaine([ancienne, nouvelle])).toEqual([
     [h(4), 500],
     [h(8), 700],
+  ]);
+});
+
+test('légende, durée et commentaires du collecteur sont facultatifs, mais jamais du code ni des valeurs absurdes', () => {
+  const avec = { ...mesure, legende: '<img src=x onerror=alert(1)> Partie 2 🍋', duree: 151, commentaires: 42 };
+  expect(verifierRadar({ ...radar, rows: [avec] }).rows[0].legende).toBe(avec.legende);
+  expect(verifierRadar({ ...radar, rows: [{ ...mesure, commentaires: null }] })).toBeTruthy();
+  for (const diff of [{ legende: 'x'.repeat(2201) }, { legende: 3 }, { duree: 0 }, { duree: 1.5 }, { duree: 7200 }, { commentaires: -1 }])
+    expect(() => verifierRadar({ ...radar, rows: [{ ...mesure, ...diff }] })).toThrow();
+});
+
+test('les commentaires complètent le score quand le collecteur les fournit', () => {
+  const rows = corpus.map((x, i) => ({ ...x, commentaires: i === 0 ? 400 : 10 }));
+  const avec = analyser(rows)[0];
+  expect(avec.commentaire).toBe(40);
+  expect(avec.raisons).toContain('Très commentée');
+  expect(analyser(corpus)[0].commentaire).toBeNull();
+});
+
+test('un créneau de publication ne conclut qu’à partir de deux vidéos de plus de 6 h', () => {
+  // Mercredi 7 janvier 2026, 17 h et 18 h à l’heure locale : même case (mer. 16–20 h).
+  const mercredi = (h) => new Date(2026, 0, 7, h).toISOString();
+  const ligne = (publication, moyenne, heures = 10) => ({ publication, moyenne, heures });
+  const grille = creneaux([ligne(mercredi(17), 1000), ligne(mercredi(18), 3000), ligne(mercredi(1), 500), ligne(mercredi(17), 9e9, 2)]);
+  expect(grille[2][4]).toEqual({ jour: 2, tranche: 4, videos: 2, vitesse: 2000 });
+  expect(grille[2][0]).toMatchObject({ videos: 1, vitesse: null });
+});
+
+test('la fiche détaille le gain et la vitesse de chaque relevé', () => {
+  expect(
+    detailSerie([
+      [h(0), 100],
+      [h(2), 300],
+      [h(4), 250],
+    ]),
+  ).toEqual([
+    { t: h(0), vues: 100, gain: null, vitesse: null },
+    { t: h(2), vues: 300, gain: 200, vitesse: 100 },
+    { t: h(4), vues: 250, gain: -50, vitesse: null },
   ]);
 });

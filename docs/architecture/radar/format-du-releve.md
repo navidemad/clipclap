@@ -1,0 +1,29 @@
+# Format du relevé lu par le Studio
+
+Le collecteur publie un JSON derrière le lien signé du fichier `.radar`. `verifierRadar` (`src/lib/radar.ts`)
+refuse tout le relevé si une valeur sort de ces bornes. Le Studio n'exécute aucun texte reçu.
+
+| Champ | Obligatoire | Règle |
+| --- | --- | --- |
+| `date` | oui | Instant ISO UTC du passage, postérieur ou égal à chaque `releve`. |
+| `profiles` | oui | 1 à 100 chaînes `[a-z0-9._]{1,24}` → `FR`, `ES`, `PT` ou `EN`. |
+| `rows[].auteur`, `video` | oui | Chaîne listée dans `profiles`, identifiant numérique de 15 à 22 chiffres, unique. 300 lignes au plus. |
+| `rows[].publication`, `releve` | oui | Instants ISO UTC, publication avant relevé. |
+| `rows[].vues` | oui | Entier positif. |
+| `rows[].likes`, `partages` | oui | Entier positif ou `null` si inconnu. |
+| `rows[].avant`, `depuis` | ensemble | Vues au relevé précédent et son instant, antérieur à `releve`. Absents au premier relevé. |
+| `rows[].legende` | non | Texte de la description, 2 200 caractères au plus. Affiché comme texte brut. |
+| `rows[].duree` | non | Durée en secondes, entier de 1 à 3 600. |
+| `rows[].commentaires` | non | Entier positif ou `null`. Complète le score (5 %, R05). |
+
+## Historique sur l’ordinateur
+
+À chaque lecture, le moteur ajoute `releve`/`vues` et `depuis`/`avant` à `radar.sqlite` sans écraser un point
+déjà connu, puis supprime les mesures de plus de 30 jours. Les vidéos suivies y restent jusqu’à leur retrait.
+Ce fichier ne fait partie ni des sauvegardes `.clipclap` ni des préférences exportées.
+
+## Miniatures
+
+Vérifié le 17 décembre 2026 depuis un Mac en France : l’oEmbed officiel de TikTok ne renvoie ni `thumbnail_url`
+ni `title` pour une vidéo publique. Une miniature devra venir du collecteur. Ses liens d’images expirent : le Studio
+devra la télécharger et la garder en cache local avec une durée bornée (R03), ce qui ajoute un accès réseau à signaler.

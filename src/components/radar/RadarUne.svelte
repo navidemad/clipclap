@@ -23,6 +23,7 @@ const langue = (a: string) => radar.data?.profiles[a] ?? '';
       {#each choix as l (l.video)}
         <article class="{card} grid content-start gap-2.5">
           <p class="{hint} tabular-nums">{langue(l.auteur)} · @{l.auteur} · il y a {ageTexte(l.heures)}</p>
+          {#if l.legende}<p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{l.legende}</p>{/if}
           <div class="flex flex-wrap items-center gap-2">
             <p class="text-xl font-semibold tabular-nums">{vitesseTexte(l)}</p>
             <TendanceBadge tendance={l.tendance} />
@@ -38,6 +39,7 @@ const langue = (a: string) => radar.data?.profiles[a] ?? '';
             <Button variant="primary" size="sm" disabled={occupe} title={occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => onadapter(lienVideo(l))}>Adapter cette vidéo</Button>
             <a class="inline-flex items-center gap-1.5 text-xs text-link hover:underline" target="_blank" rel="noopener noreferrer" href={lienVideo(l)}>Voir sur TikTok<ExternalLink size={14} aria-hidden="true" /></a>
             <Suivre video={l.video} />
+            <Button size="sm" variant="ghost" onclick={() => (radar.fiche = l.video)}>Fiche</Button>
           </div>
         </article>
       {/each}
