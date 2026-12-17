@@ -65,7 +65,8 @@ Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème
 
 | Rôle | Police | Taille / graisse |
 |---|---|---|
-| Titre d'écran (h1) | Onest Variable | 32 px (`text-2xl`), 600, `tracking-tight` |
+| Nom du film dans le bandeau (h1) | Onest Variable | 15 px (`text-base`), 600, une ligne coupée, entier en infobulle |
+| Titre de la page Kit (h1) | Onest Variable | 32 px (`text-2xl`), 600, `tracking-tight` |
 | Titres de dialogue, nom « ClipClap » (`Brand.svelte`) | Unbounded Variable | 18 px (`text-lg`), 700 |
 | Titre de l'écran d'accueil (h2) | Onest Variable | 24 px (`text-xl`), 600 |
 | Titre de section (h2) | Onest Variable | 18 px (`text-lg`), 600 |
@@ -162,7 +163,7 @@ Autres motifs du studio :
 - **Contrôle qualité** — Dans Produire, les alertes sur les vidéos restent indicatives. La frise repère les scènes à vérifier. Le dialogue juxtapose la fin et le début des plans voisins dans l’ordre du film, même si une vidéo manque. Dans Dialogues, juxtaposer le texte prévu et la transcription locale avec la piste à réécouter. Fermer le dialogue interrompt l’écoute.
 - **Frise du film** — Avant la première image, le clap et le titre identifient chaque scène. Avant la planche, une silhouette et la description identifient le personnage. Le sélecteur ne propose que les sources qui peuvent compléter le film. Dans Fichiers du film, les compteurs restent visibles et la copie apparaît au premier média. `FilmStrip` conserve les deux états en production. Au-delà de six scènes, le filtre « À régler » isole les échecs, blocages et demandes à récupérer. Au montage, l’image ou le clip est cadré en haut, avec numéro, durée, état de la vidéo et trois lignes de répliques. La scène choisie porte `ring-2 ring-link` et `aria-pressed`.
 - **Activité du projet** — À vide, une horloge et une phrase présentent les événements à venir. `ActivityDrawer` ouvre à droite un dialogue de 420 px. Glisser l’en-tête vers la droite le ferme au-delà du tiers de sa largeur ou sur un geste rapide. La liste reste sélectionnable. Les événements portent l’identifiant du film. Dépannage conserve aussi les anciens événements sans identifiant.
-- **Étapes du film** — `FilmSteps.svelte` occupe le bas du bandeau, une colonne par étape posée sur une ligne de 3 px : lilas (`accent`) pour une étape terminée, dégradé Drama pour l’étape en cours (`aria-current="step"`, texte en gras), `border-strong` pour la suite. Une coche verte signale les étapes consultables. Les dix étapes sont Source, Personnages, Adaptation, Scénario, Planches, Images, Validation, Vidéos, Montage et Export. Les étapes non atteintes restent inactives. Après un retour, on peut reprendre la dernière étape accessible. Revoir une étape conserve la progression du film.
+- **Étapes du film** — `FilmSteps.svelte` range les dix étapes en trois phases (Préparer, Produire, Finir), séparées par un écart. Planches, Images et Vidéos portent leur compteur de fichiers prêts (« 2/3 », `stepCounts`). Dans un bandeau de 1 360 px et plus, seule la phase en cours est dépliée : les autres se résument en un bouton (« Préparer 4/4 ») qui déplie leurs étapes. Repliée à son tour, la phase en cours garde le nom de son étape (« Produire · 6 Images 1/4 »). En dessous, les étapes passent sous la navigation et restent toutes visibles. Une étape est posée sur une ligne de 3 px : lilas (`accent`) pour une étape terminée, dégradé Drama pour l’étape en cours (`aria-current="step"`, texte en gras), `border-strong` pour la suite. Une coche verte signale les étapes consultables. Les dix étapes sont Source, Personnages, Adaptation, Scénario, Planches, Images, Validation, Vidéos, Montage et Export. Les étapes non atteintes restent inactives. Après un retour, on peut reprendre la dernière étape accessible. Revoir une étape conserve la progression du film.
 - **Sélecteur segmenté** — Dépannage utilise `segmentGroup` et `segment` avec `aria-pressed`. Dans l’aperçu, rangée `bg-sunk p-1`, le choix courant en `bg-raised text-fg` (`aria-current` ou
   `aria-pressed`) : « Le film / La miniature ».
 - **Pastille de durée** : `rounded-full bg-sunk text-xs font-bold tabular-nums` (« 6 s »).
@@ -186,7 +187,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
-- Le bandeau fixe regroupe la marque, le sélecteur « Projets », le bouton « + », le titre, Activité, les comptes, les réglages et le dépannage.
+- Le bandeau fixe regroupe la marque, le sélecteur « Projets », le nom du film, le bouton « + », le Radar, les étapes, Activité, les comptes, les réglages et le dépannage. À partir de 1 360 px de large, il tient sur une ligne : le nom « ClipClap », « Radar TikTok » et « Activité » se réduisent à leur icône.
   Le sélecteur classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande) ou pour choisir les personnages (demande, bibliothèque, réglages). Produire garde un inspecteur de 336 à 520 px (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
@@ -200,7 +201,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
 - **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre, Activité
-  et, pour un projet, les étapes du film. Les pages sans étapes le bordent d’un trait `border-subtle`. Sa hauteur, publiée
+  et, pour un projet, les étapes du film. Un trait `border-subtle` le borde. Sa hauteur, publiée
   en `--bandeau`, règle `scroll-padding-top` : un bloc collant du contenu se place à `top-[calc(var(--bandeau,0px)+…)]`
   pour ne jamais passer dessous (`test/design.test.js`).
 

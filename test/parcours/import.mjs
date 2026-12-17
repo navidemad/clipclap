@@ -573,6 +573,9 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await page.locator('nav [data-project]').waitFor({ state: 'attached' });
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
+  // Fenêtre large : la préparation est résumée dans le bandeau, un clic redonne ses quatre étapes.
+  const folded = steps.getByRole('button', { name: /Préparer 4\/4/ });
+  if (await folded.isVisible()) await folded.click();
   for (const name of ['Source', 'Personnages', 'Adaptation', 'Scénario']) {
     await steps.getByRole('button', { name: new RegExp(name) }).click();
     const modal = page.locator('dialog[open]');
@@ -730,7 +733,7 @@ test('au clavier la source explique le bouton inactif et le film importé repren
   assert.ok(await page.locator('main').evaluate((el) => el.contains(document.activeElement)));
 });
 
-test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un accord', async (page) => {
+test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo exige un accord', async (page) => {
   await page.setViewportSize({ width: 1180, height: 800 });
   const title = 'La robe volée et le mystère des trois témoins qui avaient tout vu depuis leur fenêtre';
   await importFilm(page, film.replace('La Robe Volée', title));
@@ -787,10 +790,9 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
   const h1 = page.locator('h1');
   assert.match(await h1.innerText(), /fenêtre/);
-  assert.ok(
-    await h1.evaluate((el) => el.clientWidth >= el.scrollWidth && el.clientHeight > parseFloat(getComputedStyle(el).lineHeight)),
-    'le titre se lit sur plusieurs lignes',
-  );
+  // Le bandeau garde une ligne pour laisser la place au film : un titre long se coupe, son infobulle le donne en entier.
+  assert.equal(await h1.getAttribute('title'), title);
+  assert.ok(await h1.evaluate((el) => el.clientHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), 'le titre tient sur une ligne');
   assert.equal(await page.getByRole('button', { name: 'Voir la vidéo, scène 1' }).count(), 1);
   // Sur un portable, atteindre le bas du calage ne doit pas faire perdre la scène de vue.
   await page.setViewportSize({ width: 1180, height: 760 });

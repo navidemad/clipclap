@@ -4,6 +4,7 @@ import type { FilmFiles } from '@/lib/backup';
 import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
 import { activity, loadActivity, markRead, reportIssue, toast } from '@/lib/feedback.svelte';
+import { stepCounts } from '@/lib/filmSteps';
 import { loadProjects, production, projects } from '@/lib/production.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
@@ -25,7 +26,6 @@ import Notice from './ui/Notice.svelte';
 import Viewer from './Viewer.svelte';
 
 let view = $state<View>('create');
-
 let ready = $state(false);
 let restored = $state('');
 let failure = $state('');
@@ -204,10 +204,10 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-3" style:--bandeau="{bandeau}px">
-    <Bandeau title={ready ? title : 'ClipClap'} {reached} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
+    <Bandeau title={ready ? undefined : 'ClipClap'} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
       {#snippet navigation()}
         {#if ready}
-          <ProjectBar onremove={removeProject} {view} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
+          <ProjectBar onremove={removeProject} {view} {current} {title} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
         {:else if !failure}
           <LoadingSkeleton part="header" />
         {/if}
