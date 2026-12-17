@@ -6,6 +6,7 @@ import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
 import { proposalSummary } from '@/lib/proposalSummary';
 import { writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
+import { choixNarratif, type Variantes } from '@/lib/variantes';
 import { field } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -19,6 +20,14 @@ const author = $derived(writerName(draft.lastWriter));
 const mixed = $derived(D.turns.some((t) => t.who !== 'me' && writerName(t.who) !== author));
 const summary = $derived(D.phase === 'concepts' ? [] : proposalSummary(D.turns.at(-1)?.text ?? ''));
 let ask = $state('');
+let options = $state<Variantes>();
+let accroche = $state('');
+let fin = $state('');
+const choisi = $derived(!!(accroche || fin));
+function fermer() {
+  options = undefined;
+  accroche = fin = '';
+}
 async function generate() {
   if (await draft.generate()) ondone();
 }
@@ -29,7 +38,8 @@ async function concept(n?: number) {
   document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
 }
 async function sendAsk() {
-  if (await draft.askChange(ask)) {
+  if (await draft.askChange(choisi ? choixNarratif(accroche, fin, ask) : ask)) {
+    fermer();
     ask = '';
     await tick();
     document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
@@ -101,10 +111,32 @@ async function sendAsk() {
         </div>
       {/if}
     {:else}
+      {#if D.phase==='chat'}
+        {#if options}
+          <div class="grid grid-cols-2 gap-3 text-sm wrap-anywhere">
+            {#each ['Accroche','Fin'] as titre (titre)}
+              <fieldset class="grid min-w-0 content-start gap-2">
+                <legend class="pb-1 font-semibold">{titre}</legend>
+                {#each ['', ...(titre==='Accroche'?options.accroches:options.fins)] as texte (texte)}
+                  <label class="flex items-start gap-2 cursor-pointer">
+                    <input type="radio" name={titre} class="mt-1 accent-accent" disabled={dis} checked={(titre==='Accroche'?accroche:fin)===texte}
+                      onchange={()=>{if(titre==='Accroche') accroche=texte; else fin=texte}} />
+                    {texte ? (titre==='Accroche'?options.accroches:options.fins).indexOf(texte)+1+' · '+texte : 'Garder la proposition'}
+                  </label>
+                {/each}
+              </fieldset>
+            {/each}
+            <p class="col-span-2 text-fg-muted">ChatGPT conseille l’accroche {options.accroche} et la fin {options.fin}. {options.raison}</p>
+          </div>
+          <div><Button size="sm" variant="ghost" disabled={dis} onclick={fermer}>Fermer sans modifier</Button></div>
+        {:else}
+          <div><Button size="sm" disabled={dis} onclick={async()=>{options=await draft.variantes()}}>Demander 3 accroches et 3 fins à ChatGPT</Button></div>
+        {/if}
+      {/if}
       <div class="flex items-center gap-2">
         <label for="cAsk" class="sr-only">Demander une modification</label>
         <textarea id="cAsk" rows="2" class="{field} min-w-0 flex-1 resize-none" placeholder="Ex. Change la fin, rends le dragon plus drôle…" disabled={dis} bind:value={ask}></textarea>
-        <Button size="sm" disabled={dis || !ask.trim()} title={dis ? draft.status : !ask.trim() ? "Écris d’abord ce que tu veux changer" : undefined} onclick={sendAsk}>Envoyer la modification</Button>
+        <Button size="sm" disabled={dis || (!choisi && !ask.trim())} title={dis ? draft.status : !choisi && !ask.trim() ? "Écris d’abord ce que tu veux changer" : undefined} onclick={sendAsk}>Envoyer la modification</Button>
       </div>
       <div class="flex flex-wrap items-center justify-end gap-3">
         {#if !dis}
@@ -116,7 +148,7 @@ async function sendAsk() {
             {/if}
           </p>
         {/if}
-        <Button id="writeFilm" variant="primary" disabled={dis} title={dis ? draft.status : undefined} onclick={generate}>
+        <Button id="writeFilm" variant="primary" disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
           {D.phase === 'import' ? 'Reprendre l’import du scénario' : 'Valider l’adaptation et écrire le scénario'}
           <ArrowRight size={18} aria-hidden="true" />
         </Button>
