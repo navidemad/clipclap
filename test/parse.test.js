@@ -144,3 +144,9 @@ test('SUITE après la miniature garde la reprise active jusqu’au dernier messa
   expect(packageComplete(parseMd(md))).toBe(false);
   expect(packageComplete(parseMd(md + '\n## PROPOSITION\nUne variante ?\n[FIN DU PACKAGE]'))).toBe(true);
 });
+
+test('une liste de pistes suivie d’un package prématuré ne doit pas servir de choix à valider', () => {
+  const pistes = fixture('idee');
+  expect(parse.parseConcepts(pistes)).toHaveLength(3);
+  expect(parse.parseConcepts(pistes + '\n' + fixture('conforme'))).toEqual([]);
+});

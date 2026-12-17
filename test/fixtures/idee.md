@@ -6,3 +6,5 @@ Sa rivale lui offre une paire.
 Le billet porte la signature de leur mère.
 
 Je recommande la deuxième piste pour son retournement.
+
+J’attends ton choix avant de détailler les scènes.
