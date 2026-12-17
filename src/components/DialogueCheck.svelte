@@ -13,7 +13,12 @@ let {
   showRhythm = true,
 }: { showRhythm?: boolean; demo?: boolean; scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[]; pending?: boolean } = $props();
 const hint = $props.id();
-const rows = $derived(scenes.map(dialogueCheck));
+let pauses = $state(false);
+const rows = $derived(
+  scenes
+    .map(dialogueCheck)
+    .map((row) => (pauses ? { ...row, issues: row.issues.filter((issue) => !issue.startsWith('Pause possible')) } : row)),
+);
 const warnings = $derived(rows.filter((r) => r.issues.length).length);
 let controller = $state<AbortController>();
 let message = $state('');
@@ -33,6 +38,10 @@ async function align() {
 {#if showRhythm}
 <details class="rounded-control bg-input p-3 text-sm">
   <summary class="cursor-pointer font-semibold">Rythme des dialogues · <span class="text-fg-muted">{warnings ? warnings+(warnings===1?' scène':' scènes')+' hors du rythme conseillé' : '✓ Aucun écart détecté'}</span></summary>
+  <div class="mt-2 flex gap-2">
+    <Button size="sm" aria-pressed={!pauses} onclick={()=>pauses=false}>Dialogue rapide</Button>
+    <Button size="sm" aria-pressed={pauses} onclick={()=>pauses=true}>Pauses voulues</Button>
+  </div>
   <p class="mt-2 text-xs text-fg-muted">Repères pour un dialogue rapide. Tu peux corriger chaque réplique avant de demander sa vidéo. Les pauses volontaires sont possibles.</p>
   {#each rows as row (row.n)}
     <div class="mt-3 grid grid-cols-[150px_1fr] gap-3">

@@ -24,6 +24,7 @@ let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
 const key = $derived(cardState(ready, production.progress[job.lane]?.id === job.id ? 'run' : s.st, s.pendingResult, s.collectionFailed));
+const position = $derived(production.lot?.ids.indexOf(job.id) ?? -1);
 const generating = $derived(job.kind === 'video' ? 'Grok génère' : 'ChatGPT génère');
 const item =
   'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
@@ -64,7 +65,7 @@ const copy = async () => {
 </script>
 
 <div class="flex flex-wrap items-center justify-between gap-1">
-  <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : stateWord(key)} />
+  <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : key==='todo' && position>=0 ? 'En attente · '+(position+1) : stateWord(key)} />
   <ActionMenu label={job.label}>
     {#each others as r (r.label)}
       <button type="button" role="menuitem" tabindex="-1" class={item} onclick={() => { applyRemedy(job, r);}}>
@@ -113,7 +114,7 @@ const copy = async () => {
   <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
 {/if}
 {#if !collect && ((ready && job.kind === 'image') || (!blocked && !late))}
-{#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}
+{#if busy}<p class="sr-only" id="busy-{job.id}">{busy}</p>{/if}
 <div class="flex">
   {#if ready && job.kind === 'image'}
     <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}

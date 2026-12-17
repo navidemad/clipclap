@@ -29,6 +29,7 @@ async function exportFilm(dir, music = false) {
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce scénario').click();
+    await page.getByRole('button', { name: 'Voir tout le film' }).click();
     for (const [i, file] of clips.entries()) {
       await page.locator(`button[aria-label^="Scène ${i + 1},"]`).click();
       await page.locator('#detail input[accept="video/*"]').setInputFiles(join(dir, file));

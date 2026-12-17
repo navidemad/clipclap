@@ -3,7 +3,7 @@ import type { MediaProgress } from '@/lib/mediaProgress';
 import { elapsed } from '@/lib/text';
 import Notice from './ui/Notice.svelte';
 
-let { live, detail }: { live: MediaProgress; detail?: string } = $props();
+let { live, detail, start }: { start?: number; live: MediaProgress; detail?: string } = $props();
 let now = $state(Date.now());
 $effect(() => {
   const timer = setInterval(() => (now = Date.now()), 1000);
@@ -15,7 +15,8 @@ $effect(() => {
   <p>{live.stage}{#if live.references}&nbsp;· {live.references} référence{live.references > 1 ? 's' : ''}{/if}</p>
   {#snippet aside()}
     <div class="grid gap-1 text-right tabular-nums">
-      <span><span class="sr-only">Temps écoulé </span>{elapsed(live.since, now)}</span>
+      <span>{start ? "Tâche · " : ""}<span class="sr-only">Temps écoulé </span>{elapsed(live.since, now)}</span>
+      {#if start}<span>Lot · {elapsed(start,now)}</span>{/if}
       {#if detail}<span>{detail}</span>{/if}
     </div>
   {/snippet}
