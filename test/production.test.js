@@ -1159,7 +1159,11 @@ test('une figure muette conserve sa durée au montage sans solliciter de voix ni
   try {
     prompts.imagine = read('src/public/prompt-imagine.txt');
     const message = (n) => p.messageFor(p.producer('video:' + n), []);
-    expect(message(2)).toContain('quota inclus');
+    // Le texte de la scène, son compris, doit arriver intact et une seule fois.
+    const plan = p.pkg.scenes[1].vid;
+    expect(plan).toContain('Full-length vertical tracking shot');
+    expect(message(2).split(plan)).toHaveLength(2);
+    expect(message(2)).not.toContain('quota inclus');
     expect(message(2)).toContain('appuis');
     expect(message(2)).toContain('Aucune voix');
     expect(message(2)).not.toMatch(/timbre grave|synchronisées|\[action\]/);

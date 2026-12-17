@@ -578,12 +578,6 @@ export function reglerSon(vid: string, son: SonScene) {
 }
 // Un ancien gabarit AUDIO peut interdire précisément le bruitage choisi.
 export function sonPourGrok(vid: string) {
-  const son = lireSon(vid);
-  if (!son) return vid;
-  return vid
-    .replace(audioGenerique, '')
-    .replace(
-      ligneSon,
-      () => 'SON : ambiance du lieu — ' + son.lieu + ' | bruitage synchronisé — ' + son.effet + ' | silence — ' + son.pause,
-    );
+  // Le sens des trois champs est donné dans prompt-imagine. Garder la ligne écrite pour cette prise.
+  return lireSon(vid) ? vid.replace(audioGenerique, '') : vid;
 }

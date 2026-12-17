@@ -39,7 +39,8 @@ RÉALISATION : ACTION MUETTE
 DISCIPLINE : PATINAGE
 SON : patinoire vide | lame à la réception | avant la rotation
 0–3 s deux poussées vers la droite. 3–8 s impulsion, rotation puis réception sur un patin. 8–10 s glisse stable.
-Plan large latéral continu. 10 secondes sans parole, bruit des lames.
+Full-length vertical tracking shot from rink height. The skater in blue drives her weight onto the outside edge, knees flexed, shoulders level. Cool overhead strips cast thin white reflections across the scored ice and pick out the violet texture of her face. The camera glides right at her speed, keeping both blades and the shadow beneath them in focus against the softer rows of empty seats. Her sleeves tighten as she draws her arms in for the turn. On landing, one knee absorbs the impact. Hold the frame steady as her arms open and her glide slows.
+10 secondes sans parole, bruit des lames.
 ```
 
 ## SCÈNE 3 — Le verdict — 6 secondes
