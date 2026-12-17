@@ -1,4 +1,11 @@
 <script lang="ts">
+import VoiceTrack from './VoiceTrack.svelte';
+
+let sampleTimes = $state([
+  { start: 0.2, end: 2.1 },
+  { start: 3.1, end: 5.7 },
+]);
+
 import Plus from '@lucide/svelte/icons/plus';
 import GenerationDialog from './GenerationDialog.svelte';
 import ActionMenu from './ui/ActionMenu.svelte';
@@ -501,6 +508,8 @@ let longScene = $state(2);
       {@render motif('Musique et sous-titres')}
       <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p>
       <MixEditor demo/>
+      {@render motif('Calage à l’écoute')}
+      <VoiceTrack demo duration={6} bind:times={sampleTimes}/>
     </div>
   </section>
 </main>

@@ -80,7 +80,14 @@ async function exportFilm(dir, music = false) {
     }
     // Une correction de la dernière scène doit être décalée de la durée réelle des deux premières.
     await page.getByText('Sous-titres · temps estimés').click();
+    const handle = page.getByRole('slider', { name: 'Déplacer le repère sélectionné' });
+    await handle.press('Home');
+    await handle.press('ArrowRight');
+    assert.equal(await page.locator('#detail input[name="start0"]').inputValue(), '0.01');
     await page.locator('#detail input[name="start0"]').fill('0.75');
+    assert.equal(await page.locator('#detail input[name="start0"]').inputValue(), '0.75');
+    await page.getByRole('button', { name: 'Écouter autour du repère' }).click();
+    await page.getByRole('button', { name: 'Arrêter la boucle' }).click();
     await page.getByText('Enregistrer les temps', { exact: true }).click();
     await page.getByText('Sous-titres · temps enregistrés').waitFor();
     if (music) {
