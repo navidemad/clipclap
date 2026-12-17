@@ -40,7 +40,7 @@ async function sendAsk() {
 <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
 <section class="grid min-w-0 grid-cols-1 gap-3 rounded-card border border-border-subtle bg-card px-4 pt-4" aria-labelledby="tChat">
   <header class="flex flex-wrap items-center justify-between gap-2">
-    <h2 id="tChat" tabindex="-1" class="text-lg font-semibold">{D.phase === 'concepts' ? 'Quel concept veux-tu développer ?' : mixed ? "Les propositions" : `La proposition de ${author}`}</h2>
+    <h2 id="tChat" tabindex="-1" class="text-lg font-semibold">{draft.live?.package ? 'Écriture du scénario' : D.phase === 'concepts' ? 'Quel concept veux-tu développer ?' : mixed ? "Les propositions" : `La proposition de ${author}`}</h2>
   </header>
   {#if draft.live?.package}
     <footer id="scenarioWriting" tabindex="-1" class="grid gap-2 pb-3">
@@ -48,9 +48,10 @@ async function sendAsk() {
       <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
     </footer>
   {:else if summary.length}
-    <div class="grid gap-1 text-sm wrap-anywhere">
-      <h3 class="font-semibold text-link">Le film en bref · {draft.characterType}</h3>
-      {#each summary as line (line)}<p>{line}</p>{/each}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
+    <div role="region" aria-label="Répliques par scène" tabindex="0" class="grid max-h-[45vh] overflow-auto gap-1 text-sm wrap-anywhere">
+      <h3 class="font-semibold text-link">Répliques repérées · {draft.characterType}</h3>
+      {#each summary as line,i (i)}<p class:font-semibold={line.startsWith('Scène ')}>{line}</p>{/each}
     </div>
   {/if}
   {#key D.turns.length + ':' + !!draft.live?.package}

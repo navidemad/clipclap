@@ -48,6 +48,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
       </p>
     {/if}
   {:else if !chat}
+    {#if D.url.includes('tiktok.com/')}<p class="text-xs text-fg-muted">Son TikTok · Référence uniquement. Ajoute ta musique au montage.</p>{/if}
     {#if D.tsource === FILM_SCRIPT}
       <p role="status" class="text-sm text-fg-muted">La vidéo source manque. Cette variante reprend les scènes et les répliques du film. Tu peux aussi ajouter la vidéo ici.</p>
     {/if}
