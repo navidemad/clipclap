@@ -2,6 +2,7 @@
 (() => {
   const store = {};
   window.studio = {
+    radar: { lire: async () => null, oublier: async () => {} },
     stockage: {
       lire: async (k) => {
         const o = {};

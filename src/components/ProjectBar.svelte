@@ -12,6 +12,7 @@ import Accounts from './Accounts.svelte';
 import Brand from './Brand.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
+import RadarTikTok from './RadarTikTok.svelte';
 import { tooltip } from './tooltip';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
@@ -130,6 +131,7 @@ async function submit(e: SubmitEvent) {
         <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
       </Button>
     </div>
+    <RadarTikTok />
   </div>
   <nav id={panelId} bind:this={panel} popover="auto" aria-label="Projets" class="floating-menu fixed inset-auto m-0 max-h-[calc(100dvh-5rem)] w-96 overflow-y-auto rounded-card border border-border-strong bg-raised p-3 text-fg shadow-lg">
     <div class="grid gap-1">
