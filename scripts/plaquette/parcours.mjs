@@ -22,6 +22,12 @@ export async function parcours(page, photo) {
   };
   async function dialogue(action, id, titre, composant) {
     await clic(action);
+    // Le calque du titre apparaît après l'ouverture. Comparer les deux largeurs avec la même image décodée.
+    if (composant === 'ThumbnailEditor') {
+      const preview = page.getByRole('img', { name: 'Aperçu de la miniature' });
+      await preview.waitFor();
+      await preview.evaluate((image) => image.decode());
+    }
     await photo(id, titre, composant, 'dialog[open]');
     await fermer(id === 'F02' || id === 'F03' ? 'Projets' : action);
   }
