@@ -3,6 +3,7 @@ import { checkedMix } from './mix';
 import { regieValide } from './regie';
 import { bibleValide } from './serie';
 import { validCover, validThumbnail } from './thumbnail';
+import { visuelsValides } from './visuelsSerie';
 
 export const preferences = ['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques'];
 export const pendingSettings = '__restoreSettings';
@@ -106,6 +107,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
             new Set(value.pistesRadar.actions).size !== value.pistesRadar.actions.length ||
             value.pistesRadar.actions.some((x: unknown) => typeof x !== 'string' || x.length > 240) ||
             (value.pistesRadar.musique !== undefined && typeof value.pistesRadar.musique !== 'string'))) ||
+        (value.visuels !== undefined && !visuelsValides(value.visuels)) ||
         (value.regie !== undefined && !regieValide(value.regie)) ||
         (value.bible !== undefined && !bibleValide(value.bible)) ||
         (value.chatUrl && !/^https:\/\/claude\.ai\//.test(value.chatUrl)) ||

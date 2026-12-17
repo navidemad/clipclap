@@ -10,6 +10,7 @@ import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import { takeKey, takeSource } from './takes';
+import { reprendreVisuels } from './visuelsSerie';
 
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
@@ -421,6 +422,12 @@ class Production {
           ? `la planche de référence de ${r.slice(5)}`
           : `l'image de départ de la scène ${r.slice(6)} (référence de décor uniquement, sans reprendre ses personnages)`,
       );
+    if (j.kind === 'image' && j.group === 'scene' && this.pkg?.scenes[0]?.n === j.n) {
+      await add(
+        'episode',
+        'dernière image de l’épisode précédent, pour le raccord uniquement. Respecte le nouveau décor et les personnages du plan demandé',
+      );
+    }
     if (j.kind === 'video' && settings.botRefs)
       for (const r of j.charRefs || []) await add(r, `la planche de référence de ${r.slice(5)} (pour garder le personnage identique)`);
     if (j.kind === 'video' && settings.continuity && this.pkg && j.n != null) {
@@ -1616,6 +1623,7 @@ class Production {
       else if (draft)
         await commit([
           ['pkgs', p.id, stored],
+          ...(draft.bible && draft.useFrames && draft.visuels ? reprendreVisuels(p, draft.visuels) : []),
           ['state', `draft:${draft.id}`, { ...draft, phase: 'done' }],
         ]);
       else await put('pkgs', p.id, stored);

@@ -2435,10 +2435,21 @@ test('traduire et exporter les répliques sans devoir produire un film ni écras
 
 test('créer la suite conserve les secrets après fermeture sans écraser le film précédent', async (page) => {
   await importFilm(page, await readFile('test/fixtures/realisation.md', 'utf8'), false);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const sheet = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    await window.seed('media', id + ':char:LINA', sheet);
+    await window.seed('media', id + ':video:3', await window.studioDemo.video(undefined, undefined, 0.6));
+    await window.seed('state', id, { jobs: {}, imagesApproved: true });
+  });
   const bouton = (name) => page.getByRole('button', { name, exact: true });
   await ouvrirProjets(page);
   await bouton('Actions pour La dernière place').click();
   await bouton('Créer l’épisode suivant').click();
+  await page.getByText('Dernier plan', { exact: true }).waitFor();
+  await page.getByText('LINA', { exact: true }).first().waitFor();
+  await page.getByRole('switch', { name: 'Reprendre les images de l’épisode précédent' }).click();
   await bouton('Bible de série').click();
   const dialogue = page.getByRole('dialog', { name: 'Bible de série' });
   assert.match(await dialogue.getByLabel('Personnages, voix et relations').inputValue(), /timbre grave/);
@@ -2448,6 +2459,7 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   await page.reload();
   await ouvrirProjets(page);
   await page.locator('[data-project]').filter({ hasText: 'Épisode 2' }).click();
+  await page.getByRole('switch', { name: 'Reprendre les images de l’épisode précédent', checked: false }).waitFor();
   await bouton('Bible de série').click();
   assert.equal(await dialogue.getByLabel('Secrets').inputValue(), 'Ne pas dévoiler le billet.');
   await dialogue.getByLabel('Secrets').fill('Autre version');

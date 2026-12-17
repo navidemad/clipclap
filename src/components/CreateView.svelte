@@ -19,6 +19,7 @@ import { card, field } from './ui';
 import Button from './ui/Button.svelte';
 import EditSection from './ui/EditSection.svelte';
 import Notice from './ui/Notice.svelte';
+import Switch from './ui/Switch.svelte';
 import WritingProgress from './WritingProgress.svelte';
 
 // Écran Créer : il assemble les blocs de create/ et garde ce qu'ils partagent (vidéo affichée,
@@ -169,6 +170,14 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     {#if original}
       <section class="{card} grid gap-3">
         {#if D.bible}<BibleSerie bible={D.bible} locked={chat || dis} />{/if}
+        {#if D.visuels?.length}
+          <Switch label="Reprendre les images de l’épisode précédent" description="ChatGPT reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom sont reprises dans le film." disabled={chat || dis} bind:checked={draft.d.useFrames} onchange={()=>void draft.save().catch(()=>reportIssue('Images non enregistrées. Réessaie.'))}/>
+          <div class="flex flex-wrap gap-2">
+            {#each D.visuels as v (v.nom)}
+              <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.nom??'Dernier plan'}</figcaption></figure>
+            {/each}
+          </div>
+        {/if}
         <label for="sourcePanel" class="text-lg font-semibold">Ton idée de film</label>
         <p class="text-sm text-fg-muted">Qui veut quoi ? Qu’est-ce qui l’en empêche ? Une phrase suffit.</p>
         <textarea id="sourcePanel" class={field} rows="7" readonly={chat || dis} bind:value={draft.d.idea}
