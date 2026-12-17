@@ -1702,15 +1702,21 @@ export async function loadProjects() {
   const states = new Set(await keys('state'));
   for (const k of states) {
     if (!k.startsWith('draft:') || k.endsWith(':video')) continue;
-    const d = await get<{ id?: string; url?: string; desc?: string; author?: string; at?: number; ctype?: string; phase?: string }>(
-      'state',
-      k,
-    );
+    const d = await get<{
+      id?: string;
+      idea?: string;
+      url?: string;
+      desc?: string;
+      author?: string;
+      at?: number;
+      ctype?: string;
+      phase?: string;
+    }>('state', k);
     if (d?.id)
       items.push({
         key: k,
-        title: cleanTitle(d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
-        origin: d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
+        title: cleanTitle(d.idea || d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
+        origin: d.idea != null ? 'Idée originale, en création' : d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
         status: draftStatus(d.phase),
         at: d.at || 0,
       });

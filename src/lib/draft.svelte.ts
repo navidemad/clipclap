@@ -37,6 +37,7 @@ export interface Draft {
   desc: string;
   author: string;
   duration: number;
+  idea?: string;
   transcript: string;
   sourceCues?: SourceCue[];
   tsource: string;
@@ -86,7 +87,7 @@ const SUITE_MSG = "SUITE (continue exactement là où tu t'es arrêté, même fo
 const RETRY_MSG =
   'Je ne vois pas le package dans ta réponse (peut-être dans un artifact). Réécris-le en entier directement ici dans le chat, en Markdown, avec les mêmes titres # / ## et les prompts dans des blocs de code ```.';
 
-/* Toujours le metaprompt mode 3 livré avec l'extension : pas de fichier de remplacement */
+/* Toujours le metaprompt livré avec le Studio : pas de fichier de remplacement */
 export const metaprompt = async () => ({
   name: 'metaprompt.txt',
   text: await (await fetch('/metaprompt.txt')).text(),
@@ -112,7 +113,8 @@ class DraftStore {
 
   stop = false;
   private writingRequest?: AbortController;
-  canAsk = () => !!this.d.transcript.trim() || (this.d.useFrames && this.d.frames.length > 0);
+  canAsk = () =>
+    this.d.idea != null ? !!this.d.idea.trim() : !!this.d.transcript.trim() || (this.d.useFrames && this.d.frames.length > 0);
   private checkStop() {
     if (this.stop) throw new Error('Arrêté');
   }
@@ -122,7 +124,8 @@ class DraftStore {
   asrError = $state('');
 
   vkey = () => `draft:${this.d.id}:video`;
-  hasContent = () => !!(this.d.url || this.d.transcript || this.d.frames.length || this.videoUrl || this.d.turns.length);
+  hasContent = () =>
+    !!(this.d.idea?.trim() || this.d.url || this.d.transcript || this.d.frames.length || this.videoUrl || this.d.turns.length);
   get lastWriter(): Writer {
     const who = this.d.turns.findLast((turn) => turn.who !== 'me')?.who;
     return who === 'claude' ? who : 'chatgpt';
@@ -309,17 +312,19 @@ class DraftStore {
       const source = await this.sourceForVariant(project.key);
       if (!source) throw new Error('Projet introuvable. Redémarre le Studio.');
       const video = source.id ? await get<Blob>('media', `draft:${source.id}:video`) : null;
-      const { url, desc, author, duration, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
+      const { url, desc, author, duration, idea, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
         ...EMPTY(),
         ...source,
       };
-      if (!video && !url && !transcript && !frames.length) throw new Error('Source introuvable. Ajoute la vidéo dans un nouveau projet.');
+      if (!idea?.trim() && !video && !url && !transcript && !frames.length)
+        throw new Error('Source introuvable. Ajoute la vidéo dans un nouveau projet.');
       const next = {
         ...EMPTY(),
         url,
         desc,
         author,
         duration,
+        idea,
         transcript,
         sourceCues,
         tsource,
@@ -574,6 +579,19 @@ class DraftStore {
     const nf = D.useFrames ? D.frames.length : 0;
     const style = characterStyle(D.styleId);
     const directions = instructions(D.options);
+    if (D.idea != null)
+      return [
+        '— IDÉE ORIGINALE —',
+        D.idea.trim(),
+        `Personnages de type : ${this.characterType}`,
+        style?.prompt,
+        directions,
+        D.changes,
+        D.reinvent ? 'Propose trois pistes et attends mon choix.' : 'Développe directement mon idée scène par scène.',
+        'Attends ma validation avant le package.',
+      ]
+        .filter(Boolean)
+        .join('\n');
     return [
       'Applique les règles du metaprompt pour toute cette conversation. Voici la vidéo virale à refaire.',
       nf ? `Les ${nf} images jointes sont des images clés de la vidéo source, dans l'ordre chronologique.` : '',
@@ -628,7 +646,7 @@ class DraftStore {
     this.writingRequest = new AbortController();
     const { data, cut } = await acp(
       agent,
-      { writing, text: message, images: this.d.useFrames ? this.d.frames.map((f) => f.data) : [] },
+      { writing, text: message, images: this.d.idea == null && this.d.useFrames ? this.d.frames.map((f) => f.data) : [] },
       {
         signal: this.writingRequest.signal,
         started: (stream) => {
@@ -656,7 +674,7 @@ class DraftStore {
   }
   async startAdaptation() {
     if (!this.canAsk()) {
-      reportIssue('Ajoute la transcription ou coche les images à envoyer.');
+      reportIssue(this.d.idea != null ? 'Décris ton idée.' : 'Ajoute la transcription ou coche les images à envoyer.');
       return;
     }
     const task = writingTask('adaptationWriter');
@@ -677,7 +695,7 @@ class DraftStore {
     await this.job(`${writerName(task.writer)} prépare trois autres concepts…`, async () => {
       await this.send(
         task,
-        'Propose trois autres concepts inédits pour la même source, au même format numéroté de 1 à 3, avec ta recommandation. Attends mon choix.',
+        'Propose trois autres concepts inédits pour la même demande initiale, au même format numéroté de 1 à 3, avec ta recommandation. Attends mon choix.',
         { concepts: true },
       );
     });

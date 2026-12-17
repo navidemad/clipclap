@@ -391,3 +391,25 @@ test('une liste incomplète ou une recommandation hors liste ne remplace jamais 
   for (const bad of [{ fin: 4 }, { fins: ['A', 'a', 'C'] }, { accroches: ['A', null, 'C'] }, { accroches: ['A', 'B'] }])
     expect(lireVariantes(JSON.stringify({ ...v, ...bad }))).toBeUndefined();
 });
+
+test('partir d’une idée permet de demander une histoire sans passer par le lecteur vidéo', async () => {
+  draft.reset();
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
+  try {
+    const click = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === text).click();
+    click('Partir d’une idée');
+    await tick();
+    expect(target.querySelector('#cUrl,#cTr')).toBeNull();
+    expect(target.querySelector('#askAdaptation').disabled).toBe(true);
+    const idea = target.querySelector('textarea#sourcePanel');
+    idea.value = 'Un match truqué';
+    idea.dispatchEvent(new Event('input'));
+    await tick();
+    expect(target.querySelector('#askAdaptation').disabled).toBe(false);
+    expect(draft.firstMessage()).toContain('Un match truqué');
+  } finally {
+    await unmount(app);
+    draft.reset();
+  }
+});
