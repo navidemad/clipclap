@@ -11,6 +11,7 @@ import Smile from '@lucide/svelte/icons/smile';
 import type { Snippet } from 'svelte';
 import { type Direction, directions, instructions } from '@/lib/adaptation';
 import { characterStyle } from '@/lib/characterStyles';
+import { decoupage } from '@/lib/decoupage';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CharacterLibrary from './CharacterLibrary.svelte';
 import { card, dialogActions, field, label } from './ui';
@@ -21,6 +22,7 @@ let {
   styleId = $bindable(),
   ctype = $bindable(''),
   options = $bindable<Direction[]>([]),
+  cible = $bindable<number | undefined>(),
   changes = $bindable(''),
   busy,
   onchange,
@@ -32,6 +34,7 @@ let {
   styleId?: string;
   ctype?: string;
   options?: Direction[];
+  cible?: number;
   changes?: string;
   busy?: string;
   onchange?: () => void;
@@ -69,7 +72,17 @@ function pick(id?: string, type = ctype) {
   ctype = type;
   onchange?.();
 }
+let duree = $state<HTMLDialogElement>();
+let secondes = $state<number>();
+const plan = $derived(secondes === undefined ? undefined : decoupage(secondes));
+function appliquer(total?: number) {
+  cible = total;
+  options = options.filter((id) => id !== 'courte' && id !== 'longue');
+  onchange?.();
+  duree?.close();
+}
 function choose(ids: Direction[]) {
+  if (ids.includes('courte') || ids.includes('longue')) cible = undefined;
   options = ids;
   onchange?.();
 }
@@ -104,7 +117,7 @@ function choose(ids: Direction[]) {
 
 {#snippet request()}
   <a class="line-clamp-2 text-sm text-link underline wrap-anywhere" href="#adaptOptions" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1,'adaptOptions')}}}>
-    Ton et durée{#each directions.filter(o => options.includes(o.id)) as option (option.id)}{' · '}{option.label}{/each} · Modifier
+    Ton et durée{#if cible} · {cible} s{/if}{#each directions.filter(o => options.includes(o.id)) as option (option.id)}{' · '}{option.label}{/each} · Modifier
   </a>
   {#if changes.trim()}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
@@ -135,8 +148,8 @@ function choose(ids: Direction[]) {
       {/if}
       <div class="flex items-center justify-between gap-2">
         <h3 id="adaptOptions" tabindex="-1" class="scroll-mt-4 text-lg font-semibold">Les réglages</h3>
-        {#if options.length}
-          <button type="button" class="flex items-center gap-1 text-xs text-fg-muted hover:text-fg" disabled={!!busy} title={busy} onclick={() => choose([])}>
+        {#if options.length || cible}
+          <button type="button" class="flex items-center gap-1 text-xs text-fg-muted hover:text-fg" disabled={!!busy} title={busy} onclick={() => {cible=undefined; choose([])}}>
             <RotateCcw size={14} aria-hidden="true" />Tout décocher
           </button>
         {/if}
@@ -155,6 +168,11 @@ function choose(ids: Direction[]) {
           </button>
         {/each}
       </div>
+      <div>
+        <Button size="sm" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={()=>{secondes=cible??75; duree?.showModal()}}>
+          {cible?'Durée personnalisée · '+cible+' s':'Durée personnalisée'}
+        </Button>
+      </div>
       <label class={label}>Une instruction en plus
         <textarea class="{field} text-sm font-normal" rows="2" placeholder="Ex. La dernière scène se passe à un mariage." disabled={!!busy} bind:value={changes} {onchange}></textarea>
       </label>
@@ -164,6 +182,7 @@ function choose(ids: Direction[]) {
           <p class="font-semibold wrap-anywhere text-fg">{selectedStyle?.label || ctype.trim() || 'Fruit humanoïde'}</p>
           {#if selectedStyle}<p>{selectedStyle.prompt}</p>{/if}
           {#if options.length}<p class="whitespace-pre-line">{instructions(options)}</p>{/if}
+          {#if cible}<p>Durée cible · {cible} s</p>{/if}
           {#if changes.trim()}<p class="wrap-anywhere whitespace-pre-wrap">{changes}</p>{/if}
         </div>
       </details>
@@ -192,4 +211,26 @@ function choose(ids: Direction[]) {
         onclick={() => { pick(undefined, idea.trim()); description?.close(); }}>Utiliser ma description</Button>
     </div>
   </div>
+</Dialog>
+
+<Dialog heading="Durée personnalisée" aria-label="Durée personnalisée" width="short" bind:element={duree}>
+  <form class="grid gap-4 text-sm" onsubmit={e=>{e.preventDefault();if(plan&&!busy)appliquer(plan.total)}}>
+    <label class={label}>Durée du film en secondes
+      <input class={field} type="number" min="6" max="600" step="1" required bind:value={secondes}/>
+    </label>
+    <div aria-live="polite" class="grid gap-1">
+      {#if plan}
+        {#if secondes!==plan.total}<p class="text-warning">Avec des scènes de 6, 10 ou 15 s, la durée la plus proche est de {plan.total} s.</p>{/if}
+        <p class="font-semibold">{plan.scenes.length} scène{plan.scenes.length>1?'s':''} · {plan.repartition}</p>
+        <p class="text-fg-muted">ChatGPT répartira ces durées selon l’histoire. La durée finale dépendra des clips reçus de Grok.</p>
+      {:else}
+        <p>Indique un nombre entier de 6 à 600 secondes.</p>
+      {/if}
+    </div>
+    <div class={dialogActions}>
+      {#if cible}<Button disabled={!!busy} title={busy} onclick={()=>appliquer()}>Retirer la cible</Button>{/if}
+      <Button onclick={()=>duree?.close()}>Annuler</Button>
+      <Button variant="primary" type="submit" disabled={!plan||!!busy} title={busy||(!plan?'Vérifie la durée.':undefined)}>{plan?'Appliquer '+plan.total+' s':'Appliquer'}</Button>
+    </div>
+  </form>
 </Dialog>

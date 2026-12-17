@@ -1,4 +1,5 @@
 import { inscrireCamera } from './camera';
+import { consigneDuree } from './decoupage';
 import type { PistesRadar } from './radarAnalyse';
 import { briefRegie, type Regie } from './regie';
 import { type Visuel, visuelsSerie } from './visuelsSerie';
@@ -15,7 +16,7 @@ import { capture, type Frame, keyFrames } from './frames';
 import type { MediaProgress } from './mediaProgress';
 import { modifierMusiques, retenirSon } from './musiques';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
-import { mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
+import { ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
 import { cause } from './platform/electron';
 import { langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
@@ -43,6 +44,7 @@ export interface Draft {
   desc: string;
   author: string;
   duration: number;
+  cible?: number;
   idea?: string;
   bible?: Bible;
   visuels?: Visuel[];
@@ -288,7 +290,18 @@ class DraftStore {
   }
   private newSource(): Draft {
     const { ctype, styleId, options, changes, lang, useFrames, reinvent } = this.d;
-    return { ...EMPTY(), regie: $state.snapshot(this.d.regie), ctype, styleId, options: [...options], changes, lang, useFrames, reinvent };
+    return {
+      ...EMPTY(),
+      cible: this.d.cible,
+      regie: $state.snapshot(this.d.regie),
+      ctype,
+      styleId,
+      options: [...options],
+      changes,
+      lang,
+      useFrames,
+      reinvent,
+    };
   }
   /** Un ancien film n’a pas d’identifiant de source. Un titre, même unique, ne suffit pas. */
   private async sourceForVariant(key: string) {
@@ -351,6 +364,7 @@ class DraftStore {
         ...EMPTY(),
         bible,
         idea,
+        cible: source?.cible,
         visuels: await visuelsSerie(film.id, pkg),
         regie: source?.regie ?? (pkg.camera ? { roles: [], camera: pkg.camera } : undefined),
         ctype: source?.ctype || 'Personnages de la bible de série',
@@ -391,6 +405,7 @@ class DraftStore {
         ctype,
         styleId,
         lang,
+        cible: source.cible,
         visuels: source.visuels,
         pistesRadar: source.pistesRadar,
         reinvent: true,
@@ -690,7 +705,7 @@ class DraftStore {
     });
   }
   firstMessage() {
-    return [this.baseMessage(), briefRegie(this.d.regie)].filter(Boolean).join('\n\n');
+    return [this.baseMessage(), briefRegie(this.d.regie), consigneDuree(this.d.cible)].filter(Boolean).join('\n\n');
   }
   private baseMessage() {
     const french = this.translation?.use ? this.translation.lines.join('\n') : '';
@@ -731,7 +746,7 @@ class DraftStore {
       '— CE QUE JE VEUX —',
       D.reinvent
         ? `Réinventer le concept. Personnages de type : ${this.characterType}. Applique la règle des trois pistes du metaprompt.`
-        : directions || D.pistesRadar?.actions.length
+        : directions || D.cible || D.pistesRadar?.actions.length
           ? `Adapte l’histoire avec des personnages de type : ${this.characterType}. Change les variétés et préserve le déroulé, le ton et la fin de la source sauf là où mes réglages demandent un changement.`
           : `Crée exactement la même histoire avec des personnages de type : ${this.characterType}. Bien sûr, prends d'autres variétés que dans la vidéo pour ne pas faire exactement la même chose. Tu peux changer un peu le texte ainsi que le décor, mais dans l'ensemble je veux exactement la même histoire et le même style : même hook, même cliffhanger, même déroulé, même ton.`,
       directions ? `Réglages à appliquer à l’adaptation :\n${directions}` : '',
@@ -770,6 +785,7 @@ class DraftStore {
       history.length ? `Échange précédent, à poursuivre sans le répéter (me = utilisateur) :\n${JSON.stringify(history)}` : '',
       fresh ? '' : briefRegie(this.d.regie),
       `Message actuel :\n${text}`,
+      fresh ? '' : consigneDuree(this.d.cible),
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -896,6 +912,14 @@ class DraftStore {
       this.d.phase = 'import';
       await this.save();
       this.checkStop();
+      const ecart = ecartDuree(p, this.d.cible);
+      if (ecart && !resume) {
+        reportIssue(
+          ecart +
+            ' Demande une correction ou clique sur « Reprendre l’import du scénario » pour garder cette version sans nouvelle génération.',
+        );
+        return;
+      }
       const id = await production.importText(html, writer, $state.snapshot(this.d));
       if (!id) throw new Error('Package non importé. Vérifie l’espace libre puis reprends l’import.');
       this.d.phase = 'done';

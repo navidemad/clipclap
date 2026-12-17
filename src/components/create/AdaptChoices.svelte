@@ -61,7 +61,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
 </div>
 {/snippet}
 {#if !besideVideo}{@render mode()}{/if}
-<Adaptation {choosing} {onnavigate} besideVideo={besideVideo ? mode : undefined} bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} bind:options={draft.d.options}
+<Adaptation {choosing} {onnavigate} besideVideo={besideVideo ? mode : undefined} bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} bind:options={draft.d.options} bind:cible={draft.d.cible}
   bind:changes={draft.d.changes} busy={dis ? draft.status : undefined} onchange={save}>
   {#snippet actions()}
     {#if chat}

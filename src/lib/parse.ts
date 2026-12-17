@@ -297,6 +297,15 @@ export function parsePackage(src: string): Package {
   return P;
 }
 
+// Contrôler les durées que la production utilisera, jamais la seule promesse de l'en-tête.
+export function ecartDuree(p: Package, cible?: number) {
+  if (cible === undefined) return '';
+  const incorrecte = p.scenes.find((s) => ![6, 10, 15].includes(s.dur));
+  if (incorrecte) return 'Scène ' + incorrecte.n + ' de ' + incorrecte.dur + ' s. Prévois des scènes de 6, 10 ou 15 s.';
+  const total = p.scenes.reduce((n, s) => n + s.dur, 0);
+  return total === cible ? '' : 'Le scénario dure ' + total + ' s pour une cible de ' + cible + ' s.';
+}
+
 /* Nombre de scènes annoncé dans l'en-tête (« Scènes : 10 — … »), 0 s'il n'y en a pas */
 export function expectedScenes(p: Pick<Package, 'meta'>): number {
   for (const m of p.meta || []) {
