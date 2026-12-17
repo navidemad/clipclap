@@ -82,6 +82,14 @@ test('un nouvel essai reprend à la version demandée sans relire les sous-titre
   expect(appels.map((a) => a.url.split('/').pop())).toEqual(['123', 'filigrane']);
 });
 
+test('pour une analyse, la liaison lit la description et les sous-titres sans télécharger aucune vidéo', async () => {
+  const { fetcher, appels } = tiktok();
+  const r = await lireTikTok(lien, { texte: true, fetch: fetcher });
+  expect(r.video).toBeUndefined();
+  expect(r.info.desc).toBeTruthy();
+  expect(appels.some((a) => /hd|sd|filigrane/.test(a.url.split('/').pop()))).toBe(false);
+});
+
 test('une redirection hors de TikTok est refusée avant toute lecture', async () => {
   const court = 'https://vm.tiktok.com/abc/';
   const { fetcher, appels } = tiktok({ [court]: () => new Response(null, { status: 302, headers: { location: 'https://exemple.org/' } }) });
@@ -100,6 +108,10 @@ test('la demande TikTok ne transporte qu’un lien et un numéro d’essai', () 
   expect(() => demandeTikTok({ agent: 'tiktok', url: lien, chemin: '/etc' })).toThrow();
   expect(() => demandeTikTok({ agent: 'tiktok', url: lien, essai: -1 })).toThrow();
   expect(() => demandeTikTok({ agent: 'tiktok', url: 3 })).toThrow();
+  expect(demandeTikTok({ agent: 'tiktok', url: lien, texte: true })).toEqual({ url: lien, essai: 0, texte: true });
+  // Le texte seul ne se combine pas avec une version vidéo, et reste un booléen.
+  expect(() => demandeTikTok({ agent: 'tiktok', url: lien, texte: true, essai: 2 })).toThrow();
+  expect(() => demandeTikTok({ agent: 'tiktok', url: lien, texte: 'oui' })).toThrow();
 });
 
 test('la bibliothèque reçoit le crédit TikTok sans adresse de lecture ni nouvelle requête audio', async () => {

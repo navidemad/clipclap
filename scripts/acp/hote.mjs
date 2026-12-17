@@ -78,10 +78,10 @@ async function travail() {
 }
 
 // La source TikTok passe par ici plutôt que par un onglet : le même module servira l’application de bureau.
-async function tiktok({ url, essai }) {
+async function tiktok({ url, essai, texte }) {
   let r;
   try {
-    r = await lireTikTok(url, { essai, signal: arret.signal });
+    r = await lireTikTok(url, { essai, texte, signal: arret.signal });
   } catch (e) {
     if (e instanceof ErreurTikTok || arret.signal.aborted) throw e;
     throw new ErreurTikTok('TikTok ne répond pas. Vérifie ta connexion puis réessaie.');

@@ -116,8 +116,9 @@ async function fichier(url, jar, signal, ms, max, fetcher) {
 /**
  * Lit la page, les sous-titres et la première vidéo lisible à partir de la version `essai`.
  * Le Studio redemande la version suivante si son lecteur ne décode pas celle reçue (codec, fichier coupé).
+ * Avec `texte`, s’arrête après la description et les sous-titres : aucune vidéo n’est téléchargée.
  */
-export async function lireTikTok(url, { essai = 0, signal, fetch: fetcher = globalThis.fetch } = {}) {
+export async function lireTikTok(url, { essai = 0, texte = false, signal, fetch: fetcher = globalThis.fetch } = {}) {
   if (!lienTikTok(url)) throw new ErreurTikTok('Colle un lien TikTok (https://www.tiktok.com/@…/video/…).');
   const jar = bocal();
   const { item, refus } = donnees(await page(url, jar, signal, fetcher));
@@ -150,6 +151,7 @@ export async function lireTikTok(url, { essai = 0, signal, fetch: fetcher = glob
       if (data) subs.push({ lang, text: data.toString('utf8') });
     }
   }
+  if (texte) return { info, subs };
   const liste = videos(v);
   const fin = Date.now() + 90000;
   for (let i = essai; i < liste.length; i++) {

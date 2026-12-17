@@ -1,4 +1,7 @@
 import { analyser, type Filtres, type Radar, type Series, type Tri } from './radar';
+import { type Analyse, analyserVideo } from './radarAnalyse';
+
+export type EtatAnalyse = { etape: 'lecture' | 'ecriture' } | { resultat: Analyse } | { erreur: string };
 
 // Le relevé et les choix d'affichage survivent à un aller-retour vers un projet.
 class RadarEtat {
@@ -13,6 +16,30 @@ class RadarEtat {
   /** Vidéo dont la fiche est ouverte. */
   fiche = $state<string | null>(null);
   lignes = $derived(this.data ? analyser(this.data.rows, this.series) : []);
+  /** Analyses ChatGPT de cette session, par vidéo. Une seule à la fois. */
+  analyses = $state<Record<string, EtatAnalyse>>({});
+  private analyse: AbortController | null = null;
+
+  async analyser(video: string) {
+    const l = this.lignes.find((x) => x.video === video);
+    if (!l || this.analyse) return;
+    const controle = new AbortController();
+    this.analyse = controle;
+    const lignes = this.lignes;
+    const langue = this.data?.profiles[l.auteur] ?? '';
+    try {
+      const resultat = await analyserVideo(l, lignes, langue, controle.signal, (etape) => (this.analyses[video] = { etape }));
+      this.analyses[video] = { resultat };
+    } catch (e) {
+      if (controle.signal.aborted) delete this.analyses[video];
+      else this.analyses[video] = { erreur: e instanceof Error ? e.message : 'Analyse impossible. Réessaie.' };
+    } finally {
+      this.analyse = null;
+    }
+  }
+  arreterAnalyse() {
+    this.analyse?.abort();
+  }
 
   async lire(file?: File) {
     if (this.attente) return;

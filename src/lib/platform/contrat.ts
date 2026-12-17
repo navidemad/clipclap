@@ -21,7 +21,7 @@ export type Action =
   | { check: true; writing?: Writing }
   | { writing?: Writing; text: string; images: string[]; id?: string; duration?: number }
   | { collect: string }
-  | { url: string; essai: number };
+  | { url: string; essai: number; texte?: boolean };
 export type Demande = { agent: Agent } & Action;
 export type Evenement = { message: unknown } | { fin: true; erreur?: string };
 export type AgentCompte = 'codex' | 'grok';
