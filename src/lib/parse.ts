@@ -480,6 +480,7 @@ export function thumbnailFields(pkg: Package, prompt: string, refs: string[]) {
 
 /** Le numéro renvoie à la dernière liste de l’IA. Ne jamais renuméroter une réponse partielle. */
 export function parseConcepts(text: string) {
+  if (/^\s*(?:#{1,3}[^\n]*?(?:HISTOIRE\s*:|SC[ÈE]NE\s+\d+\b)|\[FIN DU PACKAGE\])/im.test(text)) return [];
   const choices = Array.from(
     text.matchAll(/^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:concept|piste)[ \t]+(\d+)[ \t]*[—–:.-][ \t]*(.+)$/gim),
     ([, n, title]) => ({ n: Number(n), title: title.replace(/\*\*/g, '').trim() }),

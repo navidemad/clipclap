@@ -46,3 +46,11 @@ test('les choix de réalisation proposés au scénariste pilotent les voix et la
   const style = metaprompt.split('**DIRECTIVE DE STYLE DE SCÈNE**')[1].split('**DIRECTIVE DE STYLE PLANCHE**')[0];
   expect(style).toMatch(/Décor photoréaliste.*Personnages seuls en animation 3D.*ombres de contact/);
 });
+
+test('une demande originale ou courte ne reçoit pas en fin de prompt un ordre contraire', () => {
+  expect(metaprompt).not.toMatch(
+    /mode 3 uniquement|toujours sur « refaire une vidéo|minimum absolu : 70|jamais moins de 70|jamais de liste de scénarios/i,
+  );
+  expect(metaprompt).toMatch(/RULE 96.*IDÉE ORIGINALE/);
+  expect(metaprompt).toMatch(/RULE 32.*18 s.*70.*110/);
+});

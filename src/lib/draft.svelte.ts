@@ -754,7 +754,7 @@ class DraftStore {
     await this.job(`${writerName(task.writer)} développe le concept ${n}…`, async () => {
       await this.send(
         task,
-        `Je choisis le concept ${n} de la dernière liste (« ${choice.title} »). Développe seulement cette adaptation avec personnages, décors, hook, déroulé scène par scène, durées et fin. Attends ma validation avant le package.`,
+        `Je choisis le concept ${n} de la dernière liste (« ${choice.title} »). Développe seulement cette histoire avec personnages, décors, hook, déroulé scène par scène, durées et fin. Attends ma validation avant le package.`,
       );
     });
   }
