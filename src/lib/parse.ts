@@ -353,7 +353,11 @@ export function direction(vid: string, lines = repliques(vid)) {
   const mode = !match ? 'dialogue' : /^action$/i.test(match[1]) ? 'action' : 'emotion';
   const requested = match?.[2].toUpperCase() === 'MUETTE';
   const conflict = requested && lines.length > 0;
-  return { mode, silent: requested && !conflict, conflict, prompt: conflict && match ? vid.replace(match[0], '') : vid };
+  const disciplines = [...vid.matchAll(/^[ \t]*DISCIPLINE[ \t]*:[ \t]*(\w+)[ \t]*$/gim)];
+  const tag = disciplines[0]?.[1].toLowerCase();
+  const discipline =
+    mode === 'action' && disciplines.length === 1 && /^(patinage|danse|gymnastique|football|course|combat)$/.test(tag) ? tag : undefined;
+  return { mode, discipline, silent: requested && !conflict, conflict, prompt: conflict && match ? vid.replace(match[0], '') : vid };
 }
 
 /* ---------- sous-titres ---------- */

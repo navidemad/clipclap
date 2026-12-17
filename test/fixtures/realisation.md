@@ -33,6 +33,7 @@ Glace striée sous les néons, ombre de contact sous les lames. Lina en pied, ge
 ### Version dynamique : 10 s
 ```
 RÉALISATION : ACTION MUETTE
+DISCIPLINE : PATINAGE
 0–3 s deux poussées vers la droite. 3–8 s impulsion, rotation puis réception sur un patin. 8–10 s glisse stable.
 Plan large latéral continu. 10 secondes sans parole, bruit des lames.
 ```

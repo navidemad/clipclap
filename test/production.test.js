@@ -1284,3 +1284,35 @@ test('une correction de mouvement ne transmet que des images et conserve les par
     frame.mockRestore();
   }
 });
+
+test('Grok ne reçoit que la mécanique de la discipline de cette figure et garde le module générique pour les anciens films', async () => {
+  await p.importText(fixture('realisation'));
+  const previous = prompts.imagine;
+  try {
+    prompts.imagine = read('src/public/prompt-imagine.txt');
+    const job = p.producer('video:2');
+    const consignes = {
+      PATINAGE: 'carre',
+      DANSE: 'contretemps',
+      GYMNASTIQUE: 'tapis',
+      FOOTBALL: 'ballon',
+      COURSE: 'foulée',
+      COMBAT: 'esquive',
+    };
+    for (const [nom, mot] of Object.entries(consignes)) {
+      const message = p.messageFor({ ...job, prompt: job.prompt.replace('PATINAGE', nom) }, []);
+      expect(message).toContain(mot);
+      expect(message).toContain('Aucune voix');
+      for (const autre of Object.values(consignes)) if (autre !== mot) expect(message).not.toContain(autre);
+    }
+    for (const prompt of [
+      job.prompt.replace('ACTION MUETTE', 'ÉMOTION MUETTE'),
+      job.prompt.replace('PATINAGE', 'INCONNUE'),
+      job.prompt.replace('DISCIPLINE : PATINAGE', ''),
+    ]) {
+      expect(p.messageFor({ ...job, prompt }, [])).not.toContain('carre');
+    }
+  } finally {
+    prompts.imagine = previous;
+  }
+});

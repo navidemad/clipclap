@@ -90,6 +90,15 @@ Pars d'un geste suspendu et d'un objet déjà visible. Fais évoluer un regard, 
 Compose l'image de départ en pied, appui chargé, membres distincts, sol visible et espace libre dans la direction du mouvement. Choisis une seule difficulté. Dans la vidéo, donne des intervalles contigus de 0 à la durée exacte : préparation et transfert du poids, impulsion, trajectoire et geste, réception amortie, stabilisation puis réaction. Précise le pied porteur, la direction et le rôle des bras. Pour une danse, marque les changements d'appui et la pose finale. Pour un objet, indique la main qui lâche et celle qui reçoit. Adapte les phases au geste.
 Plan large fixe pour une rotation sur place, travelling latéral régulier pour un déplacement. Corps et appuis entiers, sans coupe ni zoom de l'impulsion au retour à l'équilibre. Une rotation peut brièvement masquer le visage, jamais pendant une réplique. Aucun geste figé imposé. Rapprochement seulement après stabilisation. Si deux prouesses se concurrencent, sépare-les en scènes entières renumérotées et recalcule la durée du film.
 
+### Discipline du plan d’action
+Seulement pour une ACTION MUETTE ou PARLÉE, si le geste correspond à une discipline ci-dessous, insère dans le bloc vidéo la ligne « DISCIPLINE : PATINAGE » juste après RÉALISATION en remplaçant PATINAGE par le bon code. Un seul code par scène. Sans correspondance, omets cette ligne et conserve la mécanique générale. Ne choisis pas un sport d’après le décor seul. Prépare l’image avant de détailler les temps. N’ajoute jamais une figure absente de l’histoire.
+- PATINAGE — lame et genou porteur visibles, sortie dégagée. Pour un saut, poussée sur la glace, axe vertical, réception sur un patin et glisse de sortie. Pour une pirouette, conserve le centre et ralentis par ouverture des bras.
+- DANSE — sol lisible, silhouettes séparées. Donne le tempo et les comptes dans les intervalles disponibles, nomme le pied libre du pivot et le dernier appui tenu. En duo, décale les entrées sans croiser les silhouettes.
+- GYMNASTIQUE — cadre le tapis et la hauteur utile. Décris la prise d’élan, les contacts de mains si nécessaires, l’envol, la réouverture et l’équilibre retrouvé.
+- FOOTBALL — place ballon et cible dès le départ. Fixe l’axe du tir, le pied porteur, l’instant du contact et la trajectoire jusqu’au point d’arrivée.
+- COURSE — fixe le couloir, le sens et un repère de distance. Décris accélération, alternance des appuis et freinage en travelling parallèle.
+- COMBAT — chorégraphie simulée à deux, espace visible entre partenaires. Annonce le geste, laisse l’autre l’éviter puis retrouve les positions sans impact ni blessure.
+
 ### Gabarit de remplacement pour ÉMOTION et ACTION
 Garde les titres du package, les références, l'inventaire, la durée de 6, 10 ou 15 s et un seul bloc vidéo. Conseille normale pour la retenue, dynamique pour l'énergie. Dans les deux cas, remplace le corps du gabarit Dialogue par ces lignes remplies, sans recopier ses contraintes de débit, de geste tenu, de caméra ou de clôture audio :
 - Ouverture commune puis ligne RÉALISATION choisie.

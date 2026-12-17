@@ -451,8 +451,9 @@ class Production {
         .slice(1)
         .map((n, i) => `${i + 2}) ${n}`)
         .join(' ; ')}.\n\n${m}`;
-    const { mode, silent, prompt } = direction(j.prompt);
+    const { mode, discipline, silent, prompt } = direction(j.prompt);
     const modules = new Set([mode, silent ? 'muet' : 'voix']);
+    if (discipline) modules.add(discipline);
     const instructions = prompts.imagine
       .split(/\r?\n/)
       .flatMap((line) => {
