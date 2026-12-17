@@ -7,7 +7,6 @@ import { pathToFileURL } from 'node:url';
 
 const publicFiles = [
   'metaprompt.txt',
-  'prompt-imagine.txt',
   'prompt-miniature.txt',
   'lib/transformers.min.js',
   'lib/ort-wasm-simd-threaded.jsep.mjs',

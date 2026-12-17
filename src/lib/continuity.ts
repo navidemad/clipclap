@@ -1,16 +1,5 @@
 import { norm, type Package } from './parse';
 
-// Les champs de voix décrivent les personnages, pas les dialogues d’une scène passée.
-export function castFor(pkg: Package, n: number, refs: string[]) {
-  const scene = pkg.scenes.find((s) => s.n === n);
-  if (!scene) return '';
-  const words = ` ${norm(scene.vid)} `;
-  return pkg.chars
-    .filter((c) => refs.includes(`char:${norm(c.name)}`) || (c.tag && words.includes(` ${norm(c.tag)} `)))
-    .map((c) => [c.name, c.tag, c.desc, c.voice, c.jeu].filter(Boolean).join(' — '))
-    .join('\n');
-}
-
 // L’ordre du montage peut différer des numéros, notamment dans les reprises.
 export function continuitySource(pkg: Package, n: number) {
   const index = pkg.scenes.findIndex((s) => s.n === n);
@@ -43,12 +32,12 @@ export function raccords(scenes: Package['scenes']) {
   );
 }
 
-export function raccordPrompt(pkg: Package, n: number, video: boolean) {
+export function raccordPrompt(pkg: Package, n: number) {
   const lignes = raccords(pkg.scenes)
     .filter((r) => r.n === n)
     .map((r) => {
       const debut = r.ecart?.fin ?? r.debut;
-      return video ? `${r.nom} · départ = ${debut} · arrivée = ${r.fin}` : `${r.nom} · départ = ${debut}`;
+      return `${r.nom} · départ = ${debut}`;
     });
   return lignes.length ? ['Raccords prioritaires à respecter', ...lignes].join('\n') : '';
 }

@@ -31,7 +31,7 @@ export const DEF: Settings = {
   pausedFilms: [],
   profile: 'balanced',
   writingChoices: {},
-  botTemplate: 'Scène {scene} — durée {duree} s\n\n{prompt}',
+  botTemplate: '{prompt}',
   botRefs: true,
   continuity: true,
   botTimeout: 15,
@@ -67,15 +67,12 @@ export function writingTask(step: Step) {
 export type WritingTask = ReturnType<typeof writingTask>;
 
 /** Modèles livrés avec le Studio. */
-export const files = $state({ imagine: '', thumbnail: '' });
+export const files = $state({ thumbnail: '' });
 
 export async function loadSettings() {
   const thumbnail = await fetch('/prompt-miniature.txt');
   if (!thumbnail.ok) throw new Error('Modèle de miniature introuvable. Redémarre le Studio.');
   files.thumbnail = (await thumbnail.text()).trim();
-  const imagine = await fetch('/prompt-imagine.txt');
-  if (!imagine.ok) throw new Error('Consigne Grok Imagine introuvable. Redémarre le Studio.');
-  files.imagine = (await imagine.text()).trim();
   const o = await window.studio.stockage.lire('settings');
   const s = (o.settings || {}) as Partial<Settings> & Record<string, unknown>;
   for (const k of [
@@ -110,7 +107,13 @@ export async function loadSettings() {
       settings.writingChoices[key] = { model: item.model, effort: item.effort };
     }
   }
-  if (settings.botTemplate === OLD_TPL || settings.botTemplate === '{prompt}' || !String(settings.botTemplate).trim())
+  const template = settings.botTemplate;
+  if (
+    typeof template !== 'string' ||
+    !template.trim() ||
+    template === OLD_TPL ||
+    template === 'Scène {scene} — durée {duree} s\n\n{prompt}'
+  )
     settings.botTemplate = DEF.botTemplate;
 }
 
