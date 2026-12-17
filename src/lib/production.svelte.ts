@@ -437,8 +437,13 @@ class Production {
   }
   messageFor(j: Job, names: string[]) {
     const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n, j.kind === 'video') : '';
+    const refs = j.group === 'char' ? [j.out] : (j.charRefs ?? j.refs);
+    const univers = this.pkg?.chars
+      .filter((c) => c.univers && refs.includes('char:' + norm(c.name)))
+      .map((c) => c.name + ' — ' + c.univers)
+      .join('\n');
     if (j.lane === 'gpt') {
-      const image = [j.prompt, raccord].filter(Boolean).join('\n\n');
+      const image = [j.prompt, univers, raccord].filter(Boolean).join('\n\n');
       return names.length
         ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${image}`
         : image;
@@ -464,7 +469,7 @@ class Production {
       .join('\n');
     const cast = !silent && this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
     const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => prompt) : `${m}\n\n${prompt}`;
-    return [instructions, cast && `Personnages et voix du film\n${cast}`, scene, raccord].filter(Boolean).join('\n\n');
+    return [instructions, univers, cast && `Personnages et voix du film\n${cast}`, scene, raccord].filter(Boolean).join('\n\n');
   }
   service(j: Job) {
     return siteName(j.lane);
