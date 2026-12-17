@@ -706,3 +706,33 @@ test('une idée suffit pour écrire puis créer une variante sans inventer une t
   expect(draft.concepts[1].title).toBe('La finale');
   expect(draft.d.phase).toBe('concepts');
 });
+
+test('deux suites du même film gardent chacune leur bible et poursuivent la numérotation même si ChatGPT oublie l’en-tête', async () => {
+  const id = await p.importText(fixture('realisation'));
+  const projet = { key: 'pkg:' + id, title: 'La dernière place' };
+  expect(await draft.nextEpisode(projet)).toBe(true);
+  const premier = draft.d.id;
+  expect(draft.d.bible.episode).toBe(2);
+  expect(draft.d.bible.personnages).toContain('timbre grave');
+  expect(draft.d.bible.fin).toContain('Je reste.');
+  expect(draft.d.bible.fin).toContain('déplié dans la main');
+  draft.d.bible.secrets = 'Lina cache le billet à sa sœur.';
+  await draft.save();
+  draft.reset();
+  await draft.open(premier);
+  expect(draft.firstMessage()).toContain('Lina cache le billet');
+  expect(draft.firstMessage()).not.toContain('VIDÉO SOURCE');
+  await draft.startAdaptation();
+  acp.mockResolvedValueOnce({ data: fixture('conforme'), cut: false });
+  expect(await draft.generate()).toBe(true);
+  const second = p.pkg.id;
+  expect(await draft.nextEpisode({ key: 'pkg:' + second, title: 'Épisode deux' })).toBe(true);
+  expect(draft.d.bible.episode).toBe(3);
+  expect(draft.d.bible.secrets).toContain('Lina cache');
+  expect(draft.d.bible.nom).toBe('La dernière place');
+  expect(draft.d.bible.fin).not.toContain('Je reste.');
+  expect(await draft.nextEpisode(projet)).toBe(true);
+  expect(draft.d.bible.episode).toBe(2);
+  expect(draft.d.bible.secrets).toBe('');
+  expect(draft.d.id).not.toBe(premier);
+});

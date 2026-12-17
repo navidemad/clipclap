@@ -94,8 +94,12 @@ let deleting = $state(false);
 let saving = $state(false);
 let error = $state('');
 
-async function edit(project: Project, action: 'rename' | 'delete' | 'variant') {
+async function edit(project: Project, action: 'rename' | 'delete' | 'variant' | 'episode') {
   panel.hidePopover();
+  if (action === 'episode') {
+    if (await draft.nextEpisode(project)) onnav('create');
+    return;
+  }
   if (action === 'variant') {
     if (!production.running && (await draft.variant(project))) onnav('create');
     return;

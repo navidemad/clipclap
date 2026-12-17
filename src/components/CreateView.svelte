@@ -7,6 +7,7 @@ import { createHead, stepPath } from '@/lib/filmSteps';
 import AccountGuide from './AccountGuide.svelte';
 import AdaptChoices from './create/AdaptChoices.svelte';
 import AskButtons from './create/AskButtons.svelte';
+import BibleSerie from './create/BibleSerie.svelte';
 import Proposal from './create/Proposal.svelte';
 import SourceAcquire from './create/SourceAcquire.svelte';
 import SourcePanel from './create/SourcePanel.svelte';
@@ -166,6 +167,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   <div class="grid items-start gap-3 {choosing ? 'grid-cols-1' : besideVideo ? 'grid-cols-[clamp(320px,23vw,440px)_minmax(0,1fr)_minmax(390px,33%)]' : 'grid-cols-[clamp(320px,25vw,480px)_minmax(0,1fr)]'}">
     {#if original}
       <section class="{card} grid gap-3">
+        {#if D.bible}<BibleSerie bible={D.bible} locked={chat || dis} />{/if}
         <label for="sourcePanel" class="text-lg font-semibold">Ton idée de film</label>
         <p class="text-sm text-fg-muted">Qui veut quoi ? Qu’est-ce qui l’en empêche ? Une phrase suffit.</p>
         <textarea id="sourcePanel" class={field} rows="7" readonly={chat || dis} bind:value={draft.d.idea}

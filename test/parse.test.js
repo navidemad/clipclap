@@ -150,3 +150,11 @@ test('une liste de pistes suivie d’un package prématuré ne doit pas servir d
   expect(parse.parseConcepts(pistes)).toHaveLength(3);
   expect(parse.parseConcepts(pistes + '\n' + fixture('conforme'))).toEqual([]);
 });
+
+test('la mémoire de série ne change ni le nombre de scènes attendu ni les prompts du film', () => {
+  const p = parseMd(fixture('serie'));
+  expect(p.serie).toMatchObject({ nom: 'Les patins', episode: 4, secrets: 'Zoé ignore qui a payé.' });
+  expect(parse.expectedScenes(p)).toBe(1);
+  expect(packageComplete(p)).toBe(true);
+  expect(p.scenes[0].vid).not.toContain('Zoé ignore');
+});

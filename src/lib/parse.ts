@@ -52,11 +52,35 @@ export interface Bloc {
   text: string;
   items?: BlocItem[];
 }
+export const champsSerie = {
+  nom: 'Série',
+  episode: 'Épisode',
+  faits: 'Histoire cumulée',
+  secrets: 'Secrets',
+  questions: 'Fils ouverts',
+  signature: 'Signature',
+  archives: 'Personnages absents',
+};
+type Entete = Partial<Record<Exclude<keyof typeof champsSerie, 'episode'>, string> & { episode: number }>;
+function lireSerie(meta: string[]): Entete {
+  const valeurs: Entete = {};
+  for (const [cle, label] of Object.entries(champsSerie)) {
+    const ligne = meta.find((t) => t.split(':', 1)[0].trim() === label && t.includes(':'));
+    const valeur = ligne?.slice(ligne.indexOf(':') + 1).trim();
+    if (!valeur) continue;
+    if (cle === 'episode') {
+      if (/^[1-9]\d{0,7}$/.test(valeur)) valeurs.episode = Number(valeur);
+    } else valeurs[cle as Exclude<keyof typeof champsSerie, 'episode'>] = valeur;
+  }
+  return valeurs;
+}
+
 export interface Package {
   id: string;
   title: string;
   notes: string[];
   meta: string[];
+  serie?: Entete;
   chars: Char[];
   bloc: Bloc | null;
   scenes: Scene[];
@@ -253,6 +277,8 @@ export function parsePackage(src: string): Package {
       else cur.lines.push(t);
     } else cur.lines.push(t);
   }
+  const serie = lireSerie(P.meta);
+  if (Object.keys(serie).length) P.serie = serie;
   if (P.bloc) P.bloc.items = splitBloc(P.bloc.text);
   P.others = P.others.filter((o) => o.prompts.length);
   P.scenes.sort((a, b) => a.n - b.n);
@@ -266,6 +292,7 @@ export function parsePackage(src: string): Package {
 /* Nombre de scènes annoncé dans l'en-tête (« Scènes : 10 — … »), 0 s'il n'y en a pas */
 export function expectedScenes(p: Pick<Package, 'meta'>): number {
   for (const m of p.meta || []) {
+    if (Object.values(champsSerie).includes(m.split(':', 1)[0].trim())) continue;
     const x = String(m).match(/(\d+)\s*sc[èe]nes|sc[èe]nes?\s*:\s*(\d+)/i);
     if (x) return +(x[1] || x[2]);
   }

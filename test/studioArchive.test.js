@@ -93,3 +93,22 @@ test('les séries suivent la sauvegarde du Studio sans accepter de modèles ambi
   await expect(restore([series, series])).rejects.toThrow();
   await expect(restore([{ ...series, part: '-1' }])).rejects.toThrow();
 });
+
+test('restaurer une suite garde la bible de son brouillon et refuse des champs illisibles', async () => {
+  const bible = {
+    nom: 'La lettre',
+    episode: 2,
+    faits: 'Le billet',
+    secrets: 'Zoé sait',
+    personnages: 'Lina',
+    fin: 'Départ',
+    questions: 'Qui ?',
+    signature: 'Bleu',
+  };
+  async function copie() {
+    return unpackStudio(await packStudio({ rows: [['state', 'draft:x', { id: 'x', idea: 'La suite', bible }]], local: {} }));
+  }
+  expect((await copie()).rows[0][2].bible).toEqual(bible);
+  bible.secrets = {};
+  await expect(copie()).rejects.toThrow();
+});

@@ -2375,3 +2375,29 @@ test('traduire et exporter les répliques sans devoir produire un film ni écras
   await french.waitFor({ state: 'detached' });
   assert.equal(await page.getByText('VTT', { exact: true }).count(), 0);
 });
+
+test('créer la suite conserve les secrets après fermeture sans écraser le film précédent', async (page) => {
+  await importFilm(page, await readFile('test/fixtures/realisation.md', 'utf8'), false);
+  const bouton = (name) => page.getByRole('button', { name, exact: true });
+  await ouvrirProjets(page);
+  await bouton('Actions pour La dernière place').click();
+  await bouton('Créer l’épisode suivant').click();
+  await bouton('Bible de série').click();
+  const dialogue = page.getByRole('dialog', { name: 'Bible de série' });
+  assert.match(await dialogue.getByLabel('Personnages, voix et relations').inputValue(), /timbre grave/);
+  await dialogue.getByLabel('Secrets').fill('Ne pas dévoiler le billet.');
+  await bouton('Enregistrer la bible').click();
+  await dialogue.waitFor({ state: 'hidden' });
+  await page.reload();
+  await ouvrirProjets(page);
+  await page.locator('[data-project]').filter({ hasText: 'Épisode 2' }).click();
+  await bouton('Bible de série').click();
+  assert.equal(await dialogue.getByLabel('Secrets').inputValue(), 'Ne pas dévoiler le billet.');
+  await dialogue.getByLabel('Secrets').fill('Autre version');
+  await bouton('Annuler').click();
+  await bouton('Bible de série').click();
+  assert.equal(await dialogue.getByLabel('Secrets').inputValue(), 'Ne pas dévoiler le billet.');
+  await bouton('Annuler').click();
+  await ouvrirProjets(page);
+  assert.equal(await page.locator('[data-project]').count(), 2);
+});

@@ -1,4 +1,5 @@
 <script lang="ts">
+import BibleSerie from './create/BibleSerie.svelte';
 import VoiceTrack from './VoiceTrack.svelte';
 
 let sampleTimes = $state([
@@ -528,6 +529,7 @@ let longScene = $state(2);
       {@render motif('Musique et sous-titres')}
       <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p>
       <MixEditor demo/>
+      <BibleSerie demo locked bible={{nom:'La robe volée',episode:2,personnages:'Maëlle, voix grave',faits:'La robe a disparu.',fin:'La porte se ferme.',secrets:'Inès a la clé.',questions:'Qui a la robe ?',signature:'Lumière du soir'}}/>
       {@render motif('Calage à l’écoute')}
       <VoiceTrack demo duration={6} bind:times={sampleTimes}/>
     </div>
