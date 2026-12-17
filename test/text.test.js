@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { sanitizeClaudeProposal } from '../src/lib/formatters/claudeProposal';
 import { cleanTitle, deNom, filmInfo, renderMd, sentenceStart } from '../src/lib/text';
 
 test('les noms des planches gardent leurs accents et la bonne élision', () => {
@@ -54,4 +55,17 @@ test('la relecture explique les métadonnées du film sans réécrire les répli
   expect(filmInfo('Parties : STANDALONE')).toBe('Film en une seule partie');
   expect(filmInfo('Moteur : Trahison')).toBe('Thème du film · Trahison');
   expect(filmInfo('Elle dit STANDALONE')).toBe('Elle dit STANDALONE');
+});
+
+test('le titre ne finit pas sur une barre après retrait des hashtags', () => {
+  expect(cleanTitle('Épisode | Parte 14 | #viral')).toBe('Épisode | Parte 14');
+});
+test('les séparateurs et citations ne laissent pas de ponctuation Markdown dans la lecture', () => {
+  expect(renderMd('---\n> Bonjour <script>')).toBe('<p>Bonjour &lt;script&gt;</p>');
+});
+
+test('la proposition ne réclame plus une validation déjà donnée', () => {
+  expect(
+    sanitizeClaudeProposal('Fin\n> En attente de ta validation de l’adaptation avant la génération du package de production complet.'),
+  ).toBe('Fin');
 });

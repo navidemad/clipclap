@@ -8,6 +8,12 @@ export function sanitizeClaudeProposal(raw?: string | null): string {
     if (!line && source.trim()) continue;
     if (!previous) line = line.replace(/^\s*Claude\s+responded\s*:\s*/i, '');
     const text = line.trim();
+    if (
+      /^(?:>\s*)?[*_]*En attente de ta validation de l['’]adaptation avant la génération du package de production complet\.?[*_]*$/iu.test(
+        text,
+      )
+    )
+      continue;
     if (text && (/^[\s≡≣☰─-▟|_=•·]+$/u.test(text) || text === previous)) continue;
     if (text) previous = text;
     if (text || (lines.length && lines.at(-1))) lines.push(line);

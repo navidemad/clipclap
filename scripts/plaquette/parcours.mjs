@@ -118,7 +118,7 @@ export async function parcours(page, photo) {
   await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
   await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
-  await dialogue(/terminée 2 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
+  await dialogue(/terminée 3 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   await dialogue('Régler la miniature', 'P07', 'Édition de la miniature', 'ThumbnailEditor');
 
@@ -179,7 +179,7 @@ export async function parcours(page, photo) {
     const rect = await action.boundingBox();
     assert.ok(rect.y >= 0 && rect.y + rect.height <= 1000);
   }
-  await clic(/terminée 3 Production/);
+  await clic(/terminée 6 Vidéos/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await clic(/^Voir les prises/);
   const strip = page.getByRole('group', { name: 'Prises écartées' });

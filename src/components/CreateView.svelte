@@ -31,7 +31,24 @@ async function startText() {
 }
 let changingSource = $state(false);
 
-export async function showSource() {
+let choicesOpen = $state(false);
+export function reached() {
+  return chat || draft.live ? 2 : draft.canAsk() || draft.videoUrl ? 1 : 0;
+}
+let selected = $derived(reached());
+export function current() {
+  return selected;
+}
+export async function goToStep(index: number) {
+  selected = index;
+  if (index > 0) {
+    choicesOpen = index === 1;
+    await tick();
+    const target = document.querySelector<HTMLElement>(index === 1 ? '#styleChoices input[type=search]' : '#tChat, [role=status]');
+    target?.scrollIntoView({ block: 'center' });
+    target?.focus({ preventScroll: true });
+    return;
+  }
   if (chat && !dis) changingSource = true;
   await tick();
   const panel = document.getElementById('sourcePanel');
@@ -55,7 +72,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
 
 {#if first}
   <section class="grid grid-cols-[minmax(0,1fr)_36%] overflow-hidden rounded-card border border-border-subtle bg-card" aria-labelledby="tHero">
-    <div class="grid content-center gap-6 p-9">
+    <div class="grid content-center gap-4 p-6">
       <div class="grid gap-2">
         <h2 id="tHero" class="text-xl font-semibold">Quelle vidéo veux-tu adapter ?</h2>
         <p class="max-w-[52ch] text-fg-muted">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. Le Studio garde les images clés pour guider l’adaptation.</p>
@@ -76,13 +93,13 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   </section>
   {#if !dis}<div class="mt-4"><ThumbnailEditor /></div>{/if}
 {:else}
-<div class="grid gap-5">
-  <div class="grid grid-cols-[minmax(320px,28%)_minmax(0,1fr)] items-start gap-5">
+<div class="grid gap-3">
+  <div class="grid grid-cols-[minmax(320px,28%)_minmax(0,1fr)] items-start gap-3">
     <div class={besideVideo ? 'row-span-2' : 'contents'}>
       <SourcePanel {chat} {modelSize} bind:video={sourceVideo} bind:changing={changingSource} />
     </div>
 
-    <div class="grid min-w-0 grid-cols-1 gap-4">
+    <div class="grid min-w-0 grid-cols-1 gap-3">
       {#if chat}
         <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
         <Proposal {writer} {writingStatus} {ondone} />
@@ -102,7 +119,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     {/if}
   </div>
   {#if chat}
-    <EditSection title="Ton adaptation" summary={draft.characterType+(D.changes ? '. '+D.changes : '')}>{@render adapt()}</EditSection>
+    <EditSection bind:open={choicesOpen} title="Ton adaptation" summary={draft.characterType+(D.changes ? '. '+D.changes : '')}>{@render adapt()}</EditSection>
   {:else if !besideVideo}
     <section class="{card} grid gap-3.5">
       <h2 class="text-lg font-semibold">Ton adaptation</h2>

@@ -30,7 +30,7 @@ let {
 const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out]));
 </script>
 
-<aside class="col-start-1 grid grid-cols-[minmax(250px,1fr)_minmax(0,1fr)] items-start gap-5 [overflow-wrap:anywhere]" aria-label="Fichiers et miniature">
+<aside class="col-start-1 grid grid-cols-[minmax(250px,1fr)_minmax(0,1fr)] items-start gap-3 [overflow-wrap:anywhere]" aria-label="Fichiers et miniature">
   {#if production.thumbnail}
     <section id="job-mini" aria-labelledby="tMini" class="grid col-span-2 grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-4">
       {#if mini && (!montage || production.ready.mini)}<Thumb job={mini} {onview} />{/if}
@@ -41,7 +41,7 @@ const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out
         {/if}
         {#if mini?.refs.length}<p class="text-xs text-fg-muted">Avec {mini.refs.map(production.refLabel).join(', ')}</p>{/if}
         {#if montage}
-          <p class="text-sm text-fg-muted">Pour modifier la miniature, reviens à l’étape 3 · Production.</p>
+          <p class="text-sm text-fg-muted">Pour modifier la miniature, reviens à l’étape 5 · Images.</p>
         {:else}
         <div class="flex flex-wrap items-center gap-2">
         {#key production.pkg?.id}

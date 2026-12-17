@@ -111,7 +111,7 @@ function filter(name: string) {
       <PencilLine size={16} aria-hidden="true" />Décrire mon personnage
     </button>
   </div>
-  <div bind:this={grid} class="-m-1 grid h-[clamp(480px,61vh,660px)] grid-flow-row-dense content-start gap-2.5 overflow-y-auto p-1 [scrollbar-width:thin]
+  <div bind:this={grid} class="-m-1 grid max-h-[clamp(420px,56vh,620px)] grid-flow-row-dense content-start gap-2.5 overflow-y-auto p-1 [scrollbar-width:thin]
     {boardsOnly ? 'grid-cols-4' : 'grid-cols-4 @min-[610px]:grid-cols-6'}" role="group" aria-label="Styles de personnages">
     {#each results as style (style.id)}
       {@const selected = value === style.id}

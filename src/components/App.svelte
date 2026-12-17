@@ -61,13 +61,13 @@ let createView: CreateView | undefined = $state();
 let review = $state<number | null>(null);
 let produceView = $state<ProduceView>();
 function reviewStep(index: number) {
-  if (view === 'create') return createView?.showSource();
+  if (view === 'create') return createView?.goToStep(index);
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
-  if (index < 2) {
+  if (index < 3) {
     review = index;
     return;
   }
-  produceView?.switchMode(true);
+  produceView?.goToStep(index);
 }
 const title = $derived(
   projectTitle ||
@@ -81,7 +81,8 @@ const title = $derived(
 );
 const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!production.pkg)));
 // Le brouillon et le film ouverts peuvent être deux projets différents.
-const step = $derived(view === 'create' ? (draft.d.phase === 'source' && !draft.live ? 0 : 1) : produceView?.inMontage() ? 3 : 2);
+const reached = $derived(view === 'create' ? (createView?.reached() ?? 0) : (produceView?.reached() ?? 3));
+const step = $derived(view === 'create' ? (createView?.current() ?? reached) : (produceView?.current() ?? reached));
 
 // Le défilement appartient au projet et à la vue. Changer de scène ou écrire dans le brouillon garde la position.
 $effect(() => {
@@ -201,7 +202,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-16" style:--bandeau="{bandeau}px">
-    <Bandeau title={ready ? title : 'ClipClap'} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
+    <Bandeau title={ready ? title : 'ClipClap'} {reached} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
       {#snippet navigation()}
         {#if ready}
           <ProjectBar onremove={removeProject} {view} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
@@ -249,7 +250,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
 {/if}
 {#if review !== null && view === 'prod' && production.pkg}
-  <FilmReview film={production.pkg} origin={project?.origin} source={review === 0} onclose={()=> review = null} />
+  <FilmReview film={production.pkg} origin={project?.origin} step={review} onclose={()=> review = null} />
 {/if}
 <Viewer bind:src={viewSrc} video={viewVideo} />
 <Toast />

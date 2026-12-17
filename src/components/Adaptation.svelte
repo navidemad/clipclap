@@ -107,7 +107,7 @@ function choose(ids: Direction[]) {
 {/if}
 <div id="styleChoices" tabindex="-1" class={besideVideo ? card+' col-span-2 min-w-0 scroll-mt-4' : 'contents'}>
 <button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
-<div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-5">
+<div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-3">
   <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
   <div class="sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 grid-cols-1 gap-3">
     {#if !besideVideo}{@render choice()}{/if}
@@ -148,6 +148,9 @@ function choose(ids: Direction[]) {
           {#if changes.trim()}<p class="wrap-anywhere whitespace-pre-wrap">{changes}</p>{/if}
         </div>
       </details>
+      {#if besideVideo && !busy}
+        <a class="text-sm font-semibold text-link hover:underline" href="#askAdaptation">Revenir à la demande ↑</a>
+      {/if}
     </div>
   </div>
 </div>

@@ -36,9 +36,9 @@ async function sendAsk() {
 </script>
 
 <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
-<section class="grid min-w-0 grid-cols-1 gap-4 rounded-card border border-border-subtle bg-card px-5 pt-5" aria-labelledby="tChat">
+<section class="grid min-w-0 grid-cols-1 gap-3 rounded-card border border-border-subtle bg-card px-4 pt-4" aria-labelledby="tChat">
   <header class="flex flex-wrap items-center justify-between gap-2">
-    <h2 id="tChat" class="text-lg font-semibold">{D.phase === 'concepts' ? 'Quel concept veux-tu développer ?' : mixed ? "Les propositions" : `La proposition de ${author}`}</h2>
+    <h2 id="tChat" tabindex="-1" class="text-lg font-semibold">{D.phase === 'concepts' ? 'Quel concept veux-tu développer ?' : mixed ? "Les propositions" : `La proposition de ${author}`}</h2>
   </header>
   <ol id="turns" class="grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere]" aria-label={mixed ? "Échange avec Claude et ChatGPT" : `Échange avec ${author}`}>
     {#each D.turns as t, i (i)}
