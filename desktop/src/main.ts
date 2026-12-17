@@ -27,7 +27,7 @@ import { apercu, lireVideo } from './apercu.ts';
 import { Bureau } from './bureau.ts';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
-import { dossierDonnees } from './donnees.ts';
+import { dossierLancement } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
 import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
@@ -69,9 +69,10 @@ const PAGE = `${ORIGINE}/studio.html`;
 
 // Sous Windows, les données vont dans LOCALAPPDATA, car les vidéos ne doivent pas suivre un profil itinérant.
 // L'ancien dossier « Studio local app » est repris au premier lancement de ClipClap (donnees.ts).
+// Hors paquet, `bun run app` a son propre profil pour tourner à côté de l'app installée.
 if (!app.commandLine.hasSwitch('user-data-dir')) {
   const base = process.platform === 'win32' && process.env.LOCALAPPDATA ? process.env.LOCALAPPDATA : app.getPath('appData');
-  app.setPath('userData', dossierDonnees(base));
+  app.setPath('userData', dossierLancement(base, app.isPackaged));
 }
 // Hors paquet (développement, tests), on peut isoler les données et choisir le contenu servi.
 if (!app.isPackaged && process.env.STUDIO_DONNEES) app.setPath('userData', resolve(process.env.STUDIO_DONNEES));

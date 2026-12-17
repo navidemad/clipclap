@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { dossierDonnees } from '../desktop/src/donnees.ts';
+import { dossierDonnees, dossierLancement } from '../desktop/src/donnees.ts';
 import { isBackup } from '../src/lib/studioArchive';
 import { read } from './load.js';
 
@@ -63,6 +63,17 @@ test('si l’ancien dossier ne peut pas être renommé, l’app l’utilise enco
   };
   expect(dossierDonnees(base, verrou)).toBe(join(base, 'Studio local app'));
   expect(dossierDonnees(join(base, 'vide'))).toBe(join(base, 'vide', 'ClipClap'));
+});
+
+// Le verrou d’instance d’Electron suit le dossier de données : avec le même dossier, ouvrir l’app installée
+// pendant `bun run app` ramènerait la fenêtre de développement, et le code en cours modifierait les vrais projets.
+test('l’app de développement a son propre profil et ne touche ni aux projets installés ni à l’ancien dossier', ({ onTestFinished }) => {
+  const base = mkdtempSync(join(tmpdir(), 'clipclap-'));
+  onTestFinished(() => rmSync(base, { recursive: true, force: true }));
+  mkdirSync(join(base, 'Studio local app'));
+  expect(dossierLancement(base, false)).toBe(join(base, 'ClipClap (développement)'));
+  expect(readdirSync(base)).toEqual(['Studio local app']);
+  expect(dossierLancement(base, true)).toBe(join(base, 'ClipClap'));
 });
 
 test('une sauvegarde faite avant ClipClap s’ouvre toujours', () => {
