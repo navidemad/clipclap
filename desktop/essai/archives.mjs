@@ -36,7 +36,8 @@ try {
   );
   const boite = page.locator('dialog[open]');
   await boite.getByText('Restaurer une copie', { exact: true }).click();
-  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor();
+  // Le menu « Projets » est replié : le film restauré y est seulement marqué comme ouvert.
+  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
   await boite.waitFor({ state: 'hidden' });
   // L’import écrit son journal en différé. Attendre cette écriture pour isoler l’effet du fichier refusé.
   await page.evaluate(async () => {

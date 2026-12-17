@@ -11,6 +11,12 @@ import { inventaire } from './inventaire.mjs';
 const [profil, port] = process.argv.slice(3);
 const ici = (nom) => join(profil, nom);
 const racine = resolve(import.meta.dirname, '../..');
+// Les projets sont dans le menu « Projets » du bandeau, replié par défaut.
+async function ouvrirFilm(page, titre) {
+  const menu = page.getByRole('navigation', { name: 'Projets' });
+  if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Projets', exact: true }).click();
+  await menu.locator('[data-project]').filter({ hasText: titre }).first().click();
+}
 const lot = process.env.STUDIO_OUTILS_REELS;
 const ffmpeg = join(lot, JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8')).chemins.ffmpeg);
 const video = (nom, source, duree) =>
@@ -73,8 +79,8 @@ try {
   await bouton('Générer les planches').click();
   for (let i = 0; i < 200 && !existsSync(ici('premiere')); i++) await attendre(100);
   const premier = readFileSync(ici('premiere'), 'utf8');
-  await page.locator('nav [data-project]').filter({ hasText: 'La clé oubliée' }).click();
-  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor();
+  await ouvrirFilm(page, 'La clé oubliée');
+  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
   const ferme = page.waitForEvent('close');
   writeFileSync(ici('couper'), '1');
   await ferme;
@@ -85,7 +91,7 @@ try {
     await attendre(100);
   }
   assert.ok(page, 'La fenêtre doit pouvoir rouvrir le film après la panne');
-  await page.locator('nav [data-project]').filter({ hasText: 'La Robe Volée' }).first().click();
+  await ouvrirFilm(page, 'La Robe Volée');
   await page
     .getByRole('region', { name: 'Avancement' })
     .getByRole('button', { name: /^Récupérer l’image/ })
