@@ -71,7 +71,6 @@ $effect(() => {
     .then((a) => (absent = a))
     .catch((e) => production.report(e));
 });
-// Une seule action principale : la prochaine étape du film
 // Une demande partie sans résultat reçu : la retrouver passe avant toute nouvelle génération
 const late = $derived(J.find((j) => production.awaitingResult(j)));
 let historyJob = $state<Job>();
@@ -87,7 +86,8 @@ const jobOf = (id: string) => J.find((j) => j.id === id);
 const pill = (id: string) => {
   const j = jobOf(id);
   const s = j ? production.st(j) : undefined;
-  return stateOf(!!j, !!j && !!production.ready[j.out], s?.st, s?.pendingResult, s?.collectionFailed);
+  const status = j && production.progress[j.lane]?.id === id ? 'run' : s?.st;
+  return stateOf(!!j, !!j && !!production.ready[j.out], status, s?.pendingResult, s?.collectionFailed);
 };
 let sheetsOpen = $state(false);
 let editing = $derived.by(() => d3 && !!late);

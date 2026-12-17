@@ -1,17 +1,18 @@
 import { untrack } from 'svelte';
 import type { Clip } from './quality';
 import { recognize } from './speech';
-import { words } from './timing';
+import { spokenWords } from './timing';
 
 export interface Dialogue {
+  accepted?: boolean;
   heard?: string;
   warning?: string;
 }
 
 export function compareDialogue(expected: string, heard: string): Dialogue {
-  const actual = words(heard);
+  const actual = spokenWords(heard);
   if (!actual.length) return { warning: 'Aucune parole reconnue. Écoute la scène.' };
-  const match = words(expected).join(' ') === actual.join(' ');
+  const match = spokenWords(expected).join(' ') === actual.join(' ');
   return { heard, warning: match ? undefined : 'Dialogue différent selon Whisper. Réécoute la scène.' };
 }
 
@@ -26,6 +27,12 @@ export class Dialogues {
     for (const { url } of clips) if (url && previous[url]) keep[url] = previous[url];
     this.results = keep;
     return () => this.stop();
+  }
+
+  accept(url: string) {
+    const current = this.results[url];
+    if (!current?.warning || !current.heard) return;
+    this.results = { ...this.results, [url]: { heard: current.heard, accepted: true } };
   }
 
   stop() {

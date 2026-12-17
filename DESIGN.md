@@ -24,7 +24,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `app` | `#0A0911` | fond de page (nuit prune) |
 | `sunk` | `#06050B` | creux : zones de dépôt vides, pistes, code |
 | `input` | `#0D0B15` | fond des champs |
-| `surface` | `#110F1B` | barre latérale |
+| `surface` | `#110F1B` | surface de navigation |
 | `card` | `#15121F` | cartes |
 | `card-hover` | `#1F1B2E` | carte survolée, choix courant |
 | `raised` | `#1B1728` | dialogues, panneaux au-dessus de la page |
@@ -86,7 +86,7 @@ Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
 |---|---|
 | `<Button variant="primary">` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
 | `<Button>` (`secondary`) | action secondaire, fond `card`, contour `border-strong` |
-| `<Button variant="halo">` | le « + » de la barre latérale, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
+| `<Button variant="halo">` | le « + » du bandeau, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
 | `<Button variant="ghost">` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
 | `<Button variant="danger">`, `danger-ghost` | suppression à confirmer |
 | `size="sm"` | variante compacte (32 px au lieu de 40) dans les cartes et listes |
@@ -115,7 +115,7 @@ Autres motifs du studio :
 - **Projets à venir** — Avant le premier projet, chaque catégorie présente un cadre pointillé non interactif avec un pictogramme et une explication. Dès le premier projet, seuls les groupes remplis restent visibles. Une recherche sans résultat garde son message.
 - **Projet** — Miniature 9:16 ou pictogramme, titre et état court : une icône colorée, le mot et, pendant la production, les vidéos prêtes sur le total (« 3/7 »). L’icône tourne quand le Studio travaille sur le projet. `projectStage` (`refs.ts`) lit l’état. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans le pied de la barre latérale, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`). Il ouvre au-dessus de lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
+- **Comptes** — Dans le bandeau, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`). Il ouvre sous lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Une action discrète indisponible garde son fond transparent avec un contour en pointillés. Un autre bouton indisponible utilise
@@ -184,12 +184,9 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
-- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque et, à sa droite, le bouton « + » (`variant="halo"`) qui ouvre un nouveau projet,
-  les projets rangés par ce qu’ils attendent (« À toi de jouer », « En cours », « Terminés », chacun avec son nombre ;
-  « Terminés » montre les trois plus récents et le film ouvert, puis « Voir les autres »), précédés d’un champ « Chercher un projet » à partir de huit projets, puis un pied fixe d’une rangée : le résumé des comptes à gauche, la roue dentée des
-  Réglages et, dans le coin, le Dépannage. Ces deux icônes ont une infobulle et un nom accessible. Un projet choisi
-  prend `bg-accent/12` et un contour `accent/25`, l’icône de la page ouverte `bg-accent/12` et le lilas `link`
-  (variante `current:` de `Button`). Contenu à 40 px des bords, 1 180 px au plus.
+- Le bandeau fixe regroupe la marque, le sélecteur « Projets », le bouton « + », le titre, Activité, les comptes, les réglages et le dépannage.
+  Le sélecteur classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
+  Les contrôles cliquables actifs utilisent le pointeur. Le contenu mesure au plus 1 180 px avec 40 px de marge de chaque côté.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (320 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte ou une section, 20 (`gap-5`) entre cartes.
@@ -208,7 +205,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-Les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » de la barre latérale porte la seule lueur, `shadow-halo`. Contour de focus lilas
+Les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » du bandeau porte la seule lueur, `shadow-halo`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
@@ -218,13 +215,13 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
   s'affiche dans un conteneur `aria-live` toujours présent.
 - Un bouton désactivé dit pourquoi (texte dessous ou `title`).
 - Zones qui défilent focusables (`tabindex="0"`) avec un `aria-label` (journal, échange avec ChatGPT, frise du film).
-  La barre latérale, qui ne contient que des boutons, a son `aria-label` sans arrêt de tabulation en plus.
+  La liste de projets, qui ne contient que des boutons, a son `aria-label` sans arrêt de tabulation en plus.
 - Clavier, navigation et choix des scènes immédiats. Activer le survol seulement avec un pointeur précis qui le permet.
 - À la souris, pression à 97 % sur 120 ms, fondus de 130 à 180 ms, menus depuis leur bouton et dialogues depuis leur centre.
   Les transitions CSS utilisent `--ease-out` à l’ouverture et `--ease-in-out` pour déplacer un contrôle déjà visible (160 ms).
   Animer seulement l’opacité et les transformations. En mouvement réduit, conserver les fondus et le suivi direct du geste.
 - Lien d'évitement « Aller au contenu » en tête de page.
-- Pendant l’ouverture des projets, `LoadingSkeleton` dessine la barre latérale et la page en blocs `bg-fg/10`
+- Pendant l’ouverture des projets, `LoadingSkeleton` dessine le bandeau et la page en blocs `bg-fg/10`
   (pulsation d’opacité `.skeleton`, figée en mouvement réduit), masqués aux lecteurs d’écran : « Ouverture des projets… »
   reste annoncé par `ProjectStatus`. La fenêtre de l’app s’ouvre agrandie (pas en plein écran).
 
@@ -340,7 +337,7 @@ La confirmation de génération dans le Kit montre ce cadre. Le volet d’activi
 - **Logo** : `src/public/logo.svg`, seule source du dessin. Un écran vertical 9:16 qui est aussi un personnage,
   coiffé d’un clap de tournage, avec l’étincelle de l’IA en haut à droite : le format, les personnages, le tournage et l’IA.
   Il ne reprend ni la note, ni le décalage cyan et rouge, ni les couleurs de la marque TikTok.
-- **Dans l’interface** : `Brand.svelte` (logo de 40 px et nom en Unbounded 18 px gras) en tête de la barre latérale.
+- **Dans l’interface** : `Brand.svelte` (logo de 30 px et nom en Unbounded 18 px gras) en tête du bandeau.
   Ailleurs, le logo seul en `<img src="/logo.svg" alt="">`. Le logo reste au moins à 16 px et ne se déforme pas.
 - **Icônes** : `desktop/ressources/icon.svg` pose le logo sur un carré arrondi nuit prune, avec la marge des icônes macOS
   (`icon.png`, 1 024 px). `src/public/icon16.png`, `icon48.png` et `icon128.png` (barre des menus, notifications)

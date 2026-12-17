@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { attendreStudio, lancerElectron, ouvrirImport, verifierDiscretion } from './lancement.mjs';
+import { attendreStudio, lancerElectron, ouvrirImport, ouvrirProjets, verifierDiscretion } from './lancement.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
 const contenu = join(racine, '.output', 'studio');
@@ -435,6 +435,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       .getByText(/Demande envoyée/)
       .first()
       .waitFor();
+    await ouvrirProjets(page);
     await b.click();
     await generer.waitFor();
     assert.match(await a.innerText(), /En production/);
@@ -443,7 +444,10 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       assert.equal(await app.evaluate(() => globalThis.barres.some((n) => n > 1)), true);
       await app.evaluate(() => globalThis.dernierMenu.getMenuItemById('ouvrir-production').click());
       assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), true);
-    } else await a.click();
+    } else {
+      await ouvrirProjets(page);
+      await a.click();
+    }
     const pause = page.getByRole('button', { name: 'Arrêter après cette tâche' });
     await pause.waitFor();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-production.png' });
@@ -451,9 +455,11 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       await app.evaluate(() => globalThis.dernierMenu.getMenuItemById('pause').click());
       await page.getByText('Arrêt après cette tâche…', { exact: true }).waitFor();
     } else await pause.click();
+    await ouvrirProjets(page);
     await b.click();
     await generer.waitFor();
     writeFileSync(signal, 'ok');
+    await ouvrirProjets(page);
     await a.filter({ hasText: /Pause demandée|En production/ }).waitFor({ state: 'hidden' });
     assert.equal(await b.getAttribute('aria-current'), 'page');
     const debut = await cles();
@@ -461,6 +467,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     const projet = debut[0].split(':')[0];
     const film = await page.evaluate((p) => window.studio.projets.lire('pkgs', p), projet);
     assert.match(film, /La plume bleue/);
+    await ouvrirProjets(page);
     await a.click();
     await page
       .getByRole('heading', { name: /La plume bleue/ })

@@ -60,7 +60,7 @@ $effect(() => {
 });
 </script>
 
-<Button align="start" onclick={()=>{dialog?.showModal();ouvert=true;void lire()}}><RadarIcon size={18} aria-hidden="true"/>Radar TikTok</Button>
+<Button size="sm" align="start" onclick={()=>{dialog?.showModal();ouvert=true;void lire()}}><RadarIcon size={18} aria-hidden="true"/>Radar TikTok</Button>
 <Dialog width="comparison" heading="Radar TikTok" aria-labelledby="titreRadar" bind:element={dialog} onclose={()=>ouvert=false}>
   {#if ouvert}
   <div class="grid gap-4">

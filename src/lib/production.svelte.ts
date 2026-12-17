@@ -18,7 +18,7 @@ import { log, notify, reportIssue, toast } from './feedback.svelte';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage } from './montage';
-import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliques, thumbnailFields } from './parse';
+import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliques, subtitleLines, thumbnailFields } from './parse';
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
 import { accountError, projectStatus, refLabel } from './refs';
@@ -98,6 +98,7 @@ class Production {
   state = $state<PkgState>({ jobs: {} });
   jobs = $state<Job[]>([]);
   /** Fichier présent par clé de sortie (job.out) */
+  recu = $state<string>();
   ready = $state<Record<string, boolean>>({});
   /** Adresse d'aperçu par clé de sortie */
   urls = $state<Record<string, string>>({});
@@ -589,6 +590,7 @@ class Production {
     }
     this.ready[j.out] = true;
     this.urls[j.out] = URL.createObjectURL(blob);
+    if (window.atelier) this.recu = j.id;
     // Les références restent dans le studio. Seules les vidéos rejoignent automatiquement le montage.
     if (j.kind === 'image') return;
     try {
@@ -905,7 +907,17 @@ class Production {
         this.aRelire.add(cle);
         this.relire();
       } else {
+        const recu = s.progres?.recu;
+        const nouveau = recu && recu !== this.travaux[cle]?.progres?.recu;
         this.travaux[cle] = s;
+        // L’atelier signale la transaction terminée. Les simples changements de phase
+        // ne doivent ni recharger les vignettes ni doubler les lignes du journal.
+        if (nouveau) {
+          const job = cle === this.pkg?.id && this.jobs.find((j) => j.id === recu);
+          if (job) log(job.label + ' · Fichier reçu', false, cle);
+          this.aRelire.add(cle);
+          this.relire();
+        }
         if (cle === this.pkg?.id) this.synchroniser();
       }
     };
@@ -1100,6 +1112,7 @@ class Production {
       return `${signal.aborted ? 'Écoute arrêtée. ' : ''}Scènes calées · ${saved}.${review.length ? ' À écouter ou ajuster dans Sous-titres · scènes ' + review.join(', ') : ''}`;
     });
   }
+  manualTiming = $state(0);
   async setTiming(n: number, choice: Timing[] | undefined | Listen) {
     return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
   }
@@ -1121,7 +1134,7 @@ class Production {
       timing = match.times;
       approximate = match.approximate;
     } else timing = choice;
-    if (timing && !fits(timing, lines.length, scene.dur))
+    if (timing && !fits(timing, subtitleLines(scene.vid, timing.length).length, scene.dur))
       return { message: 'Vérifie l’ordre des temps. Laisse au moins un dixième de seconde par réplique, sans chevauchement.' };
     const next = $state.snapshot(this.state);
     next.timings ??= {};
@@ -1132,7 +1145,7 @@ class Production {
     delete next.script;
     await put('state', this.pkg.id, next);
     this.state = next;
-
+    this.manualTiming++;
     return {
       saved: true,
       approximate,
@@ -1325,7 +1338,7 @@ class Production {
       if (!source && duration && state.clipSeconds) state.clipSeconds[key] = duration;
       const timing = files.timings?.[key];
       const scene = pkg.scenes.find((s) => s.n === job.n);
-      if (duration && scene && timing && fits(timing, repliques(scene.vid).length, duration)) {
+      if (duration && scene && timing && fits(timing, subtitleLines(scene.vid, timing.length).length, duration)) {
         state.timings ??= {};
         state.timings[key] = timing;
       }

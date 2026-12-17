@@ -1,7 +1,7 @@
 export type ActionProduction = { etape: 1 | 2 | 3 } | { tache: string; recuperer: boolean };
 export type OrdreProduction = { projet: string; revision: string; action: ActionProduction };
 export type Suivi = { id: string; title: string; stage: string; since: number; references?: number };
-export type Avancement = { gpt?: Suivi; grok?: Suivi };
+export type Avancement = { recu?: string; gpt?: Suivi; grok?: Suivi };
 export type TravailProduction = {
   projet: string;
   etat: 'attente' | 'actif' | 'pause' | 'arret' | 'termine';

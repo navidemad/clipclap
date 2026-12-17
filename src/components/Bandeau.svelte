@@ -10,7 +10,8 @@ let {
   onreview,
   height = $bindable(0),
   actions,
-}: { title: string; step?: number; onreview: (index: number) => void; height?: number; actions?: Snippet } = $props();
+  navigation,
+}: { title: string; step?: number; onreview: (index: number) => void; height?: number; actions?: Snippet; navigation?: Snippet } = $props();
 
 $effect(() => {
   document.documentElement.style.scrollPaddingTop = `${height + 16}px`;
@@ -18,10 +19,11 @@ $effect(() => {
 });
 </script>
 
-<header bind:offsetHeight={height} class="sticky top-0 z-30 bg-app px-10 pt-6 {step === undefined ? 'border-b border-border-subtle pb-5' : ''}">
-  <div class="mx-auto grid max-w-[1180px] gap-4">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1 {title} tabindex="-1" class="min-w-0 grow text-2xl font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{title}</h1>
+<header bind:offsetHeight={height} class="sticky top-0 z-30 bg-app px-10 pt-3 {step === undefined ? 'border-b border-border-subtle pb-3' : ''}">
+  <div class="mx-auto grid max-w-[1180px] gap-2">
+    <div class="flex items-center gap-3">
+      {@render navigation?.()}
+      <h1 {title} tabindex="-1" class="min-w-0 flex-1 text-2xl font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{title}</h1>
       {@render actions?.()}
     </div>
     {#if step !== undefined}<FilmSteps current={step} {onreview} />{/if}

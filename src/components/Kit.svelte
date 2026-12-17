@@ -77,7 +77,7 @@ const COLORS: [string, string][] = [
   ['app', 'fond de page'],
   ['sunk', 'creux'],
   ['input', 'champ'],
-  ['surface', 'barre latérale'],
+  ['surface', 'surface de navigation'],
   ['card', 'carte'],
   ['card-hover', 'carte survolée'],
   ['raised', 'dialogues'],
@@ -344,8 +344,8 @@ let longScene = $state(2);
 
   <section class="{card} grid gap-4" aria-labelledby="kLoading">
     <h2 id="kLoading" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kLoading}</h2>
-    <div class="flex h-[560px] overflow-hidden rounded-card border border-border-subtle bg-app [&>div:first-child]:h-full">
-      <LoadingSkeleton part="sidebar" />
+    <div class="grid gap-3 rounded-card border border-border-subtle bg-app p-4">
+      <LoadingSkeleton part="header" />
       <div class="min-w-0 flex-1 p-6"><LoadingSkeleton part="main" /></div>
     </div>
   </section>

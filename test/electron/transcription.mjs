@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { lancerElectron } from './lancement.mjs';
+import { lancerElectron, ouvrirProjets } from './lancement.mjs';
 
 // meSpeak 2.0.2 (voix fr, speed 145). Deux phrases synthétiques, chacune complétée par du
 // silence jusqu’à 5 s, puis concaténées en MP3 mono 16 kHz 48 kb/s. Les erreurs sont mesurées,
@@ -70,6 +70,7 @@ async function ouvrirSource(page) {
       return lire(url, ...args);
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav [data-project]').click({ timeout: 8000 });
   await page.locator('#cTr').waitFor({ timeout: 5000 });
 }

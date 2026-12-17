@@ -100,6 +100,7 @@ async function exportFilm(dir, music = false) {
       await editor.waitFor({ state: 'hidden' });
     }
     await page.getByText('Préparer le montage', { exact: true }).click();
+    await page.getByText('Montage manuel avec FFmpeg', { exact: true }).click();
     await page.locator('#tMontage').waitFor();
     // Intercepter uniquement l'affichage dans le Finder. Le registre et sa validation sont réels.
     await app.evaluate(({ shell }) => {
