@@ -25,6 +25,7 @@ export interface Scene {
   cont: string;
   durText: string;
   change: string;
+  raccords?: { nom: string; debut: string; fin: string }[];
   inv: string;
   att: string;
   img: string;
@@ -223,7 +224,23 @@ export function parsePackage(src: string): Package {
       continue;
     }
     if (cur.kind === 'scene') {
-      if (/R[ée]f[ée]rences/i.test(t)) cur.refs = after(t);
+      if (/^Raccord\s*:/i.test(t)) {
+        const parts = after(t)
+          .split('|')
+          .map((s) => s.trim());
+        const [nom, debut, fin] = parts;
+        if (
+          parts.length === 3 &&
+          parts.every(Boolean) &&
+          norm(nom) &&
+          norm(debut) &&
+          norm(fin) &&
+          !cur.raccords?.some((r) => norm(r.nom) === norm(nom))
+        ) {
+          cur.raccords ??= [];
+          cur.raccords.push({ nom, debut, fin });
+        }
+      } else if (/R[ée]f[ée]rences/i.test(t)) cur.refs = after(t);
       else if (/Continuit/i.test(t)) cur.cont = after(t);
       else if (/Dur[ée]e/i.test(t)) cur.durText = after(t);
       else if (/Ce qui change/i.test(t)) cur.change = after(t);

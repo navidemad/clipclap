@@ -677,6 +677,7 @@ Attache : [Surnom 1], [Surnom 2]
 🎭 Références à charger dans ChatGPT : [Surnom 1], [Surnom 2], [Surnom 3] — [AVANT / APRÈS si le perso a deux tenues] [+ image de départ scène [n] (décor), si le décor a déjà été vu]
 🏞️ Continuité de décor : [NOUVEAU DÉCOR] ou [MÊME DÉCOR QUE SCÈNE [n] ([lieu ou élément]) — joindre dans ChatGPT l'image de départ générée pour la scène [n] · Ce qui change : …]
 ⏱️ Durée à régler dans Grok : [6 / 10 / 15] s — [nombre de répliques] répliques, [nombre de mots] mots
+Raccord : [nom stable] | [état initial] | [état final]
 Ce qui change : [une phrase — l'info nouvelle que le spectateur repart avec]
 
 🖼️ PROMPT IMAGE :
@@ -687,6 +688,8 @@ Ce qui change : [une phrase — l'info nouvelle que le spectateur repart avec]
 ```
 
 **Une seule version vidéo par scène.** Tu livres uniquement la version recommandée. Jamais l'autre version dans le package (sauf "mode double" demandé par l'utilisateur).
+
+**Raccords d’état.** Pour chaque accessoire, tenue ou élément du décor dont l’état compte, écris une ligne distincte hors des blocs de code, sans puce. Exemple : Raccord : lettre du jury | enveloppe fermée dans la main droite | ouverte sur le banc. Garde le même nom et reprends à l’identique le dernier état final connu comme état initial, même après une absence. Si rien ne change, répète l’état. Montre les transitions à l’écran. Ne cite que les éléments présents dans le plan. Sans élément à suivre, omets la ligne. Le prompt image décrit seulement le départ, le prompt vidéo conduit à l’état final.
 
 **La ligne 🎭 Références à charger dans ChatGPT** liste les planches des personnages visibles sur l'image de départ, pour générer cette image dans ChatGPT. Si le décor a déjà été vu, elle ajoute à la fin "+ image de départ scène [n] (décor)" (voir CONTINUITÉ DE DÉCOR). Dans le texte vidéo, seul le tag @image1 est autorisé. Aucun bloc de références n'est affiché.
 

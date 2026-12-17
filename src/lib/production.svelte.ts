@@ -1,6 +1,6 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
-import { castFor, continuitySource } from './continuity';
+import { castFor, continuitySource, raccordPrompt } from './continuity';
 import { editScript } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { jobOrder } from './jobOrder';
@@ -434,10 +434,12 @@ class Production {
     return { files, names };
   }
   messageFor(j: Job, names: string[]) {
+    const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n, j.kind === 'video') : '';
     if (j.lane === 'gpt') {
+      const image = [j.prompt, raccord].filter(Boolean).join('\n\n');
       return names.length
-        ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${j.prompt}`
-        : j.prompt;
+        ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${image}`
+        : image;
     }
     let m = String(settings.botTemplate || '')
       .replace(/\{duree\}/g, String(j.duration))
@@ -459,7 +461,7 @@ class Production {
       .join('\n');
     const cast = !silent && this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
     const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => prompt) : `${m}\n\n${prompt}`;
-    return [instructions, cast && `Personnages et voix du film\n${cast}`, scene].filter(Boolean).join('\n\n');
+    return [instructions, cast && `Personnages et voix du film\n${cast}`, scene, raccord].filter(Boolean).join('\n\n');
   }
   service(j: Job) {
     return siteName(j.lane);

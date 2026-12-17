@@ -13,6 +13,7 @@ Prune en tenue bleue sur fond blanc.
 
 ## SCÈNE 1 — Le pari — 6 secondes
 🎭 Références à charger dans ChatGPT : Lina
+Raccord : billet | sur le banc | dans le sac
 ### PROMPT IMAGE
 ```
 Lina attend sur la glace, les gradins vides derrière elle.
@@ -37,6 +38,8 @@ Plan large latéral continu. 10 secondes sans parole, bruit des lames.
 ```
 
 ## SCÈNE 3 — Le verdict — 6 secondes
+Raccord : Billet | sur le banc | déplié dans la main
+Raccord : sac | fermé | ouvert
 🎭 Références à charger dans ChatGPT : Lina
 ### PROMPT IMAGE
 ```

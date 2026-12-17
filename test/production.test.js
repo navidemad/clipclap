@@ -1197,3 +1197,18 @@ test('réutiliser une écoute validée évite un second passage Whisper malgré 
     delete p.urls[key];
   }
 });
+
+test('un objet hors champ conserve son dernier état sans révéler la fin dans l’image de départ', async () => {
+  const { raccords } = await import('../src/lib/continuity');
+  expect(raccords(p.pkg.scenes)).toEqual([]);
+  await p.importText(fixture('realisation'));
+  const suivi = raccords(p.pkg.scenes);
+  expect(suivi).toHaveLength(3);
+  expect(suivi[1].ecart).toEqual({ n: 1, fin: 'dans le sac' });
+  expect(suivi[2].ecart).toBeUndefined();
+  const image = p.messageFor(p.producer('scene:3'), ['Lina']);
+  expect(image).toContain('dans le sac');
+  expect(image).not.toMatch(/déplié|sur le banc/);
+  expect(p.messageFor(p.producer('video:3'), [])).toContain('déplié dans la main');
+  expect(p.messageFor(p.producer('video:2'), [])).not.toContain('billet');
+});
