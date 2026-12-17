@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bibliotheque, catalogue, conseils, lienSon, retenirSon, sonImporte } from '../src/lib/musiques';
+import { bibliotheque, catalogue, conseils, lienSon, repere, retenirSon, sonImporte, suggestions } from '../src/lib/musiques';
 
 test('une restauration garde les favoris et le choix de chaque film sans accepter un titre inconnu', () => {
   const [a, b] = catalogue;
@@ -28,4 +28,34 @@ test('réimporter un son garde son favori, deux sons originaux homonymes restent
   expect(bibliotheque(liste).favoris).toEqual(['tt:123']);
   expect(lienSon(sonImporte(son))).toBe('https://www.tiktok.com/music/-123');
   expect(bibliotheque({ imports: [null, { ...son, id: '../' }] }).imports).toEqual([]);
+});
+
+test('un geste muet oriente les recommandations et les favoris départagent les titres de même ambiance', () => {
+  const scenes = [
+    { n: 2, title: 'Le départ', dur: 4.25, vid: '' },
+    { n: 5, title: 'Le saut', dur: 6, vid: 'RÉALISATION : ACTION MUETTE' },
+  ];
+  const favori = catalogue.filter((s) => s.ambiance === 'Chaos').at(-1);
+  const avis = suggestions(scenes, [favori.id]);
+  expect(avis[0]).toMatchObject({ son: favori, scene: 5 });
+  expect(new Set(avis.map((a) => a.son.id)).size).toBe(3);
+  expect(repere(scenes, 5)).toContain('4,25 s');
+  scenes[0].dur = 3;
+  expect(repere(scenes, 5)).toContain('3 s');
+  expect(repere(scenes, 4)).toBe('');
+  expect(suggestions([])).toEqual([]);
+});
+
+test('la réplique oriente le choix sans exposer de titre inventé même si aucun indice ne ressort', () => {
+  const avis = (texte) => suggestions([{ n: 1, title: 'La lettre', vid: `RÉPLIQUE 1 — LINA : "${texte}"` }]);
+  expect(avis('Il cache un secret.')[0].son.ambiance).toBe('Suspense');
+  expect(avis('Je t’aime !')[0].son.ambiance).toBe('Amour');
+  expect(avis('Bonjour.')).toHaveLength(3);
+  expect(avis('Bonjour.').every((a) => catalogue.includes(a.son))).toBe(true);
+});
+
+test('les anciennes sélections sans repère restent lisibles et les repères orphelins sont écartés', () => {
+  const films = { a: catalogue[0].id, b: catalogue[1].id };
+  expect(bibliotheque({ films })).toMatchObject({ films, reperes: {} });
+  expect(bibliotheque({ films, reperes: { a: 2, b: -1, c: 3 } }).reperes).toEqual({ a: 2 });
 });

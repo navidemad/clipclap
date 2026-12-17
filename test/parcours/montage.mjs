@@ -94,6 +94,19 @@ async function exportFilm(dir, music = false) {
     await page.getByRole('button', { name: 'Arrêter la boucle' }).click();
     await page.getByText('Enregistrer les temps', { exact: true }).click();
     await page.getByText('Sous-titres · temps enregistrés').waitFor();
+    let titre;
+    if (!music) {
+      // La suggestion doit survivre au changement d’écran sans devenir un fichier à mixer.
+      await page.getByRole('button', { name: 'Voir les suggestions TikTok' }).click();
+      const sons = page.getByRole('dialog', { name: 'Musiques TikTok', exact: true });
+      await sons.getByText('Suggestions pour ton histoire').waitFor();
+      const liste = sons.getByRole('region', { name: 'Liste des musiques' });
+      assert.equal(await liste.getByRole('link').count(), 3);
+      titre = await liste.getByRole('link').first().innerText();
+      await liste.getByText('Choisir', { exact: true }).first().click();
+      await sons.getByText(/Pour ce film/).waitFor();
+      await sons.getByText('Fermer').click();
+    }
     if (music) {
       await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
       const editor = page.getByRole('dialog', { name: 'Musique et sous-titres' });
@@ -115,7 +128,15 @@ async function exportFilm(dir, music = false) {
     assert.equal((await action.innerText()).trim(), 'Créer le MP4');
     const recap = page.getByRole('region', { name: 'Bilan du montage' });
     assert.match(await recap.innerText(), /Temps enregistrés · 1\/3/);
-    if (music) assert.match(await recap.innerText(), /court.wav · 15 %/);
+    if (music) {
+      assert.match(await recap.innerText(), /court.wav · 15 %/);
+      assert.match(await recap.innerText(), /Une musique sera intégrée/);
+    } else {
+      await recap.getByText(/À ajouter dans TikTok/).waitFor();
+      assert.equal(await recap.getByRole('link', { name: titre, exact: true }).innerText(), titre);
+      assert.match(await recap.innerText(), /Temps fort · Scène/);
+      assert.match(await recap.innerText(), /Sans musique ajoutée/);
+    }
     await page.getByText('Montage manuel · SRT et scripts').click();
     await page.getByText('Exporter les fichiers pour un montage manuel', { exact: true }).click();
     const manual = page.getByText('Montage manuel · SRT et scripts', { exact: true });
