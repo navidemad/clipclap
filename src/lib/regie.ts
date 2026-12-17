@@ -1,3 +1,4 @@
+import { type Camera, cameras } from './camera';
 import { characterStyle } from './characterStyles';
 
 export const debits = ['', 'Posé', 'Naturel', 'Vif'];
@@ -9,6 +10,7 @@ export interface Role {
 }
 export interface Regie {
   roles: Role[];
+  camera?: Camera;
 }
 export function erreurRegie({ roles }: Regie) {
   const noms = new Set<string>();
@@ -25,6 +27,7 @@ export function regieValide(value: unknown): value is Regie {
   const regie = value as Regie | null;
   return (
     Array.isArray(regie?.roles) &&
+    (regie.camera === undefined || cameras.includes(regie.camera)) &&
     regie.roles.every(
       (role) =>
         typeof role?.nom === 'string' &&
@@ -38,7 +41,7 @@ export function regieValide(value: unknown): value is Regie {
 export function briefRegie(regie?: Regie) {
   if (!regie) return '';
   return (
-    'DIRECTION ARTISTIQUE — Ces choix remplacent les réglages précédents. Une liste vide rétablit les choix automatiques.\n' +
+    'DIRECTION ARTISTIQUE — Ces choix remplacent les réglages précédents. Tout réglage omis redevient automatique.\n' +
     JSON.stringify({
       ...regie,
       roles: regie.roles.map(({ styleId, ...role }) => {

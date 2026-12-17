@@ -2431,3 +2431,40 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   await ouvrirProjets(page);
   assert.equal(await page.locator('[data-project]').count(), 2);
 });
+
+test('la direction artistique du brouillon retrouve le bon univers et la voix après réouverture', async (page) => {
+  await page.getByRole('button', { name: 'Partir d’une idée' }).click();
+  const idea = page.getByLabel('Ton idée de film');
+  await idea.fill('La patineuse et son juge');
+  await idea.blur();
+  const projet = page.locator('nav[aria-label=Projets] [data-project]').filter({ hasText: 'patineuse' });
+  await projet.waitFor({ state: 'attached' });
+  const ouvrir = page.getByRole('button', { name: 'Direction artistique' });
+  await ouvrir.click();
+  const dialog = page.getByRole('dialog', { name: 'Direction artistique' });
+  await dialog.getByLabel('Caméra').selectOption('Dynamique');
+  await dialog.getByText('Ajouter un personnage').click();
+  await dialog.getByLabel('Nom ou rôle').fill('Le juge');
+  await dialog.getByLabel('Univers').selectOption('humains-comedie');
+  await dialog.getByLabel('Accent').fill('Québécois');
+  await dialog.getByLabel('Débit').selectOption('Posé');
+  await dialog.getByText('Enregistrer les choix').click();
+  await dialog.waitFor({ state: 'hidden' });
+  await page.reload();
+  await ouvrirProjets(page);
+  await projet.click();
+  await ouvrir.click();
+  for (const [label, value] of [
+    ['Caméra', 'Dynamique'],
+    ['Univers', 'humains-comedie'],
+    ['Accent', 'Québécois'],
+    ['Débit', 'Posé'],
+    ['Nom ou rôle', 'Le juge'],
+  ]) {
+    assert.equal(await dialog.getByLabel(label).inputValue(), value);
+  }
+  await dialog.getByText('Retirer').click();
+  await dialog.getByText('Annuler').click();
+  await ouvrir.click();
+  assert.equal(await dialog.getByLabel('Nom ou rôle').inputValue(), 'Le juge');
+});

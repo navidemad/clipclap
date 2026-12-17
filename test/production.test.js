@@ -1332,3 +1332,23 @@ test('la matière de Lina accompagne sa planche et la figure muette sans ajouter
     expect(message).not.toContain('québécois');
   }
 });
+
+test('la caméra du film rythme les dialogues et cède la place à la figure puis à la réaction', async () => {
+  const previous = prompts.imagine;
+  try {
+    prompts.imagine = read('src/public/prompt-imagine.txt');
+    for (const [camera, indice] of [
+      ['Dynamique', 'recadrage vif'],
+      ['Cinéma', 'lent rapprochement'],
+      ['Stable', 'cadre stable'],
+    ]) {
+      await p.importText(fixture('realisation').replace('Caméra : Dynamique', 'Caméra : ' + camera));
+      const message = (n) => p.messageFor(p.producer('video:' + n), []);
+      expect(message(1)).toContain(indice);
+      expect(message(2)).not.toContain(indice);
+      expect(message(3)).not.toContain(indice);
+    }
+  } finally {
+    prompts.imagine = previous;
+  }
+});

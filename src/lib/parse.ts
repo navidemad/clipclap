@@ -1,3 +1,4 @@
+import { type Camera, lireCamera } from './camera';
 import { fits, type Timing } from './timing';
 /* Lecture du package (repris du Studio de production).
    Contrat avec le metaprompt (section « TITRES DU PACKAGE ») :
@@ -82,6 +83,7 @@ export interface Package {
   title: string;
   notes: string[];
   meta: string[];
+  camera?: Camera;
   serie?: Entete;
   chars: Char[];
   bloc: Bloc | null;
@@ -281,6 +283,8 @@ export function parsePackage(src: string): Package {
       else cur.lines.push(t);
     } else cur.lines.push(t);
   }
+  const camera = lireCamera(P.meta);
+  if (camera) P.camera = camera;
   const serie = lireSerie(P.meta);
   if (Object.keys(serie).length) P.serie = serie;
   if (P.bloc) P.bloc.items = splitBloc(P.bloc.text);

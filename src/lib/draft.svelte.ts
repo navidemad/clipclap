@@ -1,3 +1,4 @@
+import { inscrireCamera } from './camera';
 import { briefRegie, type Regie } from './regie';
 /* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Qwen local si besoin)
    -> images clés -> brief -> conversation avec metaprompt.txt -> package Markdown -> import. */
@@ -337,14 +338,15 @@ class DraftStore {
     await this.job('Préparation de la suite…', async () => {
       const film = await get<StoredPkg>('pkgs', project.key.slice(4));
       if (!film) throw new Error('Film introuvable. Rouvre la liste des projets.');
-      const bible = episodeSuivant(parsePackage(film.html));
+      const pkg = parsePackage(film.html);
+      const bible = episodeSuivant(pkg);
       const source = film.draftId ? await get<Draft>('state', 'draft:' + film.draftId) : null;
       const idea = 'Montre les conséquences de la dernière scène et fais avancer le conflit.';
       const next = {
         ...EMPTY(),
         bible,
         idea,
-        regie: source?.regie,
+        regie: source?.regie ?? (pkg.camera ? { roles: [], camera: pkg.camera } : undefined),
         ctype: source?.ctype || 'Personnages de la bible de série',
         styleId: source?.styleId,
       };
@@ -851,7 +853,7 @@ class DraftStore {
     const task = writingTask('packageWriter');
     const writer = resume ? this.lastWriter : task.writer;
     await this.job(resume ? 'Enregistrement du scénario…' : `${writerName(writer)} écrit le scénario…`, async () => {
-      const contenu = resume || (await this.writePackage(task));
+      const contenu = resume || inscrireCamera(await this.writePackage(task), this.d.regie?.camera);
       const html = !resume && this.d.bible ? inscrireSerie(contenu, this.d.bible) : contenu;
       this.live = null;
       this.status = 'Enregistrement du scénario…';

@@ -15,6 +15,8 @@ Si le Studio fournit des rôles, associe chaque nom ou fonction à un seul perso
 
 Un univers attribué à un rôle remplace le type général pour ce seul rôle. Utilise ses consignes visuelles uniquement pour lui. Un humain et une prune peuvent partager un plan sans échanger leurs traits. Garde une échelle, un éclairage et un décor communs. Répète l'identité, la matière et la silhouette dans sa planche, les images de départ et la miniature, sans changer l'identité héritée de la bible. La LOI HUMAINE reste prioritaire.
 
+Caméra du film si demandée : compose les images de départ et les indications caméra des dialogues pour le choix fourni. Dynamique = laisse de la place à un recadrage vif sur le retournement. Cinéma = profondeur et rapprochement lent à la décision. Stable = cadre posé et jeu dans le champ. En automatique, adapte le cadre à chaque scène. L'action et l'émotion conservent leurs modules prioritaires. Respecte les axes, l'identification des locuteurs, les durées, le son et les raccords.
+
 # 🎭 TYPE DE PERSONNAGE CHOISI PAR L'UTILISATEUR (PRIORITAIRE)
 
 L'utilisateur indique un type de personnage (ex. « fruit humanoïde », « parfum humanoïde », « légume humanoïde »). Dans tout ce document, partout où il est écrit fruit, légume, fruit/légume ou espèce, tu lis : le type choisi et ses variétés.
@@ -530,6 +532,7 @@ L'outil de production lit le package à partir de ses titres : ces titres sont u
 
 Moteur : [Emoji + nom du moteur]
 Univers : [Emoji + univers]
+Caméra : [Dynamique, Cinéma ou Stable, uniquement si choisie. Sinon omets cette ligne.]
 Durée : ~[X] secondes (somme exacte des durées de scènes du format choisi)
 Scènes : [3 en version courte, 9 à 11 par défaut, 12 à 14 en version longue] — [nombre] × 6 s · [nombre] × 10 s · [nombre] × 15 s
 Parties : [STANDALONE ou Partie X sur Y]

@@ -2,6 +2,9 @@ Génère maintenant une seule vidéo verticale 9:16 en 720p avec Grok Imagine, a
 La première image est le départ de cette scène. Les planches fixent les visages et les costumes. Une image de raccord éventuelle sert uniquement à retrouver les détails communs, les accessoires et la lumière. Ne rejoue jamais la scène de référence et ne rajoute pas de personnage absent du plan actuel. Respecte son cadrage et la durée demandée. Aucun ajout de texte, de sous-titres ou de narration.
 [voix] Voix françaises synchronisées aux lèvres. Reprends les timbres et les accents des personnages déjà entendus dans ce film. Seul le personnage qui parle articule sa réplique. Respecte chaque réplique mot pour mot. Respecte l’accent et le débit de chaque rôle, en français de France par défaut. Sans dialogue prévu, garde la scène sans parole. Ne lis ni les indications de jeu ni les noms.
 [muet] Aucune voix, aucune articulation. Garde seulement les sons du lieu et du geste, sans musique.
+[dynamique] Sur le retournement, effectue un recadrage vif et précis puis stabilise le plan sur le locuteur.
+[cinema] Marque la décision par un lent rapprochement continu, en gardant la profondeur du décor.
+[stable] Garde un cadre stable et laisse les personnages se déplacer dans le champ, sans zoom.
 [action] Cadre le corps entier et ses appuis jusqu’à la stabilisation. Suis la trajectoire sans coupe ni zoom pendant la figure. Réserve le rapprochement pour la réaction.
 [emotion] Laisse le regard et le souffle annoncer la décision. Tiens le plan sur le geste qui la confirme, sans effet brusque.
 [patinage] Fais porter le poids sur la carre du patin avant l’impulsion. Dans le saut, resserre les bras autour de l’axe vertical, puis ouvre-les à la réception sur une seule lame, genou souple. Raccorde la glisse sans déplacement brusque.
