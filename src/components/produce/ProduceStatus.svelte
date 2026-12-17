@@ -231,10 +231,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <span class="grow"></span>
       {#if d3 && montage && !onmontage}
         {#if rendu?.film && !rendu.erreur}<Button onclick={()=>production.creerFilm()}>Recréer le MP4</Button>{/if}
-        <details class="text-sm">
+        {#if !production.state.exported || production.montageError}<details class="text-sm">
           <summary class="cursor-pointer text-link">Montage manuel · SRT et scripts</summary>
           <Button variant="ghost" size="sm" onclick={() => production.exportMontage()}>Exporter les fichiers pour un montage manuel</Button>
-        </details>
+        </details>{/if}
       {/if}
     {/if}
   </div>

@@ -949,7 +949,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     .first()
     .waitFor();
   const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
-  assert.match(file, /Film - La Robe Volée - \d{4}-\d\d-\d\dT.*\.studio$/);
+  assert.match(file, /Film - La Robe Volée - \d{4}-\d\d-\d\d \d\d-\d\d-\d\d - [a-f0-9]{8}\.studio$/);
   // Même depuis les réglages, un film isolé reste une copie à confirmer, sans remplacer le studio.
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.locator('input[accept=".clipclap,.studio-local,.studio"]').setInputFiles(resolve(downloads, file));

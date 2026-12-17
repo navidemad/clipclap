@@ -1,5 +1,5 @@
 <script lang="ts">
-import { checkTrack, defaultMix, type Mix } from '@/lib/mix';
+import { checkTrack, defaultMix, fontChoices, type Mix, marginVChoices, outlineChoices } from '@/lib/mix';
 import { subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import MusicLibrary from './MusicLibrary.svelte';
@@ -10,9 +10,10 @@ import Dialog from './ui/Dialog.svelte';
 import FileButton from './ui/FileButton.svelte';
 
 let { demo = false }: { demo?: boolean } = $props();
+const cues = $derived(subtitleCues(production.timeline));
+let example = $state(-1);
 const line = $derived.by(() => {
-  const cues = subtitleCues(production.timeline);
-  const longest = cues.reduce((a, b) => (a.text.length >= b.text.length ? a : b), cues[0]);
+  const longest = cues[example] ?? cues.reduce((a, b) => (a.text.length >= b.text.length ? a : b), cues[0]);
   if (longest) return { subtitle: longest.text, image: production.urls['scene:' + production.timeline[longest.scene].n] };
   return { subtitle: 'Exemple de sous-titres', image: production.urls['scene:1'] };
 });
@@ -35,6 +36,7 @@ $effect(() => {
   if (player) player.volume = draft.volume / 100;
 });
 async function open() {
+  example = -1;
   draft = { ...production.mix };
   error = '';
   dialog?.showModal();
@@ -103,19 +105,21 @@ async function save() {
       <fieldset disabled={busy} class="grid grid-cols-2 gap-3">
         <legend class="mb-2 font-semibold">Sous-titres incrustés</legend>
         <label class="grid gap-1">Taille<select class={fieldInline} bind:value={draft.font}>
-          {#each [[9,'Petit'],[10,'Standard'],[11,'Moyen'],[12,'Grand'],[13,'Très grand'],[14,'Maximum']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
+          {#each fontChoices as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Position<select class={fieldInline} bind:value={draft.marginV}>
-          {#each [[60,'Bas'],[70,'Standard'],[85,'Relevés'],[100,'Plus haut'],[120,'Centre']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
+          {#each marginVChoices as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Contour<select class={fieldInline} bind:value={draft.outline}>
-          {#each [[0.5,'Très fin'],[1,'Fin'],[1.5,'Normal'],[2,'Épais']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
+          {#each outlineChoices as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Couleur<select class={fieldInline} bind:value={draft.yellow}>
           <option value={false}>Blanc</option><option value={true}>Jaune</option>
         </select></label>
       </fieldset>
-      <p class={hint}>L’aperçu montre le texte le plus long. Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
+      {#if cues.length>1}<label class="grid min-w-0 gap-1">Tester le cadrage<select class="{fieldInline} min-w-0 max-w-full" bind:value={example}>
+        <option value={-1}>Réplique la plus longue</option>{#each cues as cue,i (i)}<option value={i}>Scène {cue.scene+1} · {cue.text.slice(0,55)}</option>{/each}</select></label>{/if}
+      <p class={hint}>Le nombre de lignes dépend aussi de la largeur des mots. Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
       {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
       <div class={dialogActions}>
         <Button disabled={busy} title={wait} onclick={()=>dialog?.close()}>Annuler</Button>
