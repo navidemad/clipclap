@@ -564,7 +564,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await page.locator('nav [data-project]').waitFor({ state: 'attached' });
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
-  for (const name of ['Source', 'Adaptation']) {
+  for (const name of ['Source', 'Personnages', 'Adaptation']) {
     await steps.getByRole('button', { name: new RegExp(name) }).click();
     const modal = page.locator('dialog[open]');
     assert.match(await modal.innerText(), /La Robe Volée/);
@@ -572,7 +572,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
     if (name === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
     await page.keyboard.press('Escape');
     await modal.waitFor({ state: 'hidden' });
-    assert.match(await steps.locator('[aria-current=step]').innerText(), /Production/);
+    assert.match(await steps.locator('[aria-current=step]').innerText(), /Planches/);
     assert.equal(await page.locator('nav [data-project]').count(), 2);
   }
 });
@@ -585,7 +585,7 @@ test('le titre et les étapes restent visibles quand le film défile, sans masqu
   const band = await page.locator('main > header').boundingBox();
   assert.equal(Math.round(band.y), 0);
   const bottom = band.y + band.height;
-  assert.match(await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').innerText(), /Production/);
+  assert.match(await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').innerText(), /Planches/);
   assert.ok(await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).isVisible());
   for (const target of ['#tFilm', '#detail']) {
     const box = await page.locator(target).boundingBox();
@@ -596,7 +596,7 @@ test('le titre et les étapes restent visibles quand le film défile, sans masqu
 test('la progression d’un film ne fait pas croire qu’un autre brouillon a déjà été produit', async (page) => {
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
-  assert.match(await steps.locator('[aria-current=step]').innerText(), /Production/);
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Planches/);
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   assert.equal(await steps.getByRole('button', { name: /Montage/ }).count(), 0);
@@ -748,7 +748,14 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
   await play.click();
   await player.getByRole('button', { name: 'Pause' }).waitFor();
   await player.getByRole('button', { name: 'Pause' }).click();
-  await page.getByRole('button', { name: /terminée 3 Production/ }).press('Enter');
+  const progress = page.getByRole('list', { name: 'Étapes du film' });
+  await progress.getByRole('button', { name: /4 Planches/ }).click();
+  await page.locator('#tChars').waitFor();
+  await progress.getByRole('button', { name: /5 Images/ }).click();
+  assert.match(await page.locator('#tChars').innerText(), /Images du film/);
+  await progress.getByRole('button', { name: /7 Montage/ }).click();
+  await play.waitFor();
+  await page.getByRole('button', { name: /terminée 6 Vidéos/ }).press('Enter');
   await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
   await page.getByRole('button', { name: 'Retour au montage' }).press('Enter');
   await play.waitFor();
@@ -1700,6 +1707,11 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
     window.studioDemo.drop(zone, await window.studioDemo.video(undefined, undefined, 0.5));
   });
   const change = page.getByRole('link', { name: 'Changer de personnage' });
+  await change.waitFor();
+  const steps = page.getByRole('list', { name: 'Étapes du film' });
+  await steps.getByRole('button', { name: /1 Source/ }).click();
+  await steps.getByRole('button', { name: /2 Personnages/ }).press('Enter');
+  await page.locator('#styleChoices input[type=search]:focus').waitFor();
   await change.click();
   const library = page.locator('#styleChoices');
   await library.waitFor();
@@ -1707,6 +1719,8 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   assert.ok(link.y + link.height <= (await library.boundingBox()).y);
   await page.getByRole('button', { name: /Version longue/ }).click();
   assert.match(await page.getByRole('link', { name: /^Ton et durée/ }).innerText(), /90 à 110 s/);
+  await page.getByRole('link', { name: /Revenir à la demande/ }).click();
+  await page.locator('#askAdaptation:focus').waitFor();
 });
 
 test('le personnage par défaut laisse la demande à portée de clavier, les autres styles restent explorables', async (page) => {

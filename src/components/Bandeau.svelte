@@ -7,11 +7,20 @@ import FilmSteps from './FilmSteps.svelte';
 let {
   title,
   step,
+  reached,
   onreview,
   height = $bindable(0),
   actions,
   navigation,
-}: { title: string; step?: number; onreview: (index: number) => void; height?: number; actions?: Snippet; navigation?: Snippet } = $props();
+}: {
+  title: string;
+  step?: number;
+  reached?: number;
+  onreview: (index: number) => void;
+  height?: number;
+  actions?: Snippet;
+  navigation?: Snippet;
+} = $props();
 
 $effect(() => {
   document.documentElement.style.scrollPaddingTop = `${height + 16}px`;
@@ -26,6 +35,6 @@ $effect(() => {
       <h1 {title} tabindex="-1" class="min-w-0 flex-1 text-2xl font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{title}</h1>
       {@render actions?.()}
     </div>
-    {#if step !== undefined}<FilmSteps current={step} {onreview} />{/if}
+    {#if step !== undefined}<FilmSteps current={step} {reached} {onreview} />{/if}
   </div>
 </header>

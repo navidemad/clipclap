@@ -9,7 +9,7 @@ export function open() {
   review?.showModal();
 }
 </script>
-  <Dialog id="imageReview" bind:element={review} width="gallery" heading="Vérifie les images" aria-labelledby="reviewTitle">
+  <Dialog id="imageReview" bind:element={review} width="gallery" heading="Vérifie les images" aria-labelledby="imageReviewTitle">
     <p class="mb-3 text-sm text-fg-muted">Compare les personnages, les accessoires et le cadrage d’une scène à l’autre. Clique pour agrandir.</p>
     <!-- Le clavier peut faire défiler la galerie avant de choisir une image. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
