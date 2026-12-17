@@ -2265,9 +2265,18 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
     .locator('input[type=file][accept=".radar"]')
     .setInputFiles({ name: 'demo.radar', mimeType: 'text/plain', buffer: Buffer.from(url) });
   // 90 vues gagnées en 1 h 30 : la vitesse du relevé, sans arrondi sous le million de vues.
-  await radar.getByRole('region', { name: 'Classement des vidéos' }).getByText('60/h', { exact: true }).waitFor();
+  const classement = radar.getByRole('region', { name: 'Classement des vidéos' });
+  await classement.getByText('60/h', { exact: true }).waitFor();
+  // Le moteur garde le relevé et le point précédent qu'il cite : la courbe a déjà deux points.
+  await classement.getByRole('img', { name: 'Vues : de 100 à 190 sur 2 relevés' }).waitFor();
+  await classement.getByRole('button', { name: 'Suivre' }).click();
+  await classement.getByRole('button', { name: 'Suivre', pressed: true }).waitFor();
   await page.reload();
   await bouton.click();
+  // Le suivi vient de radar.sqlite, pas de la mémoire de la page.
+  await radar.getByRole('button', { name: 'Suivies (1)' }).click();
+  await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: 'Suivre', pressed: true }).click();
+  await radar.getByRole('button', { name: 'Suivies (0)' }).waitFor();
   await radar.getByRole('button', { name: 'Chaînes (2)' }).click();
   await radar.getByRole('group', { name: 'Langue' }).getByRole('button', { name: 'FR' }).click();
   const chaines = radar.getByRole('region', { name: 'Chaînes suivies' });

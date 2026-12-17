@@ -142,7 +142,13 @@ const studio = {
       avantFermeture = f;
     },
   },
-  radar: { lire: appel('radar:lire'), oublier: appel('radar:oublier') },
+  radar: {
+    lire: appel('radar:lire'),
+    oublier: appel('radar:oublier'),
+    historique: appel('radar:historique'),
+    suivies: appel('radar:suivies'),
+    suivre: appel('radar:suivre'),
+  },
   version: appel('version'),
   stockage: {
     lire: appel('stockage:lire'),

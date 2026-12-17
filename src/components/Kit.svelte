@@ -71,6 +71,7 @@ import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import QualityReview from './QualityReview.svelte';
+import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
 import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
@@ -297,6 +298,12 @@ let longScene = $state(2);
         {@render motif('Tendance du Radar')}
         <div class="flex flex-wrap gap-2">
           {#each Object.keys(TENDANCES) as t (t)}<TendanceBadge tendance={t as Tendance} />{/each}
+        </div>
+        {@render motif('Courbe du Radar')}
+        <div class="flex flex-wrap items-center gap-4">
+          <Sparkline points={[[0, 1000], [4, 4000], [8, 9000], [12, 21000]]} />
+          <Sparkline points={[[0, 1000], [4, 30000], [8, 36000], [12, 38000]]} />
+          <Sparkline points={[[0, 1000]]} />
         </div>
       </div>
       <div class="grid content-start gap-2">

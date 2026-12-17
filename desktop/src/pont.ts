@@ -142,7 +142,16 @@ export function brancherPont({
       if (canal === 'liaison:ouvrir') args.push(event.sender);
       return f(...args);
     });
-  gerer('radar:lire', (fichier) => lireRadar(stockage, safeStorage, fichier));
+  gerer('radar:lire', async (fichier) => {
+    const radar = await lireRadar(stockage, safeStorage, fichier);
+    // L'historique enrichit le classement sans jamais empêcher de le lire.
+    if (radar) await moteur.veille({ nom: 'enregistrer', args: [radar] }).catch(() => {});
+    return radar;
+  });
+  // Le moteur valide chaque valeur : identifiants de vidéo uniquement.
+  gerer('radar:historique', (ids) => moteur.veille({ nom: 'historique', args: [ids as string[]] }));
+  gerer('radar:suivies', () => moteur.veille({ nom: 'suivies', args: [] }));
+  gerer('radar:suivre', (video, oui) => moteur.veille({ nom: 'suivre', args: [video as string, oui as boolean] }));
   gerer('radar:oublier', () => stockage.retirer('accesRadar'));
   gerer('espace', () => bureau.espace());
   gerer('archive', () => ouvertures.suivante());
