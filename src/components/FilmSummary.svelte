@@ -3,6 +3,8 @@ import { fontChoices, marginVChoices, outlineChoices } from '@/lib/mix';
 import { repliques } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 
+import MusicLibrary from './MusicLibrary.svelte';
+
 const scenes = $derived(production.timeline.filter((scene) => repliques(scene.vid).length));
 const checked = $derived(scenes.filter((s) => production.dialogues.results[production.urls['video:' + s.n]]?.heard));
 const alerts = $derived(checked.filter((s) => production.dialogues.results[production.urls['video:' + s.n]].warning));
@@ -17,4 +19,5 @@ const mix = $derived(production.mix);
   {:else}<p>Aucun dialogue à caler</p>{/if}
   <p class="text-fg-muted">{mix.music&&mix.volume ? (production.state.musicTitle||'Musique '+mix.music.toUpperCase())+' · '+mix.volume+' %'+(mix.duck?' · Volume réduit sous les voix':'')+(mix.fade?' · Fondus':''):'Sans musique ajoutée'}</p>
   <p class="text-fg-muted">Sous-titres {mix.yellow?'jaunes':'blancs'} · Taille {fontChoices.find(([n])=>n===mix.font)?.[1]} · Contour {outlineChoices.find(([n])=>n===mix.outline)?.[1]} · Position {marginVChoices.find(([n])=>n===mix.marginV)?.[1]}</p>
+  {#key production.pkg?.id}<MusicLibrary bilan locale={!!mix.music && !!mix.volume}/>{/key}
 </section>

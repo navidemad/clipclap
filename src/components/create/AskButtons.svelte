@@ -19,6 +19,7 @@ let {
   writingStatus: string;
 } = $props();
 const D = $derived(draft.d);
+const original = $derived(D.idea != null);
 const dis = $derived(draft.busy);
 const canAsk = $derived(draft.canAsk());
 let copied = $state(false);
@@ -36,7 +37,7 @@ $effect(() => {
 </script>
 
 {#snippet copy()}
-  <Button variant="ghost" size="sm" aria-live="polite" disabled={copying} title={copying ? 'Copie en cours' : undefined} onclick={copyMessage}>
+  <Button variant="ghost" size="sm" aria-live="polite" disabled={copying || (original && !canAsk)} title={copying ? 'Copie en cours' : undefined} onclick={copyMessage}>
     {#if copied}<Check size={16} class="text-success" aria-hidden="true" />Copié
     {:else}<Copy size={16} aria-hidden="true" />Copier le message pour {writer}{/if}
   </Button>
@@ -52,7 +53,7 @@ $effect(() => {
     <Button disabled={dis || !canAsk} title={dis ? draft.status : !canAsk ? 'Ajoute une transcription ou des images' : undefined} onclick={() => draft.startAdaptation()}>Recommencer avec {writer}</Button>
   {:else}
     <Button id="askAdaptation" variant={withStyle ? 'secondary' : 'primary'} fullWidth={!head} disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
-      <span>{D.reinvent ? 'Demander trois concepts' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span>{withStyle ? ' avec ce style' : ''}</span>
+      <span>{D.reinvent ? 'Demander trois concepts' : original ? 'Demander une histoire' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span>{withStyle ? ' avec ce style' : ''}</span>
     </Button>
   {/if}
   {#if !head}{@render copy()}{/if}

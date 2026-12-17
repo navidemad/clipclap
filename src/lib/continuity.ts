@@ -28,3 +28,27 @@ export function continuitySource(pkg: Package, n: number) {
   )
     return last.n;
 }
+
+// Chaque élément garde son dernier état connu, même hors champ pendant plusieurs scènes.
+export function raccords(scenes: Package['scenes']) {
+  const etats = new Map<string, { n: number; fin: string }>();
+  return scenes.flatMap(({ n, raccords }) =>
+    (raccords ?? []).map(({ nom, debut, fin }) => {
+      const cle = norm(nom);
+      const avant = etats.get(cle);
+      const ecart = avant && norm(avant.fin) !== norm(debut) ? avant : undefined;
+      etats.set(cle, { n, fin });
+      return { n, nom, debut, fin, ecart };
+    }),
+  );
+}
+
+export function raccordPrompt(pkg: Package, n: number, video: boolean) {
+  const lignes = raccords(pkg.scenes)
+    .filter((r) => r.n === n)
+    .map((r) => {
+      const debut = r.ecart?.fin ?? r.debut;
+      return video ? `${r.nom} · départ = ${debut} · arrivée = ${r.fin}` : `${r.nom} · départ = ${debut}`;
+    });
+  return lignes.length ? ['Raccords prioritaires à respecter', ...lignes].join('\n') : '';
+}

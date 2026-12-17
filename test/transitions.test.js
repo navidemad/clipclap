@@ -679,3 +679,30 @@ test('un échec de compte invalide le voyant prêt, la vérification ciblée ne 
   expect(codex).toHaveBeenCalledTimes(1);
   expect(p.st(p.jobs.find((j) => j.id === sheet)).st).toBe('err');
 });
+
+test('une idée suffit pour écrire puis créer une variante sans inventer une transcription ni joindre des images', async () => {
+  draft.d.idea = '   ';
+  expect(draft.canAsk()).toBe(false);
+  draft.d.idea = 'La patineuse a vendu ses patins';
+  draft.d.options = ['courte'];
+  draft.d.ctype = 'parfum';
+  await draft.startAdaptation();
+  const request = acp.mock.calls[0][1];
+  expect(request.images).toEqual([]);
+  expect(request.text).toContain(draft.d.idea);
+  expect(request.text).toContain('parfum');
+  expect(request.text).toContain('trois scènes de six secondes');
+  expect(request.text).not.toMatch(/vidéo source|transcription|trois pistes/i);
+  const id = draft.d.id;
+  draft.reset();
+  await draft.open(id);
+  expect(draft.d.idea).toBe('La patineuse a vendu ses patins');
+  expect(await draft.variant({ key: 'draft:' + id, title: 'Patins' })).toBe(true);
+  expect(draft.d.id).not.toBe(id);
+  expect(draft.d.turns).toEqual([]);
+  acp.mockResolvedValueOnce({ data: fixture('idee'), cut: false });
+  await draft.startAdaptation();
+  expect(acp.mock.calls[1][1].text).toContain('trois pistes');
+  expect(draft.concepts[1].title).toBe('La finale');
+  expect(draft.d.phase).toBe('concepts');
+});
