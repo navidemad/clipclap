@@ -2,7 +2,7 @@
 import { type Camera, cameras } from '@/lib/camera';
 import { styles } from '@/lib/characterStyles';
 import { draft } from '@/lib/draft.svelte';
-import { debits, erreurRegie, type Role } from '@/lib/regie';
+import { ambiances, debits, erreurRegie, type Role } from '@/lib/regie';
 import { dialogActions, field, hint, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
@@ -10,12 +10,14 @@ import Dialog from '../ui/Dialog.svelte';
 let { demo = false }: { demo?: boolean } = $props();
 const accents = $props.id();
 let dialog = $state<HTMLDialogElement>();
+let ambiance = $state<string>();
 let camera = $state<Camera>();
 let roles = $state<(Role & { id: string })[]>([]);
 let saving = $state(false);
 let erreur = $state('');
 const nombre = $derived(draft.d.regie?.roles.length ?? 0);
 function ouvrir() {
+  ambiance = draft.d.regie?.ambiance;
   camera = draft.d.regie?.camera;
   roles = (draft.d.regie?.roles ?? []).map((role) => ({ ...role, id: crypto.randomUUID() }));
   erreur = '';
@@ -25,6 +27,7 @@ async function enregistrer(e: SubmitEvent) {
   e.preventDefault();
   if (saving) return;
   const choix = {
+    ...(ambiance && { ambiance }),
     ...(camera && { camera }),
     roles: roles.map(({ nom, accent, debit, styleId }) => ({ ...(styleId && { styleId }), nom: nom.trim(), accent: accent.trim(), debit })),
   };
@@ -44,6 +47,7 @@ async function enregistrer(e: SubmitEvent) {
 
 <div class="flex flex-wrap items-center gap-2">
   <Button size="sm" aria-haspopup="dialog" onclick={ouvrir} disabled={!demo && draft.busy} title={!demo && draft.busy ? draft.status : undefined}>Direction artistique</Button>
+  {#if draft.d.regie?.ambiance}<span class={hint}>{draft.d.regie.ambiance}</span>{/if}
   {#if draft.d.regie?.camera}<span class={hint}>Caméra · {draft.d.regie.camera}</span>{/if}
   {#if nombre}<span class={hint}>{nombre} personnage{nombre>1?'s':''}</span>{/if}
 </div>
@@ -52,6 +56,11 @@ async function enregistrer(e: SubmitEvent) {
   <form class="grid gap-4 text-sm" onsubmit={enregistrer}>
     <p class="text-fg-muted">Tes choix s’appliqueront à la prochaine demande envoyée à ChatGPT. Les autres personnages gardent le style du film.</p>
     <div class="grid grid-cols-[1fr_2fr] items-end gap-3">
+      <label class={label}>Ambiance visuelle<select class={field} bind:value={ambiance}>
+        <option value={undefined}>Automatique</option>
+        {#each ambiances as a (a.nom)}<option value={a.nom}>{a.nom}</option>{/each}
+      </select></label>
+      <p class={hint}>{ambiances.find(a=>a.nom===ambiance)?.rendu ?? 'ChatGPT choisit les couleurs et la lumière du film selon ton histoire.'}</p>
       <label class={label}>Caméra<select class={field} bind:value={camera}>
         <option value={undefined}>Automatique</option>
         {#each cameras as choix (choix)}<option value={choix}>{choix}</option>{/each}

@@ -2481,6 +2481,7 @@ test('la direction artistique du brouillon retrouve le bon univers et la voix ap
   const ouvrir = page.getByRole('button', { name: 'Direction artistique' });
   await ouvrir.click();
   const dialog = page.getByRole('dialog', { name: 'Direction artistique' });
+  await dialog.getByLabel('Ambiance visuelle').selectOption('Nuit urbaine');
   await dialog.getByLabel('Caméra').selectOption('Dynamique');
   await dialog.getByText('Ajouter un personnage').click();
   await dialog.getByLabel('Nom ou rôle').fill('Le juge');
@@ -2494,6 +2495,7 @@ test('la direction artistique du brouillon retrouve le bon univers et la voix ap
   await projet.click();
   await ouvrir.click();
   for (const [label, value] of [
+    ['Ambiance visuelle', 'Nuit urbaine'],
     ['Caméra', 'Dynamique'],
     ['Univers', 'humains-comedie'],
     ['Accent', 'Québécois'],
