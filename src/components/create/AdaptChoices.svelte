@@ -5,6 +5,7 @@ import AccountGuide from '../AccountGuide.svelte';
 import Adaptation from '../Adaptation.svelte';
 import { segment, segmentGroup } from '../ui';
 import AskButtons from './AskButtons.svelte';
+import Regie from './Regie.svelte';
 
 // Les choix d'adaptation et la demande à l'IA : l'action principale de Créer tant qu'il n'y a pas de proposition.
 let {
@@ -45,6 +46,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
   <p class="text-sm text-fg-muted">{original ? (D.reinvent ? 'Choisis une piste avant de détailler les scènes.' : 'ChatGPT propose les personnages et le déroulé de ton histoire.') : D.reinvent
     ? 'Garde la trame et la chute. Choisis entre trois idées inédites.'
     : 'Garde l’histoire, l’accroche et la chute. Donne un nouveau look aux personnages.'}</p>
+  {#if !chat}<Regie/>{/if}
 </div>
 {/snippet}
 {#if !besideVideo}{@render mode()}{/if}

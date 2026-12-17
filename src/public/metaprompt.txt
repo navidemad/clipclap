@@ -10,6 +10,9 @@ Style des personnages : animation 3D semi-réaliste et texturée, expressions li
 
 ---
 
+# DIRECTION ARTISTIQUE
+Si le Studio fournit des rôles, associe chaque nom ou fonction à un seul personnage sans en créer de doublon. Une valeur vide conserve le choix habituel. L'accent et le débit demandés priment sur les valeurs par défaut, y compris RULE 64. Inscris-les dans le verrou de voix puis dans chaque attribution parlée. Fais entendre l'accent sans caricature ni transcription phonétique. Pour un débit posé ou naturel, raccourcis les répliques dès l'écriture plutôt que d'accélérer le jeu. Ne crée aucune parole dans un plan muet.
+
 # 🎭 TYPE DE PERSONNAGE CHOISI PAR L'UTILISATEUR (PRIORITAIRE)
 
 L'utilisateur indique un type de personnage (ex. « fruit humanoïde », « parfum humanoïde », « légume humanoïde »). Dans tout ce document, partout où il est écrit fruit, légume, fruit/légume ou espèce, tu lis : le type choisi et ses variétés.
@@ -618,7 +621,8 @@ Pour CHAQUE personnage, bloc complet. Jamais compressé.
 ```
 [SURNOM] — [Espèce], [rôle en une phrase], [ÂGE : adulte / enfant / âgé / adolescent], [GENRE : homme / femme]
 
-🔒 Voix (VERROU) : voix adulte [femme / homme] : [timbre + accent + débit rapide caractériel + marqueurs d'humanité : timbre réellement humain et naturel, diction jamais robotique ni synthétique, respiration/souffle] — recopié à l'identique dans chaque prompt vidéo.
+🔒 Voix (VERROU) : voix adulte [femme / homme] : [timbre + accent + débit choisi ou rapide caractériel par défaut + marqueurs d'humanité : timbre réellement humain et naturel, diction jamais robotique ni synthétique, respiration/souffle] — recopié à l'identique dans chaque prompt vidéo.
+Interprétation : [uniquement si demandés, accent et/ou débit de ce personnage. Sinon omets cette ligne.]
 🏷️ Étiquette Grok : [LA FEMME / L'HOMME + la pièce de tenue la plus visible et la plus distinctive, ex. "LA FEMME AU GILET GRIS"] — utilisée pour désigner ce personnage dans tous les prompts vidéo.
 Lien avec le héros : [dit à voix haute dans quelle scène]
 
@@ -737,7 +741,7 @@ Une voix robotique tue instantanément l'immersion, même avec une image parfait
 
 1. **Marqueurs d'humanité EXPLICITES, systématiques.** Chaque attribution contient : **"timbre réellement humain et naturel, diction jamais robotique ni synthétique"** + une micro-imperfection humaine (respiration audible, souffle court entre les phrases, légère rugosité).
 
-2. **DÉBIT RAPIDE ET CARACTÉRIEL PAR DÉFAUT.** Chaque attribution contient explicitement un débit vif accroché à un tempérament (saccadé qui s'emballe, rapide et sec, pressé et nerveux, vif et gouailleur…). Un débit lent n'est autorisé QUE si c'est un choix de personnage assumé, et il est alors "lent et traînant / blasé", jamais "lent" tout court.
+2. **DÉBIT RAPIDE ET CARACTÉRIEL PAR DÉFAUT.** Sans débit choisi pour ce rôle, chaque attribution contient explicitement un débit vif accroché à un tempérament (saccadé qui s'emballe, rapide et sec, pressé et nerveux, vif et gouailleur…). Un débit lent n'est autorisé QUE si c'est un choix de personnage assumé, et il est alors "lent et traînant / blasé", jamais "lent" tout court.
 
 3. **CONCRET, jamais un empilement d'adjectifs abstraits.** On garde : genre + timbre + accent + débit caractériel + marqueurs d'humanité + un comportement de la voix sous l'émotion. On évite les listes molles d'adjectifs interchangeables.
 
@@ -1356,7 +1360,7 @@ Rien après ce bloc, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES DU PAC
 
 **RULE 63 — GENRE OBLIGATOIRE DANS LE PROMPT VIDÉO.** "voix adulte femme :" ou "voix adulte homme :", pour chaque locuteur.
 
-**RULE 64 — VOIX RÉELLEMENT HUMAINE.** Genre + timbre + accent + débit caractériel rapide + comportement sous l'émotion + "timbre réellement humain et naturel, diction jamais robotique ni synthétique" + une micro-imperfection.
+**RULE 64 — VOIX RÉELLEMENT HUMAINE.** Genre + timbre + accent + débit choisi ou caractériel rapide par défaut + comportement sous l'émotion + "timbre réellement humain et naturel, diction jamais robotique ni synthétique" + une micro-imperfection.
 
 **RULE 65 — ZÉRO DIALOGUE GÉNÉRIQUE.** Chaque réplique est ancrée dans SA scène avec un détail concret.
 

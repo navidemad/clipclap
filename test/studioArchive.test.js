@@ -112,3 +112,12 @@ test('restaurer une suite garde la bible de son brouillon et refuse des champs i
   bible.secrets = {};
   await expect(copie()).rejects.toThrow();
 });
+
+test('une archive ne peut pas rendre le formulaire de direction illisible', async () => {
+  const regie = { roles: [{ nom: 'Lina', accent: 'Québécois', debit: 'Posé' }] };
+  const copie = async () =>
+    unpackStudio(await packStudio({ rows: [['state', 'draft:x', { id: 'x', idea: 'Le pari', regie }]], local: {} }));
+  expect((await copie()).rows[0][2].regie).toEqual(regie);
+  regie.roles[0].accent = {};
+  await expect(copie()).rejects.toThrow();
+});

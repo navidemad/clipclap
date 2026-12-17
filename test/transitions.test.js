@@ -736,3 +736,20 @@ test('deux suites du même film gardent chacune leur bible et poursuivent la num
   expect(draft.d.bible.secrets).toBe('');
   expect(draft.d.id).not.toBe(premier);
 });
+
+test('un réglage par rôle suit le brouillon puis une modification avant le scénario prime sur la première demande', async () => {
+  draft.d.idea = 'Le pari';
+  await draft.save();
+  await draft.saveRegie({ roles: [{ nom: 'La sœur', accent: 'Québécois', debit: 'Posé' }] });
+  await draft.startAdaptation();
+  expect(acp.mock.calls[0][1].text).toContain('Québécois');
+  const id = draft.d.id;
+  draft.reset();
+  await draft.open(id);
+  expect(draft.d.regie.roles[0].debit).toBe('Posé');
+  await draft.saveRegie({ roles: [{ nom: 'Lina', accent: 'Marseillais', debit: 'Vif' }] });
+  await draft.askChange('Change sa dernière phrase');
+  expect(acp.mock.calls.at(-1)[1].text.split('DIRECTION ARTISTIQUE').at(-1)).toContain('Marseillais');
+  expect(await draft.variant({ key: 'draft:' + id, title: 'Le pari' })).toBe(true);
+  expect(draft.firstMessage()).toContain('Marseillais');
+});

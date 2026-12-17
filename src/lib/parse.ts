@@ -10,6 +10,7 @@ export interface Char {
   name: string;
   desc: string;
   voice: string;
+  jeu?: string;
   tag: string;
   note: string;
   lines: string[];
@@ -272,6 +273,7 @@ export function parsePackage(src: string): Package {
       else if (/Attache/i.test(t)) cur.att = after(t);
     } else if (cur.kind === 'char') {
       if (/^\W*\s*Voix/i.test(t)) cur.voice = after(t);
+      else if (/^Interprétation\s*:/i.test(t)) cur.jeu = after(t);
       else if (/tiquette Grok/i.test(t)) cur.tag = after(t);
       else if (/PLANCHE DE R/i.test(t)) cur.note = after(t);
       else cur.lines.push(t);

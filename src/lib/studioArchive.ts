@@ -1,5 +1,6 @@
 import type { StudioRow } from './db';
 import { checkedMix } from './mix';
+import { regieValide } from './regie';
 import { bibleValide } from './serie';
 import { validCover, validThumbnail } from './thumbnail';
 
@@ -98,6 +99,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
       if (
         (key !== '__draft' && (typeof value.id !== 'string' || `draft:${value.id}` !== key)) ||
         ['desc', 'url', 'author', 'transcript', 'idea'].some((k) => value[k] != null && typeof value[k] !== 'string') ||
+        (value.regie !== undefined && !regieValide(value.regie)) ||
         (value.bible !== undefined && !bibleValide(value.bible)) ||
         (value.chatUrl && !/^https:\/\/claude\.ai\//.test(value.chatUrl)) ||
         value.frames?.some((frame: { data: string }) => !/^data:image\/(jpeg|png|webp);base64,/.test(frame.data))

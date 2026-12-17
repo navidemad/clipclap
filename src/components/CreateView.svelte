@@ -9,6 +9,7 @@ import AdaptChoices from './create/AdaptChoices.svelte';
 import AskButtons from './create/AskButtons.svelte';
 import BibleSerie from './create/BibleSerie.svelte';
 import Proposal from './create/Proposal.svelte';
+import Regie from './create/Regie.svelte';
 import SourceAcquire from './create/SourceAcquire.svelte';
 import SourcePanel from './create/SourcePanel.svelte';
 import Transcript from './create/Transcript.svelte';
@@ -189,6 +190,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       {:else if chat}
         <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
         <Proposal {writer} {writingStatus} bind:accroche bind:fin />
+        {#if !draft.live?.package}<Regie/>{/if}
         {#if !original}<EditSection title="Transcription" summary={D.transcript || 'Pas de transcription'}>{@render said()}</EditSection>{/if}
       {:else if original}
         <section class="{card} grid gap-3">{@render adapt()}{#if writingStatus}<Notice tone="info" title={writingStatus} />{/if}</section>
