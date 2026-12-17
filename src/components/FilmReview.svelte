@@ -21,7 +21,7 @@ let dialog = $state<HTMLDialogElement>();
 onMount(() => dialog?.showModal());
 </script>
 
-<Dialog heading={['Source du film','Personnages','Adaptation'][step]} width="review" bind:element={dialog} {onclose} aria-labelledby="reviewTitle">
+<Dialog heading={['Source du film','Personnages','Adaptation','Scénario'][step]} width="review" bind:element={dialog} {onclose} aria-labelledby="reviewTitle">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <section class="grid max-h-[60vh] gap-3 overflow-y-auto pr-2 text-sm [overflow-wrap:anywhere]" aria-label="Contenu du scénario" tabindex="0">
     <h3 class="font-semibold">{film.title} · {sceneCount(film.scenes.length)}</h3>
@@ -37,6 +37,13 @@ onMount(() => dialog?.showModal());
           {#if char.voice}<p class="text-fg-muted">{char.voice}</p>{/if}
         </article>
       {:else}<p>Ce scénario ne précise pas les personnages.</p>{/each}
+    {:else if step === 2}
+      {#each film.scenes as scene (scene.n)}
+        <article class="rounded-control bg-input p-3">
+          <h4 class="font-medium">Scène {scene.n} · {scene.title} · {durationLabel(scene.dur)}</h4>
+          {#if scene.change}<p class="mt-1 text-fg-muted">{scene.change}</p>{/if}
+        </article>
+      {/each}
     {:else}
       {#each film.scenes as scene (scene.n)}
         {@const review = sceneReview(scene,film.chars)}

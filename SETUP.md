@@ -19,7 +19,7 @@ Laisse le Studio télécharger ses outils. Tu peux suivre l’avancement dans **
 
 Sur Mac, le terminal peut te demander d’ouvrir le fichier `connexion-….command` que le Studio vient de créer.
 
-Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit sept étapes, de **Source** à **Montage** en passant par **Personnages**, **Adaptation**, **Planches**, **Images** et **Vidéos**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les trois premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
+Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit dix étapes. Prépare la **Source**, les **Personnages** et l’**Adaptation**, puis relis le **Scénario**. Vérifie les **Planches** et les **Images** avant la **Validation**. Une fois les **Vidéos** prêtes, règle le **Montage**, puis clique sur **Passer à l’export** pour ouvrir **Export**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les quatre premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
 
 Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et reçoit les éléments que tu lui envoies.
 
@@ -137,7 +137,7 @@ Si tu utilises le dossier Téléchargements, le studio peut te montrer le script
 
 ## Sauvegarder un film ou le transférer
 
-Dans **Vidéos** ou **Montage**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
+Dans **Vidéos** ou **Export**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
 
 Ouvre un nouveau projet avec le bouton **+**. Dans **Importer un film ou un scénario IA**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
 

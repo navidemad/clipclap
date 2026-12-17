@@ -179,7 +179,7 @@ export async function parcours(page, photo) {
     const rect = await action.boundingBox();
     assert.ok(rect.y >= 0 && rect.y + rect.height <= 1000);
   }
-  await clic(/terminée 6 Vidéos/);
+  await clic(/terminée 8 Vidéos/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await clic(/^Voir les prises/);
   const strip = page.getByRole('group', { name: 'Prises écartées' });

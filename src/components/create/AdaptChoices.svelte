@@ -14,7 +14,16 @@ let {
   writer,
   writingStatus,
   besideVideo = false,
-}: { besideVideo?: boolean /** Une proposition existe déjà */; chat: boolean; writer: string; writingStatus: string } = $props();
+  choosing,
+  onnavigate,
+}: {
+  choosing?: boolean;
+  onnavigate?: (index: number, target?: string) => void;
+  besideVideo?: boolean /** Une proposition existe déjà */;
+  chat: boolean;
+  writer: string;
+  writingStatus: string;
+} = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const canAsk = $derived(draft.canAsk());
@@ -49,7 +58,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
 </div>
 {/snippet}
 {#if !besideVideo}{@render mode()}{/if}
-<Adaptation besideVideo={besideVideo ? mode : undefined} bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} bind:options={draft.d.options}
+<Adaptation {choosing} {onnavigate} besideVideo={besideVideo ? mode : undefined} bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} bind:options={draft.d.options}
   bind:changes={draft.d.changes} busy={dis ? draft.status : undefined} onchange={save}>
   {#snippet actions()}
     {#if chat}

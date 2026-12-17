@@ -111,16 +111,16 @@ function filter(name: string) {
       <PencilLine size={16} aria-hidden="true" />Décrire mon personnage
     </button>
   </div>
-  <div bind:this={grid} class="-m-1 grid max-h-[clamp(420px,56vh,620px)] grid-flow-row-dense content-start gap-2.5 overflow-y-auto p-1 [scrollbar-width:thin]
-    {boardsOnly ? 'grid-cols-4' : 'grid-cols-4 @min-[610px]:grid-cols-6'}" role="group" aria-label="Styles de personnages">
+  <div bind:this={grid} class="-m-1 grid max-h-[clamp(300px,52vh,620px)] grid-flow-row-dense content-start gap-2.5 overflow-y-auto p-1 [scrollbar-width:thin]
+    {boardsOnly ? 'grid-cols-4' : 'grid-cols-4 @min-[460px]:grid-cols-6 @min-[1040px]:grid-cols-8'}" role="group" aria-label="Styles de personnages">
     {#each results as style (style.id)}
       {@const selected = value === style.id}
       <div class="group/tile relative min-w-0 {style.portrait ? '' : 'col-span-2'}">
         <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} onkeydown={navigate}
           class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-spark aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-spark"
           aria-pressed={selected} title={busy || style.text} disabled={!!busy} onclick={() => onpick(style.id)}>
-          <img src={style.image} alt="" loading="lazy" class="w-full {boardsOnly ? 'h-[27cqw]' : 'h-[26cqw] @min-[610px]:h-[19cqw]'} {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
-          <span class="my-auto p-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}</span>
+          <img src={style.image} alt="" loading="lazy" class="w-full {boardsOnly ? 'h-[min(27cqw,20vh)]' : 'h-[26cqw] @min-[460px]:h-[min(19cqw,18vh)]'} {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
+          <span class="my-auto px-1 py-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}</span>
           {#if selected}
             <span class="absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-full bg-drama text-on-accent"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
           {/if}

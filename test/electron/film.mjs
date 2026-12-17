@@ -54,6 +54,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       page.evaluate(() => window.studio.montage.lancer({ projet: 'autre', repertoire: '../sortie', scenes: [1], srt: '' })),
       /invalide/,
     );
+    await page.getByRole('button', { name: 'Passer à l’export' }).click();
     await page.getByRole('button', { name: 'Créer le MP4', exact: true }).waitFor();
     await capture('pret');
     await page.getByRole('button', { name: 'Créer le MP4', exact: true }).click();

@@ -360,7 +360,7 @@ let longScene = $state(2);
         <p class={hint}>Au montage, les plans gardent leur format vertical.</p>
         <FilmStrip shots={FILM.map(shot=>({...shot,vid:'ready' as const,image:'/affiche.svg'}))} montage bind:selected={scene} />
       </div>
-      <div class="grid content-start gap-2">
+      <div class="grid w-full min-w-0 grid-cols-1 content-start gap-2">
         {@render motif('Contrôle qualité')}
         <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
         {@render motif('Section')}
@@ -374,7 +374,7 @@ let longScene = $state(2);
           <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>
         </div>
         {@render motif('Étapes du film')}
-        <div class="max-w-[1180px]"><FilmSteps current={4} reached={6} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+        <div class="w-full"><FilmSteps current={8} reached={9} onreview={(index)=>toast('Étape '+(index+1))} /></div>
         {@render motif('Sélecteur segmenté')}
         <div class="justify-self-start">
           <div class={segmentGroup} role="group" aria-label="Service">
