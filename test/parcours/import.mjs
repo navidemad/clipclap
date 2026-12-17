@@ -2310,3 +2310,48 @@ test('la piste composée reste lisible après enregistrement et annuler conserve
   });
   assert.equal(await editeur.locator('audio').evaluate((a) => a.duration), 22);
 });
+
+test('traduire et exporter les répliques sans devoir produire un film ni écraser la source', async (page, downloads) => {
+  await page.getByText('Partir d’une transcription').click();
+  await page.evaluate(() => {
+    let incomplete = true;
+    window.simuler = (_, reply) => {
+      reply({ started: true, stream: true });
+      reply({ part: incomplete ? '["Salut !"]' : '["Salut !","Au revoir !"]' });
+      incomplete = false;
+      reply({ done: true });
+    };
+  });
+  await page.locator('input[accept=".srt,.vtt"]').setInputFiles({
+    name: 'source.srt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('1\n00:00:01,250 --> 00:00:03,000\nHi!\n\n2\n00:00:06,000 --> 00:00:08,000\nBye!'),
+  });
+  await page.getByRole('button', { name: 'Traduire ou exporter' }).click();
+  await page.getByRole('button', { name: 'Traduire en français' }).click();
+  const error = page.getByText(/Traduction incomplète/).first();
+  await error.waitFor();
+  await page.getByRole('button', { name: 'Traduire en français' }).click();
+  const french = page.getByRole('group', { name: 'Traduction française' });
+  await french.waitFor();
+  assert.equal(await error.isVisible(), false);
+  const use = page.getByLabel('Utiliser le français pour la prochaine adaptation');
+  await use.check();
+  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('button', { name: 'Voir la traduction et exporter' }).click();
+  await french.waitFor();
+  assert.ok(await use.isChecked());
+  await french.getByText('SRT', { exact: true }).click();
+  await page
+    .getByText(/Traduction.srt enregistré/)
+    .first()
+    .waitFor();
+  assert.match(await readFile(resolve(downloads, 'Traduction.srt'), 'utf8'), /00:00:06,000 --> 00:00:08,000\nAu revoir !/);
+  assert.equal(await page.locator('#cTr').inputValue(), 'Hi!\nBye!');
+  await page.locator('#cTr').fill('Hello');
+  await french.waitFor({ state: 'detached' });
+  assert.equal(await page.getByText('VTT', { exact: true }).count(), 0);
+});

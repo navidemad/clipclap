@@ -19,6 +19,7 @@ import { type Writer, type WritingTask, writerName, writingTask } from './settin
 import { BASE_MODEL, recognize } from './speech';
 import { elapsed } from './text';
 import { pickCaptions, readTikTok } from './tiktok';
+import { sourceLines, type Translation, translatedLines } from './traduction';
 import { errText, sleep } from './util';
 
 import { lireVariantes, type Variantes, variantesPrompt } from './variantes';
@@ -40,6 +41,7 @@ export interface Draft {
   idea?: string;
   transcript: string;
   sourceCues?: SourceCue[];
+  translation?: Translation;
   tsource: string;
   frames: Frame[];
   useFrames: boolean;
@@ -574,7 +576,52 @@ class DraftStore {
   get characterType() {
     return characterStyle(this.d.styleId)?.name || this.d.ctype?.trim() || 'fruit humanoïde';
   }
+  translating = $state<MediaProgress | null>(null);
+  get translation() {
+    const value = this.d.translation;
+    return value && value.source === JSON.stringify(sourceLines(this.d.transcript, this.d.sourceCues)) ? value : undefined;
+  }
+
+  async translate() {
+    if (!this.d.transcript.trim()) return;
+    let error = '';
+    await this.job('Traduction en français…', async () => {
+      const lines = sourceLines(this.d.transcript, this.d.sourceCues);
+      const source = JSON.stringify(lines);
+      const { agent, writing } = writingTask('changeWriter');
+      this.translating = { id: this.d.id, title: this.status, since: Date.now(), stage: 'Connexion à ChatGPT…' };
+      this.writingRequest = new AbortController();
+      const { signal } = this.writingRequest;
+      try {
+        const prompt = await fetch('/prompt-traduction.txt', { signal });
+        if (!prompt.ok) throw new Error('Consigne de traduction introuvable. Redémarre le Studio.');
+        const { data, cut } = await acp(
+          agent,
+          { writing, images: [], text: (await prompt.text()) + '\n' + source },
+          {
+            signal,
+            started: () => {
+              if (this.translating) this.translating.stage = 'ChatGPT traduit les dialogues…';
+            },
+          },
+        );
+        this.checkStop();
+        this.d.translation = { source, lines: translatedLines(cut ? '' : data, lines.length), use: false };
+      } catch (e) {
+        if (this.stop) throw e;
+        error = errText(e);
+        log(error, true);
+        return;
+      } finally {
+        this.translating = null;
+      }
+      await this.save();
+    });
+    return error;
+  }
+
   firstMessage() {
+    const french = this.translation?.use ? this.translation.lines.join('\n') : '';
     const D = this.d;
     const nf = D.useFrames ? D.frames.length : 0;
     const style = characterStyle(D.styleId);
@@ -600,8 +647,8 @@ class DraftStore {
       D.url ? `Lien : ${D.url}` : '',
       D.desc ? `Description : ${D.desc}` : '',
       D.duration ? `Durée : ${D.duration} secondes` : '',
-      `Transcription (${D.tsource || 'collée à la main'}) :`,
-      `« ${D.transcript || '(pas de dialogue)'} »`,
+      `Transcription (${french ? 'traduite en français' : D.tsource || 'collée à la main'}) :`,
+      `« ${french || D.transcript || '(pas de dialogue)'} »`,
       '',
       '— CE QUE JE VEUX —',
       D.reinvent

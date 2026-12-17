@@ -1,6 +1,8 @@
 <script lang="ts">
 import { draft, LANGS } from '@/lib/draft.svelte';
-import { reportIssue } from '@/lib/feedback.svelte';
+import { reportIssue, toast } from '@/lib/feedback.svelte';
+import { enregistrer } from '@/lib/platform/fichiers';
+import { captionsFile, sourceLines } from '@/lib/traduction';
 import MediaProgress from '../MediaProgress.svelte';
 import { field, fieldInline, label } from '../ui';
 import Button from '../ui/Button.svelte';
@@ -17,22 +19,96 @@ let {
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 // Réglages de la transcription locale : montrés quand ils servent (pas de texte encore, ou demande explicite)
+let expanded = $state(false);
 let asrOpen = $state(false);
 const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+let failure = $state<{ source: string; id: string; message: string }>();
+async function translate() {
+  failure = undefined;
+  const message = await draft.translate();
+  if (message) failure = { source: D.transcript, id: D.id, message };
+}
+const translation = $derived(draft.translation);
+const lines = $derived(sourceLines(D.transcript, D.sourceCues));
+const timed = $derived(D.sourceCues?.length && D.sourceCues.map((c) => c.text).join('\n') === lines.join('\n') ? D.sourceCues : undefined);
+async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
+  const values = french && translation ? translation.lines : lines;
+  const text = french ? values.join('\n') : D.transcript;
+  try {
+    if (format === 'copy') {
+      await navigator.clipboard.writeText(text);
+      toast('Texte copié.');
+      return;
+    }
+    if (format !== 'txt' && !timed) return;
+    const content = format === 'txt' || !timed ? text : captionsFile(timed, values, format);
+    const file = await enregistrer(new Blob([content]), (french ? 'Traduction' : 'Transcription') + '.' + format, 'uniquify');
+    toast(file.nom + ' enregistré dans Téléchargements.');
+  } catch {
+    reportIssue(
+      format === 'copy'
+        ? 'Copie impossible. Sélectionne le texte pour le copier.'
+        : 'Enregistrement impossible. Vérifie le dossier Téléchargements et réessaie.',
+    );
+  }
+}
 </script>
 
+{#snippet actions(french: boolean)}
+  <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={french?'Traduction française':'Texte original'}>
+    <Button size="sm" variant="ghost" onclick={()=>output(french,'copy')}>Copier</Button>
+    <Button size="sm" onclick={()=>output(french,'txt')}>Exporter en TXT</Button>
+    {#if timed}
+      <Button size="sm" onclick={()=>output(french,'srt')}>SRT</Button>
+      <Button size="sm" onclick={()=>output(french,'vtt')}>VTT</Button>
+    {/if}
+  </div>
+{/snippet}
+
 <div class="grid gap-3">
+  <div class="flex flex-wrap items-center gap-1.5">
+    {#if D.transcript.trim()}
+      <Button size="sm" disabled={!!draft.translating} title={draft.translating ? draft.status : undefined}
+        aria-expanded={expanded} aria-controls="transcriptTools" onclick={()=>expanded=!expanded}>
+        {expanded?'Replier':translation?'Voir la traduction et exporter':'Traduire ou exporter'}
+      </Button>
+    {/if}
+    <FileButton variant="ghost" size="sm" class="justify-self-start" accept=".srt,.vtt" disabled={dis} title={dis ? draft.status : undefined} onpick={(f) => draft.importCaptions(f)}>
+      Importer des sous-titres SRT ou VTT
+    </FileButton>
+  </div>
   <label for="cTr" class="sr-only">Transcription</label>
   <textarea
     id="cTr"
     rows="3"
     class="{field} resize-y {draft.videoUrl ? 'h-[clamp(120px,calc(100vh-530px),68vh)]' : ''}"
-    placeholder="Colle ici les dialogues de la vidéo." oninput={() => {onedit();draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
+    placeholder="Colle ici les dialogues de la vidéo." oninput={() => {onedit();draft.d.translation=undefined;draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
     disabled={dis} bind:value={draft.d.transcript}
     onchange={save}></textarea>
-  <FileButton variant="ghost" class="justify-self-start" accept=".srt,.vtt" disabled={dis} title={dis ? draft.status : undefined} onpick={(f) => draft.importCaptions(f)}>
-    Importer des sous-titres SRT ou VTT
-  </FileButton>
+  <div id="transcriptTools" hidden={!expanded || !D.transcript.trim()}>
+    {#if D.transcript.trim() && expanded}
+      <div class="grid gap-3">
+        {@render actions(false)}
+        {#if draft.translating}
+          <MediaProgress live={draft.translating}/>
+          <Button size="sm" class="justify-self-start" onclick={()=>draft.abort()}>Arrêter la traduction</Button>
+        {:else if translation}
+          <label class={label} for="translated">Traduction française</label>
+          <textarea id="translated" class="{field} resize-y" rows="3" readonly value={translation.lines.join('\n')}></textarea>
+          {@render actions(true)}
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-link" disabled={dis} checked={translation.use} onchange={(e)=>{if(translation) translation.use=e.currentTarget.checked; void save();}}/>Utiliser le français pour la prochaine adaptation</label>
+        {:else}
+          {#if failure && failure.id === D.id && failure.source === D.transcript}
+            <Notice tone="danger"><p>{failure.message}</p></Notice>
+          {/if}
+          <div class="flex flex-wrap items-center gap-2">
+            <Button size="sm" disabled={dis} title={dis ? draft.status : undefined} onclick={translate}>Traduire en français</Button>
+            <span class="text-xs text-fg-muted">Seul le texte est envoyé à ChatGPT.</span>
+          </div>
+        {/if}
+      </div>
+    {/if}
+  </div>
   {#if D.sourceCues?.length && draft.videoUrl}
     <label class="text-sm">Retrouver une réplique dans la source
       <select class="{field} w-full" onchange={(e)=>{if(video && e.currentTarget.value) video.currentTime=Number(e.currentTarget.value);}}>

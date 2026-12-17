@@ -90,7 +90,7 @@ export async function goToStep(index: number, targetId?: string) {
 
 const transcriptSource = $derived(D.tsource || (D.transcript ? 'Collée à la main' : ''));
 // L'avancement s'affiche à côté de l'action qui l'a lancé
-const writingStatus = $derived(draft.asr ? '' : draft.status);
+const writingStatus = $derived(draft.asr || draft.translating ? '' : draft.status);
 const portuguese = $derived(/\b(?:por|pt)(?:-|\b)/i.test(transcriptSource));
 // L’en-tête d’étape porte la seule action principale : choisir les personnages, demander, puis valider.
 // Sans vidéo, la demande reste au bout du formulaire : au clavier, elle suit la transcription et les réglages.
