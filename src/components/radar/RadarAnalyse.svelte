@@ -48,7 +48,7 @@ const enCours = $derived(Object.values(radar.analyses).some((a) => 'etape' in a)
       {#each a.reprendre as action (action)}<li>{action}</li>{/each}
     </ul>
     <p class={hint}>
-      Analyse rédigée par ChatGPT à partir {a.contenu ? 'des chiffres et du texte de la vidéo' : 'des chiffres seulement (TikTok n’a pas donné le texte de la vidéo)'}. Vérifie-la avant de t’en servir.
+      Analyse rédigée par ChatGPT le {new Date(etat.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à partir {a.contenu ? 'des chiffres et du texte de la vidéo' : 'des chiffres seulement (TikTok n’a pas donné le texte de la vidéo)'}. Vérifie-la avant de t’en servir.
       {a.prudence}
     </p>
   {/if}

@@ -1,7 +1,7 @@
 import { analyser, type Filtres, type Radar, type Series, type Tri } from './radar';
 import { type Analyse, analyserVideo } from './radarAnalyse';
 
-export type EtatAnalyse = { etape: 'lecture' | 'ecriture' } | { resultat: Analyse } | { erreur: string };
+export type EtatAnalyse = { etape: 'lecture' | 'ecriture' } | { resultat: Analyse; date: number } | { erreur: string };
 
 // Le relevé et les choix d'affichage survivent à un aller-retour vers un projet.
 class RadarEtat {
@@ -16,7 +16,7 @@ class RadarEtat {
   /** Vidéo dont la fiche est ouverte. */
   fiche = $state<string | null>(null);
   lignes = $derived(this.data ? analyser(this.data.rows, this.series) : []);
-  /** Analyses ChatGPT de cette session, par vidéo. Une seule à la fois. */
+  /** Analyses ChatGPT par vidéo, gardées 30 jours dans radar.sqlite. Une seule à la fois. */
   analyses = $state<Record<string, EtatAnalyse>>({});
   private analyse: AbortController | null = null;
 
@@ -29,7 +29,12 @@ class RadarEtat {
     const langue = this.data?.profiles[l.auteur] ?? '';
     try {
       const resultat = await analyserVideo(l, lignes, langue, controle.signal, (etape) => (this.analyses[video] = { etape }));
-      this.analyses[video] = { resultat };
+      this.analyses[video] = { resultat, date: Date.now() };
+      // L'analyse reste affichée même si l'historique est indisponible : elle sera seulement perdue à la fermeture.
+      try {
+        const gardee = await window.studio.radar.garderAnalyse(video, $state.snapshot(resultat));
+        this.analyses[video] = { resultat: gardee.analyse, date: gardee.date };
+      } catch {}
     } catch (e) {
       if (controle.signal.aborted) delete this.analyses[video];
       else this.analyses[video] = { erreur: e instanceof Error ? e.message : 'Analyse impossible. Réessaie.' };
@@ -54,7 +59,7 @@ class RadarEtat {
     } finally {
       this.attente = false;
     }
-    await this.lireHistorique();
+    await Promise.all([this.lireHistorique(), this.lireAnalyses()]);
   }
   // L'historique enrichit le relevé : s'il manque, le classement reste lisible avec un seul intervalle.
   private async lireHistorique() {
@@ -78,6 +83,16 @@ class RadarEtat {
       this.erreur =
         e instanceof Error && e.message.startsWith('Tu suis') ? e.message : 'Suivi impossible. Redémarre le Studio et réessaie.';
     }
+  }
+  // Les analyses gardées s'ajoutent sans masquer celle en cours ou plus récente de cette session.
+  private async lireAnalyses() {
+    try {
+      const ids = this.data?.rows.map((x) => x.video) ?? [];
+      const gardees = ids.length ? await window.studio.radar.analyses(ids) : {};
+      const analyses: Record<string, EtatAnalyse> = {};
+      for (const [video, g] of Object.entries(gardees)) analyses[video] = { resultat: g.analyse, date: g.date };
+      this.analyses = { ...analyses, ...this.analyses };
+    } catch {}
   }
   async oublier() {
     try {
