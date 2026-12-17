@@ -69,6 +69,7 @@ export async function goToStep(index: number, targetId?: string) {
 const transcriptSource = $derived(D.tsource || (D.transcript ? 'Collée à la main' : ''));
 // L'avancement s'affiche à côté de l'action qui l'a lancé
 const writingStatus = $derived(draft.asr ? '' : draft.status);
+const portuguese = $derived(/\b(?:por|pt)(?:-|\b)/i.test(transcriptSource));
 const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80 Mo';
 </script>
 
@@ -120,6 +121,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
             <h2 class="text-lg font-semibold">Transcription</h2>
             {#if transcriptSource}<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">{transcriptSource}</span>{/if}
           </div>
+          {#if transcriptSource}<p class="text-sm text-fg-muted">{portuguese?'Portugais → ':''}Adaptation en français</p>{/if}
           {@render said()}
         </section>
       {/if}

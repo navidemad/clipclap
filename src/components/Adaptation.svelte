@@ -94,8 +94,8 @@ function choose(ids: Direction[]) {
 {/snippet}
 
 {#snippet request()}
-  <a class="text-sm text-link underline" href="#adaptOptions" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1,'adaptOptions')}}}>
-    Ton et durée{#each directions.filter(o => options.includes(o.id)) as option (option.id)} · {option.label}{/each}{#if changes.trim()} · Instruction ajoutée{/if}
+  <a class="line-clamp-2 text-sm text-link underline wrap-anywhere" href="#adaptOptions" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1,'adaptOptions')}}}>
+    Ton et durée{#each directions.filter(o => options.includes(o.id)) as option (option.id)}{' · '}{option.label}{/each}{#if changes.trim()}{' · '}{changes}{/if}
   </a>
   {@render actions?.()}
 {/snippet}
@@ -108,8 +108,7 @@ function choose(ids: Direction[]) {
     {@render request()}
     {#if choosing}
       <a class="justify-self-start text-sm text-link underline" href="#sourcePanel" onclick={e=>{e.preventDefault();onnavigate?.(0)}}>Revoir la source</a>
-    {:else}
-      <a class="justify-self-start text-sm text-link underline" href="#styleChoices" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1)}}}>Changer de personnage</a>
+
     {/if}
   </section>
 {/if}
@@ -157,7 +156,7 @@ function choose(ids: Direction[]) {
         </div>
       </details>
       {#if besideVideo && !busy}
-        <a class="text-sm font-semibold text-link hover:underline" href="#askAdaptation" onclick={e=>{e.preventDefault();onnavigate?.(0,'askAdaptation')}}>Revenir à la demande</a>
+        <a class="text-sm font-semibold text-link hover:underline" href="#askAdaptation" onclick={e=>{e.preventDefault();onnavigate?.(1,'askAdaptation')}}>Aller au bouton d’envoi</a>
       {/if}
     </div>
   </div>

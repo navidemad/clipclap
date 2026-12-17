@@ -72,8 +72,11 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
         <!-- La proposition existe : repartir de zéro n'est plus l'action principale -->
         <Button disabled={dis || !canAsk} title={dis ? draft.status : !canAsk ? 'Ajoute une transcription ou des images' : undefined} onclick={() => draft.startAdaptation()}>Recommencer avec {writer}</Button>
       {:else}
-        <Button id="askAdaptation" variant="primary" fullWidth disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
-          <span>{D.reinvent ? 'Demander trois concepts' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span></span>
+        {#if besideVideo && !choosing}
+          <Button variant="primary" fullWidth onclick={()=>onnavigate?.(1)}>Choisir mes personnages</Button>
+        {/if}
+        <Button id="askAdaptation" variant={besideVideo && !choosing ? 'secondary':'primary'} fullWidth disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
+          <span>{D.reinvent ? 'Demander trois concepts' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span>{besideVideo && !choosing ? ' avec ce style' : ''}</span>
         </Button>
       {/if}
       <Button variant="ghost" size="sm" aria-live="polite" disabled={copying} title={copying ? 'Copie en cours' : undefined} onclick={copyMessage}>

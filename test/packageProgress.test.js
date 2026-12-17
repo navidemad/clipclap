@@ -5,7 +5,7 @@ import { fixture, parse } from './load';
 test('le premier message donne le total avant même de recevoir la suite', () => {
   const beginning = fixture('coupe-partie1');
   expect(packageStep(beginning.split('## SCÈNE')[0], 0)).toBe('Fiches des personnages');
-  expect(packageStep(beginning, 0)).toBe('Scène 2 sur 3 · Prompt image');
+  expect(packageStep(beginning, 0)).toBe('Scène 2 sur 3 · Écriture des consignes pour l’image');
 });
 
 test('un exemple dans un prompt ou un titre encore en cours ne fait pas sauter de scène', () => {
