@@ -60,7 +60,7 @@ async function align() {
   {#if confirmation.failed==='Rythme'}<p role="alert">Rythme non enregistré. <Button size="sm" onclick={()=>saveSettings('Rythme')}>Réessayer</Button></p>{/if}
   {#each rows as row (row.n)}
     <div class="mt-3 grid grid-cols-[150px_1fr] gap-3">
-      <strong>Scène {row.n} · {row.dur} s<br/>{row.count} mots</strong>
+      <strong>Scène {row.n} · {row.dur} s<br/>{row.silent ? 'Sans parole' : row.count+' mots'}</strong>
       <div class="min-w-0 [overflow-wrap:anywhere]">
         {#each row.issues as issue (issue)}<p class="text-warning">{issue}</p>{/each}
         <p class="text-fg-muted">{row.lines.join(' / ')}</p>

@@ -251,7 +251,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <a href="#tFiles" class="text-link underline">Voir les fichiers du film</a>
     </p>
   {/if}
-  <Lot pilot={!late&&!problems.length?pilot:undefined} {onview} {onshow} {onselect} counts={!d3||!!onmontage}/>
+  <Lot proposer={next.n===3 && !late && !problems.length} pilot={!late&&!problems.length?pilot:undefined} {onview} {onshow} {onselect} counts={!d3||!!onmontage}/>
 </section>
 {#if needsApproval}
   <ImageReview bind:this={review} {onview} />

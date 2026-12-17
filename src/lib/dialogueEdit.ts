@@ -16,10 +16,14 @@ export function editScript(html: string, n: number, before: string, lines: strin
   if (!lines.length || lines.length !== original.length || lines.some((line) => !line.trim() || /[\r\n]/.test(line))) return;
   const after = revisedPrompt(before, lines);
   if (repliques(after).length !== lines.length) return;
+  return remplacerPrompt(html, n, 'vid', before, after);
+}
+
+export function remplacerPrompt(html: string, n: number, champ: 'vid' | 'img', before: string, after: string) {
   const expected = parsePackage(html);
   const scene = expected.scenes.find((s) => s.n === n);
-  if (!scene || scene.vid !== before) return;
-  scene.vid = after;
+  if (!scene || scene[champ] !== before) return;
+  scene[champ] = after;
   // Même texte possible dans deux scènes. N’accepter que la copie dont seule la bonne scène change.
   const doc = new DOMParser().parseFromString(html, 'text/html');
   for (const block of doc.querySelectorAll('pre')) {

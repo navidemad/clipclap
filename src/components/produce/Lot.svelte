@@ -1,25 +1,48 @@
 <script lang="ts">
+import { essais } from '@/lib/essais';
 import { type Job, production } from '@/lib/production.svelte';
 import { stateWord } from '@/lib/states';
 import MediaProgress from '../MediaProgress.svelte';
 import Button from '../ui/Button.svelte';
+import Essai from './Essai.svelte';
 import ProductionCounts from './ProductionCounts.svelte';
 
 let {
   pilot,
+  proposer,
   onview,
   onshow,
   onselect,
   counts,
 }: {
   pilot?: Job;
+  proposer: boolean;
   onview: (url: string, video: boolean) => void;
   onshow: (j: Job) => void;
   onselect: (n: number) => void;
   counts: boolean;
 } = $props();
 const active = $derived(Object.values(production.progress));
+const tests = $derived(proposer && production.pkg && !production.running ? essais(production.pkg.scenes, production.ready) : []);
 </script>
+  {#if tests.length}
+    <details class="rounded-control bg-input p-3 text-sm">
+      <summary class="cursor-pointer font-semibold">Tester la réalisation avant le lot</summary>
+      <p class="mt-2 text-fg-muted">Teste une scène à la fois. Chaque vidéo reçue sera conservée pour le film.</p>
+      {#each tests as essai (essai.n)}
+        {@const job=production.producer('video:'+essai.n)}
+        {#if job}
+          {#key job}
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <span class="min-w-0 flex-1 wrap-anywhere">{essai.raison} · {essai.titre} · {essai.duree} s</span>
+              <Essai {job} {onselect}/>
+            </div>
+          {/key}
+        {/if}
+      {/each}
+    </details>
+  {/if}
+
   {#if pilot && !production.running}
     {@const clip = production.urls[pilot.out]}
     <div class="flex flex-wrap items-center gap-3">

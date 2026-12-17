@@ -1,7 +1,8 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
-import { castFor, continuitySource } from './continuity';
-import { editScript } from './dialogueEdit';
+import { castFor, continuitySource, raccordPrompt } from './continuity';
+import { corrigerPrompt, proposerCorrection } from './correction';
+import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { jobOrder } from './jobOrder';
 import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
@@ -25,6 +26,7 @@ import { montage } from './montage';
 import {
   buildSrt,
   cap,
+  direction,
   norm,
   type Package,
   parsePackage,
@@ -433,10 +435,12 @@ class Production {
     return { files, names };
   }
   messageFor(j: Job, names: string[]) {
+    const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n, j.kind === 'video') : '';
     if (j.lane === 'gpt') {
+      const image = [j.prompt, raccord].filter(Boolean).join('\n\n');
       return names.length
-        ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${j.prompt}`
-        : j.prompt;
+        ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${image}`
+        : image;
     }
     let m = String(settings.botTemplate || '')
       .replace(/\{duree\}/g, String(j.duration))
@@ -446,9 +450,19 @@ class Production {
         .slice(1)
         .map((n, i) => `${i + 2}) ${n}`)
         .join(' ; ')}.\n\n${m}`;
-    const cast = this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
-    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => j.prompt) : `${m}\n\n${j.prompt}`;
-    return [prompts.imagine, cast && `Personnages et voix du film\n${cast}`, scene].filter(Boolean).join('\n\n');
+    const { mode, silent, prompt } = direction(j.prompt);
+    const modules = new Set([mode, silent ? 'muet' : 'voix']);
+    const instructions = prompts.imagine
+      .split(/\r?\n/)
+      .flatMap((line) => {
+        const prefix = line.match(/^\[(\w+)\] /);
+        if (!prefix) return [line];
+        return modules.has(prefix[1]) ? [line.slice(prefix[0].length)] : [];
+      })
+      .join('\n');
+    const cast = !silent && this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
+    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => prompt) : `${m}\n\n${prompt}`;
+    return [instructions, cast && `Personnages et voix du film\n${cast}`, scene, raccord].filter(Boolean).join('\n\n');
   }
   service(j: Job) {
     return siteName(j.lane);
@@ -469,6 +483,46 @@ class Production {
         log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
       }
     }
+  }
+  private priseDisponible(j: Job) {
+    return j.group === 'scene' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);
+  }
+  async conseiller(j: Job, defaut: string, precision: string, signal: AbortSignal) {
+    const url = this.urls[j.out];
+    if (!this.priseDisponible(j) || !url) throw new Error('Retrouve cette prise avant de la corriger.');
+    const { files, names } = await this.filesFor(j);
+    const prises: string[] = [];
+    if (j.kind === 'video') {
+      for (const fraction of [0.1, 0.5, 0.9]) {
+        signal.throwIfAborted();
+        const frame = await continuityFrame(url, fraction);
+        if (frame) prises.push(frame);
+      }
+    } else {
+      const image = await this.media(j.out);
+      if (image) prises.push(await toData(image));
+    }
+    signal.throwIfAborted();
+    if (!prises.length || !this.priseDisponible(j) || url !== this.urls[j.out])
+      throw new Error('Impossible de relire la prise. Rouvre la scène.');
+    return proposerCorrection(this.messageFor(j, names), defaut, precision, names, [...files.map((f) => f.data), ...prises], signal);
+  }
+  async appliquerCorrection(j: Job, before: string, url: string, ajout: string) {
+    return this.exclusive(async () => {
+      if (!this.pkg || !j.n || !this.priseDisponible(j)) return false;
+      const after = corrigerPrompt(before, ajout);
+      const scene = this.pkg.scenes.find((s) => s.n === j.n);
+      const stored = await get<StoredPkg>('pkgs', this.pkg.id);
+      if (!after || !scene || !stored || !this.priseDisponible(j) || j.prompt !== before || this.urls[j.out] !== url) return false;
+      const champ = j.kind === 'video' ? 'vid' : 'img';
+      const updated = remplacerPrompt(stored.html, j.n, champ, before, after);
+      if (!updated) return false;
+      await put('pkgs', stored.id, { ...stored, html: updated.html });
+      scene[champ] = after;
+      j.prompt = after;
+      toast('Consigne corrigée. La prise actuelle reste en place.');
+      return true;
+    });
   }
   dialogueLock(n: number) {
     const job = this.producer('video:' + n);
@@ -1648,15 +1702,21 @@ export async function loadProjects() {
   const states = new Set(await keys('state'));
   for (const k of states) {
     if (!k.startsWith('draft:') || k.endsWith(':video')) continue;
-    const d = await get<{ id?: string; url?: string; desc?: string; author?: string; at?: number; ctype?: string; phase?: string }>(
-      'state',
-      k,
-    );
+    const d = await get<{
+      id?: string;
+      idea?: string;
+      url?: string;
+      desc?: string;
+      author?: string;
+      at?: number;
+      ctype?: string;
+      phase?: string;
+    }>('state', k);
     if (d?.id)
       items.push({
         key: k,
-        title: cleanTitle(d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
-        origin: d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
+        title: cleanTitle(d.idea || d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
+        origin: d.idea != null ? 'Idée originale, en création' : d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
         status: draftStatus(d.phase),
         at: d.at || 0,
       });

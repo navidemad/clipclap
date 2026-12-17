@@ -17,3 +17,11 @@ test('ne pas confondre indications de jeu et paroles ni couper une contraction f
   expect(check(15, 20, 20, 20, 6).issues.join()).toContain('coupure');
   expect(check(6).issues.join()).toContain('Aucune');
 });
+
+test('un silence explicite seul dispense du contrôle de parole, une contradiction reste visible', () => {
+  const checkPrompt = (vid) => dialogueCheck({ n: 2, dur: 10, vid }).issues;
+  expect(checkPrompt('RÉALISATION : ÉMOTION MUETTE\nPlan fixe.')).toEqual([]);
+  expect(checkPrompt('RÉALISATION : ACTION PARLÉE')).not.toEqual([]);
+  expect(checkPrompt('RÉALISATION : ÉMOTION MUETTE\nRÉPLIQUE 1 — LINA : "Je reste."').join()).toContain('muette');
+  expect(checkPrompt('RÉALISATION : ACTION PARLÉE\nRÉPLIQUE 1 — LINA : "Je reste."')).toEqual([]);
+});

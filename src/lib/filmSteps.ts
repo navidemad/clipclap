@@ -68,21 +68,28 @@ export const stepTitles = [
   'Exporte le film',
 ] as const;
 
-/** En-tête de l’écran Créer : il suit ce que le brouillon attend, pas seulement le numéro de l’étape. */
+/** En-tête de l’écran Créer : il suit ce que le brouillon attend, pas seulement le numéro de l’étape.
+ * Parti d’une idée (`idea`), il n’y a pas de source à adapter : on demande et on relit une histoire. */
 export function createHead(
   step: number,
-  s: { video: boolean; chat: boolean; writing: boolean; concepts: boolean; resume: boolean; writer: string },
+  s: { video: boolean; chat: boolean; writing: boolean; concepts: boolean; resume: boolean; writer: string; idea?: boolean },
 ) {
-  if (step === 0)
+  const ask = s.idea ? 'demande une histoire' : 'demande l’adaptation';
+  const work = s.idea ? 'ton histoire' : 'l’adaptation';
+  if (step === 0) {
+    if (s.idea) return { title: 'Décris ton idée', sub: `Une phrase suffit. Choisis comment la développer, puis ${ask}.` };
     return s.video
       ? { title: 'Vérifie la source', sub: 'Relis la transcription et les images clés, puis choisis tes personnages.' }
-      : { title: stepTitles[0], sub: 'Ajoute la transcription, choisis tes personnages, puis demande l’adaptation.' };
-  if (step === 1)
-    return { title: stepTitles[1], sub: 'Prends un style dans la bibliothèque ou décris le tien, puis demande l’adaptation.' };
+      : { title: stepTitles[0], sub: `Ajoute la transcription, choisis tes personnages, puis ${ask}.` };
+  }
+  if (step === 1) return { title: stepTitles[1], sub: `Prends un style dans la bibliothèque ou décris le tien, puis ${ask}.` };
   if (step === 2) {
-    if (!s.chat) return { title: `${s.writer} prépare l’adaptation`, sub: '' };
+    if (!s.chat) return { title: `${s.writer} prépare ${work}`, sub: '' };
     if (s.concepts) return { title: 'Choisis un concept', sub: `${s.writer} écrira les scènes de l’idée choisie avant ta validation.` };
-    return { title: stepTitles[2], sub: 'Demande des changements si besoin, puis valide pour écrire le scénario.' };
+    return {
+      title: s.idea ? 'Relis ton histoire' : stepTitles[2],
+      sub: 'Demande des changements si besoin, puis valide pour écrire le scénario.',
+    };
   }
   if (s.resume && !s.writing) return { title: 'Reprends l’import du scénario', sub: '' };
   return { title: `${s.writer} écrit le scénario`, sub: 'Aucune image n’est générée pendant l’écriture.' };

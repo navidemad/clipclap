@@ -96,7 +96,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
     if (key.startsWith('draft:') || key === '__draft') {
       if (
         (key !== '__draft' && (typeof value.id !== 'string' || `draft:${value.id}` !== key)) ||
-        ['desc', 'url', 'author', 'transcript'].some((k) => value[k] != null && typeof value[k] !== 'string') ||
+        ['desc', 'url', 'author', 'transcript', 'idea'].some((k) => value[k] != null && typeof value[k] !== 'string') ||
         (value.chatUrl && !/^https:\/\/claude\.ai\//.test(value.chatUrl)) ||
         value.frames?.some((frame: { data: string }) => !/^data:image\/(jpeg|png|webp);base64,/.test(frame.data))
       )

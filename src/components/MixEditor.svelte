@@ -2,6 +2,7 @@
 import { checkTrack, defaultMix, fontChoices, type Mix, marginVChoices, outlineChoices } from '@/lib/mix';
 import { subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
+import DirectionMusicale from './DirectionMusicale.svelte';
 import MusicLibrary from './MusicLibrary.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import { dialogActions, fieldInline, hint } from './ui';
@@ -17,7 +18,7 @@ const line = $derived.by(() => {
   if (longest) return { subtitle: longest.text, image: production.urls['scene:' + production.timeline[longest.scene].n] };
   return { subtitle: 'Exemple de sous-titres', image: production.urls['scene:1'] };
 });
-let library = $state<MusicLibrary>();
+
 let dialog = $state<HTMLDialogElement>();
 let draft = $state<Mix>({ ...defaultMix });
 let busy = $state(false);
@@ -85,8 +86,10 @@ async function save() {
     </PhonePreview>
     <div class="grid min-w-0 gap-4 text-sm">
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
-        <legend class="mb-1 font-semibold">Musique de fond</legend>
-        <Button class="justify-self-start" size="sm" aria-haspopup="dialog" onclick={()=>library?.ouvrir()}>Explorer les musiques TikTok</Button>
+        <legend class="mb-1 font-semibold">Musique TikTok · recommandé</legend>
+        <MusicLibrary {demo} locale={!!draft.music && !!draft.volume}/>
+        <p class="mt-1 font-semibold">Musique intégrée au MP4 · facultatif</p>
+        <DirectionMusicale choisir={choose}/>
         <FileButton size="sm" class="justify-self-start" accept=".mp3,.wav" disabled={busy} title={wait} onpick={choose}>
           {draft.music?'Changer la musique':'Choisir une musique'} · MP3 ou WAV
         </FileButton>
@@ -128,4 +131,3 @@ async function save() {
     </div>
   </form>
 </Dialog>
-<MusicLibrary bind:this={library} {demo}/>
