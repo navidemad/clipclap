@@ -19,3 +19,13 @@ test('deux consignes pour le même rôle ou un univers inconnu rendraient le cho
   expect(regieValide({ roles: [role(' Lina ', 'fruits-humanoides'), role('lina', 'humains-comedie')] })).toBe(false);
   expect(regieValide({ roles: [role('Lina', 'absent')] })).toBe(false);
 });
+test('la lumière du film traverse tous les plans sans effacer le style du rôle ni la caméra', () => {
+  const regie = { roles: [role('Lina', 'fruits-humanoides')], camera: 'Stable', ambiance: 'Nuit urbaine' };
+  expect(regieValide(regie)).toBe(true);
+  expect(regieValide({ ...regie, ambiance: 'introuvable' })).toBe(false);
+  const brief = briefRegie(regie);
+  expect(brief).toContain('néons');
+  expect(brief).toContain('Stable');
+  expect(brief).toContain(characterStyle('fruits-humanoides').text);
+  expect(briefRegie({ roles: [] })).not.toContain('néons');
+});
