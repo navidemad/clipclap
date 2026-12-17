@@ -129,3 +129,14 @@ test('une sauvegarde garde les pistes du Radar et bloque les doublons qui casser
   pistesRadar.actions.push('Montre la bague.');
   await expect(copie()).rejects.toThrow();
 });
+test('le bilan reste attaché à son film dans une sauvegarde complète, même sans tarifs', async () => {
+  const bilan = { demandes: [{ sortie: 'video:2', ms: 12345, reprise: true }] };
+  const rows = [
+    ['pkgs', 'a', { id: 'a', title: 'Film', html: 'film' }],
+    ['state', 'a', { jobs: {}, bilan }],
+  ];
+  const copie = () => packStudio({ rows, local: {} }).then(unpackStudio);
+  expect((await copie()).rows[1][2].bilan).toEqual(bilan);
+  bilan.demandes[0].ms = -1;
+  await expect(copie()).rejects.toThrow();
+});

@@ -1,5 +1,6 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
+import { type Bilan, tarifValide } from './bilan';
 import { castFor, continuitySource, raccordPrompt } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { editScript, remplacerPrompt } from './dialogueEdit';
@@ -88,6 +89,7 @@ export interface JobState {
   accountFailureAt?: number;
 }
 interface PkgState {
+  bilan?: Bilan;
   copyMissing?: boolean;
   mix?: Mix;
   musicTitle?: string;
@@ -717,6 +719,16 @@ class Production {
       delete this.progress[j.lane];
     }
   }
+  async tarifer(image?: number, video?: number) {
+    return this.exclusive(async () => {
+      if (!this.pkg || this.running || !tarifValide(image) || !tarifValide(video)) return false;
+      const next = $state.snapshot(this.state);
+      next.bilan = { image, video, demandes: next.bilan?.demandes ?? [] };
+      await put('state', this.pkg.id, next);
+      this.state = next;
+      return true;
+    });
+  }
   private async generateJob(j: Job, previous?: JobState) {
     // Une relance peut échouer pendant la préparation. Garder la demande précédente jusque-là.
     this.state.jobs[j.id] = { ...previous, st: 'run' };
@@ -734,10 +746,25 @@ class Production {
       const request = { id: crypto.randomUUID(), illustration: j.group === 'mini' };
       const sent = Date.now();
       this.state.jobs[j.id] = { st: 'run', sent, request };
-      await this.saveState();
-      if (this.stopFlag) throw new Error('Arrêté');
+      // Même transaction que la demande récupérable. Une reprise ou un import de fichier
+      // ne passe pas ici. Une fermeture brutale laisse une durée inconnue.
+      this.state.bilan ??= { demandes: [] };
+      const demandes = this.state.bilan.demandes;
+      const index = demandes.length;
+      demandes.push({
+        sortie: j.out,
+        reprise: !!this.ready[j.out] || !!this.state.stale?.[j.out] || demandes.some((d) => d.sortie === j.out),
+      });
+      try {
+        await this.saveState();
+        if (this.stopFlag) throw new Error('Arrêté');
+      } catch (error) {
+        demandes.splice(index, 1);
+        throw error;
+      }
       submission = { sent, request, pendingResult: true };
       const minutes = delayMinutes(j.lane === 'grok' ? 'botTimeout' : 'imgTimeout');
+      const debut = performance.now();
       const resp = await this.requestMedia(j, {
         cmd: 'run',
         requestId: request.id,
@@ -746,6 +773,8 @@ class Production {
         ...(j.kind === 'video' && { duration: j.duration }),
         timeout: minutes * 60000,
       });
+      if (!resp.ok && resp.submitted === false) demandes.splice(index, 1);
+      else demandes[index].ms = Math.round(performance.now() - debut);
       if (!resp.ok) {
         if (resp.submitted === false) submission = undefined;
         throw new Error(resp.error);
@@ -1403,6 +1432,7 @@ class Production {
         const files: FilmFiles = new Map<string, Blob>();
         files.timings = this.state.timings;
         files.thumbnail = this.state.thumbnail;
+        files.bilan = this.state.bilan;
         files.mix = this.state.mix;
         if (files.mix?.music) files.set('music', await this.track());
         for (const job of this.jobs) {
@@ -1447,7 +1477,7 @@ class Production {
     copy.buildJobs();
     if (files.thumbnail?.refs.some((key) => !copy.producer(key))) throw new Error('Planche de miniature inconnue dans la sauvegarde.');
     const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, stored]];
-    const state: PkgState = { jobs: {}, clipSeconds: {}, mix: files.mix, thumbnail: files.thumbnail };
+    const state: PkgState = { jobs: {}, clipSeconds: {}, bilan: files.bilan, mix: files.mix, thumbnail: files.thumbnail };
     for (const [key, file] of files) {
       if (key === 'music') {
         if ((await checkTrack(file)) !== files.mix?.music) throw new Error('Musique invalide. Vérifie la sauvegarde.');

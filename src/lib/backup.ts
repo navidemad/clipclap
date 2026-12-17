@@ -1,8 +1,9 @@
+import { type Bilan, lireBilan } from './bilan';
 import { checkedMix, type Mix } from './mix';
 import { takeSource } from './takes';
 import { type Thumbnail, validThumbnail } from './thumbnail';
 import { fits, type Timing } from './timing';
-export type FilmFiles = Map<string, Blob> & { mix?: Mix; timings?: Record<string, Timing[]>; thumbnail?: Thumbnail };
+export type FilmFiles = Map<string, Blob> & { bilan?: Bilan; mix?: Mix; timings?: Record<string, Timing[]>; thumbnail?: Thumbnail };
 // Préfixe de quatre octets (taille du manifeste UTF-8), puis les médias dans l’ordre.
 // Pas de base64 : les vidéos restent des tranches de Blob.
 export interface FilmCopy {
@@ -16,6 +17,7 @@ export function packFilm({ html, files }: FilmCopy) {
     JSON.stringify({
       version: 1,
       thumbnail: files.thumbnail,
+      bilan: files.bilan,
       mix: files.mix,
       html,
       items: Array.from(files, ([key, blob]) => ({ key, type: blob.type, size: blob.size, timing: files.timings?.[key] })),
@@ -35,6 +37,7 @@ export async function unpackFilm(file: Blob): Promise<FilmCopy> {
   if (length > 16 * 1024 * 1024 || offset > file.size) throw invalid;
   let data: {
     version: number;
+    bilan?: Bilan;
     mix?: Mix;
     thumbnail?: Thumbnail;
     html: string;
@@ -47,6 +50,7 @@ export async function unpackFilm(file: Blob): Promise<FilmCopy> {
   }
   if (data?.version !== 1 || typeof data.html !== 'string' || !Array.isArray(data.items) || data.items.length > 1000) throw invalid;
   const files: FilmFiles = new Map<string, Blob>();
+  if (data.bilan !== undefined) files.bilan = lireBilan(data.bilan);
   if (data.mix) files.mix = checkedMix(data.mix);
   if (data.thumbnail !== undefined) {
     if (!validThumbnail(data.thumbnail)) throw invalid;

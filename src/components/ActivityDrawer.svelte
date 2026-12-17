@@ -3,6 +3,8 @@ import History from '@lucide/svelte/icons/history';
 import X from '@lucide/svelte/icons/x';
 import { slideDrawer } from '@/lib/drawer';
 import { clock, type Entry } from '@/lib/feedback.svelte';
+import { production } from '@/lib/production.svelte';
+import BilanFilm from './BilanFilm.svelte';
 import { dialogFocus } from './dialogFocus';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
@@ -34,7 +36,9 @@ let drawer: HTMLDialogElement;
       <p class="truncate text-sm text-fg-muted">{title}</p>
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <ol class="min-h-0 flex-1 divide-y divide-border-subtle overflow-y-auto px-5 font-mono text-xs" tabindex="0" aria-label="Activité récente">
+    <div class="min-h-0 flex-1 overflow-y-auto" role="group" tabindex="0" aria-label="Suivi du projet">
+    {#if production.pkg}{#key production.pkg.id}<BilanFilm/>{/key}{/if}
+    <ol class="divide-y divide-border-subtle px-5 font-mono text-xs" aria-label="Activité récente">
       {#each entries as e, i (i)}
         <li class="flex gap-3 py-4">
           <span class="shrink-0 text-fg-muted tabular-nums">{clock(e.at)}</span>
@@ -48,5 +52,6 @@ let drawer: HTMLDialogElement;
         </li>
       {/each}
     </ol>
+    </div>
   </div>
 </dialog>

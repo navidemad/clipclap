@@ -37,3 +37,11 @@ test('le fichier .studio garde la musique avec le style et refuse une piste manq
   files.delete('music');
   await expect(unpackFilm(packFilm({ html: 'essai', files }))).rejects.toThrow();
 });
+test('le bilan restauré ne peut pas introduire un coût négatif ni un identifiant de requête', async () => {
+  const files = new Map();
+  files.bilan = { image: 0.2, demandes: [{ sortie: 'mini', ms: 800, reprise: false, request: 'secret' }] };
+  const copie = () => unpackFilm(packFilm({ html: 'film', files }));
+  expect((await copie()).files.bilan).toEqual({ image: 0.2, demandes: [{ sortie: 'mini', ms: 800, reprise: false }] });
+  files.bilan.image = -1;
+  await expect(copie()).rejects.toThrow('Bilan');
+});
