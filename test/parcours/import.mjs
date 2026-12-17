@@ -2299,7 +2299,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   });
   await fiche.getByRole('button', { name: 'Analyser avec ChatGPT' }).click();
   await fiche.getByText('Une trahison annoncée dès le titre.').waitFor();
-  await fiche.getByText(/Analyse rédigée par ChatGPT à partir des chiffres et du texte de la vidéo/).waitFor();
+  await fiche.getByText(/Analyse rédigée par ChatGPT le .* à partir des chiffres et du texte de la vidéo/).waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), [
     { agent: 'tiktok', url: 'https://www.tiktok.com/@exemple/video/7700000000000000001', essai: 0, texte: true },
     { agent: 'codex-text' },
@@ -2310,6 +2310,16 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await classement.getByRole('button', { name: 'Suivre', pressed: true }).waitFor();
   await page.reload();
   await bouton.click();
+  // L'analyse revient de radar.sqlite après rechargement, sans nouvelle demande à TikTok ni à ChatGPT.
+  await page.evaluate(() => {
+    window.envois = [];
+  });
+  await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: '@exemple' }).click();
+  const ficheRelue = page.getByRole('dialog', { name: '@exemple' });
+  await ficheRelue.getByText('Une trahison annoncée dès le titre.').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), []);
+  await ficheRelue.getByRole('button', { name: 'Fermer' }).click();
+  await ficheRelue.waitFor({ state: 'hidden' });
   // Le suivi vient de radar.sqlite, pas de la mémoire de la page.
   await radar.getByRole('button', { name: 'Suivies (1)' }).click();
   await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: 'Suivre', pressed: true }).click();

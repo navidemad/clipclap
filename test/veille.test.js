@@ -66,3 +66,44 @@ test('une vidéo suivie le reste jusqu’à ce qu’on la retire, sans doublon',
 test('sans base d’historique, le Radar l’annonce au lieu d’échouer en silence', () => {
   expect(() => traiterVeille(undefined, { nom: 'suivies', args: [] })).toThrow(/indisponible/);
 });
+
+const analyse = {
+  resume: 'Une trahison annoncée.',
+  leviers: [
+    { titre: 'Conflit', detail: 'Dès la première réplique.' },
+    { titre: 'Série', detail: 'Les abonnés suivent les épisodes.' },
+  ],
+  reprendre: ['Ouvre sur la dispute.', 'Découpe en épisodes.'],
+  prudence: '',
+  contenu: true,
+};
+
+test('une analyse ChatGPT survit au redémarrage et la nouvelle remplace l’ancienne, pour ne pas repayer le quota', () => {
+  veille.garderAnalyse(id, analyse);
+  veille.garderAnalyse(id, { ...analyse, resume: 'Deuxième avis.' });
+  base.sql.close();
+  base = new Base(join(dossier, 'radar.sqlite'));
+  veille = new Veille(base);
+  const gardees = veille.analyses([id, '7700000000000000002']);
+  expect(Object.keys(gardees)).toEqual([id]);
+  expect(gardees[id].analyse).toEqual({ ...analyse, resume: 'Deuxième avis.' });
+});
+
+test('le moteur revérifie l’analyse envoyée par la page avant de l’écrire', () => {
+  for (const casse of [{ ...analyse, leviers: [] }, { ...analyse, contenu: 'oui' }, null, 'texte'])
+    expect(() => veille.garderAnalyse(id, casse)).toThrow('Analyse incomplète');
+  expect(() => veille.garderAnalyse('../etc', analyse)).toThrow('Vidéo du Radar invalide');
+  expect(() => veille.analyses(['1'])).toThrow('Vidéos du Radar invalides');
+  // Un champ trop long est coupé à l’écriture, comme à l’affichage.
+  expect(veille.garderAnalyse(id, { ...analyse, resume: 'x'.repeat(900) }).analyse.resume).toHaveLength(300);
+  expect(traiterVeille(veille, { nom: 'analyses', args: [[id]] })[id].analyse.resume).toHaveLength(300);
+});
+
+test('une analyse de plus de 30 jours disparaît avec les mesures, et une ligne illisible n’empêche pas les autres', () => {
+  veille.garderAnalyse(id, analyse);
+  base.sql.prepare('INSERT INTO analyse VALUES(?,?,?)').run('7700000000000000002', Date.now(), '{pas du json');
+  expect(Object.keys(veille.analyses([id, '7700000000000000002']))).toEqual([id]);
+  const dans31Jours = new Date(Date.now() + 31 * 86400000).toISOString();
+  veille.enregistrer(releve(dans31Jours, 300));
+  expect(veille.analyses([id])).toEqual({});
+});
