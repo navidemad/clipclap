@@ -1,8 +1,70 @@
+// Un relevé de démonstration, recalculé à chaque lecture pour rester récent.
+function radarDemo() {
+  const date = new Date(Math.floor(Date.now() / 60000) * 60000 - 40 * 60000);
+  const il = (h) => new Date(date.getTime() - h * 3600000).toISOString();
+  const profiles = {
+    rayitoi: 'ES',
+    'drama.primeur': 'FR',
+    cricvic: 'EN',
+    frutihistor1: 'ES',
+    fruitystories36: 'EN',
+    sapocrazer: 'PT',
+    videosia4d: 'PT',
+    'angry.meal': 'EN',
+    'cine.fruit': 'FR',
+    histoir2fruits: 'FR',
+    fruitstoryone: 'FR',
+    frutiventuras8: 'ES',
+  };
+  // [chaîne, âge en heures, vues, vues au relevé précédent (4 h avant), j’aime, partages]
+  const lignes = [
+    ['rayitoi', 65, 6100000, 5900000, 233300, 7485],
+    ['drama.primeur', 8, 205200, 63000, 10200, 226],
+    ['cricvic', 23, 495600, 365700, 11500, 319],
+    ['rayitoi', 46, 1900000, 1800000, 109900, 1276],
+    ['frutihistor1', 32, 686700, 609000, 37100, 2409],
+    ['fruitystories36', 21, 369500, 294600, 58700, 553],
+    ['drama.primeur', 22, 283000, 234900, 43600, 565],
+    ['fruitystories36', 6, 33900, 16700, 948, 22],
+    ['sapocrazer', 28, 61800, 47900, 14600, 975],
+    ['rayitoi', 19, 109700, 96600, 5503, 118],
+    ['videosia4d', 27, 209100, 197100, 52900, 1036],
+    ['angry.meal', 27, 28400, 17900, 719, 65],
+    ['fruitstoryone', 900, 68900, 68900, 7300, 151],
+    ['cine.fruit', 1, 9390, null, 238, 52],
+    ['histoir2fruits', 2, 5753, null, 299, 6],
+    ['frutiventuras8', 530, 1775, 1775, 85, 4],
+  ];
+  for (let i = 0; i < 26; i++) {
+    const auteurs = Object.keys(profiles);
+    const vues = 4000 + ((i * 7919) % 90000);
+    lignes.push([
+      auteurs[i % auteurs.length],
+      10 + ((i * 13) % 60),
+      vues,
+      Math.round(vues * (0.8 + ((i * 37) % 15) / 100)),
+      Math.round(vues / 18),
+      Math.round(vues / 900),
+    ]);
+  }
+  const rows = lignes.map(([auteur, age, vues, avant, likes, partages], i) => ({
+    auteur,
+    video: String(7580000000000000000n + BigInt(i * 7919)),
+    publication: il(age),
+    releve: date.toISOString(),
+    vues,
+    likes,
+    partages,
+    ...(avant !== null && age > 4 && { avant, depuis: il(4) }),
+  }));
+  return { date: date.toISOString(), profiles, rows };
+}
+
 // Les réglages de l'aperçu restent en mémoire, sans accès au bureau.
 (() => {
   const store = {};
   window.studio = {
-    radar: { lire: async () => null, oublier: async () => {} },
+    radar: { lire: async () => radarDemo(), oublier: async () => {} },
     stockage: {
       lire: async (k) => {
         const o = {};

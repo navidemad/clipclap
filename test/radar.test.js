@@ -1,7 +1,19 @@
 // @vitest-environment node
 import { afterEach, expect, test, vi } from 'vitest';
 import { lireRadar } from '../desktop/src/radar.ts';
-import { classement, progression, verifierRadar } from '../src/lib/radar.ts';
+import {
+  aLaUne,
+  analyser,
+  centiles,
+  chaines,
+  filtrer,
+  idVideo,
+  progression,
+  repartir,
+  trier,
+  verifierRadar,
+  vitesseTexte,
+} from '../src/lib/radar.ts';
 
 const mesure = {
   auteur: 'demo',
@@ -24,8 +36,116 @@ test('un petit compte qui monte passe devant une vidéo populaire sans deuxième
   expect(progression(recente).taux).toBeNull();
   expect(progression({ ...mesure, avant: 200 }).taux).toBeNull();
   expect(progression({ ...mesure, avant: 190 }).taux).toBe(0);
-  expect(classement([recente, mesure], 'vitesse')[0]).toBe(mesure);
-  expect(classement([mesure, recente], 'total')[0]).toBe(recente);
+  const [l, r] = analyser([mesure, recente]);
+  expect(trier([r, l], 'vitesse')[0].video).toBe(mesure.video);
+  expect(trier([l, r], 'vues')[0].video).toBe(recente.video);
+});
+
+// Un relevé fictif de 36 vidéos sur 6 chaînes, assez large pour comparer les vidéos entre elles (R05).
+const passage = '2026-01-03T12:00:00.000Z';
+const heure = (h) => new Date(Date.parse(passage) - h * 3600000).toISOString();
+function video(n, auteur, { age = 10, vues = 10000, avant = 6000, likes = 500, partages = 5 } = {}) {
+  return {
+    auteur,
+    video: String(7700000000000000000n + BigInt(n)),
+    publication: heure(age),
+    releve: passage,
+    vues,
+    likes,
+    partages,
+    avant,
+    depuis: heure(4),
+  };
+}
+const auteurs = ['aa', 'bb', 'cc', 'dd', 'ee', 'ff'];
+const corpus = auteurs.flatMap((a, i) => Array.from({ length: 6 }, (_, j) => video(i * 10 + j, a)));
+const profils = Object.fromEntries(auteurs.map((a, i) => [a, i < 3 ? 'FR' : 'ES']));
+const releve = { date: passage, profiles: profils, rows: corpus };
+
+test('une vidéo qui accélère se distingue de celle qui vit sur sa lancée, même avec plus de vues', () => {
+  // 12 h d'âge, 9 000 vues au relevé précédent (8 h) : 1 125 vues/h en moyenne, puis 5 000 en 4 h.
+  const [part, lancee] = analyser([
+    video(1, 'aa', { age: 12, vues: 29000, avant: 9000 }),
+    video(2, 'bb', { age: 12, vues: 900000, avant: 880000 }),
+  ]);
+  expect(part.tendance).toBe('accelere');
+  expect(part.elan).toBeCloseTo(5000 / 1125);
+  // 110 000 vues/h avant, 5 000 vues/h maintenant : elle ralentit malgré son total.
+  expect(lancee.tendance).toBe('ralentit');
+  expect(analyser([video(3, 'aa', { avant: 10000 })])[0].tendance).toBe('stable');
+  expect(analyser([video(4, 'aa', { vues: 9000, avant: 10000 })])[0].tendance).toBe('baisse');
+});
+
+test('au-delà d’un million de vues, la vitesse s’affiche comme un ordre de grandeur', () => {
+  // TikTok arrondit ces compteurs à 100 000 près : 49 999 vues/h n’a pas cette précision.
+  const [grosse] = analyser([video(1, 'aa', { vues: 6100000, avant: 5900000 })]);
+  expect(grosse.approx).toBe(true);
+  expect(vitesseTexte(grosse)).toBe('≈ 50 k/h');
+  expect(vitesseTexte({ vitesse: 19424, approx: false })).toBe('19 424/h');
+});
+
+test('l’écart à la chaîne se mesure contre ses autres vidéos, jamais contre elle-même ni sur une seule', () => {
+  const lignes = analyser([
+    video(1, 'aa', { vues: 60000 }),
+    video(2, 'aa', { vues: 10000 }),
+    video(3, 'aa', { vues: 10000 }),
+    video(4, 'bb', { vues: 50000 }),
+    video(5, 'bb', { vues: 10000 }),
+  ]);
+  expect(lignes[0].ecart).toBe(6);
+  expect(lignes[3].ecart).toBeNull();
+});
+
+test('sans corpus comparable, aucun score : le tri brut ne prétend pas départager', () => {
+  expect(analyser(corpus.slice(0, 29)).every((l) => l.score === null)).toBe(true);
+  expect(analyser(corpus).every((l) => l.score !== null)).toBe(true);
+  // Les ex æquo partagent le même rang centile.
+  expect(centiles([1, 2, 2, 3])).toEqual([0, 50, 50, 100]);
+});
+
+test('les trois choix du moment : une vidéo par chaîne, ni déjà adaptée ni en perte de vitesse', () => {
+  const rows = corpus.map((x, i) => (i < 2 ? { ...x, vues: 80000 + i, avant: 20000 } : x));
+  const lignes = analyser(rows);
+  const choix = aLaUne(lignes, new Set());
+  expect(choix).toHaveLength(3);
+  expect(new Set(choix.map((l) => l.auteur)).size).toBe(3);
+  expect(choix[0].auteur).toBe('aa');
+  expect(aLaUne(lignes, new Set([choix[0].video])).some((l) => l.video === choix[0].video)).toBe(false);
+});
+
+test('filtres : langue, période de publication et vidéos déjà adaptées', () => {
+  const rows = [...corpus.slice(0, 5), video(90, 'ee', { age: 100 })];
+  const lignes = analyser(rows);
+  const tout = { langue: '', recherche: '', periode: 'tout', masquerAdaptees: false };
+  expect(filtrer(lignes, releve, { ...tout, langue: 'ES' }, new Set()).map((l) => l.auteur)).toEqual(['ee']);
+  expect(filtrer(lignes, releve, { ...tout, periode: '3j' }, new Set())).toHaveLength(5);
+  expect(filtrer(lignes, releve, { ...tout, recherche: '@ee' }, new Set())).toHaveLength(1);
+  expect(filtrer(lignes, releve, { ...tout, masquerAdaptees: true }, new Set([rows[0].video]))).toHaveLength(5);
+});
+
+test('les vidéos à l’arrêt et les vieux premiers relevés passent sous le classement', () => {
+  const lignes = analyser([
+    video(1, 'aa'),
+    video(2, 'aa', { avant: 10000 }),
+    { ...video(3, 'aa', { age: 2 }), avant: undefined, depuis: undefined },
+    { ...video(4, 'aa', { age: 30 }), avant: undefined, depuis: undefined },
+  ]);
+  const { vives, repliees } = repartir(lignes);
+  expect(vives.map((l) => l.video.slice(-1))).toEqual(['1', '3']);
+  expect(repliees.map((l) => l.video.slice(-1))).toEqual(['2', '4']);
+});
+
+test('chaque chaîne suivie apparaît, même sans vidéo dans le relevé', () => {
+  const data = { ...releve, profiles: { ...profils, zz: 'PT' } };
+  const liste = chaines(analyser(corpus), data);
+  expect(liste).toHaveLength(7);
+  expect(liste.at(-1)).toMatchObject({ auteur: 'zz', videos: 0, meilleure: null, derniere: null });
+  expect(liste[0].vitesse).toBe(6000);
+});
+
+test('un projet reconnaît sa vidéo TikTok d’origine, quelle que soit la forme du lien', () => {
+  expect(idVideo('https://www.tiktok.com/@a.b/video/7700000000000000001?lang=fr')).toBe('7700000000000000001');
+  expect(idVideo('https://vm.tiktok.com/ZMabc/')).toBeUndefined();
 });
 test('les liens TikTok proviennent de profils et vidéos valides, sans doublons ni mesures impossibles', () => {
   for (const diff of [{ auteur: '../x' }, { video: '?id=x' }, { depuis: mesure.releve }, { vues: -1 }, { likes: '1K' }])

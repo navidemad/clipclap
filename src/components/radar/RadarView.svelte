@@ -1,0 +1,87 @@
+<script lang="ts">
+import { untrack } from 'svelte';
+import { draft } from '@/lib/draft.svelte';
+import { projects } from '@/lib/production.svelte';
+import { aLaUne, chaines, filtrer, vitesseTexte } from '@/lib/radar';
+import { radar } from '@/lib/radarEtat.svelte';
+import { card, fieldInline, hint, segment, segmentGroup } from '../ui';
+import RadarAcces from './RadarAcces.svelte';
+import RadarChaines from './RadarChaines.svelte';
+import RadarClassement from './RadarClassement.svelte';
+import RadarUne from './RadarUne.svelte';
+
+// L'écran du Radar : choisir vite une vidéo à adapter, puis la lancer sans recopier son lien.
+let { onadapter, onouvrir }: { onadapter: (url: string) => void; onouvrir: (key: string) => void } = $props();
+let onglet = $state<'videos' | 'chaines'>('videos');
+// Vidéo TikTok déjà reprise dans un projet → clé du projet à rouvrir.
+// Le film l'emporte sur le brouillon dont il est issu.
+const adaptees = $derived.by(() => {
+  const m = new Map<string, string>();
+  for (const p of projects.list) if (p.tiktok && !m.get(p.tiktok)?.startsWith('pkg:')) m.set(p.tiktok, p.key);
+  return m;
+});
+const ids = $derived(new Set(adaptees.keys()));
+const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids) : []);
+const une = $derived(aLaUne(visibles, ids));
+const listeChaines = $derived(radar.data ? chaines(radar.lignes, radar.data) : []);
+const meilleure = $derived(
+  radar.lignes.reduce<(typeof radar.lignes)[number] | null>((m, l) => ((l.vitesse ?? -1) > (m?.vitesse ?? -1) ? l : m), null),
+);
+const LANGUES = [
+  ['', 'Toutes'],
+  ['FR', 'FR'],
+  ['ES', 'ES'],
+  ['PT', 'PT'],
+  ['EN', 'EN'],
+] as const;
+const chiffres = $derived([
+  ['En accélération', String(radar.lignes.filter((l) => l.tendance === 'accelere').length), 'vitesse au-dessus de leur moyenne'],
+  ['Publiées depuis moins de 24 h', String(radar.lignes.filter((l) => l.heures < 24).length), 'au moment du relevé'],
+  ['Meilleure vitesse', meilleure ? vitesseTexte(meilleure) : '—', meilleure ? `@${meilleure.auteur}` : 'pas encore de second relevé'],
+  ['Déjà adaptées', String(radar.lignes.filter((l) => ids.has(l.video)).length), 'retrouve-les dans Projets'],
+]);
+
+$effect(() => {
+  untrack(() => {
+    if (!radar.data) void radar.lire();
+  });
+  // Le relevé change toutes les 4 h : relire chaque quart d'heure tant que l'écran est ouvert.
+  const timer = setInterval(() => {
+    if (radar.data && !document.hidden) void radar.lire();
+  }, 900000);
+  return () => clearInterval(timer);
+});
+</script>
+
+<div class="grid gap-5 pt-2">
+  <RadarAcces />
+  {#if radar.data}
+    <section aria-label="Chiffres clés du relevé" class="grid grid-cols-4 gap-3">
+      {#each chiffres as [titre, valeur, detail] (titre)}
+        <div class="{card} grid gap-1 py-4">
+          <p class={hint}>{titre}</p>
+          <p class="text-xl font-semibold tabular-nums">{valeur}</p>
+          <p class="{hint} truncate">{detail}</p>
+        </div>
+      {/each}
+    </section>
+    <div class="flex flex-wrap items-center gap-3">
+      <div class={segmentGroup} role="group" aria-label="Affichage du Radar">
+        <button type="button" class={segment} aria-pressed={onglet === 'videos'} onclick={() => (onglet = 'videos')}>Vidéos ({visibles.length})</button>
+        <button type="button" class={segment} aria-pressed={onglet === 'chaines'} onclick={() => (onglet = 'chaines')}>Chaînes ({listeChaines.length})</button>
+      </div>
+      <input type="search" class="{fieldInline} w-60" placeholder="Chercher une chaîne" aria-label="Chercher une chaîne" bind:value={radar.filtres.recherche} />
+      <div class={segmentGroup} role="group" aria-label="Langue">
+        {#each LANGUES as [code, nom] (code)}
+          <button type="button" class={segment} aria-pressed={radar.filtres.langue === code} onclick={() => (radar.filtres.langue = code)}>{nom}</button>
+        {/each}
+      </div>
+    </div>
+    {#if onglet === 'videos'}
+      <RadarUne choix={une} occupe={draft.busy} {onadapter} />
+      <RadarClassement lignes={visibles} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+    {:else}
+      <RadarChaines liste={listeChaines} />
+    {/if}
+  {/if}
+</div>

@@ -1,0 +1,44 @@
+<script lang="ts">
+import ExternalLink from '@lucide/svelte/icons/external-link';
+import { ageTexte, type Ligne, lienVideo, pourcent, vitesseTexte, vuesTexte } from '@/lib/radar';
+import { radar } from '@/lib/radarEtat.svelte';
+import { card, hint, sectionHead } from '../ui';
+import Button from '../ui/Button.svelte';
+import TendanceBadge from './TendanceBadge.svelte';
+
+// Trois choix argumentés : le créateur doit pouvoir décider en moins d'une minute (docs/architecture/radar/06-consultation.md).
+let { choix, occupe, onadapter }: { choix: Ligne[]; occupe: boolean; onadapter: (url: string) => void } = $props();
+const langue = (a: string) => radar.data?.profiles[a] ?? '';
+</script>
+
+<section aria-labelledby="radarUne" class="grid gap-3">
+  <div class={sectionHead}>
+    <h2 id="radarUne" class="text-lg font-semibold">À adapter maintenant</h2>
+    <p class={hint}>Vitesse, élan, écart avec la chaîne et partages, comparés aux autres vidéos du relevé</p>
+  </div>
+  {#if choix.length}
+    <div class="grid grid-cols-3 gap-5">
+      {#each choix as l (l.video)}
+        <article class="{card} grid content-start gap-2.5">
+          <p class="{hint} tabular-nums">{langue(l.auteur)} · @{l.auteur} · il y a {ageTexte(l.heures)}</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="text-xl font-semibold tabular-nums">{vitesseTexte(l)}</p>
+            <TendanceBadge tendance={l.tendance} />
+          </div>
+          {#if l.raisons.length}
+            <ul class="flex flex-wrap gap-1.5" aria-label="Pourquoi elle ressort">
+              {#each l.raisons as r (r)}<li class="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-link">{r}</li>{/each}
+            </ul>
+          {/if}
+          <p class="{hint} tabular-nums">{vuesTexte(l.vues)} vues · {pourcent(l.jaime, '%')} j’aime · {pourcent(l.partage, '‰')} partages</p>
+          <div class="mt-1 flex flex-wrap items-center gap-2">
+            <Button variant="primary" size="sm" disabled={occupe} title={occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => onadapter(lienVideo(l))}>Adapter cette vidéo</Button>
+            <a class="inline-flex items-center gap-1.5 text-xs text-link hover:underline" target="_blank" rel="noopener noreferrer" href={lienVideo(l)}>Voir sur TikTok<ExternalLink size={14} aria-hidden="true" /></a>
+          </div>
+        </article>
+      {/each}
+    </div>
+  {:else}
+    <p class={hint}>Aucune vidéo ne se détache encore. Il faut au moins 30 vidéos de 5 chaînes, dont la vitesse est connue, pour les comparer.</p>
+  {/if}
+</section>

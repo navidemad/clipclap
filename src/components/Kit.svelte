@@ -49,6 +49,7 @@ let attached = $state(true);
 
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
+import { TENDANCES, type Tendance } from '@/lib/radar';
 import { STATES, type StateKey } from '@/lib/states';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
@@ -70,6 +71,7 @@ import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import QualityReview from './QualityReview.svelte';
+import TendanceBadge from './radar/TendanceBadge.svelte';
 import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
@@ -291,6 +293,10 @@ let longScene = $state(2);
         {@render motif("Étiquette d'état")}
         <div class="flex flex-wrap gap-2">
           {#each Object.values(STATES) as s (s.status)}<StatusBadge status={s.status} />{/each}
+        </div>
+        {@render motif('Tendance du Radar')}
+        <div class="flex flex-wrap gap-2">
+          {#each Object.keys(TENDANCES) as t (t)}<TendanceBadge tendance={t as Tendance} />{/each}
         </div>
       </div>
       <div class="grid content-start gap-2">
