@@ -755,3 +755,30 @@ test('un réglage par rôle suit le brouillon puis une modification avant le sc�
   expect(await draft.variant({ key: 'draft:' + id, title: 'Le pari' })).toBe(true);
   expect(draft.firstMessage()).toContain('Marseillais');
 });
+
+test('le Radar transmet les pistes choisies au bon projet sans mettre le titre musical dans le scénario', async () => {
+  const { catalogue } = await import('../src/lib/musiques');
+  const musique = catalogue[0].id;
+  acp.mockImplementationOnce(async (_agent, _action, opts) => {
+    opts.info({
+      info: { desc: 'Une dispute', author: 'demo', duration: 30 },
+      subs: [{ lang: 'fr', text: 'WEBVTT\n\n00:00.000 --> 00:01.000\nTraître !' }],
+    });
+    return { data: '', cut: false };
+  });
+  await draft.fetchTikTok('https://www.tiktok.com/@demo/video/7700000000000000001', false, { actions: ['Ouvre sur la dispute.'], musique });
+  const id = draft.d.id;
+  draft.reset();
+  await draft.open(id);
+  expect(draft.firstMessage()).toContain('Ouvre sur la dispute.');
+  expect(draft.firstMessage()).not.toContain(musique);
+  await draft.startAdaptation();
+  acp.mockResolvedValueOnce({ data: film, cut: false });
+  expect(await draft.generate()).toBe(true);
+  const radar = p.pkg.id;
+  expect(p.musiqueRadar).toBe(musique);
+  await p.importText(film);
+  expect(p.musiqueRadar).toBeUndefined();
+  await p.open(radar);
+  expect(p.musiqueRadar).toBe(musique);
+});

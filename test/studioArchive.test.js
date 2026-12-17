@@ -121,3 +121,11 @@ test('une archive ne peut pas rendre le formulaire de direction illisible', asyn
   regie.roles[0].accent = {};
   await expect(copie()).rejects.toThrow();
 });
+
+test('une sauvegarde garde les pistes du Radar et bloque les doublons qui casseraient la liste du brouillon', async () => {
+  const pistesRadar = { actions: ['Montre la bague.'], musique: 'Another Love — Tom Odell' };
+  const copie = async () => unpackStudio(await packStudio({ rows: [['state', 'draft:x', { id: 'x', pistesRadar }]], local: {} }));
+  expect((await copie()).rows[0][2].pistesRadar).toEqual(pistesRadar);
+  pistesRadar.actions.push('Montre la bague.');
+  await expect(copie()).rejects.toThrow();
+});

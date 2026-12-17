@@ -170,7 +170,7 @@ const indices = [
 
 // Aucun appel IA à l’ouverture. Pondérer les indices par scène évite qu’un long
 // monologue répété éclipse un geste décisif dans une scène muette.
-export function suggestions(scenes: Scene[], favoris: string[] = []): Conseil[] {
+export function suggestions(scenes: Scene[], favoris: string[] = [], musiqueRadar?: string): Conseil[] {
   if (!scenes.length) return [];
   const plans = scenes.map((s) => ({
     scene: s.n,
@@ -212,6 +212,17 @@ export function suggestions(scenes: Scene[], favoris: string[] = []): Conseil[] 
         ? 'Essaie un passage instrumental pour laisser les voix au premier plan.'
         : 'Décale le passage le plus fort sur la fin du plan.';
     avis.push({ son, scene, raison: i < pistes.length ? raison : variante });
+  }
+  const son = catalogue.find((s) => s.id === musiqueRadar);
+  if (son) {
+    const cible = pistes.find((p) => p.ambiance === son.ambiance);
+    const index = avis.findIndex((a) => a.son.id === son.id);
+    // Garder les deux premières propositions du film si son ambiance a changé.
+    avis[index < 0 ? 2 : index] = {
+      son,
+      scene: cible?.scene ?? pistes[0].scene,
+      raison: cible ? 'Radar · ' + cible.raison : 'Radar · Compare l’ambiance de la source avec celle de ce passage.',
+    };
   }
   return avis;
 }

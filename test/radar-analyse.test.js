@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { acp } from '../src/lib/acp';
+import { catalogue } from '../src/lib/musiques';
 import { analyser } from '../src/lib/radar';
 import { analysePrompt, analyserVideo, faits, lireAnalyse } from '../src/lib/radarAnalyse';
 
@@ -101,4 +102,13 @@ test('la vidéo est lue en texte seul ; si TikTok échoue, ChatGPT analyse quand
 test('une réponse coupée de ChatGPT n’est pas montrée comme une analyse', async () => {
   acp.mockImplementation(async (agent) => (agent === 'tiktok' ? Promise.reject(new Error('x')) : { data: '{"resume":', cut: true }));
   await expect(analyserVideo(vedette, lignes, 'FR', new AbortController().signal, () => {})).rejects.toThrow('Analyse incomplète');
+});
+
+test('la musique doit venir du catalogue et du texte, jamais des vues seules', () => {
+  const index = catalogue.findIndex((s) => s.titre.includes('Mareux'));
+  const lire = (morceau, contenu = true) => lireAnalyse(JSON.stringify({ ...reponse, morceau, placement: 'Au premier doute.' }), contenu);
+  expect(lire(index)).toMatchObject({ musique: catalogue[index], placement: 'Au premier doute.' });
+  for (const n of [null, -1, 0.5, '1', catalogue.length, 'https://inconnu']) expect(lire(n).musique).toBeUndefined();
+  expect(lire(index, false).musique).toBeUndefined();
+  expect(lire(0).reprendre).toEqual(reponse.reprendre);
 });

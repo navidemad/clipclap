@@ -100,6 +100,7 @@ interface PkgState {
   script?: { id: number; relative: string };
 }
 export interface StoredPkg {
+  musiqueRadar?: string;
   draftId?: string;
   id: string;
   title: string;
@@ -114,6 +115,7 @@ class Production {
   private logFilm(text: string, error = false) {
     log(text, error, this.pkg?.id);
   }
+  musiqueRadar = $state<string>();
   pkg = $state<Package | null>(null);
   state = $state<PkgState>({ jobs: {} });
   jobs = $state<Job[]>([]);
@@ -1522,6 +1524,7 @@ class Production {
       state.jobs ??= {};
       // HappyWan a été retiré : l'ancien choix de moteur ne doit ni bloquer les vidéos ni être réenregistré.
       delete (state as { videoProvider?: unknown }).videoProvider;
+      next.musiqueRadar = p.musiqueRadar;
       next.pkg = pkg;
       next.state = state;
       next.buildJobs();
@@ -1569,6 +1572,7 @@ class Production {
     for (const k of Object.keys(this.urls)) this.dropUrl(k);
     this.montageError = '';
     this.operationError = '';
+    this.musiqueRadar = next.musiqueRadar;
     this.pkg = next.pkg;
     this.jobs = next.jobs;
     this.state = next.state;
@@ -1603,6 +1607,7 @@ class Production {
         html: src,
         scenes: p.scenes.map((s) => s.n),
         added: Date.now(),
+        ...(draft?.pistesRadar?.musique && { musiqueRadar: draft.pistesRadar.musique }),
         ...(draft && { draftId: draft.id }),
         origin,
       };

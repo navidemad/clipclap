@@ -68,6 +68,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
   if (store === 'pkgs') {
     if (
       value?.id !== key ||
+      (value.musiqueRadar !== undefined && typeof value.musiqueRadar !== 'string') ||
       typeof value.html !== 'string' ||
       typeof value.title !== 'string' ||
       (value.scenes && !Array.isArray(value.scenes))
@@ -99,6 +100,12 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
       if (
         (key !== '__draft' && (typeof value.id !== 'string' || `draft:${value.id}` !== key)) ||
         ['desc', 'url', 'author', 'transcript', 'idea'].some((k) => value[k] != null && typeof value[k] !== 'string') ||
+        (value.pistesRadar !== undefined &&
+          (!Array.isArray(value.pistesRadar?.actions) ||
+            value.pistesRadar.actions.length > 3 ||
+            new Set(value.pistesRadar.actions).size !== value.pistesRadar.actions.length ||
+            value.pistesRadar.actions.some((x: unknown) => typeof x !== 'string' || x.length > 240) ||
+            (value.pistesRadar.musique !== undefined && typeof value.pistesRadar.musique !== 'string'))) ||
         (value.regie !== undefined && !regieValide(value.regie)) ||
         (value.bible !== undefined && !bibleValide(value.bible)) ||
         (value.chatUrl && !/^https:\/\/claude\.ai\//.test(value.chatUrl)) ||

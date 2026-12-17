@@ -1,9 +1,11 @@
 <script lang="ts">
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
+import { catalogue } from '@/lib/musiques';
 import AccountGuide from '../AccountGuide.svelte';
 import Adaptation from '../Adaptation.svelte';
 import { segment, segmentGroup } from '../ui';
+import Button from '../ui/Button.svelte';
 import AskButtons from './AskButtons.svelte';
 import Regie from './Regie.svelte';
 
@@ -46,6 +48,15 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
   <p class="text-sm text-fg-muted">{original ? (D.reinvent ? 'Choisis une piste avant de détailler les scènes.' : 'ChatGPT propose les personnages et le déroulé de ton histoire.') : D.reinvent
     ? 'Garde la trame et la chute. Choisis entre trois idées inédites.'
     : 'Garde l’histoire, l’accroche et la chute. Donne un nouveau look aux personnages.'}</p>
+  {#if !chat && D.pistesRadar}
+    {@const son=catalogue.find(s=>s.id===D.pistesRadar?.musique)}
+    <div class="grid gap-1 text-sm wrap-anywhere">
+      <p class="font-semibold">Pistes du Radar</p>
+      {#each D.pistesRadar.actions as action (action)}<p>{action}</p>{/each}
+      {#if son}<p class="text-fg-muted">Suggestion pour TikTok · {son.titre}</p>{/if}
+      <div><Button size="sm" variant="ghost" disabled={dis} title={dis?draft.status:undefined} onclick={()=>{delete draft.d.pistesRadar; save();}}>Retirer les pistes du Radar</Button></div>
+    </div>
+  {/if}
   {#if !chat}<Regie/>{/if}
 </div>
 {/snippet}
