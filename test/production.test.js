@@ -1148,6 +1148,34 @@ test('une réception dans l’atelier actualise le film pendant le lot sans le d
   }
 });
 
+test('une figure muette conserve sa durée au montage sans solliciter de voix ni décaler la réplique suivante', async () => {
+  const { buildSrt, packageComplete } = await import('../src/lib/parse');
+  const { dialogueCheck } = await import('../src/lib/dialogueCheck');
+  await p.importText(fixture('realisation'));
+  expect(packageComplete(p.pkg)).toBe(true);
+  expect(buildSrt(p.pkg.scenes)).toContain('2\n00:00:16,200');
+  expect(p.pkg.scenes.map((s) => dialogueCheck(s).issues)).toEqual([[], [], []]);
+  const previous = prompts.imagine;
+  try {
+    prompts.imagine = read('src/public/prompt-imagine.txt');
+    const message = (n) => p.messageFor(p.producer('video:' + n), []);
+    expect(message(2)).toContain('quota inclus');
+    expect(message(2)).toContain('appuis');
+    expect(message(2)).toContain('Aucune voix');
+    expect(message(2)).not.toMatch(/timbre grave|synchronisées|\[action\]/);
+    expect(message(3)).toContain('timbre grave');
+    expect(message(3)).toContain('regard');
+    expect(message(3)).not.toMatch(/Aucune voix|appuis/);
+    expect(message(1)).not.toMatch(/Aucune voix|appuis|regard/);
+    const spoken = p.producer('video:3');
+    const conflict = p.messageFor({ ...spoken, prompt: spoken.prompt.replace('PARLÉE', 'MUETTE') }, []);
+    expect(conflict).toContain('Je reste.');
+    expect(conflict).not.toMatch(/MUETTE|Aucune voix/);
+  } finally {
+    prompts.imagine = previous;
+  }
+});
+
 test('réutiliser une écoute validée évite un second passage Whisper malgré le nom mal reconnu', async () => {
   const speech = await import('../src/lib/speech');
   const hear = vi.spyOn(speech, 'recognize');

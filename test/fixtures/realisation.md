@@ -1,0 +1,52 @@
+# 🎬 HISTOIRE : La dernière place
+
+Scènes : 3 — 2 × 6 s · 1 × 10 s
+
+## 👤 PERSONNAGES DE RÉFÉRENCE
+## LINA — Prune, patineuse, adulte, femme
+🔒 Voix (VERROU) : voix adulte femme, timbre grave
+🏷️ Étiquette Grok : LA PATINEUSE
+🎨 PLANCHE DE RÉFÉRENCE — LINA :
+```
+Prune en tenue bleue sur fond blanc.
+```
+
+## SCÈNE 1 — Le pari — 6 secondes
+🎭 Références à charger dans ChatGPT : Lina
+### PROMPT IMAGE
+```
+Lina attend sur la glace, les gradins vides derrière elle.
+```
+### Version normale : 6 s
+```
+RÉALISATION : DIALOGUE
+RÉPLIQUE 1 — LA PATINEUSE : "Si je rate ce saut devant le jury ce soir, je perds la dernière place dans cette équipe."
+```
+
+## SCÈNE 2 — Le saut — 10 secondes
+🎭 Références à charger dans ChatGPT : Lina + image de départ scène 1 (décor)
+### PROMPT IMAGE
+```
+Glace striée sous les néons, ombre de contact sous les lames. Lina en pied, genoux fléchis, piste dégagée à droite.
+```
+### Version dynamique : 10 s
+```
+RÉALISATION : ACTION MUETTE
+0–3 s deux poussées vers la droite. 3–8 s impulsion, rotation puis réception sur un patin. 8–10 s glisse stable.
+Plan large latéral continu. 10 secondes sans parole, bruit des lames.
+```
+
+## SCÈNE 3 — Le verdict — 6 secondes
+🎭 Références à charger dans ChatGPT : Lina
+### PROMPT IMAGE
+```
+Lina attend face au banc du jury.
+```
+### Version normale : 6 s
+```
+RÉALISATION : ÉMOTION PARLÉE
+Plan fixe. Les épaules retombent avant la réponse.
+RÉPLIQUE 1 — LA PATINEUSE : "Je reste."
+```
+
+[FIN DU PACKAGE]

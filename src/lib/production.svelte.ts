@@ -25,6 +25,7 @@ import { montage } from './montage';
 import {
   buildSrt,
   cap,
+  direction,
   norm,
   type Package,
   parsePackage,
@@ -446,9 +447,19 @@ class Production {
         .slice(1)
         .map((n, i) => `${i + 2}) ${n}`)
         .join(' ; ')}.\n\n${m}`;
-    const cast = this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
-    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => j.prompt) : `${m}\n\n${j.prompt}`;
-    return [prompts.imagine, cast && `Personnages et voix du film\n${cast}`, scene].filter(Boolean).join('\n\n');
+    const { mode, silent, prompt } = direction(j.prompt);
+    const modules = new Set([mode, silent ? 'muet' : 'voix']);
+    const instructions = prompts.imagine
+      .split(/\r?\n/)
+      .flatMap((line) => {
+        const prefix = line.match(/^\[(\w+)\] /);
+        if (!prefix) return [line];
+        return modules.has(prefix[1]) ? [line.slice(prefix[0].length)] : [];
+      })
+      .join('\n');
+    const cast = !silent && this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
+    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => prompt) : `${m}\n\n${prompt}`;
+    return [instructions, cast && `Personnages et voix du film\n${cast}`, scene].filter(Boolean).join('\n\n');
   }
   service(j: Job) {
     return siteName(j.lane);
