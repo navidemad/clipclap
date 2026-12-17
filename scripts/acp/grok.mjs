@@ -47,13 +47,15 @@ export function scene(cwd, [message, ...images], duration) {
     done = false,
     refused = false;
   // ACP peut répéter tout ou partie des arguments avant la demande de permission.
+  // Grok Build ajoute la variante après l’appel initial, sans modifier les paramètres.
+  const attendus = { ...params, variant: simple ? 'ImageToVideo' : 'ReferenceToVideo' };
   function conforme(input) {
     if (input === undefined) return true;
     if (
       input &&
       typeof input === 'object' &&
       !Array.isArray(input) &&
-      Object.entries(input).every(([k, v]) => Object.hasOwn(params, k) && isDeepStrictEqual(v, params[k]))
+      Object.entries(input).every(([k, v]) => Object.hasOwn(attendus, k) && isDeepStrictEqual(v, attendus[k]))
     )
       return true;
     refused = true;

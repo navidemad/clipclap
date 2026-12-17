@@ -12,6 +12,8 @@
   Limiter la permission à `allow-once` pour l’appel vidéo de la scène et ses fichiers temporaires.
   Les clés de stockage historiques `gpt` désignent désormais la voie Codex.
 - **Vidéo Grok** (vérifié le 15 décembre 2026) : la génération passe uniquement par ACP.
+  Grok Build 1.0.112 ajoute `variant: ImageToVideo` lors de la mise à jour et de la demande de permission
+  pour `image_to_video` (vérifié le 18 décembre 2026). Garder le JSON initial sans ce champ.
 - **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
   (`scripts/acp/tiktok.mjs`), sans ouvrir d’onglet ni injecter de script dans la page. Le serveur vidéo exige
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module n’utilise que Node :

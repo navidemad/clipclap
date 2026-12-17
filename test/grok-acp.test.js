@@ -88,9 +88,34 @@ test.each([1, 2])('Grok doit copier le texte complet dans le JSON, même avec %i
     const toolCallId = 'plan';
     const event = { sessionUpdate: 'tool_call', toolCallId, rawInput, _meta: { 'x.ai/tool': { namespace: 'grok_build', name } } };
     expect(video.update(event)).toBe(true);
-    expect(video.allow({ options: [{ kind: 'allow_once', optionId: 'allow-once' }], toolCall: { toolCallId, rawInput } })).toBe(true);
+    // Grok Build ajoute un discriminant après l'appel initial, avant de demander la permission.
+    expect(rawInput).not.toHaveProperty('variant');
+    const enriched = { variant: count === 1 ? 'ImageToVideo' : 'ReferenceToVideo', ...rawInput };
+    expect(video.update({ sessionUpdate: 'tool_call_update', toolCallId, rawInput: enriched })).toBe(true);
+    const options = [{ kind: 'allow_once', optionId: 'allow-once' }];
+    expect(video.allow({ options, toolCall: { toolCallId, rawInput: enriched } })).toBe(true);
     video.update({ sessionUpdate: 'tool_call_update', toolCallId, status: 'completed' });
     expect(video.completed()).toBe(true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test.each([
+  { variant: 'ReferenceToVideo' },
+  { variant: 'ImageToVideo', last_frame: 'autre.png' },
+  { variant: 'ImageToVideo', prompt: 'Autre scène' },
+])('la variante ne permet pas de substituer un outil, une image ou le texte à la demande de permission (%j)', (change) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-test-'));
+  try {
+    const video = scene(dir, [{ text: 'Plan fixe' }, { mimeType: 'image/png', data: 'QQ==' }], 6);
+    const rawInput = { prompt: 'Plan fixe', image: join(dir, 'image-1.png'), duration: 6, resolution_name: '720p' };
+    const toolCallId = 'plan';
+    const tool = { namespace: 'grok_build', name: 'image_to_video' };
+    expect(video.update({ sessionUpdate: 'tool_call', toolCallId, rawInput, _meta: { 'x.ai/tool': tool } })).toBe(true);
+    const toolCall = { toolCallId, rawInput: { ...rawInput, ...change } };
+    expect(video.allow({ options: [{ kind: 'allow_once', optionId: 'allow-once' }], toolCall })).toBe(false);
+    expect(video.refused()).toBe(true);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
