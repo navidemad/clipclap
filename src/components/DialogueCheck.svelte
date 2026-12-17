@@ -36,7 +36,7 @@ async function align() {
   <p class="mt-2 text-xs text-fg-muted">Repères pour un dialogue rapide. Tu peux corriger chaque réplique avant de demander sa vidéo. Les pauses volontaires sont possibles.</p>
   {#each rows as row (row.n)}
     <div class="mt-3 grid grid-cols-[150px_1fr] gap-3">
-      <strong>Scène {row.n} · {row.dur} s<br/>{row.count} mots</strong>
+      <strong>Scène {row.n} · {row.dur} s<br/>{row.silent ? 'Sans parole' : row.count+' mots'}</strong>
       <div class="min-w-0 [overflow-wrap:anywhere]">
         {#each row.issues as issue (issue)}<p class="text-warning">{issue}</p>{/each}
         <p class="text-fg-muted">{row.lines.join(' / ')}</p>
