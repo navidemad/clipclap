@@ -6,6 +6,8 @@ import { join } from 'node:path';
 
 export const DOSSIER_DONNEES = 'ClipClap';
 export const ANCIEN_DOSSIER = 'Studio local app';
+/** Profil de `bun run app` : distinct de l’app installée, pour ouvrir les deux en même temps. */
+export const DOSSIER_DEVELOPPEMENT = 'ClipClap (développement)';
 
 /**
  * Rend le dossier à utiliser sous `base` (Application Support ou LOCALAPPDATA). Un ancien dossier est renommé
@@ -27,4 +29,13 @@ export function dossierDonnees(base: string, renommer: (de: string, vers: string
   } catch {
     return ancien;
   }
+}
+
+/**
+ * Dossier du lancement en cours. Hors paquet, l’app de développement garde son propre profil : partager celui
+ * de l’app installée lui donnerait le même verrou d’instance (ouvrir l’une ramènerait l’autre au premier plan)
+ * et laisserait du code en cours d’écriture modifier les vrais projets. Elle ne reprend jamais l’ancien dossier.
+ */
+export function dossierLancement(base: string, paquet: boolean) {
+  return paquet ? dossierDonnees(base) : join(base, DOSSIER_DEVELOPPEMENT);
 }
