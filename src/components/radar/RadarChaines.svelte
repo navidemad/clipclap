@@ -1,13 +1,20 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { ageTexte, type Chaine, lienVideo, nombre, vitesseTexte } from '@/lib/radar';
+import { ageTexte, type Chaine, lienVideo, nombre, serieChaine, vitesseTexte } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { hint } from '../ui';
+import Sparkline from './Sparkline.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
 // Chaque chaîne suivie et ce qu'elle produit en ce moment, même sans vidéo dans le relevé.
 let { liste }: { liste: Chaine[] } = $props();
 const f = $derived(radar.filtres);
+// Vues gagnées par les vidéos de chaque chaîne, relevé après relevé.
+const courbes = $derived.by(() => {
+  const parChaine = new Map<string, (typeof radar.series)[string][]>();
+  for (const x of radar.data?.rows ?? []) parChaine.set(x.auteur, [...(parChaine.get(x.auteur) ?? []), radar.series[x.video] ?? []]);
+  return new Map([...parChaine].map(([a, s]) => [a, serieChaine(s)]));
+});
 const montrees = $derived(
   liste.filter((c) => (!f.langue || c.langue === f.langue) && c.auteur.includes(f.recherche.trim().toLowerCase().replace(/^@/, ''))),
 );
@@ -21,6 +28,7 @@ const montrees = $derived(
         <tr>
           <th scope="col" class="p-3 text-left font-semibold">Chaîne</th>
           <th scope="col" class="p-3 font-semibold">Vidéos relevées</th>
+          <th scope="col" class="p-3 font-semibold">Vues gagnées</th>
           <th scope="col" class="p-3 font-semibold">Vitesse cumulée</th>
           <th scope="col" class="p-3 font-semibold">Médiane des vues</th>
           <th scope="col" class="p-3 text-left font-semibold">Meilleure vidéo</th>
@@ -37,6 +45,7 @@ const montrees = $derived(
               </a>
             </th>
             <td class="p-3">{c.videos}</td>
+            <td class="p-3"><div class="grid justify-items-center"><Sparkline points={courbes.get(c.auteur) ?? []} /></div></td>
             <td class="p-3 font-semibold">{c.videos ? vitesseTexte({ vitesse: c.vitesse, approx: false }) : '—'}</td>
             <td class="p-3">{nombre(c.mediane)}</td>
             <td class="p-3 text-left">

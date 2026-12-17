@@ -30,7 +30,14 @@ export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
 export type Espace = { libre: number; originaux: number; cache: number };
 export interface Pont {
-  radar: { lire(fichier?: string): Promise<import('../radar.ts').Radar | null>; oublier(): Promise<void> };
+  radar: {
+    lire(fichier?: string): Promise<import('../radar.ts').Radar | null>;
+    oublier(): Promise<void>;
+    /** Points [relevé, vues] gardés sur cet ordinateur, par vidéo. 300 vidéos au plus. */
+    historique(ids: string[]): Promise<import('../radar.ts').Series>;
+    suivies(): Promise<string[]>;
+    suivre(video: string, oui: boolean): Promise<void>;
+  };
   projets: Projets;
   transcription?: Transcription;
   travaux?: Travaux;

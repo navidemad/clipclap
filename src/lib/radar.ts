@@ -98,14 +98,16 @@ export function mediane(valeurs: number[]) {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
-function signaux(x: Mesure, autres: number[]): Omit<Ligne, 'score' | 'raisons'> {
+function signaux(x: Mesure, autres: number[], points: Point[] = []): Omit<Ligne, 'score' | 'raisons'> {
   const heures = heuresEntre(x.publication, x.releve);
   const vitesse = progression(x).taux;
   // Avant un quart d'heure, une moyenne depuis la publication ne veut rien dire.
   const moyenne = heures >= 0.25 ? x.vues / heures : null;
   const ageAvant = x.depuis ? heuresEntre(x.publication, x.depuis) : 0;
   const avant = x.avant !== undefined && ageAvant >= 0.25 ? x.avant / ageAvant : null;
-  const elan = vitesse !== null && avant ? vitesse / avant : null;
+  // Avec l'historique, l'élan compare les deux dernières vitesses ; sinon, la vitesse à la moyenne précédente.
+  const serie = vitesse === null ? null : elanSerie(points);
+  const elan = serie ?? (vitesse !== null && avant ? vitesse / avant : null);
   const delta = x.avant === undefined ? null : x.vues - x.avant;
   const tendance: Tendance =
     delta === null
@@ -159,13 +161,14 @@ const POIDS = [
 ] as const;
 
 /** Signaux, score expliqué et raisons du rang, pour chaque vidéo du relevé. */
-export function analyser(rows: Mesure[]): Ligne[] {
+export function analyser(rows: Mesure[], series: Series = {}): Ligne[] {
   const parAuteur = new Map<string, Mesure[]>();
   for (const x of rows) parAuteur.set(x.auteur, [...(parAuteur.get(x.auteur) ?? []), x]);
   const lignes = rows.map((x) =>
     signaux(
       x,
       (parAuteur.get(x.auteur) ?? []).filter((o) => o !== x).map((o) => o.vues),
+      series[x.video],
     ),
   );
   // Un score n'a de sens que sur un corpus assez large : sinon, tri brut sans score.
@@ -285,3 +288,60 @@ export const pourcent = (n: number | null, unite: '%' | '‰') =>
   n === null ? '—' : `${n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 })} ${unite}`;
 export const lienVideo = (l: Pick<Mesure, 'auteur' | 'video'>) => `https://www.tiktok.com/@${l.auteur}/video/${l.video}`;
 export const idVideo = (url: string) => /tiktok\.com\/@[^/]+\/video\/(\d{15,22})/.exec(url)?.[1];
+
+/* ---------- Historique local : courbes et élan sur plusieurs relevés ---------- */
+
+export type Point = [releve: number, vues: number];
+export type Series = Record<string, Point[]>;
+
+/** Vues par heure entre deux points successifs. Une baisse de compteur coupe la série (R05). */
+export function vitesses(points: Point[]) {
+  const sortie: number[] = [];
+  for (let i = 1; i < points.length; i++) {
+    const [t0, v0] = points[i - 1];
+    const [t1, v1] = points[i];
+    if (v1 < v0) {
+      sortie.length = 0;
+      continue;
+    }
+    if (t1 > t0) sortie.push(((v1 - v0) * 3600000) / (t1 - t0));
+  }
+  return sortie;
+}
+
+/** Dernière vitesse rapportée à la précédente, quand l'historique en connaît deux. */
+export function elanSerie(points: Point[]) {
+  const v = vitesses(points);
+  return v.length >= 2 && v[v.length - 2] > 0 ? v[v.length - 1] / v[v.length - 2] : null;
+}
+
+/** Tracé d'une courbe dans un cadre, du plus ancien relevé au plus récent. Vide sous deux points. */
+export function courbe(points: Point[], largeur: number, hauteur: number, marge = 2) {
+  if (points.length < 2) return '';
+  const t0 = points[0][0];
+  const dt = points[points.length - 1][0] - t0 || 1;
+  const vs = points.map((p) => p[1]);
+  const min = Math.min(...vs);
+  const dv = Math.max(...vs) - min || 1;
+  return points
+    .map(([t, v]) => {
+      const x = marge + ((t - t0) / dt) * (largeur - 2 * marge);
+      const y = hauteur - marge - ((v - min) / dv) * (hauteur - 2 * marge);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
+}
+
+/** Vues gagnées par les vidéos d'une chaîne, cumulées de relevé en relevé. Une vidéo qui arrive n'ajoute que ses gains. */
+export function serieChaine(series: Point[][]): Point[] {
+  const gains = new Map<number, number>();
+  for (const s of series)
+    for (let i = 1; i < s.length; i++) gains.set(s[i][0], (gains.get(s[i][0]) ?? 0) + Math.max(0, s[i][1] - s[i - 1][1]));
+  let total = 0;
+  return [...gains]
+    .sort((a, b) => a[0] - b[0])
+    .map(([t, g]): Point => {
+      total += g;
+      return [t, total];
+    });
+}

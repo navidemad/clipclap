@@ -6,12 +6,16 @@ import {
   analyser,
   centiles,
   chaines,
+  courbe,
+  elanSerie,
   filtrer,
   idVideo,
   progression,
   repartir,
+  serieChaine,
   trier,
   verifierRadar,
+  vitesses,
   vitesseTexte,
 } from '../src/lib/radar.ts';
 
@@ -168,4 +172,66 @@ test('seul un relevé valide remplace l’accès chiffré, sans redirection ni j
   expect(stockage.ecrire).toHaveBeenCalledWith({ accesRadar: Buffer.from('chiffré').toString('base64') });
   expect(await lireRadar({ ...stockage, lire: () => ({ accesRadar: 'AAAA' }) }, coffre)).toEqual(radar);
   expect(get).toHaveBeenCalledWith(lien, { redirect: 'error', signal: expect.anything() });
+});
+
+const h = (n) => n * 3600000;
+test('avec l’historique, l’élan compare les deux dernières vitesses plutôt que la moyenne depuis la publication', () => {
+  // 1 000 vues/h puis 3 000 vues/h : elle accélère, même si sa moyenne depuis la publication est élevée.
+  const points = [
+    [h(0), 1000],
+    [h(4), 5000],
+    [h(8), 17000],
+  ];
+  expect(vitesses(points)).toEqual([1000, 3000]);
+  expect(elanSerie(points)).toBe(3);
+  // Lancée très fort (3 000 vues/h de moyenne en 5 h), elle semble ralentir à 500 vues/h…
+  const x = video(1, 'aa', { age: 9, vues: 17000, avant: 15000 });
+  expect(analyser([x])[0].tendance).toBe('ralentit');
+  // … mais l’historique montre qu’elle repart : 400 puis 500 vues/h.
+  const reprise = [
+    [h(0), 13400],
+    [h(4), 15000],
+    [h(8), 17000],
+  ];
+  expect(analyser([x], { [x.video]: reprise })[0].tendance).toBe('accelere');
+  // Un seul intervalle connu : retour à la comparaison avec la moyenne précédente.
+  expect(elanSerie(points.slice(1))).toBeNull();
+});
+
+test('une baisse de compteur coupe la série : on ne calcule pas une vitesse à travers une correction', () => {
+  expect(
+    vitesses([
+      [h(0), 100],
+      [h(1), 500],
+      [h(2), 300],
+      [h(3), 600],
+    ]),
+  ).toEqual([300]);
+});
+
+test('la courbe occupe tout le cadre, du premier au dernier relevé, et reste vide sous deux points', () => {
+  expect(courbe([[h(0), 5]], 100, 20)).toBe('');
+  expect(
+    courbe(
+      [
+        [h(0), 10],
+        [h(2), 30],
+      ],
+      100,
+      20,
+    ),
+  ).toBe('2.0,18.0 98.0,2.0');
+});
+
+test('une chaîne ne gagne que les vues réellement gagnées, pas celles d’une vidéo qui apparaît', () => {
+  const ancienne = [
+    [h(0), 1000],
+    [h(4), 1500],
+    [h(8), 1700],
+  ];
+  const nouvelle = [[h(8), 900000]];
+  expect(serieChaine([ancienne, nouvelle])).toEqual([
+    [h(4), 500],
+    [h(8), 700],
+  ]);
 });

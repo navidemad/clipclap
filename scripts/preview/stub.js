@@ -60,11 +60,39 @@ function radarDemo() {
   return { date: date.toISOString(), profiles, rows };
 }
 
+// Six relevés fictifs par vidéo, à partir de son point actuel, pour dessiner les courbes.
+const suivies = new Set();
+function historiqueDemo(ids) {
+  const { rows } = radarDemo();
+  const series = {};
+  for (const x of rows.filter((r) => ids.includes(r.video))) {
+    const fin = Date.parse(x.releve);
+    const debut = x.avant ?? x.vues;
+    // Une vidéo sur deux accélère (gains plus faibles avant), l'autre retombe après son départ.
+    const gain = x.vues - debut;
+    const f = Number(x.video.slice(-1)) % 2 ? 0.6 : 1.4;
+    let v = x.vues;
+    const points = [[fin, v]];
+    for (let k = 1; k < 6; k++) {
+      v = Math.max(0, Math.round(v - gain * f ** (k - 1)));
+      points.unshift([fin - k * 4 * 3600000, v]);
+    }
+    series[x.video] = points;
+  }
+  return series;
+}
+
 // Les réglages de l'aperçu restent en mémoire, sans accès au bureau.
 (() => {
   const store = {};
   window.studio = {
-    radar: { lire: async () => radarDemo(), oublier: async () => {} },
+    radar: {
+      lire: async () => radarDemo(),
+      oublier: async () => {},
+      historique: async (ids) => historiqueDemo(ids),
+      suivies: async () => [...suivies],
+      suivre: async (video, oui) => (oui ? suivies.add(video) : suivies.delete(video)),
+    },
     stockage: {
       lire: async (k) => {
         const o = {};

@@ -5,16 +5,23 @@ import { radar } from '@/lib/radarEtat.svelte';
 import { hint, sectionHead, segment, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
+import Sparkline from './Sparkline.svelte';
+import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
 // Le classement complet : ce qui bouge en premier, le reste replié pour ne pas noyer les choix.
 let {
+  titre = 'Classement',
+  filtres = true,
   lignes,
   adaptees,
   occupe,
   onadapter,
   onouvrir,
 }: {
+  titre?: string;
+  /** Période et vidéos adaptées : sans objet pour les vidéos suivies, toujours montrées. */
+  filtres?: boolean;
   lignes: Ligne[];
   adaptees: ReadonlyMap<string, string>;
   occupe: boolean;
@@ -25,26 +32,29 @@ const COLONNES: [Tri | null, string][] = [
   [null, 'Vidéo sur TikTok'],
   ['recentes', 'Âge'],
   ['vues', 'Vues'],
+  [null, 'Courbe'],
   ['vitesse', 'Vitesse'],
   [null, 'J’aime'],
   ['partage', 'Partages'],
   ['ecart', 'vs chaîne'],
 ];
 let tout = $state(false);
-const parts = $derived(repartir(trier(lignes, radar.tri)));
+const parts = $derived(filtres ? repartir(trier(lignes, radar.tri)) : { vives: trier(lignes, radar.tri), repliees: [] });
 const montrees = $derived(tout ? [...parts.vives, ...parts.repliees] : parts.vives);
 const f = $derived(radar.filtres);
 </script>
 
 <section aria-labelledby="radarClassement" class="grid gap-3">
   <div class={sectionHead}>
-    <h2 id="radarClassement" class="mr-auto text-lg font-semibold">Classement</h2>
+    <h2 id="radarClassement" class="mr-auto text-lg font-semibold">{titre}</h2>
+    {#if filtres}
     <div class={segmentGroup} role="group" aria-label="Publiée depuis">
       {#each PERIODES as [p, nom] (p)}
         <button type="button" class={segment} aria-pressed={f.periode === p} onclick={() => (radar.filtres.periode = p)}>{nom}</button>
       {/each}
     </div>
     <Switch label="Masquer les déjà adaptées" bind:checked={radar.filtres.masquerAdaptees} />
+    {/if}
   </div>
   {#if montrees.length}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier du tableau) -->
@@ -72,16 +82,20 @@ const f = $derived(radar.filtres);
               </th>
               <td class="p-3">{ageTexte(l.heures)}</td>
               <td class="p-3">{vuesTexte(l.vues)}</td>
+              <td class="p-3"><div class="grid justify-items-center"><Sparkline points={radar.series[l.video] ?? []} /></div></td>
               <td class="p-3"><div class="grid justify-items-end gap-1"><strong class="text-sm">{vitesseTexte(l)}</strong><TendanceBadge tendance={l.tendance} /></div></td>
               <td class="p-3">{pourcent(l.jaime, '%')}</td>
               <td class="p-3">{pourcent(l.partage, '‰')}</td>
               <td class="p-3">{l.ecart === null ? '—' : `×${l.ecart.toLocaleString('fr-FR', { maximumFractionDigits: l.ecart < 10 ? 1 : 0 })}`}</td>
               <td class="p-3">
+                <div class="flex items-center justify-end gap-1">
+                <Suivre video={l.video} />
                 {#if projet}
                   <Button size="sm" variant="ghost" onclick={() => onouvrir(projet)}>✓ Ouvrir le projet</Button>
                 {:else}
                   <Button size="sm" disabled={occupe} title={occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => onadapter(lienVideo(l))}>Adapter</Button>
                 {/if}
+                </div>
               </td>
             </tr>
           {/each}
@@ -89,12 +103,12 @@ const f = $derived(radar.filtres);
       </table>
     </div>
   {:else}
-    <p>Aucune vidéo ne correspond. Élargis la période, change de langue ou efface la recherche.</p>
+    <p>{filtres ? 'Aucune vidéo ne correspond. Élargis la période, change de langue ou efface la recherche.' : 'Aucune vidéo suivie dans ce relevé. Utilise « Suivre » sur une vidéo pour la retrouver ici.'}</p>
   {/if}
   {#if parts.repliees.length}
     <Button size="sm" align="start" class="justify-self-start" onclick={() => (tout = !tout)}>
       {tout ? 'Masquer les vidéos à l’arrêt' : `Voir les ${parts.repliees.length} vidéos à l’arrêt ou sans second relevé`}
     </Button>
   {/if}
-  <p class={hint}>Vitesse : vues gagnées entre les deux derniers relevés, par heure. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse n’est qu’un ordre de grandeur. vs chaîne : vues divisées par la médiane des autres vidéos de la chaîne.</p>
+  <p class={hint}>Vitesse : vues gagnées entre les deux derniers relevés, par heure. Courbe et tendance profitent des relevés gardés sur cet ordinateur pendant 30 jours. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse n’est qu’un ordre de grandeur. vs chaîne : vues divisées par la médiane des autres vidéos de la chaîne.</p>
 </section>

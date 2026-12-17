@@ -4,6 +4,8 @@ import { ageTexte, type Ligne, lienVideo, pourcent, vitesseTexte, vuesTexte } fr
 import { radar } from '@/lib/radarEtat.svelte';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
+import Sparkline from './Sparkline.svelte';
+import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
 // Trois choix argumentés : le créateur doit pouvoir décider en moins d'une minute (docs/architecture/radar/06-consultation.md).
@@ -25,6 +27,7 @@ const langue = (a: string) => radar.data?.profiles[a] ?? '';
             <p class="text-xl font-semibold tabular-nums">{vitesseTexte(l)}</p>
             <TendanceBadge tendance={l.tendance} />
           </div>
+          {#if (radar.series[l.video]?.length ?? 0) >= 2}<Sparkline points={radar.series[l.video]} largeur={240} hauteur={36} />{/if}
           {#if l.raisons.length}
             <ul class="flex flex-wrap gap-1.5" aria-label="Pourquoi elle ressort">
               {#each l.raisons as r (r)}<li class="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-link">{r}</li>{/each}
@@ -34,6 +37,7 @@ const langue = (a: string) => radar.data?.profiles[a] ?? '';
           <div class="mt-1 flex flex-wrap items-center gap-2">
             <Button variant="primary" size="sm" disabled={occupe} title={occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => onadapter(lienVideo(l))}>Adapter cette vidéo</Button>
             <a class="inline-flex items-center gap-1.5 text-xs text-link hover:underline" target="_blank" rel="noopener noreferrer" href={lienVideo(l)}>Voir sur TikTok<ExternalLink size={14} aria-hidden="true" /></a>
+            <Suivre video={l.video} />
           </div>
         </article>
       {/each}

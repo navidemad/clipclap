@@ -12,7 +12,7 @@ import RadarUne from './RadarUne.svelte';
 
 // L'écran du Radar : choisir vite une vidéo à adapter, puis la lancer sans recopier son lien.
 let { onadapter, onouvrir }: { onadapter: (url: string) => void; onouvrir: (key: string) => void } = $props();
-let onglet = $state<'videos' | 'chaines'>('videos');
+let onglet = $state<'videos' | 'suivies' | 'chaines'>('videos');
 // Vidéo TikTok déjà reprise dans un projet → clé du projet à rouvrir.
 // Le film l'emporte sur le brouillon dont il est issu.
 const adaptees = $derived.by(() => {
@@ -23,6 +23,14 @@ const adaptees = $derived.by(() => {
 const ids = $derived(new Set(adaptees.keys()));
 const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids) : []);
 const une = $derived(aLaUne(visibles, ids));
+// Une vidéo suivie reste visible quelle que soit sa date ou son adaptation.
+const suivies = $derived(
+  radar.data
+    ? filtrer(radar.lignes, radar.data, { ...radar.filtres, periode: 'tout', masquerAdaptees: false }, ids).filter((l) =>
+        radar.suivies.has(l.video),
+      )
+    : [],
+);
 const listeChaines = $derived(radar.data ? chaines(radar.lignes, radar.data) : []);
 const meilleure = $derived(
   radar.lignes.reduce<(typeof radar.lignes)[number] | null>((m, l) => ((l.vitesse ?? -1) > (m?.vitesse ?? -1) ? l : m), null),
@@ -68,6 +76,7 @@ $effect(() => {
     <div class="flex flex-wrap items-center gap-3">
       <div class={segmentGroup} role="group" aria-label="Affichage du Radar">
         <button type="button" class={segment} aria-pressed={onglet === 'videos'} onclick={() => (onglet = 'videos')}>Vidéos ({visibles.length})</button>
+        <button type="button" class={segment} aria-pressed={onglet === 'suivies'} onclick={() => (onglet = 'suivies')}>Suivies ({suivies.length})</button>
         <button type="button" class={segment} aria-pressed={onglet === 'chaines'} onclick={() => (onglet = 'chaines')}>Chaînes ({listeChaines.length})</button>
       </div>
       <input type="search" class="{fieldInline} w-60" placeholder="Chercher une chaîne" aria-label="Chercher une chaîne" bind:value={radar.filtres.recherche} />
@@ -80,6 +89,8 @@ $effect(() => {
     {#if onglet === 'videos'}
       <RadarUne choix={une} occupe={draft.busy} {onadapter} />
       <RadarClassement lignes={visibles} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+    {:else if onglet === 'suivies'}
+      <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
     {:else}
       <RadarChaines liste={listeChaines} />
     {/if}

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { type UtilityProcess, utilityProcess } from 'electron';
 import type { Operation } from './commandes.ts';
 import type { Commande, Travail } from './file.ts';
+import type { OperationVeille } from './veille.ts';
 
 type Reponse = { numero: number; valeur?: unknown; erreur?: string } | { travail: Travail } | { annuler: string } | { pret: true };
 type Rappel = (valeur?: unknown, erreur?: string) => void;
@@ -63,7 +64,10 @@ export class Moteur {
   projets(operation: Operation) {
     return this.envoyer({ operation });
   }
-  private envoyer(message: { operation: Operation } | { action: Commande }): Promise<unknown> {
+  veille(veille: OperationVeille) {
+    return this.envoyer({ veille });
+  }
+  private envoyer(message: { operation: Operation } | { veille: OperationVeille } | { action: Commande }): Promise<unknown> {
     return new Promise((ok, non) => {
       if (this.arret || !this.processus) return non(new Error('Moteur indisponible. Redémarre le Studio.'));
       const numero = ++this.numero;
