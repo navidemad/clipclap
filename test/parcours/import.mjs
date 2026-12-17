@@ -879,6 +879,15 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await seedImages(page);
   const validate = page.getByText('Valider ces 4 images', { exact: true });
   await validate.waitFor();
+  await page.getByText('Voir le storyboard').click();
+  const board = page.getByRole('dialog', { name: 'Storyboard' });
+  await board.getByText('Plan suivant').click();
+  assert.match(await board.innerText(), /Je n.ai rien vu/);
+  assert.equal(await board.getByRole('slider').inputValue(), '6');
+  await board.getByText('Lire', { exact: true }).click();
+  await page.waitForFunction(() => Number(document.querySelector('dialog[open] input[type=range]')?.value) > 6);
+  await page.keyboard.press('Escape');
+  await validate.waitFor();
   assert.match(await page.locator('li[aria-current=step]').innerText(), /Validation/);
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
