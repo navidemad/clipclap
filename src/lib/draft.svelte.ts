@@ -21,6 +21,8 @@ import { elapsed } from './text';
 import { pickCaptions, readTikTok } from './tiktok';
 import { errText, sleep } from './util';
 
+import { lireVariantes, type Variantes, variantesPrompt } from './variantes';
+
 export interface Turn {
   who: 'me' | Writer;
   text: string;
@@ -690,6 +692,24 @@ class DraftStore {
         `Je choisis le concept ${n} de la dernière liste (« ${choice.title} »). Développe seulement cette adaptation avec personnages, décors, hook, déroulé scène par scène, durées et fin. Attends ma validation avant le package.`,
       );
     });
+  }
+  async variantes() {
+    const last = this.d.turns.at(-1);
+    if (this.d.phase !== 'chat' || !last || last.who === 'me') return;
+    let options: Variantes | undefined;
+    await this.job('ChatGPT cherche trois accroches et trois fins…', async () => {
+      const { agent, writing } = writingTask('changeWriter');
+      this.writingRequest = new AbortController();
+      const { data, cut } = await acp(
+        agent,
+        { writing, text: variantesPrompt(last.text), images: [] },
+        { signal: this.writingRequest.signal },
+      );
+      this.checkStop();
+      options = cut ? undefined : lireVariantes(data);
+      if (!options) throw new Error('Choix incomplets. Redemande des accroches et des fins.');
+    });
+    return options;
   }
   async askChange(t: string) {
     if (this.d.phase === 'concepts') return false;
