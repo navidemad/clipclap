@@ -86,7 +86,8 @@ const transcriptSource = $derived(D.tsource || (D.transcript ? 'Collée à la ma
 const writingStatus = $derived(draft.asr ? '' : draft.status);
 const portuguese = $derived(/\b(?:por|pt)(?:-|\b)/i.test(transcriptSource));
 // L’en-tête d’étape porte la seule action principale : choisir les personnages, demander, puis valider.
-const asking = $derived(!chat && !draft.live && (choosing || !besideVideo));
+// Sans vidéo, la demande reste au bout du formulaire : au clavier, elle suit la transcription et les réglages.
+const asking = $derived(!chat && !draft.live && choosing);
 const validating = $derived(chat && !draft.live?.package && D.phase !== 'concepts');
 const head = $derived(
   createHead(selected, {
