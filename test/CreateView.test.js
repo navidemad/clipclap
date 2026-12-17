@@ -248,7 +248,10 @@ test('un portrait et les réglages cochés suivent la copie sans effacer la cons
   try {
     await click('Verre');
     await click('Gros retournement final');
+    await click('Version courte · 18 s');
+    expect(draft.d.options).toContain('courte');
     await click('Version longue · 90 à 110 s');
+    expect(draft.d.options).not.toContain('courte');
     await click('Copier le message pour ChatGPT');
     const text = copy.mock.calls[0][0];
     expect(text).toContain('verre soufflé');
@@ -256,7 +259,7 @@ test('un portrait et les réglages cochés suivent la copie sans effacer la cons
     expect(text).toContain('90 à 110 secondes');
     expect(text).not.toContain('même cliffhanger');
     expect(text).toContain('Au café');
-    expect(save).toHaveBeenCalledTimes(3);
+    expect(save).toHaveBeenCalledTimes(4);
     await click('Tout décocher');
     expect(draft.firstMessage()).toContain('même cliffhanger');
     expect(draft.firstMessage()).not.toContain('révélation finale');
@@ -339,7 +342,7 @@ test('avant envoi le résumé rappelle la durée choisie et la présence d’une
     draft.d.changes = 'Au café';
     await tick();
     expect(link.textContent).toContain('90 à 110 s');
-    expect(link.textContent).toContain('Au café');
+    expect(link.nextElementSibling.textContent).toContain('Au café');
     expect(target.querySelector('#adaptOptions')).toBeTruthy();
   } finally {
     await unmount(app);

@@ -32,6 +32,15 @@ async function startText() {
 let changingSource = $state(false);
 
 let choicesOpen = $state(false);
+$effect(() => {
+  if (
+    besideVideo &&
+    !dis &&
+    !choosing &&
+    (document.activeElement === document.body || document.activeElement?.getAttribute('aria-label') === 'Nouveau projet')
+  )
+    document.getElementById('sourcePanel')?.focus({ preventScroll: true });
+});
 export function reached() {
   return draft.live?.package || D.phase === 'import' ? 3 : chat || draft.live ? 2 : draft.canAsk() || draft.videoUrl ? 1 : 0;
 }
@@ -111,7 +120,9 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     </div>
 
     <div class="grid min-w-0 grid-cols-1 gap-3" hidden={choosing}>
-      {#if chat}
+      {#if draft.live && !chat}
+        <section class="{card} grid gap-2"><h2 class="font-semibold">Création de ton adaptation</h2><WritingProgress live={draft.live} label={draft.status} onstop={()=>draft.abort()}/></section>
+      {:else if chat}
         <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
         <Proposal {writer} {writingStatus} {ondone} />
         <EditSection title="Transcription" summary={D.transcript || 'Pas de transcription'}>{@render said()}</EditSection>
@@ -130,19 +141,13 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       <AdaptChoices {chat} {writer} {writingStatus} besideVideo {choosing} onnavigate={goToStep} />
     {/if}
   </div>
-  {#if chat}
+  {#if chat && !draft.live?.package}
     <EditSection bind:open={choicesOpen} title="Ton adaptation" summary={draft.characterType+(D.changes ? '. '+D.changes : '')}>{@render adapt()}</EditSection>
-  {:else if !besideVideo}
+  {:else if !besideVideo && !chat && !draft.live}
     <section class="{card} grid gap-3.5">
       <h2 class="text-lg font-semibold">Ton adaptation</h2>
-      {#if draft.live}
-        <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
-      {:else}
-        {@render adapt()}
-        {#if writingStatus}
-          <Notice tone="info" title={writingStatus} />
-        {/if}
-      {/if}
+      {@render adapt()}
+      {#if writingStatus}<Notice tone="info" title={writingStatus} />{/if}
     </section>
   {/if}
 </div>
