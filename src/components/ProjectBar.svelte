@@ -104,6 +104,7 @@ async function edit(project: Project, action: 'rename' | 'delete' | 'variant') {
   name = deleting && number ? `${project.title} · ${number}` : project.title;
   error = '';
   await tick();
+  document.getElementById(panelId + '-trigger')?.focus();
   dialog?.showModal();
   dialog?.querySelector('input')?.select();
 }
@@ -123,7 +124,7 @@ async function submit(e: SubmitEvent) {
 
 <div class="flex shrink-0 items-center gap-3">
     <Brand size={30} />
-    <Button size="sm" popovertarget={panelId} onclick={e=>place(e.currentTarget)}>
+    <Button size="sm" id={panelId+"-trigger"} popovertarget={panelId} onclick={e=>place(e.currentTarget)}>
       Projets <ChevronDown size={16} aria-hidden="true"/>
     </Button>
     <div use:tooltip={draft.busy ? 'Attends la fin de la tâche en cours.' : 'Nouveau projet ou import d’un scénario'}>

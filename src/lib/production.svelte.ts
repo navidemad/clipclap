@@ -82,6 +82,7 @@ export interface JobState {
 interface PkgState {
   copyMissing?: boolean;
   mix?: Mix;
+  musicTitle?: string;
   takes?: string[];
   thumbnail?: Thumbnail;
   stale?: Record<string, boolean>;
@@ -1194,12 +1195,14 @@ class Production {
       }
       const next = $state.snapshot(this.state);
       next.mix = mix;
+      if (!mix.music) delete next.musicTitle;
+      else if (file instanceof File) next.musicTitle = file.name;
       delete next.exported;
       delete next.exportFolder;
       delete next.script;
       await commit([...writes, ['state', this.pkg.id, next]], 'save', mix.music ? [] : [this.full('music')]);
       this.state = next;
-      toast('Réglages enregistrés. Prépare le montage pour les appliquer.');
+      toast('Réglages enregistrés. Ils seront appliqués au prochain MP4.');
       return true;
     });
   }
@@ -1328,7 +1331,8 @@ class Production {
           if (!file) throw new Error('Prise manquante. Vérifie l’historique du film.');
           files.set(key, file);
         }
-        const name = `film-${Date.now()}.studio`;
+        const date = new Date().toISOString().replaceAll(':', '-');
+        const name = 'Film - ' + safe(this.pkg.title).slice(0, 40) + ' - ' + date + '.studio';
         await this.writeOut(name, packFilm({ html: stored.html, files }), target);
         toast(`Sauvegarde créée dans le dossier du film · ${name}`);
       } finally {

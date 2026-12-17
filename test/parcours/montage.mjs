@@ -95,7 +95,7 @@ async function exportFilm(dir, music = false) {
       const editor = page.getByRole('dialog', { name: 'Musique et sous-titres' });
       await editor.locator('input[type=file]').setInputFiles(join(dir, 'court.wav'));
       await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
-      assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), 'Ma robe ?! Qui a fait ça ?');
+      assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), "C'était toi. Depuis le début.");
       const size = editor.getByRole('combobox', { name: 'Taille' });
       await size.focus();
       await page.keyboard.press('Tab');
@@ -109,7 +109,11 @@ async function exportFilm(dir, music = false) {
     }
     await action.click();
     assert.equal((await action.innerText()).trim(), 'Créer le MP4');
-    await page.getByText('Préparer le montage', { exact: true }).click();
+    const recap = page.getByRole('region', { name: 'Bilan du montage' });
+    assert.match(await recap.innerText(), /Temps enregistrés · 1\/3/);
+    if (music) assert.match(await recap.innerText(), /court.wav · 15 %/);
+    await page.getByText('Montage manuel · SRT et scripts').click();
+    await page.getByText('Exporter les fichiers pour un montage manuel', { exact: true }).click();
     await page.getByText('Montage manuel avec FFmpeg', { exact: true }).click();
     await page.locator('#tMontage').waitFor();
     // Intercepter uniquement l'affichage dans le Finder. Le registre et sa validation sont réels.

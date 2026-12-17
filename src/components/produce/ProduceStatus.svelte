@@ -17,7 +17,6 @@ import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
 import Lot from './Lot.svelte';
 
-// Barre d'état de Produire : où en est le film, et la seule action principale de l'écran.
 let {
   children,
   gallery = false,
@@ -76,7 +75,7 @@ const next = $derived.by(() => {
   const film = rendu?.film;
   if (d3 && film && !rendu?.erreur) return { label: 'Regarder le film', run: () => onview('/films/' + film.jeton, true), n: 0 };
   if (d3 && montage) return { label: film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
-  if (d3) return { label: 'Préparer le montage', run: () => production.exportMontage(), n: 0 };
+  if (d3) return { label: 'Exporter les fichiers pour un montage manuel', run: () => production.exportMontage(), n: 0 };
   if (has1 && !d1) return { label: 'Générer les planches', run: () => production.runStep(1), n: 1 };
   if (!d2) return { label: imageBatchLabel(J, production.ready), run: () => production.runStep(2), n: 2 };
   if (needsApproval && gallery) {
@@ -97,6 +96,7 @@ const next = $derived.by(() => {
 });
 // Le moteur reprend uniquement les fichiers manquants de l’étape lancée.
 const batch = $derived(next.n && !(next.n === 2 && d2) ? J.filter((j) => production.steps[next.n].f(j) && !production.ready[j.out]) : []);
+const confirmBatch = $derived(batch.length >= 3 || (next.n === 3 && batch.length > 0));
 const retries = $derived(batch.filter((j) => production.st(j).st === 'err'));
 let approval = $state<GenerationDialog>();
 const jobOf = (id: string) => J.find((j) => j.id === id);
@@ -202,12 +202,12 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if next.n && !needsApproval && !problems.length}
         <div class="w-full"><AccountGuide site={next.n===3?'grok':'gpt'} target="nextStep" /></div>
       {/if}
-      <Button id="nextStep" variant="primary" aria-haspopup={(batch.length>=3 || (next.n===3 && batch.length>0)) || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>(batch.length>=3 || (next.n===3 && batch.length>0))?approval?.open():next.run()}>{next.label}</Button>
+      <Button id="nextStep" variant="primary" aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>confirmBatch?approval?.open():next.run()}>{next.label}</Button>
       {#if batch.length}
         <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · Durée variable selon le service.
           {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
         </p>
-        {#if (batch.length>=3 || (next.n===3 && batch.length>0))}
+        {#if confirmBatch}
           {#key batch.map(j=>j.id).join(',')}
             <GenerationDialog bind:this={approval} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
           {/key}
@@ -232,9 +232,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <span class="grow"></span>
       {#if d3 && montage && !onmontage}
         {#if rendu?.film && !rendu.erreur}<Button onclick={()=>production.creerFilm()}>Recréer le MP4</Button>{/if}
-        <!-- Le montage assemble les vidéos : sans elles, l'export ne sert à rien -->
-        <Button variant="ghost" onclick={() => production.exportMontage()}
-          >Préparer le montage</Button>
+        <details class="text-sm">
+          <summary class="cursor-pointer text-link">Montage manuel · SRT et scripts</summary>
+          <Button variant="ghost" size="sm" onclick={() => production.exportMontage()}>Exporter les fichiers pour un montage manuel</Button>
+        </details>
       {/if}
     {/if}
   </div>
