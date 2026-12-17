@@ -526,3 +526,17 @@ export function parseConcepts(text: string) {
   );
   return choices.length === 3 && choices.every((c, i) => c.n === i + 1 && c.title) ? choices : [];
 }
+// Les anciens scénarios sans rythme conservent leurs seuils historiques.
+export function rythmeParle(vid: string, nombre: number) {
+  const lignes = vid.match(/^\s*RYTHME\s*:[^\n]*/gim);
+  const ancien = vid.match(/^Interprétation\s*:.*?débit\s+(posé|naturel|vif)(?=\s|[.,]|$)/im)?.[1];
+  if (!lignes && !ancien) return;
+  const match = lignes?.[0]
+    .trim()
+    .match(/^RYTHME\s*:\s*([^|]+)\|\s*geste\s+(\d+(?:[.,]\d+)?)\s*s\s*\|\s*silence\s+(\d+(?:[.,]\d+)?)\s*s$/i);
+  if (lignes && (lignes.length !== 1 || !match)) return null;
+  const secondes = (s = '0') => Number(s.replace(',', '.'));
+  const debits = (match?.[1] ?? ancien ?? '').split(',').map((d) => d.toLowerCase().trim());
+  if ((debits.length !== 1 && debits.length !== nombre) || debits.some((d) => !['posé', 'naturel', 'vif'].includes(d))) return null;
+  return { debits, reserve: secondes(match?.[2]) + secondes(match?.[3]) };
+}

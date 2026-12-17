@@ -52,6 +52,7 @@ Lina attend face au banc du jury.
 ### Version normale : 6 s
 ```
 RÉALISATION : ÉMOTION PARLÉE
+RYTHME : posé | geste 2 s | silence 3 s
 Plan fixe. Les épaules retombent avant la réponse.
 RÉPLIQUE 1 — LA PATINEUSE : "Je reste."
 ```
