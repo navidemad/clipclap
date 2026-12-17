@@ -15,6 +15,10 @@ let open = $state(false);
 let times = $derived($state.snapshot(cues).map(({ start, end }) => ({ start: +start.toFixed(3), end: +end.toFixed(3) })));
 let controller = $state<AbortController>();
 let message = $state('');
+let selectedEdge = $state(0);
+function changed() {
+  message = 'Modifications non enregistrées.';
+}
 onDestroy(() => controller?.abort());
 const reason = $derived(
   controller ? 'Attends la fin de l’écoute ou arrête-la.' : production.running ? 'Attends la fin de la production.' : undefined,
@@ -47,17 +51,17 @@ async function save(form: HTMLFormElement) {
     {/if}
     {#if reason}<p id={hint} class="text-fg-muted">{reason}</p>{/if}
     {#if split.length>original.length}
-      <Button size="sm" disabled={!!reason} title={reason} onclick={()=>cues=cues===original?split:original}>{cues!==original?'Annuler la séparation':'Séparer les phrases'}</Button>
+      <Button size="sm" disabled={!!reason} title={reason} onclick={()=>{selectedEdge=0;changed();cues=cues===original?split:original}}>{cues!==original?'Annuler la séparation':'Séparer les phrases'}</Button>
     {/if}
     {#key cues}
-      {#if open && cues.length}<VoiceTrack url={production.urls['video:'+scene.n]} duration={scene.dur} bind:times disabled={!!reason}/>{/if}
+      {#if open && cues.length}<VoiceTrack url={production.urls['video:'+scene.n]} duration={scene.dur} bind:times bind:edge={selectedEdge} onchange={changed} disabled={!!reason}/>{/if}
       <form class="grid gap-3" onsubmit={event=>{event.preventDefault();save(event.currentTarget)}}>
         {#each cues as cue,i (i+cue.text)}
           <fieldset disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} class="grid min-w-0 grid-cols-2 gap-2">
             <legend class="mb-1">{cue.text}</legend>
             {#each ['start','end'] as edge (edge)}
               <label class="{label} min-w-0">{edge==='start'?'Début':'Fin'} (s)
-                <input class="{fieldInline} w-full min-w-0" type="number" required min="0" max={scene.dur} step="any" name={edge+i} value={edge==='start'?times[i].start:times[i].end} oninput={e=>{if(Number.isFinite(e.currentTarget.valueAsNumber)) times=times.map((t,k)=>k===i?{...t,[edge]:e.currentTarget.valueAsNumber}:t)}} />
+                <input class="{fieldInline} w-full min-w-0" type="number" required min="0" max={scene.dur} step="any" name={edge+i} value={edge==='start'?times[i].start:times[i].end} onfocus={()=>selectedEdge=2*i+(edge==='end'?1:0)} oninput={e=>{changed();if(Number.isFinite(e.currentTarget.valueAsNumber)) times=times.map((t,k)=>k===i?{...t,[edge]:e.currentTarget.valueAsNumber}:t)}} />
               </label>
             {/each}
           </fieldset>

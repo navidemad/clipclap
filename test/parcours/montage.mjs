@@ -81,8 +81,12 @@ async function exportFilm(dir, music = false) {
     // Une correction de la dernière scène doit être décalée de la durée réelle des deux premières.
     await page.getByText('Sous-titres · temps estimés').click();
     const handle = page.getByRole('slider', { name: 'Déplacer le repère sélectionné' });
+    await page.locator('#detail input[name="end0"]').focus();
+    assert.equal(await page.getByRole('combobox', { name: 'Repère', exact: true }).inputValue(), '1');
+    await page.locator('#detail input[name="start0"]').focus();
     await handle.press('Home');
     await handle.press('ArrowRight');
+    await page.getByText('Modifications non enregistrées.').waitFor();
     assert.equal(await page.locator('#detail input[name="start0"]').inputValue(), '0.01');
     await page.locator('#detail input[name="start0"]').fill('0.75');
     assert.equal(await page.locator('#detail input[name="start0"]').inputValue(), '0.75');
