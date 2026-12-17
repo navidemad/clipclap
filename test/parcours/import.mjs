@@ -2274,6 +2274,36 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   const fiche = page.getByRole('dialog', { name: '@exemple' });
   await fiche.getByText('Voir les 2 relevés').click();
   await fiche.getByRole('cell', { name: '+90' }).waitFor();
+  // L'analyse lit TikTok en texte seul, puis demande l'avis de ChatGPT, signalé comme tel.
+  await page.evaluate(() => {
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      window.envois.push(q.agent === 'tiktok' ? q : { agent: q.agent });
+      if (q.agent === 'tiktok') reply({ info: { desc: 'La guerra de las frutas', author: 'exemple', duration: 40 }, subs: [] });
+      else {
+        reply({ started: true, stream: true });
+        reply({
+          part: JSON.stringify({
+            resume: 'Une trahison annoncée dès le titre.',
+            leviers: [
+              { titre: 'Conflit immédiat', detail: 'Le titre promet une guerre.' },
+              { titre: 'Série attendue', detail: 'Les abonnés suivent les épisodes.' },
+            ],
+            reprendre: ['Annonce le conflit dans le titre.', 'Découpe en épisodes.'],
+            prudence: 'Sans les sous-titres, le récit reste supposé.',
+          }),
+        });
+      }
+      reply({ done: true });
+    };
+  });
+  await fiche.getByRole('button', { name: 'Analyser avec ChatGPT' }).click();
+  await fiche.getByText('Une trahison annoncée dès le titre.').waitFor();
+  await fiche.getByText(/Analyse rédigée par ChatGPT à partir des chiffres et du texte de la vidéo/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), [
+    { agent: 'tiktok', url: 'https://www.tiktok.com/@exemple/video/7700000000000000001', essai: 0, texte: true },
+    { agent: 'codex-text' },
+  ]);
   await fiche.getByRole('button', { name: 'Fermer' }).click();
   await fiche.waitFor({ state: 'hidden' });
   await classement.getByRole('button', { name: 'Suivre' }).click();

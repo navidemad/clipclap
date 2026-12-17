@@ -39,6 +39,14 @@ export async function readTikTok(url: string, attempt: number, signal?: AbortSig
   return { info: head.info, subs: head.subs ?? [], video };
 }
 
+/** Description et sous-titres seulement, sans télécharger la vidéo : de quoi faire analyser une vidéo du Radar. */
+export async function lireTexteTikTok(url: string, signal?: AbortSignal): Promise<Omit<TikTokRead, 'video'>> {
+  let head: { info?: TikTokInfo; subs?: TikTokTrack[] } = {};
+  await acp('tiktok', { url, essai: 0, texte: true }, { signal, timeout: 60000, info: (message) => (head = message as typeof head) });
+  if (!head.info) throw new Error('Réponse incomplète de TikTok.');
+  return { info: head.info, subs: head.subs ?? [] };
+}
+
 /** Première piste exploitable, le français d'abord. Une piste vide ne masque pas une autre langue. */
 export function pickCaptions(subs: TikTokTrack[]): { lang: string; text: string; cues?: SourceCue[] } | undefined {
   const french = (lang: string) => Number(/^fr/i.test(lang));

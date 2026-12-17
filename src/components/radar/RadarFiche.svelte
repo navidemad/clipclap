@@ -6,6 +6,7 @@ import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
 import GrandeCourbe from './GrandeCourbe.svelte';
+import RadarAnalyse from './RadarAnalyse.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
@@ -86,6 +87,7 @@ function adapter(url: string) {
       {:else}
         <p class={hint}>Un seul relevé gardé sur cet ordinateur : la courbe apparaîtra au prochain passage de la collecte.</p>
       {/if}
+      <RadarAnalyse video={l.video} />
       <div class="flex flex-wrap items-center gap-3">
         {#if projet}
           <Button variant="primary" onclick={() => { dialog?.close(); onouvrir(projet); }}>Ouvrir le projet</Button>

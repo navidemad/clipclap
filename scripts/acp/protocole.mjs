@@ -36,13 +36,22 @@ export function demande(q) {
   return { agent, modeTexte, writing, text: q.text, images, id: q.id, ...(agent === 'grok' && { duration: q.duration }) };
 }
 
-// Lecture d’une source TikTok : un lien et le rang de la version vidéo à essayer, rien d’autre.
+// Lecture d’une source TikTok : un lien, le rang de la version vidéo à essayer, ou le texte seul (analyse du Radar).
 export function demandeTikTok(q) {
   const essai = q.essai ?? 0;
-  if (Object.keys(q).some((k) => !['agent', 'url', 'essai'].includes(k))) throw new Error('Demande inconnue');
-  if (typeof q.url !== 'string' || q.url.length > 2048 || !Number.isInteger(essai) || essai < 0 || essai > 50)
+  const texte = q.texte ?? false;
+  if (Object.keys(q).some((k) => !['agent', 'url', 'essai', 'texte'].includes(k))) throw new Error('Demande inconnue');
+  if (
+    typeof q.url !== 'string' ||
+    q.url.length > 2048 ||
+    !Number.isInteger(essai) ||
+    essai < 0 ||
+    essai > 50 ||
+    typeof texte !== 'boolean' ||
+    (texte && essai)
+  )
     throw new Error('Demande invalide');
-  return { url: q.url, essai };
+  return texte ? { url: q.url, essai, texte } : { url: q.url, essai };
 }
 
 export function trame(message) {
