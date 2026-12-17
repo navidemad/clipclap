@@ -81,3 +81,27 @@ export function audioMap(mix: Mix, seconds: number) {
     '[mix]',
   ];
 }
+
+export const fontChoices = [
+  [9, 'Petit'],
+  [10, 'Standard'],
+  [11, 'Moyen'],
+  [12, 'Grand'],
+  [13, 'Très grand'],
+  [14, 'Maximum'],
+] as const;
+
+export const marginVChoices = [
+  [60, 'Bas'],
+  [70, 'Standard'],
+  [85, 'Relevés'],
+  [100, 'Plus haut'],
+  [120, 'Centre'],
+] as const;
+
+export const outlineChoices = [
+  [0.5, 'Très fin'],
+  [1, 'Fin'],
+  [1.5, 'Normal'],
+  [2, 'Épais'],
+] as const;

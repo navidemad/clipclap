@@ -22,8 +22,14 @@ export async function parcours(page, photo) {
   };
   async function dialogue(action, id, titre, composant) {
     await clic(action);
+    // Le calque du titre apparaît après l'ouverture. Comparer les deux largeurs avec la même image décodée.
+    if (composant === 'ThumbnailEditor') {
+      const preview = page.getByRole('img', { name: 'Aperçu de la miniature' });
+      await preview.waitFor();
+      await preview.evaluate((image) => image.decode());
+    }
     await photo(id, titre, composant, 'dialog[open]');
-    await fermer(id === 'F02' || id === 'F03' ? actions : action);
+    await fermer(id === 'F02' || id === 'F03' ? 'Projets' : action);
   }
   const accueil = () => page.goto('http://127.0.0.1/studio.html');
   await accueil();
@@ -83,6 +89,8 @@ export async function parcours(page, photo) {
   await clic('Projets');
   await clic(/^Le concert/);
   await photo('A02', 'Vidéo et images clés', 'create/SourcePanel', 'main video');
+  await clic('Choisir mes personnages');
+  await photo('A05', 'Personnages et consigne', 'Adaptation', '#adaptOptions');
   await clic('Projets');
   await clic(/^Trois idées/);
   await photo('A03', 'Choix du concept', 'create/Proposal', '#turns');
@@ -179,6 +187,11 @@ export async function parcours(page, photo) {
     const rect = await action.boundingBox();
     assert.ok(rect.y >= 0 && rect.y + rect.height <= 1000);
   }
+  await clic('Passer à l’export');
+  await photo('M07', 'Bilan avant le rendu', 'FilmSummary', '[aria-label="Export du film"]');
+  await clic('Retour au montage');
+  await clic(/terminée 7 Validation/);
+  await photo('P13', 'Galerie de validation', 'ImageGallery', '[aria-label="Images du film"]');
   await clic(/terminée 8 Vidéos/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await clic(/^Voir les prises/);
@@ -265,6 +278,7 @@ export async function parcours(page, photo) {
   await page.locator('#importText').fill(filmLong(fixture('conforme')));
   await clic('Analyser le texte');
   await clic('Importer ce scénario');
+  await clic('Voir tout le film');
   await page.locator('[aria-label="Scènes"] button').nth(11).waitFor();
   await page.evaluate(async () => {
     const id = await new Promise((resolve, reject) => {

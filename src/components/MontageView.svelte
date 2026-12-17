@@ -4,6 +4,7 @@ import { repliques } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import FilmPlayer from './FilmPlayer.svelte';
 import FilmStrip from './FilmStrip.svelte';
+import FilmSummary from './FilmSummary.svelte';
 import MixEditor from './MixEditor.svelte';
 import SubtitleEditor from './SubtitleEditor.svelte';
 import { sectionHead } from './ui';
@@ -34,6 +35,7 @@ const clip = $derived(production.urls['video:' + selected]);
       <FilmPlayer inline bind:selected />
     </section>
     <div class="grid min-w-0 gap-3">
+      <FilmSummary/>
       <div class="flex items-center justify-between gap-2">
         <Button id="nextStep" variant="primary" onclick={onexport}>Passer à l’export</Button>
         <Button size="sm" onclick={onpreview}>Aperçu TikTok</Button>

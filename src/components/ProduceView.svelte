@@ -1,6 +1,7 @@
 <script lang="ts">
 import { clipReview } from '@/lib/clipReview.svelte';
 import { productionStage, stepOf } from '@/lib/filmSteps';
+import { filmTitle } from '@/lib/filmTitle.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
 import { problemGroups } from '@/lib/refs';
@@ -11,6 +12,7 @@ import { sceneCount } from '@/lib/text';
 import { safe } from '@/lib/util';
 import DialogueCheck from './DialogueCheck.svelte';
 import FilmStrip from './FilmStrip.svelte';
+import FilmSummary from './FilmSummary.svelte';
 import ImageGallery from './ImageGallery.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
@@ -29,7 +31,7 @@ import Notice from './ui/Notice.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
 // contrôle qualité, problèmes). Chaque bloc lit `production` pour le reste.
-let { onview }: { onview: (src: string, video: boolean) => void } = $props();
+let { onview, onread }: { onread?: () => void; onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
 
 const P = $derived(production.pkg);
 const J = $derived(production.jobs);
@@ -55,7 +57,8 @@ $effect(() => {
 const late = $derived(J.find((j) => production.awaitingResult(j)));
 let historyJob = $state<Job>();
 // App recrée la vue par film. La sélection manuelle reste prioritaire après une récupération.
-let sel = $derived(late?.n ?? P?.scenes[0]?.n ?? 1);
+let requestedScene = $state<number>();
+let sel = $derived(requestedScene ?? late?.n ?? P?.scenes[0]?.n ?? 1);
 let tiktok = $state(false);
 $effect(() => {
   if (P && !P.scenes.some((s) => s.n === sel)) sel = P.scenes[0]?.n ?? 1;
@@ -69,6 +72,7 @@ const pill = (id: string) => {
   const status = j && production.progress[j.lane]?.id === id ? 'run' : s?.st;
   return stateOf(!!j, !!j && !!production.ready[j.out], status, s?.pendingResult, s?.collectionFailed);
 };
+let advanced = $derived(J.some((job) => job.group !== 'char' && production.ready[job.out]));
 let sheetsOpen = $state(false);
 const stage = $derived(productionStage(d3 && !late, d1, production.imagesReady, !!production.state.imagesApproved));
 const montage = stepOf('Montage');
@@ -117,24 +121,12 @@ const shots = $derived(
 const problems = $derived(
   problemGroups(J, production.ready, production.st).filter(({ job }) => production.progress[job.lane]?.id !== job.id),
 );
-// L'onglet du studio est souvent en arrière-plan pendant une production : son titre dit s'il faut revenir
-$effect(() => {
-  const t = P?.title || '';
-  document.title = !t
-    ? 'ClipClap'
-    : problems.length && !production.running
-      ? `À régler · ${t}`
-      : production.running
-        ? `En cours · ${t}`
-        : t;
-  return () => {
-    document.title = 'ClipClap';
-  };
-});
+filmTitle(() => ({ title: P?.title ?? '', problem: !!problems.length, running: production.running }));
 function show(j: Job) {
+  advanced = true;
   if (j.group !== 'scene' && d3) selected = stepOf(j.group === 'char' ? 'Planches' : 'Images');
   if (j.group === 'char') sheetsOpen = true;
-  if (j.group === 'scene' && j.n) sel = j.n;
+  if (j.group === 'scene' && j.n) requestedScene = sel = j.n;
   requestAnimationFrame(() => {
     const target = document.getElementById(j.group === 'scene' ? 'detail' : `job-${j.id}`);
     target?.scrollIntoView({ block: 'center' });
@@ -149,7 +141,7 @@ function show(j: Job) {
 {#if P}
   {#if historyJob}<TakeHistory job={historyJob} onclose={()=>historyJob=undefined}/>{/if}
   {#snippet status()}
-    <ProduceStatus {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
+    <ProduceStatus gallery={selected===stepOf('Validation')&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
       <ProblemList {problems} late={production.running ? undefined : late} onshow={show} />
     </ProduceStatus>
     {#key P?.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
@@ -159,7 +151,7 @@ function show(j: Job) {
     <section class="col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
       <h2 id="tFinish" class="{sectionHead} text-lg font-semibold">Finitions</h2>
       {#key P?.id}
-        <DialogueCheck scenes={P?.scenes ?? []} showRhythm={!inMontage()} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
+        <DialogueCheck scenes={P?.scenes ?? []} showRhythm={d1&&!inMontage()} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
       {/key}
       {#if reviewed.some(c=>c.url)}
         {#key P?.id}
@@ -183,7 +175,7 @@ function show(j: Job) {
       </div>
     {/if}
     <ImageGallery {onview}/>
-    <div><Button onclick={()=>goToStep(stepOf('Images'))}>Modifier les images</Button></div>
+    <div><Button onclick={()=>goToStep(stepOf('Images'))}>Revenir à l’étape Images</Button></div>
   {:else if selected < stage && selected < stepOf('Vidéos')}
     <SheetList chars={selected===stepOf('Planches') ? chars : J.filter(j=>j.kind==='image' && j.group==='scene')} images={selected!==stepOf('Planches')} reuse={false} late={!!late} {onview}/>
     {#if selected!==stepOf('Planches')}
@@ -197,8 +189,9 @@ function show(j: Job) {
   {:else if selected === output}
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(460px,43%)] items-start gap-4">
       <section class="grid min-w-0 gap-3" aria-label="Export du film">
+        <FilmSummary/>
         {@render status()}
-        <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button></div>
+        <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button>{#if rendu?.etape}<span class="ml-2 text-sm text-fg-muted">Le rendu continuera en arrière-plan.</span>{/if}</div>
       </section>
       <Deliverables filmReady={!!rendu?.film} {chars} {mini} late={!!late} {outLabel} {onview} montage />
     </div>
@@ -211,8 +204,15 @@ function show(j: Job) {
         « Remplacer par un fichier » sur une tâche qui en a besoin.</p>
       </Notice>
     {/if}
+    {#if !d1}
+      <div class="flex items-center gap-3">
+        {#if onread}<Button size="sm" onclick={onread}>Relire le scénario · {sceneCount(timeline.length)}</Button>{/if}
+        <Button size="sm" variant="ghost" aria-expanded={advanced} onclick={()=>advanced=!advanced}>{advanced?'Masquer les outils du film':'Voir tout le film'}</Button>
+      </div>
+      <DialogueCheck scenes={P.scenes}/>
+    {/if}
     {#if !d1}<SheetList {chars} reuse={!d1} late={!!late} {onview} />{/if}
-    <div class="grid grid-cols-[minmax(0,1fr)_clamp(336px,29vw,520px)] items-start gap-3">
+    <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_clamp(336px,29vw,520px)] items-start gap-3">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
         <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">
           <div class={sectionHead}>

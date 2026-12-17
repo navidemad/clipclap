@@ -3,16 +3,20 @@ import { codex, grok } from './acpMedia';
 import { castFor, continuitySource } from './continuity';
 import { editScript } from './dialogueEdit';
 import { continuityFrame } from './frames';
+import { jobOrder } from './jobOrder';
 import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import { takeKey, takeSource } from './takes';
+
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
+import { acousticTiming } from './audioCues';
 import { type FilmFiles, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import { copyFailure } from './delivery';
+import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
 import { mediaResponse, validateMedia } from './media';
@@ -27,6 +31,8 @@ import {
   parsePackage,
   previewPackage,
   repliques,
+  splitCues,
+  subtitleCues,
   subtitleLines,
   thumbnailFields,
 } from './parse';
@@ -77,6 +83,7 @@ export interface JobState {
 interface PkgState {
   copyMissing?: boolean;
   mix?: Mix;
+  musicTitle?: string;
   takes?: string[];
   thumbnail?: Thumbnail;
   stale?: Record<string, boolean>;
@@ -793,24 +800,9 @@ class Production {
     return state.st === 'err' && state.pendingResult;
   }
   async lane(list: Job[]) {
-    const pending = new Map<string, Job>();
-    for (const j of list) if (!this.ready[j.out]) pending.set(j.out, j);
-    const consumers = new Map<string, Job[]>();
-    const missing = new Map<Job, number>();
-    const queue: Job[] = [];
-    for (const j of pending.values()) {
-      const deps = j.refs.filter((r) => pending.has(r));
-      missing.set(j, deps.length);
-      if (!deps.length) queue.push(j);
-      for (const r of deps) {
-        const children = consumers.get(r) ?? [];
-        children.push(j);
-        consumers.set(r, children);
-      }
-    }
+    const { queue, pending } = jobOrder(list, this.ready);
     for (const j of queue) {
       if (this.stopFlag || this.pausing) return;
-      pending.delete(j.out);
       const r = await this.readyState(j);
       if (this.stopFlag || this.pausing) return;
       if (r.ok) {
@@ -818,11 +810,6 @@ class Production {
         // Un refus de compte ou une génération incertaine concerne toute la file vidéo.
         if (this.awaitingResult(j) || (j.kind === 'video' && !success)) return;
       } else this.state.jobs[j.id] = { st: 'blocked', err: r.blocked };
-      for (const child of consumers.get(j.out) ?? []) {
-        const left = (missing.get(child) ?? 1) - 1;
-        missing.set(child, left);
-        if (!left) queue.push(child);
-      }
     }
     for (const j of pending.values()) {
       this.state.jobs[j.id] = {
@@ -921,6 +908,7 @@ class Production {
       const cle = s.projet;
       if (s.etat === 'termine') {
         delete this.travaux[cle];
+        delete this.lots[cle];
         const titre = projects.list.find((p) => p.key === 'pkg:' + cle)?.title;
         const message = s.message || 'Production terminée.';
         log(message, s.erreur, cle);
@@ -958,13 +946,21 @@ class Production {
       retirer();
     };
   }
+  private lots = $state<Record<string, { ids: string[]; since: number }>>({});
+  get lot() {
+    return this.running && this.pkg ? this.lots[this.pkg.id] : undefined;
+  }
   private async confier(action: ActionProduction) {
     const t = window.studio?.travaux,
       projet = this.pkg?.id;
     if (!t || !projet) return;
     await flushSettings();
     await attendreEcritures();
-    await t.lancer({ projet, revision: await t.revision(projet), action });
+    const revision = await t.revision(projet);
+    const ids =
+      'etape' in action ? jobOrder(this.jobs.filter(this.steps[action.etape].f), this.ready).queue.map((j) => j.id) : [action.tache];
+    await t.lancer({ projet, revision, action });
+    this.lots[projet] = { ids, since: Date.now() };
     this.logFilm('Production confiée au Studio.');
   }
   occupied = false;
@@ -1133,6 +1129,7 @@ class Production {
       return `${signal.aborted ? 'Écoute arrêtée. ' : ''}Scènes calées · ${saved}.${review.length ? ' À écouter ou ajuster dans Sous-titres · scènes ' + review.join(', ') : ''}`;
     });
   }
+  readonly dialogues = new Dialogues();
   manualTiming = $state(0);
   async setTiming(n: number, choice: Timing[] | undefined | Listen) {
     return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
@@ -1145,13 +1142,27 @@ class Production {
     let timing: Timing[] | undefined;
     let approximate = false;
     if (choice && !Array.isArray(choice)) {
-      const blob = await this.media(key);
-      if (!blob) return;
-      const result = await recognize(blob, choice.progress, { signal: choice.signal, timestamps: true });
+      const cached = this.dialogues.results[this.urls[key]];
+      const review = cached?.expected === lines.join(' ') ? cached : undefined;
+      let result = review?.speech;
+      if (!result) {
+        const blob = await this.media(key);
+        if (!blob) return;
+        result = await recognize(blob, choice.progress, { signal: choice.signal, timestamps: true });
+      }
       choice.signal.throwIfAborted();
-      const match = alignSpeech(lines, result, scene.dur);
+      const phrases = splitCues(subtitleCues([{ ...scene, timing: undefined }])).map((c) => c.text);
+      const spoken = alignSpeech(phrases, result, scene.dur);
+      const pauses = acousticTiming(phrases, result, scene.dur, !!review?.accepted);
+      const match =
+        spoken && !spoken.approximate && (phrases.length > 1 || !pauses)
+          ? spoken
+          : (pauses ?? alignSpeech(lines, result, scene.dur) ?? spoken);
       if (!match)
-        return { message: 'La voix et les répliques ne correspondent pas assez. Les temps sont conservés. Ajuste-les ci-dessous.' };
+        return {
+          message:
+            'Repères de voix insuffisants. Même si les mots correspondent, il faut des pauses nettes. Temps conservés, ajuste-les ci-dessous.',
+        };
       timing = match.times;
       approximate = match.approximate;
     } else timing = choice;
@@ -1195,12 +1206,14 @@ class Production {
       }
       const next = $state.snapshot(this.state);
       next.mix = mix;
+      if (!mix.music) delete next.musicTitle;
+      else if (file instanceof File) next.musicTitle = file.name;
       delete next.exported;
       delete next.exportFolder;
       delete next.script;
       await commit([...writes, ['state', this.pkg.id, next]], 'save', mix.music ? [] : [this.full('music')]);
       this.state = next;
-      toast('Réglages enregistrés. Prépare le montage pour les appliquer.');
+      toast('Réglages enregistrés. Ils seront appliqués au prochain MP4.');
       return true;
     });
   }
@@ -1329,7 +1342,22 @@ class Production {
           if (!file) throw new Error('Prise manquante. Vérifie l’historique du film.');
           files.set(key, file);
         }
-        const name = `film-${Date.now()}.studio`;
+        const now = new Date();
+        const date =
+          new Intl.DateTimeFormat('sv-SE', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+          })
+            .format(now)
+            .replaceAll(':', '-') +
+          ' - ' +
+          crypto.randomUUID().slice(0, 8);
+        const name = 'Film - ' + safe(this.pkg.title).slice(0, 40) + ' - ' + date + '.studio';
         await this.writeOut(name, packFilm({ html: stored.html, files }), target);
         toast(`Sauvegarde créée dans le dossier du film · ${name}`);
       } finally {

@@ -15,6 +15,7 @@ export const profiles = {
 };
 type Choice = { model: string; effort: string };
 export interface Settings {
+  pausedFilms: string[];
   profile: keyof typeof profiles;
   writingChoices: Record<string, Choice>;
   botTemplate: string;
@@ -27,6 +28,7 @@ export interface Settings {
 const OLD_TPL =
   "Crée une vidéo à partir de l'image jointe, qui est la toute première image de la vidéo. Durée : {duree} secondes. Format vertical 9:16, 720p. Dialogues en français, prononciation naturelle. Suis exactement le prompt ci-dessous.\n\n{prompt}";
 export const DEF: Settings = {
+  pausedFilms: [],
   profile: 'balanced',
   writingChoices: {},
   botTemplate: 'Scène {scene} — durée {duree} s\n\n{prompt}',
@@ -97,6 +99,7 @@ export async function loadSettings() {
   ])
     delete s[k]; // theme : réglage retiré en 0.7 (sombre seul)
   Object.assign(settings, DEF, s);
+  settings.pausedFilms = Array.isArray(s.pausedFilms) ? s.pausedFilms.filter((id: unknown) => typeof id === 'string') : [];
   for (const { key } of delays) settings[key] = delayMinutes(key);
   if (!Object.hasOwn(profiles, settings.profile)) settings.profile = DEF.profile;
   settings.writingChoices = {};

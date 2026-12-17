@@ -192,12 +192,20 @@ test('coller une correction au milieu du scénario conserve le reste du texte', 
   assert.equal(await page.locator('dialog h3').textContent(), 'Titre corrigé');
 });
 
-async function importFilm(page, text) {
+async function importFilm(page, text, expand = true) {
   await ouvrirImport(page);
   await page.locator('#importText').fill(text);
   await page.getByText('Analyser le texte').click();
   await page.getByText('Importer ce scénario').click();
   await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+  await page
+    .getByRole('button', { name: 'Voir tout le film' })
+    .or(page.getByRole('button', { name: 'Aperçu TikTok', exact: true }))
+    .first()
+    .waitFor();
+  const tools = page.getByRole('button', { name: 'Voir tout le film' });
+  if (!expand) return;
+  if (await tools.isVisible()) await tools.click();
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).waitFor();
 }
 
@@ -514,6 +522,7 @@ test('un film à une scène reste au singulier de l’import à la frise', async
   await confirm.waitFor();
   assert.match(await page.locator('dialog[open]').innerText(), /1 scène, 6 s/);
   await confirm.click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await page.locator('#tFilm').waitFor();
   assert.match(await page.locator('body').innerText(), /Importé : 1 scène, 1 personnage\b/);
   assert.match(await page.locator('#tFilm + span').innerText(), /1 scène · Durée prévue : 6 s/);
@@ -715,7 +724,7 @@ test('au clavier la source explique le bouton inactif et le film importé repren
   await page.locator('#cUrl').fill('https://www.tiktok.com/@demo/video/1');
   assert.ok(await get.isEnabled());
   assert.equal(await get.getAttribute('aria-describedby'), null);
-  await importFilm(page, film);
+  await importFilm(page, film, false);
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
   await page.keyboard.press('Tab');
   assert.ok(await page.locator('main').evaluate((el) => el.contains(document.activeElement)));
@@ -850,36 +859,38 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const discard = page.getByRole('region', { name: 'Avancement' }).getByText('Abandonner la demande de vidéo', { exact: true });
   await discard.waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Générer les vidéos', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ }).count(), 0);
   await discard.click();
   await page.keyboard.press('Escape');
   await discard.click();
   assert.match(await page.getByRole('dialog').innerText(), /quota Grok[\s\S]*sans relancer/);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmer l’abandon' }).click();
-  await page.getByRole('button', { name: 'Générer les vidéos', exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.attempts), []);
 });
 
 test('les vidéos Grok attendent la validation des images et la voix reste testable', async (page) => {
   await importFilm(page, film);
-  const generate = page.getByRole('button', { name: 'Générer les vidéos', exact: true });
+  const generate = page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ });
   const individual = page.locator('#detail').getByText('Générer', { exact: true });
   assert.equal(await individual.count(), 0);
   await seedImages(page);
-  const validate = page.getByText('Valider les images', { exact: true });
+  const validate = page.getByText('Valider ces 4 images', { exact: true });
   await validate.waitFor();
   assert.match(await page.locator('li[aria-current=step]').innerText(), /Validation/);
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
-  const pilot = page.getByText('Tester la voix sur la scène 1', { exact: true });
+  const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
   assert.equal(await pilot.count(), 0);
-  await validate.click();
-  const review = page.getByRole('dialog', { name: 'Vérifie les images' });
-  assert.equal(await review.locator('img').count(), 4);
+  assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img').count(), 4);
+  await page.getByRole('group', { name: 'Images du film' }).locator('img').first().click();
+  const zoom = page.getByRole('dialog');
+  await zoom.getByRole('button', { name: 'Suivante' }).click();
+  // Les quatre vignettes partagent le même média dédupliqué. Leur position doit rester distincte.
+  assert.match(await zoom.innerText(), /2\/4/);
   await page.keyboard.press('Escape');
-  assert.equal(await generate.count(), 0);
   await validate.click();
-  await review.getByRole('button', { name: 'Tout valider' }).click();
+  assert.equal(await page.getByRole('dialog', { name: 'Vérifie les images' }).count(), 0);
   await pilot.waitFor();
   await generate.waitFor();
   await generate.press('Enter');
@@ -938,6 +949,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     .first()
     .waitFor();
   const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
+  assert.match(file, /Film - La Robe Volée - \d{4}-\d\d-\d\d \d\d-\d\d-\d\d - [a-f0-9]{8}\.studio$/);
   // Même depuis les réglages, un film isolé reste une copie à confirmer, sans remplacer le studio.
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.locator('input[accept=".clipclap,.studio-local,.studio"]').setInputFiles(resolve(downloads, file));
@@ -1414,6 +1426,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   await page.reload();
   await ouvrirProjets(page);
   await page.locator('[data-project]').filter({ hasText: 'La clé oubliée' }).first().click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await settings.click();
   assert.equal(await badge.inputValue(), '');
   assert.equal(await dialog.getByLabel('Titre sur l’image').inputValue(), 'Qui a la clé ?');
@@ -1425,7 +1438,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
 test('les lettres, accents et contours restent dans la zone du titre, le badge sous le titre', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
-  await page.getByRole('button', { name: 'Modifier les images', exact: true }).click();
+  await page.getByRole('button', { name: 'Revenir à l’étape Images', exact: true }).click();
   // Un fond transparent rend mesurable chaque pixel ajouté par le Studio, même le filet noir.
   await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -1714,7 +1727,7 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   await page.getByRole('group', { name: 'Importer une vidéo locale' }).evaluate(async (zone) => {
     window.studioDemo.drop(zone, await window.studioDemo.video(undefined, undefined, 0.5));
   });
-  const change = page.getByRole('link', { name: 'Changer de personnage' });
+  const change = page.getByRole('button', { name: 'Choisir mes personnages' });
   await change.waitFor();
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   await change.click();
@@ -1728,8 +1741,10 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   assert.ok(request.y + request.height <= 700, 'la demande reste visible sans défilement');
   await page.getByRole('button', { name: /Version longue/ }).click();
   assert.match(await page.getByRole('link', { name: /^Ton et durée/ }).innerText(), /90 à 110 s/);
-  await page.getByRole('link', { name: /Revenir à la demande/ }).click();
+  await page.getByRole('link', { name: /Aller au bouton d’envoi/ }).click();
   await page.locator('#askAdaptation:focus').waitFor();
+  assert.ok(await library.isVisible(), 'le retour au bouton d’envoi garde la bibliothèque ouverte');
+  await page.getByRole('link', { name: 'Revoir la source' }).click();
   await page.setViewportSize({ width: 1920, height: 1080 });
   const source = await page.locator('#sourcePanel').boundingBox();
   const ask = await page.locator('#askAdaptation').boundingBox();
@@ -2043,6 +2058,7 @@ test('vérifier le compte avant l’adaptation conserve le brouillon sans rien e
 test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute vidéo', async (page) => {
   await importFilm(page, film);
   await page.getByText('Rythme des dialogues', { exact: false }).first().click();
+  await page.getByRole('button', { name: 'Pauses voulues', exact: true }).click();
   await page.getByRole('button', { name: 'Corriger les répliques · Scène 2' }).press('Enter');
   const input = page.getByRole('textbox', { name: 'Réplique 1', exact: true });
   await input.fill('Jamais !');
@@ -2050,7 +2066,9 @@ test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute 
   await page.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
   await ouvrirProjets(page);
   await page.locator('nav [data-project]').first().click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
+  assert.match(await page.locator('summary').filter({ hasText: 'Rythme des dialogues' }).first().innerText(), /Pauses voulues/);
 });
 
 test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads) => {
@@ -2085,7 +2103,7 @@ test('une série reprend son style après redémarrage et exporte deux parties s
 test('une image de scène donne un épisode complet sans remplacer la miniature du film', async (page, downloads) => {
   await importFilm(page, film);
   await seedImages(page);
-  await page.getByRole('button', { name: 'Modifier les images', exact: true }).click();
+  await page.getByRole('button', { name: 'Revenir à l’étape Images', exact: true }).click();
   const mini = page.locator('#job-mini button img');
   const before = await mini.evaluate((img) => img.src);
   await page.getByText('Régler la miniature', { exact: true }).click();

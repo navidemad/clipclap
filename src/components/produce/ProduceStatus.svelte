@@ -10,17 +10,16 @@ import AccountGuide from '../AccountGuide.svelte';
 import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
-import MediaProgress from '../MediaProgress.svelte';
 import QualityReview from '../QualityReview.svelte';
 import { sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
-import ProductionCounts from './ProductionCounts.svelte';
+import Lot from './Lot.svelte';
 
-// Barre d'état de Produire : où en est le film, et la seule action principale de l'écran.
 let {
   children,
+  gallery = false,
   onmontage,
   rendu,
   d1,
@@ -33,6 +32,7 @@ let {
   onselect,
 }: {
   children: Snippet;
+  gallery?: boolean;
   onmontage?: () => void;
   rendu?: EtatMontage;
   d1: boolean;
@@ -41,14 +41,13 @@ let {
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
   reviewed: ComponentProps<typeof QualityReview>['clips'];
-  onview: (src: string, video: boolean) => void;
+  onview: (src: string, video: boolean, imageKey?: string) => void;
   onshow: (job: Job) => void;
   onselect: (scene: number) => void;
 } = $props();
 let discard = $state<DiscardDialog>();
 let confirmation = $state<GenerationDialog>();
 const P = $derived(production.pkg);
-// Le titre dit ce que la section attend de toi : un geste, de la patience ou la suite.
 const heading = $derived(
   late || problems.length
     ? 'À faire maintenant'
@@ -68,26 +67,42 @@ const d2 = $derived(production.stepDone(2));
 let review = $state<ImageReview>();
 const openReview = () => review?.open();
 const needsApproval = $derived(production.imagesReady && !production.state.imagesApproved);
-// Une seule action principale : la prochaine étape du film
 const next = $derived.by(() => {
   // Un film peut déjà avoir tous ses clips sans planches ni miniature (import manuel).
   if (d3 && onmontage) return { label: 'Retour au montage', run: onmontage, n: 0 };
   const film = rendu?.film;
   if (d3 && film && !rendu?.erreur) return { label: 'Regarder le film', run: () => onview('/films/' + film.jeton, true), n: 0 };
   if (d3 && montage) return { label: film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
-  if (d3) return { label: 'Préparer le montage', run: () => production.exportMontage(), n: 0 };
+  if (d3) return { label: 'Exporter les fichiers pour un montage manuel', run: () => production.exportMontage(), n: 0 };
   if (has1 && !d1) return { label: 'Générer les planches', run: () => production.runStep(1), n: 1 };
   if (!d2) return { label: imageBatchLabel(J, production.ready), run: () => production.runStep(2), n: 2 };
+  if (needsApproval && gallery) {
+    const count = J.filter((j) => j.kind === 'image' && j.group !== 'char').length;
+    return {
+      label: count === 1 ? 'Valider cette image' : count ? 'Valider ces ' + count + ' images' : 'Valider les références',
+      run: () => production.approveImages(),
+      n: 2,
+    };
+  }
   if (needsApproval) return { label: 'Valider les images', run: openReview, n: 2 };
-  return { label: 'Générer les vidéos', run: () => production.runStep(3), n: 3 };
+  const count = J.filter((j) => j.kind === 'video' && !production.ready[j.out]).length;
+  return {
+    label: count === 1 ? 'Générer la dernière vidéo' : 'Générer les ' + count + ' vidéos restantes',
+    run: () => production.runStep(3),
+    n: 3,
+  };
 });
 // Le moteur reprend uniquement les fichiers manquants de l’étape lancée.
 const batch = $derived(next.n && !(next.n === 2 && d2) ? J.filter((j) => production.steps[next.n].f(j) && !production.ready[j.out]) : []);
+const confirmBatch = $derived(batch.length >= 3 || (next.n === 3 && batch.length > 0));
 const retries = $derived(batch.filter((j) => production.st(j).st === 'err'));
 let approval = $state<GenerationDialog>();
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
 const { pending, flagged, total } = $derived(qualitySummary(reviewed));
+const focusAfterRelease = (missing?: Job) => () => {
+  if (missing && production.jobs.includes(missing)) onshow(missing);
+};
 const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
 
@@ -98,6 +113,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
         {#if pending}Analyse en cours · {total - pending} sur {total}{:else if flagged}{flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier.{/if}
+      {:else if next.n && !needsApproval && !production.running && !problems.length && production.conn[next.n===3?'grok':'gpt']!=='ok'}Vérifie le compte avant de lancer ce lot.
       {:else}{verdict(production.running, [], problems.length)}{/if}
     {/if}
   </p>
@@ -147,7 +163,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
           <Button size="sm" variant="danger-ghost" aria-haspopup="dialog" onclick={()=>discard?.open()}>{discardLabel(task.kind)}</Button>
         </div>
         {#key task}
-          <DiscardDialog bind:this={discard} job={task} onrelease={()=>{if(missing && J.includes(missing)) onshow(missing)}}/>
+          <DiscardDialog bind:this={discard} job={task} onrelease={focusAfterRelease(missing)}/>
         {/key}
         {#if failed && state.request}
           <details class="border-t border-border-subtle pt-3">
@@ -185,19 +201,19 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if next.n && !needsApproval && !problems.length}
         <div class="w-full"><AccountGuide site={next.n===3?'grok':'gpt'} target="nextStep" /></div>
       {/if}
-      <Button id="nextStep" variant="primary" aria-haspopup={batch.length>=3 || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>batch.length>=3?approval?.open():next.run()}>{next.label}</Button>
+      <Button id="nextStep" variant="primary" aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>confirmBatch?approval?.open():next.run()}>{next.label}</Button>
       {#if batch.length}
         <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · Durée variable selon le service.
           {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
         </p>
-        {#if batch.length>=3}
+        {#if confirmBatch}
           {#key batch.map(j=>j.id).join(',')}
-            <GenerationDialog bind:this={approval} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
+            <GenerationDialog bind:this={approval} kept={next.n===3?J.filter(j=>j.kind==='video'&&production.ready[j.out]).map(j=>j.n).join(', '):''} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
           {/key}
         {/if}
       {/if}
       {#if needsApproval && !d3}
-        <span class="text-sm text-fg-muted">Vérifie toutes les images avant de passer aux vidéos.</span>
+        <span class="text-sm text-fg-muted">Cette validation ne lance aucune vidéo.</span>
       {:else if d3 && pending}
         <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
       {:else if d3 && flagged}
@@ -215,9 +231,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <span class="grow"></span>
       {#if d3 && montage && !onmontage}
         {#if rendu?.film && !rendu.erreur}<Button onclick={()=>production.creerFilm()}>Recréer le MP4</Button>{/if}
-        <!-- Le montage assemble les vidéos : sans elles, l'export ne sert à rien -->
-        <Button variant="ghost" onclick={() => production.exportMontage()}
-          >Préparer le montage</Button>
+        {#if !production.state.exported || production.montageError}<details class="text-sm">
+          <summary class="cursor-pointer text-link">Montage manuel · SRT et scripts</summary>
+          <Button variant="ghost" size="sm" onclick={() => production.exportMontage()}>Exporter les fichiers pour un montage manuel</Button>
+        </details>{/if}
       {/if}
     {/if}
   </div>
@@ -233,24 +250,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <a href="#tFiles" class="text-link underline">Voir les fichiers du film</a>
     </p>
   {/if}
-  {#if pilot && !production.running && !late && !problems.length}
-    {@const clip = production.urls[pilot.out]}
-    <div class="flex flex-wrap items-center gap-3">
-      {#if clip}
-        <Button onclick={() => onview(clip, true)}>Écouter la scène {pilot.n}</Button>
-        <Button variant="ghost" onclick={() => pilot && onshow(pilot)}>Voir la scène pour la refaire</Button>
-        <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
-      {:else}
-        <Button onclick={() => { if (!pilot) return; if (pilot.n) onselect(pilot.n); production.runOne(pilot.id); }}>Tester la voix sur la scène {pilot.n}</Button>
-        <span class="text-sm text-fg-muted">1 génération sur Grok · Cette scène dure {pilot.duration} s. Vérifie la prononciation.</span>
-      {/if}
-    </div>
-  {/if}
-
-  {#if !d3 || onmontage}<ProductionCounts />{/if}
-  {#each active as live (live.id)}
-    <MediaProgress {live} />
-  {/each}
+  <Lot pilot={!late&&!problems.length?pilot:undefined} {onview} {onshow} {onselect} counts={!d3||!!onmontage}/>
 </section>
 {#if needsApproval}
   <ImageReview bind:this={review} {onview} />

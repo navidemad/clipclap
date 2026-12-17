@@ -26,7 +26,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
   <textarea
     id="cTr"
     rows="3"
-    class="{field} resize-y {draft.videoUrl ? 'h-[clamp(96px,24vh,320px)]' : ''}"
+    class="{field} resize-y {draft.videoUrl ? 'h-[clamp(120px,calc(100vh-530px),68vh)]' : ''}"
     placeholder="Colle ici les dialogues de la vidéo." oninput={() => {onedit();draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
     disabled={dis} bind:value={draft.d.transcript}
     onchange={save}></textarea>
@@ -47,7 +47,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
   {#if !draft.videoUrl}
     {#if !D.transcript.trim()}<p class="text-xs text-fg-muted">Tu peux aussi ajouter un MP4 pour transcrire les dialogues sur ton ordinateur.</p>{/if}
   {:else if D.transcript.trim() && !asrOpen && !draft.asr}
-    <Button variant="ghost" class="justify-self-start" onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</Button>
+    <Button variant="ghost" class="justify-self-start" disabled={dis} title={dis?draft.status:undefined} onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</Button>
   {:else}
   <div class="flex flex-wrap items-end gap-3 text-sm">
     <label class="{label}"

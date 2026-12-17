@@ -42,7 +42,16 @@ let {
 } = $props();
 
 const selectedStyle = $derived(characterStyle(styleId));
-const icons = { france: MapPin, trash: MessageSquare, drama: Flame, humour: Smile, twist: Shuffle, suite: SkipForward, longue: Clock };
+const icons = {
+  france: MapPin,
+  trash: MessageSquare,
+  drama: Flame,
+  humour: Smile,
+  twist: Shuffle,
+  suite: SkipForward,
+  courte: Clock,
+  longue: Clock,
+};
 let library: CharacterLibrary;
 let optionsPanel: HTMLDivElement;
 function skipLibrary() {
@@ -94,9 +103,12 @@ function choose(ids: Direction[]) {
 {/snippet}
 
 {#snippet request()}
-  <a class="text-sm text-link underline" href="#adaptOptions" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1,'adaptOptions')}}}>
-    Ton et durée{#each directions.filter(o => options.includes(o.id)) as option (option.id)} · {option.label}{/each}{#if changes.trim()} · Instruction ajoutée{/if}
+  <a class="line-clamp-2 text-sm text-link underline wrap-anywhere" href="#adaptOptions" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1,'adaptOptions')}}}>
+    Ton et durée{#each directions.filter(o => options.includes(o.id)) as option (option.id)}{' · '}{option.label}{/each} · Modifier
   </a>
+  {#if changes.trim()}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
+    <p role="region" aria-label="Consigne" tabindex="0" class="max-h-24 overflow-auto text-sm wrap-anywhere">{changes}</p>{/if}
   {@render actions?.()}
 {/snippet}
 
@@ -108,8 +120,7 @@ function choose(ids: Direction[]) {
     {@render request()}
     {#if choosing}
       <a class="justify-self-start text-sm text-link underline" href="#sourcePanel" onclick={e=>{e.preventDefault();onnavigate?.(0)}}>Revoir la source</a>
-    {:else}
-      <a class="justify-self-start text-sm text-link underline" href="#styleChoices" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1)}}}>Changer de personnage</a>
+
     {/if}
   </section>
 {/if}
@@ -135,7 +146,7 @@ function choose(ids: Direction[]) {
           {@const active = options.includes(option.id)}
           <button type="button" disabled={!!busy} title={busy || option.text} aria-pressed={active}
             class="flex min-h-9 items-center gap-2 rounded-control border border-border-strong bg-card px-2.5 py-1 text-left text-sm font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
-            onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options, option.id])}>
+            onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options.filter(id=>!(id==='courte'&&option.id==='longue'||id==='longue'&&option.id==='courte')), option.id])}>
             <Icon size={16} class="shrink-0 {active ? 'text-accent' : 'text-fg-muted'}" aria-hidden="true" />
             {option.label}
             <span class="ml-auto grid size-4 shrink-0 place-items-center rounded-xs {active ? 'bg-drama text-on-accent' : 'border border-fg-muted'}">
@@ -157,7 +168,7 @@ function choose(ids: Direction[]) {
         </div>
       </details>
       {#if besideVideo && !busy}
-        <a class="text-sm font-semibold text-link hover:underline" href="#askAdaptation" onclick={e=>{e.preventDefault();onnavigate?.(0,'askAdaptation')}}>Revenir à la demande</a>
+        <a class="text-sm font-semibold text-link hover:underline" href="#askAdaptation" onclick={e=>{e.preventDefault();onnavigate?.(1,'askAdaptation')}}>Aller au bouton d’envoi</a>
       {/if}
     </div>
   </div>

@@ -1175,3 +1175,25 @@ test('une figure muette conserve sa durée au montage sans solliciter de voix ni
     prompts.imagine = previous;
   }
 });
+
+test('réutiliser une écoute validée évite un second passage Whisper malgré le nom mal reconnu', async () => {
+  const speech = await import('../src/lib/speech');
+  const hear = vi.spyOn(speech, 'recognize');
+  const key = 'video:3';
+  p.ready[key] = true;
+  p.urls[key] = 'blob:prise-validee';
+  const levels = Array.from({ length: 300 }, (_, i) => (i < 50 || (i > 120 && i < 210) ? 0.2 : 0));
+  const { repliques } = await import('../src/lib/parse');
+  const expected = repliques(p.timeline.find((s) => s.n === 3).vid).join(' ');
+  p.dialogues.results = { [p.urls[key]]: { accepted: true, expected, speech: { text: 'erreur de dictée', levels } } };
+  try {
+    await p.setTiming(3, { signal: new AbortController().signal, progress: () => {} });
+    expect(hear).not.toHaveBeenCalled();
+    expect(p.state.timings[key]).toHaveLength(2);
+    expect(p.state.timings[key][1].start).toBeCloseTo(2.34);
+  } finally {
+    hear.mockRestore();
+    p.dialogues.results = {};
+    delete p.urls[key];
+  }
+});
