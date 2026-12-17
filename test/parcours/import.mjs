@@ -2265,7 +2265,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
     .locator('input[type=file][accept=".radar"]')
     .setInputFiles({ name: 'demo.radar', mimeType: 'text/plain', buffer: Buffer.from(url) });
   // 90 vues gagnées en 1 h 30 : la vitesse du relevé, sans arrondi sous le million de vues.
-  await radar.getByText('60/h', { exact: true }).waitFor();
+  await radar.getByRole('region', { name: 'Classement des vidéos' }).getByText('60/h', { exact: true }).waitFor();
   await page.reload();
   await bouton.click();
   await radar.getByRole('button', { name: 'Chaînes (2)' }).click();
