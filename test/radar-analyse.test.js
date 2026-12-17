@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { acp } from '../src/lib/acp';
-import { analyser } from '../src/lib/radar';
+import { analyser, consigneAnalyse } from '../src/lib/radar';
 import { analysePrompt, analyserVideo, faits, lireAnalyse } from '../src/lib/radarAnalyse';
 
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
@@ -101,4 +101,10 @@ test('la vidéo est lue en texte seul ; si TikTok échoue, ChatGPT analyse quand
 test('une réponse coupée de ChatGPT n’est pas montrée comme une analyse', async () => {
   acp.mockImplementation(async (agent) => (agent === 'tiktok' ? Promise.reject(new Error('x')) : { data: '{"resume":', cut: true }));
   await expect(analyserVideo(vedette, lignes, 'FR', new AbortController().signal, () => {})).rejects.toThrow('Analyse incomplète');
+});
+
+test('les actions de l’analyse deviennent une consigne lisible, chaque action fermée par une ponctuation', () => {
+  expect(consigneAnalyse({ ...reponse, contenu: true, reprendre: ['Ouvre sur la dispute', 'Garde la révélation pour la fin !'] })).toBe(
+    'D’après l’analyse de la vidéo source : Ouvre sur la dispute. Garde la révélation pour la fin !',
+  );
 });

@@ -44,6 +44,7 @@ const enCours = $derived(Object.values(radar.analyses).some((a) => 'etape' in a)
       {/each}
     </ul>
     <h4 class="text-sm font-semibold">À reprendre dans ton adaptation</h4>
+    <p class={hint}>« Adapter cette vidéo » les ajoute à ta consigne. Tu pourras les modifier avant d’envoyer la demande.</p>
     <ul class="grid list-disc gap-1 pl-5 text-sm">
       {#each a.reprendre as action (action)}<li>{action}</li>{/each}
     </ul>

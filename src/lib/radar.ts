@@ -426,3 +426,9 @@ export function verifierAnalyse(o: unknown, contenu: unknown): Analyse {
     contenu,
   };
 }
+
+/** Les actions de l'analyse, en une consigne que le créateur relit et modifie avant de demander l'adaptation. */
+export function consigneAnalyse(a: Analyse) {
+  const actions = a.reprendre.map((r) => (/[.!?…]$/.test(r) ? r : `${r}.`));
+  return `D’après l’analyse de la vidéo source : ${actions.join(' ')}`;
+}

@@ -2318,8 +2318,23 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   const ficheRelue = page.getByRole('dialog', { name: '@exemple' });
   await ficheRelue.getByText('Une trahison annoncée dès le titre.').waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), []);
-  await ficheRelue.getByRole('button', { name: 'Fermer' }).click();
+  // Adapter reprend les actions de l'analyse dans la consigne, que le créateur peut encore modifier.
+  await page.evaluate(() => {
+    window.simuler = (q, reply) => {
+      window.envois.push(q);
+      reply({ info: { desc: 'La guerra de las frutas', author: 'exemple', duration: 40 }, subs: [] });
+      reply({ done: true });
+    };
+  });
+  await ficheRelue.getByRole('button', { name: 'Adapter cette vidéo' }).click();
   await ficheRelue.waitFor({ state: 'hidden' });
+  const consigne = page.getByPlaceholder('Ex. La dernière scène se passe à un mariage.');
+  await page.waitForFunction(
+    (el) => el?.value === 'D’après l’analyse de la vidéo source : Annonce le conflit dans le titre. Découpe en épisodes.',
+    await consigne.elementHandle(),
+  );
+  await page.waitForFunction(() => window.envois.some((q) => q.agent === 'tiktok' && !q.texte));
+  await bouton.click();
   // Le suivi vient de radar.sqlite, pas de la mémoire de la page.
   await radar.getByRole('button', { name: 'Suivies (1)' }).click();
   await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: 'Suivre', pressed: true }).click();
