@@ -26,7 +26,6 @@ import Notice from './ui/Notice.svelte';
 import Viewer from './Viewer.svelte';
 
 let view = $state<View>('create');
-
 let ready = $state(false);
 let restored = $state('');
 let failure = $state('');
