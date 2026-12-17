@@ -1,11 +1,10 @@
-import { Dialogues } from './dialogues.svelte';
 import { repliques } from './parse';
 import { production } from './production.svelte';
 import { Quality } from './quality.svelte';
 
 export function clipReview() {
   const quality = new Quality();
-  const dialogues = new Dialogues();
+  const dialogues = production.dialogues;
   const clips = $derived(
     (production.pkg?.scenes ?? []).map((s) => ({
       n: s.n,

@@ -1,7 +1,9 @@
+import { envelope } from './audioCues';
 import { SAMPLE_RATE } from './whisperProgress';
 
 export interface Recognition {
   text: string;
+  levels?: number[];
   chunks?: { text: string; timestamp: [number, number | null] }[];
 }
 export const BASE_MODEL = 'onnx-community/whisper-base';
@@ -16,6 +18,7 @@ export async function recognize(
   progress('Lecture de la piste audio…');
   const pcm = await decodeMono(blob);
   signal.throwIfAborted();
+  const levels = timestamps && pcm.length <= SAMPLE_RATE * 60 ? envelope(pcm) : undefined;
   const worker = new Worker(new URL('./asr.worker.ts', import.meta.url), { type: 'module' });
   try {
     return await new Promise<Recognition>((resolve, reject) => {
@@ -29,7 +32,7 @@ export async function recognize(
         } else if (data.status) progress(data.status);
         else if (data.error)
           reject(new Error('Transcription impossible. Vérifie la connexion pour le premier téléchargement ou colle le texte.'));
-        else resolve(data.result);
+        else resolve(levels ? { ...data.result, levels } : data.result);
       };
       worker.postMessage({ base: new URL('/lib/', location.href).href, pcm, language, model, timestamps }, [pcm.buffer]);
     });

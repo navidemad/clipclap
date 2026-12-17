@@ -9,17 +9,32 @@ import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import { takeKey, takeSource } from './takes';
+
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
+import { acousticTiming } from './audioCues';
 import { type FilmFiles, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import { copyFailure } from './delivery';
+import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage } from './montage';
-import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliques, subtitleLines, thumbnailFields } from './parse';
+import {
+  buildSrt,
+  cap,
+  norm,
+  type Package,
+  parsePackage,
+  previewPackage,
+  repliques,
+  splitCues,
+  subtitleCues,
+  subtitleLines,
+  thumbnailFields,
+} from './parse';
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
 import { accountError, projectStatus, refLabel } from './refs';
@@ -1102,6 +1117,7 @@ class Production {
       return `${signal.aborted ? 'Écoute arrêtée. ' : ''}Scènes calées · ${saved}.${review.length ? ' À écouter ou ajuster dans Sous-titres · scènes ' + review.join(', ') : ''}`;
     });
   }
+  readonly dialogues = new Dialogues();
   manualTiming = $state(0);
   async setTiming(n: number, choice: Timing[] | undefined | Listen) {
     return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
@@ -1114,13 +1130,27 @@ class Production {
     let timing: Timing[] | undefined;
     let approximate = false;
     if (choice && !Array.isArray(choice)) {
-      const blob = await this.media(key);
-      if (!blob) return;
-      const result = await recognize(blob, choice.progress, { signal: choice.signal, timestamps: true });
+      const cached = this.dialogues.results[this.urls[key]];
+      const review = cached?.expected === lines.join(' ') ? cached : undefined;
+      let result = review?.speech;
+      if (!result) {
+        const blob = await this.media(key);
+        if (!blob) return;
+        result = await recognize(blob, choice.progress, { signal: choice.signal, timestamps: true });
+      }
       choice.signal.throwIfAborted();
-      const match = alignSpeech(lines, result, scene.dur);
+      const phrases = splitCues(subtitleCues([{ ...scene, timing: undefined }])).map((c) => c.text);
+      const spoken = alignSpeech(phrases, result, scene.dur);
+      const pauses = acousticTiming(phrases, result, scene.dur, !!review?.accepted);
+      const match =
+        spoken && !spoken.approximate && (phrases.length > 1 || !pauses)
+          ? spoken
+          : (pauses ?? alignSpeech(lines, result, scene.dur) ?? spoken);
       if (!match)
-        return { message: 'La voix et les répliques ne correspondent pas assez. Les temps sont conservés. Ajuste-les ci-dessous.' };
+        return {
+          message:
+            'Repères de voix insuffisants. Même si les mots correspondent, il faut des pauses nettes. Temps conservés, ajuste-les ci-dessous.',
+        };
       timing = match.times;
       approximate = match.approximate;
     } else timing = choice;
