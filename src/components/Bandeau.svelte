@@ -28,8 +28,8 @@ $effect(() => {
 });
 </script>
 
-<header bind:offsetHeight={height} class="sticky top-0 z-30 bg-app px-10 pt-3 {step === undefined ? 'border-b border-border-subtle pb-3' : ''}">
-  <div class="mx-auto grid max-w-[1180px] gap-2">
+<header bind:offsetHeight={height} class="sticky top-0 z-30 bg-app px-5 pt-2 {step === undefined ? 'border-b border-border-subtle pb-3' : ''}">
+  <div class="grid gap-1">
     <div class="flex items-center gap-3">
       {@render navigation?.()}
       <h1 {title} tabindex="-1" class="min-w-0 flex-1 text-2xl font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{title}</h1>

@@ -33,18 +33,28 @@ let changingSource = $state(false);
 
 let choicesOpen = $state(false);
 export function reached() {
-  return chat || draft.live ? 2 : draft.canAsk() || draft.videoUrl ? 1 : 0;
+  return draft.live?.package || D.phase === 'import' ? 3 : chat || draft.live ? 2 : draft.canAsk() || draft.videoUrl ? 1 : 0;
 }
-let selected = $derived(reached());
+let selected = $derived(besideVideo ? 0 : reached());
+const choosing = $derived(besideVideo && selected === 1);
 export function current() {
   return selected;
 }
-export async function goToStep(index: number) {
+export async function goToStep(index: number, targetId?: string) {
   selected = index;
+  if (targetId) {
+    await tick();
+    const target = document.getElementById(targetId);
+    target?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+    return;
+  }
   if (index > 0) {
     choicesOpen = index === 1;
     await tick();
-    const target = document.querySelector<HTMLElement>(index === 1 ? '#styleChoices input[type=search]' : '#tChat, [role=status]');
+    const target = document.querySelector<HTMLElement>(
+      index === 1 ? '#styleChoices input[type=search]' : index === 3 ? '#scenarioWriting' : '#tChat, [role=status]',
+    );
     target?.scrollIntoView({ block: 'center' });
     target?.focus({ preventScroll: true });
     return;
@@ -72,7 +82,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
 
 {#if first}
   <section class="grid grid-cols-[minmax(0,1fr)_36%] overflow-hidden rounded-card border border-border-subtle bg-card" aria-labelledby="tHero">
-    <div class="grid content-center gap-4 p-6">
+    <div class="grid content-center gap-3 p-4">
       <div class="grid gap-2">
         <h2 id="tHero" class="text-xl font-semibold">Quelle vidéo veux-tu adapter ?</h2>
         <p class="max-w-[52ch] text-fg-muted">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. Le Studio garde les images clés pour guider l’adaptation.</p>
@@ -91,15 +101,15 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       <img class="absolute inset-0 size-full object-cover" src="/affiche.svg" alt="Exemple de personnage, une orange en lunettes de soleil sur la plage" />
     </div>
   </section>
-  {#if !dis}<div class="mt-4"><ThumbnailEditor /></div>{/if}
+  {#if !dis}<div class="mt-1"><ThumbnailEditor /></div>{/if}
 {:else}
 <div class="grid gap-3">
-  <div class="grid grid-cols-[minmax(320px,28%)_minmax(0,1fr)] items-start gap-3">
-    <div class={besideVideo ? 'row-span-2' : 'contents'}>
+  <div class="grid items-start gap-3 {choosing ? 'grid-cols-[minmax(350px,27%)_minmax(0,1fr)]' : besideVideo ? 'grid-cols-[clamp(320px,23vw,440px)_minmax(0,1fr)_minmax(390px,33%)]' : 'grid-cols-[clamp(320px,25vw,480px)_minmax(0,1fr)]'}">
+    <div class={choosing?'hidden':'contents'}>
       <SourcePanel {chat} {modelSize} bind:video={sourceVideo} bind:changing={changingSource} />
     </div>
 
-    <div class="grid min-w-0 grid-cols-1 gap-3">
+    <div class="grid min-w-0 grid-cols-1 gap-3" hidden={choosing}>
       {#if chat}
         <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
         <Proposal {writer} {writingStatus} {ondone} />
@@ -115,7 +125,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       {/if}
     </div>
     {#if besideVideo}
-      <AdaptChoices {chat} {writer} {writingStatus} besideVideo />
+      <AdaptChoices {chat} {writer} {writingStatus} besideVideo {choosing} onnavigate={goToStep} />
     {/if}
   </div>
   {#if chat}

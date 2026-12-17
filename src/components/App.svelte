@@ -63,7 +63,7 @@ let produceView = $state<ProduceView>();
 function reviewStep(index: number) {
   if (view === 'create') return createView?.goToStep(index);
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
-  if (index < 3) {
+  if (index < 4) {
     review = index;
     return;
   }
@@ -81,7 +81,7 @@ const title = $derived(
 );
 const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!production.pkg)));
 // Le brouillon et le film ouverts peuvent être deux projets différents.
-const reached = $derived(view === 'create' ? (createView?.reached() ?? 0) : (produceView?.reached() ?? 3));
+const reached = $derived(view === 'create' ? (createView?.reached() ?? 0) : (produceView?.reached() ?? 4));
 const step = $derived(view === 'create' ? (createView?.current() ?? reached) : (produceView?.current() ?? reached));
 
 // Le défilement appartient au projet et à la vue. Changer de scène ou écrire dans le brouillon garde la position.
@@ -201,7 +201,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
-  <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-16" style:--bandeau="{bandeau}px">
+  <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-3" style:--bandeau="{bandeau}px">
     <Bandeau title={ready ? title : 'ClipClap'} {reached} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
       {#snippet navigation()}
         {#if ready}
@@ -216,7 +216,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
         {/if}
       {/snippet}
     </Bandeau>
-    <div class="mx-auto mt-4 grid max-w-[calc(1180px+5rem)] gap-4 px-10">
+    <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps?'':'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if failure}
         <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>

@@ -36,8 +36,8 @@ async function exportFilm(dir, music = false) {
       await page.getByText(`Fichier ajouté à la main : Vidéo, scène ${i + 1}`, { exact: true }).waitFor({ state: 'attached' });
     }
     // Avec les clips seuls, le bandeau doit proposer l’export et chaque scène conserver son cadre vertical.
-    const action = page.locator('section[aria-label=Avancement] button').first();
-    assert.equal((await action.innerText()).trim(), 'Créer le MP4');
+    const action = page.locator('#nextStep');
+    assert.equal((await action.innerText()).trim(), 'Passer à l’export');
     await page.setViewportSize({ width: 1180, height: 800 });
     const strip = page.locator('[aria-label="Scènes"]');
     const video = strip.locator('video').first();
@@ -99,6 +99,8 @@ async function exportFilm(dir, music = false) {
       await editor.getByText('Enregistrer les réglages').click();
       await editor.waitFor({ state: 'hidden' });
     }
+    await action.click();
+    assert.equal((await action.innerText()).trim(), 'Créer le MP4');
     await page.getByText('Préparer le montage', { exact: true }).click();
     await page.getByText('Montage manuel avec FFmpeg', { exact: true }).click();
     await page.locator('#tMontage').waitFor();

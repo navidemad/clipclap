@@ -91,13 +91,11 @@ test('les vidéos suffisent au montage même si les planches et la miniature son
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
     await tick();
-    const action = target.querySelector('[aria-label="Avancement"] button');
+    const action = target.querySelector('#nextStep');
     expect(target.querySelector('#tChars')).toBeNull();
     expect(target.querySelector('[role=progressbar]')).toBeNull();
     expect(target.querySelector('[aria-label="Lecture du montage"]')).toBeTruthy();
-    expect(action.textContent).toContain('Préparer le montage');
-    action.click();
-    expect(prepare).toHaveBeenCalledOnce();
+    expect(action.textContent).toContain('Passer à l’export');
     const shots = target.querySelectorAll('[aria-label="Scènes"] button');
     expect(shots[0].querySelector('img').classList.contains('object-top')).toBe(true);
     expect(shots[0].textContent).toContain('6,04 s');
@@ -113,6 +111,11 @@ test('les vidéos suffisent au montage même si les planches et la miniature son
     shots[1].click();
     await tick();
     expect(target.querySelector('#tScene').textContent).toContain('Scène 2');
+    action.click();
+    await tick();
+    expect(prepare).not.toHaveBeenCalled();
+    target.querySelector('#nextStep').click();
+    expect(prepare).toHaveBeenCalledOnce();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();

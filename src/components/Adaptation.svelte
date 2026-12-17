@@ -26,6 +26,8 @@ let {
   onchange,
   actions,
   besideVideo,
+  choosing,
+  onnavigate,
 }: {
   styleId?: string;
   ctype?: string;
@@ -35,6 +37,8 @@ let {
   onchange?: () => void;
   actions?: Snippet;
   besideVideo?: Snippet;
+  choosing?: boolean;
+  onnavigate?: (index: number, target?: string) => void;
 } = $props();
 
 const selectedStyle = $derived(characterStyle(styleId));
@@ -90,28 +94,32 @@ function choose(ids: Direction[]) {
 {/snippet}
 
 {#snippet request()}
-  <a class="text-sm text-link underline" href="#adaptOptions">
+  <a class="text-sm text-link underline" href="#adaptOptions" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1,'adaptOptions')}}}>
     Ton et durée{#each directions.filter(o => options.includes(o.id)) as option (option.id)} · {option.label}{/each}{#if changes.trim()} · Instruction ajoutée{/if}
   </a>
   {@render actions?.()}
 {/snippet}
 
 {#if besideVideo}
-  <section class="{card} grid min-w-0 gap-3">
+  <section class="{card} grid min-w-0 gap-2">
     <h2 class="text-lg font-semibold">Ton adaptation</h2>
     {@render besideVideo()}
     {@render choice()}
     {@render request()}
-    <a class="justify-self-start text-sm text-link underline" href="#styleChoices">Changer de personnage</a>
+    {#if choosing}
+      <a class="justify-self-start text-sm text-link underline" href="#sourcePanel" onclick={e=>{e.preventDefault();onnavigate?.(0)}}>Revoir la source</a>
+    {:else}
+      <a class="justify-self-start text-sm text-link underline" href="#styleChoices" onclick={e=>{if(onnavigate){e.preventDefault();onnavigate(1)}}}>Changer de personnage</a>
+    {/if}
   </section>
 {/if}
-<div id="styleChoices" tabindex="-1" class={besideVideo ? card+' col-span-2 min-w-0 scroll-mt-4' : 'contents'}>
+<div id="styleChoices" tabindex="-1" class={besideVideo ? choosing ? 'min-w-0' : 'hidden' : 'contents'}>
 <button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
-<div class="grid grid-cols-[minmax(0,1fr)_minmax(292px,32%)] items-start gap-3">
+<div class="grid grid-cols-[minmax(0,1fr)_clamp(300px,25vw,450px)] items-start gap-3">
   <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
   <div class="sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 grid-cols-1 gap-3">
     {#if !besideVideo}{@render choice()}{/if}
-    <div bind:this={optionsPanel} class="grid grid-cols-1 gap-3 rounded-card border border-border-strong bg-surface p-4">
+    <div bind:this={optionsPanel} class="grid grid-cols-1 gap-2 rounded-card border border-border-strong bg-surface p-3">
       {#if !besideVideo}{@render request()}{/if}
       <div class="flex items-center justify-between gap-2">
         <h3 id="adaptOptions" tabindex="-1" class="scroll-mt-4 text-lg font-semibold">Les réglages</h3>
@@ -121,12 +129,12 @@ function choose(ids: Direction[]) {
           </button>
         {/if}
       </div>
-      <div role="group" aria-label="Réglages de l’adaptation" class="grid gap-2">
+      <div role="group" aria-label="Réglages de l’adaptation" class="grid gap-1.5">
         {#each directions as option (option.id)}
           {@const Icon = icons[option.id]}
           {@const active = options.includes(option.id)}
           <button type="button" disabled={!!busy} title={busy || option.text} aria-pressed={active}
-            class="flex min-h-10 items-center gap-2 rounded-control border border-border-strong bg-card px-2.5 py-1 text-left text-sm font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
+            class="flex min-h-9 items-center gap-2 rounded-control border border-border-strong bg-card px-2.5 py-1 text-left text-sm font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
             onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options, option.id])}>
             <Icon size={16} class="shrink-0 {active ? 'text-accent' : 'text-fg-muted'}" aria-hidden="true" />
             {option.label}
@@ -149,7 +157,7 @@ function choose(ids: Direction[]) {
         </div>
       </details>
       {#if besideVideo && !busy}
-        <a class="text-sm font-semibold text-link hover:underline" href="#askAdaptation">Revenir à la demande ↑</a>
+        <a class="text-sm font-semibold text-link hover:underline" href="#askAdaptation" onclick={e=>{e.preventDefault();onnavigate?.(0,'askAdaptation')}}>Revenir à la demande</a>
       {/if}
     </div>
   </div>

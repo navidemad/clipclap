@@ -92,7 +92,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
 
 {#if P}
-<section aria-label="Avancement" class="grid gap-4">
+<section aria-label="Avancement" class="grid gap-2">
   <h2 class="{sectionHead} text-lg font-semibold">{heading}</h2>
   <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
     {#if !production.progress.montage && (!active.length || problems.length)}

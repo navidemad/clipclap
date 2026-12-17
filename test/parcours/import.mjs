@@ -564,7 +564,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await page.locator('nav [data-project]').waitFor({ state: 'attached' });
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
-  for (const name of ['Source', 'Personnages', 'Adaptation']) {
+  for (const name of ['Source', 'Personnages', 'Adaptation', 'Scénario']) {
     await steps.getByRole('button', { name: new RegExp(name) }).click();
     const modal = page.locator('dialog[open]');
     assert.match(await modal.innerText(), /La Robe Volée/);
@@ -749,14 +749,17 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
   await player.getByRole('button', { name: 'Pause' }).waitFor();
   await player.getByRole('button', { name: 'Pause' }).click();
   const progress = page.getByRole('list', { name: 'Étapes du film' });
-  await progress.getByRole('button', { name: /4 Planches/ }).click();
+  await progress.getByRole('button', { name: /5 Planches/ }).click();
   await page.locator('#tChars').waitFor();
-  await progress.getByRole('button', { name: /5 Images/ }).click();
+  await progress.getByRole('button', { name: /6 Images/ }).click();
   assert.match(await page.locator('#tChars').innerText(), /Images du film/);
-  await progress.getByRole('button', { name: /7 Montage/ }).click();
+  await progress.getByRole('button', { name: /9 Montage/ }).click();
   await play.waitFor();
-  await page.getByRole('button', { name: /terminée 6 Vidéos/ }).press('Enter');
+  await page.getByRole('button', { name: /terminée 8 Vidéos/ }).press('Enter');
   await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
+  const top = await page.locator('header.sticky').first().boundingBox();
+  const detail = await page.locator('#detail').boundingBox();
+  assert.ok(detail.y >= top.y + top.height && detail.y + detail.height <= 800, 'la scène reste entièrement visible sous le bandeau');
   await page.getByRole('button', { name: 'Retour au montage' }).press('Enter');
   await play.waitFor();
   for (const name of [/^Contrôle qualité/, 'Caler les sous-titres du film']) {
@@ -765,7 +768,10 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     assert.ok(hint);
     assert.ok((await finish.locator('[id="' + hint + '"]').innerText()).length > 10);
   }
+  await page.locator('#nextStep').click();
+  assert.match(await progress.locator('[aria-current=step]').innerText(), /Export/);
   assert.doesNotMatch(await page.locator('#job-mini').innerText(), /Prochaine image/);
+  await progress.getByRole('button', { name: /9 Montage/ }).click();
   const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos à vérifier', exact: true });
   await verify.waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
@@ -862,6 +868,7 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await seedImages(page);
   const validate = page.getByText('Valider les images', { exact: true });
   await validate.waitFor();
+  assert.match(await page.locator('li[aria-current=step]').innerText(), /Validation/);
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
   const pilot = page.getByText('Tester la voix sur la scène 1', { exact: true });
@@ -1418,6 +1425,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
 test('les lettres, accents et contours restent dans la zone du titre, le badge sous le titre', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
+  await page.getByRole('button', { name: 'Modifier les images', exact: true }).click();
   // Un fond transparent rend mesurable chaque pixel ajouté par le Studio, même le filet noir.
   await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -1709,18 +1717,24 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   const change = page.getByRole('link', { name: 'Changer de personnage' });
   await change.waitFor();
   const steps = page.getByRole('list', { name: 'Étapes du film' });
+  await change.click();
   await steps.getByRole('button', { name: /1 Source/ }).click();
   await steps.getByRole('button', { name: /2 Personnages/ }).press('Enter');
   await page.locator('#styleChoices input[type=search]:focus').waitFor();
-  await change.click();
   const library = page.locator('#styleChoices');
   await library.waitFor();
-  const link = await change.boundingBox();
-  assert.ok(link.y + link.height <= (await library.boundingBox()).y);
+  const request = await page.locator('#askAdaptation').boundingBox();
+  assert.ok(request.x + request.width <= (await library.boundingBox()).x);
+  assert.ok(request.y + request.height <= 700, 'la demande reste visible sans défilement');
   await page.getByRole('button', { name: /Version longue/ }).click();
   assert.match(await page.getByRole('link', { name: /^Ton et durée/ }).innerText(), /90 à 110 s/);
   await page.getByRole('link', { name: /Revenir à la demande/ }).click();
   await page.locator('#askAdaptation:focus').waitFor();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const source = await page.locator('#sourcePanel').boundingBox();
+  const ask = await page.locator('#askAdaptation').boundingBox();
+  assert.ok(ask.x + ask.width - source.x > 1800, 'la demande et la source utilisent la largeur du grand écran');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
 test('le personnage par défaut laisse la demande à portée de clavier, les autres styles restent explorables', async (page) => {
@@ -2071,6 +2085,7 @@ test('une série reprend son style après redémarrage et exporte deux parties s
 test('une image de scène donne un épisode complet sans remplacer la miniature du film', async (page, downloads) => {
   await importFilm(page, film);
   await seedImages(page);
+  await page.getByRole('button', { name: 'Modifier les images', exact: true }).click();
   const mini = page.locator('#job-mini button img');
   const before = await mini.evaluate((img) => img.src);
   await page.getByText('Régler la miniature', { exact: true }).click();

@@ -58,9 +58,9 @@ async function sendAsk() {
       {/if}
     {/each}
   </ol>
-  <footer class="sticky bottom-0 grid gap-3 border-t border-border-subtle bg-card py-4">
+  <footer class="sticky bottom-0 grid gap-2 border-t border-border-subtle bg-card py-2">
     {#if draft.live}
-      <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
+      <div id="scenarioWriting" tabindex="-1"><WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} /></div>
     {:else if writingStatus}
       <Notice tone="info" title={writingStatus}>
         {#snippet aside()}<Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>{/snippet}

@@ -23,7 +23,7 @@ const dis = $derived(draft.busy);
 const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
 </script>
 
-<section id="sourcePanel" tabindex="-1" aria-label="Aperçu de la source" class="grid min-w-0 gap-3">
+<section id="sourcePanel" tabindex="-1" aria-label="Aperçu de la source" class="grid min-w-0 gap-2">
   {#if chat}
     <header class="flex flex-wrap items-center justify-between gap-1">
       <h2 class="font-semibold">{draft.videoUrl ? 'Vidéo source' : 'Source'}</h2>
@@ -31,7 +31,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
         onclick={() => (changing = !changing)}>{changing ? 'Fermer' : 'Changer la source'}</Button>
     </header>
     {#if changing}
-      <div class="grid min-w-0 gap-3">
+      <div class="grid min-w-0 gap-2">
         <SourceAcquire {modelSize} />
       </div>
     {:else if !draft.videoUrl}
@@ -40,7 +40,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
   {/if}
   {#if draft.videoUrl}
     <!-- svelte-ignore a11y_media_has_caption -->
-    <video bind:this={video} src={draft.videoUrl} controls playsinline class="aspect-[9/16] max-h-[48vh] w-full rounded-lg bg-sunk object-contain"></video>
+    <video bind:this={video} src={draft.videoUrl} controls playsinline class="aspect-[9/16] max-h-[38vh] w-full rounded-lg bg-sunk object-contain"></video>
     {#if D.author || D.desc}
       <p class="text-xs text-fg-muted">
         {#if D.author}@{D.author}{D.duration ? `, ${D.duration} s` : ''}.{/if}
