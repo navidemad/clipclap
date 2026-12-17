@@ -112,26 +112,27 @@ function choose(ids: Direction[]) {
   {@render actions?.()}
 {/snippet}
 
-{#if besideVideo}
+{#if besideVideo && !choosing}
   <section class="{card} grid min-w-0 gap-2">
     <h2 class="text-lg font-semibold">Ton adaptation</h2>
     {@render besideVideo()}
     {@render choice()}
     {@render request()}
-    {#if choosing}
-      <a class="justify-self-start text-sm text-link underline" href="#sourcePanel" onclick={e=>{e.preventDefault();onnavigate?.(0)}}>Revoir la source</a>
-
-    {/if}
   </section>
 {/if}
 <div id="styleChoices" tabindex="-1" class={besideVideo ? choosing ? 'min-w-0' : 'hidden' : 'contents'}>
 <button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
-<div class="grid grid-cols-[minmax(0,1fr)_clamp(300px,25vw,450px)] items-start gap-3">
+<!-- Deux colonnes : la bibliothèque, puis la demande qui reste sous les yeux pendant le choix. -->
+<div class="grid grid-cols-[minmax(0,1fr)_clamp(360px,32vw,520px)] items-start gap-3">
   <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
   <div class="sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 grid-cols-1 gap-3">
-    {#if !besideVideo}{@render choice()}{/if}
+    {#if !besideVideo || choosing}{@render choice()}{/if}
     <div bind:this={optionsPanel} class="grid grid-cols-1 gap-2 rounded-card border border-border-strong bg-surface p-3">
       {#if !besideVideo}{@render request()}{/if}
+      {#if besideVideo && choosing}
+        <h2 class="text-lg font-semibold">Ta demande</h2>
+        {@render besideVideo()}
+      {/if}
       <div class="flex items-center justify-between gap-2">
         <h3 id="adaptOptions" tabindex="-1" class="scroll-mt-4 text-lg font-semibold">Les réglages</h3>
         {#if options.length}
@@ -140,18 +141,17 @@ function choose(ids: Direction[]) {
           </button>
         {/if}
       </div>
-      <div role="group" aria-label="Réglages de l’adaptation" class="grid gap-1.5">
+      <div role="group" aria-label="Réglages de l’adaptation" class="flex flex-wrap gap-1.5">
         {#each directions as option (option.id)}
           {@const Icon = icons[option.id]}
           {@const active = options.includes(option.id)}
           <button type="button" disabled={!!busy} title={busy || option.text} aria-pressed={active}
-            class="flex min-h-9 items-center gap-2 rounded-control border border-border-strong bg-card px-2.5 py-1 text-left text-sm font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
+            class="flex min-h-8 items-center gap-1.5 rounded-full border border-border-strong bg-card px-2.5 py-1 text-left text-xs font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
             onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options.filter(id=>!(id==='courte'&&option.id==='longue'||id==='longue'&&option.id==='courte')), option.id])}>
-            <Icon size={16} class="shrink-0 {active ? 'text-accent' : 'text-fg-muted'}" aria-hidden="true" />
+            <!-- La coche remplace le pictogramme : le choix ne se lit pas à la couleur seule. -->
+            {#if active}<Check size={16} strokeWidth={3} class="shrink-0 text-accent" aria-hidden="true" />
+            {:else}<Icon size={16} class="shrink-0 text-fg-muted" aria-hidden="true" />{/if}
             {option.label}
-            <span class="ml-auto grid size-4 shrink-0 place-items-center rounded-xs {active ? 'bg-drama text-on-accent' : 'border border-fg-muted'}">
-              {#if active}<Check size={14} strokeWidth={3} aria-hidden="true" />{/if}
-            </span>
           </button>
         {/each}
       </div>
@@ -167,8 +167,12 @@ function choose(ids: Direction[]) {
           {#if changes.trim()}<p class="wrap-anywhere whitespace-pre-wrap">{changes}</p>{/if}
         </div>
       </details>
-      {#if besideVideo && !busy}
-        <a class="text-sm font-semibold text-link hover:underline" href="#askAdaptation" onclick={e=>{e.preventDefault();onnavigate?.(1,'askAdaptation')}}>Aller au bouton d’envoi</a>
+      {#if besideVideo && choosing}
+        {@render actions?.()}
+        <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <a class="text-link underline" href="#sourcePanel" onclick={e=>{e.preventDefault();onnavigate?.(0)}}>Revoir la source</a>
+          {#if !busy}<a class="font-semibold text-link hover:underline" href="#askAdaptation" onclick={e=>{e.preventDefault();onnavigate?.(1,'askAdaptation')}}>Aller au bouton d’envoi</a>{/if}
+        </div>
       {/if}
     </div>
   </div>

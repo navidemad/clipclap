@@ -1743,7 +1743,8 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   assert.ok(request.y + request.height <= (await library.boundingBox()).y);
   assert.ok(request.y + request.height <= 700, 'la demande reste visible sans défilement');
   await page.getByRole('button', { name: /Version longue/ }).click();
-  assert.match(await page.getByRole('link', { name: /^Ton et durée/ }).innerText(), /90 à 110 s/);
+  // La demande reste à côté de la bibliothèque : le réglage choisi s’y lit sans résumé à part.
+  assert.equal(await page.getByRole('button', { name: /Version longue/ }).getAttribute('aria-pressed'), 'true');
   await page.getByRole('link', { name: /Aller au bouton d’envoi/ }).click();
   await page.locator('#askAdaptation:focus').waitFor();
   assert.ok(await library.isVisible(), 'le retour au bouton d’envoi garde la bibliothèque ouverte');
