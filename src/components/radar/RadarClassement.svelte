@@ -1,0 +1,100 @@
+<script lang="ts">
+import ExternalLink from '@lucide/svelte/icons/external-link';
+import { ageTexte, type Ligne, lienVideo, PERIODES, pourcent, repartir, type Tri, trier, vitesseTexte, vuesTexte } from '@/lib/radar';
+import { radar } from '@/lib/radarEtat.svelte';
+import { hint, sectionHead, segment, segmentGroup } from '../ui';
+import Button from '../ui/Button.svelte';
+import Switch from '../ui/Switch.svelte';
+import TendanceBadge from './TendanceBadge.svelte';
+
+// Le classement complet : ce qui bouge en premier, le reste replié pour ne pas noyer les choix.
+let {
+  lignes,
+  adaptees,
+  occupe,
+  onadapter,
+  onouvrir,
+}: {
+  lignes: Ligne[];
+  adaptees: ReadonlyMap<string, string>;
+  occupe: boolean;
+  onadapter: (url: string) => void;
+  onouvrir: (key: string) => void;
+} = $props();
+const COLONNES: [Tri | null, string][] = [
+  [null, 'Vidéo sur TikTok'],
+  ['recentes', 'Âge'],
+  ['vues', 'Vues'],
+  ['vitesse', 'Vitesse'],
+  [null, 'J’aime'],
+  ['partage', 'Partages'],
+  ['ecart', 'vs chaîne'],
+];
+let tout = $state(false);
+const parts = $derived(repartir(trier(lignes, radar.tri)));
+const montrees = $derived(tout ? [...parts.vives, ...parts.repliees] : parts.vives);
+const f = $derived(radar.filtres);
+</script>
+
+<section aria-labelledby="radarClassement" class="grid gap-3">
+  <div class={sectionHead}>
+    <h2 id="radarClassement" class="mr-auto text-lg font-semibold">Classement</h2>
+    <div class={segmentGroup} role="group" aria-label="Publiée depuis">
+      {#each PERIODES as [p, nom] (p)}
+        <button type="button" class={segment} aria-pressed={f.periode === p} onclick={() => (radar.filtres.periode = p)}>{nom}</button>
+      {/each}
+    </div>
+    <Switch label="Masquer les déjà adaptées" bind:checked={radar.filtres.masquerAdaptees} />
+  </div>
+  {#if montrees.length}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier du tableau) -->
+    <div class="overflow-x-auto rounded-card border border-border-subtle bg-card" tabindex="0" role="region" aria-label="Classement des vidéos">
+      <table class="w-full text-right text-xs tabular-nums">
+        <thead class="text-fg-muted">
+          <tr>
+            {#each COLONNES as [cle, nom] (nom)}
+              <th scope="col" class="p-3 font-semibold first:text-left" aria-sort={cle && radar.tri === cle ? 'descending' : undefined}>
+                {#if cle}<button type="button" class="font-semibold hover:text-fg aria-pressed:text-fg" aria-pressed={radar.tri === cle} onclick={() => (radar.tri = cle)}>{nom}{radar.tri === cle ? ' ▾' : ''}</button>{:else}{nom}{/if}
+              </th>
+            {/each}
+            <th scope="col" class="p-3"><span class="sr-only">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each montrees as l (l.video)}
+            {@const projet = adaptees.get(l.video)}
+            <tr class="border-t border-border-subtle hover:bg-card-hover">
+              <th scope="row" class="p-3 text-left font-normal">
+                <a class="inline-flex items-center gap-2 text-link hover:underline" target="_blank" rel="noopener noreferrer" href={lienVideo(l)}>
+                  <span class="text-fg-muted">{radar.data?.profiles[l.auteur]}</span>@{l.auteur}<ExternalLink size={14} aria-hidden="true" />
+                </a>
+                {#if l.raisons.length}<p class="{hint} mt-0.5">{l.raisons.join(' · ')}</p>{/if}
+              </th>
+              <td class="p-3">{ageTexte(l.heures)}</td>
+              <td class="p-3">{vuesTexte(l.vues)}</td>
+              <td class="p-3"><div class="grid justify-items-end gap-1"><strong class="text-sm">{vitesseTexte(l)}</strong><TendanceBadge tendance={l.tendance} /></div></td>
+              <td class="p-3">{pourcent(l.jaime, '%')}</td>
+              <td class="p-3">{pourcent(l.partage, '‰')}</td>
+              <td class="p-3">{l.ecart === null ? '—' : `×${l.ecart.toLocaleString('fr-FR', { maximumFractionDigits: l.ecart < 10 ? 1 : 0 })}`}</td>
+              <td class="p-3">
+                {#if projet}
+                  <Button size="sm" variant="ghost" onclick={() => onouvrir(projet)}>✓ Ouvrir le projet</Button>
+                {:else}
+                  <Button size="sm" disabled={occupe} title={occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => onadapter(lienVideo(l))}>Adapter</Button>
+                {/if}
+              </td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  {:else}
+    <p>Aucune vidéo ne correspond. Élargis la période, change de langue ou efface la recherche.</p>
+  {/if}
+  {#if parts.repliees.length}
+    <Button size="sm" align="start" class="justify-self-start" onclick={() => (tout = !tout)}>
+      {tout ? 'Masquer les vidéos à l’arrêt' : `Voir les ${parts.repliees.length} vidéos à l’arrêt ou sans second relevé`}
+    </Button>
+  {/if}
+  <p class={hint}>Vitesse : vues gagnées entre les deux derniers relevés, par heure. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse n’est qu’un ordre de grandeur. vs chaîne : vues divisées par la médiane des autres vidéos de la chaîne.</p>
+</section>

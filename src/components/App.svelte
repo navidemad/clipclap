@@ -19,6 +19,7 @@ import LoadingSkeleton from './LoadingSkeleton.svelte';
 import ProduceView from './ProduceView.svelte';
 import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
+import RadarView from './radar/RadarView.svelte';
 import SettingsView from './SettingsView.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
@@ -70,16 +71,13 @@ function reviewStep(index: number) {
   }
   produceView?.goToStep(index);
 }
+const PAGES: Partial<Record<View, string>> = { radar: 'Radar TikTok', settings: 'Réglages', help: 'Dépannage et journal' };
 const title = $derived(
   projectTitle ||
-    (view === 'settings'
-      ? 'Réglages'
-      : view === 'help'
-        ? 'Dépannage et journal'
-        : view === 'prod'
-          ? production.pkg?.title || 'Film sans titre'
-          : cleanTitle(draft.d.idea ?? draft.d.desc, draft.d.url, draft.d.author) ||
-            (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
+    PAGES[view] ||
+    (view === 'prod'
+      ? production.pkg?.title || 'Film sans titre'
+      : cleanTitle(draft.d.idea ?? draft.d.desc, draft.d.url, draft.d.author) || (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
 );
 const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!production.pkg)));
 // Le brouillon et le film ouverts peuvent être deux projets différents.
@@ -218,7 +216,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
         {/if}
       {/snippet}
     </Bandeau>
-    <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps?'':'max-w-[1260px]'}">
+    <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps || view === 'radar' ? '' : 'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if failure}
         <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>
@@ -237,6 +235,8 @@ function onbeforeunload(e: BeforeUnloadEvent) {
             }}
           />
           {/key}
+        {:else if view === 'radar'}
+          <RadarView onadapter={(url) => { newProject(); void draft.fetchTikTok(url); }} onouvrir={openProject} />
         {:else if view === 'settings'}
           <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />
           <SettingsView />

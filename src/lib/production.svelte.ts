@@ -39,6 +39,7 @@ import {
 } from './parse';
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
+import { idVideo } from './radar';
 import { accountError, projectStatus, refLabel } from './refs';
 import { delayMinutes, flushSettings, files as prompts, settings } from './settings.svelte';
 import { recognize } from './speech';
@@ -1642,6 +1643,8 @@ export interface Project {
   /** Où il en est (« Production · 1 vidéo sur 3 ») : la ligne lue dans la liste */
   status: string;
   at: number;
+  /** Identifiant de la vidéo TikTok adaptée, pour que le Radar la reconnaisse. */
+  tiktok?: string;
 }
 const ORIGIN: Record<string, string> = {
   claude: 'Fait avec Claude',
@@ -1672,6 +1675,7 @@ export async function loadProjects() {
     sheets.set(owner, list);
   }
   const items: Project[] = [];
+  const brouillons = new Map<string, string>();
   for (const k of await keys('pkgs')) {
     const p = await get<StoredPkg>('pkgs', k);
     if (p) {
@@ -1697,6 +1701,7 @@ export async function loadProjects() {
         }),
         at: p.added || 0,
       });
+      if (p.draftId) brouillons.set(`pkg:${p.id}`, `draft:${p.draftId}`);
     }
   }
   const states = new Set(await keys('state'));
@@ -1719,7 +1724,13 @@ export async function loadProjects() {
         origin: d.idea != null ? 'Idée originale, en création' : d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
         status: draftStatus(d.phase),
         at: d.at || 0,
+        tiktok: idVideo(d.url || ''),
       });
+  }
+  // Un film tiré d'un brouillon garde la vidéo d'origine de ce brouillon.
+  for (const item of items) {
+    const brouillon = brouillons.get(item.key);
+    if (brouillon) item.tiktok = items.find((d) => d.key === brouillon)?.tiktok;
   }
   for (const item of items) {
     const nameKey = projectNameKey(item.key);

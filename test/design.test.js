@@ -248,8 +248,7 @@ describe('bandeau du haut (DESIGN.md, section 5)', () => {
   // Le titre, l’activité et les étapes restent visibles quand la page défile. Un bloc collé en haut
   // sans compter le bandeau passerait dessous : l’inspecteur de scène ou une erreur deviendraient illisibles.
   test('un bloc collant du contenu se place sous le bandeau', () => {
-    // La boîte du Radar défile au-dessus de la page, avec son propre en-tête.
-    const HORS_CONTENU = ['Bandeau.svelte', 'ProjectBar.svelte', 'RadarTikTok.svelte'];
+    const HORS_CONTENU = ['Bandeau.svelte', 'ProjectBar.svelte'];
     const found = files
       .filter(({ name }) => !HORS_CONTENU.includes(name))
       .flatMap(({ name, lines }) =>

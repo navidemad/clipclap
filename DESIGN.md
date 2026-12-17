@@ -124,6 +124,9 @@ Autres motifs du studio :
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Une action discrète indisponible garde son fond transparent avec un contour en pointillés. Un autre bouton indisponible utilise
   `disabled-fg` sur `disabled-bg`. `Switch` annonce son état au clavier avec `aria-checked`.
 
+- **Tendance du Radar** — `TendanceBadge` associe un symbole et un mot : ↗ Accélère, → Régulière, ↘ Ralentit, = Plus de vues,
+  ↓ Compteur en baisse, ✦ Premier relevé. Le fond doux suit le ton (`success`, `warning`, `info`), les tendances neutres gardent un contour.
+  Une vitesse au-delà d’un million de vues s’écrit « ≈ 50 k/h » : TikTok arrondit alors le compteur.
 - **Étiquette d'état** — `StatusBadge` associe une icône Lucide et un mot. La frise affiche le type de fichier
   et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. La variante compacte sépare le type et le détail sur deux lignes fixes à coins arrondis. Les états viennent de `STATES`.
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, sept styles populaires puis une sélection de vingt donnent accès au catalogue complet. Une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
@@ -188,6 +191,9 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
+- Le Radar est un écran du bandeau, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, puis les onglets Vidéos et Chaînes,
+  qui partagent la recherche et la langue. « À adapter maintenant » propose trois cartes, une par chaîne, chacune avec ses raisons et « Adapter cette vidéo ».
+  Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
 - Le bandeau fixe regroupe la marque, le sélecteur « Projets », le nom du film, le bouton « + », le Radar, les étapes, Activité, les comptes, les réglages et le dépannage. À partir de 1 360 px de large, il tient sur une ligne : le nom « ClipClap », « Radar TikTok » et « Activité » se réduisent à leur icône.
   Le sélecteur classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.

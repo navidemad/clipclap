@@ -2212,20 +2212,20 @@ test('trois calques en parallèle, seule la proposition manquante est relancée 
 
 test('le Radar refuse une clé de compte et isole son accès des préférences du Studio', async (page) => {
   await page.getByRole('button', { name: 'Radar TikTok' }).click();
-  const fenetre = page.getByRole('dialog', { name: 'Radar TikTok' });
-  await fenetre.getByText('Ouvrir mon accès').waitFor();
-  await fenetre.locator('input[type=file]').setInputFiles({
+  const ecran = page.locator('#main');
+  await ecran.getByText('Ouvrir mon accès').waitFor();
+  await ecran.locator('input[type=file][accept=".radar"]').setInputFiles({
     name: 'invalide.radar',
     mimeType: 'text/plain',
     buffer: Buffer.from('https://api.apify.com/v2/users/me?token=exemple'),
   });
-  await fenetre.getByRole('alert').waitFor();
+  await ecran.getByRole('alert').waitFor();
   await assert.rejects(
     page.evaluate(() => window.studio.stockage.lire('accesRadar')),
     /inconnue/,
   );
-  await fenetre.getByRole('button', { name: 'Oublier l’accès' }).click();
-  await fenetre.getByRole('alert').waitFor({ state: 'hidden' });
+  await ecran.getByRole('button', { name: 'Oublier l’accès' }).click();
+  await ecran.getByRole('alert').waitFor({ state: 'hidden' });
 });
 
 test('le Radar retrouve les relevés après rechargement et permet de retirer cet accès', async (page, _downloads, app) => {
@@ -2258,17 +2258,21 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
     };
   });
   const bouton = page.getByRole('button', { name: 'Radar TikTok' });
-  const radar = page.getByRole('dialog', { name: 'Radar TikTok' });
+  const radar = page.locator('#main');
   await bouton.click();
   const url = 'https://api.apify.com/v2/key-value-stores/demo/records/radar-12345678901234567890123456789012?signature=exemple';
-  await radar.locator('input[type=file]').setInputFiles({ name: 'demo.radar', mimeType: 'text/plain', buffer: Buffer.from(url) });
-  await radar.getByRole('cell', { name: '60', exact: true }).waitFor();
+  await radar
+    .locator('input[type=file][accept=".radar"]')
+    .setInputFiles({ name: 'demo.radar', mimeType: 'text/plain', buffer: Buffer.from(url) });
+  // 90 vues gagnées en 1 h 30 : la vitesse du relevé, sans arrondi sous le million de vues.
+  await radar.getByRole('region', { name: 'Classement des vidéos' }).getByText('60/h', { exact: true }).waitFor();
   await page.reload();
   await bouton.click();
   await radar.getByRole('button', { name: 'Chaînes (2)' }).click();
-  await radar.getByRole('combobox', { name: 'Langue' }).selectOption('FR');
-  await radar.getByRole('link', { name: /@autre/ }).waitFor();
-  assert.equal(await radar.getByRole('link').count(), 1);
+  await radar.getByRole('group', { name: 'Langue' }).getByRole('button', { name: 'FR' }).click();
+  const chaines = radar.getByRole('region', { name: 'Chaînes suivies' });
+  await chaines.getByRole('link', { name: /@autre/ }).waitFor();
+  assert.equal(await chaines.getByRole('link').count(), 1);
   await radar.getByRole('button', { name: 'Oublier l’accès' }).click();
   await radar.getByText('Ouvrir mon accès').waitFor();
   assert.equal(await page.evaluate(() => window.studio.radar.lire()), null);

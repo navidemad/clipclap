@@ -2,6 +2,7 @@
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import Plus from '@lucide/svelte/icons/plus';
+import RadarIcon from '@lucide/svelte/icons/radar';
 import Settings from '@lucide/svelte/icons/settings';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
@@ -12,13 +13,12 @@ import Accounts from './Accounts.svelte';
 import Brand from './Brand.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
-import RadarTikTok from './RadarTikTok.svelte';
 import { tooltip } from './tooltip';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-export type View = 'create' | 'prod' | 'settings' | 'help';
+export type View = 'create' | 'prod' | 'radar' | 'settings' | 'help';
 // Le dépannage ferme la rangée, dans le coin : c'est là qu'on le cherche quand quelque chose bloque.
 const pages = [
   ['settings', 'Réglages', Settings],
@@ -135,7 +135,9 @@ async function submit(e: SubmitEvent) {
         <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
       </Button>
     </div>
-    <RadarTikTok />
+    <Button size="sm" align="start" aria-current={view === 'radar' ? 'page' : undefined} onclick={() => onnav('radar')}>
+      <RadarIcon size={18} aria-hidden="true" /><span class="@min-[1360px]:sr-only">Radar TikTok</span>
+    </Button>
   </div>
   <nav id={panelId} bind:this={panel} popover="auto" aria-label="Projets" class="floating-menu fixed inset-auto m-0 max-h-[calc(100dvh-5rem)] w-96 overflow-y-auto rounded-card border border-border-strong bg-raised p-3 text-fg shadow-lg">
     <div class="grid gap-1">

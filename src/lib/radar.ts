@@ -54,7 +54,234 @@ export function progression(x: Mesure) {
 }
 
 export const nombre = (n: number | null) => (n === null ? '—' : Math.round(n).toLocaleString('fr-FR'));
-export function classement(rows: Mesure[], tri: string) {
-  const score = (m: Mesure) => (tri === 'total' ? m.vues : tri === 'date' ? Date.parse(m.publication) : (progression(m).taux ?? -1));
-  return [...rows].sort((a, b) => score(b) - score(a) || b.vues - a.vues);
+
+/* ---------- Signaux du relevé (docs/architecture/radar/05-videos.md) ---------- */
+
+export type Tendance = 'accelere' | 'reguliere' | 'ralentit' | 'stable' | 'baisse' | 'premier';
+/** Symbole et mot : une tendance ne se lit jamais à la seule couleur. */
+export const TENDANCES: Record<Tendance, { symbole: string; mot: string; ton: 'success' | 'info' | 'warning' | 'neutre' }> = {
+  accelere: { symbole: '↗', mot: 'Accélère', ton: 'success' },
+  reguliere: { symbole: '→', mot: 'Régulière', ton: 'neutre' },
+  ralentit: { symbole: '↘', mot: 'Ralentit', ton: 'warning' },
+  stable: { symbole: '=', mot: 'Plus de vues', ton: 'neutre' },
+  baisse: { symbole: '↓', mot: 'Compteur en baisse', ton: 'warning' },
+  premier: { symbole: '✦', mot: 'Premier relevé', ton: 'info' },
+};
+
+export type Ligne = Mesure & {
+  heures: number;
+  /** Vues par heure entre les deux derniers relevés. */
+  vitesse: number | null;
+  /** Vues par heure depuis la publication. */
+  moyenne: number | null;
+  /** Vues par heure depuis la publication jusqu'au relevé précédent. */
+  precedente: number | null;
+  /** Rapport entre la vitesse récente et cette moyenne précédente. */
+  elan: number | null;
+  /** TikTok arrondit les compteurs au-delà d'un million : la vitesse n'est qu'un ordre de grandeur. */
+  approx: boolean;
+  tendance: Tendance;
+  jaime: number | null;
+  partage: number | null;
+  /** Vues divisées par la médiane des autres vidéos de la chaîne dans ce relevé. */
+  ecart: number | null;
+  score: number | null;
+  raisons: string[];
+};
+
+const heuresEntre = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 3600000;
+const taux = (n: number | null, vues: number, base: number) => (n === null || vues < 1000 ? null : (n / vues) * base);
+export function mediane(valeurs: number[]) {
+  const v = [...valeurs].sort((a, b) => a - b);
+  if (!v.length) return null;
+  const m = v.length >> 1;
+  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
+
+function signaux(x: Mesure, autres: number[]): Omit<Ligne, 'score' | 'raisons'> {
+  const heures = heuresEntre(x.publication, x.releve);
+  const vitesse = progression(x).taux;
+  // Avant un quart d'heure, une moyenne depuis la publication ne veut rien dire.
+  const moyenne = heures >= 0.25 ? x.vues / heures : null;
+  const ageAvant = x.depuis ? heuresEntre(x.publication, x.depuis) : 0;
+  const avant = x.avant !== undefined && ageAvant >= 0.25 ? x.avant / ageAvant : null;
+  const elan = vitesse !== null && avant ? vitesse / avant : null;
+  const delta = x.avant === undefined ? null : x.vues - x.avant;
+  const tendance: Tendance =
+    delta === null
+      ? 'premier'
+      : delta < 0
+        ? 'baisse'
+        : delta === 0
+          ? 'stable'
+          : elan === null
+            ? 'reguliere'
+            : elan >= 1.25
+              ? 'accelere'
+              : elan <= 0.6
+                ? 'ralentit'
+                : 'reguliere';
+  const ref = autres.length >= 2 ? mediane(autres) : null;
+  return {
+    ...x,
+    heures,
+    vitesse,
+    moyenne,
+    precedente: avant,
+    elan,
+    approx: x.vues >= 1_000_000,
+    tendance,
+    jaime: taux(x.likes, x.vues, 100),
+    partage: taux(x.partages, x.vues, 1000),
+    ecart: ref ? x.vues / ref : null,
+  };
+}
+
+/** Rang centile de 0 à 100, ex æquo au rang moyen. */
+export function centiles(valeurs: (number | null)[]) {
+  const presentes = valeurs.filter((v): v is number => v !== null).sort((a, b) => a - b);
+  const n = presentes.length;
+  return valeurs.map((v) => {
+    if (v === null || n < 2) return null;
+    const premier = presentes.indexOf(v);
+    const dernier = presentes.lastIndexOf(v);
+    return ((premier + dernier) / 2 / (n - 1)) * 100;
+  });
+}
+
+// Poids de R05. Les commentaires (5 %) manquent encore au relevé : ils comptent dans le poids exigé.
+const POIDS = [
+  ['vitesse', 30, 'Parmi les plus rapides'],
+  ['elan', 20, 'En pleine accélération'],
+  ['ecart', 20, 'Loin devant sa chaîne'],
+  ['partage', 15, 'Très partagée'],
+  ['jaime', 10, 'Très aimée'],
+] as const;
+
+/** Signaux, score expliqué et raisons du rang, pour chaque vidéo du relevé. */
+export function analyser(rows: Mesure[]): Ligne[] {
+  const parAuteur = new Map<string, Mesure[]>();
+  for (const x of rows) parAuteur.set(x.auteur, [...(parAuteur.get(x.auteur) ?? []), x]);
+  const lignes = rows.map((x) =>
+    signaux(
+      x,
+      (parAuteur.get(x.auteur) ?? []).filter((o) => o !== x).map((o) => o.vues),
+    ),
+  );
+  // Un score n'a de sens que sur un corpus assez large : sinon, tri brut sans score.
+  const comparable = lignes.length >= 30 && parAuteur.size >= 5;
+  const rangs = Object.fromEntries(POIDS.map(([cle]) => [cle, centiles(lignes.map((l) => (l.vitesse === null ? null : l[cle])))]));
+  return lignes.map((l, i) => {
+    let somme = 0;
+    let poids = 0;
+    const raisons: string[] = [];
+    for (const [cle, w, raison] of POIDS) {
+      const c = rangs[cle][i];
+      if (c === null) continue;
+      somme += c * w;
+      poids += w;
+      if (c >= 80) raisons.push(cle === 'ecart' && l.ecart ? `×${Math.round(l.ecart)} la médiane de sa chaîne` : raison);
+    }
+    const score = comparable && l.vitesse !== null && poids >= 70 ? Math.round(somme / poids) : null;
+    return { ...l, score, raisons: raisons.slice(0, 2) };
+  });
+}
+
+export type Periode = '24h' | '3j' | '7j' | 'tout';
+export const PERIODES: [Periode, string][] = [
+  ['24h', '24 h'],
+  ['3j', '3 jours'],
+  ['7j', '7 jours'],
+  ['tout', 'Tout'],
+];
+const LIMITE: Record<Periode, number> = { '24h': 24, '3j': 72, '7j': 168, tout: Infinity };
+export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean };
+export function filtrer(lignes: Ligne[], data: Radar, f: Filtres, adaptees: ReadonlySet<string>) {
+  const q = f.recherche.trim().toLowerCase().replace(/^@/, '');
+  return lignes.filter(
+    (l) =>
+      (!f.langue || data.profiles[l.auteur] === f.langue) &&
+      l.auteur.includes(q) &&
+      heuresEntre(l.publication, data.date) <= LIMITE[f.periode] &&
+      !(f.masquerAdaptees && adaptees.has(l.video)),
+  );
+}
+
+export type Tri = 'vitesse' | 'score' | 'vues' | 'recentes' | 'partage' | 'ecart';
+const CLE_TRI: Record<Tri, (l: Ligne) => number> = {
+  vitesse: (l) => l.vitesse ?? -1,
+  score: (l) => l.score ?? -1,
+  vues: (l) => l.vues,
+  recentes: (l) => Date.parse(l.publication),
+  partage: (l) => l.partage ?? -1,
+  ecart: (l) => l.ecart ?? -1,
+};
+export const trier = (lignes: Ligne[], tri: Tri) => [...lignes].sort((a, b) => CLE_TRI[tri](b) - CLE_TRI[tri](a) || b.vues - a.vues);
+
+/** Les vidéos qui bougent d'un côté, celles qui ne disent plus rien de l'autre. */
+export function repartir(lignes: Ligne[]) {
+  const vives = lignes.filter((l) => (l.vitesse ?? 0) > 0 || (l.tendance === 'premier' && l.heures < 24));
+  return { vives, repliees: lignes.filter((l) => !vives.includes(l)) };
+}
+
+/** Trois choix au plus, une seule vidéo par chaîne, jamais une vidéo déjà adaptée ni qui ralentit. */
+export function aLaUne(lignes: Ligne[], adaptees: ReadonlySet<string>, n = 3) {
+  const choix: Ligne[] = [];
+  for (const l of trier(lignes, 'score')) {
+    if (choix.length >= n) break;
+    if (l.score === null || adaptees.has(l.video) || ['ralentit', 'baisse', 'stable'].includes(l.tendance)) continue;
+    if (!choix.some((c) => c.auteur === l.auteur)) choix.push(l);
+  }
+  return choix;
+}
+
+export type Chaine = {
+  auteur: string;
+  langue: string;
+  videos: number;
+  vitesse: number;
+  mediane: number | null;
+  meilleure: Ligne | null;
+  derniere: number | null;
+  tendance: Tendance;
+};
+/** Une ligne par chaîne suivie, même sans vidéo dans ce relevé. */
+export function chaines(lignes: Ligne[], data: Radar): Chaine[] {
+  return Object.entries(data.profiles)
+    .map(([auteur, langue]) => {
+      const siennes = lignes.filter((l) => l.auteur === auteur);
+      const vives = siennes.filter((l) => l.vitesse !== null && l.precedente);
+      const elan = vives.reduce((s, l) => s + (l.vitesse ?? 0), 0) / vives.reduce((s, l) => s + (l.precedente ?? 0), 0);
+      const recente = siennes.reduce<Ligne | null>((r, l) => (!r || l.publication > r.publication ? l : r), null);
+      return {
+        auteur,
+        langue,
+        videos: siennes.length,
+        vitesse: siennes.reduce((s, l) => s + (l.vitesse ?? 0), 0),
+        mediane: mediane(siennes.map((l) => l.vues)),
+        meilleure: trier(siennes, 'vitesse')[0] ?? null,
+        derniere: recente ? heuresEntre(recente.publication, data.date) : null,
+        tendance: !vives.length ? 'premier' : elan >= 1.25 ? 'accelere' : elan <= 0.6 ? 'ralentit' : 'reguliere',
+      } satisfies Chaine;
+    })
+    .sort((a, b) => b.vitesse - a.vitesse || a.auteur.localeCompare(b.auteur));
+}
+
+/* ---------- Mise en forme ---------- */
+
+const compact = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+export function vitesseTexte(l: Pick<Ligne, 'vitesse' | 'approx'>) {
+  if (l.vitesse === null) return '—';
+  if (l.approx || l.vitesse >= 100_000) return `≈ ${compact.format(l.vitesse / 1000)} k/h`;
+  return `${nombre(l.vitesse)}/h`;
+}
+export const vuesTexte = (vues: number) => (vues >= 1_000_000 ? `${compact.format(vues / 1_000_000)} M` : nombre(vues));
+export function ageTexte(heures: number) {
+  if (heures < 1) return `${Math.max(1, Math.round(heures * 60))} min`;
+  if (heures < 24) return `${Math.floor(heures)} h`;
+  return `${Math.floor(heures / 24)} j`;
+}
+export const pourcent = (n: number | null, unite: '%' | '‰') =>
+  n === null ? '—' : `${n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 })} ${unite}`;
+export const lienVideo = (l: Pick<Mesure, 'auteur' | 'video'>) => `https://www.tiktok.com/@${l.auteur}/video/${l.video}`;
+export const idVideo = (url: string) => /tiktok\.com\/@[^/]+\/video\/(\d{15,22})/.exec(url)?.[1];
