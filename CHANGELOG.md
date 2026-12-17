@@ -1,3 +1,45 @@
+## 0.11.0
+
+<!-- base f4291f77b6f5bfde696f4457e7fa853fbc84f6255332d1728297fa06af30beb6 canal 0.10.0 -->
+
+### Crée ton film en dix étapes
+
+- Le bandeau range les étapes en trois phases, Préparer, Produire et Finir, et compte les planches, images et vidéos prêtes. Tes projets s’ouvrent depuis le menu « Projets », à côté du nom du film.
+- Chaque étape commence par une consigne et son action principale, toujours en haut de l’écran.
+- Choisis tes personnages dans une bibliothèque plus large. Ta demande et tes réglages restent visibles à droite.
+- Les réglages sont réunis au même endroit et le rythme de chaque film est conservé.
+
+### Pars d’une vidéo ou d’une idée
+
+- Pas de vidéo ? Décris ton idée en une phrase et ChatGPT en tire une histoire originale.
+- Traduis les dialogues en français dès la source et exporte-les en TXT, SRT ou VTT, sans demander d’adaptation.
+- La transcription se fait sur ton ordinateur avec Qwen3-ASR, sur Mac comme sur Windows. Pour une vidéo TikTok, ClipClap prend le MP4 avec le son.
+- Avant l’écriture du scénario, relis le résumé de l’adaptation et ses répliques scène par scène. Demande trois accroches et trois fins, puis choisis-les séparément.
+
+### Réalisation et production
+
+- La mise en scène suit mieux le dialogue, l’émotion et l’action, et les objets restent les mêmes d’une scène à l’autre.
+- Teste les scènes difficiles avant de lancer tout le lot, puis valide les images directement dans la galerie.
+- Corrige une prise avec ChatGPT. Les médias reçus s’affichent dès leur arrivée.
+
+### Dialogues, musique et montage
+
+- Cale chaque phrase sur les pauses de la voix et ajuste les repères à l’écoute avant de valider les dialogues.
+- Compose une musique instrumentale pour tout le film, calée sur ses durées et son moment fort. ChatGPT te suggère aussi trois musiques à ajouter dans TikTok.
+- Le montage se résume en un écran. Le MP4 final est séparé des fichiers de secours, regroupés pour un montage à la main.
+
+### Miniatures en série
+
+- Crée des miniatures en série depuis une image ou un film. Compare trois calques proposés par ChatGPT avant de garder le style de la série, et enregistre ses titres.
+
+### Radar TikTok
+
+- Depuis le bandeau, consulte les vidéos qui gagnent le plus de vues sur les chaînes suivies, par langue. Il te faut ton fichier privé `.radar`.
+
+### Corrections
+
+- La bibliothèque de personnages ne passe plus sous les réglages quand tu fais défiler l’écran.
+
 ## 0.10.0
 
 <!-- base 11253a9ae4a13df5b927e6bdfa3a578538bd345c97749a988f8e91501edac87f canal 0.9.3 -->
