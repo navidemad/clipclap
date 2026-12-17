@@ -2339,6 +2339,7 @@ test('traduire et exporter les répliques sans devoir produire un film ni écras
   await use.check();
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('button', { name: 'Voir la traduction et exporter' }).click();
   await french.waitFor();
