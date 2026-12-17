@@ -40,7 +40,7 @@ type Plan = Pick<Scene, 'n' | 'vid' | 'dur'>;
 const hz = 22050;
 
 export function partition(scenes: Plan[], scene?: number) {
-  const cible = scenes.find((s) => s.n === scene) ?? scenes.findLast((s) => direction(s.vid).mode === 'action') ?? scenes.at(-1);
+  const cible = scenes.find((s) => s.n === scene) ?? scenes.findLast((s) => direction(s).mode === 'action') ?? scenes.at(-1);
   if (!cible || scenes.some((s) => !Number.isFinite(s.dur) || s.dur <= 0)) return;
   const duree = scenes.reduce((t, s) => t + s.dur, 0);
   // Limite la mémoire du rendu local, y compris sur les scénarios importés.

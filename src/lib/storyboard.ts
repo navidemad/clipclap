@@ -6,7 +6,7 @@ export function storyboard(scenes: Scene[]) {
     const debut = total;
     total += scene.dur;
     const lignes = repliques(scene.vid);
-    const { silent, mode } = direction(scene.vid, lignes);
+    const { silent, mode } = direction(scene, lignes);
     return {
       scene,
       debut,

@@ -2,12 +2,13 @@ import { direction, repliques, rythmeParle, type Scene } from './parse';
 
 // Plages du métaprompt par défaut. Un film importé peut avoir un autre rythme.
 const ranges: Record<number, number[]> = { 6: [18, 27, 1, 2], 10: [30, 45, 2, 4], 15: [45, 65, 3, 6] };
-export function dialogueCheck({ vid, dur, n }: Pick<Scene, 'vid' | 'dur' | 'n'>) {
+export function dialogueCheck(scene: Pick<Scene, 'vid' | 'dur' | 'n' | 'realisation'>) {
+  const { vid, dur, n } = scene;
   const lines = repliques(vid);
   const sizes = lines.map((line) => line.match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu)?.length ?? 0);
   const count = sizes.reduce((a, b) => a + b, 0);
   const issues: string[] = [];
-  const { mode, silent, conflict } = direction(vid, lines);
+  const { mode, silent, conflict } = direction(scene, lines);
   if (silent) return { n, dur, count, lines, issues, silent };
   if (conflict) issues.push('Cette scène est annoncée muette mais contient du dialogue. Vérifie le scénario.');
   if (!count) issues.push('Aucune réplique reconnue. Vérifie le texte si la scène est parlée.');
