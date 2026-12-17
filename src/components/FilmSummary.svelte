@@ -1,4 +1,5 @@
 <script lang="ts">
+import { fontChoices, marginVChoices, outlineChoices } from '@/lib/mix';
 import { repliques } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 
@@ -15,5 +16,5 @@ const mix = $derived(production.mix);
     {#if estimated.length}<span class="text-warning"> · Temps estimés pour {estimated.length===1?'la scène':'les scènes'} {estimated.map(s=>s.n).join(', ')}</span>{/if}</p>
   {:else}<p>Aucun dialogue à caler</p>{/if}
   <p class="text-fg-muted">{mix.music&&mix.volume ? (production.state.musicTitle||'Musique '+mix.music.toUpperCase())+' · '+mix.volume+' %'+(mix.duck?' · Volume réduit sous les voix':'')+(mix.fade?' · Fondus':''):'Sans musique ajoutée'}</p>
-  <p class="text-fg-muted">Sous-titres {mix.yellow?'jaunes':'blancs'} · Taille {mix.font} · Contour {mix.outline} · {mix.marginV===70?'Position standard':mix.marginV<70?'En bas':'Relevés'}</p>
+  <p class="text-fg-muted">Sous-titres {mix.yellow?'jaunes':'blancs'} · Taille {fontChoices.find(([n])=>n===mix.font)?.[1]} · Contour {outlineChoices.find(([n])=>n===mix.outline)?.[1]} · Position {marginVChoices.find(([n])=>n===mix.marginV)?.[1]}</p>
 </section>

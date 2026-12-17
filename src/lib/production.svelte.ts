@@ -1331,7 +1331,21 @@ class Production {
           if (!file) throw new Error('Prise manquante. Vérifie l’historique du film.');
           files.set(key, file);
         }
-        const date = new Date().toISOString().replaceAll(':', '-');
+        const now = new Date();
+        const date =
+          new Intl.DateTimeFormat('sv-SE', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+          })
+            .format(now)
+            .replaceAll(':', '-') +
+          ' - ' +
+          crypto.randomUUID().slice(0, 8);
         const name = 'Film - ' + safe(this.pkg.title).slice(0, 40) + ' - ' + date + '.studio';
         await this.writeOut(name, packFilm({ html: stored.html, files }), target);
         toast(`Sauvegarde créée dans le dossier du film · ${name}`);

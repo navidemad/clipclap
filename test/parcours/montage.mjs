@@ -118,7 +118,12 @@ async function exportFilm(dir, music = false) {
     if (music) assert.match(await recap.innerText(), /court.wav · 15 %/);
     await page.getByText('Montage manuel · SRT et scripts').click();
     await page.getByText('Exporter les fichiers pour un montage manuel', { exact: true }).click();
-    await page.getByText('Montage manuel avec FFmpeg', { exact: true }).click();
+    const manual = page.getByText('Montage manuel · SRT et scripts', { exact: true });
+    await page.locator('#tMontage').waitFor({ state: 'attached' });
+    assert.equal(await manual.count(), 1);
+    await manual.click();
+    await page.getByRole('button', { name: 'Afficher sous-titres.srt' }).click();
+    assert.match(await page.locator('#tMontage ~ pre').innerText(), /-->/);
     await page.locator('#tMontage').waitFor();
     // Intercepter uniquement l'affichage dans le Finder. Le registre et sa validation sont réels.
     await app.evaluate(({ shell }) => {
