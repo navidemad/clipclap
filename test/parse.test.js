@@ -158,3 +158,14 @@ test('la mémoire de série ne change ni le nombre de scènes attendu ni les pro
   expect(packageComplete(p)).toBe(true);
   expect(p.scenes[0].vid).not.toContain('Zoé ignore');
 });
+test('le bruitage remplace le bloc audio générique sans faire parler une scène muette', () => {
+  const vid = parseMd(fixture('realisation')).scenes[1].vid;
+  expect(parse.lireSon(vid)).toEqual({ lieu: 'patinoire vide', effet: 'lame à la réception', pause: 'avant la rotation' });
+  const grok = parse.sonPourGrok(vid + '\nAUDIO: NO sound effects.\nNEGATIVE: no text.');
+  expect(parse.reglerSon(vid + '\nAUDIO: NO sound effects.', parse.lireSon(vid))).not.toContain('NO sound effects');
+  expect(grok).toContain('lame à la réception');
+  expect(grok).not.toContain('NO sound effects');
+  expect(grok).toContain('NEGATIVE');
+  expect(parse.direction(grok).silent).toBe(true);
+  expect(parse.sonPourGrok('AUDIO: voices only')).toBe('AUDIO: voices only');
+});

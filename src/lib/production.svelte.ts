@@ -28,11 +28,15 @@ import {
   buildSrt,
   cap,
   direction,
+  lireSon,
   norm,
   type Package,
   parsePackage,
   previewPackage,
+  reglerSon,
   repliques,
+  type SonScene,
+  sonPourGrok,
   splitCues,
   subtitleCues,
   subtitleLines,
@@ -468,6 +472,7 @@ class Production {
     const { mode, discipline, silent, prompt } = direction(j.prompt);
     const modules = new Set([mode, silent ? 'muet' : 'voix']);
     if (discipline) modules.add(discipline);
+    if (lireSon(prompt)) modules.add('son');
     if (mode === 'dialogue' && this.pkg?.camera) modules.add(this.pkg.camera === 'Cinéma' ? 'cinema' : this.pkg.camera.toLowerCase());
     const instructions = prompts.imagine
       .split(/\r?\n/)
@@ -478,7 +483,8 @@ class Production {
       })
       .join('\n');
     const cast = !silent && this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
-    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => prompt) : `${m}\n\n${prompt}`;
+    const video = sonPourGrok(prompt);
+    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => video) : `${m}\n\n${video}`;
     return [instructions, univers, cast && `Personnages et voix du film\n${cast}`, scene, raccord].filter(Boolean).join('\n\n');
   }
   service(j: Job) {
@@ -550,13 +556,21 @@ class Production {
       return 'Une vidéo existe déjà pour cette scène. Son texte est figé.';
   }
   async editDialogue(n: number, before: string, lines: string[]) {
+    return this.editVideo(n, before, (html) => editScript(html, n, before, lines));
+  }
+  async editSon(n: number, before: string, son: SonScene) {
+    const after = reglerSon(before, son);
+    if (!after) return false;
+    return this.editVideo(n, before, (html) => remplacerPrompt(html, n, 'vid', before, after));
+  }
+  private async editVideo(n: number, before: string, modifier: (html: string) => ReturnType<typeof editScript>) {
     return this.exclusive(async () => {
       if (!this.pkg || this.dialogueLock(n)) return false;
       const stored = await get<StoredPkg>('pkgs', this.pkg.id);
       const scene = this.pkg.scenes.find((s) => s.n === n);
       const job = this.producer('video:' + n);
       if (!stored || !scene || !job || scene.vid !== before || job.prompt !== before) return false;
-      const updated = editScript(stored.html, n, before, lines);
+      const updated = modifier(stored.html);
       if (!updated || this.dialogueLock(n)) return false;
       await put('pkgs', stored.id, { ...stored, html: updated.html });
       scene.vid = updated.after;

@@ -585,6 +585,11 @@ La durée totale du film est la somme exacte des durées de ses scènes.
 
 Chaque scène reçoit UNE durée parmi trois : **6 s**, **10 s** ou **15 s**. Aucune autre valeur. Tu choisis la durée selon ce que la scène doit contenir, puis tu écris un dialogue compatible avec le débit et les silences prévus.
 
+**DIRECTION SONORE V9.2**
+Dans chaque prompt vidéo, après RÉALISATION et le RYTHME éventuel, ajoute exactement une ligne technique non prononcée. Trois champs séparés par | dans cet ordre : ambiance du lieu, bruitage synchronisé avec un geste visible, emplacement du silence.
+SON : patinoire presque vide | lame sur la glace à la réception | juste avant le verdict
+Adapte ces trois champs à chaque scène. Écris « aucun » pour un bruitage ou un silence absent. En version normale, garde le bruitage à « aucun ». Un silence coupe aussi le fond sonore. En scène parlée, place-le dans le temps déjà compté par RYTHME. Une scène muette reste sans voix. Garde les voix au premier plan et ne génère ni musique ni chanson.
+
 **CALIBRAGE V9.2 — PRIORITAIRE POUR TOUTE SCÈNE PARLÉE**
 Après RÉALISATION, dans le bloc vidéo, donne une ligne de ce format exact, avec un débit commun ou un par réplique dans l'ordre :
 RYTHME : posé, vif | geste 1 s | silence 0,5 s

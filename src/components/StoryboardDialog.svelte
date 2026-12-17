@@ -1,6 +1,7 @@
 <script lang="ts">
 import { production } from '@/lib/production.svelte';
 import { storyboard } from '@/lib/storyboard';
+import SonScene from './SonScene.svelte';
 import { hint } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -42,6 +43,7 @@ $effect(() => {
           {#if plan.scene.change}<p class="text-sm">{plan.scene.change}</p>{/if}
           {#each plan.lignes as ligne,i (i)}<p>« {ligne} »</p>{/each}
         </div>
+        <SonScene scene={plan.scene} pause={()=>lecture=false}/>
         <div class="flex gap-3 text-sm tabular-nums">
           <input type="range" class="min-w-0 grow accent-link" aria-label="Position dans le storyboard" min="0" max={film.total} value={temps} oninput={e=>aller(e.currentTarget.valueAsNumber)}/>
           {temps} / {film.total} s

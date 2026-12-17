@@ -37,6 +37,7 @@ Glace striée sous les néons, ombre de contact sous les lames. Lina en pied, ge
 ```
 RÉALISATION : ACTION MUETTE
 DISCIPLINE : PATINAGE
+SON : patinoire vide | lame à la réception | avant la rotation
 0–3 s deux poussées vers la droite. 3–8 s impulsion, rotation puis réception sur un patin. 8–10 s glisse stable.
 Plan large latéral continu. 10 secondes sans parole, bruit des lames.
 ```
