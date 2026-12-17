@@ -59,3 +59,18 @@ test('les anciennes sélections sans repère restent lisibles et les repères or
   expect(bibliotheque({ films })).toMatchObject({ films, reperes: {} });
   expect(bibliotheque({ films, reperes: { a: 2, b: -1, c: 3 } }).reperes).toEqual({ a: 2 });
 });
+
+test('le morceau du Radar garde le repère du film sans éliminer le favori ou les autres ambiances', () => {
+  const scenes = [
+    { n: 5, title: 'Le secret', vid: '' },
+    { n: 8, title: 'La chute', vid: '' },
+  ];
+  const radar = catalogue.find((s) => s.ambiance === 'Suspense');
+  const favori = catalogue.filter((s) => s.ambiance === 'Suspense').at(-1);
+  const avis = suggestions(scenes, [favori.id], radar.id);
+  expect(avis.find((a) => a.son.id === radar.id)).toMatchObject({ scene: 5, raison: expect.stringContaining('Radar') });
+  expect(avis.some((a) => a.son.id === favori.id)).toBe(true);
+  expect(new Set(avis.map((a) => a.son.id)).size).toBe(3);
+  expect(suggestions(scenes, [], 'inconnu')).toEqual(suggestions(scenes));
+  expect(suggestions([], [], radar.id)).toEqual([]);
+});

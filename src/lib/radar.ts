@@ -390,6 +390,8 @@ export function detailSerie(points: Point[]) {
 
 /** Ce que ChatGPT rend, borné et relu avant affichage comme avant enregistrement : jamais de HTML, toujours du texte. */
 export type Analyse = {
+  musique?: string;
+  placement?: string;
   resume: string;
   leviers: { titre: string; detail: string }[];
   reprendre: string[];
@@ -404,6 +406,7 @@ const borne = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? 
 /** Normalise une analyse ou la refuse : une analyse incomplète n'est ni affichée ni gardée. */
 export function verifierAnalyse(o: unknown, contenu: unknown): Analyse {
   const x = (o && typeof o === 'object' ? o : {}) as Record<string, unknown>;
+  const musique = contenu ? borne(x.musique, 240) : undefined;
   const resume = borne(x.resume, 300);
   const leviers = Array.isArray(x.leviers)
     ? x.leviers.slice(0, 4).map((l: Record<string, unknown> | null) => ({ titre: borne(l?.titre, 60), detail: borne(l?.detail, 360) }))
@@ -421,7 +424,8 @@ export function verifierAnalyse(o: unknown, contenu: unknown): Analyse {
   return {
     resume,
     leviers: leviers as Analyse['leviers'],
-    reprendre: reprendre as string[],
+    reprendre: [...new Set(reprendre as string[])],
+    ...(musique && { musique, placement: borne(x.placement, 180) }),
     prudence: borne(x.prudence, 240) ?? '',
     contenu,
   };

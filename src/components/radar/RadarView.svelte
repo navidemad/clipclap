@@ -3,6 +3,7 @@ import { untrack } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { projects } from '@/lib/production.svelte';
 import { aLaUne, chaines, filtrer, vitesseTexte } from '@/lib/radar';
+import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
 import { card, fieldInline, hint, segment, segmentGroup } from '../ui';
 import RadarAcces from './RadarAcces.svelte';
@@ -13,7 +14,7 @@ import RadarFiche from './RadarFiche.svelte';
 import RadarUne from './RadarUne.svelte';
 
 // L'écran du Radar : choisir vite une vidéo à adapter, puis la lancer sans recopier son lien.
-let { onadapter, onouvrir }: { onadapter: (url: string) => void; onouvrir: (key: string) => void } = $props();
+let { onadapter, onouvrir }: { onadapter: (url: string, pistes?: PistesRadar) => void; onouvrir: (key: string) => void } = $props();
 let onglet = $state<'videos' | 'suivies' | 'chaines'>('videos');
 // Vidéo TikTok déjà reprise dans un projet → clé du projet à rouvrir.
 // Le film l'emporte sur le brouillon dont il est issu.

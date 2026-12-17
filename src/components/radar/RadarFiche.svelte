@@ -1,6 +1,7 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import { ageTexte, detailSerie, lienVideo, nombre, pourcent, vitesseTexte, vuesTexte } from '@/lib/radar';
+import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
@@ -19,7 +20,7 @@ let {
 }: {
   adaptees: ReadonlyMap<string, string>;
   occupe: boolean;
-  onadapter: (url: string) => void;
+  onadapter: (url: string, pistes?: PistesRadar) => void;
   onouvrir: (key: string) => void;
 } = $props();
 let dialog = $state<HTMLDialogElement>();
@@ -46,9 +47,11 @@ const mesures = $derived(
 $effect(() => {
   if (radar.fiche && dialog && !dialog.open) dialog.showModal();
 });
+let analyse = $state<RadarAnalyse>();
 function adapter(url: string) {
+  const pistes = analyse?.choix();
   dialog?.close();
-  onadapter(url);
+  onadapter(url, pistes);
 }
 </script>
 
@@ -87,7 +90,7 @@ function adapter(url: string) {
       {:else}
         <p class={hint}>Un seul relevé gardé sur cet ordinateur : la courbe apparaîtra au prochain passage de la collecte.</p>
       {/if}
-      <RadarAnalyse video={l.video} />
+      {#key radar.analyses[l.video]}<RadarAnalyse bind:this={analyse} video={l.video} adapter={!projet} />{/key}
       <div class="flex flex-wrap items-center gap-3">
         {#if projet}
           <Button variant="primary" onclick={() => { dialog?.close(); onouvrir(projet); }}>Ouvrir le projet</Button>

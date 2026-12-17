@@ -1,14 +1,26 @@
 <script lang="ts">
 import Sparkles from '@lucide/svelte/icons/sparkles';
+import { catalogue, lienSon } from '@/lib/musiques';
+import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
+import Switch from '../ui/Switch.svelte';
 
 // L'avis de ChatGPT reste distinct des mesures : il est signalé comme tel, à vérifier, et ne remplace pas l'action principale.
-let { video }: { video: string } = $props();
+let { video, adapter }: { video: string; adapter: boolean } = $props();
 const etat = $derived(radar.analyses[video]);
+const morceau = $derived(etat && 'resultat' in etat ? catalogue.find((s) => s.id === etat.resultat.musique) : undefined);
 const enCours = $derived(Object.values(radar.analyses).some((a) => 'etape' in a));
+let retenues = $state<Record<string, boolean>>({});
+let musique = $state(false);
+export function choix(): PistesRadar | undefined {
+  if (!adapter || !etat || !('resultat' in etat)) return;
+  const actions = etat.resultat.reprendre.filter((_, i) => retenues[i]);
+  const son = musique && morceau;
+  if (actions.length || son) return { actions, ...(son && { musique: son.id }) };
+}
 </script>
 
 <section aria-labelledby="radarAnalyse" class="grid gap-2.5 rounded-card bg-card p-4">
@@ -44,9 +56,19 @@ const enCours = $derived(Object.values(radar.analyses).some((a) => 'etape' in a)
       {/each}
     </ul>
     <h4 class="text-sm font-semibold">À reprendre dans ton adaptation</h4>
-    <ul class="grid list-disc gap-1 pl-5 text-sm">
-      {#each a.reprendre as action (action)}<li>{action}</li>{/each}
+    {#if adapter}<p class={hint}>Active les pistes à garder avant de cliquer sur « Adapter cette vidéo ».</p>{/if}
+    <ul class="grid gap-2 text-sm wrap-anywhere">
+      {#each a.reprendre as action,i (action)}
+        <li>{#if adapter}<Switch label={action} checked={!!retenues[i]} onchange={v=>retenues[i]=v} />{:else}{action}{/if}</li>
+      {/each}
     </ul>
+    {#if morceau}
+      <h4 class="text-sm font-semibold">Musique suggérée · {morceau.ambiance}</h4>
+      <a class="text-sm text-link underline" target="_blank" rel="noopener noreferrer" href={lienSon(morceau)}>{morceau.titre}</a>
+      {#if a.placement}<p class="text-sm wrap-anywhere">{a.placement}</p>{/if}
+      {#if adapter}<Switch label="Garder ce titre dans les suggestions du film" bind:checked={musique} />{/if}
+      <p class={hint}>Vérifie sa disponibilité et ajoute-le dans TikTok à la publication. Le fichier vidéo reste inchangé.</p>
+    {/if}
     <p class={hint}>
       Analyse rédigée par ChatGPT le {new Date(etat.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} à partir {a.contenu ? 'des chiffres et du texte de la vidéo' : 'des chiffres seulement (TikTok n’a pas donné le texte de la vidéo)'}. Vérifie-la avant de t’en servir.
       {a.prudence}

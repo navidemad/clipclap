@@ -2284,6 +2284,8 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
         reply({ started: true, stream: true });
         reply({
           part: JSON.stringify({
+            morceau: 1,
+            placement: 'Au moment de la trahison.',
             resume: 'Une trahison annoncée dès le titre.',
             leviers: [
               { titre: 'Conflit immédiat', detail: 'Le titre promet une guerre.' },
@@ -2304,18 +2306,33 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
     { agent: 'tiktok', url: 'https://www.tiktok.com/@exemple/video/7700000000000000001', essai: 0, texte: true },
     { agent: 'codex-text' },
   ]);
-  await fiche.getByRole('button', { name: 'Fermer' }).click();
+  await fiche.getByText('Au moment de la trahison.').waitFor();
+  await fiche.getByRole('switch', { name: 'Annonce le conflit dans le titre.' }).click();
+  await fiche.getByRole('switch', { name: 'Garder ce titre dans les suggestions du film' }).click();
+  await fiche.getByRole('button', { name: 'Adapter cette vidéo' }).click();
   await fiche.waitFor({ state: 'hidden' });
+  await page.getByText('Pistes du Radar', { exact: true }).waitFor();
+  await page.getByText('Annonce le conflit dans le titre.', { exact: true }).waitFor();
+  assert.equal(await page.getByText('Découpe en épisodes.', { exact: true }).count(), 0);
+  await page.getByText(/Suggestion pour TikTok · Another Love/).waitFor();
+  await page.getByRole('button', { name: 'Retirer les pistes du Radar' }).click();
+  await page.getByText('Pistes du Radar', { exact: true }).waitFor({ state: 'hidden' });
+  await bouton.click();
+  const masque = page.getByRole('switch', { name: 'Masquer les déjà adaptées' });
+  if ((await masque.getAttribute('aria-checked')) === 'true') await masque.click();
   await classement.getByRole('button', { name: 'Suivre' }).click();
   await classement.getByRole('button', { name: 'Suivre', pressed: true }).waitFor();
   await page.reload();
   await bouton.click();
+  if ((await masque.getAttribute('aria-checked')) === 'true') await masque.click();
   // L'analyse revient de radar.sqlite après rechargement, sans nouvelle demande à TikTok ni à ChatGPT.
   await page.evaluate(() => {
     window.envois = [];
   });
   await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: '@exemple' }).click();
   const ficheRelue = page.getByRole('dialog', { name: '@exemple' });
+  await ficheRelue.getByRole('link', { name: /Another Love/ }).waitFor();
+  await ficheRelue.getByText('Au moment de la trahison.').waitFor();
   await ficheRelue.getByText('Une trahison annoncée dès le titre.').waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), []);
   await ficheRelue.getByRole('button', { name: 'Fermer' }).click();

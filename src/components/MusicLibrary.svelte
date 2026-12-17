@@ -49,7 +49,7 @@ const film = $derived(demo ? 'demo' : production.pkg?.id);
 const sons = $derived([...liste.imports.map(sonImporte), ...catalogue]);
 const choix = $derived(sons.find((s) => film && liste.films[film] === s.id));
 const moment = $derived(film && repere(production.timeline, liste.reperes[film]));
-const idees = $derived(suggestions(production.timeline, liste.favoris));
+const idees = $derived(suggestions(production.timeline, liste.favoris,demo?undefined:production.musiqueRadar));
 const visibles = $derived(
   filtre === 'Conseils'
     ? avis.map((a) => a.son)
