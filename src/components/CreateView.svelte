@@ -1,13 +1,14 @@
 <script lang="ts">
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
+import { reportIssue } from '@/lib/feedback.svelte';
 import AdaptChoices from './create/AdaptChoices.svelte';
 import Proposal from './create/Proposal.svelte';
 import SourceAcquire from './create/SourceAcquire.svelte';
 import SourcePanel from './create/SourcePanel.svelte';
 import Transcript from './create/Transcript.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
-import { card } from './ui';
+import { card, field } from './ui';
 import EditSection from './ui/EditSection.svelte';
 import Notice from './ui/Notice.svelte';
 import WritingProgress from './WritingProgress.svelte';
@@ -23,7 +24,13 @@ let sourceVideo = $state<HTMLVideoElement>();
 let manual = $state(false);
 // Avec une vidéo, les six images clés allongent la colonne de gauche.
 const besideVideo = $derived(!!draft.videoUrl && !chat && !draft.live);
-const first = $derived(!manual && !draft.hasContent());
+const original = $derived(D.idea != null);
+async function startIdea() {
+  draft.d.idea = '';
+  await tick();
+  document.getElementById('sourcePanel')?.focus();
+}
+const first = $derived(!original && !manual && !draft.hasContent());
 async function startText() {
   manual = true;
   await tick();
@@ -101,7 +108,8 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       {#if dis}
         <p role="status" class="font-semibold text-info">{draft.status}</p>
       {:else}
-        <div class="flex justify-center gap-6 text-sm font-semibold text-link">
+        <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm font-semibold text-link">
+          <button type="button" class="underline-offset-4 hover:underline" onclick={startIdea}>Partir d’une idée</button>
           <button type="button" class="underline-offset-4 hover:underline" onclick={startText}>Partir d’une transcription</button>
           <button type="button" class="underline-offset-4 hover:underline" onclick={onimport}>Importer un film ou un scénario IA</button>
         </div>
@@ -115,17 +123,32 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
 {:else}
 <div class="grid gap-3">
   <div class="grid items-start gap-3 {choosing ? 'grid-cols-[minmax(350px,27%)_minmax(0,1fr)]' : besideVideo ? 'grid-cols-[clamp(320px,23vw,440px)_minmax(0,1fr)_minmax(390px,33%)]' : 'grid-cols-[clamp(320px,25vw,480px)_minmax(0,1fr)]'}">
+    {#if original}
+      <section class="{card} grid gap-3">
+        <label for="sourcePanel" class="text-lg font-semibold">Ton idée de film</label>
+        <p class="text-sm text-fg-muted">Qui veut quoi ? Qu’est-ce qui l’en empêche ? Une phrase suffit.</p>
+        <textarea id="sourcePanel" class={field} rows="7" readonly={chat || dis} bind:value={draft.d.idea}
+          placeholder="Une patineuse cache à sa sœur qu’elle a vendu leurs patins pour payer le loyer."
+          onchange={()=>draft.save().catch(()=>reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'))}></textarea>
+        {#if !chat && !dis && !D.id && !D.idea?.trim()}
+          <button class="text-sm text-link hover:underline" onclick={()=>draft.reset()}>Revenir au choix de la source</button>
+        {/if}
+      </section>
+    {:else}
     <div class={choosing?'hidden':'contents'}>
       <SourcePanel {chat} {modelSize} bind:video={sourceVideo} bind:changing={changingSource} />
     </div>
+    {/if}
 
     <div class="grid min-w-0 grid-cols-1 gap-3" hidden={choosing}>
       {#if draft.live && !chat}
-        <section class="{card} grid gap-2"><h2 class="font-semibold">Création de ton adaptation</h2><WritingProgress live={draft.live} label={draft.status} onstop={()=>draft.abort()}/></section>
+        <section class="{card} grid gap-2"><h2 class="font-semibold">{original ? 'Écriture de ton histoire' : 'Création de ton adaptation'}</h2><WritingProgress live={draft.live} label={draft.status} onstop={()=>draft.abort()}/></section>
       {:else if chat}
         <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
         <Proposal {writer} {writingStatus} {ondone} />
-        <EditSection title="Transcription" summary={D.transcript || 'Pas de transcription'}>{@render said()}</EditSection>
+        {#if !original}<EditSection title="Transcription" summary={D.transcript || 'Pas de transcription'}>{@render said()}</EditSection>{/if}
+      {:else if original}
+        <section class="{card} grid gap-3">{@render adapt()}{#if writingStatus}<Notice tone="info" title={writingStatus} />{/if}</section>
       {:else}
         <section class="{card} grid gap-3">
           <div class="flex items-baseline justify-between gap-2">
@@ -142,8 +165,8 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     {/if}
   </div>
   {#if chat && !draft.live?.package}
-    <EditSection bind:open={choicesOpen} title="Ton adaptation" summary={draft.characterType+(D.changes ? '. '+D.changes : '')}>{@render adapt()}</EditSection>
-  {:else if !besideVideo && !chat && !draft.live}
+    <EditSection bind:open={choicesOpen} title={original ? 'Ton histoire' : 'Ton adaptation'} summary={draft.characterType+(D.changes ? '. '+D.changes : '')}>{@render adapt()}</EditSection>
+  {:else if !original && !besideVideo && !chat && !draft.live}
     <section class="{card} grid gap-3.5">
       <h2 class="text-lg font-semibold">Ton adaptation</h2>
       {@render adapt()}

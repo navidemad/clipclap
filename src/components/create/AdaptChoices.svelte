@@ -25,6 +25,7 @@ let {
   writingStatus: string;
 } = $props();
 const D = $derived(draft.d);
+const original = $derived(D.idea != null);
 const dis = $derived(draft.busy);
 const canAsk = $derived(draft.canAsk());
 let copied = $state(false);
@@ -44,15 +45,15 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
 
 {#snippet mode()}
 <div class="grid justify-items-start gap-2">
-  <div role="group" aria-label="Comment adapter la vidéo ?" class={segmentGroup}>
+  <div role="group" aria-label={original ? 'Comment développer ton idée ?' : 'Comment adapter la vidéo ?'} class={segmentGroup}>
     {#each [false, true] as choice (choice)}
       <button type="button" class={segment} disabled={dis} title={dis ? draft.status : undefined} aria-pressed={!!D.reinvent === choice}
         onclick={() => {draft.d.reinvent = choice; save();}}>
-        {choice ? 'Réinventer le concept' : 'Adaptation fidèle'}
+        {original ? (choice ? 'Explorer trois pistes' : 'Développer mon idée') : choice ? 'Réinventer le concept' : 'Adaptation fidèle'}
       </button>
     {/each}
   </div>
-  <p class="text-sm text-fg-muted">{D.reinvent
+  <p class="text-sm text-fg-muted">{original ? (D.reinvent ? 'Choisis une piste avant de détailler les scènes.' : 'ChatGPT propose les personnages et le déroulé de ton histoire.') : D.reinvent
     ? 'Garde la trame et la chute. Choisis entre trois idées inédites.'
     : 'Garde l’histoire, l’accroche et la chute. Donne un nouveau look aux personnages.'}</p>
 </div>
@@ -76,16 +77,16 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
           <Button variant="primary" fullWidth onclick={()=>onnavigate?.(1)}>Choisir mes personnages</Button>
         {/if}
         <Button id="askAdaptation" variant={besideVideo && !choosing ? 'secondary':'primary'} fullWidth disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
-          <span>{D.reinvent ? 'Demander trois concepts' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span>{besideVideo && !choosing ? ' avec ce style' : ''}</span>
+          <span>{D.reinvent ? 'Demander trois concepts' : original ? 'Demander une histoire' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span>{besideVideo && !choosing ? ' avec ce style' : ''}</span>
         </Button>
       {/if}
-      <Button variant="ghost" size="sm" aria-live="polite" disabled={copying} title={copying ? 'Copie en cours' : undefined} onclick={copyMessage}>
+      <Button variant="ghost" size="sm" aria-live="polite" disabled={copying || (original && !canAsk)} title={copying ? 'Copie en cours' : undefined} onclick={copyMessage}>
         {#if copied}<Check size={16} class="text-success" aria-hidden="true" />Copié
         {:else}<Copy size={16} aria-hidden="true" />Copier le message pour {writer}{/if}
       </Button>
     </div>
     {#if !canAsk && !dis}
-      <p class="text-xs text-fg-muted">{D.frames.length ? 'Coche les images à envoyer ou ajoute la transcription.' : 'Ajoute la vidéo ou sa transcription pour demander une adaptation.'}</p>
+      <p class="text-xs text-fg-muted">{original ? 'Décris ton idée pour commencer.' : D.frames.length ? 'Coche les images à envoyer ou ajoute la transcription.' : 'Ajoute la vidéo ou sa transcription pour demander une adaptation.'}</p>
     {/if}
   {/snippet}
 </Adaptation>

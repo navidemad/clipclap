@@ -149,7 +149,7 @@ async function sendAsk() {
           </p>
         {/if}
         <Button id="writeFilm" variant="primary" disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
-          {D.phase === 'import' ? 'Reprendre l’import du scénario' : 'Valider l’adaptation et écrire le scénario'}
+          {D.phase === 'import' ? 'Reprendre l’import du scénario' : D.idea != null ? 'Valider l’histoire et écrire le scénario' : 'Valider l’adaptation et écrire le scénario'}
           <ArrowRight size={18} aria-hidden="true" />
         </Button>
       </div>

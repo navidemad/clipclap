@@ -2269,3 +2269,18 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await radar.getByText('Ouvrir mon accès').waitFor();
   assert.equal(await page.evaluate(() => window.studio.radar.lire()), null);
 });
+
+test('une idée originale reste modifiable après réouverture sans vidéo', async (page) => {
+  await page.getByRole('button', { name: 'Partir d’une idée' }).click();
+  const idea = page.getByLabel('Ton idée de film');
+  assert.equal(await idea.evaluate((el) => el === document.activeElement), true);
+  await idea.fill('Une patineuse vend ses patins');
+  await idea.blur();
+  const projet = page.locator('nav[aria-label=Projets] [data-project]').filter({ hasText: 'patineuse' });
+  await projet.waitFor({ state: 'attached' });
+  await page.reload();
+  await ouvrirProjets(page);
+  await projet.click();
+  assert.equal(await idea.inputValue(), 'Une patineuse vend ses patins');
+  assert.equal(await page.locator('#askAdaptation').isEnabled(), true);
+});

@@ -481,7 +481,7 @@ export function thumbnailFields(pkg: Package, prompt: string, refs: string[]) {
 /** Le numéro renvoie à la dernière liste de l’IA. Ne jamais renuméroter une réponse partielle. */
 export function parseConcepts(text: string) {
   const choices = Array.from(
-    text.matchAll(/^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?concept[ \t]+(\d+)[ \t]*[—–:.-][ \t]*(.+)$/gim),
+    text.matchAll(/^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:concept|piste)[ \t]+(\d+)[ \t]*[—–:.-][ \t]*(.+)$/gim),
     ([, n, title]) => ({ n: Number(n), title: title.replace(/\*\*/g, '').trim() }),
   );
   return choices.length === 3 && choices.every((c, i) => c.n === i + 1 && c.title) ? choices : [];
