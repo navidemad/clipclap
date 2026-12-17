@@ -11,6 +11,12 @@ import { inventaire } from './inventaire.mjs';
 const [profil, port] = process.argv.slice(3);
 const ici = (nom) => join(profil, nom);
 const racine = resolve(import.meta.dirname, '../..');
+// Les projets sont dans le menu « Projets » du bandeau, replié par défaut.
+async function ouvrirFilm(page, titre) {
+  const menu = page.getByRole('navigation', { name: 'Projets' });
+  if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Projets', exact: true }).click();
+  await menu.locator('[data-project]').filter({ hasText: titre }).first().click();
+}
 const lot = process.env.STUDIO_OUTILS_REELS;
 const ffmpeg = join(lot, JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8')).chemins.ffmpeg);
 const video = (nom, source, duree) =>
@@ -73,8 +79,8 @@ try {
   await bouton('Générer les planches').click();
   for (let i = 0; i < 200 && !existsSync(ici('premiere')); i++) await attendre(100);
   const premier = readFileSync(ici('premiere'), 'utf8');
-  await page.locator('nav [data-project]').filter({ hasText: 'La clé oubliée' }).click();
-  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor();
+  await ouvrirFilm(page, 'La clé oubliée');
+  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
   const ferme = page.waitForEvent('close');
   writeFileSync(ici('couper'), '1');
   await ferme;
@@ -85,7 +91,7 @@ try {
     await attendre(100);
   }
   assert.ok(page, 'La fenêtre doit pouvoir rouvrir le film après la panne');
-  await page.locator('nav [data-project]').filter({ hasText: 'La Robe Volée' }).first().click();
+  await ouvrirFilm(page, 'La Robe Volée');
   await page
     .getByRole('region', { name: 'Avancement' })
     .getByRole('button', { name: /^Récupérer l’image/ })
@@ -93,13 +99,16 @@ try {
   await bouton('Générer les planches').click();
   await bouton('Générer 3 images et la miniature').click();
   await bouton('Confirmer les 4 générations').click();
-  await bouton('Valider les images').waitFor({ timeout: 60000 });
+  // L’étape Validation montre les trois images et la miniature dans la galerie et les valide d’un geste.
+  await bouton('Valider ces 4 images').waitFor({ timeout: 60000 });
   assert.ok(commandes().some((c) => c.id === premier && c.phase === 'lecture'));
   assert.ok(!commandes().some((c) => c.agent === 'grok'));
-  assert.equal(await bouton('Générer les vidéos').count(), 0);
-  await bouton('Valider les images').click();
-  await bouton('Générer les vidéos').click();
+  assert.equal(await bouton('Générer les 3 vidéos restantes').count(), 0);
+  await bouton('Valider ces 4 images').click();
+  await bouton('Générer les 3 vidéos restantes').click();
   await bouton('Confirmer les 3 générations').click();
+  // Les vidéos reçues, le Studio ouvre le Montage ; le MP4 se crée à l’étape Export.
+  await bouton('Passer à l’export').click({ timeout: 60000 });
   await bouton('Créer le MP4').waitFor({ timeout: 60000 });
   await bouton('Créer le MP4').click();
   await bouton('Regarder le film').waitFor({ timeout: 90000 });
