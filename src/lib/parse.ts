@@ -549,3 +549,41 @@ export function rythmeParle(vid: string, nombre: number) {
   if ((debits.length !== 1 && debits.length !== nombre) || debits.some((d) => !['posé', 'naturel', 'vif'].includes(d))) return null;
   return { debits, reserve: secondes(match?.[2]) + secondes(match?.[3]) };
 }
+
+export interface SonScene {
+  lieu: string;
+  effet: string;
+  pause: string;
+}
+const ligneSon = /^[ \t]*SON[ \t]*:[^\n]*/gim;
+export function lireSon(vid: string): SonScene | undefined {
+  const lignes = vid.match(ligneSon);
+  if (lignes?.length !== 1) return;
+  const parties = lignes[0]
+    .slice(lignes[0].indexOf(':') + 1)
+    .split('|')
+    .map((s) => s.trim());
+  if (parties.length !== 3 || parties.some((s) => !s)) return;
+  return { lieu: parties[0], effet: parties[1], pause: parties[2] };
+}
+const audioGenerique = /^[ \t]*AUDIO[ \t]*:[^\n]*/gim;
+export function reglerSon(vid: string, son: SonScene) {
+  const champs = [son.lieu, son.effet, son.pause].map((s) => s.trim());
+  if (champs.some((s) => !s || /[|\r\n]/.test(s))) return;
+  const ligne = 'SON : ' + champs.join(' | ');
+  const suite = vid.replace(ligneSon, '').replace(audioGenerique, '').trim();
+  const apres = ligne + '\n' + suite;
+  if (JSON.stringify(repliques(apres)) !== JSON.stringify(repliques(vid))) return;
+  return apres;
+}
+// Un ancien gabarit AUDIO peut interdire précisément le bruitage choisi.
+export function sonPourGrok(vid: string) {
+  const son = lireSon(vid);
+  if (!son) return vid;
+  return vid
+    .replace(audioGenerique, '')
+    .replace(
+      ligneSon,
+      () => 'SON : ambiance du lieu — ' + son.lieu + ' | bruitage synchronisé — ' + son.effet + ' | silence — ' + son.pause,
+    );
+}

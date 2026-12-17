@@ -1352,3 +1352,20 @@ test('la caméra du film rythme les dialogues et cède la place à la figure pui
     prompts.imagine = previous;
   }
 });
+test('les bruitages suivent uniquement leur scène et laissent intacts voix et sous-titres', async () => {
+  const { buildSrt } = await import('../src/lib/parse');
+  const id = p.pkg.id;
+  const srt = buildSrt(p.timeline);
+  const before = p.pkg.scenes[1].vid;
+  const son = { lieu: 'Salle vide', effet: 'Clé sur le sol', pause: 'Après le choc' };
+  expect(await p.editSon(2, before, son)).toBe(true);
+  await p.open(null);
+  await p.open(id);
+  expect(buildSrt(p.timeline)).toBe(srt);
+  expect(p.messageFor(p.producer('video:2'), [])).toContain('Clé sur le sol');
+  expect(p.messageFor(p.producer('video:1'), [])).not.toContain('Clé sur le sol');
+  expect(await p.editSon(2, before, son)).toBeFalsy();
+  p.ready['video:2'] = true;
+  expect(await p.editSon(2, p.pkg.scenes[1].vid, { ...son, effet: 'Vent' })).toBeFalsy();
+  expect(codex).not.toHaveBeenCalled();
+});
