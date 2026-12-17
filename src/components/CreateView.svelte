@@ -150,7 +150,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     {/if}
     {#snippet extra()}{#if asking && draft.canAsk() && !dis}<AccountGuide writing site="gpt" target="askAdaptation" />{/if}{/snippet}
   </StepHead>
-  <div class="grid items-start gap-3 {choosing ? 'grid-cols-[minmax(350px,27%)_minmax(0,1fr)]' : besideVideo ? 'grid-cols-[clamp(320px,23vw,440px)_minmax(0,1fr)_minmax(390px,33%)]' : 'grid-cols-[clamp(320px,25vw,480px)_minmax(0,1fr)]'}">
+  <div class="grid items-start gap-3 {choosing ? 'grid-cols-1' : besideVideo ? 'grid-cols-[clamp(320px,23vw,440px)_minmax(0,1fr)_minmax(390px,33%)]' : 'grid-cols-[clamp(320px,25vw,480px)_minmax(0,1fr)]'}">
     <div class={choosing?'hidden':'contents'}>
       <SourcePanel {chat} {modelSize} bind:video={sourceVideo} bind:changing={changingSource} />
     </div>
