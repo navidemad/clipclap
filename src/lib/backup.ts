@@ -50,8 +50,8 @@ export async function unpackFilm(file: Blob): Promise<FilmCopy> {
   if (data.mix) files.mix = checkedMix(data.mix);
   if (data.thumbnail !== undefined) {
     if (!validThumbnail(data.thumbnail)) throw invalid;
-    const { title, part, moment, refs } = data.thumbnail;
-    files.thumbnail = { title, part, moment, refs };
+    const { title, part, moment, refs, episode, style, badge, overlay } = data.thumbnail;
+    files.thumbnail = { title, part, moment, refs, episode, style, badge, overlay };
   }
   for (const item of data.items) {
     if (

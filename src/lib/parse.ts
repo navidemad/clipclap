@@ -25,6 +25,7 @@ export interface Scene {
   cont: string;
   durText: string;
   change: string;
+  raccords?: { nom: string; debut: string; fin: string }[];
   inv: string;
   att: string;
   img: string;
@@ -223,7 +224,23 @@ export function parsePackage(src: string): Package {
       continue;
     }
     if (cur.kind === 'scene') {
-      if (/R[ée]f[ée]rences/i.test(t)) cur.refs = after(t);
+      if (/^Raccord\s*:/i.test(t)) {
+        const parts = after(t)
+          .split('|')
+          .map((s) => s.trim());
+        const [nom, debut, fin] = parts;
+        if (
+          parts.length === 3 &&
+          parts.every(Boolean) &&
+          norm(nom) &&
+          norm(debut) &&
+          norm(fin) &&
+          !cur.raccords?.some((r) => norm(r.nom) === norm(nom))
+        ) {
+          cur.raccords ??= [];
+          cur.raccords.push({ nom, debut, fin });
+        }
+      } else if (/R[ée]f[ée]rences/i.test(t)) cur.refs = after(t);
       else if (/Continuit/i.test(t)) cur.cont = after(t);
       else if (/Dur[ée]e/i.test(t)) cur.durText = after(t);
       else if (/Ce qui change/i.test(t)) cur.change = after(t);
@@ -329,6 +346,16 @@ export function mdToHtml(md: string): string {
 }
 export const looksMd = (s: string) => !/<(h[1-3]|pre)\b/i.test(s) && /^\s{0,3}#{1,3}\s+\S/m.test(s);
 
+// Lire le prompt courant, y compris après correction ou import d'un ancien film.
+// L'absence de répliques ne suffit jamais à déclarer une scène muette.
+export function direction(vid: string, lines = repliques(vid)) {
+  const match = vid.match(/^[ \t]*R[ÉE]ALISATION[ \t]*:[ \t]*(ACTION|[ÉE]MOTION)[ \t]+(MUETTE|PARL[ÉE]E)[ \t]*$/im);
+  const mode = !match ? 'dialogue' : /^action$/i.test(match[1]) ? 'action' : 'emotion';
+  const requested = match?.[2].toUpperCase() === 'MUETTE';
+  const conflict = requested && lines.length > 0;
+  return { mode, silent: requested && !conflict, conflict, prompt: conflict && match ? vid.replace(match[0], '') : vid };
+}
+
 /* ---------- sous-titres ---------- */
 /* Répliques dites dans un prompt vidéo (« RÉPLIQUE n — ÉTIQUETTE (…) : "texte" »),
    sans les indications de jeu entre parenthèses : le SRT est incrusté dans le film. */
@@ -361,11 +388,33 @@ export interface Cue {
   /** Indice de la scène dans la liste (0 pour la première) */
   scene: number;
 }
+const phrases = (line: string) => line.split(/(?<=[.!?…])\s+(?=[\p{L}\d])/u);
+
+// Les anciens films ont un repère par réplique. Le nombre de repères distingue
+// une correction par phrase sans changer le scénario ni les sauvegardes.
+export function subtitleLines(vid: string, count?: number) {
+  const lines = repliques(vid);
+  if (count === undefined || count === lines.length) return lines;
+  const split = lines.flatMap(phrases);
+  return split.length === count ? split : lines;
+}
+export function splitCues(cues: Cue[]) {
+  return cues.flatMap((cue) => {
+    const parts = phrases(cue.text);
+    const step = (cue.end - cue.start) / parts.length;
+    return parts.map((text, i) => ({
+      ...cue,
+      text,
+      start: cue.start + i * step,
+      end: i === parts.length - 1 ? cue.end : cue.start + (i + 1) * step,
+    }));
+  });
+}
 export function subtitleCues(scenes: Pick<Scene, 'vid' | 'dur' | 'timing'>[]): Cue[] {
   const cues: Cue[] = [];
   let t0 = 0;
   scenes.forEach((s, scene) => {
-    const lines = repliques(s.vid);
+    const lines = subtitleLines(s.vid, s.timing?.length);
     const timing = s.timing && fits(s.timing, lines.length, s.dur) ? s.timing : undefined;
     const words = lines.map((l) => l.split(/\s+/).length);
     const tot = words.reduce((a, b) => a + b, 0) || 1;
@@ -432,7 +481,7 @@ export function thumbnailFields(pkg: Package, prompt: string, refs: string[]) {
 /** Le numéro renvoie à la dernière liste de l’IA. Ne jamais renuméroter une réponse partielle. */
 export function parseConcepts(text: string) {
   const choices = Array.from(
-    text.matchAll(/^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?concept[ \t]+(\d+)[ \t]*[—–:.-][ \t]*(.+)$/gim),
+    text.matchAll(/^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:concept|piste)[ \t]+(\d+)[ \t]*[—–:.-][ \t]*(.+)$/gim),
     ([, n, title]) => ({ n: Number(n), title: title.replace(/\*\*/g, '').trim() }),
   );
   return choices.length === 3 && choices.every((c, i) => c.n === i + 1 && c.title) ? choices : [];

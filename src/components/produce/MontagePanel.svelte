@@ -1,5 +1,6 @@
 <script lang="ts">
 import { toast } from '@/lib/feedback.svelte';
+import { buildSrt } from '@/lib/parse';
 import { montageSteps, os } from '@/lib/platform';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { production } from '@/lib/production.svelte';
@@ -13,6 +14,7 @@ let { rendu, d3, outLabel, onview }: { rendu?: EtatMontage; d3: boolean; outLabe
   $props();
 const montage = window.studio?.montage;
 let issue = $state('');
+let showSrt = $state(false);
 async function showFilm() {
   issue = '';
   try {
@@ -62,7 +64,7 @@ const staleScenes = $derived(
           <h2 class="text-lg font-semibold">Dernier MP4 vérifié</h2>
           <p role="status" class="text-sm text-fg-muted [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
         </div>
-        <Button onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</Button>
+        {#if rendu.erreur || !d3}<Button onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</Button>{/if}
         <Button variant="ghost" onclick={showFilm}>Montrer le fichier</Button>
       </div>
       {#if film.mode==='separes'}<p class="text-warning">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
@@ -72,14 +74,21 @@ const staleScenes = $derived(
 {#if production.montageError && d3}
   <Notice tone="danger" title="Préparation interrompue">
     <p>{production.montageError}</p>
-    <p>Une fois le problème réglé, relance « Préparer le montage ».</p>
+    <p>Une fois le problème réglé, relance « Exporter les fichiers pour un montage manuel ».</p>
   </Notice>
-{:else if production.state.exported && !production.progress.montage}
+{:else if production.state.exported && !production.progress.montage && !rendu?.etape}
+  <details open={!d3 || !!rendu?.erreur}>
+  <summary class="text-sm font-semibold text-link">Montage manuel · SRT et scripts</summary>
   <section aria-labelledby="tMontage" class="{card} grid gap-2">
     <!-- Le titre dit l'état réel : des fichiers de montage périmés ne sont pas « prêts » -->
     <h2 id="tMontage" class="text-lg font-semibold">{d3 ? 'Assemble ton film sur ton ordinateur' : 'Prépare à nouveau le montage'}</h2>
-    {#if !d3}<p class="text-sm text-warning"><StatusBadge status="blocked" label="Montage bloqué" /> Vérifie les vidéos modifiées ou manquantes ({staleScenes}). Quand elles sont prêtes, clique sur « Préparer le montage ».</p>{/if}
+    {#if !d3}<p class="text-sm text-warning"><StatusBadge status="blocked" label="Montage bloqué" /> Vérifie les vidéos modifiées ou manquantes ({staleScenes}). Quand elles sont prêtes, clique sur « Exporter les fichiers pour un montage manuel ».</p>{/if}
     {#if d3}
+      <div class="flex flex-wrap gap-2"><Button size="sm" disabled={production.running} onclick={()=>production.exportMontage()}>Exporter les fichiers pour un montage manuel</Button>
+        <Button size="sm" onclick={()=>showSrt=!showSrt}>{showSrt?'Masquer':'Afficher'} sous-titres.srt</Button></div>
+      {#if showSrt}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
+    <pre role="region" aria-label="Sous-titres SRT" tabindex="0" class="max-h-52 overflow-auto whitespace-pre-wrap text-xs">{buildSrt(production.timeline)||'Aucun sous-titre.'}</pre>{/if}
       <p class="text-sm text-fg-muted">Les fichiers sont prêts. Lance le script pour suivre les 4 étapes du montage avec FFmpeg dans {os==='windows'?'la fenêtre de commande':'le Terminal'}.</p>
       <p class="text-xs text-fg-muted">Le script réutilise les plans inchangés. Pour libérer de la place après le montage, tu peux supprimer le dossier .studio-cache du film. Le prochain montage recalculera les plans.</p>
       {#if production.state.script}
@@ -96,4 +105,5 @@ const staleScenes = $derived(
       </ol>
     {/if}
   </section>
+  </details>
 {/if}

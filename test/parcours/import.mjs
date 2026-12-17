@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { ouvrirImport, verifierDiscretion } from '../electron/lancement.mjs';
+import { ouvrirImport, ouvrirProjets, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
@@ -192,12 +192,20 @@ test('coller une correction au milieu du scénario conserve le reste du texte', 
   assert.equal(await page.locator('dialog h3').textContent(), 'Titre corrigé');
 });
 
-async function importFilm(page, text) {
+async function importFilm(page, text, expand = true) {
   await ouvrirImport(page);
   await page.locator('#importText').fill(text);
   await page.getByText('Analyser le texte').click();
   await page.getByText('Importer ce scénario').click();
   await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+  await page
+    .getByRole('button', { name: 'Voir tout le film' })
+    .or(page.getByRole('button', { name: 'Aperçu TikTok', exact: true }))
+    .first()
+    .waitFor();
+  const tools = page.getByRole('button', { name: 'Voir tout le film' });
+  if (!expand) return;
+  if (await tools.isVisible()) await tools.click();
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).waitFor();
 }
 
@@ -278,6 +286,7 @@ test('remplacer une planche ne doit pas relire tous les packages de la biblioth�
 test('deux imports au même titre et au même stade restent identifiables sans survol', async (page) => {
   await importFilm(page, film);
   await importFilm(page, film);
+  await ouvrirProjets(page);
   const labels = await page.locator('nav[aria-label=Projets] [data-project]').allInnerTexts();
   assert.equal(labels.length, 2);
   assert.notEqual(labels[0], labels[1]);
@@ -310,10 +319,20 @@ test('consulter la structure ne remplit pas le scénario et la reprise exige une
 });
 
 test('les repères de la liste vide expliquent le classement sans proposer de faux projets', async (page) => {
-  const nav = page.getByRole('navigation', { name: 'Projets' });
+  const picker = page.getByRole('button', { name: 'Projets', exact: true });
+  assert.equal(await page.locator('nav[aria-label=Projets]').isVisible(), false);
+  assert.equal(await picker.evaluate((el) => getComputedStyle(el).cursor), 'pointer');
+  assert.notEqual(
+    await page.getByRole('button', { name: 'Récupérer', exact: true }).evaluate((el) => getComputedStyle(el).cursor),
+    'pointer',
+  );
+  const nav = await ouvrirProjets(page);
   assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['À toi de jouer', 'En cours', 'Terminés']);
   assert.equal(await nav.getByRole('button').count(), 0);
+  await page.keyboard.press('Escape');
+  await nav.waitFor({ state: 'hidden' });
   await importFilm(page, film);
+  await ouvrirProjets(page);
   await nav.locator('[data-project]').waitFor();
   assert.doesNotMatch(await nav.innerText(), /En cours|Terminés/);
 });
@@ -324,6 +343,7 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   const nav = page.locator('nav[aria-label=Projets]');
   const rows = nav.locator('[data-project]');
   const actions = nav.getByRole('button', { name: /Actions pour/ });
+  await ouvrirProjets(page);
   await actions.first().click();
   await nav.getByRole('button', { name: 'Renommer', exact: true }).click();
   await page.getByLabel('Nom du projet').fill('Ma version courte');
@@ -333,9 +353,11 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
     for (const id of await window.studio.projets.cles('pkgs')) await window.seed('media', id + ':video:1', new Blob(['clip']));
   });
   await page.reload();
+  await ouvrirProjets(page);
   await rows.filter({ hasText: 'Ma version courte' }).click();
   await page.locator('h1', { hasText: 'Ma version courte' }).waitFor();
   for (const choice of ['Annuler', 'Supprimer']) {
+    await ouvrirProjets(page);
     await actions.first().click();
     await nav.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await page.locator('dialog[open]').getByRole('button', { name: choice }).click();
@@ -344,6 +366,7 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   }
   await page.locator('#cUrl').waitFor();
   await page.reload();
+  await ouvrirProjets(page);
   await rows.first().click();
   await page.locator('#tFilm').waitFor();
   assert.equal(await rows.count(), 1);
@@ -361,7 +384,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
     void navigator.locks.request('clipclap', () => new Promise((ok) => setTimeout(ok, 500)));
   });
   await page.reload();
-  await page.locator('nav [data-project]').first().waitFor({ timeout: 3000 });
+  await page.locator('nav [data-project]').first().waitFor({ state: 'attached', timeout: 3000 });
   // La seconde fenêtre partage la session sans recevoir le pont privilégié. Elle prend le verrou au rechargement.
   await other.evaluate(() => {
     void navigator.locks.request('clipclap', () => new Promise(() => {}));
@@ -371,6 +394,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
   assert.equal(await page.getByText('Importer un film ou un scénario IA', { exact: true }).count(), 0);
   await other.close();
   await page.reload();
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#tChars').waitFor();
 });
@@ -472,6 +496,7 @@ test('la lecture se poursuit entre deux clips consécutifs même si le premier l
       return Promise.resolve();
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#detail video').first().waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).click();
@@ -497,6 +522,7 @@ test('un film à une scène reste au singulier de l’import à la frise', async
   await confirm.waitFor();
   assert.match(await page.locator('dialog[open]').innerText(), /1 scène, 6 s/);
   await confirm.click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await page.locator('#tFilm').waitFor();
   assert.match(await page.locator('body').innerText(), /Importé : 1 scène, 1 personnage\b/);
   assert.match(await page.locator('#tFilm + span').innerText(), /1 scène · Durée prévue : 6 s/);
@@ -509,6 +535,7 @@ test('la frise et le détail suivent le clip reçu après réouverture, les scè
     await window.seed('media', id + ':video:1', new Blob(['clip']));
     await window.seed('state', id, { jobs: {}, exported: true, clipSeconds: { 'video:1': 4.25 } });
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.locator('#detail video').first().waitFor({ state: 'attached' });
   assert.match(await page.locator('#tFilm + span').innerText(), /3 scènes · Durée prévue : 22 s · Estimée : 20,25 s/);
@@ -528,11 +555,12 @@ test('dès l’ouverture, le créateur peut choisir sa source et repartir de zé
   await page.locator('#cTr').fill('Mais où est passée ma clé ?');
   await page.locator('#cTr').blur();
   const project = page.locator('nav[aria-label=Projets] [data-project]');
-  await project.waitFor();
+  await project.waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
   await page.reload();
   await page.locator('#cUrl').waitFor();
+  await ouvrirProjets(page);
   await project.click();
   await page.locator('#cTr').waitFor();
   assert.equal(await page.locator('#cTr').inputValue(), 'Mais où est passée ma clé ?');
@@ -542,10 +570,13 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   await page.locator('#cTr').fill('Ce brouillon est différent');
   await page.locator('#cTr').blur();
-  await page.locator('nav [data-project]').waitFor();
+  await page.locator('nav [data-project]').waitFor({ state: 'attached' });
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
-  for (const name of ['Source', 'Adaptation']) {
+  // Fenêtre large : la préparation est résumée dans le bandeau, un clic redonne ses quatre étapes.
+  const folded = steps.getByRole('button', { name: /Préparer 4\/4/ });
+  if (await folded.isVisible()) await folded.click();
+  for (const name of ['Source', 'Personnages', 'Adaptation', 'Scénario']) {
     await steps.getByRole('button', { name: new RegExp(name) }).click();
     const modal = page.locator('dialog[open]');
     assert.match(await modal.innerText(), /La Robe Volée/);
@@ -553,7 +584,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
     if (name === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
     await page.keyboard.press('Escape');
     await modal.waitFor({ state: 'hidden' });
-    assert.match(await steps.locator('[aria-current=step]').innerText(), /Production/);
+    assert.match(await steps.locator('[aria-current=step]').innerText(), /Planches/);
     assert.equal(await page.locator('nav [data-project]').count(), 2);
   }
 });
@@ -566,7 +597,7 @@ test('le titre et les étapes restent visibles quand le film défile, sans masqu
   const band = await page.locator('main > header').boundingBox();
   assert.equal(Math.round(band.y), 0);
   const bottom = band.y + band.height;
-  assert.match(await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').innerText(), /Production/);
+  assert.match(await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').innerText(), /Planches/);
   assert.ok(await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).isVisible());
   for (const target of ['#tFilm', '#detail']) {
     const box = await page.locator(target).boundingBox();
@@ -577,7 +608,7 @@ test('le titre et les étapes restent visibles quand le film défile, sans masqu
 test('la progression d’un film ne fait pas croire qu’un autre brouillon a déjà été produit', async (page) => {
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
-  assert.match(await steps.locator('[aria-current=step]').innerText(), /Production/);
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Planches/);
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   assert.equal(await steps.getByRole('button', { name: /Montage/ }).count(), 0);
@@ -597,6 +628,7 @@ test('le tiroir ne mélange pas deux films et rend le focus au projet à la ferm
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'hidden' });
   assert.equal(await button.evaluate((el) => document.activeElement === el), true);
+  await ouvrirProjets(page);
   await page.locator('nav [data-project]').last().click();
   await button.click();
   assert.match(await log.innerText(), /Scénario importé : La Robe Volée/);
@@ -630,6 +662,7 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
     for (const who of ['MAELLE', 'INES']) await window.seed('media', id + ':char:' + who, sheet);
     await window.seed('state', id, { jobs: { 'img:9': { st: 'err', err: 'Image non reçue.' } } });
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.equal(await strip.getByRole('button').count(), 12);
@@ -694,13 +727,13 @@ test('au clavier la source explique le bouton inactif et le film importé repren
   await page.locator('#cUrl').fill('https://www.tiktok.com/@demo/video/1');
   assert.ok(await get.isEnabled());
   assert.equal(await get.getAttribute('aria-describedby'), null);
-  await importFilm(page, film);
+  await importFilm(page, film, false);
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
   await page.keyboard.press('Tab');
   assert.ok(await page.locator('main').evaluate((el) => el.contains(document.activeElement)));
 });
 
-test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un accord', async (page) => {
+test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo exige un accord', async (page) => {
   await page.setViewportSize({ width: 1180, height: 800 });
   const title = 'La robe volée et le mystère des trois témoins qui avaient tout vu depuis leur fenêtre';
   await importFilm(page, film.replace('La Robe Volée', title));
@@ -712,6 +745,7 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
     await window.seed('state', id, { imagesApproved: true, jobs: {} });
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
   const finish = page.getByRole('region', { name: 'Finitions' });
@@ -726,8 +760,18 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
   await play.click();
   await player.getByRole('button', { name: 'Pause' }).waitFor();
   await player.getByRole('button', { name: 'Pause' }).click();
-  await page.getByRole('button', { name: /terminée 3 Production/ }).press('Enter');
+  const progress = page.getByRole('list', { name: 'Étapes du film' });
+  await progress.getByRole('button', { name: /5 Planches/ }).click();
+  await page.locator('#tChars').waitFor();
+  await progress.getByRole('button', { name: /6 Images/ }).click();
+  assert.match(await page.locator('#tChars').innerText(), /Images du film/);
+  await progress.getByRole('button', { name: /9 Montage/ }).click();
+  await play.waitFor();
+  await page.getByRole('button', { name: /terminée 8 Vidéos/ }).press('Enter');
   await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
+  const top = await page.locator('header.sticky').first().boundingBox();
+  const detail = await page.locator('#detail').boundingBox();
+  assert.ok(detail.y >= top.y + top.height && detail.y + detail.height <= 800, 'la scène reste entièrement visible sous le bandeau');
   await page.getByRole('button', { name: 'Retour au montage' }).press('Enter');
   await play.waitFor();
   for (const name of [/^Contrôle qualité/, 'Caler les sous-titres du film']) {
@@ -736,17 +780,19 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
     assert.ok(hint);
     assert.ok((await finish.locator('[id="' + hint + '"]').innerText()).length > 10);
   }
+  await page.locator('#nextStep').click();
+  assert.match(await progress.locator('[aria-current=step]').innerText(), /Export/);
   assert.doesNotMatch(await page.locator('#job-mini').innerText(), /Prochaine image/);
+  await progress.getByRole('button', { name: /9 Montage/ }).click();
   const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos à vérifier', exact: true });
   await verify.waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
   const h1 = page.locator('h1');
   assert.match(await h1.innerText(), /fenêtre/);
-  assert.ok(
-    await h1.evaluate((el) => el.clientWidth >= el.scrollWidth && el.clientHeight > parseFloat(getComputedStyle(el).lineHeight)),
-    'le titre se lit sur plusieurs lignes',
-  );
+  // Le bandeau garde une ligne pour laisser la place au film : un titre long se coupe, son infobulle le donne en entier.
+  assert.equal(await h1.getAttribute('title'), title);
+  assert.ok(await h1.evaluate((el) => el.clientHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), 'le titre tient sur une ligne');
   assert.equal(await page.getByRole('button', { name: 'Voir la vidéo, scène 1' }).count(), 1);
   // Sur un portable, atteindre le bas du calage ne doit pas faire perdre la scène de vue.
   await page.setViewportSize({ width: 1180, height: 760 });
@@ -754,6 +800,11 @@ test('au montage à 1180 px le titre reste entier et refaire une vidéo exige un
   await inspector.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await inspector.getByText('Sous-titres · temps estimés').click();
   const save = inspector.getByRole('button', { name: 'Enregistrer les temps' });
+  await inspector.getByRole('button', { name: 'Séparer les phrases' }).click();
+  assert.equal(await inspector.getByRole('spinbutton').count(), 4);
+  await save.click();
+  await inspector.getByText('Sous-titres · temps enregistrés').waitFor();
+  assert.equal(await inspector.getByRole('spinbutton').count(), 4);
   await save.scrollIntoViewIfNeeded();
   const scene = await player.locator('figure').boundingBox();
   const button = await save.boundingBox();
@@ -787,6 +838,7 @@ async function seedImages(page) {
     for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'])
       await window.seed('media', id + ':' + key, blob);
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
 }
 
@@ -805,32 +857,42 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
       throw new Error('Envoi interdit');
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const discard = page.getByRole('region', { name: 'Avancement' }).getByText('Abandonner la demande de vidéo', { exact: true });
   await discard.waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Générer les vidéos', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ }).count(), 0);
   await discard.click();
   await page.keyboard.press('Escape');
   await discard.click();
   assert.match(await page.getByRole('dialog').innerText(), /quota Grok[\s\S]*sans relancer/);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmer l’abandon' }).click();
-  await page.getByRole('button', { name: 'Générer les vidéos', exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.attempts), []);
 });
 
 test('les vidéos Grok attendent la validation des images et la voix reste testable', async (page) => {
   await importFilm(page, film);
-  const generate = page.getByRole('button', { name: 'Générer les vidéos', exact: true });
+  const generate = page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ });
   const individual = page.locator('#detail').getByText('Générer', { exact: true });
   assert.equal(await individual.count(), 0);
   await seedImages(page);
-  const validate = page.getByText('Valider les images', { exact: true });
+  const validate = page.getByText('Valider ces 4 images', { exact: true });
   await validate.waitFor();
+  assert.match(await page.locator('li[aria-current=step]').innerText(), /Validation/);
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
-  const pilot = page.getByText('Tester la voix sur la scène 1', { exact: true });
+  const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
   assert.equal(await pilot.count(), 0);
+  assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img').count(), 4);
+  await page.getByRole('group', { name: 'Images du film' }).locator('img').first().click();
+  const zoom = page.getByRole('dialog');
+  await zoom.getByRole('button', { name: 'Suivante' }).click();
+  // Les quatre vignettes partagent le même média dédupliqué. Leur position doit rester distincte.
+  assert.match(await zoom.innerText(), /2\/4/);
+  await page.keyboard.press('Escape');
   await validate.click();
+  assert.equal(await page.getByRole('dialog', { name: 'Vérifie les images' }).count(), 0);
   await pilot.waitFor();
   await generate.waitFor();
   await generate.press('Enter');
@@ -889,13 +951,14 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     .first()
     .waitFor();
   const file = (await readdir(downloads, { recursive: true })).find((f) => f.endsWith('.studio'));
+  assert.match(file, /Film - La Robe Volée - \d{4}-\d\d-\d\d \d\d-\d\d-\d\d - [a-f0-9]{8}\.studio$/);
   // Même depuis les réglages, un film isolé reste une copie à confirmer, sans remplacer le studio.
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.locator('input[accept=".clipclap,.studio-local,.studio"]').setInputFiles(resolve(downloads, file));
   await page.getByText('Restaurer une copie', { exact: true }).waitFor();
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
   await page.getByText('Restaurer une copie', { exact: true }).click();
-  await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor();
+  await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor({ state: 'attached' });
   const restored = await page.evaluate(async () => {
     const all = (store) => window.studio.projets.cles(store);
     const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
@@ -1141,7 +1204,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.reload();
     await fresh.getByText(/Studio restauré ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
     assert.equal(await fresh.locator('nav[aria-label=Projets] [data-project]').count(), 3);
-    await fresh.locator('nav [data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor();
+    await fresh.locator('nav [data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor({ state: 'attached' });
     const expected = structuredClone(source);
     // Une sauvegarde antérieure reste lisible, mais le Studio ne pilote plus la page Grok.
     delete expected.local.cal_grok;
@@ -1322,6 +1385,7 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await verifierDiscretion(app, 2);
   await kit.close();
   // Le lien est dans Réglages : revenir au brouillon pour constater qu'il n'a pas bougé.
+  await ouvrirProjets(page);
   await page.locator('[data-project]').first().click();
   assert.equal(await page.locator('#cTr').inputValue(), 'Un train entre en gare.');
   assert.equal(await page.locator('button[aria-pressed=true] img').count(), 0);
@@ -1349,11 +1413,11 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   const settings = page.getByRole('button', { name: 'Régler la miniature' });
   await settings.click();
   const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
-  const badge = dialog.getByLabel('Badge');
+  const badge = dialog.getByLabel('Partie', { exact: true });
   assert.equal(await badge.inputValue(), '2');
   assert.match(await dialog.getByLabel('Moment à illustrer').inputValue(), /clé brisée/);
   await dialog.getByLabel('Titre sur l’image').fill('Qui a la clé ?');
-  await badge.selectOption({ label: 'Sans badge' });
+  await badge.fill('');
   await dialog.getByLabel('Léandre').uncheck();
   await dialog.getByText('Enregistrer', { exact: true }).click();
   await dialog.getByRole('alert').waitFor();
@@ -1362,7 +1426,9 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   await dialog.getByText('Enregistrer', { exact: true }).click();
   await dialog.waitFor({ state: 'hidden' });
   await page.reload();
+  await ouvrirProjets(page);
   await page.locator('[data-project]').filter({ hasText: 'La clé oubliée' }).first().click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await settings.click();
   assert.equal(await badge.inputValue(), '');
   assert.equal(await dialog.getByLabel('Titre sur l’image').inputValue(), 'Qui a la clé ?');
@@ -1374,6 +1440,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
 test('les lettres, accents et contours restent dans la zone du titre, le badge sous le titre', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
+  await page.getByRole('button', { name: 'Revenir à l’étape Images', exact: true }).click();
   // Un fond transparent rend mesurable chaque pixel ajouté par le Studio, même le filet noir.
   await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -1391,7 +1458,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
       reply({ done: true });
     };
   });
-  const image = page.locator('#job-mini img');
+  const image = page.locator('#job-mini button img');
   for (const [title, part] of [
     ['La clé dorée', ''],
     ['Éléonore a-t-elle retrouvé son mystérieux trésor ?', '3'],
@@ -1399,7 +1466,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     await page.getByText('Régler la miniature', { exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
     await dialog.getByLabel('Titre sur l’image').fill(title);
-    await dialog.getByLabel('Badge').selectOption({ value: part });
+    await dialog.getByLabel('Partie', { exact: true }).fill(part);
     await dialog.getByText('Enregistrer', { exact: true }).click();
     const before = await image.evaluate((img) => img.src);
     const redo = page.getByRole('button', { name: 'Refaire la miniature', exact: true });
@@ -1409,7 +1476,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     assert.equal(await image.evaluate((img) => img.src), before, 'Annuler ne doit ni remplacer la miniature ni envoyer la demande.');
     await redo.click();
     await confirmation.getByRole('button', { name: 'Confirmer la génération' }).click();
-    await page.waitForFunction((url) => document.querySelector('#job-mini img')?.src !== url, before);
+    await page.waitForFunction((url) => document.querySelector('#job-mini button img')?.src !== url, before);
     const pixels = await image.evaluate(async (img) => {
       await img.decode();
       const w = img.naturalWidth,
@@ -1631,6 +1698,7 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await button(/Demander l.adaptation/).click();
   await button(/Valider l.adaptation/).click();
   await page.locator('#tChars').waitFor();
+  await ouvrirProjets(page);
   await button('Actions pour La Robe Volée').click();
   await button('Créer une variante').click();
   await page.locator('h1', { hasText: 'Variante · La Robe Volée' }).waitFor();
@@ -1643,14 +1711,49 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   assert.doesNotMatch(await page.evaluate(() => window.lastRequest), /Le secret est révélé/);
   await page.reload();
   await simulate(['Le piano continue de jouer tout seul.']);
+  await ouvrirProjets(page);
   await page.locator('nav [data-project]', { hasText: 'Variante · La Robe Volée' }).click();
   await button(/Développer le concept 2/).waitFor();
   assert.equal(await button(/Valider l.adaptation/).count(), 0);
   await button(/Développer le concept 2/).click();
   await button(/Valider l.adaptation/).waitFor();
   assert.match(await page.evaluate(() => window.lastRequest), /Je choisis le concept 2.*Le piano fantôme/);
+  await ouvrirProjets(page);
   await button(/^La Robe Volée/).click();
   await page.locator('#tChars').waitFor();
+});
+
+test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèque au défilement', async (page) => {
+  await page.setViewportSize({ width: 1180, height: 700 });
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.getByRole('group', { name: 'Importer une vidéo locale' }).evaluate(async (zone) => {
+    window.studioDemo.drop(zone, await window.studioDemo.video(undefined, undefined, 0.5));
+  });
+  const change = page.getByRole('button', { name: 'Choisir mes personnages' });
+  await change.waitFor();
+  const steps = page.getByRole('list', { name: 'Étapes du film' });
+  await change.click();
+  await steps.getByRole('button', { name: /1 Source/ }).click();
+  await steps.getByRole('button', { name: /2 Personnages/ }).press('Enter');
+  await page.locator('#styleChoices input[type=search]:focus').waitFor();
+  const library = page.locator('#styleChoices');
+  await library.waitFor();
+  const request = await page.locator('#askAdaptation').boundingBox();
+  // La demande est l’action de l’en-tête d’étape : au-dessus de la bibliothèque, jamais mêlée aux styles.
+  assert.ok(request.y + request.height <= (await library.boundingBox()).y);
+  assert.ok(request.y + request.height <= 700, 'la demande reste visible sans défilement');
+  await page.getByRole('button', { name: /Version longue/ }).click();
+  // La demande reste à côté de la bibliothèque : le réglage choisi s’y lit sans résumé à part.
+  assert.equal(await page.getByRole('button', { name: /Version longue/ }).getAttribute('aria-pressed'), 'true');
+  await page.getByRole('link', { name: /Aller au bouton d’envoi/ }).click();
+  await page.locator('#askAdaptation:focus').waitFor();
+  assert.ok(await library.isVisible(), 'le retour au bouton d’envoi garde la bibliothèque ouverte');
+  await page.getByRole('link', { name: 'Revoir la source' }).click();
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const source = await page.locator('#sourcePanel').boundingBox();
+  const ask = await page.locator('#askAdaptation').boundingBox();
+  assert.ok(ask.x + ask.width - source.x > 1800, 'la demande et la source utilisent la largeur du grand écran');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
 test('le personnage par défaut laisse la demande à portée de clavier, les autres styles restent explorables', async (page) => {
@@ -1700,6 +1803,7 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
       reply({ error: 'Copie locale indisponible.' });
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page
     .getByRole('region', { name: 'Avancement' })
@@ -1761,6 +1865,7 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
       reply({ done: true });
     };
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const panel = page.getByLabel('À régler', { exact: true });
   await panel.getByRole('button', { name: /Reconnecter ChatGPT/ }).click();
@@ -1788,6 +1893,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
       },
     });
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.setViewportSize({ width: 1180, height: 720 });
   const top = page.getByRole('region', { name: 'Avancement' });
@@ -1828,6 +1934,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   assert.ok(await dialog.isVisible(), 'le menu doit demander confirmation');
   assert.match(await dialog.innerText(), /Vidéo, scène 2/);
   await page.keyboard.press('Escape');
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page
     .getByRole('region', { name: 'Avancement' })
@@ -1851,6 +1958,7 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
     window.envois = [];
     window.simuler = (q) => window.envois.push(q);
   });
+  await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const top = page.getByRole('region', { name: 'Avancement' });
   const current = page.getByRole('group', { name: 'Frise du film' }).getByRole('button', { pressed: true });
@@ -1954,13 +2062,253 @@ test('vérifier le compte avant l’adaptation conserve le brouillon sans rien e
 test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute vidéo', async (page) => {
   await importFilm(page, film);
   await page.getByText('Rythme des dialogues', { exact: false }).first().click();
+  await page.getByRole('button', { name: 'Pauses voulues', exact: true }).click();
   await page.getByRole('button', { name: 'Corriger les répliques · Scène 2' }).press('Enter');
   const input = page.getByRole('textbox', { name: 'Réplique 1', exact: true });
   await input.fill('Jamais !');
   await page.getByText('1 mot · 0,2 mot/s', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
+  await ouvrirProjets(page);
   await page.locator('nav [data-project]').first().click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
+  assert.match(await page.locator('summary').filter({ hasText: 'Rythme des dialogues' }).first().innerText(), /Pauses voulues/);
+});
+
+test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads) => {
+  const open = page.getByRole('button', { name: 'Atelier de miniatures' });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: 'Atelier de miniatures' });
+  await dialog.getByLabel('Titre sur l’image').fill('La clé');
+  await dialog.getByLabel('Style du titre').selectOption('fire');
+  await dialog.getByLabel('Partie', { exact: true }).fill('12');
+  await dialog.getByRole('button', { name: 'Mémoriser la série' }).click();
+  await dialog.getByText(/Série mémorisée\./).waitFor();
+  await page.reload();
+  await open.click();
+  await dialog.getByLabel('Mes séries').selectOption('0');
+  assert.equal(await dialog.getByLabel('Style du titre').inputValue(), 'fire');
+  await dialog.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
+  await dialog.getByLabel(/Cadrage du profil/).check();
+  for (const n of [12, 13]) {
+    if (n === 13) await dialog.getByText('Partie suivante').click();
+    await dialog.getByText('Exporter en PNG').click();
+    const name = 'Miniature - La clé - PARTIE ' + n + '.png';
+    await dialog.getByText(name, { exact: false }).waitFor();
+    const bytes = await readFile(resolve(downloads, name));
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 1920]);
+  }
+  assert.notDeepEqual(
+    await readFile(resolve(downloads, 'Miniature - La clé - PARTIE 12.png')),
+    await readFile(resolve(downloads, 'Miniature - La clé - PARTIE 13.png')),
+  );
+});
+
+test('une image de scène donne un épisode complet sans remplacer la miniature du film', async (page, downloads) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  await page.getByRole('button', { name: 'Revenir à l’étape Images', exact: true }).click();
+  const mini = page.locator('#job-mini button img');
+  const before = await mini.evaluate((img) => img.src);
+  await page.getByText('Régler la miniature', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
+  await dialog.getByLabel('Image du film').selectOption({ index: 1 });
+  await dialog.getByLabel('Titre sur l’image').fill('Le lycée');
+  await dialog.getByLabel('Style du titre').selectOption('ice');
+  await dialog.getByLabel('Partie', { exact: true }).fill('12');
+  await dialog.getByLabel('Mention').selectOption('full');
+  assert.equal(await dialog.getByLabel('Partie', { exact: true }).inputValue(), '');
+  await dialog.getByText('Exporter en PNG').click();
+  await dialog.getByText(/ÉPISODE COMPLET.png enregistré/).waitFor();
+  assert.ok((await readdir(downloads)).some((name) => name.normalize() === 'Miniature - Le lycée - ÉPISODE COMPLET.png'));
+  await dialog.getByText('Annuler').click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await mini.evaluate((img) => img.src), before);
+});
+
+test('trois calques en parallèle, seule la proposition manquante est relancée et le choix reste exportable après réouverture', async (page, downloads) => {
+  const open = page.getByRole('button', { name: 'Atelier de miniatures' });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: 'Atelier de miniatures' });
+  await dialog.getByLabel('Titre sur l’image').fill('La clé perdue');
+  await dialog.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
+  await dialog.getByLabel('Ambiance du calque').fill('Éclairs');
+  await page.evaluate(
+    (data) => {
+      window.calls = [];
+      const pending = [];
+      window.simuler = (q, reply) => {
+        window.calls.push(q);
+        pending.push(reply);
+        reply({ started: true, stream: true });
+      };
+      window.finishChoice = (i, valid = true) => {
+        const example = JSON.parse(data);
+        if (i !== 4) example.shapes[0].fill = '#010203';
+        pending[i]({ part: valid ? JSON.stringify(example) : '{}' });
+        pending[i]({ done: true });
+      };
+    },
+    await readFile('test/fixtures/calque.json', 'utf8'),
+  );
+  const create = dialog.getByText('Créer 3 calques avec ChatGPT', { exact: true });
+  const choices = dialog.getByRole('group', { name: 'Propositions de calque' });
+  await create.click();
+  // Aucune réponse avant les trois départs. L’annulation conserve la première arrivée.
+  await page.waitForFunction(() => window.calls.length === 3);
+  await page.evaluate(() => window.finishChoice(2));
+  await choices.getByText('Mystère').waitFor();
+  await dialog.getByText('Arrêter la création').click();
+  await choices.getByText('Mystère').click();
+  await create.click();
+  await page.waitForFunction(() => window.calls.length === 6);
+  const calls = await page.evaluate(() => window.calls.slice(3));
+  assert.equal(new Set(calls.map((c) => c.text)).size, 3);
+  for (const call of calls) {
+    assert.match(call.text, /Éclairs/);
+    assert.match(call.images[0], /^data:image\/jpeg;base64,/);
+  }
+  await page.evaluate(() => {
+    window.finishChoice(4);
+    window.finishChoice(5, false);
+    window.finishChoice(3);
+  });
+  await dialog.getByText(/Relancer Mystère/).click();
+  await page.waitForFunction(() => window.calls.length === 7);
+  assert.equal(await page.evaluate(() => window.calls[6].text), calls[2].text);
+  await page.evaluate(() => window.finishChoice(6));
+  await choices.getByText('Mystère').waitFor();
+  assert.equal(await choices.locator('[aria-pressed=true]').count(), 0);
+  await choices.getByText('Pop').click();
+  await choices.locator('[aria-pressed=true]').filter({ hasText: 'Pop' }).waitFor();
+  // Un nouveau lot entièrement illisible ne doit effacer ni la sélection ni les autres propositions.
+  await create.click();
+  await page.waitForFunction(() => window.calls.length === 10);
+  await page.evaluate(() => {
+    for (const i of [7, 8, 9]) window.finishChoice(i, false);
+  });
+  await dialog.getByText(/Calque incomplet/).waitFor();
+  assert.equal(await choices.getByRole('button').count(), 3);
+  assert.match(await choices.locator('[aria-pressed=true]').innerText(), /Pop/);
+  await dialog.getByRole('button', { name: 'Mémoriser la série' }).click();
+  await dialog.getByText(/Série mémorisée/).waitFor();
+  await dialog.getByText('Annuler').click();
+  await open.click();
+  await dialog.getByLabel('Mes séries').selectOption('0');
+  await dialog.getByText('Partie suivante').click();
+  await dialog.getByText('Exporter le calque en PNG').click();
+  await dialog.getByText(/Calque - La clé perdue - PARTIE 2.png enregistré/).waitFor();
+  const file = await readFile(resolve(downloads, 'Calque - La clé perdue - PARTIE 2.png'));
+  const pixels = await page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + data;
+    await img.decode();
+    const ctx = new OffscreenCanvas(img.width, img.height).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return [window.calls.length, ctx.getImageData(540, 200, 1, 1).data[3], ...ctx.getImageData(540, 1190, 1, 1).data];
+  }, file.toString('base64'));
+  assert.deepEqual(pixels, [10, 0, 39, 8, 68, 255]);
+});
+
+test('le Radar refuse une clé de compte et isole son accès des préférences du Studio', async (page) => {
+  await page.getByRole('button', { name: 'Radar TikTok' }).click();
+  const fenetre = page.getByRole('dialog', { name: 'Radar TikTok' });
+  await fenetre.getByText('Ouvrir mon accès').waitFor();
+  await fenetre.locator('input[type=file]').setInputFiles({
+    name: 'invalide.radar',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('https://api.apify.com/v2/users/me?token=exemple'),
+  });
+  await fenetre.getByRole('alert').waitFor();
+  await assert.rejects(
+    page.evaluate(() => window.studio.stockage.lire('accesRadar')),
+    /inconnue/,
+  );
+  await fenetre.getByRole('button', { name: 'Oublier l’accès' }).click();
+  await fenetre.getByRole('alert').waitFor({ state: 'hidden' });
+});
+
+test('le Radar retrouve les relevés après rechargement et permet de retirer cet accès', async (page, _downloads, app) => {
+  // Le vrai pont reste en place. Aucun secret système ou réseau dans le parcours.
+  await app.evaluate(({ safeStorage }) => {
+    safeStorage.encryptStringAsync = async (texte) => Buffer.from(texte);
+    safeStorage.decryptStringAsync = async (octets) => ({ result: octets.toString() });
+    const initial = globalThis.fetch;
+    globalThis.fetch = (url, options) => {
+      if (!String(url).startsWith('https://api.apify.com/')) return initial(url, options);
+      return Promise.resolve(
+        Response.json({
+          date: '2026-01-02T00:00:00.000Z',
+          profiles: { exemple: 'ES', autre: 'FR' },
+          rows: [
+            {
+              auteur: 'exemple',
+              video: '7700000000000000001',
+              publication: '2026-01-01T10:00:00.000Z',
+              releve: '2026-01-01T13:00:00.000Z',
+              vues: 190,
+              likes: 5,
+              partages: 1,
+              depuis: '2026-01-01T11:30:00.000Z',
+              avant: 100,
+            },
+          ],
+        }),
+      );
+    };
+  });
+  const bouton = page.getByRole('button', { name: 'Radar TikTok' });
+  const radar = page.getByRole('dialog', { name: 'Radar TikTok' });
+  await bouton.click();
+  const url = 'https://api.apify.com/v2/key-value-stores/demo/records/radar-12345678901234567890123456789012?signature=exemple';
+  await radar.locator('input[type=file]').setInputFiles({ name: 'demo.radar', mimeType: 'text/plain', buffer: Buffer.from(url) });
+  await radar.getByRole('cell', { name: '60', exact: true }).waitFor();
+  await page.reload();
+  await bouton.click();
+  await radar.getByRole('button', { name: 'Chaînes (2)' }).click();
+  await radar.getByRole('combobox', { name: 'Langue' }).selectOption('FR');
+  await radar.getByRole('link', { name: /@autre/ }).waitFor();
+  assert.equal(await radar.getByRole('link').count(), 1);
+  await radar.getByRole('button', { name: 'Oublier l’accès' }).click();
+  await radar.getByText('Ouvrir mon accès').waitFor();
+  assert.equal(await page.evaluate(() => window.studio.radar.lire()), null);
+});
+
+test('une idée originale reste modifiable après réouverture sans vidéo', async (page) => {
+  await page.getByRole('button', { name: 'Partir d’une idée' }).click();
+  const idea = page.getByLabel('Ton idée de film');
+  assert.equal(await idea.evaluate((el) => el === document.activeElement), true);
+  await idea.fill('Une patineuse vend ses patins');
+  await idea.blur();
+  const projet = page.locator('nav[aria-label=Projets] [data-project]').filter({ hasText: 'patineuse' });
+  await projet.waitFor({ state: 'attached' });
+  await page.reload();
+  await ouvrirProjets(page);
+  await projet.click();
+  assert.equal(await idea.inputValue(), 'Une patineuse vend ses patins');
+  assert.equal(await page.locator('#askAdaptation').isEnabled(), true);
+});
+
+test('la piste composée reste lisible après enregistrement et annuler conserve la première version', async (page) => {
+  await importFilm(page, await readFile('test/fixtures/realisation.md', 'utf8'));
+  const ouvrir = page.getByRole('button', { name: 'Musique et sous-titres' });
+  await ouvrir.click();
+  const editeur = page.getByRole('dialog', { name: 'Musique et sous-titres' });
+  await editeur.getByText('Composer une musique pour le film').click();
+  await editeur.getByLabel('Moment fort').selectOption('3');
+  await editeur.getByRole('button', { name: /Composer la piste/ }).click();
+  await editeur.getByText('Suspense - scène 3.wav').waitFor();
+  await editeur.getByText('Enregistrer les réglages').click();
+  await editeur.waitFor({ state: 'hidden' });
+  await ouvrir.click();
+  await editeur.getByText('Retirer la musique').click();
+  await editeur.getByText('Annuler').click();
+  await ouvrir.click();
+  await editeur.getByText('Suspense - scène 3.wav').waitFor();
+  await editeur.locator('audio').evaluate(async (a) => {
+    if (a.readyState < 1) await new Promise((resolve) => (a.onloadedmetadata = resolve));
+  });
+  assert.equal(await editeur.locator('audio').evaluate((a) => a.duration), 22);
 });
 
 test('traduire et exporter les répliques sans devoir produire un film ni écraser la source', async (page, downloads) => {

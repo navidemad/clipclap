@@ -1,7 +1,8 @@
 <script lang="ts">
-import { checkTrack, defaultMix, type Mix } from '@/lib/mix';
-import { repliques } from '@/lib/parse';
+import { checkTrack, defaultMix, fontChoices, type Mix, marginVChoices, outlineChoices } from '@/lib/mix';
+import { subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
+import DirectionMusicale from './DirectionMusicale.svelte';
 import MusicLibrary from './MusicLibrary.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import { dialogActions, fieldInline, hint } from './ui';
@@ -10,14 +11,14 @@ import Dialog from './ui/Dialog.svelte';
 import FileButton from './ui/FileButton.svelte';
 
 let { demo = false }: { demo?: boolean } = $props();
+const cues = $derived(subtitleCues(production.timeline));
+let example = $state(-1);
 const line = $derived.by(() => {
-  for (const scene of production.timeline) {
-    const subtitle = repliques(scene.vid)[0];
-    if (subtitle) return { subtitle, image: production.urls[`scene:${scene.n}`] };
-  }
+  const longest = cues[example] ?? cues.reduce((a, b) => (a.text.length >= b.text.length ? a : b), cues[0]);
+  if (longest) return { subtitle: longest.text, image: production.urls['scene:' + production.timeline[longest.scene].n] };
   return { subtitle: 'Exemple de sous-titres', image: production.urls['scene:1'] };
 });
-let library = $state<MusicLibrary>();
+
 let dialog = $state<HTMLDialogElement>();
 let draft = $state<Mix>({ ...defaultMix });
 let busy = $state(false);
@@ -36,6 +37,7 @@ $effect(() => {
   if (player) player.volume = draft.volume / 100;
 });
 async function open() {
+  example = -1;
   draft = { ...production.mix };
   error = '';
   dialog?.showModal();
@@ -84,12 +86,14 @@ async function save() {
     </PhonePreview>
     <div class="grid min-w-0 gap-4 text-sm">
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
-        <legend class="mb-1 font-semibold">Musique de fond</legend>
-        <Button class="justify-self-start" size="sm" aria-haspopup="dialog" onclick={()=>library?.ouvrir()}>Explorer les musiques TikTok</Button>
+        <legend class="mb-1 font-semibold">Musique TikTok · recommandé</legend>
+        <MusicLibrary {demo} locale={!!draft.music && !!draft.volume}/>
+        <p class="mt-1 font-semibold">Musique intégrée au MP4 · facultatif</p>
+        <DirectionMusicale choisir={choose}/>
         <FileButton size="sm" class="justify-self-start" accept=".mp3,.wav" disabled={busy} title={wait} onpick={choose}>
           {draft.music?'Changer la musique':'Choisir une musique'} · MP3 ou WAV
         </FileButton>
-        {#if track instanceof File}<p class="{hint} truncate">{track.name}</p>{/if}
+        {#if draft.music}<p class="{hint} truncate">{track instanceof File?track.name:production.state.musicTitle??'Musique du film'}</p>{/if}
         {#if draft.music}
           <div class="flex items-center gap-2">
             {#if track && preview}<audio bind:this={player} src={preview} controls class="h-10 min-w-0 flex-1"></audio>{/if}
@@ -104,19 +108,21 @@ async function save() {
       <fieldset disabled={busy} class="grid grid-cols-2 gap-3">
         <legend class="mb-2 font-semibold">Sous-titres incrustés</legend>
         <label class="grid gap-1">Taille<select class={fieldInline} bind:value={draft.font}>
-          {#each [[9,'Petit'],[10,'Standard'],[11,'Moyen'],[12,'Grand'],[13,'Très grand'],[14,'Maximum']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
+          {#each fontChoices as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Position<select class={fieldInline} bind:value={draft.marginV}>
-          {#each [[60,'Bas'],[70,'Standard'],[85,'Relevés'],[100,'Plus haut'],[120,'Centre']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
+          {#each marginVChoices as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Contour<select class={fieldInline} bind:value={draft.outline}>
-          {#each [[0.5,'Très fin'],[1,'Fin'],[1.5,'Normal'],[2,'Épais']] as const as [n,name] (n)}<option value={n}>{name}</option>{/each}
+          {#each outlineChoices as [n,name] (n)}<option value={n}>{name}</option>{/each}
         </select></label>
         <label class="grid gap-1">Couleur<select class={fieldInline} bind:value={draft.yellow}>
           <option value={false}>Blanc</option><option value={true}>Jaune</option>
         </select></label>
       </fieldset>
-      <p class={hint}>Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
+      {#if cues.length>1}<label class="grid min-w-0 gap-1">Tester le cadrage<select class="{fieldInline} min-w-0 max-w-full" bind:value={example}>
+        <option value={-1}>Réplique la plus longue</option>{#each cues as cue,i (i)}<option value={i}>Scène {cue.scene+1} · {cue.text.slice(0,55)}</option>{/each}</select></label>{/if}
+      <p class={hint}>Le nombre de lignes dépend aussi de la largeur des mots. Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
       {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
       <div class={dialogActions}>
         <Button disabled={busy} title={wait} onclick={()=>dialog?.close()}>Annuler</Button>
@@ -125,4 +131,3 @@ async function save() {
     </div>
   </form>
 </Dialog>
-<MusicLibrary bind:this={library} {demo}/>

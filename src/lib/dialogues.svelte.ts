@@ -1,17 +1,20 @@
 import { untrack } from 'svelte';
 import type { Clip } from './quality';
-import { recognize } from './speech';
-import { words } from './timing';
+import { type Recognition, recognize } from './speech';
+import { spokenWords } from './timing';
 
 export interface Dialogue {
+  accepted?: boolean;
+  speech?: Recognition;
+  expected?: string;
   heard?: string;
   warning?: string;
 }
 
 export function compareDialogue(expected: string, heard: string): Dialogue {
-  const actual = words(heard);
+  const actual = spokenWords(heard);
   if (!actual.length) return { warning: 'Aucune parole reconnue. Écoute la scène.' };
-  const match = words(expected).join(' ') === actual.join(' ');
+  const match = spokenWords(expected).join(' ') === actual.join(' ');
   return { heard, warning: match ? undefined : 'Dialogue différent selon Whisper. Réécoute la scène.' };
 }
 
@@ -23,9 +26,16 @@ export class Dialogues {
   watch(clips: Clip[]) {
     const previous = untrack(() => this.results);
     const keep: Record<string, Dialogue> = {};
-    for (const { url } of clips) if (url && previous[url]) keep[url] = previous[url];
+    for (const { url, line } of clips)
+      if (url && previous[url] && (!previous[url].expected || previous[url].expected === line)) keep[url] = previous[url];
     this.results = keep;
     return () => this.stop();
+  }
+
+  accept(url: string) {
+    const current = this.results[url];
+    if (!current?.warning || !current.heard) return;
+    this.results = { ...this.results, [url]: { ...current, warning: undefined, accepted: true } };
   }
 
   stop() {
@@ -49,8 +59,8 @@ export class Dialogues {
         try {
           const blob = await (await fetch(url, { signal })).blob();
           signal.throwIfAborted();
-          const response = await recognize(blob, progress, { signal });
-          result = compareDialogue(line, response.text);
+          const response = await recognize(blob, progress, { signal, timestamps: true });
+          result = { ...compareDialogue(line, response.text), speech: response, expected: line };
         } catch {
           result = { warning: 'Écoute impossible. Vérifie le son et la connexion au premier téléchargement, puis réessaie.' };
         }
@@ -61,4 +71,27 @@ export class Dialogues {
       if (!signal.aborted) this.stop();
     }
   }
+}
+
+// Garder la ponctuation et indiquer les mots absents de l’autre version.
+export function differences(text: string, other: string) {
+  const rest: string[] = spokenWords(other);
+  return text.split(/(\s+)/).map((part) => {
+    const changed = spokenWords(part)
+      .map((word) => {
+        const i = rest.indexOf(word);
+        if (i < 0) return true;
+        rest.splice(i, 1);
+        return false;
+      })
+      .some(Boolean);
+    return { part, changed };
+  });
+}
+export function possibleHomophone(expected: string, heard: string) {
+  const sounds = (s: string) =>
+    spokenWords(s)
+      .map((w) => (w === 'fiere' ? 'fier' : w))
+      .join(' ');
+  return sounds(expected) === sounds(heard);
 }

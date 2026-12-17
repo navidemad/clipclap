@@ -3,8 +3,8 @@ import type { Snippet } from 'svelte';
 import { card } from '../ui';
 import Button from './Button.svelte';
 
-let { title, summary, children }: { title: string; summary: string; children: Snippet } = $props();
-let open = $state(false);
+let { open = $bindable(false), title, summary, children }: { open?: boolean; title: string; summary: string; children: Snippet } = $props();
+
 const id = $props.id();
 </script>
 

@@ -1,0 +1,25 @@
+# R07 · Reconstituer les saisons sans inventer les épisodes
+
+**Contexte.** Un auteur peut publier deux feuilletons alternés, chacun avec une « partie 2 », puis une compilation.
+Le fil antéchronologique et un hashtag commun produisent des regroupements trompeurs.
+
+**Décision.** Distinguer créateur, série observée, saison et publication. Extraire sur une copie normalisée du texte
+les marqueurs bornés « épisode », « ep », « parte », « capítulo », « part », « S02E03 » avec leurs nombres.
+Préserver le titre d’origine. Séparer saison inconnue de saison 1. Ignorer années, durées et numéros de hashtags
+isolés. Une mention « partie 2 demain » annonce une suite et ne numérote pas la vidéo courante.
+
+- Affecter automatiquement si auteur, titre distinctif normalisé, saison compatible et numéro explicite concordent
+  avec un seul groupe sans conflit. Garder la justification visible. Ne jamais réunir des auteurs par simple traduction.
+- Suggérer à confirmer si seul le contexte concorde (personnages, décor, résumé, ordre des dates). Une illustration
+  réutilisée seule est insuffisante. Une correction humaine prime sur chaque recalcul et reste annulable.
+- Marquer séparément bande-annonce, récapitulatif, compilation, doublon probable et hors-série. Deux versions
+  du même rang demandent un choix de référence avant calcul. Ne pas additionner leurs vues.
+- Conserver les trous. « 1, 2, 4 » donne trois épisodes observés, le troisième reste à retrouver. Distinguer
+  « fin annoncée », « en cours » et « état inconnu ». Dix épisodes ou une longue pause ne prouvent pas la fin.
+
+**Compromis.** Préférer une série incomplète à deux intrigues fusionnées. Permettre de séparer, réunir ou renuméroter
+manuellement avec prévisualisation des scores invalidés. Ne jamais réordonner les films déjà produits.
+
+**Preuve et repli.** Constituer 40 cas annotés équilibrés entre langues, avec homonymes, saison 2, compte renommé
+et republication. Mesurer précision et rappel des paires réunies. Viser 95 % de précision sur au moins 20 paires
+prédites et aucune fusion entre auteurs. Sinon revenir aux regroupements confirmés seulement.

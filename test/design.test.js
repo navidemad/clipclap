@@ -208,8 +208,11 @@ describe('typographie (DESIGN.md, section 3)', () => {
       (name === 'Kit.svelte' && /Unbounded, nom du studio/.test(line));
     expect(hits(/font-display/g, (name, line) => !allowed(name, line))).toEqual([]);
   });
-  test('le nom du film et les titres d’écran gardent la même hiérarchie que le kit', () => {
-    expect(hits(/<h1\b/g, (_, line) => !line.includes('text-2xl font-semibold tracking-tight text-fg'))).toEqual([]);
+  test('le nom du film garde une ligne dans le bandeau, la page Kit garde son grand titre', () => {
+    // Le bandeau tient sur une ligne avec les étapes : un titre de 32 px les repousserait sous la navigation.
+    const style = (name) =>
+      name === 'Kit.svelte' ? 'text-2xl font-semibold tracking-tight text-fg' : 'truncate text-base font-semibold text-fg';
+    expect(hits(/<h1\b/g, (name, line) => !line.includes(style(name)))).toEqual([]);
   });
   test('seul le repère compact des comptes utilise les capitales', () => {
     expect(
@@ -222,6 +225,7 @@ describe('profondeur (DESIGN.md, section 6)', () => {
   // Seuls flottent les dialogues, les menus et les messages éphémères. Les cartes restent sans ombre.
   const FLOATING = {
     'ProjectRow.svelte': 'shadow-lg',
+    'ProjectBar.svelte': 'shadow-lg',
     'Accounts.svelte': 'shadow-lg',
     'Button.svelte': 'shadow-halo',
     'Toast.svelte': 'shadow-lg',
@@ -244,7 +248,8 @@ describe('bandeau du haut (DESIGN.md, section 5)', () => {
   // Le titre, l’activité et les étapes restent visibles quand la page défile. Un bloc collé en haut
   // sans compter le bandeau passerait dessous : l’inspecteur de scène ou une erreur deviendraient illisibles.
   test('un bloc collant du contenu se place sous le bandeau', () => {
-    const HORS_CONTENU = ['Bandeau.svelte', 'Sidebar.svelte'];
+    // La boîte du Radar défile au-dessus de la page, avec son propre en-tête.
+    const HORS_CONTENU = ['Bandeau.svelte', 'ProjectBar.svelte', 'RadarTikTok.svelte'];
     const found = files
       .filter(({ name }) => !HORS_CONTENU.includes(name))
       .flatMap(({ name, lines }) =>
@@ -305,8 +310,8 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
     expect(mute).toEqual([]);
   });
   test('une zone qui défile a un nom, et le focus du clavier si elle ne contient pas que des boutons', () => {
-    // La barre latérale ne contient que des boutons : le focus la fait défiler, un arrêt de tabulation en plus gênerait
-    const BUTTONS_ONLY = ['Sidebar.svelte', 'CharacterLibrary.svelte', 'FilmStrip.svelte', 'TakeStrip.svelte'];
+    // Le sélecteur ne contient que des boutons : le focus la fait défiler, un arrêt de tabulation en plus gênerait
+    const BUTTONS_ONLY = ['ProjectBar.svelte', 'CharacterLibrary.svelte', 'FilmStrip.svelte', 'TakeStrip.svelte'];
     const scrolling = markup.filter((t) => /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/.test(t.attrs));
     expect(scrolling.length).toBeGreaterThan(0);
     const bad = scrolling
@@ -407,11 +412,12 @@ describe('Produire : une section regroupe, une carte se manipule (DESIGN.md, sec
     'produce/SheetList.svelte': 'aria-labelledby="tChars"',
   };
   test.each(Object.entries(sections))('%s : la section n’est pas une carte et son titre porte le trait', (name, needle) => {
+    // L’en-tête d’étape (StepHead) porte lui-même le trait sous son titre.
     const src = read(`src/components/${name}`);
     const open = src.slice(src.indexOf(`<section ${needle}`), src.indexOf('>', src.indexOf(`<section ${needle}`)) + 1);
     expect(open, needle).not.toBe('');
     expect(open).not.toMatch(/\{card\}|rounded-card|bg-card/);
-    expect(src.slice(src.indexOf(`<section ${needle}`))).toMatch(/sectionHead/);
+    expect(src.slice(src.indexOf(`<section ${needle}`))).toMatch(/sectionHead|<StepHead/);
   });
   test('Finitions est une section, pas une carte', () => {
     const view = read('src/components/ProduceView.svelte');
@@ -454,11 +460,11 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
 describe("Accueil : une seule porte d'entrée en bleu", () => {
   test("« Nouveau projet » s'efface quand la page porte déjà l'action principale", () => {
     // Deux boutons bleus qui font la même chose : l'utilisateur hésite dès le premier écran
-    expect(read('src/components/Sidebar.svelte')).not.toContain('variant="primary"');
+    expect(read('src/components/ProjectBar.svelte')).not.toContain('variant="primary"');
   });
-  test('le « + » de la barre latérale brille sans le dégradé, réservé à l’action de l’écran', () => {
+  test('le « + » du bandeau brille sans le dégradé, réservé à l’action de l’écran', () => {
     // Toujours visible, un « + » en dégradé ferait deux actions principales sur chaque écran
-    expect(read('src/components/Sidebar.svelte')).toContain('variant="halo"');
+    expect(read('src/components/ProjectBar.svelte')).toContain('variant="halo"');
     expect(read('src/components/ui/Button.svelte').match(/halo: '([^']+)'/)[1]).not.toMatch(/bg-drama/);
   });
   test("l'accueil parle de la vidéo à adapter, pas du « package » que l'utilisateur ne connaît pas encore", () => {
@@ -490,7 +496,7 @@ test('les fenêtres de création et de reprise partagent le même cadre et le m�
 
 test('les fenêtres gardent les mêmes marges et la même bordure, seul le tiroir coulisse sur le côté', () => {
   expect(files.filter((f) => f.lines.some((line) => /<dialog\b/.test(line))).map((f) => f.name)).toEqual(['ActivityDrawer.svelte']);
-  for (const name of ['Adaptation', 'GenerationDialog', 'ImportDialog', 'MixEditor', 'Sidebar', 'StudioTransfer', 'ThumbnailEditor']) {
+  for (const name of ['Adaptation', 'GenerationDialog', 'ImportDialog', 'MixEditor', 'ProjectBar', 'StudioTransfer', 'ThumbnailEditor']) {
     const source = read('src/components/' + name + '.svelte');
     const actions = [...source.matchAll(/<div class=\{dialogActions\}>([\s\S]*?)<\/div>/g)];
     expect(actions.length, name).toBeGreaterThan(0);

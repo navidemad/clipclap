@@ -15,9 +15,11 @@ Laisse le Studio télécharger ses outils. Tu peux suivre l’avancement dans **
 1. Dans **Dépannage → Comptes reliés au Studio**, clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
 3. Recommence avec **Connecter Grok** pour les vidéos.
-4. En bas de la barre latérale, ouvre **Comptes**, puis clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
+4. Dans le bandeau en haut à droite, ouvre **Comptes**, puis clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
 
 Sur Mac, le terminal peut te demander d’ouvrir le fichier `connexion-….command` que le Studio vient de créer.
+
+Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit dix étapes. Prépare la **Source**, les **Personnages** et l’**Adaptation**, puis relis le **Scénario**. Vérifie les **Planches** et les **Images** avant la **Validation**. Une fois les **Vidéos** prêtes, règle le **Montage**, puis clique sur **Passer à l’export** pour ouvrir **Export**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les quatre premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
 
 Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et reçoit les éléments que tu lui envoies.
 
@@ -135,13 +137,15 @@ Si tu utilises le dossier Téléchargements, le studio peut te montrer le script
 
 ## Sauvegarder un film ou le transférer
 
-Dans **Production**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
+Dans **Vidéos** ou **Export**, clique sur **Sauvegarder le film** sous **Fichiers du film**. Copie le fichier `.studio` du dossier du film sur ton autre ordinateur. Il contient le scénario et les images et vidéos prêtes. Les conversations, les demandes en attente et les réglages restent sur l’ordinateur d’origine.
 
 Ouvre un nouveau projet avec le bouton **+**. Dans **Importer un film ou un scénario IA**, choisis le fichier `.studio`, vérifie l’aperçu et clique sur **Restaurer une copie**. Le film d’origine reste intact. Vérifie les images avant de générer les vidéos manquantes.
 
 ## Transcrire la vidéo source
 
-Tu peux choisir un fichier de sous-titres SRT ou VTT et retrouver chaque passage dans la vidéo. Ces repères concernent uniquement la source. Pour transcrire sans sous-titres, choisis la langue puis **Transcrire la vidéo**. Le studio télécharge le modèle depuis Hugging Face au premier usage. Whisper fonctionne sur ton ordinateur et tu peux l’arrêter sans perdre le texte précédent.
+Tu peux choisir un fichier de sous-titres SRT ou VTT et retrouver chaque passage dans la vidéo. Ces repères concernent uniquement la source. Pour transcrire sans sous-titres, choisis la langue puis **Transcrire la vidéo**. Au premier usage, ClipClap télécharge automatiquement Qwen3-ASR 1.7B depuis Hugging Face et son moteur depuis GitHub (environ 2,55 Go au total). Prévois 3 Go libres. Ensuite, tu peux transcrire hors ligne. Le son reste sur ton ordinateur. Les repères marquent le début des passages, pas chaque mot. Tu peux arrêter la transcription sans perdre ton texte précédent.
+
+ClipClap utilise Metal sur Mac Apple Silicon et Vulkan sur Windows x64. Sous Windows, mets à jour le pilote de ta carte graphique si la transcription échoue.
 
 <details>
 <summary>Comparer une variante et choisir la meilleure image</summary>

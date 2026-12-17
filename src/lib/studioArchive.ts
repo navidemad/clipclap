@@ -1,5 +1,6 @@
 import type { StudioRow } from './db';
 import { checkedMix } from './mix';
+import { validCover, validThumbnail } from './thumbnail';
 
 export const preferences = ['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques'];
 export const pendingSettings = '__restoreSettings';
@@ -76,6 +77,16 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
       if (typeof value !== 'string') throw new Error(invalid);
       return value;
     }
+    if (key === '__covers') {
+      if (
+        !Array.isArray(value) ||
+        value.length > 20 ||
+        !value.every(validCover) ||
+        new Set(value.map((c) => c.title)).size !== value.length
+      )
+        throw new Error(invalid);
+      return value;
+    }
     if (key === '__activity') {
       if (!Array.isArray(value) || value.some((entry) => typeof entry?.text !== 'string')) throw new Error(invalid);
       return value;
@@ -85,7 +96,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
     if (key.startsWith('draft:') || key === '__draft') {
       if (
         (key !== '__draft' && (typeof value.id !== 'string' || `draft:${value.id}` !== key)) ||
-        ['desc', 'url', 'author', 'transcript'].some((k) => value[k] != null && typeof value[k] !== 'string') ||
+        ['desc', 'url', 'author', 'transcript', 'idea'].some((k) => value[k] != null && typeof value[k] !== 'string') ||
         (value.chatUrl && !/^https:\/\/claude\.ai\//.test(value.chatUrl)) ||
         value.frames?.some((frame: { data: string }) => !/^data:image\/(jpeg|png|webp);base64,/.test(frame.data))
       )
@@ -96,6 +107,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
         (value.botUrl && !/^https:\/\/grok\.com\//.test(value.botUrl))
       )
         throw new Error(invalid);
+      if (value.thumbnail?.overlay !== undefined && !validThumbnail(value.thumbnail)) throw new Error(invalid);
       if (value.mix !== undefined) value.mix = checkedMix(value.mix);
       delete value.script;
       for (const id of Object.keys(value.jobs ?? {})) {

@@ -36,13 +36,15 @@ export function donnees(html) {
 }
 
 export function videos(video = {}) {
-  const versions = (video.bitrateInfo ?? []).map(({ PlayAddr: a, Bitrate }) => ({
+  const versions = (video.bitrateInfo ?? []).map(({ PlayAddr: a, Bitrate, Format }) => ({
+    // Avec des pistes séparées, DASH peut ne contenir que l’image. Garder ces versions en secours.
+    complet: video.bitrateAudioInfo?.length && Format === 'mp4' ? 1 : 0,
     pixels: (a?.Width || 0) * (a?.Height || 0),
     debit: Bitrate || 0,
     urls: a?.UrlList ?? [],
   }));
-  if (video.playAddr) versions.push({ pixels: (video.width || 0) * (video.height || 0), debit: 0, urls: [video.playAddr] });
-  versions.sort((a, b) => b.pixels - a.pixels || b.debit - a.debit);
+  if (video.playAddr) versions.push({ complet: 0, pixels: (video.width || 0) * (video.height || 0), debit: 0, urls: [video.playAddr] });
+  versions.sort((a, b) => b.complet - a.complet || b.pixels - a.pixels || b.debit - a.debit);
   // Préférer les flux de lecture. L’adresse de téléchargement peut contenir un filigrane.
   return [...new Set([...versions.flatMap((v) => v.urls), video.downloadAddr].filter(fichierTikTok))];
 }

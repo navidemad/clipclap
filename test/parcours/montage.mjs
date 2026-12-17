@@ -29,6 +29,7 @@ async function exportFilm(dir, music = false) {
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce scénario').click();
+    await page.getByRole('button', { name: 'Voir tout le film' }).click();
     for (const [i, file] of clips.entries()) {
       await page.locator(`button[aria-label^="Scène ${i + 1},"]`).click();
       await page.locator('#detail input[accept="video/*"]').setInputFiles(join(dir, file));
@@ -36,8 +37,8 @@ async function exportFilm(dir, music = false) {
       await page.getByText(`Fichier ajouté à la main : Vidéo, scène ${i + 1}`, { exact: true }).waitFor({ state: 'attached' });
     }
     // Avec les clips seuls, le bandeau doit proposer l’export et chaque scène conserver son cadre vertical.
-    const action = page.locator('section[aria-label=Avancement] button').first();
-    assert.equal((await action.innerText()).trim(), 'Créer le MP4');
+    const action = page.locator('#nextStep');
+    assert.equal((await action.innerText()).trim(), 'Passer à l’export');
     await page.setViewportSize({ width: 1180, height: 800 });
     const strip = page.locator('[aria-label="Scènes"]');
     const video = strip.locator('video').first();
@@ -79,15 +80,39 @@ async function exportFilm(dir, music = false) {
     }
     // Une correction de la dernière scène doit être décalée de la durée réelle des deux premières.
     await page.getByText('Sous-titres · temps estimés').click();
+    const handle = page.getByRole('slider', { name: 'Déplacer le repère sélectionné' });
+    await page.locator('#detail input[name="end0"]').focus();
+    assert.equal(await page.getByRole('combobox', { name: 'Repère', exact: true }).inputValue(), '1');
+    await page.locator('#detail input[name="start0"]').focus();
+    await handle.press('Home');
+    await handle.press('ArrowRight');
+    await page.getByText('Modifications non enregistrées.').waitFor();
+    assert.equal(await page.locator('#detail input[name="start0"]').inputValue(), '0.01');
     await page.locator('#detail input[name="start0"]').fill('0.75');
+    assert.equal(await page.locator('#detail input[name="start0"]').inputValue(), '0.75');
+    await page.getByRole('button', { name: 'Écouter autour du repère' }).click();
+    await page.getByRole('button', { name: 'Arrêter la boucle' }).click();
     await page.getByText('Enregistrer les temps', { exact: true }).click();
     await page.getByText('Sous-titres · temps enregistrés').waitFor();
+    let titre;
+    if (!music) {
+      // La suggestion doit survivre au changement d’écran sans devenir un fichier à mixer.
+      await page.getByRole('button', { name: 'Voir les suggestions TikTok' }).click();
+      const sons = page.getByRole('dialog', { name: 'Musiques TikTok', exact: true });
+      await sons.getByText('Suggestions pour ton histoire').waitFor();
+      const liste = sons.getByRole('region', { name: 'Liste des musiques' });
+      assert.equal(await liste.getByRole('link').count(), 3);
+      titre = await liste.getByRole('link').first().innerText();
+      await liste.getByText('Choisir', { exact: true }).first().click();
+      await sons.getByText(/Pour ce film/).waitFor();
+      await sons.getByText('Fermer').click();
+    }
     if (music) {
       await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
       const editor = page.getByRole('dialog', { name: 'Musique et sous-titres' });
       await editor.locator('input[type=file]').setInputFiles(join(dir, 'court.wav'));
       await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
-      assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), 'Ma robe ?! Qui a fait ça ?');
+      assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), "C'était toi. Depuis le début.");
       const size = editor.getByRole('combobox', { name: 'Taille' });
       await size.focus();
       await page.keyboard.press('Tab');
@@ -99,7 +124,27 @@ async function exportFilm(dir, music = false) {
       await editor.getByText('Enregistrer les réglages').click();
       await editor.waitFor({ state: 'hidden' });
     }
-    await page.getByText('Préparer le montage', { exact: true }).click();
+    await action.click();
+    assert.equal((await action.innerText()).trim(), 'Créer le MP4');
+    const recap = page.getByRole('region', { name: 'Bilan du montage' });
+    assert.match(await recap.innerText(), /Temps enregistrés · 1\/3/);
+    if (music) {
+      assert.match(await recap.innerText(), /court.wav · 15 %/);
+      assert.match(await recap.innerText(), /Une musique sera intégrée/);
+    } else {
+      await recap.getByText(/À ajouter dans TikTok/).waitFor();
+      assert.equal(await recap.getByRole('link', { name: titre, exact: true }).innerText(), titre);
+      assert.match(await recap.innerText(), /Temps fort · Scène/);
+      assert.match(await recap.innerText(), /Sans musique ajoutée/);
+    }
+    await page.getByText('Montage manuel · SRT et scripts').click();
+    await page.getByText('Exporter les fichiers pour un montage manuel', { exact: true }).click();
+    const manual = page.getByText('Montage manuel · SRT et scripts', { exact: true });
+    await page.locator('#tMontage').waitFor({ state: 'attached' });
+    assert.equal(await manual.count(), 1);
+    await manual.click();
+    await page.getByRole('button', { name: 'Afficher sous-titres.srt' }).click();
+    assert.match(await page.locator('#tMontage ~ pre').innerText(), /-->/);
     await page.locator('#tMontage').waitFor();
     // Intercepter uniquement l'affichage dans le Finder. Le registre et sa validation sont réels.
     await app.evaluate(({ shell }) => {

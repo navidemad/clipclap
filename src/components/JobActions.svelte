@@ -12,6 +12,7 @@ import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
 import CompareImages from './CompareImages.svelte';
+import Correction from './Correction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
 import { field } from './ui';
@@ -23,7 +24,8 @@ let { job, awaitingResult }: { job: Job; awaitingResult: boolean } = $props();
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
-const key = $derived(cardState(ready, s.st, s.pendingResult, s.collectionFailed));
+const key = $derived(cardState(ready, production.progress[job.lane]?.id === job.id ? 'run' : s.st, s.pendingResult, s.collectionFailed));
+const position = $derived(production.lot?.ids.indexOf(job.id) ?? -1);
 const generating = $derived(job.kind === 'video' ? 'Grok génère' : 'ChatGPT génère');
 const item =
   'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
@@ -64,7 +66,7 @@ const copy = async () => {
 </script>
 
 <div class="flex flex-wrap items-center justify-between gap-1">
-  <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : stateWord(key)} />
+  <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : key==='todo' && position>=0 ? 'En attente · '+(position+1) : stateWord(key)} />
   <ActionMenu label={job.label}>
     {#each others as r (r.label)}
       <button type="button" role="menuitem" tabindex="-1" class={item} onclick={() => { applyRemedy(job, r);}}>
@@ -84,7 +86,7 @@ const copy = async () => {
       <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.downloadImage(job.id);}}>Télécharger le fichier précédent</button>
     {/if}
     {#if late && blocked && production.imagesReady && !production.state.imagesApproved}
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.approveImages();}}>Valider les images</button>
+      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { document.querySelector<HTMLDialogElement>('#imageReview')?.showModal();}}>Valider les images</button>
     {/if}
     {#if late && !s.collectionFailed && (ready || blocked)}
       <button type="button" role="menuitem" tabindex="-1" class="{item} text-danger" aria-haspopup="dialog" disabled={production.running} title={busy} onclick={() => {discard?.open();}}>
@@ -113,16 +115,16 @@ const copy = async () => {
   <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
 {/if}
 {#if !collect && ((ready && job.kind === 'image') || (!blocked && !late))}
-{#if busy}<p class="text-xs text-fg-muted" id="busy-{job.id}">{busy}</p>{/if}
+{#if busy && !production.running}<p class="sr-only" id="busy-{job.id}">{busy}</p>{/if}
 <div class="flex">
   {#if ready && job.kind === 'image'}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
+    <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
+    <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
   {/if}
 </div>
-{#if !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">1 génération sur {production.service(job)}</p>{/if}
+{#if !production.running && !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">1 génération sur {production.service(job)}</p>{/if}
 {/if}
 {#if ready && job.kind === 'image' && job.group === 'scene'}
   {#key production.urls[job.out]}
@@ -142,4 +144,10 @@ const copy = async () => {
     <textarea id="prompt-{job.id}" bind:this={promptBox} readonly rows="4" class="{field} text-sm" value={job.prompt}></textarea>
     <Button variant="ghost" size="sm" onclick={() => (manualCopy = false)}>Masquer le texte</Button>
   </div>
+{/if}
+
+{#if ready && job.group==='scene' && job.prompt && !busy && !awaitingResult && !late}
+  {#key job}
+    <Correction {job} />
+  {/key}
 {/if}

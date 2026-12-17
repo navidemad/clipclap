@@ -2,7 +2,7 @@ import type { Conn } from './production.svelte';
 
 export type AccountsTone = 'ok' | 'bad' | 'checking' | 'unknown';
 
-/** Les comptes en un mot, pour le pied de la barre latérale. Le pire état l'emporte :
+/** Les comptes en un mot, pour le bandeau. Le pire état l'emporte :
     un compte à vérifier ne doit jamais se cacher derrière « Comptes prêts ». */
 export function accountsSummary(states: Conn[]): { tone: AccountsTone; label: string } {
   const bad = states.filter((s) => s === 'bad').length;

@@ -12,9 +12,10 @@ export function open() {
   dialog?.showModal();
 }
 async function confirm() {
+  const release = onrelease;
   dialog?.close();
   await production.keepPrevious(job.id);
-  if (!production.awaitingResult(job)) onrelease?.();
+  if (!production.awaitingResult(job)) release?.();
 }
 </script>
 

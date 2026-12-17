@@ -37,13 +37,13 @@ export function cleanTitle(desc: string, url = '', author = '', max = 60): strin
     .replace(/[#@][\p{L}\p{N}_.]+/gu, ' ')
     .replace(/\p{Extended_Pictographic}|\u{FE0F}|\u{200D}/gu, ' ')
     .replace(/\s+/g, ' ')
-    .replace(/^[\s\p{P}]+|[\s,;:–—-]+$/gu, '')
+    .replace(/^[\s\p{P}]+|[\s,;:|–—-]+$/gu, '')
     .trim();
   if (t) {
     if (t.length <= max) return t;
     const cut = t.slice(0, max + 1);
     const sp = cut.lastIndexOf(' ');
-    return `${(sp > max / 2 ? cut.slice(0, sp) : t.slice(0, max)).replace(/[\s,;:]+$/, '')}…`;
+    return `${(sp > max / 2 ? cut.slice(0, sp) : t.slice(0, max)).replace(/[\s,;:|]+$/, '')}…`;
   }
   if (author) return `Vidéo de @${author}`;
   if (url) return 'Vidéo TikTok';
@@ -72,8 +72,30 @@ export function renderMd(md: string): string {
     if (list) out.push(`</${list}>`);
     list = null;
   };
-  for (const raw of String(md || '').split(/\r?\n/)) {
-    const line = raw.trimEnd();
+  const lines = String(md || '').split(/\r?\n/);
+  const cells = (row: string) =>
+    row
+      .trim()
+      .slice(1, -1)
+      .split('|')
+      .map((cell) => inline(cell.trim()));
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    if (/^\s*\|.+\|\s*$/.test(raw) && /^\s*\|(?:\s*:?-{2,}:?\s*\|)+\s*$/.test(lines[i + 1] || '')) {
+      flushPara();
+      closeList();
+      out.push('<table><thead><tr>', ...cells(raw).map((c) => '<th scope="col">' + c + '</th>'), '</tr></thead><tbody>');
+      i++;
+      while (/^\s*\|.+\|\s*$/.test(lines[i + 1] || '')) {
+        out.push('<tr>', ...cells(lines[++i]).map((c) => '<td>' + c + '</td>'), '</tr>');
+      }
+      out.push('</tbody></table>');
+      continue;
+    }
+    const line = raw
+      .trimEnd()
+      .replace(/^\s*>\s+/, '')
+      .replace(/^\s*-{3,}$/, '');
     const h =
       line.match(/^#{1,6}\s+(.*)$/) ?? line.match(/^((?:🎬\s*)?Résumé de la vidéo source.*|(?:🍐\s*)?Proposition d['’]adaptation.*)$/i);
     const meta = line.match(/^\s*(?:[-*•]\s+)?(?:\*\*)?(Hook|Fin|Ton)(?:\*\*)?\s*:(?:\*\*)?\s*(.*)$/i);

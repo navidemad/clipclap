@@ -27,7 +27,7 @@ Les temps ci-dessous viennent d’un passage par configuration. Ils ne prédisen
 
 La [source commune](../../test/fixtures/voix-fr.mp3) contient deux phrases de synthèse meSpeak 2.0.2
 en français, à la vitesse 145, séparées par du silence. Le second bloc commence à 5 s.
-Le [test Electron](../../test/electron/transcription.mjs) utilise Whisper Base quantifié en WASM.
+Lors de ces mesures, le [test Electron](../../test/electron/transcription.mjs) utilisait Whisper Base quantifié en WASM. Il teste désormais Qwen3-ASR 1.7B via llama.cpp avec et sans réseau.
 Il détruit la fenêtre pendant le premier passage puis redémarre avec résolution réseau bloquée.
 Le texte et les marques temporelles doivent rester identiques.
 

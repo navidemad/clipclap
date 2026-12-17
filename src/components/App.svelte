@@ -4,6 +4,7 @@ import type { FilmFiles } from '@/lib/backup';
 import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
 import { activity, loadActivity, markRead, reportIssue, toast } from '@/lib/feedback.svelte';
+import { stepCounts } from '@/lib/filmSteps';
 import { loadProjects, production, projects } from '@/lib/production.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
@@ -16,22 +17,22 @@ import HelpView from './HelpView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import ProduceView from './ProduceView.svelte';
+import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
 import SettingsView from './SettingsView.svelte';
-import Sidebar, { type View } from './Sidebar.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
 import Notice from './ui/Notice.svelte';
 import Viewer from './Viewer.svelte';
 
 let view = $state<View>('create');
-
 let ready = $state(false);
 let restored = $state('');
 let failure = $state('');
 let importFilm = $state<ImportDialog>();
 let transfert = $state<StudioTransfer>();
 let importOpen = $state(false);
+let imageKey = $state<string>();
 let viewSrc = $state<string | null>(null);
 let viewVideo = $state(false);
 onMount(() => production.suivre());
@@ -61,13 +62,13 @@ let createView: CreateView | undefined = $state();
 let review = $state<number | null>(null);
 let produceView = $state<ProduceView>();
 function reviewStep(index: number) {
-  if (view === 'create') return createView?.showSource();
+  if (view === 'create') return createView?.goToStep(index);
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
-  if (index < 2) {
+  if (index < 4) {
     review = index;
     return;
   }
-  produceView?.switchMode(true);
+  produceView?.goToStep(index);
 }
 const title = $derived(
   projectTitle ||
@@ -77,11 +78,13 @@ const title = $derived(
         ? 'Dépannage et journal'
         : view === 'prod'
           ? production.pkg?.title || 'Film sans titre'
-          : cleanTitle(draft.d.desc, draft.d.url, draft.d.author) || (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
+          : cleanTitle(draft.d.idea ?? draft.d.desc, draft.d.url, draft.d.author) ||
+            (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
 );
 const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!production.pkg)));
 // Le brouillon et le film ouverts peuvent être deux projets différents.
-const step = $derived(view === 'create' ? (draft.d.phase === 'source' && !draft.live ? 0 : 1) : produceView?.inMontage() ? 3 : 2);
+const reached = $derived(view === 'create' ? (createView?.reached() ?? 0) : (produceView?.reached() ?? 4));
+const step = $derived(view === 'create' ? (createView?.current() ?? reached) : (produceView?.current() ?? reached));
 
 // Le défilement appartient au projet et à la vue. Changer de scène ou écrire dans le brouillon garde la position.
 $effect(() => {
@@ -200,20 +203,22 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
-  {#if ready}
-    <Sidebar onremove={removeProject} {view} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
-  {:else if !failure}
-    <LoadingSkeleton part="sidebar" />
-  {/if}
-  <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-16" style:--bandeau="{bandeau}px">
-    <Bandeau title={ready ? title : 'ClipClap'} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
+  <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-3" style:--bandeau="{bandeau}px">
+    <Bandeau title={ready ? undefined : 'ClipClap'} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau}>
+      {#snippet navigation()}
+        {#if ready}
+          <ProjectBar onremove={removeProject} {view} {current} {title} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
+        {:else if !failure}
+          <LoadingSkeleton part="header" />
+        {/if}
+      {/snippet}
       {#snippet actions()}
         {#if ready && view === 'prod' && production.pkg}
           <ActivityDrawer {title} onread={markRead} entries={activity.entries.filter(e => e.filmId === production.pkg?.id)} />
         {/if}
       {/snippet}
     </Bandeau>
-    <div class="mx-auto mt-6 grid max-w-[calc(1180px+5rem)] gap-6 px-10">
+    <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps?'':'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if failure}
         <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>
@@ -224,8 +229,9 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           {/key}
         {:else if view === 'prod'}
           {#key production.pkg?.id}
-          <ProduceView bind:this={produceView}
-            onview={(src, video) => {
+          <ProduceView bind:this={produceView} onread={()=>review=3}
+            onview={(src, video,key) => {
+              imageKey=key;
               viewVideo = video;
               viewSrc = src;
             }}
@@ -247,7 +253,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
 {/if}
 {#if review !== null && view === 'prod' && production.pkg}
-  <FilmReview film={production.pkg} origin={project?.origin} source={review === 0} onclose={()=> review = null} />
+  <FilmReview film={production.pkg} origin={project?.origin} step={review} onclose={()=> review = null} />
 {/if}
-<Viewer bind:src={viewSrc} video={viewVideo} />
+<Viewer {imageKey} bind:src={viewSrc} video={viewVideo} />
 <Toast />

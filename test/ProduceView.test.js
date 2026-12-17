@@ -7,6 +7,8 @@ import { production } from '../src/lib/production.svelte';
 import { filmLong } from './fixtures/film-long.mjs';
 import { fixture, parse } from './load';
 
+const head = { path: 'Produire · Planches', title: 'Génère les planches' };
+
 test('un résultat en attente se récupère sans nouvelle génération ni troisième alerte', async () => {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.buildJobs();
@@ -91,13 +93,11 @@ test('les vidéos suffisent au montage même si les planches et la miniature son
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
     await tick();
-    const action = target.querySelector('[aria-label="Avancement"] button');
+    const action = target.querySelector('#nextStep');
     expect(target.querySelector('#tChars')).toBeNull();
     expect(target.querySelector('[role=progressbar]')).toBeNull();
     expect(target.querySelector('[aria-label="Lecture du montage"]')).toBeTruthy();
-    expect(action.textContent).toContain('Préparer le montage');
-    action.click();
-    expect(prepare).toHaveBeenCalledOnce();
+    expect(action.textContent).toContain('Passer à l’export');
     const shots = target.querySelectorAll('[aria-label="Scènes"] button');
     expect(shots[0].querySelector('img').classList.contains('object-top')).toBe(true);
     expect(shots[0].textContent).toContain('6,04 s');
@@ -113,6 +113,11 @@ test('les vidéos suffisent au montage même si les planches et la miniature son
     shots[1].click();
     await tick();
     expect(target.querySelector('#tScene').textContent).toContain('Scène 2');
+    action.click();
+    await tick();
+    expect(prepare).not.toHaveBeenCalled();
+    target.querySelector('#nextStep').click();
+    expect(prepare).toHaveBeenCalledOnce();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
@@ -236,6 +241,7 @@ test('la première alerte ne doit pas faire passer une analyse en cours pour le 
   const app = mount(ProduceStatus, {
     target,
     props: {
+      head,
       d1: true,
       d3: true,
       problems: [],
@@ -289,13 +295,14 @@ test('le titre de la première section dit si un geste est attendu, s’il faut 
   const children = createRawSnippet(() => ({ render: () => '<span></span>' }));
   const title = async (problems) => {
     const target = document.createElement('div');
-    const app = mount(ProduceStatus, { target, props: { d1: false, d3: false, problems, reviewed: [], children } });
+    const app = mount(ProduceStatus, { target, props: { head, d1: false, d3: false, problems, reviewed: [], children } });
     const text = target.querySelector('[aria-label="Avancement"] h2').textContent;
     await unmount(app);
     return text;
   };
   try {
-    expect(await title([])).toBe('Prochaine étape');
+    // Rien à régler, rien en cours : le titre est la consigne de l’étape, pas un « Prochaine étape » qui ne dit rien.
+    expect(await title([])).toBe('Génère les planches');
     const job = production.jobs[0];
     expect(await title([{ job, state: { st: 'err', err: 'Page introuvable' }, waiting: [] }])).toBe('À faire maintenant');
     production.running = true;
@@ -340,6 +347,50 @@ test('réparer la scène 9 ne lance pas les douze images et la miniature du lot'
     await tick();
     expect(group.textContent.trim()).toBe('Générer 11 images');
     expect(top.querySelector('#stepRetry').textContent).toContain('11 générations sur ChatGPT');
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
+test('un essai attend les images validées et sa confirmation ne commande que la figure', async () => {
+  production.pkg = parse.previewPackage(fixture('realisation')).pkg;
+  production.state = { jobs: {} };
+  production.buildJobs();
+  production.ready = Object.fromEntries(production.jobs.filter((j) => j.kind === 'image').map((j) => [j.out, true]));
+  const one = vi.spyOn(production, 'runOne').mockResolvedValue();
+  const batch = vi.spyOn(production, 'runStep').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(ProduceStatus, {
+    target,
+    props: {
+      head,
+      children: createRawSnippet(() => ({ render: () => '<div></div>' })),
+      d1: true,
+      d3: false,
+      problems: [],
+      reviewed: [],
+      onview: vi.fn(),
+      onshow: vi.fn(),
+      onselect: vi.fn(),
+    },
+  });
+  const essai = () => [...target.querySelectorAll('button')].find((b) => b.textContent.includes('Tester la scène 2'));
+  try {
+    await tick();
+    expect(essai()).toBeUndefined();
+    production.state.imagesApproved = true;
+    await tick();
+    essai().click();
+    expect(one).not.toHaveBeenCalled();
+    target.querySelector('dialog[open]').querySelectorAll('button')[2].click();
+    expect(one).toHaveBeenCalledExactlyOnceWith('vid:2');
+    expect(batch).not.toHaveBeenCalled();
+    production.ready['video:2'] = true;
+    await tick();
+    expect(essai()).toBeUndefined();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();

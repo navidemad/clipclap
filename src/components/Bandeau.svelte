@@ -7,10 +7,23 @@ import FilmSteps from './FilmSteps.svelte';
 let {
   title,
   step,
+  reached,
+  counts,
   onreview,
   height = $bindable(0),
   actions,
-}: { title: string; step?: number; onreview: (index: number) => void; height?: number; actions?: Snippet } = $props();
+  navigation,
+}: {
+  /** Sans navigation (ouverture, échec) : le bandeau porte lui-même le titre. */
+  title?: string;
+  step?: number;
+  counts?: Record<number, string>;
+  reached?: number;
+  onreview: (index: number) => void;
+  height?: number;
+  actions?: Snippet;
+  navigation?: Snippet;
+} = $props();
 
 $effect(() => {
   document.documentElement.style.scrollPaddingTop = `${height + 16}px`;
@@ -18,12 +31,16 @@ $effect(() => {
 });
 </script>
 
-<header bind:offsetHeight={height} class="sticky top-0 z-30 bg-app px-10 pt-6 {step === undefined ? 'border-b border-border-subtle pb-5' : ''}">
-  <div class="mx-auto grid max-w-[1180px] gap-4">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1 {title} tabindex="-1" class="min-w-0 grow text-2xl font-semibold tracking-tight text-fg [overflow-wrap:anywhere]">{title}</h1>
-      {@render actions?.()}
-    </div>
-    {#if step !== undefined}<FilmSteps current={step} {onreview} />{/if}
+<header bind:offsetHeight={height} class="@container sticky top-0 z-30 border-b border-border-subtle bg-app px-5 pt-2 pb-2">
+  <!-- Fenêtre large : une seule ligne. Sinon les étapes passent sous la navigation. -->
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    {@render navigation?.()}
+    {#if title}<h1 {title} tabindex="-1" class="min-w-24 flex-1 truncate text-base font-semibold text-fg">{title}</h1>{/if}
+    {#if step !== undefined}
+      <div class="order-last min-w-0 basis-full @min-[1360px]:order-none @min-[1360px]:basis-auto">
+        <FilmSteps current={step} {reached} {counts} {onreview} />
+      </div>
+    {/if}
+    {@render actions?.()}
   </div>
 </header>

@@ -1,6 +1,7 @@
 <script lang="ts">
 import { tick } from 'svelte';
-import type { Dialogues } from '@/lib/dialogues.svelte';
+import { type Dialogues, differences, possibleHomophone } from '@/lib/dialogues.svelte';
+import { production } from '@/lib/production.svelte';
 import { qualitySummary, type Reviewed } from '@/lib/quality';
 import GenerationDialog from './GenerationDialog.svelte';
 import { segment, segmentGroup } from './ui';
@@ -37,11 +38,18 @@ function go(n: number) {
 }
 </script>
 
+{#snippet words(text:string,other?:string)}
+  {#if other}
+    {#each differences(text,other) as token,i (i)}
+      {#if token.changed}<mark class="bg-transparent text-warning underline">{token.part}</mark>{:else}{token.part}{/if}
+    {/each}
+  {:else}{text}{/if}
+{/snippet}
 <div class="flex flex-wrap items-center gap-3 text-sm">
   <Button size="sm" aria-describedby={hint} aria-haspopup="dialog" onclick={open}>Contrôle qualité{flagged && !pending ? ` · ${flagged} vidéo${flagged > 1 ? 's' : ''} à vérifier` : ''}</Button>
   <div class="min-w-36 flex-1 text-xs text-fg-muted">
     <p id={hint}>Vérifie les vidéos, les raccords et les dialogues.</p>
-    <p role="status">{#if pending}Analyse en cours…{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}</p>
+    <p role="status">{#if pending}Analyse en cours…{:else if pendingLines.length}{flagged? "Contrôle technique terminé":"Image et son contrôlés"} · {pendingLines.length} dialogue{pendingLines.length>1?"s":""} à écouter{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}</p>
   </div>
 </div>
 
@@ -53,7 +61,7 @@ function go(n: number) {
       {/each}
     </div>
     {#if tab==='Dialogues'}
-      <p class="text-fg-muted">Compare les mots entendus aux répliques prévues. Tes sous-titres restent intacts.</p>
+      <p class="text-fg-muted">Compare les mots entendus aux répliques prévues. Valider confirme seulement cette prise. Le texte et les temps restent intacts.</p>
       {#if dialogues && playable.length}
         <div class="flex items-center gap-3">
           {#if dialogues.progress}
@@ -78,17 +86,23 @@ function go(n: number) {
               <h3 class="font-semibold">Scène {clip.n} · {clip.title}</h3>
               <Button size="sm" class="shrink-0" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
             </div>
-            <p><strong>Prévu</strong> · {clip.line}</p>
+            <p><strong>Prévu</strong> · {@render words(clip.line||'',clip.dialogue?.heard)}</p>
             {#if clip.report?.noAudioTrack}
               <p class="text-warning">Cette vidéo n’a pas de piste sonore. Remplace-la pour vérifier les répliques.</p>
             {:else if clip.dialogue}
-              {#if clip.dialogue.heard}<p><strong>Entendu</strong> · {clip.dialogue.heard}</p>{/if}
+              {#if clip.dialogue.heard}<p><strong>Entendu</strong> · {@render words(clip.dialogue.heard,clip.line)}</p>
+              {#if clip.dialogue.warning && production.pkg?.chars.length}<p class="text-xs text-fg-muted">Noms à comparer à l’écoute · {production.pkg.chars.map(c=>c.name).join(', ')}</p>{/if}
+              {#if clip.dialogue.warning && possibleHomophone(clip.line||'',clip.dialogue.heard)}<p>Homophone possible. Vérifie la prononciation à l’écoute.</p>{/if}{/if}
               {#if clip.dialogue.warning}<p class="text-warning">{clip.dialogue.warning}</p>
+              {:else if clip.dialogue.accepted}<p class="text-success">Dialogue validé à l’écoute.</p>
               {:else}<p class="text-success">Les mots correspondent.</p>{/if}
             {:else}<p class="text-fg-muted">Dialogue à écouter</p>{/if}
             {#if dialogues && !clip.report?.noAudioTrack}
-              <div class="flex items-center gap-3">
+              <div class="flex flex-wrap items-center gap-3">
                 <audio class="h-10 grow" aria-label="Écouter la scène {clip.n}" controls preload="none" src={clip.url}></audio>
+                  {#if clip.dialogue?.warning && clip.dialogue.heard && clip.url}
+                    <Button size="sm" onclick={()=>clip.url && dialogues?.accept(clip.url)}>J’ai écouté, la voix est bonne</Button>
+                  {/if}
                 {#if !dialogues.progress}
                   <Button size="sm" onclick={()=>dialogues?.check([clip])}>{clip.dialogue?'Revérifier':'Vérifier'} la scène {clip.n}</Button>
                 {/if}

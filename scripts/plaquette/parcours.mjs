@@ -22,8 +22,14 @@ export async function parcours(page, photo) {
   };
   async function dialogue(action, id, titre, composant) {
     await clic(action);
+    // Le calque du titre apparaît après l'ouverture. Comparer les deux largeurs avec la même image décodée.
+    if (composant === 'ThumbnailEditor') {
+      const preview = page.getByRole('img', { name: 'Aperçu de la miniature' });
+      await preview.waitFor();
+      await preview.evaluate((image) => image.decode());
+    }
     await photo(id, titre, composant, 'dialog[open]');
-    await fermer(id === 'F02' || id === 'F03' ? actions : action);
+    await fermer(id === 'F02' || id === 'F03' ? 'Projets' : action);
   }
   const accueil = () => page.goto('http://127.0.0.1/studio.html');
   await accueil();
@@ -80,10 +86,15 @@ export async function parcours(page, photo) {
     ]);
   }, fixture('concepts'));
   await accueil();
+  await clic('Projets');
   await clic(/^Le concert/);
   await photo('A02', 'Vidéo et images clés', 'create/SourcePanel', 'main video');
+  await clic('Choisir mes personnages');
+  await photo('A05', 'Personnages et consigne', 'Adaptation', '#adaptOptions');
+  await clic('Projets');
   await clic(/^Trois idées/);
   await photo('A03', 'Choix du concept', 'create/Proposal', '#turns');
+  await clic('Projets');
   await clic(/^Le piano fantôme/);
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
@@ -115,7 +126,7 @@ export async function parcours(page, photo) {
   await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
   await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
-  await dialogue(/terminée 2 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
+  await dialogue(/terminée 3 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   await dialogue('Régler la miniature', 'P07', 'Édition de la miniature', 'ThumbnailEditor');
 
@@ -143,6 +154,7 @@ export async function parcours(page, photo) {
     film,
   );
   await accueil();
+  await clic('Projets');
   await clic(/^La Robe Volée/);
   await photo('P09', 'Copie introuvable', 'produce/ProduceStatus', bouton('Ajouter le fichier à la main'));
   await page.getByText('Refaire cette vidéo · 1 génération de plus', { exact: true }).click();
@@ -163,6 +175,7 @@ export async function parcours(page, photo) {
     ]);
   }, film);
   await accueil();
+  await clic('Projets');
   await clic(/^La Robe Volée/);
   // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
   await bouton('Contrôle qualité · 3 vidéos à vérifier').waitFor();
@@ -174,7 +187,12 @@ export async function parcours(page, photo) {
     const rect = await action.boundingBox();
     assert.ok(rect.y >= 0 && rect.y + rect.height <= 1000);
   }
-  await clic(/terminée 3 Production/);
+  await clic('Passer à l’export');
+  await photo('M07', 'Bilan avant le rendu', 'FilmSummary', '[aria-label="Export du film"]');
+  await clic('Retour au montage');
+  await clic(/terminée 7 Validation/);
+  await photo('P13', 'Galerie de validation', 'ImageGallery', '[aria-label="Images du film"]');
+  await clic(/terminée 8 Vidéos/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await clic(/^Voir les prises/);
   const strip = page.getByRole('group', { name: 'Prises écartées' });
@@ -230,11 +248,13 @@ export async function parcours(page, photo) {
   await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');
   await fermer('Aperçu TikTok');
   const actions = /^Actions pour La Robe/;
+  await clic('Projets');
   await clic(actions);
-  await photo('F01', 'Actions du projet', 'ProjectRow', ':popover-open');
-  await dialogue('Renommer', 'F02', 'Renommer le projet', 'Sidebar');
+  await photo('F01', 'Actions du projet', 'ProjectRow', 'nav :popover-open');
+  await dialogue('Renommer', 'F02', 'Renommer le projet', 'ProjectBar');
+  await clic('Projets');
   await clic(actions);
-  await dialogue('Supprimer', 'F03', 'Confirmation de suppression', 'Sidebar');
+  await dialogue('Supprimer', 'F03', 'Confirmation de suppression', 'ProjectBar');
   await clic('Réglages');
   await photo('R01', 'Réglages', 'SettingsView', '#tWriters');
   await page.locator('summary').filter({ hasText: 'Avancé' }).click();
@@ -258,6 +278,7 @@ export async function parcours(page, photo) {
   await page.locator('#importText').fill(filmLong(fixture('conforme')));
   await clic('Analyser le texte');
   await clic('Importer ce scénario');
+  await clic('Voir tout le film');
   await page.locator('[aria-label="Scènes"] button').nth(11).waitFor();
   await page.evaluate(async () => {
     const id = await new Promise((resolve, reject) => {
@@ -279,6 +300,7 @@ export async function parcours(page, photo) {
     ]);
   });
   await accueil();
+  await clic('Projets');
   await clic(/^La Robe Volée en douze scènes/);
   await clic('Voir la scène · Image de départ, scène 9');
   await photo('P11', 'Film long · Scène 9 sur 12', 'FilmStrip', page.locator('#tScene').filter({ hasText: 'Scène 9' }));

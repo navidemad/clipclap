@@ -1,4 +1,4 @@
-/* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Whisper local si besoin)
+/* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Qwen local si besoin)
    -> images clés -> brief -> conversation avec metaprompt.txt (mode 3) -> package Markdown -> import. */
 
 import { acp } from './acp';
@@ -13,7 +13,7 @@ import { modifierMusiques, retenirSon } from './musiques';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
 import { mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
 import { cause } from './platform/electron';
-import { langues, type SuiviVoix, type Transcription } from './platform/transcription';
+import { langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
 import { type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { BASE_MODEL, recognize } from './speech';
@@ -21,6 +21,8 @@ import { elapsed } from './text';
 import { pickCaptions, readTikTok } from './tiktok';
 import { sourceLines, type Translation, translatedLines } from './traduction';
 import { errText, sleep } from './util';
+
+import { lireVariantes, type Variantes, variantesPrompt } from './variantes';
 
 export interface Turn {
   who: 'me' | Writer;
@@ -36,6 +38,7 @@ export interface Draft {
   desc: string;
   author: string;
   duration: number;
+  idea?: string;
   transcript: string;
   sourceCues?: SourceCue[];
   translation?: Translation;
@@ -75,11 +78,6 @@ const EMPTY = (): Draft => ({
   pkgHtml: '',
 });
 export const LANGS: Record<string, string> = langues;
-export const MODELS = [
-  { id: BASE_MODEL, label: 'Rapide (≈ 80 Mo)' },
-  { id: 'onnx-community/whisper-small', label: 'Plus précis (≈ 250 Mo)' },
-];
-
 export const FILM_SCRIPT = 'Scénario du film';
 const TT = /^https?:\/\/([a-z]+\.)?tiktok\.com\//i;
 const GEN_MSG =
@@ -91,7 +89,7 @@ const SUITE_MSG = "SUITE (continue exactement là où tu t'es arrêté, même fo
 const RETRY_MSG =
   'Je ne vois pas le package dans ta réponse (peut-être dans un artifact). Réécris-le en entier directement ici dans le chat, en Markdown, avec les mêmes titres # / ## et les prompts dans des blocs de code ```.';
 
-/* Toujours le metaprompt mode 3 livré avec l'extension : pas de fichier de remplacement */
+/* Toujours le metaprompt livré avec le Studio : pas de fichier de remplacement */
 export const metaprompt = async () => ({
   name: 'metaprompt.txt',
   text: await (await fetch('/metaprompt.txt')).text(),
@@ -114,10 +112,11 @@ class DraftStore {
   videoUrl = $state<string | null>(null);
   busy = $state(false);
   status = $state('');
-  model = $state(MODELS[0].id);
+
   stop = false;
   private writingRequest?: AbortController;
-  canAsk = () => !!this.d.transcript.trim() || (this.d.useFrames && this.d.frames.length > 0);
+  canAsk = () =>
+    this.d.idea != null ? !!this.d.idea.trim() : !!this.d.transcript.trim() || (this.d.useFrames && this.d.frames.length > 0);
   private checkStop() {
     if (this.stop) throw new Error('Arrêté');
   }
@@ -127,7 +126,8 @@ class DraftStore {
   asrError = $state('');
 
   vkey = () => `draft:${this.d.id}:video`;
-  hasContent = () => !!(this.d.url || this.d.transcript || this.d.frames.length || this.videoUrl || this.d.turns.length);
+  hasContent = () =>
+    !!(this.d.idea?.trim() || this.d.url || this.d.transcript || this.d.frames.length || this.videoUrl || this.d.turns.length);
   get lastWriter(): Writer {
     const who = this.d.turns.findLast((turn) => turn.who !== 'me')?.who;
     return who === 'claude' ? who : 'chatgpt';
@@ -253,7 +253,7 @@ class DraftStore {
             if (son) {
               try {
                 await modifierMusiques((liste) => retenirSon(liste, son));
-                toast(`Son TikTok dans ta bibliothèque · ${son.titre}`);
+                toast(`Référence TikTok uniquement · dans ta bibliothèque · ${son.titre}`);
               } catch {
                 toast('Vidéo importée. Son non enregistré. Vérifie l’espace disponible.');
               }
@@ -273,7 +273,7 @@ class DraftStore {
         this.tiktokRequest = undefined;
       }
     });
-    // Le brouillon est enregistré et le verrou de l'import libéré avant de démarrer Whisper.
+    // Le brouillon est enregistré et le verrou de l'import libéré avant de démarrer la transcription.
     if (needsSpeech && !this.stop) await this.transcribe();
   }
   private newSource(): Draft {
@@ -314,17 +314,19 @@ class DraftStore {
       const source = await this.sourceForVariant(project.key);
       if (!source) throw new Error('Projet introuvable. Redémarre le Studio.');
       const video = source.id ? await get<Blob>('media', `draft:${source.id}:video`) : null;
-      const { url, desc, author, duration, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
+      const { url, desc, author, duration, idea, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
         ...EMPTY(),
         ...source,
       };
-      if (!video && !url && !transcript && !frames.length) throw new Error('Source introuvable. Ajoute la vidéo dans un nouveau projet.');
+      if (!idea?.trim() && !video && !url && !transcript && !frames.length)
+        throw new Error('Source introuvable. Ajoute la vidéo dans un nouveau projet.');
       const next = {
         ...EMPTY(),
         url,
         desc,
         author,
         duration,
+        idea,
         transcript,
         sourceCues,
         tsource,
@@ -432,7 +434,7 @@ class DraftStore {
     });
   }
 
-  /* ---------- 3. Transcription locale (Whisper dans le moteur, ou worker local dans l’aperçu) ---------- */
+  /* ---------- 3. Transcription locale (Qwen dans le moteur, ou worker local dans l’aperçu) ---------- */
   async importCaptions(file: File) {
     return this.job('Lecture des sous-titres…', async () => {
       if (file.size > 2_000_000) throw new Error('Choisis un fichier de sous-titres de moins de 2 Mo.');
@@ -450,9 +452,8 @@ class DraftStore {
   private async suivreVoix(service: Transcription, lancer: boolean) {
     const projet = this.d.id;
     this.asrError = '';
-    const titre = (model: string, lang: string) =>
-      `Transcription locale · ${LANGS[lang] ?? lang} · ${model === BASE_MODEL ? 'Whisper Base' : 'Whisper Small'}`;
-    const model = this.model,
+    const titre = (model: string, lang: string) => `Transcription locale · ${LANGS[lang] ?? lang} · ${model}`;
+    const model = QWEN,
       language = this.d.lang || 'french';
     const title = titre(model, language);
     this.asr = { id: 'source', title, since: Date.now(), stage: 'Ouverture de la vidéo…' };
@@ -502,7 +503,7 @@ class DraftStore {
       toast(done);
     } catch (error) {
       this.asrError = cause(error).message;
-      throw new Error(this.asrError);
+      log(this.asrError, true);
     } finally {
       retirer();
       this.asr = null;
@@ -511,10 +512,10 @@ class DraftStore {
   async transcribe() {
     await this.job('Transcription locale…', async () => {
       if (window.studio?.transcription) return this.suivreVoix(window.studio.transcription, true);
-      const model = this.model;
+      const model = BASE_MODEL;
       const language = this.d.lang || 'french';
       const lang = LANGS[language] || language;
-      const title = `Transcription locale · ${lang} · ${model === BASE_MODEL ? 'Whisper Base' : 'Whisper Small'}`;
+      const title = `Transcription locale · ${lang} · Whisper Base`;
       this.asrError = '';
       this.asr = { id: 'source', title, since: Date.now(), stage: 'Ouverture de la vidéo…' };
       const live = this.asr;
@@ -625,6 +626,19 @@ class DraftStore {
     const nf = D.useFrames ? D.frames.length : 0;
     const style = characterStyle(D.styleId);
     const directions = instructions(D.options);
+    if (D.idea != null)
+      return [
+        '— IDÉE ORIGINALE —',
+        D.idea.trim(),
+        `Personnages de type : ${this.characterType}`,
+        style?.prompt,
+        directions,
+        D.changes,
+        D.reinvent ? 'Propose trois pistes et attends mon choix.' : 'Développe directement mon idée scène par scène.',
+        'Attends ma validation avant le package.',
+      ]
+        .filter(Boolean)
+        .join('\n');
     return [
       'Applique les règles du metaprompt pour toute cette conversation. Voici la vidéo virale à refaire.',
       nf ? `Les ${nf} images jointes sont des images clés de la vidéo source, dans l'ordre chronologique.` : '',
@@ -679,7 +693,7 @@ class DraftStore {
     this.writingRequest = new AbortController();
     const { data, cut } = await acp(
       agent,
-      { writing, text: message, images: this.d.useFrames ? this.d.frames.map((f) => f.data) : [] },
+      { writing, text: message, images: this.d.idea == null && this.d.useFrames ? this.d.frames.map((f) => f.data) : [] },
       {
         signal: this.writingRequest.signal,
         started: (stream) => {
@@ -707,7 +721,7 @@ class DraftStore {
   }
   async startAdaptation() {
     if (!this.canAsk()) {
-      reportIssue('Ajoute la transcription ou coche les images à envoyer.');
+      reportIssue(this.d.idea != null ? 'Décris ton idée.' : 'Ajoute la transcription ou coche les images à envoyer.');
       return;
     }
     const task = writingTask('adaptationWriter');
@@ -728,7 +742,7 @@ class DraftStore {
     await this.job(`${writerName(task.writer)} prépare trois autres concepts…`, async () => {
       await this.send(
         task,
-        'Propose trois autres concepts inédits pour la même source, au même format numéroté de 1 à 3, avec ta recommandation. Attends mon choix.',
+        'Propose trois autres concepts inédits pour la même demande initiale, au même format numéroté de 1 à 3, avec ta recommandation. Attends mon choix.',
         { concepts: true },
       );
     });
@@ -743,6 +757,24 @@ class DraftStore {
         `Je choisis le concept ${n} de la dernière liste (« ${choice.title} »). Développe seulement cette adaptation avec personnages, décors, hook, déroulé scène par scène, durées et fin. Attends ma validation avant le package.`,
       );
     });
+  }
+  async variantes() {
+    const last = this.d.turns.at(-1);
+    if (this.d.phase !== 'chat' || !last || last.who === 'me') return;
+    let options: Variantes | undefined;
+    await this.job('ChatGPT cherche trois accroches et trois fins…', async () => {
+      const { agent, writing } = writingTask('changeWriter');
+      this.writingRequest = new AbortController();
+      const { data, cut } = await acp(
+        agent,
+        { writing, text: variantesPrompt(last.text), images: [] },
+        { signal: this.writingRequest.signal },
+      );
+      this.checkStop();
+      options = cut ? undefined : lireVariantes(data);
+      if (!options) throw new Error('Choix incomplets. Redemande des accroches et des fins.');
+    });
+    return options;
   }
   async askChange(t: string) {
     if (this.d.phase === 'concepts') return false;

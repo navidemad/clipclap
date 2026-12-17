@@ -1,4 +1,11 @@
 <script lang="ts">
+import VoiceTrack from './VoiceTrack.svelte';
+
+let sampleTimes = $state([
+  { start: 0.2, end: 2.1 },
+  { start: 3.1, end: 5.7 },
+]);
+
 import Plus from '@lucide/svelte/icons/plus';
 import GenerationDialog from './GenerationDialog.svelte';
 import ActionMenu from './ui/ActionMenu.svelte';
@@ -63,6 +70,7 @@ import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import QualityReview from './QualityReview.svelte';
+import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
@@ -77,7 +85,7 @@ const COLORS: [string, string][] = [
   ['app', 'fond de page'],
   ['sunk', 'creux'],
   ['input', 'champ'],
-  ['surface', 'barre latérale'],
+  ['surface', 'surface de navigation'],
   ['card', 'carte'],
   ['card-hover', 'carte survolée'],
   ['raised', 'dialogues'],
@@ -161,7 +169,8 @@ let longScene = $state(2);
   <section class="{card} grid gap-3" aria-labelledby="kCover">
     <h2 id="kCover" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kCover}</h2>
     {@render motif('Miniature TikTok')}
-    <ThumbnailEditor initial={{title:'La robe volée', part:'', moment:'Maëlle découvre le cintre vide.', refs:['char:MAELLE']}}
+    <p class={hint}>Dans l’atelier, compare les calques Cinéma, Pop et Mystère. La coche indique le calque que tu peux mémoriser pour ta série.</p>
+    <ThumbnailEditor initial={{title:'La robe volée', part:'12', episode:'2', style:'ice', badge:'short', moment:'Maëlle découvre le cintre vide.', refs:['char:MAELLE']}}
       sheets={[{out:'char:MAELLE',name:'Maëlle'},{out:'char:INES',name:'Inès'}]} onsave={async()=>true} />
   </section>
 
@@ -256,7 +265,7 @@ let longScene = $state(2);
         <Button size="sm">Aperçu TikTok</Button>
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
         <Button variant="ghost" size="sm" disabled title="Attends la fin de la production">Refaire la miniature</Button>
-        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Préparer le montage</Button>
+        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Exporter les fichiers pour un montage manuel</Button>
         <Button variant="halo" aria-label="Nouveau projet"><Plus size={20} strokeWidth={2.4} aria-hidden="true" /></Button>
       </div>
       <p class={hint}>{@render name('primary')} une seule par écran · {@render name('secondary')} {@render name('ghost')} {@render name('danger')} {@render name('size="sm"')} ; désactivé = dire pourquoi.</p>
@@ -343,8 +352,8 @@ let longScene = $state(2);
 
   <section class="{card} grid gap-4" aria-labelledby="kLoading">
     <h2 id="kLoading" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kLoading}</h2>
-    <div class="flex h-[560px] overflow-hidden rounded-card border border-border-subtle bg-app [&>div:first-child]:h-full">
-      <LoadingSkeleton part="sidebar" />
+    <div class="grid gap-3 rounded-card border border-border-subtle bg-app p-4">
+      <LoadingSkeleton part="header" />
       <div class="min-w-0 flex-1 p-6"><LoadingSkeleton part="main" /></div>
     </div>
   </section>
@@ -359,7 +368,7 @@ let longScene = $state(2);
         <p class={hint}>Au montage, les plans gardent leur format vertical.</p>
         <FilmStrip shots={FILM.map(shot=>({...shot,vid:'ready' as const,image:'/affiche.svg'}))} montage bind:selected={scene} />
       </div>
-      <div class="grid content-start gap-2">
+      <div class="grid w-full min-w-0 grid-cols-1 content-start gap-2">
         {@render motif('Contrôle qualité')}
         <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
         {@render motif('Section')}
@@ -373,7 +382,13 @@ let longScene = $state(2);
           <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>
         </div>
         {@render motif('Étapes du film')}
-        <div class="max-w-[720px]"><FilmSteps current={2} onreview={(index)=>toast(index === 0 ? 'Revoir la source' : 'Revoir l’adaptation')} /></div>
+        <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+        {@render motif('En-tête d’étape')}
+        <div class="w-full">
+          <StepHead path="Produire · Images" title="Génère les images de départ" sub="Il reste 3 images de départ, 3 vidéos et la miniature.">
+            <Button variant="primary" onclick={()=>toast('Exemple du kit')}>Générer 3 images et la miniature</Button>
+          </StepHead>
+        </div>
         {@render motif('Sélecteur segmenté')}
         <div class="justify-self-start">
           <div class={segmentGroup} role="group" aria-label="Service">
@@ -440,7 +455,7 @@ let longScene = $state(2);
         <Notice tone="info" title="Montage · 70 %" class="grow"><p>Assemblage des images et du son</p></Notice>
         <Button>Arrêter le montage</Button>
       </div>
-      <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Whisper Base', stage: 'Chargement du modèle Whisper', since: demoStart }} detail="42 Mo lus" />
+      <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Qwen3-ASR 1.7B', stage: 'Chargement du modèle Qwen3-ASR', since: demoStart }} detail="42 Mo lus" />
       <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'En attente de la vidéo de Grok · Délai réglé à 15 min', references: 2, since: demoStart }} />
       <MediaProgress live={{ id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6 · 02-scene.webm', since: demoStart }} />
     </section>
@@ -500,6 +515,8 @@ let longScene = $state(2);
       {@render motif('Musique et sous-titres')}
       <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p>
       <MixEditor demo/>
+      {@render motif('Calage à l’écoute')}
+      <VoiceTrack demo duration={6} bind:times={sampleTimes}/>
     </div>
   </section>
 </main>

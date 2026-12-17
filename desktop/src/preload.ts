@@ -66,7 +66,12 @@ ipcRenderer.on('studio:transcription', (_e, etat: SuiviVoix) => {
   for (const f of ecouteursVoix) f(etat);
 });
 if (process.isMainFrame && location.href === 'studio://app/transcription.html') {
-  contextBridge.exposeInMainWorld('voix', { source: appel('voix:source'), progression: appel('voix:progression'), fin: appel('voix:fin') });
+  contextBridge.exposeInMainWorld('voix', {
+    source: appel('voix:source'),
+    passage: appel('voix:passage'),
+    progression: appel('voix:progression'),
+    fin: appel('voix:fin'),
+  });
 }
 const studio = {
   bureau: {
@@ -137,6 +142,7 @@ const studio = {
       avantFermeture = f;
     },
   },
+  radar: { lire: appel('radar:lire'), oublier: appel('radar:oublier') },
   version: appel('version'),
   stockage: {
     lire: appel('stockage:lire'),

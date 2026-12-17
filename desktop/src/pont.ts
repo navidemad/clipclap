@@ -1,6 +1,6 @@
 // Appels de la page vers la coquille. Chaque appel doit venir du cadre principal de la fenêtre du Studio,
 // chargé depuis studio://app : une page tierce ou un cadre intégré ne peut rien demander.
-import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notification, shell } from 'electron';
+import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notification, safeStorage, shell } from 'electron';
 import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
 import type { DemandeMontage } from '../../src/lib/platform/montage.ts';
 import type { Projets } from '../../src/lib/platform/projets.ts';
@@ -18,6 +18,7 @@ import type { Moteur } from './moteur/supervision.ts';
 import type { Transcriptions } from './moteur/transcription.ts';
 import type { Outils } from './outils.ts';
 import type { Ouvertures } from './ouvertures.ts';
+import { lireRadar } from './radar.ts';
 import type { Stockage } from './stockage.ts';
 import type { Telechargements } from './telechargements.ts';
 
@@ -141,6 +142,8 @@ export function brancherPont({
       if (canal === 'liaison:ouvrir') args.push(event.sender);
       return f(...args);
     });
+  gerer('radar:lire', (fichier) => lireRadar(stockage, safeStorage, fichier));
+  gerer('radar:oublier', () => stockage.retirer('accesRadar'));
   gerer('espace', () => bureau.espace());
   gerer('archive', () => ouvertures.suivante());
   gerer('destination', () => bureau.destination());

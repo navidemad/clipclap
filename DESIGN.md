@@ -24,7 +24,7 @@ Un seul thème, sombre, quel que soit le réglage du système (`color-scheme: da
 | `app` | `#0A0911` | fond de page (nuit prune) |
 | `sunk` | `#06050B` | creux : zones de dépôt vides, pistes, code |
 | `input` | `#0D0B15` | fond des champs |
-| `surface` | `#110F1B` | barre latérale |
+| `surface` | `#110F1B` | surface de navigation |
 | `card` | `#15121F` | cartes |
 | `card-hover` | `#1F1B2E` | carte survolée, choix courant |
 | `raised` | `#1B1728` | dialogues, panneaux au-dessus de la page |
@@ -65,7 +65,8 @@ Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème
 
 | Rôle | Police | Taille / graisse |
 |---|---|---|
-| Titre d'écran (h1) | Onest Variable | 32 px (`text-2xl`), 600, `tracking-tight` |
+| Nom du film dans le bandeau (h1) | Onest Variable | 15 px (`text-base`), 600, une ligne coupée, entier en infobulle |
+| Titre de la page Kit (h1) | Onest Variable | 32 px (`text-2xl`), 600, `tracking-tight` |
 | Titres de dialogue, nom « ClipClap » (`Brand.svelte`) | Unbounded Variable | 18 px (`text-lg`), 700 |
 | Titre de l'écran d'accueil (h2) | Onest Variable | 24 px (`text-xl`), 600 |
 | Titre de section (h2) | Onest Variable | 18 px (`text-lg`), 600 |
@@ -86,7 +87,7 @@ Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
 |---|---|
 | `<Button variant="primary">` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
 | `<Button>` (`secondary`) | action secondaire, fond `card`, contour `border-strong` |
-| `<Button variant="halo">` | le « + » de la barre latérale, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
+| `<Button variant="halo">` | le « + » du bandeau, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
 | `<Button variant="ghost">` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
 | `<Button variant="danger">`, `danger-ghost` | suppression à confirmer |
 | `size="sm"` | variante compacte (32 px au lieu de 40) dans les cartes et listes |
@@ -111,11 +112,13 @@ Les boutons principaux actifs utilisent `bg-drama` (de l’ultraviolet `accent` 
 
 Autres motifs du studio :
 
-- **Miniature TikTok** — Dans Produire, un dialogue règle le titre, le badge facultatif, le moment et les planches de la prochaine image. Enregistrer ne déclenche aucune génération.
+- **Calage à l’écoute** — VoiceTrack trace l’enveloppe sonore, les temps de lecture en violet et le repère actif en pêche. Le sélecteur nomme le repère et la glissière le déplace au clavier. La boucle permet de réécouter la coupure avant enregistrement.
+
+- **Miniature TikTok** — Depuis Nouveau projet, l’atelier exporte une image choisie avec son titre et sa numérotation. Le cadrage 3:4 simule le profil et conserve le PNG en 9:16. Glacier et Braise placent le titre plus bas pour dégager les visages. ChatGPT propose en parallèle trois calques vectoriels (Cinéma, Pop, Mystère) à partir du titre, de l’ambiance et du fond réduit si disponible. Les aperçus arrivent dans un ordre fixe, sans remplacer le choix en cours. Un clic applique le calque et la coche signale le choix. Après un arrêt ou un échec partiel, seuls les calques manquants peuvent être relancés séparément. Le modèle de série conserve le calque, le titre, le style et les numéros. Le numéro change localement. Le PNG transparent contient seulement le calque et la mention. Dans Produire, Enregistrer prépare aussi le moment et les planches de la prochaine image sans lancer de génération.
 - **Projets à venir** — Avant le premier projet, chaque catégorie présente un cadre pointillé non interactif avec un pictogramme et une explication. Dès le premier projet, seuls les groupes remplis restent visibles. Une recherche sans résultat garde son message.
 - **Projet** — Miniature 9:16 ou pictogramme, titre et état court : une icône colorée, le mot et, pendant la production, les vidéos prêtes sur le total (« 3/7 »). L’icône tourne quand le Studio travaille sur le projet. `projectStage` (`refs.ts`) lit l’état. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans le pied de la barre latérale, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`). Il ouvre au-dessus de lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
+- **Comptes** — Dans le bandeau, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`). Il ouvre sous lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Une action discrète indisponible garde son fond transparent avec un contour en pointillés. Un autre bouton indisponible utilise
@@ -124,7 +127,7 @@ Autres motifs du studio :
 - **Étiquette d'état** — `StatusBadge` associe une icône Lucide et un mot. La frise affiche le type de fichier
   et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. La variante compacte sépare le type et le détail sur deux lignes fixes à coins arrondis. Les états viennent de `STATES`.
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, sept styles populaires puis une sélection de vingt donnent accès au catalogue complet. Une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
-- **Réglages de l’adaptation** — Sept choix cumulables avec coche et une consigne libre. « Ton et durée » résume les choix au-dessus de l’envoi et mène aux réglages. Le Kit garde ses choix dans la page, indépendamment du brouillon.
+- **Réglages de l’adaptation** — Des pastilles cumulables (`rounded-full`, 13 px) et une consigne libre. Une pastille choisie remplace son pictogramme par une coche et prend le contour `accent`. Sans vidéo, « Ton et durée » résume les choix au-dessus de l’envoi et mène aux réglages. Sur l’étape Personnages, les réglages restent à côté de la bibliothèque, sous « Ta demande ». Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le lilas `link` sur `bg-accent/15` pour rester lisible.
 - **Pastille d'origine** : `rounded-full bg-success-soft text-success text-xs` (« Sous-titres TikTok », « Collée à la main »).
 - **Bloc d'avancement** — `<Notice tone="info">` : le titre et l’étape sont annoncés avec `role="status" aria-live="polite"`.
@@ -146,7 +149,7 @@ Autres motifs du studio :
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
   Le chevron de l’en-tête « Avancé » pivote à l’ouverture.
 - **Section** : titre `text-lg font-semibold` posé sur un trait (`sectionHead` de `ui.ts`), contenu sans cadre. Dans Produire :
-  la première section (« À faire maintenant », « Suivi de la production », « Suivi du montage » ou « Prochaine étape », compteurs sous un trait), Personnages, Le film et Finitions.
+  la première section (en-tête d’étape : la consigne de l’étape, « À faire maintenant », « Suivi de la production » ou « Suivi du montage », compteurs sous un trait), Personnages, Le film et Finitions.
   Une carte (`card`) reste pour ce qui se manipule : tâche à régler, scène, inspecteur, planche, miniature, fichiers. Jamais une carte autour d’autres cartes.
 - **Section repliable** — `EditSection` associe le titre et le résumé à un bouton « Modifier » ou « Replier ».
 - **Dialogue**. Le cadre commun utilise un `<dialog>` natif, `bg-raised rounded-card`, une bordure `border-strong` et un voile `backdrop:bg-black/60`. Le titre et « Fermer » précèdent le contenu. L’import garde le compteur de caractères. Le clic extérieur et Échap ferment le dialogue hors enregistrement. La largeur maximale passe de 680 px à 880 px pour l'Aperçu TikTok, qui montre le téléphone à côté de la liste des scènes.
@@ -160,7 +163,8 @@ Autres motifs du studio :
 - **Contrôle qualité** — Dans Produire, les alertes sur les vidéos restent indicatives. La frise repère les scènes à vérifier. Le dialogue juxtapose la fin et le début des plans voisins dans l’ordre du film, même si une vidéo manque. Dans Dialogues, juxtaposer le texte prévu et la transcription locale avec la piste à réécouter. Fermer le dialogue interrompt l’écoute.
 - **Frise du film** — Avant la première image, le clap et le titre identifient chaque scène. Avant la planche, une silhouette et la description identifient le personnage. Le sélecteur ne propose que les sources qui peuvent compléter le film. Dans Fichiers du film, les compteurs restent visibles et la copie apparaît au premier média. `FilmStrip` conserve les deux états en production. Au-delà de six scènes, le filtre « À régler » isole les échecs, blocages et demandes à récupérer. Au montage, l’image ou le clip est cadré en haut, avec numéro, durée, état de la vidéo et trois lignes de répliques. La scène choisie porte `ring-2 ring-link` et `aria-pressed`.
 - **Activité du projet** — À vide, une horloge et une phrase présentent les événements à venir. `ActivityDrawer` ouvre à droite un dialogue de 420 px. Glisser l’en-tête vers la droite le ferme au-delà du tiers de sa largeur ou sur un geste rapide. La liste reste sélectionnable. Les événements portent l’identifiant du film. Dépannage conserve aussi les anciens événements sans identifiant.
-- **Étapes du film** — `FilmSteps.svelte` occupe le bas du bandeau, une colonne par étape posée sur une ligne de 3 px : lilas (`accent`) pour une étape terminée, dégradé Drama pour l’étape en cours (`aria-current="step"`, texte en gras), `border-strong` pour la suite. Une coche verte signale les étapes consultables. Les étapes à venir ne sont pas interactives. Revoir une étape conserve la progression du film.
+- **En-tête d’étape** — `StepHead.svelte` ouvre l’écran d’un projet : un repère discret (« Produire · Images »), la consigne de l’étape à l’impératif (« Génère les images de départ »), une phrase d’aide et, à droite, la seule action principale de l’écran. Dans Créer, il porte « Choisir mes personnages », la demande d’adaptation puis la validation (`createHead`). Parti d’une transcription sans vidéo, la demande reste au bout du formulaire, à portée de tabulation. Dans Produire, son titre devient « À faire maintenant » ou « Suivi de la production » quand un geste est attendu ou qu’un lot tourne ; l’avancement reste un `Notice` dessous. Il porte le trait de section. L’écran Nouveau projet garde son affiche et n’en a pas.
+- **Étapes du film** — `FilmSteps.svelte` range les dix étapes en trois phases (Préparer, Produire, Finir), séparées par un écart. Planches, Images et Vidéos portent leur compteur de fichiers prêts (« 2/3 », `stepCounts`). Dans un bandeau de 1 360 px et plus, seule la phase en cours est dépliée : les autres se résument en un bouton (« Préparer 4/4 ») qui déplie leurs étapes. Repliée à son tour, la phase en cours garde le nom de son étape (« Produire · 6 Images 1/4 »). En dessous, les étapes passent sous la navigation et restent toutes visibles. Une étape est posée sur une ligne de 3 px : lilas (`accent`) pour une étape terminée, dégradé Drama pour l’étape en cours (`aria-current="step"`, texte en gras), `border-strong` pour la suite. Une coche verte signale les étapes consultables. Les dix étapes sont Source, Personnages, Adaptation, Scénario, Planches, Images, Validation, Vidéos, Montage et Export. Les étapes non atteintes restent inactives. Après un retour, on peut reprendre la dernière étape accessible. Revoir une étape conserve la progression du film.
 - **Sélecteur segmenté** — Dépannage utilise `segmentGroup` et `segment` avec `aria-pressed`. Dans l’aperçu, rangée `bg-sunk p-1`, le choix courant en `bg-raised text-fg` (`aria-current` ou
   `aria-pressed`) : « Le film / La miniature ».
 - **Pastille de durée** : `rounded-full bg-sunk text-xs font-bold tabular-nums` (« 6 s »).
@@ -184,13 +188,10 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
-- Barre latérale fixe de 256 px à gauche (`w-64`, `sticky h-screen`), de haut en bas : la marque et, à sa droite, le bouton « + » (`variant="halo"`) qui ouvre un nouveau projet,
-  les projets rangés par ce qu’ils attendent (« À toi de jouer », « En cours », « Terminés », chacun avec son nombre ;
-  « Terminés » montre les trois plus récents et le film ouvert, puis « Voir les autres »), précédés d’un champ « Chercher un projet » à partir de huit projets, puis un pied fixe d’une rangée : le résumé des comptes à gauche, la roue dentée des
-  Réglages et, dans le coin, le Dépannage. Ces deux icônes ont une infobulle et un nom accessible. Un projet choisi
-  prend `bg-accent/12` et un contour `accent/25`, l’icône de la page ouverte `bg-accent/12` et le lilas `link`
-  (variante `current:` de `Button`). Contenu à 40 px des bords, 1 180 px au plus.
-- Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en `28 % + reste` (320 px minimum pour la vidéo), Produire en `reste + 336px` (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
+- Le bandeau fixe regroupe la marque, le sélecteur « Projets », le nom du film, le bouton « + », le Radar, les étapes, Activité, les comptes, les réglages et le dépannage. À partir de 1 360 px de large, il tient sur une ligne : le nom « ClipClap », « Radar TikTok » et « Activité » se réduisent à leur icône.
+  Le sélecteur classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
+  Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.
+- Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande), en deux pour choisir les personnages : la bibliothèque, puis une colonne collante de 360 à 520 px (personnage choisi, « Ta demande », réglages, retour à la source). Produire garde un inspecteur de 336 à 520 px (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte ou une section, 20 (`gap-5`) entre cartes.
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
@@ -201,14 +202,14 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
 - **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre, Activité
-  et, pour un projet, les étapes du film. Les pages sans étapes le bordent d’un trait `border-subtle`. Sa hauteur, publiée
+  et, pour un projet, les étapes du film. Un trait `border-subtle` le borde. Sa hauteur, publiée
   en `--bandeau`, règle `scroll-padding-top` : un bloc collant du contenu se place à `top-[calc(var(--bandeau,0px)+…)]`
   pour ne jamais passer dessous (`test/design.test.js`).
 
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-Les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » de la barre latérale porte la seule lueur, `shadow-halo`. Contour de focus lilas
+Les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » du bandeau porte la seule lueur, `shadow-halo`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
@@ -218,13 +219,13 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
   s'affiche dans un conteneur `aria-live` toujours présent.
 - Un bouton désactivé dit pourquoi (texte dessous ou `title`).
 - Zones qui défilent focusables (`tabindex="0"`) avec un `aria-label` (journal, échange avec ChatGPT, frise du film).
-  La barre latérale, qui ne contient que des boutons, a son `aria-label` sans arrêt de tabulation en plus.
+  La liste de projets, qui ne contient que des boutons, a son `aria-label` sans arrêt de tabulation en plus.
 - Clavier, navigation et choix des scènes immédiats. Activer le survol seulement avec un pointeur précis qui le permet.
 - À la souris, pression à 97 % sur 120 ms, fondus de 130 à 180 ms, menus depuis leur bouton et dialogues depuis leur centre.
   Les transitions CSS utilisent `--ease-out` à l’ouverture et `--ease-in-out` pour déplacer un contrôle déjà visible (160 ms).
   Animer seulement l’opacité et les transformations. En mouvement réduit, conserver les fondus et le suivi direct du geste.
 - Lien d'évitement « Aller au contenu » en tête de page.
-- Pendant l’ouverture des projets, `LoadingSkeleton` dessine la barre latérale et la page en blocs `bg-fg/10`
+- Pendant l’ouverture des projets, `LoadingSkeleton` dessine le bandeau et la page en blocs `bg-fg/10`
   (pulsation d’opacité `.skeleton`, figée en mouvement réduit), masqués aux lecteurs d’écran : « Ouverture des projets… »
   reste annoncé par `ProjectStatus`. La fenêtre de l’app s’ouvre agrandie (pas en plein écran).
 
@@ -340,7 +341,7 @@ La confirmation de génération dans le Kit montre ce cadre. Le volet d’activi
 - **Logo** : `src/public/logo.svg`, seule source du dessin. Un écran vertical 9:16 qui est aussi un personnage,
   coiffé d’un clap de tournage, avec l’étincelle de l’IA en haut à droite : le format, les personnages, le tournage et l’IA.
   Il ne reprend ni la note, ni le décalage cyan et rouge, ni les couleurs de la marque TikTok.
-- **Dans l’interface** : `Brand.svelte` (logo de 40 px et nom en Unbounded 18 px gras) en tête de la barre latérale.
+- **Dans l’interface** : `Brand.svelte` (logo de 30 px et nom en Unbounded 18 px gras) en tête du bandeau.
   Ailleurs, le logo seul en `<img src="/logo.svg" alt="">`. Le logo reste au moins à 16 px et ne se déforme pas.
 - **Icônes** : `desktop/ressources/icon.svg` pose le logo sur un carré arrondi nuit prune, avec la marge des icônes macOS
   (`icon.png`, 1 024 px). `src/public/icon16.png`, `icon48.png` et `icon128.png` (barre des menus, notifications)

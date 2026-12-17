@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { lancer } from '../parcours/app.mjs';
-import { ouvrirImport, verifierDiscretion } from './lancement.mjs';
+import { ouvrirImport, ouvrirProjets, verifierDiscretion } from './lancement.mjs';
 
 const lot = process.env.STUDIO_OUTILS_REELS;
 test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film contrôlé', { skip: !lot, timeout: 120000 }, async () => {
@@ -54,6 +54,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       page.evaluate(() => window.studio.montage.lancer({ projet: 'autre', repertoire: '../sortie', scenes: [1], srt: '' })),
       /invalide/,
     );
+    await page.getByRole('button', { name: 'Passer à l’export' }).click();
     await page.getByRole('button', { name: 'Créer le MP4', exact: true }).waitFor();
     await capture('pret');
     await page.getByRole('button', { name: 'Créer le MP4', exact: true }).click();
@@ -65,6 +66,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await app.evaluate(({ app }) => app.emit('second-instance', {}, [], process.cwd(), {}));
     page = await nouvelle;
     win = await app.browserWindow(page);
+    await ouvrirProjets(page);
     const projet = page.locator('nav [data-project]').first();
     await projet.or(page.getByRole('alert')).first().waitFor();
     assert.ok(await projet.isVisible(), (await page.locator('body').innerText()).slice(0, 200));
@@ -89,6 +91,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const fichier = await app.evaluate(() => globalThis.selection);
     assert.ok((await realpath(fichier)).startsWith(await realpath(downloads)) && fichier.endsWith('film.mp4'));
     const original = await readFile(fichier);
+    assert.equal(await page.locator('#nextStep').innerText(), 'Regarder le film');
     await page.getByText('Recréer le MP4', { exact: true }).click();
     // Sur ce film court, le rendu peut finir avant que le bouton cesse de bouger sous la souris.
     const arret = page.getByRole('button', { name: 'Arrêter le montage', exact: true });

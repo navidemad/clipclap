@@ -831,7 +831,15 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
   const { unpackFilm } = await import('../src/lib/backup');
   await p.importText(film.split('## 🖼️ MINIATURE')[0]);
   expect(p.producer('mini')).toBeUndefined();
-  const options = { title: 'Le vol', part: '3', moment: 'Le cintre vide', refs: ['char:MAELLE'] };
+  const options = {
+    title: 'Le vol',
+    part: '13',
+    episode: '2',
+    style: 'fire',
+    badge: 'short',
+    moment: 'Le cintre vide',
+    refs: ['char:MAELLE'],
+  };
   await p.setThumbnail(options);
   await p.replaceMedia('mini', png);
   const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
@@ -843,7 +851,7 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
     expect(p.pkg.id).not.toBe(id);
     expect(p.thumbnail).toEqual(options);
     expect(p.ready.mini).toBe(true);
-    expect(p.producer('mini').prompt).not.toContain('PARTIE 3');
+    expect(p.producer('mini').prompt).not.toContain('P.13');
     expect(renderThumbnail).not.toHaveBeenCalled();
   } finally {
     write.mockRestore();
@@ -1013,7 +1021,12 @@ test('le calage collectif préserve une correction manuelle et continue après u
     const message = await p.alignFilm(new AbortController().signal, () => {});
     expect(heard).toHaveBeenCalledTimes(2);
     expect(message).toContain('2');
+    const before = p.manualTiming;
+    await p.setTiming(2, [{ start: 1, end: 0 }]);
+    expect(p.manualTiming).toBe(before);
     expect(p.state.timings).toEqual({ 'video:1': manual, 'video:3': [{ start: 1, end: 4 }] });
+    await p.setTiming(2, manual);
+    expect(p.manualTiming).toBeGreaterThan(before);
     expect(p.state.exported).toBeUndefined();
   } finally {
     heard.mockRestore();
@@ -1103,5 +1116,171 @@ test('sans média, la copie ne demande pas de dossier et ne confirme aucune écr
     expect(toastState.text).toContain('Aucun média à copier');
   } finally {
     folder.mockRestore();
+  }
+});
+
+test('une réception dans l’atelier actualise le film pendant le lot sans le débloquer', async () => {
+  const projet = p.pkg.id;
+  const job = p.jobs[0];
+  const old = window.studio.travaux;
+  let notify;
+  window.studio.travaux = {
+    ecouter: (fn) => {
+      notify = fn;
+      return () => {};
+    },
+    liste: async () => [],
+  };
+  const stop = p.suivre();
+  try {
+    records.set('media' + p.full(job.out), new Blob(['image']));
+    records.set('state' + projet, { jobs: { [job.id]: { st: 'done' } } });
+    notify({ projet, etat: 'actif', progres: { recu: job.id } });
+    await vi.waitFor(() => expect(p.ready[job.out]).toBe(true));
+    expect(p.urls[job.out]).toBeTruthy();
+    expect(p.running).toBe(true);
+    expect(p.st(job).st).toBe('done');
+  } finally {
+    stop();
+    delete p.travaux[projet];
+    p.running = false;
+    window.studio.travaux = old;
+  }
+});
+
+test('une figure muette conserve sa durée au montage sans solliciter de voix ni décaler la réplique suivante', async () => {
+  const { buildSrt, packageComplete } = await import('../src/lib/parse');
+  const { dialogueCheck } = await import('../src/lib/dialogueCheck');
+  await p.importText(fixture('realisation'));
+  expect(packageComplete(p.pkg)).toBe(true);
+  expect(buildSrt(p.pkg.scenes)).toContain('2\n00:00:16,200');
+  expect(p.pkg.scenes.map((s) => dialogueCheck(s).issues)).toEqual([[], [], []]);
+  const previous = prompts.imagine;
+  try {
+    prompts.imagine = read('src/public/prompt-imagine.txt');
+    const message = (n) => p.messageFor(p.producer('video:' + n), []);
+    expect(message(2)).toContain('quota inclus');
+    expect(message(2)).toContain('appuis');
+    expect(message(2)).toContain('Aucune voix');
+    expect(message(2)).not.toMatch(/timbre grave|synchronisées|\[action\]/);
+    expect(message(3)).toContain('timbre grave');
+    expect(message(3)).toContain('regard');
+    expect(message(3)).not.toMatch(/Aucune voix|appuis/);
+    expect(message(1)).not.toMatch(/Aucune voix|appuis|regard/);
+    const spoken = p.producer('video:3');
+    const conflict = p.messageFor({ ...spoken, prompt: spoken.prompt.replace('PARLÉE', 'MUETTE') }, []);
+    expect(conflict).toContain('Je reste.');
+    expect(conflict).not.toMatch(/MUETTE|Aucune voix/);
+  } finally {
+    prompts.imagine = previous;
+  }
+});
+
+test('réutiliser une écoute validée évite un second passage Whisper malgré le nom mal reconnu', async () => {
+  const speech = await import('../src/lib/speech');
+  const hear = vi.spyOn(speech, 'recognize');
+  const key = 'video:3';
+  p.ready[key] = true;
+  p.urls[key] = 'blob:prise-validee';
+  const levels = Array.from({ length: 300 }, (_, i) => (i < 50 || (i > 120 && i < 210) ? 0.2 : 0));
+  const { repliques } = await import('../src/lib/parse');
+  const expected = repliques(p.timeline.find((s) => s.n === 3).vid).join(' ');
+  p.dialogues.results = { [p.urls[key]]: { accepted: true, expected, speech: { text: 'erreur de dictée', levels } } };
+  try {
+    await p.setTiming(3, { signal: new AbortController().signal, progress: () => {} });
+    expect(hear).not.toHaveBeenCalled();
+    expect(p.state.timings[key]).toHaveLength(2);
+    expect(p.state.timings[key][1].start).toBeCloseTo(2.34);
+  } finally {
+    hear.mockRestore();
+    p.dialogues.results = {};
+    delete p.urls[key];
+  }
+});
+
+test('un objet hors champ conserve son dernier état sans révéler la fin dans l’image de départ', async () => {
+  const { raccords } = await import('../src/lib/continuity');
+  expect(raccords(p.pkg.scenes)).toEqual([]);
+  await p.importText(fixture('realisation'));
+  const suivi = raccords(p.pkg.scenes);
+  expect(suivi).toHaveLength(3);
+  expect(suivi[1].ecart).toEqual({ n: 1, fin: 'dans le sac' });
+  expect(suivi[2].ecart).toBeUndefined();
+  const image = p.messageFor(p.producer('scene:3'), ['Lina']);
+  expect(image).toContain('dans le sac');
+  expect(image).not.toMatch(/déplié|sur le banc/);
+  expect(p.messageFor(p.producer('video:3'), [])).toContain('déplié dans la main');
+  expect(p.messageFor(p.producer('video:2'), [])).not.toContain('billet');
+});
+
+test('corriger une image prépare seulement sa prochaine prise et résiste à la réouverture', async () => {
+  await p.replaceMedia('char:MAELLE', png);
+  await p.replaceMedia('scene:1', png);
+  const j = p.producer('scene:1');
+  const before = j.prompt;
+  const url = p.urls[j.out];
+  const old = window.studio.liaison;
+  const demander = vi.fn((_, cb) => {
+    cb({ message: { part: 'Conserve le gilet noir.' } });
+    cb({ message: { done: true } });
+    return () => {};
+  });
+  window.studio.liaison = { demander };
+  try {
+    const texte = await p.conseiller(j, 'Tenue', 'Gilet', new AbortController().signal);
+    expect(demander.mock.calls[0][0].images).toHaveLength(2);
+    expect(j.prompt).toBe(before);
+    expect(await p.appliquerCorrection(j, before, 'autre prise', texte)).toBe(false);
+    expect(await p.appliquerCorrection(j, before, url, texte)).toBe(true);
+    expect(p.urls[j.out]).toBe(url);
+    expect(codex).not.toHaveBeenCalled();
+    await p.open(p.pkg.id);
+    expect(p.producer('scene:1').prompt).toContain(texte);
+    expect(p.producer('scene:2').prompt).not.toContain(texte);
+  } finally {
+    window.studio.liaison = old;
+  }
+});
+
+test('une correction vidéo ne peut ni inventer des sous-titres ni effacer le mode muet', async () => {
+  const { corrigerPrompt } = await import('../src/lib/correction');
+  const { direction } = await import('../src/lib/parse');
+  const before = 'RÉALISATION : ACTION MUETTE\nSaut.';
+  expect(corrigerPrompt(before, 'RÉPLIQUE 1 — PAUL : "Non"')).toBeUndefined();
+  expect(corrigerPrompt(before, 'RÉALISATION : DIALOGUE')).toBeUndefined();
+  const after = corrigerPrompt(corrigerPrompt(before, 'Plan serré.'), 'Plan large.');
+  expect(direction(after).silent).toBe(true);
+  expect(after).not.toContain('serré');
+});
+
+test('une correction de mouvement ne transmet que des images et conserve les paroles du montage', async () => {
+  const { buildSrt } = await import('../src/lib/parse');
+  const frames = await import('../src/lib/frames');
+  const frame = vi.spyOn(frames, 'continuityFrame').mockResolvedValue('data:image/jpeg;base64,QQ==');
+  const old = window.studio.liaison;
+  const demander = vi.fn((_, cb) => {
+    cb({ message: { part: 'Conserve les pieds dans le cadre.' } });
+    cb({ message: { done: true } });
+    return () => {};
+  });
+  window.studio.liaison = { demander };
+  try {
+    await p.replaceMedia('char:MAELLE', png);
+    await p.replaceMedia('scene:1', png);
+    records.set('media' + p.full('video:1'), new Blob(['clip'], { type: 'video/mp4' }));
+    await p.refresh();
+    const j = p.producer('video:1');
+    const before = buildSrt(p.pkg.scenes);
+    const ajout = await p.conseiller(j, 'Posture', '', new AbortController().signal);
+    expect(frame.mock.calls.map((c) => c[1])).toEqual([0.1, 0.5, 0.9]);
+    const demande = demander.mock.calls[0][0];
+    expect(demande.images.length).toBeGreaterThan(3);
+    expect(demande.images.every((data) => data.startsWith('data:image/'))).toBe(true);
+    expect(await p.appliquerCorrection(j, j.prompt, p.urls[j.out], ajout)).toBe(true);
+    expect(buildSrt(p.pkg.scenes)).toBe(before);
+    expect(p.messageFor(j, [])).toContain(ajout);
+  } finally {
+    window.studio.liaison = old;
+    frame.mockRestore();
   }
 });

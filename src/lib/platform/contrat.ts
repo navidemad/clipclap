@@ -30,6 +30,7 @@ export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
 export type Espace = { libre: number; originaux: number; cache: number };
 export interface Pont {
+  radar: { lire(fichier?: string): Promise<import('../radar.ts').Radar | null>; oublier(): Promise<void> };
   projets: Projets;
   transcription?: Transcription;
   travaux?: Travaux;

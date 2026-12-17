@@ -9,7 +9,7 @@ test('le scénario distingue les mots prononcés des indications et ne devine pa
   const film = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   film.chars.push({ ...film.chars[1], name: 'Léa' });
   const target = document.createElement('div');
-  const app = mount(FilmReview, { target, props: { film, source: false, onclose: vi.fn() } });
+  const app = mount(FilmReview, { target, props: { film, step: 3, onclose: vi.fn() } });
   try {
     const [first, second] = target.querySelectorAll('article');
     expect(first.querySelector('p').textContent).toBe('Maëlle · Ma robe ?! Qui a fait ça ?');

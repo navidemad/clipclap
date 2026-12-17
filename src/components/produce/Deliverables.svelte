@@ -1,6 +1,7 @@
 <script lang="ts">
 import { backupLabel, downloadMediaLabel } from '@/lib/delivery';
 import { type Job, production } from '@/lib/production.svelte';
+import { badgeText } from '@/lib/thumbnail';
 import JobActions from '../JobActions.svelte';
 import Thumb from '../Thumb.svelte';
 import ThumbnailEditor from '../ThumbnailEditor.svelte';
@@ -29,22 +30,23 @@ let {
 const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out]));
 </script>
 
-<aside class="col-start-1 grid grid-cols-[minmax(250px,1fr)_minmax(0,1fr)] items-start gap-5 [overflow-wrap:anywhere]" aria-label="Fichiers et miniature">
+<aside class="{montage?'':'col-start-1'} grid grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] items-start gap-3 [overflow-wrap:anywhere]" aria-label="Fichiers et miniature">
   {#if production.thumbnail}
-    <section id="job-mini" aria-labelledby="tMini" class="grid col-span-2 grid-cols-[7rem_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-4">
+    <section id="job-mini" aria-labelledby="tMini" class="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-3">
       {#if mini && (!montage || production.ready.mini)}<Thumb job={mini} {onview} />{/if}
       <div class="grid min-w-0 gap-2 {mini ? '' : 'col-span-2'}">
         <h2 id="tMini" class="text-lg font-semibold">Miniature TikTok</h2>
         {#if mini?.thumbnail}
-          <p class="text-sm text-fg-muted">{production.ready.mini?'Réglages de la prochaine prise':'Prochaine image'} · {mini.thumbnail.title}{mini.thumbnail.part ? ` · Partie ${mini.thumbnail.part}` : ''}</p>
+          <p class="text-sm text-fg-muted">{production.ready.mini?'Réglages de la prochaine prise':'Prochaine image'} · {mini.thumbnail.title}{badgeText(mini.thumbnail) ? ` · ${badgeText(mini.thumbnail)}` : ''}</p>
         {/if}
         {#if mini?.refs.length}<p class="text-xs text-fg-muted">Avec {mini.refs.map(production.refLabel).join(', ')}</p>{/if}
         {#if montage}
-          <p class="text-sm text-fg-muted">Pour modifier la miniature, reviens à l’étape 3 · Production.</p>
+          <p class="text-sm text-fg-muted">Pour modifier la miniature, reviens à l’étape 6 · Images.</p>
         {:else}
         <div class="flex flex-wrap items-center gap-2">
         {#key production.pkg?.id}
           <ThumbnailEditor initial={production.thumbnail} sheets={chars} onsave={value=>production.setThumbnail(value)}
+            scenes={production.jobs.filter(j=>j.group==='scene' && j.kind==='image' && production.ready[j.out]).map(j=>({key:production.full(j.out),label:j.label}))}
             missing={!mini} ready={production.ready.mini}
             reason={production.running ? 'Attends la fin de la production.' : mini && production.awaitingResult(mini) ? 'Récupère d’abord la miniature.' : undefined} />
         {/key}
@@ -56,12 +58,12 @@ const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out
       </div>
     </section>
   {/if}
-  <section aria-labelledby="tFiles" class="col-span-2 grid min-w-0 gap-3 rounded-card border border-border-subtle bg-card p-4">
+  <section aria-labelledby="tFiles" class="grid min-w-0 gap-2 rounded-card border border-border-subtle bg-card p-3">
     <h2 id="tFiles" tabindex="-1" class="text-lg font-semibold">Fichiers du film</h2>
     <dl class="grid grid-cols-2 gap-x-6 gap-y-2 rounded-control bg-input p-3 text-xs text-fg-muted">
       <div class="flex justify-between gap-2"><dt>Scénario</dt><dd class="text-fg">Disponible</dd></div>
-      <ProductionCounts compact />
-      <div class="flex justify-between gap-2"><dt>Film MP4</dt><dd class="text-fg">{filmReady ? 'Prêt' : 'À créer au montage'}</dd></div>
+      {#if montage}<ProductionCounts compact />{/if}
+      <div class="flex justify-between gap-2"><dt>Film MP4</dt><dd class="text-fg">{filmReady ? 'Prêt' : 'À exporter'}</dd></div>
     </dl>
     {#if !hasMedia}<p class="text-sm text-fg-muted">Tu pourras copier les images et les vidéos dès que tu en auras ajouté ou généré une.</p>{/if}
     {#if production.state.copyMissing}
@@ -75,7 +77,7 @@ const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out
     {#if production.running}<p id="mediaBusy" class="text-xs text-fg-muted">Attends la fin de la production pour enregistrer les médias.</p>{/if}
     <div class="grid justify-items-start gap-2 border-t border-border-strong pt-3">
       <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}>{backupLabel}</Button>
-      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Le fichier .studio regroupe ton scénario, tes médias et tes réglages de montage. Pour publier la vidéo, crée le MP4 au montage.'}</p>
+      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Le fichier .studio regroupe ton scénario, tes médias et tes réglages de montage. Pour publier la vidéo, crée le MP4 à l’étape Export.'}</p>
     </div>
   </section>
 </aside>

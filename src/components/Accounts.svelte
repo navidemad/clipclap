@@ -25,19 +25,20 @@ const color = $derived({ ok: 'text-success', bad: 'text-danger', checking: 'text
 const panelId = $props.id();
 let panel: HTMLElement;
 
-// Le détail s'ouvre au-dessus du pied de barre, aligné sur son bord gauche.
+const unknown = $derived(active.find((s) => conn[s] === 'unknown'));
+const label = $derived(unknown && active.some((s) => conn[s] === 'ok') ? siteName(unknown) + ' à vérifier' : summary.label);
 function place(button: HTMLButtonElement) {
   const box = button.getBoundingClientRect();
-  panel.style.left = `${box.left}px`;
-  panel.style.bottom = `${window.innerHeight - box.top + 6}px`;
+  panel.style.left = `${Math.min(box.left, window.innerWidth - 248)}px`;
+  panel.style.top = `${box.bottom + 6}px`;
 }
 </script>
 
 <section class="min-w-0 flex-1" aria-label="Comptes">
-  <Button variant="ghost" size="sm" align="start" fullWidth aria-label="Comptes · {summary.tone === 'unknown' ? 'Non vérifiés' : summary.label}" popovertarget={panelId} onclick={(e) => place(e.currentTarget)}>
-    <Icon size={16} class="shrink-0 {color} {summary.tone === 'checking' ? 'animate-spin' : ''}" aria-hidden="true" />{summary.label}
+  <Button variant="ghost" size="sm" align="start" fullWidth aria-label="Comptes · {label==='Comptes'?'Non vérifiés':label}" popovertarget={panelId} onclick={(e) => place(e.currentTarget)}>
+    <Icon size={16} class="shrink-0 {color} {summary.tone === 'checking' ? 'animate-spin' : ''}" aria-hidden="true" />{label}
   </Button>
-  <div bind:this={panel} id={panelId} popover="auto" class="floating-menu origin-bottom-left fixed inset-auto m-0 w-58 rounded-card border border-border-strong bg-raised px-3 py-2.5 text-fg shadow-lg">
+  <div bind:this={panel} id={panelId} popover="auto" class="floating-menu origin-top-left fixed inset-auto m-0 w-58 rounded-card border border-border-strong bg-raised px-3 py-2.5 text-fg shadow-lg">
     <div class="grid gap-2">
       <div class="flex items-center justify-between">
         <h2 class="text-xs font-medium uppercase tracking-wider text-fg-subtle">Comptes</h2>

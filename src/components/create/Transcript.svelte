@@ -1,5 +1,5 @@
 <script lang="ts">
-import { draft, LANGS, MODELS } from '@/lib/draft.svelte';
+import { draft, LANGS } from '@/lib/draft.svelte';
 import { reportIssue, toast } from '@/lib/feedback.svelte';
 import { enregistrer } from '@/lib/platform/fichiers';
 import { captionsFile, sourceLines } from '@/lib/traduction';
@@ -81,7 +81,7 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
   <textarea
     id="cTr"
     rows="3"
-    class="{field} resize-y"
+    class="{field} resize-y {draft.videoUrl ? 'h-[clamp(120px,calc(100vh-530px),68vh)]' : ''}"
     placeholder="Colle ici les dialogues de la vidéo." oninput={() => {onedit();draft.d.translation=undefined;draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
     disabled={dis} bind:value={draft.d.transcript}
     onchange={save}></textarea>
@@ -123,19 +123,13 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
   {#if !draft.videoUrl}
     {#if !D.transcript.trim()}<p class="text-xs text-fg-muted">Tu peux aussi ajouter un MP4 pour transcrire les dialogues sur ton ordinateur.</p>{/if}
   {:else if D.transcript.trim() && !asrOpen && !draft.asr}
-    <Button variant="ghost" class="justify-self-start" onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</Button>
+    <Button variant="ghost" class="justify-self-start" disabled={dis} title={dis?draft.status:undefined} onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</Button>
   {:else}
   <div class="flex flex-wrap items-end gap-3 text-sm">
     <label class="{label}"
       >Langue
       <select class={fieldInline} disabled={dis} bind:value={draft.d.lang} onchange={save}>
         {#each Object.entries(LANGS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-      </select>
-    </label>
-    <label class="{label}"
-      >Modèle
-      <select class={fieldInline} disabled={dis} bind:value={draft.model}>
-        {#each MODELS as m (m.id)}<option value={m.id}>{m.label}</option>{/each}
       </select>
     </label>
     <Button disabled={dis || !draft.videoUrl} title={draft.videoUrl ? '' : "Il faut d'abord la vidéo"} onclick={() => draft.transcribe()}
@@ -151,7 +145,7 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
     </div>
   {:else}
     <p class="text-xs text-fg-muted">
-      Le son reste sur ton ordinateur. Le premier téléchargement du modèle prend {modelSize}.
+      Le son reste sur ton ordinateur. Au premier usage, ClipClap télécharge automatiquement {modelSize}.
     </p>
   {/if}
   {/if}

@@ -1,3 +1,4 @@
+export const QWEN = 'Qwen3-ASR 1.7B';
 export const langues = {
   french: 'français',
   english: 'anglais',
@@ -20,6 +21,7 @@ declare global {
   interface Window {
     readonly voix?: {
       source(): Promise<Choix & { media: string }>;
+      passage(pcm: Float32Array): Promise<string>;
       progression(stage: string, mb?: number): Promise<void>;
       fin(resultat?: Texte, erreur?: string): Promise<void>;
     };

@@ -1,24 +1,42 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
-import { castFor, continuitySource } from './continuity';
-import { editScript } from './dialogueEdit';
+import { castFor, continuitySource, raccordPrompt } from './continuity';
+import { corrigerPrompt, proposerCorrection } from './correction';
+import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
+import { jobOrder } from './jobOrder';
 import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import { takeKey, takeSource } from './takes';
+
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
+import { acousticTiming } from './audioCues';
 import { type FilmFiles, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import { copyFailure } from './delivery';
+import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage } from './montage';
-import { buildSrt, cap, norm, type Package, parsePackage, previewPackage, repliques, thumbnailFields } from './parse';
+import {
+  buildSrt,
+  cap,
+  direction,
+  norm,
+  type Package,
+  parsePackage,
+  previewPackage,
+  repliques,
+  splitCues,
+  subtitleCues,
+  subtitleLines,
+  thumbnailFields,
+} from './parse';
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
 import { accountError, projectStatus, refLabel } from './refs';
@@ -66,6 +84,7 @@ export interface JobState {
 interface PkgState {
   copyMissing?: boolean;
   mix?: Mix;
+  musicTitle?: string;
   takes?: string[];
   thumbnail?: Thumbnail;
   stale?: Record<string, boolean>;
@@ -98,6 +117,7 @@ class Production {
   state = $state<PkgState>({ jobs: {} });
   jobs = $state<Job[]>([]);
   /** Fichier présent par clé de sortie (job.out) */
+  recu = $state<string>();
   ready = $state<Record<string, boolean>>({});
   /** Adresse d'aperçu par clé de sortie */
   urls = $state<Record<string, string>>({});
@@ -415,10 +435,12 @@ class Production {
     return { files, names };
   }
   messageFor(j: Job, names: string[]) {
+    const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n, j.kind === 'video') : '';
     if (j.lane === 'gpt') {
+      const image = [j.prompt, raccord].filter(Boolean).join('\n\n');
       return names.length
-        ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${j.prompt}`
-        : j.prompt;
+        ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${image}`
+        : image;
     }
     let m = String(settings.botTemplate || '')
       .replace(/\{duree\}/g, String(j.duration))
@@ -428,9 +450,19 @@ class Production {
         .slice(1)
         .map((n, i) => `${i + 2}) ${n}`)
         .join(' ; ')}.\n\n${m}`;
-    const cast = this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
-    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => j.prompt) : `${m}\n\n${j.prompt}`;
-    return [prompts.imagine, cast && `Personnages et voix du film\n${cast}`, scene].filter(Boolean).join('\n\n');
+    const { mode, silent, prompt } = direction(j.prompt);
+    const modules = new Set([mode, silent ? 'muet' : 'voix']);
+    const instructions = prompts.imagine
+      .split(/\r?\n/)
+      .flatMap((line) => {
+        const prefix = line.match(/^\[(\w+)\] /);
+        if (!prefix) return [line];
+        return modules.has(prefix[1]) ? [line.slice(prefix[0].length)] : [];
+      })
+      .join('\n');
+    const cast = !silent && this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
+    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => prompt) : `${m}\n\n${prompt}`;
+    return [instructions, cast && `Personnages et voix du film\n${cast}`, scene, raccord].filter(Boolean).join('\n\n');
   }
   service(j: Job) {
     return siteName(j.lane);
@@ -451,6 +483,46 @@ class Production {
         log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
       }
     }
+  }
+  private priseDisponible(j: Job) {
+    return j.group === 'scene' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);
+  }
+  async conseiller(j: Job, defaut: string, precision: string, signal: AbortSignal) {
+    const url = this.urls[j.out];
+    if (!this.priseDisponible(j) || !url) throw new Error('Retrouve cette prise avant de la corriger.');
+    const { files, names } = await this.filesFor(j);
+    const prises: string[] = [];
+    if (j.kind === 'video') {
+      for (const fraction of [0.1, 0.5, 0.9]) {
+        signal.throwIfAborted();
+        const frame = await continuityFrame(url, fraction);
+        if (frame) prises.push(frame);
+      }
+    } else {
+      const image = await this.media(j.out);
+      if (image) prises.push(await toData(image));
+    }
+    signal.throwIfAborted();
+    if (!prises.length || !this.priseDisponible(j) || url !== this.urls[j.out])
+      throw new Error('Impossible de relire la prise. Rouvre la scène.');
+    return proposerCorrection(this.messageFor(j, names), defaut, precision, names, [...files.map((f) => f.data), ...prises], signal);
+  }
+  async appliquerCorrection(j: Job, before: string, url: string, ajout: string) {
+    return this.exclusive(async () => {
+      if (!this.pkg || !j.n || !this.priseDisponible(j)) return false;
+      const after = corrigerPrompt(before, ajout);
+      const scene = this.pkg.scenes.find((s) => s.n === j.n);
+      const stored = await get<StoredPkg>('pkgs', this.pkg.id);
+      if (!after || !scene || !stored || !this.priseDisponible(j) || j.prompt !== before || this.urls[j.out] !== url) return false;
+      const champ = j.kind === 'video' ? 'vid' : 'img';
+      const updated = remplacerPrompt(stored.html, j.n, champ, before, after);
+      if (!updated) return false;
+      await put('pkgs', stored.id, { ...stored, html: updated.html });
+      scene[champ] = after;
+      j.prompt = after;
+      toast('Consigne corrigée. La prise actuelle reste en place.');
+      return true;
+    });
   }
   dialogueLock(n: number) {
     const job = this.producer('video:' + n);
@@ -589,6 +661,7 @@ class Production {
     }
     this.ready[j.out] = true;
     this.urls[j.out] = URL.createObjectURL(blob);
+    if (window.atelier) this.recu = j.id;
     // Les références restent dans le studio. Seules les vidéos rejoignent automatiquement le montage.
     if (j.kind === 'image') return;
     try {
@@ -770,24 +843,9 @@ class Production {
     return state.st === 'err' && state.pendingResult;
   }
   async lane(list: Job[]) {
-    const pending = new Map<string, Job>();
-    for (const j of list) if (!this.ready[j.out]) pending.set(j.out, j);
-    const consumers = new Map<string, Job[]>();
-    const missing = new Map<Job, number>();
-    const queue: Job[] = [];
-    for (const j of pending.values()) {
-      const deps = j.refs.filter((r) => pending.has(r));
-      missing.set(j, deps.length);
-      if (!deps.length) queue.push(j);
-      for (const r of deps) {
-        const children = consumers.get(r) ?? [];
-        children.push(j);
-        consumers.set(r, children);
-      }
-    }
+    const { queue, pending } = jobOrder(list, this.ready);
     for (const j of queue) {
       if (this.stopFlag || this.pausing) return;
-      pending.delete(j.out);
       const r = await this.readyState(j);
       if (this.stopFlag || this.pausing) return;
       if (r.ok) {
@@ -795,11 +853,6 @@ class Production {
         // Un refus de compte ou une génération incertaine concerne toute la file vidéo.
         if (this.awaitingResult(j) || (j.kind === 'video' && !success)) return;
       } else this.state.jobs[j.id] = { st: 'blocked', err: r.blocked };
-      for (const child of consumers.get(j.out) ?? []) {
-        const left = (missing.get(child) ?? 1) - 1;
-        missing.set(child, left);
-        if (!left) queue.push(child);
-      }
     }
     for (const j of pending.values()) {
       this.state.jobs[j.id] = {
@@ -898,6 +951,7 @@ class Production {
       const cle = s.projet;
       if (s.etat === 'termine') {
         delete this.travaux[cle];
+        delete this.lots[cle];
         const titre = projects.list.find((p) => p.key === 'pkg:' + cle)?.title;
         const message = s.message || 'Production terminée.';
         log(message, s.erreur, cle);
@@ -905,7 +959,17 @@ class Production {
         this.aRelire.add(cle);
         this.relire();
       } else {
+        const recu = s.progres?.recu;
+        const nouveau = recu && recu !== this.travaux[cle]?.progres?.recu;
         this.travaux[cle] = s;
+        // L’atelier signale la transaction terminée. Les simples changements de phase
+        // ne doivent ni recharger les vignettes ni doubler les lignes du journal.
+        if (nouveau) {
+          const job = cle === this.pkg?.id && this.jobs.find((j) => j.id === recu);
+          if (job) log(job.label + ' · Fichier reçu', false, cle);
+          this.aRelire.add(cle);
+          this.relire();
+        }
         if (cle === this.pkg?.id) this.synchroniser();
       }
     };
@@ -925,13 +989,21 @@ class Production {
       retirer();
     };
   }
+  private lots = $state<Record<string, { ids: string[]; since: number }>>({});
+  get lot() {
+    return this.running && this.pkg ? this.lots[this.pkg.id] : undefined;
+  }
   private async confier(action: ActionProduction) {
     const t = window.studio?.travaux,
       projet = this.pkg?.id;
     if (!t || !projet) return;
     await flushSettings();
     await attendreEcritures();
-    await t.lancer({ projet, revision: await t.revision(projet), action });
+    const revision = await t.revision(projet);
+    const ids =
+      'etape' in action ? jobOrder(this.jobs.filter(this.steps[action.etape].f), this.ready).queue.map((j) => j.id) : [action.tache];
+    await t.lancer({ projet, revision, action });
+    this.lots[projet] = { ids, since: Date.now() };
     this.logFilm('Production confiée au Studio.');
   }
   occupied = false;
@@ -1100,6 +1172,8 @@ class Production {
       return `${signal.aborted ? 'Écoute arrêtée. ' : ''}Scènes calées · ${saved}.${review.length ? ' À écouter ou ajuster dans Sous-titres · scènes ' + review.join(', ') : ''}`;
     });
   }
+  readonly dialogues = new Dialogues();
+  manualTiming = $state(0);
   async setTiming(n: number, choice: Timing[] | undefined | Listen) {
     return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
   }
@@ -1111,17 +1185,31 @@ class Production {
     let timing: Timing[] | undefined;
     let approximate = false;
     if (choice && !Array.isArray(choice)) {
-      const blob = await this.media(key);
-      if (!blob) return;
-      const result = await recognize(blob, choice.progress, { signal: choice.signal, timestamps: true });
+      const cached = this.dialogues.results[this.urls[key]];
+      const review = cached?.expected === lines.join(' ') ? cached : undefined;
+      let result = review?.speech;
+      if (!result) {
+        const blob = await this.media(key);
+        if (!blob) return;
+        result = await recognize(blob, choice.progress, { signal: choice.signal, timestamps: true });
+      }
       choice.signal.throwIfAborted();
-      const match = alignSpeech(lines, result, scene.dur);
+      const phrases = splitCues(subtitleCues([{ ...scene, timing: undefined }])).map((c) => c.text);
+      const spoken = alignSpeech(phrases, result, scene.dur);
+      const pauses = acousticTiming(phrases, result, scene.dur, !!review?.accepted);
+      const match =
+        spoken && !spoken.approximate && (phrases.length > 1 || !pauses)
+          ? spoken
+          : (pauses ?? alignSpeech(lines, result, scene.dur) ?? spoken);
       if (!match)
-        return { message: 'La voix et les répliques ne correspondent pas assez. Les temps sont conservés. Ajuste-les ci-dessous.' };
+        return {
+          message:
+            'Repères de voix insuffisants. Même si les mots correspondent, il faut des pauses nettes. Temps conservés, ajuste-les ci-dessous.',
+        };
       timing = match.times;
       approximate = match.approximate;
     } else timing = choice;
-    if (timing && !fits(timing, lines.length, scene.dur))
+    if (timing && !fits(timing, subtitleLines(scene.vid, timing.length).length, scene.dur))
       return { message: 'Vérifie l’ordre des temps. Laisse au moins un dixième de seconde par réplique, sans chevauchement.' };
     const next = $state.snapshot(this.state);
     next.timings ??= {};
@@ -1132,7 +1220,7 @@ class Production {
     delete next.script;
     await put('state', this.pkg.id, next);
     this.state = next;
-
+    this.manualTiming++;
     return {
       saved: true,
       approximate,
@@ -1161,12 +1249,14 @@ class Production {
       }
       const next = $state.snapshot(this.state);
       next.mix = mix;
+      if (!mix.music) delete next.musicTitle;
+      else if (file instanceof File) next.musicTitle = file.name;
       delete next.exported;
       delete next.exportFolder;
       delete next.script;
       await commit([...writes, ['state', this.pkg.id, next]], 'save', mix.music ? [] : [this.full('music')]);
       this.state = next;
-      toast('Réglages enregistrés. Prépare le montage pour les appliquer.');
+      toast('Réglages enregistrés. Ils seront appliqués au prochain MP4.');
       return true;
     });
   }
@@ -1295,7 +1385,22 @@ class Production {
           if (!file) throw new Error('Prise manquante. Vérifie l’historique du film.');
           files.set(key, file);
         }
-        const name = `film-${Date.now()}.studio`;
+        const now = new Date();
+        const date =
+          new Intl.DateTimeFormat('sv-SE', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+          })
+            .format(now)
+            .replaceAll(':', '-') +
+          ' - ' +
+          crypto.randomUUID().slice(0, 8);
+        const name = 'Film - ' + safe(this.pkg.title).slice(0, 40) + ' - ' + date + '.studio';
         await this.writeOut(name, packFilm({ html: stored.html, files }), target);
         toast(`Sauvegarde créée dans le dossier du film · ${name}`);
       } finally {
@@ -1325,7 +1430,7 @@ class Production {
       if (!source && duration && state.clipSeconds) state.clipSeconds[key] = duration;
       const timing = files.timings?.[key];
       const scene = pkg.scenes.find((s) => s.n === job.n);
-      if (duration && scene && timing && fits(timing, repliques(scene.vid).length, duration)) {
+      if (duration && scene && timing && fits(timing, subtitleLines(scene.vid, timing.length).length, duration)) {
         state.timings ??= {};
         state.timings[key] = timing;
       }
@@ -1597,15 +1702,21 @@ export async function loadProjects() {
   const states = new Set(await keys('state'));
   for (const k of states) {
     if (!k.startsWith('draft:') || k.endsWith(':video')) continue;
-    const d = await get<{ id?: string; url?: string; desc?: string; author?: string; at?: number; ctype?: string; phase?: string }>(
-      'state',
-      k,
-    );
+    const d = await get<{
+      id?: string;
+      idea?: string;
+      url?: string;
+      desc?: string;
+      author?: string;
+      at?: number;
+      ctype?: string;
+      phase?: string;
+    }>('state', k);
     if (d?.id)
       items.push({
         key: k,
-        title: cleanTitle(d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
-        origin: d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
+        title: cleanTitle(d.idea || d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
+        origin: d.idea != null ? 'Idée originale, en création' : d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
         status: draftStatus(d.phase),
         at: d.at || 0,
       });
