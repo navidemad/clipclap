@@ -74,3 +74,7 @@ Les outils IA (`scripts/acp/`) conservent leur installation et leur verrou indé
   par système. Ces essais ne publient jamais. Distinguer compilation et exécution réelle.
 - Conserver une application utilisable à chaque étape. Si une décision change, consigner le motif et la preuve
   dans l’ADR concerné. Ne jamais présenter comme validé un scénario ignoré, simulé à une autre couche ou non exécuté.
+
+## Proposition indépendante
+
+[Décisions pour le Radar TikTok et la création de séries](radar/README.md) — étude en amont du développement.
