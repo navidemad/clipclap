@@ -12,6 +12,7 @@ import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
 import CompareImages from './CompareImages.svelte';
+import Correction from './Correction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
 import { field } from './ui';
@@ -143,4 +144,10 @@ const copy = async () => {
     <textarea id="prompt-{job.id}" bind:this={promptBox} readonly rows="4" class="{field} text-sm" value={job.prompt}></textarea>
     <Button variant="ghost" size="sm" onclick={() => (manualCopy = false)}>Masquer le texte</Button>
   </div>
+{/if}
+
+{#if ready && job.group==='scene' && job.prompt && !busy && !awaitingResult && !late}
+  {#key job}
+    <Correction {job} />
+  {/key}
 {/if}

@@ -1,7 +1,8 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { castFor, continuitySource, raccordPrompt } from './continuity';
-import { editScript } from './dialogueEdit';
+import { corrigerPrompt, proposerCorrection } from './correction';
+import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { jobOrder } from './jobOrder';
 import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
@@ -482,6 +483,46 @@ class Production {
         log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
       }
     }
+  }
+  private priseDisponible(j: Job) {
+    return j.group === 'scene' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);
+  }
+  async conseiller(j: Job, defaut: string, precision: string, signal: AbortSignal) {
+    const url = this.urls[j.out];
+    if (!this.priseDisponible(j) || !url) throw new Error('Retrouve cette prise avant de la corriger.');
+    const { files, names } = await this.filesFor(j);
+    const prises: string[] = [];
+    if (j.kind === 'video') {
+      for (const fraction of [0.1, 0.5, 0.9]) {
+        signal.throwIfAborted();
+        const frame = await continuityFrame(url, fraction);
+        if (frame) prises.push(frame);
+      }
+    } else {
+      const image = await this.media(j.out);
+      if (image) prises.push(await toData(image));
+    }
+    signal.throwIfAborted();
+    if (!prises.length || !this.priseDisponible(j) || url !== this.urls[j.out])
+      throw new Error('Impossible de relire la prise. Rouvre la scène.');
+    return proposerCorrection(this.messageFor(j, names), defaut, precision, names, [...files.map((f) => f.data), ...prises], signal);
+  }
+  async appliquerCorrection(j: Job, before: string, url: string, ajout: string) {
+    return this.exclusive(async () => {
+      if (!this.pkg || !j.n || !this.priseDisponible(j)) return false;
+      const after = corrigerPrompt(before, ajout);
+      const scene = this.pkg.scenes.find((s) => s.n === j.n);
+      const stored = await get<StoredPkg>('pkgs', this.pkg.id);
+      if (!after || !scene || !stored || !this.priseDisponible(j) || j.prompt !== before || this.urls[j.out] !== url) return false;
+      const champ = j.kind === 'video' ? 'vid' : 'img';
+      const updated = remplacerPrompt(stored.html, j.n, champ, before, after);
+      if (!updated) return false;
+      await put('pkgs', stored.id, { ...stored, html: updated.html });
+      scene[champ] = after;
+      j.prompt = after;
+      toast('Consigne corrigée. La prise actuelle reste en place.');
+      return true;
+    });
   }
   dialogueLock(n: number) {
     const job = this.producer('video:' + n);
