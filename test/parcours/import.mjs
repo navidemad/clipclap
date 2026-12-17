@@ -2507,3 +2507,21 @@ test('la direction artistique du brouillon retrouve le bon univers et la voix ap
   await ouvrir.click();
   assert.equal(await dialog.getByLabel('Nom ou rôle').inputValue(), 'Le juge');
 });
+
+test('une cible personnalisée annonce l’arrondi et remplace les formats prédéfinis', async (page) => {
+  await page.getByRole('button', { name: 'Partir d’une idée' }).click();
+  const idea = page.getByLabel('Ton idée de film');
+  await idea.fill('Un duel sous la pluie');
+  await idea.blur();
+  const court = page.getByRole('button', { name: /Version courte/ });
+  await court.click();
+  await page.getByRole('button', { name: 'Durée personnalisée' }).click();
+  const dialogue = page.getByRole('dialog', { name: 'Durée personnalisée' });
+  await dialogue.getByLabel('Durée du film en secondes').fill('23');
+  await dialogue.getByText(/la durée la plus proche est de 22 s/).waitFor();
+  await dialogue.getByRole('button', { name: 'Appliquer 22 s' }).click();
+  assert.equal(await court.getAttribute('aria-pressed'), 'false');
+  await page.getByRole('button', { name: 'Durée personnalisée · 22 s' }).waitFor();
+  await court.click();
+  await page.getByRole('button', { name: 'Durée personnalisée', exact: true }).waitFor();
+});

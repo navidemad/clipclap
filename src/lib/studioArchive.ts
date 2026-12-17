@@ -1,4 +1,5 @@
 import type { StudioRow } from './db';
+import { decoupage } from './decoupage';
 import { checkedMix } from './mix';
 import { regieValide } from './regie';
 import { bibleValide } from './serie';
@@ -107,6 +108,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
             new Set(value.pistesRadar.actions).size !== value.pistesRadar.actions.length ||
             value.pistesRadar.actions.some((x: unknown) => typeof x !== 'string' || x.length > 240) ||
             (value.pistesRadar.musique !== undefined && typeof value.pistesRadar.musique !== 'string'))) ||
+        (value.cible !== undefined && decoupage(value.cible)?.total !== value.cible) ||
         (value.visuels !== undefined && !visuelsValides(value.visuels)) ||
         (value.regie !== undefined && !regieValide(value.regie)) ||
         (value.bible !== undefined && !bibleValide(value.bible)) ||

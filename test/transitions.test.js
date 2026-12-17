@@ -814,3 +814,17 @@ test('une suite garde la planche validée et le dernier photogramme même après
   expect((await p.filesFor({ ...p.producer('scene:2'), refs: [] })).files).toEqual([]);
   capture.mockRestore();
 });
+
+test('une cible personnalisée prime sur la source et une erreur de durée reste récupérable sans repayer', async () => {
+  draft.d.idea = 'Le billet';
+  draft.d.cible = 60;
+  await draft.startAdaptation();
+  expect(acp.mock.calls[0][1].text).toContain('DURÉE CIBLE : 60 s');
+  acp.mockResolvedValueOnce({ data: film, cut: false });
+  expect(await draft.generate()).toBe(false);
+  expect(draft.d.phase).toBe('import');
+  expect(draft.d.pkgHtml).toContain('La Robe Volée');
+  expect(await draft.generate()).toBe(true);
+  expect(acp).toHaveBeenCalledTimes(2);
+  expect(acp.mock.calls[1][1].text.split('Message actuel').at(-1)).toContain('DURÉE CIBLE : 60 s');
+});
