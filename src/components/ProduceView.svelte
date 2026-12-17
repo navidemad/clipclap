@@ -20,6 +20,7 @@ import Deliverables from './produce/Deliverables.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import ProblemList from './produce/ProblemList.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
+import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import QualityReview from './QualityReview.svelte';
@@ -137,15 +138,14 @@ function show(j: Job) {
   });
 }
 </script>
-
 {#if P}
   {#if historyJob}<TakeHistory job={historyJob} onclose={()=>historyJob=undefined}/>{/if}
   {#snippet status()}
     <ProduceStatus gallery={selected===stepOf('Validation')&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
+      {#if !d3}<Raccords scenes={timeline}/>{/if}
       <ProblemList {problems} late={production.running ? undefined : late} onshow={show} />
     </ProduceStatus>
     {#key P?.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
-
   {/snippet}
   {#snippet finish()}
     <section class="col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
