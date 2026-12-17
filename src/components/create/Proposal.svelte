@@ -1,5 +1,4 @@
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
@@ -12,8 +11,14 @@ import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import WritingProgress from '../WritingProgress.svelte';
 
-// La proposition de l'IA, les demandes de modification, puis la validation qui ouvre la production.
-let { writer, writingStatus, ondone }: { writer: string; writingStatus: string; ondone: () => void } = $props();
+// La proposition de l'IA et les demandes de modification. La validation est dans l’en-tête d’étape :
+// elle lit l’accroche et la fin choisies, qu’une modification envoyée ou « Fermer sans modifier » efface.
+let {
+  writer,
+  writingStatus,
+  accroche = $bindable(''),
+  fin = $bindable(''),
+}: { writer: string; writingStatus: string; accroche?: string; fin?: string } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const author = $derived(writerName(draft.lastWriter));
@@ -21,15 +26,10 @@ const mixed = $derived(D.turns.some((t) => t.who !== 'me' && writerName(t.who) !
 const summary = $derived(D.phase === 'concepts' ? [] : proposalSummary(D.turns.at(-1)?.text ?? ''));
 let ask = $state('');
 let options = $state<Variantes>();
-let accroche = $state('');
-let fin = $state('');
 const choisi = $derived(!!(accroche || fin));
 function fermer() {
   options = undefined;
   accroche = fin = '';
-}
-async function generate() {
-  if (await draft.generate()) ondone();
 }
 async function concept(n?: number) {
   if (n) await draft.chooseConcept(n);
@@ -148,10 +148,6 @@ async function sendAsk() {
             {/if}
           </p>
         {/if}
-        <Button id="writeFilm" variant="primary" disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
-          {D.phase === 'import' ? 'Reprendre l’import du scénario' : D.idea != null ? 'Valider l’histoire et écrire le scénario' : 'Valider l’adaptation et écrire le scénario'}
-          <ArrowRight size={18} aria-hidden="true" />
-        </Button>
       </div>
     {/if}
   </footer>

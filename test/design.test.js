@@ -412,11 +412,12 @@ describe('Produire : une section regroupe, une carte se manipule (DESIGN.md, sec
     'produce/SheetList.svelte': 'aria-labelledby="tChars"',
   };
   test.each(Object.entries(sections))('%s : la section n’est pas une carte et son titre porte le trait', (name, needle) => {
+    // L’en-tête d’étape (StepHead) porte lui-même le trait sous son titre.
     const src = read(`src/components/${name}`);
     const open = src.slice(src.indexOf(`<section ${needle}`), src.indexOf('>', src.indexOf(`<section ${needle}`)) + 1);
     expect(open, needle).not.toBe('');
     expect(open).not.toMatch(/\{card\}|rounded-card|bg-card/);
-    expect(src.slice(src.indexOf(`<section ${needle}`))).toMatch(/sectionHead/);
+    expect(src.slice(src.indexOf(`<section ${needle}`))).toMatch(/sectionHead|<StepHead/);
   });
   test('Finitions est une section, pas une carte', () => {
     const view = read('src/components/ProduceView.svelte');

@@ -1,12 +1,10 @@
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
-import Copy from '@lucide/svelte/icons/copy';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
 import AccountGuide from '../AccountGuide.svelte';
 import Adaptation from '../Adaptation.svelte';
 import { segment, segmentGroup } from '../ui';
-import Button from '../ui/Button.svelte';
+import AskButtons from './AskButtons.svelte';
 
 // Les choix d'adaptation et la demande à l'IA : l'action principale de Créer tant qu'il n'y a pas de proposition.
 let {
@@ -15,8 +13,11 @@ let {
   writingStatus,
   besideVideo = false,
   choosing,
+  head = false,
   onnavigate,
 }: {
+  /** La demande est portée par l’en-tête d’étape */
+  head?: boolean;
   choosing?: boolean;
   onnavigate?: (index: number, target?: string) => void;
   besideVideo?: boolean /** Une proposition existe déjà */;
@@ -28,18 +29,6 @@ const D = $derived(draft.d);
 const original = $derived(D.idea != null);
 const dis = $derived(draft.busy);
 const canAsk = $derived(draft.canAsk());
-let copied = $state(false);
-let copying = $state(false);
-async function copyMessage() {
-  copying = true;
-  copied = await draft.copyBrief();
-  copying = false;
-}
-$effect(() => {
-  if (!copied) return;
-  const timer = setTimeout(() => (copied = false), 2000);
-  return () => clearTimeout(timer);
-});
 const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
 </script>
 
@@ -65,26 +54,11 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
     {#if chat}
       <p class="text-xs text-fg-muted">Pour appliquer ces choix à une nouvelle proposition, clique sur « Recommencer avec {writer} ».</p>
     {/if}
-    <div class="grid grid-cols-1 gap-2">
+    <!-- Quand l’en-tête d’étape porte la demande, la carte ne la répète pas. -->
+    {#if !head}
       {#if canAsk && !dis && !chat}<AccountGuide writing site="gpt" target="askAdaptation" />{/if}
-      {#if draft.busy && writingStatus && !chat}
-        <Button onclick={() => draft.abort()}>Arrêter</Button>
-      {:else if chat}
-        <!-- La proposition existe : repartir de zéro n'est plus l'action principale -->
-        <Button disabled={dis || !canAsk} title={dis ? draft.status : !canAsk ? 'Ajoute une transcription ou des images' : undefined} onclick={() => draft.startAdaptation()}>Recommencer avec {writer}</Button>
-      {:else}
-        {#if besideVideo && !choosing}
-          <Button variant="primary" fullWidth onclick={()=>onnavigate?.(1)}>Choisir mes personnages</Button>
-        {/if}
-        <Button id="askAdaptation" variant={besideVideo && !choosing ? 'secondary':'primary'} fullWidth disabled={dis || !canAsk} title={dis ? draft.status : undefined} onclick={() => draft.startAdaptation()}>
-          <span>{D.reinvent ? 'Demander trois concepts' : original ? 'Demander une histoire' : 'Demander l’adaptation'}<span class="sr-only">{` à ${writer}`}</span>{besideVideo && !choosing ? ' avec ce style' : ''}</span>
-        </Button>
-      {/if}
-      <Button variant="ghost" size="sm" aria-live="polite" disabled={copying || (original && !canAsk)} title={copying ? 'Copie en cours' : undefined} onclick={copyMessage}>
-        {#if copied}<Check size={16} class="text-success" aria-hidden="true" />Copié
-        {:else}<Copy size={16} aria-hidden="true" />Copier le message pour {writer}{/if}
-      </Button>
-    </div>
+      <AskButtons {chat} {writer} {writingStatus} withStyle={besideVideo && !choosing} />
+    {/if}
     {#if !canAsk && !dis}
       <p class="text-xs text-fg-muted">{original ? 'Décris ton idée pour commencer.' : D.frames.length ? 'Coche les images à envoyer ou ajoute la transcription.' : 'Ajoute la vidéo ou sa transcription pour demander une adaptation.'}</p>
     {/if}

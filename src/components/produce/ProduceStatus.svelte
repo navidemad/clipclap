@@ -11,7 +11,7 @@ import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
 import QualityReview from '../QualityReview.svelte';
-import { sectionHead } from '../ui';
+import StepHead from '../StepHead.svelte';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -19,6 +19,7 @@ import Lot from './Lot.svelte';
 
 let {
   children,
+  head,
   gallery = false,
   onmontage,
   rendu,
@@ -32,6 +33,7 @@ let {
   onselect,
 }: {
   children: Snippet;
+  head: { path: string; title: string };
   gallery?: boolean;
   onmontage?: () => void;
   rendu?: EtatMontage;
@@ -55,7 +57,7 @@ const heading = $derived(
       ? 'Suivi du montage'
       : production.running
         ? 'Suivi de la production'
-        : 'Prochaine étape',
+        : head.title,
 );
 const J = $derived(production.jobs);
 const montage = window.studio?.montage;
@@ -108,7 +110,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 
 {#if P}
 <section aria-label="Avancement" class="grid gap-2">
-  <h2 class="{sectionHead} text-lg font-semibold">{heading}</h2>
+  <StepHead path={head.path} title={heading}>{#if !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
   <p role="status" aria-live="polite" class={problems.length || (production.running && !active.length) ? 'text-sm font-semibold' : 'sr-only'}>
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
@@ -117,7 +119,6 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {:else}{verdict(production.running, [], problems.length)}{/if}
     {/if}
   </p>
-
   <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
       <Notice tone="info" title="Montage · {rendu.progression} %" class="grow"><p>{rendu.etape}</p></Notice>
@@ -201,7 +202,6 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if next.n && !needsApproval && !problems.length}
         <div class="w-full"><AccountGuide site={next.n===3?'grok':'gpt'} target="nextStep" /></div>
       {/if}
-      <Button id="nextStep" variant="primary" aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>confirmBatch?approval?.open():next.run()}>{next.label}</Button>
       {#if batch.length}
         <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · Durée variable selon le service.
           {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
@@ -238,6 +238,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {/if}
     {/if}
   </div>
+  {#snippet primary()}<Button id="nextStep" variant="primary" aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>confirmBatch?approval?.open():next.run()}>{next.label}</Button>{/snippet}
   {@render children()}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}

@@ -1,14 +1,20 @@
 <script lang="ts">
+import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
+import { createHead, stepPath } from '@/lib/filmSteps';
+import AccountGuide from './AccountGuide.svelte';
 import AdaptChoices from './create/AdaptChoices.svelte';
+import AskButtons from './create/AskButtons.svelte';
 import Proposal from './create/Proposal.svelte';
 import SourceAcquire from './create/SourceAcquire.svelte';
 import SourcePanel from './create/SourcePanel.svelte';
 import Transcript from './create/Transcript.svelte';
+import StepHead from './StepHead.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import { card, field } from './ui';
+import Button from './ui/Button.svelte';
 import EditSection from './ui/EditSection.svelte';
 import Notice from './ui/Notice.svelte';
 import WritingProgress from './WritingProgress.svelte';
@@ -86,6 +92,28 @@ const transcriptSource = $derived(D.tsource || (D.transcript ? 'Collée à la ma
 // L'avancement s'affiche à côté de l'action qui l'a lancé
 const writingStatus = $derived(draft.asr ? '' : draft.status);
 const portuguese = $derived(/\b(?:por|pt)(?:-|\b)/i.test(transcriptSource));
+// L’en-tête d’étape porte la seule action principale : choisir les personnages, demander, puis valider.
+// Sans vidéo, la demande reste au bout du formulaire : au clavier, elle suit la transcription et les réglages.
+const asking = $derived(!chat && !draft.live && choosing);
+const validating = $derived(chat && !draft.live?.package && D.phase !== 'concepts');
+// Une accroche ou une fin choisie dans la proposition doit partir en modification avant la validation.
+let accroche = $state('');
+let fin = $state('');
+const choisi = $derived(!!(accroche || fin));
+const head = $derived(
+  createHead(selected, {
+    video: besideVideo,
+    chat,
+    writing: !!draft.live,
+    concepts: D.phase === 'concepts',
+    resume: D.phase === 'import',
+    idea: original,
+    writer,
+  }),
+);
+async function generate() {
+  if (await draft.generate()) ondone();
+}
 const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80 Mo';
 </script>
 
@@ -94,7 +122,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
 {/snippet}
 
 {#snippet adapt()}
-  <AdaptChoices {chat} {writer} {writingStatus} />
+  <AdaptChoices {chat} {writer} {writingStatus} head={asking} />
 {/snippet}
 
 {#if first}
@@ -122,6 +150,19 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   {#if !dis}<div class="mt-1"><ThumbnailEditor /></div>{/if}
 {:else}
 <div class="grid gap-3">
+  <StepHead path={stepPath(selected)} title={head.title} sub={head.sub}>
+    {#if asking}
+      <AskButtons head {writer} {writingStatus} />
+    {:else if besideVideo}
+      <Button variant="primary" onclick={() => goToStep(1)}>Choisir mes personnages</Button>
+    {:else if validating}
+      <Button id="writeFilm" variant="primary" disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
+        {D.phase === 'import' ? 'Reprendre l’import du scénario' : original ? 'Valider l’histoire et écrire le scénario' : 'Valider l’adaptation et écrire le scénario'}
+        <ArrowRight size={18} aria-hidden="true" />
+      </Button>
+    {/if}
+    {#snippet extra()}{#if asking && draft.canAsk() && !dis}<AccountGuide writing site="gpt" target="askAdaptation" />{/if}{/snippet}
+  </StepHead>
   <div class="grid items-start gap-3 {choosing ? 'grid-cols-[minmax(350px,27%)_minmax(0,1fr)]' : besideVideo ? 'grid-cols-[clamp(320px,23vw,440px)_minmax(0,1fr)_minmax(390px,33%)]' : 'grid-cols-[clamp(320px,25vw,480px)_minmax(0,1fr)]'}">
     {#if original}
       <section class="{card} grid gap-3">
@@ -145,7 +186,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
         <section class="{card} grid gap-2"><h2 class="font-semibold">{original ? 'Écriture de ton histoire' : 'Création de ton adaptation'}</h2><WritingProgress live={draft.live} label={draft.status} onstop={()=>draft.abort()}/></section>
       {:else if chat}
         <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
-        <Proposal {writer} {writingStatus} {ondone} />
+        <Proposal {writer} {writingStatus} bind:accroche bind:fin />
         {#if !original}<EditSection title="Transcription" summary={D.transcript || 'Pas de transcription'}>{@render said()}</EditSection>{/if}
       {:else if original}
         <section class="{card} grid gap-3">{@render adapt()}{#if writingStatus}<Notice tone="info" title={writingStatus} />{/if}</section>
@@ -161,7 +202,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       {/if}
     </div>
     {#if besideVideo}
-      <AdaptChoices {chat} {writer} {writingStatus} besideVideo {choosing} onnavigate={goToStep} />
+      <AdaptChoices {chat} {writer} {writingStatus} besideVideo {choosing} head={asking} onnavigate={goToStep} />
     {/if}
   </div>
   {#if chat && !draft.live?.package}
