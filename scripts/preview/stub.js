@@ -1,4 +1,13 @@
 // Un relevé de démonstration, recalculé à chaque lecture pour rester récent.
+const LEGENDES = [
+  'La guerra de las frutas — final #frutas #drama',
+  'La pêche découvre le secret de l’abricot (partie 2)',
+  'Strawberry gets revenge at the wedding 🍓',
+  'La guerra de las frutas — parte 4',
+  'El limón que vendió a su familia',
+  'The banana who lied to everyone',
+  'Le kiwi et la mangue : le mariage secret',
+];
 function radarDemo() {
   const date = new Date(Math.floor(Date.now() / 60000) * 60000 - 40 * 60000);
   const il = (h) => new Date(date.getTime() - h * 3600000).toISOString();
@@ -56,6 +65,7 @@ function radarDemo() {
     likes,
     partages,
     ...(avant !== null && age > 4 && { avant, depuis: il(4) }),
+    ...(i < LEGENDES.length && { legende: LEGENDES[i], duree: 40 + ((i * 37) % 140), commentaires: Math.round(likes / 25) }),
   }));
   return { date: date.toISOString(), profiles, rows };
 }
@@ -77,7 +87,7 @@ function historiqueDemo(ids) {
       v = Math.max(0, Math.round(v - gain * f ** (k - 1)));
       points.unshift([fin - k * 4 * 3600000, v]);
     }
-    series[x.video] = points;
+    series[x.video] = points.filter(([t]) => t >= Date.parse(x.publication));
   }
   return series;
 }

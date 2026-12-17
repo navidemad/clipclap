@@ -197,6 +197,8 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 - Le Radar est un écran du bandeau, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, puis les onglets Vidéos, Suivies et Chaînes,
   qui partagent la recherche et la langue. « Suivre » garde une vidéo dans l’onglet Suivies, quelle que soit sa date. « À adapter maintenant » propose trois cartes, une par chaîne, chacune avec ses raisons et « Adapter cette vidéo ».
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
+  Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
+  et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.
 - Le bandeau fixe regroupe la marque, le sélecteur « Projets », le nom du film, le bouton « + », le Radar, les étapes, Activité, les comptes, les réglages et le dépannage. À partir de 1 360 px de large, il tient sur une ligne : le nom « ClipClap », « Radar TikTok » et « Activité » se réduisent à leur icône.
   Le sélecteur classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.

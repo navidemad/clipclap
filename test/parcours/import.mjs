@@ -2269,6 +2269,13 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await classement.getByText('60/h', { exact: true }).waitFor();
   // Le moteur garde le relevé et le point précédent qu'il cite : la courbe a déjà deux points.
   await classement.getByRole('img', { name: 'Vues : de 100 à 190 sur 2 relevés' }).waitFor();
+  // La fiche reprend les mesures et les valeurs brutes, puis rend la main au classement.
+  await classement.getByRole('button', { name: '@exemple' }).click();
+  const fiche = page.getByRole('dialog', { name: '@exemple' });
+  await fiche.getByText('Voir les 2 relevés').click();
+  await fiche.getByRole('cell', { name: '+90' }).waitFor();
+  await fiche.getByRole('button', { name: 'Fermer' }).click();
+  await fiche.waitFor({ state: 'hidden' });
   await classement.getByRole('button', { name: 'Suivre' }).click();
   await classement.getByRole('button', { name: 'Suivre', pressed: true }).waitFor();
   await page.reload();

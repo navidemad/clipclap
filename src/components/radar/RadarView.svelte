@@ -8,6 +8,8 @@ import { card, fieldInline, hint, segment, segmentGroup } from '../ui';
 import RadarAcces from './RadarAcces.svelte';
 import RadarChaines from './RadarChaines.svelte';
 import RadarClassement from './RadarClassement.svelte';
+import RadarCreneaux from './RadarCreneaux.svelte';
+import RadarFiche from './RadarFiche.svelte';
 import RadarUne from './RadarUne.svelte';
 
 // L'écran du Radar : choisir vite une vidéo à adapter, puis la lancer sans recopier son lien.
@@ -93,6 +95,8 @@ $effect(() => {
       <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
     {:else}
       <RadarChaines liste={listeChaines} />
+      <RadarCreneaux lignes={radar.lignes.filter((l) => !radar.filtres.langue || radar.data?.profiles[l.auteur] === radar.filtres.langue)} langue={radar.filtres.langue} />
     {/if}
+    <RadarFiche {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
   {/if}
 </div>
