@@ -25,6 +25,13 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce scénario').click();
+    // Les vignettes de scène sont dans la vue de tout le film, repliée selon l’étape ouverte après l’import.
+    const tout = page.getByRole('button', { name: 'Voir tout le film' });
+    await tout
+      .or(page.getByRole('button', { name: 'Aperçu TikTok', exact: true }))
+      .first()
+      .waitFor();
+    if (await tout.isVisible()) await tout.click();
     for (let i = 1; i <= 3; i++) {
       const chemin = join(dir, i + '.mp4');
       execFileSync(ffmpeg, [
