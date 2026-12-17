@@ -2553,3 +2553,32 @@ test('une cible personnalisée annonce l’arrondi et remplace les formats préd
   await court.click();
   await page.getByRole('button', { name: 'Durée personnalisée', exact: true }).waitFor();
 });
+
+test('le storyboard montre la rotation à la demi-seconde et le raccord du verdict avant Grok', async (page) => {
+  await importFilm(page, await readFile('test/fixtures/realisation.md', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    for (const key of ['char:LINA', 'scene:1', 'scene:2', 'scene:3']) await window.seed('media', id + ':' + key, blob);
+  });
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByText('Voir le storyboard').click();
+  const board = page.getByRole('dialog', { name: 'Storyboard' });
+  await board.getByText('Plan suivant').click();
+  const slider = board.getByRole('slider');
+  await slider.evaluate((el) => {
+    el.value = '9.5';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await board.getByText(/Rotation en vol/).waitFor();
+  await board.getByText('Phase suivante').click();
+  assert.equal(await slider.inputValue(), '10');
+  await board.getByText('Phase précédente').click();
+  assert.equal(await slider.inputValue(), '9.5');
+  await board.getByText('Plan suivant').click();
+  await board.getByText('Raccord depuis la scène 2').waitFor();
+  assert.match(await board.innerText(), /glisse sur le pied droit/);
+  await page.keyboard.press('Escape');
+  await page.getByText('Valider ces 3 images', { exact: true }).waitFor();
+});

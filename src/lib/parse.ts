@@ -587,3 +587,79 @@ export function sonPourGrok(vid: string) {
       () => 'SON : ambiance du lieu — ' + son.lieu + ' | bruitage synchronisé — ' + son.effet + ' | silence — ' + son.pause,
     );
 }
+
+export interface PhaseGeste {
+  debut: number;
+  fin: number;
+  texte: string;
+}
+interface Posture {
+  nom: string;
+  debut: string;
+  fin: string;
+}
+export interface Mouvement {
+  phases: PhaseGeste[];
+  postures: Posture[];
+  source?: number;
+  erreur?: string;
+}
+export const ligneGeste = /^[ \t]*(POSTURE|PHASE)[ \t]*:[ \t]*(.*)$/gim;
+
+// Relire le prompt courant après une correction. Le temps local est en dixièmes de seconde.
+export function mouvements(scenes: Scene[]) {
+  const plans: Mouvement[] = [];
+  for (const [i, s] of scenes.entries()) {
+    const m: Mouvement = { phases: [], postures: [] };
+    plans.push(m);
+    const lignes = [...s.vid.matchAll(ligneGeste)];
+    // Les anciens scénarios peuvent décrire librement une posture sans le séparateur.
+    if (!lignes.some(([, , v]) => v.includes('|'))) continue;
+    const ancien = scenes[i - 1];
+    const acteurs = s.refs.split('+')[0].split(',').map(norm);
+    for (const [, type, valeur] of lignes) {
+      if (type.toUpperCase() === 'POSTURE') {
+        const [nom, debut, fin, extra] = valeur.split('|').map((v) => v.trim());
+        const cle = norm(nom);
+        if (
+          !cle ||
+          !debut ||
+          !fin ||
+          extra !== undefined ||
+          acteurs.filter((a) => a === cle).length !== 1 ||
+          m.postures.some((p) => norm(p.nom) === cle) ||
+          /^suite$/i.test(fin)
+        ) {
+          m.erreur = 'Vérifie le nom, la posture de départ et celle d’arrivée de chaque personnage.';
+          break;
+        }
+        let depart = debut;
+        if (/^suite$/i.test(debut)) {
+          const precedent = plans[i - 1];
+          const pose = precedent?.postures.find((p) => norm(p.nom) === cle);
+          if (!pose || precedent.erreur || /\b(NOUVEAU DECOR|ELLIPSE)\b/.test(norm(s.cont))) {
+            m.erreur = 'Raccord impossible pour ' + nom + '. Précise sa posture de départ dans le scénario.';
+            break;
+          }
+          m.source = ancien.n;
+          depart = pose.fin;
+        }
+        m.postures.push({ nom, debut: depart, fin });
+      } else {
+        const match = valeur.trim().match(/^(\d+(?:[.,]\d)?)\s*[-–—]\s*(\d+(?:[.,]\d)?)\s*s\s*\|\s*([^|]+)$/i);
+        const debut = Number(match?.[1].replace(',', '.'));
+        const fin = Number(match?.[2].replace(',', '.'));
+        if (!match || debut !== (m.phases.at(-1)?.fin ?? 0) || fin <= debut || fin > s.dur) {
+          m.erreur = 'Vérifie les temps du geste. Les phases doivent se suivre de 0 à ' + s.dur + ' s sans se chevaucher.';
+          break;
+        }
+        m.phases.push({ debut, fin, texte: match[3].trim() });
+      }
+    }
+    if (!m.erreur && !m.postures.length) m.erreur = 'Précise les postures de départ et d’arrivée dans le scénario.';
+    if (!m.erreur && (m.phases.length || direction(s.vid).mode === 'action') && (m.phases.length < 3 || m.phases.at(-1)?.fin !== s.dur))
+      m.erreur = 'Prévois au moins trois phases couvrant les ' + s.dur + ' s de la scène.';
+    if (m.erreur) plans[i] = { phases: [], postures: [], erreur: m.erreur };
+  }
+  return plans;
+}

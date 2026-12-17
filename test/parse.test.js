@@ -169,3 +169,50 @@ test('le bruitage remplace le bloc audio générique sans faire parler une scèn
   expect(parse.direction(grok).silent).toBe(true);
   expect(parse.sonPourGrok('AUDIO: voices only')).toBe('AUDIO: voices only');
 });
+
+test('les phases couvrent un seul clip entier sans trou, chevauchement ni ordre inversé', () => {
+  const scene = parseMd(fixture('realisation')).scenes[1];
+  for (const duree of [6, 10, 15]) {
+    const vid = scene.vid.split('PHASE :')[0] + 'PHASE : 0-1 s | élan\nPHASE : 1–3.5 s | pivot\nPHASE : 3,5–' + duree + ' s | freinage';
+    const lire = (v) => parse.mouvements([{ ...scene, vid: v, dur: duree }])[0];
+    expect(lire(vid).phases).toHaveLength(3);
+    for (const v of [
+      vid.replace('0-1', '1-1'),
+      vid.replace('1–3', '2–3'),
+      vid.replace('1–3', '0–3'),
+      vid.replace('1–3.5', '1–0'),
+      vid.replace('3,5–' + duree, '3,5–5'),
+      vid.replace('3,5–' + duree, '3,5–16'),
+    ]) {
+      expect(lire(v).erreur).toBeTruthy();
+      expect(lire(v).phases).toEqual([]);
+    }
+  }
+});
+test('le raccord suit le personnage dans le montage, jamais un homonyme partiel, une ellipse ou un autre lieu', () => {
+  const [autre, saut, suite] = parseMd(fixture('realisation')).scenes;
+  const fin = { ...suite, n: 45 };
+  expect(parse.mouvements([saut, fin])[1].source).toBe(2);
+  for (const scenes of [
+    [saut, autre, fin],
+    [saut, { ...fin, cont: 'NOUVEAU DÉCOR' }],
+    [saut, { ...fin, refs: 'Lina Rose' }],
+    [saut, { ...fin, refs: 'Lina, Lina' }],
+    [saut, { ...fin, refs: 'Rose', vid: fin.vid.replace('LINA', 'ROSE') }],
+  ]) {
+    expect(parse.mouvements(scenes).at(-1).erreur).toBeTruthy();
+    expect(parse.mouvements(scenes).at(-1).source).toBeUndefined();
+  }
+  expect(
+    parse.mouvements([{ ...saut, vid: 'RÉALISATION : ACTION MUETTE\n0–3 s élan, 3–10 s saut et réception.' }])[0].erreur,
+  ).toBeUndefined();
+});
+test('un duo partage une chronologie et garde ses propres appuis même si les partenaires changent de place', () => {
+  const [, saut, suite] = parseMd(fixture('realisation')).scenes;
+  const plans = parse.mouvements([
+    { ...saut, refs: 'Lina, Noé', vid: saut.vid + '\nPOSTURE : NOÉ | pieds joints | appui gauche' },
+    { ...suite, refs: 'Noé, Lina', vid: 'POSTURE : NOÉ | SUITE | recul\n' + suite.vid },
+  ]);
+  expect(plans[0].phases).toHaveLength(5);
+  expect(plans[1].postures.map((p) => p.debut)).toEqual(['appui gauche', 'glisse sur le pied droit, bras écartés vers le jury']);
+});

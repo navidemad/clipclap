@@ -38,7 +38,12 @@ Glace striée sous les néons, ombre de contact sous les lames. Lina en pied, ge
 RÉALISATION : ACTION MUETTE
 DISCIPLINE : PATINAGE
 SON : patinoire vide | lame à la réception | avant la rotation
-0–3 s deux poussées vers la droite. 3–8 s impulsion, rotation puis réception sur un patin. 8–10 s glisse stable.
+POSTURE : LINA | genou gauche fléchi, bras ouverts vers la droite | glisse sur le pied droit, bras écartés vers le jury
+PHASE : 0–2 s | Deux poussées vers la droite, poids sur la jambe gauche.
+PHASE : 2–3,5 s | Extension du genou gauche et impulsion.
+PHASE : 3,5–4 s | Rotation en vol, bras groupés.
+PHASE : 4–6 s | Réception sur le pied droit, genou souple.
+PHASE : 6–10 s | Ouverture des bras et glisse stable vers le jury.
 Plan large latéral continu. 10 secondes sans parole, bruit des lames.
 ```
 
@@ -48,12 +53,13 @@ Raccord : sac | fermé | ouvert
 🎭 Références à charger dans ChatGPT : Lina
 ### PROMPT IMAGE
 ```
-Lina attend face au banc du jury.
+Lina glisse vers le jury sur le pied droit, bras écartés.
 ```
 ### Version normale : 6 s
 ```
 RÉALISATION : ÉMOTION PARLÉE
 RYTHME : posé | geste 2 s | silence 3 s
+POSTURE : LINA | SUITE | deux pieds au sol, épaules basses
 Plan fixe. Les épaules retombent avant la réponse.
 RÉPLIQUE 1 — LA PATINEUSE : "Je reste."
 ```
