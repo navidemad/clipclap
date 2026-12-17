@@ -72,7 +72,7 @@ const staleScenes = $derived(
 {#if production.montageError && d3}
   <Notice tone="danger" title="Préparation interrompue">
     <p>{production.montageError}</p>
-    <p>Une fois le problème réglé, relance « Préparer le montage ».</p>
+    <p>Une fois le problème réglé, relance « Exporter les fichiers pour un montage manuel ».</p>
   </Notice>
 {:else if production.state.exported && !production.progress.montage && !rendu?.etape}
   <details open={!d3 || !!rendu?.erreur}>
@@ -80,7 +80,7 @@ const staleScenes = $derived(
   <section aria-labelledby="tMontage" class="{card} grid gap-2">
     <!-- Le titre dit l'état réel : des fichiers de montage périmés ne sont pas « prêts » -->
     <h2 id="tMontage" class="text-lg font-semibold">{d3 ? 'Assemble ton film sur ton ordinateur' : 'Prépare à nouveau le montage'}</h2>
-    {#if !d3}<p class="text-sm text-warning"><StatusBadge status="blocked" label="Montage bloqué" /> Vérifie les vidéos modifiées ou manquantes ({staleScenes}). Quand elles sont prêtes, clique sur « Préparer le montage ».</p>{/if}
+    {#if !d3}<p class="text-sm text-warning"><StatusBadge status="blocked" label="Montage bloqué" /> Vérifie les vidéos modifiées ou manquantes ({staleScenes}). Quand elles sont prêtes, clique sur « Exporter les fichiers pour un montage manuel ».</p>{/if}
     {#if d3}
       <p class="text-sm text-fg-muted">Les fichiers sont prêts. Lance le script pour suivre les 4 étapes du montage avec FFmpeg dans {os==='windows'?'la fenêtre de commande':'le Terminal'}.</p>
       <p class="text-xs text-fg-muted">Le script réutilise les plans inchangés. Pour libérer de la place après le montage, tu peux supprimer le dossier .studio-cache du film. Le prochain montage recalculera les plans.</p>

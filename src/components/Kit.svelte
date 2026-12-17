@@ -264,7 +264,7 @@ let longScene = $state(2);
         <Button size="sm">Aperçu TikTok</Button>
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
         <Button variant="ghost" size="sm" disabled title="Attends la fin de la production">Refaire la miniature</Button>
-        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Préparer le montage</Button>
+        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Exporter les fichiers pour un montage manuel</Button>
         <Button variant="halo" aria-label="Nouveau projet"><Plus size={20} strokeWidth={2.4} aria-hidden="true" /></Button>
       </div>
       <p class={hint}>{@render name('primary')} une seule par écran · {@render name('secondary')} {@render name('ghost')} {@render name('danger')} {@render name('size="sm"')} ; désactivé = dire pourquoi.</p>

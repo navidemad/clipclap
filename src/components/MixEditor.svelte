@@ -1,6 +1,6 @@
 <script lang="ts">
 import { checkTrack, defaultMix, type Mix } from '@/lib/mix';
-import { repliques } from '@/lib/parse';
+import { subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import MusicLibrary from './MusicLibrary.svelte';
 import PhonePreview from './PhonePreview.svelte';
@@ -11,10 +11,9 @@ import FileButton from './ui/FileButton.svelte';
 
 let { demo = false }: { demo?: boolean } = $props();
 const line = $derived.by(() => {
-  for (const scene of production.timeline) {
-    const subtitle = repliques(scene.vid)[0];
-    if (subtitle) return { subtitle, image: production.urls[`scene:${scene.n}`] };
-  }
+  const cues = subtitleCues(production.timeline);
+  const longest = cues.reduce((a, b) => (a.text.length >= b.text.length ? a : b), cues[0]);
+  if (longest) return { subtitle: longest.text, image: production.urls['scene:' + production.timeline[longest.scene].n] };
   return { subtitle: 'Exemple de sous-titres', image: production.urls['scene:1'] };
 });
 let library = $state<MusicLibrary>();
@@ -89,7 +88,7 @@ async function save() {
         <FileButton size="sm" class="justify-self-start" accept=".mp3,.wav" disabled={busy} title={wait} onpick={choose}>
           {draft.music?'Changer la musique':'Choisir une musique'} · MP3 ou WAV
         </FileButton>
-        {#if track instanceof File}<p class="{hint} truncate">{track.name}</p>{/if}
+        {#if draft.music}<p class="{hint} truncate">{track instanceof File?track.name:production.state.musicTitle??'Musique du film'}</p>{/if}
         {#if draft.music}
           <div class="flex items-center gap-2">
             {#if track && preview}<audio bind:this={player} src={preview} controls class="h-10 min-w-0 flex-1"></audio>{/if}
@@ -116,7 +115,7 @@ async function save() {
           <option value={false}>Blanc</option><option value={true}>Jaune</option>
         </select></label>
       </fieldset>
-      <p class={hint}>Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
+      <p class={hint}>L’aperçu montre le texte le plus long. Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
       {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
       <div class={dialogActions}>
         <Button disabled={busy} title={wait} onclick={()=>dialog?.close()}>Annuler</Button>
