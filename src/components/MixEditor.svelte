@@ -2,6 +2,7 @@
 import { checkTrack, defaultMix, fontChoices, type Mix, marginVChoices, outlineChoices } from '@/lib/mix';
 import { subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
+import DirectionMusicale from './DirectionMusicale.svelte';
 import MusicLibrary from './MusicLibrary.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import { dialogActions, fieldInline, hint } from './ui';
@@ -87,6 +88,7 @@ async function save() {
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
         <legend class="mb-1 font-semibold">Musique de fond</legend>
         <Button class="justify-self-start" size="sm" aria-haspopup="dialog" onclick={()=>library?.ouvrir()}>Explorer les musiques TikTok</Button>
+        <DirectionMusicale choisir={choose}/>
         <FileButton size="sm" class="justify-self-start" accept=".mp3,.wav" disabled={busy} title={wait} onpick={choose}>
           {draft.music?'Changer la musique':'Choisir une musique'} · MP3 ou WAV
         </FileButton>

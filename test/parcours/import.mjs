@@ -2284,3 +2284,25 @@ test('une idée originale reste modifiable après réouverture sans vidéo', asy
   assert.equal(await idea.inputValue(), 'Une patineuse vend ses patins');
   assert.equal(await page.locator('#askAdaptation').isEnabled(), true);
 });
+
+test('la piste composée reste lisible après enregistrement et annuler conserve la première version', async (page) => {
+  await importFilm(page, await readFile('test/fixtures/realisation.md', 'utf8'));
+  const ouvrir = page.getByRole('button', { name: 'Musique et sous-titres' });
+  await ouvrir.click();
+  const editeur = page.getByRole('dialog', { name: 'Musique et sous-titres' });
+  await editeur.getByText('Composer une musique pour le film').click();
+  await editeur.getByLabel('Moment fort').selectOption('3');
+  await editeur.getByRole('button', { name: /Composer la piste/ }).click();
+  await editeur.getByText('Suspense - scène 3.wav').waitFor();
+  await editeur.getByText('Enregistrer les réglages').click();
+  await editeur.waitFor({ state: 'hidden' });
+  await ouvrir.click();
+  await editeur.getByText('Retirer la musique').click();
+  await editeur.getByText('Annuler').click();
+  await ouvrir.click();
+  await editeur.getByText('Suspense - scène 3.wav').waitFor();
+  await editeur.locator('audio').evaluate(async (a) => {
+    if (a.readyState < 1) await new Promise((resolve) => (a.onloadedmetadata = resolve));
+  });
+  assert.equal(await editeur.locator('audio').evaluate((a) => a.duration), 22);
+});
