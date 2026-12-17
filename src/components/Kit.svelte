@@ -381,7 +381,7 @@ let longScene = $state(2);
           <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>
         </div>
         {@render motif('Étapes du film')}
-        <div class="w-full"><FilmSteps current={8} reached={9} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+        <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
         {@render motif('Sélecteur segmenté')}
         <div class="justify-self-start">
           <div class={segmentGroup} role="group" aria-label="Service">

@@ -18,7 +18,7 @@ let drawer: HTMLDialogElement;
 </script>
 
 <Button size="sm" variant="secondary" onclick={readActivity} aria-haspopup="dialog">
-  <History size={15} aria-hidden="true" />Activité
+  <History size={15} aria-hidden="true" /><span class="@min-[1360px]:sr-only">Activité</span>
   {#if warnings}
     <span class="text-danger">· {warnings} <span class="sr-only">{warnings>1?'erreurs non lues':'erreur non lue'}</span></span>
   {/if}

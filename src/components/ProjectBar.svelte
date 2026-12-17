@@ -27,6 +27,7 @@ const pages = [
 let {
   view,
   current,
+  title,
   onremove,
   onnew,
   onopen,
@@ -34,6 +35,7 @@ let {
 }: {
   view: View;
   current: string;
+  title: string;
   onremove: (key: string) => Promise<boolean>;
   onnew: () => void;
   onopen: (key: string) => void;
@@ -122,11 +124,12 @@ async function submit(e: SubmitEvent) {
 }
 </script>
 
-<div class="flex shrink-0 items-center gap-3">
-    <Brand size={30} />
+<div class="flex min-w-0 flex-1 items-center gap-3">
+    <Brand size={30} compact />
     <Button size="sm" id={panelId+"-trigger"} popovertarget={panelId} onclick={e=>place(e.currentTarget)}>
       Projets <ChevronDown size={16} aria-hidden="true"/>
     </Button>
+    <h1 {title} tabindex="-1" class="min-w-24 truncate text-base font-semibold text-fg">{title}</h1>
     <div use:tooltip={draft.busy ? 'Attends la fin de la tâche en cours.' : 'Nouveau projet ou import d’un scénario'}>
       <Button size="sm" variant="halo" aria-label="Nouveau projet" disabled={draft.busy} onclick={onnew}>
         <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
