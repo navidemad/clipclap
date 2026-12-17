@@ -37,6 +37,10 @@ export interface Pont {
     historique(ids: string[]): Promise<import('../radar.ts').Series>;
     suivies(): Promise<string[]>;
     suivre(video: string, oui: boolean): Promise<void>;
+    /** Analyses ChatGPT gardées 30 jours sur cet ordinateur, par vidéo. 300 vidéos au plus. */
+    analyses(ids: string[]): Promise<Record<string, import('../radar.ts').AnalyseGardee>>;
+    /** Remplace l'analyse de la vidéo ; le moteur la revérifie. */
+    garderAnalyse(video: string, analyse: import('../radar.ts').Analyse): Promise<import('../radar.ts').AnalyseGardee>;
   };
   projets: Projets;
   transcription?: Transcription;

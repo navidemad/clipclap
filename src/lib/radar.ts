@@ -385,3 +385,48 @@ export function detailSerie(points: Point[]) {
     return { t, vues, gain, vitesse: prec && gain !== null && gain >= 0 && t > prec[0] ? (gain * 3600000) / (t - prec[0]) : null };
   });
 }
+
+/* ---------- Analyse « Pourquoi elle marche » ---------- */
+
+/** Ce que ChatGPT rend, borné et relu avant affichage comme avant enregistrement : jamais de HTML, toujours du texte. */
+export type Analyse = {
+  musique?: string;
+  placement?: string;
+  resume: string;
+  leviers: { titre: string; detail: string }[];
+  reprendre: string[];
+  prudence: string;
+  /** Faux quand TikTok n'a rien donné à lire : l'analyse ne repose alors que sur les chiffres. */
+  contenu: boolean;
+};
+export type AnalyseGardee = { date: number; analyse: Analyse };
+
+const borne = (v: unknown, max: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
+
+/** Normalise une analyse ou la refuse : une analyse incomplète n'est ni affichée ni gardée. */
+export function verifierAnalyse(o: unknown, contenu: unknown): Analyse {
+  const x = (o && typeof o === 'object' ? o : {}) as Record<string, unknown>;
+  const musique = contenu ? borne(x.musique, 240) : undefined;
+  const resume = borne(x.resume, 300);
+  const leviers = Array.isArray(x.leviers)
+    ? x.leviers.slice(0, 4).map((l: Record<string, unknown> | null) => ({ titre: borne(l?.titre, 60), detail: borne(l?.detail, 360) }))
+    : [];
+  const reprendre = Array.isArray(x.reprendre) ? x.reprendre.slice(0, 3).map((r: unknown) => borne(r, 240)) : [];
+  if (
+    typeof contenu !== 'boolean' ||
+    !resume ||
+    leviers.length < 2 ||
+    leviers.some((l) => !l.titre || !l.detail) ||
+    reprendre.length < 2 ||
+    reprendre.some((r) => !r)
+  )
+    throw new Error('Analyse incomplète. Réessaie.');
+  return {
+    resume,
+    leviers: leviers as Analyse['leviers'],
+    reprendre: [...new Set(reprendre as string[])],
+    ...(musique && { musique, placement: borne(x.placement, 180) }),
+    prudence: borne(x.prudence, 240) ?? '',
+    contenu,
+  };
+}

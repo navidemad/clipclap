@@ -107,7 +107,7 @@ test('une réponse coupée de ChatGPT n’est pas montrée comme une analyse', a
 test('la musique doit venir du catalogue et du texte, jamais des vues seules', () => {
   const index = catalogue.findIndex((s) => s.titre.includes('Mareux'));
   const lire = (morceau, contenu = true) => lireAnalyse(JSON.stringify({ ...reponse, morceau, placement: 'Au premier doute.' }), contenu);
-  expect(lire(index)).toMatchObject({ musique: catalogue[index], placement: 'Au premier doute.' });
+  expect(lire(index)).toMatchObject({ musique: catalogue[index].id, placement: 'Au premier doute.' });
   for (const n of [null, -1, 0.5, '1', catalogue.length, 'https://inconnu']) expect(lire(n).musique).toBeUndefined();
   expect(lire(index, false).musique).toBeUndefined();
   expect(lire(0).reprendre).toEqual(reponse.reprendre);

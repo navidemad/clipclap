@@ -152,6 +152,8 @@ export function brancherPont({
   gerer('radar:historique', (ids) => moteur.veille({ nom: 'historique', args: [ids as string[]] }));
   gerer('radar:suivies', () => moteur.veille({ nom: 'suivies', args: [] }));
   gerer('radar:suivre', (video, oui) => moteur.veille({ nom: 'suivre', args: [video as string, oui as boolean] }));
+  gerer('radar:analyses', (ids) => moteur.veille({ nom: 'analyses', args: [ids as string[]] }));
+  gerer('radar:garderAnalyse', (video, analyse) => moteur.veille({ nom: 'garderAnalyse', args: [video as string, analyse] }));
   gerer('radar:oublier', () => stockage.retirer('accesRadar'));
   gerer('espace', () => bureau.espace());
   gerer('archive', () => ouvertures.suivante());

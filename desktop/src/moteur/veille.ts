@@ -1,4 +1,4 @@
-import { type Radar, verifierRadar } from '../../../src/lib/radar.ts';
+import { type AnalyseGardee, type Radar, verifierAnalyse, verifierRadar } from '../../../src/lib/radar.ts';
 import type { Base } from './base.ts';
 
 // Historique du Radar, dans radar.sqlite : séparé des films, il ne gonfle ni les sauvegardes ni leur restauration
@@ -8,7 +8,9 @@ export type OperationVeille =
   | { nom: 'enregistrer'; args: [Radar] }
   | { nom: 'historique'; args: [string[]] }
   | { nom: 'suivies'; args: [] }
-  | { nom: 'suivre'; args: [string, boolean] };
+  | { nom: 'suivre'; args: [string, boolean] }
+  | { nom: 'analyses'; args: [string[]] }
+  | { nom: 'garderAnalyse'; args: [string, unknown] };
 
 const CONSERVATION = 30 * 86400000;
 const MAX_SUIVIES = 500;
@@ -20,7 +22,8 @@ export class Veille {
       base.sql.exec(`
         CREATE TABLE IF NOT EXISTS mesure(video TEXT NOT NULL, releve INTEGER NOT NULL, vues INTEGER NOT NULL, PRIMARY KEY(video, releve)) STRICT, WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS suivi(video TEXT PRIMARY KEY, ajout INTEGER NOT NULL) STRICT;
-        PRAGMA user_version=1;
+        CREATE TABLE IF NOT EXISTS analyse(video TEXT PRIMARY KEY, date INTEGER NOT NULL, contenu TEXT NOT NULL) STRICT;
+        PRAGMA user_version=2;
       `),
     );
   }
@@ -37,11 +40,12 @@ export class Veille {
         if (x.depuis && x.avant !== undefined) ajouter.run(x.video, Date.parse(x.depuis), x.avant);
       }
       db.prepare('DELETE FROM mesure WHERE releve < ?').run(Date.parse(data.date) - CONSERVATION);
+      db.prepare('DELETE FROM analyse WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
     });
   }
 
   historique(ids: unknown) {
-    if (!Array.isArray(ids) || ids.length > 300 || !ids.every(id)) throw new Error('Vidéos du Radar invalides');
+    verifierIds(ids);
     const series: Record<string, Point[]> = {};
     if (!ids.length) return series;
     const lignes = this.base.sql
@@ -72,6 +76,36 @@ export class Veille {
       db.prepare('INSERT OR IGNORE INTO suivi VALUES(?,?)').run(video, Date.now());
     });
   }
+
+  /** Analyses ChatGPT gardées pour ces vidéos. Une analyse illisible est ignorée plutôt que d'empêcher les autres. */
+  analyses(ids: unknown) {
+    verifierIds(ids);
+    const gardees: Record<string, AnalyseGardee> = {};
+    if (!ids.length) return gardees;
+    const lignes = this.base.sql
+      .prepare(`SELECT video, date, contenu FROM analyse WHERE video IN (${ids.map(() => '?').join(',')})`)
+      .all(...ids);
+    for (const { video, date, contenu } of lignes) {
+      try {
+        const o = JSON.parse(String(contenu));
+        gardees[String(video)] = { date: Number(date), analyse: verifierAnalyse(o, o?.contenu) };
+      } catch {}
+    }
+    return gardees;
+  }
+
+  /** Remplace l'analyse précédente de la vidéo. La page envoie l'analyse, le moteur la revérifie avant de l'écrire. */
+  garderAnalyse(video: unknown, analyse: unknown) {
+    if (!id(video)) throw new Error('Vidéo du Radar invalide');
+    const a = verifierAnalyse(analyse, (analyse as { contenu?: unknown } | null)?.contenu);
+    const date = Date.now();
+    this.base.sql.prepare('INSERT OR REPLACE INTO analyse VALUES(?,?,?)').run(video, date, JSON.stringify(a));
+    return { date, analyse: a };
+  }
+}
+
+function verifierIds(ids: unknown): asserts ids is string[] {
+  if (!Array.isArray(ids) || ids.length > 300 || !ids.every(id)) throw new Error('Vidéos du Radar invalides');
 }
 
 export function traiterVeille(v: Veille | undefined, op: OperationVeille) {
@@ -85,6 +119,10 @@ export function traiterVeille(v: Veille | undefined, op: OperationVeille) {
       return v.suivies();
     case 'suivre':
       return v.suivre(...op.args);
+    case 'analyses':
+      return v.analyses(...op.args);
+    case 'garderAnalyse':
+      return v.garderAnalyse(...op.args);
     default:
       throw new Error('Opération du Radar inconnue');
   }

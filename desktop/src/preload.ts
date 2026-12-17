@@ -148,6 +148,8 @@ const studio = {
     historique: appel('radar:historique'),
     suivies: appel('radar:suivies'),
     suivre: appel('radar:suivre'),
+    analyses: appel('radar:analyses'),
+    garderAnalyse: appel('radar:garderAnalyse'),
   },
   version: appel('version'),
   stockage: {
