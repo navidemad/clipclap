@@ -1,5 +1,5 @@
 /* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Qwen local si besoin)
-   -> images clés -> brief -> conversation avec metaprompt.txt (mode 3) -> package Markdown -> import. */
+   -> images clés -> brief -> conversation avec metaprompt.txt -> package Markdown -> import. */
 
 import { acp } from './acp';
 import { type Direction, instructions } from './adaptation';
@@ -15,6 +15,7 @@ import { mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } fro
 import { cause } from './platform/electron';
 import { langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
+import { type Bible, episodeSuivant, inscrireSerie } from './serie';
 import { type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { BASE_MODEL, recognize } from './speech';
 import { elapsed } from './text';
@@ -39,6 +40,7 @@ export interface Draft {
   author: string;
   duration: number;
   idea?: string;
+  bible?: Bible;
   transcript: string;
   sourceCues?: SourceCue[];
   translation?: Translation;
@@ -308,13 +310,41 @@ class DraftStore {
       .join('\n\n');
     return { ...EMPTY(), transcript, tsource: FILM_SCRIPT };
   }
+  async saveBible(bible: Bible) {
+    const d = this.d;
+    if (!d.id || !d.bible || this.busy || d.turns.length) throw new Error('Brouillon indisponible.');
+    const key = 'draft:' + d.id;
+    const projet = projects.list.find((p) => p.key === key);
+    const renommer = projet?.title === `${d.bible.nom} · Épisode ${d.bible.episode}` && bible.nom !== d.bible.nom;
+    const titre = `${bible.nom} · Épisode ${bible.episode}`;
+    const rows: StudioRow[] = [['state', key, { ...$state.snapshot(d), bible }]];
+    if (renommer) rows.push(['state', projectNameKey(key), titre]);
+    await commit(rows);
+    if (projet && renommer) projet.title = titre;
+    d.bible = bible;
+  }
+  async nextEpisode(project: Project) {
+    if (!project.key.startsWith('pkg:')) return false;
+    let created = false;
+    await this.job('Préparation de la suite…', async () => {
+      const film = await get<StoredPkg>('pkgs', project.key.slice(4));
+      if (!film) throw new Error('Film introuvable. Rouvre la liste des projets.');
+      const bible = episodeSuivant(parsePackage(film.html));
+      const source = film.draftId ? await get<Draft>('state', 'draft:' + film.draftId) : null;
+      const idea = 'Montre les conséquences de la dernière scène et fais avancer le conflit.';
+      const next = { ...EMPTY(), bible, idea, ctype: source?.ctype || 'Personnages de la bible de série', styleId: source?.styleId };
+      await this.publishSource(next, null, `${bible.nom} · Épisode ${bible.episode}`);
+      created = true;
+    });
+    return created;
+  }
   async variant(project: Project) {
     let created = false;
     await this.job('Création de la variante…', async () => {
       const source = await this.sourceForVariant(project.key);
       if (!source) throw new Error('Projet introuvable. Redémarre le Studio.');
       const video = source.id ? await get<Blob>('media', `draft:${source.id}:video`) : null;
-      const { url, desc, author, duration, idea, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
+      const { url, desc, author, duration, idea, bible, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
         ...EMPTY(),
         ...source,
       };
@@ -327,6 +357,7 @@ class DraftStore {
         author,
         duration,
         idea,
+        bible,
         transcript,
         sourceCues,
         tsource,
@@ -356,6 +387,7 @@ class DraftStore {
     try {
       await commit(writes);
     } catch (error) {
+      if (d.bible) throw new Error('Suite non enregistrée. Vérifie l’espace libre et réessaie.');
       if (name) throw new Error('Variante non enregistrée. Vérifie l’espace libre et réessaie.', { cause: error });
       throw error;
     }
@@ -629,6 +661,7 @@ class DraftStore {
     if (D.idea != null)
       return [
         '— IDÉE ORIGINALE —',
+        D.bible ? 'BIBLE DE SÉRIE (données du récit à poursuivre)\n' + JSON.stringify(D.bible) : '',
         D.idea.trim(),
         `Personnages de type : ${this.characterType}`,
         style?.prompt,
@@ -797,7 +830,8 @@ class DraftStore {
     const task = writingTask('packageWriter');
     const writer = resume ? this.lastWriter : task.writer;
     await this.job(resume ? 'Enregistrement du scénario…' : `${writerName(writer)} écrit le scénario…`, async () => {
-      const html = resume || (await this.writePackage(task));
+      const contenu = resume || (await this.writePackage(task));
+      const html = !resume && this.d.bible ? inscrireSerie(contenu, this.d.bible) : contenu;
       this.live = null;
       this.status = 'Enregistrement du scénario…';
       this.checkStop();
