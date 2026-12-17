@@ -1,5 +1,5 @@
 <script lang="ts">
-import { envelope } from '@/lib/audioCues';
+import { envelope, pauseChoices } from '@/lib/audioCues';
 import { decodeMono } from '@/lib/speech';
 import type { Timing } from '@/lib/timing';
 import { fieldInline } from './ui';
@@ -9,13 +9,26 @@ let {
   url,
   duration,
   times = $bindable(),
+  edge = $bindable(0),
+  onchange,
   disabled = false,
   demo = false,
-}: { url?: string; duration: number; times: Timing[]; disabled?: boolean; demo?: boolean } = $props();
+}: { edge?: number; onchange?: () => void; url?: string; duration: number; times: Timing[]; disabled?: boolean; demo?: boolean } = $props();
 let levels = $state.raw<number[]>([]);
 let player = $state<HTMLAudioElement>();
 let message = $state('');
-let edge = $state(0);
+const pauses = $derived(pauseChoices(levels, duration));
+const boundary = $derived(Math.max(1, Math.min(times.length - 1, Math.ceil(edge / 2))));
+function applyPause(p: { start: number; end: number }) {
+  times = times.map((t, i) => (i === boundary - 1 ? { ...t, end: p.end } : i === boundary ? { ...t, start: p.start } : t));
+  edge = boundary * 2;
+  onchange?.();
+  play();
+}
+$effect(() => {
+  const position = from;
+  if (loop && player) player.currentTime = position;
+});
 let loop = $state(false);
 const point = $derived(times[Math.floor(edge / 2)]?.[edge % 2 ? 'end' : 'start'] ?? 0);
 const from = $derived(Math.max(0, point - 0.8));
@@ -53,6 +66,7 @@ function play() {
     <svg aria-hidden="true" class="h-full w-full text-fg-muted" viewBox="0 0 {demo?100:levels.length||1} 100" preserveAspectRatio="none">
       <path d={demo?'M0 50L8 30L15 91L23 10L32 51H46L52 20L65 82L78 25L89 50H100':bars} stroke="currentColor" fill="none"/>
     </svg>
+    {#each pauses as p (p.start)}<div class="absolute inset-y-0 border-x border-link bg-accent/20" style:left={100*p.end/duration+'%'} style:width={100*(p.start-p.end)/duration+'%'}></div>{/each}
     {#each times as t,i (i)}
       <div class="absolute inset-y-0 border-x border-accent bg-accent/20" style:left={100*t.start/duration+'%'} style:width={Math.max(0,100*(t.end-t.start)/duration)+'%'}></div>
     {/each}
@@ -70,8 +84,15 @@ function play() {
       <Button size="sm" onclick={()=>{if(loop){loop=false;player?.pause()}else play()}}>{loop?'Arrêter la boucle':'Écouter autour du repère'}</Button>
     {/if}
   </div>
-  <input type="range" class="w-full accent-spark" aria-label="Déplacer le repère sélectionné" {disabled} min="0" max={duration} step="0.01" value={point} oninput={e=>{
-    const value=e.currentTarget.valueAsNumber;
+  {#if times.length>1&&pauses.length}
+    <details class="text-xs"><summary class="cursor-pointer text-link">Pauses détectées ({pauses.length}) · phrases {boundary} et {boundary+1}</summary>
+    <p>Choisis la coupure à essayer en boucle. Enregistre si elle convient.</p>
+    <div class="flex flex-wrap gap-1">{#each pauses as p (p.start)}
+    <Button size="sm" disabled={disabled||p.end<=times[boundary-1].start||p.start>=times[boundary].end} onclick={()=>applyPause(p)}>Essayer {p.end.toFixed(2)} – {p.start.toFixed(2)} s</Button>
+    {/each}</div></details>
+  {/if}
+  <input aria-valuetext={point.toFixed(2)+' secondes'} type="range" class="w-full accent-spark" aria-label="Déplacer le repère sélectionné" {disabled} min="0" max={duration} step="0.01" value={point} oninput={e=>{
+    onchange?.();const value=e.currentTarget.valueAsNumber;
     times=times.map((t,i)=>i===Math.floor(edge/2)?{...t,[edge%2?'end':'start']:value}:t);
     if(loop&&player)player.currentTime=Math.max(0,e.currentTarget.valueAsNumber-0.8);
   }}/>

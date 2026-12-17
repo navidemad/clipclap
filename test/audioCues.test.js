@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { acousticTiming, envelope } from '../src/lib/audioCues';
+import { acousticTiming, envelope, pauseChoices } from '../src/lib/audioCues';
 import { differences, possibleHomophone } from '../src/lib/dialogues.svelte';
 
 const lines = ['Regarde papa.', 'La montre remarche.'];
@@ -22,4 +22,12 @@ test('les pauses seules ne valident pas des mots différents sans écoute humain
       .filter((t) => t.changed)
       .map((t) => t.part),
   ).toEqual(['fière']);
+});
+test('une hésitation avant le prénom ne doit pas imposer la plus longue pause comme changement de voix', () => {
+  const levels = Array(300).fill(0).fill(0.2, 0, 134).fill(0.2, 161, 235).fill(0.2, 265, 290);
+  expect(pauseChoices(levels, 6)).toEqual([
+    { end: 2.68, start: 3.22 },
+    { end: 4.7, start: 5.3 },
+  ]);
+  expect(acousticTiming(lines, { ...speech, levels }, 6, true)).toBeUndefined();
 });
