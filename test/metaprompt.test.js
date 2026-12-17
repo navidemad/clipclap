@@ -31,3 +31,18 @@ test('Claude doit livrer les scènes dans le chat pour éviter une seconde gén�
   expect(metaprompt).not.toMatch(/onglet éditeur|fichier HTML|RÈGLE DU FICHIER|bouton Copier|boîte défilante/i);
   expect(metaprompt).toContain('[SUITE]');
 });
+
+test('les choix de réalisation proposés au scénariste pilotent les voix et la caméra dans le Studio', async () => {
+  const { direction } = await import('../src/lib/parse');
+  const choices = [...new Set(metaprompt.match(/^RÉALISATION : .+$/gm))];
+  expect(
+    choices
+      .map((line) => {
+        const { mode, silent } = direction(line);
+        return mode + (silent ? '-muet' : '-voix');
+      })
+      .sort(),
+  ).toEqual(['action-muet', 'action-voix', 'dialogue-voix', 'emotion-muet', 'emotion-voix']);
+  const style = metaprompt.split('**DIRECTIVE DE STYLE DE SCÈNE**')[1].split('**DIRECTIVE DE STYLE PLANCHE**')[0];
+  expect(style).toMatch(/Décor photoréaliste.*Personnages seuls en animation 3D.*ombres de contact/);
+});

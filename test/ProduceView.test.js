@@ -350,3 +350,46 @@ test('réparer la scène 9 ne lance pas les douze images et la miniature du lot'
     production.state = { jobs: {} };
   }
 });
+
+test('un essai attend les images validées et sa confirmation ne commande que la figure', async () => {
+  production.pkg = parse.previewPackage(fixture('realisation')).pkg;
+  production.state = { jobs: {} };
+  production.buildJobs();
+  production.ready = Object.fromEntries(production.jobs.filter((j) => j.kind === 'image').map((j) => [j.out, true]));
+  const one = vi.spyOn(production, 'runOne').mockResolvedValue();
+  const batch = vi.spyOn(production, 'runStep').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(ProduceStatus, {
+    target,
+    props: {
+      children: createRawSnippet(() => ({ render: () => '<div></div>' })),
+      d1: true,
+      d3: false,
+      problems: [],
+      reviewed: [],
+      onview: vi.fn(),
+      onshow: vi.fn(),
+      onselect: vi.fn(),
+    },
+  });
+  const essai = () => [...target.querySelectorAll('button')].find((b) => b.textContent.includes('Tester la scène 2'));
+  try {
+    await tick();
+    expect(essai()).toBeUndefined();
+    production.state.imagesApproved = true;
+    await tick();
+    essai().click();
+    expect(one).not.toHaveBeenCalled();
+    target.querySelector('dialog[open]').querySelectorAll('button')[2].click();
+    expect(one).toHaveBeenCalledExactlyOnceWith('vid:2');
+    expect(batch).not.toHaveBeenCalled();
+    production.ready['video:2'] = true;
+    await tick();
+    expect(essai()).toBeUndefined();
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});

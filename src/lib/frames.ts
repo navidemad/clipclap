@@ -67,7 +67,7 @@ export async function keyFrames(video: HTMLVideoElement, duration: number, n: nu
 }
 /** Extraire localement une seule image vers la fin du clip, avant un éventuel fondu.
  * Un média sans durée ou illisible ne doit jamais bloquer les autres plans. */
-export async function continuityFrame(blob: Blob | string): Promise<string | undefined> {
+export async function continuityFrame(blob: Blob | string, fraction = 0.9): Promise<string | undefined> {
   const video = document.createElement('video');
   const url = typeof blob === 'string' ? blob : URL.createObjectURL(blob);
   try {
@@ -82,7 +82,7 @@ export async function continuityFrame(blob: Blob | string): Promise<string | und
       video.onerror = () => done();
       video.onloadedmetadata = () => {
         if (!Number.isFinite(video.duration) || video.duration <= 0) return done();
-        video.currentTime = video.duration * 0.9;
+        video.currentTime = video.duration * fraction;
       };
       video.onseeked = () => {
         try {

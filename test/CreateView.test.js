@@ -349,3 +349,67 @@ test('avant envoi le résumé rappelle la durée choisie et la présence d’une
     draft.reset();
   }
 });
+
+test('remplacer seulement la fin conserve le hook et la précision libre avant la validation', async () => {
+  draft.reset();
+  draft.d.phase = 'chat';
+  draft.d.turns = [{ who: 'chatgpt', text: 'Le match' }];
+  const options = vi
+    .spyOn(draft, 'variantes')
+    .mockResolvedValue({ accroches: ['A', 'B', 'C'], fins: ['Perdu', 'Gagné', 'Match nul'], accroche: 1, fin: 2, raison: 'La revanche' });
+  const send = vi.spyOn(draft, 'askChange').mockResolvedValue(true);
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  try {
+    const click = async (text) => {
+      [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text)).click();
+      await tick();
+      await tick();
+    };
+    await click('3 accroches');
+    target.querySelectorAll('input[name=Fin]')[2].dispatchEvent(new Event('change', { bubbles: true }));
+    const ask = target.querySelector('#cAsk');
+    ask.value = 'De nuit';
+    ask.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+    expect(target.querySelector('#writeFilm').disabled).toBe(true);
+    await click('Envoyer la modification');
+    expect(send.mock.calls[0][0]).toMatch(/Garde l’accroche actuelle.*Gagné.*De nuit/s);
+    expect(target.querySelector('#writeFilm').disabled).toBe(false);
+  } finally {
+    await unmount(app);
+    options.mockRestore();
+    send.mockRestore();
+    draft.reset();
+  }
+});
+
+test('une liste incomplète ou une recommandation hors liste ne remplace jamais une proposition', async () => {
+  const { lireVariantes } = await import('../src/lib/variantes');
+  const v = { accroches: ['A', 'B', 'C'], fins: ['Perdu', 'Gagné', 'Match nul'], accroche: 1, fin: 2, raison: 'La revanche' };
+  expect(lireVariantes(JSON.stringify(v))).toEqual(v);
+  for (const bad of [{ fin: 4 }, { fins: ['A', 'a', 'C'] }, { accroches: ['A', null, 'C'] }, { accroches: ['A', 'B'] }])
+    expect(lireVariantes(JSON.stringify({ ...v, ...bad }))).toBeUndefined();
+});
+
+test('partir d’une idée permet de demander une histoire sans passer par le lecteur vidéo', async () => {
+  draft.reset();
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
+  try {
+    const click = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === text).click();
+    click('Partir d’une idée');
+    await tick();
+    expect(target.querySelector('#cUrl,#cTr')).toBeNull();
+    expect(target.querySelector('#askAdaptation').disabled).toBe(true);
+    const idea = target.querySelector('textarea#sourcePanel');
+    idea.value = 'Un match truqué';
+    idea.dispatchEvent(new Event('input'));
+    await tick();
+    expect(target.querySelector('#askAdaptation').disabled).toBe(false);
+    expect(draft.firstMessage()).toContain('Un match truqué');
+  } finally {
+    await unmount(app);
+    draft.reset();
+  }
+});
