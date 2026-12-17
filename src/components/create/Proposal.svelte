@@ -3,6 +3,7 @@ import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
+import { proposalSummary } from '@/lib/proposalSummary';
 import { writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
 import { field } from '../ui';
@@ -16,6 +17,7 @@ const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const author = $derived(writerName(draft.lastWriter));
 const mixed = $derived(D.turns.some((t) => t.who !== 'me' && writerName(t.who) !== author));
+const summary = $derived(D.phase === 'concepts' ? [] : proposalSummary(D.turns.at(-1)?.text ?? ''));
 let ask = $state('');
 async function generate() {
   if (await draft.generate()) ondone();
@@ -24,13 +26,13 @@ async function concept(n?: number) {
   if (n) await draft.chooseConcept(n);
   else await draft.moreConcepts();
   await tick();
-  document.querySelector('#turns li:last-child')?.scrollIntoView({ block: 'start' });
+  document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
 }
 async function sendAsk() {
   if (await draft.askChange(ask)) {
     ask = '';
     await tick();
-    document.querySelector('#turns li:last-child')?.scrollIntoView({ block: 'start' });
+    document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
   }
 }
 </script>
@@ -40,6 +42,20 @@ async function sendAsk() {
   <header class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="tChat" tabindex="-1" class="text-lg font-semibold">{D.phase === 'concepts' ? 'Quel concept veux-tu développer ?' : mixed ? "Les propositions" : `La proposition de ${author}`}</h2>
   </header>
+  {#if draft.live?.package}
+    <footer id="scenarioWriting" tabindex="-1" class="grid gap-2 pb-3">
+      <p class="text-sm text-success">Adaptation validée · Écriture du scénario, sans génération d’images</p>
+      <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
+    </footer>
+  {:else if summary.length}
+    <div class="grid gap-1 text-sm wrap-anywhere">
+      <h3 class="font-semibold text-link">Le film en bref · {draft.characterType}</h3>
+      {#each summary as line (line)}<p>{line}</p>{/each}
+    </div>
+  {/if}
+  {#key D.turns.length + ':' + !!draft.live?.package}
+  <details open={!draft.live?.package && !summary.length} class="min-w-0 pb-2">
+  <summary class="cursor-pointer text-sm text-link">Lire la proposition complète et les échanges</summary>
   <ol id="turns" class="grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere]" aria-label={mixed ? "Échange avec Claude et ChatGPT" : `Échange avec ${author}`}>
     {#each D.turns as t, i (i)}
       {#if t.who !== 'me'}
@@ -58,7 +74,10 @@ async function sendAsk() {
       {/if}
     {/each}
   </ol>
-  <footer class="sticky bottom-0 grid gap-2 border-t border-border-subtle bg-card py-2">
+  </details>
+  {/key}
+  {#if !draft.live?.package}
+  <footer class=" grid gap-2 border-t border-border-subtle bg-card py-2">
     {#if draft.live}
       <div id="scenarioWriting" tabindex="-1"><WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} /></div>
     {:else if writingStatus}
@@ -97,15 +116,19 @@ async function sendAsk() {
           </p>
         {/if}
         <Button id="writeFilm" variant="primary" disabled={dis} title={dis ? draft.status : undefined} onclick={generate}>
-          {D.phase === 'import' ? 'Reprendre l’import du scénario' : 'Valider l’adaptation et passer en production'}
+          {D.phase === 'import' ? 'Reprendre l’import du scénario' : 'Valider l’adaptation et écrire le scénario'}
           <ArrowRight size={18} aria-hidden="true" />
         </Button>
       </div>
     {/if}
   </footer>
+  {/if}
 </section>
 
 <style>
+  .md :global(table) {width:100%; table-layout:fixed;}
+  .md :global(:is(td,th)) {text-align:left;padding:0.375rem;border-bottom:1px solid var(--color-border-strong);}
+
   .md :global(h3) {
     font-weight: 700;
     margin: 1.3em 0 0.5em;

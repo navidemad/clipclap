@@ -26,7 +26,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
   <textarea
     id="cTr"
     rows="3"
-    class="{field} resize-y {draft.videoUrl ? 'h-[clamp(96px,24vh,320px)]' : ''}"
+    class="{field} resize-y {draft.videoUrl ? 'h-[clamp(120px,calc(100vh-530px),68vh)]' : ''}"
     placeholder="Colle ici les dialogues de la vidéo." oninput={() => {onedit();draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
     disabled={dis} bind:value={draft.d.transcript}
     onchange={save}></textarea>

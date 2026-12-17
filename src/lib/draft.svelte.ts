@@ -246,7 +246,7 @@ class DraftStore {
             if (son) {
               try {
                 await modifierMusiques((liste) => retenirSon(liste, son));
-                toast(`Son TikTok dans ta bibliothèque · ${son.titre}`);
+                toast(`Référence TikTok uniquement · dans ta bibliothèque · ${son.titre}`);
               } catch {
                 toast('Vidéo importée. Son non enregistré. Vérifie l’espace disponible.');
               }

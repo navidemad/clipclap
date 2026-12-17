@@ -1714,7 +1714,7 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   await page.getByRole('group', { name: 'Importer une vidéo locale' }).evaluate(async (zone) => {
     window.studioDemo.drop(zone, await window.studioDemo.video(undefined, undefined, 0.5));
   });
-  const change = page.getByRole('link', { name: 'Changer de personnage' });
+  const change = page.getByRole('button', { name: 'Choisir mes personnages' });
   await change.waitFor();
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   await change.click();
@@ -1728,8 +1728,10 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   assert.ok(request.y + request.height <= 700, 'la demande reste visible sans défilement');
   await page.getByRole('button', { name: /Version longue/ }).click();
   assert.match(await page.getByRole('link', { name: /^Ton et durée/ }).innerText(), /90 à 110 s/);
-  await page.getByRole('link', { name: /Revenir à la demande/ }).click();
+  await page.getByRole('link', { name: /Aller au bouton d’envoi/ }).click();
   await page.locator('#askAdaptation:focus').waitFor();
+  assert.ok(await library.isVisible(), 'le retour au bouton d’envoi garde la bibliothèque ouverte');
+  await page.getByRole('link', { name: 'Revoir la source' }).click();
   await page.setViewportSize({ width: 1920, height: 1080 });
   const source = await page.locator('#sourcePanel').boundingBox();
   const ask = await page.locator('#askAdaptation').boundingBox();

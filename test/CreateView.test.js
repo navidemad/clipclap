@@ -35,7 +35,7 @@ test('la relecture garde le texte original et ouvre la production seulement apr�
     expect(proposal.querySelector('.metadata').textContent).toContain('<img src=x>');
     expect(draft.d.turns[1].text).toBe(raw);
     expect(button('Envoyer la modification').disabled).toBe(true);
-    const validate = button('Valider l’adaptation et passer en production');
+    const validate = button('Valider l’adaptation et écrire le scénario');
     validate.click();
     await tick();
     expect(ondone).not.toHaveBeenCalled();
@@ -193,14 +193,16 @@ test('pendant une suite, le repère suit la scène en cours et garde le motif de
     expect(status()).toContain('La réponse a été coupée.');
     draft.live.text = '## SCÈNE 4 — La clé — 6 secondes\n### PROMPT IMAGE\n';
     await tick();
-    expect(status()).toContain('Scène 4 sur 10 · Prompt image');
+    expect(status()).toContain('Scène 4 sur 10 · Écriture des consignes pour l’image');
     draft.live.text += '### 🎬 Version normale : 6 s\n';
     await tick();
-    expect(status()).toContain('Scène 4 sur 10 · Prompt vidéo');
+    expect(status()).toContain('Scène 4 sur 10 · Écriture des consignes pour la vidéo');
     expect(status()).toContain('La réponse a été coupée.');
     draft.live.text += '## 🖼️ MINIATURE\n';
     await tick();
     expect(status()).toContain('Miniature');
+    expect(target.querySelector('#writeFilm')).toBeNull();
+    expect(target.querySelector('#turns').closest('details').open).toBe(false);
     expect(status()).not.toContain('Scène 4');
   } finally {
     await unmount(app);
@@ -284,14 +286,14 @@ test('le choix du concept remplace la validation du scénario et disparaît apr�
     draft.d.turns = [{ who: 'claude', text: '## Concept 1 — A\n## Concept 2 — B\n## Concept 3 — C' }];
     await tick();
     expect(button('2 · B').getAttribute('aria-label')).toContain('B');
-    expect(button('Valider l’adaptation et passer en production')).toBeUndefined();
+    expect(button('Valider l’adaptation et écrire le scénario')).toBeUndefined();
     draft.d.turns[0].cut = true;
     await tick();
     expect(button('2 · B')).toBeUndefined();
     expect(button('Demander trois autres concepts')).toBeTruthy();
     draft.d.phase = 'chat';
     await tick();
-    expect(button('Valider l’adaptation et passer en production')).toBeTruthy();
+    expect(button('Valider l’adaptation et écrire le scénario')).toBeTruthy();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
@@ -337,7 +339,7 @@ test('avant envoi le résumé rappelle la durée choisie et la présence d’une
     draft.d.changes = 'Au café';
     await tick();
     expect(link.textContent).toContain('90 à 110 s');
-    expect(link.textContent).toContain('Instruction ajoutée');
+    expect(link.textContent).toContain('Au café');
     expect(target.querySelector('#adaptOptions')).toBeTruthy();
   } finally {
     await unmount(app);
