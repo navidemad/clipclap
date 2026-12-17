@@ -1,4 +1,5 @@
 <script lang="ts">
+import { styles } from '@/lib/characterStyles';
 import { draft } from '@/lib/draft.svelte';
 import { debits, erreurRegie, type Role } from '@/lib/regie';
 import { dialogActions, field, hint, label } from '../ui';
@@ -20,7 +21,9 @@ function ouvrir() {
 async function enregistrer(e: SubmitEvent) {
   e.preventDefault();
   if (saving) return;
-  const choix = { roles: roles.map(({ nom, accent, debit }) => ({ nom: nom.trim(), accent: accent.trim(), debit })) };
+  const choix = {
+    roles: roles.map(({ nom, accent, debit, styleId }) => ({ ...(styleId && { styleId }), nom: nom.trim(), accent: accent.trim(), debit })),
+  };
   erreur = erreurRegie(choix);
   if (erreur) return;
   saving = true;
@@ -42,15 +45,19 @@ async function enregistrer(e: SubmitEvent) {
 <Dialog heading="Direction artistique" width="wide" bind:element={dialog} aria-label="Direction artistique"
   locked={saving?'Enregistrement en cours':undefined} oncancel={e=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4 text-sm" onsubmit={enregistrer}>
-    <p class="text-fg-muted">Tes choix s’appliqueront à la prochaine demande envoyée à ChatGPT. Laisse les autres personnages en automatique.</p>
+    <p class="text-fg-muted">Tes choix s’appliqueront à la prochaine demande envoyée à ChatGPT. Les autres personnages gardent le style du film.</p>
     <datalist id={accents}>
       {#each ['Français standard','Québécois','Belge','Marseillais','Suisse romand'] as accent (accent)}
         <option value={accent}></option>
       {/each}
     </datalist>
     {#each roles as role (role.id)}
-      <div class="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
+      <div class="grid grid-cols-[1fr_1.35fr_1fr_1fr_auto] items-end gap-2">
         <label class={label}>Nom ou rôle<input class={field} placeholder="La sœur" bind:value={role.nom} required /></label>
+        <label class={label}>Univers<select class="{field} min-w-0" bind:value={role.styleId}>
+          <option value={undefined}>Style du film</option>
+          {#each styles as style (style.id)}<option value={style.id}>{style.label}</option>{/each}
+        </select></label>
         <label class={label}>Accent<input class={field} list={accents} placeholder="Automatique" bind:value={role.accent} /></label>
         <label class={label}>Débit<select class={field} bind:value={role.debit}>
           {#each debits as debit (debit)}<option value={debit}>{debit || 'Automatique'}</option>{/each}

@@ -1323,3 +1323,12 @@ test('la voix régionale de Lina suit sa prise parlée sans faire parler la figu
   expect(msg(3)).toContain('accent québécois, débit posé');
   expect(msg(2)).not.toContain('québécois');
 });
+
+test('la matière de Lina accompagne sa planche et la figure muette sans ajouter de voix', async () => {
+  await p.importText(fixture('realisation'));
+  for (const key of ['char:LINA', 'scene:2', 'video:2']) {
+    const message = p.messageFor(p.producer(key), []);
+    expect(message).toContain('Prune à peau violette');
+    expect(message).not.toContain('québécois');
+  }
+});
