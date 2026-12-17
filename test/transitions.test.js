@@ -711,6 +711,7 @@ test('deux suites du même film gardent chacune leur bible et poursuivent la num
   const id = await p.importText(fixture('realisation'));
   const projet = { key: 'pkg:' + id, title: 'La dernière place' };
   expect(await draft.nextEpisode(projet)).toBe(true);
+  expect(draft.d.regie.camera).toBe('Dynamique');
   const premier = draft.d.id;
   expect(draft.d.bible.episode).toBe(2);
   expect(draft.d.bible.personnages).toContain('timbre grave');
@@ -725,6 +726,7 @@ test('deux suites du même film gardent chacune leur bible et poursuivent la num
   await draft.startAdaptation();
   acp.mockResolvedValueOnce({ data: fixture('conforme'), cut: false });
   expect(await draft.generate()).toBe(true);
+  expect(p.pkg.camera).toBe('Dynamique');
   const second = p.pkg.id;
   expect(await draft.nextEpisode({ key: 'pkg:' + second, title: 'Épisode deux' })).toBe(true);
   expect(draft.d.bible.episode).toBe(3);

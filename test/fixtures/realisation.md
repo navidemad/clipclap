@@ -1,5 +1,6 @@
 # 🎬 HISTOIRE : La dernière place
 
+Caméra : Dynamique
 Scènes : 3 — 2 × 6 s · 1 × 10 s
 
 ## 👤 PERSONNAGES DE RÉFÉRENCE

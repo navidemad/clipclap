@@ -459,6 +459,7 @@ class Production {
     const { mode, discipline, silent, prompt } = direction(j.prompt);
     const modules = new Set([mode, silent ? 'muet' : 'voix']);
     if (discipline) modules.add(discipline);
+    if (mode === 'dialogue' && this.pkg?.camera) modules.add(this.pkg.camera === 'Cinéma' ? 'cinema' : this.pkg.camera.toLowerCase());
     const instructions = prompts.imagine
       .split(/\r?\n/)
       .flatMap((line) => {

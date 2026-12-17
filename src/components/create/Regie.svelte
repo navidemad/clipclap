@@ -1,4 +1,5 @@
 <script lang="ts">
+import { type Camera, cameras } from '@/lib/camera';
 import { styles } from '@/lib/characterStyles';
 import { draft } from '@/lib/draft.svelte';
 import { debits, erreurRegie, type Role } from '@/lib/regie';
@@ -9,11 +10,13 @@ import Dialog from '../ui/Dialog.svelte';
 let { demo = false }: { demo?: boolean } = $props();
 const accents = $props.id();
 let dialog = $state<HTMLDialogElement>();
+let camera = $state<Camera>();
 let roles = $state<(Role & { id: string })[]>([]);
 let saving = $state(false);
 let erreur = $state('');
 const nombre = $derived(draft.d.regie?.roles.length ?? 0);
 function ouvrir() {
+  camera = draft.d.regie?.camera;
   roles = (draft.d.regie?.roles ?? []).map((role) => ({ ...role, id: crypto.randomUUID() }));
   erreur = '';
   dialog?.showModal();
@@ -22,6 +25,7 @@ async function enregistrer(e: SubmitEvent) {
   e.preventDefault();
   if (saving) return;
   const choix = {
+    ...(camera && { camera }),
     roles: roles.map(({ nom, accent, debit, styleId }) => ({ ...(styleId && { styleId }), nom: nom.trim(), accent: accent.trim(), debit })),
   };
   erreur = erreurRegie(choix);
@@ -40,19 +44,27 @@ async function enregistrer(e: SubmitEvent) {
 
 <div class="flex flex-wrap items-center gap-2">
   <Button size="sm" aria-haspopup="dialog" onclick={ouvrir} disabled={!demo && draft.busy} title={!demo && draft.busy ? draft.status : undefined}>Direction artistique</Button>
+  {#if draft.d.regie?.camera}<span class={hint}>Caméra · {draft.d.regie.camera}</span>{/if}
   {#if nombre}<span class={hint}>{nombre} personnage{nombre>1?'s':''}</span>{/if}
 </div>
 <Dialog heading="Direction artistique" width="wide" bind:element={dialog} aria-label="Direction artistique"
   locked={saving?'Enregistrement en cours':undefined} oncancel={e=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4 text-sm" onsubmit={enregistrer}>
     <p class="text-fg-muted">Tes choix s’appliqueront à la prochaine demande envoyée à ChatGPT. Les autres personnages gardent le style du film.</p>
+    <div class="grid grid-cols-[1fr_2fr] items-end gap-3">
+      <label class={label}>Caméra<select class={field} bind:value={camera}>
+        <option value={undefined}>Automatique</option>
+        {#each cameras as choix (choix)}<option value={choix}>{choix}</option>{/each}
+      </select></label>
+      <p class={hint}>{camera==='Dynamique'?'Un mouvement vif souligne chaque retournement.':camera==='Cinéma'?'La caméra se rapproche lentement aux moments décisifs.':camera==='Stable'?'Le cadre reste posé pour laisser jouer les personnages.':'ChatGPT adapte le cadre au rythme de chaque scène.'} Les figures et les réactions gardent leur cadrage dédié.</p>
+    </div>
     <datalist id={accents}>
       {#each ['Français standard','Québécois','Belge','Marseillais','Suisse romand'] as accent (accent)}
         <option value={accent}></option>
       {/each}
     </datalist>
     {#each roles as role (role.id)}
-      <div class="grid grid-cols-[1fr_1.35fr_1fr_1fr_auto] items-end gap-2">
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-end gap-2">
         <label class={label}>Nom ou rôle<input class={field} placeholder="La sœur" bind:value={role.nom} required /></label>
         <label class={label}>Univers<select class="{field} min-w-0" bind:value={role.styleId}>
           <option value={undefined}>Style du film</option>
