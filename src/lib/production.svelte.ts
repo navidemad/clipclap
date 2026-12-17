@@ -1,7 +1,7 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { type Bilan, tarifValide } from './bilan';
-import { castFor, continuitySource, raccordPrompt } from './continuity';
+import { castFor, consigneGeste, continuitySource, gesteScene, raccordPrompt } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
@@ -29,6 +29,7 @@ import {
   buildSrt,
   cap,
   direction,
+  ligneGeste,
   lireSon,
   norm,
   type Package,
@@ -437,20 +438,28 @@ class Production {
     if (j.kind === 'video' && settings.botRefs)
       for (const r of j.charRefs || []) await add(r, `la planche de référence de ${r.slice(5)} (pour garder le personnage identique)`);
     if (j.kind === 'video' && settings.continuity && this.pkg && j.n != null) {
-      const source = continuitySource(this.pkg, j.n);
+      const suite = gesteScene(this.pkg, j.n, j.prompt)?.source;
+      const source = suite ?? continuitySource(this.pkg, j.n);
       if (source != null) {
         const key = `video:${source}`;
         const clip = this.state.stale?.[key] ? undefined : (this.urls[key] ?? (await this.media(key)));
-        const frame = clip && (await continuityFrame(clip));
+        const frame = clip && (await (suite != null ? continuityFrame(clip, 1) : continuityFrame(clip)));
         if (frame) {
           files.push({ name: `raccord-${source}.jpg`, data: frame });
-          names.push(`une image de la vidéo de la scène ${source} (raccord uniquement)`);
-        } else await add(`scene:${source}`, `l’image de la scène ${source} (raccord uniquement)`);
+          names.push(
+            suite != null
+              ? `la dernière image de la scène ${source} pour prolonger le geste`
+              : `une image de la vidéo de la scène ${source} (raccord uniquement)`,
+          );
+        } else if (suite == null) await add(`scene:${source}`, `l’image de la scène ${source} (raccord uniquement)`);
       }
     }
     return { files, names };
   }
   messageFor(j: Job, names: string[]) {
+    const mouvement =
+      j.group === 'scene' && this.pkg && j.n != null ? gesteScene(this.pkg, j.n, j.kind === 'video' ? j.prompt : undefined) : undefined;
+    const geste = consigneGeste(mouvement, j.kind === 'video');
     const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n, j.kind === 'video') : '';
     const refs = j.group === 'char' ? [j.out] : (j.charRefs ?? j.refs);
     const univers = this.pkg?.chars
@@ -458,7 +467,7 @@ class Production {
       .map((c) => c.name + ' — ' + c.univers)
       .join('\n');
     if (j.lane === 'gpt') {
-      const image = [j.prompt, univers, raccord].filter(Boolean).join('\n\n');
+      const image = [j.prompt, univers, raccord, geste].filter(Boolean).join('\n\n');
       return names.length
         ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${image}`
         : image;
@@ -474,6 +483,7 @@ class Production {
     const { mode, discipline, silent, prompt } = direction(j.prompt);
     const modules = new Set([mode, silent ? 'muet' : 'voix']);
     if (discipline) modules.add(discipline);
+    if (geste) modules.add('geste');
     if (lireSon(prompt)) modules.add('son');
     if (mode === 'dialogue' && this.pkg?.camera) modules.add(this.pkg.camera === 'Cinéma' ? 'cinema' : this.pkg.camera.toLowerCase());
     const instructions = prompts.imagine
@@ -485,9 +495,9 @@ class Production {
       })
       .join('\n');
     const cast = !silent && this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
-    const video = sonPourGrok(prompt);
+    const video = sonPourGrok(geste || mouvement?.erreur ? prompt.replace(ligneGeste, '').replace(/\n{3,}/g, '\n\n') : prompt);
     const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => video) : `${m}\n\n${video}`;
-    return [instructions, univers, cast && `Personnages et voix du film\n${cast}`, scene, raccord].filter(Boolean).join('\n\n');
+    return [instructions, univers, cast && `Personnages et voix du film\n${cast}`, scene, raccord, geste].filter(Boolean).join('\n\n');
   }
   service(j: Job) {
     return siteName(j.lane);

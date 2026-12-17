@@ -6,6 +6,7 @@ La première image est le départ de cette scène. Les planches fixent les visag
 [dynamique] Sur le retournement, effectue un recadrage vif et précis puis stabilise le plan sur le locuteur.
 [cinema] Marque la décision par un lent rapprochement continu, en gardant la profondeur du décor.
 [stable] Garde un cadre stable et laisse les personnages se déplacer dans le champ, sans zoom.
+[geste] Prolonge la posture de départ sans rejouer le plan précédent. Respecte les temps du geste et la continuité du poids, des contacts, de la vitesse et de l’orientation. Termine dans la posture de sortie sans inversion gauche-droite ni retour au départ. Ne prononce pas ces indications.
 [action] Cadre le corps entier et ses appuis jusqu’à la stabilisation. Suis la trajectoire sans coupe ni zoom pendant la figure. Réserve le rapprochement pour la réaction.
 [emotion] Laisse le regard et le souffle annoncer la décision. Tiens le plan sur le geste qui la confirme, sans effet brusque.
 [patinage] Fais porter le poids sur la carre du patin avant l’impulsion. Dans le saut, resserre les bras autour de l’axe vertical, puis ouvre-les à la réception sur une seule lame, genou souple. Raccorde la glisse sans déplacement brusque.

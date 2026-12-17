@@ -12,3 +12,13 @@ test('le storyboard conserve le saut muet et termine sur le dernier plan sans la
   expect(film.position(16).scene.n).toBe(3);
   expect(film.position(22).scene.n).toBe(3);
 });
+
+test('la phase active suit le temps local, même aux demi-secondes et au dernier instant', () => {
+  const { scenes } = parse.previewPackage(fixture('realisation')).pkg;
+  const film = storyboard(scenes);
+  expect(film.phase(9.4).texte).toMatch(/Extension/);
+  expect(film.phase(9.5).texte).toMatch(/Rotation/);
+  expect(film.phase(16)).toBeUndefined();
+  expect(storyboard(scenes.slice(0, 2)).phase(16).texte).toContain('glisse stable');
+  expect(film.plans[2].mouvement.source).toBe(2);
+});

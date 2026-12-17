@@ -1401,3 +1401,43 @@ test('les références ajoutées à la main ne coûtent rien quand seul Grok est
     ask.mockRestore();
   }
 });
+test('le départ est commun à ChatGPT et Grok, la réception raccorde le verdict sans rejouer le saut', async () => {
+  await p.importText(fixture('realisation'));
+  const msg = (k) => p.messageFor(p.producer(k), []);
+  expect(msg('scene:2')).toContain('genou gauche fléchi');
+  expect(msg('scene:2')).not.toContain('Rotation en vol');
+  expect(msg('video:2')).toContain('3,5–4 s');
+  expect(msg('video:2')).not.toContain('PHASE :');
+  for (const k of ['scene:3', 'video:3']) {
+    expect(msg(k)).toContain('glisse sur le pied droit, bras écartés vers le jury');
+    expect(msg(k)).not.toMatch(/Rotation en vol|POSTURE :|SUITE/);
+  }
+  expect(msg('video:3')).toContain('Je reste.');
+});
+
+test('un geste continu reprend la dernière image du clip, jamais la pose initiale en cas de prise périmée', async () => {
+  await p.importText(fixture('realisation'));
+  const frames = await import('../src/lib/frames');
+  const frame = vi.spyOn(frames, 'continuityFrame').mockResolvedValue('data:image/jpeg;base64,QQ==');
+  try {
+    for (const j of p.jobs) if (j.kind === 'image') records.set('media' + p.full(j.out), png);
+    const clip = new Blob(['saut']);
+    records.set('media' + p.full('video:2'), clip);
+    const job = p.producer('video:3');
+    expect((await p.filesFor(job)).files.at(-1).name).toBe('raccord-2.jpg');
+    expect(frame).toHaveBeenCalledWith(clip, 1);
+    p.state.stale = { 'video:2': true };
+    expect((await p.filesFor(job)).files.map((f) => f.name)).not.toContain('scene-2.png');
+    expect(frame).toHaveBeenCalledTimes(1);
+  } finally {
+    frame.mockRestore();
+  }
+});
+test('une chronologie contradictoire ne part pas chez Grok et les indications libres V9.2 restent lisibles', async () => {
+  await p.importText(fixture('realisation'));
+  const job = p.producer('video:2');
+  const message = p.messageFor({ ...job, prompt: job.prompt.replace('4–6 s', '5–6 s') }, []);
+  expect(message).not.toMatch(/PHASE :|POSTURE :|5–6 s/);
+  expect(message).toContain('Plan large latéral');
+  expect(p.messageFor({ ...job, prompt: 'RÉALISATION : ACTION MUETTE\nPosture : bras ouverts' }, [])).toContain('Posture : bras ouverts');
+});

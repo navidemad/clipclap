@@ -1,4 +1,4 @@
-import { norm, type Package } from './parse';
+import { type Mouvement, mouvements, norm, type Package, type PhaseGeste } from './parse';
 
 // Les champs de voix décrivent les personnages, pas les dialogues d’une scène passée.
 export function castFor(pkg: Package, n: number, refs: string[]) {
@@ -51,4 +51,25 @@ export function raccordPrompt(pkg: Package, n: number, video: boolean) {
       return video ? `${r.nom} · départ = ${debut} · arrivée = ${r.fin}` : `${r.nom} · départ = ${debut}`;
     });
   return lignes.length ? ['Raccords prioritaires à respecter', ...lignes].join('\n') : '';
+}
+
+export const plageGeste = (p: PhaseGeste) => (p.debut + '–' + p.fin + ' s').replaceAll('.', ',');
+export function gesteScene(pkg: Package, n: number, vid?: string) {
+  const i = pkg.scenes.findIndex((s) => s.n === n);
+  if (i < 0) return;
+  const scenes = pkg.scenes.slice(0, i + 1);
+  if (vid !== undefined) scenes[i] = { ...scenes[i], vid };
+  return mouvements(scenes)[i];
+}
+export function consigneGeste(m: Mouvement | undefined, video: boolean) {
+  if (!m?.postures.length) return '';
+  const debut = m.postures.map((p) => p.nom + ' — ' + p.debut).join('\n');
+  if (!video) return 'Posture au premier instant, avant le geste\n' + debut;
+  return [
+    'Postures de départ',
+    debut,
+    ...m.phases.map((p) => plageGeste(p) + ' · ' + p.texte),
+    'Postures à la dernière image',
+    ...m.postures.map((p) => p.nom + ' — ' + p.fin),
+  ].join('\n');
 }

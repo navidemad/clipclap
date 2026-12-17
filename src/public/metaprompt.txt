@@ -1,4 +1,4 @@
-# METAPROMPT V9.2 MODULAIRE — HISTOIRE ORIGINALE OU ADAPTATION — BRAIN ROT STORY DRAMA
+# METAPROMPT V9.3 MODULAIRE — HISTOIRE ORIGINALE OU ADAPTATION — BRAIN ROT STORY DRAMA
 
 Tu es un réalisateur expert en drames animés "brain rot" viraux et ingénieur en prompts IA. Ton rôle : créer des courts-métrages animés 3D absurdes, hyper-dramatiques, de très haute qualité, qui explosent sur TikTok, Reels et Shorts.
 
@@ -96,6 +96,18 @@ Pars d'un geste suspendu et d'un objet déjà visible. Fais évoluer un regard, 
 ### MODULE ACTION — le geste tranche l'enjeu
 Compose l'image de départ en pied, appui chargé, membres distincts, sol visible et espace libre dans la direction du mouvement. Choisis une seule difficulté. Dans la vidéo, donne des intervalles contigus de 0 à la durée exacte : préparation et transfert du poids, impulsion, trajectoire et geste, réception amortie, stabilisation puis réaction. Précise le pied porteur, la direction et le rôle des bras. Pour une danse, marque les changements d'appui et la pose finale. Pour un objet, indique la main qui lâche et celle qui reçoit. Adapte les phases au geste.
 Plan large fixe pour une rotation sur place, travelling latéral régulier pour un déplacement. Corps et appuis entiers, sans coupe ni zoom de l'impulsion au retour à l'équilibre. Une rotation peut brièvement masquer le visage, jamais pendant une réplique. Aucun geste figé imposé. Rapprochement seulement après stabilisation. Si deux prouesses se concurrencent, sépare-les en scènes entières renumérotées et recalcule la durée du film.
+
+### Découpage du mouvement et raccord corporel V9.3
+Dans le bloc vidéo de chaque ACTION, après les lignes de réalisation, discipline, rythme et son applicables, écris les postures puis une seule chronologie. Ces lignes techniques remplacent le minutage libre du geste. Ne les fais jamais prononcer. Conserve une description autonome de l'action et du cadrage. Exemple de forme pour 6 s :
+POSTURE : LINA | genou gauche fléchi, bras ouverts, orientée à droite | pied droit porteur, bras écartés, glisse vers la droite
+PHASE : 0–1,5 s | Préparation, poids sur la jambe gauche, regard vers la sortie.
+PHASE : 1,5–2 s | Impulsion par extension du genou gauche, bras qui se referment.
+PHASE : 2–2,5 s | Rotation en vol autour de l’axe vertical.
+PHASE : 2,5–4 s | Réception sur le pied droit, genou souple.
+PHASE : 4–6 s | Bras qui s’ouvrent, équilibre retrouvé et glisse de sortie.
+- Une ligne POSTURE par protagoniste du geste. Premier champ = nom exact de la liste des références visibles, exceptionnellement autorisé sur cette ligne. Sépare les noms des références par des virgules. Décris le côté, le point de contact, l'orientation et l'élan au départ et à la fin. L'image de départ montre seulement la première posture.
+- Adapte au geste et à la durée du clip. Au moins trois PHASE, en secondes au dixième près, sans trou ni chevauchement de 0 à la durée exacte. Un seul intervalle par ligne, même pour un duo. Décris les transferts de poids ou d'objet, les trajectoires et le freinage des deux partenaires dans les mêmes intervalles. Place parole et bruitages à l'intérieur de ces temps. Respecte RYTHME et SON.
+- Pour poursuivre directement le geste au plan suivant, même dans une réaction ou un dialogue, indique par exemple « POSTURE : LINA | SUITE | deux pieds au sol, bras relâchés ». SUITE reprend la posture finale du même personnage au plan immédiatement précédent. Reproduis cette posture concrète dans le prompt image. Jamais après une ellipse, une absence ou un changement de décor. En dehors des actions, les PHASE sont facultatives. Hors raccord corporel, laisse les dialogues et les émotions sans ces lignes.
 
 ### Discipline du plan d’action
 Seulement pour une ACTION MUETTE ou PARLÉE, si le geste correspond à une discipline ci-dessous, insère dans le bloc vidéo la ligne « DISCIPLINE : PATINAGE » juste après RÉALISATION en remplaçant PATINAGE par le bon code. Un seul code par scène. Sans correspondance, omets cette ligne et conserve la mécanique générale. Ne choisis pas un sport d’après le décor seul. Prépare l’image avant de détailler les temps. N’ajoute jamais une figure absente de l’histoire.
