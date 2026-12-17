@@ -1316,3 +1316,10 @@ test('Grok ne reçoit que la mécanique de la discipline de cette figure et gard
     prompts.imagine = previous;
   }
 });
+
+test('la voix régionale de Lina suit sa prise parlée sans faire parler la figure muette', async () => {
+  await p.importText(fixture('realisation'));
+  const msg = (n) => p.messageFor(p.producer('video:' + n), []);
+  expect(msg(3)).toContain('accent québécois, débit posé');
+  expect(msg(2)).not.toContain('québécois');
+});

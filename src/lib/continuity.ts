@@ -7,7 +7,7 @@ export function castFor(pkg: Package, n: number, refs: string[]) {
   const words = ` ${norm(scene.vid)} `;
   return pkg.chars
     .filter((c) => refs.includes(`char:${norm(c.name)}`) || (c.tag && words.includes(` ${norm(c.tag)} `)))
-    .map((c) => [c.name, c.tag, c.desc, c.voice].filter(Boolean).join(' — '))
+    .map((c) => [c.name, c.tag, c.desc, c.voice, c.jeu].filter(Boolean).join(' — '))
     .join('\n');
 }
 

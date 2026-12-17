@@ -5,6 +5,7 @@ Scènes : 3 — 2 × 6 s · 1 × 10 s
 ## 👤 PERSONNAGES DE RÉFÉRENCE
 ## LINA — Prune, patineuse, adulte, femme
 🔒 Voix (VERROU) : voix adulte femme, timbre grave
+Interprétation : accent québécois, débit posé
 🏷️ Étiquette Grok : LA PATINEUSE
 🎨 PLANCHE DE RÉFÉRENCE — LINA :
 ```

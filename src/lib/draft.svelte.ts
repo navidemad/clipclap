@@ -1,3 +1,4 @@
+import { briefRegie, type Regie } from './regie';
 /* Assistant « Créer un package » : lien TikTok -> vidéo + description + sous-titres -> (Qwen local si besoin)
    -> images clés -> brief -> conversation avec metaprompt.txt -> package Markdown -> import. */
 
@@ -41,6 +42,7 @@ export interface Draft {
   duration: number;
   idea?: string;
   bible?: Bible;
+  regie?: Regie;
   transcript: string;
   sourceCues?: SourceCue[];
   translation?: Translation;
@@ -280,7 +282,7 @@ class DraftStore {
   }
   private newSource(): Draft {
     const { ctype, styleId, options, changes, lang, useFrames, reinvent } = this.d;
-    return { ...EMPTY(), ctype, styleId, options: [...options], changes, lang, useFrames, reinvent };
+    return { ...EMPTY(), regie: $state.snapshot(this.d.regie), ctype, styleId, options: [...options], changes, lang, useFrames, reinvent };
   }
   /** Un ancien film n’a pas d’identifiant de source. Un titre, même unique, ne suffit pas. */
   private async sourceForVariant(key: string) {
@@ -310,6 +312,12 @@ class DraftStore {
       .join('\n\n');
     return { ...EMPTY(), transcript, tsource: FILM_SCRIPT };
   }
+  async saveRegie(regie: Regie) {
+    const d = this.d;
+    if (this.busy) throw new Error('Brouillon indisponible.');
+    if (d.id) await put('state', 'draft:' + d.id, { ...$state.snapshot(d), regie });
+    d.regie = regie;
+  }
   async saveBible(bible: Bible) {
     const d = this.d;
     if (!d.id || !d.bible || this.busy || d.turns.length) throw new Error('Brouillon indisponible.');
@@ -332,7 +340,14 @@ class DraftStore {
       const bible = episodeSuivant(parsePackage(film.html));
       const source = film.draftId ? await get<Draft>('state', 'draft:' + film.draftId) : null;
       const idea = 'Montre les conséquences de la dernière scène et fais avancer le conflit.';
-      const next = { ...EMPTY(), bible, idea, ctype: source?.ctype || 'Personnages de la bible de série', styleId: source?.styleId };
+      const next = {
+        ...EMPTY(),
+        bible,
+        idea,
+        regie: source?.regie,
+        ctype: source?.ctype || 'Personnages de la bible de série',
+        styleId: source?.styleId,
+      };
       await this.publishSource(next, null, `${bible.nom} · Épisode ${bible.episode}`);
       created = true;
     });
@@ -344,10 +359,11 @@ class DraftStore {
       const source = await this.sourceForVariant(project.key);
       if (!source) throw new Error('Projet introuvable. Redémarre le Studio.');
       const video = source.id ? await get<Blob>('media', `draft:${source.id}:video`) : null;
-      const { url, desc, author, duration, idea, bible, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } = {
-        ...EMPTY(),
-        ...source,
-      };
+      const { url, desc, author, duration, idea, bible, regie, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } =
+        {
+          ...EMPTY(),
+          ...source,
+        };
       if (!idea?.trim() && !video && !url && !transcript && !frames.length)
         throw new Error('Source introuvable. Ajoute la vidéo dans un nouveau projet.');
       const next = {
@@ -358,6 +374,7 @@ class DraftStore {
         duration,
         idea,
         bible,
+        regie,
         transcript,
         sourceCues,
         tsource,
@@ -653,6 +670,9 @@ class DraftStore {
   }
 
   firstMessage() {
+    return [this.baseMessage(), briefRegie(this.d.regie)].filter(Boolean).join('\n\n');
+  }
+  private baseMessage() {
     const french = this.translation?.use ? this.translation.lines.join('\n') : '';
     const D = this.d;
     const nf = D.useFrames ? D.frames.length : 0;
@@ -719,6 +739,7 @@ class DraftStore {
     const message = [
       mp.text,
       history.length ? `Échange précédent, à poursuivre sans le répéter (me = utilisateur) :\n${JSON.stringify(history)}` : '',
+      fresh ? '' : briefRegie(this.d.regie),
       `Message actuel :\n${text}`,
     ]
       .filter(Boolean)
