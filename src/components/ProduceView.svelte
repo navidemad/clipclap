@@ -1,6 +1,6 @@
 <script lang="ts">
 import { clipReview } from '@/lib/clipReview.svelte';
-import { productionStage, stepOf } from '@/lib/filmSteps';
+import { productionStage, stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
@@ -141,7 +141,7 @@ function show(j: Job) {
 {#if P}
   {#if historyJob}<TakeHistory job={historyJob} onclose={()=>historyJob=undefined}/>{/if}
   {#snippet status()}
-    <ProduceStatus gallery={selected===stepOf('Validation')&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
+    <ProduceStatus head={{path:stepPath(selected),title:stepTitles[selected]}} gallery={selected===stepOf('Validation')&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
       <ProblemList {problems} late={production.running ? undefined : late} onshow={show} />
     </ProduceStatus>
     {#key P?.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}

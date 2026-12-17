@@ -1,7 +1,7 @@
 import { flushSync, mount, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import FilmSteps from '../src/components/FilmSteps.svelte';
-import { phaseDone, phaseOf, stepCounts, stepOf } from '../src/lib/filmSteps';
+import { createHead, phaseDone, phaseOf, stepCounts, stepOf, stepPath } from '../src/lib/filmSteps';
 
 test.each([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])('à l’étape %i, seules les étapes terminées permettent de revenir en arrière', async (current) => {
   const target = document.createElement('div');
@@ -60,4 +60,19 @@ test('une phase compte les étapes qui précèdent la dernière atteinte', () =>
   expect(phaseOf(3)).toBe(0);
   expect(phaseOf(4)).toBe(1);
   expect(phaseOf(9)).toBe(2);
+});
+
+// L’en-tête d’étape est la première chose lue en ouvrant un brouillon. Une consigne qui ne suit pas
+// l’état réel (demander une validation pendant que l’IA écrit, par exemple) enverrait cliquer dans le vide.
+test('l’en-tête de Créer suit ce que le brouillon attend, pas seulement le numéro de l’étape', () => {
+  const s = { video: true, chat: false, writing: false, concepts: false, resume: false, writer: 'ChatGPT' };
+  expect(createHead(0, s).title).toBe('Vérifie la source');
+  expect(createHead(0, { ...s, video: false }).title).toBe('Prépare la source');
+  expect(createHead(1, s).title).toBe('Choisis tes personnages');
+  expect(createHead(2, { ...s, writing: true }).title).toBe('ChatGPT prépare l’adaptation');
+  expect(createHead(2, { ...s, chat: true, concepts: true }).title).toBe('Choisis un concept');
+  expect(createHead(2, { ...s, chat: true }).title).toBe('Relis l’adaptation');
+  expect(createHead(3, { ...s, chat: true, writing: true }).title).toBe('ChatGPT écrit le scénario');
+  expect(createHead(3, { ...s, chat: true, resume: true }).title).toBe('Reprends l’import du scénario');
+  expect(stepPath(5)).toBe('Produire · Images');
 });

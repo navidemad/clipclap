@@ -70,6 +70,7 @@ import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import QualityReview from './QualityReview.svelte';
+import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
@@ -382,6 +383,12 @@ let longScene = $state(2);
         </div>
         {@render motif('Étapes du film')}
         <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+        {@render motif('En-tête d’étape')}
+        <div class="w-full">
+          <StepHead path="Produire · Images" title="Génère les images de départ" sub="Il reste 3 images de départ, 3 vidéos et la miniature.">
+            <Button variant="primary" onclick={()=>toast('Exemple du kit')}>Générer 3 images et la miniature</Button>
+          </StepHead>
+        </div>
         {@render motif('Sélecteur segmenté')}
         <div class="justify-self-start">
           <div class={segmentGroup} role="group" aria-label="Service">

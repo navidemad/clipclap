@@ -1739,7 +1739,8 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   const library = page.locator('#styleChoices');
   await library.waitFor();
   const request = await page.locator('#askAdaptation').boundingBox();
-  assert.ok(request.x + request.width <= (await library.boundingBox()).x);
+  // La demande est l’action de l’en-tête d’étape : au-dessus de la bibliothèque, jamais mêlée aux styles.
+  assert.ok(request.y + request.height <= (await library.boundingBox()).y);
   assert.ok(request.y + request.height <= 700, 'la demande reste visible sans défilement');
   await page.getByRole('button', { name: /Version longue/ }).click();
   assert.match(await page.getByRole('link', { name: /^Ton et durée/ }).innerText(), /90 à 110 s/);

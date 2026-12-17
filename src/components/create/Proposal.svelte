@@ -1,5 +1,4 @@
 <script lang="ts">
-import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
@@ -12,16 +11,13 @@ import Notice from '../ui/Notice.svelte';
 import WritingProgress from '../WritingProgress.svelte';
 
 // La proposition de l'IA, les demandes de modification, puis la validation qui ouvre la production.
-let { writer, writingStatus, ondone }: { writer: string; writingStatus: string; ondone: () => void } = $props();
+let { writer, writingStatus }: { writer: string; writingStatus: string } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const author = $derived(writerName(draft.lastWriter));
 const mixed = $derived(D.turns.some((t) => t.who !== 'me' && writerName(t.who) !== author));
 const summary = $derived(D.phase === 'concepts' ? [] : proposalSummary(D.turns.at(-1)?.text ?? ''));
 let ask = $state('');
-async function generate() {
-  if (await draft.generate()) ondone();
-}
 async function concept(n?: number) {
   if (n) await draft.chooseConcept(n);
   else await draft.moreConcepts();
@@ -116,11 +112,7 @@ async function sendAsk() {
             {/if}
           </p>
         {/if}
-        <Button id="writeFilm" variant="primary" disabled={dis} title={dis ? draft.status : undefined} onclick={generate}>
-          {D.phase === 'import' ? 'Reprendre l’import du scénario' : 'Valider l’adaptation et écrire le scénario'}
-          <ArrowRight size={18} aria-hidden="true" />
-        </Button>
-      </div>
+        </div>
     {/if}
   </footer>
   {/if}

@@ -7,6 +7,8 @@ import { production } from '../src/lib/production.svelte';
 import { filmLong } from './fixtures/film-long.mjs';
 import { fixture, parse } from './load';
 
+const head = { path: 'Produire · Planches', title: 'Génère les planches' };
+
 test('un résultat en attente se récupère sans nouvelle génération ni troisième alerte', async () => {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.buildJobs();
@@ -239,6 +241,7 @@ test('la première alerte ne doit pas faire passer une analyse en cours pour le 
   const app = mount(ProduceStatus, {
     target,
     props: {
+      head,
       d1: true,
       d3: true,
       problems: [],
@@ -292,13 +295,14 @@ test('le titre de la première section dit si un geste est attendu, s’il faut 
   const children = createRawSnippet(() => ({ render: () => '<span></span>' }));
   const title = async (problems) => {
     const target = document.createElement('div');
-    const app = mount(ProduceStatus, { target, props: { d1: false, d3: false, problems, reviewed: [], children } });
+    const app = mount(ProduceStatus, { target, props: { head, d1: false, d3: false, problems, reviewed: [], children } });
     const text = target.querySelector('[aria-label="Avancement"] h2').textContent;
     await unmount(app);
     return text;
   };
   try {
-    expect(await title([])).toBe('Prochaine étape');
+    // Rien à régler, rien en cours : le titre est la consigne de l’étape, pas un « Prochaine étape » qui ne dit rien.
+    expect(await title([])).toBe('Génère les planches');
     const job = production.jobs[0];
     expect(await title([{ job, state: { st: 'err', err: 'Page introuvable' }, waiting: [] }])).toBe('À faire maintenant');
     production.running = true;
