@@ -1369,3 +1369,35 @@ test('les bruitages suivent uniquement leur scène et laissent intacts voix et s
   expect(await p.editSon(2, p.pkg.scenes[1].vid, { ...son, effet: 'Vent' })).toBeFalsy();
   expect(codex).not.toHaveBeenCalled();
 });
+
+test('le bilan du film compte les envois et les relances, jamais le refus avant envoi ni la récupération', async () => {
+  const filmId = p.pkg.id;
+  const job = 'char:MAELLE';
+  codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Hors ligne' });
+  await p.runOne(job);
+  expect(p.state.bilan?.demandes ?? []).toHaveLength(0);
+  codex.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (8 min)' });
+  await p.runOne(job);
+  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  await p.collectOne(job);
+  expect(p.state.bilan.demandes).toHaveLength(1);
+  await p.runOne(job);
+  expect(await p.tarifer(0.15, 0.8)).toBe(true);
+  await p.importText(film);
+  expect(p.state.bilan).toBeUndefined();
+  await p.open(filmId);
+  expect(p.state.bilan.demandes.map((d) => d.reprise)).toEqual([false, true]);
+  expect(p.state.bilan.demandes.every((d) => d.ms >= 0)).toBe(true);
+  expect(p.state.bilan.image).toBe(0.15);
+});
+test('les références ajoutées à la main ne coûtent rien quand seul Grok est sollicité', async () => {
+  for (const j of p.jobs) if (j.kind === 'image') await p.replaceMedia(j.out, png);
+  await p.approveImages();
+  const ask = vi.spyOn(p, 'requestMedia').mockResolvedValue({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (8 min)' });
+  try {
+    await p.runOne('vid:1');
+    expect(p.state.bilan.demandes).toEqual([{ sortie: 'video:1', reprise: false, ms: expect.any(Number) }]);
+  } finally {
+    ask.mockRestore();
+  }
+});

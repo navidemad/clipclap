@@ -622,6 +622,12 @@ test('le tiroir ne mélange pas deux films et rend le focus au projet à la ferm
   const drawer = page.getByRole('dialog', { name: 'Activité du projet' });
   assert.equal(await drawer.count(), 0);
   await button.click();
+  await drawer.getByText('Tarifs du film').click();
+  await drawer.getByLabel('Image ChatGPT (€)').fill('0.12');
+  await drawer.getByText('Enregistrer les tarifs').click();
+  await drawer.getByText('Tarifs du film').waitFor();
+  await drawer.getByText('Tarifs du film').click();
+  assert.equal(await drawer.getByLabel('Image ChatGPT (€)').inputValue(), '0.12');
   const log = drawer.getByRole('list');
   assert.match(await log.innerText(), /Scénario importé : Un autre film/);
   assert.doesNotMatch(await log.innerText(), /La Robe Volée/);
@@ -631,6 +637,8 @@ test('le tiroir ne mélange pas deux films et rend le focus au projet à la ferm
   await ouvrirProjets(page);
   await page.locator('nav [data-project]').last().click();
   await button.click();
+  await drawer.getByText('Tarifs du film').click();
+  assert.equal(await drawer.getByLabel('Image ChatGPT (€)').inputValue(), '');
   assert.match(await log.innerText(), /Scénario importé : La Robe Volée/);
   assert.doesNotMatch(await log.innerText(), /Un autre film/);
   await page.mouse.click(15, 100);
