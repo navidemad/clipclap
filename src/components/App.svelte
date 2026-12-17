@@ -227,7 +227,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           {/key}
         {:else if view === 'prod'}
           {#key production.pkg?.id}
-          <ProduceView bind:this={produceView}
+          <ProduceView bind:this={produceView} onread={()=>review=3}
             onview={(src, video) => {
               viewVideo = video;
               viewSrc = src;

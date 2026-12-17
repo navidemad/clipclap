@@ -192,12 +192,20 @@ test('coller une correction au milieu du scénario conserve le reste du texte', 
   assert.equal(await page.locator('dialog h3').textContent(), 'Titre corrigé');
 });
 
-async function importFilm(page, text) {
+async function importFilm(page, text, expand = true) {
   await ouvrirImport(page);
   await page.locator('#importText').fill(text);
   await page.getByText('Analyser le texte').click();
   await page.getByText('Importer ce scénario').click();
   await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+  await page
+    .getByRole('button', { name: 'Voir tout le film' })
+    .or(page.getByRole('button', { name: 'Aperçu TikTok', exact: true }))
+    .first()
+    .waitFor();
+  const tools = page.getByRole('button', { name: 'Voir tout le film' });
+  if (!expand) return;
+  if (await tools.isVisible()) await tools.click();
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).waitFor();
 }
 
@@ -514,6 +522,7 @@ test('un film à une scène reste au singulier de l’import à la frise', async
   await confirm.waitFor();
   assert.match(await page.locator('dialog[open]').innerText(), /1 scène, 6 s/);
   await confirm.click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await page.locator('#tFilm').waitFor();
   assert.match(await page.locator('body').innerText(), /Importé : 1 scène, 1 personnage\b/);
   assert.match(await page.locator('#tFilm + span').innerText(), /1 scène · Durée prévue : 6 s/);
@@ -715,7 +724,7 @@ test('au clavier la source explique le bouton inactif et le film importé repren
   await page.locator('#cUrl').fill('https://www.tiktok.com/@demo/video/1');
   assert.ok(await get.isEnabled());
   assert.equal(await get.getAttribute('aria-describedby'), null);
-  await importFilm(page, film);
+  await importFilm(page, film, false);
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
   await page.keyboard.press('Tab');
   assert.ok(await page.locator('main').evaluate((el) => el.contains(document.activeElement)));
@@ -850,36 +859,32 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const discard = page.getByRole('region', { name: 'Avancement' }).getByText('Abandonner la demande de vidéo', { exact: true });
   await discard.waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Générer les vidéos', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ }).count(), 0);
   await discard.click();
   await page.keyboard.press('Escape');
   await discard.click();
   assert.match(await page.getByRole('dialog').innerText(), /quota Grok[\s\S]*sans relancer/);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmer l’abandon' }).click();
-  await page.getByRole('button', { name: 'Générer les vidéos', exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.attempts), []);
 });
 
 test('les vidéos Grok attendent la validation des images et la voix reste testable', async (page) => {
   await importFilm(page, film);
-  const generate = page.getByRole('button', { name: 'Générer les vidéos', exact: true });
+  const generate = page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ });
   const individual = page.locator('#detail').getByText('Générer', { exact: true });
   assert.equal(await individual.count(), 0);
   await seedImages(page);
-  const validate = page.getByText('Valider les images', { exact: true });
+  const validate = page.getByText('Valider ces 4 images', { exact: true });
   await validate.waitFor();
   assert.match(await page.locator('li[aria-current=step]').innerText(), /Validation/);
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
-  const pilot = page.getByText('Tester la voix sur la scène 1', { exact: true });
+  const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
   assert.equal(await pilot.count(), 0);
+  assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img').count(), 4);
   await validate.click();
-  const review = page.getByRole('dialog', { name: 'Vérifie les images' });
-  assert.equal(await review.locator('img').count(), 4);
-  await page.keyboard.press('Escape');
-  assert.equal(await generate.count(), 0);
-  await validate.click();
-  await review.getByRole('button', { name: 'Tout valider' }).click();
+  assert.equal(await page.getByRole('dialog', { name: 'Vérifie les images' }).count(), 0);
   await pilot.waitFor();
   await generate.waitFor();
   await generate.press('Enter');
@@ -1414,6 +1419,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   await page.reload();
   await ouvrirProjets(page);
   await page.locator('[data-project]').filter({ hasText: 'La clé oubliée' }).first().click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await settings.click();
   assert.equal(await badge.inputValue(), '');
   assert.equal(await dialog.getByLabel('Titre sur l’image').inputValue(), 'Qui a la clé ?');
@@ -2052,6 +2058,7 @@ test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute 
   await page.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
   await ouvrirProjets(page);
   await page.locator('nav [data-project]').first().click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
 });
 

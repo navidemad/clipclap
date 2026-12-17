@@ -3,6 +3,7 @@ import { codex, grok } from './acpMedia';
 import { castFor, continuitySource } from './continuity';
 import { editScript } from './dialogueEdit';
 import { continuityFrame } from './frames';
+import { jobOrder } from './jobOrder';
 import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
@@ -772,24 +773,9 @@ class Production {
     return state.st === 'err' && state.pendingResult;
   }
   async lane(list: Job[]) {
-    const pending = new Map<string, Job>();
-    for (const j of list) if (!this.ready[j.out]) pending.set(j.out, j);
-    const consumers = new Map<string, Job[]>();
-    const missing = new Map<Job, number>();
-    const queue: Job[] = [];
-    for (const j of pending.values()) {
-      const deps = j.refs.filter((r) => pending.has(r));
-      missing.set(j, deps.length);
-      if (!deps.length) queue.push(j);
-      for (const r of deps) {
-        const children = consumers.get(r) ?? [];
-        children.push(j);
-        consumers.set(r, children);
-      }
-    }
+    const { queue, pending } = jobOrder(list, this.ready);
     for (const j of queue) {
       if (this.stopFlag || this.pausing) return;
-      pending.delete(j.out);
       const r = await this.readyState(j);
       if (this.stopFlag || this.pausing) return;
       if (r.ok) {
@@ -797,11 +783,6 @@ class Production {
         // Un refus de compte ou une génération incertaine concerne toute la file vidéo.
         if (this.awaitingResult(j) || (j.kind === 'video' && !success)) return;
       } else this.state.jobs[j.id] = { st: 'blocked', err: r.blocked };
-      for (const child of consumers.get(j.out) ?? []) {
-        const left = (missing.get(child) ?? 1) - 1;
-        missing.set(child, left);
-        if (!left) queue.push(child);
-      }
     }
     for (const j of pending.values()) {
       this.state.jobs[j.id] = {
@@ -900,6 +881,7 @@ class Production {
       const cle = s.projet;
       if (s.etat === 'termine') {
         delete this.travaux[cle];
+        delete this.lots[cle];
         const titre = projects.list.find((p) => p.key === 'pkg:' + cle)?.title;
         const message = s.message || 'Production terminée.';
         log(message, s.erreur, cle);
@@ -937,13 +919,21 @@ class Production {
       retirer();
     };
   }
+  private lots = $state<Record<string, { ids: string[]; since: number }>>({});
+  get lot() {
+    return this.running && this.pkg ? this.lots[this.pkg.id] : undefined;
+  }
   private async confier(action: ActionProduction) {
     const t = window.studio?.travaux,
       projet = this.pkg?.id;
     if (!t || !projet) return;
     await flushSettings();
     await attendreEcritures();
-    await t.lancer({ projet, revision: await t.revision(projet), action });
+    const revision = await t.revision(projet);
+    const ids =
+      'etape' in action ? jobOrder(this.jobs.filter(this.steps[action.etape].f), this.ready).queue.map((j) => j.id) : [action.tache];
+    await t.lancer({ projet, revision, action });
+    this.lots[projet] = { ids, since: Date.now() };
     this.logFilm('Production confiée au Studio.');
   }
   occupied = false;
