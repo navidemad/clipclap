@@ -5,6 +5,7 @@ import Dialog from './ui/Dialog.svelte';
 
 let {
   count = 1,
+  kept = '',
   label,
   video,
   pending,
@@ -12,6 +13,7 @@ let {
   onconfirm,
 }: {
   count?: number;
+  kept?: string;
   label: string;
   video: boolean;
   pending: boolean;
@@ -29,6 +31,7 @@ export function open() {
   <div class="grid gap-4">
     <div id="{id}-detail" class="grid gap-2 text-sm">
       <p class="font-semibold">{label}</p>
+      {#if kept}<p>Prises conservées · scènes {kept}</p>{/if}
       <p>{#if count>1}{count} générations sur {video?'Grok':'ChatGPT'}. Chaque demande envoyée peut compter dans ton quota.{:else}Cette demande compte pour une génération de plus sur {video?'Grok':'ChatGPT'}. Une fois envoyée, elle ne peut plus être annulée.{/if}</p>
       {#if pending}<p>Le résultat précédent peut encore arriver. Une nouvelle demande remplacera celle à récupérer.</p>{/if}
       {#if ready && video}<p>La vidéo actuelle restera dans les prises. Si tu la remplaces, il faudra refaire le montage et recaler les sous-titres de cette scène.</p>

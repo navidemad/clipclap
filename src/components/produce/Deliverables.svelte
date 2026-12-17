@@ -62,7 +62,7 @@ const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out
     <h2 id="tFiles" tabindex="-1" class="text-lg font-semibold">Fichiers du film</h2>
     <dl class="grid grid-cols-2 gap-x-6 gap-y-2 rounded-control bg-input p-3 text-xs text-fg-muted">
       <div class="flex justify-between gap-2"><dt>Scénario</dt><dd class="text-fg">Disponible</dd></div>
-      <ProductionCounts compact />
+      {#if montage}<ProductionCounts compact />{/if}
       <div class="flex justify-between gap-2"><dt>Film MP4</dt><dd class="text-fg">{filmReady ? 'Prêt' : 'À exporter'}</dd></div>
     </dl>
     {#if !hasMedia}<p class="text-sm text-fg-muted">Tu pourras copier les images et les vidéos dès que tu en auras ajouté ou généré une.</p>{/if}

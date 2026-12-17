@@ -32,6 +32,7 @@ let failure = $state('');
 let importFilm = $state<ImportDialog>();
 let transfert = $state<StudioTransfer>();
 let importOpen = $state(false);
+let imageKey = $state<string>();
 let viewSrc = $state<string | null>(null);
 let viewVideo = $state(false);
 onMount(() => production.suivre());
@@ -228,7 +229,8 @@ function onbeforeunload(e: BeforeUnloadEvent) {
         {:else if view === 'prod'}
           {#key production.pkg?.id}
           <ProduceView bind:this={produceView} onread={()=>review=3}
-            onview={(src, video) => {
+            onview={(src, video,key) => {
+              imageKey=key;
               viewVideo = video;
               viewSrc = src;
             }}
@@ -252,5 +254,5 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 {#if review !== null && view === 'prod' && production.pkg}
   <FilmReview film={production.pkg} origin={project?.origin} step={review} onclose={()=> review = null} />
 {/if}
-<Viewer bind:src={viewSrc} video={viewVideo} />
+<Viewer {imageKey} bind:src={viewSrc} video={viewVideo} />
 <Toast />
