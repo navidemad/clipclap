@@ -883,6 +883,12 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
   assert.equal(await pilot.count(), 0);
   assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img').count(), 4);
+  await page.getByRole('group', { name: 'Images du film' }).locator('img').first().click();
+  const zoom = page.getByRole('dialog');
+  await zoom.getByRole('button', { name: 'Suivante' }).click();
+  // Les quatre vignettes partagent le même média dédupliqué. Leur position doit rester distincte.
+  assert.match(await zoom.innerText(), /2\/4/);
+  await page.keyboard.press('Escape');
   await validate.click();
   assert.equal(await page.getByRole('dialog', { name: 'Vérifie les images' }).count(), 0);
   await pilot.waitFor();
@@ -1432,7 +1438,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
 test('les lettres, accents et contours restent dans la zone du titre, le badge sous le titre', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
-  await page.getByRole('button', { name: 'Modifier les images', exact: true }).click();
+  await page.getByRole('button', { name: 'Revenir à l’étape Images', exact: true }).click();
   // Un fond transparent rend mesurable chaque pixel ajouté par le Studio, même le filet noir.
   await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -2052,6 +2058,7 @@ test('vérifier le compte avant l’adaptation conserve le brouillon sans rien e
 test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute vidéo', async (page) => {
   await importFilm(page, film);
   await page.getByText('Rythme des dialogues', { exact: false }).first().click();
+  await page.getByRole('button', { name: 'Pauses voulues', exact: true }).click();
   await page.getByRole('button', { name: 'Corriger les répliques · Scène 2' }).press('Enter');
   const input = page.getByRole('textbox', { name: 'Réplique 1', exact: true });
   await input.fill('Jamais !');
@@ -2061,6 +2068,7 @@ test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute 
   await page.locator('nav [data-project]').first().click();
   await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
+  assert.match(await page.locator('summary').filter({ hasText: 'Rythme des dialogues' }).first().innerText(), /Pauses voulues/);
 });
 
 test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads) => {
@@ -2095,7 +2103,7 @@ test('une série reprend son style après redémarrage et exporte deux parties s
 test('une image de scène donne un épisode complet sans remplacer la miniature du film', async (page, downloads) => {
   await importFilm(page, film);
   await seedImages(page);
-  await page.getByRole('button', { name: 'Modifier les images', exact: true }).click();
+  await page.getByRole('button', { name: 'Revenir à l’étape Images', exact: true }).click();
   const mini = page.locator('#job-mini button img');
   const before = await mini.evaluate((img) => img.src);
   await page.getByText('Régler la miniature', { exact: true }).click();

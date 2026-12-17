@@ -44,7 +44,7 @@ const active = $derived(Object.values(production.progress));
       <strong aria-live="polite">{ids.length===1?"Une seule tâche · ":""}Fichiers reçus · {ids.filter(id=>production.ready[production.jobs.find(j=>j.id===id)?.out??'']).length}/{ids.length}</strong>
       {#each ids as id,i (id)}
         {@const j=production.jobs.find(j=>j.id===id)}
-        {#if j}<span>{i+1}. {j.label} · {active.some(l=>l.id===id)?stateWord('run'):production.ready[j.out]?'Reçu':production.st(j).st==='err'?stateWord('err'):'En attente du fichier'}</span>{/if}
+        {#if j}<span>{j.label} · {active.some(l=>l.id===id)?stateWord('run'):production.ready[j.out]?'Reçu':production.st(j).st==='err'?stateWord('err'):'À venir · '+(i+1)+' sur '+ids.length}</span>{/if}
       {/each}
     </div>
   {/if}

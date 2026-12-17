@@ -217,3 +217,8 @@ comparer le texte obtenu sur le même audio. Un repli sur erreur ne suffit pas.
 Les fichiers servis sous `src/public/lib/` sont Transformers.js 3.8.1 et le moteur WebAssembly
 ONNX Runtime Web. Le worker les charge depuis l’application. Whisper Base reste utilisé pour le contrôle des dialogues et l’aperçu web.
 La source dans Electron utilise Qwen3-ASR via `desktop/src/moteur/qwen.ts`. Vérifié en décembre 2026 sur un TikTok long, un flux DASH 1080p sans audio peut être lu sans erreur. Si TikTok annonce des pistes audio séparées, préférer le MP4 complet. `bun run ci` compare le contenu construit aux sources.
+
+### Identité des images (vérifié en décembre 2026)
+
+Deux scènes avec le même fichier ont la même URL `/media/…` dans Electron. Pour naviguer dans la galerie,
+identifier la vignette par sa clé de sortie (`job.out`). Le parcours de validation utilise quatre images identiques.

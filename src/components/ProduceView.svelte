@@ -31,7 +31,7 @@ import Notice from './ui/Notice.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
 // contrôle qualité, problèmes). Chaque bloc lit `production` pour le reste.
-let { onview, onread }: { onread?: () => void; onview: (src: string, video: boolean) => void } = $props();
+let { onview, onread }: { onread?: () => void; onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
 
 const P = $derived(production.pkg);
 const J = $derived(production.jobs);
@@ -175,7 +175,7 @@ function show(j: Job) {
       </div>
     {/if}
     <ImageGallery {onview}/>
-    <div><Button onclick={()=>goToStep(stepOf('Images'))}>Modifier les images</Button></div>
+    <div><Button onclick={()=>goToStep(stepOf('Images'))}>Revenir à l’étape Images</Button></div>
   {:else if selected < stage && selected < stepOf('Vidéos')}
     <SheetList chars={selected===stepOf('Planches') ? chars : J.filter(j=>j.kind==='image' && j.group==='scene')} images={selected!==stepOf('Planches')} reuse={false} late={!!late} {onview}/>
     {#if selected!==stepOf('Planches')}

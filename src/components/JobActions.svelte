@@ -114,16 +114,16 @@ const copy = async () => {
   <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
 {/if}
 {#if !collect && ((ready && job.kind === 'image') || (!blocked && !late))}
-{#if busy}<p class="sr-only" id="busy-{job.id}">{busy}</p>{/if}
+{#if busy && !production.running}<p class="sr-only" id="busy-{job.id}">{busy}</p>{/if}
 <div class="flex">
   {#if ready && job.kind === 'image'}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
+    <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
-    <Button size="sm" aria-describedby={busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
+    <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
   {/if}
 </div>
-{#if !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">1 génération sur {production.service(job)}</p>{/if}
+{#if !production.running && !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">1 génération sur {production.service(job)}</p>{/if}
 {/if}
 {#if ready && job.kind === 'image' && job.group === 'scene'}
   {#key production.urls[job.out]}

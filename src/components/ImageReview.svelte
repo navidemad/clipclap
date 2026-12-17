@@ -4,7 +4,7 @@ import ImageGallery from './ImageGallery.svelte';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-let { onview }: { onview: (src: string, video: boolean) => void } = $props();
+let { onview }: { onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
 let review = $state<HTMLDialogElement>();
 export function open() {
   review?.showModal();

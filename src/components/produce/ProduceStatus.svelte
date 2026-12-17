@@ -41,14 +41,13 @@ let {
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
   reviewed: ComponentProps<typeof QualityReview>['clips'];
-  onview: (src: string, video: boolean) => void;
+  onview: (src: string, video: boolean, imageKey?: string) => void;
   onshow: (job: Job) => void;
   onselect: (scene: number) => void;
 } = $props();
 let discard = $state<DiscardDialog>();
 let confirmation = $state<GenerationDialog>();
 const P = $derived(production.pkg);
-// Le titre dit ce que la section attend de toi : un geste, de la patience ou la suite.
 const heading = $derived(
   late || problems.length
     ? 'À faire maintenant'
@@ -68,7 +67,6 @@ const d2 = $derived(production.stepDone(2));
 let review = $state<ImageReview>();
 const openReview = () => review?.open();
 const needsApproval = $derived(production.imagesReady && !production.state.imagesApproved);
-// Une seule action principale : la prochaine étape du film
 const next = $derived.by(() => {
   // Un film peut déjà avoir tous ses clips sans planches ni miniature (import manuel).
   if (d3 && onmontage) return { label: 'Retour au montage', run: onmontage, n: 0 };
@@ -115,6 +113,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
         {#if pending}Analyse en cours · {total - pending} sur {total}{:else if flagged}{flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier.{/if}
+      {:else if next.n && !needsApproval && !production.running && !problems.length && production.conn[next.n===3?'grok':'gpt']!=='ok'}Vérifie le compte avant de lancer ce lot.
       {:else}{verdict(production.running, [], problems.length)}{/if}
     {/if}
   </p>
@@ -209,7 +208,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         </p>
         {#if confirmBatch}
           {#key batch.map(j=>j.id).join(',')}
-            <GenerationDialog bind:this={approval} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
+            <GenerationDialog bind:this={approval} kept={next.n===3?J.filter(j=>j.kind==='video'&&production.ready[j.out]).map(j=>j.n).join(', '):''} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
           {/key}
         {/if}
       {/if}
