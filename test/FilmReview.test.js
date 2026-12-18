@@ -54,3 +54,34 @@ test('la confirmation concerne uniquement la prise affichée, jamais la suivante
     production.state = { jobs: {} };
   }
 });
+
+// Les prises vivent dans l’inspecteur, sans fenêtre pour bloquer la page : pendant l’enregistrement d’un choix,
+// revenir à la scène laisserait croire le choix abandonné alors qu’il s’écrit encore.
+test('pendant l’enregistrement d’une prise, le retour à la scène attend la fin', async () => {
+  const takes = [`take:${crypto.randomUUID()}:scene:1`];
+  production.state = { jobs: {}, takes };
+  vi.spyOn(production, 'takeFile').mockResolvedValue(new Blob(['image']));
+  let finish;
+  vi.spyOn(production, 'chooseTake').mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  const onclose = vi.fn();
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(TakeHistory, { target, props: { job: { out: 'scene:1', n: 1, kind: 'image' }, onclose } });
+  const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+  const echap = () => target.querySelector('section').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  try {
+    await vi.waitFor(() => expect(button('Retenir cette prise').disabled).toBe(false));
+    button('Retenir cette prise').click();
+    await tick();
+    expect(button('Retour à la scène').disabled).toBe(true);
+    echap();
+    expect(onclose).not.toHaveBeenCalled();
+    finish(true);
+    await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
+  } finally {
+    await unmount(app);
+    target.remove();
+    vi.restoreAllMocks();
+    production.state = { jobs: {} };
+  }
+});

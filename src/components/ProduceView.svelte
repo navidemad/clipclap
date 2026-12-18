@@ -24,7 +24,6 @@ import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
-import TakeHistory from './TakeHistory.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import { sectionHead } from './ui';
 import Button from './ui/Button.svelte';
@@ -57,7 +56,6 @@ $effect(() => {
 });
 // Une demande partie sans résultat reçu : la retrouver passe avant toute nouvelle génération
 const late = $derived(J.find((j) => production.awaitingResult(j)));
-let historyJob = $state<Job>();
 // App recrée la vue par film. La sélection manuelle reste prioritaire après une récupération.
 let requestedScene = $state<number>();
 let sel = $derived(requestedScene ?? late?.n ?? P?.scenes[0]?.n ?? 1);
@@ -141,7 +139,6 @@ function show(j: Job) {
 }
 </script>
 {#if P}
-  {#if historyJob}<TakeHistory job={historyJob} onclose={()=>historyJob=undefined}/>{/if}
   {#snippet status()}
     <ProduceStatus head={{path:stepPath(selected),title:selected===images&&approval?approvalTitle:stepTitles[selected]}} gallery={selected===images&&galerie&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
       {#if !d3}<Raccords scenes={timeline}/>{/if}
@@ -226,7 +223,7 @@ function show(j: Job) {
 
         {#if scene}
           {#key scene.n}
-            <SceneInspector {scene} {alerts} late={!!late} {onview} onhistory={(j) => (historyJob = j)} />
+            <SceneInspector {scene} {alerts} late={!!late} {onview} />
           {/key}
         {/if}
 

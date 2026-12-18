@@ -1054,10 +1054,18 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   });
   await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
   await page.getByText('Voir les prises (2)').click();
-  const images = page.locator('dialog[open] img');
+  // Les prises s’ouvrent dans l’inspecteur : la frise reste visible, aucune fenêtre ne recouvre le film.
+  const prises = page.getByRole('region', { name: 'Prises · image de départ' });
+  const images = prises.locator('img');
   await images.nth(1).waitFor();
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  assert.ok(await page.getByRole('group', { name: 'Frise du film' }).isVisible());
   await images.evaluateAll((nodes) => Promise.all(nodes.map((img) => img.decode())));
   assert.deepEqual(await images.evaluateAll((nodes) => nodes.map((img) => img.naturalWidth)), [48, 128]);
+  // Échap rend la fiche de la scène et le focus au bouton qui a ouvert les prises.
+  await page.keyboard.press('Escape');
+  await prises.waitFor({ state: 'detached' });
+  assert.ok(await page.getByRole('button', { name: 'Voir les prises (2)' }).evaluate((el) => document.activeElement === el));
   assert.deepEqual(restored, [true, true]);
 });
 
