@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
-import { catalogue } from './catalogue.mjs';
+import { catalogue, memeArbre } from './catalogue.mjs';
 import { parcours } from './parcours.mjs';
 import { publier } from './planche.mjs';
 
@@ -127,7 +127,7 @@ async function capturer(width) {
 try {
   const vues = catalogue(await capturer(1440), await capturer(1180));
   for (const { id, captures } of vues) {
-    const arbre = (width) => readFileSync(`${dossier}/${captures[width].aria}`, 'utf8');
+    const arbre = (width) => memeArbre(readFileSync(`${dossier}/${captures[width].aria}`, 'utf8'));
     assert.equal(arbre(1180), arbre(1440), id);
   }
   const manifeste = {
