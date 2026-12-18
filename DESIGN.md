@@ -127,6 +127,8 @@ Autres motifs du studio :
 - **Tendance du Radar** — `TendanceBadge` associe un symbole et un mot : ↗ Accélère, → Régulière, ↘ Ralentit, = Plus de vues,
   ↓ Compteur en baisse, ✦ Premier relevé. Le fond doux suit le ton (`success`, `warning`, `info`), les tendances neutres gardent un contour.
   Une vitesse au-delà d’un million de vues s’écrit « ≈ 50 k/h » : TikTok arrondit alors le compteur.
+- **Avertissement lu par ChatGPT** — `Avertissements` écrit « ! Langage cru », « ! Ambiance sombre » ou « ! Sujet sensible » sur fond
+  `warning-soft`, à côté du résumé de la légende. Le classement les écrit en texte `warning` sous la ligne.
 - **Courbe du Radar** — `Sparkline` trace les vues d’une vidéo ou les vues gagnées d’une chaîne au fil des relevés gardés sur l’ordinateur,
   en `link`, sans axe, du premier au dernier point. Son nom accessible donne les chiffres (« Vues : de 1 000 à 21 000 sur 4 relevés »).
   Avec un seul relevé, elle laisse la place à « Un seul relevé ».
@@ -194,8 +196,11 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
-- Le Radar est un écran du bandeau, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, puis les onglets Vidéos, Suivies et Chaînes,
-  qui partagent la recherche et la langue. « Suivre » garde une vidéo dans l’onglet Suivies, quelle que soit sa date. « À adapter maintenant » propose trois cartes, une par chaîne, chacune avec ses raisons et « Adapter cette vidéo ».
+- Le Radar est un écran du bandeau, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, la lecture des légendes par ChatGPT
+  (sur demande, par lots de 40), puis les onglets Vidéos, Plusieurs langues, Suites, Suivies et Chaînes, qui partagent la recherche et la langue.
+  Une fois des légendes lues, le résumé en français remplace la légende d’origine (gardée en infobulle et dans la fiche) et un filtre de genre apparaît.
+  « Plusieurs langues » montre une carte par idée vue dans au moins deux langues, la version la plus vue en tête ; « Suites » liste les parties
+  suivantes d’une vidéo adaptée ou suivie, en disant si le lien reste à confirmer. « Suivre » garde une vidéo dans l’onglet Suivies, quelle que soit sa date. « À adapter maintenant » propose trois cartes, une par chaîne, chacune avec ses raisons et « Adapter cette vidéo ».
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.

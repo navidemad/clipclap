@@ -4,6 +4,7 @@ import { ageTexte, type Ligne, lienVideo, pourcent, vitesseTexte, vuesTexte } fr
 import { radar } from '@/lib/radarEtat.svelte';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
+import Avertissements from './Avertissements.svelte';
 import Sparkline from './Sparkline.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
@@ -21,9 +22,13 @@ const langue = (a: string) => radar.data?.profiles[a] ?? '';
   {#if choix.length}
     <div class="grid grid-cols-3 gap-5">
       {#each choix as l (l.video)}
+        {@const lecture = radar.lectures[l.video]}
         <article class="{card} grid content-start gap-2.5">
           <p class="{hint} tabular-nums">{langue(l.auteur)} · @{l.auteur} · il y a {ageTexte(l.heures)}</p>
-          {#if l.legende}<p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{l.legende}</p>{/if}
+          {#if lecture?.resume}
+            <p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]" title={l.legende}>{lecture.resume}</p>
+          {:else if l.legende}<p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{l.legende}</p>{/if}
+          {#if lecture}<Avertissements liste={lecture.avertissements} />{/if}
           <div class="flex flex-wrap items-center gap-2">
             <p class="text-xl font-semibold tabular-nums">{vitesseTexte(l)}</p>
             <TendanceBadge tendance={l.tendance} />

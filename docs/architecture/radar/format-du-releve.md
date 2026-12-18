@@ -22,6 +22,9 @@ refuse tout le relevé si une valeur sort de ces bornes. Le Studio n'exécute au
 déjà connu, puis supprime les mesures de plus de 30 jours. Les vidéos suivies y restent jusqu’à leur retrait.
 La dernière analyse ChatGPT de chaque vidéo y est gardée 30 jours. Le moteur la revérifie avant écriture
 (`verifierAnalyse`) et ignore une ligne illisible à la lecture.
+La lecture des légendes par ChatGPT (`src/lib/radarLecture.ts`) y est gardée 30 jours, une ligne par vidéo :
+résumé en français, concept, genre et avertissements. Le moteur revérifie chaque lot (`verifierLecture`) et le refuse
+entier si une lecture est invalide. Une ligne illisible rend seulement sa vidéo à lire.
 Ce fichier ne fait partie ni des sauvegardes `.clipclap` ni des préférences exportées.
 
 ## Miniatures

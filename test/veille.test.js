@@ -107,3 +107,43 @@ test('une analyse de plus de 30 jours disparaît avec les mesures, et une ligne 
   veille.enregistrer(releve(dans31Jours, 300));
   expect(veille.analyses([id])).toEqual({});
 });
+
+const lecture = {
+  resume: 'Une belle-mère vole la machine à laver.',
+  concept: 'belle-mère voleuse',
+  genre: 'fruits',
+  avertissements: ['cru'],
+};
+
+test('les lectures de légendes survivent au redémarrage, pour ne pas relire ni repayer les mêmes vidéos', () => {
+  veille.garderLectures({ [id]: lecture });
+  base.sql.close();
+  base = new Base(join(dossier, 'radar.sqlite'));
+  veille = new Veille(base);
+  const gardees = traiterVeille(veille, { nom: 'lectures', args: [[id, '7700000000000000002']] });
+  expect(Object.keys(gardees)).toEqual([id]);
+  expect(gardees[id].lecture).toEqual(lecture);
+});
+
+test('le moteur revérifie chaque lecture et refuse le lot entier si une seule est invalide', () => {
+  expect(() => veille.garderLectures({ [id]: lecture, '7700000000000000002': { ...lecture, genre: 'horreur' } })).toThrow(
+    'Lecture incomplète',
+  );
+  expect(veille.lectures([id])).toEqual({});
+  for (const casse of [
+    null,
+    [lecture],
+    { '../x': lecture },
+    Object.fromEntries(Array.from({ length: 301 }, (_, i) => [String(7700000000000000000n + BigInt(i)), lecture])),
+  ])
+    expect(() => veille.garderLectures(casse)).toThrow(/invalides/);
+  expect(veille.garderLectures({ [id]: { ...lecture, resume: 'x'.repeat(900) } })[id].lecture.resume).toHaveLength(240);
+});
+
+test('une lecture de plus de 30 jours disparaît avec les mesures, et une ligne illisible rend seulement sa vidéo à lire', () => {
+  veille.garderLectures({ [id]: lecture });
+  base.sql.prepare('INSERT INTO lecture VALUES(?,?,?)').run('7700000000000000002', Date.now(), '{pas du json');
+  expect(Object.keys(veille.lectures([id, '7700000000000000002']))).toEqual([id]);
+  veille.enregistrer(releve(new Date(Date.now() + 31 * 86400000).toISOString(), 300));
+  expect(veille.lectures([id])).toEqual({});
+});

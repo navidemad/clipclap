@@ -150,6 +150,8 @@ const studio = {
     suivre: appel('radar:suivre'),
     analyses: appel('radar:analyses'),
     garderAnalyse: appel('radar:garderAnalyse'),
+    lectures: appel('radar:lectures'),
+    garderLectures: appel('radar:garderLectures'),
   },
   version: appel('version'),
   stockage: {

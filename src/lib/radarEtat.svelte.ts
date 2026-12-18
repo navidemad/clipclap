@@ -1,6 +1,9 @@
-import { analyser, type Filtres, type Radar, type Series, type Tri } from './radar';
-import { type Analyse, analyserVideo } from './radarAnalyse';
+import { analyser, FILTRES, type Filtres, type Radar, type Series, type Tri } from './radar';
+import { type Analyse, analyserVideo, lireLegendes } from './radarAnalyse';
+import { aLire, conceptsConnus, type Lecture, PAR_DEMANDE } from './radarLecture';
 
+/** Avancement de la lecture des légendes : vidéos lues dans cette série de demandes, sur le total à lire. */
+export type EtatLecture = { lues: number; total: number } | { erreur: string; lues: number };
 export type EtatAnalyse = { etape: 'lecture' | 'ecriture' } | { resultat: Analyse; date: number } | { erreur: string };
 
 // Le relevé et les choix d'affichage survivent à un aller-retour vers un projet.
@@ -8,7 +11,7 @@ class RadarEtat {
   data = $state<Radar | null>(null);
   attente = $state(false);
   erreur = $state('');
-  filtres = $state<Filtres>({ langue: '', recherche: '', periode: '3j', masquerAdaptees: true });
+  filtres = $state<Filtres>({ ...FILTRES });
   tri = $state<Tri>('vitesse');
   /** Relevés précédents gardés sur cet ordinateur, par vidéo. */
   series = $state<Series>({});
@@ -19,6 +22,49 @@ class RadarEtat {
   /** Analyses ChatGPT par vidéo, gardées 30 jours dans radar.sqlite. Une seule à la fois. */
   analyses = $state<Record<string, EtatAnalyse>>({});
   private analyse: AbortController | null = null;
+  /** Lectures des légendes par ChatGPT, gardées 30 jours dans radar.sqlite. */
+  lectures = $state<Record<string, Lecture>>({});
+  lecture = $state<EtatLecture | null>(null);
+  private lecteur: AbortController | null = null;
+  restantes = $derived(this.data ? aLire(this.lignes, this.lectures, this.data.profiles) : []);
+
+  /**
+   * Lit les légendes sans lecture, par demandes de 40 vidéos. Chaque demande réussie est gardée aussitôt :
+   * un arrêt ou une erreur ne fait perdre que la demande en cours, et la reprise repart des vidéos restantes.
+   */
+  async lireLegendes() {
+    if (this.lecteur || !this.restantes.length) return;
+    const controle = new AbortController();
+    this.lecteur = controle;
+    const total = this.restantes.length;
+    let lues = 0;
+    // Une vidéo que ChatGPT a sautée reste à lire au prochain clic, sans relancer la même demande en boucle.
+    const essayees = new Set<string>();
+    this.lecture = { lues, total };
+    try {
+      for (;;) {
+        const lot = this.restantes.filter((v) => !essayees.has(v.video)).slice(0, PAR_DEMANDE);
+        if (!lot.length) break;
+        const lu = await lireLegendes(lot, conceptsConnus(Object.values(this.lectures)), controle.signal);
+        for (const v of lot) essayees.add(v.video);
+        lues += lot.length;
+        try {
+          const gardees = await window.studio.radar.garderLectures($state.snapshot(lu));
+          for (const [video, g] of Object.entries(gardees)) lu[video] = g.lecture;
+        } catch {}
+        this.lectures = { ...this.lectures, ...lu };
+        this.lecture = { lues: Math.min(lues, total), total };
+      }
+      this.lecture = null;
+    } catch (e) {
+      this.lecture = controle.signal.aborted ? null : { erreur: e instanceof Error ? e.message : 'Lecture impossible. Réessaie.', lues };
+    } finally {
+      this.lecteur = null;
+    }
+  }
+  arreterLecture() {
+    this.lecteur?.abort();
+  }
 
   async analyser(video: string) {
     const l = this.lignes.find((x) => x.video === video);
@@ -59,7 +105,7 @@ class RadarEtat {
     } finally {
       this.attente = false;
     }
-    await Promise.all([this.lireHistorique(), this.lireAnalyses()]);
+    await Promise.all([this.lireHistorique(), this.lireAnalyses(), this.lireLectures()]);
   }
   // L'historique enrichit le relevé : s'il manque, le classement reste lisible avec un seul intervalle.
   private async lireHistorique() {
@@ -94,12 +140,22 @@ class RadarEtat {
       this.analyses = { ...analyses, ...this.analyses };
     } catch {}
   }
+  private async lireLectures() {
+    try {
+      const ids = this.data?.rows.map((x) => x.video) ?? [];
+      const gardees = ids.length ? await window.studio.radar.lectures(ids) : {};
+      const lectures: Record<string, Lecture> = {};
+      for (const [video, g] of Object.entries(gardees)) lectures[video] = g.lecture;
+      this.lectures = { ...lectures, ...this.lectures };
+    } catch {}
+  }
   async oublier() {
     try {
       await window.studio.radar.oublier();
       this.data = null;
       this.erreur = '';
-      this.filtres = { langue: '', recherche: '', periode: '3j', masquerAdaptees: true };
+      this.filtres = { ...FILTRES };
+      this.lectures = {};
     } catch {
       this.erreur = 'Impossible de retirer l’accès. Redémarre le Studio et réessaie.';
     }

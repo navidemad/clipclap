@@ -5,17 +5,21 @@ import { projects } from '@/lib/production.svelte';
 import { aLaUne, chaines, filtrer, vitesseTexte } from '@/lib/radar';
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
+import { concepts, GENRES, suites } from '@/lib/radarLecture';
 import { card, fieldInline, hint, segment, segmentGroup } from '../ui';
 import RadarAcces from './RadarAcces.svelte';
 import RadarChaines from './RadarChaines.svelte';
 import RadarClassement from './RadarClassement.svelte';
+import RadarConcepts from './RadarConcepts.svelte';
 import RadarCreneaux from './RadarCreneaux.svelte';
 import RadarFiche from './RadarFiche.svelte';
+import RadarLecture from './RadarLecture.svelte';
+import RadarSuites from './RadarSuites.svelte';
 import RadarUne from './RadarUne.svelte';
 
 // L'écran du Radar : choisir vite une vidéo à adapter, puis la lancer sans recopier son lien.
 let { onadapter, onouvrir }: { onadapter: (url: string, pistes?: PistesRadar) => void; onouvrir: (key: string) => void } = $props();
-let onglet = $state<'videos' | 'suivies' | 'chaines'>('videos');
+let onglet = $state<'videos' | 'concepts' | 'suites' | 'suivies' | 'chaines'>('videos');
 // Vidéo TikTok déjà reprise dans un projet → clé du projet à rouvrir.
 // Le film l'emporte sur le brouillon dont il est issu.
 const adaptees = $derived.by(() => {
@@ -24,12 +28,16 @@ const adaptees = $derived.by(() => {
   return m;
 });
 const ids = $derived(new Set(adaptees.keys()));
-const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids) : []);
+const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids, radar.lectures) : []);
+// Une idée se compare entre langues et une suite se repère sur tout le relevé : ni langue ni période ne les filtrent.
+const listeConcepts = $derived(radar.data ? concepts(radar.lignes, radar.lectures, radar.data.profiles) : []);
+const listeSuites = $derived(suites(radar.lignes, radar.lectures, ids, radar.suivies));
+const lu = $derived(Object.keys(radar.lectures).length > 0);
 const une = $derived(aLaUne(visibles, ids));
 // Une vidéo suivie reste visible quelle que soit sa date ou son adaptation.
 const suivies = $derived(
   radar.data
-    ? filtrer(radar.lignes, radar.data, { ...radar.filtres, periode: 'tout', masquerAdaptees: false }, ids).filter((l) =>
+    ? filtrer(radar.lignes, radar.data, { ...radar.filtres, periode: 'tout', masquerAdaptees: false }, ids, radar.lectures).filter((l) =>
         radar.suivies.has(l.video),
       )
     : [],
@@ -76,9 +84,12 @@ $effect(() => {
         </div>
       {/each}
     </section>
+    <RadarLecture />
     <div class="flex flex-wrap items-center gap-3">
       <div class={segmentGroup} role="group" aria-label="Affichage du Radar">
         <button type="button" class={segment} aria-pressed={onglet === 'videos'} onclick={() => (onglet = 'videos')}>Vidéos ({visibles.length})</button>
+        <button type="button" class={segment} aria-pressed={onglet === 'concepts'} onclick={() => (onglet = 'concepts')}>Plusieurs langues ({listeConcepts.length})</button>
+        <button type="button" class={segment} aria-pressed={onglet === 'suites'} onclick={() => (onglet = 'suites')}>Suites ({listeSuites.length})</button>
         <button type="button" class={segment} aria-pressed={onglet === 'suivies'} onclick={() => (onglet = 'suivies')}>Suivies ({suivies.length})</button>
         <button type="button" class={segment} aria-pressed={onglet === 'chaines'} onclick={() => (onglet = 'chaines')}>Chaînes ({listeChaines.length})</button>
       </div>
@@ -88,10 +99,22 @@ $effect(() => {
           <button type="button" class={segment} aria-pressed={radar.filtres.langue === code} onclick={() => (radar.filtres.langue = code)}>{nom}</button>
         {/each}
       </div>
+      {#if lu || radar.filtres.genre}
+        <div class={segmentGroup} role="group" aria-label="Genre lu par ChatGPT">
+          <button type="button" class={segment} aria-pressed={!radar.filtres.genre} onclick={() => (radar.filtres.genre = '')}>Tous</button>
+          {#each Object.entries(GENRES) as [code, nom] (code)}
+            <button type="button" class={segment} aria-pressed={radar.filtres.genre === code} onclick={() => (radar.filtres.genre = code)}>{nom}</button>
+          {/each}
+        </div>
+      {/if}
     </div>
     {#if onglet === 'videos'}
       <RadarUne choix={une} occupe={draft.busy} {onadapter} />
       <RadarClassement lignes={visibles} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+    {:else if onglet === 'concepts'}
+      <RadarConcepts liste={listeConcepts} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+    {:else if onglet === 'suites'}
+      <RadarSuites liste={listeSuites} occupe={draft.busy} {onadapter} />
     {:else if onglet === 'suivies'}
       <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
     {:else}
