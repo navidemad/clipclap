@@ -4,6 +4,7 @@ import { radar } from '@/lib/radarEtat.svelte';
 import { type Concept, episode } from '@/lib/radarLecture';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
+import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
 
 // Une idée racontée par des chaînes de langues différentes : la version la plus vue d'abord, les autres en dessous.
@@ -48,6 +49,7 @@ const partie = (l: Ligne) => {
           <div class="grid gap-1.5 rounded-card bg-sunk p-3">
             <p class="{hint} tabular-nums">La plus vue · {langue(l)} · @{l.auteur} · {vuesTexte(l.vues)} vues en {ageTexte(l.heures)}{partie(l)}</p>
             {#if lecture?.resume}<p class="text-sm [overflow-wrap:anywhere]" title={l.legende}>{lecture.resume}</p>{/if}
+            <Accroche ligne={l} />
             {#if lecture}<Avertissements liste={lecture.avertissements} />{/if}
             <div class="mt-1 flex flex-wrap items-center gap-2">
               {#if projet}

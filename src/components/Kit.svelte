@@ -73,6 +73,7 @@ import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import QualityReview from './QualityReview.svelte';
+import Accroche from './radar/Accroche.svelte';
 import Avertissements from './radar/Avertissements.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
@@ -304,6 +305,8 @@ let longScene = $state(2);
         </div>
         {@render motif('Avertissement lu par ChatGPT')}
         <Avertissements liste={['cru', 'sombre', 'sensible']} />
+        {@render motif('Accroche du Radar')}
+        <Accroche ligne={{ video: '7700000000000000001', auteur: 'demo', accroche: '¡Esta guerra se acaba hoy!' }} />
         {@render motif('Courbe du Radar')}
         <div class="flex flex-wrap items-center gap-4">
           <Sparkline points={[[0, 1000], [4, 4000], [8, 9000], [12, 21000]]} />

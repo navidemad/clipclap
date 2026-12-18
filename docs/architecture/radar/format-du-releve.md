@@ -13,6 +13,7 @@ refuse tout le relevé si une valeur sort de ces bornes. Le Studio n'exécute au
 | `rows[].likes`, `partages` | oui | Entier positif ou `null` si inconnu. |
 | `rows[].avant`, `depuis` | ensemble | Vues au relevé précédent et son instant, antérieur à `releve`. Absents au premier relevé. |
 | `rows[].legende` | non | Texte de la description, 2 200 caractères au plus. Affiché comme texte brut. |
+| `rows[].accroche` | non | Première réplique entendue, dans la langue de la vidéo, 280 caractères au plus. Texte brut, traduit par la lecture ChatGPT. |
 | `rows[].duree` | non | Durée en secondes, entier de 1 à 3 600. |
 | `rows[].commentaires` | non | Entier positif ou `null`. Complète le score (5 %, R05). |
 
@@ -26,6 +27,15 @@ La lecture des légendes par ChatGPT (`src/lib/radarLecture.ts`) y est gardée 3
 résumé en français, concept, genre et avertissements. Le moteur revérifie chaque lot (`verifierLecture`) et le refuse
 entier si une lecture est invalide. Une ligne illisible rend seulement sa vidéo à lire.
 Ce fichier ne fait partie ni des sauvegardes `.clipclap` ni des préférences exportées.
+
+## Accroche : ce que le collecteur doit fournir
+
+Le Studio ne lit pas lui-même les sous-titres des 300 vidéos : ce serait une lecture périodique des pages, écartée par
+[Radar V0](../radar-v0.md). Le collecteur peut remplir `accroche` s'il dispose déjà des sous-titres de la vidéo
+(piste automatique ou du créateur, dans la langue de la vidéo). Prendre la première réplique non vide après 0 s,
+prolongée jusqu'à la fin de sa phrase sans dépasser 280 caractères, sans horodatage ni balise. Laisser le champ absent
+plutôt que d'y mettre la légende, une traduction ou une transcription incertaine. Le Studio affiche l'original avec sa
+langue, puis la traduction française après la lecture ChatGPT. Une vidéo déjà lue est relue une fois quand son accroche arrive.
 
 ## Miniatures
 

@@ -10,6 +10,8 @@ export type Mesure = {
   depuis?: string;
   /** Champs facultatifs du collecteur, lus comme du texte et des nombres (docs/architecture/radar/format-du-releve.md). */
   legende?: string;
+  /** Première réplique entendue, dans la langue de la vidéo, tirée des sous-titres par le collecteur. */
+  accroche?: string;
   duree?: number;
   commentaires?: number | null;
 };
@@ -44,6 +46,7 @@ export function verifierRadar(data: Radar) {
         ![x.likes, x.partages].every((v) => v === null || compteur(v)) ||
         ((x.avant !== undefined || x.depuis !== undefined) && (!compteur(x.avant) || !date(x.depuis) || x.depuis >= x.releve)) ||
         (x.legende !== undefined && (typeof x.legende !== 'string' || x.legende.length > 2200)) ||
+        (x.accroche !== undefined && (typeof x.accroche !== 'string' || x.accroche.length > 280)) ||
         (x.duree !== undefined && (!Number.isInteger(x.duree) || x.duree < 1 || x.duree > 3600)) ||
         (x.commentaires !== undefined && x.commentaires !== null && !compteur(x.commentaires)),
     )

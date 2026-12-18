@@ -4,6 +4,7 @@ import { ageTexte, type Ligne, lienVideo, pourcent, vitesseTexte, vuesTexte } fr
 import { radar } from '@/lib/radarEtat.svelte';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
+import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
 import Sparkline from './Sparkline.svelte';
 import Suivre from './Suivre.svelte';
@@ -28,6 +29,7 @@ const langue = (a: string) => radar.data?.profiles[a] ?? '';
           {#if lecture?.resume}
             <p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]" title={l.legende}>{lecture.resume}</p>
           {:else if l.legende}<p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{l.legende}</p>{/if}
+          <Accroche ligne={l} />
           {#if lecture}<Avertissements liste={lecture.avertissements} />{/if}
           <div class="flex flex-wrap items-center gap-2">
             <p class="text-xl font-semibold tabular-nums">{vitesseTexte(l)}</p>

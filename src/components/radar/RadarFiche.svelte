@@ -7,6 +7,7 @@ import { episode, GENRES } from '@/lib/radarLecture';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
+import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
 import GrandeCourbe from './GrandeCourbe.svelte';
 import RadarAnalyse from './RadarAnalyse.svelte';
@@ -73,6 +74,7 @@ function adapter(url: string) {
             <Avertissements liste={lecture.avertissements} />
           </div>
         {/if}
+        <Accroche ligne={l} detail />
         {#if l.legende}<p class="whitespace-pre-line [overflow-wrap:anywhere]">{l.legende}</p>{/if}
         <div class="flex flex-wrap items-center gap-2">
           <TendanceBadge tendance={l.tendance} />
