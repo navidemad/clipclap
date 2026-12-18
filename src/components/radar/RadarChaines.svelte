@@ -1,6 +1,6 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { ageTexte, type Chaine, lienVideo, nombre, serieChaine, vitesseTexte } from '@/lib/radar';
+import { ageTexte, type Chaine, etiquetteLangue, langueDe, lienVideo, nombre, serieChaine, vitesseTexte } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { hint } from '../ui';
 import Sparkline from './Sparkline.svelte';
@@ -16,7 +16,9 @@ const courbes = $derived.by(() => {
   return new Map([...parChaine].map(([a, s]) => [a, serieChaine(s)]));
 });
 const montrees = $derived(
-  liste.filter((c) => (!f.langue || c.langue === f.langue) && c.auteur.includes(f.recherche.trim().toLowerCase().replace(/^@/, ''))),
+  liste.filter(
+    (c) => (!f.langue || langueDe(c.langue) === f.langue) && c.auteur.includes(f.recherche.trim().toLowerCase().replace(/^@/, '')),
+  ),
 );
 </script>
 
@@ -41,7 +43,7 @@ const montrees = $derived(
           <tr class="border-t border-border-subtle hover:bg-card-hover">
             <th scope="row" class="p-3 text-left font-normal">
               <a class="inline-flex items-center gap-2 text-link hover:underline" target="_blank" rel="noopener noreferrer" href={'https://www.tiktok.com/@' + c.auteur}>
-                <span class="text-fg-muted">{c.langue}</span>@{c.auteur}<ExternalLink size={14} aria-hidden="true" />
+                <span class="text-fg-muted">{etiquetteLangue(c.langue)}</span>@{c.auteur}<ExternalLink size={14} aria-hidden="true" />
               </a>
             </th>
             <td class="p-3">{c.videos}</td>

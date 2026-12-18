@@ -13,7 +13,9 @@ export type OperationVeille =
   | { nom: 'analyses'; args: [string[]] }
   | { nom: 'garderAnalyse'; args: [string, unknown] }
   | { nom: 'lectures'; args: [string[]] }
-  | { nom: 'garderLectures'; args: [Record<string, unknown>] };
+  | { nom: 'garderLectures'; args: [Record<string, unknown>] }
+  | { nom: 'apparitions'; args: [string[]] }
+  | { nom: 'visiter'; args: [] };
 
 const CONSERVATION = 30 * 86400000;
 const MAX_SUIVIES = 500;
@@ -27,7 +29,9 @@ export class Veille {
         CREATE TABLE IF NOT EXISTS suivi(video TEXT PRIMARY KEY, ajout INTEGER NOT NULL) STRICT;
         CREATE TABLE IF NOT EXISTS analyse(video TEXT PRIMARY KEY, date INTEGER NOT NULL, contenu TEXT NOT NULL) STRICT;
         CREATE TABLE IF NOT EXISTS lecture(video TEXT PRIMARY KEY, date INTEGER NOT NULL, contenu TEXT NOT NULL) STRICT;
-        PRAGMA user_version=3;
+        CREATE TABLE IF NOT EXISTS apparition(video TEXT PRIMARY KEY, date INTEGER NOT NULL) STRICT, WITHOUT ROWID;
+        CREATE TABLE IF NOT EXISTS visite(id INTEGER PRIMARY KEY CHECK(id = 1), date INTEGER NOT NULL) STRICT;
+        PRAGMA user_version=4;
       `),
     );
   }
@@ -39,13 +43,19 @@ export class Veille {
     this.base.transaction(() => {
       // Une mesure déjà connue reste telle quelle : deux sources ne s'additionnent pas.
       const ajouter = db.prepare('INSERT OR IGNORE INTO mesure VALUES(?,?,?)');
+      // L'heure où le Studio reçoit une vidéo pour la première fois, pas celle du relevé : un relevé lu en retard
+      // reste nouveau pour qui ne l'a pas encore vu.
+      const apparue = db.prepare('INSERT OR IGNORE INTO apparition VALUES(?,?)');
+      const maintenant = Date.now();
       for (const x of data.rows) {
         ajouter.run(x.video, Date.parse(x.releve), x.vues);
+        apparue.run(x.video, maintenant);
         if (x.depuis && x.avant !== undefined) ajouter.run(x.video, Date.parse(x.depuis), x.avant);
       }
       db.prepare('DELETE FROM mesure WHERE releve < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM analyse WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM lecture WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
+      db.prepare('DELETE FROM apparition WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
     });
   }
 
@@ -141,6 +151,30 @@ export class Veille {
     });
     return gardees;
   }
+
+  /** Heure à laquelle le Studio a reçu chaque vidéo pour la première fois. */
+  apparitions(ids: unknown) {
+    verifierIds(ids);
+    const dates: Record<string, number> = {};
+    if (!ids.length) return dates;
+    for (const { video, date } of this.base.sql
+      .prepare(`SELECT video, date FROM apparition WHERE video IN (${ids.map(() => '?').join(',')})`)
+      .all(...ids))
+      dates[String(video)] = Number(date);
+    return dates;
+  }
+
+  /** Note la visite de maintenant et rend la précédente, ou null à la toute première. */
+  visiter() {
+    const db = this.base.sql;
+    let precedente: number | null = null;
+    this.base.transaction(() => {
+      const ligne = db.prepare('SELECT date FROM visite WHERE id = 1').get();
+      precedente = ligne ? Number(ligne.date) : null;
+      db.prepare('INSERT OR REPLACE INTO visite VALUES(1, ?)').run(Date.now());
+    });
+    return precedente;
+  }
 }
 
 function verifierIds(ids: unknown): asserts ids is string[] {
@@ -166,6 +200,10 @@ export function traiterVeille(v: Veille | undefined, op: OperationVeille) {
       return v.lectures(...op.args);
     case 'garderLectures':
       return v.garderLectures(...op.args);
+    case 'apparitions':
+      return v.apparitions(...op.args);
+    case 'visiter':
+      return v.visiter();
     default:
       throw new Error('Opération du Radar inconnue');
   }

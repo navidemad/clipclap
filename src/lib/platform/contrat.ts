@@ -47,6 +47,10 @@ export interface Pont {
     garderLectures(
       lectures: Record<string, import('../radarLecture.ts').Lecture>,
     ): Promise<Record<string, import('../radarLecture.ts').LectureGardee>>;
+    /** Heure où le Studio a reçu chaque vidéo pour la première fois. 300 vidéos au plus. */
+    apparitions(ids: string[]): Promise<Record<string, number>>;
+    /** Note la visite du Radar et rend la précédente, null à la toute première. */
+    visiter(): Promise<number | null>;
   };
   projets: Projets;
   transcription?: Transcription;

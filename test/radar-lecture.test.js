@@ -136,6 +136,11 @@ test('un concept ne remonte que s’il est raconté dans au moins deux langues, 
   expect(c.versions.map((l) => l.auteur)).toEqual(['usa', 'bresil', 'mexique']);
   // L'étiquette de la version la plus vue, avec une capitale pour servir de titre.
   expect(c.nom).toBe('La couleur de l’âme sœur');
+  // Deux pays de la même langue non plus : le Mexique et les États-Unis racontent en espagnol.
+  const mx = ligne('mx', 'El robo de bótox', 683_000);
+  const us = ligne('us', 'El robo de bótox parte 2', 400_000);
+  const parPays = { ...profiles, mx: 'ES-MX', us: 'ES-US' };
+  expect(concepts(analyser([mx, us]), { [mx.video]: lecture('vol de botox'), [us.video]: lecture('vol de botox') }, parPays)).toEqual([]);
   // Deux chaînes françaises ne font pas un concept international.
   expect(concepts(analyser([seul, fr]), { [seul.video]: lecture('x'), [fr.video]: lecture('x') }, profiles)).toEqual([]);
 });

@@ -18,18 +18,18 @@ function radarDemo() {
   const date = new Date(Math.floor(Date.now() / 60000) * 60000 - 40 * 60000);
   const il = (h) => new Date(date.getTime() - h * 3600000).toISOString();
   const profiles = {
-    rayitoi: 'ES',
+    rayitoi: 'ES-MX',
     'drama.primeur': 'FR',
     cricvic: 'EN',
-    frutihistor1: 'ES',
+    frutihistor1: 'ES-US',
     fruitystories36: 'EN',
-    sapocrazer: 'PT',
+    sapocrazer: 'PT-BR',
     videosia4d: 'PT',
-    'angry.meal': 'EN',
+    'angry.meal': 'RO',
     'cine.fruit': 'FR',
     histoir2fruits: 'FR',
     fruitstoryone: 'FR',
-    frutiventuras8: 'ES',
+    frutiventuras8: 'DE',
   };
   // [chaîne, âge en heures, vues, vues au relevé précédent (4 h avant), j’aime, partages]
   const lignes = [
@@ -81,6 +81,8 @@ function radarDemo() {
 const suivies = new Set();
 const analysesDemo = new Map();
 const lecturesDemo = new Map();
+// Visite précédente il y a 6 h ; une vidéo sur trois est arrivée depuis.
+let visiteDemo = Date.now() - 6 * 3600000;
 function historiqueDemo(ids) {
   const { rows } = radarDemo();
   const series = {};
@@ -117,6 +119,12 @@ function historiqueDemo(ids) {
         analysesDemo.set(video, gardee);
         return gardee;
       },
+      visiter: async () => {
+        const precedente = visiteDemo;
+        visiteDemo = Date.now();
+        return precedente;
+      },
+      apparitions: async (ids) => Object.fromEntries(ids.map((id, i) => [id, Date.now() - (i % 3 === 0 ? 1 : 30) * 3600000])),
       lectures: async (ids) => Object.fromEntries([...lecturesDemo].filter(([v]) => ids.includes(v))),
       garderLectures: async (lectures) =>
         Object.fromEntries(

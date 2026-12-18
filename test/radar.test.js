@@ -11,8 +11,12 @@ import {
   detailSerie,
   dureeCourse,
   elanSerie,
+  etiquetteLangue,
+  FILTRES,
   filtrer,
   idVideo,
+  languesDuReleve,
+  nouvelles,
   progression,
   repartir,
   serieChaine,
@@ -305,4 +309,37 @@ test('« X vues en Y h » se lit d’un coup d’œil et n’annonce jamais plus
   expect(vuesEn({ vues: 68_900, heures: 900 })).toBe('68 k vues en 37 j');
   expect(dureeCourse(0.2)).toBe('12 min');
   expect(dureeCourse(0.001)).toBe('1 min');
+});
+
+test('le relevé accepte d’autres langues et un pays visé, mais refuse un code inconnu', () => {
+  const avec = (code) => ({ ...radar, profiles: { demo: code } });
+  for (const code of ['RO', 'DE', 'AR-MA', 'ES-MX', 'EN-US']) expect(() => verifierRadar(avec(code))).not.toThrow();
+  // Langue absente de la liste, casse, séparateur ou pays qui n'existe pas : tout le relevé est refusé.
+  for (const code of ['XX', 'es', 'ES-mx', 'ES_MX', 'ES-QQ', 'ES-MX-1', ''])
+    expect(() => verifierRadar(avec(code)), code).toThrow('Relevé invalide');
+});
+
+test('le pays visé précise le public sans séparer la langue, pour le filtre comme pour l’affichage', () => {
+  expect(etiquetteLangue('ES-MX')).toBe('ES · Mexique');
+  expect(etiquetteLangue('RO')).toBe('RO');
+  expect(etiquetteLangue(undefined)).toBe('');
+  const profiles = { mx: 'ES-MX', us: 'ES-US', br: 'PT-BR', ro: 'RO', fr: 'FR', de: 'DE' };
+  // Le français d'abord, puis la langue la plus suivie.
+  expect(languesDuReleve(profiles)).toEqual(['FR', 'ES', 'DE', 'PT', 'RO']);
+  const rows = Object.keys(profiles).map((auteur, i) => ({ ...mesure, auteur, video: `77000000000000009${i}` }));
+  const data = { ...radar, profiles, rows };
+  const tout = { ...FILTRES, periode: 'tout', masquerAdaptees: false };
+  expect(filtrer(analyser(rows), data, { ...tout, langue: 'ES' }, new Set()).map((l) => l.auteur)).toEqual(['mx', 'us']);
+});
+
+test('n’est nouveau que ce que le Studio a reçu après la visite précédente, et rien à la toute première visite', () => {
+  const apparitions = { a: 100, b: 200, c: 300 };
+  expect([...nouvelles(apparitions, 200)]).toEqual(['c']);
+  // Première visite : tout serait nouveau, le repère ne dirait plus rien.
+  expect(nouvelles(apparitions, null).size).toBe(0);
+  const rows = ['a', 'b'].map((auteur, i) => ({ ...mesure, auteur, video: `77000000000000008${i}` }));
+  const data = { ...radar, profiles: { a: 'FR', b: 'FR' }, rows };
+  const f = { ...FILTRES, periode: 'tout', masquerAdaptees: false, nouvelles: true };
+  expect(filtrer(analyser(rows), data, f, new Set(), {}, new Set([rows[1].video])).map((l) => l.auteur)).toEqual(['b']);
+  expect(filtrer(analyser(rows), data, { ...f, nouvelles: false }, new Set(), {}, new Set([rows[1].video]))).toHaveLength(2);
 });

@@ -1,11 +1,12 @@
 <script lang="ts">
-import { lienVideo, vitesseTexte, vuesEn } from '@/lib/radar';
+import { etiquetteLangue, lienVideo, vitesseTexte, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import type { Suite } from '@/lib/radarLecture';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
+import Nouvelle from './Nouvelle.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
@@ -25,7 +26,8 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
         {@const l = s.ligne}
         <li class="{card} grid grid-cols-[1fr_auto] items-start gap-4">
           <div class="grid gap-1.5">
-            <p class="{hint} tabular-nums">Partie {s.episode} · {radar.data?.profiles[l.auteur]} · @{l.auteur} · {vuesEn(l)}</p>
+            <Nouvelle video={l.video} />
+            <p class="{hint} tabular-nums">Partie {s.episode} · {etiquetteLangue(radar.data?.profiles[l.auteur])} · @{l.auteur} · {vuesEn(l)}</p>
             <p class="font-semibold [overflow-wrap:anywhere]" title={l.legende}>{titre(l.video, l.legende)}</p>
             <Accroche ligne={l} />
             <Avertissements liste={radar.lectures[l.video]?.avertissements ?? []} />

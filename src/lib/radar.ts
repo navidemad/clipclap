@@ -17,6 +17,52 @@ export type Mesure = {
 };
 export type Radar = { date: string; profiles: Record<string, string>; rows: Mesure[] };
 
+/**
+ * Langues de narration acceptées dans `profiles`. Le pays visé, facultatif, suit un tiret (« ES-MX ») : il précise
+ * le public sans changer la langue, ni pour le filtre ni pour les comparaisons entre langues (R11).
+ */
+export const LANGUES: Record<string, string> = {
+  FR: 'français',
+  ES: 'espagnol',
+  PT: 'portugais',
+  EN: 'anglais',
+  DE: 'allemand',
+  IT: 'italien',
+  RO: 'roumain',
+  PL: 'polonais',
+  RU: 'russe',
+  TR: 'turc',
+  AR: 'arabe',
+  UR: 'ourdou',
+  ID: 'indonésien',
+};
+const regions = new Intl.DisplayNames(['fr-FR'], { type: 'region' });
+/** Nom du pays, ou null si le code n'en désigne aucun (Intl renvoie alors le code tel quel). */
+// Intl lève une erreur sur un code mal formé ou vide : on ne l'interroge qu'avec deux lettres.
+const nomPays = (p: string) => {
+  if (!/^[A-Z]{2}$/.test(p)) return null;
+  const nom = regions.of(p);
+  return nom && nom !== p ? nom : null;
+};
+export function codeLangueValide(code: unknown) {
+  const m = typeof code === 'string' ? /^([A-Z]{2})(?:-([A-Z]{2}))?$/.exec(code) : null;
+  return !!m && Object.hasOwn(LANGUES, m[1]) && (!m[2] || !!nomPays(m[2]));
+}
+export const langueDe = (code = '') => code.slice(0, 2);
+/** « ES · Mexique », ou « ES » sans pays visé. */
+export function etiquetteLangue(code = '') {
+  const pays = nomPays(code.slice(3));
+  return pays ? `${langueDe(code)} · ${pays}` : langueDe(code);
+}
+/** Les langues présentes dans le relevé, le français d'abord, puis par nombre de chaînes. */
+export function languesDuReleve(profiles: Record<string, string>) {
+  const compte = new Map<string, number>();
+  for (const code of Object.values(profiles)) compte.set(langueDe(code), (compte.get(langueDe(code)) ?? 0) + 1);
+  return [...compte]
+    .sort((a, b) => Number(b[0] === 'FR') - Number(a[0] === 'FR') || b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([l]) => l);
+}
+
 const compteur = (v: unknown) => Number.isSafeInteger(v) && Number(v) >= 0;
 const date = (d: unknown): d is string => typeof d === 'string' && Number.isFinite(Date.parse(d)) && new Date(d).toISOString() === d;
 export function verifierRadar(data: Radar) {
@@ -28,7 +74,7 @@ export function verifierRadar(data: Radar) {
     Array.isArray(profiles) ||
     !Object.keys(profiles).length ||
     Object.keys(profiles).length > 100 ||
-    Object.entries(profiles).some(([p, l]) => !/^[a-z0-9._]{1,24}$/.test(p) || !['FR', 'ES', 'PT', 'EN'].includes(l)) ||
+    Object.entries(profiles).some(([p, l]) => !/^[a-z0-9._]{1,24}$/.test(p) || !codeLangueValide(l)) ||
     !Array.isArray(rows) ||
     rows.length > 300 ||
     new Set(rows.map((x) => x.video)).size !== rows.length ||
@@ -212,23 +258,38 @@ export const PERIODES: [Periode, string][] = [
 ];
 const LIMITE: Record<Periode, number> = { '24h': 24, '3j': 72, '7j': 168, tout: Infinity };
 /** Genre lu par ChatGPT (radarLecture.ts) : une vidéo pas encore lue ne passe que sans filtre de genre. */
-export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean; genre: string };
-export const FILTRES: Filtres = { langue: '', recherche: '', periode: '3j', masquerAdaptees: true, genre: '' };
+export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean; genre: string; nouvelles: boolean };
+export const FILTRES: Filtres = { langue: '', recherche: '', periode: '3j', masquerAdaptees: true, genre: '', nouvelles: false };
 export function filtrer(
   lignes: Ligne[],
   data: Radar,
   f: Filtres,
   adaptees: ReadonlySet<string>,
   genres: Readonly<Record<string, { genre: string }>> = {},
+  nouvelles: ReadonlySet<string> = new Set(),
 ) {
   const q = f.recherche.trim().toLowerCase().replace(/^@/, '');
   return lignes.filter(
     (l) =>
-      (!f.langue || data.profiles[l.auteur] === f.langue) &&
+      (!f.langue || langueDe(data.profiles[l.auteur]) === f.langue) &&
       l.auteur.includes(q) &&
       heuresEntre(l.publication, data.date) <= LIMITE[f.periode] &&
       !(f.masquerAdaptees && adaptees.has(l.video)) &&
-      (!f.genre || genres[l.video]?.genre === f.genre),
+      (!f.genre || genres[l.video]?.genre === f.genre) &&
+      (!f.nouvelles || nouvelles.has(l.video)),
+  );
+}
+
+/**
+ * Vidéos reçues par le Studio après la visite précédente. Sans visite précédente (tout premier relevé),
+ * aucune : tout serait « nouveau » et le repère ne dirait plus rien.
+ */
+export function nouvelles(apparitions: Readonly<Record<string, number>>, visite: number | null) {
+  if (visite === null) return new Set<string>();
+  return new Set(
+    Object.entries(apparitions)
+      .filter(([, date]) => date > visite)
+      .map(([video]) => video),
   );
 }
 

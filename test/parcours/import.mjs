@@ -2386,8 +2386,14 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   if ((await masque.getAttribute('aria-checked')) === 'true') await masque.click();
   await classement.getByRole('button', { name: 'Suivre' }).click();
   await classement.getByRole('button', { name: 'Suivre', pressed: true }).waitFor();
+  // Première visite : aucun repère de nouveauté, tout serait nouveau.
+  assert.equal(await radar.getByRole('region', { name: 'Depuis ta dernière visite' }).count(), 0);
   await page.reload();
   await bouton.click();
+  // La visite d'avant vient de radar.sqlite ; la vidéo y était déjà, elle n'est plus nouvelle.
+  const memoire = radar.getByRole('region', { name: 'Depuis ta dernière visite' });
+  await memoire.getByText('rien de nouveau dans le Radar', { exact: false }).waitFor();
+  assert.equal(await radar.getByText('Nouvelle', { exact: true }).count(), 0);
   if ((await masque.getAttribute('aria-checked')) === 'true') await masque.click();
   // L'analyse revient de radar.sqlite après rechargement, sans nouvelle demande à TikTok ni à ChatGPT.
   await page.evaluate(() => {

@@ -1,18 +1,19 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { type Ligne, lienVideo, pourcent, vitesseTexte, vuesEn } from '@/lib/radar';
+import { etiquetteLangue, type Ligne, lienVideo, pourcent, vitesseTexte, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
+import Nouvelle from './Nouvelle.svelte';
 import Sparkline from './Sparkline.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
 // Trois choix argumentés : le créateur doit pouvoir décider en moins d'une minute (docs/architecture/radar/06-consultation.md).
 let { choix, occupe, onadapter }: { choix: Ligne[]; occupe: boolean; onadapter: (url: string) => void } = $props();
-const langue = (a: string) => radar.data?.profiles[a] ?? '';
+const langue = (a: string) => etiquetteLangue(radar.data?.profiles[a]);
 </script>
 
 <section aria-labelledby="radarUne" class="grid gap-3">
@@ -25,7 +26,7 @@ const langue = (a: string) => radar.data?.profiles[a] ?? '';
       {#each choix as l (l.video)}
         {@const lecture = radar.lectures[l.video]}
         <article class="{card} grid content-start gap-2.5">
-          <p class="{hint} tabular-nums">{langue(l.auteur)} · @{l.auteur}</p>
+          <div class="flex flex-wrap items-center gap-2"><p class="{hint} tabular-nums">{langue(l.auteur)} · @{l.auteur}</p><Nouvelle video={l.video} /></div>
           {#if lecture?.resume}
             <p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]" title={l.legende}>{lecture.resume}</p>
           {:else if l.legende}<p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{l.legende}</p>{/if}

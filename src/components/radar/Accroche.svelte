@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Ligne } from '@/lib/radar';
+import { LANGUES, type Ligne, langueDe } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 
 // La première réplique, pour juger l'histoire sans ouvrir la vidéo. Traduite par ChatGPT dès que la légende est lue ;
@@ -7,7 +7,7 @@ import { radar } from '@/lib/radarEtat.svelte';
 let { ligne, detail = false }: { ligne: Pick<Ligne, 'video' | 'auteur' | 'accroche'>; detail?: boolean } = $props();
 const originale = $derived(ligne.accroche?.trim() ?? '');
 const traduite = $derived(radar.lectures[ligne.video]?.accroche ?? '');
-const langue = $derived(radar.data?.profiles[ligne.auteur] ?? '');
+const langue = $derived(LANGUES[langueDe(radar.data?.profiles[ligne.auteur])] ?? '');
 </script>
 
 {#if originale}
