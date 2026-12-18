@@ -6,7 +6,7 @@
 
 - Codex décrit chaque scène dans un prompt autonome, avec les mouvements, le cadrage, le rythme et le son.
 - Par défaut, ClipClap envoie ce texte tel quel à Grok Build, sans consigne générique supplémentaire. Si Grok propose une reformulation, ClipClap bloque la génération. Tes modèles personnalisés restent disponibles.
-- Prévisualise le storyboard avant de lancer les vidéos. Suis ensuite le temps passé, le coût estimé et les prises à refaire pour chaque film.
+- Prévisualise le storyboard avant de lancer les vidéos. Retrouve le temps d’attente et le nombre de relances dans l’activité du film. Indique tes tarifs pour estimer le coût des générations.
 
 ### Une mise en scène cohérente d’un épisode à l’autre
 
