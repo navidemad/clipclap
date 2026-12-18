@@ -1,10 +1,12 @@
 <script lang="ts">
 import { tick } from 'svelte';
+import { activity, markRead } from '@/lib/feedback.svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { discardLabel, type problemGroups, recoveryLabel, verdict } from '@/lib/refs';
 import { stateWord } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
+import ActivityDrawer from '../ActivityDrawer.svelte';
 import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
@@ -15,14 +17,17 @@ import Notice from '../ui/Notice.svelte';
 import ProblemList from './ProblemList.svelte';
 
 // File de production : collée en bas de Produire à toutes les étapes, montage compris (DESIGN.md, « File de production »).
-// Elle porte ce qui tourne, la demande à récupérer et les causes à régler ; l’en-tête d’étape garde la prochaine action.
+// Elle porte ce qui tourne, la demande à récupérer, les causes à régler et l’activité du film ; l’en-tête
+// d’étape garde la prochaine action. Au repos, elle tient sur une ligne.
 let {
+  title,
   rendu,
   late,
   problems,
   onview,
   onshow,
 }: {
+  title: string;
   rendu?: EtatMontage;
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
@@ -34,6 +39,7 @@ const active = $derived(Object.values(production.progress));
 const lot = $derived(production.lot?.ids.length ? production.lot : undefined);
 const running = $derived(production.running || !!rendu?.etape || !!production.progress.montage);
 const visible = $derived(running || !!late || problems.length > 0 || active.length > 0);
+const entries = $derived(activity.entries.filter((e) => e.filmId === production.pkg?.id));
 // La cause s’annonce avant le geste : « Production à l’arrêt : 1 tâche attend ton intervention. »
 const bilan = $derived(problems.length > 0 || (production.running && !active.length));
 // Repliée à la main, elle le reste jusqu’au prochain clic ; le badge du bandeau la rouvre.
@@ -50,7 +56,6 @@ let corps = $state<HTMLElement>();
 let hauteur = $state(0);
 // Comme le bandeau en haut : un élément qui reçoit le focus défile au-dessus de la file, jamais dessous.
 $effect(() => {
-  if (!visible) return;
   document.documentElement.style.scrollPaddingBottom = `${hauteur + 16}px`;
   return () => document.documentElement.style.removeProperty('scroll-padding-bottom');
 });
@@ -63,15 +68,18 @@ export async function ouvrir() {
 }
 </script>
 
-{#if production.pkg && visible}
+{#if production.pkg}
 <section aria-label="Avancement" bind:offsetHeight={hauteur} class="sticky bottom-0 z-20 -mx-5 grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
   <div class="flex flex-wrap items-center gap-3">
     <h2 class="text-sm font-semibold">File de production</h2>
     <p role="status" aria-live="polite" class={bilan ? 'text-sm font-semibold' : 'sr-only'}>{#if bilan}{verdict(production.running, [], problems.length)}{/if}</p>
-    {#if replie && active[0]}<span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{active[0].title} · {active[0].stage}</span>{/if}
+    {#if !visible}<span class="text-sm text-fg-muted">Aucune tâche en cours</span>
+    {:else if replie && active[0]}<span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{active[0].title} · {active[0].stage}</span>{/if}
     <span class="grow"></span>
-    <Button variant="ghost" size="sm" aria-expanded={!replie} aria-controls="fileCorps" onclick={() => (replie = !replie)}>{replie ? 'Déplier la file' : 'Replier la file'}</Button>
+    <ActivityDrawer {title} {entries} onread={markRead} />
+    {#if visible}<Button variant="ghost" size="sm" aria-expanded={!replie} aria-controls="fileCorps" onclick={() => (replie = !replie)}>{replie ? 'Déplier la file' : 'Replier la file'}</Button>{/if}
   </div>
+  {#if visible}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <section bind:this={corps} id="fileCorps" hidden={replie} tabindex="0" aria-label="Détail de la file de production" class="grid max-h-[30vh] gap-3 overflow-y-auto pb-1">
   <div class="flex flex-wrap items-center gap-3">
@@ -169,6 +177,7 @@ export async function ouvrir() {
   {/if}
   <ProblemList {problems} late={production.running ? undefined : late} {onshow} />
   </section>
+  {/if}
 </section>
 {/if}
 {#if needsApproval && late}

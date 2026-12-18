@@ -3,13 +3,12 @@ import { onMount, tick } from 'svelte';
 import type { FilmFiles } from '@/lib/backup';
 import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
-import { activity, loadActivity, markRead, reportIssue, toast } from '@/lib/feedback.svelte';
+import { loadActivity, reportIssue, toast } from '@/lib/feedback.svelte';
 import { stepCounts } from '@/lib/filmSteps';
 import { loadProjects, production, projects } from '@/lib/production.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
 import { cleanTitle } from '@/lib/text';
-import ActivityDrawer from './ActivityDrawer.svelte';
 import Bandeau from './Bandeau.svelte';
 import CreateView from './CreateView.svelte';
 import FilmReview from './FilmReview.svelte';
@@ -210,11 +209,6 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           <LoadingSkeleton part="header" />
         {/if}
       {/snippet}
-      {#snippet actions()}
-        {#if ready && view === 'prod' && production.pkg}
-          <ActivityDrawer {title} onread={markRead} entries={activity.entries.filter(e => e.filmId === production.pkg?.id)} />
-        {/if}
-      {/snippet}
     </Bandeau>
     <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps || view === 'radar' ? '' : 'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
@@ -227,7 +221,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           {/key}
         {:else if view === 'prod'}
           {#key production.pkg?.id}
-          <ProduceView bind:this={produceView} onread={()=>review=3}
+          <ProduceView bind:this={produceView} {title} onread={()=>review=3}
             onview={(src, video,key) => {
               imageKey=key;
               viewVideo = video;
