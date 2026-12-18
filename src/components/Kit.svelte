@@ -74,6 +74,7 @@ import LoadingSkeleton from './LoadingSkeleton.svelte';
 import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
+import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import Accroche from './radar/Accroche.svelte';
 import Avertissements from './radar/Avertissements.svelte';
@@ -348,6 +349,8 @@ let longScene = $state(2);
         }} onstop={() => toast('Exemple de suivi')} />
       </div>
       <div class="grid content-start gap-2">
+        {@render motif('Vue des images')}
+        <VueImages galerie attente />
         {@render motif('File de production')}
         <section aria-label="Exemple de file de production" class="grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
           <div class="flex flex-wrap items-center gap-3">

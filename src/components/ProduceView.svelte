@@ -1,6 +1,6 @@
 <script lang="ts">
 import { clipReview } from '@/lib/clipReview.svelte';
-import { productionStage, stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
+import { approvalTitle, productionStage, stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
@@ -22,6 +22,7 @@ import ProduceStatus from './produce/ProduceStatus.svelte';
 import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
+import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import TakeHistory from './TakeHistory.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
@@ -77,6 +78,10 @@ let advanced = $derived(J.some((job) => job.group !== 'char' && production.ready
 let sheetsOpen = $state(false);
 const stage = $derived(productionStage(d3 && !late, d1, production.imagesReady, !!production.state.imagesApproved));
 const montage = stepOf('Montage');
+const images = stepOf('Images');
+const approval = $derived(production.imagesReady && !production.state.imagesApproved);
+// Galerie ouverte d’office tant que les images attendent leur validation ; un clic garde le choix.
+let galerie = $derived(approval);
 const output = stepOf('Export');
 export function reached() {
   return stage === montage ? output : stage;
@@ -139,7 +144,7 @@ function show(j: Job) {
 {#if P}
   {#if historyJob}<TakeHistory job={historyJob} onclose={()=>historyJob=undefined}/>{/if}
   {#snippet status()}
-    <ProduceStatus head={{path:stepPath(selected),title:stepTitles[selected]}} gallery={selected===stepOf('Validation')&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
+    <ProduceStatus head={{path:stepPath(selected),title:selected===images&&approval?approvalTitle:stepTitles[selected]}} gallery={selected===images&&galerie&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
       {#if !d3}<Raccords scenes={timeline}/>{/if}
     </ProduceStatus>
     {#key P?.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
@@ -162,18 +167,13 @@ function show(j: Job) {
       {/if}
     </section>
   {/snippet}
-  {#if selected === stepOf('Validation') && !late}
-    {#if stage===selected}
-      {@render status()}
-    {:else}
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-semibold">Revoir les images</h2>
-        <Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Retour aux vidéos'}</Button>
-      </div>
-    {/if}
+  {#if selected === images && galerie && production.imagesReady && !late}
+    {#if stage===selected}{@render status()}{:else}<div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Revoir les images</h2>
+      <Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Retour aux vidéos'}</Button></div>{/if}
+    <VueImages bind:galerie attente={approval}/>
     <ImageGallery {onview}/>
-    <div><Button onclick={()=>goToStep(stepOf('Images'))}>Revenir à l’étape Images</Button></div>
   {:else if selected < stage && selected < stepOf('Vidéos')}
+    {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
     <SheetList chars={selected===stepOf('Planches') ? chars : J.filter(j=>j.kind==='image' && j.group==='scene')} images={selected!==stepOf('Planches')} reuse={false} late={!!late} {onview}/>
     {#if selected!==stepOf('Planches')}
       <Deliverables filmReady={!!rendu?.film} {chars} {mini} late={!!late} {outLabel} {onview} />
@@ -209,6 +209,7 @@ function show(j: Job) {
       <DialogueCheck scenes={P.scenes}/>
     {/if}
     {#if !d1}<SheetList {chars} reuse={!d1} late={!!late} {onview} />{/if}
+    {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
     <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_clamp(336px,29vw,520px)] items-start gap-3">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
         <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">

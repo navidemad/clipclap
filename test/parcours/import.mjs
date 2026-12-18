@@ -796,9 +796,9 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   await page.locator('#tChars').waitFor();
   await progress.getByRole('button', { name: /6 Images/ }).click();
   assert.match(await page.locator('#tChars').innerText(), /Images du film/);
-  await progress.getByRole('button', { name: /9 Montage/ }).click();
+  await progress.getByRole('button', { name: /8 Montage/ }).click();
   await play.waitFor();
-  await page.getByRole('button', { name: /terminée 8 Vidéos/ }).press('Enter');
+  await page.getByRole('button', { name: /terminée 7 Vidéos/ }).press('Enter');
   await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
   const top = await page.locator('header.sticky').first().boundingBox();
   const detail = await page.locator('#detail').boundingBox();
@@ -814,7 +814,7 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   await page.locator('#nextStep').click();
   assert.match(await progress.locator('[aria-current=step]').innerText(), /Export/);
   assert.doesNotMatch(await page.locator('#job-mini').innerText(), /Prochaine image/);
-  await progress.getByRole('button', { name: /9 Montage/ }).click();
+  await progress.getByRole('button', { name: /8 Montage/ }).click();
   const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos à vérifier', exact: true });
   await verify.waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
@@ -954,7 +954,9 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await page.waitForFunction(() => Number(document.querySelector('dialog[open] input[type=range]')?.value) > 6);
   await page.keyboard.press('Escape');
   await validate.waitFor();
-  assert.match(await page.locator('li[aria-current=step]').innerText(), /Validation/);
+  // La validation se fait dans l’étape Images, affichée en galerie d’office tant que les images attendent.
+  assert.match(await page.locator('li[aria-current=step]').innerText(), /Images/);
+  assert.equal(await page.getByRole('button', { name: 'Galerie à valider' }).getAttribute('aria-pressed'), 'true');
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
   const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
@@ -1515,7 +1517,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
 test('les lettres, accents et contours restent dans la zone du titre, le badge sous le titre', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
-  await page.getByRole('button', { name: 'Revenir à l’étape Images', exact: true }).click();
+  await page.getByRole('group', { name: 'Affichage des images' }).getByRole('button', { name: 'Par scène' }).click();
   // Un fond transparent rend mesurable chaque pixel ajouté par le Studio, même le filet noir.
   await page.evaluate(() => {
     const canvas = document.createElement('canvas');
@@ -2182,7 +2184,7 @@ test('une série reprend son style après redémarrage et exporte deux parties s
 test('une image de scène donne un épisode complet sans remplacer la miniature du film', async (page, downloads) => {
   await importFilm(page, film);
   await seedImages(page);
-  await page.getByRole('button', { name: 'Revenir à l’étape Images', exact: true }).click();
+  await page.getByRole('group', { name: 'Affichage des images' }).getByRole('button', { name: 'Par scène' }).click();
   const mini = page.locator('#job-mini button img');
   const before = await mini.evaluate((img) => img.src);
   await page.getByText('Régler la miniature', { exact: true }).click();
