@@ -436,7 +436,7 @@ let longScene = $state(2);
           <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>
         </div>
         {@render motif('Étapes du film')}
-        <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',6:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+        <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
         {@render motif('Onglets d’étape')}
         <Onglets current={5} reached={5} counts={{4:'2/2',5:'1/3'}} onreview={(index)=>toast('Onglet '+(index+1))} />
         <div class="{segmentGroup} justify-self-start"><span class={onglet}>Personnages</span><span class={onglet} aria-current="step">Scénario</span></div>
