@@ -58,6 +58,7 @@ import AccountGuide from './AccountGuide.svelte';
 import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
+import ARegler from './ARegler.svelte';
 import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
@@ -234,6 +235,8 @@ let longScene = $state(2);
     <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
     <div class="flex items-center gap-3"><ActivityDrawer title="Premier film" entries={[]} /><span class={hint}>Avant la première action</span></div>
     <div><ActivityDrawer title="La Robe Volée" entries={[{at:0, text:'Vidéo reçue'},{at:0, text:'Délai dépassé',error:true}]} /></div>
+    {@render motif('Badge à régler')}
+    <div class="flex"><ARegler count={2} onopen={()=>toast('Exemple du kit : le Studio ouvre la première tâche à régler')} /></div>
     {@render motif('Infobulle')}
     <p class={hint}>Survole un compte pour lire le détail de son état. Dans le Studio, clique pour ouvrir son aide.</p>
     {@render motif('Comptes')}

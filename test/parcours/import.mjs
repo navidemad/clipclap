@@ -850,6 +850,29 @@ async function seedImages(page) {
   await page.locator('nav[aria-label=Projets] [data-project]').click();
 }
 
+test('au montage, le bandeau signale une miniature en échec et mène à son remède', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3']) await window.seed('media', id + ':' + key, blob);
+    const video = await window.studioDemo.video(undefined, undefined, 0.5);
+    for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
+    await window.seed('state', id, { imagesApproved: true, jobs: { mini: { st: 'err', err: 'Image non reçue. Réessaie la miniature.' } } });
+  });
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
+  // Au montage, l’avancement n’est pas affiché : sans le badge, rien ne signalerait l’échec.
+  assert.equal(await page.getByRole('region', { name: 'Avancement' }).count(), 0);
+  const badge = page.locator('header').getByRole('button', { name: '1 tâche attend ton intervention · Voir la première', exact: true });
+  assert.equal(await badge.innerText(), '1 à régler');
+  await badge.click();
+  await page.locator('#job-mini').waitFor();
+  assert.ok(await page.evaluate(() => !!document.activeElement?.closest('#job-mini')), 'le focus arrive sur la miniature à régler');
+});
+
 test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement après la migration', async (page) => {
   await importFilm(page, film);
   await seedImages(page);

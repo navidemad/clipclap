@@ -156,6 +156,12 @@ export function remaining(jobs: { group: string; kind: string; out: string }[], 
 
 /** Tâches à régler, regroupées par cause : une tâche bloquée par une autre en échec n'est pas un second problème,
     elle se débloque quand la première est réglée. */
+/** Badge du bandeau : il reste visible à toutes les étapes du film, montage compris. */
+export function aRegler(n: number) {
+  if (!n) return undefined;
+  return { label: `${n} à régler`, aria: `${n} ${n > 1 ? 'tâches attendent' : 'tâche attend'} ton intervention · Voir la première` };
+}
+
 export function problemGroups<J extends { id: string; out: string; refs: string[] }>(
   jobs: J[],
   ready: Record<string, boolean>,
