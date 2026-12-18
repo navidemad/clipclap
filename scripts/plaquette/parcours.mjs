@@ -8,6 +8,10 @@ const fixture = (nom) => readFileSync(`test/fixtures/${nom}.md`, 'utf8');
 export async function parcours(page, photo) {
   const bouton = (name) => page.getByRole('button', { name, exact: typeof name === 'string' });
   const clic = (name) => bouton(name).click();
+  // À partir de 1 360 px, le bandeau ne déplie que la phase en cours : ouvrir la phase avant d’en revoir une étape.
+  const deplier = async (name, phase) => {
+    if (!(await bouton(name).isVisible())) await page.locator('button[data-phase]').filter({ hasText: phase }).click();
+  };
   const fermer = async (trigger) => {
     const modal = page.locator('dialog[open]');
     const close = modal.getByRole('button', { name: /^Fermer/ });
@@ -125,6 +129,7 @@ export async function parcours(page, photo) {
   await photo('P02', 'Blocages et reprises', 'produce/ProblemList', panneau, 'section');
   await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
+  await deplier(/terminée 1 Source/, 'Préparer');
   await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
   await dialogue(/terminée 3 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
@@ -190,6 +195,7 @@ export async function parcours(page, photo) {
   await clic('Passer à l’export');
   await photo('M07', 'Bilan avant le rendu', 'FilmSummary', '[aria-label="Export du film"]');
   await clic('Retour au montage');
+  await deplier(/terminée 7 Validation/, 'Produire');
   await clic(/terminée 7 Validation/);
   await photo('P13', 'Galerie de validation', 'ImageGallery', '[aria-label="Images du film"]');
   await clic(/terminée 8 Vidéos/);

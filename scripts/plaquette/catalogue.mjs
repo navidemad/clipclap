@@ -11,3 +11,17 @@ export function catalogue(grand, compact) {
   const ordre = 'SAIPQMFRD';
   return vues.sort((a, b) => ordre.indexOf(a.id[0]) - ordre.indexOf(b.id[0]) || a.id.localeCompare(b.id));
 }
+
+// À partir de 1 360 px, le bandeau ne garde que les étapes de la phase en cours (DESIGN.md, « Étapes du film »).
+// Les deux largeurs doivent donc différer dans cette liste seulement : le reste de l’arbre reste comparé.
+export function memeArbre(arbre) {
+  const lignes = [];
+  let liste = -1;
+  for (const ligne of arbre.split('\n')) {
+    const retrait = ligne.search(/\S/);
+    if (liste >= 0 && retrait > liste) continue;
+    liste = /^\s*- list "Étapes du film"/.test(ligne) ? retrait : -1;
+    lignes.push(ligne);
+  }
+  return lignes.join('\n');
+}
