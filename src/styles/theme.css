@@ -13,6 +13,8 @@
 
 /* La page ouverte, sur un bouton de navigation (`aria-current="page"`). */
 @custom-variant current (&[aria-current="page"]);
+/* Onglet ouvert d’une étape du film (`onglet`, ui.ts). */
+@custom-variant onglet-ouvert (&[aria-current="step"]);
 
 @layer base {
   :where(

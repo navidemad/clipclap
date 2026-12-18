@@ -15,6 +15,7 @@ import FilmReview from './FilmReview.svelte';
 import HelpView from './HelpView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
+import Onglets from './Onglets.svelte';
 import ProduceView from './ProduceView.svelte';
 import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
@@ -83,6 +84,8 @@ const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!prod
 // Le brouillon et le film ouverts peuvent être deux projets différents.
 const reached = $derived(view === 'create' ? (createView?.reached() ?? 0) : (produceView?.reached() ?? 4));
 const step = $derived(view === 'create' ? (createView?.current() ?? reached) : (produceView?.current() ?? reached));
+// Le bandeau rouvre une étape là où le travail en est : au montage, l’export accessible n’est pas encore commencé.
+const travail = $derived(view === 'prod' ? (produceView?.travail() ?? reached) : reached);
 
 // Le défilement appartient au projet et à la vue. Changer de scène ou écrire dans le brouillon garde la position.
 $effect(() => {
@@ -203,7 +206,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <div class="flex min-h-screen bg-app">
   {#if ready}<Rail {view} onnav={(v) => (view = v)} />{/if}
   <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-3" style:--bandeau="{bandeau}px">
-    <Bandeau title={ready ? undefined : 'ClipClap'} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()}>
+    <Bandeau title={ready ? undefined : 'ClipClap'} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()}>
       {#snippet navigation()}
         {#if ready}
           <ProjectBar onremove={removeProject} {current} {title} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
@@ -214,6 +217,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
     </Bandeau>
     <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps || view === 'radar' ? '' : 'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
+      {#if steps}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
         <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>
       {:else if ready}

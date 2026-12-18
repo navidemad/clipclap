@@ -14,3 +14,6 @@ export const hint = 'text-xs font-normal text-fg-muted';
 export const segmentGroup = 'inline-flex gap-1 rounded-control bg-input p-1 ring-1 ring-border-subtle ring-inset';
 export const segment =
   'min-h-8 rounded-md border border-transparent px-3 text-xs font-semibold text-fg-muted hover:text-fg aria-pressed:border-border-strong aria-pressed:bg-card-hover aria-pressed:text-fg';
+/** Onglet d’une étape du film : même dessin qu’un segment, l’onglet ouvert porte `aria-current="step"`. */
+export const onglet =
+  'inline-flex min-h-8 items-center gap-1 rounded-md border border-transparent px-3 text-xs font-semibold text-fg-muted hover:text-fg onglet-ouvert:border-border-strong onglet-ouvert:bg-card-hover onglet-ouvert:text-fg';

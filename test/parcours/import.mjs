@@ -573,18 +573,26 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await page.locator('nav [data-project]').waitFor({ state: 'attached' });
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
-  // Fenêtre large : la préparation est résumée dans le bandeau, un clic redonne ses quatre étapes.
-  const folded = steps.getByRole('button', { name: /Préparer 4\/4/ });
-  if (await folded.isVisible()) await folded.click();
-  for (const name of ['Source', 'Personnages', 'Adaptation', 'Scénario']) {
-    await steps.getByRole('button', { name: new RegExp(name) }).click();
-    const modal = page.locator('dialog[open]');
+  const modal = page.locator('dialog[open]');
+  const relire = async () => {
     assert.match(await modal.innerText(), /La Robe Volée/);
     assert.doesNotMatch(await modal.innerText(), /Ce brouillon est différent/);
-    if (name === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
+  };
+  for (const name of ['Source', 'Histoire']) {
+    await steps.getByRole('button', { name: new RegExp(name) }).click();
+    await relire();
+    // L’étape Histoire regroupe trois onglets : la relecture rouvre le scénario et garde les deux autres à portée.
+    if (name === 'Histoire') {
+      assert.equal(await modal.getByRole('button', { name: 'Scénario' }).getAttribute('aria-pressed'), 'true');
+      for (const partie of ['Personnages', 'Adaptation', 'Scénario']) {
+        await modal.getByRole('group', { name: 'Partie de l’histoire' }).getByRole('button', { name: partie }).click();
+        await relire();
+        if (partie === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
+      }
+    }
     await page.keyboard.press('Escape');
     await modal.waitFor({ state: 'hidden' });
-    assert.match(await steps.locator('[aria-current=step]').innerText(), /Planches/);
+    assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
     assert.equal(await page.locator('nav [data-project]').count(), 2);
   }
 });
@@ -597,7 +605,7 @@ test('le titre et les étapes restent visibles quand le film défile, sans masqu
   const band = await page.locator('main > header').boundingBox();
   assert.equal(Math.round(band.y), 0);
   const bottom = band.y + band.height;
-  assert.match(await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').innerText(), /Planches/);
+  assert.match(await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').innerText(), /Visuels/);
   assert.ok(await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).isVisible());
   for (const target of ['#tFilm', '#detail']) {
     const box = await page.locator(target).boundingBox();
@@ -608,7 +616,7 @@ test('le titre et les étapes restent visibles quand le film défile, sans masqu
 test('la progression d’un film ne fait pas croire qu’un autre brouillon a déjà été produit', async (page) => {
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
-  assert.match(await steps.locator('[aria-current=step]').innerText(), /Planches/);
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   await page.getByRole('button', { name: 'Nouveau projet' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   assert.equal(await steps.getByRole('button', { name: /Montage/ }).count(), 0);
@@ -792,13 +800,16 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   await player.getByRole('button', { name: 'Pause' }).waitFor();
   await player.getByRole('button', { name: 'Pause' }).click();
   const progress = page.getByRole('list', { name: 'Étapes du film' });
-  await progress.getByRole('button', { name: /5 Planches/ }).click();
-  await page.locator('#tChars').waitFor();
-  await progress.getByRole('button', { name: /6 Images/ }).click();
+  const onglets = page.getByRole('navigation', { name: /^Onglets/ });
+  // Une étape terminée rouvre son dernier onglet : les images, pas les planches déjà finies.
+  await progress.getByRole('button', { name: /3 Visuels/ }).click();
   assert.match(await page.locator('#tChars').innerText(), /Images du film/);
-  await progress.getByRole('button', { name: /8 Montage/ }).click();
+  await onglets.getByRole('button', { name: /Planches/ }).click();
+  assert.match(await onglets.locator('[aria-current=step]').innerText(), /Planches/);
+  await page.locator('#tChars').waitFor();
+  await progress.getByRole('button', { name: /5 Montage/ }).click();
   await play.waitFor();
-  await page.getByRole('button', { name: /terminée 7 Vidéos/ }).press('Enter');
+  await page.getByRole('button', { name: /terminée 4 Animation/ }).press('Enter');
   await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
   const top = await page.locator('header.sticky').first().boundingBox();
   const detail = await page.locator('#detail').boundingBox();
@@ -812,9 +823,9 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
     assert.ok((await finish.locator('[id="' + hint + '"]').innerText()).length > 10);
   }
   await page.locator('#nextStep').click();
-  assert.match(await progress.locator('[aria-current=step]').innerText(), /Export/);
+  assert.match(await onglets.locator('[aria-current=step]').innerText(), /Export/);
   assert.doesNotMatch(await page.locator('#job-mini').innerText(), /Prochaine image/);
-  await progress.getByRole('button', { name: /8 Montage/ }).click();
+  await onglets.getByRole('button', { name: /Montage/ }).click();
   const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos à vérifier', exact: true });
   await verify.waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
@@ -955,7 +966,7 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await page.keyboard.press('Escape');
   await validate.waitFor();
   // La validation se fait dans l’étape Images, affichée en galerie d’office tant que les images attendent.
-  assert.match(await page.locator('li[aria-current=step]').innerText(), /Images/);
+  assert.match(await page.getByRole('navigation', { name: 'Onglets : Visuels' }).locator('[aria-current=step]').innerText(), /Images/);
   assert.equal(await page.getByRole('button', { name: 'Galerie à valider' }).getAttribute('aria-pressed'), 'true');
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
@@ -1811,7 +1822,7 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   await change.click();
   await steps.getByRole('button', { name: /1 Source/ }).click();
-  await steps.getByRole('button', { name: /2 Personnages/ }).press('Enter');
+  await steps.getByRole('button', { name: /2 Histoire/ }).press('Enter');
   await page.locator('#styleChoices input[type=search]:focus').waitFor();
   const library = page.locator('#styleChoices');
   await library.waitFor();
