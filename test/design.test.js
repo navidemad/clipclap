@@ -380,9 +380,15 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
     expect(i, needle).toBeGreaterThan(-1);
     return i;
   };
-  test('« À régler » est au-dessus du film, et la scène choisie juste après la frise', () => {
+  test('« À régler » reste à l’écran à toutes les étapes, et la scène choisie juste après la frise', () => {
+    // Au montage, l’en-tête d’avancement n’est pas affiché : une liste rangée dans l’étape passait inaperçue.
+    // Elle vit dans la file de production, collée en bas et montée une seule fois, hors des branches d’étape.
     expect(read('src/components/produce/ProblemList.svelte')).toContain('aria-label="À régler"');
-    expect(at('<ProblemList')).toBeLessThan(at('id="tFilm"'));
+    const file = read('src/components/produce/FileProduction.svelte');
+    expect(file).toContain('<ProblemList');
+    expect(file).toMatch(/<section aria-label="Avancement"[^>]*class="sticky bottom-0/);
+    expect(body.split('<FileProduction').length).toBe(2);
+    expect(body.includes('<ProblemList')).toBe(false);
     expect(at('id="tFilm"')).toBeLessThan(at('<SceneInspector'));
   });
   test('la scène choisie est un inspecteur à côté de la frise : cliquer une scène ne fait pas défiler', () => {
@@ -406,7 +412,7 @@ describe('Produire : une section regroupe, une carte se manipule (DESIGN.md, sec
   // Des cadres dans des cadres brouillaient ce qui se clique : la tâche à régler, la scène, l’inspecteur
   // doivent rester les seules boîtes. Les sections qui les contiennent n’ont qu’un titre souligné.
   const sections = {
-    'produce/ProduceStatus.svelte': 'aria-label="Avancement"',
+    'produce/ProduceStatus.svelte': 'aria-label="Étape en cours"',
     'ProduceView.svelte': 'aria-labelledby="tFilm"',
     'produce/SheetList.svelte': 'aria-labelledby="tChars"',
   };
@@ -442,15 +448,19 @@ describe('Importer : le texte collé reste sous les yeux', () => {
 describe('Produire : le bouton principal suit la décision à prendre', () => {
   test("une demande à récupérer passe avant le bouton de l'étape : jamais deux actions principales", () => {
     // Sinon le bouton principal invite à générer une vidéo qui existe peut-être déjà
-    const bar = read('src/components/produce/ProduceStatus.svelte');
-    expect(bar).toContain('aria-label="Avancement"');
-    expect(bar.indexOf('{:else if late}')).toBeGreaterThan(-1);
-    expect(bar.indexOf('{:else if late}')).toBeLessThan(bar.indexOf('id="nextStep"'));
-    // Même commande pour la recherche et son nouvel essai, ou démarrage de l’étape.
-    expect(bar.match(/<Button[^>]*variant="primary"/g)).toHaveLength(2);
+    const head = read('src/components/produce/ProduceStatus.svelte');
+    const file = read('src/components/produce/FileProduction.svelte');
+    // L’en-tête d’étape cède sa place dès qu’une demande attend : le bouton de la file devient la seule action principale.
+    expect(head.match(/<Button[^>]*variant="primary"/g)).toHaveLength(1);
+    expect(head).toMatch(/\{#if [^}]*!late\}\{@render primary\(\)\}/);
+    expect(file.match(/<Button[^>]*variant="primary"/g)).toHaveLength(1);
+    expect(file.indexOf('{:else if late}')).toBeGreaterThan(-1);
+    expect(file.indexOf('{:else if late}')).toBeLessThan(file.indexOf('variant="primary"'));
     // Les autres blocs de l'écran n'ajoutent pas une seconde action principale
     const others = files.filter(
-      (f) => f.name === 'ProduceView.svelte' || (f.name.startsWith('produce/') && f.name !== 'produce/ProduceStatus.svelte'),
+      (f) =>
+        f.name === 'ProduceView.svelte' ||
+        (f.name.startsWith('produce/') && !['produce/ProduceStatus.svelte', 'produce/FileProduction.svelte'].includes(f.name)),
     );
     expect(others.filter((f) => f.lines.join('\n').includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });
