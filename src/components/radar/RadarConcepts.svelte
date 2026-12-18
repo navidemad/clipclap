@@ -1,5 +1,5 @@
 <script lang="ts">
-import { ageTexte, type Ligne, lienVideo, vuesTexte } from '@/lib/radar';
+import { type Ligne, lienVideo, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { type Concept, episode } from '@/lib/radarLecture';
 import { card, hint, sectionHead } from '../ui';
@@ -47,7 +47,7 @@ const partie = (l: Ligne) => {
             </p>
           </div>
           <div class="grid gap-1.5 rounded-card bg-sunk p-3">
-            <p class="{hint} tabular-nums">La plus vue · {langue(l)} · @{l.auteur} · {vuesTexte(l.vues)} vues en {ageTexte(l.heures)}{partie(l)}</p>
+            <p class="{hint} tabular-nums">La plus vue · {langue(l)} · @{l.auteur} · {vuesEn(l)}{partie(l)}</p>
             {#if lecture?.resume}<p class="text-sm [overflow-wrap:anywhere]" title={l.legende}>{lecture.resume}</p>{/if}
             <Accroche ligne={l} />
             {#if lecture}<Avertissements liste={lecture.avertissements} />{/if}
@@ -66,7 +66,7 @@ const partie = (l: Ligne) => {
                 <li class="flex flex-wrap items-center gap-2">
                   <span class="text-fg-muted">{langue(v)}</span>
                   <button type="button" class="font-semibold text-link hover:underline" onclick={() => (radar.fiche = v.video)}>@{v.auteur}</button>
-                  <span class="text-fg-muted">{vuesTexte(v.vues)} vues en {ageTexte(v.heures)}{partie(v)}</span>
+                  <span class="text-fg-muted">{vuesEn(v)}{partie(v)}</span>
                 </li>
               {/each}
             </ul>

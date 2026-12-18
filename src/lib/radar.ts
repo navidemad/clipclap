@@ -301,6 +301,21 @@ export function vitesseTexte(l: Pick<Ligne, 'vitesse' | 'approx'>) {
   return `${nombre(l.vitesse)}/h`;
 }
 export const vuesTexte = (vues: number) => (vues >= 1_000_000 ? `${compact.format(vues / 1_000_000)} M` : nombre(vues));
+/** Vues comme on les dit (6,6 M, 686 k, 9,4 k), arrondies vers le bas pour ne jamais annoncer plus que le compteur. */
+export function vuesCourtes(vues: number) {
+  if (vues >= 1_000_000) return `${compact.format(Math.floor(vues / 100_000) / 10)} M`;
+  if (vues >= 10_000) return `${Math.floor(vues / 1000)} k`;
+  if (vues >= 1000) return `${compact.format(Math.floor(vues / 100) / 10)} k`;
+  return String(vues);
+}
+/** Durée d'une course en heures jusqu'à trois jours : « 66 h » se compare mieux à « 19 h » que « 2 j ». */
+export function dureeCourse(heures: number) {
+  if (heures < 1) return `${Math.max(1, Math.floor(heures * 60))} min`;
+  if (heures < 72) return `${Math.floor(heures)} h`;
+  return `${Math.floor(heures / 24)} j`;
+}
+/** « 6,6 M vues en 19 h » : les vues au relevé et le temps écoulé depuis la publication, lisibles d'un coup d'œil. */
+export const vuesEn = (l: Pick<Ligne, 'vues' | 'heures'>) => `${vuesCourtes(l.vues)} vues en ${dureeCourse(l.heures)}`;
 export function ageTexte(heures: number) {
   if (heures < 1) return `${Math.max(1, Math.round(heures * 60))} min`;
   if (heures < 24) return `${Math.floor(heures)} h`;

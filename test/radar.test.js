@@ -9,6 +9,7 @@ import {
   courbe,
   creneaux,
   detailSerie,
+  dureeCourse,
   elanSerie,
   filtrer,
   idVideo,
@@ -19,6 +20,8 @@ import {
   verifierRadar,
   vitesses,
   vitesseTexte,
+  vuesCourtes,
+  vuesEn,
 } from '../src/lib/radar.ts';
 
 const mesure = {
@@ -286,4 +289,20 @@ test('la fiche détaille le gain et la vitesse de chaque relevé', () => {
     { t: h(2), vues: 300, gain: 200, vitesse: 100 },
     { t: h(4), vues: 250, gain: -50, vitesse: null },
   ]);
+});
+
+test('« X vues en Y h » se lit d’un coup d’œil et n’annonce jamais plus que le compteur', () => {
+  // Arrondi vers le bas : 999 999 vues ne deviennent pas « 1 000 k », ni 6 690 000 « 6,7 M ».
+  expect(vuesCourtes(6_690_000)).toBe('6,6 M');
+  expect(vuesCourtes(999_999)).toBe('999 k');
+  expect(vuesCourtes(9_390)).toBe('9,3 k');
+  expect(vuesCourtes(10_000)).toBe('10 k');
+  expect(vuesCourtes(950)).toBe('950');
+  expect(vuesCourtes(1_000_000)).toBe('1 M');
+  // En heures jusqu'à trois jours, pour comparer 19 h et 66 h ; au-delà, en jours.
+  expect(vuesEn({ vues: 6_600_000, heures: 19.9 })).toBe('6,6 M vues en 19 h');
+  expect(vuesEn({ vues: 496_000, heures: 66.5 })).toBe('496 k vues en 66 h');
+  expect(vuesEn({ vues: 68_900, heures: 900 })).toBe('68 k vues en 37 j');
+  expect(dureeCourse(0.2)).toBe('12 min');
+  expect(dureeCourse(0.001)).toBe('1 min');
 });

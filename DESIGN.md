@@ -203,6 +203,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Une fois des légendes lues, le résumé en français remplace la légende d’origine (gardée en infobulle et dans la fiche) et un filtre de genre apparaît.
   « Plusieurs langues » montre une carte par idée vue dans au moins deux langues, la version la plus vue en tête ; « Suites » liste les parties
   suivantes d’une vidéo adaptée ou suivie, en disant si le lien reste à confirmer. « Suivre » garde une vidéo dans l’onglet Suivies, quelle que soit sa date. « À adapter maintenant » propose trois cartes, une par chaîne, chacune avec ses raisons et « Adapter cette vidéo ».
+  Le chiffre en tête dit « 6,6 M vues en 19 h » (heures jusqu’à trois jours, arrondi vers le bas) ; la vitesse du dernier relevé et sa tendance viennent dessous.
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.
