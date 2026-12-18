@@ -2,34 +2,22 @@
 
 <!-- base 7fc5dfdc8d295e406a706b0ae38aa8a82e52b4909bf570b344e3d7f171a5012e canal 0.11.1 -->
 
-### Améliorations
+### Des consignes vidéo plus précises pour Grok
 
-- Rédiger un prompt vidéo autonome et détaillé par scène (#193)
-- Transmettre la consigne vidéo telle quelle à Grok Build (#192)
-- Détailler les plans vidéo et bloquer les reformulations de Grok (#191)
-- Suivre le coût estimé, le temps et les régénérations par film (#189)
-- Régler l’ambiance, les bruitages et les silences de chaque scène (#188)
-- Prévisualiser le storyboard avant de lancer Grok (#187)
-- Choisir une ambiance visuelle pour tout le film (#186)
-- Reprendre les références visuelles d’un épisode à l’autre (#184)
-- Calibrer les répliques selon le débit, les gestes et les silences (#183)
-- Relier les idées et les suggestions musicales du Radar à l’adaptation (#181)
-- Radar : garder les analyses ChatGPT 30 jours (#180)
-- Choisir une direction de caméra pour le film (#179)
-- Combiner plusieurs univers de personnages dans un film (#178)
-- Régler l’accent et le débit par personnage (#177)
-- Radar : analyse « Pourquoi elle marche » avec ChatGPT (#176)
-- V9.1 · Créer l’épisode suivant avec une bible de série persistante (#175)
-- V9.1 · Adapter les mouvements à six disciplines avec ChatGPT et Grok (#174)
-- V9.1 · Clarifier les règles de création originale et de durée (#173)
-- Radar : fiche vidéo, créneaux de publication et champs facultatifs du relevé (#172)
-- Radar : historique local, courbes et vidéos suivies (#171)
-- Radar : un écran pour choisir et adapter une vidéo (#170)
-- Donner à l’app de développement son propre profil (#169)
+- Codex décrit chaque scène dans un prompt autonome, avec les mouvements, le cadrage, le rythme et le son.
+- Par défaut, ClipClap envoie ce texte tel quel à Grok Build, sans consigne générique supplémentaire. Si Grok propose une reformulation, ClipClap bloque la génération. Tes modèles personnalisés restent disponibles.
+- Prévisualise le storyboard avant de lancer les vidéos. Suis ensuite le temps passé, le coût estimé et les prises à refaire pour chaque film.
 
-### Nouveautés
+### Une mise en scène cohérente d’un épisode à l’autre
 
-- Proposer une durée personnalisée et vérifier le découpage du scénario (#185)
+- Choisis une ambiance visuelle et une direction de caméra pour tout le film. Tu peux réunir des personnages de plusieurs univers et reprendre leurs références visuelles dans l’épisode suivant.
+- Règle l’accent et le débit de chaque personnage. Les répliques tiennent compte des gestes et des pauses. Ajuste aussi l’ambiance sonore, les bruitages et les silences de chaque scène.
+- Indique la durée que tu veux et vérifie le découpage du scénario. Pour les scènes de sport, adapte les mouvements à la discipline choisie.
+
+### Du Radar TikTok au scénario
+
+- Retrouve tes vidéos suivies, consulte leurs courbes et repère les créneaux de publication depuis le Radar.
+- Demande à ChatGPT pourquoi une vidéo fonctionne. Le Radar garde l’analyse pendant 30 jours. Reprends les idées et les suggestions musicales pour créer ta propre adaptation.
 
 ## 0.11.1
 
