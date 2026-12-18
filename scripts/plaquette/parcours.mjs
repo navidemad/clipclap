@@ -212,14 +212,18 @@ export async function parcours(page, photo) {
   await clic('Retour à la scène');
   assert.ok(await bouton(/^Voir les prises/).evaluate((el) => document.activeElement === el));
   await clic('Comparer une variante');
-  await page.locator('dialog[open] input[type=file]').evaluate(async (input) => {
-    const data = new DataTransfer();
-    data.items.add(await studioDemo.image('Variante', '#259984', '#213343'));
-    input.files = data.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  await page
+    .getByRole('region', { name: 'Comparer une variante · image de départ' })
+    .locator('input[type=file]')
+    .evaluate(async (input) => {
+      const data = new DataTransfer();
+      data.items.add(await studioDemo.image('Variante', '#259984', '#213343'));
+      input.files = data.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
   await photo('Q01', 'Comparaison des images', 'CompareImages', bouton('Utiliser la variante'));
-  await fermer('Comparer une variante');
+  await clic('Garder l’image actuelle');
+  assert.ok(await bouton('Comparer une variante').evaluate((el) => document.activeElement === el));
   await clic('Retour au montage');
   await clic(/^Contrôle qualité/);
   for (const [id, onglet] of [

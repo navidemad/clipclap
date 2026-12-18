@@ -1078,11 +1078,22 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
   const original = await thumb.getAttribute('src');
   const compare = page.getByRole('button', { name: 'Comparer une variante' });
   await compare.click();
-  const modal = page.locator('dialog[open]');
+  // La comparaison s’ouvre dans l’inspecteur, sans fenêtre : la frise reste visible pendant le choix.
+  const modal = page.getByRole('region', { name: 'Comparer une variante · image de départ' });
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  assert.ok(await page.getByRole('group', { name: 'Frise du film' }).isVisible());
   await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');
   await modal.getByText('128 × 128 px', { exact: false }).waitFor();
   await modal.getByText('48 × 48 px', { exact: false }).waitFor();
   await modal.getByText('Garder l’image actuelle').click();
+  assert.equal(await thumb.getAttribute('src'), original);
+  assert.ok(await compare.evaluate((el) => document.activeElement === el), 'le focus revient au bouton');
+  // Échap garde aussi l’image actuelle, même avec une variante prête.
+  await compare.click();
+  await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');
+  await modal.getByText('48 × 48 px', { exact: false }).waitFor();
+  await page.keyboard.press('Escape');
+  await modal.waitFor({ state: 'detached' });
   assert.equal(await thumb.getAttribute('src'), original);
   await compare.click();
   await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');

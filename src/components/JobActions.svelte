@@ -11,7 +11,6 @@ import { accountError, discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
-import CompareImages from './CompareImages.svelte';
 import Correction from './Correction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
@@ -20,7 +19,8 @@ import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
-let { job, awaitingResult }: { job: Job; awaitingResult: boolean } = $props();
+// `oncompare` : l’inspecteur de la scène ouvre la comparaison d’une variante à la place de sa fiche.
+let { job, awaitingResult, oncompare }: { job: Job; awaitingResult: boolean; oncompare?: (job: Job) => void } = $props();
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
@@ -126,10 +126,8 @@ const copy = async () => {
 </div>
 {#if !production.running && !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">1 génération sur {production.service(job)}</p>{/if}
 {/if}
-{#if ready && job.kind === 'image' && job.group === 'scene'}
-  {#key production.urls[job.out]}
-    <CompareImages {job} />
-  {/key}
+{#if ready && job.kind === 'image' && job.group === 'scene' && oncompare}
+  <Button size="sm" class="justify-self-start" id="variante-{job.id}" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={() => oncompare(job)}>Comparer une variante</Button>
 {/if}
 {#if ready && job.thumbnail && !awaitingResult && !blocked}
   <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={busy ?? 'Demander une nouvelle image à ChatGPT'} onclick={()=>confirmation?.open()}>Refaire la miniature</Button>

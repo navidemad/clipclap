@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
 import { durationLabel, sentenceStart } from '@/lib/text';
+import CompareImages from '../CompareImages.svelte';
 import JobActions from '../JobActions.svelte';
 import SubtitleEditor from '../SubtitleEditor.svelte';
 import TakeHistory from '../TakeHistory.svelte';
@@ -11,7 +12,8 @@ import { card } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 
-// Inspecteur de la scène choisie dans la frise : son image, sa vidéo, ses sous-titres, et leurs prises à la place.
+// Inspecteur de la scène choisie dans la frise : son image, sa vidéo, ses sous-titres. Les prises et la comparaison
+// d’une variante prennent la place de la fiche, sans dialogue : la frise reste visible.
 let {
   scene,
   alerts,
@@ -23,12 +25,13 @@ let {
   late: boolean;
   onview: (src: string, video: boolean) => void;
 } = $props();
-let prises = $state<Job>();
+let panneau = $state<{ vue: 'prises' | 'variante'; job: Job }>();
+// Fermer rend la fiche et le focus au bouton qui a ouvert le panneau.
 async function fermer() {
-  const id = prises?.id;
-  prises = undefined;
+  const ouvert = panneau;
+  panneau = undefined;
   await tick();
-  document.getElementById(`prises-${id}`)?.focus();
+  if (ouvert) document.getElementById(`${ouvert.vue}-${ouvert.job.id}`)?.focus();
 }
 const jobOf = (id: string) => production.jobs.find((j) => j.id === id);
 const im = $derived(jobOf(`img:${scene.n}`));
@@ -43,8 +46,10 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
     <h2 id="tScene" class="text-lg font-semibold">Scène {scene.n} : {scene.title}</h2>
     <span class="rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold">{durationLabel(scene.dur)}</span>
   </header>
-  {#if prises}
-    <TakeHistory job={prises} onclose={fermer} />
+  {#if panneau?.vue === 'prises'}
+    <TakeHistory job={panneau.job} onclose={fermer} />
+  {:else if panneau}
+    <CompareImages job={panneau.job} onclose={fermer} />
   {:else}
   {#if alerts.length}
     <Notice tone="warning" title="Qualité à vérifier">
@@ -59,12 +64,12 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
         <Thumb job={j} {onview} />
         <div class="grid gap-2">
           <h3 class="text-sm font-semibold">{title}</h3>
-          <JobActions awaitingResult={late} job={j} />
+          <JobActions awaitingResult={late} job={j} oncompare={(job) => (panneau = { vue: 'variante', job })} />
           {#if count}
             {#if production.running || late}
               <p class="text-xs text-fg-muted" id="takes-{j.id}">{late?'Récupère la demande en attente pour voir les prises.':'Attends la fin de la production pour voir les prises.'}</p>
             {/if}
-            <Button size="sm" aria-describedby={production.running||late?`takes-${j.id}`:undefined} disabled={production.running||late} title={late?'Récupère la demande en attente.':production.running?'Attends la fin de la production.':undefined} id="prises-{j.id}" onclick={()=>(prises=j)}>Voir les prises ({count+Number(!!production.ready[j.out])})</Button>
+            <Button size="sm" aria-describedby={production.running||late?`takes-${j.id}`:undefined} disabled={production.running||late} title={late?'Récupère la demande en attente.':production.running?'Attends la fin de la production.':undefined} id="prises-{j.id}" onclick={()=>(panneau={vue:'prises',job:j})}>Voir les prises ({count+Number(!!production.ready[j.out])})</Button>
           {/if}
           {#if j.kind === 'image' && j.refs.length}<p class="text-xs text-fg-muted">Avec : {j.refs.map(production.refLabel).join(', ')}</p>{/if}
         </div>
