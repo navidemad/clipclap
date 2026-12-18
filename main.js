@@ -1,8 +1,10 @@
-import { afficher } from './telechargement.js?v=3';
+import { afficher, copier } from './telechargement.js?v=4';
 
 if (navigator.platform.startsWith('Win')) {
   document.querySelector('input[value="windows"]').checked = true;
 }
+
+copier();
 
 // pageshow couvre aussi le retour depuis le cache de navigation.
 window.addEventListener('pageshow', async () => {

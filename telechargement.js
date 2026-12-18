@@ -49,3 +49,25 @@ export function afficher(publication) {
     liste.append(ligne);
   }
 }
+
+// Le bouton n'apparaît qu'avec JavaScript et un presse-papiers ; sinon la commande reste sélectionnable.
+export function copier(presse = navigator.clipboard) {
+  if (!presse) return;
+  const statut = document.querySelector('#copie');
+  for (const bouton of document.querySelectorAll('[data-copier]')) {
+    bouton.hidden = false;
+    bouton.addEventListener('click', async () => {
+      try {
+        await presse.writeText(document.getElementById(bouton.dataset.copier).textContent);
+        bouton.textContent = 'Copiée';
+        statut.textContent = 'Commande copiée. Colle-la dans le terminal.';
+        setTimeout(() => {
+          bouton.textContent = 'Copier';
+          statut.textContent = '';
+        }, 2500);
+      } catch {
+        statut.textContent = 'Copie impossible. Sélectionne la commande puis copie-la.';
+      }
+    });
+  }
+}

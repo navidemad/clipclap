@@ -4,11 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0a0911">
-    <meta name="description" content="Télécharge la dernière version de ClipClap pour Mac Apple Silicon ou Windows 64 bits et suis le guide d’installation.">
+    <meta name="description" content="Installe ClipClap en une commande ou télécharge la dernière version pour Mac Apple Silicon ou Windows 64 bits.">
     <title>Télécharger ClipClap pour Mac et Windows</title>
     <link rel="icon" href="./icone.svg">
-    <link rel="stylesheet" href="./style.css?v=3">
-    <script type="module" src="./main.js?v=3"></script>
+    <link rel="stylesheet" href="./style.css?v=4">
+    <script type="module" src="./main.js?v=4"></script>
   </head>
   <body>
     <main>
@@ -46,6 +46,10 @@
         </div>
 
         <div class="mac">
+          <h3>En une commande</h3>
+          <p>Ouvre <strong>Terminal</strong>, colle cette commande et appuie sur <strong>Entrée</strong>. ClipClap s’installe dans Applications, sans fichier à glisser ni confirmation de sécurité.</p>
+          <div class="commande"><code id="commande-mac">curl -fsSL https://raw.githubusercontent.com/navidemad/clipclap/main/scripts/installer/mac.sh | bash</code><button type="button" data-copier="commande-mac" hidden>Copier</button></div>
+          <h3>Ou à la main</h3>
           <ol>
             <li>Ouvre le fichier <strong>.dmg</strong> que tu viens de télécharger.</li>
             <li>Glisse <strong>ClipClap</strong> dans le dossier <strong>Applications</strong>.</li>
@@ -58,6 +62,10 @@
           </details>
         </div>
         <div class="windows">
+          <h3>En une commande</h3>
+          <p>Ouvre <strong>PowerShell</strong>, colle cette commande et appuie sur <strong>Entrée</strong>. ClipClap s’installe dans ta session, sans avertissement de Windows ni droits d’administrateur.</p>
+          <div class="commande"><code id="commande-windows">irm https://raw.githubusercontent.com/navidemad/clipclap/main/scripts/installer/windows.ps1 | iex</code><button type="button" data-copier="commande-windows" hidden>Copier</button></div>
+          <h3>Ou à la main</h3>
           <ol>
             <li>Double-clique sur le fichier <strong>.exe</strong> téléchargé.</li>
             <li>Laisse ClipClap s’installer dans ta session, sans droits d’administrateur.</li>
@@ -69,6 +77,7 @@
           </details>
         </div>
 
+        <p id="copie" class="copie" role="status"></p>
         <p class="demarrage"><strong>Au premier lancement</strong>, laisse ClipClap ouvert pendant le téléchargement des outils IA et de montage (500 à 550 Mo).</p>
         <nav aria-label="Aide">
           <a href="https://github.com/navidemad/clipclap/blob/main/SETUP.md#relier-le-studio-aux-abonnements">Connecter tes comptes<svg aria-hidden="true"><use href="#externe"/></svg></a>
