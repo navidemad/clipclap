@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, expect, test } from 'vitest';
-import { afficher } from '../site/telechargement.js';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { afficher, copier } from '../site/telechargement.js';
 
 const depot = 'https://github.com/navidemad/clipclap/releases';
 function publication(version, prefixe = 'ClipClap') {
@@ -79,4 +79,32 @@ test('le lien GitHub reste visible si aucune version publiquement installable n�
     expect(liens()).toHaveLength(0);
     expect(document.querySelector('a[href$="/releases/latest"]').closest('[hidden]')).toBeNull();
   }
+});
+
+// Trois endroits montrent la même commande : la page, SETUP.md et l'en-tête de chaque script.
+// Une commande qui diverge installerait depuis une adresse morte sans que personne ne le voie.
+test('la page, le guide et les scripts donnent exactement les mêmes commandes d’installation', () => {
+  const setup = readFileSync('SETUP.md', 'utf8');
+  for (const [systeme, script] of [
+    ['mac', 'scripts/installer/mac.sh'],
+    ['windows', 'scripts/installer/windows.ps1'],
+  ]) {
+    const commande = document.querySelector(`#commande-${systeme}`).textContent;
+    expect(commande).toContain(`/main/${script} | `);
+    expect(setup).toContain(`\n${commande}\n`);
+    expect(readFileSync(script, 'utf8')).toContain(`#   ${commande}\n`);
+  }
+});
+
+test('le bouton copie la commande telle quelle, et n’apparaît pas sans presse-papiers', async () => {
+  const boutons = () => [...document.querySelectorAll('[data-copier]')];
+  copier(null);
+  expect(boutons().every((b) => b.hidden)).toBe(true);
+  const copies = [];
+  copier({ writeText: async (t) => copies.push(t) });
+  expect(boutons().every((b) => !b.hidden)).toBe(true);
+  boutons()[1].click();
+  await vi.waitFor(() => expect(copies).toHaveLength(1));
+  expect(copies[0]).toBe(document.querySelector('#commande-windows').textContent);
+  expect(document.querySelector('#copie').textContent).toBe('Commande copiée. Colle-la dans le terminal.');
 });
