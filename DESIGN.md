@@ -129,6 +129,8 @@ Autres motifs du studio :
   Une vitesse au-delà d’un million de vues s’écrit « ≈ 50 k/h » : TikTok arrondit alors le compteur.
 - **Avertissement lu par ChatGPT** — `Avertissements` écrit « ! Langage cru », « ! Ambiance sombre » ou « ! Sujet sensible » sur fond
   `warning-soft`, à côté du résumé de la légende. Le classement les écrit en texte `warning` sous la ligne.
+- **Accroche du Radar** — `Accroche` cite la première réplique entre guillemets, en italique, avec un filet `accent` à gauche.
+  La légende dit sa source : « Accroche en ES » pour l’original, « Accroche traduite par ChatGPT » après lecture, l’original restant en infobulle.
 - **Courbe du Radar** — `Sparkline` trace les vues d’une vidéo ou les vues gagnées d’une chaîne au fil des relevés gardés sur l’ordinateur,
   en `link`, sans axe, du premier au dernier point. Son nom accessible donne les chiffres (« Vues : de 1 000 à 21 000 sur 4 relevés »).
   Avec un seul relevé, elle laisse la place à « Un seul relevé ».

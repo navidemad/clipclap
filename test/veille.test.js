@@ -113,6 +113,7 @@ const lecture = {
   concept: 'belle-mère voleuse',
   genre: 'fruits',
   avertissements: ['cru'],
+  accroche: 'Pourquoi tu laves à la main ?',
 };
 
 test('les lectures de légendes survivent au redémarrage, pour ne pas relire ni repayer les mêmes vidéos', () => {

@@ -82,7 +82,7 @@ const f = $derived(radar.filtres);
                   <a class="text-link" target="_blank" rel="noopener noreferrer" href={lienVideo(l)} aria-label="Voir sur TikTok" title="Voir sur TikTok"><ExternalLink size={14} aria-hidden="true" /></a>
                   {#if l.duree}<span class="rounded-full bg-sunk px-2 text-xs font-bold">{Math.floor(l.duree / 60)}:{String(l.duree % 60).padStart(2, '0')}</span>{/if}
                 </div>
-                {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-0.5 max-w-[320px] truncate text-fg" title={l.legende}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
+                {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-0.5 max-w-[320px] truncate text-fg" title={[l.legende, l.accroche && `« ${radar.lectures[l.video]?.accroche || l.accroche} »`].filter(Boolean).join('\n')}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
                 {#if radar.lectures[l.video]?.avertissements.length}<p class="mt-0.5 text-warning">{radar.lectures[l.video].avertissements.map((a) => `! ${AVERTISSEMENTS[a]}`).join(' · ')}</p>{/if}
                 {#if l.raisons.length}<p class="{hint} mt-0.5">{l.raisons.join(' · ')}</p>{/if}
               </th>

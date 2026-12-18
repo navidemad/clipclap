@@ -242,7 +242,18 @@ test('légende, durée et commentaires du collecteur sont facultatifs, mais jama
   const avec = { ...mesure, legende: '<img src=x onerror=alert(1)> Partie 2 🍋', duree: 151, commentaires: 42 };
   expect(verifierRadar({ ...radar, rows: [avec] }).rows[0].legende).toBe(avec.legende);
   expect(verifierRadar({ ...radar, rows: [{ ...mesure, commentaires: null }] })).toBeTruthy();
-  for (const diff of [{ legende: 'x'.repeat(2201) }, { legende: 3 }, { duree: 0 }, { duree: 1.5 }, { duree: 7200 }, { commentaires: -1 }])
+  // L'accroche venue du collecteur est du texte borné, jamais interprété.
+  expect(verifierRadar({ ...radar, rows: [{ ...mesure, accroche: '<b>¡Hola!</b>' }] }).rows[0].accroche).toBe('<b>¡Hola!</b>');
+  for (const diff of [
+    { legende: 'x'.repeat(2201) },
+    { legende: 3 },
+    { accroche: 'x'.repeat(281) },
+    { accroche: ['x'] },
+    { duree: 0 },
+    { duree: 1.5 },
+    { duree: 7200 },
+    { commentaires: -1 },
+  ])
     expect(() => verifierRadar({ ...radar, rows: [{ ...mesure, ...diff }] })).toThrow();
 });
 

@@ -4,6 +4,7 @@ import { radar } from '@/lib/radarEtat.svelte';
 import type { Suite } from '@/lib/radarLecture';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
+import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
@@ -26,6 +27,7 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
           <div class="grid gap-1.5">
             <p class="{hint} tabular-nums">Partie {s.episode} · {radar.data?.profiles[l.auteur]} · @{l.auteur} · {vuesTexte(l.vues)} vues en {ageTexte(l.heures)}</p>
             <p class="font-semibold [overflow-wrap:anywhere]" title={l.legende}>{titre(l.video, l.legende)}</p>
+            <Accroche ligne={l} />
             <Avertissements liste={radar.lectures[l.video]?.avertissements ?? []} />
             <p class="text-sm [overflow-wrap:anywhere]">
               Après « {titre(s.reference.video, s.reference.legende).replace(/[\s.!…]+$/, '')} », que tu as {s.raison === 'adaptee' ? 'adaptée' : 'suivie'}.

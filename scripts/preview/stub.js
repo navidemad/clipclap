@@ -1,4 +1,10 @@
 // Un relevé de démonstration, recalculé à chaque lecture pour rester récent.
+// Premières répliques de démonstration, dans la langue de la chaîne, pour les mêmes vidéos que les légendes.
+const ACCROCHES = [
+  '¡Esta guerra se acaba hoy, aunque tenga que aplastar a todos!',
+  'Abricot, pourquoi tu caches cette lettre dans ton tiroir ?',
+  'You really thought I wouldn’t come to your wedding?',
+];
 const LEGENDES = [
   'La guerra de las frutas — final #frutas #drama',
   'La pêche découvre le secret de l’abricot (partie 2)',
@@ -66,6 +72,7 @@ function radarDemo() {
     partages,
     ...(avant !== null && age > 4 && { avant, depuis: il(4) }),
     ...(i < LEGENDES.length && { legende: LEGENDES[i], duree: 40 + ((i * 37) % 140), commentaires: Math.round(likes / 25) }),
+    ...(i < ACCROCHES.length && { accroche: ACCROCHES[i] }),
   }));
   return { date: date.toISOString(), profiles, rows };
 }

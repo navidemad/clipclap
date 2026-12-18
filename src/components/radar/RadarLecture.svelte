@@ -27,7 +27,7 @@ const lots = $derived(Math.ceil(restantes / PAR_DEMANDE));
   {:else if restantes}
     <div class="flex flex-wrap items-center gap-3">
       <p class="{hint} mr-auto max-w-[720px]">
-        ChatGPT peut résumer en français {restantes > 1 ? `les ${restantes} légendes pas encore lues` : 'la légende pas encore lue'}, repérer les idées racontées dans plusieurs langues et le genre de chaque histoire. Il ne voit pas les vidéos. Compte environ une minute{lots > 1 ? ` par lot de ${PAR_DEMANDE}, ${lots} lots` : ''}.
+        ChatGPT peut résumer en français {restantes > 1 ? `les ${restantes} légendes pas encore lues` : 'la légende pas encore lue'}, traduire les accroches, repérer les idées racontées dans plusieurs langues et le genre de chaque histoire. Il ne voit pas les vidéos. Compte environ une minute{lots > 1 ? ` par lot de ${PAR_DEMANDE}, ${lots} lots` : ''}.
       </p>
       <Button size="sm" onclick={() => radar.lireLegendes()}><Sparkles size={16} aria-hidden="true" />Lire {restantes > 1 ? `les ${restantes} légendes` : 'la légende'} avec ChatGPT</Button>
     </div>

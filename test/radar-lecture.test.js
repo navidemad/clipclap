@@ -22,7 +22,13 @@ const ligne = (auteur, legende, vues, heuresAvant = 10) => ({
   legende,
 });
 const profiles = { bresil: 'PT', mexique: 'ES', usa: 'EN', paris: 'FR', lyon: 'FR' };
-const lecture = (concept, genre = 'fruits', avertissements = []) => ({ resume: `Histoire : ${concept}.`, concept, genre, avertissements });
+const lecture = (concept, genre = 'fruits', avertissements = [], accroche = '') => ({
+  resume: `Histoire : ${concept}.`,
+  concept,
+  genre,
+  avertissements,
+  accroche,
+});
 
 test('le numéro d’épisode vient d’un marqueur explicite, pour ne jamais rattacher une vidéo par hasard', () => {
   expect(episode('El robo de bótox (parte 2) #frutas')).toBe(2);
@@ -48,6 +54,7 @@ test('une lecture invalide est refusée et les champs sont bornés, car la répo
     concept: 'âme sœur',
     genre: 'fruits',
     avertissements: ['cru'],
+    accroche: '',
   });
   // Une légende sans histoire reste lue, pour ne pas la renvoyer à chaque relevé.
   expect(verifierLecture({ resume: '', concept: 'ignoré', genre: 'autre' })).toEqual({
@@ -55,6 +62,7 @@ test('une lecture invalide est refusée et les champs sont bornés, car la répo
     concept: '',
     genre: 'autre',
     avertissements: [],
+    accroche: '',
   });
   for (const casse of [
     null,
@@ -164,4 +172,37 @@ test('le filtre de genre ne garde que les vidéos lues de ce genre, et ne cache 
   expect(filtrer(lignes, releve, tout, new Set(), lectures)).toHaveLength(2);
   expect(filtrer(lignes, releve, { ...tout, genre: 'fruits' }, new Set(), lectures).map((l) => l.video)).toEqual([fruit.video]);
   expect(filtrer(lignes, releve, { ...tout, genre: 'chronique' }, new Set(), lectures)).toEqual([]);
+});
+
+test('l’accroche part avec la légende et revient traduite, pour juger l’histoire sans ouvrir la vidéo', () => {
+  const avec = ligne('mexique', 'La suegra se llevó la lavadora', 6_600_000);
+  avec.accroche = '¿Sofía, por qué lavas a mano?';
+  const seule = ligne('bresil', '', 1000);
+  seule.accroche = 'Ninguém pode ver essa mecha roxa.';
+  const restantes = aLire([avec, seule], {}, profiles);
+  // Une accroche sans légende suffit à mériter une lecture.
+  expect(restantes.map((v) => v.video)).toEqual([avec.video, seule.video]);
+  const prompt = lecturePrompt(restantes, []);
+  expect(prompt).toContain('"accroche":"¿Sofía, por qué lavas a mano?"');
+  expect(prompt).toContain('traduis-la fidèlement en français');
+  const lu = lireLectures(
+    JSON.stringify({ videos: [{ n: 1, ...lecture('belle-mère voleuse'), accroche: '  Sofía, pourquoi tu laves à la main ?  ' }] }),
+    [avec.video],
+  );
+  expect(lu[avec.video].accroche).toBe('Sofía, pourquoi tu laves à la main ?');
+  expect(verifierLecture({ ...lecture('x'), accroche: 'y'.repeat(500) }).accroche).toHaveLength(200);
+});
+
+test('une vidéo lue avant l’arrivée de son accroche est relue une fois, pas à chaque relevé', () => {
+  const v = ligne('usa', 'Strawberry revenge', 500);
+  const lue = { [v.video]: lecture('vengeance au mariage') };
+  expect(aLire([v], lue, profiles)).toEqual([]);
+  v.accroche = 'You really thought I wouldn’t come?';
+  expect(aLire([v], lue, profiles).map((x) => x.accroche)).toEqual(['You really thought I wouldn’t come?']);
+  expect(
+    aLire([v], { [v.video]: lecture('vengeance au mariage', 'fruits', [], 'Tu croyais vraiment que je ne viendrais pas ?') }, profiles),
+  ).toEqual([]);
+  // Une lecture gardée avant cette version, sans champ accroche, reste lisible.
+  const { accroche: _, ...ancienne } = lecture('x');
+  expect(verifierLecture(ancienne).accroche).toBe('');
 });
