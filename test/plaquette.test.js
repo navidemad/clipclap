@@ -32,7 +32,7 @@ const bandeau = (etapes) =>
 
 test('les étapes repliées du bandeau large ne font pas échouer la comparaison des deux largeurs', () => {
   const large = bandeau(['Voir les étapes : Préparer 4/4', '5 Planches', 'Voir les étapes : Finir 0/2']);
-  const etroit = bandeau(['1 Source', '2 Personnages', '5 Planches', '9 Montage']);
+  const etroit = bandeau(['1 Source', '2 Personnages', '5 Planches', '8 Montage']);
   expect(memeArbre(large)).toBe(memeArbre(etroit));
 });
 

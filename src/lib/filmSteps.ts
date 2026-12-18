@@ -1,21 +1,10 @@
-export const stages = [
-  'Source',
-  'Personnages',
-  'Adaptation',
-  'Scénario',
-  'Planches',
-  'Images',
-  'Validation',
-  'Vidéos',
-  'Montage',
-  'Export',
-] as const;
+export const stages = ['Source', 'Personnages', 'Adaptation', 'Scénario', 'Planches', 'Images', 'Vidéos', 'Montage', 'Export'] as const;
 
 /** Les trois temps du film : le bandeau n’en déplie qu’un dans une fenêtre large. */
 export const phases = [
   { name: 'Préparer', from: 0, to: 3 },
-  { name: 'Produire', from: 4, to: 7 },
-  { name: 'Finir', from: 8, to: 9 },
+  { name: 'Produire', from: 4, to: 6 },
+  { name: 'Finir', from: 7, to: 8 },
 ] as const;
 
 export const phaseOf = (step: number) => phases.findIndex((p) => step <= p.to);
@@ -47,12 +36,15 @@ export const stepOf = (name: (typeof stages)[number]) => stages.indexOf(name);
 export function productionStage(clips: boolean, sheets: boolean, images: boolean, approved: boolean) {
   if (clips) return stepOf('Montage');
   if (!sheets) return stepOf('Planches');
-  if (!images) return stepOf('Images');
-  return stepOf(approved ? 'Vidéos' : 'Validation');
+  // La validation des images se fait dans l’étape Images, en galerie : elle n’ouvre pas d’étape à part.
+  return stepOf(images && approved ? 'Vidéos' : 'Images');
 }
 
 /** Repère au-dessus du titre d’étape : la phase, puis l’étape. */
 export const stepPath = (step: number) => `${phases[phaseOf(step)].name} · ${stages[step]}`;
+
+/** Titre de l’étape Images tant que ses images attendent la validation. */
+export const approvalTitle = 'Valide les images';
 
 /** Ce que l’étape demande, à l’impératif : le titre de l’en-tête d’étape. */
 export const stepTitles = [
@@ -62,7 +54,6 @@ export const stepTitles = [
   'Écriture du scénario',
   'Génère les planches',
   'Génère les images de départ',
-  'Valide les images',
   'Génère les vidéos',
   'Règle le montage',
   'Exporte le film',

@@ -99,7 +99,7 @@ try {
   await bouton('Générer les planches').click();
   await bouton('Générer 3 images et la miniature').click();
   await bouton('Confirmer les 4 générations').click();
-  // L’étape Validation montre les trois images et la miniature dans la galerie et les valide d’un geste.
+  // L’étape Images s’affiche en galerie tant que les images attendent : trois images et la miniature se valident d’un geste.
   await bouton('Valider ces 4 images').waitFor({ timeout: 60000 });
   assert.ok(commandes().some((c) => c.id === premier && c.phase === 'lecture'));
   assert.ok(!commandes().some((c) => c.agent === 'grok'));

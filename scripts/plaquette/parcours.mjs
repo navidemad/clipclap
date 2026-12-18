@@ -195,10 +195,11 @@ export async function parcours(page, photo) {
   await clic('Passer à l’export');
   await photo('M07', 'Bilan avant le rendu', 'FilmSummary', '[aria-label="Export du film"]');
   await clic('Retour au montage');
-  await deplier(/terminée 7 Validation/, 'Produire');
-  await clic(/terminée 7 Validation/);
+  await deplier(/terminée 6 Images/, 'Produire');
+  await clic(/terminée 6 Images/);
+  await clic('Galerie');
   await photo('P13', 'Galerie de validation', 'ImageGallery', '[aria-label="Images du film"]');
-  await clic(/terminée 8 Vidéos/);
+  await clic(/terminée 7 Vidéos/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await clic(/^Voir les prises/);
   const strip = page.getByRole('group', { name: 'Prises écartées' });
