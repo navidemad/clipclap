@@ -58,6 +58,7 @@ import AccountGuide from './AccountGuide.svelte';
 import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
+import AppVersion from './AppVersion.svelte';
 import ARegler from './ARegler.svelte';
 import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
@@ -84,6 +85,7 @@ import Storyboard from './Storyboard.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
+import UpdateBanner from './UpdateBanner.svelte';
 import { card, dialogActions, field, fieldInline, hint, label, sectionHead, segment, segmentGroup } from './ui';
 import EditSection from './ui/EditSection.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
@@ -373,6 +375,11 @@ let longScene = $state(2);
         <EtatBureau espace={Promise.resolve({libre:52900000000,originaux:2100000000,cache:400000000})} prets={true} bloques={[{key:'a',title:'La Robe Volée'}]} ouvrir={()=>toast('Exemple de film à vérifier.')} />
         {@render motif('Ligne de journal')}
         <TroubleshootingLog entries={exampleLog} onclear={async (rows) => {exampleLog = exampleLog.filter(e => !rows.includes(e));}} />
+      </div>
+      <div class="col-span-2 grid content-start gap-2">
+        {@render motif('Mise à jour')}
+        <UpdateBanner message="ClipClap 0.7.0 est disponible." />
+        <AppVersion etat={{ actuelle: '0.6.2', etat: 'prete', version: '0.7.0' }} onverifier={() => {}} oninstaller={() => toast('Exemple : le Studio redémarrerait.')} />
       </div>
     </div>
   </section>

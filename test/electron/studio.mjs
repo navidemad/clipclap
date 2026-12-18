@@ -84,6 +84,14 @@ test('le pont refuse les commandes mal formées et un rechargement ne multiplie 
       /Notification invalide/,
     );
     assert.deepEqual(await page.evaluate(() => window.studio.stockage.lire()), {});
+    // Une copie de développement ne se remplace jamais : Réglages montre sa version, sans rien à installer.
+    const maj = await page.evaluate(() => window.studio.miseAJour.verifier());
+    assert.equal(maj.etat, 'inactive');
+    assert.match(maj.actuelle, /^\d+\.\d+\.\d+/);
+    await assert.rejects(
+      page.evaluate(() => window.studio.miseAJour.installer()),
+      /Aucune mise à jour prête/,
+    );
     const win = await app.browserWindow(page);
     await win.evaluate((w) => {
       w.alertes = [];

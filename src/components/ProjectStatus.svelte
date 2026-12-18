@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onMount } from 'svelte';
 import { issue } from '@/lib/feedback.svelte';
+import UpdateBanner from './UpdateBanner.svelte';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
@@ -16,6 +17,7 @@ const message = $derived(!mounted || failure ? '' : ready ? restored : 'Ouvertur
   <p role="status">{message}</p>
   {#if ready && message}<Button variant="ghost" onclick={() => restored = ''}>Fermer</Button>{/if}
 </div>
+<UpdateBanner />
 {#if issue.text}
   <div class="sticky top-[calc(var(--bandeau,0px)+0.5rem)] z-20 rounded-control bg-card">
     <Notice tone="danger">{issue.text}

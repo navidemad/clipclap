@@ -14,6 +14,17 @@ declare global {
 /** État des outils IA (Node, Codex, Grok Build), téléchargés une fois par l'app. */
 export type EtatOutils =
   { etat: 'absents' } | { etat: 'installation'; progression: number } | { etat: 'prets' } | { etat: 'erreur'; message: string };
+/**
+ * Mise à jour de l'app. `inactive` hors de l'app installée. `prete` : la nouvelle version est téléchargée et vérifiée,
+ * elle s'installe à la fermeture ou au redémarrage. `bloquee` : elle ne peut pas remplacer l'app (lancée depuis l'image disque…).
+ */
+export type EtatMiseAJour = { actuelle: string } & (
+  | { etat: 'inactive' | 'attente' | 'recherche' }
+  | { etat: 'a-jour' | 'erreur'; verifiee: number }
+  | { etat: 'prete'; version: string }
+  | { etat: 'redemarrage'; version: string; raison: string | null }
+  | { etat: 'bloquee'; version: string; message: string }
+);
 export type Agent = 'grok' | 'codex' | 'codex-text' | 'codex-write' | 'tiktok';
 export type Catalog = { plan: string; models: { value: string; name: string }[]; model: string; efforts: string[] };
 type Writing = { model?: string; effort?: string; target?: string };
@@ -68,6 +79,14 @@ export interface Pont {
     demander(message: Demande, rappel: (e: Evenement) => void): () => void;
   };
   outils: { etat(): Promise<EtatOutils>; ecouter(f: (etat: EtatOutils) => void): () => void };
+  miseAJour?: {
+    etat(): Promise<EtatMiseAJour>;
+    /** Cherche tout de suite une nouvelle version et la télécharge ; rend l'état obtenu. */
+    verifier(): Promise<EtatMiseAJour>;
+    /** Redémarre pour installer la version prête, une fois les générations en cours finies. */
+    installer(): Promise<void>;
+    ecouter(f: (etat: EtatMiseAJour) => void): () => void;
+  };
   comptes: { connecter(agent: AgentCompte): Promise<void> };
   fermeture: { preparer(f: () => Promise<void>): void };
   stockage: {
