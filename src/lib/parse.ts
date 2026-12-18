@@ -34,6 +34,7 @@ export interface Scene {
   img: string;
   vid: string;
   vidLabel: string;
+  realisation?: string;
   extra: string[];
 }
 export interface Other {
@@ -252,7 +253,8 @@ export function parsePackage(src: string): Package {
       continue;
     }
     if (cur.kind === 'scene') {
-      if (/^Raccord\s*:/i.test(t)) {
+      if (want === 'vid' && !cur.vid && /^R[ÉE]ALISATION\s*:/i.test(t)) cur.realisation = t;
+      else if (/^Raccord\s*:/i.test(t)) {
         const parts = after(t)
           .split('|')
           .map((s) => s.trim());
@@ -392,16 +394,17 @@ export const looksMd = (s: string) => !/<(h[1-3]|pre)\b/i.test(s) && /^\s{0,3}#{
 
 // Lire le prompt courant, y compris après correction ou import d'un ancien film.
 // L'absence de répliques ne suffit jamais à déclarer une scène muette.
-export function direction(vid: string, lines = repliques(vid)) {
-  const match = vid.match(/^[ \t]*R[ÉE]ALISATION[ \t]*:[ \t]*(ACTION|[ÉE]MOTION)[ \t]+(MUETTE|PARL[ÉE]E)[ \t]*$/im);
+export function direction(
+  scene: string | Pick<Scene, 'vid' | 'realisation'>,
+  lines = repliques(typeof scene === 'string' ? scene : scene.vid),
+) {
+  // Les anciens films portent encore la ligne RÉALISATION dans le bloc vidéo.
+  const indication = typeof scene === 'string' ? scene : (scene.realisation ?? scene.vid);
+  const match = indication.match(/^[ \t]*R[ÉE]ALISATION[ \t]*:[ \t]*(ACTION|[ÉE]MOTION)[ \t]+(MUETTE|PARL[ÉE]E)[ \t]*$/im);
   const mode = !match ? 'dialogue' : /^action$/i.test(match[1]) ? 'action' : 'emotion';
   const requested = match?.[2].toUpperCase() === 'MUETTE';
   const conflict = requested && lines.length > 0;
-  const disciplines = [...vid.matchAll(/^[ \t]*DISCIPLINE[ \t]*:[ \t]*(\w+)[ \t]*$/gim)];
-  const tag = disciplines[0]?.[1].toLowerCase();
-  const discipline =
-    mode === 'action' && disciplines.length === 1 && /^(patinage|danse|gymnastique|football|course|combat)$/.test(tag) ? tag : undefined;
-  return { mode, discipline, silent: requested && !conflict, conflict, prompt: conflict && match ? vid.replace(match[0], '') : vid };
+  return { mode, silent: requested && !conflict, conflict };
 }
 
 /* ---------- sous-titres ---------- */
@@ -575,9 +578,4 @@ export function reglerSon(vid: string, son: SonScene) {
   const apres = ligne + '\n' + suite;
   if (JSON.stringify(repliques(apres)) !== JSON.stringify(repliques(vid))) return;
   return apres;
-}
-// Un ancien gabarit AUDIO peut interdire précisément le bruitage choisi.
-export function sonPourGrok(vid: string) {
-  // Le sens des trois champs est donné dans prompt-imagine. Garder la ligne écrite pour cette prise.
-  return lireSon(vid) ? vid.replace(audioGenerique, '') : vid;
 }

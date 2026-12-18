@@ -6,7 +6,7 @@ export function essais(scenes: Scene[], ready: Record<string, boolean>) {
   if (scenes.length < 2) return [];
   const [debut, ...suite] = scenes;
   const score = (s: Scene) => [
-    Number(direction(s.vid).mode === 'action'),
+    Number(direction(s).mode === 'action'),
     s.refs
       .split('+')[0]
       .split(',')
@@ -26,6 +26,6 @@ export function essais(scenes: Scene[], ready: Record<string, boolean>) {
       n: s.n,
       titre: s.title,
       duree: s.dur,
-      raison: s === debut ? 'Accroche' : direction(s.vid).mode === 'action' ? 'Mouvement complexe' : 'Scène à vérifier',
+      raison: s === debut ? 'Accroche' : direction(s).mode === 'action' ? 'Mouvement complexe' : 'Scène à vérifier',
     }));
 }

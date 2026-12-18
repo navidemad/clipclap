@@ -60,15 +60,29 @@ test('les trois modules confient le plan visuel au scénariste avant que Grok re
   expect(section).toMatch(/90 à 130 mots en anglais/);
   expect(section).toContain('@image1');
   expect(section).toContain('profondeur de champ');
-  expect(metaprompt).toMatch(/Action et caméra.*PLAN VISUEL/);
-  // Les deux gabarits et leurs exemples doivent cesser de déléguer le cadrage au générateur.
-  for (const version of ['NORMALE', 'DYNAMIQUE']) {
-    const bloc = metaprompt.split('GABARIT — VERSION ' + version)[1];
-    const [modele, suite] = bloc.split('**Exemple de rendu conforme');
-    const exemple = suite.split('```')[1];
-    expect(modele).toContain('PLAN VISUEL');
-    const plan = exemple.match(/^CAMERA(?:: |\n)(.+)$/m)?.[1];
-    expect(plan?.split(/\s+/).length).toBeGreaterThanOrEqual(90);
+  expect(section).toContain('autonome');
+  expect(metaprompt).not.toMatch(/ANIMATION RULES|CRITICAL RULE|OUVERTURE COMMUNE|AUDIO:|NEGATIVE:|OUTPUT:/i);
+});
+
+test('les exemples destinés au scénariste donnent un seul plan complet sans envoyer les repères du montage à Grok', async () => {
+  const { previewPackage, lireSon, repliques, direction } = await import('../src/lib/parse');
+  const { dialogueCheck } = await import('../src/lib/dialogueCheck');
+  for (const version of ['normale', 'dynamique', 'muette']) {
+    const bloc = metaprompt.split('**Exemple de rendu conforme — version ' + version)[1];
+    const [entete, prompt] = bloc.split('```');
+    const exemple = entete.slice(entete.indexOf('### 🎬')) + '```' + prompt + '```';
+    const md = '# HISTOIRE : Essai\n## SCÈNE 1 — Plan — 6 secondes\n### PROMPT IMAGE\n```\nImage\n```\n' + exemple + '\n[FIN DU PACKAGE]';
+    const { pkg, complete } = previewPackage(md);
+    expect(complete).toBe(true);
+    const [scene] = pkg.scenes;
+    expect(scene.vid).toBe(prompt.trim());
+    expect(scene.vid).not.toMatch(/RÉALISATION|DISCIPLINE/);
+    const mots = scene.vid.split('\n')[0].split(/\s+/).length;
+    expect(mots).toBeGreaterThanOrEqual(90);
+    expect(mots).toBeLessThanOrEqual(130);
+    expect(lireSon(scene.vid)).toBeDefined();
+    expect(direction(scene).silent).toBe(version === 'muette');
+    expect(repliques(scene.vid)).toHaveLength(version === 'muette' ? 0 : 2);
+    expect(dialogueCheck(scene).issues).toEqual([]);
   }
-  expect(metaprompt).not.toContain('automatically choose the most dynamic camera work');
 });

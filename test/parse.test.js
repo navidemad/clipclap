@@ -161,11 +161,19 @@ test('la mémoire de série ne change ni le nombre de scènes attendu ni les pro
 test('le bruitage remplace le bloc audio générique sans faire parler une scène muette', () => {
   const vid = parseMd(fixture('realisation')).scenes[1].vid;
   expect(parse.lireSon(vid)).toEqual({ lieu: 'patinoire vide', effet: 'lame à la réception', pause: 'avant la rotation' });
-  const grok = parse.sonPourGrok(vid + '\nAUDIO: NO sound effects.\nNEGATIVE: no text.');
-  expect(parse.reglerSon(vid + '\nAUDIO: NO sound effects.', parse.lireSon(vid))).not.toContain('NO sound effects');
-  expect(grok).toContain('lame à la réception');
-  expect(grok).not.toContain('NO sound effects');
-  expect(grok).toContain('NEGATIVE');
-  expect(parse.direction(grok).silent).toBe(true);
-  expect(parse.sonPourGrok('AUDIO: voices only')).toBe('AUDIO: voices only');
+  const edited = parse.reglerSon(vid + '\nAUDIO: NO sound effects.', parse.lireSon(vid));
+  expect(edited).not.toContain('NO sound effects');
+  expect(edited).toContain('lame à la réception');
+});
+
+test('la réalisation reste lisible pour le montage hors du prompt, y compris dans un ancien scénario', () => {
+  const md = fixture('realisation');
+  const scene = parseMd(md).scenes[1];
+  expect(scene.vid).not.toContain('RÉALISATION');
+  expect(scene.vid).toMatch(/^Full-length vertical tracking shot/);
+  expect(parseMd(md).scenes[2].vid).toContain('accent québécois');
+  expect(parse.direction(scene)).toMatchObject({ mode: 'action', silent: true });
+  const ancien = parseMd(md.replace('RÉALISATION : ACTION MUETTE\n```', '```\nRÉALISATION : ACTION MUETTE')).scenes[1];
+  expect(parse.direction(ancien)).toMatchObject({ mode: 'action', silent: true });
+  expect(parse.direction({ ...scene, vid: 'RÉPLIQUE 1 — LINA : "Je reste."' }).conflict).toBe(true);
 });
