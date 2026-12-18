@@ -712,15 +712,20 @@ test('une référence supprimée entre la vérification et l’envoi ne doit pas
   await expect(p.filesFor(job)).rejects.toThrow(/Référence manquante/);
   expect(codex).not.toHaveBeenCalled();
 });
-test('Grok reçoit les voix des seuls personnages présents même sans joindre de planche', async () => {
+test('un prompt importé sans balise reste intact avec ou sans planches, même avec des caractères de remplacement', async () => {
   const { settings } = await import('../src/lib/settings.svelte');
-  const j = p.producer('video:1');
-  const message = p.messageFor(j, []);
-  expect(message).toContain('timbre chaud');
-  expect(message).not.toContain('timbre aigu');
-  expect(p.messageFor(p.producer('video:2'), [])).toContain('timbre aigu');
-  expect(p.messageFor(p.producer('scene:1'), [])).not.toContain('timbre chaud');
-  expect(settings.botRefs).toBe(true);
+  const job = p.producer('video:1');
+  const prompt = 'Slow  tracking shot. $& {scene}\nThe scarf catches the light.';
+  const before = settings.botTemplate;
+  try {
+    expect(p.messageFor({ ...job, prompt }, [])).toBe(prompt);
+    settings.botTemplate = 'Plan {scene} en {duree} s\n{prompt}';
+    expect(p.messageFor({ ...job, prompt }, ['image', 'planche'])).toBe(`Plan 1 en 6 s\n${prompt}`);
+    settings.botTemplate = '';
+    expect(p.messageFor({ ...job, prompt }, [])).toBe(prompt);
+  } finally {
+    settings.botTemplate = before;
+  }
 });
 
 test('la référence de raccord vient du clip du film et reste facultative si le plan manque ou devient périmé', async () => {
@@ -737,7 +742,7 @@ test('la référence de raccord vient du clip du film et reste facultative si le
     const { files, names } = await p.filesFor(j);
     expect(frame).toHaveBeenCalledWith(clip);
     expect(files.map((f) => f.name)).toEqual(['scene-2.png', 'char-maelle.png', 'char-ines.png', 'raccord-1.jpg']);
-    expect(p.messageFor(j, names)).toContain('4) une image de la vidéo de la scène 1');
+    expect(p.messageFor(j, names)).toBe(p.pkg.scenes[1].vid);
     expect(p.messageFor(j, names)).not.toContain('Ma robe');
     settings.continuity = false;
     expect((await p.filesFor(j)).files).toHaveLength(3);
@@ -964,6 +969,7 @@ test('Grok utilise ACP même avec un ancien bot et récupère la demande après 
   expect(files[0].name).toBe('scene-1.png');
   expect(files.length).toBeGreaterThan(1);
   expect(prompt).toContain('RÉPLIQUE 1');
+  expect(prompt).toBe(p.pkg.scenes[0].vid);
   expect(duration).toBe(p.pkg.scenes[0].dur);
   await p.open(p.pkg.id);
   expect(p.state.jobs['vid:1'].pendingResult).toBe(true);
@@ -1155,29 +1161,13 @@ test('une figure muette conserve sa durée au montage sans solliciter de voix ni
   expect(packageComplete(p.pkg)).toBe(true);
   expect(buildSrt(p.pkg.scenes)).toContain('2\n00:00:16,200');
   expect(p.pkg.scenes.map((s) => dialogueCheck(s).issues)).toEqual([[], [], []]);
-  const previous = prompts.imagine;
-  try {
-    prompts.imagine = read('src/public/prompt-imagine.txt');
-    const message = (n) => p.messageFor(p.producer('video:' + n), []);
-    // Le texte de la scène, son compris, doit arriver intact et une seule fois.
-    const plan = p.pkg.scenes[1].vid;
-    expect(plan).toContain('Full-length vertical tracking shot');
-    expect(message(2).split(plan)).toHaveLength(2);
-    expect(message(2)).not.toContain('quota inclus');
-    expect(message(2)).toContain('appuis');
-    expect(message(2)).toContain('Aucune voix');
-    expect(message(2)).not.toMatch(/timbre grave|synchronisées|\[action\]/);
-    expect(message(3)).toContain('timbre grave');
-    expect(message(3)).toContain('regard');
-    expect(message(3)).not.toMatch(/Aucune voix|appuis/);
-    expect(message(1)).not.toMatch(/Aucune voix|appuis|regard/);
-    const spoken = p.producer('video:3');
-    const conflict = p.messageFor({ ...spoken, prompt: spoken.prompt.replace('PARLÉE', 'MUETTE') }, []);
-    expect(conflict).toContain('Je reste.');
-    expect(conflict).not.toMatch(/MUETTE|Aucune voix/);
-  } finally {
-    prompts.imagine = previous;
+  const { storyboard } = await import('../src/lib/storyboard');
+  expect(storyboard(p.pkg.scenes).plans[1].jeu).toBe('Action · Sans voix');
+  for (const scene of p.pkg.scenes) {
+    const job = p.producer(`video:${scene.n}`);
+    expect(p.messageFor(job, ['départ', 'planche', 'raccord'])).toBe(scene.vid);
   }
+  expect(p.pkg.scenes[1].vid).toContain('Full-length vertical tracking shot');
 });
 
 test('réutiliser une écoute validée évite un second passage Whisper malgré le nom mal reconnu', async () => {
@@ -1213,7 +1203,7 @@ test('un objet hors champ conserve son dernier état sans révéler la fin dans 
   const image = p.messageFor(p.producer('scene:3'), ['Lina']);
   expect(image).toContain('dans le sac');
   expect(image).not.toMatch(/déplié|sur le banc/);
-  expect(p.messageFor(p.producer('video:3'), [])).toContain('déplié dans la main');
+  expect(p.messageFor(p.producer('video:3'), [])).toBe(p.pkg.scenes[2].vid);
   expect(p.messageFor(p.producer('video:2'), [])).not.toContain('billet');
 });
 
@@ -1289,73 +1279,20 @@ test('une correction de mouvement ne transmet que des images et conserve les par
   }
 });
 
-test('Grok ne reçoit que la mécanique de la discipline de cette figure et garde le module générique pour les anciens films', async () => {
-  await p.importText(fixture('realisation'));
-  const previous = prompts.imagine;
-  try {
-    prompts.imagine = read('src/public/prompt-imagine.txt');
+test('le choix de caméra et les fiches guident la rédaction sans imposer un deuxième mouvement à Grok', async () => {
+  for (const camera of ['Dynamique', 'Cinéma', 'Stable']) {
+    await p.importText(fixture('realisation').replace('Caméra : Dynamique', `Caméra : ${camera}`));
+    for (const key of ['char:LINA', 'scene:2']) {
+      const image = p.messageFor(p.producer(key), []);
+      expect(image).toContain('Prune à peau violette');
+      expect(image).not.toContain('québécois');
+    }
     const job = p.producer('video:2');
-    const consignes = {
-      PATINAGE: 'carre',
-      DANSE: 'contretemps',
-      GYMNASTIQUE: 'tapis',
-      FOOTBALL: 'ballon',
-      COURSE: 'foulée',
-      COMBAT: 'esquive',
-    };
-    for (const [nom, mot] of Object.entries(consignes)) {
-      const message = p.messageFor({ ...job, prompt: job.prompt.replace('PATINAGE', nom) }, []);
-      expect(message).toContain(mot);
-      expect(message).toContain('Aucune voix');
-      for (const autre of Object.values(consignes)) if (autre !== mot) expect(message).not.toContain(autre);
-    }
-    for (const prompt of [
-      job.prompt.replace('ACTION MUETTE', 'ÉMOTION MUETTE'),
-      job.prompt.replace('PATINAGE', 'INCONNUE'),
-      job.prompt.replace('DISCIPLINE : PATINAGE', ''),
-    ]) {
-      expect(p.messageFor({ ...job, prompt }, [])).not.toContain('carre');
-    }
-  } finally {
-    prompts.imagine = previous;
+    expect(p.messageFor(job, [])).toBe(job.prompt);
+    expect(job.prompt).not.toContain('québécois');
   }
 });
 
-test('la voix régionale de Lina suit sa prise parlée sans faire parler la figure muette', async () => {
-  await p.importText(fixture('realisation'));
-  const msg = (n) => p.messageFor(p.producer('video:' + n), []);
-  expect(msg(3)).toContain('accent québécois, débit posé');
-  expect(msg(2)).not.toContain('québécois');
-});
-
-test('la matière de Lina accompagne sa planche et la figure muette sans ajouter de voix', async () => {
-  await p.importText(fixture('realisation'));
-  for (const key of ['char:LINA', 'scene:2', 'video:2']) {
-    const message = p.messageFor(p.producer(key), []);
-    expect(message).toContain('Prune à peau violette');
-    expect(message).not.toContain('québécois');
-  }
-});
-
-test('la caméra du film rythme les dialogues et cède la place à la figure puis à la réaction', async () => {
-  const previous = prompts.imagine;
-  try {
-    prompts.imagine = read('src/public/prompt-imagine.txt');
-    for (const [camera, indice] of [
-      ['Dynamique', 'recadrage vif'],
-      ['Cinéma', 'lent rapprochement'],
-      ['Stable', 'cadre stable'],
-    ]) {
-      await p.importText(fixture('realisation').replace('Caméra : Dynamique', 'Caméra : ' + camera));
-      const message = (n) => p.messageFor(p.producer('video:' + n), []);
-      expect(message(1)).toContain(indice);
-      expect(message(2)).not.toContain(indice);
-      expect(message(3)).not.toContain(indice);
-    }
-  } finally {
-    prompts.imagine = previous;
-  }
-});
 test('les bruitages suivent uniquement leur scène et laissent intacts voix et sous-titres', async () => {
   const { buildSrt } = await import('../src/lib/parse');
   const id = p.pkg.id;

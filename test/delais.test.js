@@ -27,3 +27,14 @@ test('les bornes propres à chaque média restent utilisables', async () => {
   expect([1, 30, 31].map((v) => delayMinutes('imgTimeout', v))).toEqual([1, 30, 8]);
   expect([1, 2, 60, 61].map((v) => delayMinutes('botTimeout', v))).toEqual([15, 2, 60, 15]);
 });
+
+test.each([
+  ['Scène {scene} — durée {duree} s\n\n{prompt}', '{prompt}'],
+  ['{prompt}', '{prompt}'],
+  ['Format libre {prompt}', 'Format libre {prompt}'],
+])('la mise à jour retire seulement les anciens ajouts automatiques de Grok (%s)', async (botTemplate, attendu) => {
+  vi.stubGlobal('fetch', async () => new Response('miniature'));
+  vi.stubGlobal('studio', { stockage: { lire: async () => ({ settings: { botTemplate } }) } });
+  await loadSettings();
+  expect(settings.botTemplate).toBe(attendu);
+});

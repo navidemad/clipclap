@@ -185,8 +185,8 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
           <label class={label} for="grokMessage">Message envoyé à Grok pour chaque scène</label>
           <textarea id="grokMessage" aria-describedby="grokHelp" rows="3" class="{field} text-xs" bind:value={settings.botTemplate} onchange={() => changed('grok')}></textarea>
           <span id="grokHelp" class={hint}
-            >{'{prompt}'} = consigne vidéo du scénario, {'{duree}'} = durée, {'{scene}'} = numéro de scène. Par défaut : « Scène {'{scene}'} — durée {'{duree}'} s »
-            puis la consigne, pour que Grok connaisse la durée.</span>
+            >Garde {'{prompt}'} seul pour envoyer le texte de chaque scène tel quel. Grok reçoit déjà la durée et les images séparément.
+            Tu peux ajouter tes propres consignes avec {'{duree}'} pour la durée et {'{scene}'} pour le numéro de scène.</span>
         </div>
       </section>
       <section class="grid gap-3" aria-labelledby="tTech">

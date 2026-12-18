@@ -1,7 +1,7 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { type Bilan, tarifValide } from './bilan';
-import { castFor, continuitySource, raccordPrompt } from './continuity';
+import { continuitySource, raccordPrompt } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
@@ -28,8 +28,6 @@ import { montage } from './montage';
 import {
   buildSrt,
   cap,
-  direction,
-  lireSon,
   norm,
   type Package,
   parsePackage,
@@ -37,7 +35,6 @@ import {
   reglerSon,
   repliques,
   type SonScene,
-  sonPourGrok,
   splitCues,
   subtitleCues,
   subtitleLines,
@@ -451,43 +448,23 @@ class Production {
     return { files, names };
   }
   messageFor(j: Job, names: string[]) {
-    const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n, j.kind === 'video') : '';
+    if (j.lane === 'grok') {
+      // La durée et les références voyagent séparément. Seul un modèle personnalisé modifie le texte.
+      const template = settings.botTemplate;
+      if (!template.trim() || template === '{prompt}') return j.prompt;
+      const message = template.replace(/\{duree\}/g, String(j.duration)).replace(/\{scene\}/g, String(j.n));
+      return message.includes('{prompt}') ? message.replace('{prompt}', () => j.prompt) : `${message}\n\n${j.prompt}`;
+    }
+    const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n) : '';
     const refs = j.group === 'char' ? [j.out] : (j.charRefs ?? j.refs);
     const univers = this.pkg?.chars
       .filter((c) => c.univers && refs.includes('char:' + norm(c.name)))
       .map((c) => c.name + ' — ' + c.univers)
       .join('\n');
-    if (j.lane === 'gpt') {
-      const image = [j.prompt, univers, raccord].filter(Boolean).join('\n\n');
-      return names.length
-        ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${image}`
-        : image;
-    }
-    let m = String(settings.botTemplate || '')
-      .replace(/\{duree\}/g, String(j.duration))
-      .replace(/\{scene\}/g, String(j.n));
-    if (names.length > 1)
-      m = `Images jointes : 1) image de départ de la scène ; ${names
-        .slice(1)
-        .map((n, i) => `${i + 2}) ${n}`)
-        .join(' ; ')}.\n\n${m}`;
-    const { mode, discipline, silent, prompt } = direction(j.prompt);
-    const modules = new Set([mode, silent ? 'muet' : 'voix']);
-    if (discipline) modules.add(discipline);
-    if (lireSon(prompt)) modules.add('son');
-    if (mode === 'dialogue' && this.pkg?.camera) modules.add(this.pkg.camera === 'Cinéma' ? 'cinema' : this.pkg.camera.toLowerCase());
-    const instructions = prompts.imagine
-      .split(/\r?\n/)
-      .flatMap((line) => {
-        const prefix = line.match(/^\[(\w+)\] /);
-        if (!prefix) return [line];
-        return modules.has(prefix[1]) ? [line.slice(prefix[0].length)] : [];
-      })
-      .join('\n');
-    const cast = !silent && this.pkg && j.n != null ? castFor(this.pkg, j.n, j.charRefs ?? []) : '';
-    const video = sonPourGrok(prompt);
-    const scene = m.includes('{prompt}') ? m.replace('{prompt}', () => video) : `${m}\n\n${video}`;
-    return [instructions, univers, cast && `Personnages et voix du film\n${cast}`, scene, raccord].filter(Boolean).join('\n\n');
+    const image = [j.prompt, univers, raccord].filter(Boolean).join('\n\n');
+    return names.length
+      ? `Images jointes, dans l'ordre : ${names.map((n, i) => `${i + 1}) ${n}`).join(' ; ')}. Génère une seule image.\n\n${image}`
+      : image;
   }
   service(j: Job) {
     return siteName(j.lane);

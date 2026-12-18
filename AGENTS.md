@@ -51,7 +51,7 @@ src/
                         acp.ts (liaison locale), tiktok.ts, montage.ts,
                         platform.ts, text.ts, refs.ts, states.ts, db.ts (accès aux projets du moteur)
   styles/theme.css      jetons du thème (@theme Tailwind)
-  public/               servi tel quel : metaprompt.txt, prompt-imagine.txt, icônes, lib/ (transformers.js)
+  public/               servi tel quel : metaprompt.txt, prompt-miniature.txt, icônes, lib/ (transformers.js)
 test/                   Vitest ; fixtures/ = packages d'exemple ; parcours/ = scénarios dans Electron (Playwright)
 scripts/preview/        aperçu de la page hors Electron (faux pont Studio)
 scripts/acp/            liaison locale en Node (ACP, lecture TikTok), lancée par la coquille à chaque port ouvert
@@ -112,7 +112,7 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 - **Pas de HTML venu de l'extérieur** : description TikTok, réponses des IA, contenu des pages pilotées sont du texte.
   `{@html}` n'est permis qu'avec `renderMd()` (`src/lib/text.ts`), qui échappe tout avant de mettre en forme.
   La page du studio a accès au pont Electron : une injection y est grave.
-- **Un seul exemplaire de chaque texte envoyé aux IA** : `src/public/metaprompt.txt`, `src/public/prompt-imagine.txt` et `src/public/prompt-miniature.txt`,
+- **Un seul exemplaire de chaque texte envoyé aux IA** : `src/public/metaprompt.txt` et `src/public/prompt-miniature.txt`,
   lus à l'exécution. Ne les recopie jamais dans le code (`test/sources.test.js` le vérifie).
   `Metaprompt_V8_BIS.txt` à la racine est la version manuelle (menu 1/2/3), distincte de celle du Studio.
 - **Contrat du package** entre le metaprompt (section « TITRES DU PACKAGE ») et `src/lib/parse.ts` :

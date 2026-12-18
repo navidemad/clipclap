@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { castFor, continuitySource } from '../src/lib/continuity';
+import { continuitySource } from '../src/lib/continuity';
 
 const chars = [{ name: 'Maëlle', tag: 'LA MARIÉE', voice: 'timbre chaud' }];
 test('le plan précédent est celui du montage, sauf indication de décor plus précise', () => {
@@ -14,8 +14,4 @@ test('le plan précédent est celui du montage, sauf indication de décor plus p
     scene.cont = `MÊME DÉCOR QUE SCÈNE ${n}`;
     expect(continuitySource(pkg, 12)).toBeUndefined();
   }
-});
-test('une voix hors champ reste reconnaissable par son étiquette sans imposer sa planche', () => {
-  const pkg = { chars, scenes: [{ n: 3, vid: 'La mariée (hors champ)' }] };
-  expect(castFor(pkg, 3, [])).toContain('timbre chaud');
 });
