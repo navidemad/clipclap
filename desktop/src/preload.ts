@@ -2,7 +2,7 @@
 // la coquille choisit les dossiers et vérifie chaque appel (voir pont.ts).
 
 import { contextBridge, ipcRenderer } from 'electron';
-import type { EtatOutils, Evenement, Pont } from '../../src/lib/platform/contrat.ts';
+import type { EtatMiseAJour, EtatOutils, Evenement, Pont } from '../../src/lib/platform/contrat.ts';
 
 import type { EtatMontage } from '../../src/lib/platform/montage.ts';
 import type { SuiviVoix } from '../../src/lib/platform/transcription.ts';
@@ -19,6 +19,10 @@ const rappels = new Map<string, (e: Evenement) => void>();
 ipcRenderer.on('studio:liaison', (_event, id: string, e: Evenement) => {
   rappels.get(id)?.(e);
   if ('fin' in e) rappels.delete(id);
+});
+const ecouteursMaj = new Set<(etat: EtatMiseAJour) => void>();
+ipcRenderer.on('studio:maj', (_event, etat: EtatMiseAJour) => {
+  for (const f of ecouteursMaj) f(etat);
 });
 const ecouteursOutils = new Set<(etat: EtatOutils) => void>();
 ipcRenderer.on('studio:outils', (_event, etat: EtatOutils) => {
@@ -134,6 +138,15 @@ const studio = {
     ecouter(f: (etat: EtatOutils) => void) {
       ecouteursOutils.add(f);
       return () => ecouteursOutils.delete(f);
+    },
+  },
+  miseAJour: {
+    etat: appel('maj:etat'),
+    verifier: appel('maj:verifier'),
+    installer: appel('maj:installer'),
+    ecouter(f: (etat: EtatMiseAJour) => void) {
+      ecouteursMaj.add(f);
+      return () => ecouteursMaj.delete(f);
     },
   },
   comptes: { connecter: appel('comptes:connecter') },

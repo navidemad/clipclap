@@ -11,7 +11,6 @@ import {
   dialog,
   Menu,
   type MenuItemConstructorOptions,
-  Notification,
   nativeImage,
   powerMonitor,
   powerSaveBlocker,
@@ -29,9 +28,9 @@ import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { dossierLancement } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
-import { attendreLibre, type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
+import { type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
-import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
+import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac, rangerDansApplications } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
 import { Atelier } from './moteur/atelier.ts';
@@ -42,6 +41,7 @@ import { Outils } from './outils.ts';
 import { Ouvertures } from './ouvertures.ts';
 import { brancherPont, ORIGINE, viderPage } from './pont.ts';
 import { Stockage } from './stockage.ts';
+import { SuiviMiseAJour } from './suivi-maj.ts';
 import { Telechargements } from './telechargements.ts';
 
 // Figé par construire.ts : dépôt des versions, clés de confiance et rythme des vérifications.
@@ -395,19 +395,16 @@ app.on('window-all-closed', () => {
   if (!fermetureAutorisee && !raisonOccupee(occupation())) app.quit();
 });
 
-// Vérifie le canal « coquille » au lancement puis toutes les 30 minutes. Une version prête s'installe
-// à la fermeture de l'app, ou tout de suite si l'utilisateur clique sur la notification.
-// Rend la fonction à appeler juste avant la sortie de l'app : elle installe la version prête, s'il y en a une.
-function surveillerMisesAJour(donnees: string): () => void {
-  if (!app.isPackaged || !['darwin', 'win32'].includes(process.platform)) return () => {};
-  let prete: { version: string; chemin: string; nouvelle?: string } | null = null;
-  let relancer = false;
-  let enCours = false;
-  let obstacleSignale = false;
-  const verifier = async () => {
-    if (enCours || prete) return;
-    enCours = true;
-    try {
+// Vérifie le canal « coquille » au lancement, toutes les 30 minutes et à la demande depuis Réglages.
+// Une version prête s'installe à la fermeture de l'app, ou au redémarrage demandé depuis Réglages.
+function suivreMisesAJour(donnees: string) {
+  const suivi = new SuiviMiseAJour({
+    actuelle: app.getVersion(),
+    active: app.isPackaged && ['darwin', 'win32'].includes(process.platform),
+    occupation: () => occupation(),
+    quitter: () => app.quit(),
+    journal: { info: (m) => log.info(m), warn: (m, e) => log.warn(m, e) },
+    async chercher() {
       const trouvee = await chercher({
         ...__CONFIG__,
         canal: 'coquille',
@@ -417,53 +414,27 @@ function surveillerMisesAJour(donnees: string): () => void {
         dossier: join(donnees, 'mises-a-jour'),
         journal: (message) => log.info(message),
       });
-      if (!trouvee) return;
-      let nouvelle: string | undefined;
-      if (process.platform === 'darwin') {
-        const bundle = bundleMac(process.execPath);
-        const obstacle = obstacleMac(bundle);
-        if (obstacle) {
-          log.warn(`Mise à jour ${trouvee.version} en attente : ${obstacle}`);
-          if (!obstacleSignale) new Notification({ title: 'Mise à jour du Studio', body: obstacle }).show();
-          obstacleSignale = true;
-          return;
-        }
-        nouvelle = await preparerMac(trouvee.chemin, bundle, trouvee.version);
-      }
-      prete = { version: trouvee.version, chemin: trouvee.chemin, nouvelle };
-      log.info(`Mise à jour ${trouvee.version} prête`);
-      const avis = new Notification({
-        title: `ClipClap ${trouvee.version} est prêt`,
-        body: 'Il s’installera quand tu fermeras le Studio. Clique ici pour redémarrer maintenant.',
-      });
-      avis.on('click', () => {
-        relancer = true;
-        // Une génération en cours se termine d'abord : le redémarrage suit tout seul.
-        const raison = raisonOccupee(occupation());
-        if (raison)
-          new Notification({ title: 'Redémarrage du Studio', body: `${raison} Le Studio redémarrera dès qu’elle sera finie.` }).show();
-        void attendreLibre(() => occupation()).then(() => app.quit());
-      });
-      avis.show();
-    } catch (e) {
-      log.warn('Mise à jour impossible pour le moment', e);
-    } finally {
-      enCours = false;
-    }
-  };
-  setTimeout(verifier, __CONFIG__.delai);
-  setInterval(verifier, __CONFIG__.intervalle);
-  return () => {
-    if (!prete) return;
-    log.info(`Installation de la version ${prete.version}`);
-    if (process.platform === 'darwin' && prete.nouvelle) echangerMac(prete.nouvelle, bundleMac(process.execPath), process.pid, relancer);
-    else if (process.platform === 'win32') installerWindows(prete.chemin, relancer);
-    prete = null;
-  };
+      if (!trouvee || process.platform !== 'darwin') return trouvee;
+      const bundle = bundleMac(process.execPath);
+      const obstacle = obstacleMac(bundle);
+      if (obstacle) return { version: trouvee.version, obstacle };
+      return { ...trouvee, nouvelle: await preparerMac(trouvee.chemin, bundle, trouvee.version) };
+    },
+    installer(prete, relancer) {
+      if (process.platform === 'darwin' && prete.nouvelle) echangerMac(prete.nouvelle, bundleMac(process.execPath), process.pid, relancer);
+      else if (process.platform === 'win32') installerWindows(prete.chemin, relancer);
+    },
+  });
+  if (suivi.etat.etat !== 'inactive') {
+    setTimeout(() => void suivi.verifier(), __CONFIG__.delai);
+    setInterval(() => void suivi.verifier(), __CONFIG__.intervalle);
+  }
+  return suivi;
 }
 
 void app.whenReady().then(() => {
   if (!premiere) return;
+  if (rangerDansApplications(app, process.platform, mode !== undefined, (m, e) => log.warn(m, e))) return;
   const racine = racineContenu();
   if (!existsSync(join(racine, 'studio.html'))) {
     log.error(`Contenu introuvable : ${racine}`);
@@ -563,7 +534,9 @@ void app.whenReady().then(() => {
     if (!fermetureAutorisee) bureau.transcription(suivi);
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:transcription', suivi);
   });
+  const miseAJour = suivreMisesAJour(donnees);
   brancherPont({
+    miseAJour,
     ouvertures,
     bureau,
     transcription,
@@ -644,7 +617,6 @@ void app.whenReady().then(() => {
   log.info(
     `ClipClap ${app.getVersion()} démarré (Electron ${process.versions.electron}, Node ${process.versions.node}, Chromium ${process.versions.chrome})`,
   );
-  const installerMiseAJour = surveillerMisesAJour(donnees);
   // Après la fermeture de la fenêtre (qui a pu demander confirmation) : arrêter les hôtes encore ouverts, en forçant
   // ceux qui ne s'arrêtent pas, avant de sortir. Sinon un agent continuerait à tourner sans l'app.
   let arretEnCours = false;
@@ -665,7 +637,7 @@ void app.whenReady().then(() => {
       Promise.resolve(montages.fermer()).then(() => telechargements.fermer()),
     ]).then((resultats) => {
       termine = true;
-      if (resultats.every((r) => r.status === 'fulfilled')) installerMiseAJour();
+      if (resultats.every((r) => r.status === 'fulfilled')) miseAJour.aLaFermeture();
       else log.warn('Mise à jour reportée après un arrêt incomplet.');
       app.quit();
     });

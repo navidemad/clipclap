@@ -5,8 +5,27 @@
 **[Télécharge le Studio et suis les trois étapes d’installation](https://navidemad.github.io/clipclap/#installation)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
 
 - Si la page ne s’ouvre pas, [télécharge la dernière version sur GitHub](https://github.com/navidemad/clipclap/releases/latest). Choisis le fichier qui finit par `-mac-arm64.dmg` sur Mac ou `-windows-x64.exe` sur Windows.
+- Pour éviter la confirmation de sécurité, [installe par le Terminal](#installer-par-le-terminal-sans-confirmation-de-sécurité).
 - Si tu viens de l’extension, [récupère tes films avant de modifier les réglages](#passer-de-lextension-à-lapplication).
 - Si tu utilises déjà le Studio, [retrouve tes films après la mise à jour](#retrouver-tes-films-après-la-mise-à-jour).
+
+### Installer par le Terminal, sans confirmation de sécurité
+
+Une seule commande télécharge la dernière version, vérifie son empreinte et l’installe. Le fichier n’est pas marqué comme venu d’Internet : ni glisser l’app, ni confirmer la sécurité. Relance la même commande pour mettre à jour à la main.
+
+Sur Mac (Apple Silicon), dans **Terminal** :
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/navidemad/clipclap/main/scripts/installer/mac.sh | bash
+```
+
+Sur Windows (64 bits), dans **PowerShell** :
+
+```powershell
+irm https://raw.githubusercontent.com/navidemad/clipclap/main/scripts/installer/windows.ps1 | iex
+```
+
+Sur Windows, l’installation se fait pour ton seul compte, sans droits administrateur. Tes projets et réglages restent en place.
 
 ## Relier le Studio aux abonnements
 
@@ -29,7 +48,7 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 | --- | --- |
 | macOS ou Windows ne reconnaît pas le Studio | Ouvre le [guide d’installation](https://navidemad.github.io/clipclap/#installation) et déplie l’aide sous les étapes de ton système. |
 | macOS signale une app endommagée ou malveillante | Ne l’ouvre pas. Consulte [l’aide Apple](https://support.apple.com/fr-fr/102445). |
-| Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
+| **Réglages → Version** indique une mise à jour en attente | Le Studio se range seul dans **Applications** à l’ouverture. S’il n’y arrive pas, glisse-le dans **Applications** et ouvre-le depuis là. |
 | « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
 | Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/ClipClap/journal.log` (Mac) ou `%LOCALAPPDATA%\ClipClap\journal.log` (Windows). |
 
