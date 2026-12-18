@@ -1,4 +1,4 @@
-import { flushSync, mount, unmount } from 'svelte';
+import { mount, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import FilmSteps from '../src/components/FilmSteps.svelte';
 import Onglets from '../src/components/Onglets.svelte';
