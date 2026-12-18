@@ -31,6 +31,17 @@ la dernière visite du Radar, notée une fois par session après un relevé lu. 
 apparue après la visite précédente.
 Ce fichier ne fait partie ni des sauvegardes `.clipclap` ni des préférences exportées.
 
+## Collecteur Apify (vérifié le 18 décembre 2026)
+
+L'acteur privé `clipclap-radar-v04` tourne à 2 h 54, 6 h 54… (UTC, toutes les 4 h) avec l'entrée de sa planification
+du même nom : `profiles`, les deux clés `radar-…`, l'acteur source `laptime/tiktok-profile-scraper` et son build.
+Il refuse de tourner si le nombre de chaînes diffère de celui écrit dans son code (65), et plafonne chaque collecte
+(`resultsPerPage` 2, `maxTotalChargeUsd` 0,0195, 130 vidéos au plus). Pour changer la liste, modifier ensemble ces
+valeurs et l'entrée planifiée, reconstruire, puis lancer un passage : un créneau déjà collecté republie le dernier relevé
+sans nouvelle collecte. À 0,15 $ pour 1 000 vidéos et 6 passages par jour, 130 vidéos coûtent environ 3,6 $ par mois,
+dans le crédit gratuit d'Apify. N'ajouter une langue hors FR, ES, PT, EN, un pays visé ou plus de 100 chaînes
+qu'après la publication d'un Studio qui les accepte : une version plus ancienne refuse tout le relevé.
+
 ## Accroche : ce que le collecteur doit fournir
 
 Le Studio ne lit pas lui-même les sous-titres des 300 vidéos : ce serait une lecture périodique des pages, écartée par
