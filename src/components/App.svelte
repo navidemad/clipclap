@@ -18,6 +18,7 @@ import LoadingSkeleton from './LoadingSkeleton.svelte';
 import ProduceView from './ProduceView.svelte';
 import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
+import Rail from './Rail.svelte';
 import RadarView from './radar/RadarView.svelte';
 import SettingsView from './SettingsView.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
@@ -200,11 +201,12 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
+  {#if ready}<Rail {view} onnav={(v) => (view = v)} />{/if}
   <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-3" style:--bandeau="{bandeau}px">
     <Bandeau title={ready ? undefined : 'ClipClap'} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()}>
       {#snippet navigation()}
         {#if ready}
-          <ProjectBar onremove={removeProject} {view} {current} {title} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
+          <ProjectBar onremove={removeProject} {current} {title} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
         {:else if !failure}
           <LoadingSkeleton part="header" />
         {/if}

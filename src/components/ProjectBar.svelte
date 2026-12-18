@@ -1,16 +1,11 @@
 <script lang="ts">
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
-import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import Plus from '@lucide/svelte/icons/plus';
-import RadarIcon from '@lucide/svelte/icons/radar';
-import Settings from '@lucide/svelte/icons/settings';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { type Project, production, projects } from '@/lib/production.svelte';
 import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/refs';
 import { writerName } from '@/lib/settings.svelte';
-import Accounts from './Accounts.svelte';
-import Brand from './Brand.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import { tooltip } from './tooltip';
@@ -19,13 +14,7 @@ import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
 export type View = 'create' | 'prod' | 'radar' | 'settings' | 'help';
-// Le dépannage ferme la rangée, dans le coin : c'est là qu'on le cherche quand quelque chose bloque.
-const pages = [
-  ['settings', 'Réglages', Settings],
-  ['help', 'Dépannage et journal', LifeBuoy],
-] as const;
 let {
-  view,
   current,
   title,
   onremove,
@@ -33,7 +22,6 @@ let {
   onopen,
   onnav,
 }: {
-  view: View;
   current: string;
   title: string;
   onremove: (key: string) => Promise<boolean>;
@@ -129,7 +117,6 @@ async function submit(e: SubmitEvent) {
 </script>
 
 <div class="flex min-w-0 flex-1 items-center gap-3">
-    <Brand size={30} compact />
     <Button size="sm" id={panelId+"-trigger"} popovertarget={panelId} onclick={e=>place(e.currentTarget)}>
       Projets <ChevronDown size={16} aria-hidden="true"/>
     </Button>
@@ -139,9 +126,6 @@ async function submit(e: SubmitEvent) {
         <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
       </Button>
     </div>
-    <Button size="sm" align="start" aria-current={view === 'radar' ? 'page' : undefined} onclick={() => onnav('radar')}>
-      <RadarIcon size={18} aria-hidden="true" /><span class="@min-[1360px]:sr-only">Radar TikTok</span>
-    </Button>
   </div>
   <nav id={panelId} bind:this={panel} popover="auto" aria-label="Projets" class="floating-menu fixed inset-auto m-0 max-h-[calc(100dvh-5rem)] w-96 overflow-y-auto rounded-card border border-border-strong bg-raised p-3 text-fg shadow-lg">
     <div class="grid gap-1">
@@ -172,21 +156,6 @@ async function submit(e: SubmitEvent) {
     {/each}
     </div>
   </nav>
-  <div class="order-last flex shrink-0 items-center gap-1">
-    <Accounts onaccount={async (site) => {
-      onnav('help');
-      await tick();
-      const row = document.getElementById('guide-' + (site === 'gpt' ? 'codex' : site));
-      row?.focus();
-    }} conn={production.conn} oncheck={() => production.checkConnections()} />
-    {#each pages as [v, name, Icon] (v)}
-      <div use:tooltip={name}>
-        <Button variant="ghost" size="sm" aria-label={name} aria-current={view === v ? 'page' : undefined} onclick={() => onnav(v)}>
-          <Icon size={18} aria-hidden="true" />
-        </Button>
-      </div>
-    {/each}
-  </div>
 
 <Dialog heading={deleting ? 'Supprimer ce projet ?' : 'Renommer le projet'} locked={saving?"Enregistrement en cours":undefined} width="compact" bind:element={dialog} aria-labelledby="projectEdit" oncancel={(e)=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4" onsubmit={submit}>

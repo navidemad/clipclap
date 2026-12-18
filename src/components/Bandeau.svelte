@@ -43,7 +43,7 @@ $effect(() => {
     {@render navigation?.()}
     {#if title}<h1 {title} tabindex="-1" class="min-w-24 flex-1 truncate text-base font-semibold text-fg">{title}</h1>{/if}
     {#if step !== undefined}
-      <div class="order-last min-w-0 basis-full @min-[1360px]:order-none @min-[1360px]:basis-auto">
+      <div class="order-last min-w-0 basis-full @min-[1300px]:order-none @min-[1300px]:basis-auto">
         <FilmSteps current={step} {reached} {counts} {onreview} />
       </div>
     {/if}

@@ -615,6 +615,29 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
   assert.equal(await steps.locator('svg').count(), 0);
 });
 
+test('le rail porte ce qui ne dépend pas du film, le bandeau tient sur une ligne à 1 440 px', async (page) => {
+  // Le bandeau ne parle que du film : Radar, comptes, réglages et dépannage vivent dans le rail, à toutes les pages.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await importFilm(page, film);
+  const rail = page.getByRole('navigation', { name: 'Studio' });
+  const header = page.locator('header');
+  for (const name of ['Radar TikTok', 'Réglages', 'Dépannage et journal']) {
+    assert.equal(await rail.getByRole('button', { name, exact: true }).count(), 1, name);
+    assert.equal(await header.getByRole('button', { name, exact: true }).count(), 0, name);
+  }
+  assert.equal(await rail.getByRole('button', { name: /^Comptes/ }).count(), 1);
+  assert.equal(await header.getByRole('button', { name: /^Comptes/ }).count(), 0);
+  // Le rail retire 56 px : à 1 440 px, les étapes restent pourtant sur la ligne de « Projets ».
+  const projets = await header.getByRole('button', { name: /^Projets/ }).boundingBox();
+  const etapes = await header.getByRole('list', { name: 'Étapes du film' }).boundingBox();
+  assert.ok(Math.abs(etapes.y - projets.y) < projets.height, 'les étapes tiennent sur la ligne de Projets');
+  await rail.getByRole('button', { name: 'Réglages', exact: true }).click();
+  assert.equal(await rail.getByRole('button', { name: 'Réglages', exact: true }).getAttribute('aria-current'), 'page');
+  await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
+  assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
+  assert.equal(await rail.locator('[aria-current=page]').count(), 1);
+});
+
 test('le tiroir ne mélange pas deux films et rend le focus au projet à la fermeture', async (page) => {
   await importFilm(page, film);
   await importFilm(page, film.replace('La Robe Volée', 'Un autre film'));
