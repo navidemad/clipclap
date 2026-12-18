@@ -54,3 +54,21 @@ test('une demande originale ou courte ne reçoit pas en fin de prompt un ordre c
   expect(metaprompt).toMatch(/RULE 96.*IDÉE ORIGINALE/);
   expect(metaprompt).toMatch(/RULE 32.*18 s.*70.*110/);
 });
+
+test('les trois modules confient le plan visuel au scénariste avant que Grok reçoive le texte figé', () => {
+  const section = metaprompt.split('### PLAN VISUEL')[1]?.split('### MODULE DIALOGUE')[0];
+  expect(section).toMatch(/90 à 130 mots en anglais/);
+  expect(section).toContain('@image1');
+  expect(section).toContain('profondeur de champ');
+  expect(metaprompt).toMatch(/Action et caméra.*PLAN VISUEL/);
+  // Les deux gabarits et leurs exemples doivent cesser de déléguer le cadrage au générateur.
+  for (const version of ['NORMALE', 'DYNAMIQUE']) {
+    const bloc = metaprompt.split('GABARIT — VERSION ' + version)[1];
+    const [modele, suite] = bloc.split('**Exemple de rendu conforme');
+    const exemple = suite.split('```')[1];
+    expect(modele).toContain('PLAN VISUEL');
+    const plan = exemple.match(/^CAMERA(?:: |\n)(.+)$/m)?.[1];
+    expect(plan?.split(/\s+/).length).toBeGreaterThanOrEqual(90);
+  }
+  expect(metaprompt).not.toContain('automatically choose the most dynamic camera work');
+});

@@ -1,5 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test } from 'vitest';
-import { verifierGrok, verifierMP4 } from '../scripts/acp/grok.mjs';
+import { scene, verifierGrok, verifierMP4 } from '../scripts/acp/grok.mjs';
 import { demande } from '../scripts/acp/protocole.mjs';
 
 const auth = { methodId: 'cached_token', codingDataRetentionOptOut: false };
@@ -32,14 +35,10 @@ test('la vidéo exige une image de départ et sa récupération ne peut désigne
 });
 
 test('une seule autorisation pour les images de cette scène, jamais pour un autre fichier ou une commande', async () => {
-  const { mkdtempSync, rmSync } = await import('node:fs');
-  const { tmpdir } = await import('node:os');
-  const { join } = await import('node:path');
-  const { scene } = await import('../scripts/acp/grok.mjs');
   const dir = mkdtempSync(join(tmpdir(), 'studio-test-'));
   try {
     const img = { mimeType: 'image/png', data: 'QQ==' };
-    const make = () => scene(dir, [{ text: 'scène' }, img, img], 8);
+    const make = () => scene(dir, [{ text: 'un sourire' }, img, img], 8);
     const rawInput = {
       first_frame: join(dir, 'image-1.png'),
       images: [join(dir, 'image-2.png')],
@@ -70,5 +69,115 @@ test('une seule autorisation pour les images de cette scène, jamais pour un aut
     expect(video.completed()).toBe(false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test.each([1, 2])('Grok doit copier le texte complet dans le JSON, même avec %i image(s)', (count) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-test-'));
+  try {
+    const prompt = 'Soft light on the skater’s face.\nRÉPLIQUE 1 — LA PATINEUSE : "Je reste."';
+    const img = { mimeType: 'image/png', data: 'QQ==' };
+    const video = scene(dir, [{ text: prompt }, ...Array(count).fill(img)], 6);
+    const name = count === 1 ? 'image_to_video' : 'reference_to_video';
+    const text = video.blocks[0].text;
+    expect(text).toContain(name);
+    expect(text).toContain('quota inclus');
+    const rawInput = JSON.parse(text.slice(text.indexOf('{')));
+    expect(rawInput.prompt).toBe(prompt);
+    expect(rawInput).toMatchObject({ duration: 6, resolution_name: '720p' });
+    const toolCallId = 'plan';
+    const event = { sessionUpdate: 'tool_call', toolCallId, rawInput, _meta: { 'x.ai/tool': { namespace: 'grok_build', name } } };
+    expect(video.update(event)).toBe(true);
+    // Grok Build ajoute un discriminant après l'appel initial, avant de demander la permission.
+    expect(rawInput).not.toHaveProperty('variant');
+    const enriched = { variant: count === 1 ? 'ImageToVideo' : 'ReferenceToVideo', ...rawInput };
+    expect(video.update({ sessionUpdate: 'tool_call_update', toolCallId, rawInput: enriched })).toBe(true);
+    const options = [{ kind: 'allow_once', optionId: 'allow-once' }];
+    expect(video.allow({ options, toolCall: { toolCallId, rawInput: enriched } })).toBe(true);
+    video.update({ sessionUpdate: 'tool_call_update', toolCallId, status: 'completed' });
+    expect(video.completed()).toBe(true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test.each([
+  { variant: 'ReferenceToVideo' },
+  { variant: 'ImageToVideo', last_frame: 'autre.png' },
+  { variant: 'ImageToVideo', prompt: 'Autre scène' },
+])('la variante ne permet pas de substituer un outil, une image ou le texte à la demande de permission (%j)', (change) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-test-'));
+  try {
+    const video = scene(dir, [{ text: 'Plan fixe' }, { mimeType: 'image/png', data: 'QQ==' }], 6);
+    const rawInput = { prompt: 'Plan fixe', image: join(dir, 'image-1.png'), duration: 6, resolution_name: '720p' };
+    const toolCallId = 'plan';
+    const tool = { namespace: 'grok_build', name: 'image_to_video' };
+    expect(video.update({ sessionUpdate: 'tool_call', toolCallId, rawInput, _meta: { 'x.ai/tool': tool } })).toBe(true);
+    const toolCall = { toolCallId, rawInput: { ...rawInput, ...change } };
+    expect(video.allow({ options: [{ kind: 'allow_once', optionId: 'allow-once' }], toolCall })).toBe(false);
+    expect(video.refused()).toBe(true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test.each(['appel', 'mise à jour', 'autorisation'])('un seul caractère modifié bloque la vidéo dès l’étape %s', (step) => {
+  const dir = mkdtempSync(join(tmpdir(), 'studio-test-'));
+  try {
+    const prompt = 'Slow push in.\nRÉPLIQUE 1 — LINA : "Reste !"';
+    const video = scene(dir, [{ text: prompt }, { mimeType: 'image/png', data: 'QQ==' }], 6);
+    const rawInput = { prompt, image: join(dir, 'image-1.png'), duration: 6, resolution_name: '720p' };
+    const altered = { ...rawInput, prompt: prompt.replace('!', '?') };
+    const toolCallId = 'plan';
+    const event = { sessionUpdate: 'tool_call', toolCallId, _meta: { 'x.ai/tool': { namespace: 'grok_build', name: 'image_to_video' } } };
+    expect(video.update({ ...event, rawInput: step === 'appel' ? altered : rawInput })).toBe(step !== 'appel');
+    if (step === 'mise à jour') expect(video.update({ sessionUpdate: 'tool_call_update', toolCallId, rawInput: altered })).toBe(false);
+    const options = [{ kind: 'allow_once', optionId: 'allow-once' }];
+    expect(video.allow({ options, toolCall: { toolCallId, rawInput: step === 'autorisation' ? altered : rawInput } })).toBe(false);
+    video.update({ sessionUpdate: 'tool_call_update', toolCallId, status: 'completed' });
+    expect(video.completed()).toBe(false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('une reformulation reste identifiable si le refus coupe ACP, sans renvoyer le scénario ni réessayer', async () => {
+  const { videoGrok } = await import('../scripts/acp/grok.mjs');
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-test-'));
+  let video;
+  let envois = 0;
+  const ctx = {
+    async request(method, params) {
+      if (method === '_x.ai/auth/info') return auth;
+      if (method === '_x.ai/billing') return billing;
+      if (method === '_x.ai/auto-topup-rule') return {};
+      expect(method).toBe('session/prompt');
+      envois++;
+      const text = params.prompt[0].text;
+      const rawInput = JSON.parse(text.slice(text.indexOf('{')));
+      video.update({
+        sessionUpdate: 'tool_call',
+        toolCallId: 'plan',
+        _meta: { 'x.ai/tool': { namespace: 'grok_build', name: 'image_to_video' } },
+        rawInput: { ...rawInput, prompt: 'Reformulation' },
+      });
+      throw new Error('Détail privé');
+    },
+  };
+  try {
+    const prompt = [{ text: 'Scénario privé' }, { mimeType: 'image/png', data: 'QQ==' }];
+    const run = videoGrok(ctx, {
+      cwd,
+      sessionId: crypto.randomUUID(),
+      prompt,
+      duration: 6,
+      register: (v) => {
+        video = v;
+      },
+    });
+    await expect(run).rejects.toThrow(/^Grok a modifié la consigne\. Vérifie la scène avant de relancer\.$/);
+    expect(envois).toBe(1);
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
   }
 });
