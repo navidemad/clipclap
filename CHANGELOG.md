@@ -1,3 +1,24 @@
+## 0.12.0
+
+<!-- base 7fc5dfdc8d295e406a706b0ae38aa8a82e52b4909bf570b344e3d7f171a5012e canal 0.11.1 -->
+
+### Des consignes vidéo plus précises pour Grok
+
+- Codex décrit chaque scène dans un prompt autonome, avec les mouvements, le cadrage, le rythme et le son.
+- Par défaut, ClipClap envoie ce texte tel quel à Grok Build, sans consigne générique supplémentaire. Si Grok propose une reformulation, ClipClap bloque la génération. Tes modèles personnalisés restent disponibles.
+- Prévisualise le storyboard avant de lancer les vidéos. Retrouve le temps d’attente et le nombre de relances dans l’activité du film. Indique tes tarifs pour estimer le coût des générations.
+
+### Une mise en scène cohérente d’un épisode à l’autre
+
+- Choisis une ambiance visuelle et une direction de caméra pour tout le film. Tu peux réunir des personnages de plusieurs univers et reprendre leurs références visuelles dans l’épisode suivant.
+- Règle l’accent et le débit de chaque personnage. Les répliques tiennent compte des gestes et des pauses. Ajuste aussi l’ambiance sonore, les bruitages et les silences de chaque scène.
+- Indique la durée que tu veux et vérifie le découpage du scénario. Pour les scènes de sport, adapte les mouvements à la discipline choisie.
+
+### Du Radar TikTok au scénario
+
+- Retrouve tes vidéos suivies, consulte leurs courbes et repère les créneaux de publication depuis le Radar.
+- Demande à ChatGPT pourquoi une vidéo fonctionne. Le Radar garde l’analyse pendant 30 jours. Reprends les idées et les suggestions musicales pour créer ta propre adaptation.
+
 ## 0.11.1
 
 <!-- base ec30f8ba971fbfd3e9e792c10d2aa792bc3453ee7a2600d01faff3df330f91c3 canal 0.10.0 -->
