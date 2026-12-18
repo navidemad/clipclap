@@ -558,6 +558,10 @@ let longScene = $state(2);
     <div class="grid gap-2">{@render motif('Rythme des dialogues')}
       <DialogueCheck demo scenes={[{n:1,dur:6,vid:'RÉPLIQUE 1 — PAUL : "Reviens ici !"'}]}/>
     </div>
+    <div class="grid gap-3">{@render motif('Comparer une variante')}
+      <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">Image actuelle</div><div class="rounded-control border border-dashed border-border-strong p-3 text-sm text-fg-muted">Variante</div></div>
+      <div class="flex gap-2"><Button onclick={()=>toast('Image actuelle gardée')}>Garder l’image actuelle</Button><Button variant="primary" class="ml-auto" onclick={()=>toast('Exemple sans remplacement')}>Utiliser la variante</Button></div>
+    </div>
     <div class="grid gap-3">{@render motif('Historique des prises')}
       <div class="grid grid-cols-2 gap-3"><div class="rounded-control bg-input p-3">✓ Prise retenue</div><div class="rounded-control bg-input p-3">Prise précédente</div></div>
       <TakeStrip takes={['b','a']} urls={{b:'/affiche.svg',a:'/icon128.png'}} selected={demoTake} onchoose={id=>demoTake=id}/>
