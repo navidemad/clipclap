@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
 import { montageSteps } from '../src/lib/platform';
 import {
+  aRegler,
   foldDone,
   groupProjects,
   matchesProject,
@@ -309,4 +310,17 @@ test('la recherche de projet ignore accents, majuscules et espaces de bord, et u
   expect(matchesProject('Pasteque', 'pastèque')).toBe(true);
   expect(matchesProject('Citron au tribunal', 'plage')).toBe(false);
   expect(matchesProject('Citron au tribunal', '')).toBe(true);
+});
+
+describe('badge « à régler » du bandeau', () => {
+  test('rien ne s’affiche quand aucune tâche n’attend, pour ne pas inquiéter à tort', () => {
+    expect(aRegler(0)).toBeUndefined();
+  });
+  test('le nombre et l’accord suivent les tâches en attente', () => {
+    expect(aRegler(1)).toEqual({ label: '1 à régler', aria: '1 tâche attend ton intervention · Voir la première' });
+    expect(aRegler(3)?.aria).toBe('3 tâches attendent ton intervention · Voir la première');
+  });
+  test('son nom ne se confond pas avec le filtre « À régler (n) » de la frise', () => {
+    expect(aRegler(2)?.aria).not.toMatch(/^À régler/);
+  });
 });

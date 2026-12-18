@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Snippet } from 'svelte';
+import ARegler from './ARegler.svelte';
 import FilmSteps from './FilmSteps.svelte';
 
 // Bandeau du haut : le titre, l’activité et les étapes restent visibles quand la page défile (DESIGN.md, section 5).
@@ -13,6 +14,8 @@ let {
   height = $bindable(0),
   actions,
   navigation,
+  aRegler = 0,
+  onaregler,
 }: {
   /** Sans navigation (ouverture, échec) : le bandeau porte lui-même le titre. */
   title?: string;
@@ -23,6 +26,9 @@ let {
   height?: number;
   actions?: Snippet;
   navigation?: Snippet;
+  /** Tâches du film ouvert qui attendent un geste : le badge reste visible à toutes les étapes. */
+  aRegler?: number;
+  onaregler?: () => void;
 } = $props();
 
 $effect(() => {
@@ -41,6 +47,7 @@ $effect(() => {
         <FilmSteps current={step} {reached} {counts} {onreview} />
       </div>
     {/if}
+    {#if onaregler}<ARegler count={aRegler} onopen={onaregler} />{/if}
     {@render actions?.()}
   </div>
 </header>

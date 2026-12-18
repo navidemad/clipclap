@@ -4,7 +4,6 @@ import { productionStage, stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
-import { problemGroups } from '@/lib/refs';
 import { renderStatus } from '@/lib/renderStatus.svelte';
 import { settings } from '@/lib/settings.svelte';
 import { stateOf } from '@/lib/states';
@@ -91,9 +90,7 @@ export function current() {
   return selected;
 }
 const editing = $derived(stage === montage && selected < montage);
-function inMontage() {
-  return selected === montage;
-}
+const inMontage = () => selected === montage;
 export function goToStep(index: number) {
   selected = index;
   requestAnimationFrame(() => {
@@ -118,11 +115,14 @@ const shots = $derived(
     line: repliques(sc.vid).join(' '),
   })),
 );
-// Tâches en échec ou bloquées, une ligne par cause : celles qui attendent une tâche en échec sont rangées sous elle
-const problems = $derived(
-  problemGroups(J, production.ready, production.st).filter(({ job }) => production.progress[job.lane]?.id !== job.id),
-);
+// Une ligne par cause, partagée avec le badge du bandeau
+const problems = $derived(production.problemes);
 filmTitle(() => ({ title: P?.title ?? '', problem: !!problems.length, running: production.running }));
+export function showProblems() {
+  const first = late ?? problems[0]?.job;
+  if (first && selected !== stage && selected !== output) selected = stage;
+  if (first) show(first);
+}
 function show(j: Job) {
   advanced = true;
   if (j.group !== 'scene' && d3) selected = stepOf(j.group === 'char' ? 'Planches' : 'Images');

@@ -43,7 +43,7 @@ import {
 import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
 import { idVideo } from './radar';
-import { accountError, projectStatus, refLabel } from './refs';
+import { accountError, problemGroups, projectStatus, refLabel } from './refs';
 import { delayMinutes, flushSettings, files as prompts, settings } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
@@ -878,6 +878,10 @@ class Production {
   awaitingResult(j: Job) {
     const state = this.st(j);
     return state.st === 'err' && state.pendingResult;
+  }
+  /** Tâches qui attendent un geste, une ligne par cause. Le bandeau et Produire lisent la même liste. */
+  get problemes() {
+    return problemGroups(this.jobs, this.ready, (j) => this.st(j)).filter(({ job }) => this.progress[job.lane]?.id !== job.id);
   }
   async lane(list: Job[]) {
     const { queue, pending } = jobOrder(list, this.ready);
