@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { catalogue, memeArbre } from '../scripts/plaquette/catalogue.mjs';
+import { catalogue } from '../scripts/plaquette/catalogue.mjs';
 
 const vue = (id, largeur) => ({ id, titre: 'Projet', source: 'Sidebar.svelte', capture: { fichier: `${id}-${largeur}.png` } });
 
@@ -18,26 +18,4 @@ test('refuse une capture manquante ou décalée qui attribuerait le problème au
 test('deux états avec la même référence écraseraient le premier PNG', () => {
   const doublon = (largeur) => [vue('S01', largeur), vue('S01', largeur)];
   expect(() => catalogue(doublon(1440), doublon(1180))).toThrow(/S01/);
-});
-
-const bandeau = (etapes) =>
-  [
-    '- banner:',
-    '  - list "Étapes du film":',
-    ...etapes.map((e) => `    - listitem:\n      - button "${e}"`),
-    '  - button "Comptes"',
-    '- main:',
-    '  - heading "Le film"',
-  ].join('\n');
-
-test('les étapes repliées du bandeau large ne font pas échouer la comparaison des deux largeurs', () => {
-  const large = bandeau(['Voir les étapes : Préparer 4/4', '5 Planches', 'Voir les étapes : Finir 0/2']);
-  const etroit = bandeau(['1 Source', '2 Personnages', '5 Planches', '8 Montage']);
-  expect(memeArbre(large)).toBe(memeArbre(etroit));
-});
-
-test('un écart hors des étapes du film reste signalé entre les deux largeurs', () => {
-  const etroit = bandeau(['1 Source']).replace('"Comptes"', '"Comptes prêts"');
-  expect(memeArbre(bandeau(['1 Source']))).not.toBe(memeArbre(etroit));
-  expect(memeArbre(bandeau(['1 Source']).replace('  - list "Étapes du film":', '  - list "Autre"'))).toContain('button "1 Source"');
 });

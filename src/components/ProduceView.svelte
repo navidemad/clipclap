@@ -83,18 +83,17 @@ const approval = $derived(production.imagesReady && !production.state.imagesAppr
 // Galerie ouverte d’office tant que les images attendent leur validation ; un clic garde le choix.
 let galerie = $derived(approval);
 const output = stepOf('Export');
-export function reached() {
-  return stage === montage ? output : stage;
-}
-let selected = $derived(
+export const reached = () => (stage === montage ? output : stage);
+// Onglet où le travail en est : l’export dès qu’un MP4 existe ou se crée, sinon l’étape de production.
+const arrivee = $derived(
   stage === montage &&
     (rendu?.film || rendu?.etape || rendu?.erreur || production.progress.montage || production.montageError || production.state.exported)
     ? output
     : stage,
 );
-export function current() {
-  return selected;
-}
+export const travail = () => arrivee;
+let selected = $derived(arrivee);
+export const current = () => selected;
 const editing = $derived(stage === montage && selected < montage);
 const inMontage = () => selected === montage;
 export function goToStep(index: number) {

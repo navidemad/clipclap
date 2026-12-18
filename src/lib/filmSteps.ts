@@ -1,18 +1,38 @@
 export const stages = ['Source', 'Personnages', 'Adaptation', 'Scénario', 'Planches', 'Images', 'Vidéos', 'Montage', 'Export'] as const;
 
-/** Les trois temps du film : le bandeau n’en déplie qu’un dans une fenêtre large. */
-export const phases = [
-  { name: 'Préparer', from: 0, to: 3 },
-  { name: 'Produire', from: 4, to: 6 },
-  { name: 'Finir', from: 7, to: 8 },
+/** Les cinq étapes du film. Les anciennes étapes (`stages`) en deviennent les onglets : elles gardent leur écran. */
+export const etapes = [
+  { name: 'Source', from: 0, to: 0 },
+  { name: 'Histoire', from: 1, to: 3 },
+  { name: 'Visuels', from: 4, to: 5 },
+  { name: 'Animation', from: 6, to: 6 },
+  { name: 'Montage', from: 7, to: 8 },
 ] as const;
 
-export const phaseOf = (step: number) => phases.findIndex((p) => step <= p.to);
+export const etapeOf = (step: number) => etapes.findIndex((e) => step <= e.to);
 
-/** Étapes terminées d’une phase : tout ce qui précède la dernière étape atteinte. */
-export function phaseDone(phase: number, reached: number) {
-  const { from, to } = phases[phase];
-  return Math.max(0, Math.min(reached, to + 1) - from);
+/** Onglet ouvert par un clic sur une étape : son dernier onglet atteint, là où le travail s’est arrêté. */
+export function ongletOf(etape: number, reached: number) {
+  const { from, to } = etapes[etape];
+  return Math.max(from, Math.min(reached, to));
+}
+
+/** Compteur d’une étape : la somme de ses onglets (Visuels = planches et images). */
+export function etapeCounts(counts: Record<number, string>) {
+  const out: Record<number, string> = {};
+  etapes.forEach(({ from, to }, e) => {
+    let done = 0;
+    let total = 0;
+    for (let i = from; i <= to; i++) {
+      const [d, t] = (counts[i] ?? '').split('/').map(Number);
+      if (t) {
+        done += d;
+        total += t;
+      }
+    }
+    if (total) out[e] = `${done}/${total}`;
+  });
+  return out;
 }
 
 type Counted = { group: string; kind: string; out: string };
@@ -40,8 +60,11 @@ export function productionStage(clips: boolean, sheets: boolean, images: boolean
   return stepOf(images && approved ? 'Vidéos' : 'Images');
 }
 
-/** Repère au-dessus du titre d’étape : la phase, puis l’étape. */
-export const stepPath = (step: number) => `${phases[phaseOf(step)].name} · ${stages[step]}`;
+/** Repère au-dessus du titre d’étape : l’étape, puis l’onglet quand elle en a plusieurs. */
+export function stepPath(step: number) {
+  const { name, from, to } = etapes[etapeOf(step)];
+  return from === to ? name : `${name} · ${stages[step]}`;
+}
 
 /** Titre de l’étape Images tant que ses images attendent la validation. */
 export const approvalTitle = 'Valide les images';

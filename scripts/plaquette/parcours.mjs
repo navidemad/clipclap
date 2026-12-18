@@ -8,10 +8,6 @@ const fixture = (nom) => readFileSync(`test/fixtures/${nom}.md`, 'utf8');
 export async function parcours(page, photo) {
   const bouton = (name) => page.getByRole('button', { name, exact: typeof name === 'string' });
   const clic = (name) => bouton(name).click();
-  // À partir de 1 400 px de fenêtre, le bandeau ne déplie que la phase en cours : ouvrir la phase avant d’en revoir une étape.
-  const deplier = async (name, phase) => {
-    if (!(await bouton(name).isVisible())) await page.locator('button[data-phase]').filter({ hasText: phase }).click();
-  };
   const fermer = async (trigger) => {
     const modal = page.locator('dialog[open]');
     const close = modal.getByRole('button', { name: /^Fermer/ });
@@ -129,9 +125,8 @@ export async function parcours(page, photo) {
   await photo('P02', 'Blocages et reprises', 'produce/ProblemList', panneau, 'section');
   await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
-  await deplier(/terminée 1 Source/, 'Préparer');
   await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
-  await dialogue(/terminée 3 Adaptation/, 'P05', 'Scénario importé', 'FilmReview');
+  await dialogue(/terminée 2 Histoire/, 'P05', 'Scénario importé', 'FilmReview');
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   await dialogue('Régler la miniature', 'P07', 'Édition de la miniature', 'ThumbnailEditor');
 
@@ -185,7 +180,7 @@ export async function parcours(page, photo) {
   // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
   await bouton('Contrôle qualité · 3 vidéos à vérifier').waitFor();
   assert.match(await page.locator('[aria-label="Lecture du montage"]').innerText(), /Durée prévue : 22 s · Reçue : 6 s/);
-  await photo('M01', 'Montage du film', 'MontageView', page.locator('[aria-current=step]').filter({ hasText: 'Montage' }));
+  await photo('M01', 'Montage du film', 'MontageView', page.locator('li[aria-current=step]').filter({ hasText: 'Montage' }));
   assert.equal(await bouton(/^Contrôle qualité/).count(), 1);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
   for (const action of [bouton('Lire le film'), page.locator('#nextStep')]) {
@@ -195,11 +190,10 @@ export async function parcours(page, photo) {
   await clic('Passer à l’export');
   await photo('M07', 'Bilan avant le rendu', 'FilmSummary', '[aria-label="Export du film"]');
   await clic('Retour au montage');
-  await deplier(/terminée 6 Images/, 'Produire');
-  await clic(/terminée 6 Images/);
+  await clic(/terminée 3 Visuels/);
   await clic('Galerie');
   await photo('P13', 'Galerie de validation', 'ImageGallery', '[aria-label="Images du film"]');
-  await clic(/terminée 7 Vidéos/);
+  await clic(/terminée 4 Animation/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   await clic(/^Voir les prises/);
   const strip = page.getByRole('group', { name: 'Prises écartées' });

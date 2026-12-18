@@ -1,46 +1,85 @@
-import { flushSync, mount, unmount } from 'svelte';
+import { mount, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import FilmSteps from '../src/components/FilmSteps.svelte';
-import { createHead, phaseDone, phaseOf, productionStage, stages, stepCounts, stepOf, stepPath } from '../src/lib/filmSteps';
+import Onglets from '../src/components/Onglets.svelte';
+import { createHead, etapeCounts, etapeOf, etapes, productionStage, stages, stepCounts, stepOf, stepPath } from '../src/lib/filmSteps';
 
-test.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('à l’étape %i, seules les étapes terminées permettent de revenir en arrière', async (current) => {
+// Cinq étapes dans le bandeau : seules les étapes terminées permettent d’y revenir, et le clic ouvre
+// leur dernier onglet. Une étape à venir cliquable ouvrirait un écran sans rien à y faire.
+test.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('à l’onglet %i, seules les étapes terminées permettent de revenir en arrière', async (current) => {
   const target = document.createElement('div');
   const onreview = vi.fn();
   const component = mount(FilmSteps, { target, props: { current, onreview } });
   try {
     const steps = target.querySelectorAll('li');
-    expect(steps).toHaveLength(9);
+    const now = etapeOf(current);
+    expect(steps).toHaveLength(5);
     expect(target.querySelectorAll('[aria-current=step]')).toHaveLength(1);
-    expect(steps[current].getAttribute('aria-current')).toBe('step');
-    for (const [i, step] of steps.entries()) {
-      if (i < current) {
+    expect(steps[now].getAttribute('aria-current')).toBe('step');
+    for (const [e, step] of steps.entries()) {
+      if (e < now) {
         expect(step.querySelector('svg')).toBeTruthy();
-        step.querySelector('button:not([data-phase])').click();
-        expect(onreview).toHaveBeenLastCalledWith(i);
+        step.querySelector('button').click();
+        expect(onreview).toHaveBeenLastCalledWith(etapes[e].to);
       } else {
-        expect(step.querySelector('button:not([data-phase]), a, svg')).toBeNull();
+        expect(step.querySelector('button, a, svg')).toBeNull();
       }
     }
-    expect(onreview).toHaveBeenCalledTimes(current);
+    expect(onreview).toHaveBeenCalledTimes(now);
   } finally {
     await unmount(component);
   }
 });
 
-// Dans une fenêtre large, le bandeau tient sur une ligne : une phase repliée doit rester atteignable,
-// sinon revoir la source depuis la production deviendrait impossible.
-test('une phase repliée se déplie d’un clic et dit combien d’étapes sont terminées', async () => {
+// Revenir à Personnages ne fait pas perdre la production : Visuels reste atteignable et rouvre
+// l’onglet où le travail s’était arrêté, pas les planches déjà finies.
+test('en relecture, une étape déjà commencée rouvre son dernier onglet atteint', async () => {
   const target = document.createElement('div');
-  const component = mount(FilmSteps, { target, props: { current: 5, onreview: () => {} } });
+  const onreview = vi.fn();
+  const component = mount(FilmSteps, { target, props: { current: 1, reached: 5, onreview } });
   try {
-    const folded = () => [...target.querySelectorAll('[data-phase]')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
-    expect(folded()).toEqual(['Voir les étapes :Préparer 4/4', 'Voir les étapes :Finir 0/2']);
-    target.querySelector('[data-phase]').click();
-    flushSync();
-    expect(folded()).toEqual(['Voir les étapes :Produire · 6 Images 1/3', 'Voir les étapes :Finir 0/2']);
+    const steps = target.querySelectorAll('li');
+    steps[2].querySelector('button').click();
+    expect(onreview).toHaveBeenLastCalledWith(stepOf('Images'));
+    expect(steps[2].querySelector('svg')).toBeNull();
+    expect(steps[3].querySelector('button')).toBeNull();
   } finally {
     await unmount(component);
   }
+});
+
+// Les onglets gardent chacun l’écran d’une ancienne étape. Un onglet à venir cliquable ouvrirait
+// un écran vide ; une étape à un seul onglet n’a pas de sélecteur inutile.
+test('les onglets de l’étape ouvrent seulement les onglets atteints', async () => {
+  const target = document.createElement('div');
+  const onreview = vi.fn();
+  let component = mount(Onglets, { target, props: { current: 5, onreview } });
+  try {
+    expect(target.querySelector('nav').getAttribute('aria-label')).toBe('Onglets : Visuels');
+    expect(target.querySelector('[aria-current=step]').textContent).toContain('Images');
+    target.querySelector('button').click();
+    expect(onreview).toHaveBeenLastCalledWith(stepOf('Planches'));
+    await unmount(component);
+    component = mount(Onglets, { target, props: { current: 1, onreview } });
+    expect([...target.querySelectorAll('nav > *')].map((o) => o.tagName)).toEqual(['SPAN', 'SPAN', 'SPAN']);
+    await unmount(component);
+    component = mount(Onglets, { target, props: { current: stepOf('Vidéos'), onreview } });
+    expect(target.querySelector('nav')).toBeNull();
+  } finally {
+    await unmount(component);
+  }
+});
+
+// Regrouper ne doit retirer aucun écran : chaque ancienne étape appartient à une et une seule des cinq.
+test('les cinq étapes couvrent tous les onglets, dans l’ordre, sans trou', () => {
+  expect(etapes.map((e) => e.name)).toEqual(['Source', 'Histoire', 'Visuels', 'Animation', 'Montage']);
+  expect(etapes.flatMap(({ from, to }) => stages.slice(from, to + 1))).toEqual([...stages]);
+});
+
+// Le compteur d’une étape dit où en est sa production sans l’ouvrir : Visuels additionne planches et images.
+test('le compteur d’une étape additionne ses onglets et ignore ceux sans fichier', () => {
+  expect(etapeCounts({ 4: '2/2', 5: '1/3', 6: '0/3' })).toEqual({ 2: '3/5', 3: '0/3' });
+  expect(etapeCounts({ 5: '1/3' })).toEqual({ 2: '1/3' });
 });
 
 // Le compteur dit où en est la production sans ouvrir l’étape. Un total inventé pour une étape
@@ -65,13 +104,6 @@ test('les images prêtes mais non validées gardent le film à l’étape Images
   expect(stepOf('Vidéos')).toBe(stepOf('Images') + 1);
 });
 
-test('une phase compte les étapes qui précèdent la dernière atteinte', () => {
-  expect([0, 1, 2].map((p) => phaseDone(p, 5))).toEqual([4, 1, 0]);
-  expect(phaseOf(3)).toBe(0);
-  expect(phaseOf(4)).toBe(1);
-  expect(phaseOf(8)).toBe(2);
-});
-
 // L’en-tête d’étape est la première chose lue en ouvrant un brouillon. Une consigne qui ne suit pas
 // l’état réel (demander une validation pendant que l’IA écrit, par exemple) enverrait cliquer dans le vide.
 test('l’en-tête de Créer suit ce que le brouillon attend, pas seulement le numéro de l’étape', () => {
@@ -84,7 +116,8 @@ test('l’en-tête de Créer suit ce que le brouillon attend, pas seulement le n
   expect(createHead(2, { ...s, chat: true }).title).toBe('Relis l’adaptation');
   expect(createHead(3, { ...s, chat: true, writing: true }).title).toBe('ChatGPT écrit le scénario');
   expect(createHead(3, { ...s, chat: true, resume: true }).title).toBe('Reprends l’import du scénario');
-  expect(stepPath(5)).toBe('Produire · Images');
+  expect(stepPath(5)).toBe('Visuels · Images');
+  expect(stepPath(stepOf('Vidéos'))).toBe('Animation');
 });
 
 // Parti d’une idée, il n’y a ni vidéo ni transcription : une consigne qui parle d’adapter une source

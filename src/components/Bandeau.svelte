@@ -38,12 +38,12 @@ $effect(() => {
 </script>
 
 <header bind:offsetHeight={height} class="@container sticky top-0 z-30 border-b border-border-subtle bg-app px-5 pt-2 pb-2">
-  <!-- Fenêtre large : une seule ligne. Sinon les étapes passent sous la navigation. -->
+  <!-- Une ligne : la navigation, puis les cinq étapes du film et le badge à régler. -->
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
     {@render navigation?.()}
     {#if title}<h1 {title} tabindex="-1" class="min-w-24 flex-1 truncate text-base font-semibold text-fg">{title}</h1>{/if}
     {#if step !== undefined}
-      <div class="order-last min-w-0 basis-full @min-[1300px]:order-none @min-[1300px]:basis-auto">
+      <div class="min-w-0">
         <FilmSteps current={step} {reached} {counts} {onreview} />
       </div>
     {/if}

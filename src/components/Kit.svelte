@@ -72,6 +72,7 @@ import FilmStrip from './FilmStrip.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import MediaProgress from './MediaProgress.svelte';
+import Onglets from './Onglets.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import VueImages from './produce/VueImages.svelte';
@@ -87,7 +88,7 @@ import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import UpdateBanner from './UpdateBanner.svelte';
-import { card, dialogActions, field, fieldInline, hint, label, sectionHead, segment, segmentGroup } from './ui';
+import { card, dialogActions, field, fieldInline, hint, label, onglet, sectionHead, segment, segmentGroup } from './ui';
 import EditSection from './ui/EditSection.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 import VideoDrop from './VideoDrop.svelte';
@@ -435,10 +436,13 @@ let longScene = $state(2);
           <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>
         </div>
         {@render motif('Étapes du film')}
-        <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+        <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',6:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+        {@render motif('Onglets d’étape')}
+        <Onglets current={5} reached={5} counts={{4:'2/2',5:'1/3'}} onreview={(index)=>toast('Onglet '+(index+1))} />
+        <div class="{segmentGroup} justify-self-start"><span class={onglet}>Personnages</span><span class={onglet} aria-current="step">Scénario</span></div>
         {@render motif('En-tête d’étape')}
         <div class="w-full">
-          <StepHead path="Produire · Images" title="Génère les images de départ" sub="Il reste 3 images de départ, 3 vidéos et la miniature.">
+          <StepHead path="Visuels · Images" title="Génère les images de départ" sub="Il reste 3 images de départ, 3 vidéos et la miniature.">
             <Button variant="primary" onclick={()=>toast('Exemple du kit')}>Générer 3 images et la miniature</Button>
           </StepHead>
         </div>
