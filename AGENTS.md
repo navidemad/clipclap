@@ -138,6 +138,16 @@ Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-inte
 
 Les essais Electron restent en arrière-plan, sans terminal réel. Voir les [règles Chromium](.agents/rules/chromium.md).
 
+### Essais réservés à la publication (vérifié le 17 décembre 2026)
+
+- `bun run ci` ne lance ni `test/electron/film.mjs` avec les vrais outils ni les pilotes de `desktop/essai/`.
+  Seuls `bun run ci:mac` et la publication les exécutent. Une PR qui change un libellé, une étape ou l’accès
+  aux projets lance `bun run ci:mac`, sinon la release échoue sur le Mac (0.11.0, corrigée par #166).
+- `publish` teste le commit de la release fusionnée : une release dont un essai échoue ne se republie pas.
+  Corrige sur `main`, puis monte à la main une PR de release patch sur `codex/release-studio` (version du bureau,
+  `bun.lock`, `CHANGELOG.md` avec `<!-- base <main> canal <canal> -->`). `release patch` refuse tant que
+  la précédente attend. Vérifie avec `bun scripts/ci/check-version.mjs <sha de main> codex/release-studio` après commit.
+
 ### Export (vérifié le 14 décembre 2026)
 
 - Pour un changement d’export, de découpage du package, de production, de durées ou de scripts,
