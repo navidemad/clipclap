@@ -31,7 +31,8 @@ import Notice from './ui/Notice.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
 // contrôle qualité, problèmes). Chaque bloc lit `production` pour le reste.
-let { onview, onread }: { onread?: () => void; onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
+type Props = { onread?: () => void; title?: string; onview: (src: string, video: boolean, imageKey?: string) => void };
+let { onview, onread, title = '' }: Props = $props();
 
 const P = $derived(production.pkg);
 const J = $derived(production.jobs);
@@ -239,7 +240,7 @@ function show(j: Job) {
       </details>
     {/if}
   {/if}
-  <FileProduction bind:this={file} {rendu} {late} {problems} {onview} onshow={show} />
+  <FileProduction bind:this={file} {title} {rendu} {late} {problems} {onview} onshow={show} />
 {/if}
 
 <TikTokPreview

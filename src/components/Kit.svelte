@@ -349,6 +349,7 @@ let longScene = $state(2);
             <h3 class="text-sm font-semibold">File de production</h3>
             <p class="text-sm font-semibold">Production partielle : 1 tâche attend ton intervention, le reste continue.</p>
             <span class="grow"></span>
+            <Button size="sm" variant="secondary">Activité</Button>
             <Button variant="ghost" size="sm" aria-expanded="true">Replier la file</Button>
           </div>
           <Button size="sm" class="justify-self-start">Arrêter après cette tâche</Button>

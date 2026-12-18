@@ -404,3 +404,26 @@ test('un essai attend les images validées et sa confirmation ne commande que la
     production.state = { jobs: {} };
   }
 });
+
+test('au repos, la file tient sur une ligne et garde l’accès à l’activité du film', async () => {
+  // L’activité a quitté le bandeau : la file doit rester affichée même quand rien ne tourne ni n’attend.
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state = { jobs: {} };
+  production.buildJobs();
+  production.ready = {};
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn(), title: 'La Robe Volée' } });
+  try {
+    await tick();
+    const file = target.querySelector('[aria-label="Avancement"]');
+    expect(file.textContent).toContain('Aucune tâche en cours');
+    // Seul le bouton d’activité reste à portée ; le tiroir fermé ne compte pas.
+    const visibles = [...file.querySelectorAll('button')].filter((b) => !b.closest('dialog'));
+    expect(visibles.map((b) => b.textContent.trim())).toEqual(['Activité']);
+    expect(file.querySelector('#fileCorps')).toBeNull();
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+  }
+});
