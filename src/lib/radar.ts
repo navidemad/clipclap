@@ -208,15 +208,24 @@ export const PERIODES: [Periode, string][] = [
   ['tout', 'Tout'],
 ];
 const LIMITE: Record<Periode, number> = { '24h': 24, '3j': 72, '7j': 168, tout: Infinity };
-export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean };
-export function filtrer(lignes: Ligne[], data: Radar, f: Filtres, adaptees: ReadonlySet<string>) {
+/** Genre lu par ChatGPT (radarLecture.ts) : une vidéo pas encore lue ne passe que sans filtre de genre. */
+export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean; genre: string };
+export const FILTRES: Filtres = { langue: '', recherche: '', periode: '3j', masquerAdaptees: true, genre: '' };
+export function filtrer(
+  lignes: Ligne[],
+  data: Radar,
+  f: Filtres,
+  adaptees: ReadonlySet<string>,
+  genres: Readonly<Record<string, { genre: string }>> = {},
+) {
   const q = f.recherche.trim().toLowerCase().replace(/^@/, '');
   return lignes.filter(
     (l) =>
       (!f.langue || data.profiles[l.auteur] === f.langue) &&
       l.auteur.includes(q) &&
       heuresEntre(l.publication, data.date) <= LIMITE[f.periode] &&
-      !(f.masquerAdaptees && adaptees.has(l.video)),
+      !(f.masquerAdaptees && adaptees.has(l.video)) &&
+      (!f.genre || genres[l.video]?.genre === f.genre),
   );
 }
 

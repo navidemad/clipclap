@@ -73,6 +73,7 @@ function radarDemo() {
 // Six relevés fictifs par vidéo, à partir de son point actuel, pour dessiner les courbes.
 const suivies = new Set();
 const analysesDemo = new Map();
+const lecturesDemo = new Map();
 function historiqueDemo(ids) {
   const { rows } = radarDemo();
   const series = {};
@@ -109,6 +110,15 @@ function historiqueDemo(ids) {
         analysesDemo.set(video, gardee);
         return gardee;
       },
+      lectures: async (ids) => Object.fromEntries([...lecturesDemo].filter(([v]) => ids.includes(v))),
+      garderLectures: async (lectures) =>
+        Object.fromEntries(
+          Object.entries(lectures).map(([video, lecture]) => {
+            const gardee = { date: Date.now(), lecture };
+            lecturesDemo.set(video, gardee);
+            return [video, gardee];
+          }),
+        ),
     },
     stockage: {
       lire: async (k) => {

@@ -73,6 +73,7 @@ import MediaProgress from './MediaProgress.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import QualityReview from './QualityReview.svelte';
+import Avertissements from './radar/Avertissements.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
 import StepHead from './StepHead.svelte';
@@ -301,6 +302,8 @@ let longScene = $state(2);
         <div class="flex flex-wrap gap-2">
           {#each Object.keys(TENDANCES) as t (t)}<TendanceBadge tendance={t as Tendance} />{/each}
         </div>
+        {@render motif('Avertissement lu par ChatGPT')}
+        <Avertissements liste={['cru', 'sombre', 'sensible']} />
         {@render motif('Courbe du Radar')}
         <div class="flex flex-wrap items-center gap-4">
           <Sparkline points={[[0, 1000], [4, 4000], [8, 9000], [12, 21000]]} />

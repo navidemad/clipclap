@@ -2277,6 +2277,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
               partages: 1,
               depuis: '2026-01-01T11:30:00.000Z',
               avant: 100,
+              legende: 'La guerra de las frutas #frutas',
             },
           ],
         }),
@@ -2295,6 +2296,35 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await classement.getByText('60/h', { exact: true }).waitFor();
   // Le moteur garde le relevé et le point précédent qu'il cite : la courbe a déjà deux points.
   await classement.getByRole('img', { name: 'Vues : de 100 à 190 sur 2 relevés' }).waitFor();
+  // ChatGPT lit la légende sur demande, sans ouvrir TikTok : le résumé en français remplace le texte d'origine.
+  await page.evaluate(() => {
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      window.envois.push({ agent: q.agent, legende: q.text?.includes('La guerra de las frutas #frutas') });
+      reply({ started: true, stream: true });
+      reply({
+        part: JSON.stringify({
+          videos: [
+            {
+              n: 1,
+              resume: 'Deux familles de fruits entrent en guerre.',
+              concept: 'guerre des fruits',
+              genre: 'fruits',
+              avertissements: ['sombre'],
+            },
+          ],
+        }),
+      });
+      reply({ done: true });
+    };
+  });
+  await radar.getByRole('button', { name: 'Lire la légende avec ChatGPT' }).click();
+  await classement.getByText('Deux familles de fruits entrent en guerre.').waitFor();
+  await classement.getByText('! Ambiance sombre').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex-text', legende: true }]);
+  await radar.getByRole('group', { name: 'Genre lu par ChatGPT' }).getByRole('button', { name: 'Chroniques' }).click();
+  await radar.getByText('Aucune vidéo ne correspond.', { exact: false }).waitFor();
+  await radar.getByRole('group', { name: 'Genre lu par ChatGPT' }).getByRole('button', { name: 'Tous' }).click();
   // La fiche reprend les mesures et les valeurs brutes, puis rend la main au classement.
   await classement.getByRole('button', { name: '@exemple' }).click();
   const fiche = page.getByRole('dialog', { name: '@exemple' });
@@ -2357,6 +2387,9 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   });
   await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: '@exemple' }).click();
   const ficheRelue = page.getByRole('dialog', { name: '@exemple' });
+  // La lecture des légendes revient aussi de radar.sqlite : rien n'est relu ni renvoyé à ChatGPT.
+  await ficheRelue.getByText('Deux familles de fruits entrent en guerre.').waitFor();
+  assert.equal(await radar.getByRole('button', { name: /avec ChatGPT/ }).count(), 0);
   await ficheRelue.getByRole('link', { name: /Another Love/ }).waitFor();
   await ficheRelue.getByText('Au moment de la trahison.').waitFor();
   await ficheRelue.getByText('Une trahison annoncée dès le titre.').waitFor();

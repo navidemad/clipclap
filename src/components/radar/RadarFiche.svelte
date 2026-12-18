@@ -3,9 +3,11 @@ import ExternalLink from '@lucide/svelte/icons/external-link';
 import { ageTexte, detailSerie, lienVideo, nombre, pourcent, vitesseTexte, vuesTexte } from '@/lib/radar';
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
+import { episode, GENRES } from '@/lib/radarLecture';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
+import Avertissements from './Avertissements.svelte';
 import GrandeCourbe from './GrandeCourbe.svelte';
 import RadarAnalyse from './RadarAnalyse.svelte';
 import Suivre from './Suivre.svelte';
@@ -27,6 +29,8 @@ let dialog = $state<HTMLDialogElement>();
 const l = $derived(radar.lignes.find((x) => x.video === radar.fiche));
 const points = $derived(l ? (radar.series[l.video] ?? []) : []);
 const projet = $derived(l ? adaptees.get(l.video) : undefined);
+const lecture = $derived(l ? radar.lectures[l.video] : undefined);
+const ep = $derived(episode(l?.legende));
 const date = (t: number | string) =>
   new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fois = (n: number | null) => (n === null ? '—' : `×${n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 })}`);
@@ -62,6 +66,13 @@ function adapter(url: string) {
         <p class="{hint} tabular-nums">
           {radar.data?.profiles[l.auteur]} · publiée le {date(l.publication)}, il y a {ageTexte(l.heures)}{l.duree ? ` · ${Math.floor(l.duree / 60)} min ${String(l.duree % 60).padStart(2, '0')} s` : ''}
         </p>
+        {#if lecture?.resume}
+          <div class="grid gap-1 rounded-card bg-card p-3">
+            <p class="font-semibold [overflow-wrap:anywhere]">{lecture.resume}</p>
+            <p class={hint}>Résumé de la légende par ChatGPT · {lecture.concept} · {GENRES[lecture.genre]}{ep ? ` · partie ${ep}` : ''}</p>
+            <Avertissements liste={lecture.avertissements} />
+          </div>
+        {/if}
         {#if l.legende}<p class="whitespace-pre-line [overflow-wrap:anywhere]">{l.legende}</p>{/if}
         <div class="flex flex-wrap items-center gap-2">
           <TendanceBadge tendance={l.tendance} />
