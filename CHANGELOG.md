@@ -1,3 +1,36 @@
+## 0.12.0
+
+<!-- base 7fc5dfdc8d295e406a706b0ae38aa8a82e52b4909bf570b344e3d7f171a5012e canal 0.11.1 -->
+
+### Améliorations
+
+- Rédiger un prompt vidéo autonome et détaillé par scène (#193)
+- Transmettre la consigne vidéo telle quelle à Grok Build (#192)
+- Détailler les plans vidéo et bloquer les reformulations de Grok (#191)
+- Suivre le coût estimé, le temps et les régénérations par film (#189)
+- Régler l’ambiance, les bruitages et les silences de chaque scène (#188)
+- Prévisualiser le storyboard avant de lancer Grok (#187)
+- Choisir une ambiance visuelle pour tout le film (#186)
+- Reprendre les références visuelles d’un épisode à l’autre (#184)
+- Calibrer les répliques selon le débit, les gestes et les silences (#183)
+- Relier les idées et les suggestions musicales du Radar à l’adaptation (#181)
+- Radar : garder les analyses ChatGPT 30 jours (#180)
+- Choisir une direction de caméra pour le film (#179)
+- Combiner plusieurs univers de personnages dans un film (#178)
+- Régler l’accent et le débit par personnage (#177)
+- Radar : analyse « Pourquoi elle marche » avec ChatGPT (#176)
+- V9.1 · Créer l’épisode suivant avec une bible de série persistante (#175)
+- V9.1 · Adapter les mouvements à six disciplines avec ChatGPT et Grok (#174)
+- V9.1 · Clarifier les règles de création originale et de durée (#173)
+- Radar : fiche vidéo, créneaux de publication et champs facultatifs du relevé (#172)
+- Radar : historique local, courbes et vidéos suivies (#171)
+- Radar : un écran pour choisir et adapter une vidéo (#170)
+- Donner à l’app de développement son propre profil (#169)
+
+### Nouveautés
+
+- Proposer une durée personnalisée et vérifier le découpage du scénario (#185)
+
 ## 0.11.1
 
 <!-- base ec30f8ba971fbfd3e9e792c10d2aa792bc3453ee7a2600d01faff3df330f91c3 canal 0.10.0 -->
