@@ -60,6 +60,17 @@ label:has(:focus-visible) { outline: 3px solid var(--lien); outline-offset: 3px;
 input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0; }
 #installation:has([value="mac"]:checked) .windows,
 #installation:has([value="windows"]:checked) .mac { display: none; }
+.mac, .windows { display: grid; gap: .75rem; }
+h3 { margin: .5rem 0 0; font-size: 1rem; font-weight: 650; }
+h3 + p { color: var(--secondaire); margin: 0; }
+h3 + p strong { color: var(--texte); }
+.commande { display: flex; align-items: center; gap: .75rem; padding: .75rem .75rem .75rem 1rem; border: 1px solid var(--ligne); border-radius: .6rem; background: #15121f; }
+code { flex: 1; min-width: 0; font: .85rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; user-select: all; }
+.commande button { flex-shrink: 0; border: 0; border-radius: .5rem; padding: .55rem .9rem; background: #9b82ff; color: #0a0911; font: 670 .9rem Onest, system-ui, sans-serif; cursor: pointer; }
+.commande button:hover { background: #b19dff; }
+.commande button:active { background: #8a6ff5; }
+.commande button:focus-visible { outline: 3px solid var(--lien); outline-offset: 3px; }
+.copie:not(:empty) { margin-top: .75rem; color: var(--secondaire); }
 ol { margin: 0; padding-left: 1.4rem; }
 ol li { padding: .3rem 0 .3rem .5rem; }
 li::marker { color: #ff9e6b; font-weight: 650; }
