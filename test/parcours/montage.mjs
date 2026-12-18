@@ -109,7 +109,7 @@ async function exportFilm(dir, music = false) {
     }
     if (music) {
       await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
-      const editor = page.getByRole('dialog', { name: 'Musique et sous-titres' });
+      const editor = page.getByRole('region', { name: 'Musique et sous-titres' });
       await editor.locator('input[type=file]').setInputFiles(join(dir, 'court.wav'));
       await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
       assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), "C'était toi. Depuis le début.");

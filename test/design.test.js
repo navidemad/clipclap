@@ -506,7 +506,7 @@ test('les fenêtres de création et de reprise partagent le même cadre et le m�
 
 test('les fenêtres gardent les mêmes marges et la même bordure, seul le tiroir coulisse sur le côté', () => {
   expect(files.filter((f) => f.lines.some((line) => /<dialog\b/.test(line))).map((f) => f.name)).toEqual(['ActivityDrawer.svelte']);
-  for (const name of ['Adaptation', 'GenerationDialog', 'ImportDialog', 'MixEditor', 'ProjectBar', 'StudioTransfer', 'ThumbnailEditor']) {
+  for (const name of ['Adaptation', 'GenerationDialog', 'ImportDialog', 'ProjectBar', 'StudioTransfer', 'ThumbnailEditor']) {
     const source = read('src/components/' + name + '.svelte');
     const actions = [...source.matchAll(/<div class=\{dialogActions\}>([\s\S]*?)<\/div>/g)];
     expect(actions.length, name).toBeGreaterThan(0);
