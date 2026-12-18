@@ -8,7 +8,7 @@ const fixture = (nom) => readFileSync(`test/fixtures/${nom}.md`, 'utf8');
 export async function parcours(page, photo) {
   const bouton = (name) => page.getByRole('button', { name, exact: typeof name === 'string' });
   const clic = (name) => bouton(name).click();
-  // À partir de 1 360 px, le bandeau ne déplie que la phase en cours : ouvrir la phase avant d’en revoir une étape.
+  // À partir de 1 400 px de fenêtre, le bandeau ne déplie que la phase en cours : ouvrir la phase avant d’en revoir une étape.
   const deplier = async (name, phase) => {
     if (!(await bouton(name).isVisible())) await page.locator('button[data-phase]').filter({ hasText: phase }).click();
   };

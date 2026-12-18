@@ -25,10 +25,10 @@ const line = 'block h-[3px] rounded-full';
     {@const folded = p !== shown}
     {@const done = phaseDone(p, reached)}
     <li aria-current={i === current ? 'step' : undefined}
-      class="flex min-w-0 flex-auto items-start gap-1 {head && i ? 'ml-3' : ''} {folded ? (head ? '@min-[1360px]:flex-none' : '@min-[1360px]:hidden') : ''}">
+      class="flex min-w-0 flex-auto items-start gap-1 {head && i ? 'ml-3' : ''} {folded ? (head ? '@min-[1300px]:flex-none' : '@min-[1300px]:hidden') : ''}">
       {#if head}
         {#if folded}
-          <button type="button" data-phase aria-expanded="false" class="{step} hidden rounded-t-control text-fg-muted hover:text-fg @min-[1360px]:grid" onclick={() => (shown = p)}>
+          <button type="button" data-phase aria-expanded="false" class="{step} hidden rounded-t-control text-fg-muted hover:text-fg @min-[1300px]:grid" onclick={() => (shown = p)}>
             <span class={label}><span class="sr-only">Voir les étapes :</span>{phase.name}
               <!-- Repliée par un détour dans une autre phase, la phase en cours garde le nom de son étape. -->
               {#if p === phaseOf(current)}<span class="font-semibold text-fg">· {current + 1} {labels[current]}</span>{/if}
@@ -36,10 +36,10 @@ const line = 'block h-[3px] rounded-full';
             <span class="{line} {done > phase.to - phase.from ? 'bg-accent' : p === phaseOf(current) ? 'bg-drama' : 'bg-border-strong'}" aria-hidden="true"></span>
           </button>
         {:else}
-          <span class="hidden pt-1 pr-1 font-semibold text-fg-subtle @min-[1360px]:block">{phase.name}</span>
+          <span class="hidden pt-1 pr-1 font-semibold text-fg-subtle @min-[1300px]:block">{phase.name}</span>
         {/if}
       {/if}
-      <div class="min-w-0 flex-1 {folded ? '@min-[1360px]:hidden' : ''}">
+      <div class="min-w-0 flex-1 {folded ? '@min-[1300px]:hidden' : ''}">
         {#if i !== current && i <= reached}
           <button type="button" class="{step} rounded-t-control text-fg-muted hover:text-fg" onclick={() => onreview(i)}>
             <span class={label}>

@@ -248,7 +248,8 @@ describe('bandeau du haut (DESIGN.md, section 5)', () => {
   // Le titre, l’activité et les étapes restent visibles quand la page défile. Un bloc collé en haut
   // sans compter le bandeau passerait dessous : l’inspecteur de scène ou une erreur deviendraient illisibles.
   test('un bloc collant du contenu se place sous le bandeau', () => {
-    const HORS_CONTENU = ['Bandeau.svelte', 'ProjectBar.svelte'];
+    // Le rail est à côté du contenu, pas dessous : il colle au haut de la fenêtre.
+    const HORS_CONTENU = ['Bandeau.svelte', 'ProjectBar.svelte', 'Rail.svelte'];
     const found = files
       .filter(({ name }) => !HORS_CONTENU.includes(name))
       .flatMap(({ name, lines }) =>

@@ -246,6 +246,11 @@ let longScene = $state(2);
     <div class="w-56 bg-surface">
       <Accounts conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
+    {@render motif('Rail')}
+    <p class={hint}>Le rail du Studio : logo et Radar en haut, comptes en forme compacte, réglages et dépannage en bas.</p>
+    <div class="flex w-14 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">
+      <Accounts compact conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+    </div>
   </section>
 
   <section class="{card} grid gap-3" aria-labelledby="kControls">
