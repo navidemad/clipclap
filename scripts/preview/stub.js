@@ -147,6 +147,25 @@ function historiqueDemo(ids) {
       },
     },
     notifier: async () => {},
+    // ?maj=prete (ou a-jour, erreur, bloquee…) montre la carte Version et le bandeau dans cet état.
+    miseAJour: (() => {
+      const etat = new URLSearchParams(location.search).get('maj');
+      if (!etat) return undefined;
+      const demo = {
+        actuelle: '0.6.2',
+        etat,
+        version: '0.7.0',
+        verifiee: Date.now(),
+        raison: 'Une génération est en cours.',
+        message: 'Glisse ClipClap dans le dossier Applications, puis rouvre-le : la mise à jour se fera ensuite.',
+      };
+      return {
+        etat: async () => demo,
+        verifier: async () => ({ ...demo, etat: 'a-jour', verifiee: Date.now() }),
+        installer: async () => {},
+        ecouter: () => () => {},
+      };
+    })(),
     telechargements: {
       ouvrir: async () => {
         throw new Error('Ouvre le Studio pour enregistrer ce fichier.');

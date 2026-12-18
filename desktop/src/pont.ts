@@ -20,6 +20,7 @@ import type { Outils } from './outils.ts';
 import type { Ouvertures } from './ouvertures.ts';
 import { lireRadar } from './radar.ts';
 import type { Stockage } from './stockage.ts';
+import type { SuiviMiseAJour } from './suivi-maj.ts';
 import type { Telechargements } from './telechargements.ts';
 
 export const ORIGINE = 'studio://app';
@@ -57,6 +58,7 @@ export function brancherPont({
   icone,
   liaisons,
   outils,
+  miseAJour,
   connecter,
 }: {
   fenetre: () => BrowserWindow | null;
@@ -74,6 +76,7 @@ export function brancherPont({
   icone?: string;
   liaisons: Liaisons;
   outils: Outils;
+  miseAJour: SuiviMiseAJour;
   connecter: (agent: unknown) => Promise<void>;
 }) {
   const commandes = new Set([
@@ -227,6 +230,15 @@ export function brancherPont({
   outils.ecouter((etat) => {
     const contenu = fenetre()?.webContents;
     if (contenu && !contenu.isDestroyed()) contenu.send('studio:outils', etat);
+  });
+  gerer('maj:etat', () => miseAJour.etat);
+  gerer('maj:verifier', () => miseAJour.verifier().then(() => miseAJour.etat));
+  gerer('maj:installer', () => {
+    miseAJour.installer();
+  });
+  miseAJour.ecouter((etat) => {
+    const contenu = fenetre()?.webContents;
+    if (contenu && !contenu.isDestroyed()) contenu.send('studio:maj', etat);
   });
   gerer('comptes:connecter', (agent) => connecter(agent));
   gerer('fermeture:prete', () => {
