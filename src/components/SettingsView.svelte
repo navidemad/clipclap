@@ -4,10 +4,12 @@ import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import { onMount } from 'svelte';
 import { Catalogs, effortNames } from '@/lib/catalogs.svelte';
+import { miseAJour } from '@/lib/miseAJour.svelte';
 import { exampleDir } from '@/lib/platform';
 import { production } from '@/lib/production.svelte';
 import { saveSettings as changed, choice, confirmation, profiles, setChoice, settings, steps } from '@/lib/settings.svelte';
 import { safe } from '@/lib/util';
+import AppVersion from './AppVersion.svelte';
 import DelayFields from './DelayFields.svelte';
 import { card, field, hint, label, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
@@ -204,4 +206,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
       <p class={hint}>Pour qui développe le Studio : <a class="text-link underline" href="/kit.html" target="_blank" rel="noopener noreferrer">ouvrir le Kit UI</a> dans une nouvelle fenêtre.</p>
     </div>
   </details>
+  {#if miseAJour.etat}
+    <AppVersion etat={miseAJour.etat} echec={miseAJour.echec} onverifier={() => miseAJour.verifier()} oninstaller={() => miseAJour.installer()} />
+  {/if}
 </div>
