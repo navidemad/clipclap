@@ -68,13 +68,13 @@ test('pendant l’enregistrement d’une prise, le retour à la scène attend la
   document.body.append(target);
   const app = mount(TakeHistory, { target, props: { job: { out: 'scene:1', n: 1, kind: 'image' }, onclose } });
   const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
-  const escape = () => target.querySelector('section').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const echap = () => target.querySelector('section').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   try {
     await vi.waitFor(() => expect(button('Retenir cette prise').disabled).toBe(false));
     button('Retenir cette prise').click();
     await tick();
     expect(button('Retour à la scène').disabled).toBe(true);
-    escape();
+    echap();
     expect(onclose).not.toHaveBeenCalled();
     finish(true);
     await vi.waitFor(() => expect(onclose).toHaveBeenCalledOnce());
