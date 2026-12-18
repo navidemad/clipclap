@@ -850,7 +850,7 @@ async function seedImages(page) {
   await page.locator('nav[aria-label=Projets] [data-project]').click();
 }
 
-test('au montage, le bandeau signale une miniature en échec et mène à son remède', async (page) => {
+test('au montage, la file et le bandeau signalent une miniature en échec et mènent à son remède', async (page) => {
   await importFilm(page, film);
   await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
   await page.evaluate(async () => {
@@ -864,13 +864,16 @@ test('au montage, le bandeau signale une miniature en échec et mène à son rem
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
-  // Au montage, l’avancement n’est pas affiché : sans le badge, rien ne signalerait l’échec.
-  assert.equal(await page.getByRole('region', { name: 'Avancement' }).count(), 0);
+  // Au montage aussi, la file de production reste en bas avec la cause : rien n’attend sans être vu.
+  const file = page.getByRole('region', { name: 'Avancement' });
+  await file.getByLabel('À régler', { exact: true }).getByText('Miniature TikTok').waitFor();
+  await file.getByRole('button', { name: 'Replier la file' }).click();
   const badge = page.locator('header').getByRole('button', { name: '1 tâche attend ton intervention · Voir la première', exact: true });
   assert.equal(await badge.innerText(), '1 à régler');
+  // Même repliée, la file se rouvre depuis le bandeau et le focus arrive sur le premier remède.
   await badge.click();
-  await page.locator('#job-mini').waitFor();
-  assert.ok(await page.evaluate(() => !!document.activeElement?.closest('#job-mini')), 'le focus arrive sur la miniature à régler');
+  await page.waitForFunction(() => !!document.activeElement?.closest('[aria-label="À régler"]'));
+  assert.match(await page.evaluate(() => document.activeElement.textContent), /Réessayer|Voir/);
 });
 
 test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement après la migration', async (page) => {
@@ -2038,7 +2041,7 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await resume.click();
   await page.getByRole('button', { name: 'Confirmer l’abandon' }).click();
   await page.waitForFunction(() => document.activeElement?.id === 'action-img:3');
-  await top.getByText('Générer 1 image', { exact: true }).waitFor();
+  await page.getByRole('region', { name: 'Étape en cours' }).getByText('Générer 1 image', { exact: true }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.envois), []);
 });
 

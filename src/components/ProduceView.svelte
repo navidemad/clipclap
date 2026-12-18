@@ -16,8 +16,8 @@ import ImageGallery from './ImageGallery.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
+import FileProduction from './produce/FileProduction.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
-import ProblemList from './produce/ProblemList.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
 import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
@@ -118,11 +118,8 @@ const shots = $derived(
 // Une ligne par cause, partagée avec le badge du bandeau
 const problems = $derived(production.problemes);
 filmTitle(() => ({ title: P?.title ?? '', problem: !!problems.length, running: production.running }));
-export function showProblems() {
-  const first = late ?? problems[0]?.job;
-  if (first && selected !== stage && selected !== output) selected = stage;
-  if (first) show(first);
-}
+let file = $state<FileProduction>();
+export const showProblems = () => file?.ouvrir();
 function show(j: Job) {
   advanced = true;
   if (j.group !== 'scene' && d3) selected = stepOf(j.group === 'char' ? 'Planches' : 'Images');
@@ -143,7 +140,6 @@ function show(j: Job) {
   {#snippet status()}
     <ProduceStatus head={{path:stepPath(selected),title:stepTitles[selected]}} gallery={selected===stepOf('Validation')&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
       {#if !d3}<Raccords scenes={timeline}/>{/if}
-      <ProblemList {problems} late={production.running ? undefined : late} onshow={show} />
     </ProduceStatus>
     {#key P?.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
   {/snippet}
@@ -243,6 +239,7 @@ function show(j: Job) {
       </details>
     {/if}
   {/if}
+  <FileProduction bind:this={file} {rendu} {late} {problems} {onview} onshow={show} />
 {/if}
 
 <TikTokPreview

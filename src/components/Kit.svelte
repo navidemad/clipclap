@@ -341,6 +341,16 @@ let longScene = $state(2);
         }} onstop={() => toast('Exemple de suivi')} />
       </div>
       <div class="grid content-start gap-2">
+        {@render motif('File de production')}
+        <section aria-label="Exemple de file de production" class="grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
+          <div class="flex flex-wrap items-center gap-3">
+            <h3 class="text-sm font-semibold">File de production</h3>
+            <p class="text-sm font-semibold">Production partielle : 1 tâche attend ton intervention, le reste continue.</p>
+            <span class="grow"></span>
+            <Button variant="ghost" size="sm" aria-expanded="true">Replier la file</Button>
+          </div>
+          <Button size="sm" class="justify-self-start">Arrêter après cette tâche</Button>
+        </section>
         {@render motif('Panneau à régler')}
         <Notice tone="warning" title="Vidéo, scène 2 · Résultat en attente">Recherche le résultat sans nouvelle génération.</Notice>
         <Button size="sm" variant="primary">Récupérer la vidéo de la scène 2</Button>

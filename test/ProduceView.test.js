@@ -178,13 +178,16 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
     const top = target.querySelector('[aria-label="Avancement"]');
+    const head = target.querySelector('[aria-label="Étape en cours"]');
     // La région existe avant le message. Une commande de l’encart ne doit pas être annoncée avec lui.
     const notice = target.querySelector('[aria-labelledby="tFiles"] [role=status]');
     expect(notice.textContent.trim()).toBe('');
     await tick();
     expect(notice.textContent).toContain('Copie à terminer');
     expect(notice.querySelector('button')).toBeNull();
-    expect(top.textContent).toContain('Copie à terminer');
+    // Le rappel reste dans l’en-tête d’étape ; la file ne porte que ce qui demande un geste sur une tâche.
+    expect(head.textContent).toContain('Copie à terminer');
+    expect(top.textContent).not.toContain('Copie à terminer');
     expect(target.querySelector('[aria-labelledby="tFiles"]').textContent).toContain('Copie à terminer');
     expect(target.querySelector('[aria-pressed=true][aria-label^="Scène"]').getAttribute('aria-label')).toMatch(/^Scène 2,/);
     expect(target.querySelector('#detail [aria-label^="Ajouter la vidéo"]').textContent).toContain('Ajouter');
@@ -206,8 +209,8 @@ test('le rappel de copie mène au seul endroit où choisir le dossier et enregis
     expect(status.compareDocumentPosition(top.querySelector('button')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const files = target.querySelector('[aria-labelledby="tFiles"]');
     expect([...target.querySelectorAll('[role=status]')].filter((el) => el.textContent.includes('Copie à terminer'))).toHaveLength(1);
-    expect(top.querySelector('a[href="#tFiles"]').textContent).toContain('Voir les fichiers');
-    expect(top.textContent).not.toContain('Choisir un dossier');
+    expect(head.querySelector('a[href="#tFiles"]').textContent).toContain('Voir les fichiers');
+    expect(head.textContent).not.toContain('Choisir un dossier');
     const choose = vi.spyOn(production, 'chooseOutDir').mockResolvedValue();
     production.ready['scene:1'] = true;
     await tick();
@@ -296,7 +299,7 @@ test('le titre de la première section dit si un geste est attendu, s’il faut 
   const title = async (problems) => {
     const target = document.createElement('div');
     const app = mount(ProduceStatus, { target, props: { head, d1: false, d3: false, problems, reviewed: [], children } });
-    const text = target.querySelector('[aria-label="Avancement"] h2').textContent;
+    const text = target.querySelector('[aria-label="Étape en cours"] h2').textContent;
     await unmount(app);
     return text;
   };
@@ -330,23 +333,26 @@ test('réparer la scène 9 ne lance pas les douze images et la miniature du lot'
     retry.click();
     expect(one).toHaveBeenCalledExactlyOnceWith('img:9');
     expect(batch).not.toHaveBeenCalled();
-    const group = top.querySelector('#nextStep');
+    // Le remède vit dans la file, la suite du lot dans l’en-tête d’étape : deux gestes distincts.
+    const head = target.querySelector('[aria-label="Étape en cours"]');
+    expect(top.querySelector('#nextStep')).toBeNull();
+    const group = head.querySelector('#nextStep');
     expect(group.textContent).toContain('Générer 12 images et la miniature');
-    expect(top.querySelector('#stepRetry').textContent).toContain('13 générations sur ChatGPT');
+    expect(head.querySelector('#stepRetry').textContent).toContain('13 générations sur ChatGPT');
     group.click();
     expect(batch).not.toHaveBeenCalled();
-    const dialog = top.querySelector('dialog[open]');
+    const dialog = head.querySelector('dialog[open]');
     expect(dialog.textContent).toContain('13 générations sur ChatGPT');
     dialog.querySelector('button').click();
     expect(batch).not.toHaveBeenCalled();
     group.click();
-    top.querySelector('dialog[open]').querySelectorAll('button')[2].click();
+    head.querySelector('dialog[open]').querySelectorAll('button')[2].click();
     expect(batch).toHaveBeenCalledExactlyOnceWith(2);
     expect(one).toHaveBeenCalledOnce();
     production.ready = { ...production.ready, mini: true, 'scene:2': true };
     await tick();
     expect(group.textContent.trim()).toBe('Générer 11 images');
-    expect(top.querySelector('#stepRetry').textContent).toContain('11 générations sur ChatGPT');
+    expect(head.querySelector('#stepRetry').textContent).toContain('11 générations sur ChatGPT');
   } finally {
     await unmount(app);
     vi.restoreAllMocks();

@@ -1,8 +1,6 @@
 <script lang="ts">
 import { essais } from '@/lib/essais';
 import { type Job, production } from '@/lib/production.svelte';
-import { stateWord } from '@/lib/states';
-import MediaProgress from '../MediaProgress.svelte';
 import Button from '../ui/Button.svelte';
 import Essai from './Essai.svelte';
 import ProductionCounts from './ProductionCounts.svelte';
@@ -22,7 +20,6 @@ let {
   onselect: (n: number) => void;
   counts: boolean;
 } = $props();
-const active = $derived(Object.values(production.progress));
 const tests = $derived(proposer && production.pkg && !production.running ? essais(production.pkg.scenes, production.ready) : []);
 </script>
   {#if tests.length}
@@ -58,16 +55,3 @@ const tests = $derived(proposer && production.pkg && !production.running ? essai
   {/if}
 
   {#if counts}<ProductionCounts />{/if}
-  {#each active as live (live.id)}
-    <MediaProgress {live} start={production.lot && production.lot.ids.length>1 ? production.lot.since : undefined}/>
-  {/each}
-  {#if production.lot && production.lot.ids.length}
-    {@const ids=production.lot.ids}
-    <div class="flex flex-wrap gap-2 text-xs text-fg-muted">
-      <strong aria-live="polite">{ids.length===1?"Une seule tâche · ":""}Fichiers reçus · {ids.filter(id=>production.ready[production.jobs.find(j=>j.id===id)?.out??'']).length}/{ids.length}</strong>
-      {#each ids as id,i (id)}
-        {@const j=production.jobs.find(j=>j.id===id)}
-        {#if j}<span>{j.label} · {active.some(l=>l.id===id)?stateWord('run'):production.ready[j.out]?'Reçu':production.st(j).st==='err'?stateWord('err'):'À venir · '+(i+1)+' sur '+ids.length}</span>{/if}
-      {/each}
-    </div>
-  {/if}
