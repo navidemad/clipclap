@@ -29,7 +29,7 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 | --- | --- |
 | macOS ou Windows ne reconnaît pas le Studio | Ouvre le [guide d’installation](https://navidemad.github.io/clipclap/#installation) et déplie l’aide sous les étapes de ton système. |
 | macOS signale une app endommagée ou malveillante | Ne l’ouvre pas. Consulte [l’aide Apple](https://support.apple.com/fr-fr/102445). |
-| Une notification demande de glisser l’app dans Applications | L’app tourne depuis l’image disque ou un dossier temporaire. Glisse-la dans **Applications** et ouvre-la depuis là. |
+| **Réglages → Version** indique une mise à jour en attente | Le Studio se range seul dans **Applications** à l’ouverture. S’il n’y arrive pas, glisse-le dans **Applications** et ouvre-le depuis là. |
 | « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
 | Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/ClipClap/journal.log` (Mac) ou `%LOCALAPPDATA%\ClipClap\journal.log` (Windows). |
 

@@ -30,7 +30,7 @@ import { dossierLancement } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
 import { type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
-import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac } from './installer.ts';
+import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac, rangerDansApplications } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
 import { Atelier } from './moteur/atelier.ts';
@@ -434,6 +434,7 @@ function suivreMisesAJour(donnees: string) {
 
 void app.whenReady().then(() => {
   if (!premiere) return;
+  if (rangerDansApplications(app, process.platform, mode !== undefined, (m, e) => log.warn(m, e))) return;
   const racine = racineContenu();
   if (!existsSync(join(racine, 'studio.html'))) {
     log.error(`Contenu introuvable : ${racine}`);

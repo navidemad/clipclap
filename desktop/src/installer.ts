@@ -83,3 +83,24 @@ export function echangerMac(nouvelle: string, bundle: string, pid: number, relan
 export function installerWindows(installateur: string, relancer: boolean) {
   spawn(installateur, ['--updated', '/S', ...(relancer ? ['--force-run'] : [])], { detached: true, stdio: 'ignore' }).unref();
 }
+
+/**
+ * Hors du dossier Applications (image disque, Téléchargements), macOS lance une copie en lecture seule que la mise
+ * à jour ne pourrait pas remplacer. L'app s'y range d'elle-même et se relance : rien à glisser à la main.
+ * Une app du même nom déjà présente part à la corbeille. Rend vrai si l'app va se relancer depuis Applications.
+ * Jamais pendant un essai : il remplacerait l'app installée de la machine.
+ */
+export function rangerDansApplications(
+  app: { isPackaged: boolean; isInApplicationsFolder(): boolean; moveToApplicationsFolder(): boolean },
+  plateforme: string,
+  essai: boolean,
+  journal: (message: string, e?: unknown) => void,
+) {
+  if (plateforme !== 'darwin' || !app.isPackaged || essai || app.isInApplicationsFolder()) return false;
+  try {
+    return app.moveToApplicationsFolder();
+  } catch (e) {
+    journal('Rangement dans Applications impossible', e);
+    return false;
+  }
+}
