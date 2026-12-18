@@ -1,20 +1,38 @@
-export const stages = ['Source', 'Personnages', 'Adaptation', 'Scénario', 'Planches', 'Images', 'Vidéos', 'Montage', 'Export'] as const;
+export const stages = [
+  'Source',
+  'Personnages',
+  'Adaptation',
+  'Scénario',
+  'Planches',
+  'Images',
+  'Miniature',
+  'Vidéos',
+  'Montage',
+  'Export',
+] as const;
 
 /** Les cinq étapes du film. Les anciennes étapes (`stages`) en deviennent les onglets : elles gardent leur écran. */
 export const etapes = [
   { name: 'Source', from: 0, to: 0 },
   { name: 'Histoire', from: 1, to: 3 },
-  { name: 'Visuels', from: 4, to: 5 },
-  { name: 'Animation', from: 6, to: 6 },
-  { name: 'Montage', from: 7, to: 8 },
+  { name: 'Visuels', from: 4, to: 6 },
+  { name: 'Animation', from: 7, to: 7 },
+  { name: 'Montage', from: 8, to: 9 },
 ] as const;
 
 export const etapeOf = (step: number) => etapes.findIndex((e) => step <= e.to);
 
-/** Onglet ouvert par un clic sur une étape : son dernier onglet atteint, là où le travail s’est arrêté. */
+/** Onglet ouvert par un clic sur une étape : son dernier onglet atteint, là où le travail s’est arrêté.
+ * La miniature n’est jamais le travail en cours : Visuels rouvre les images. */
 export function ongletOf(etape: number, reached: number) {
   const { from, to } = etapes[etape];
-  return Math.max(from, Math.min(reached, to));
+  const i = Math.max(from, Math.min(reached, to));
+  return stages[i] === 'Miniature' ? i - 1 : i;
+}
+
+/** Un onglet s’ouvre une fois atteint. La miniature se règle dès que les visuels commencent, avant ses images. */
+export function ongletOuvert(i: number, reached: number) {
+  return i <= reached || (stages[i] === 'Miniature' && reached >= etapes[etapeOf(i)].from);
 }
 
 /** Compteur d’une étape : la somme de ses onglets (Visuels = planches et images). */
@@ -77,6 +95,7 @@ export const stepTitles = [
   'Écriture du scénario',
   'Génère les planches',
   'Génère les images de départ',
+  'Règle la miniature',
   'Génère les vidéos',
   'Règle le montage',
   'Exporte le film',

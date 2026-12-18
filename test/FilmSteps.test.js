@@ -2,11 +2,23 @@ import { mount, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import FilmSteps from '../src/components/FilmSteps.svelte';
 import Onglets from '../src/components/Onglets.svelte';
-import { createHead, etapeCounts, etapeOf, etapes, productionStage, stages, stepCounts, stepOf, stepPath } from '../src/lib/filmSteps';
+import {
+  createHead,
+  etapeCounts,
+  etapeOf,
+  etapes,
+  ongletOf,
+  ongletOuvert,
+  productionStage,
+  stages,
+  stepCounts,
+  stepOf,
+  stepPath,
+} from '../src/lib/filmSteps';
 
 // Cinq étapes dans le bandeau : seules les étapes terminées permettent d’y revenir, et le clic ouvre
 // leur dernier onglet. Une étape à venir cliquable ouvrirait un écran sans rien à y faire.
-test.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('à l’onglet %i, seules les étapes terminées permettent de revenir en arrière', async (current) => {
+test.each(stages.map((_, i) => i))('à l’onglet %i, seules les étapes terminées permettent de revenir en arrière', async (current) => {
   const target = document.createElement('div');
   const onreview = vi.fn();
   const component = mount(FilmSteps, { target, props: { current, onreview } });
@@ -20,7 +32,7 @@ test.each([0, 1, 2, 3, 4, 5, 6, 7, 8])('à l’onglet %i, seules les étapes ter
       if (e < now) {
         expect(step.querySelector('svg')).toBeTruthy();
         step.querySelector('button').click();
-        expect(onreview).toHaveBeenLastCalledWith(etapes[e].to);
+        expect(onreview).toHaveBeenLastCalledWith(ongletOf(e, current));
       } else {
         expect(step.querySelector('button, a, svg')).toBeNull();
       }
@@ -78,7 +90,7 @@ test('les cinq étapes couvrent tous les onglets, dans l’ordre, sans trou', ()
 
 // Le compteur d’une étape dit où en est sa production sans l’ouvrir : Visuels additionne planches et images.
 test('le compteur d’une étape additionne ses onglets et ignore ceux sans fichier', () => {
-  expect(etapeCounts({ 4: '2/2', 5: '1/3', 6: '0/3' })).toEqual({ 2: '3/5', 3: '0/3' });
+  expect(etapeCounts({ 4: '2/2', 5: '1/3', 7: '0/3' })).toEqual({ 2: '3/5', 3: '0/3' });
   expect(etapeCounts({ 5: '1/3' })).toEqual({ 2: '1/3' });
 });
 
@@ -101,7 +113,30 @@ test('les images prêtes mais non validées gardent le film à l’étape Images
   expect(productionStage(false, true, true, false)).toBe(stepOf('Images'));
   expect(productionStage(false, true, false, false)).toBe(stepOf('Images'));
   expect(productionStage(false, true, true, true)).toBe(stepOf('Vidéos'));
-  expect(stepOf('Vidéos')).toBe(stepOf('Images') + 1);
+  expect(etapeOf(stepOf('Vidéos'))).toBe(etapeOf(stepOf('Images')) + 1);
+});
+
+// La miniature se règle à tout moment des visuels, mais n’est jamais le travail en cours : revenir sur
+// Visuels rouvre les images, et l’onglet Miniature ne passe pas pour fini tant qu’on n’y est pas allé.
+test('l’onglet Miniature s’ouvre dès les planches sans devenir l’onglet de reprise', async () => {
+  const miniature = stepOf('Miniature');
+  expect(etapeOf(miniature)).toBe(etapeOf(stepOf('Images')));
+  expect(ongletOuvert(miniature, stepOf('Planches'))).toBe(true);
+  expect(ongletOuvert(miniature, stepOf('Scénario'))).toBe(false);
+  expect(ongletOuvert(stepOf('Images'), stepOf('Planches'))).toBe(false);
+  expect(ongletOf(etapeOf(miniature), stepOf('Montage'))).toBe(stepOf('Images'));
+  const target = document.createElement('div');
+  const onreview = vi.fn();
+  const component = mount(Onglets, { target, props: { current: stepOf('Planches'), onreview } });
+  try {
+    const [, images, mini] = target.querySelectorAll('nav > *');
+    expect(images.tagName).toBe('SPAN');
+    mini.click();
+    expect(onreview).toHaveBeenLastCalledWith(miniature);
+    expect(mini.querySelector('svg')).toBeNull();
+  } finally {
+    await unmount(component);
+  }
 });
 
 // L’en-tête d’étape est la première chose lue en ouvrant un brouillon. Une consigne qui ne suit pas

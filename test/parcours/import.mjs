@@ -736,10 +736,6 @@ test('à 1180 px les actions restent dans leur carte et le menu de scène reste 
   const menu = await page.locator('#detail [role=menu]:visible').boundingBox();
   assert.ok(menu.x + menu.width <= page.viewportSize().width, 'le menu ne doit pas obliger à faire défiler la page de côté');
   await page.keyboard.press('Escape');
-  const mini = page.locator('#job-mini');
-  const edge = await mini.boundingBox();
-  const more = await mini.locator('[aria-haspopup=menu]').boundingBox();
-  assert.ok(more.x + more.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
   const strip = page.getByRole('group', { name: 'Frise du film' });
   const first = strip.getByRole('button').first();
   await first.focus();
@@ -755,6 +751,11 @@ test('à 1180 px les actions restent dans leur carte et le menu de scène reste 
       .evaluate((el) => el === document.activeElement),
   );
   assert.ok(await strip.evaluate((el) => el.scrollWidth <= el.clientWidth), 'les trois scènes tiennent côte à côte');
+  await ouvrirMiniature(page);
+  const mini = page.locator('#job-mini');
+  const edge = await mini.boundingBox();
+  const more = await mini.locator('[aria-haspopup=menu]').boundingBox();
+  assert.ok(more.x + more.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
 });
 
 test('au clavier la source explique le bouton inactif et le film importé reprend le focus', async (page) => {
@@ -824,7 +825,8 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   }
   await page.locator('#nextStep').click();
   assert.match(await onglets.locator('[aria-current=step]').innerText(), /Export/);
-  assert.doesNotMatch(await page.locator('#job-mini').innerText(), /Prochaine image/);
+  // La miniature se règle dans Visuels : l’export ne garde pas une carte qui renvoie ailleurs.
+  assert.equal(await page.locator('#job-mini').count(), 0);
   await onglets.getByRole('button', { name: /Montage/ }).click();
   const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos à vérifier', exact: true });
   await verify.waitFor();
@@ -873,6 +875,12 @@ test('ouvrir le dépannage depuis le bas du film ramène aux premières consigne
   assert.equal(await page.evaluate(() => window.scrollY), 0);
 });
 
+// La miniature se règle dans son onglet de Visuels, ouvert dès les planches.
+async function ouvrirMiniature(page) {
+  await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByRole('button', { name: 'Miniature', exact: true }).click();
+  await page.locator('#job-mini').waitFor();
+}
+
 async function seedImages(page) {
   await page.evaluate(async () => {
     const [id] = await window.studio.projets.cles('pkgs');
@@ -908,6 +916,10 @@ test('au montage, la file et le bandeau signalent une miniature en échec et mè
   await badge.click();
   await page.waitForFunction(() => !!document.activeElement?.closest('[aria-label="À régler"]'));
   assert.match(await page.evaluate(() => document.activeElement.textContent), /Réessayer|Voir/);
+  // Même au montage, « Voir » mène à l’onglet Miniature : la seule place où la régler.
+  await file.getByRole('button', { name: 'Voir · Miniature TikTok' }).click();
+  await page.locator('#job-mini').waitFor();
+  assert.match(await page.getByRole('navigation', { name: 'Onglets : Visuels' }).locator('[aria-current=step]').innerText(), /Miniature/);
 });
 
 test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement après la migration', async (page) => {
@@ -1525,6 +1537,7 @@ test('avant toute génération, le storyboard suit les scènes et le titre provi
 test('régler la miniature sans générer conserve le moment et les planches en rouvrant le film', async (page) => {
   await importFilm(page, await readFile('test/fixtures/miniature.md', 'utf8'));
   const settings = page.getByRole('button', { name: 'Régler la miniature' });
+  await ouvrirMiniature(page);
   await settings.click();
   const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
   const badge = dialog.getByLabel('Partie', { exact: true });
@@ -1542,7 +1555,7 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   await page.reload();
   await ouvrirProjets(page);
   await page.locator('[data-project]').filter({ hasText: 'La clé oubliée' }).first().click();
-  await page.getByRole('button', { name: 'Voir tout le film' }).click();
+  await ouvrirMiniature(page);
   await settings.click();
   assert.equal(await badge.inputValue(), '');
   assert.equal(await dialog.getByLabel('Titre sur l’image').inputValue(), 'Qui a la clé ?');
@@ -1572,6 +1585,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
       reply({ done: true });
     };
   });
+  await ouvrirMiniature(page);
   const image = page.locator('#job-mini button img');
   for (const [title, part] of [
     ['La clé dorée', ''],
@@ -2221,7 +2235,7 @@ test('une série reprend son style après redémarrage et exporte deux parties s
 test('une image de scène donne un épisode complet sans remplacer la miniature du film', async (page, downloads) => {
   await importFilm(page, film);
   await seedImages(page);
-  await page.getByRole('group', { name: 'Affichage des images' }).getByRole('button', { name: 'Par scène' }).click();
+  await ouvrirMiniature(page);
   const mini = page.locator('#job-mini button img');
   const before = await mini.evaluate((img) => img.src);
   await page.getByText('Régler la miniature', { exact: true }).click();

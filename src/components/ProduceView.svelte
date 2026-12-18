@@ -19,6 +19,7 @@ import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
+import OngletMiniature from './produce/OngletMiniature.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
 import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
@@ -127,7 +128,7 @@ let file = $state<FileProduction>();
 export const showProblems = () => file?.ouvrir();
 function show(j: Job) {
   advanced = true;
-  if (j.group !== 'scene' && d3) selected = stepOf(j.group === 'char' ? 'Planches' : 'Images');
+  if (j.group !== 'scene' && (d3 || j.group === 'mini')) selected = stepOf(j.group === 'char' ? 'Planches' : 'Miniature');
   if (j.group === 'char') sheetsOpen = true;
   if (j.group === 'scene' && j.n) requestedScene = sel = j.n;
   requestAnimationFrame(() => {
@@ -170,14 +171,13 @@ function show(j: Job) {
       <Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Retour aux vidéos'}</Button></div>{/if}
     <VueImages bind:galerie attente={approval}/>
     <ImageGallery {onview}/>
+  {:else if selected === stepOf('Miniature')}
+    <OngletMiniature {chars} {mini} late={!!late} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
   {:else if selected < stage && selected < stepOf('Vidéos')}
     {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
     <SheetList chars={selected===stepOf('Planches') ? chars : J.filter(j=>j.kind==='image' && j.group==='scene')} images={selected!==stepOf('Planches')} reuse={false} late={!!late} {onview}/>
-    {#if selected!==stepOf('Planches')}
-      <Deliverables filmReady={!!rendu?.film} {chars} {mini} late={!!late} {outLabel} {onview} />
-    {:else if !chars.length}
-      <p>Ce film réutilise des références sans planche à créer.</p>
-    {/if}
+    {#if selected!==stepOf('Planches')}<Deliverables filmReady={!!rendu?.film} {outLabel} />
+    {:else if !chars.length}<p>Ce film réutilise des références sans planche à créer.</p>{/if}
     <div><Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Reprendre la production'}</Button></div>
   {:else if inMontage()}
     <MontageView onexport={()=>goToStep(output)} {finish} {shots} bind:selected={sel} onpreview={()=>tiktok=true} {onview}/>
@@ -188,7 +188,7 @@ function show(j: Job) {
         {@render status()}
         <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button>{#if rendu?.etape}<span class="ml-2 text-sm text-fg-muted">Le rendu continuera en arrière-plan.</span>{/if}</div>
       </section>
-      <Deliverables filmReady={!!rendu?.film} {chars} {mini} late={!!late} {outLabel} {onview} montage />
+      <Deliverables filmReady={!!rendu?.film} {outLabel} montage />
     </div>
   {:else}
     {@const sideBySide = d1 && !late && !problems.length && !absent.length}
@@ -231,7 +231,7 @@ function show(j: Job) {
         {/if}
 
       {#if !editing}{@render finish()}{/if}
-      {#if !editing || production.state.copyMissing}<Deliverables filmReady={!!rendu?.film} {chars} {mini} late={!!late} {outLabel} {onview} />{/if}
+      {#if !editing || production.state.copyMissing}<Deliverables filmReady={!!rendu?.film} {outLabel} />{/if}
     </div>
     {#if d1 && chars.length && !editing}
       <details bind:open={sheetsOpen}>
@@ -245,7 +245,7 @@ function show(j: Job) {
 
 <TikTokPreview
   bind:open={tiktok}
-  onthumbnail={() => {if (d3) selected = stepOf('Images')}}
+  onthumbnail={() => (selected = stepOf('Miniature'))}
   onscene={(n) => {
     sel = n;
     requestAnimationFrame(() => {

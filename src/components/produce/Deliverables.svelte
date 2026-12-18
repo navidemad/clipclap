@@ -1,63 +1,16 @@
 <script lang="ts">
 import { backupLabel, downloadMediaLabel } from '@/lib/delivery';
-import { type Job, production } from '@/lib/production.svelte';
-import { badgeText } from '@/lib/thumbnail';
-import JobActions from '../JobActions.svelte';
-import Thumb from '../Thumb.svelte';
-import ThumbnailEditor from '../ThumbnailEditor.svelte';
+import { production } from '@/lib/production.svelte';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import ProductionCounts from './ProductionCounts.svelte';
 
-// Sous le film : la miniature TikTok et les fichiers à garder.
-let {
-  filmReady,
-  chars,
-  montage = false,
-  mini,
-  late,
-  outLabel,
-  onview,
-}: {
-  montage?: boolean;
-  filmReady: boolean;
-  chars: Job[];
-  mini?: Job;
-  late: boolean;
-  outLabel: string;
-  onview: (src: string, video: boolean) => void;
-} = $props();
+// Sous le film : les fichiers à garder. La miniature a son onglet dans Visuels (`OngletMiniature`).
+let { filmReady, montage = false, outLabel }: { montage?: boolean; filmReady: boolean; outLabel: string } = $props();
 const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out]));
 </script>
 
-<aside class="{montage?'':'col-start-1'} grid grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] items-start gap-3 [overflow-wrap:anywhere]" aria-label="Fichiers et miniature">
-  {#if production.thumbnail}
-    <section id="job-mini" aria-labelledby="tMini" class="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-3">
-      {#if mini && (!montage || production.ready.mini)}<Thumb job={mini} {onview} />{/if}
-      <div class="grid min-w-0 gap-2 {mini ? '' : 'col-span-2'}">
-        <h2 id="tMini" class="text-lg font-semibold">Miniature TikTok</h2>
-        {#if mini?.thumbnail}
-          <p class="text-sm text-fg-muted">{production.ready.mini?'Réglages de la prochaine prise':'Prochaine image'} · {mini.thumbnail.title}{badgeText(mini.thumbnail) ? ` · ${badgeText(mini.thumbnail)}` : ''}</p>
-        {/if}
-        {#if mini?.refs.length}<p class="text-xs text-fg-muted">Avec {mini.refs.map(production.refLabel).join(', ')}</p>{/if}
-        {#if montage}
-          <p class="text-sm text-fg-muted">Pour modifier la miniature, reviens à l’étape 6 · Images.</p>
-        {:else}
-        <div class="flex flex-wrap items-center gap-2">
-        {#key production.pkg?.id}
-          <ThumbnailEditor initial={production.thumbnail} sheets={chars} onsave={value=>production.setThumbnail(value)}
-            scenes={production.jobs.filter(j=>j.group==='scene' && j.kind==='image' && production.ready[j.out]).map(j=>({key:production.full(j.out),label:j.label}))}
-            missing={!mini} ready={production.ready.mini}
-            reason={production.running ? 'Attends la fin de la production.' : mini && production.awaitingResult(mini) ? 'Récupère d’abord la miniature.' : undefined} />
-        {/key}
-        {#if mini}
-          <JobActions awaitingResult={late} job={mini} />
-        {/if}
-        </div>
-        {/if}
-      </div>
-    </section>
-  {/if}
+<aside class="{montage?'':'col-start-1'} grid grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] items-start gap-3 [overflow-wrap:anywhere]" aria-label="Fichiers du film">
   <section aria-labelledby="tFiles" class="grid min-w-0 gap-2 rounded-card border border-border-subtle bg-card p-3">
     <h2 id="tFiles" tabindex="-1" class="text-lg font-semibold">Fichiers du film</h2>
     <dl class="grid grid-cols-2 gap-x-6 gap-y-2 rounded-control bg-input p-3 text-xs text-fg-muted">
