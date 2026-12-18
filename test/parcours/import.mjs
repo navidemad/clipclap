@@ -1017,6 +1017,10 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
   await page.getByText('Voir les prises (2)').waitFor();
   await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
+  // Le réglage s’ouvre sur place, dans la colonne de l’inspecteur : la frise reste visible, aucune fenêtre ne la couvre.
+  const mixage = page.getByRole('region', { name: 'Musique et sous-titres' });
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  assert.ok(await page.getByRole('group', { name: 'Frise du film' }).isVisible());
   // Le choix TikTok persiste sans ajouter de piste au MP4.
   const ouvrirSons = page.getByRole('button', { name: 'Explorer les musiques TikTok' });
   await ouvrirSons.click();
@@ -1029,8 +1033,11 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await ouvrirSons.click();
   await sons.getByLabel('Filtrer les musiques').selectOption({ label: 'Favoris' });
   await sons.getByText('Retirer', { exact: true }).waitFor();
-  await sons.getByText('Fermer').click();
-  await page.locator('dialog[open]').getByLabel('Couleur').selectOption({ label: 'Jaune' });
+  // Échap ferme la bibliothèque de musiques, pas le réglage en cours autour d’elle.
+  await page.keyboard.press('Escape');
+  await sons.waitFor({ state: 'hidden' });
+  assert.ok(await mixage.isVisible());
+  await mixage.getByLabel('Couleur').selectOption({ label: 'Jaune' });
   await page.getByText('Enregistrer les réglages').click();
   await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
   await page.getByText('Sauvegarder le projet (.studio)', { exact: true }).click();
@@ -2525,7 +2532,7 @@ test('la piste composée reste lisible après enregistrement et annuler conserve
   await importFilm(page, await readFile('test/fixtures/realisation.md', 'utf8'));
   const ouvrir = page.getByRole('button', { name: 'Musique et sous-titres' });
   await ouvrir.click();
-  const editeur = page.getByRole('dialog', { name: 'Musique et sous-titres' });
+  const editeur = page.getByRole('region', { name: 'Musique et sous-titres' });
   await editeur.getByText('Composer une musique pour le film').click();
   await editeur.getByLabel('Moment fort').selectOption('3');
   await editeur.getByRole('button', { name: /Composer la piste/ }).click();
@@ -2535,6 +2542,7 @@ test('la piste composée reste lisible après enregistrement et annuler conserve
   await ouvrir.click();
   await editeur.getByText('Retirer la musique').click();
   await editeur.getByText('Annuler').click();
+  assert.ok(await ouvrir.evaluate((el) => el === document.activeElement), 'Annuler rend le focus au bouton');
   await ouvrir.click();
   await editeur.getByText('Suspense - scène 3.wav').waitFor();
   await editeur.locator('audio').evaluate(async (a) => {

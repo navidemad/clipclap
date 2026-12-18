@@ -1,16 +1,19 @@
 <script lang="ts">
+import { onMount, tick } from 'svelte';
 import { checkTrack, defaultMix, fontChoices, type Mix, marginVChoices, outlineChoices } from '@/lib/mix';
 import { subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import DirectionMusicale from './DirectionMusicale.svelte';
 import MusicLibrary from './MusicLibrary.svelte';
 import PhonePreview from './PhonePreview.svelte';
-import { dialogActions, fieldInline, hint } from './ui';
+import { card, fieldInline, hint } from './ui';
 import Button from './ui/Button.svelte';
-import Dialog from './ui/Dialog.svelte';
 import FileButton from './ui/FileButton.svelte';
 
-let { demo = false }: { demo?: boolean } = $props();
+// Musique et sous-titres du film, sans dialogue (DESIGN.md, « Musique et sous-titres ») : dans Produire, le panneau
+// prend la colonne de l’inspecteur (`inspecteur`) ; au Montage, la colonne du milieu. Le film reste visible.
+let { demo = false, inspecteur = false, onclose = () => {} }: { demo?: boolean; inspecteur?: boolean; onclose?: () => void } = $props();
+let panel = $state<HTMLElement>();
 const cues = $derived(subtitleCues(production.timeline));
 let example = $state(-1);
 const line = $derived.by(() => {
@@ -19,7 +22,6 @@ const line = $derived.by(() => {
   return { subtitle: 'Exemple de sous-titres', image: production.urls['scene:1'] };
 });
 
-let dialog = $state<HTMLDialogElement>();
 let draft = $state<Mix>({ ...defaultMix });
 let busy = $state(false);
 let track = $state<Blob>();
@@ -36,11 +38,16 @@ $effect(() => {
 $effect(() => {
   if (player) player.volume = draft.volume / 100;
 });
-async function open() {
-  example = -1;
+// Fermer rend le focus au bouton d’ouverture, qui réapparaît à la place du panneau.
+async function fermer() {
+  if (busy) return;
+  onclose();
+  await tick();
+  document.getElementById('ouvrirMixage')?.focus();
+}
+onMount(async () => {
+  if (!demo) panel?.querySelector<HTMLElement>('h3')?.focus();
   draft = { ...production.mix };
-  error = '';
-  dialog?.showModal();
   if (draft.music) {
     busy = true;
     try {
@@ -51,7 +58,7 @@ async function open() {
       busy = false;
     }
   }
-}
+});
 async function choose(file?: File) {
   if (!file) return;
   busy = true;
@@ -69,21 +76,23 @@ async function save() {
   if (busy) return;
   busy = true;
   try {
-    if (demo || (await production.setMix(draft, track))) dialog?.close();
-    else error = 'Réglages non enregistrés. Vérifie la musique et l’espace disponible.';
+    if (!demo && !(await production.setMix(draft, track))) error = 'Réglages non enregistrés. Vérifie la musique et l’espace disponible.';
   } finally {
     busy = false;
   }
+  if (!error && !demo) await fermer();
 }
 </script>
-<Button size="sm" aria-haspopup="dialog" disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={open}>Musique et sous-titres</Button>
-<Dialog heading="Musique et sous-titres" locked={wait} width="wide" bind:element={dialog} aria-label="Musique et sous-titres"
-  onclose={()=>{track=undefined;preview=''}} oncancel={e=>{if(busy)e.preventDefault()}}>
-  <form class="grid grid-cols-[auto_1fr] items-center gap-6" onsubmit={e=>{e.preventDefault();save()}}>
-    <PhonePreview width={250} mix={draft} subtitle={line.subtitle}>
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions (Échap annule, sauf dans la bibliothèque de musiques) -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier dans l’inspecteur) -->
+<section bind:this={panel} aria-label="Musique et sous-titres" tabindex="0" class="grid gap-3 {inspecteur ? `${card} sticky top-[calc(var(--bandeau,0px)+1rem)] col-start-2 row-span-4 row-start-1 max-h-[calc(100dvh-var(--bandeau,0px)-2rem)] overflow-y-auto` : ''}"
+  onkeydown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('dialog')) { e.preventDefault(); fermer(); } }}>
+  <h3 id="mixTitle" tabindex="-1" class="text-lg font-semibold">Musique et sous-titres</h3>
+  <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
+    <div class="justify-self-center"><PhonePreview width={200} mix={draft} subtitle={line.subtitle}>
       {#if line.image}<img src={line.image} alt="Décor de la scène"/>
       {:else}<div class="size-full bg-linear-to-b from-link to-sunk"></div>{/if}
-    </PhonePreview>
+    </PhonePreview></div>
     <div class="grid min-w-0 gap-4 text-sm">
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
         <legend class="mb-1 font-semibold">Musique TikTok · recommandé</legend>
@@ -124,10 +133,10 @@ async function save() {
         <option value={-1}>Réplique la plus longue</option>{#each cues as cue,i (i)}<option value={i}>Scène {cue.scene+1} · {cue.text.slice(0,55)}</option>{/each}</select></label>{/if}
       <p class={hint}>Le nombre de lignes dépend aussi de la largeur des mots. Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>
       {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
-      <div class={dialogActions}>
-        <Button disabled={busy} title={wait} onclick={()=>dialog?.close()}>Annuler</Button>
-        <Button type="submit" variant="primary" disabled={busy} title={wait}>{busy?'Patiente…':'Enregistrer les réglages'}</Button>
+      <div class="flex flex-wrap items-center gap-2">
+        <Button disabled={busy} title={wait} onclick={fermer}>Annuler</Button>
+        <Button type="submit" variant="primary" class="ml-auto" disabled={busy} title={wait}>{busy?'Patiente…':'Enregistrer les réglages'}</Button>
       </div>
     </div>
   </form>
-</Dialog>
+</section>

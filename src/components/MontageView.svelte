@@ -5,6 +5,7 @@ import { production } from '@/lib/production.svelte';
 import FilmPlayer from './FilmPlayer.svelte';
 import FilmStrip from './FilmStrip.svelte';
 import FilmSummary from './FilmSummary.svelte';
+import MixButton from './MixButton.svelte';
 import MixEditor from './MixEditor.svelte';
 import SubtitleEditor from './SubtitleEditor.svelte';
 import { sectionHead } from './ui';
@@ -27,6 +28,7 @@ let {
 } = $props();
 const scene = $derived(production.timeline.find((s) => s.n === selected));
 const clip = $derived(production.urls['video:' + selected]);
+let mixage = $state(false);
 </script>
 
 <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">
@@ -34,6 +36,8 @@ const clip = $derived(production.urls['video:' + selected]);
     <section class="sticky top-[calc(var(--bandeau,0px)+1rem)]" aria-label="Lecture du montage">
       <FilmPlayer inline bind:selected />
     </section>
+    <!-- Le réglage du son et du texte prend toute la colonne : le lecteur et la frise restent à côté. -->
+    {#if mixage}<MixEditor onclose={() => (mixage = false)} />{:else}
     <div class="grid min-w-0 gap-3">
       <FilmSummary/>
       <div class="flex items-center justify-between gap-2">
@@ -43,7 +47,7 @@ const clip = $derived(production.urls['video:' + selected]);
       <div id="detail" tabindex="-1" class="grid gap-3">
         <h2 id="tFilm" class="{sectionHead} text-lg font-semibold">Sous-titres et musique</h2>
         <div class="flex flex-wrap gap-2">
-          <MixEditor/>
+          <MixButton bind:open={mixage} />
         </div>
         {#if scene}
           <div class="flex flex-wrap items-center gap-2">
@@ -57,6 +61,7 @@ const clip = $derived(production.urls['video:' + selected]);
         {@render finish()}
       </div>
     </div>
+    {/if}
     <section class="grid min-w-0 grid-cols-1 gap-2" aria-label="Séquence du film">
       <h2 class="{sectionHead} text-lg font-semibold">Scènes du film</h2>
       <FilmStrip {shots} montage bind:selected />

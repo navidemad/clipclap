@@ -13,6 +13,7 @@ import DialogueCheck from './DialogueCheck.svelte';
 import FilmStrip from './FilmStrip.svelte';
 import FilmSummary from './FilmSummary.svelte';
 import ImageGallery from './ImageGallery.svelte';
+import MixButton from './MixButton.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
@@ -60,6 +61,7 @@ const late = $derived(J.find((j) => production.awaitingResult(j)));
 let requestedScene = $state<number>();
 let sel = $derived(requestedScene ?? late?.n ?? P?.scenes[0]?.n ?? 1);
 let tiktok = $state(false);
+let mixage = $state(false);
 $effect(() => {
   if (P && !P.scenes.some((s) => s.n === sel)) sel = P.scenes[0]?.n ?? 1;
 });
@@ -216,12 +218,13 @@ function show(j: Job) {
           </div>
           <FilmStrip {shots} montage={false} bind:selected={sel} />
           <div class="flex flex-wrap items-center gap-3">
-            {#key P?.id}<MixEditor/>{/key}
+            <MixButton bind:open={mixage} />
             <span class="text-xs text-fg-muted">{production.mix.music && production.mix.volume ? 'Musique à '+production.mix.volume+' %' : 'Sans musique ajoutée'} · {production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
           </div>
         </section>
 
-        {#if scene}
+        {#if mixage}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
+        {:else if scene}
           {#key scene.n}
             <SceneInspector {scene} {alerts} late={!!late} {onview} />
           {/key}
