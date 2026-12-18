@@ -2,7 +2,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Base } from '../desktop/src/moteur/base';
 import { traiterVeille, Veille } from '../desktop/src/moteur/veille';
 
@@ -147,4 +147,38 @@ test('une lecture de plus de 30 jours disparaît avec les mesures, et une ligne 
   expect(Object.keys(veille.lectures([id, '7700000000000000002']))).toEqual([id]);
   veille.enregistrer(releve(new Date(Date.now() + 31 * 86400000).toISOString(), 300));
   expect(veille.lectures([id])).toEqual({});
+});
+
+test('une vidéo garde l’heure de sa première réception, pour dire ce qui est nouveau depuis la dernière visite', () => {
+  vi.useFakeTimers({ now: Date.parse('2026-01-01T09:00:00.000Z') });
+  try {
+    veille.enregistrer(releve('2026-01-01T08:00:00.000Z', 300));
+    vi.setSystemTime(Date.parse('2026-01-01T13:00:00.000Z'));
+    // Relue plus tard dans un nouveau relevé, elle reste apparue à 9 h.
+    veille.enregistrer(releve('2026-01-01T12:00:00.000Z', 900, 300, '2026-01-01T08:00:00.000Z'));
+    expect(traiterVeille(veille, { nom: 'apparitions', args: [[id, '7700000000000000002']] })).toEqual({
+      [id]: Date.parse('2026-01-01T09:00:00.000Z'),
+    });
+    // Purgée avec les mesures au-delà de 30 jours.
+    veille.enregistrer({ ...releve('2026-02-15T08:00:00.000Z', 1), rows: [] });
+    expect(veille.apparitions([id])).toEqual({});
+    expect(() => veille.apparitions(['abc'])).toThrow(/invalides/);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('chaque visite rend la précédente et la remplace, même après redémarrage', () => {
+  vi.useFakeTimers({ now: 1000 });
+  try {
+    expect(veille.visiter()).toBeNull();
+    vi.setSystemTime(5000);
+    base.sql.close();
+    base = new Base(join(dossier, 'radar.sqlite'));
+    veille = new Veille(base);
+    expect(traiterVeille(veille, { nom: 'visiter', args: [] })).toBe(1000);
+    expect(veille.visiter()).toBe(5000);
+  } finally {
+    vi.useRealTimers();
+  }
 });

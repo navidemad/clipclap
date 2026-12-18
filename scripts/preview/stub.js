@@ -81,6 +81,8 @@ function radarDemo() {
 const suivies = new Set();
 const analysesDemo = new Map();
 const lecturesDemo = new Map();
+// Visite précédente il y a 6 h ; une vidéo sur trois est arrivée depuis.
+let visiteDemo = Date.now() - 6 * 3600000;
 function historiqueDemo(ids) {
   const { rows } = radarDemo();
   const series = {};
@@ -117,6 +119,12 @@ function historiqueDemo(ids) {
         analysesDemo.set(video, gardee);
         return gardee;
       },
+      visiter: async () => {
+        const precedente = visiteDemo;
+        visiteDemo = Date.now();
+        return precedente;
+      },
+      apparitions: async (ids) => Object.fromEntries(ids.map((id, i) => [id, Date.now() - (i % 3 === 0 ? 1 : 30) * 3600000])),
       lectures: async (ids) => Object.fromEntries([...lecturesDemo].filter(([v]) => ids.includes(v))),
       garderLectures: async (lectures) =>
         Object.fromEntries(
