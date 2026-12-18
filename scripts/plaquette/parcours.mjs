@@ -198,7 +198,7 @@ export async function parcours(page, photo) {
   await clic(/^Voir les prises/);
   const strip = page.getByRole('group', { name: 'Prises écartées' });
   await strip.locator('img').nth(1).waitFor();
-  await photo('P08', 'Historique des prises', 'TakeHistory', 'dialog[open]');
+  await photo('P08', 'Historique des prises', 'TakeHistory', '[aria-labelledby="takesTitle"]');
   const previous = strip.getByRole('button', { name: 'Prise 1' });
   await previous.focus();
   await page.keyboard.press('Enter');
@@ -209,7 +209,8 @@ export async function parcours(page, photo) {
   await page.keyboard.press('Space');
   await bouton('Supprimer la prise affichée').waitFor();
   assert.equal(await strip.getByRole('button').count(), 2);
-  await fermer(/^Voir les prises/);
+  await clic('Retour à la scène');
+  assert.ok(await bouton(/^Voir les prises/).evaluate((el) => document.activeElement === el));
   await clic('Comparer une variante');
   await page.locator('dialog[open] input[type=file]').evaluate(async (input) => {
     const data = new DataTransfer();
