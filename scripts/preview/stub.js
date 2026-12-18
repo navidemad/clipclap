@@ -18,18 +18,18 @@ function radarDemo() {
   const date = new Date(Math.floor(Date.now() / 60000) * 60000 - 40 * 60000);
   const il = (h) => new Date(date.getTime() - h * 3600000).toISOString();
   const profiles = {
-    rayitoi: 'ES',
+    rayitoi: 'ES-MX',
     'drama.primeur': 'FR',
     cricvic: 'EN',
-    frutihistor1: 'ES',
+    frutihistor1: 'ES-US',
     fruitystories36: 'EN',
-    sapocrazer: 'PT',
+    sapocrazer: 'PT-BR',
     videosia4d: 'PT',
-    'angry.meal': 'EN',
+    'angry.meal': 'RO',
     'cine.fruit': 'FR',
     histoir2fruits: 'FR',
     fruitstoryone: 'FR',
-    frutiventuras8: 'ES',
+    frutiventuras8: 'DE',
   };
   // [chaîne, âge en heures, vues, vues au relevé précédent (4 h avant), j’aime, partages]
   const lignes = [

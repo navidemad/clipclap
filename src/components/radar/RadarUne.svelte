@@ -1,6 +1,6 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { type Ligne, lienVideo, pourcent, vitesseTexte, vuesEn } from '@/lib/radar';
+import { etiquetteLangue, type Ligne, lienVideo, pourcent, vitesseTexte, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
@@ -12,7 +12,7 @@ import TendanceBadge from './TendanceBadge.svelte';
 
 // Trois choix argumentés : le créateur doit pouvoir décider en moins d'une minute (docs/architecture/radar/06-consultation.md).
 let { choix, occupe, onadapter }: { choix: Ligne[]; occupe: boolean; onadapter: (url: string) => void } = $props();
-const langue = (a: string) => radar.data?.profiles[a] ?? '';
+const langue = (a: string) => etiquetteLangue(radar.data?.profiles[a]);
 </script>
 
 <section aria-labelledby="radarUne" class="grid gap-3">

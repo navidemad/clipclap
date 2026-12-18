@@ -1,6 +1,19 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { ageTexte, type Ligne, lienVideo, PERIODES, pourcent, repartir, type Tri, trier, vitesseTexte, vuesTexte } from '@/lib/radar';
+import {
+  ageTexte,
+  etiquetteLangue,
+  type Ligne,
+  langueDe,
+  lienVideo,
+  PERIODES,
+  pourcent,
+  repartir,
+  type Tri,
+  trier,
+  vitesseTexte,
+  vuesTexte,
+} from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { AVERTISSEMENTS } from '@/lib/radarLecture';
 import { hint, sectionHead, segment, segmentGroup } from '../ui';
@@ -77,7 +90,7 @@ const f = $derived(radar.filtres);
             <tr class="border-t border-border-subtle hover:bg-card-hover">
               <th scope="row" class="p-3 text-left font-normal">
                 <div class="flex items-center gap-2">
-                  <span class="text-fg-muted">{radar.data?.profiles[l.auteur]}</span>
+                  <span class="text-fg-muted" title={etiquetteLangue(radar.data?.profiles[l.auteur])}>{langueDe(radar.data?.profiles[l.auteur])}</span>
                   <button type="button" class="font-semibold text-link hover:underline" onclick={() => (radar.fiche = l.video)}>@{l.auteur}</button>
                   <a class="text-link" target="_blank" rel="noopener noreferrer" href={lienVideo(l)} aria-label="Voir sur TikTok" title="Voir sur TikTok"><ExternalLink size={14} aria-hidden="true" /></a>
                   {#if l.duree}<span class="rounded-full bg-sunk px-2 text-xs font-bold">{Math.floor(l.duree / 60)}:{String(l.duree % 60).padStart(2, '0')}</span>{/if}

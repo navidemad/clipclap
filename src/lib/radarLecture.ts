@@ -1,4 +1,4 @@
-import type { Ligne } from './radar.ts';
+import { type Ligne, langueDe } from './radar.ts';
 
 /*
  * Lecture des légendes du relevé par ChatGPT : un résumé en français, une étiquette de concept, un genre et des
@@ -164,7 +164,8 @@ export function concepts(lignes: Ligne[], lectures: Readonly<Record<string, Lect
   return [...groupes]
     .map(([cle, siennes]): Concept => {
       const versions = [...siennes].sort((a, b) => b.vues - a.vues);
-      const langues = [...new Set(versions.map((l) => profiles[l.auteur]).filter(Boolean))].sort();
+      // « ES-MX » et « ES-US » racontent dans la même langue : une idée n'est pas internationale pour autant.
+      const langues = [...new Set(versions.map((l) => langueDe(profiles[l.auteur])).filter(Boolean))].sort();
       const nom = lectures[versions[0].video].concept;
       return {
         cle,

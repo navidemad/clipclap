@@ -2,7 +2,7 @@
 import { untrack } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { projects } from '@/lib/production.svelte';
-import { aLaUne, chaines, filtrer, vitesseTexte } from '@/lib/radar';
+import { aLaUne, chaines, filtrer, LANGUES, langueDe, languesDuReleve, vitesseTexte } from '@/lib/radar';
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
 import { concepts, GENRES, suites } from '@/lib/radarLecture';
@@ -46,13 +46,8 @@ const listeChaines = $derived(radar.data ? chaines(radar.lignes, radar.data) : [
 const meilleure = $derived(
   radar.lignes.reduce<(typeof radar.lignes)[number] | null>((m, l) => ((l.vitesse ?? -1) > (m?.vitesse ?? -1) ? l : m), null),
 );
-const LANGUES = [
-  ['', 'Toutes'],
-  ['FR', 'FR'],
-  ['ES', 'ES'],
-  ['PT', 'PT'],
-  ['EN', 'EN'],
-] as const;
+// Seules les langues présentes dans le relevé, avec leur nom en infobulle.
+const langues = $derived(radar.data ? languesDuReleve(radar.data.profiles) : []);
 const chiffres = $derived([
   ['En accélération', String(radar.lignes.filter((l) => l.tendance === 'accelere').length), 'vitesse au-dessus de leur moyenne'],
   ['Publiées depuis moins de 24 h', String(radar.lignes.filter((l) => l.heures < 24).length), 'au moment du relevé'],
@@ -95,8 +90,9 @@ $effect(() => {
       </div>
       <input type="search" class="{fieldInline} w-60" placeholder="Chercher une chaîne" aria-label="Chercher une chaîne" bind:value={radar.filtres.recherche} />
       <div class={segmentGroup} role="group" aria-label="Langue">
-        {#each LANGUES as [code, nom] (code)}
-          <button type="button" class={segment} aria-pressed={radar.filtres.langue === code} onclick={() => (radar.filtres.langue = code)}>{nom}</button>
+        <button type="button" class={segment} aria-pressed={!radar.filtres.langue} onclick={() => (radar.filtres.langue = '')}>Toutes</button>
+        {#each langues as code (code)}
+          <button type="button" class={segment} title={LANGUES[code]} aria-pressed={radar.filtres.langue === code} onclick={() => (radar.filtres.langue = code)}>{code}</button>
         {/each}
       </div>
       {#if lu || radar.filtres.genre}
@@ -119,7 +115,7 @@ $effect(() => {
       <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
     {:else}
       <RadarChaines liste={listeChaines} />
-      <RadarCreneaux lignes={radar.lignes.filter((l) => !radar.filtres.langue || radar.data?.profiles[l.auteur] === radar.filtres.langue)} langue={radar.filtres.langue} />
+      <RadarCreneaux lignes={radar.lignes.filter((l) => !radar.filtres.langue || langueDe(radar.data?.profiles[l.auteur]) === radar.filtres.langue)} langue={radar.filtres.langue} />
     {/if}
     <RadarFiche {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
   {/if}

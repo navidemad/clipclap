@@ -6,7 +6,7 @@ refuse tout le relevé si une valeur sort de ces bornes. Le Studio n'exécute au
 | Champ | Obligatoire | Règle |
 | --- | --- | --- |
 | `date` | oui | Instant ISO UTC du passage, postérieur ou égal à chaque `releve`. |
-| `profiles` | oui | 1 à 100 chaînes `[a-z0-9._]{1,24}` → `FR`, `ES`, `PT` ou `EN`. |
+| `profiles` | oui | 1 à 100 chaînes `[a-z0-9._]{1,24}` → langue de narration parmi `FR`, `ES`, `PT`, `EN`, `DE`, `IT`, `RO`, `PL`, `RU`, `TR`, `AR`, `UR`, `ID` (`LANGUES`), suivie si besoin du pays visé en code ISO à deux lettres (`ES-MX`, `AR-MA`). Le pays ne change ni le filtre ni les comparaisons entre langues. |
 | `rows[].auteur`, `video` | oui | Chaîne listée dans `profiles`, identifiant numérique de 15 à 22 chiffres, unique. 300 lignes au plus. |
 | `rows[].publication`, `releve` | oui | Instants ISO UTC, publication avant relevé. |
 | `rows[].vues` | oui | Entier positif. |

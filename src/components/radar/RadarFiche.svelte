@@ -1,6 +1,6 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { ageTexte, detailSerie, lienVideo, nombre, pourcent, vitesseTexte, vuesTexte } from '@/lib/radar';
+import { ageTexte, detailSerie, etiquetteLangue, lienVideo, nombre, pourcent, vitesseTexte, vuesTexte } from '@/lib/radar';
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
 import { episode, GENRES } from '@/lib/radarLecture';
@@ -65,7 +65,7 @@ function adapter(url: string) {
     <div class="grid gap-4">
       <div class="grid gap-1.5">
         <p class="{hint} tabular-nums">
-          {radar.data?.profiles[l.auteur]} · publiée le {date(l.publication)}, il y a {ageTexte(l.heures)}{l.duree ? ` · ${Math.floor(l.duree / 60)} min ${String(l.duree % 60).padStart(2, '0')} s` : ''}
+          {etiquetteLangue(radar.data?.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(l.heures)}{l.duree ? ` · ${Math.floor(l.duree / 60)} min ${String(l.duree % 60).padStart(2, '0')} s` : ''}
         </p>
         {#if lecture?.resume}
           <div class="grid gap-1 rounded-card bg-card p-3">

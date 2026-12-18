@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type Ligne, lienVideo, vuesEn } from '@/lib/radar';
+import { etiquetteLangue, type Ligne, lienVideo, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { type Concept, episode } from '@/lib/radarLecture';
 import { card, hint, sectionHead } from '../ui';
@@ -21,7 +21,7 @@ let {
   onadapter: (url: string) => void;
   onouvrir: (key: string) => void;
 } = $props();
-const langue = (l: Ligne) => radar.data?.profiles[l.auteur] ?? '';
+const langue = (l: Ligne) => etiquetteLangue(radar.data?.profiles[l.auteur]);
 const partie = (l: Ligne) => {
   const n = episode(l.legende);
   return n ? ` · partie ${n}` : '';

@@ -200,6 +200,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
 - Le Radar est un écran du bandeau, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, la lecture des légendes par ChatGPT
   (sur demande, par lots de 40), puis les onglets Vidéos, Plusieurs langues, Suites, Suivies et Chaînes, qui partagent la recherche et la langue.
+  Le filtre de langue ne montre que les langues du relevé (le français d’abord, le nom en infobulle). Un pays visé s’écrit « ES · Mexique » sur les cartes et la fiche ; le classement garde le code de langue, le pays en infobulle.
   Une fois des légendes lues, le résumé en français remplace la légende d’origine (gardée en infobulle et dans la fiche) et un filtre de genre apparaît.
   « Plusieurs langues » montre une carte par idée vue dans au moins deux langues, la version la plus vue en tête ; « Suites » liste les parties
   suivantes d’une vidéo adaptée ou suivie, en disant si le lien reste à confirmer. « Suivre » garde une vidéo dans l’onglet Suivies, quelle que soit sa date. « À adapter maintenant » propose trois cartes, une par chaîne, chacune avec ses raisons et « Adapter cette vidéo ».
