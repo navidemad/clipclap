@@ -258,14 +258,15 @@ export const PERIODES: [Periode, string][] = [
 ];
 const LIMITE: Record<Periode, number> = { '24h': 24, '3j': 72, '7j': 168, tout: Infinity };
 /** Genre lu par ChatGPT (radarLecture.ts) : une vidéo pas encore lue ne passe que sans filtre de genre. */
-export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean; genre: string };
-export const FILTRES: Filtres = { langue: '', recherche: '', periode: '3j', masquerAdaptees: true, genre: '' };
+export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean; genre: string; nouvelles: boolean };
+export const FILTRES: Filtres = { langue: '', recherche: '', periode: '3j', masquerAdaptees: true, genre: '', nouvelles: false };
 export function filtrer(
   lignes: Ligne[],
   data: Radar,
   f: Filtres,
   adaptees: ReadonlySet<string>,
   genres: Readonly<Record<string, { genre: string }>> = {},
+  nouvelles: ReadonlySet<string> = new Set(),
 ) {
   const q = f.recherche.trim().toLowerCase().replace(/^@/, '');
   return lignes.filter(
@@ -274,7 +275,21 @@ export function filtrer(
       l.auteur.includes(q) &&
       heuresEntre(l.publication, data.date) <= LIMITE[f.periode] &&
       !(f.masquerAdaptees && adaptees.has(l.video)) &&
-      (!f.genre || genres[l.video]?.genre === f.genre),
+      (!f.genre || genres[l.video]?.genre === f.genre) &&
+      (!f.nouvelles || nouvelles.has(l.video)),
+  );
+}
+
+/**
+ * Vidéos reçues par le Studio après la visite précédente. Sans visite précédente (tout premier relevé),
+ * aucune : tout serait « nouveau » et le repère ne dirait plus rien.
+ */
+export function nouvelles(apparitions: Readonly<Record<string, number>>, visite: number | null) {
+  if (visite === null) return new Set<string>();
+  return new Set(
+    Object.entries(apparitions)
+      .filter(([, date]) => date > visite)
+      .map(([video]) => video),
   );
 }
 

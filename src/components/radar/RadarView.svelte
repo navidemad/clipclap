@@ -14,6 +14,7 @@ import RadarConcepts from './RadarConcepts.svelte';
 import RadarCreneaux from './RadarCreneaux.svelte';
 import RadarFiche from './RadarFiche.svelte';
 import RadarLecture from './RadarLecture.svelte';
+import RadarNouveautes from './RadarNouveautes.svelte';
 import RadarSuites from './RadarSuites.svelte';
 import RadarUne from './RadarUne.svelte';
 
@@ -28,10 +29,18 @@ const adaptees = $derived.by(() => {
   return m;
 });
 const ids = $derived(new Set(adaptees.keys()));
-const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids, radar.lectures) : []);
+const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids, radar.lectures, radar.nouvelles) : []);
 // Une idée se compare entre langues et une suite se repère sur tout le relevé : ni langue ni période ne les filtrent.
 const listeConcepts = $derived(radar.data ? concepts(radar.lignes, radar.lectures, radar.data.profiles) : []);
 const listeSuites = $derived(suites(radar.lignes, radar.lectures, ids, radar.suivies));
+const suitesNouvelles = $derived(listeSuites.filter((s) => radar.nouvelles.has(s.ligne.video)).length);
+const conceptsNouveaux = $derived(listeConcepts.filter((c) => c.versions.some((v) => radar.nouvelles.has(v.video))).length);
+function voirNouvelles() {
+  radar.filtres.nouvelles = !radar.filtres.nouvelles;
+  // Une nouvelle vidéo peut dater de plus de trois jours si la chaîne vient d'entrer dans le relevé.
+  if (radar.filtres.nouvelles) radar.filtres.periode = 'tout';
+  onglet = 'videos';
+}
 const lu = $derived(Object.keys(radar.lectures).length > 0);
 const une = $derived(aLaUne(visibles, ids));
 // Une vidéo suivie reste visible quelle que soit sa date ou son adaptation.
@@ -79,6 +88,7 @@ $effect(() => {
         </div>
       {/each}
     </section>
+    <RadarNouveautes suites={suitesNouvelles} concepts={conceptsNouveaux} onvoir={voirNouvelles} />
     <RadarLecture />
     <div class="flex flex-wrap items-center gap-3">
       <div class={segmentGroup} role="group" aria-label="Affichage du Radar">

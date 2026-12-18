@@ -1,4 +1,4 @@
-import { analyser, FILTRES, type Filtres, type Radar, type Series, type Tri } from './radar';
+import { analyser, FILTRES, type Filtres, nouvelles as nouvellesDepuis, type Radar, type Series, type Tri } from './radar';
 import { type Analyse, analyserVideo, lireLegendes } from './radarAnalyse';
 import { aLire, conceptsConnus, type Lecture, PAR_DEMANDE } from './radarLecture';
 
@@ -26,6 +26,12 @@ class RadarEtat {
   lectures = $state<Record<string, Lecture>>({});
   lecture = $state<EtatLecture | null>(null);
   private lecteur: AbortController | null = null;
+  /** Visite précédente du Radar, lue une fois par session : elle ne bouge pas quand le relevé s'actualise. */
+  visite = $state<number | null>(null);
+  private visiteLue = false;
+  /** Heure de première réception de chaque vidéo, gardée 30 jours dans radar.sqlite. */
+  apparitions = $state<Record<string, number>>({});
+  nouvelles = $derived(nouvellesDepuis(this.apparitions, this.visite));
   restantes = $derived(this.data ? aLire(this.lignes, this.lectures, this.data.profiles) : []);
 
   /**
@@ -105,7 +111,7 @@ class RadarEtat {
     } finally {
       this.attente = false;
     }
-    await Promise.all([this.lireHistorique(), this.lireAnalyses(), this.lireLectures()]);
+    await Promise.all([this.lireHistorique(), this.lireAnalyses(), this.lireLectures(), this.lireMemoire()]);
   }
   // L'historique enrichit le relevé : s'il manque, le classement reste lisible avec un seul intervalle.
   private async lireHistorique() {
@@ -139,6 +145,22 @@ class RadarEtat {
       for (const [video, g] of Object.entries(gardees)) analyses[video] = { resultat: g.analyse, date: g.date };
       this.analyses = { ...analyses, ...this.analyses };
     } catch {}
+  }
+  // Sans mémoire, le Radar reste consultable : il ne signale simplement aucune nouveauté.
+  private async lireMemoire() {
+    // Une visite ne compte qu'avec un relevé lu : sinon, ouvrir l'écran avant de choisir son accès ferait passer
+    // pour nouvelle chaque vidéo du premier relevé.
+    if (!this.data) return;
+    try {
+      if (!this.visiteLue) {
+        this.visiteLue = true;
+        this.visite = await window.studio.radar.visiter();
+      }
+      const ids = this.data?.rows.map((x) => x.video) ?? [];
+      this.apparitions = ids.length ? await window.studio.radar.apparitions(ids) : {};
+    } catch {
+      this.apparitions = {};
+    }
   }
   private async lireLectures() {
     try {

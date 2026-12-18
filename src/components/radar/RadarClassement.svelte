@@ -19,6 +19,7 @@ import { AVERTISSEMENTS } from '@/lib/radarLecture';
 import { hint, sectionHead, segment, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
+import Nouvelle from './Nouvelle.svelte';
 import Sparkline from './Sparkline.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
@@ -67,6 +68,7 @@ const f = $derived(radar.filtres);
         <button type="button" class={segment} aria-pressed={f.periode === p} onclick={() => (radar.filtres.periode = p)}>{nom}</button>
       {/each}
     </div>
+    {#if radar.visite !== null}<Switch label="Seulement les nouvelles" bind:checked={radar.filtres.nouvelles} />{/if}
     <Switch label="Masquer les déjà adaptées" bind:checked={radar.filtres.masquerAdaptees} />
     {/if}
   </div>
@@ -93,6 +95,7 @@ const f = $derived(radar.filtres);
                   <span class="text-fg-muted" title={etiquetteLangue(radar.data?.profiles[l.auteur])}>{langueDe(radar.data?.profiles[l.auteur])}</span>
                   <button type="button" class="font-semibold text-link hover:underline" onclick={() => (radar.fiche = l.video)}>@{l.auteur}</button>
                   <a class="text-link" target="_blank" rel="noopener noreferrer" href={lienVideo(l)} aria-label="Voir sur TikTok" title="Voir sur TikTok"><ExternalLink size={14} aria-hidden="true" /></a>
+                  <Nouvelle video={l.video} />
                   {#if l.duree}<span class="rounded-full bg-sunk px-2 text-xs font-bold">{Math.floor(l.duree / 60)}:{String(l.duree % 60).padStart(2, '0')}</span>{/if}
                 </div>
                 {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-0.5 max-w-[320px] truncate text-fg" title={[l.legende, l.accroche && `« ${radar.lectures[l.video]?.accroche || l.accroche} »`].filter(Boolean).join('\n')}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
@@ -122,7 +125,7 @@ const f = $derived(radar.filtres);
       </table>
     </div>
   {:else}
-    <p>{filtres ? 'Aucune vidéo ne correspond. Élargis la période, change de langue ou efface la recherche.' : 'Aucune vidéo suivie dans ce relevé. Utilise « Suivre » sur une vidéo pour la retrouver ici.'}</p>
+    <p>{filtres ? (radar.filtres.nouvelles ? 'Aucune nouvelle vidéo ne correspond. Désactive « Seulement les nouvelles » ou change de langue.' : 'Aucune vidéo ne correspond. Élargis la période, change de langue ou efface la recherche.') : 'Aucune vidéo suivie dans ce relevé. Utilise « Suivre » sur une vidéo pour la retrouver ici.'}</p>
   {/if}
   {#if parts.repliees.length}
     <Button size="sm" align="start" class="justify-self-start" onclick={() => (tout = !tout)}>
