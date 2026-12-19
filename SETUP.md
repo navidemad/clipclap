@@ -2,22 +2,16 @@
 
 ## Installer l’application
 
-**[Télécharge le Studio et suis les trois étapes d’installation](https://navidemad.github.io/clipclap/#installation)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
+**[Télécharge le Studio et suis les trois étapes d’installation](https://navidemad.github.io/clipclap/#installation)** pour Windows 64 bits (x64).
 
-- Si la page ne s’ouvre pas, [télécharge la dernière version sur GitHub](https://github.com/navidemad/clipclap/releases/latest). Choisis le fichier qui finit par `-mac-arm64.dmg` sur Mac ou `-windows-x64.exe` sur Windows.
-- Pour éviter la confirmation de sécurité, [installe par le Terminal](#installer-par-le-terminal-sans-confirmation-de-sécurité).
+- Si la page ne s’ouvre pas, [télécharge la dernière version sur GitHub](https://github.com/navidemad/clipclap/releases/latest). Choisis le fichier qui finit par `-windows-x64.exe` sur Windows.
+- Tu peux aussi [installer avec PowerShell](#installer-avec-powershell).
 - Si tu viens de l’extension, [récupère tes films avant de modifier les réglages](#passer-de-lextension-à-lapplication).
 - Si tu utilises déjà le Studio, [retrouve tes films après la mise à jour](#retrouver-tes-films-après-la-mise-à-jour).
 
-### Installer par le Terminal, sans confirmation de sécurité
+### Installer avec PowerShell
 
-Une seule commande télécharge la dernière version, vérifie son empreinte et l’installe. Le fichier n’est pas marqué comme venu d’Internet : ni glisser l’app, ni confirmer la sécurité. Relance la même commande pour mettre à jour à la main.
-
-Sur Mac (Apple Silicon), dans **Terminal** :
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/navidemad/clipclap/main/scripts/installer/mac.sh | bash
-```
+Une seule commande télécharge la dernière version, vérifie son empreinte et l’installe. Relance la même commande pour mettre à jour à la main.
 
 Sur Windows (64 bits), dans **PowerShell** :
 
@@ -36,8 +30,6 @@ Laisse le Studio télécharger ses outils. Tu peux suivre l’avancement dans **
 3. Recommence avec **Connecter Grok** pour les vidéos.
 4. Dans le bandeau en haut à droite, ouvre **Comptes**, puis clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
 
-Sur Mac, le terminal peut te demander d’ouvrir le fichier `connexion-….command` que le Studio vient de créer.
-
 Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit dix étapes. Prépare la **Source**, les **Personnages** et l’**Adaptation**, puis relis le **Scénario**. Vérifie les **Planches** et les **Images** avant la **Validation**. Une fois les **Vidéos** prêtes, règle le **Montage**, puis clique sur **Passer à l’export** pour ouvrir **Export**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les quatre premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
 
 Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et reçoit les éléments que tu lui envoies.
@@ -46,11 +38,9 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 
 | Ce que tu vois | Que faire |
 | --- | --- |
-| macOS ou Windows ne reconnaît pas le Studio | Ouvre le [guide d’installation](https://navidemad.github.io/clipclap/#installation) et déplie l’aide sous les étapes de ton système. |
-| macOS signale une app endommagée ou malveillante | Ne l’ouvre pas. Consulte [l’aide Apple](https://support.apple.com/fr-fr/102445). |
-| **Réglages → Version** indique une mise à jour en attente | Le Studio se range seul dans **Applications** à l’ouverture. S’il n’y arrive pas, glisse-le dans **Applications** et ouvre-le depuis là. |
+| Windows ne reconnaît pas le Studio | Ouvre le [guide d’installation](https://navidemad.github.io/clipclap/#installation) et déplie l’aide sous les étapes de ton système. |
 | « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
-| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `~/Library/Application Support/ClipClap/journal.log` (Mac) ou `%LOCALAPPDATA%\ClipClap\journal.log` (Windows). |
+| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `%LOCALAPPDATA%\ClipClap\journal.log` (Windows). |
 
 ## Passer de l’extension à l’application
 
@@ -102,7 +92,7 @@ ChatGPT reçoit les échanges précédents et les images cochées. Si tu modifie
 
 ### Continuer pendant la production
 
-Tu peux ouvrir un autre film pendant que le Studio crée les images ou les vidéos du premier. Le Studio traite un film à la fois. Si tu fermes la fenêtre pendant une production, tu peux la retrouver depuis l’icône du Studio dans la barre des menus sur Mac ou près de l’horloge sur Windows, même si les notifications sont désactivées.
+Tu peux ouvrir un autre film pendant que le Studio crée les images ou les vidéos du premier. Le Studio traite un film à la fois. Si tu fermes la fenêtre pendant une production, tu peux la retrouver depuis l’icône du Studio près de l’horloge sur Windows, même si les notifications sont désactivées.
 
 Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’application, choisis **Quitter le Studio**. Si tu interromps une demande déjà envoyée, elle peut compter dans ton quota. À la réouverture, essaie de récupérer la copie locale avant de relancer une génération.
 
@@ -133,7 +123,7 @@ Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vid
 
 Le Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Tu n’as rien à installer pour monter ton film dans le Studio. Tu peux consulter, modifier et redistribuer ces composants dans les conditions de leurs licences.
 
-- **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions du Studio](https://github.com/navidemad/clipclap/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `Contents/Resources/contenu/licences` dans l’application Mac ou dans `resources/contenu/licences` sous Windows.
+- **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions du Studio](https://github.com/navidemad/clipclap/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `resources/contenu/licences` sous Windows.
 - **Montage** — Le Studio lance FFmpeg et ffprobe séparément sous GNU GPL 3 ou ultérieure. Suis le lien du Studio vers le lot d’outils correspondant à ta version. Télécharge `sources-ffmpeg-montage-8.1.4.tar.gz` pour obtenir le code, les bibliothèques et la procédure de compilation sans les outils IA. Chaque archive des outils contient également `video/sources` et `video/licences`.
 
 <details>
@@ -144,13 +134,12 @@ Le Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, 
 Pour assembler le film séparément, utilise **Préparer le montage**. Les scripts ont besoin de FFmpeg et de ffprobe sur l’ordinateur qui les exécute.
 
 - **Windows** — dans le terminal, lance `winget install Gyan.FFmpeg`. Dans le dossier du film, double-clique ensuite sur `montage.bat`.
-- **Mac** — si tu utilises Homebrew, lance `brew install ffmpeg`. Dans le dossier du film, lance ensuite `bash montage.sh`.
 
 Prépare à nouveau le montage après chaque changement de vidéo. Le studio réécrit les clips du film et les scripts dans le dossier indiqué. Garde les fichiers ensemble, sans les renommer. Le montage adapte les clips au format vertical 720 × 1 280 à 30 images par seconde. Prévois de la place pour les copies temporaires.
 
 Pour incruster les sous-titres dans l’image, il faut une version de FFmpeg avec libass. Si le script produit `film-sous-titres-separes.mp4`, tu peux aussi importer `sous-titres.srt` dans ton logiciel de montage.
 
-Si tu utilises le dossier Téléchargements, le studio peut te montrer le script dans son dossier. Sur Mac, clique sur **Copier la commande de montage**, colle-la dans le Terminal et appuie sur Entrée. Sur Windows, double-clique sur le fichier **montage.bat** sélectionné. Si tu as choisi un autre dossier dans les réglages du studio, suis les étapes manuelles ci-dessus.
+Si tu utilises le dossier Téléchargements, le studio peut te montrer le script dans son dossier. Dans ce cas, double-clique sur le fichier **montage.bat** sélectionné. Si tu as choisi un autre dossier dans les réglages du studio, suis les étapes manuelles ci-dessus.
 
 </details>
 
@@ -164,7 +153,7 @@ Ouvre un nouveau projet avec le bouton **+**. Dans **Importer un film ou un scé
 
 Tu peux choisir un fichier de sous-titres SRT ou VTT et retrouver chaque passage dans la vidéo. Ces repères concernent uniquement la source. Pour transcrire sans sous-titres, choisis la langue puis **Transcrire la vidéo**. Au premier usage, ClipClap télécharge automatiquement Qwen3-ASR 1.7B depuis Hugging Face et son moteur depuis GitHub (environ 2,55 Go au total). Prévois 3 Go libres. Ensuite, tu peux transcrire hors ligne. Le son reste sur ton ordinateur. Les repères marquent le début des passages, pas chaque mot. Tu peux arrêter la transcription sans perdre ton texte précédent.
 
-ClipClap utilise Metal sur Mac Apple Silicon et Vulkan sur Windows x64. Sous Windows, mets à jour le pilote de ta carte graphique si la transcription échoue.
+ClipClap utilise Vulkan sur Windows x64. Sous Windows, mets à jour le pilote de ta carte graphique si la transcription échoue.
 
 <details>
 <summary>Comparer une variante et choisir la meilleure image</summary>

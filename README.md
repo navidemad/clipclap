@@ -4,7 +4,7 @@ ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’
 
 ## Installer
 
-**[Télécharger ClipClap](https://navidemad.github.io/clipclap/)** pour Mac Apple Silicon (M1 et suivants) ou Windows 64 bits (x64).
+**[Télécharger ClipClap](https://navidemad.github.io/clipclap/)** pour Windows 64 bits (x64).
 
 [Guide d’installation](https://navidemad.github.io/clipclap/#installation) · [Connecter tes comptes](SETUP.md#relier-le-studio-aux-abonnements) · [Reprendre tes films de l’extension](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
 
@@ -54,7 +54,7 @@ Le [métaprompt d’origine](Metaprompt_V8_BIS.txt) sert de référence historiq
 
 ### Mettre à jour la page de téléchargement
 
-La [page de téléchargement](site/) interroge `releases/latest` à chaque ouverture et ne liste que les installateurs de cette version.
+La [page de téléchargement](site/) interroge `releases/latest` à chaque ouverture et ne propose que l’installateur Windows de cette version.
 Une nouvelle release ne demande aucune modification du site. Pour modifier la page elle-même, tester avec
 `python3 -m http.server 48121 --bind 127.0.0.1 --directory site`. GitHub Pages sert la racine de la branche
 `codex/studio-pages`, qui contient uniquement le dossier `site/` publié avec `git subtree push --prefix=site origin codex/studio-pages`.
