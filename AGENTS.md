@@ -77,7 +77,7 @@ bun run test:montage # après les deux builds, export réel dans Electron puis m
 bun run release status   # état de la release et du canal signé
 bun run release preview  # notes proposées sans pousser
 bun run release patch    # sur demande, préparer la PR de release (minor pour une nouveauté)
-bun run release publish  # uniquement sur demande de publication, depuis un Mac Apple Silicon
+bun run release publish  # sur demande, lancer la publication Windows dans GitHub Actions
 bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
 bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright)
 bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)

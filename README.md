@@ -14,7 +14,7 @@ Le Studio utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ult�
 
 Electron 46 bêta supervise la production, la transcription et le montage. Le processus utilitaire gère les projets SQLite, les médias et les tentatives de génération. L’interface Svelte 5 accède aux fonctions de l’application par `window.studio`. Voir les [décisions d’architecture et les contrôles](docs/architecture/README.md).
 
-À la racine, `bun install` installe l’interface et le workspace `desktop/`. Avant de lancer `bun run app`, attends la fin des traitements et quitte complètement la version installée. Si une instance tourne déjà, Electron la ramène au premier plan et ferme le nouveau processus. Pour travailler sur une page, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
+À la racine, `bun install` installe l’interface et le workspace `desktop/`. Sur Mac Apple Silicon, `bun run app` prépare les outils en local dans `.output/outils-dev` et ouvre le profil de développement. Au premier lancement sans cache, prévois Python 3, les outils de développement Apple, nasm, pkg-config et une connexion. `STUDIO_OUTILS` permet de fournir un dossier déjà assemblé. Pour travailler sur une page, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
 
 Avant de pousser, lance `bun run ci` dans ton worktree. Une seule construction alimente les tests Electron
 et trois groupes de parcours en parallèle. En cas d’échec, consulte `test-results/`.
@@ -40,10 +40,11 @@ propose les notes depuis la dernière publication. `bun run release patch` ou `b
 ouvre ou actualise la même PR brouillon sur `origin/main`. Relis les notes dans `CHANGELOG.md` et
 relance la commande si la base a changé. Aucune de ces commandes ne fusionne ni ne publie.
 
-Après fusion de la PR de release et réussite de sa CI sur `main`, lance **`bun run release publish`** sur un Mac Apple Silicon.
-La commande construit le ZIP et le DMG pour Mac Apple Silicon depuis le commit de fusion, même si d’autres PR sont passées depuis.
-Elle teste la mise à jour locale et conserve les paquets en cas de panne. Elle lance et suit les contrôles Windows
-et la signature dans GitHub Actions. Les sources et licences de FFmpeg accompagnent les paquets.
+Après fusion de la PR de release et réussite de sa CI sur `main`, lance **`bun run release publish`** ou
+déclenche **Publier le Studio** sur `main` dans Actions avec le SHA complet de la fusion.
+GitHub Actions prépare les sources et les outils, teste la mise à jour et construit uniquement l’EXE Windows x64.
+Le dernier job vérifie les empreintes, signe les index et met à jour le canal en dernier.
+La publication continue même si tu fermes ton terminal. Suis le lien du run dans Actions.
 En cas d’échec, vérifie `bun run release status` et relance `publish` pour cette même version.
 Voir la [procédure de livraison](.agents/skills/studio-livrer-version/SKILL.md) pour les prérequis et la reprise.
 

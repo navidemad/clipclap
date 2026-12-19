@@ -23,7 +23,7 @@
     "test:montage": "node --test test/parcours/montage.mjs",
     "test:parcours": "node --test test/parcours/import.mjs",
     "test:electron": "node --test --test-concurrency=1 --test-timeout=120000 test/electron/studio.mjs test/electron/liaison.mjs test/electron/moteur.mjs test/electron/transcription.mjs",
-    "app": "bun run build && bun run --cwd=desktop start"
+    "app": "bun run build && bun scripts/release/mac.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

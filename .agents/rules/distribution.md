@@ -20,8 +20,8 @@
 - La fusion ne publie rien. `bun run release publish` retrouve le commit de fusion de la dernière
   PR de release sur le premier parent de `origin/main`. Il vérifie la PR, sa CI, son changelog et le canal signé.
   Construire dans la copie isolée de ce commit. Ne jamais substituer la tête de main.
-  `publier.yml` attend le commit complet et l’empreinte des fichiers testés. Il réserve la clé à la signature
-  après les tests Windows et publie le canal en dernier. Ne pas déclencher ce workflow à la main.
+  `publier.yml` reçoit le commit complet. Windows transmet les empreintes des fichiers testés. Il réserve la clé à la signature
+  après les tests Windows et publie le canal en dernier. Le lancement reste explicite.
 - Vérifié le 16 décembre 2026, définir `STUDIO_OUTILS_REELS` pour inclure le film complet dans l’essai de mise à jour.
   Les deux paquets utilisent la version d’Electron épinglée dans `desktop/package.json`.
   Le [parcours installé](../../docs/architecture/qualification-46.md) restaure un film avant de lancer la production d’un autre.
@@ -59,11 +59,11 @@
 ## Assemblage des outils
 
 - Les outils (Node 26, Codex, Grok Build, FFmpeg et ffprobe) sont distribués séparément.
-  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sur Mac ou, pour l’essai Windows, sous Ubuntu
+  Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sur Mac en développement et sous Ubuntu pour Windows
   (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
   (des liens, que le tar de Windows refuse). Ils sont distribués dans la release `outils-<empreinte>`
-  avec un index signé, avant la coquille, après les avoir démarrés sous macOS arm64 et Windows x64.
-  Les seules cibles de l’application et des outils sont `darwin-arm64` et `win32-x64`.
+  avec un index signé, avant la coquille, après les avoir démarrés sous Windows x64.
+  Seule la cible `win32-x64` est publiée. `bun run app` prépare les outils `darwin-arm64` localement.
 - Depuis la recette 3, l’empreinte (`desktop/src/outils-recette.ts`) couvre `RECETTE`, `CIBLES`, les fichiers
   `package.json` et `bun.lock` de `scripts/acp` ainsi que `construire.sh`, `sources.txt`, `NOTICE.txt` et
   `unicode.txt` de `desktop/outils/video`. Monter `RECETTE` si l’assemblage change sans modifier ces fichiers.

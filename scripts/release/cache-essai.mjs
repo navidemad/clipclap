@@ -66,8 +66,8 @@ export function prepareMacTools(dir, output) {
   const root = join(homedir(), 'Library/Caches/studio-ci');
   const keys = cacheKeys(dir, target, Bun.version);
   cachedFile(root, keys.tools, join(output, toolName(id, target)), () => {
-    const video = join(dir, '.output/video');
-    const archive = join(dir, '.output/ffmpeg.tar');
+    const video = join(output, 'video');
+    const archive = join(output, 'ffmpeg.tar');
     mkdirSync(video, { recursive: true });
     cachedFile(root, keys.ffmpeg, archive, () => {
       compileMac(dir, video);

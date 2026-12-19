@@ -9,7 +9,6 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { CLES } from './src/cles.ts';
 import { type Fichier, signerIndex, verifierIndex } from './src/index-signe.ts';
-import { CIBLES, type Cible } from './src/outils-recette.ts';
 
 const [canal, dossier, version, idCle = 'principale'] = process.argv.slice(2);
 if (!['coquille', 'outils'].includes(canal) || !dossier || !version)
@@ -17,15 +16,9 @@ if (!['coquille', 'outils'].includes(canal) || !dossier || !version)
 const cle = process.env.STUDIO_UPDATE_KEY;
 if (!cle) throw new Error('STUDIO_UPDATE_KEY manquant');
 
-// Chaque machine reçoit le fichier que la coquille sait installer : zip sous Mac, installateur NSIS sous Windows,
-// et une archive d'outils par plateforme.
-const attendus: Record<string, string> =
-  canal === 'coquille'
-    ? ({
-        'darwin-arm64': `ClipClap-${version}-mac-arm64.zip`,
-        'win32-x64': `ClipClap-${version}-windows-x64.exe`,
-      } satisfies Record<Cible, string>)
-    : Object.fromEntries(CIBLES.map((cible) => [cible, `outils-${version}-${cible}.tar.gz`]));
+const attendus = {
+  'win32-x64': canal === 'coquille' ? `ClipClap-${version}-windows-x64.exe` : `outils-${version}-win32-x64.tar.gz`,
+};
 
 async function empreinte(chemin: string) {
   const hash = createHash('sha256');

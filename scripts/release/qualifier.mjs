@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { CIBLES, empreinteOutils } from '../../desktop/src/outils-recette.ts';
+import { empreinteOutils } from '../../desktop/src/outils-recette.ts';
 
 export const montage = 'sources-ffmpeg-montage-8.1.4.tar.gz';
 export const sourceName = (dir) =>
@@ -18,19 +18,7 @@ function run(cwd, args, extra = {}) {
 }
 
 export function archiveSources(video, output) {
-  const config = ['config.h', 'config_components.h', 'config.mak'];
-  run(video, [
-    'tar',
-    'czf',
-    join(output, montage),
-    '-C',
-    join(video, 'darwin-arm64'),
-    'sources',
-    'licences',
-    '-C',
-    video,
-    ...[...config, 'ffmpeg-dll.txt', 'ffprobe-dll.txt'].map((f) => `win32-x64/sources/${f}`),
-  ]);
+  run(video, ['tar', 'czf', join(output, montage), '-C', 'win32-x64', 'sources', 'licences']);
   run(video, ['tar', 'tzf', join(output, montage), 'sources/ffmpeg.tar.xz', 'licences/COPYING.GPLv3', 'sources/construire.sh']);
 }
 
@@ -39,11 +27,6 @@ export function assembleTarget(dir, output, id, video, target) {
   run(dir, ['bun', 'desktop/outils/assembler.ts', 'assembler', target, temp], { STUDIO_VIDEO: video });
   run(dir, ['bun', 'desktop/outils/assembler.ts', 'archiver', temp, join(output, toolName(id, target))]);
   rmSync(temp, { recursive: true, force: true });
-}
-
-export function assemble(dir, output, id, video) {
-  for (const target of CIBLES) assembleTarget(dir, output, id, video, target);
-  archiveSources(video, output);
 }
 
 function notices(dir, output, tar) {

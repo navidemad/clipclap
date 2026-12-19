@@ -3,10 +3,10 @@ import { closeSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { CLES } from '../../desktop/src/cles.ts';
 import { plusRecente, verifierIndex } from '../../desktop/src/index-signe.ts';
-import { CIBLES, empreinteOutils } from '../../desktop/src/outils-recette.ts';
+import { empreinteOutils } from '../../desktop/src/outils-recette.ts';
 import { changelog, checkVersion, releaseBranch, releaseNotes, versionDiff } from '../ci/versions.mjs';
 import { channelVersion, gh, git, repo } from './depot.mjs';
-import { macNames, montage, sourceName, toolName } from './qualifier.mjs';
+import { montage, sourceName, toolName } from './qualifier.mjs';
 
 export const api = (path) => JSON.parse(gh('api', `repos/${repo}/${path}`));
 
@@ -19,6 +19,10 @@ export function verifyMerge(sha, prs, runs) {
   if (!runs.some((r) => r.head_sha === sha && r.head_branch === 'main' && r.event === 'push' && r.conclusion === 'success')) {
     throw new Error('Attends la réussite de la CI sur le commit fusionné.');
   }
+}
+
+export function inputs(sha, id) {
+  return { sha, sources: [sourceName('.')], tools: [toolName(id, 'win32-x64'), montage] };
 }
 
 // Toujours depuis une copie détachée du commit de fusion, même si main a avancé.
@@ -39,15 +43,13 @@ export function candidate() {
   verifyMerge(sha, api(`commits/${sha}/pulls`), api(`actions/workflows/ci.yml/runs?event=push&head_sha=${sha}`).workflow_runs);
   const id = empreinteOutils('scripts/acp');
   return {
-    sha,
+    ...inputs(sha, id),
     version,
     text,
     channel,
     id,
     appTag: `coquille-v${version}`,
     toolsTag: `outils-${id}`,
-    mac: [...macNames(version), sourceName('.')],
-    tools: [...CIBLES.map((c) => toolName(id, c)), montage],
   };
 }
 
@@ -92,7 +94,8 @@ export function asset(entry, name) {
 export function signed(entry, canal, version, tag = entry.tag_name) {
   const index = verifierIndex(gh('release', 'download', tag, '-p', `${canal}.json`, '-O', '-'), CLES, canal);
   if (index.version !== version) throw new Error('Version signée inattendue.');
-  for (const target of CIBLES) {
+  if (!index.fichiers['win32-x64']) throw new Error('Index sans fichier Windows.');
+  for (const target of Object.keys(index.fichiers)) {
     const file = index.fichiers[target];
     const remote = asset(entry, file.nom);
     if (remote.size !== file.taille || remote.digest !== `sha256:${file.sha256}`)
@@ -100,9 +103,9 @@ export function signed(entry, canal, version, tag = entry.tag_name) {
   }
 }
 
-// L’empreinte transmise au workflow lie le commit et les paquets, les outils et leurs sources.
+// Le poste Windows lie les outils et les deux archives de sources au commit testé.
 export function proof(plan, lookup) {
-  const files = [...plan.mac, ...plan.tools].map((name) => [name, lookup(name)]);
+  const files = [...plan.sources, ...plan.tools].map((name) => [name, lookup(name)]);
   return createHash('sha256')
     .update(JSON.stringify([plan.sha, files]))
     .digest('hex');
@@ -114,11 +117,11 @@ export function staged(plan, expected) {
   checkTarget(plan.appTag, plan.sha, app);
   if (tools?.draft) checkTarget(plan.toolsTag, plan.sha, tools);
   else if (tools) signed(tools, 'outils', plan.id);
-  const actual = proof(plan, (name) => asset(plan.mac.includes(name) ? app : tools, name).digest);
-  if (actual !== expected) throw new Error('Les fichiers distants diffèrent du lot testé sur Mac.');
+  const actual = proof(plan, (name) => asset(plan.sources.includes(name) ? app : tools, name).digest);
+  if (actual !== expected) throw new Error('Les fichiers distants diffèrent du lot testé sous Windows.');
   return { app, tools };
 }
 
 export function upload(tag, folder, files) {
-  if (files.length) gh('release', 'upload', tag, ...files.map((f) => join(folder, f)));
+  if (files.length) gh('release', 'upload', tag, '--clobber', ...files.map((f) => join(folder, f)));
 }
