@@ -36,7 +36,7 @@ test('un seul nom, du paquet à la page : le Dock, la fenêtre et la barre laté
   expect(read('desktop/src/main.ts')).toContain("title: 'ClipClap'");
   expect(read('studio.html')).toContain('<title>ClipClap</title>');
   expect(read('src/components/Brand.svelte')).toContain('>ClipClap</span>');
-  expect(read('site/index.html')).toContain('<title>Télécharger ClipClap pour Mac et Windows</title>');
+  expect(read('site/index.html')).toContain('<title>Télécharger ClipClap pour Windows</title>');
 });
 
 test('au premier lancement, ClipClap reprend les projets rangés sous l’ancien nom « Studio local app »', ({ onTestFinished }) => {

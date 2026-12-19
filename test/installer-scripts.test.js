@@ -18,6 +18,6 @@ test('PowerShell suit le canal Windows de l’application et vérifie l’emprei
   expect(texte).toContain(cible('win32', 'x64'));
   expect(texte).toContain('sha256');
   // Le nom attendu du paquet suit artifactName d'electron-builder.
-  const motif = build.win.artifactName.replace('${version}', '').replace('${arch}', '').replace('.${ext}', '');
+  const motif = build.win.artifactName.replace(/\.?\$\{(?:version|arch|ext)\}/g, '');
   for (const morceau of motif.split('-').filter(Boolean)) expect(texte).toContain(morceau);
 });
