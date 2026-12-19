@@ -121,7 +121,7 @@ Les releases de canal (`canal-*`) ne sont jamais « Latest ».
 
 Après publication de la coquille ou modification de la page, ouvre
 [la page de téléchargement](https://navidemad.github.io/clipclap/) et attends la réponse GitHub.
-Compare la version affichée et les deux liens directs (DMG arm64, EXE x64) aux fichiers de
+Compare la version affichée et le lien direct Windows (EXE x64) aux fichiers de
 `gh release view --json tagName,assets`. Vérifie les destinations sans lancer les installateurs.
 
 Si seul le lien de secours apparaît ou si un fichier manque, distingue une erreur de l’API,

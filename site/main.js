@@ -1,8 +1,4 @@
-import { afficher, copier } from './telechargement.js?v=4';
-
-if (navigator.platform.startsWith('Win')) {
-  document.querySelector('input[value="windows"]').checked = true;
-}
+import { afficher, copier } from './telechargement.js?v=5';
 
 copier();
 

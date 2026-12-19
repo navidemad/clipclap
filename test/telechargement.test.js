@@ -22,12 +22,10 @@ beforeEach(() => {
   document.body.replaceChildren(new DOMParser().parseFromString(html.slice(html.indexOf('<main>')), 'text/html').querySelector('main'));
 });
 
-test('chaque version propose seulement les deux installateurs utiles, même si elle contient aussi des ZIP et un DMG Intel', () => {
+test('chaque version propose seulement l’EXE Windows, même si elle contient aussi des ZIP et un DMG Intel', () => {
   for (const version of ['0.9.3', '1.12.10']) {
     afficher(publication(version));
-    expect(liens()).toEqual(
-      ['mac-arm64.dmg', 'windows-x64.exe'].map((nom) => `${depot}/download/coquille-v${version}/ClipClap-${version}-${nom}`),
-    );
+    expect(liens()).toEqual([`${depot}/download/coquille-v${version}/ClipClap-${version}-windows-x64.exe`]);
     expect(document.querySelector('main').textContent).toContain(version);
     expect(document.querySelector('ul li').textContent).toContain('139 Mo');
   }
@@ -35,35 +33,28 @@ test('chaque version propose seulement les deux installateurs utiles, même si e
 
 test('une version publiée avant ClipClap reste téléchargeable sous son ancien nom', () => {
   afficher(publication('0.9.9', 'Studio-local'));
-  expect(liens()).toEqual(['mac-arm64.dmg', 'windows-x64.exe'].map((nom) => `${depot}/download/coquille-v0.9.9/Studio-local-0.9.9-${nom}`));
+  expect(liens()).toEqual([`${depot}/download/coquille-v0.9.9/Studio-local-0.9.9-windows-x64.exe`]);
 });
 
-test('le guide reste lisible sans GitHub et suit le téléchargement choisi même sur un autre système', () => {
-  const guide = document.querySelector('#installation');
-  expect(guide.querySelectorAll('ol')).toHaveLength(2);
-  afficher(publication('0.9.3'));
-  for (const [index, cible] of [
-    [1, 'windows'],
-    [0, 'mac'],
-  ]) {
-    const lien = document.querySelectorAll('ul a')[index];
-    lien.addEventListener('click', (e) => e.preventDefault());
-    lien.click();
-    expect(guide.querySelector('input:checked').value).toBe(cible);
-  }
+test('le guide Windows reste lisible hors ligne et ne propose plus d’installation Mac', () => {
   afficher(undefined);
+  const guide = document.querySelector('#installation');
+  expect(guide.querySelectorAll('ol')).toHaveLength(1);
+  expect(guide.textContent).toContain('PowerShell');
+  expect(guide.textContent).not.toMatch(/Mac|dmg|mac.sh/);
   expect(guide.querySelector('details').closest('[hidden]')).toBeNull();
 });
 
 test('la page ne dirige jamais les visiteurs vers un autre dépôt ou un transfert en cours', () => {
   const edition = publication('1.0.0');
   edition.assets[2].browser_download_url = 'https://exemple.invalid/faux.exe';
-  edition.assets[3].state = 'starter';
+  const url = publication('1.0.0').assets[2].browser_download_url;
   afficher(edition);
   expect(liens()).toHaveLength(0);
-  edition.assets[3].state = 'uploaded';
+  edition.assets[2].browser_download_url = url;
+  edition.assets[2].state = 'starter';
   afficher(edition);
-  expect(liens()).toEqual([edition.assets[3].browser_download_url]);
+  expect(liens()).toHaveLength(0);
 });
 
 test('le lien GitHub reste visible si aucune version publiquement installable n’est disponible', () => {
@@ -81,19 +72,12 @@ test('le lien GitHub reste visible si aucune version publiquement installable n�
   }
 });
 
-// Trois endroits montrent la même commande : la page, SETUP.md et l'en-tête de chaque script.
-// Une commande qui diverge installerait depuis une adresse morte sans que personne ne le voie.
-test('la page, le guide et les scripts donnent exactement les mêmes commandes d’installation', () => {
-  const setup = readFileSync('SETUP.md', 'utf8');
-  for (const [systeme, script] of [
-    ['mac', 'scripts/installer/mac.sh'],
-    ['windows', 'scripts/installer/windows.ps1'],
-  ]) {
-    const commande = document.querySelector(`#commande-${systeme}`).textContent;
-    expect(commande).toContain(`/main/${script} | `);
-    expect(setup).toContain(`\n${commande}\n`);
-    expect(readFileSync(script, 'utf8')).toContain(`#   ${commande}\n`);
-  }
+test('la page et le guide donnent la commande du script PowerShell publié', () => {
+  const script = 'scripts/installer/windows.ps1';
+  const commande = document.querySelector('#commande-windows').textContent;
+  expect(commande).toContain(`/main/${script} | `);
+  expect(readFileSync('SETUP.md', 'utf8')).toContain(`\n${commande}\n`);
+  expect(readFileSync(script, 'utf8')).toContain(`#   ${commande}\n`);
 });
 
 test('le bouton copie la commande telle quelle, et n’apparaît pas sans presse-papiers', async () => {
@@ -103,7 +87,7 @@ test('le bouton copie la commande telle quelle, et n’apparaît pas sans presse
   const copies = [];
   copier({ writeText: async (t) => copies.push(t) });
   expect(boutons().every((b) => !b.hidden)).toBe(true);
-  boutons()[1].click();
+  boutons()[0].click();
   await vi.waitFor(() => expect(copies).toHaveLength(1));
   expect(copies[0]).toBe(document.querySelector('#commande-windows').textContent);
   expect(document.querySelector('#copie').textContent).toBe('Commande copiée. Colle-la dans le terminal.');
