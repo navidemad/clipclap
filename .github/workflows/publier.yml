@@ -7,10 +7,6 @@ on:
         description: Commit complet de fusion de la PR de release
         type: string
         required: true
-      empreinte:
-        description: Empreinte du lot qualifié par bun run release publish
-        type: string
-        required: true
 
 concurrency:
   group: studio-coquille
@@ -21,16 +17,15 @@ permissions:
 
 env:
   COMMIT: ${{ inputs.commit }}
-  EMPREINTE: ${{ inputs.empreinte }}
 
 jobs:
   controler:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions: &publication
+    timeout-minutes: 45
+    permissions:
       actions: read
-      contents: write # Lire les brouillons
+      contents: read
       pull-requests: read
     steps:
       - &sources
@@ -50,10 +45,23 @@ jobs:
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.5
-      - name: Vérifier la PR, le canal et les empreintes, puis extraire le lot Windows
+      - name: Vérifier la fusion et préparer les sources et les outils déjà signés
+        id: lot
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bun scripts/release/ci.mjs windows lot
+        run: bun scripts/release/ci.mjs preparer lot
+      - name: Compiler et assembler les nouveaux outils Windows sans cache d’essai
+        if: steps.lot.outputs.compiler == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++-mingw-w64-x86-64 nasm pkg-config
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pip install meson==1.12.1 ninja==1.13.2
+          mkdir video
+          bash desktop/outils/video/construire.sh win32-x64 video/win32-x64
+          bun scripts/release/ci.mjs assembler lot
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: outils-windows
@@ -64,6 +72,9 @@ jobs:
 
   windows:
     needs: controler
+    outputs:
+      lot: ${{ steps.empreinte.outputs.lot }}
+      exe: ${{ steps.empreinte.outputs.exe }}
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
@@ -75,6 +86,8 @@ jobs:
           name: outils-windows
           path: lot
       - run: bun scripts/release/qualifier.mjs lot
+      - id: empreinte
+        run: bun scripts/release/ci.mjs empreinte lot
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: installateur
@@ -86,7 +99,10 @@ jobs:
     needs: windows
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    permissions: *publication
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
     steps:
       - *sources
       - *selection
@@ -95,8 +111,14 @@ jobs:
         with:
           name: installateur
           path: lot
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: outils-windows
+          path: lot
       - name: Signer les index, publier les outils puis les paquets et mettre à jour le canal en dernier
         env:
           GH_TOKEN: ${{ github.token }}
+          EMPREINTE: ${{ needs.windows.outputs.lot }}
+          INSTALLATEUR: ${{ needs.windows.outputs.exe }}
           STUDIO_UPDATE_KEY: ${{ secrets.STUDIO_UPDATE_KEY }}
         run: bun scripts/release/ci.mjs publier lot

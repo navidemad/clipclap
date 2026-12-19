@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { closeSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { CLES } from '../../desktop/src/cles.ts';
 import { verifierIndex } from '../../desktop/src/index-signe.ts';
+import { empreinteOutils } from '../../desktop/src/outils-recette.ts';
 import { channelVersion, gh, git, repo } from './depot.mjs';
-import { api, asset, candidate, digest, release, signed, staged } from './publication.mjs';
-import { exeName, sourceName, toolName } from './qualifier.mjs';
+import { api, asset, candidate, checkTarget, digest, inputs, proof, release, signed, staged, upload } from './publication.mjs';
+import { archiveSources, assembleTarget, exeName, sourceName } from './qualifier.mjs';
 
 const key = process.env.STUDIO_UPDATE_KEY;
 if (import.meta.main) delete process.env.STUDIO_UPDATE_KEY;
@@ -36,10 +37,40 @@ function sign(dir, canal, version) {
   });
 }
 
+// Les brouillons ne sont créés qu'après la qualification. Une reprise ne modifie jamais une release publique.
+function draft(tag, sha, title, notes, dir, files) {
+  const entry = release(tag);
+  checkTarget(tag, sha, entry);
+  if (!entry) {
+    const path = join(dir, 'notes.md');
+    writeFileSync(path, notes);
+    gh('release', 'create', tag, '--draft', '--target', sha, '--title', title, '--notes-file', path, '--latest=false');
+  } else if (!entry.draft) return;
+  upload(tag, dir, files);
+}
+
+export function verifyLot(plan, dir, expected, installer) {
+  const local = proof(plan, (name) => digest(join(dir, name)));
+  if (local !== expected || digest(join(dir, exeName(plan.version))) !== installer)
+    throw new Error('Les fichiers reçus diffèrent des fichiers qualifiés sous Windows.');
+}
+
 function finish(plan, expected, dir) {
+  verifyLot(plan, dir, expected, process.env.INSTALLATEUR);
+  const known = release(plan.toolsTag);
+  if (!known || known.draft) {
+    draft(
+      plan.toolsTag,
+      plan.sha,
+      `Outils IA ${plan.id}`,
+      'FFmpeg et ffprobe 8.1.4, © les développeurs de FFmpeg, sous GPL v3 ou ultérieure, sans garantie. Sources et licences dans sources-ffmpeg-montage-8.1.4.tar.gz.',
+      dir,
+      plan.tools,
+    );
+  }
+  draft(plan.appTag, plan.sha, `ClipClap ${plan.version}`, plan.text, dir, plan.sources);
   const { app, tools } = staged(plan, expected);
   if (tools.draft) {
-    for (const name of plan.tools) download(dir, tools, name);
     sign(dir, 'outils', plan.id);
     gh('release', 'upload', plan.toolsTag, '--clobber', join(dir, 'outils.json'));
     gh('release', 'edit', plan.toolsTag, '--draft=false', '--latest=false');
@@ -47,7 +78,6 @@ function finish(plan, expected, dir) {
   signed(release(plan.toolsTag), 'outils', plan.id);
   const exe = exeName(plan.version);
   if (app.draft) {
-    for (const name of plan.mac.filter((n) => n.endsWith('.zip'))) download(dir, app, name);
     sign(dir, 'coquille', plan.version);
     gh('release', 'upload', plan.appTag, '--clobber', join(dir, exe), join(dir, 'coquille.json'));
     const ready = staged(plan, expected).app;
@@ -57,7 +87,7 @@ function finish(plan, expected, dir) {
     const notes = join(dir, 'notes.md');
     writeFileSync(
       notes,
-      `${plan.text}\n\nMac • Ouvre le DMG arm64 sur ton Mac Apple Silicon.\nWindows • Lance le fichier EXE.\nUne app installée se met à jour seule.\n\nLe Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Pour la lecture, Electron charge une bibliothèque sous LGPL 2.1 ou ultérieure. Les sources et le correctif sont dans ${sourceName('.')}, les avis dans contenu/licences. Pour le montage, FFmpeg et ffprobe 8.1.4 sont des programmes distincts sous GPL 3 ou ultérieure. [Sources et licences des outils](https://github.com/${repo}/releases/tag/${plan.toolsTag})\n`,
+      `${plan.text}\n\nWindows x64 • Lance le fichier EXE.\nUne app installée se met à jour seule.\n\nLe Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Pour la lecture, Electron charge une bibliothèque sous LGPL 2.1 ou ultérieure. Les sources et le correctif sont dans ${sourceName('.')}, les avis dans contenu/licences. Pour le montage, FFmpeg et ffprobe 8.1.4 sont des programmes distincts sous GPL 3 ou ultérieure. [Sources et licences des outils](https://github.com/${repo}/releases/tag/${plan.toolsTag})\n`,
     );
     gh('release', 'edit', plan.appTag, '--notes-file', notes, '--draft=false', '--latest');
   } else download(dir, app, 'coquille.json');
@@ -90,12 +120,30 @@ if (import.meta.main) {
   const last = git('log', '-1', '--first-parent', '--format=%H', 'HEAD', '--', 'CHANGELOG.md').trim();
   if (GITHUB_REF !== 'refs/heads/main' || !last || last !== COMMIT) throw new Error('Release absente ou remplacée sur main.');
   if (git('rev-parse', 'HEAD').trim() !== COMMIT) throw new Error('Révision inattendue.');
-  const plan = candidate();
-  mkdirSync(dir, { recursive: true });
-  if (step === 'windows') {
-    const { app, tools } = staged(plan, EMPREINTE);
-    download(dir, tools, toolName(plan.id, 'win32-x64'));
-    download(dir, app, sourceName('.'));
-  } else if (step === 'publier') finish(plan, EMPREINTE, dir);
+  const id = empreinteOutils('scripts/acp');
+  if (step === 'empreinte') {
+    const { version } = JSON.parse(readFileSync('desktop/package.json', 'utf8'));
+    const hash = (name) => digest(join(dir, name));
+    appendFileSync(process.env.GITHUB_OUTPUT, `lot=${proof(inputs(COMMIT, id), hash)}\nexe=${hash(exeName(version))}\n`);
+  } else if (step === 'preparer') {
+    const plan = candidate();
+    const tools = release(plan.toolsTag);
+    const app = release(plan.appTag);
+    checkTarget(plan.appTag, plan.sha, app);
+    if (app && !app.draft) {
+      signed(app, 'coquille', plan.version);
+      mkdirSync(dir);
+      download(dir, app, sourceName('.'));
+    } else execFileSync('bash', ['desktop/outils/sources-electron.sh', dir], { stdio: 'inherit' });
+    if (tools && !tools.draft) {
+      signed(tools, 'outils', plan.id);
+      for (const name of plan.tools) download(dir, tools, name);
+    } else appendFileSync(process.env.GITHUB_OUTPUT, 'compiler=true\n');
+  } else if (step === 'assembler') {
+    const video = resolve('video');
+    if (!existsSync(video)) throw new Error('Compilation Windows absente.');
+    assembleTarget(process.cwd(), resolve(dir), id, video, 'win32-x64');
+    archiveSources(video, resolve(dir));
+  } else if (step === 'publier') finish(candidate(), EMPREINTE, dir);
   else throw new Error('Étape inconnue.');
 }

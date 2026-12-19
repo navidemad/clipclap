@@ -103,23 +103,15 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
 
 ## 5. Publier sur demande explicite
 
-- Sur un Mac Apple Silicon avec Git, Node, Bun 1.4.5, les outils de développement Apple et une version
-  récente de `gh` connectée avec accès en écriture au dépôt et aux Actions, lance `bun run release status`.
-  Vérifie la PR fusionnée et la réussite du workflow CI sur son commit de fusion. Aucune clé privée en local.
-- Lance `bun run release publish` depuis le dépôt officiel. Le script utilise le commit complet de la fusion
-  pour les tests, les paquets, les tags et les notes. Ne déplace pas le tag et ne substitue pas la tête de main.
-- Quand le lot d’outils signé existe, il est réutilisé. Sinon le Mac compile FFmpeg arm64 pendant que
-  `desktop.yml` en mode `video_seule` compile FFmpeg Windows sous Linux. Le Mac assemble les deux lots.
-  Pour éviter entièrement ces compilations,
-  `STUDIO_VIDEO` peut pointer sur les deux dossiers locaux de la recette contrôlée du même commit
-  (`darwin-arm64`, `win32-x64`). Les sources de lecture sont rassemblées sur le Mac.
-- Le Mac teste sa mise à jour et construit le ZIP et le DMG pour Apple Silicon. Il prépare les brouillons GitHub.
-  Le script suit `publier.yml`, qui teste et construit Windows, vérifie les empreintes, signe dans Actions
-  puis publie les outils, l’application et enfin l’index. Ne lance pas ce workflow directement.
-- Après une interruption, vérifie le run et `bun run release status`. Pour reprendre une publication demandée
-  après échec, relance `publish`. Le dossier `~/Library/Caches/studio-release/<commit>` conserve le lot Mac
-  jusqu’à la confirmation du canal. En cas d’écart d’empreinte, arrête et compare les fichiers.
-- Après publication, vérifie les trois paquets (ZIP et DMG arm64, EXE Windows x64), les deux archives de sources dans leurs releases respectives,
+- Vérifie la PR fusionnée et la réussite du workflow CI sur son commit de fusion.
+- Lance `bun run release publish` avec Git, Bun et `gh` connecté au dépôt officiel ou déclenche
+  `publier.yml` sur main avec le SHA complet de cette fusion. Suis le run dans Actions.
+- Ubuntu récupère le lot Windows signé ou le reconstruit sans cache d’essai, avec les sources.
+  Windows teste et construit l’EXE compressé. Le dernier job contrôle les empreintes,
+  signe les index et publie les outils, l’application puis le canal. Aucune clé privée en local.
+- Après une interruption, vérifie le run et `bun run release status`. Pour reprendre après échec,
+  relance la publication demandée pour la même fusion. Ne déplace aucun tag.
+- Après publication, vérifie l’EXE x64, les deux archives de sources dans leurs releases respectives,
   le changelog et le canal signé avec `bun run release status` et `gh release view`.
 
 `releases/latest` doit désigner la coquille la plus récente : le README y envoie pour l'installation.
