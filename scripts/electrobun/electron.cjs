@@ -11,5 +11,6 @@ void app.whenReady().then(() => {
   });
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
+  if (process.platform === 'win32' && process.env.GITHUB_ACTIONS) win.showInactive();
   return win.loadURL(process.env.LAB_URL);
 });

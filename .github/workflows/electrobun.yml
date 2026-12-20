@@ -30,4 +30,15 @@ jobs:
       - run: bun run electrobun build --env=stable
         working-directory: scripts/electrobun
       - run: python -m pip install -r scripts/electrobun/requirements.txt
+      - name: Vérifier le moteur WebView2 du poste jetable
+        run: |
+          $runtime = "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe"
+          if (!(Test-Path $runtime)) {
+            $setup = "$env:RUNNER_TEMP\WebView2.exe"
+            Invoke-WebRequest "https://go.microsoft.com/fwlink/p/?LinkId=2124703" -OutFile $setup
+            $sig = Get-AuthenticodeSignature $setup
+            if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation,') { throw 'Signature WebView2 invalide' }
+            Start-Process $setup -ArgumentList '/silent', '/install' -Wait
+          }
+          Get-Item $runtime -ErrorAction Stop | Select-Object FullName
       - run: python scripts/electrobun/mesurer.py

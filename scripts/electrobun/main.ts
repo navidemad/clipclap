@@ -12,6 +12,7 @@ const win = new BrowserWindow({
   sandbox: true,
   frame: { x: 0, y: 0, width: 1280, height: 800 },
 });
+if (process.platform === 'win32' && process.env.GITHUB_ACTIONS) win.showInactive();
 // WKWebView peut refuser la lecture automatique d’une fenêtre masquée.
 if (process.platform === 'darwin' && process.env.LAB_SHOW !== '1') {
   const timer = setInterval(() => win.webview.executeJavascript('window.playFromHost?.()'), 250);

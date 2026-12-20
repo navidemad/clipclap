@@ -1,5 +1,6 @@
 """Comparer les deux moteurs avec le même build du Studio et le pont de démonstration."""
 
+import contextlib
 import ctypes
 import json
 import os
@@ -53,6 +54,8 @@ class Studio(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if path == token:
+            print("Studio demandé", flush=True)
         if path not in assets or self.headers["Host"] != origin[7:]:
             return self.send_error(404)
         data, mime = assets[path]
@@ -75,7 +78,9 @@ class Studio(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         if self.command != "HEAD":
-            self.wfile.write(data)
+            # Une recherche vidéo peut interrompre le transfert de la plage précédente.
+            with contextlib.suppress(BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                self.wfile.write(data)
 
     do_HEAD = do_GET
 
@@ -90,13 +95,20 @@ def prepare(folder):
             "-f",
             "lavfi",
             "-i",
-            "color=red:s=720x1280:r=30:d=2[r];color=blue:s=720x1280:r=30:d=5[b];[r][b]concat=n=2:v=1:a=0",
+            (
+                "testsrc2=s=720x1280:r=30:d=7,drawbox=w=80:h=80:color=blue:t=fill,"
+                "drawbox=w=80:h=80:color=red:t=fill:enable='lt(t,2)'"
+            ),
             "-f",
             "lavfi",
             "-i",
             "sine=frequency=440:duration=7",
             "-c:v",
             "libx264",
+            "-preset",
+            "veryfast",
+            "-threads",
+            "3",
             "-pix_fmt",
             "yuv420p",
             "-c:a",
@@ -213,6 +225,8 @@ def run(cmd, profile):
                 break
         for key, values in memory.items():
             result[key + "RSS"] = int(statistics.median(values)) if values else 0
+        if phase != "done":
+            print("Processus", [p.name() for p in proc.children(recursive=True)])
         result["phase"] = phase
         print(json.dumps(result), flush=True)
         return result
@@ -229,11 +243,16 @@ def run(cmd, profile):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as temp, ThreadingHTTPServer(("127.0.0.1", 0), Studio) as server:
+    with (
+        tempfile.TemporaryDirectory() as temp,
+        ThreadingHTTPServer(("127.0.0.1", 0), Studio) as server,
+        contextlib.ExitStack() as cleanup,
+    ):
         root = Path(temp)
         assets = prepare(root)
         origin = f"http://127.0.0.1:{server.server_port}"
         threading.Thread(target=server.serve_forever, daemon=True).start()
+        cleanup.callback(server.shutdown)
         apps = commands(root / "native")
         if SHOW:
             sys.exit(run(apps["Electrobun"][0], root / "manual"))
@@ -245,8 +264,7 @@ if __name__ == "__main__":
                 if not (
                     result["phase"] == "done"
                     and result["dimensions"] == [720, 1280]
-                    and result["red"][0] > 200 > result["red"][2]
-                    and result["blue"][2] > 200 > result["blue"][0]
+                    and len(result["seeks"]) == 6
                     and 6.9 < result["audioSeconds"] < 7.1
                     and result["peak"] > 0.05
                     and result["position"] > 4
@@ -256,8 +274,17 @@ if __name__ == "__main__":
                     raise RuntimeError(f"Vidéo ou mesure invalide sur {name}")
                 if i:
                     results[name].append(result)
-        server.shutdown()
         for name, rows in results.items():
-            keys = ["startupMs", "frameMs", "readyRSS", "playingRSS"]
+            keys = [
+                "startupMs",
+                "settingsMs",
+                "helpMs",
+                "frameMs",
+                "seekMs",
+                "sixMs",
+                "audioMs",
+                "readyRSS",
+                "playingRSS",
+            ]
             stats = {k: statistics.median(row[k] for row in rows) for k in keys} if rows else {}
             print("RESULT", name, json.dumps({**stats, **size(apps[name][1])}), flush=True)
