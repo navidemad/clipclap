@@ -116,7 +116,7 @@ ${JSON.stringify(params)}`,
     refused: () => refused,
     authorized: () => granted,
     outcome: () => terminalStatus,
-    completed: () => done && !refused,
+    completed: () => done && terminalStatus === 'completed' && !refused,
   };
 }
 
@@ -160,9 +160,9 @@ export async function videoGrok(ctx, { cwd, sessionId, prompt, avantEnvoi, signa
     if (!video.refused()) throw error;
   });
   if (video.refused()) throw new ErreurGrok('Grok a modifié la consigne. Vérifie la scène avant de relancer.');
+  if (video.outcome() === 'failed')
+    throw new ErreurGrok('Grok a signalé un échec vidéo. Consulte sa session et ne relance pas cette demande.');
   if (!video.authorized()) {
-    if (video.outcome() === 'failed')
-      throw new ErreurGrok('Grok a signalé un échec vidéo. Consulte sa session et ne relance pas cette demande.');
     if (video.outcome() === 'completed' && result?.stopReason === 'end_turn' && fichierLocal(home, dossiers, path))
       throw new ErreurGrok('Un fichier .mp4 est présent dans la session Grok. Vérifie-le, puis ajoute-le à la main.');
     throw new ErreurGrok('Autorisation vidéo non confirmée. Vérifie la session Grok avant toute nouvelle demande.');

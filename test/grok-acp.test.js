@@ -248,13 +248,16 @@ test.each([
   },
   { incident: 'dossier lié sans autorisation', autorisation: false, fichier: 'lien', erreur: /^Autorisation vidéo non confirmée/ },
   { incident: 'autorisation reçue après la fin', autorisation: 'tardive', erreur: /^Fin de la vidéo non confirmée/ },
-  { incident: 'outil', statut: 'failed', erreur: /^Fin de la vidéo non confirmée/ },
+  { incident: 'échec après autorisation', statut: 'failed', erreur: /^Grok a signalé un échec vidéo/ },
+  { incident: 'échec puis fin', statut: ['failed', 'completed'], erreur: /^Grok a signalé un échec vidéo/ },
+  { incident: 'fin puis échec', statut: ['completed', 'failed'], erreur: /^Grok a signalé un échec vidéo/ },
   { incident: 'tour', stopReason: 'cancelled', erreur: /^Tour Grok interrompu/ },
   { incident: 'fichier absent', fichier: 'absent', erreur: /^Grok a terminé, mais le MP4 manque/ },
   { incident: 'emplacement', fichier: 'lien', erreur: /^Emplacement du MP4 refusé/ },
   { incident: 'aucun', erreur: null },
 ])('la liaison indique quoi faire avant une seconde génération ($incident)', async (cas) => {
   const { autorisation = true, autreAppel = false, erreur, fichier = 'présent', statut = 'completed', stopReason = 'end_turn' } = cas;
+  const statuts = [statut].flat();
   vi.mocked(lstatSync).mockClear();
   vi.mocked(readFileSync).mockClear();
   const dossier = realpathSync(mkdtempSync(join(tmpdir(), 'studio-test-')));
@@ -298,13 +301,15 @@ test.each([
             expect(video.allow({ options, toolCall: { toolCallId } })).toBe(true);
           }
           if (autorisation === true) autoriser();
-          video.update({
-            sessionUpdate: 'tool_call_update',
-            toolCallId: autreAppel ? 'autre' : toolCallId,
-            status: statut,
-            rawOutput: { path: autreMP4 },
-            content: [{ type: 'content', content: { type: 'text', text: 'Détail privé' } }],
-          });
+          for (const status of statuts) {
+            video.update({
+              sessionUpdate: 'tool_call_update',
+              toolCallId: autreAppel ? 'autre' : toolCallId,
+              status,
+              rawOutput: { path: autreMP4 },
+              content: [{ type: 'content', content: { type: 'text', text: 'Détail privé' } }],
+            });
+          }
           if (autorisation === 'tardive') autoriser();
           return { stopReason };
         },
@@ -322,7 +327,7 @@ test.each([
     if (erreur) await expect(demande).rejects.toThrow(erreur);
     else await expect(demande).resolves.toEqual({ media: mp4 });
     expect(envois).toBe(1);
-    if (autorisation !== true) {
+    if (autorisation !== true || statuts.includes('failed')) {
       expect(readFileSync).not.toHaveBeenCalled();
       const cheminsInspectés = vi.mocked(lstatSync).mock.calls.map(([path]) => path);
       expect(cheminsInspectés).not.toContain(autreMP4);
