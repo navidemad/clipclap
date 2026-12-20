@@ -263,7 +263,7 @@ export async function parcours(page, photo) {
   const actions = /^Actions pour La Robe/;
   await clic('Projets');
   await clic(actions);
-  await photo('F01', 'Actions du projet', 'ProjectRow', 'nav :popover-open');
+  await photo('F01', 'Actions du projet', 'ProjectRow', 'nav[aria-label=Projets] :popover-open');
   await dialogue('Renommer', 'F02', 'Renommer le projet', 'ProjectBar');
   await clic('Projets');
   await clic(actions);
