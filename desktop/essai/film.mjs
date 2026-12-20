@@ -132,6 +132,7 @@ try {
   );
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Réglages' }).click();
+  await bouton('Fichiers et sauvegarde').click();
   await bouton('Sauvegarder tout le studio').click();
   await page.getByText(/Sauvegarde créée/).waitFor();
   const copie = readdirSync(ici('sortie')).find((n) => n.endsWith('.clipclap'));

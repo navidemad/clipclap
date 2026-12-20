@@ -233,7 +233,8 @@ test('la copie manuelle reste utilisable quand le presse-papiers est indisponibl
 test('la progression des outils de montage explique pourquoi les comptes restent indisponibles', async (page, _sortie, app) => {
   const w = await app.browserWindow(page);
   await w.evaluate((b) => b.webContents.send('studio:outils', { etat: 'installation', progression: 57 }));
-  await page.getByRole('button', { name: 'Aide · Dépannage et journal' }).click();
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('button', { name: 'Comptes', exact: true }).click();
   await page.getByText(/outils IA et de montage à 57 %/).waitFor();
   const bar = page.getByRole('progressbar', { name: 'Installation des outils' });
   assert.equal(await bar.evaluate((el) => el.position, undefined, { timeout: 2000 }), 0.57);
@@ -415,6 +416,7 @@ test('un réglage refusé ne reçoit jamais la confirmation Enregistré', async 
 
 test('annuler le choix du dossier ne confirme aucune écriture', async (page, _downloads, app) => {
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
   await app.evaluate(({ dialog }) => {
     dialog.showOpenDialog = async () => ({ canceled: true, filePaths: [] });
   });
@@ -430,6 +432,7 @@ test('le Studio conserve uniquement la référence du dossier choisi et refuse u
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chemin] });
   }, dossierFilm);
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
   await page.getByRole('button', { name: 'Choisir un dossier' }).click();
   await page.getByRole('button', { name: 'Revenir à Téléchargements' }).waitFor();
   const choix = await page.evaluate(() => window.studio.dossier.actuel());
@@ -445,6 +448,7 @@ test('le Studio conserve uniquement la référence du dossier choisi et refuse u
   assert.deepEqual(await readFile(resolve(dossierFilm, 'A/image.png')), Buffer.from([1, 2, 3]));
   await page.reload();
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
   assert.match(await page.getByLabel('Exemple de chemin pour un film', { exact: true }).inputValue(), /^Mes films\//);
   await page.getByRole('button', { name: 'Revenir à Téléchargements' }).click();
   await page.getByRole('button', { name: 'Revenir à Téléchargements' }).waitFor({ state: 'hidden' });
@@ -625,7 +629,7 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
 });
 
 test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', async (page) => {
-  // Le bandeau ne parle que du film : Radar, comptes, réglages et dépannage vivent dans le rail, à toutes les pages.
+  // Le bandeau ne parle que du film : Radar et Réglages vivent dans le rail, à toutes les pages.
   await page.setViewportSize({ width: 1440, height: 1000 });
   await importFilm(page, film);
   const rail = page.getByRole('navigation', { name: 'Studio' });
@@ -636,7 +640,6 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
     ['Réglages', 'Réglages'],
-    ['Aide · Dépannage et journal', 'Aide'],
   ]) {
     const button = rail.getByRole('button', { name, exact: true });
     assert.equal(await button.innerText(), label);
@@ -646,9 +649,8 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
     );
     assert.equal(await header.getByRole('button', { name, exact: true }).count(), 0, name);
   }
-  assert.equal(await rail.getByRole('button', { name: /^Comptes/ }).count(), 1);
+  assert.equal(await rail.getByRole('button', { name: /^(Comptes|Aide)/ }).count(), 0);
   assert.equal(await header.getByRole('button', { name: /^Comptes/ }).count(), 0);
-  assert.equal(await rail.getByRole('button', { name: /^Comptes/ }).innerText(), 'Comptes');
   const picker = rail.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await picker.evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À toi de jouer · 1');
   for (const width of [1440, 1180]) {
@@ -664,6 +666,19 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
   }
   await rail.getByRole('button', { name: 'Réglages', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Réglages', exact: true }).getAttribute('aria-current'), 'page');
+  const sections = page.getByRole('navigation', { name: 'Rubriques des réglages' });
+  for (const [name, id] of [
+    ['Comptes', 'tAcp'],
+    ['Fichiers et sauvegarde', 'tOut'],
+    ['Aide et journal', 'tLog'],
+    ['Création', 'tWriters'],
+  ]) {
+    await sections.getByRole('button', { name }).press('Enter');
+    await page.locator('#' + id).waitFor();
+    assert.equal(await sections.locator('[aria-current=page]').innerText(), name);
+    assert.equal(await rail.locator('[aria-current=page]').innerText(), 'Réglages');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1180);
+  }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
   assert.equal(await rail.locator('[aria-current=page]').count(), 1);
@@ -887,12 +902,13 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   await page.getByRole('dialog', { name: 'Contrôle qualité' }).waitFor();
 });
 
-test('ouvrir le dépannage depuis le bas du film ramène aux premières consignes', async (page) => {
+test('ouvrir les comptes depuis le bas du film ramène aux premières consignes', async (page) => {
   await page.setViewportSize({ width: 1180, height: 800 });
   await importFilm(page, film);
   await page.locator('#tFiles').scrollIntoViewIfNeeded();
   assert.ok(await page.evaluate(() => window.scrollY > 0));
-  await page.getByRole('button', { name: 'Aide · Dépannage et journal' }).click();
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await page.getByRole('button', { name: 'Comptes', exact: true }).click();
   await page.locator('#tGrok').waitFor();
   assert.equal(await page.locator('#tCal').count(), 0, 'Aucun calibrage de page en mode ACP');
   assert.equal(await page.evaluate(() => window.scrollY), 0);
@@ -1084,6 +1100,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   assert.match(file, /Film - La Robe Volée - \d{4}-\d\d-\d\d \d\d-\d\d-\d\d - [a-f0-9]{8}\.studio$/);
   // Même depuis les réglages, un film isolé reste une copie à confirmer, sans remplacer le studio.
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
   await page.locator('input[accept=".clipclap,.studio-local,.studio"]').setInputFiles(resolve(downloads, file));
   await page.getByText('Restaurer une copie', { exact: true }).waitFor();
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
@@ -1145,9 +1162,11 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
 });
 test('les délais restent en minutes et le choix des planches survit au rechargement', async (page) => {
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
   const path = page.getByLabel('Exemple de chemin pour un film', { exact: true });
   assert.equal(await path.inputValue(), 'Téléchargements/Studio/<titre du film>');
   assert.equal(await path.isEditable(), false);
+  await page.getByRole('button', { name: 'Création', exact: true }).click();
   const image = page.getByRole('spinbutton', { name: /Délai par image en minutes/ });
   const video = page.getByRole('spinbutton', { name: /Délai par vidéo en minutes/ });
   await image.fill('9');
@@ -1181,7 +1200,7 @@ test('les délais restent en minutes et le choix des planches survit au recharge
   assert.equal(violation, 'connect-src');
 });
 
-test('l’aide des comptes reste visible avec le filtre et effacer les erreurs préserve les autres lignes', async (page) => {
+test('consulter les comptes conserve le filtre du journal et effacer les erreurs préserve les autres lignes', async (page) => {
   await page.evaluate(async () => {
     await window.studio.stockage.ecrire({ settings: { grokTab: true }, cal_grok: { send: '#bouton' } });
     await window.seed('state', '__activity', [
@@ -1192,12 +1211,13 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
   const button = (name) => page.getByRole('button', { name, exact: true });
   const help = async () => {
     await page.reload();
-    await button('Aide · Dépannage et journal').click();
+    await button('Réglages').click();
+    await button('Aide et journal').click();
     await page.locator('#tLog').waitFor();
   };
   await help();
   await button('Erreurs (1)').click();
-  // Dans l'app, les deux comptes restent accessibles sans quitter le journal filtré.
+  await button('Comptes').click();
   const comptes = page.locator('section[aria-labelledby="tAcp"]');
   await comptes.getByText(/Connecte chaque compte/).waitFor();
   assert.equal(await comptes.getByRole('button', { name: /^Connecter / }).count(), 2);
@@ -1207,6 +1227,8 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
   assert.equal(await page.evaluate(async () => (await window.studio.stockage.lire('cal_grok')).cal_grok), undefined);
   assert.ok(await page.locator('#tAcp').isVisible());
   assert.equal(await button('Montrer une réponse sur Claude').count(), 0);
+  await button('Aide et journal').click();
+  await page.getByText('Vidéo refusée').waitFor();
   assert.equal(await page.getByText('Image reçue').count(), 0);
   page.once('dialog', (dialog) => dialog.accept());
   await button('Effacer').click();
@@ -1219,6 +1241,7 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
 
 async function saveStudio(page, downloads) {
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
   await page.getByRole('button', { name: 'Sauvegarder tout le studio' }).click();
   await page.getByText(/Sauvegarde créée ✓/).waitFor();
   await page.locator('dialog[open]').getByText('Fermer').click();
@@ -1321,6 +1344,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
     assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
+    await fresh.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
     const picker = fresh.locator('input[accept=".clipclap,.studio-local,.studio"]');
     await picker.setInputFiles(archive);
     await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
@@ -1361,6 +1385,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     assert.deepEqual(await studioData(page), source);
     await fresh.reload();
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
+    await fresh.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
     assert.equal(
       await fresh.getByLabel('Exemple de chemin pour un film', { exact: true }).inputValue(),
       'Téléchargements/Travail/<titre du film>',
@@ -1684,13 +1709,12 @@ test('un ancien profil Claude passe par Codex pour l’adaptation et le scénari
   await page.waitForFunction(async () => !('adaptationWriter' in (await window.studio.stockage.lire('settings')).settings));
   const saved = await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings);
   assert.deepEqual(saved.writingChoices, { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } });
-  await page.reload();
-  await page.getByText('Partir d’une transcription').click();
-  const comptes = page.getByRole('region', { name: 'Comptes' });
-  await comptes.getByRole('button', { name: /^Comptes · / }).click();
+  await page.getByRole('button', { name: 'Comptes', exact: true }).click();
+  const comptes = page.locator('#tAcp').locator('..');
   assert.match(await comptes.innerText(), /ChatGPT/);
   assert.doesNotMatch(await comptes.innerText(), /Claude/);
-  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.getByText('Partir d’une transcription').click();
   await page.evaluate((pkg) => {
     window.requests = [];
     window.simuler = ({ agent }, reply) => {

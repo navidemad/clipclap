@@ -23,7 +23,7 @@ test('un passage furtif ne masque rien, puis les comptes voisins se comparent sa
     first.dispatchEvent(new PointerEvent('pointerleave'));
     vi.advanceTimersByTime(100);
     second.dispatchEvent(new PointerEvent('pointerenter'));
-    expect(tip()?.textContent).toContain('Consulte Dépannage');
+    expect(tip()?.textContent).toContain('Reconnecte ce compte');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(tip()).toBeNull();
   } finally {

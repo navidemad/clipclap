@@ -23,18 +23,20 @@ Sur Windows, l’installation se fait pour ton seul compte, sans droits administ
 
 ## Relier le Studio aux abonnements
 
-Laisse le Studio télécharger ses outils. Tu peux suivre l’avancement dans **Dépannage et journal**.
+Laisse le Studio télécharger ses outils. Tu peux suivre l’avancement dans **Réglages → Comptes**.
 
-1. Dans **Dépannage → Comptes reliés au Studio**, clique sur **Connecter ChatGPT**.
+1. Dans **Réglages → Comptes**, clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
 3. Recommence avec **Connecter Grok** pour les vidéos.
-4. Dans le bandeau en haut à droite, ouvre **Comptes**, puis clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
+4. Dans **Réglages → Comptes**, clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
 
 Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit dix étapes. Prépare la **Source**, les **Personnages** et l’**Adaptation**, puis relis le **Scénario**. Vérifie les **Planches** et les **Images** avant la **Validation**. Une fois les **Vidéos** prêtes, règle le **Montage**, puis clique sur **Passer à l’export** pour ouvrir **Export**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les quatre premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
 
 Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et reçoit les éléments que tu lui envoies.
 
 ## Dépannage
+
+Dans **Réglages → Aide et journal**, vérifie l’espace libre, la version du Studio et les erreurs récentes.
 
 | Ce que tu vois | Que faire |
 | --- | --- |
@@ -47,9 +49,9 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 Tes films de l’extension restent dans le navigateur : l’application démarre vide. Pour les reprendre :
 
 1. Dans l’extension, termine les générations en cours. Ouvre **Réglages → Sauvegarde complète** et clique sur **Sauvegarder tout le studio**. Note les nombres de films, de brouillons et de médias.
-2. Dans l’application, **avant de créer un projet ou de changer un réglage**, ouvre **Réglages → Vérifier ou restaurer une sauvegarde** et choisis le fichier `.studio-local`.
+2. Dans l’application, **avant de créer un projet ou de changer un réglage**, ouvre **Réglages → Fichiers et sauvegarde → Vérifier ou restaurer une sauvegarde** et choisis le fichier `.studio-local`.
 3. Compare les trois nombres, puis clique sur **Restaurer tout le studio**. Laisse l’app ouverte jusqu’à la réouverture du Studio.
-4. Ouvre un film et un brouillon pour vérifier images, vidéos et réglages. Si tu avais choisi un dossier de films, choisis-le à nouveau dans **Réglages**.
+4. Ouvre un film et un brouillon pour vérifier images, vidéos et réglages. Si tu avais choisi un dossier de films, choisis-le à nouveau dans **Réglages → Fichiers et sauvegarde**.
 
 Garde l’extension et ta sauvegarde tant que tout n’est pas vérifié. Le fichier `.studio-local` contient tes données privées et n’est pas chiffré.
 
@@ -57,12 +59,12 @@ Garde l’extension et ta sauvegarde tant que tout n’est pas vérifié. Le fic
 
 Si tu utilises déjà l’application, sauvegarde tes projets avant de changer de version. À la première ouverture, laisse le Studio copier tes médias et tes projets sur le même ordinateur. Prévois assez de place pour une deuxième copie des originaux. Si le Studio signale un manque de place, libère de l’espace et rouvre-le. Garde tes données d’origine.
 
-Dans **Réglages**, vérifie le dossier des films. Si tu avais choisi un dossier, sélectionne-le de nouveau ou clique sur **Revenir à Téléchargements**. Le Studio attend ton choix avant de pouvoir y créer le MP4.
+Dans **Réglages → Fichiers et sauvegarde**, vérifie le dossier des films. Si tu avais choisi un dossier, sélectionne-le de nouveau ou clique sur **Revenir à Téléchargements**. Le Studio attend ton choix avant de pouvoir y créer le MP4.
 
 Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir avec → ClipClap**. Vérifie l’aperçu avant de confirmer.
 
 - Un fichier `.studio` crée une copie du film. Pour le choisir depuis l’app, ouvre un nouveau projet avec le bouton **+**, puis clique sur **Importer un film ou un scénario IA**.
-- Un fichier `.clipclap` (ou `.studio-local`, son ancien nom) restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages**. Conserve les MP4 de montage exportés à part.
+- Un fichier `.clipclap` (ou `.studio-local`, son ancien nom) restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages → Fichiers et sauvegarde**. Conserve les MP4 de montage exportés à part.
 
 ## Mises à jour
 
@@ -77,7 +79,7 @@ Le Studio vérifie la signature de la liste des mises à jour, la taille et l’
 
 ### Régler la réflexion de ChatGPT
 
-ChatGPT (Codex) adapte la vidéo, retravaille la proposition et rédige le scénario. Dans **Réglages → IA pour l’écriture**, choisis ton profil de réflexion.
+ChatGPT (Codex) adapte la vidéo, retravaille la proposition et rédige le scénario. Dans **Réglages → Création → IA pour l’écriture**, choisis ton profil de réflexion.
 
 **Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. Le Studio ajuste ces niveaux selon les options disponibles. Il utilise le modèle par défaut de Codex. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
 
@@ -107,7 +109,7 @@ Les vidéos du film passent par **Grok Imagine**. Le mode zéro rétention de Gr
 
 Valide les images, puis teste la voix sur une scène ou clique sur **Générer les vidéos**. Grok anime chaque image avec les voix françaises et garde les scènes sans dialogue muettes. Surveille ton quota inclus. Le Studio ne commande aucun crédit supplémentaire.
 
-Dans **Réglages**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. Le Studio conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, le Studio joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. Le Studio rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
+Dans **Réglages → Création**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. Le Studio conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, le Studio joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. Le Studio rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
 
 Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
 

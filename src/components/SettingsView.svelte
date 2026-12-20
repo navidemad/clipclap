@@ -2,20 +2,19 @@
 import Check from '@lucide/svelte/icons/check';
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import FolderOpen from '@lucide/svelte/icons/folder-open';
-import { onMount } from 'svelte';
+import { untrack } from 'svelte';
 import { Catalogs, effortNames } from '@/lib/catalogs.svelte';
-import { miseAJour } from '@/lib/miseAJour.svelte';
 import { exampleDir } from '@/lib/platform';
 import { production } from '@/lib/production.svelte';
 import { saveSettings as changed, choice, confirmation, profiles, setChoice, settings, steps } from '@/lib/settings.svelte';
 import { safe } from '@/lib/util';
-import AppVersion from './AppVersion.svelte';
 import DelayFields from './DelayFields.svelte';
 import { card, field, hint, label, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 import Switch from './ui/Switch.svelte';
 
+let { files }: { files: boolean } = $props();
 const profileKeys = Object.keys(profiles) as (keyof typeof profiles)[];
 const descriptions = {
   eco: 'Réflexion faible à chaque étape pour ménager ton quota.',
@@ -30,8 +29,8 @@ function reloadModels() {
   catalogs.load();
 }
 const custom = $derived(settings.profile === 'custom');
-onMount(() => {
-  if (custom) catalogs.load();
+$effect(() => {
+  if (!files && custom) untrack(() => catalogs.load());
   return () => catalogs.clear();
 });
 const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(settings.folder)}`}/${production.folder || '<titre du film>'}`);
@@ -52,6 +51,39 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     </Notice>
   {/if}
 
+  {#if files}
+  <section class="{card} grid gap-4" aria-labelledby="tOut">
+    <h2 id="tOut" class="text-lg font-semibold">Dossier des films</h2>
+    <label class={label} for="projectPath">{production.folder?'Chemin du film ouvert':'Exemple de chemin pour un film'}</label>
+    <div class="flex items-center gap-3">
+      <input id="projectPath" readonly title={path} value={path}
+        class="{field} min-w-0 flex-1 truncate font-mono text-xs" />
+      <Button variant="secondary" size="sm" title="Par exemple, {exampleDir()}" onclick={() => production.chooseOutDir()}>
+        <FolderOpen size={16} aria-hidden="true" />Choisir un dossier
+      </Button>
+    </div>
+    <div class="flex items-center justify-between gap-3">
+      <p class={hint}>Le studio crée un sous-dossier par film.
+        {#if production.outDir && !production.outDir.id}Choisis à nouveau ce dossier pour autoriser le Studio à y écrire.{/if}</p>
+      {#if production.outDir}
+        <Button variant="ghost" size="sm" onclick={() => production.clearOutDir()}>Revenir à Téléchargements</Button>
+      {/if}
+    </div>
+      <section class="grid gap-3" aria-labelledby="tTech">
+        <div class="flex items-baseline gap-3">
+          <h3 id="tTech" class="font-semibold">Téléchargements</h3>
+          {@render ok('tech')}
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <label class={label}
+            >Dossier dans Téléchargements (si aucun dossier choisi)
+            <input type="text" class="{field} font-mono font-normal" bind:value={settings.folder} onchange={() => changed('tech')} />
+          </label>
+        </div>
+      </section>
+  </section>
+
+  {:else}
   <section class="{card} grid gap-3" aria-labelledby="tWriters">
     <div class="flex items-baseline gap-3">
       <h2 id="tWriters" class="text-lg font-semibold">IA pour l’écriture</h2>
@@ -62,8 +94,6 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
         {#each profileKeys as key (key)}
           <button type="button" class={segment} aria-pressed={settings.profile === key} onclick={() => {
             settings.profile = key;
-            if (custom) catalogs.load();
-            else catalogs.clear();
             changed('writers');
           }}>{profiles[key]}</button>
         {/each}
@@ -135,25 +165,6 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     <p class={hint}>ChatGPT adapte la vidéo, retravaille ta proposition, rédige le scénario et crée les images. Il reçoit la transcription, les images cochées et les échanges précédents.</p>
   </section>
 
-  <section class="{card} grid gap-4" aria-labelledby="tOut">
-    <h2 id="tOut" class="text-lg font-semibold">Dossier des films</h2>
-    <label class={label} for="projectPath">{production.folder?'Chemin du film ouvert':'Exemple de chemin pour un film'}</label>
-    <div class="flex items-center gap-3">
-      <input id="projectPath" readonly title={path} value={path}
-        class="{field} min-w-0 flex-1 truncate font-mono text-xs" />
-      <Button variant="secondary" size="sm" title="Par exemple, {exampleDir()}" onclick={() => production.chooseOutDir()}>
-        <FolderOpen size={16} aria-hidden="true" />Choisir un dossier
-      </Button>
-    </div>
-    <div class="flex items-center justify-between gap-3">
-      <p class={hint}>Le studio crée un sous-dossier par film.
-        {#if production.outDir && !production.outDir.id}Choisis à nouveau ce dossier pour autoriser le Studio à y écrire.{/if}</p>
-      {#if production.outDir}
-        <Button variant="ghost" size="sm" onclick={() => production.clearOutDir()}>Revenir à Téléchargements</Button>
-      {/if}
-    </div>
-  </section>
-
   <section class="{card} grid gap-4" aria-labelledby="tRun">
     <div class="flex items-baseline gap-3">
       <h2 id="tRun" class="text-lg font-semibold">Vidéos et délais</h2>
@@ -174,7 +185,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
   <details class="{card} group" aria-labelledby="tAdv">
     <summary class="flex w-full cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
       <h2 id="tAdv" class="text-lg font-semibold">Avancé</h2>
-      <span class="grow text-sm text-fg-muted">Message envoyé à Grok et dossier des téléchargements</span>
+      <span class="grow text-sm text-fg-muted">Message envoyé à Grok</span>
       <ChevronDown size={18} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
     </summary>
     <div class="mt-4 grid gap-6">
@@ -191,22 +202,8 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
             Tu peux ajouter tes propres consignes avec {'{duree}'} pour la durée et {'{scene}'} pour le numéro de scène.</span>
         </div>
       </section>
-      <section class="grid gap-3" aria-labelledby="tTech">
-        <div class="flex items-baseline gap-3">
-          <h3 id="tTech" class="font-semibold">Téléchargements</h3>
-          {@render ok('tech')}
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-          <label class={label}
-            >Dossier dans Téléchargements (si aucun dossier choisi)
-            <input type="text" class="{field} font-mono font-normal" bind:value={settings.folder} onchange={() => changed('tech')} />
-          </label>
-        </div>
-      </section>
       <p class={hint}>Pour qui développe le Studio : <a class="text-link underline" href="/kit.html" target="_blank" rel="noopener noreferrer">ouvrir le Kit UI</a> dans une nouvelle fenêtre.</p>
     </div>
   </details>
-  {#if miseAJour.etat}
-    <AppVersion etat={miseAJour.etat} echec={miseAJour.echec} onverifier={() => miseAJour.verifier()} oninstaller={() => miseAJour.installer()} />
   {/if}
 </div>

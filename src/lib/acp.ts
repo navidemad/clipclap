@@ -12,20 +12,21 @@ type Options = {
   info?: (message: Record<string, unknown>) => void;
 };
 type Result = { data: string; cut: boolean; catalog?: Catalog };
-export const liaisonIndisponible = 'Liaison locale indisponible. Redémarre le Studio, puis ouvre Dépannage si le problème continue.';
+export const liaisonIndisponible =
+  'Liaison locale indisponible. Redémarre le Studio, puis ouvre Réglages → Aide et journal si le problème continue.';
 
 // Garder les détails inconnus hors du journal partagé. Les trois derniers messages sont ceux de Chrome,
 // que la coquille de l'app reproduit (desktop/src/liaison.ts).
 function rupture(message?: string): string {
   switch (message) {
     case 'Outils en cours d’installation':
-      return 'Le Studio installe ses outils IA et de montage. Suis l’avancement dans Dépannage. Réessaie dans quelques minutes.';
+      return 'Le Studio installe ses outils IA et de montage. Suis l’avancement dans Réglages → Comptes. Réessaie dans quelques minutes.';
     case 'Outils indisponibles':
       return 'Outils IA indisponibles. Vérifie ta connexion Internet : le Studio réessaie tout seul.';
     case 'Failed to start native messaging host.':
-      return 'Impossible de démarrer la liaison. Redémarre le Studio, puis ouvre Dépannage si le problème continue.';
+      return 'Impossible de démarrer la liaison. Redémarre le Studio, puis ouvre Réglages → Aide et journal si le problème continue.';
     case 'Native host has exited.':
-      return 'Liaison interrompue. Ouvre « Comptes » en bas de la barre latérale, puis clique sur « Vérifier les comptes ».';
+      return 'Liaison interrompue. Ouvre Réglages → Comptes, puis clique sur « Vérifier les comptes ».';
     case 'Error when communicating with the native messaging host.':
       return 'Liaison • réponse illisible. Redémarre le Studio.';
     default:
@@ -53,7 +54,10 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
       else resolve({ data: parts.join(''), cut, ...(catalog && { catalog }) });
     }
     const abort = () => finish('Arrêté');
-    const timer = setTimeout(() => finish(`${title} ne répond plus. Vérifie la liaison dans Dépannage.`), opts.timeout ?? 30 * 60000);
+    const timer = setTimeout(
+      () => finish(`${title} ne répond plus. Vérifie la liaison dans Réglages → Comptes.`),
+      opts.timeout ?? 30 * 60000,
+    );
     opts.signal?.addEventListener('abort', abort, { once: true });
     function recevoir(e: Evenement) {
       if (finished) return;
@@ -68,16 +72,16 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
       } else if (msg?.error?.startsWith('Copie locale indisponible')) finish(msg.error);
       else if (msg?.error?.startsWith('Modèle ou niveau')) finish(msg.error);
       else if ((agent === 'codex-text' || agent.endsWith('-write')) && msg?.error === 'Échec de la liaison ACP' && !started)
-        finish(`${title} • Écriture indisponible. Vérifie le compte dans Dépannage, puis réessaie.`);
+        finish(`${title} • Écriture indisponible. Vérifie le compte dans Réglages → Comptes, puis réessaie.`);
       else if (agent === 'grok' && msg?.error)
         finish(
           msg.error === 'Échec de la liaison ACP'
             ? started
               ? 'Grok n’a pas confirmé la vidéo. Vérifie la copie locale avant de relancer.'
-              : 'Liaison Grok indisponible. Connecte Grok Build dans Dépannage.'
+              : 'Liaison Grok indisponible. Connecte Grok Build dans Réglages → Comptes.'
             : `Grok Build • ${msg.error}`,
         );
-      else if (msg?.error) finish(`${title} • ${msg.error}. Vérifie le compte et son quota dans Dépannage.`);
+      else if (msg?.error) finish(`${title} • ${msg.error}. Vérifie le compte et son quota dans Réglages → Comptes.`);
       else if (msg?.started) {
         started = true;
         opts.started?.(msg.stream === true);
@@ -85,7 +89,7 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
         parts.push(msg.part);
         opts.part?.(msg.part);
       } else if (msg?.done && (parts.length || 'check' in action || described)) finish(undefined, msg.cut === true, msg.catalog);
-      else finish(`Réponse incomplète de ${title}. Vérifie la liaison dans Dépannage.`);
+      else finish(`Réponse incomplète de ${title}. Vérifie la liaison dans Réglages → Comptes.`);
     }
     try {
       const message = { agent, ...action };

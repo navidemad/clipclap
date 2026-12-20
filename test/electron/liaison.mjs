@@ -484,7 +484,8 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       readFileSync(join(racine, 'src/public/icon128.png')).length,
       'Deux planches identiques ne comptent qu’une fois',
     );
-    await page.getByRole('button', { name: 'Aide · Dépannage et journal' }).click();
+    await page.getByRole('button', { name: 'Réglages' }).click();
+    await page.getByRole('button', { name: 'Aide et journal' }).click();
     await page.getByText('Médias originaux', { exact: true }).waitFor();
     assert.doesNotMatch(await page.locator('section[aria-labelledby=titreBureau] dl div').nth(1).innerText(), /0 Go/);
     assert.deepEqual(erreurs, []);

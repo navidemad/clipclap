@@ -8,11 +8,12 @@ import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/ref
 import { writerName } from '@/lib/settings.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
+import type { SettingsSection } from './SettingsNav.svelte';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-export type View = 'create' | 'prod' | 'radar' | 'settings' | 'help';
+export type View = 'create' | 'prod' | 'radar' | SettingsSection;
 let {
   current,
   onremove,

@@ -14,7 +14,7 @@ export async function applyRemedy(job: Job, r: Remedy): Promise<void> {
     else if (r.action === 'retry') {
       if (!production.awaitingResult(job) && production.st(job).st === 'err') await production.runOne(job.id);
     } else {
-      window.dispatchEvent(new CustomEvent('studio:nav', { detail: r.action }));
+      window.dispatchEvent(new CustomEvent('studio:nav', { detail: r.action === 'help' ? 'accounts' : 'settings' }));
       await tick();
       const id =
         r.action === 'settings'

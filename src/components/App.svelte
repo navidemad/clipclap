@@ -12,7 +12,6 @@ import { cleanTitle } from '@/lib/text';
 import Bandeau from './Bandeau.svelte';
 import CreateView from './CreateView.svelte';
 import FilmReview from './FilmReview.svelte';
-import HelpView from './HelpView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import Onglets from './Onglets.svelte';
@@ -21,7 +20,7 @@ import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
 import Rail from './Rail.svelte';
 import RadarView from './radar/RadarView.svelte';
-import SettingsView from './SettingsView.svelte';
+import SettingsPage from './SettingsPage.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
 import Notice from './ui/Notice.svelte';
@@ -72,10 +71,9 @@ function reviewStep(index: number) {
   }
   produceView?.goToStep(index);
 }
-const PAGES: Partial<Record<View, string>> = { radar: 'Radar TikTok', settings: 'Réglages', help: 'Dépannage et journal' };
+const pageTitle = $derived(view === 'create' || view === 'prod' ? projectTitle : view === 'radar' ? 'Radar TikTok' : 'Réglages');
 const title = $derived(
-  projectTitle ||
-    PAGES[view] ||
+  pageTitle ||
     (view === 'prod'
       ? production.pkg?.title || 'Film sans titre'
       : cleanTitle(draft.d.idea ?? draft.d.desc, draft.d.url, draft.d.author) || (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
@@ -107,7 +105,7 @@ $effect(() => {
 });
 // Le sélecteur, le dépôt et l’ouverture depuis le bureau partagent la même vérification.
 async function openStudio(file: File) {
-  view = 'settings';
+  view = 'files';
   await tick();
   await transfert?.start(file);
 }
@@ -234,11 +232,10 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           {/key}
         {:else if view === 'radar'}
           <RadarView onadapter={(url,pistes) => { newProject(); void draft.fetchTikTok(url,false,pistes); }} onouvrir={openProject} />
-        {:else if view === 'settings'}
-          <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />
-          <SettingsView />
         {:else}
-          <HelpView ouvrir={openProject} />
+          <SettingsPage {view} onselect={v => view = v} ouvrir={openProject}>
+            <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />
+          </SettingsPage>
         {/if}
       {:else}
         <LoadingSkeleton part="main" />
