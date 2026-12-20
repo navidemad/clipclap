@@ -83,7 +83,16 @@ function construire(version: string) {
   const options = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).build;
   // Ces ZIP et NSIS ne quittent pas la machine. La construction finale relit le manifeste inchangé.
   options.compression = 'store';
-  if (lot) options.extraResources[1].from = join(ici, 'essai', 'simulation');
+  if (lot) {
+    // Le double ne doit jamais remplacer le binaire du paquet destiné à la publication.
+    const simulation = join(travail, 'simulation');
+    const exe = join(simulation, mac ? 'liaison' : 'liaison.exe');
+    if (!existsSync(exe)) {
+      mkdirSync(simulation, { recursive: true });
+      execFileSync('bun', ['compile', 'essai/simulation/hote.mjs', '--outfile', exe], { cwd: ici, env, stdio: 'inherit' });
+    }
+    options.extraResources[1].from = simulation;
+  }
   const construction = join(travail, 'construction.json');
   writeFileSync(construction, JSON.stringify(options));
   // Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder sur les deux systèmes.
