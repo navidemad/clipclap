@@ -81,11 +81,10 @@ log.transports.file.resolvePathFn = () => join(app.getPath('userData'), 'journal
 log.transports.file.maxSize = 2 * 1024 * 1024;
 log.transports.console.level = app.isPackaged ? false : 'info';
 
-// Scripts de la liaison (scripts/acp) livrés avec cette version de l'app.
-function sourceLiaison() {
+function executableLiaison() {
   if (!app.isPackaged && process.env.STUDIO_LIAISON) return resolve(process.env.STUDIO_LIAISON);
-  if (app.isPackaged) return join(process.resourcesPath, 'liaison');
-  return resolve(ici, '..', '..', 'scripts', 'acp');
+  const racine = app.isPackaged ? process.resourcesPath : resolve(ici, '../../.output');
+  return join(racine, 'liaison', process.platform === 'win32' ? 'liaison.exe' : 'liaison');
 }
 
 function racineContenu() {
@@ -495,15 +494,11 @@ void app.whenReady().then(() => {
     () => {
       const chemins = executables();
       dossierLiaison ??= preparerLiaison({
-        source: sourceLiaison(),
-        outils: outils.dossier,
         chemins,
         donnees,
         cle: `${app.getVersion()}-${surcharge ? 'local' : __CONFIG__.outils}`,
-        // En développement, les scripts changent sans que la version change.
-        toujours: !app.isPackaged,
       });
-      return { node: chemins.node, dossier: dossierLiaison };
+      return { exe: executableLiaison(), dossier: dossierLiaison };
     },
     () => actualiser(),
   );

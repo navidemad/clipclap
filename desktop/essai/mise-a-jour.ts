@@ -83,7 +83,16 @@ function construire(version: string) {
   const options = JSON.parse(readFileSync(join(ici, 'package.json'), 'utf8')).build;
   // Ces ZIP et NSIS ne quittent pas la machine. La construction finale relit le manifeste inchangé.
   options.compression = 'store';
-  if (lot) options.extraResources[1].from = join(ici, 'essai', 'simulation');
+  if (lot) {
+    // Le double ne doit jamais remplacer le binaire du paquet destiné à la publication.
+    const simulation = join(travail, 'simulation');
+    const exe = join(simulation, mac ? 'liaison' : 'liaison.exe');
+    if (!existsSync(exe)) {
+      mkdirSync(simulation, { recursive: true });
+      execFileSync('bun', ['compile', 'essai/simulation/hote.mjs', '--outfile', exe], { cwd: ici, env, stdio: 'inherit' });
+    }
+    options.extraResources[1].from = simulation;
+  }
   const construction = join(travail, 'construction.json');
   writeFileSync(construction, JSON.stringify(options));
   // Bun ne crée pas de lanceur .cmd sous Windows : `bun run` trouve electron-builder sur les deux systèmes.
@@ -246,12 +255,12 @@ try {
   taille.writeUInt32BE(debut.length);
   writeFileSync(film, Buffer.concat([taille, debut]));
   if (lot) {
-    // Ni agents réels ni clés. Le manifeste ne contient que Node, FFmpeg et ffprobe opérationnels.
+    // Ni agents réels ni clés. Le manifeste ne contient que FFmpeg et ffprobe opérationnels.
     const m = JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8'));
     const dossier = join(profil, 'outils', m.empreinte);
-    mkdirSync(join(dossier, 'node_modules'), { recursive: true });
+    mkdirSync(dossier, { recursive: true });
     writeFileSync(join(dossier, 'inactif'), '');
-    for (const nom of ['node', 'ffmpeg', 'ffprobe']) {
+    for (const nom of ['ffmpeg', 'ffprobe']) {
       const cible = nom + (mac ? '' : '.exe');
       copyFileSync(join(lot, m.chemins[nom]), join(dossier, cible));
       m.chemins[nom] = cible;

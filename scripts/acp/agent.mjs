@@ -33,7 +33,7 @@ const config = {
 export async function lancer(
   agent,
   prompt,
-  { signal, exe, duration, avantEnvoi, apercu, writing, timeout = 1800000, modeTexte = false } = {},
+  { signal, exe, adaptateur = [], duration, avantEnvoi, apercu, writing, timeout = 1800000, modeTexte = false } = {},
 ) {
   const grok = agent === 'grok';
   if (!grok && agent !== 'codex') throw new Error('Agent inconnu');
@@ -80,17 +80,13 @@ export async function lancer(
         }),
       });
     }
-    proc = spawn(
-      grok ? exe : process.versions.bun ? 'node' : process.execPath,
-      grok ? ['agent', 'stdio'] : [join(import.meta.dirname, 'node_modules/@agentclientprotocol/codex-acp/dist/index.js')],
-      {
-        cwd,
-        env,
-        detached: process.platform !== 'win32',
-        windowsHide: true,
-        stdio: ['pipe', 'pipe', 'ignore'],
-      },
-    );
+    proc = spawn(grok ? exe : process.execPath, grok ? ['agent', 'stdio'] : [...adaptateur, '--adaptateur'], {
+      cwd,
+      env,
+      detached: process.platform !== 'win32',
+      windowsHide: true,
+      stdio: ['pipe', 'pipe', 'ignore'],
+    });
     const flux = ndJsonStream(Writable.toWeb(proc.stdin), Readable.toWeb(proc.stdout), { maxMessageBytes: 64 * 1024 * 1024 });
     const acp = client({ name: 'clipclap' });
     let texte = '',
@@ -160,7 +156,6 @@ export async function lancer(
             !prompt,
           )
         : undefined;
-      if (process.versions.bun) console.log(agent, init.agentInfo.version, avant);
       if (!prompt) return { avant, catalog };
       signal?.throwIfAborted();
       await avantEnvoi?.();

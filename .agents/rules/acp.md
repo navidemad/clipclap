@@ -16,8 +16,7 @@
   pour `image_to_video` (vérifié le 18 décembre 2026). Garder le JSON initial sans ce champ.
 - **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
   (`scripts/acp/tiktok.mjs`), sans ouvrir d’onglet ni injecter de script dans la page. Le serveur vidéo exige
-  les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module n’utilise que Node :
-  l’application de bureau l’appelle tel quel.
+  les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module est compilé avec l’hôte.
 
 Dans `scripts/acp/gardes.mjs`, conserver la distinction entre compte incertain,
 dépassement payant possible et quota inclus indisponible. Un contrôle incomplet ne permet
@@ -26,17 +25,18 @@ pas d’envoyer la consigne. Pour Codex, conserver le mode `read-only` de la ses
 ## Installation et fermeture
 
 - L'app télécharge les outils au premier lancement et les extrait avec le tar du système dans
-  `userData/outils/<empreinte>`. Chaque port de la page lance `node hote.mjs studio://app/` dans
-  `userData/liaison/<version>-<empreinte>` : scripts de cette version, lien (jonction sous Windows) vers les
-  `node_modules` des outils, `installation.json`. Les ruptures reprennent les messages de Chrome, que `acp.ts` traduit.
-- Vérifié le 16 décembre 2026, préparer les scripts une seule fois par lancement. Recréer ce dossier entre
+  `userData/outils/<empreinte>`. Chaque port lance le binaire AOT de la coquille avec `studio://app/`.
+  Son dossier de travail `userData/liaison/<version>-<empreinte>` contient `installation.json`.
+  La récupération lit le dossier voisin `recuperation`. Réserver stdout aux trames, y compris sous Bun.
+  Pour Codex, relancer le même binaire avec `--adaptateur` dans le dossier temporaire de session.
+- Vérifié le 16 décembre 2026, préparer la configuration une seule fois par lancement. Recréer ce dossier entre
   deux demandes rapprochées supprime le répertoire de travail de l’hôte précédent, encore utilisé sous Windows.
   Pour servir un profil temporaire Windows, comparer la racine obtenue par `realpathSync.native` aux fichiers
   résolus par `fs.promises.realpath` afin de traiter pareillement les alias courts du dossier temporaire.
 - Fermer un port ferme l'entrée de l'hôte, puis arrête son groupe de processus (Mac) ou son arbre (`taskkill /t`).
 - « Connecter » écrit `connexion-<agent>.command` (Mac) ou `.cmd` (Windows) et l'ouvre avec `shell.openPath` :
   la page ne choisit que le service. Dans un `.cmd`, `%` se double même entre guillemets.
-- Hors paquet : `STUDIO_OUTILS` (dossier assemblé, rien n'est téléchargé) et `STUDIO_LIAISON` (scripts).
+- Hors paquet : `STUDIO_OUTILS` (dossier assemblé, rien n'est téléchargé) et `STUDIO_LIAISON` (chemin du binaire de test).
   `STUDIO_OUTILS_REELS=<dossier> node --test test/electron/liaison.mjs` lance le vrai hôte avec le vrai Codex.
 
 Lors de la fermeture de l’application, suivre aussi les [règles Electron](chromium.md).

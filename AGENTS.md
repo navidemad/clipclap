@@ -54,7 +54,7 @@ src/
   public/               servi tel quel : metaprompt.txt, prompt-miniature.txt, icônes, lib/ (transformers.js)
 test/                   Vitest ; fixtures/ = packages d'exemple ; parcours/ = scénarios dans Electron (Playwright)
 scripts/preview/        aperçu de la page hors Electron (faux pont Studio)
-scripts/acp/            liaison locale en Node (ACP, lecture TikTok), lancée par la coquille à chaque port ouvert
+scripts/acp/            liaison locale compilée avec Bun AOT (ACP, lecture TikTok), lancée par la coquille à chaque port ouvert
 desktop/                application Electron qui sert le build Vite sous studio://app, pont restreint
 src/lib/platform/contrat.ts  contrat typé de la page avec le preload
 ```

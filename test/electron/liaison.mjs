@@ -3,7 +3,8 @@
 // Prérequis : comme studio.mjs. Avec STUDIO_OUTILS_REELS=<dossier assemblé par desktop/outils/assembler.ts>,
 // un dernier test lance le vrai hôte (scripts/acp) avec le vrai Codex.
 import assert from 'node:assert/strict';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -15,16 +16,11 @@ const contenu = join(racine, '.output', 'studio');
 const electron = createRequire(join(racine, 'desktop', 'package.json'))('electron');
 const donnees = mkdtempSync(join(tmpdir(), 'studio-liaison-app-'));
 
-// Faux outils : un « node » qui lance le Node de ce test, et des exécutables factices.
 function fauxOutils() {
   const d = join(donnees, 'outils');
-  mkdirSync(join(d, 'node_modules'), { recursive: true });
-  const node = process.platform === 'win32' ? 'node.exe' : 'node';
-  if (process.platform === 'win32') {
-    if (!existsSync(join(d, node))) copyFileSync(process.execPath, join(d, node));
-  } else writeFileSync(join(d, node), `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} "$@"\n`, { mode: 0o755 });
-  for (const f of ['codex', 'grok']) writeFileSync(join(d, f), '#!/bin/sh\n', { mode: 0o755 });
-  const chemins = { node, codex: 'codex', grok: 'grok', ffmpeg: node, ffprobe: node };
+  mkdirSync(d, { recursive: true });
+  const chemins = { codex: 'codex', grok: 'grok', ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' };
+  for (const f of Object.values(chemins)) writeFileSync(join(d, f), '#!/bin/sh\n', { mode: 0o755 });
   writeFileSync(join(d, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   return d;
 }
@@ -32,6 +28,8 @@ function fauxOutils() {
 // Faux hôte : répond à la demande en deux fragments, ou lance un agent qui ne s'arrête pas seul.
 function fauxHote() {
   const d = join(donnees, 'scripts');
+  const exe = join(d, process.platform === 'win32' ? 'faux.exe' : 'faux');
+  if (existsSync(exe)) return exe;
   mkdirSync(d, { recursive: true });
   writeFileSync(
     join(d, 'hote.mjs'),
@@ -39,7 +37,7 @@ function fauxHote() {
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 const t = (m) => { const c = Buffer.from(JSON.stringify(m)); const n = Buffer.alloc(4); n.writeUInt32LE(c.length); return Buffer.concat([n, c]); };
-const cfg = JSON.parse(readFileSync(join(import.meta.dirname, 'installation.json'), 'utf8'));
+const cfg = JSON.parse(readFileSync(join(process.cwd(), 'installation.json'), 'utf8'));
 if (process.argv[2] !== cfg.origin) process.exit(3);
 const morceaux = [];
 for await (const m of process.stdin) { morceaux.push(m); const b = Buffer.concat(morceaux); if (b.length >= 4 && b.length >= 4 + b.readUInt32LE(0)) break; }
@@ -55,7 +53,7 @@ if(q.agent==='codex'&&q.text?.length>45){
   process.stdout.write(t({started:true}));
   process.exitCode=1;
 } else if (q.text === 'bloque') {
-  const agent = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+  const agent = spawn(${JSON.stringify(process.execPath)}, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
   writeFileSync(${JSON.stringify(join(donnees, 'pids.json'))}, JSON.stringify({ hote: process.pid, agent: agent.pid }));
   process.stdout.write(t({ started: true }));
   process.on('SIGTERM', () => {});
@@ -66,7 +64,8 @@ if(q.agent==='codex'&&q.text?.length>45){
 }
 `,
   );
-  return d;
+  execFileSync('bun', ['compile', 'hote.mjs', '--outfile', exe], { cwd: d });
+  return exe;
 }
 
 async function lancer(env, { reouverture } = {}) {

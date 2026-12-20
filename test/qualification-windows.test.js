@@ -58,6 +58,10 @@ test('les deux postes de développement couvrent ensemble la qualification sans 
   expect(electron.join(' ')).not.toMatch(/outils|mise-a-jour|electron-builder/);
   const install = commands('--installation');
   expect(install).toContain('bun essai/mise-a-jour.ts');
+  // Une compilation locale réussie ne garantit pas que l’installateur livre la liaison.
+  expect(install).toContain(
+    `bun test/electron/verifier-aot.mjs ${join('projet', 'desktop', 'paquets', 'win-unpacked/resources/liaison/liaison.exe')}`,
+  );
   expect(install).not.toContain('bun run test:electron');
   expect(install.find((cmd) => cmd.includes('electron-builder'))).toContain('-c.compression=store');
   expect(copyFileSync).toHaveBeenCalledWith(

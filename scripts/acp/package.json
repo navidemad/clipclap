@@ -10,10 +10,6 @@
     "@xai-official/grok-darwin-arm64": "1.0.112",
     "@xai-official/grok-linux-x64": "1.0.112",
     "@xai-official/grok-win32-arm64": "1.0.112",
-    "@xai-official/grok-win32-x64": "1.0.112",
-    "node-bin-darwin-arm64": "26.15.0",
-    "node-linux-x64": "26.15.0",
-    "node-win-arm64": "26.15.0",
-    "node-win-x64": "26.15.0"
+    "@xai-official/grok-win32-x64": "1.0.112"
   }
 }

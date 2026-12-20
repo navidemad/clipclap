@@ -1,9 +1,9 @@
-// Ce dossier remplace les scripts ACP des seuls paquets d'essai.
+// Ce double est compilé uniquement pour les paquets d’essai.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { setTimeout as attendre } from 'node:timers/promises';
 
-const profil = resolve(import.meta.dirname, '../..');
+const profil = resolve(process.cwd(), '../..');
 function envoyer(m) {
   const c = Buffer.from(JSON.stringify(m));
   const n = Buffer.alloc(4);

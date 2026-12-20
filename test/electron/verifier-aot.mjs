@@ -1,0 +1,60 @@
+// Exercer le binaire du paquet, y compris le second processus ACP, sans compte ni Node dans le PATH.
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Decodeur, ORIGINE_HOTE, trame } from '../../desktop/src/liaison.ts';
+
+const win = process.platform === 'win32';
+const profil = mkdtempSync(join(tmpdir(), 'studio-aot-'));
+const cwd = join(profil, 'configuration');
+const codex = join(profil, win ? 'simulation.exe' : 'simulation');
+const env = {
+  HOME: profil,
+  USERPROFILE: profil,
+  TMPDIR: profil,
+  TEMP: profil,
+  TMP: profil,
+  APPDATA: profil,
+  LOCALAPPDATA: profil,
+  PATH: win ? join(process.env.SystemRoot, 'System32') : '/usr/bin:/bin',
+  SystemRoot: process.env.SystemRoot,
+};
+
+async function demander(message) {
+  const proc = spawn(process.argv[2], [ORIGINE_HOTE], { cwd, env, timeout: 30000, stdio: ['pipe', 'pipe', 'ignore'] });
+  const fin = once(proc, 'close');
+  const decodeur = new Decodeur();
+  const recus = [];
+  proc.stdin.write(trame(message));
+  try {
+    for await (const bloc of proc.stdout) {
+      recus.push(...decodeur.pousser(bloc));
+      if (recus.at(-1)?.done || recus.at(-1)?.error) proc.stdin.end();
+    }
+    assert.equal((await fin)[0], 0);
+    assert.ok(!decodeur.incomplet);
+    return recus;
+  } finally {
+    proc.kill();
+  }
+}
+
+try {
+  mkdirSync(cwd);
+  execFileSync('bun', ['compile', 'test/electron/codex-simule.mjs', '--outfile', codex]);
+  writeFileSync(join(cwd, 'installation.json'), JSON.stringify({ origin: ORIGINE_HOTE, path: env.PATH, codex }));
+  const id = '00000000-0000-0000-0000-000000000000';
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  mkdirSync(join(profil, 'recuperation'));
+  writeFileSync(join(profil, 'recuperation', `${id}.png`), Buffer.from(png, 'base64'));
+  assert.deepEqual(await demander({ agent: 'codex', collect: id }), [{ part: png }, { done: true, cut: false }]);
+  assert.deepEqual(await demander({ agent: 'codex', check: true }), [{ error: 'Échec de la liaison ACP' }]);
+  const appels = readFileSync(join(profil, 'initialisations'), 'utf8').split(' ');
+  assert.ok(appels.includes('initialize') && appels.includes('account/read') && !appels.includes('turn/start'));
+  console.log('Liaison AOT du paquet vérifiée, cache et contrôle du compte sans Node.');
+} finally {
+  rmSync(profil, { recursive: true, force: true });
+}

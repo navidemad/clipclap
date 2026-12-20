@@ -22,7 +22,7 @@ async function envoyer(message) {
 
 // Une interruption après la génération ne doit pas obliger à payer deux fois.
 function cache(id, extension) {
-  const dir = join(import.meta.dirname, '..', 'recuperation');
+  const dir = join(process.cwd(), '..', 'recuperation');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   for (const name of readdirSync(dir)) {
     if (!/^[a-f0-9-]{36}\.(png|mp4)$/.test(name)) continue;
@@ -39,7 +39,7 @@ function retrouver(id, extension) {
   }
 }
 async function travail() {
-  const cfg = JSON.parse(readFileSync(join(import.meta.dirname, 'installation.json'), 'utf8'));
+  const cfg = JSON.parse(readFileSync(join(process.cwd(), 'installation.json'), 'utf8'));
   if (process.argv[2] !== cfg.origin) throw new Error('Origine inconnue');
   process.env.PATH = cfg.path;
   const q = await lire(process.stdin);

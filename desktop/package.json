@@ -41,12 +41,11 @@
         "to": "contenu"
       },
       {
-        "from": "../scripts/acp",
+        "from": "../.output/liaison",
         "to": "liaison",
         "filter": [
-          "*.mjs",
-          "!poc.mjs",
-          "!lecture.mjs"
+          "liaison",
+          "liaison.exe"
         ]
       }
     ],

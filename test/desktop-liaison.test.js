@@ -3,18 +3,7 @@
 // exactes, et fermer un port arrête l'hôte avec ce qu'il a lancé (sinon un agent continuerait à consommer le quota).
 import { execFileSync } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  realpathSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -120,16 +109,20 @@ describe('outils', () => {
     }
   });
 
+  test('le lot ACP ne doit plus installer un runtime Node sur aucune plateforme', () => {
+    for (const file of ['package.json', 'bun.lock']) {
+      expect(readFileSync(`scripts/acp/${file}`, 'utf8')).not.toMatch(/"node-(bin-|win-|linux-)/);
+    }
+  });
+
   test('les chemins des exécutables suivent les paquets npm de chaque plateforme', () => {
     expect(cheminsOutils('darwin-arm64')).toEqual({
-      node: 'node_modules/node-bin-darwin-arm64/bin/node',
       codex: 'node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex',
       grok: 'grok',
       ffmpeg: 'video/ffmpeg',
       ffprobe: 'video/ffprobe',
     });
     expect(cheminsOutils('win32-x64')).toEqual({
-      node: 'node_modules/node-win-x64/bin/node.exe',
       codex: 'node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe',
       grok: 'grok.exe',
       ffmpeg: 'video/ffmpeg.exe',
@@ -170,13 +163,13 @@ describe('outils', () => {
 
   test('un manifeste qui sortirait du dossier ou viendrait d’une autre version est refusé', () => {
     const attendu = { empreinte: '0123456789abcdef', cible: 'darwin-arm64' };
-    expect(lireManifeste(fauxOutils(dossier()), attendu).node).toMatch(/node-bin-darwin-arm64\/bin\/node$/);
+    expect(lireManifeste(fauxOutils(dossier()), attendu).codex).toMatch(/bin\/codex$/);
     expect(() => lireManifeste(fauxOutils(dossier(), { empreinte: 'ffffffffffffffff' }), attendu)).toThrow('autre version');
     expect(() => lireManifeste(fauxOutils(dossier(), { cible: 'win32-x64' }), attendu)).toThrow('autre version');
     const sortant = { ...cheminsOutils('darwin-arm64'), grok: '../grok' };
     expect(() => lireManifeste(fauxOutils(dossier(), { chemins: sortant }), attendu)).toThrow('Chemin invalide pour grok');
-    const absolu = { ...cheminsOutils('darwin-arm64'), node: '/usr/bin/env' };
-    expect(() => lireManifeste(fauxOutils(dossier(), { chemins: absolu }), attendu)).toThrow('Chemin invalide pour node');
+    const absolu = { ...cheminsOutils('darwin-arm64'), codex: '/usr/bin/env' };
+    expect(() => lireManifeste(fauxOutils(dossier(), { chemins: absolu }), attendu)).toThrow('Chemin invalide pour codex');
     // Un lien placé dans l'archive ne doit pas faire lancer un programme du système.
     const lien = fauxOutils(dossier());
     rmSync(join(lien, 'grok'));
@@ -270,24 +263,20 @@ describe('outils', () => {
 });
 
 describe('hôte', () => {
-  function preparer({ script, node = process.execPath }) {
-    const source = dossier();
-    writeFileSync(join(source, 'hote.mjs'), script);
-    writeFileSync(join(source, 'poc.mjs'), '// essai manuel');
-    const outils = dossier();
-    mkdirSync(join(outils, 'node_modules'));
+  function preparer({ script, exe = process.execPath }) {
+    const source = join(dossier(), 'hote.mjs');
+    writeFileSync(source, script);
     const donnees = dossier();
-    const chemins = { node, codex: '/x', grok: '/g' };
-    return { source, outils, donnees, chemins };
+    const chemins = { codex: '/x', grok: '/g' };
+    return { exe, args: [source], donnees, chemins };
   }
 
-  test('le dossier de la liaison ne garde que ses scripts et réutilise la copie tant que rien ne change', () => {
+  test('seule la configuration reste dans le profil et les médias survivent à la mise à jour', () => {
     const r = { ...preparer({ script: '' }), cle: '0.1.0-abc' };
     mkdirSync(join(r.donnees, 'liaison', 'recuperation'), { recursive: true });
     mkdirSync(join(r.donnees, 'liaison', '0.0.9-abc'), { recursive: true });
     const d = preparerLiaison(r);
-    expect(readdirSync(d).sort()).toEqual(['hote.mjs', 'installation.json', 'node_modules']);
-    expect(readlinkSync(join(d, 'node_modules'))).toBe(join(r.outils, 'node_modules'));
+    expect(readdirSync(d).sort()).toEqual(['installation.json']);
     expect(JSON.parse(readFileSync(join(d, 'installation.json'), 'utf8'))).toMatchObject({ origin: 'studio://app/', codex: '/x' });
     // Les médias déjà payés survivent au changement de version ; l'ancienne copie disparaît.
     expect(readdirSync(join(r.donnees, 'liaison')).sort()).toEqual(['0.1.0-abc', 'recuperation']);
@@ -310,7 +299,7 @@ describe('hôte', () => {
       process.stdout.write(tout.subarray(7));
       process.argv[2] === 'studio://app/' || process.exit(3);`;
     const r = preparer({ script });
-    const liaisons = new Liaisons(() => ({ node: r.chemins.node, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
+    const liaisons = new Liaisons(() => ({ exe: r.exe, args: r.args, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
     const recus = [];
     const id = '11111111-2222-3333-4444-555555555555';
     liaisons.ouvrir(id, (e) => recus.push(e));
@@ -326,8 +315,8 @@ describe('hôte', () => {
   });
 
   test('un programme introuvable se signale comme Chrome, sans bloquer le port', async () => {
-    const r = preparer({ script: '', node: join(tmpdir(), 'absent', 'node') });
-    const liaisons = new Liaisons(() => ({ node: r.chemins.node, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
+    const r = preparer({ script: '', exe: join(tmpdir(), 'absent', 'liaison') });
+    const liaisons = new Liaisons(() => ({ exe: r.exe, args: r.args, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
     const recus = [];
     liaisons.ouvrir('11111111-2222-3333-4444-555555555556', (e) => recus.push(e));
     await attendre(() => recus.length > 0);
@@ -347,7 +336,7 @@ describe('hôte', () => {
       process.on('SIGTERM', () => {});
       setInterval(() => {}, 1000);`;
       const r = preparer({ script });
-      const liaisons = new Liaisons(() => ({ node: r.chemins.node, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
+      const liaisons = new Liaisons(() => ({ exe: r.exe, args: r.args, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
       const recus = [];
       const id = '11111111-2222-3333-4444-555555555557';
       liaisons.ouvrir(id, (e) => recus.push(e));
@@ -372,7 +361,7 @@ describe('hôte', () => {
       process.on('SIGTERM', () => {});
       setInterval(() => {}, 1000);`;
       const r = preparer({ script });
-      const liaisons = new Liaisons(() => ({ node: r.chemins.node, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
+      const liaisons = new Liaisons(() => ({ exe: r.exe, args: r.args, dossier: preparerLiaison({ ...r, cle: 'v' }) }));
       liaisons.ouvrir('11111111-2222-3333-4444-555555555558', () => {});
       await attendre(() => existsSync(pids));
       const { hote, agent } = JSON.parse(readFileSync(pids, 'utf8'));

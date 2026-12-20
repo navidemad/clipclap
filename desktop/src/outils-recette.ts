@@ -1,4 +1,4 @@
-// Recette des outils IA livrés à part de l'app : Node, Codex et Grok Build, épinglés par
+// Recette des outils IA livrés à part de l'app : Codex et Grok Build, épinglés par
 // scripts/acp/bun.lock. L'app les télécharge une fois par empreinte,
 // au lieu de les embarquer dans chaque mise à jour. Partagé par la CI (assembler.ts), la construction
 // (construire.ts) et la coquille.
@@ -7,10 +7,10 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** Monter ce numéro quand l'assemblage change sans que bun.lock change (décompression, fichiers retirés…). */
-export const RECETTE = 3;
+export const RECETTE = 4;
 export const CIBLES = ['darwin-arm64', 'win32-x64'] as const;
 export type Cible = (typeof CIBLES)[number];
-export const OUTILS = ['node', 'codex', 'grok', 'ffmpeg', 'ffprobe'] as const;
+export const OUTILS = ['codex', 'grok', 'ffmpeg', 'ffprobe'] as const;
 export type Outil = (typeof OUTILS)[number];
 
 /** Identifie un jeu d'outils : même verrou et même recette donnent les mêmes octets. */
@@ -36,9 +36,7 @@ export function cheminsOutils(cible: Cible): Record<Outil, string> {
   const exe = win ? '.exe' : '';
   const arch = win ? 'x86_64' : 'aarch64';
   const systeme = win ? 'pc-windows-msvc' : 'apple-darwin';
-  const paquetNode = win ? 'node-win-x64' : 'node-bin-darwin-arm64';
   return {
-    node: `node_modules/${paquetNode}/bin/node${exe}`,
     codex: `node_modules/@openai/codex-${cible}/vendor/${arch}-${systeme}/bin/codex${exe}`,
     // Décompressé à la racine par l'assemblage : le paquet npm ne livre que grok.br.
     grok: `grok${exe}`,
