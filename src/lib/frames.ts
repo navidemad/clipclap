@@ -44,21 +44,38 @@ export async function keyFrames(video: HTMLVideoElement, duration: number, n: nu
     const choices: Sample[] = [];
     for (const fraction of [0.2, 0.5, 0.8]) {
       check();
-      await new Promise<void>((resolve, reject) => {
+      const time = await new Promise<number | undefined>((resolve, reject) => {
+        let presented: number | undefined;
+        let seeked = false;
+        let fallback: ReturnType<typeof setTimeout>;
         const done = (ok: boolean) => {
           clearTimeout(timer);
+          clearTimeout(fallback);
+          if (callback != null) video.cancelVideoFrameCallback(callback);
           video.onseeked = null;
           video.onerror = null;
-          if (ok) resolve();
+          if (ok) resolve(presented);
           else reject(new Error('Lecture interrompue. Vérifie le MP4 et réessaie.'));
         };
         const timer = setTimeout(() => done(false), 4000);
-        video.onseeked = () => done(true);
+        const callback = video.requestVideoFrameCallback?.((_now, { mediaTime }) => {
+          presented = mediaTime;
+          if (seeked) done(true);
+        });
+        video.onseeked = () => {
+          seeked = true;
+          if (callback == null || presented != null) done(true);
+          else fallback = setTimeout(() => done(true), 200);
+        };
         video.onerror = () => done(false);
         video.currentTime = debut + (fin - debut) * fraction;
       });
       ctx.drawImage(video, 0, 0, 12, 16);
-      choices.push({ ...capture(video), pixels: ctx.getImageData(0, 0, 12, 16).data });
+      const frame = capture(video);
+      // Le décodeur affiche parfois l’image précédente à l’instant demandé.
+      // Donner sa position réelle, à la milliseconde, quand Chromium la fournit.
+      if (time != null) frame.t = Math.round(time * 1000) / 1000;
+      choices.push({ ...frame, pixels: ctx.getImageData(0, 0, 12, 16).data });
     }
     return distinct([choices[1], choices[0], choices[2]], previous);
   };
