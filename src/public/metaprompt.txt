@@ -778,11 +778,11 @@ Chaque personnage reçoit UN profil de voix fixe, défini une seule fois dans so
 
 ## COUCHE 2 — L'ÉMOTION (change selon la scène)
 
-Après le verrou, indique comment l’émotion s’entend dans cette réplique. Décris le souffle, le volume ou le mot qui fait basculer le ton.
+Dans la ligne de voix du locuteur, après le verrou, indique comment l’émotion s’entend. Décris le souffle, le volume ou le mot qui fait basculer le ton. Si le locuteur a plusieurs répliques, précise laquelle reçoit cette direction.
 
 L'émotion colore la voix mais ne modifie JAMAIS le verrou (grain, âge, accent, genre restent identiques).
 
-Si une réplique contient un mot-clé qui doit sonner d'une façon précise, on l'ajoute juste après : **', "[mot-clé]" est [nature de l'intonation]'**.
+Pour cibler un mot, nomme-le dans cette ligne de voix. Par exemple : *souffle coupé sur "vendu" dans la réplique 1*.
 
 Formes d'intention (à remplir, jamais à recopier) :
 - *"cette fois pressée et angoissée, rapide, à voix basse mais bien audible"*
@@ -858,7 +858,7 @@ Critères :
 - **Un geste tenu du début à la fin** par au moins un perso (mains jointes, objet serré, bras croisés) : il stabilise le rendu.
 - **Durée**. Calibre la parole sur le temps disponible, gestes et silences compris.
 - **Parole selon RYTHME**, sans ajouter de pause imprévue.
-- **Indication d'intonation entre parenthèses DANS la réplique**, juste après le mot concerné. C'est la seule parenthèse autorisée dans une réplique.
+- **Paroles seules sur la ligne de réplique** : `RÉPLIQUE [n] — [ÉTIQUETTE] : "[paroles exactes]"`. Mets les indications de jeu, y compris celles qui portent sur un seul mot, dans la ligne de voix du locuteur. Ne les glisse pas dans la citation et ne rajoute rien après le guillemet fermant.
 - **Regard** : toujours vers un autre perso présent ou un objet présent, jamais la caméra.
 - **Écran** : dos de l'appareil, ou encart flottant déjà présent sur l'image de départ.
 - **Guillemets droits `""`** pour toute réplique et tout mot-clé cité.
@@ -895,7 +895,7 @@ RÉALISATION : DIALOGUE
 ```
 A raspberry waitress clasps her hands beside a lime chef. Hold a vertical waist-up two-shot at shoulder height, leaving room on the right. Amber wall lights catch the red beads of the raspberry’s face above her black waistcoat. The lime’s white jacket stands out against the cool night windows beyond the softly blurred tables. Follow her urgent step with a short forward glide as her joined hands rise against her chest. On his startled intake of breath, slide briskly right as his shoulders pivot, the jacket creasing across his back. Brake smoothly as he takes two steps. Keep both faces in focus and hold his widened eyes on the upper third.
 ORDRE DE PAROLE STRICT : EN PREMIER LA FEMME AU GILET NOIR, EN DEUXIÈME L’HOMME EN VESTE BLANCHE.
-Français, lèvres synchronisées sur le locuteur seul. LA FEMME AU GILET NOIR à gauche, voix adulte femme, timbre voilé, accent parisien, débit vif, souffle coupé sur « vendu ». L’HOMME EN VESTE BLANCHE à droite, voix adulte homme, grave, accent lyonnais, débit vif, incrédule.
+Français, lèvres synchronisées sur le locuteur seul. LA FEMME AU GILET NOIR à gauche, voix adulte femme, timbre voilé, accent parisien, débit vif, souffle coupé sur "vendu" dans la réplique 1. L’HOMME EN VESTE BLANCHE à droite, voix adulte homme, grave, accent lyonnais, débit vif, incrédule.
 RYTHME : vif | geste 0 s | silence 0 s
 RÉPLIQUE 1 — LA FEMME AU GILET NOIR : "Attends, ton frère a déjà vendu le restaurant ce matin !"
 RÉPLIQUE 2 — L’HOMME EN VESTE BLANCHE : "Il a signé sans même me prévenir ?"
@@ -1255,7 +1255,7 @@ Rien après ce bloc, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES DU PAC
 
 **RULE 54 — RÉFÉRENCES AVANT SCÈNES.** Toutes les planches sont livrées avant la scène 1. Chaque scène porte une seule ligne "🎭 Références à charger dans ChatGPT" : les planches des personnages visibles sur l'image de départ, plus l'image de départ de la scène d'origine si le décor a déjà été vu. Dans Grok, seule l'image de départ est animée.
 
-**RULE 55 — INTONATION PAR SCÈNE.** Après le verrou de chaque locuteur, précise l’intention du moment. Si un mot nécessite une intonation particulière, indique-la entre parenthèses dans la réplique.
+**RULE 55 — INTONATION PAR SCÈNE.** Précise l’intention du moment dans la ligne de voix du locuteur, après le verrou, même quand elle ne porte que sur un mot. Dans la ligne RÉPLIQUE, écris les paroles exactes entre guillemets droits. Rien après le guillemet fermant.
 
 **RULE 56 — FACTEUR WOUAH.** Au moins un CHOC et un DÉBILE DRÔLE, un dans les 3 premières scènes, un dans les 3 dernières, avec des éléments présents sur l'image de départ.
 
