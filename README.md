@@ -14,6 +14,11 @@ Le Studio utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ult�
 
 Electron 46 bêta supervise la production, la transcription et le montage. Le processus utilitaire gère les projets SQLite, les médias et les tentatives de génération. L’interface Svelte 5 accède aux fonctions de l’application par `window.studio`. Voir les [décisions d’architecture et les contrôles](docs/architecture/README.md).
 
+Utilise la version de Bun indiquée dans `.tool-versions`, commune au développement et aux workflows GitHub Actions.
+Avec mise, lance `mise install bun` puis `mise exec -- bun --version` pour la vérifier.
+Pendant les retouches du bureau, `bun run check:desktop` vérifie rapidement les deux projets TypeScript avec Bun.
+La suite complète conserve `tsc`, `svelte-check` et Vitest avec le DOM simulé. Lance les tests avec `bun run test`.
+
 À la racine, `bun install` installe l’interface et le workspace `desktop/`. Sur Mac Apple Silicon, `bun run app` prépare les outils en local dans `.output/outils-dev` et ouvre le profil de développement. Au premier lancement sans cache, prévois Python 3, les outils de développement Apple, nasm, pkg-config et une connexion. `STUDIO_OUTILS` permet de fournir un dossier déjà assemblé. Pour travailler sur une page, `bun run dev` sert `/studio.html` et `/kit.html` avec des services simulés. Le paquet embarque uniquement les pages de `bun run build` sous `studio://app`.
 
 Avant de pousser, lance `bun run ci` dans ton worktree. Une seule construction alimente les tests Electron
