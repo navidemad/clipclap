@@ -54,7 +54,7 @@ src/
   public/               servi tel quel : metaprompt.txt, prompt-miniature.txt, icônes, lib/ (transformers.js)
 test/                   Vitest ; fixtures/ = packages d'exemple ; parcours/ = scénarios dans Electron (Playwright)
 scripts/preview/        aperçu de la page hors Electron (faux pont Studio)
-scripts/acp/            liaison locale compilée avec Bun AOT (ACP, lecture TikTok), lancée par la coquille à chaque port ouvert
+scripts/acp/            liaison locale compilée avec Bun AOT (ACP, TikTok, relevé Radar et préparation de Qwen)
 desktop/                application Electron qui sert le build Vite sous studio://app, pont restreint
 src/lib/platform/contrat.ts  contrat typé de la page avec le preload
 ```
@@ -213,6 +213,13 @@ Utilise la skill `revue` dans la session courante. `bun run plaquette` produit l
 Vérifié en décembre 2026, l’installateur Claude d’Impeccable 4.13.16 a remplacé le lien `.claude/skills`
 par un dossier lors d’un essai isolé. Utilise `bun run impeccable:install` pour installer la skill seule
 dans `.agents/skills/impeccable` sans toucher au lien ni activer de hook.
+
+### Services hors ligne (vérifié en décembre 2026)
+
+Le double de `fetch` dans Electron et les règles DNS de Chromium ne couvrent pas les processus Bun.
+Pour un parcours hors ligne, `lancerElectron` compile `test/electron/services-hors-ligne.mjs` avec le même
+point d’entrée de services. Le processus Qwen écoute la fermeture de son entrée standard. En cas d’échec,
+`process.exitCode = 1` seul a laissé Electron attendre plus de 30 s. Garder la sortie explicite.
 
 ### Son du montage Windows (vérifié 2026-12-14)
 

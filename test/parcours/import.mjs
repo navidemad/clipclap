@@ -2361,31 +2361,6 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await app.evaluate(({ safeStorage }) => {
     safeStorage.encryptStringAsync = async (texte) => Buffer.from(texte);
     safeStorage.decryptStringAsync = async (octets) => ({ result: octets.toString() });
-    const initial = globalThis.fetch;
-    globalThis.fetch = (url, options) => {
-      if (!String(url).startsWith('https://api.apify.com/')) return initial(url, options);
-      return Promise.resolve(
-        Response.json({
-          date: '2026-01-02T00:00:00.000Z',
-          profiles: { exemple: 'ES', autre: 'FR' },
-          rows: [
-            {
-              auteur: 'exemple',
-              video: '7700000000000000001',
-              publication: '2026-01-01T10:00:00.000Z',
-              releve: '2026-01-01T13:00:00.000Z',
-              vues: 190,
-              likes: 5,
-              partages: 1,
-              depuis: '2026-01-01T11:30:00.000Z',
-              avant: 100,
-              legende: 'La guerra de las frutas #frutas',
-              accroche: '¡Que empiece la guerra!',
-            },
-          ],
-        }),
-      );
-    };
   });
   const bouton = page.getByRole('button', { name: 'Radar TikTok' });
   const radar = page.locator('#main');

@@ -129,3 +129,16 @@ test('pour transcrire une vidéo avec piste audio séparée, préférer le MP4 c
   expect(videos(video)).toEqual([item.video.playAddr, hd.PlayAddr.UrlList[0]]);
   expect(videos({ ...video, bitrateAudioInfo: [] })[0]).toBe(hd.PlayAddr.UrlList[0]);
 });
+
+test('un sous-titre lent ne retarde pas le démarrage du MP4 et on garde la piste française', async () => {
+  const piste = Promise.withResolvers();
+  const { fetcher, appels } = tiktok({ 'https://v16-webapp.tiktok.com/fr': () => piste.promise });
+  const lecture = lireTikTok(lien, { fetch: fetcher });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const lance = appels.some((a) => a.url.endsWith('/hd'));
+  piste.resolve(new Response('Bonjour'));
+  const r = await lecture;
+  expect(lance).toBe(true);
+  expect(r.subs[0].text).toBe('Bonjour');
+  expect(r.video.index).toBe(0);
+});

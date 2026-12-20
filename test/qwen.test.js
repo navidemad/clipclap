@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
-import { archiveQwen, wav } from '../desktop/src/moteur/qwen';
+import { archiveQwen } from '../desktop/src/moteur/poids';
+import { wav } from '../desktop/src/moteur/qwen';
 import { HZ, MAX_SAMPLES, passages } from '../src/lib/passages';
 
 test('le repère de reprise tombe dans une pause sans perdre ni répéter un échantillon de voix', () => {

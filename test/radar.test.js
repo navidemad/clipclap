@@ -1,6 +1,9 @@
 // @vitest-environment node
 import { afterEach, expect, test, vi } from 'vitest';
-import { lireRadar } from '../desktop/src/radar.ts';
+import { chargerRadar, lireRadar as lire } from '../desktop/src/radar.ts';
+
+const lireRadar = (stockage, coffre, fichier) => lire(stockage, coffre, fichier, chargerRadar);
+
 import {
   aLaUne,
   analyser,

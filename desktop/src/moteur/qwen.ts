@@ -3,38 +3,10 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { HZ, MAX_SAMPLES } from '../../../src/lib/passages.ts';
-import { recuperer } from '../mise-a-jour.ts';
 import { tarSysteme } from '../outils.ts';
+import { archiveQwen, audio, modele, version } from './poids.ts';
 
 const lancer = promisify(execFile);
-const version = 'b13385';
-const depot = 'https://huggingface.co/ggml-org/Qwen3-ASR-1.7B-GGUF/resolve/3b2c29585c2180452ccb14d3b6b58127f352400d/';
-const modele = {
-  nom: 'Qwen3-ASR-1.7B-Q8_0.gguf',
-  taille: 2165035232,
-  sha256: 'cd5f5ce9d7c9c03ff47d54d7f2726e63a39e61e3001640c5d08b6e4d3aed1e6d',
-};
-const audio = {
-  nom: 'mmproj-Qwen3-ASR-1.7B-Q8_0.gguf',
-  taille: 355709376,
-  sha256: '24eaf9a96fa94fe36ed0c1de68d44cccdb3f2229ee614e5b1b5bab951bc37883',
-};
-export function archiveQwen(cible: string) {
-  if (cible === 'darwin-arm64')
-    return {
-      nom: `llama-${version}-bin-macos-arm64.tar.gz`,
-      taille: 17713295,
-      sha256: '7452697d8b16dade819838c5c66aa9b71da2b31a6db9208ccbb06eaed6454d25',
-    };
-  if (cible === 'win32-x64')
-    return {
-      nom: `llama-${version}-bin-win-vulkan-x64.zip`,
-      taille: 30794111,
-      sha256: 'ac22c05456292832788abea7e6f904e540d4dd3051be223dee4287c86ba3916e',
-    };
-  throw new Error('Transcription indisponible sur ce système. Importe les sous-titres.');
-}
-
 export function wav(pcm: Float32Array) {
   if (!(pcm instanceof Float32Array) || !pcm.length || pcm.length > MAX_SAMPLES) throw new Error('Passage audio invalide.');
   const b = Buffer.alloc(44 + pcm.length * 2);
@@ -64,7 +36,7 @@ export class Qwen {
     private cache: string,
     private language: string,
     private progres: (mb?: number) => void,
-    private telecharger: typeof fetch,
+    private charger: typeof import('./poids.ts').preparerPoids,
   ) {}
   fermer() {
     this.arret.abort();
@@ -75,29 +47,8 @@ export class Qwen {
   }
   private async preparer(signal: AbortSignal) {
     const archive = archiveQwen(process.platform + '-' + process.arch);
-    let total = 0,
-      dernier = 0;
     this.progres();
-    for (const fichier of [archive, audio, modele]) {
-      signal.throwIfAborted();
-      const base = fichier === archive ? `https://github.com/ggml-org/llama.cpp/releases/download/${version}/` : depot;
-      await recuperer(
-        base + fichier.nom,
-        fichier,
-        this.cache,
-        this.telecharger,
-        signal,
-        (n) => {
-          const mb = Math.floor((total + n) / 1e6);
-          if (mb >= dernier + 5) {
-            dernier = mb;
-            this.progres(mb);
-          }
-        },
-        true,
-      );
-      total += fichier.taille;
-    }
+    await this.charger(this.cache, this.progres, signal);
     signal.throwIfAborted();
     // Extraire uniquement l'archive vérifiée dans un répertoire neuf à chaque tâche.
     this.dossier = await mkdtemp(join(this.cache, 'session-'));

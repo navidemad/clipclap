@@ -40,6 +40,7 @@ import { Transcriptions } from './moteur/transcription.ts';
 import { Outils } from './outils.ts';
 import { Ouvertures } from './ouvertures.ts';
 import { brancherPont, ORIGINE, viderPage } from './pont.ts';
+import { executableAot } from './services.ts';
 import { Stockage } from './stockage.ts';
 import { SuiviMiseAJour } from './suivi-maj.ts';
 import { Telechargements } from './telechargements.ts';
@@ -83,8 +84,7 @@ log.transports.console.level = app.isPackaged ? false : 'info';
 
 function executableLiaison() {
   if (!app.isPackaged && process.env.STUDIO_LIAISON) return resolve(process.env.STUDIO_LIAISON);
-  const racine = app.isPackaged ? process.resourcesPath : resolve(ici, '../../.output');
-  return join(racine, 'liaison', process.platform === 'win32' ? 'liaison.exe' : 'liaison');
+  return executableAot();
 }
 
 function racineContenu() {

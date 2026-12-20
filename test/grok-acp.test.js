@@ -181,3 +181,27 @@ test('une reformulation reste identifiable si le refus coupe ACP, sans renvoyer 
     rmSync(cwd, { recursive: true, force: true });
   }
 });
+
+test('les vérifications Grok se chevauchent mais une recharge active interdit toujours l’envoi', async () => {
+  const { videoGrok } = await import('../scripts/acp/grok.mjs');
+  const solde = Promise.withResolvers();
+  const appels = [];
+  const lecture = videoGrok(
+    {
+      request: async (method) => {
+        appels.push(method);
+        if (method === '_x.ai/auth/info') return auth;
+        if (method === '_x.ai/billing') return solde.promise;
+        if (method === '_x.ai/auto-topup-rule') return { rule: { enabled: true } };
+        throw Error('Envoi inattendu');
+      },
+    },
+    { prompt: [] },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const simultane = appels.includes('_x.ai/auto-topup-rule');
+  solde.resolve(billing);
+  await expect(lecture).rejects.toThrow();
+  expect(simultane).toBe(true);
+  expect(appels).not.toContain('session/prompt');
+});

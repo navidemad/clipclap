@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { type IpcMainInvokeEvent, WebContentsView } from 'electron';
 import { type Choix, langues, QWEN, type SuiviVoix, type Texte } from '../../../src/lib/platform/transcription.ts';
+import { chargerPoids } from '../services.ts';
 import { Qwen } from './qwen.ts';
 import type { Moteur } from './supervision.ts';
 
@@ -109,7 +110,7 @@ export class Transcriptions {
             t.s = { ...t.s, stage: 'Chargement du modèle Qwen3-ASR', loadedMB };
             this.informer(t.s);
           },
-          fetch,
+          chargerPoids,
         );
         try {
           return await t.qwen.passage(pcm, () => {
