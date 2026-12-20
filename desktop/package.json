@@ -9,7 +9,7 @@
   "scripts": {
     "build": "bun construire.ts",
     "check": "tsc --noEmit -p . && tsc --noEmit -p tsconfig.scripts.json",
-    "start": "bun run build && electron .",
+    "start": "bun construire.ts --dev && electron .",
     "paquet": "bun run build && electron-builder --publish never"
   },
   "dependencies": {
