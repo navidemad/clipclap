@@ -214,10 +214,8 @@ describe('typographie (DESIGN.md, section 3)', () => {
       name === 'Kit.svelte' ? 'text-2xl font-semibold tracking-tight text-fg' : 'truncate text-base font-semibold text-fg';
     expect(hits(/<h1\b/g, (name, line) => !line.includes(style(name)))).toEqual([]);
   });
-  test('seul le repère compact des comptes utilise les capitales', () => {
-    expect(
-      hits(/(?<![\w-])(?:uppercase|small-caps)(?![\w-])/g, (name, line) => name !== 'Accounts.svelte' || !line.includes('>Comptes</h2>')),
-    ).toEqual([]);
+  test('aucun libellé en capitales', () => {
+    expect(hits(/(?<![\w-])(?:uppercase|small-caps)(?![\w-])/g, () => true)).toEqual([]);
   });
 });
 
@@ -226,7 +224,6 @@ describe('profondeur (DESIGN.md, section 6)', () => {
   const FLOATING = {
     'ProjectRow.svelte': 'shadow-lg',
     'ProjectBar.svelte': 'shadow-lg',
-    'Accounts.svelte': 'shadow-lg',
     'Button.svelte': 'shadow-halo',
     'Toast.svelte': 'shadow-lg',
     'Kit.svelte': 'shadow-2xl|shadow-lg',

@@ -10,7 +10,7 @@ import Notice from './ui/Notice.svelte';
 let { message }: { message?: string } = $props();
 const texte = $derived(message ?? annonceMiseAJour(miseAJour.etat));
 async function ouvrir() {
-  window.dispatchEvent(new CustomEvent('studio:nav', { detail: 'settings' }));
+  window.dispatchEvent(new CustomEvent('studio:nav', { detail: 'help' }));
   await tick();
   document.getElementById('version')?.scrollIntoView({ block: 'start' });
 }

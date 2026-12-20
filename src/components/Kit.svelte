@@ -50,6 +50,7 @@ let exampleLog = $state<Entry[]>([
 let joinBoards = $state(false);
 let attached = $state(true);
 
+import Settings from '@lucide/svelte/icons/settings';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
 import { TENDANCES, type Tendance } from '@/lib/radar';
@@ -83,6 +84,7 @@ import Avertissements from './radar/Avertissements.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
+import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
 import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
@@ -148,6 +150,7 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 let scene = $state(2);
 let demoTake = $state('b');
 let longScene = $state(2);
+let settingsSection = $state<SettingsSection>('settings');
 </script>
 
 {#snippet name(text: string)}
@@ -225,7 +228,7 @@ let longScene = $state(2);
   <section class="{card} grid gap-3" aria-labelledby="kProjects">
     <h2 id="kProjects" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kProjects}</h2>
     {@render motif('Projet')}
-    <div class="w-56 bg-surface">
+    <div class="bg-surface">
       <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Adaptation',at:0}} active status="Adaptation"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     </div>
@@ -243,18 +246,19 @@ let longScene = $state(2);
     {@render motif('Badge à régler')}
     <div class="flex"><ARegler count={2} onopen={()=>toast('Exemple du kit : le Studio ouvre la première tâche à régler')} /></div>
     {@render motif('Infobulle')}
-    <p class={hint}>Survole un compte pour lire le détail de son état. Dans le Studio, clique pour ouvrir son aide.</p>
+    <p class={hint}>Survole un compte pour lire le détail de son état.</p>
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
-    <div class="w-56 bg-surface">
+    <div class="bg-surface">
       <Accounts conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
     {@render motif('Rail')}
     <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>
     <div class="flex w-24 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">
       <Button size="rail" variant="ghost"><FolderOpen size={22} aria-hidden="true" />Projets</Button>
-      <Accounts compact conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <Button size="rail" variant="ghost" aria-current="page"><Settings size={22} aria-hidden="true" />Réglages</Button>
     </div>
+    <div class="w-60"><SettingsNav current={settingsSection} onselect={v => settingsSection = v} /></div>
   </section>
 
   <section class="{card} grid gap-3" aria-labelledby="kControls">

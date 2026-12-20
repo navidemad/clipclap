@@ -81,7 +81,7 @@ test('la récupération native ne contient ni prompt ni images', async () => {
 
 test.each([
   // Premier lancement : les outils IA se téléchargent encore, l'utilisateur doit juste patienter.
-  ['Outils en cours d’installation', /installe ses outils IA et de montage.*Dépannage.*Réessaie dans quelques minutes/],
+  ['Outils en cours d’installation', /installe ses outils IA et de montage.*Réglages → Comptes.*Réessaie dans quelques minutes/],
   ['Outils indisponibles', /connexion Internet.*réessaie tout seul/],
   ['Failed to start native messaging host.', /démarrer la liaison.*Redémarre le Studio/],
   ['Native host has exited.', /interrompue.*Vérifier les comptes/],
@@ -122,7 +122,7 @@ test('un échec d’écriture Codex renvoie vers le compte sans redemander une i
   const p = liaison();
   const result = acp('codex-text', { text: 'texte', images: [] });
   p.update({ error: 'Échec de la liaison ACP' });
-  await expect(result).rejects.toThrow(/Écriture indisponible.*Dépannage/);
+  await expect(result).rejects.toThrow(/Écriture indisponible.*Réglages → Comptes/);
   expect(p.postMessage).toHaveBeenCalledOnce();
 });
 
@@ -158,7 +158,7 @@ test('une liaison Grok qui échoue avant l’envoi demande de connecter Grok Bui
   const p = liaison();
   const result = acp('grok', { check: true });
   p.update({ error: 'Échec de la liaison ACP' });
-  await expect(result).rejects.toThrow(/Connecte Grok Build dans Dépannage/);
+  await expect(result).rejects.toThrow(/Connecte Grok Build dans Réglages → Comptes/);
   expect(p.postMessage).toHaveBeenCalledOnce();
 });
 

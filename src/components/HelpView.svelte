@@ -2,15 +2,18 @@
 import { desktop } from '@/lib/bureau.svelte';
 import { activity, clearActivity } from '@/lib/feedback.svelte';
 import type { LogFilter } from '@/lib/logs/filterLogs';
+import { miseAJour } from '@/lib/miseAJour.svelte';
 import { production, projects } from '@/lib/production.svelte';
+import Accounts from './Accounts.svelte';
+import AppVersion from './AppVersion.svelte';
 import EtatBureau from './EtatBureau.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import { card } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
-let { ouvrir }: { ouvrir: (cle: string) => void } = $props();
-const espace = window.studio?.bureau?.espace();
+let { accounts, ouvrir }: { accounts: boolean; ouvrir: (cle: string) => void } = $props();
+const espace = $derived(accounts ? undefined : window.studio?.bureau?.espace());
 const bloques = $derived(
   projects.list.filter(
     (p) =>
@@ -27,7 +30,7 @@ const outils = $derived(desktop.outils);
 </script>
 
 <div class="grid min-w-0 gap-5">
-  {#if espace}<EtatBureau {espace} prets={desktop.prets} {bloques} {ouvrir} />{/if}
+  {#if accounts}
   <section class="{card} grid gap-2" aria-labelledby="tAcp">
     <h2 id="tAcp" tabindex="-1" class="text-lg font-semibold">Comptes reliés au Studio</h2>
     <p class="text-sm text-fg-muted">Connecte chaque compte dont tu as besoin avec ton abonnement.</p>
@@ -52,6 +55,13 @@ const outils = $derived(desktop.outils);
       {/if}
     {:else}
       <p class="text-sm text-fg-muted">Pour te connecter, ouvre l’application de bureau ClipClap.</p>
+    {/if}
+    {#if desktop.disponible}
+      <Accounts conn={production.conn} disabled={!desktop.prets} oncheck={() => {
+        delete desktop.instructions.codex;
+        delete desktop.instructions.grok;
+        production.checkConnections();
+      }} />
     {/if}
     {#each comptes as [agent, nom, usage] (agent)}
       {@const site = agent === 'codex' ? 'gpt' : agent}
@@ -79,5 +89,11 @@ const outils = $derived(desktop.outils);
       <p class="mt-2">Dans la fenêtre de connexion de Grok, saisis /privacy pour vérifier le mode zéro rétention. Si tu le désactives, Grok pourra conserver les données envoyées.</p>
     </details>
   </section>
+  {:else}
+  {#if espace}<EtatBureau {espace} prets={desktop.prets} {bloques} {ouvrir} />{/if}
+  {#if miseAJour.etat}
+    <AppVersion etat={miseAJour.etat} echec={miseAJour.echec} onverifier={() => miseAJour.verifier()} oninstaller={() => miseAJour.installer()} />
+  {/if}
   <TroubleshootingLog entries={activity.entries} onclear={clearActivity} bind:filter />
+  {/if}
 </div>

@@ -76,7 +76,7 @@ Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème
 - Échelle fixe : 13, 15, 18, 24, 32, 44 px. Pas d'autre taille, sauf dans l'aperçu du téléphone (section 11).
 - Polices embarquées (`@fontsource-variable`), identiques sur Mac et Windows.
 - Chiffres qui changent (durées, compteurs, heures) : `tabular-nums`.
-- Seul le repère « Comptes » est en capitales. Réserver la chasse fixe aux chemins, identifiants et journaux.
+- Réserver la chasse fixe aux chemins, identifiants et journaux.
 
 ## 4. Composants
 
@@ -118,7 +118,7 @@ Autres motifs du studio :
 - **Projets à venir** — Avant le premier projet, chaque catégorie présente un cadre pointillé non interactif avec un pictogramme et une explication. Dès le premier projet, seuls les groupes remplis restent visibles. Une recherche sans résultat garde son message.
 - **Projet** — Miniature 9:16 ou pictogramme, titre et état court : une icône colorée, le mot et, pendant la production, les vidéos prêtes sur le total (« 3/7 »). L’icône tourne quand le Studio travaille sur le projet. `projectStage` (`refs.ts`) lit l’état. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans le rail, le bouton Comptes résume leur état par une icône et une infobulle (« Comptes prêts », « 1 à vérifier », « Vérification… »). Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`). Il ouvre à droite un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
+- **Comptes** — Dans Réglages, la rubrique Comptes présente l’état de chaque service, la vérification groupée et les commandes de connexion individuelles. Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`).
 - **Badge à régler** — Dans le bandeau d’un film, `ARegler` affiche une icône et « 2 à régler » en `danger` dès qu’une tâche attend un geste, à toutes les étapes, montage compris. Il lit `production.problemes`, la même liste que le panneau à régler. Un clic rouvre la file de production et place le focus sur son premier remède. Son nom accessible (« 2 tâches attendent ton intervention · Voir la première ») ne se confond pas avec le filtre « À régler (n) » de la frise.
 - **Mise à jour** — Quand une nouvelle version attend, `UpdateBanner` (encart `info` en tête de page) l’annonce sur tous les écrans et « Voir la mise à jour » mène à la carte Version de Réglages (`AppVersion`). Cette carte donne le numéro installé, « Rechercher une mise à jour » et, une fois la version téléchargée, « Redémarrer et mettre à jour ». Le redémarrage attend la fin d’une génération en cours et le dit. Sans redémarrage, la version s’installe à la fermeture.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
@@ -216,11 +216,11 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.
-- Le rail de 96 px garde Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
+- Le rail de 96 px garde Projets et Radar en haut, Réglages en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
   Le sélecteur propose « Nouveau projet » en tête, classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande), en deux pour choisir les personnages : la bibliothèque, puis une colonne collante de 360 à 520 px (personnage choisi, « Ta demande », réglages, retour à la source). Produire garde un inspecteur de 336 à 520 px (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
-  Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
+  Réglages garde un menu de 240 px sous le bandeau et une rubrique visible à droite (Création, Comptes, Fichiers et sauvegarde, Aide et journal).
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte ou une section, 20 (`gap-5`) entre cartes.
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
@@ -229,7 +229,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
-- **Rail** (`Rail.svelte`) : navigation « Studio » collée à gauche sur fond `bg-sunk`. Les boutons `size="rail"` (80 × 60 px) portent un libellé de 13 px sous une icône de 22 px. La page ouverte porte `aria-current="page"`. Le compteur de Projets donne le total « À toi de jouer » avant filtrage et disparaît à zéro. Les panneaux s’ouvrent à droite, Projets aligné en haut de sa commande, Comptes en bas.
+- **Rail** (`Rail.svelte`) : navigation « Studio » collée à gauche sur fond `bg-sunk`. Les boutons `size="rail"` (80 × 60 px) portent un libellé de 13 px sous une icône de 22 px. La page ouverte porte `aria-current="page"`. Le compteur de Projets donne le total « À toi de jouer » avant filtrage et disparaît à zéro. Le panneau Projets s’ouvre à droite, aligné en haut de sa commande.
 - **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre
   et, pour un projet, les étapes du film. Un trait `border-subtle` le borde. Sa hauteur, publiée
   en `--bandeau`, règle `scroll-padding-top` : un bloc collant du contenu se place à `top-[calc(var(--bandeau,0px)+…)]`

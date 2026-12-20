@@ -271,19 +271,22 @@ export async function parcours(page, photo) {
   await clic('Réglages');
   await photo('R01', 'Réglages', 'SettingsView', '#tWriters');
   await page.locator('summary').filter({ hasText: 'Avancé' }).click();
-  await photo('R02', 'Options avancées', 'SettingsView', '#tTech', 'section');
+  await photo('R02', 'Options avancées', 'SettingsView', '#tGrok', 'section');
   await clic('Personnalisé');
   await photo('R03', 'Choix des modèles', 'SettingsView', page.getByText('Liste des modèles indisponible', { exact: true }));
+  await clic('Fichiers et sauvegarde');
   await bouton('Vérifier ou restaurer une sauvegarde').focus();
   await page
     .locator('input[accept=".clipclap,.studio-local,.studio"]')
     .setInputFiles({ name: 'exemple.clipclap', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
   await photo('R04', 'Sauvegarde illisible', 'StudioTransfer', 'dialog[open] [role=alert]');
   await fermer('Vérifier ou restaurer une sauvegarde');
-  await clic('Aide · Dépannage et journal');
-  await photo('D01', 'Dépannage et comptes', 'HelpView', '#titreBureau');
+  await clic('Aide et journal');
+  await photo('D01', 'Aide et journal', 'HelpView', '#titreBureau');
+  await clic('Comptes');
   await page.evaluate(() => window.etatOutils({ etat: 'installation', progression: 57 }));
   await photo('D02', 'Installation des outils', 'HelpView', page.getByText(/installation des outils IA et de montage à 57/i));
+  await clic('Aide et journal');
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
   await clic('Projets');
