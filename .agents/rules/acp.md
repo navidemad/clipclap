@@ -56,3 +56,7 @@ Pour changer le lot d’outils ou ses dépendances, lire [Distribution](distribu
   vidéos déjà écrites dans le dossier de la session. `updates.jsonl` confirme l’appel et le tour côté Grok,
   sans consigner la réponse JSON-RPC exacte reçue par le Studio. Si le MP4 de la tentative est présent,
   l’importer dans la scène avant d’envisager une nouvelle génération.
+- Vérifié le 20 décembre 2026 avec Grok Build 1.0.112, Grok a consigné `failed` après un refus en mode automatique
+  et `completed` après une génération réussie. La liaison n’a confirmé l’autorisation dans aucun des deux cas.
+  Sans `allow-once` confirmé, conserver le refus de lecture du média. Après `completed` et `end_turn`, seule
+  la présence d’un fichier régulier canonique permet de conseiller l’import manuel.
