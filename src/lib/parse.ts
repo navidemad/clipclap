@@ -28,7 +28,7 @@ export interface Scene {
   cont: string;
   durText: string;
   change: string;
-  raccords?: { nom: string; debut: string; fin: string }[];
+  raccords?: { principal?: true; nom: string; debut: string; fin: string }[];
   inv: string;
   att: string;
   img: string;
@@ -254,7 +254,7 @@ export function parsePackage(src: string): Package {
     }
     if (cur.kind === 'scene') {
       if (want === 'vid' && !cur.vid && /^R[ÉE]ALISATION\s*:/i.test(t)) cur.realisation = t;
-      else if (/^Raccord\s*:/i.test(t)) {
+      else if (/^Raccord(?:\s+principal)?\s*:/i.test(t)) {
         const parts = after(t)
           .split('|')
           .map((s) => s.trim());
@@ -268,7 +268,8 @@ export function parsePackage(src: string): Package {
           !cur.raccords?.some((r) => norm(r.nom) === norm(nom))
         ) {
           cur.raccords ??= [];
-          cur.raccords.push({ nom, debut, fin });
+          const principal = /^Raccord\s+principal\s*:/i.test(t) && !cur.raccords.some((r) => r.principal);
+          cur.raccords.push({ nom, debut, fin, ...(principal && { principal: true as const }) });
         }
       } else if (/R[ée]f[ée]rences/i.test(t)) cur.refs = after(t);
       else if (/Continuit/i.test(t)) cur.cont = after(t);

@@ -241,3 +241,9 @@ La source dans Electron utilise Qwen3-ASR via `desktop/src/moteur/qwen.ts`. Vér
 
 Deux scènes avec le même fichier ont la même URL `/media/…` dans Electron. Pour naviguer dans la galerie,
 identifier la vignette par sa clé de sortie (`job.out`). Le parcours de validation utilise quatre images identiques.
+
+### Raccord principal (vérifié le 20 décembre 2026)
+
+Sur un essai réel, Grok Build 1.0.112 a fait tomber un compteur de six secondes à zéro en moins de trois secondes.
+Garde le délai dans la réplique. Pour une manipulation, compare les mains de l’image de départ au geste demandé
+avant de relancer une vidéo. Le raccord principal décrit le départ pour l’image et les deux états pour la correction vidéo.

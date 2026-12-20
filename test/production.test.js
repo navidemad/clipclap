@@ -1222,6 +1222,7 @@ test('corriger une image prépare seulement sa prochaine prise et résiste à la
   window.studio.liaison = { demander };
   try {
     const texte = await p.conseiller(j, 'Tenue', 'Gilet', new AbortController().signal);
+    expect(JSON.parse(demander.mock.calls[0][0].text.split('\n').at(-1)).action).toBeUndefined();
     expect(demander.mock.calls[0][0].images).toHaveLength(2);
     expect(j.prompt).toBe(before);
     expect(await p.appliquerCorrection(j, before, 'autre prise', texte)).toBe(false);
@@ -1248,6 +1249,9 @@ test('une correction vidéo ne peut ni inventer des sous-titres ni effacer le mo
 });
 
 test('une correction de mouvement ne transmet que des images et conserve les paroles du montage', async () => {
+  await p.importText(
+    film.replace('Attache : Maëlle', 'Attache : Maëlle\nRaccord principal : cintre | sur le portant | dans la main de Maëlle'),
+  );
   const { buildSrt } = await import('../src/lib/parse');
   const frames = await import('../src/lib/frames');
   const frame = vi.spyOn(frames, 'continuityFrame').mockResolvedValue('data:image/jpeg;base64,QQ==');
@@ -1268,6 +1272,11 @@ test('une correction de mouvement ne transmet que des images et conserve les par
     const ajout = await p.conseiller(j, 'Posture', '', new AbortController().signal);
     expect(frame.mock.calls.map((c) => c[1])).toEqual([0.1, 0.5, 0.9]);
     const demande = demander.mock.calls[0][0];
+    expect(JSON.parse(demande.text.split('\n').at(-1)).action).toEqual({
+      nom: 'cintre',
+      debut: 'sur le portant',
+      fin: 'dans la main de Maëlle',
+    });
     expect(demande.images.length).toBeGreaterThan(3);
     expect(demande.images.every((data) => data.startsWith('data:image/'))).toBe(true);
     expect(await p.appliquerCorrection(j, j.prompt, p.urls[j.out], ajout)).toBe(true);

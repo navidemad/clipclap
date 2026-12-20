@@ -29,3 +29,10 @@ test('un guide renommé, ambigu ou incomplet conserve toutes ses consignes plut�
     expect(profilEcriture(autre, 'scenario') === autre).toBe(true);
   }
 });
+
+test('le scénariste prépare le geste sans imposer le format de production avant la validation', () => {
+  const scenario = profilEcriture(guide, 'scenario');
+  expect(scenario).toContain('Action principale');
+  expect(scenario).not.toContain('Raccord principal :');
+  expect(profilEcriture(guide, 'package')).toContain('Raccord principal : [nom stable] | [état initial] | [état final]');
+});

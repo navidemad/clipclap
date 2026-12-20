@@ -22,12 +22,12 @@ export function continuitySource(pkg: Package, n: number) {
 export function raccords(scenes: Package['scenes']) {
   const etats = new Map<string, { n: number; fin: string }>();
   return scenes.flatMap(({ n, raccords }) =>
-    (raccords ?? []).map(({ nom, debut, fin }) => {
+    (raccords ?? []).map(({ nom, debut, fin, principal }) => {
       const cle = norm(nom);
       const avant = etats.get(cle);
       const ecart = avant && norm(avant.fin) !== norm(debut) ? avant : undefined;
       etats.set(cle, { n, fin });
-      return { n, nom, debut, fin, ecart };
+      return { n, nom, debut, fin, ecart, principal };
     }),
   );
 }
@@ -37,7 +37,13 @@ export function raccordPrompt(pkg: Package, n: number) {
     .filter((r) => r.n === n)
     .map((r) => {
       const debut = r.ecart?.fin ?? r.debut;
-      return `${r.nom} · départ = ${debut}`;
+      const etat = `${r.nom} · départ = ${debut}`;
+      return r.principal ? `Action principale · ${etat}. Cadre ce point de contact et garde le geste à venir pour la vidéo.` : etat;
     });
   return lignes.length ? ['Raccords prioritaires à respecter', ...lignes].join('\n') : '';
+}
+
+export function raccordPrincipal(pkg: Package, n: number) {
+  const r = raccords(pkg.scenes).find((r) => r.n === n && r.principal);
+  if (r) return { nom: r.nom, debut: r.ecart?.fin ?? r.debut, fin: r.fin };
 }
