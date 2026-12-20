@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { compilerLiaison } from './cache-aot.ts';
 import { CLES } from './src/cles.ts';
 import { empreinteOutils } from './src/outils-recette.ts';
 
@@ -16,8 +17,8 @@ const destination = resolve(import.meta.dir, '../.output/liaison');
 mkdirSync(destination, { recursive: true });
 const binaire = resolve(destination, process.platform === 'win32' ? 'liaison.exe' : 'liaison');
 const executer = (args: string[]) => execFileSync(process.execPath, args, { cwd: acp, stdio: 'inherit' });
-executer(['install', '--frozen-lockfile', '--ignore-scripts', '--omit=optional']);
-executer(['compile', 'entree.mjs', '--outfile', binaire]);
+const dev = process.argv.includes('--dev') && !essai && !process.env.CI;
+compilerLiaison(acp, binaire, executer, dev ? Bun.revision : undefined);
 const config = {
   ...(essai
     ? JSON.parse(readFileSync(essai, 'utf8'))
