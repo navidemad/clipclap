@@ -108,6 +108,7 @@ ${JSON.stringify(params)}`,
       return true;
     },
     refused: () => refused,
+    authorized: () => granted,
     completed: () => done && !refused,
   };
 }
@@ -137,12 +138,13 @@ export async function videoGrok(ctx, { cwd, sessionId, prompt, avantEnvoi, signa
     if (!video.refused()) throw error;
   });
   if (video.refused()) throw new ErreurGrok('Grok a modifié la consigne. Vérifie la scène avant de relancer.');
-  if (
-    !video.completed() ||
-    result.stopReason !== 'end_turn' ||
-    !lstatSync(path, { throwIfNoEntry: false })?.isFile() ||
-    realpathSync(path) !== path
-  )
-    throw new ErreurGrok('Aucun MP4 reçu. Vérifie la session Grok avant de relancer.');
+  if (!video.authorized()) throw new ErreurGrok('Autorisation vidéo non confirmée. Cherche le MP4 dans la session Grok avant de relancer.');
+  if (!video.completed()) throw new ErreurGrok('Fin de la vidéo non confirmée. Cherche le MP4 dans la session Grok avant de relancer.');
+  if (result.stopReason !== 'end_turn')
+    throw new ErreurGrok('Tour Grok interrompu. Si la session contient le MP4, importe-le dans la scène.');
+  const fichier = lstatSync(path, { throwIfNoEntry: false });
+  if (!fichier) throw new ErreurGrok('Grok a terminé, mais le MP4 manque. Vérifie sa session avant de relancer.');
+  if (!fichier.isFile() || realpathSync(path) !== path)
+    throw new ErreurGrok('Emplacement du MP4 refusé. Récupère la vidéo dans Grok et importe-la dans la scène.');
   return { media: readFileSync(path) };
 }
