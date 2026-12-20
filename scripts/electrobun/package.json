@@ -1,0 +1,7 @@
+{
+  "name": "clipclap-electrobun",
+  "private": true,
+  "dependencies": {
+    "electrobun": "2.0.8"
+  }
+}

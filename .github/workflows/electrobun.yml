@@ -1,0 +1,33 @@
+name: Essai Electrobun 2
+on:
+  push:
+    branches: [codex/electrobun-native]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comparaison:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version-file: .tool-versions
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run --cwd=desktop build
+      - run: node -p "require('electron')"
+        working-directory: desktop
+      - run: bun install --frozen-lockfile --ignore-scripts
+        working-directory: scripts/electrobun
+      - run: bun run electrobun build --env=stable
+        working-directory: scripts/electrobun
+      - run: python -m pip install -r scripts/electrobun/requirements.txt
+      - run: python scripts/electrobun/mesurer.py
