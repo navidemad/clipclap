@@ -64,6 +64,14 @@ test('les trois modules confient le plan visuel au scénariste avant que Grok re
   expect(metaprompt).not.toMatch(/ANIMATION RULES|CRITICAL RULE|OUVERTURE COMMUNE|AUDIO:|NEGATIVE:|OUTPUT:/i);
 });
 
+test('Grok ne reçoit que les mots à prononcer sur chaque ligne de réplique', () => {
+  expect(metaprompt).toMatch(/RULE 55.*ligne de voix du locuteur.*paroles exactes.*Rien après le guillemet fermant/);
+  expect(metaprompt).not.toMatch(/intonation[^\n]*parenthèses[^\n]*dans la réplique/i);
+  const lignes = metaprompt.match(/^RÉPLIQUE \d+ — .+$/gm);
+  expect(lignes).toHaveLength(4);
+  for (const ligne of lignes) expect(ligne).toMatch(/^RÉPLIQUE \d+ — [^:]+ : "[^"()\n]+"$/);
+});
+
 test('les exemples destinés au scénariste donnent un seul plan complet sans envoyer les repères du montage à Grok', async () => {
   const { previewPackage, lireSon, repliques, direction } = await import('../src/lib/parse');
   const { dialogueCheck } = await import('../src/lib/dialogueCheck');
