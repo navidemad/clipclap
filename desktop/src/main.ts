@@ -603,6 +603,8 @@ void app.whenReady().then(() => {
     actualiser();
     void moteur.projets({ nom: 'active', args: [] }).catch(() => log.warn('Vérifie le moteur après la veille.'));
   });
+  // Ctrl+C depuis le lanceur local doit aussi vider le brouillon et arrêter les hôtes.
+  if (!app.isPackaged) process.on('SIGINT', () => app.quit());
   app.on('before-quit', (e) => {
     if (fermetureAutorisee) return;
     e.preventDefault();

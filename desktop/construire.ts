@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { compilerLiaison } from './cache-aot.ts';
+import { avecCache } from './cache-dev.ts';
 import { CLES } from './src/cles.ts';
 import { empreinteOutils } from './src/outils-recette.ts';
 
@@ -37,10 +38,32 @@ const constructions: Bun.BuildConfig[] = [
   },
   { entrypoints: ['src/preload.ts'], format: 'cjs', external: ['electron'], naming: 'preload.cjs' },
 ];
-for (const options of constructions) {
-  const resultat = await Bun.build({ ...options, target: 'node', outdir: 'out', define: { __CONFIG__: JSON.stringify(config) } });
-  if (!resultat.success) {
-    for (const message of resultat.logs) console.error(message);
-    process.exit(1);
+async function construireBureau() {
+  const imports = new Set<string>();
+  for (const options of constructions) {
+    const resultat = await Bun.build({
+      ...options,
+      metafile: dev,
+      target: 'node',
+      outdir: 'out',
+      define: { __CONFIG__: JSON.stringify(config) },
+    });
+    if (!resultat.success) {
+      for (const message of resultat.logs) console.error(message);
+      process.exit(1);
+    }
+
+    if (resultat.metafile) for (const path of Object.keys(resultat.metafile.inputs)) imports.add(resolve(path));
   }
+  return [...imports];
 }
+if (dev)
+  await avecCache(
+    resolve('..'),
+    'Electron',
+    resolve('out'),
+    ['construire.ts', 'package.json', 'tsconfig.json', '../tsconfig.json'].map((n) => resolve(n)),
+    [Bun.revision, config],
+    construireBureau,
+  );
+else await construireBureau();
