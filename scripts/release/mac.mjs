@@ -1,9 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, renameSync, rmSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
+import { avecCache, sourcesStudio } from '../../desktop/cache-dev.ts';
 import { lireManifeste } from '../../desktop/src/outils.ts';
 import { empreinteOutils } from '../../desktop/src/outils-recette.ts';
 import { prepareMacTools } from './cache-essai.mjs';
+import { lancer } from './lancer.mjs';
 import { toolName } from './qualifier.mjs';
 
 // Le Mac de développement ne dépend pas des cibles publiées dans outils.json.
@@ -35,6 +38,33 @@ export function devTools(dir, env, platform, arch) {
 }
 
 if (import.meta.main) {
-  const env = devTools(resolve('.'), process.env, process.platform, process.arch);
-  execFileSync('bun', ['run', '--cwd=desktop', 'start'], { env, stdio: 'inherit' });
+  const root = resolve(import.meta.dirname, '../..');
+  const bureau = join(root, 'desktop');
+  const seul = process.argv.includes('--desktop');
+  if (!seul) {
+    const vite = async () => {
+      execFileSync(process.execPath, ['run', 'build'], { cwd: root, stdio: 'inherit' });
+      return [];
+    };
+    if (process.env.CI || process.env.STUDIO_ESSAI_CONFIG) await vite();
+    else
+      await avecCache(
+        root,
+        'Vite',
+        join(root, '.output/studio'),
+        sourcesStudio(root),
+        [
+          execFileSync('node', ['--version'], { encoding: 'utf8' }),
+          process.env.NODE_ENV,
+          Object.entries(process.env)
+            .filter(([k]) => k.startsWith('VITE_'))
+            .sort(),
+        ],
+        vite,
+      );
+  }
+  const env = seul ? process.env : devTools(root, process.env, process.platform, process.arch);
+  execFileSync(process.execPath, ['construire.ts', '--dev'], { cwd: bureau, env, stdio: 'inherit' });
+  const electron = createRequire(join(bureau, 'package.json'))('electron');
+  process.exitCode = await lancer(electron, ['.'], { cwd: bureau, env });
 }
