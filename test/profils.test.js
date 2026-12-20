@@ -36,3 +36,19 @@ test('le scénariste prépare le geste sans imposer le format de production avan
   expect(scenario).not.toContain('Raccord principal :');
   expect(profilEcriture(guide, 'package')).toContain('Raccord principal : [nom stable] | [état initial] | [état final]');
 });
+
+test('une révélation tirée de la source reste reconnaissable dans le prompt autonome envoyé au moteur vidéo', () => {
+  for (const profil of ['concepts', 'scenario', 'package']) {
+    const texte = profilEcriture(guide, profil);
+    expect(texte).toContain('Preuve visuelle de la source');
+    const fidele = texte.slice(
+      texte.indexOf('**Adaptation fidèle (par défaut)**'),
+      texte.indexOf('**Réinventer le concept (uniquement sur demande)**'),
+    );
+    expect(fidele).toContain('le geste, sa cible et le critère de réussite');
+  }
+  const production = profilEcriture(guide, 'package');
+  const plan = production.slice(production.indexOf('### PLAN VISUEL'), production.indexOf('### MODULE DIALOGUE'));
+  expect(plan).toContain('deux signes distinctifs');
+  expect(profilEcriture(guide, 'scenario')).not.toContain('### PLAN VISUEL');
+});
