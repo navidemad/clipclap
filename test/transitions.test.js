@@ -533,6 +533,36 @@ test('les profils règlent chaque étape et retrouvent les choix propres à chaq
   }
 });
 
+test('chaque tour d’adaptation relie les images jointes à la chronologie de la source, même après remplacement', async () => {
+  const frames = await import('../src/lib/frames');
+  const capture = vi.spyOn(frames, 'capture').mockReturnValue({ t: 21.7, data: 'nouvelle image' });
+  try {
+    draft.d.transcript = 'Un essai, puis le résultat.';
+    draft.d.frames = [
+      { t: 4.2, data: 'première image' },
+      { t: 13, data: 'image retirée' },
+      { t: 17.5, data: 'image intermédiaire' },
+    ];
+    await draft.replaceFrame(1, { pause() {} });
+    await draft.startAdaptation();
+    await draft.askChange('Respecte l’ordre des essais.');
+    expect(acp).toHaveBeenCalledTimes(2);
+    for (const [, request] of acp.mock.calls) {
+      expect(request.images).toEqual(['première image', 'image intermédiaire', 'nouvelle image']);
+      expect(request.text).toContain('image 1 à 4,2 s ; image 2 à 17,5 s ; image 3 à 21,7 s.');
+      expect(request.text).not.toContain('13 s');
+    }
+    expect(acp.mock.calls[1][1].text).toContain('Échange précédent');
+    expect(JSON.stringify(draft.d.turns)).not.toContain('image 1 à 4,2 s');
+    draft.d.useFrames = false;
+    await draft.askChange('Précise le résultat.');
+    expect(acp.mock.calls[2][1].images).toEqual([]);
+    expect(acp.mock.calls[2][1].text).not.toContain('image 1 à');
+  } finally {
+    capture.mockRestore();
+  }
+});
+
 test('les choix Drama survivent à la réouverture et ne modifient pas un échange déjà envoyé', async () => {
   Object.assign(draft.d, { transcript: 'On part ?', styleId: 'drama-verre', options: ['humour', 'suite'] });
   await draft.save();
