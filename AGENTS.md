@@ -254,3 +254,10 @@ Trois prises Grok de 145 images à 24 i/s donnent chacune 181 images à 30 i/s. 
 1 000 Hz, le montage sans incrustation a perdu une fraction de milliseconde aux raccords et échoué au
 contrôle de cadence. Garder une horloge multiple de 30 pour les plans préparés et changer la clé de
 cache des scripts quand leur recette change. Une mire fixe seule ne reproduisait pas le défaut.
+
+### Contrôle visuel (vérifié le 20 décembre 2026)
+
+Sur les prises Grok, la grille de 16 vues a permis à Codex de repérer une médaille en double.
+Pour le décompte de six secondes, le premier essai a manqué le défaut. Avec l’intervalle entre les
+vues et la consigne de vérifier le décompte, Codex a signalé le zéro vers 2,8 s. Ces alertes restent
+des indications pour la relecture. Ne pas déclencher de génération à partir d’une alerte.

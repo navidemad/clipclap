@@ -154,9 +154,9 @@ function show(j: Job) {
       {#key P?.id}
         <DialogueCheck scenes={P?.scenes ?? []} showRhythm={d1&&!inMontage()} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
       {/key}
-      {#if reviewed.some(c=>c.url)}
+      {#if stage===stepOf('Vidéos') || reviewed.some(c=>c.url)}
         {#key P?.id}
-          <QualityReview {dialogues} clips={reviewed}
+          <QualityReview visual={review.visual} {dialogues} clips={reviewed}
             onretry={production.running || production.blockedReason(3) || rendu?.etape || production.progress.montage ? undefined : n => production.runOne(`vid:${n}`)}
             onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
         {/key}

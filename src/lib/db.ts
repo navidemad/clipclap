@@ -48,10 +48,12 @@ async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits
   const contenu = instantane(lignes);
   const plan: Ligne[] = [];
   const copies = new Map<string, [Media, Blob]>();
+  const urls = new Map<string, string>();
   for (const [magasin, cle, v] of contenu) {
     if (magasin === 'media') {
       const meta = await decrire(v);
       plan.push(['media', cle, meta]);
+      urls.set(cle, '/media/' + meta.id);
       copies.set(meta.id, [meta, v]);
     } else plan.push([magasin, cle, v]);
   }
@@ -62,6 +64,7 @@ async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits
     await copier(p, ...copie);
   }
   await p.valider(plan, mode, retraits);
+  return urls;
 }
 
 export async function openDB() {
@@ -119,11 +122,14 @@ export const put = (st: Store, k: string, v: unknown) => commit([[st, k, v]]);
 
 let suite: Promise<void> = Promise.resolve();
 export const attendreEcritures = () => suite;
-function serialiser(f: () => Promise<void>) {
+function serialiser<T>(f: () => Promise<T>) {
   const resultat = suite.then(f).catch((e) => {
     throw cause(e);
   });
-  suite = resultat.catch(() => {});
+  suite = resultat.then(
+    () => {},
+    () => {},
+  );
   return resultat;
 }
 export function commit(lignes: StudioRow[], mode: 'save' | 'restore' = 'save', retraits: string[] = []) {
