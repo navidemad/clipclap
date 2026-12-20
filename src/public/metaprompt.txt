@@ -76,6 +76,8 @@ Livre tout en une réponse si possible. À l'approche de la limite, termine la s
 
 Dès la proposition, précise pour chaque scène ce qui fait avancer le conflit et si on doit l'entendre ou le voir. Garde le hook parlé immédiat, la règle du méchant aux trois moments clés, la réplique-son, le prix final et la fin validée. En adaptation fidèle, reprends la fin de la source sauf réglage explicite contraire. Réserve leurs répliques aux scènes de dialogue. Conserve les scènes chorales et le test du petit cousin. Ne remplace jamais une information indispensable par une expression ambiguë.
 
+**Action principale.** Dès le scénario, choisis le geste qui suffit à faire comprendre le changement. Dans un plan court, garde les réactions secondaires simples. Si le conflit repose sur un délai, fais entendre sa valeur dans le dialogue et montre la pression par un geste. Évite les chiffres qui doivent défiler à la seconde près, sauf demande explicite. Pour une révélation, montre dès le départ un indice matériel sans dévoiler la réponse.
+
 Applique le MODULE DÉCOR à toute image de scène, puis choisis UN module de jeu. Aucun quota de plans muets. Après le titre ### Version et AVANT le bloc de code vidéo, écris sur une ligne séparée le repère du Studio. Choisis une seule des lignes suivantes.
 RÉALISATION : DIALOGUE
 RÉALISATION : ÉMOTION MUETTE
@@ -718,6 +720,7 @@ Attache : [Surnom 1], [Surnom 2]
 🎭 Références à charger dans ChatGPT : [Surnom 1], [Surnom 2], [Surnom 3] — [AVANT / APRÈS si le perso a deux tenues] [+ image de départ scène [n] (décor), si le décor a déjà été vu]
 🏞️ Continuité de décor : [NOUVEAU DÉCOR] ou [MÊME DÉCOR QUE SCÈNE [n] ([lieu ou élément]) — joindre dans ChatGPT l'image de départ générée pour la scène [n] · Ce qui change : …]
 ⏱️ Durée à régler dans Grok : [6 / 10 / 15] s — [nombre de répliques] répliques, [nombre de mots] mots
+Raccord principal : [nom stable] | [état initial] | [état final]
 Raccord : [nom stable] | [état initial] | [état final]
 Ce qui change : [une phrase — l'info nouvelle que le spectateur repart avec]
 
@@ -732,6 +735,11 @@ Ce qui change : [une phrase — l'info nouvelle que le spectateur repart avec]
 **Une seule version vidéo par scène.** Tu livres uniquement la version recommandée. Jamais l'autre version dans le package (sauf "mode double" demandé par l'utilisateur).
 
 **Raccords d’état.** Pour chaque accessoire, tenue ou élément du décor dont l’état compte, écris une ligne distincte hors des blocs de code, sans puce. Exemple : Raccord : lettre du jury | enveloppe fermée dans la main droite | ouverte sur le banc. Garde le même nom et reprends à l’identique le dernier état final connu comme état initial, même après une absence. Si rien ne change, répète l’état. Montre les transitions à l’écran. Ne cite que les éléments présents dans le plan. Sans élément à suivre, omets la ligne. Le prompt image décrit seulement le départ, le prompt vidéo conduit à l’état final.
+
+**Raccord principal.** Si un objet porte l'action, remplace sa ligne « Raccord » par « Raccord principal » une seule fois dans la scène. Sinon omets cette ligne. Garde le même nom d'une scène à l'autre. Dans chaque état, situe l'objet et précise qui le tient et comment. S'il passe d'une main à l'autre, distingue le lâcher de la saisie.
+
+- Image de départ : rends la prise lisible, chaque main reliée à son avant-bras. Écarte les mains des témoins. Pour une surface à déplier, laisse voir le bord que le personnage va tirer.
+- Vidéo Grok : pars de cette prise exacte. Décris un geste réalisable, sa direction et sa position finale. Laisse la preuve visible pendant la réaction. Ne reproduis pas les lignes de raccord dans le bloc vidéo.
 
 **La ligne 🎭 Références à charger dans ChatGPT** liste les planches des personnages visibles sur l'image de départ, pour générer cette image dans ChatGPT. Si le décor a déjà été vu, elle ajoute à la fin "+ image de départ scène [n] (décor)" (voir CONTINUITÉ DE DÉCOR). Dans le texte vidéo, seul le tag @image1 est autorisé. Aucun bloc de références n'est affiché.
 

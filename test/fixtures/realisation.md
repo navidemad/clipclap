@@ -41,7 +41,7 @@ SON : patinoire vide | lame à la réception | avant la rotation
 ```
 
 ## SCÈNE 3 — Le verdict — 6 secondes
-Raccord : Billet | sur le banc | déplié dans la main
+Raccord principal : Billet | sur le banc | déplié dans la main
 Raccord : sac | fermé | ouvert
 🎭 Références à charger dans ChatGPT : Lina
 ### PROMPT IMAGE

@@ -1,7 +1,7 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { type Bilan, tarifValide } from './bilan';
-import { continuitySource, raccordPrompt } from './continuity';
+import { continuitySource, raccordPrincipal, raccordPrompt } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
@@ -509,7 +509,16 @@ class Production {
     signal.throwIfAborted();
     if (!prises.length || !this.priseDisponible(j) || url !== this.urls[j.out])
       throw new Error('Impossible de relire la prise. Rouvre la scène.');
-    return proposerCorrection(this.messageFor(j, names), defaut, precision, names, [...files.map((f) => f.data), ...prises], signal);
+    const action = j.kind === 'video' && this.pkg && j.n != null ? raccordPrincipal(this.pkg, j.n) : undefined;
+    return proposerCorrection(
+      this.messageFor(j, names),
+      defaut,
+      precision,
+      names,
+      [...files.map((f) => f.data), ...prises],
+      signal,
+      action,
+    );
   }
   async appliquerCorrection(j: Job, before: string, url: string, ajout: string) {
     return this.exclusive(async () => {
