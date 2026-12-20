@@ -98,6 +98,7 @@ export async function parcours(page, photo) {
   await clic(/^Le piano fantôme/);
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
+  await clic('Projets');
   await clic('Nouveau projet');
   await clic('Importer un film ou un scénario IA');
   await photo('I01', 'Import du texte', 'ImportDialog', '#importText');
@@ -279,12 +280,13 @@ export async function parcours(page, photo) {
     .setInputFiles({ name: 'exemple.clipclap', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
   await photo('R04', 'Sauvegarde illisible', 'StudioTransfer', 'dialog[open] [role=alert]');
   await fermer('Vérifier ou restaurer une sauvegarde');
-  await clic('Dépannage et journal');
+  await clic('Aide · Dépannage et journal');
   await photo('D01', 'Dépannage et comptes', 'HelpView', '#titreBureau');
   await page.evaluate(() => window.etatOutils({ etat: 'installation', progression: 57 }));
   await photo('D02', 'Installation des outils', 'HelpView', page.getByText(/installation des outils IA et de montage à 57/i));
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
+  await clic('Projets');
   await clic('Nouveau projet');
   await clic('Importer un film ou un scénario IA');
   await page.locator('#importText').fill(filmLong(fixture('conforme')));

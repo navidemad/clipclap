@@ -1,5 +1,5 @@
 <script lang="ts">
-import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Plus from '@lucide/svelte/icons/plus';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
@@ -8,7 +8,6 @@ import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/ref
 import { writerName } from '@/lib/settings.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
-import { tooltip } from './tooltip';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -16,14 +15,12 @@ import Dialog from './ui/Dialog.svelte';
 export type View = 'create' | 'prod' | 'radar' | 'settings' | 'help';
 let {
   current,
-  title,
   onremove,
   onnew,
   onopen,
   onnav,
 }: {
   current: string;
-  title: string;
   onremove: (key: string) => Promise<boolean>;
   onnew: () => void;
   onopen: (key: string) => void;
@@ -54,12 +51,14 @@ const rows = $derived(
 );
 // La recherche n'apparaît que lorsque la liste ne tient plus d'un regard.
 const searchable = $derived(projects.list.length >= 8);
+const todo = $derived(rows.filter((r) => projectStage(r.status).group === 'todo').length);
 let panel: HTMLElement;
 const panelId = $props.id();
 function place(trigger: HTMLButtonElement) {
   const box = trigger.getBoundingClientRect();
-  panel.style.left = box.left + 'px';
-  panel.style.top = box.bottom + 8 + 'px';
+  panel.style.left = `${box.right + 16}px`;
+  panel.style.top = `${box.top}px`;
+  panel.style.maxHeight = `calc(100dvh - ${box.top + 12}px)`;
   query = '';
 }
 function select(key: string) {
@@ -116,19 +115,24 @@ async function submit(e: SubmitEvent) {
 }
 </script>
 
-<div class="flex min-w-0 flex-1 items-center gap-3">
-    <Button size="sm" id={panelId+"-trigger"} popovertarget={panelId} onclick={e=>place(e.currentTarget)}>
-      Projets <ChevronDown size={16} aria-hidden="true"/>
-    </Button>
-    <h1 {title} tabindex="-1" class="min-w-24 truncate text-base font-semibold text-fg">{title}</h1>
-    <div use:tooltip={draft.busy ? 'Attends la fin de la tâche en cours.' : 'Nouveau projet ou import d’un scénario'}>
-      <Button size="sm" variant="halo" aria-label="Nouveau projet" disabled={draft.busy} onclick={onnew}>
-        <Plus size={20} strokeWidth={2.4} aria-hidden="true" />
+<div class="relative">
+  <Button size="rail" variant="ghost" id={panelId+"-trigger"} popovertarget={panelId} onclick={e=>place(e.currentTarget)}
+    aria-describedby={todo ? panelId+"-count" : undefined}>
+    <FolderOpen size={22} aria-hidden="true" />Projets
+  </Button>
+  {#if todo}
+    <span id={panelId+"-count"} class="sr-only">À toi de jouer · {todo}</span>
+    <span aria-hidden="true" class="pointer-events-none absolute top-0 right-1 rounded-full bg-warning-soft px-1.5 text-xs font-semibold text-warning tabular-nums">{todo > 99 ? '99+' : todo}</span>
+  {/if}
+  <nav id={panelId} bind:this={panel} popover="auto" aria-label="Projets" class="floating-menu fixed inset-auto m-0 w-96 overflow-y-auto rounded-card border border-border-strong bg-raised p-3 text-fg shadow-lg">
+    <div class="grid gap-1">
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <h2 class="font-semibold">Projets</h2>
+      <Button size="sm" variant="halo" disabled={draft.busy} onclick={() => { panel.hidePopover(); onnew(); }}>
+        <Plus size={16} aria-hidden="true" />Nouveau projet
       </Button>
     </div>
-  </div>
-  <nav id={panelId} bind:this={panel} popover="auto" aria-label="Projets" class="floating-menu fixed inset-auto m-0 max-h-[calc(100dvh-5rem)] w-96 overflow-y-auto rounded-card border border-border-strong bg-raised p-3 text-fg shadow-lg">
-    <div class="grid gap-1">
+    {#if draft.busy}<p class="text-xs text-fg-muted">Attends la fin de la tâche en cours pour créer un projet.</p>{/if}
     {#if searchable}
       <input type="search" class="{field} shrink-0" placeholder="Chercher un projet" aria-label="Chercher un projet" bind:value={query} />
     {/if}
@@ -156,6 +160,7 @@ async function submit(e: SubmitEvent) {
     {/each}
     </div>
   </nav>
+</div>
 
 <Dialog heading={deleting ? 'Supprimer ce projet ?' : 'Renommer le projet'} locked={saving?"Enregistrement en cours":undefined} width="compact" bind:element={dialog} aria-labelledby="projectEdit" oncancel={(e)=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4" onsubmit={submit}>

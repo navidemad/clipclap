@@ -11,7 +11,7 @@ import { inventaire } from './inventaire.mjs';
 const [profil, port] = process.argv.slice(3);
 const ici = (nom) => join(profil, nom);
 const racine = resolve(import.meta.dirname, '../..');
-// Les projets sont dans le menu « Projets » du bandeau, replié par défaut.
+// Les projets sont dans le menu « Projets » du rail, replié par défaut.
 async function ouvrirFilm(page, titre) {
   const menu = page.getByRole('navigation', { name: 'Projets' });
   if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Projets', exact: true }).click();
@@ -63,7 +63,8 @@ let page = contexte.pages().find((p) => p.url().startsWith('studio://app/studio.
 // Le détail d’une étape peut reprendre mot pour mot le libellé de son bouton.
 const bouton = (name) => page.getByRole('button', { name, exact: true });
 try {
-  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await bouton('Projets').click();
+  await bouton('Nouveau projet').click();
   await page.locator('input[accept="video/*"]').first().setInputFiles(ici('source.mp4'));
   if (cache) copierPoids(cache, ici('qwen'));
   await bouton('Transcrire la vidéo').click();

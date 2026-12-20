@@ -460,7 +460,7 @@ class DraftStore {
       complete &&
       (this.d.url || this.d.transcript) &&
       !window.confirm(
-        'Ce fichier correspond à la source affichée ? Confirme pour garder sa description et sa transcription. Pour une autre vidéo, clique sur Annuler puis Nouveau projet.',
+        'Ce fichier correspond à la source affichée ? Confirme pour garder sa description et sa transcription. Pour une autre vidéo, clique sur Annuler, puis sur Projets et Nouveau projet.',
       )
     )
       return;

@@ -49,12 +49,7 @@ let changingSource = $state(false);
 
 let choicesOpen = $state(false);
 $effect(() => {
-  if (
-    besideVideo &&
-    !dis &&
-    !choosing &&
-    (document.activeElement === document.body || document.activeElement?.getAttribute('aria-label') === 'Nouveau projet')
-  )
+  if (besideVideo && !dis && !choosing && document.activeElement === document.body)
     document.getElementById('sourcePanel')?.focus({ preventScroll: true });
 });
 export function reached() {

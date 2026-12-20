@@ -10,7 +10,7 @@ import { type Site, siteName } from '@/lib/tabs';
 import { tooltip } from './tooltip';
 import Button from './ui/Button.svelte';
 
-// `compact` : dans le rail, l’icône seule ; sa forme change avec l’état et le mot reste dans le nom et l’infobulle.
+// `compact` : dans le rail, l’icône au-dessus du libellé ; sa forme change avec l’état et le mot reste dans le nom et l’infobulle.
 let {
   conn,
   oncheck,
@@ -37,7 +37,7 @@ function place(button: HTMLButtonElement) {
   const box = button.getBoundingClientRect();
   // Dans le rail, le panneau s’ouvre à droite du bouton, calé sur son bas : il ne sort pas de l’écran.
   // Sa hauteur n’est connue qu’une fois ouvert : on l’ancre par le bas plutôt que de la deviner.
-  panel.style.left = compact ? `${box.right + 8}px` : `${Math.min(box.left, window.innerWidth - 248)}px`;
+  panel.style.left = compact ? `${box.right + 16}px` : `${Math.min(box.left, window.innerWidth - 248)}px`;
   panel.style.top = compact ? 'auto' : `${box.bottom + 6}px`;
   panel.style.bottom = compact ? `${window.innerHeight - box.bottom}px` : 'auto';
 }
@@ -47,8 +47,8 @@ const name = $derived(`Comptes · ${label === 'Comptes' ? 'Non vérifiés' : lab
 <section class={compact ? '' : 'min-w-0 flex-1'} aria-label="Comptes">
   {#if compact}
     <div use:tooltip={name} data-tip-right>
-      <Button variant="ghost" size="sm" aria-label={name} popovertarget={panelId} onclick={(e) => place(e.currentTarget)}>
-        <Icon size={18} class="shrink-0 {color} {summary.tone === 'checking' ? 'animate-spin' : ''}" aria-hidden="true" />
+      <Button variant="ghost" size="rail" aria-label={name} popovertarget={panelId} onclick={(e) => place(e.currentTarget)}>
+        <Icon size={22} class="shrink-0 {color} {summary.tone === 'checking' ? 'animate-spin' : ''}" aria-hidden="true" />Comptes
       </Button>
     </div>
   {:else}

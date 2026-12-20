@@ -87,7 +87,7 @@ Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
 |---|---|
 | `<Button variant="primary">` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
 | `<Button>` (`secondary`) | action secondaire, fond `card`, contour `border-strong` |
-| `<Button variant="halo">` | le « + » du bandeau, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
+| `<Button variant="halo">` | le « Nouveau projet » du panneau Projets, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
 | `<Button variant="ghost">` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
 | `<Button variant="danger">`, `danger-ghost` | suppression à confirmer |
 | `size="sm"` | variante compacte (32 px au lieu de 40) dans les cartes et listes |
@@ -118,7 +118,7 @@ Autres motifs du studio :
 - **Projets à venir** — Avant le premier projet, chaque catégorie présente un cadre pointillé non interactif avec un pictogramme et une explication. Dès le premier projet, seuls les groupes remplis restent visibles. Une recherche sans résultat garde son message.
 - **Projet** — Miniature 9:16 ou pictogramme, titre et état court : une icône colorée, le mot et, pendant la production, les vidéos prêtes sur le total (« 3/7 »). L’icône tourne quand le Studio travaille sur le projet. `projectStage` (`refs.ts`) lit l’état. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans le bandeau, un bouton résume les comptes par une icône et un mot (« Comptes prêts », « 1 à vérifier », « Vérification… »). Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`). Il ouvre sous lui un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
+- **Comptes** — Dans le rail, le bouton Comptes résume leur état par une icône et une infobulle (« Comptes prêts », « 1 à vérifier », « Vérification… »). Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`). Il ouvre à droite un panneau flottant `raised` : une ligne par service avec son état en clair, et le bouton de vérification qui tourne pendant le diagnostic.
 - **Badge à régler** — Dans le bandeau d’un film, `ARegler` affiche une icône et « 2 à régler » en `danger` dès qu’une tâche attend un geste, à toutes les étapes, montage compris. Il lit `production.problemes`, la même liste que le panneau à régler. Un clic rouvre la file de production et place le focus sur son premier remède. Son nom accessible (« 2 tâches attendent ton intervention · Voir la première ») ne se confond pas avec le filtre « À régler (n) » de la frise.
 - **Mise à jour** — Quand une nouvelle version attend, `UpdateBanner` (encart `info` en tête de page) l’annonce sur tous les écrans et « Voir la mise à jour » mène à la carte Version de Réglages (`AppVersion`). Cette carte donne le numéro installé, « Rechercher une mise à jour » et, une fois la version téléchargée, « Redémarrer et mettre à jour ». Le redémarrage attend la fin d’une génération en cours et le dit. Sans redémarrage, la version s’installe à la fermeture.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
@@ -206,7 +206,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
-- Le Radar est un écran du bandeau, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, la lecture des légendes par ChatGPT
+- Le Radar est accessible depuis le rail, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, la lecture des légendes par ChatGPT
   (sur demande, par lots de 40), puis les onglets Vidéos, Plusieurs langues, Suites, Suivies et Chaînes, qui partagent la recherche et la langue.
   Le filtre de langue ne montre que les langues du relevé (le français d’abord, le nom en infobulle). Un pays visé s’écrit « ES · Mexique » sur les cartes et la fiche ; le classement garde le code de langue, le pays en infobulle.
   Une fois des légendes lues, le résumé en français remplace la légende d’origine (gardée en infobulle et dans la fiche) et un filtre de genre apparaît.
@@ -216,8 +216,8 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.
-- Le rail fixe de 56 px, à gauche, porte ce qui ne dépend pas du film : le logo et le Radar en haut ; les comptes, les réglages et le dépannage en bas. Le bandeau ne parle que du film : le sélecteur « Projets », le nom du film, le bouton « + », les cinq étapes et le badge à régler, sur une ligne dès 1 180 px.
-  Le sélecteur classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
+- Le rail de 96 px garde Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
+  Le sélecteur propose « Nouveau projet » en tête, classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande), en deux pour choisir les personnages : la bibliothèque, puis une colonne collante de 360 à 520 px (personnage choisi, « Ta demande », réglages, retour à la source). Produire garde un inspecteur de 336 à 520 px (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
@@ -229,7 +229,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
-- **Rail** (`Rail.svelte`) : `nav` « Studio » de 56 px à gauche du contenu, `bg-sunk` et filet `border-subtle`, collé en haut (`sticky top-0 h-dvh`). Des boutons `ghost` à icône seule, nommés et doublés d’une infobulle à droite ; la page ouverte porte `aria-current="page"`. Les comptes y prennent leur forme compacte : l’icône change de forme avec l’état, le mot reste dans le nom et l’infobulle, et leur panneau s’ouvre à droite, ancré par le bas.
+- **Rail** (`Rail.svelte`) : navigation « Studio » collée à gauche sur fond `bg-sunk`. Les boutons `size="rail"` (80 × 60 px) portent un libellé de 13 px sous une icône de 22 px. La page ouverte porte `aria-current="page"`. Le compteur de Projets donne le total « À toi de jouer » avant filtrage et disparaît à zéro. Les panneaux s’ouvrent à droite, Projets aligné en haut de sa commande, Comptes en bas.
 - **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre
   et, pour un projet, les étapes du film. Un trait `border-subtle` le borde. Sa hauteur, publiée
   en `--bandeau`, règle `scroll-padding-top` : un bloc collant du contenu se place à `top-[calc(var(--bandeau,0px)+…)]`
@@ -238,7 +238,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-Les messages éphémères et menus flottants `shadow-lg`. Le bouton « + » du bandeau porte la seule lueur, `shadow-halo`. Contour de focus lilas
+Les messages éphémères et menus flottants `shadow-lg`. Le bouton « Nouveau projet » du panneau Projets porte la seule lueur, `shadow-halo`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité
@@ -370,7 +370,7 @@ La confirmation de génération dans le Kit montre ce cadre. Le volet d’activi
 - **Logo** : `src/public/logo.svg`, seule source du dessin. Un écran vertical 9:16 qui est aussi un personnage,
   coiffé d’un clap de tournage, avec l’étincelle de l’IA en haut à droite : le format, les personnages, le tournage et l’IA.
   Il ne reprend ni la note, ni le décalage cyan et rouge, ni les couleurs de la marque TikTok.
-- **Dans l’interface** : `Brand.svelte` (logo de 30 px et nom en Unbounded 18 px gras) en tête du bandeau.
+- **Dans l’interface** : `Brand.svelte` en tête du rail (logo de 32 px et nom en Unbounded 13 px gras).
   Ailleurs, le logo seul en `<img src="/logo.svg" alt="">`. Le logo reste au moins à 16 px et ne se déforme pas.
 - **Icônes** : `desktop/ressources/icon.svg` pose le logo sur un carré arrondi nuit prune, avec la marge des icônes macOS
   (`icon.png`, 1 024 px). `src/public/icon16.png`, `icon48.png` et `icon128.png` (barre des menus, notifications)

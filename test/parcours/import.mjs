@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { ouvrirImport, ouvrirProjets, verifierDiscretion } from '../electron/lancement.mjs';
+import { nouveauProjet, ouvrirImport, ouvrirProjets, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
@@ -233,7 +233,7 @@ test('la copie manuelle reste utilisable quand le presse-papiers est indisponibl
 test('la progression des outils de montage explique pourquoi les comptes restent indisponibles', async (page, _sortie, app) => {
   const w = await app.browserWindow(page);
   await w.evaluate((b) => b.webContents.send('studio:outils', { etat: 'installation', progression: 57 }));
-  await page.getByRole('button', { name: 'Dépannage et journal' }).click();
+  await page.getByRole('button', { name: 'Aide · Dépannage et journal' }).click();
   await page.getByText(/outils IA et de montage à 57 %/).waitFor();
   const bar = page.getByRole('progressbar', { name: 'Installation des outils' });
   assert.equal(await bar.evaluate((el) => el.position, undefined, { timeout: 2000 }), 0.57);
@@ -327,8 +327,9 @@ test('les repères de la liste vide expliquent le classement sans proposer de fa
     'pointer',
   );
   const nav = await ouvrirProjets(page);
-  assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['À toi de jouer', 'En cours', 'Terminés']);
-  assert.equal(await nav.getByRole('button').count(), 0);
+  assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['Projets', 'À toi de jouer', 'En cours', 'Terminés']);
+  assert.deepEqual(await nav.getByRole('button').allInnerTexts(), ['Nouveau projet']);
+  assert.equal(await nav.locator('[data-project]').count(), 0);
   await page.keyboard.press('Escape');
   await nav.waitFor({ state: 'hidden' });
   await importFilm(page, film);
@@ -556,7 +557,7 @@ test('dès l’ouverture, le créateur peut choisir sa source et repartir de zé
   await page.locator('#cTr').blur();
   const project = page.locator('nav[aria-label=Projets] [data-project]');
   await project.waitFor({ state: 'attached' });
-  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await nouveauProjet(page);
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
   await page.reload();
   await page.locator('#cUrl').waitFor();
@@ -617,28 +618,50 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
-  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await nouveauProjet(page);
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   assert.equal(await steps.getByRole('button', { name: /Montage/ }).count(), 0);
   assert.equal(await steps.locator('svg').count(), 0);
 });
 
-test('le rail porte ce qui ne dépend pas du film, le bandeau tient sur une ligne à 1 440 px', async (page) => {
+test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', async (page) => {
   // Le bandeau ne parle que du film : Radar, comptes, réglages et dépannage vivent dans le rail, à toutes les pages.
   await page.setViewportSize({ width: 1440, height: 1000 });
   await importFilm(page, film);
   const rail = page.getByRole('navigation', { name: 'Studio' });
   const header = page.locator('header');
-  for (const name of ['Radar TikTok', 'Réglages', 'Dépannage et journal']) {
-    assert.equal(await rail.getByRole('button', { name, exact: true }).count(), 1, name);
+  assert.equal((await rail.boundingBox()).width, 96);
+  assert.equal(await page.getByRole('button', { name: 'Nouveau projet' }).count(), 0);
+  for (const [name, label] of [
+    ['Projets', 'Projets'],
+    ['Radar TikTok', 'Radar'],
+    ['Réglages', 'Réglages'],
+    ['Aide · Dépannage et journal', 'Aide'],
+  ]) {
+    const button = rail.getByRole('button', { name, exact: true });
+    assert.equal(await button.innerText(), label);
+    assert.ok(
+      await button.evaluate((el) => el.querySelector('svg').getBoundingClientRect().bottom < el.getBoundingClientRect().bottom - 16),
+      label,
+    );
     assert.equal(await header.getByRole('button', { name, exact: true }).count(), 0, name);
   }
   assert.equal(await rail.getByRole('button', { name: /^Comptes/ }).count(), 1);
   assert.equal(await header.getByRole('button', { name: /^Comptes/ }).count(), 0);
-  // Le rail retire 56 px : à 1 440 px, les étapes restent pourtant sur la ligne de « Projets ».
-  const projets = await header.getByRole('button', { name: /^Projets/ }).boundingBox();
-  const etapes = await header.getByRole('list', { name: 'Étapes du film' }).boundingBox();
-  assert.ok(Math.abs(etapes.y - projets.y) < projets.height, 'les étapes tiennent sur la ligne de Projets');
+  assert.equal(await rail.getByRole('button', { name: /^Comptes/ }).innerText(), 'Comptes');
+  const picker = rail.getByRole('button', { name: 'Projets', exact: true });
+  assert.equal(await picker.evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À toi de jouer · 1');
+  for (const width of [1440, 1180]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const titre = await header.locator('h1').boundingBox();
+    const etapes = await header.getByRole('list', { name: 'Étapes du film' }).boundingBox();
+    assert.ok(Math.abs(etapes.y - titre.y) < titre.height, 'les étapes restent sur la ligne du titre');
+    const menu = await ouvrirProjets(page);
+    const box = await menu.boundingBox();
+    assert.ok(box.x >= 96 && box.y + box.height <= 1000, 'les projets restent accessibles sans masquer le rail');
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'hidden' });
+  }
   await rail.getByRole('button', { name: 'Réglages', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Réglages', exact: true }).getAttribute('aria-current'), 'page');
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
@@ -869,7 +892,7 @@ test('ouvrir le dépannage depuis le bas du film ramène aux premières consigne
   await importFilm(page, film);
   await page.locator('#tFiles').scrollIntoViewIfNeeded();
   assert.ok(await page.evaluate(() => window.scrollY > 0));
-  await page.getByRole('button', { name: 'Dépannage et journal' }).click();
+  await page.getByRole('button', { name: 'Aide · Dépannage et journal' }).click();
   await page.locator('#tGrok').waitFor();
   assert.equal(await page.locator('#tCal').count(), 0, 'Aucun calibrage de page en mode ACP');
   assert.equal(await page.evaluate(() => window.scrollY), 0);
@@ -1169,7 +1192,7 @@ test('l’aide des comptes reste visible avec le filtre et effacer les erreurs p
   const button = (name) => page.getByRole('button', { name, exact: true });
   const help = async () => {
     await page.reload();
-    await button('Dépannage et journal').click();
+    await button('Aide · Dépannage et journal').click();
     await page.locator('#tLog').waitFor();
   };
   await help();
@@ -1880,7 +1903,9 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   await page.setViewportSize({ width: 1920, height: 1080 });
   const source = await page.locator('#sourcePanel').boundingBox();
   const ask = await page.locator('#askAdaptation').boundingBox();
-  assert.ok(ask.x + ask.width - source.x > 1800, 'la demande et la source utilisent la largeur du grand écran');
+  // Deux marges de 20 px, puis 20 px et la bordure de la carte autour du bouton.
+  const main = await page.locator('main').boundingBox();
+  assert.ok(ask.x + ask.width - source.x > main.width - 64, 'seules les marges séparent la source et la demande des bords du contenu');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
@@ -2566,7 +2591,7 @@ test('traduire et exporter les répliques sans devoir produire un film ni écras
   assert.equal(await error.isVisible(), false);
   const use = page.getByLabel('Utiliser le français pour la prochaine adaptation');
   await use.check();
-  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await nouveauProjet(page);
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
