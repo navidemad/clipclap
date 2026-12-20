@@ -52,3 +52,7 @@ Pour changer le lot d’outils ou ses dépendances, lire [Distribution](distribu
   vérifier le dernier tour et les pièces jointes avant toute relance. Rejouer localement le HTML reçu
   ou récupérer les médias déjà générés quand ils suffisent. Ne versionner que des reproductions réduites
   et anonymisées. Distinguer dans la PR le ZIP essayé, les reprises manuelles et les étapes rejouées sur le correctif.
+- Vérifié le 20 décembre 2026 avec Grok Build 1.0.112, « Aucun MP4 reçu » a aussi été affiché pour des
+  vidéos déjà écrites dans le dossier de la session. `updates.jsonl` confirme l’appel et le tour côté Grok,
+  sans consigner la réponse JSON-RPC exacte reçue par le Studio. Si le MP4 de la tentative est présent,
+  l’importer dans la scène avant d’envisager une nouvelle génération.

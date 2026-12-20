@@ -1,9 +1,14 @@
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
-import { scene, verifierGrok, verifierMP4 } from '../scripts/acp/grok.mjs';
+import { expect, test, vi } from 'vitest';
+import { scene, verifierGrok, verifierMP4, videoGrok } from '../scripts/acp/grok.mjs';
 import { demande } from '../scripts/acp/protocole.mjs';
+
+vi.mock('node:os', async (importOriginal) => {
+  const os = await importOriginal();
+  return { ...os, homedir: vi.fn(os.homedir) };
+});
 
 const auth = { methodId: 'cached_token', codingDataRetentionOptOut: false };
 const config = { onDemandCap: { val: 0 }, prepaidBalance: { val: 0 }, creditUsagePercent: 13 };
@@ -142,7 +147,6 @@ test.each(['appel', 'mise à jour', 'autorisation'])('un seul caractère modifi�
 });
 
 test('une reformulation reste identifiable si le refus coupe ACP, sans renvoyer le scénario ni réessayer', async () => {
-  const { videoGrok } = await import('../scripts/acp/grok.mjs');
   const cwd = mkdtempSync(join(tmpdir(), 'studio-test-'));
   let video;
   let envois = 0;
@@ -183,7 +187,6 @@ test('une reformulation reste identifiable si le refus coupe ACP, sans renvoyer 
 });
 
 test('les vérifications Grok se chevauchent mais une recharge active interdit toujours l’envoi', async () => {
-  const { videoGrok } = await import('../scripts/acp/grok.mjs');
   const solde = Promise.withResolvers();
   const appels = [];
   const lecture = videoGrok(
@@ -204,4 +207,78 @@ test('les vérifications Grok se chevauchent mais une recharge active interdit t
   await expect(lecture).rejects.toThrow();
   expect(simultane).toBe(true);
   expect(appels).not.toContain('session/prompt');
+});
+
+test.each([
+  { incident: 'autorisation', erreur: /^Autorisation vidéo non confirmée/ },
+  { incident: 'outil', erreur: /^Fin de la vidéo non confirmée/ },
+  { incident: 'tour', erreur: /^Tour Grok interrompu/ },
+  { incident: 'fichier absent', erreur: /^Grok a terminé, mais le MP4 manque/ },
+  { incident: 'emplacement', erreur: /^Emplacement du MP4 refusé/ },
+  { incident: 'aucun', erreur: null },
+])('la liaison indique quoi vérifier avant une seconde génération ($incident)', async ({ incident, erreur }) => {
+  const dossier = realpathSync(mkdtempSync(join(tmpdir(), 'studio-test-')));
+  vi.mocked(homedir).mockReturnValueOnce(dossier);
+  try {
+    const cwd = join(dossier, 'travail');
+    mkdirSync(cwd);
+    const sessionId = crypto.randomUUID();
+    const session = join(dossier, '.grok', 'sessions', encodeURIComponent(cwd), sessionId);
+    const videos = join(session, 'videos');
+    const mp4 = Buffer.concat([Buffer.alloc(4), Buffer.from('ftyp'), Buffer.alloc(16)]);
+    const autreDossier = join(dossier, 'autre');
+    mkdirSync(autreDossier);
+    const autreMP4 = join(autreDossier, '1.mp4');
+    writeFileSync(autreMP4, 'Autre fichier');
+    if (incident === 'emplacement') {
+      mkdirSync(session, { recursive: true });
+      symlinkSync(autreDossier, videos, 'junction');
+    } else {
+      mkdirSync(videos, { recursive: true });
+      if (incident !== 'fichier absent') writeFileSync(join(videos, '1.mp4'), mp4);
+    }
+    let video;
+    let envois = 0;
+    const demande = videoGrok(
+      {
+        async request(method, params) {
+          if (method === '_x.ai/auth/info') return auth;
+          if (method === '_x.ai/billing') return billing;
+          if (method === '_x.ai/auto-topup-rule') return {};
+          expect(method).toBe('session/prompt');
+          envois++;
+          const text = params.prompt[0].text;
+          const rawInput = JSON.parse(text.slice(text.lastIndexOf('\n{') + 1));
+          const toolCallId = 'plan';
+          const tool = { namespace: 'grok_build', name: 'image_to_video' };
+          expect(video.update({ sessionUpdate: 'tool_call', toolCallId, rawInput, _meta: { 'x.ai/tool': tool } })).toBe(true);
+          if (incident !== 'autorisation') {
+            const options = [{ kind: 'allow_once', optionId: 'allow-once' }];
+            expect(video.allow({ options, toolCall: { toolCallId } })).toBe(true);
+          }
+          video.update({
+            sessionUpdate: 'tool_call_update',
+            toolCallId,
+            status: incident === 'outil' ? 'failed' : 'completed',
+            rawOutput: { path: autreMP4 },
+          });
+          return { stopReason: incident === 'tour' ? 'cancelled' : 'end_turn' };
+        },
+      },
+      {
+        cwd,
+        sessionId,
+        prompt: [{ text: 'Plan fixe' }, { mimeType: 'image/png', data: 'QQ==' }],
+        duration: 6,
+        register: (v) => {
+          video = v;
+        },
+      },
+    );
+    if (erreur) await expect(demande).rejects.toThrow(erreur);
+    else await expect(demande).resolves.toEqual({ media: mp4 });
+    expect(envois).toBe(1);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
 });
