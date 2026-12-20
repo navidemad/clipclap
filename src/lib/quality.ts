@@ -15,7 +15,7 @@ export interface Report {
   first?: string;
   last?: string;
 }
-export type Reviewed = Clip & { report?: Report; dialogue?: Dialogue };
+export type Reviewed = Clip & { report?: Report; dialogue?: Dialogue; findings?: string[] };
 
 /** Les scènes sans vidéo ne font pas partie de l’analyse en cours. */
 export function qualitySummary(clips: Reviewed[]) {

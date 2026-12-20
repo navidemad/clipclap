@@ -1,8 +1,19 @@
+import { untrack } from 'svelte';
 import { repliques } from './parse';
 import { production } from './production.svelte';
 import { Quality } from './quality.svelte';
+import { visualTakes } from './visual';
+import { VisualReview } from './visual.svelte';
 
 export function clipReview() {
+  const visual = new VisualReview();
+  const takes = $derived(production.pkg ? visualTakes(production.pkg, production.urls, production.ready) : []);
+  $effect(() => {
+    const id = production.pkg?.id;
+    const current = takes;
+    untrack(() => visual.sync(id, current));
+  });
+  $effect(() => () => visual.stop());
   const quality = new Quality();
   const dialogues = production.dialogues;
   const clips = $derived(
@@ -20,15 +31,20 @@ export function clipReview() {
     clips.map((c) => {
       const report = c.url ? quality.reports[c.url] : undefined;
       const dialogue = c.url ? dialogues.results[c.url] : undefined;
+      const take = takes.find((t) => t.n === c.n);
+      const findings = take && visual.results[take.key];
+      const extra = [...(findings ?? []), ...(dialogue?.warning ? [dialogue.warning] : [])];
       return {
         ...c,
+        findings,
         dialogue,
-        report: report && dialogue?.warning ? { ...report, warnings: [...report.warnings, dialogue.warning] } : report,
+        report: report && extra.length ? { ...report, warnings: [...report.warnings, ...extra] } : report,
       };
     }),
   );
   return {
     dialogues,
+    visual,
     get clips() {
       return reviewed;
     },

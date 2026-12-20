@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 import { type Dialogues, differences, possibleHomophone } from '@/lib/dialogues.svelte';
 import { production } from '@/lib/production.svelte';
 import { qualitySummary, type Reviewed } from '@/lib/quality';
+import type { VisualReview } from '@/lib/visual.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
 import { segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
@@ -12,8 +13,10 @@ let {
   clips,
   onscene,
   dialogues,
+  visual,
   onretry,
-}: { onretry?: (n: number) => void; dialogues?: Dialogues; clips: Reviewed[]; onscene: (n: number) => void } = $props();
+}: { onretry?: (n: number) => void; dialogues?: Dialogues; visual?: VisualReview; clips: Reviewed[]; onscene: (n: number) => void } =
+  $props();
 const hint = $props.id();
 let confirmation = $state<GenerationDialog>();
 let selected = $state<number>();
@@ -27,9 +30,12 @@ let tab = $state('Scènes');
 const spoken = $derived(clips.filter((c) => c.line && c.url));
 const playable = $derived(spoken.filter((c) => !c.report?.noAudioTrack));
 const pendingLines = $derived(playable.filter((c) => !c.dialogue));
+const visualClips = $derived(clips.filter((c) => c.url));
+const remaining = $derived(visualClips.filter((c) => !c.findings).length);
 const joins = $derived(tab === 'Raccords');
 const { pending, flagged } = $derived(qualitySummary(clips));
 export function open() {
+  if (visual && !visualClips.length) tab = 'Visuel';
   dialog?.showModal();
 }
 function go(n: number) {
@@ -49,18 +55,30 @@ function go(n: number) {
   <Button size="sm" aria-describedby={hint} aria-haspopup="dialog" onclick={open}>Contrôle qualité{flagged && !pending ? ` · ${flagged} vidéo${flagged > 1 ? 's' : ''} à vérifier` : ''}</Button>
   <div class="min-w-36 flex-1 text-xs text-fg-muted">
     <p id={hint}>Vérifie les vidéos, les raccords et les dialogues.</p>
-    <p role="status">{#if pending}Analyse en cours…{:else if pendingLines.length}{flagged? "Contrôle technique terminé":"Image et son contrôlés"} · {pendingLines.length} dialogue{pendingLines.length>1?"s":""} à écouter{:else if !flagged}Aucune alerte sur les vidéos reçues{/if}</p>
+    <p role="status">{#if !visualClips.length}{visual?.enabled?'En attente des vidéos.':'Tu peux activer le contrôle visuel avant de recevoir les vidéos.'}{:else if pending}Analyse en cours…{:else if pendingLines.length}Contrôle technique terminé · {pendingLines.length} dialogue{pendingLines.length>1?"s":""} à écouter{:else if !flagged}Aucune alerte technique{/if}</p>
+    {#if visual?.error}<p class="text-warning">{visual.error}</p>
+    {:else if visual?.enabled}<p role="status">{visual.current ? `Codex vérifie la scène ${visual.current}…` : 'Contrôle visuel automatique actif'}</p>{/if}
   </div>
 </div>
 
 <Dialog heading="Contrôle qualité" width="wide" bind:element={dialog} onclose={()=>{dialogues?.stop();tab='Scènes'}} aria-labelledby="qualityTitle">
   <div class="grid gap-4 text-sm">
     <div class="{segmentGroup} justify-self-start" role="group" aria-label="Contrôle à afficher">
-      {#each ['Scènes','Raccords','Dialogues'] as name (name)}
+      {#each (visual?['Scènes','Visuel','Raccords','Dialogues']:['Scènes','Raccords','Dialogues']) as name (name)}
         <button type="button" class={segment} aria-pressed={tab===name} onclick={()=>{if(tab!==name) dialogues?.stop();tab=name}}>{name}</button>
       {/each}
     </div>
-    {#if tab==='Dialogues'}
+    {#if tab==='Visuel' && visual}
+      <p class="text-fg-muted">Pour chaque vidéo déjà reçue ou à venir, le Studio envoie à Codex 16 vues, un extrait du scénario et les images de raccord disponibles. Une demande sur ton quota par prise. Aucun son envoyé. Fermer cette fenêtre laisse le contrôle actif jusqu’à la sortie de la production.</p>
+      <div class="flex items-center gap-3">
+        {#if visual.enabled}
+          <Button size="sm" onclick={()=>visual.stop()}>Arrêter le contrôle automatique</Button>
+        {:else}
+          <Button size="sm" onclick={()=>visual.start()}>Activer le contrôle automatique</Button>
+        {/if}
+        <p role="status" class="text-fg-muted">{#if visual.error}<span class="text-warning">{visual.error}</span>{:else if visual.current}Scène {visual.current} · Analyse en cours…{:else}Vidéos vérifiées · {visualClips.length-remaining} sur {visualClips.length} · {visual.enabled?'En attente des prochaines prises':'Contrôle désactivé'}{/if}</p>
+      </div>
+    {:else if tab==='Dialogues'}
       <p class="text-fg-muted">Compare les mots entendus aux répliques prévues. Valider confirme seulement cette prise. Le texte et les temps restent intacts.</p>
       {#if dialogues && playable.length}
         <div class="flex items-center gap-3">
@@ -79,8 +97,23 @@ function go(n: number) {
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <section class="grid max-h-[60vh] gap-3 overflow-y-auto pr-2 [overflow-wrap:anywhere]" tabindex="0" aria-label={tab==='Scènes'?'Résultats par scène':tab}>
-      {#if tab==='Dialogues'}
-        {#each spoken as clip (clip.url)}
+      {#if tab==='Visuel'}
+        {#each visualClips as clip (clip.n)}
+          <article class="flex items-center gap-3 rounded-card bg-sunk p-3">
+            <video class="max-h-56 w-40 shrink-0 rounded-md" src={clip.url} controls muted playsinline preload="metadata" aria-label="Vérifier la vidéo de la scène {clip.n}"></video>
+            <div class="grid grow gap-2">
+              <h3 class="font-semibold">Scène {clip.n} · {clip.title}</h3>
+              {#if clip.findings}
+                {#each clip.findings as finding (finding)}
+                  <p class="text-warning">{finding}</p>
+                {:else}<p>Aucun écart repéré sur les 16 vues.</p>{/each}
+              {:else}<p class="text-fg-muted">{visual?.current===clip.n?'Analyse en cours…':'Vidéo à vérifier'}</p>{/if}
+              <Button class="justify-self-start" size="sm" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
+            </div>
+          </article>
+        {/each}
+      {:else if tab==='Dialogues'}
+        {#each spoken as clip (clip.n)}
           <article class="grid gap-3 rounded-card bg-sunk p-4">
             <div class="flex items-center justify-between gap-3">
               <h3 class="font-semibold">Scène {clip.n} · {clip.title}</h3>

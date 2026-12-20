@@ -2728,3 +2728,33 @@ test('une cible personnalisée annonce l’arrondi et remplace les formats préd
   await court.click();
   await page.getByRole('button', { name: 'Durée personnalisée', exact: true }).waitFor();
 });
+
+test('le contrôle visuel attend ton accord et distingue trois scènes même avec une seule vidéo', async (page) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const video = await window.studioDemo.video(undefined, undefined, 0.5);
+    for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
+    await window.seed('state', id, { imagesApproved: true, jobs: {} });
+    window.analyses = [];
+    window.simuler = ({ agent, images }, reply) => {
+      window.analyses.push({ agent, jpeg: images.length >= 2 && images.every((v) => v.startsWith('data:image/jpeg;base64,')) });
+      reply({ part: JSON.stringify({ alertes: window.analyses.length === 2 ? [{ vue: 7, detail: 'Deux badges apparaissent.' }] : [] }) });
+      reply({ done: true });
+    };
+  });
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('button', { name: /^Contrôle qualité/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Contrôle qualité' });
+  await dialog.getByText('Visuel', { exact: true }).click();
+  assert.deepEqual(await page.evaluate(() => window.analyses), []);
+  await dialog.getByText('Activer le contrôle automatique').click();
+  await dialog.getByText(/Vidéos vérifiées · 3 sur 3/).waitFor();
+  assert.equal(await dialog.getByText(/Aucun écart repéré/).count(), 2);
+  assert.match(await dialog.locator('article').nth(1).innerText(), /Deux badges/);
+  await dialog.getByText('Arrêter le contrôle automatique').click();
+  assert.deepEqual(await page.evaluate(() => window.analyses), Array(3).fill({ agent: 'codex-text', jpeg: true }));
+});
