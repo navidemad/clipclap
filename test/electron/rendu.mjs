@@ -8,9 +8,13 @@ import { rendre } from '../../desktop/src/moteur/rendu.ts';
 import { defaultMix } from '../../src/lib/mix.ts';
 
 const lot = process.env.STUDIO_OUTILS_REELS;
-test('le lot du Studio monte des voix séparées par un WebM muet, même sans incrustation disponible', { skip: !lot }, async () => {
+function outilsDuLot() {
   const chemins = JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8')).chemins;
-  const outils = { ffmpeg: join(lot, chemins.ffmpeg), ffprobe: join(lot, chemins.ffprobe) };
+  return { ffmpeg: join(lot, chemins.ffmpeg), ffprobe: join(lot, chemins.ffprobe) };
+}
+
+test('le lot du Studio monte des voix séparées par un WebM muet, même sans incrustation disponible', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
   const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true });
   const dossier = mkdtempSync(join(tmpdir(), "studio d'essai "));
   const film = join(dossier, 'film.mp4');
@@ -84,6 +88,44 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
     );
     assert.deepEqual(readFileSync(film), valide);
     assert.ok(!readdirSync(dossier).some((n) => n.startsWith('rendu-')));
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+test('le montage sans incrustation conserve 30 i/s quand les plans durent une fraction de seconde de plus', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-cadence-'));
+  try {
+    // Comme les 145 images de Grok, 25 images à 24 i/s donnent un plan dont la durée n'est pas entière en ms.
+    // Sur un aplat fixe, l'arrondi du MP4 ne reproduit pas le défaut observé sur les plans en mouvement.
+    const plan = join(dossier, 'plan.mp4');
+    const mire = "testsrc2=s=144x256:r=24,negate=enable='mod(n,2)'";
+    execFileSync(outils.ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', mire, '-frames:v', '25', '-c:v', 'libx264', plan], {
+      windowsHide: true,
+    });
+    const sources = { clips: [plan, plan, plan], mix: defaultMix, srt: '' };
+    await rendre(
+      dossier,
+      outils,
+      sources,
+      new AbortController().signal,
+      () => {},
+      async (film) => {
+        const probe = execFileSync(outils.ffprobe, [
+          '-v',
+          'error',
+          '-select_streams',
+          'v',
+          '-show_entries',
+          'stream=nb_frames,avg_frame_rate',
+          '-of',
+          'json',
+          film,
+        ]);
+        assert.deepEqual(JSON.parse(probe).streams, [{ nb_frames: '93', avg_frame_rate: '30/1' }]);
+      },
+    );
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }

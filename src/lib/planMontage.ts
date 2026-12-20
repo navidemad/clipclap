@@ -13,6 +13,8 @@ export function planMontage(options: Mix, seconds: number) {
   const image = 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p';
   const level = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad';
   const video = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'];
-  const preparation = ['-map', '0:V:0', '-an', '-vf', image, ...video];
+  // À 30 i/s, l’horloge MP4 par défaut (1 000 Hz) peut tronquer la dernière image au raccord.
+  // 30 000 Hz donnent exactement 1 000 unités par image avant la concaténation sans réencodage.
+  const preparation = ['-map', '0:V:0', '-an', '-vf', image, ...video, '-movie_timescale', '30000'];
   return { mix, mapping, SUBS, preparation, video, level };
 }

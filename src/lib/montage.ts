@@ -47,7 +47,7 @@ export function montage(files: string[], subtitles = true, options: Mix = defaul
   const hash = (file: string) => `ffmpeg -v error -nostdin -xerror -f data -i "${file}" -map 0 -c copy -f hash -hash sha256 -`;
   // Changer le numéro avec la recette de normalisation. Le style et le SRT
   // interviennent uniquement après l’assemblage. Le son dépend du mixage.
-  const recipe = 'video-720x1280-30-pcm48-v1';
+  const recipe = 'video-720x1280-30-pcm48-v2';
   const audioRecipe =
     mix.music && mix.volume
       ? `mix-v1-${mix.music}-${mix.volume}-${Number(mix.fade)}-${Number(mix.duck)}-${mix.fade ? seconds : 0}`

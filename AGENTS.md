@@ -247,3 +247,10 @@ identifier la vignette par sa clé de sortie (`job.out`). Le parcours de validat
 Sur un essai réel, Grok Build 1.0.112 a fait tomber un compteur de six secondes à zéro en moins de trois secondes.
 Garde le délai dans la réplique. Pour une manipulation, compare les mains de l’image de départ au geste demandé
 avant de relancer une vidéo. Le raccord principal décrit le départ pour l’image et les deux états pour la correction vidéo.
+
+### Cadence du montage (vérifié le 20 décembre 2026)
+
+Trois prises Grok de 145 images à 24 i/s donnent chacune 181 images à 30 i/s. Avec l’horloge MP4 de
+1 000 Hz, le montage sans incrustation a perdu une fraction de milliseconde aux raccords et échoué au
+contrôle de cadence. Garder une horloge multiple de 30 pour les plans préparés et changer la clé de
+cache des scripts quand leur recette change. Une mire fixe seule ne reproduisait pas le défaut.
