@@ -705,13 +705,21 @@ class DraftStore {
       return true;
     });
   }
+  private get sourceFrames() {
+    return this.d.idea == null && this.d.useFrames ? this.d.frames : undefined;
+  }
+  private sourceFrameGuide(frames?: Frame[]) {
+    if (!frames?.length) return '';
+    const times = frames.map((f, i) => `image ${i + 1} à ${String(f.t).replace('.', ',')} s`).join(' ; ');
+    return `Images de la vidéo source jointes à cette demande, dans l’ordre des pièces jointes. Repères : ${times}.
+Croise les indices visibles et la transcription avec ces instants pour respecter l’ordre des événements. Une image ne montre que son instant. Ne déduis pas des images seules ce qui se passe entre deux vues ou hors champ.`;
+  }
   firstMessage() {
     return [this.baseMessage(), briefRegie(this.d.regie), consigneDuree(this.d.cible)].filter(Boolean).join('\n\n');
   }
   private baseMessage() {
     const french = this.translation?.use ? this.translation.lines.join('\n') : '';
     const D = this.d;
-    const nf = D.useFrames ? D.frames.length : 0;
     const style = characterStyle(D.styleId);
     const directions = instructions(D.options);
     if (D.idea != null)
@@ -735,7 +743,6 @@ class DraftStore {
         .join('\n');
     return [
       'Applique les règles du metaprompt pour toute cette conversation. Voici la vidéo virale à refaire.',
-      nf ? `Les ${nf} images jointes sont des images clés de la vidéo source, dans l'ordre chronologique.` : '',
       '',
       '— VIDÉO SOURCE —',
       D.url ? `Lien : ${D.url}` : '',
@@ -783,10 +790,13 @@ class DraftStore {
     // Une session indépendante par tour permet aussi de reprendre les anciens brouillons web.
     const history = fresh ? [] : this.d.turns.map(({ who, text }) => ({ who, text }));
     if (!fresh && history[0]?.who !== 'me') history.unshift({ who: 'me', text: this.firstMessage() });
+    // Le repérage décrit les pièces de ce tour uniquement et reste hors de l'historique.
+    const frames = this.sourceFrames;
     const message = [
       profilEcriture(mp.text, profil),
       history.length ? `Échange précédent, à poursuivre sans le répéter (me = utilisateur) :\n${JSON.stringify(history)}` : '',
       fresh ? '' : briefRegie(this.d.regie),
+      this.sourceFrameGuide(frames),
       `Message actuel :\n${text}`,
       fresh ? '' : consigneDuree(this.d.cible),
     ]
@@ -798,7 +808,7 @@ class DraftStore {
       {
         writing,
         text: message,
-        images: this.d.idea == null && this.d.useFrames ? this.d.frames.map((f) => f.data) : this.refsSerie.map((v) => v.data),
+        images: frames?.map((f) => f.data) ?? this.refsSerie.map((v) => v.data),
       },
       {
         signal: this.writingRequest.signal,
@@ -965,7 +975,7 @@ class DraftStore {
   }
   async copyBrief() {
     try {
-      await navigator.clipboard.writeText(this.firstMessage());
+      await navigator.clipboard.writeText([this.sourceFrameGuide(this.sourceFrames), this.firstMessage()].filter(Boolean).join('\n\n'));
       toast('Message copié. Si tu travailles à la main, joins le fichier de consignes metaprompt.txt.');
       return true;
     } catch {
