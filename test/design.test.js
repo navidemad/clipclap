@@ -473,8 +473,8 @@ describe("Accueil : une seule porte d'entrée en bleu", () => {
     // Deux boutons bleus qui font la même chose : l'utilisateur hésite dès le premier écran
     expect(read('src/components/ProjectBar.svelte')).not.toContain('variant="primary"');
   });
-  test('le bouton Nouveau du rail brille sans le dégradé, réservé à l’action de l’écran', () => {
-    // Toujours visible, un « + » en dégradé ferait deux actions principales sur chaque écran
+  test('le bouton Nouveau projet du panneau Projets brille sans le dégradé, réservé à l’action de l’écran', () => {
+    // Un « + » en dégradé ferait deux actions principales sur chaque écran
     expect(read('src/components/ProjectBar.svelte')).toContain('variant="halo"');
     expect(read('src/components/ui/Button.svelte').match(/halo: '([^']+)'/)[1]).not.toMatch(/bg-drama/);
   });

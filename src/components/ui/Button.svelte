@@ -5,7 +5,7 @@ import type { HTMLButtonAttributes } from 'svelte/elements';
 const variants = {
   primary: 'bg-drama hover:brightness-110 text-on-accent font-semibold',
   secondary: 'bg-card hover:bg-card-hover border border-border-strong text-fg',
-  // Porte d'entrée toujours visible du rail : contour lilas et halo, le dégradé reste à l'action de l'écran
+  // Création dans le panneau Projets : contour lilas et halo, le dégradé reste à l'action de l'écran
   halo: 'bg-accent/12 hover:bg-accent/20 border border-link text-link shadow-halo',
   ghost: 'bg-transparent hover:bg-fg/6 text-fg-muted hover:text-fg',
   danger: 'bg-card hover:bg-danger-soft border border-border-strong text-danger',

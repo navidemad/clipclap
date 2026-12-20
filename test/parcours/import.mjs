@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { ouvrirImport, ouvrirProjets, verifierDiscretion } from '../electron/lancement.mjs';
+import { nouveauProjet, ouvrirImport, ouvrirProjets, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
@@ -327,8 +327,9 @@ test('les repères de la liste vide expliquent le classement sans proposer de fa
     'pointer',
   );
   const nav = await ouvrirProjets(page);
-  assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['À toi de jouer', 'En cours', 'Terminés']);
-  assert.equal(await nav.getByRole('button').count(), 0);
+  assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['Projets', 'À toi de jouer', 'En cours', 'Terminés']);
+  assert.deepEqual(await nav.getByRole('button').allInnerTexts(), ['Nouveau projet']);
+  assert.equal(await nav.locator('[data-project]').count(), 0);
   await page.keyboard.press('Escape');
   await nav.waitFor({ state: 'hidden' });
   await importFilm(page, film);
@@ -556,7 +557,7 @@ test('dès l’ouverture, le créateur peut choisir sa source et repartir de zé
   await page.locator('#cTr').blur();
   const project = page.locator('nav[aria-label=Projets] [data-project]');
   await project.waitFor({ state: 'attached' });
-  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await nouveauProjet(page);
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
   await page.reload();
   await page.locator('#cUrl').waitFor();
@@ -617,7 +618,7 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
-  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await nouveauProjet(page);
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   assert.equal(await steps.getByRole('button', { name: /Montage/ }).count(), 0);
   assert.equal(await steps.locator('svg').count(), 0);
@@ -630,8 +631,8 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
   const rail = page.getByRole('navigation', { name: 'Studio' });
   const header = page.locator('header');
   assert.equal((await rail.boundingBox()).width, 96);
+  assert.equal(await page.getByRole('button', { name: 'Nouveau projet' }).count(), 0);
   for (const [name, label] of [
-    ['Nouveau projet', 'Nouveau'],
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
     ['Réglages', 'Réglages'],
@@ -1902,7 +1903,9 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   await page.setViewportSize({ width: 1920, height: 1080 });
   const source = await page.locator('#sourcePanel').boundingBox();
   const ask = await page.locator('#askAdaptation').boundingBox();
-  assert.ok(ask.x + ask.width - source.x > 1800, 'la demande et la source utilisent la largeur du grand écran');
+  // Deux marges de 20 px, puis 20 px et la bordure de la carte autour du bouton.
+  const main = await page.locator('main').boundingBox();
+  assert.ok(ask.x + ask.width - source.x > main.width - 64, 'seules les marges séparent la source et la demande des bords du contenu');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 });
 
@@ -2588,7 +2591,7 @@ test('traduire et exporter les répliques sans devoir produire un film ni écras
   assert.equal(await error.isVisible(), false);
   const use = page.getByLabel('Utiliser le français pour la prochaine adaptation');
   await use.check();
-  await page.getByRole('button', { name: 'Nouveau projet' }).click();
+  await nouveauProjet(page);
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();

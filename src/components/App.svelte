@@ -195,6 +195,7 @@ async function importText(text: string, files?: FilmFiles) {
 function newProject() {
   draft.reset();
   view = 'create';
+  void tick().then(() => document.getElementById('cUrl')?.focus());
 }
 function onbeforeunload(e: BeforeUnloadEvent) {
   if (production.running && (!window.studio?.travaux || production.progress.montage)) e.preventDefault();

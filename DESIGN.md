@@ -87,7 +87,7 @@ Un écran les compose et ne leur passe que du placement (`class="ml-auto"`).
 |---|---|
 | `<Button variant="primary">` | **la** prochaine action de l'écran ou de la carte (une seule visible) |
 | `<Button>` (`secondary`) | action secondaire, fond `card`, contour `border-strong` |
-| `<Button variant="halo">` | le « Nouveau » du rail, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
+| `<Button variant="halo">` | le « Nouveau projet » du panneau Projets, seul : contour lilas `link`, fond `accent/12`, halo `shadow-halo`. Jamais le dégradé, réservé à l’action de l’écran |
 | `<Button variant="ghost">` | action discrète (texte `fg-muted`) : annuler, oublier, copier |
 | `<Button variant="danger">`, `danger-ghost` | suppression à confirmer |
 | `size="sm"` | variante compacte (32 px au lieu de 40) dans les cartes et listes |
@@ -216,8 +216,8 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.
-- Le rail de 96 px garde Nouveau, Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
-  Le sélecteur classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
+- Le rail de 96 px garde Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
+  Le sélecteur propose « Nouveau projet » en tête, classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande), en deux pour choisir les personnages : la bibliothèque, puis une colonne collante de 360 à 520 px (personnage choisi, « Ta demande », réglages, retour à la source). Produire garde un inspecteur de 336 à 520 px (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages sur 3, Dépannage sur 2 avec un seul service à la fois.
@@ -238,7 +238,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 ## 6. Profondeur
 
 La page utilise `app`, la navigation `surface` et les cartes `card`. Les cartes restent sans ombre.
-Les messages éphémères et menus flottants `shadow-lg`. Le bouton « Nouveau » du rail porte la seule lueur, `shadow-halo`. Contour de focus lilas
+Les messages éphémères et menus flottants `shadow-lg`. Le bouton « Nouveau projet » du panneau Projets porte la seule lueur, `shadow-halo`. Contour de focus lilas
 de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 ## 7. États et accessibilité

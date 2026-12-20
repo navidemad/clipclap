@@ -8,6 +8,7 @@ let sampleTimes = $state([
   { start: 3.1, end: 5.7 },
 ]);
 
+import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Plus from '@lucide/svelte/icons/plus';
 import GenerationDialog from './GenerationDialog.svelte';
 import ActionMenu from './ui/ActionMenu.svelte';
@@ -251,7 +252,7 @@ let longScene = $state(2);
     {@render motif('Rail')}
     <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>
     <div class="flex w-24 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">
-      <Button size="rail" variant="halo" aria-label="Nouveau projet"><Plus size={22} aria-hidden="true" />Nouveau</Button>
+      <Button size="rail" variant="ghost"><FolderOpen size={22} aria-hidden="true" />Projets</Button>
       <Accounts compact conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
   </section>
@@ -285,6 +286,7 @@ let longScene = $state(2);
       <div class="flex flex-wrap items-center gap-2">
         <Button size="sm">Aperçu TikTok</Button>
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
+        <Button variant="halo" size="sm"><Plus size={16} aria-hidden="true" />Nouveau projet</Button>
         <Button variant="ghost" size="sm" disabled title="Attends la fin de la production">Refaire la miniature</Button>
         <Button disabled title="Possible quand toutes les vidéos sont prêtes">Exporter les fichiers pour un montage manuel</Button>
       </div>

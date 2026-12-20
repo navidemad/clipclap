@@ -88,11 +88,17 @@ export async function verifierDiscretion(app, nombre, { reouverture = false } = 
   }
 }
 
-/** Ouvre la fenêtre d'import. Le bouton vit sur l'écran « Nouveau projet » : depuis un film, passer d'abord par le « + ». */
+/** Ouvre la fenêtre d'import. Le bouton vit sur l'écran « Nouveau projet » : depuis un film, passer par Projets. */
 export async function ouvrirImport(page) {
   const bouton = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });
-  if (!(await bouton.isVisible())) await page.getByRole('button', { name: 'Nouveau projet', exact: true }).click();
+  if (!(await bouton.isVisible())) await nouveauProjet(page);
   await bouton.click();
+}
+
+export async function nouveauProjet(page) {
+  const menu = await ouvrirProjets(page);
+  await menu.getByRole('button', { name: 'Nouveau projet', exact: true }).click();
+  await menu.waitFor({ state: 'hidden' });
 }
 
 export async function ouvrirProjets(page) {

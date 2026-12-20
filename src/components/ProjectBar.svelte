@@ -8,7 +8,6 @@ import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/ref
 import { writerName } from '@/lib/settings.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
-import { tooltip } from './tooltip';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -116,11 +115,6 @@ async function submit(e: SubmitEvent) {
 }
 </script>
 
-<div use:tooltip={draft.busy ? 'Attends la fin de la tâche en cours.' : 'Nouveau projet ou import d’un scénario'} data-tip-right>
-  <Button size="rail" variant="halo" aria-label="Nouveau projet" disabled={draft.busy} onclick={onnew}>
-    <Plus size={22} strokeWidth={2.4} aria-hidden="true" />Nouveau
-  </Button>
-</div>
 <div class="relative">
   <Button size="rail" variant="ghost" id={panelId+"-trigger"} popovertarget={panelId} onclick={e=>place(e.currentTarget)}
     aria-describedby={todo ? panelId+"-count" : undefined}>
@@ -132,6 +126,13 @@ async function submit(e: SubmitEvent) {
   {/if}
   <nav id={panelId} bind:this={panel} popover="auto" aria-label="Projets" class="floating-menu fixed inset-auto m-0 w-96 overflow-y-auto rounded-card border border-border-strong bg-raised p-3 text-fg shadow-lg">
     <div class="grid gap-1">
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <h2 class="font-semibold">Projets</h2>
+      <Button size="sm" variant="halo" disabled={draft.busy} onclick={() => { panel.hidePopover(); onnew(); }}>
+        <Plus size={16} aria-hidden="true" />Nouveau projet
+      </Button>
+    </div>
+    {#if draft.busy}<p class="text-xs text-fg-muted">Attends la fin de la tâche en cours pour créer un projet.</p>{/if}
     {#if searchable}
       <input type="search" class="{field} shrink-0" placeholder="Chercher un projet" aria-label="Chercher un projet" bind:value={query} />
     {/if}
