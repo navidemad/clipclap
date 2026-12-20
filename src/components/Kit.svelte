@@ -249,8 +249,9 @@ let longScene = $state(2);
       <Accounts conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
     {@render motif('Rail')}
-    <p class={hint}>Le rail du Studio : logo et Radar en haut, comptes en forme compacte, réglages et dépannage en bas.</p>
-    <div class="flex w-14 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">
+    <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>
+    <div class="flex w-24 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">
+      <Button size="rail" variant="halo" aria-label="Nouveau projet"><Plus size={22} aria-hidden="true" />Nouveau</Button>
       <Accounts compact conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
   </section>
@@ -286,7 +287,6 @@ let longScene = $state(2);
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
         <Button variant="ghost" size="sm" disabled title="Attends la fin de la production">Refaire la miniature</Button>
         <Button disabled title="Possible quand toutes les vidéos sont prêtes">Exporter les fichiers pour un montage manuel</Button>
-        <Button variant="halo" aria-label="Nouveau projet"><Plus size={20} strokeWidth={2.4} aria-hidden="true" /></Button>
       </div>
       <p class={hint}>{@render name('primary')} une seule par écran · {@render name('secondary')} {@render name('ghost')} {@render name('danger')} {@render name('size="sm"')} ; désactivé = dire pourquoi.</p>
     </section>

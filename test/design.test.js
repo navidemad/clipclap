@@ -311,7 +311,7 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
   });
   test('une zone qui défile a un nom, et le focus du clavier si elle ne contient pas que des boutons', () => {
     // Le sélecteur ne contient que des boutons : le focus la fait défiler, un arrêt de tabulation en plus gênerait
-    const BUTTONS_ONLY = ['ProjectBar.svelte', 'CharacterLibrary.svelte', 'FilmStrip.svelte', 'TakeStrip.svelte'];
+    const BUTTONS_ONLY = ['Rail.svelte', 'ProjectBar.svelte', 'CharacterLibrary.svelte', 'FilmStrip.svelte', 'TakeStrip.svelte'];
     const scrolling = markup.filter((t) => /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/.test(t.attrs));
     expect(scrolling.length).toBeGreaterThan(0);
     const bad = scrolling
@@ -473,7 +473,7 @@ describe("Accueil : une seule porte d'entrée en bleu", () => {
     // Deux boutons bleus qui font la même chose : l'utilisateur hésite dès le premier écran
     expect(read('src/components/ProjectBar.svelte')).not.toContain('variant="primary"');
   });
-  test('le « + » du bandeau brille sans le dégradé, réservé à l’action de l’écran', () => {
+  test('le bouton Nouveau du rail brille sans le dégradé, réservé à l’action de l’écran', () => {
     // Toujours visible, un « + » en dégradé ferait deux actions principales sur chaque écran
     expect(read('src/components/ProjectBar.svelte')).toContain('variant="halo"');
     expect(read('src/components/ui/Button.svelte').match(/halo: '([^']+)'/)[1]).not.toMatch(/bg-drama/);

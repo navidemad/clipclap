@@ -204,17 +204,13 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
-  {#if ready}<Rail {view} onnav={(v) => (view = v)} />{/if}
+  {#if ready}
+    <Rail {view} onnav={(v) => (view = v)}>
+      <ProjectBar onremove={removeProject} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
+    </Rail>
+  {/if}
   <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-3" style:--bandeau="{bandeau}px">
-    <Bandeau title={ready ? undefined : 'ClipClap'} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()}>
-      {#snippet navigation()}
-        {#if ready}
-          <ProjectBar onremove={removeProject} {current} {title} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
-        {:else if !failure}
-          <LoadingSkeleton part="header" />
-        {/if}
-      {/snippet}
-    </Bandeau>
+    <Bandeau title={ready ? title : 'ClipClap'} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
     <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps || view === 'radar' ? '' : 'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if steps}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
