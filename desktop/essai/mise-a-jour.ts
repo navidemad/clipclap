@@ -246,12 +246,12 @@ try {
   taille.writeUInt32BE(debut.length);
   writeFileSync(film, Buffer.concat([taille, debut]));
   if (lot) {
-    // Ni agents réels ni clés. Le manifeste ne contient que Node, FFmpeg et ffprobe opérationnels.
+    // Ni agents réels ni clés. Le manifeste ne contient que FFmpeg et ffprobe opérationnels.
     const m = JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8'));
     const dossier = join(profil, 'outils', m.empreinte);
-    mkdirSync(join(dossier, 'node_modules'), { recursive: true });
+    mkdirSync(dossier, { recursive: true });
     writeFileSync(join(dossier, 'inactif'), '');
-    for (const nom of ['node', 'ffmpeg', 'ffprobe']) {
+    for (const nom of ['ffmpeg', 'ffprobe']) {
       const cible = nom + (mac ? '' : '.exe');
       copyFileSync(join(lot, m.chemins[nom]), join(dossier, cible));
       m.chemins[nom] = cible;

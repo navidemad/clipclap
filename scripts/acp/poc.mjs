@@ -2,13 +2,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { Window } from 'happy-dom';
-import { consigne, lancer } from './agent.mjs';
+import { consigne, lancer as lancerAgent } from './agent.mjs';
 import { verifierPNG } from './gardes.mjs';
 import { promptImage } from './lecture.mjs';
 
+const lancer = (agent, prompt, options) => lancerAgent(agent, prompt, { ...options, adaptateur: [join(import.meta.dir, 'entree.mjs')] });
+
 async function main([mode, planche, dossier, ...reste]) {
   if (mode === '--verifier' && !planche) {
-    await lancer('codex');
+    console.log((await lancer('codex')).avant);
     return;
   }
   if (mode !== '--generer' || !planche || !dossier || reste.length)

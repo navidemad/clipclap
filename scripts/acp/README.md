@@ -1,10 +1,10 @@
 # Liaison ACP du Studio
 
-La coquille Electron lance `hote.mjs` avec les outils distribués par le canal signé. Un port correspond à une génération ou à un contrôle. Fermer le port demande l’arrêt de la session. Codex gère le texte et les images, Grok Build les vidéos.
+La coquille Electron lance le binaire Bun AOT compilé depuis `entree.mjs` avec les outils distribués par le canal signé. Un port correspond à une génération ou à un contrôle. Fermer le port demande l’arrêt de la session. Codex gère le texte et les images, Grok Build les vidéos.
 
 ## Tester un scénario et une image avec ACP
 
-Le prototype autonome demande Bun, Node et Codex CLI dans le PATH, connecté avec ChatGPT. Les adaptateurs ACP sont installés à part. Le prototype et l’hôte du Studio partagent les mêmes contrôles de compte et de quota.
+Le prototype autonome demande Bun et Codex CLI dans le PATH, connecté avec ChatGPT. Les adaptateurs ACP sont installés à part. Le prototype et l’hôte du Studio partagent les mêmes contrôles de compte et de quota.
 
 Depuis la racine du dépôt, après l’installation habituelle du Studio, exécuter ces commandes pour vérifier le compte ChatGPT sans générer de contenu.
 

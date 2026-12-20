@@ -1,4 +1,4 @@
-// Double hors ligne du CLI natif, commun aux deux mesures. Aucune session ni génération.
+// Double hors ligne du CLI natif, pour le contrôle du paquet. Aucune session ni génération.
 import { appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';

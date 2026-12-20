@@ -103,6 +103,8 @@ export function qualify(dir, output, version, mode) {
   run(desktop, ['bun', 'essai/mise-a-jour.ts'], real);
   run(desktop, ['bun', 'run', 'build']);
   packageApp(dir, output, version, tar, installerOnly);
+  const resources = mac ? 'mac-arm64/ClipClap.app/Contents/Resources' : 'win-unpacked/resources';
+  run(dir, ['bun', 'test/electron/verifier-aot.mjs', join(desktop, 'paquets', resources, 'liaison', mac ? 'liaison' : 'liaison.exe')]);
   run(dir, ['node', '--test', '--test-name-pattern=le vrai hôte', 'test/electron/liaison.mjs'], real);
 }
 

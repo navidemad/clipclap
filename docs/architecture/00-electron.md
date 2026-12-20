@@ -6,7 +6,7 @@ Conserver leurs protections et tests.
 
 **Décision.** Épingler [46.0.0-beta.4](https://releases.electronjs.org/release/v46.0.0-beta.4)
 dans `desktop/package.json` et le verrou Bun à la racine. Utiliser ce même binaire en développement, tests et paquets.
-Aligner les types sur Node 26.15.0 embarqué. Garder le Node des outils ACP indépendant.
+Aligner les types sur Node 26.15.0 embarqué. Compiler la liaison ACP avec Bun AOT sur la plateforme cible.
 Pour adopter une nouvelle bêta 46, comparer les changements et rejouer les essais dans une PR dédiée.
 Éviter le tag flottant `beta` qui peut changer de majeure. Réévaluer 46 stable à sa sortie.
 
