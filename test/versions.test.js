@@ -47,7 +47,7 @@ test('refuser une release périmée, sans notes, mêlée à du code ou qui réé
 test('le diff déjà validé suffit pour distinguer une PR ordinaire des releases et des changements de CI', () => {
   expect(needsFullSuite(['src/lib/parse.ts', 'scripts/acp/hote.mjs', 'desktop/package.json'])).toBe(false);
   expect(needsFullSuite(release.files)).toBe(true);
-  for (const file of ['scripts/ci/local.mjs', '.github/workflows/ci.yml']) expect(needsFullSuite([file])).toBe(true);
+  for (const file of ['.tool-versions', 'scripts/ci/local.mjs', '.github/workflows/ci.yml']) expect(needsFullSuite([file])).toBe(true);
 });
 
 test('le verrou de release doit suivre la version du bureau sans modifier les dépendances', () => {

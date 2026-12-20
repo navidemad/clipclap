@@ -16,6 +16,7 @@
     "impeccable:install": "node scripts/plaquette/impeccable.mjs",
     "revue:historique": "node scripts/plaquette/historique.mjs",
     "plaquette": "bun run build && node scripts/plaquette/export.mjs",
+    "check:desktop": "bun check --no-script -p desktop && bun check --no-script -p desktop/tsconfig.scripts.json",
     "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "biome check .",
     "format": "biome check --write .",

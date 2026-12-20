@@ -22,7 +22,9 @@ export function versionDiff(git, base, head) {
 }
 
 export function needsFullSuite(files) {
-  return files.some((path) => path === changelog || path === '.github/workflows/ci.yml' || path.startsWith('scripts/ci/'));
+  return files.some(
+    (path) => path === changelog || path === '.tool-versions' || path === '.github/workflows/ci.yml' || path.startsWith('scripts/ci/'),
+  );
 }
 
 function parts(version) {
