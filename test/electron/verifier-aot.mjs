@@ -1,6 +1,6 @@
 // Exercer le binaire du paquet, y compris le second processus ACP, sans compte ni Node dans le PATH.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,6 +44,16 @@ async function demander(message) {
 
 try {
   mkdirSync(cwd);
+  // Même une erreur du binaire ne doit pas laisser une URL signée dans le journal.
+  const refus = spawnSync(process.argv[2], ['--radar'], {
+    cwd,
+    env,
+    input: 'https://example.invalid/?signature=secret',
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  assert.equal(refus.status, 1);
+  assert.equal(refus.stdout + refus.stderr, '');
   execFileSync('bun', ['compile', 'test/electron/codex-simule.mjs', '--outfile', codex]);
   writeFileSync(join(cwd, 'installation.json'), JSON.stringify({ origin: ORIGINE_HOTE, path: env.PATH, codex }));
   const id = '00000000-0000-0000-0000-000000000000';

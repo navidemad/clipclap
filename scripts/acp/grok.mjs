@@ -119,8 +119,7 @@ export function verifierMP4(data) {
 
 export async function videoGrok(ctx, { cwd, sessionId, prompt, avantEnvoi, signal, duration, register }) {
   const auth = await ctx.request('_x.ai/auth/info', {});
-  const billing = await ctx.request('_x.ai/billing', {});
-  const topup = await ctx.request('_x.ai/auto-topup-rule', {});
+  const [billing, topup] = await Promise.all([ctx.request('_x.ai/billing', {}), ctx.request('_x.ai/auto-topup-rule', {})]);
   verifierGrok(auth, billing, topup);
   if (!prompt) return {};
   // Ne jamais ouvrir un chemin donné par le modèle, même en cas d’échec.

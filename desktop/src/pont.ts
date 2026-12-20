@@ -19,6 +19,7 @@ import type { Transcriptions } from './moteur/transcription.ts';
 import type { Outils } from './outils.ts';
 import type { Ouvertures } from './ouvertures.ts';
 import { lireRadar } from './radar.ts';
+import { releveAot } from './services.ts';
 import type { Stockage } from './stockage.ts';
 import type { SuiviMiseAJour } from './suivi-maj.ts';
 import type { Telechargements } from './telechargements.ts';
@@ -146,7 +147,7 @@ export function brancherPont({
       return f(...args);
     });
   gerer('radar:lire', async (fichier) => {
-    const radar = await lireRadar(stockage, safeStorage, fichier);
+    const radar = await lireRadar(stockage, safeStorage, fichier, releveAot);
     // L'historique enrichit le classement sans jamais empêcher de le lire.
     if (radar) await moteur.veille({ nom: 'enregistrer', args: [radar] }).catch(() => {});
     return radar;

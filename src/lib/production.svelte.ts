@@ -472,19 +472,21 @@ class Production {
   private verifiedAt: Partial<Record<Site, number>> = {};
   async checkConnections(only?: Site) {
     if (Object.values(this.conn).includes('checking')) return;
-    for (const site of ['gpt', 'grok'] as const) {
-      if (only && site !== only) continue;
-      this.conn[site] = 'checking';
-      try {
-        const agent = site === 'grok' ? 'grok' : 'codex-text';
-        await acp(agent, { check: true }, { timeout: 60000 });
-        this.conn[site] = 'ok';
-        this.verifiedAt[site] = Date.now();
-      } catch (e) {
-        this.conn[site] = 'bad';
-        log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
-      }
-    }
+    const sites: Site[] = only ? [only] : ['gpt', 'grok'];
+    await Promise.all(
+      sites.map(async (site) => {
+        this.conn[site] = 'checking';
+        try {
+          const agent = site === 'grok' ? 'grok' : 'codex-text';
+          await acp(agent, { check: true }, { timeout: 60000 });
+          this.conn[site] = 'ok';
+          this.verifiedAt[site] = Date.now();
+        } catch (e) {
+          this.conn[site] = 'bad';
+          log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
+        }
+      }),
+    );
   }
   private priseDisponible(j: Job) {
     return j.group === 'scene' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);

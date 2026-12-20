@@ -89,7 +89,7 @@ function construire(version: string) {
     const exe = join(simulation, mac ? 'liaison' : 'liaison.exe');
     if (!existsSync(exe)) {
       mkdirSync(simulation, { recursive: true });
-      execFileSync('bun', ['compile', 'essai/simulation/hote.mjs', '--outfile', exe], { cwd: ici, env, stdio: 'inherit' });
+      execFileSync('bun', ['compile', 'essai/simulation/entree.mjs', '--outfile', exe], { cwd: ici, env, stdio: 'inherit' });
     }
     options.extraResources[1].from = simulation;
   }

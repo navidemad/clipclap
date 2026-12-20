@@ -828,3 +828,15 @@ test('une cible personnalisée prime sur la source et une erreur de durée reste
   expect(acp).toHaveBeenCalledTimes(2);
   expect(acp.mock.calls[1][1].text.split('Message actuel').at(-1)).toContain('DURÉE CIBLE : 60 s');
 });
+
+test('un contrôle Codex lent laisse le diagnostic Grok aboutir sans attendre ni relancer une génération', async () => {
+  const attente = Promise.withResolvers();
+  acp.mockReturnValueOnce(attente.promise);
+  const controle = p.checkConnections();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const etat = { ...p.conn };
+  attente.resolve({});
+  await controle;
+  expect(etat).toEqual({ gpt: 'checking', grok: 'ok' });
+  expect(acp).toHaveBeenCalledTimes(2);
+});

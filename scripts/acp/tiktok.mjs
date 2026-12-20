@@ -1,5 +1,4 @@
 // Lecture d’une vidéo TikTok publique par la liaison locale, sans onglet ni script de contenu.
-// Ce module n’utilise que Node : une application de bureau pourra l’appeler tel quel.
 // Aucune donnée du navigateur n’est utilisée : la session TikTok est anonyme et jetable.
 
 const NAVIGATEUR = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
@@ -140,18 +139,28 @@ export async function lireTikTok(url, { essai = 0, texte = false, signal, fetch:
     author: String(item.author?.uniqueId ?? (typeof item.author === 'string' ? item.author : '')),
     duration: Number(v.duration) || 0,
   };
-  // Les sous-titres ne changent pas d’un essai à l’autre : les lire une seule fois.
+  // Les pistes et la vidéo partagent les témoins, mais aucun téléchargement ne dépend de l’autre.
+  const [subs, video] = await Promise.all([
+    essai ? [] : sousTitres(v, jar, signal, fetcher),
+    texte ? undefined : premiereVideo(v, essai, jar, signal, fetcher),
+  ]);
+  return { info, subs, ...(video && { video }) };
+}
+
+async function sousTitres(v, jar, signal, fetcher) {
   const subs = [];
-  if (!essai) {
-    const fin = Date.now() + 15000;
-    for (const { lang, url: piste } of pistes(v)) {
-      const reste = fin - Date.now();
-      if (reste <= 0 || subs.length >= 3) break;
-      const data = await fichier(piste, jar, signal, Math.min(reste, 5000), MAX_PISTE, fetcher);
-      if (data) subs.push({ lang, text: data.toString('utf8') });
-    }
+
+  const fin = Date.now() + 15000;
+  for (const { lang, url: piste } of pistes(v)) {
+    const reste = fin - Date.now();
+    if (reste <= 0 || subs.length >= 3) break;
+    const data = await fichier(piste, jar, signal, Math.min(reste, 5000), MAX_PISTE, fetcher);
+    if (data) subs.push({ lang, text: data.toString('utf8') });
   }
-  if (texte) return { info, subs };
+  return subs;
+}
+
+async function premiereVideo(v, essai, jar, signal, fetcher) {
   const liste = videos(v);
   const fin = Date.now() + 90000;
   for (let i = essai; i < liste.length; i++) {
@@ -159,8 +168,6 @@ export async function lireTikTok(url, { essai = 0, texte = false, signal, fetch:
     if (reste <= 0) break;
     const data = await fichier(liste[i], jar, signal, Math.min(reste, 45000), MAX_VIDEO, fetcher);
     // Une page d’erreur ou un fichier tronqué n’est pas une vidéo : passer au miroir suivant.
-    if (data && data.length >= 24 && data.toString('ascii', 4, 8) === 'ftyp')
-      return { info, subs, video: { index: i, total: liste.length, data } };
+    if (data && data.length >= 24 && data.toString('ascii', 4, 8) === 'ftyp') return { index: i, total: liste.length, data };
   }
-  return { info, subs };
 }
