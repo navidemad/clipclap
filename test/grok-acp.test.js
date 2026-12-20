@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
@@ -8,6 +8,10 @@ import { demande } from '../scripts/acp/protocole.mjs';
 vi.mock('node:os', async (importOriginal) => {
   const os = await importOriginal();
   return { ...os, homedir: vi.fn(os.homedir) };
+});
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal();
+  return { ...fs, lstatSync: vi.fn(fs.lstatSync), readFileSync: vi.fn(fs.readFileSync) };
 });
 
 const auth = { methodId: 'cached_token', codingDataRetentionOptOut: false };
@@ -210,13 +214,52 @@ test('les vérifications Grok se chevauchent mais une recharge active interdit t
 });
 
 test.each([
-  { incident: 'autorisation', erreur: /^Autorisation vidéo non confirmée/ },
-  { incident: 'outil', erreur: /^Fin de la vidéo non confirmée/ },
-  { incident: 'tour', erreur: /^Tour Grok interrompu/ },
-  { incident: 'fichier absent', erreur: /^Grok a terminé, mais le MP4 manque/ },
-  { incident: 'emplacement', erreur: /^Emplacement du MP4 refusé/ },
+  { incident: 'autorisation inconnue', autorisation: false, fichier: 'absent', erreur: /^Autorisation vidéo non confirmée/ },
+  {
+    incident: 'outil en échec avant autorisation',
+    autorisation: false,
+    fichier: 'absent',
+    statut: 'failed',
+    erreur: /^Grok a signalé un échec vidéo\. Consulte sa session et ne relance pas cette demande\.$/,
+  },
+  {
+    incident: 'fichier présent et aucune autorisation observée',
+    autorisation: false,
+    erreur: /^Un fichier \.mp4 est présent dans la session Grok\. Vérifie-le, puis ajoute-le à la main\.$/,
+  },
+  {
+    incident: 'outil encore en cours malgré le fichier',
+    autorisation: false,
+    statut: 'in_progress',
+    erreur: /^Autorisation vidéo non confirmée/,
+  },
+  {
+    incident: 'outil terminé mais tour interrompu sans autorisation',
+    autorisation: false,
+    stopReason: 'cancelled',
+    erreur: /^Autorisation vidéo non confirmée/,
+  },
+  {
+    incident: 'autre appel en échec',
+    autorisation: false,
+    statut: 'failed',
+    autreAppel: true,
+    erreur: /^Autorisation vidéo non confirmée/,
+  },
+  { incident: 'dossier lié sans autorisation', autorisation: false, fichier: 'lien', erreur: /^Autorisation vidéo non confirmée/ },
+  { incident: 'autorisation reçue après la fin', autorisation: 'tardive', erreur: /^Fin de la vidéo non confirmée/ },
+  { incident: 'échec après autorisation', statut: 'failed', erreur: /^Grok a signalé un échec vidéo/ },
+  { incident: 'échec puis fin', statut: ['failed', 'completed'], erreur: /^Grok a signalé un échec vidéo/ },
+  { incident: 'fin puis échec', statut: ['completed', 'failed'], erreur: /^Grok a signalé un échec vidéo/ },
+  { incident: 'tour', stopReason: 'cancelled', erreur: /^Tour Grok interrompu/ },
+  { incident: 'fichier absent', fichier: 'absent', erreur: /^Grok a terminé, mais le MP4 manque/ },
+  { incident: 'emplacement', fichier: 'lien', erreur: /^Emplacement du MP4 refusé/ },
   { incident: 'aucun', erreur: null },
-])('la liaison indique quoi vérifier avant une seconde génération ($incident)', async ({ incident, erreur }) => {
+])('la liaison indique quoi faire avant une seconde génération ($incident)', async (cas) => {
+  const { autorisation = true, autreAppel = false, erreur, fichier = 'présent', statut = 'completed', stopReason = 'end_turn' } = cas;
+  const statuts = [statut].flat();
+  vi.mocked(lstatSync).mockClear();
+  vi.mocked(readFileSync).mockClear();
   const dossier = realpathSync(mkdtempSync(join(tmpdir(), 'studio-test-')));
   vi.mocked(homedir).mockReturnValueOnce(dossier);
   try {
@@ -225,17 +268,18 @@ test.each([
     const sessionId = crypto.randomUUID();
     const session = join(dossier, '.grok', 'sessions', encodeURIComponent(cwd), sessionId);
     const videos = join(session, 'videos');
+    const cheminMP4 = join(videos, '1.mp4');
     const mp4 = Buffer.concat([Buffer.alloc(4), Buffer.from('ftyp'), Buffer.alloc(16)]);
     const autreDossier = join(dossier, 'autre');
     mkdirSync(autreDossier);
     const autreMP4 = join(autreDossier, '1.mp4');
     writeFileSync(autreMP4, 'Autre fichier');
-    if (incident === 'emplacement') {
+    if (fichier === 'lien') {
       mkdirSync(session, { recursive: true });
       symlinkSync(autreDossier, videos, 'junction');
     } else {
       mkdirSync(videos, { recursive: true });
-      if (incident !== 'fichier absent') writeFileSync(join(videos, '1.mp4'), mp4);
+      if (fichier !== 'absent') writeFileSync(cheminMP4, mp4);
     }
     let video;
     let envois = 0;
@@ -252,17 +296,22 @@ test.each([
           const toolCallId = 'plan';
           const tool = { namespace: 'grok_build', name: 'image_to_video' };
           expect(video.update({ sessionUpdate: 'tool_call', toolCallId, rawInput, _meta: { 'x.ai/tool': tool } })).toBe(true);
-          if (incident !== 'autorisation') {
+          function autoriser() {
             const options = [{ kind: 'allow_once', optionId: 'allow-once' }];
             expect(video.allow({ options, toolCall: { toolCallId } })).toBe(true);
           }
-          video.update({
-            sessionUpdate: 'tool_call_update',
-            toolCallId,
-            status: incident === 'outil' ? 'failed' : 'completed',
-            rawOutput: { path: autreMP4 },
-          });
-          return { stopReason: incident === 'tour' ? 'cancelled' : 'end_turn' };
+          if (autorisation === true) autoriser();
+          for (const status of statuts) {
+            video.update({
+              sessionUpdate: 'tool_call_update',
+              toolCallId: autreAppel ? 'autre' : toolCallId,
+              status,
+              rawOutput: { path: autreMP4 },
+              content: [{ type: 'content', content: { type: 'text', text: 'Détail privé' } }],
+            });
+          }
+          if (autorisation === 'tardive') autoriser();
+          return { stopReason };
         },
       },
       {
@@ -278,6 +327,12 @@ test.each([
     if (erreur) await expect(demande).rejects.toThrow(erreur);
     else await expect(demande).resolves.toEqual({ media: mp4 });
     expect(envois).toBe(1);
+    if (autorisation !== true || statuts.includes('failed')) {
+      expect(readFileSync).not.toHaveBeenCalled();
+      const cheminsInspectés = vi.mocked(lstatSync).mock.calls.map(([path]) => path);
+      expect(cheminsInspectés).not.toContain(autreMP4);
+      if (fichier === 'lien' || statut !== 'completed' || stopReason !== 'end_turn') expect(cheminsInspectés).not.toContain(cheminMP4);
+    }
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }

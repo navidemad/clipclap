@@ -43,6 +43,7 @@ export function scene(cwd, [message, ...images], duration) {
     prompt: message.text,
   };
   let call,
+    terminalStatus,
     granted = false,
     done = false,
     refused = false;
@@ -90,7 +91,12 @@ ${JSON.stringify(params)}`,
       }
       if (u.sessionUpdate === 'tool_call_update' && call && u.toolCallId === call) {
         if (!conforme(u.rawInput)) return false;
-        if (granted && u.status === 'completed') done = true;
+        if (u.status === 'failed') terminalStatus = 'failed';
+        if (u.status === 'completed') {
+          terminalStatus ??= 'completed';
+          // Une permission tardive ne valide jamais un appel déjà terminé.
+          if (granted) done = true;
+        }
       }
       return true;
     },
@@ -109,13 +115,28 @@ ${JSON.stringify(params)}`,
     },
     refused: () => refused,
     authorized: () => granted,
-    completed: () => done && !refused,
+    outcome: () => terminalStatus,
+    completed: () => done && terminalStatus === 'completed' && !refused,
   };
 }
 
 export function verifierMP4(data) {
   if (!data || data.length < 24 || data.toString('ascii', 4, 8) !== 'ftyp')
     throw new ErreurGrok('Vidéo Grok illisible. Vérifie le fichier avant de relancer.');
+}
+
+function fichierLocal(home, dossiers, path) {
+  try {
+    let parent = home;
+    // Vérifier chaque répertoire avant de descendre, sans traverser de lien ou de jonction.
+    for (const nom of dossiers) {
+      parent = join(parent, nom);
+      if (!lstatSync(parent, { throwIfNoEntry: false })?.isDirectory()) return false;
+    }
+    return lstatSync(path, { throwIfNoEntry: false })?.isFile() && realpathSync(path) === path;
+  } catch {
+    return false;
+  }
 }
 
 export async function videoGrok(ctx, { cwd, sessionId, prompt, avantEnvoi, signal, duration, register }) {
@@ -127,8 +148,9 @@ export async function videoGrok(ctx, { cwd, sessionId, prompt, avantEnvoi, signa
   if (!/^[0-9a-f-]{36}$/.test(sessionId)) throw new ErreurGrok('Session Grok inconnue. Vérifie la liaison.');
   // Le CLI encode aussi les apostrophes et parenthèses du dossier temporaire.
   const key = encodeURIComponent(cwd).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-  const root = join(realpathSync(homedir()), '.grok', 'sessions', key, sessionId);
-  const path = join(root, 'videos', '1.mp4');
+  const home = realpathSync(homedir());
+  const dossiers = ['.grok', 'sessions', key, sessionId, 'videos'];
+  const path = join(home, ...dossiers, '1.mp4');
   const video = scene(cwd, prompt, duration);
   register(video);
   signal?.throwIfAborted();
@@ -138,7 +160,13 @@ export async function videoGrok(ctx, { cwd, sessionId, prompt, avantEnvoi, signa
     if (!video.refused()) throw error;
   });
   if (video.refused()) throw new ErreurGrok('Grok a modifié la consigne. Vérifie la scène avant de relancer.');
-  if (!video.authorized()) throw new ErreurGrok('Autorisation vidéo non confirmée. Cherche le MP4 dans la session Grok avant de relancer.');
+  if (video.outcome() === 'failed')
+    throw new ErreurGrok('Grok a signalé un échec vidéo. Consulte sa session et ne relance pas cette demande.');
+  if (!video.authorized()) {
+    if (video.outcome() === 'completed' && result?.stopReason === 'end_turn' && fichierLocal(home, dossiers, path))
+      throw new ErreurGrok('Un fichier .mp4 est présent dans la session Grok. Vérifie-le, puis ajoute-le à la main.');
+    throw new ErreurGrok('Autorisation vidéo non confirmée. Vérifie la session Grok avant toute nouvelle demande.');
+  }
   if (!video.completed()) throw new ErreurGrok('Fin de la vidéo non confirmée. Cherche le MP4 dans la session Grok avant de relancer.');
   if (result.stopReason !== 'end_turn')
     throw new ErreurGrok('Tour Grok interrompu. Si la session contient le MP4, importe-le dans la scène.');
