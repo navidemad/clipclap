@@ -674,14 +674,15 @@ class Production {
     if (!manual && this.stopFlag) throw new Error('Arrêté');
     if (!manual) this.stage(j, 'Enregistrement dans le film');
     next.jobs[j.id] = { st: 'done', at: Date.now(), manual };
-    await commit([...archives, ['media', this.full(j.out), blob], ['state', this.pkg.id, next]], 'save', remove);
+    const key = this.full(j.out);
+    const urls = await commit([...archives, ['media', key, blob], ['state', this.pkg.id, next]], 'save', remove);
     this.state = next;
     for (const key of changed) {
       this.dropUrl(key);
       this.ready[key] = false;
     }
     this.ready[j.out] = true;
-    this.urls[j.out] = URL.createObjectURL(blob);
+    this.urls[j.out] = urls?.get(key) ?? URL.createObjectURL(blob);
     if (window.atelier) this.recu = j.id;
     // Les références restent dans le studio. Seules les vidéos rejoignent automatiquement le montage.
     if (j.kind === 'image') return;

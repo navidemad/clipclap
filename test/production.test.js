@@ -135,6 +135,28 @@ test('une transaction refusée ne publie ni fichier ni succès et ne commande pa
   }
 });
 const png = new Blob(['img'], { type: 'image/png' });
+test('rouvrir le film ne relance pas le contrôle visuel de la même prise enregistrée dans Electron', async () => {
+  const { commit } = await import('../src/lib/db');
+  const id = p.pkg.id;
+  const key = p.full('scene:1');
+  const media = { id: 'meme-prise' };
+  const studio = window.studio;
+  window.studio = { ...studio, projets: { lire: vi.fn(async (_store, k) => (k === key ? media : undefined)) } };
+  commit.mockImplementationOnce(async (writes) => {
+    for (const [s, k, v] of writes) records.set(s + k, v);
+    return new Map([[key, '/media/' + media.id]]);
+  });
+  try {
+    await p.replaceMedia('scene:1', png);
+    const avant = p.urls['scene:1'];
+    await p.open(null);
+    await p.open(id);
+    expect(p.urls['scene:1']).toBe('/media/' + media.id);
+    expect(avant).toBe(p.urls['scene:1']);
+  } finally {
+    window.studio = studio;
+  }
+});
 test('deux versions de même titre conservent leurs propres scènes et dossiers', async () => {
   const id = p.pkg.id;
   const folder = p.folder;
