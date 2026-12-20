@@ -10,10 +10,15 @@ export function executableAot() {
   return join(racine, 'liaison', process.platform === 'win32' ? 'liaison.exe' : 'liaison');
 }
 
+function executableServices() {
+  if (!app.isPackaged && process.env.STUDIO_SERVICES) return resolve(process.env.STUDIO_SERVICES);
+  return executableAot();
+}
+
 export async function releveAot(url: string) {
   return new Promise<string>((resolve, reject) => {
     const enfant = execFile(
-      executableAot(),
+      executableServices(),
       ['--radar'],
       { windowsHide: true, timeout: 18000, maxBuffer: 2 * 1024 * 1024 },
       (err, stdout) => (err ? reject(err) : resolve(stdout)),
@@ -27,7 +32,7 @@ export async function chargerPoids(cache: string, progres: (mb: number) => void,
   await mkdir(cache, { recursive: true });
   signal.throwIfAborted();
   await new Promise<void>((resolve, reject) => {
-    const enfant = execFile(executableAot(), ['--qwen'], { cwd: cache, signal, windowsHide: true }, (err, stdout) => {
+    const enfant = execFile(executableServices(), ['--qwen'], { cwd: cache, signal, windowsHide: true }, (err, stdout) => {
       if (err || !/(^|\n)ok$/.test(stdout.trimEnd())) reject(new Error('Chargement du modèle impossible.'));
       else resolve();
     });

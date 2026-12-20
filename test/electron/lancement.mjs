@@ -1,8 +1,27 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { _electron } from 'playwright';
+
+let simulation;
+function servicesHorsLigne() {
+  if (!simulation) {
+    const dir = mkdtempSync(join(tmpdir(), 'studio-services-'));
+    process.once('exit', () => rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+    const exe = join(dir, process.platform === 'win32' ? 'services.exe' : 'services');
+    execFileSync('bun', ['compile', resolve('test/electron/services-hors-ligne.mjs'), '--outfile', exe], { stdio: 'pipe' });
+    simulation = exe;
+  }
+  return simulation;
+}
 
 // Seuls les essais de fermeture et de réouverture ont besoin d'une vraie transition isVisible().
 export async function lancerElectron({ env, reouverture = false, ...options }) {
+  if (options.args?.includes('--host-resolver-rules=MAP * ~NOTFOUND')) {
+    env = { ...env, STUDIO_SERVICES: servicesHorsLigne() };
+  }
   const mode = process.env.STUDIO_VISIBLE === '1' ? 'visible' : reouverture ? 'inactive' : 'masquee';
   const app = await _electron.launch({
     ...options,

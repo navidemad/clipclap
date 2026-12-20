@@ -17,5 +17,5 @@ try {
   }
 } catch {
   // Les erreurs de transport peuvent contenir la signature du Radar.
-  process.exitCode = 1;
+  process.exit(1);
 }
