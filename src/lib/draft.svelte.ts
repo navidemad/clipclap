@@ -20,6 +20,7 @@ import { ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage, rep
 import { cause } from './platform/electron';
 import { langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
+import { type ProfilEcriture, profilEcriture } from './profils';
 import { type Bible, episodeSuivant, inscrireSerie } from './serie';
 import { type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { BASE_MODEL, recognize } from './speech';
@@ -770,18 +771,20 @@ class DraftStore {
   private async send(
     { writer, agent, writing }: WritingTask,
     text: string,
-    { fresh, concepts, progress }: { fresh?: boolean; concepts?: boolean; progress?: WritingProgress['package'] } = {},
+    profil: ProfilEcriture,
+    { fresh, progress }: { fresh?: boolean; progress?: WritingProgress['package'] } = {},
   ) {
     this.checkStop();
     this.live = { writer, since: this.live?.since ?? Date.now(), phase: 'connecting', text: '', package: progress };
     const live = this.live;
+    const concepts = profil === 'concepts';
     const mp = await metaprompt();
     this.checkStop();
     // Une session indépendante par tour permet aussi de reprendre les anciens brouillons web.
     const history = fresh ? [] : this.d.turns.map(({ who, text }) => ({ who, text }));
     if (!fresh && history[0]?.who !== 'me') history.unshift({ who: 'me', text: this.firstMessage() });
     const message = [
-      mp.text,
+      profilEcriture(mp.text, profil),
       history.length ? `Échange précédent, à poursuivre sans le répéter (me = utilisateur) :\n${JSON.stringify(history)}` : '',
       fresh ? '' : briefRegie(this.d.regie),
       `Message actuel :\n${text}`,
@@ -831,7 +834,7 @@ class DraftStore {
     const { writer } = task;
     const concepts = this.d.reinvent;
     await this.job(`${writerName(writer)} prépare ${concepts ? 'trois concepts' : 'l’adaptation'}…`, async () => {
-      await this.send(task, this.firstMessage(), { fresh: true, concepts });
+      await this.send(task, this.firstMessage(), concepts ? 'concepts' : 'scenario', { fresh: true });
       log(`${writerName(writer)} a répondu à la demande ${concepts ? 'de concepts' : 'd’adaptation'}`);
     });
   }
@@ -846,7 +849,7 @@ class DraftStore {
       await this.send(
         task,
         'Propose trois autres concepts inédits pour la même demande initiale, au même format numéroté de 1 à 3, avec ta recommandation. Attends mon choix.',
-        { concepts: true },
+        'concepts',
       );
     });
   }
@@ -858,6 +861,7 @@ class DraftStore {
       await this.send(
         task,
         `Je choisis le concept ${n} de la dernière liste (« ${choice.title} »). Développe seulement cette histoire avec personnages, décors, hook, déroulé scène par scène, durées et fin. Attends ma validation avant le package.`,
+        'scenario',
       );
     });
   }
@@ -886,7 +890,7 @@ class DraftStore {
     const task = writingTask('changeWriter');
     const { writer } = task;
     await this.job(`${writerName(writer)} retravaille la proposition…`, async () => {
-      await this.send(task, `${t.trim()}\n\n(Reste à l'étape d'adaptation : pas encore le package, réponds dans le chat.)`);
+      await this.send(task, `${t.trim()}\n\n(Reste à l'étape d'adaptation : pas encore le package, réponds dans le chat.)`, 'scenario');
       sent = true;
     });
     return sent;
@@ -931,7 +935,7 @@ class DraftStore {
   }
   private async writePackage(task: WritingTask) {
     const { writer } = task;
-    let res = await this.send(task, GEN_MSG, { progress: { total: 0 } });
+    let res = await this.send(task, GEN_MSG, 'package', { progress: { total: 0 } });
     let html = res.html;
     let retried = false;
     let last: string | null = null;
@@ -948,13 +952,13 @@ class DraftStore {
       if (restart) {
         retried = true;
         this.status = 'Le Studio redemande le scénario entier…';
-        res = await this.send(task, RETRY_MSG, { progress });
+        res = await this.send(task, RETRY_MSG, 'package', { progress });
         html = res.html;
         continue;
       }
       last = progressKey(p);
       this.status = `${writerName(writer)} poursuit le scénario…`;
-      res = await this.send(task, SUITE_MSG, { progress });
+      res = await this.send(task, SUITE_MSG, 'package', { progress });
       html += `\n${res.html}`;
     }
     return html.replace(/<p>\s*\[SUITE\]\s*<\/p>/gi, '');
