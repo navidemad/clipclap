@@ -13,21 +13,22 @@ export function capture(video: HTMLVideoElement): Frame {
   return { t: Math.round(video.currentTime * 10) / 10, data: canvas.toDataURL('image/jpeg', 0.82) };
 }
 
+function sombre({ pixels }: Sample) {
+  let total = 0;
+  for (let i = 0; i < pixels.length; i++) if (i % 4 !== 3) total += pixels[i];
+  return total / (pixels.length * 0.75) < 10;
+}
+
 // Écarter un fondu au noir. À différence comparable, préférer le milieu
 // de la tranche, comme pour les anciens films à plan fixe.
 export function distinct(samples: Sample[], previous?: Sample) {
   function score(sample: Sample) {
-    let light = 0,
-      delta = 0;
+    if (sombre(sample)) return -Infinity;
+    if (!previous) return 0;
+    let delta = 0;
     const p = sample.pixels;
-    for (let i = 0; i < p.length; i++) {
-      if (i % 4 === 3) continue;
-      light += p[i];
-      if (previous) delta += Math.abs(p[i] - previous.pixels[i]);
-    }
-    const count = p.length * 0.75;
-    if (light / count < 10) return -Infinity;
-    return delta / count;
+    for (let i = 0; i < p.length; i++) if (i % 4 !== 3) delta += Math.abs(p[i] - previous.pixels[i]);
+    return delta / (p.length * 0.75);
   }
   return samples.reduce((best, s) => (score(s) > score(best) + 3 ? s : best));
 }
@@ -38,29 +39,63 @@ export async function keyFrames(video: HTMLVideoElement, duration: number, n: nu
   thumbnail.height = 16;
   const ctx = thumbnail.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Capture impossible. Redémarre le Studio.');
-  const frames: Frame[] = [];
-  let previous: Sample | undefined;
-  for (let i = 0; i < n; i++) {
+
+  const choisir = async (debut: number, fin: number, previous?: Sample) => {
     const choices: Sample[] = [];
     for (const fraction of [0.2, 0.5, 0.8]) {
       check();
-      await new Promise<void>((resolve, reject) => {
+      const time = await new Promise<number | undefined>((resolve, reject) => {
+        let presented: number | undefined;
+        let seeked = false;
+        let fallback: ReturnType<typeof setTimeout>;
         const done = (ok: boolean) => {
           clearTimeout(timer);
+          clearTimeout(fallback);
+          if (callback != null) video.cancelVideoFrameCallback(callback);
           video.onseeked = null;
           video.onerror = null;
-          if (ok) resolve();
+          if (ok) resolve(presented);
           else reject(new Error('Lecture interrompue. Vérifie le MP4 et réessaie.'));
         };
         const timer = setTimeout(() => done(false), 4000);
-        video.onseeked = () => done(true);
+        const callback = video.requestVideoFrameCallback?.((_now, { mediaTime }) => {
+          presented = mediaTime;
+          if (seeked) done(true);
+        });
+        video.onseeked = () => {
+          seeked = true;
+          if (callback == null || presented != null) done(true);
+          else fallback = setTimeout(() => done(true), 200);
+        };
         video.onerror = () => done(false);
-        video.currentTime = (duration * (i + fraction)) / n;
+        video.currentTime = debut + (fin - debut) * fraction;
       });
       ctx.drawImage(video, 0, 0, 12, 16);
-      choices.push({ ...capture(video), pixels: ctx.getImageData(0, 0, 12, 16).data });
+      const frame = capture(video);
+      // Le décodeur affiche parfois l’image précédente à l’instant demandé.
+      // Donner sa position réelle, à la milliseconde, quand Chromium la fournit.
+      if (time != null) frame.t = Math.round(time * 1000) / 1000;
+      choices.push({ ...frame, pixels: ctx.getImageData(0, 0, 12, 16).data });
     }
-    previous = distinct([choices[1], choices[0], choices[2]], previous);
+    return distinct([choices[1], choices[0], choices[2]], previous);
+  };
+
+  const frames: Frame[] = [];
+  let bornes = Array.from({ length: n + 1 }, (_, i) => (duration * i) / n);
+  let previous: Sample | undefined;
+  if (duration > 30 && n >= 4) {
+    const accroche = await choisir(1, 2.5);
+    // Garder des vues distinctes pour le résultat et la suite immédiate.
+    // Si l’ouverture reste noire, revenir à la répartition sur tout le film.
+    if (!sombre(accroche)) {
+      previous = accroche;
+      frames.push({ t: accroche.t, data: accroche.data });
+      const recit = Array.from({ length: n - 2 }, (_, i) => 2.5 + ((duration * 0.75 - 2.5) * i) / (n - 3));
+      bornes = [...recit, duration * 0.9, duration];
+    }
+  }
+  for (let i = 1; i < bornes.length; i++) {
+    previous = await choisir(bornes[i - 1], bornes[i], previous);
     frames.push({ t: previous.t, data: previous.data });
   }
   return frames;
