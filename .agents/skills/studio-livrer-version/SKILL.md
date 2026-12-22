@@ -1,6 +1,6 @@
 ---
 name: studio-livrer-version
-description: Vérifier une PR du Studio et préparer une release sur demande. Ne jamais modifier les versions du Studio dans les PR ordinaires.
+description: Choisir la suite de contrôles avant de pousser, rédiger et suivre une PR de ClipClap, résoudre un conflit de base, préparer ou publier une release sur demande, vérifier la page de téléchargement. À utiliser avant tout push, dès qu’une PR, une version, le changelog ou une publication est en jeu.
 ---
 
 # Livrer une version
@@ -16,7 +16,7 @@ sur cet état, réutilise son résultat. En cas d’échec, consulte `test-resul
 
 | Changement | Commande |
 |---|---|
-| Bureau, liaison, outils ou distribution sur Mac Apple Silicon | Après commit propre, directement `bun run ci:mac` (inclut `bun run ci`, voir § 4) |
+| Bureau, liaison, outils, distribution, ou libellé, étape et accès aux projets du Studio, sur Mac Apple Silicon | Après commit propre, directement `bun run ci:mac` (inclut `bun run ci`, voir § 4) |
 | Export, découpage, production, durées ou scripts de montage | `bun run ci --montage` |
 | Autres changements | `bun run ci` |
 

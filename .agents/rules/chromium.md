@@ -1,3 +1,10 @@
+---
+paths:
+  - "test/electron/**"
+  - "test/parcours/**"
+  - "desktop/src/fermeture.ts"
+---
+
 # Essais hors ligne dans Electron
 
 Les tests de `test/parcours` lancent le binaire du dépôt avec un profil et un répertoire de téléchargement
@@ -60,3 +67,10 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
   Un geste de 200 px a été interrompu avant le relâchement, avec le style de glissement déjà effacé.
 - Vérifié le 16 décembre 2026, Whisper lit quatre JSON en parallèle. Dans le parcours hors ligne sans
   taille annoncée, alimente les quatre entrées du cache. Un refus réseau peut masquer l’erreur JSON attendue.
+
+## Services hors ligne (vérifié en décembre 2026)
+
+Le double de `fetch` dans Electron et les règles DNS de Chromium ne couvrent pas les processus Bun.
+Pour un parcours hors ligne, `lancerElectron` compile `test/electron/services-hors-ligne.mjs` avec le même
+point d’entrée de services. Le processus Qwen écoute la fermeture de son entrée standard. En cas d’échec,
+`process.exitCode = 1` seul a laissé Electron attendre plus de 30 s. Garder la sortie explicite.

@@ -1,3 +1,15 @@
+---
+paths:
+  - ".github/**"
+  - "scripts/{ci,installer,release}/**"
+  - "desktop/package.json"
+  - "desktop/{construire,publier}.ts"
+  - "desktop/{essai,outils}/**"
+  - "desktop/src/{cles,index-signe,installer,mise-a-jour,outils-recette,suivi-maj}.ts"
+  - "site/**"
+  - "CHANGELOG.md"
+---
+
 # Distribution de ClipClap
 
 ## Qualification et publication
@@ -7,7 +19,8 @@
   dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.
 - Si le changement touche Windows, son installateur ou des outils et chemins communs aux deux systèmes,
   lance aussi `gh workflow run desktop.yml --ref <branche>` avant fusion. Ce workflow manuel qualifie
-  Windows sans publier. Aucun runner Mac n’est requis. Les PR ordinaires d’interface restent sur `bun run ci`.
+  Windows sans publier. Aucun runner Mac n’est requis. Les autres PR d’interface restent sur `bun run ci`,
+  sauf si elles changent un libellé, une étape ou l’accès aux projets (voir « Essais réservés à la publication »).
 - Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
   vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
   Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
@@ -39,6 +52,16 @@
   Pour modifier `desktop/src/mise-a-jour.ts`, `installer.ts` ou `index-signe.ts`, relancer l'essai de bout en bout :
   `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts`. Seuls les deux installateurs jetables
   de cet essai sont sans compression. Conserver la compression des paquets de distribution.
+
+## Essais réservés à la publication (vérifié le 17 décembre 2026)
+
+- `bun run ci` ne lance ni `test/electron/film.mjs` avec les vrais outils ni les pilotes de `desktop/essai/`.
+  Seuls `bun run ci:mac` et la publication les exécutent. Une PR qui change un libellé, une étape ou l’accès
+  aux projets lance `bun run ci:mac`, sinon la release échoue sur le Mac.
+- `publish` teste le commit de la release fusionnée : une release dont un essai échoue ne se republie pas.
+  Corrige sur `main`, puis monte à la main une PR de release patch sur `codex/release-studio` (version du bureau,
+  `bun.lock`, `CHANGELOG.md` avec `<!-- base <main> canal <canal> -->`). `release patch` refuse tant que
+  la précédente attend. Vérifie avec `bun scripts/ci/check-version.mjs <sha de main> codex/release-studio` après commit.
 
 ## Page de téléchargement
 

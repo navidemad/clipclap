@@ -1,3 +1,12 @@
+---
+paths:
+  - "scripts/acp/**"
+  - "src/lib/{acp,acpMedia,accounts,tiktok}.ts"
+  - "desktop/src/{liaison,comptes,generations,outils,services}.ts"
+  - "test/{accounts,acp,acp-port,desktop-liaison,grok-acp,tiktok-acp}.test.js"
+  - "test/electron/liaison.mjs"
+---
+
 # Liaison locale et agents IA
 
 ## Comptes et génération

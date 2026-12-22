@@ -1,3 +1,12 @@
+---
+paths:
+  - "src/lib/{db,indexed,backup,studioArchive,studioTransfer,settings.svelte}.ts"
+  - "src/lib/platform/projets.ts"
+  - "desktop/src/{donnees,dossiers,stockage}.ts"
+  - "desktop/src/moteur/{base,bibliotheque,originaux}.ts"
+  - "test/{backup,db,studioArchive}.test.js"
+---
+
 # Projets, profils et archives
 
 - Le dossier de données s'appelle `ClipClap` (Application Support sous Mac, `%LOCALAPPDATA%` sous Windows).
