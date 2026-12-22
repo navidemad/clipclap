@@ -1220,7 +1220,7 @@ test('consulter les comptes conserve le filtre du journal et effacer les erreurs
   await button('Comptes').click();
   const comptes = page.locator('section[aria-labelledby="tAcp"]');
   await comptes.getByText(/Connecte chaque compte/).waitFor();
-  assert.equal(await comptes.getByRole('button', { name: /^Connecter / }).count(), 2);
+  assert.equal(await comptes.getByRole('button', { name: /^Connecter / }).count(), 3);
   assert.equal(await comptes.locator('a').count(), 0);
   assert.ok(await page.locator('#tGrok').isVisible());
   assert.equal(await page.locator('#tCal').count(), 0);
