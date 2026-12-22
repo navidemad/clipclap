@@ -118,6 +118,10 @@ Les essais Electron restent en arrière-plan, sans terminal réel. Voir les [rè
 - `src/public/lib/` (transformers.js embarqué), `.output/`, `bun.lock` à la main.
 - `.github/workflows/publier.yml`, les clés de signature et le canal de mise à jour des utilisateurs.
 
+Dans Claude Code, `.claude/settings.json` refuse l’édition de `bun.lock` et de `src/public/lib/`, et demande l’accord
+de l’utilisateur avant toute publication. Ces règles ne lisent que le texte de la commande : ne les contourne pas
+avec un script, demande.
+
 ## Git et livraison
 
 - Travaille dans un worktree depuis `origin/main`, jamais directement sur `main`.
