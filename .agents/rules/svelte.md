@@ -1,0 +1,19 @@
+---
+paths:
+  - "src/**/*.svelte"
+  - "src/**/*.svelte.ts"
+---
+
+# Svelte 5
+
+- Runes seulement : `$state`, `$derived`, `$props`, `$effect`. Jamais `export let`, `$:`, stores, `on:click`, `<slot>`.
+- `$derived` (ou `$derived.by`) pour toute valeur calculée ; `$effect` en dernier recours, sans écrire d'état qu'un
+  `$derived` pourrait donner. Un `$effect` qui pose un écouteur ou un minuteur rend sa fonction de nettoyage.
+- Événements en attributs (`onclick={…}`), écouteurs globaux par `<svelte:window>` ou un `$effect` avec nettoyage.
+- `{#each}` toujours avec une clé stable (`(j.id)`), jamais l'index si la liste bouge.
+  Dans la galerie, la clé est la sortie (`job.out`) : deux scènes avec le même fichier ont la même URL `/media/…`
+  dans Electron (vérifié en décembre 2026, le parcours de validation utilise quatre images identiques).
+- Snippets (`{#snippet}` / `{@render}`) plutôt que des composants pour une répétition locale.
+- L'état partagé vit dans des classes `*.svelte.ts` de `src/lib/` (`production`, `draft`, `settings`) ; un composant lit,
+  appelle des méthodes, ne réimplémente pas la logique.
+- Si le MCP Svelte est disponible, passe `svelte-autofixer` sur le code Svelte écrit.

@@ -15,8 +15,7 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 
 ## En écrivant
 
-- Svelte 5 en runes (voir AGENTS.md) : `$derived` pour tout calcul, `$effect` seulement pour un effet extérieur avec
-  nettoyage, `{#each}` avec clé, événements en attributs.
+- Svelte 5 en runes : suis les [règles Svelte](../../rules/svelte.md).
 - Primitives de `src/components/ui/` (`Button`, `FileButton`, `Switch`, `StatusBadge`, `Notice` pour tout encart d'état), classes de `src/components/ui.ts`
   (`field`, `card`, `label`, `hint`, `segment`) et jetons du
   thème (`bg-raised`, `text-fg-muted`, `bg-danger-soft`…). Aucune couleur en dur, aucune ombre sur une carte.

@@ -1,0 +1,60 @@
+---
+paths:
+  - "src/lib/{captions,continuity,correction,decoupage,delivery,dialogueCheck,mix,montage,planMontage,quality,speech,timing,visual,voice}.ts"
+  - "src/lib/{production,quality,visual}.svelte.ts"
+  - "src/lib/asr.worker.ts"
+  - "src/lib/platform/{montage,transcription}.ts"
+  - "src/entrypoints/transcription.ts"
+  - "desktop/src/moteur/{montages,qwen,rendu,transcription}.ts"
+  - "desktop/outils/video/**"
+  - "test/parcours/montage.mjs"
+  - "test/electron/{medias,rendu,transcription}.mjs"
+---
+
+# Médias, montage et transcription
+
+## Export (vérifié le 14 décembre 2026)
+
+- Pour un changement d’export, de découpage du package, de production, de durées ou de scripts,
+  lance `bun run ci --montage` avec Bash ou cmd.exe sous Windows et FFmpeg système (libx264, libvpx-vp9,
+  AAC) et ffprobe dans le PATH. Après une construction déjà vérifiée, `bun run test:montage` suffit.
+  Vérifié le 16 décembre 2026, le FFmpeg minimal du Studio ne fournit pas `-hash` aux scripts de secours.
+  Le test exporte les fichiers dans un dossier jetable et y exécute le script créé par le Studio.
+  Il vérifie les raccords sonores et la sortie selon
+  la présence du filtre `subtitles`. Il lance le BAT sous Windows, le SH ailleurs, sans contacter les sites IA.
+
+## Son du montage Windows (vérifié 2026-12-14)
+
+Dans le BAT, `findstr audio "%work%/audio.txt"` cherche `audio.txt` hors du sous-dossier
+et remplace les voix par du silence. Lire la sortie de ffprobe avec une redirection et des
+antislashs. Vérifier le niveau du PCM décodé dans la CI Windows, la présence de la piste AAC ne suffit pas.
+
+## Cadence du montage (vérifié le 20 décembre 2026)
+
+Trois prises Grok de 145 images à 24 i/s donnent chacune 181 images à 30 i/s. Avec l’horloge MP4 de
+1 000 Hz, le montage sans incrustation a perdu une fraction de milliseconde aux raccords et échoué au
+contrôle de cadence. Garder une horloge multiple de 30 pour les plans préparés et changer la clé de
+cache des scripts quand leur recette change. Une mire fixe seule ne reproduisait pas le défaut.
+
+## Transcription locale (vérifié 2026-12-14)
+
+Avec le Transformers.js embarqué et whisper-base q8, WebGPU a produit un texte multilingue incohérent
+sans exception sur une phrase française que WASM transcrit correctement. Avant d’activer un autre moteur,
+comparer le texte obtenu sur le même audio. Un repli sur erreur ne suffit pas.
+
+Les fichiers servis sous `src/public/lib/` sont Transformers.js 3.8.1 et le moteur WebAssembly
+ONNX Runtime Web. Le worker les charge depuis l’application. Whisper Base reste utilisé pour le contrôle des dialogues et l’aperçu web.
+La source dans Electron utilise Qwen3-ASR via `desktop/src/moteur/qwen.ts`. Vérifié en décembre 2026 sur un TikTok long, un flux DASH 1080p sans audio peut être lu sans erreur. Si TikTok annonce des pistes audio séparées, préférer le MP4 complet. `bun run ci` compare le contenu construit aux sources.
+
+## Raccord principal (vérifié le 20 décembre 2026)
+
+Sur un essai réel, Grok Build 1.0.112 a fait tomber un compteur de six secondes à zéro en moins de trois secondes.
+Garde le délai dans la réplique. Pour une manipulation, compare les mains de l’image de départ au geste demandé
+avant de relancer une vidéo. Le raccord principal décrit le départ pour l’image et les deux états pour la correction vidéo.
+
+## Contrôle visuel (vérifié le 20 décembre 2026)
+
+Sur les prises Grok, la grille de 16 vues a permis à Codex de repérer une médaille en double.
+Pour le décompte de six secondes, le premier essai a manqué le défaut. Avec l’intervalle entre les
+vues et la consigne de vérifier le décompte, Codex a signalé le zéro vers 2,8 s. Ces alertes restent
+des indications pour la relecture. Ne pas déclencher de génération à partir d’une alerte.
