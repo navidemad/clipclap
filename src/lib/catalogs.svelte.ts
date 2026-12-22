@@ -1,5 +1,5 @@
 import { acp, type Catalog, liaisonIndisponible } from './acp';
-import { choice, steps } from './settings.svelte';
+import { choice, steps, storyWriter } from './settings.svelte';
 
 type Entry = { catalog?: Catalog; error?: string; loading: boolean };
 export const effortNames: Record<string, string> = {
@@ -44,7 +44,11 @@ export class Catalogs {
     const entry = this.items[model];
     const signal = this.controller.signal;
     try {
-      const { catalog } = await acp('codex-write', { check: true, writing: { model } }, { timeout: 60000, signal });
+      const { catalog } = await acp(
+        storyWriter() === 'claude' ? 'claude' : 'codex-write',
+        { check: true, writing: { model } },
+        { timeout: 60000, signal },
+      );
       if (!catalog?.models?.length) throw new Error('Aucun modèle disponible. Vérifie ton abonnement puis actualise les modèles.');
       entry.catalog = catalog;
     } catch (e) {

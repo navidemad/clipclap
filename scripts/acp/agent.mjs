@@ -11,6 +11,17 @@ import { ErreurGrok, videoGrok } from './grok.mjs';
 import { configureWriting } from './modeles.mjs';
 
 const systemPrompt = 'Tu écris des scénarios en français. Réponds uniquement en Markdown. Aucun outil.';
+// Claude écrit seulement : aucun outil, aucun réglage, serveur MCP ou historique de la machine.
+const optionsClaude = {
+  tools: [],
+  settingSources: [],
+  strictMcpConfig: true,
+  allowDangerouslySkipPermissions: false,
+  persistSession: false,
+  promptSuggestions: false,
+  model: 'opus',
+  systemPrompt,
+};
 const config = {
   forced_login_method: 'chatgpt',
   model_provider: 'openai',
@@ -36,7 +47,8 @@ export async function lancer(
   { signal, exe, adaptateur = [], duration, avantEnvoi, apercu, writing, timeout = 1800000, modeTexte = false } = {},
 ) {
   const grok = agent === 'grok';
-  if (!grok && agent !== 'codex') throw new Error('Agent inconnu');
+  const claude = agent === 'claude';
+  if (!grok && !claude && agent !== 'codex') throw new Error('Agent inconnu');
   const env = environnement(process.env);
   exe ??= Bun.which(agent);
   if (!exe || exe.includes('/node_modules/.bin/')) throw new Error(`CLI local introuvable • ${agent}`);
@@ -61,32 +73,38 @@ export async function lancer(
       }
       env.GROK_AUTO_PERMISSION_MODE = '0';
     } else {
-      const status = spawnSync(exe, ['login', 'status'], {
+      const status = spawnSync(exe, claude ? ['auth', 'status', '--json'] : ['login', 'status'], {
         env,
         cwd,
         timeout: 15000,
         encoding: 'utf8',
       });
       if (status.status !== 0) throw new Error(`Connexion requise • ${agent}`);
-      verifierCLI(agent, status.stdout + status.stderr);
-      Object.assign(env, {
-        CODEX_PATH: exe,
-        MODEL_PROVIDER: 'openai',
-        INITIAL_AGENT_MODE: 'read-only',
-        CODEX_CONFIG: JSON.stringify({
-          ...config,
-          features: { ...config.features, image_generation: !modeTexte },
-          ...(modeTexte && { developer_instructions: systemPrompt }),
-        }),
-      });
+      verifierCLI(agent, claude ? status.stdout : status.stdout + status.stderr);
+      if (claude) env.CLAUDE_CODE_EXECUTABLE = exe;
+      else
+        Object.assign(env, {
+          CODEX_PATH: exe,
+          MODEL_PROVIDER: 'openai',
+          INITIAL_AGENT_MODE: 'read-only',
+          CODEX_CONFIG: JSON.stringify({
+            ...config,
+            features: { ...config.features, image_generation: !modeTexte },
+            ...(modeTexte && { developer_instructions: systemPrompt }),
+          }),
+        });
     }
-    proc = spawn(grok ? exe : process.execPath, grok ? ['agent', 'stdio'] : [...adaptateur, '--adaptateur'], {
-      cwd,
-      env,
-      detached: process.platform !== 'win32',
-      windowsHide: true,
-      stdio: ['pipe', 'pipe', 'ignore'],
-    });
+    proc = spawn(
+      grok ? exe : process.execPath,
+      grok ? ['agent', 'stdio'] : [...adaptateur, claude ? '--adaptateur-claude' : '--adaptateur'],
+      {
+        cwd,
+        env,
+        detached: process.platform !== 'win32',
+        windowsHide: true,
+        stdio: ['pipe', 'pipe', 'ignore'],
+      },
+    );
     const flux = ndJsonStream(Writable.toWeb(proc.stdin), Readable.toWeb(proc.stdout), { maxMessageBytes: 64 * 1024 * 1024 });
     const acp = client({ name: 'clipclap' });
     let texte = '',
@@ -126,6 +144,7 @@ export async function lancer(
       const session = await ctx.request(methods.agent.session.new, {
         cwd,
         mcpServers: [],
+        ...(claude && { _meta: { claudeCode: { options: optionsClaude } } }),
       });
       sessionId = session.sessionId;
       if (grok)
@@ -140,18 +159,20 @@ export async function lancer(
             video = v;
           },
         });
-      if (session.modes?.currentModeId !== 'read-only') throw new Error('Lecture seule requise');
+      if (!claude && session.modes?.currentModeId !== 'read-only') throw new Error('Lecture seule requise');
       const controle = async () => {
         const auth = await ctx.request(methods.agent.auth.status, {});
         const quota = await ctx.request(methods.agent.quota.status, {});
-        return { bilan: verifierCompte(agent, auth, quota), account: auth.accounts.find((a) => a.active) };
+        return { bilan: verifierCompte(agent, auth, quota), account: auth.accounts.find((a) => a.active), quota };
       };
-      const { bilan: avant, account } = await controle();
+      const { bilan: avant, account, quota } = await controle();
       const catalog = writing
         ? await configureWriting(
+            agent,
             session.configOptions,
             writing,
             account,
+            quota,
             (configId, value) => ctx.request(methods.agent.session.setConfigOption, { sessionId, configId, value }),
             !prompt,
           )

@@ -13,6 +13,11 @@ test('le sous-processus ne reçoit ni clés, ni passerelle, ni instructions de c
 test('une clé déjà enregistrée par le CLI reste interdite même après filtrage de l’environnement', () => {
   verifierCLI('codex', 'Logged in using ChatGPT\n');
   expect(() => verifierCLI('codex', 'Logged in using an API key')).toThrow();
+  const compte = { loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty', subscriptionType: 'team' };
+  verifierCLI('claude', JSON.stringify(compte));
+  for (const autre of [{ apiKeySource: 'apiKeyHelper' }, { apiProvider: 'bedrock' }, { subscriptionType: null }, { loggedIn: false }])
+    expect(() => verifierCLI('claude', JSON.stringify({ ...compte, ...autre }))).toThrow(/abonnement/);
+  expect(() => verifierCLI('claude', 'Not logged in')).toThrow(/abonnement/);
 });
 
 test('Codex doit confirmer le compte et exclure tout dépassement avant de consommer du quota', () => {
@@ -32,6 +37,19 @@ test('Codex doit confirmer le compte et exclure tout dépassement avant de conso
     /compte/,
   );
   expect(() => verifier(plan, { ...extra, meters: [{ meterId: 'balance', remaining: 1 }] })).toThrow(/dépassement/);
+});
+
+test('Claude ne reçoit rien si son abonnement peut facturer un dépassement', () => {
+  const auth = { state: 'authenticated', accounts: [{ active: true, _meta: { claudeCode: { kind: 'account' } } }] };
+  const plan = { poolId: 'plan', state: 'available', meters: [{ usedPercent: 22 }] };
+  const extra = { poolId: 'extra_usage', state: 'unavailable', meters: [] };
+  const verifier = (...pools) => verifierCompte('claude', auth, { pools });
+  expect(verifier(plan, extra)).toMatchObject({ abonnement: 'Claude', utilisation: [22] });
+  expect(() => verifier(plan)).toThrow(/dépassement/);
+  expect(() => verifier(plan, { ...extra, state: 'available' })).toThrow(/dépassement/);
+  expect(() => verifier({ ...plan, meters: [{ usedPercent: 100 }] }, extra)).toThrow(/quota/);
+  const cle = { ...auth, accounts: [{ active: true, _meta: { claudeCode: { kind: 'api_key' } } }] };
+  expect(() => verifierCompte('claude', cle, { pools: [plan, extra] })).toThrow(/compte/);
 });
 
 test('une réponse coupée ou ambiguë ne doit pas consommer une génération d’image', () => {
@@ -63,9 +81,10 @@ test('la page ne choisit ni programme, ni fichier local, ni serveur MCP, même p
   expect(() => demande({ agent: 'sh', check: true })).toThrow();
   expect(() => demande({ agent: 'codex-text', text: 'x', images: ['file:///etc/hosts'] })).toThrow();
   expect(demande({ agent: 'codex-text', check: true, text: 'x', exe: 'sh' })).toEqual({ agent: 'codex', check: true });
-  for (const agent of ['claude', 'claude-write']) {
-    expect(() => demande({ agent, check: true, writing: {} })).toThrow('Agent inconnu');
-  }
+  // Claude écrit seulement : aucune image ni copie locale ne passe par lui.
+  expect(demande({ agent: 'claude', text: 'x', images: [], exe: 'sh' })).toMatchObject({ agent: 'claude', modeTexte: true });
+  expect(() => demande({ agent: 'claude', text: 'x', images: [], id: crypto.randomUUID() })).toThrow('Demande inconnue');
+  expect(() => demande({ agent: 'claude-write', check: true, writing: {} })).toThrow('Agent inconnu');
 });
 
 test('seule une demande Codex identifiée peut désigner une copie locale, jamais un chemin', async () => {

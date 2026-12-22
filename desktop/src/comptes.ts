@@ -1,12 +1,12 @@
-// Connexion d'un compte (Codex, Grok Build) : la coquille écrit un petit script qui lance la commande
+// Connexion d'un compte (Claude Code, Codex, Grok Build) : la coquille écrit un petit script qui lance la commande
 // de connexion de l'exécutable embarqué, puis l'ouvre dans le terminal du système (Terminal sous Mac, console sous
 // Windows). La page ne choisit que le service ; le programme et ses arguments viennent d'ici.
 
-export const AGENTS = ['codex', 'grok'] as const;
+export const AGENTS = ['claude', 'codex', 'grok'] as const;
 export type AgentCompte = (typeof AGENTS)[number];
 
-const NOMS: Record<AgentCompte, string> = { codex: 'Codex (ChatGPT)', grok: 'Grok Build' };
-const ARGUMENTS: Record<AgentCompte, string[]> = { codex: ['login'], grok: ['login'] };
+const NOMS: Record<AgentCompte, string> = { claude: 'Claude Code', codex: 'Codex (ChatGPT)', grok: 'Grok Build' };
+const ARGUMENTS: Record<AgentCompte, string[]> = { claude: ['auth', 'login'], codex: ['login'], grok: ['login'] };
 
 export function estAgent(a: unknown): a is AgentCompte {
   return typeof a === 'string' && (AGENTS as readonly string[]).includes(a);

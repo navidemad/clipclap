@@ -18,7 +18,7 @@ for await (const m of process.stdin) {
 const q = JSON.parse(b.toString('utf8', 4));
 if (!q.check) {
   const ecrire = (donnees) => appendFileSync(join(profil, 'commandes'), JSON.stringify(donnees) + '\n');
-  if (['codex-text', 'codex-write'].includes(q.agent)) {
+  if (['claude', 'codex-text', 'codex-write'].includes(q.agent)) {
     envoyer({ started: true, stream: true });
     const premiere = !existsSync(join(profil, 'adaptation'));
     writeFileSync(join(profil, 'adaptation'), 'ok');

@@ -70,8 +70,8 @@ describe('trames', () => {
 
 describe('connexion des comptes', () => {
   test('la page ne choisit qu’un service connu, jamais un programme', () => {
-    expect(['codex', 'grok'].every(estAgent)).toBe(true);
-    for (const autre of ['claude', 'bash', 'codex-text', '', undefined, { agent: 'codex' }]) expect(estAgent(autre)).toBe(false);
+    expect(['claude', 'codex', 'grok'].every(estAgent)).toBe(true);
+    for (const autre of ['claude-write', 'bash', 'codex-text', '', undefined, { agent: 'codex' }]) expect(estAgent(autre)).toBe(false);
   });
 
   test('sous Mac, une apostrophe dans le chemin ne casse pas la commande du terminal', () => {
@@ -86,6 +86,10 @@ describe('connexion des comptes', () => {
         .replace(' login', '')}`,
     ]);
     expect(sortie.toString()).toBe("/Users/l'été/Studio local app/outils/codex");
+  });
+
+  test('Claude se connecte par sa propre commande, sans que le Studio voie l’identifiant', () => {
+    expect(scriptConnexion('claude', '/outils/claude', 'darwin').contenu).toContain("'/outils/claude' auth login");
   });
 
   test('sous Windows, « % » dans le chemin reste littéral et un guillemet est refusé', () => {
@@ -103,10 +107,10 @@ describe('outils', () => {
     expect(estCible('darwin-x64')).toBe(false);
   });
 
-  test('le téléchargement des outils ne réintroduit pas de dépendance Claude, même indirecte', () => {
-    for (const file of ['package.json', 'bun.lock']) {
-      expect(readFileSync(`scripts/acp/${file}`, 'utf8')).not.toMatch(/anthropic|claude/i);
-    }
+  test('Claude Code embarqué connaît Opus 5.6, sinon « opus » écrirait avec un modèle plus ancien sans le dire', () => {
+    const version = /claude-agent-sdk@0\.3\.(\d+)"/.exec(readFileSync('scripts/acp/bun.lock', 'utf8'))?.[1];
+    // Opus 5.6 arrive avec Claude Code 2.1.354, livré par la version 0.3.354 du SDK.
+    expect(Number(version)).toBeGreaterThanOrEqual(354);
   });
 
   test('le lot ACP ne doit plus installer un runtime Node sur aucune plateforme', () => {
@@ -117,12 +121,14 @@ describe('outils', () => {
 
   test('les chemins des exécutables suivent les paquets npm de chaque plateforme', () => {
     expect(cheminsOutils('darwin-arm64')).toEqual({
+      claude: 'node_modules/@anthropic-ai/claude-agent-sdk-darwin-arm64/claude',
       codex: 'node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin/codex',
       grok: 'grok',
       ffmpeg: 'video/ffmpeg',
       ffprobe: 'video/ffprobe',
     });
     expect(cheminsOutils('win32-x64')).toEqual({
+      claude: 'node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe',
       codex: 'node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe',
       grok: 'grok.exe',
       ffmpeg: 'video/ffmpeg.exe',
@@ -267,7 +273,7 @@ describe('hôte', () => {
     const source = join(dossier(), 'hote.mjs');
     writeFileSync(source, script);
     const donnees = dossier();
-    const chemins = { codex: '/x', grok: '/g' };
+    const chemins = { claude: '/c', codex: '/x', grok: '/g' };
     return { exe, args: [source], donnees, chemins };
   }
 

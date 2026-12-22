@@ -3,12 +3,14 @@ import { type Camera, cameras } from '@/lib/camera';
 import { styles } from '@/lib/characterStyles';
 import { draft } from '@/lib/draft.svelte';
 import { ambiances, debits, erreurRegie, type Role } from '@/lib/regie';
+import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { dialogActions, field, hint, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
 
 let { demo = false }: { demo?: boolean } = $props();
 const accents = $props.id();
+const writer = $derived(writerName(storyWriter()));
 let dialog = $state<HTMLDialogElement>();
 let ambiance = $state<string>();
 let camera = $state<Camera>();
@@ -54,18 +56,18 @@ async function enregistrer(e: SubmitEvent) {
 <Dialog heading="Direction artistique" width="wide" bind:element={dialog} aria-label="Direction artistique"
   locked={saving?'Enregistrement en cours':undefined} oncancel={e=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4 text-sm" onsubmit={enregistrer}>
-    <p class="text-fg-muted">Tes choix s’appliqueront à la prochaine demande envoyée à ChatGPT. Les autres personnages gardent le style du film.</p>
+    <p class="text-fg-muted">Tes choix s’appliqueront à la prochaine demande envoyée à {writer}. Les autres personnages gardent le style du film.</p>
     <div class="grid grid-cols-[1fr_2fr] items-end gap-3">
       <label class={label}>Ambiance visuelle<select class={field} bind:value={ambiance}>
         <option value={undefined}>Automatique</option>
         {#each ambiances as a (a.nom)}<option value={a.nom}>{a.nom}</option>{/each}
       </select></label>
-      <p class={hint}>{ambiances.find(a=>a.nom===ambiance)?.rendu ?? 'ChatGPT choisit les couleurs et la lumière du film selon ton histoire.'}</p>
+      <p class={hint}>{ambiances.find(a=>a.nom===ambiance)?.rendu ?? `${writer} choisit les couleurs et la lumière du film selon ton histoire.`}</p>
       <label class={label}>Caméra<select class={field} bind:value={camera}>
         <option value={undefined}>Automatique</option>
         {#each cameras as choix (choix)}<option value={choix}>{choix}</option>{/each}
       </select></label>
-      <p class={hint}>{camera==='Dynamique'?'Un mouvement vif souligne chaque retournement.':camera==='Cinéma'?'La caméra se rapproche lentement aux moments décisifs.':camera==='Stable'?'Le cadre reste posé pour laisser jouer les personnages.':'ChatGPT adapte le cadre au rythme de chaque scène.'} Les figures et les réactions gardent leur cadrage dédié.</p>
+      <p class={hint}>{camera==='Dynamique'?'Un mouvement vif souligne chaque retournement.':camera==='Cinéma'?'La caméra se rapproche lentement aux moments décisifs.':camera==='Stable'?'Le cadre reste posé pour laisser jouer les personnages.':`${writer} adapte le cadre au rythme de chaque scène.`} Les figures et les réactions gardent leur cadrage dédié.</p>
     </div>
     <datalist id={accents}>
       {#each ['Français standard','Québécois','Belge','Marseillais','Suisse romand'] as accent (accent)}

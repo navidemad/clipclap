@@ -1688,31 +1688,28 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
   }
 });
 
-test('un ancien profil Claude passe par Codex pour l’adaptation et le scénario', async (page) => {
+test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, avec Claude par défaut sur Mac seulement', async (page) => {
   await page.evaluate(() =>
     window.studio.stockage.ecrire({
-      settings: {
-        adaptationWriter: 'claude',
-        changeWriter: 'claude',
-        packageWriter: 'claude',
-        writingChoices: {
-          'adaptationWriter:claude': { model: 'sonnet', effort: 'low' },
-          'changeWriter:chatgpt': { model: 'rapide', effort: 'low' },
-        },
-      },
+      settings: { adaptationWriter: 'claude', writingChoices: { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } } },
     }),
   );
   await page.reload();
   await page.getByRole('button', { name: 'Réglages' }).click();
-  assert.doesNotMatch(await page.locator('[aria-labelledby=tWriters]').innerText(), /Claude/);
-  await page.getByRole('button', { name: 'Équilibré' }).click();
-  await page.waitForFunction(async () => !('adaptationWriter' in (await window.studio.stockage.lire('settings')).settings));
+  const choix = page.getByRole('group', { name: 'IA qui écrit l’histoire' });
+  const actif = () => choix.locator('[aria-pressed=true]').innerText();
+  assert.equal(await actif(), process.platform === 'darwin' ? 'Claude' : 'ChatGPT');
+  const comptes = page.locator('#tAcp').locator('..');
+  for (const nom of ['ChatGPT', 'Claude']) {
+    await choix.getByRole('button', { name: nom }).click();
+    assert.match(await page.locator('[aria-labelledby=tWriters]').innerText(), new RegExp(`${nom} adapte la vidéo`));
+  }
+  await page.waitForFunction(async () => (await window.studio.stockage.lire('settings')).settings.writer === 'claude');
   const saved = await page.evaluate(async () => (await window.studio.stockage.lire('settings')).settings);
+  assert.ok(!('adaptationWriter' in saved));
   assert.deepEqual(saved.writingChoices, { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } });
   await page.getByRole('button', { name: 'Comptes', exact: true }).click();
-  const comptes = page.locator('#tAcp').locator('..');
-  assert.match(await comptes.innerText(), /ChatGPT/);
-  assert.doesNotMatch(await comptes.innerText(), /Claude/);
+  await comptes.getByRole('button', { name: 'Connecter Claude' }).waitFor();
   await page.reload();
   await page.getByText('Partir d’une transcription').click();
   await page.evaluate((pkg) => {
@@ -1725,12 +1722,12 @@ test('un ancien profil Claude passe par Codex pour l’adaptation et le scénari
     };
   }, film);
   await page.locator('#cTr').fill('Au bord de la mer');
-  await page.getByRole('button', { name: /Demander l.adaptation à ChatGPT/ }).click();
-  await page.getByText('La proposition de ChatGPT').waitFor();
-  await page.getByText(/scénario avec ChatGPT/).waitFor();
+  await page.getByRole('button', { name: /Demander l.adaptation à Claude/ }).click();
+  await page.getByText('La proposition de Claude').waitFor();
+  await page.getByText(/scénario avec Claude/).waitFor();
   await page.getByRole('button', { name: /Valider l.adaptation/ }).click();
   await page.locator('#tChars').waitFor();
-  assert.deepEqual(await page.evaluate(() => window.requests), ['codex-text', 'codex-text']);
+  assert.deepEqual(await page.evaluate(() => window.requests), ['claude', 'claude']);
 });
 
 test('une panne de liaison permet de réessayer la liste avant de redémarrer le Studio', async (page) => {
@@ -2013,10 +2010,10 @@ test('les connexions passent par le vrai pont sans ouvrir de terminal sur la mac
   // Ne jamais tenter la connexion si le lanceur a laissé la fonction native en place.
   assert.deepEqual(await ouvertures(), []);
   await assert.rejects(
-    page.evaluate(() => window.studio.comptes.connecter('claude')),
+    page.evaluate(() => window.studio.comptes.connecter('claude-write')),
     /Service inconnu/,
   );
-  const agents = ['codex', 'grok'];
+  const agents = ['claude', 'codex', 'grok'];
   for (const agent of agents) await page.evaluate((nom) => window.studio.comptes.connecter(nom), agent);
   const extension = process.platform === 'win32' ? 'cmd' : 'command';
   assert.deepEqual(

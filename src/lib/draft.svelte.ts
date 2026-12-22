@@ -22,7 +22,7 @@ import { langues, QWEN, type SuiviVoix, type Transcription } from './platform/tr
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
 import { type ProfilEcriture, profilEcriture } from './profils';
 import { type Bible, episodeSuivant, inscrireSerie } from './serie';
-import { type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
+import { chatgptTask, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { BASE_MODEL, recognize } from './speech';
 import { elapsed } from './text';
 import { pickCaptions, readTikTok } from './tiktok';
@@ -663,7 +663,7 @@ class DraftStore {
     await this.job('Traduction en français…', async () => {
       const lines = sourceLines(this.d.transcript, this.d.sourceCues);
       const source = JSON.stringify(lines);
-      const { agent, writing } = writingTask('changeWriter');
+      const { agent, writing } = chatgptTask('changeWriter');
       this.translating = { id: this.d.id, title: this.status, since: Date.now(), stage: 'Connexion à ChatGPT…' };
       this.writingRequest = new AbortController();
       const { signal } = this.writingRequest;
@@ -879,8 +879,8 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const last = this.d.turns.at(-1);
     if (this.d.phase !== 'chat' || !last || last.who === 'me') return;
     let options: Variantes | undefined;
-    await this.job('ChatGPT cherche trois accroches et trois fins…', async () => {
-      const { agent, writing } = writingTask('changeWriter');
+    const { writer, agent, writing } = writingTask('changeWriter');
+    await this.job(`${writerName(writer)} cherche trois accroches et trois fins…`, async () => {
       this.writingRequest = new AbortController();
       const { data, cut } = await acp(
         agent,

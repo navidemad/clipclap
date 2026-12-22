@@ -44,7 +44,7 @@ import { os } from './platform';
 import type { ActionProduction, TravailProduction } from './platform/travaux';
 import { idVideo } from './radar';
 import { accountError, problemGroups, projectStatus, refLabel } from './refs';
-import { delayMinutes, flushSettings, files as prompts, settings } from './settings.svelte';
+import { delayMinutes, flushSettings, files as prompts, settings, storyWriter } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
@@ -145,7 +145,7 @@ class Production {
     current.stage = stage;
     this.logFilm(`${j.label} · ${stage}`);
   }
-  conn = $state<Record<Site, Conn>>({ gpt: 'unknown', grok: 'unknown' });
+  conn = $state<Record<Site, Conn>>({ gpt: 'unknown', grok: 'unknown', claude: 'unknown' });
   outDir = $state<Dossier | null>(null);
 
   get folder() {
@@ -472,12 +472,12 @@ class Production {
   private verifiedAt: Partial<Record<Site, number>> = {};
   async checkConnections(only?: Site) {
     if (Object.values(this.conn).includes('checking')) return;
-    const sites: Site[] = only ? [only] : ['gpt', 'grok'];
+    const sites: Site[] = only ? [only] : storyWriter() === 'claude' ? ['claude', 'gpt', 'grok'] : ['gpt', 'grok'];
     await Promise.all(
       sites.map(async (site) => {
         this.conn[site] = 'checking';
         try {
-          const agent = site === 'grok' ? 'grok' : 'codex-text';
+          const agent = site === 'gpt' ? 'codex-text' : site;
           await acp(agent, { check: true }, { timeout: 60000 });
           this.conn[site] = 'ok';
           this.verifiedAt[site] = Date.now();

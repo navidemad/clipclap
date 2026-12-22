@@ -2,7 +2,7 @@ import { acp } from './acp';
 import { catalogue } from './musiques';
 import { type Analyse, type Ligne, lienVideo, mediane, TENDANCES, verifierAnalyse } from './radar';
 import { type ALire, lecturePrompt, lireLectures } from './radarLecture';
-import { writingTask } from './settings.svelte';
+import { chatgptTask } from './settings.svelte';
 import { lireTexteTikTok, pickCaptions } from './tiktok';
 
 export interface PistesRadar {
@@ -89,7 +89,7 @@ export async function analyserVideo(
     // TikTok indisponible : l'analyse continue sur les chiffres, et le dit.
   }
   etape('ecriture');
-  const { agent, writing } = writingTask('changeWriter');
+  const { agent, writing } = chatgptTask('changeWriter');
   const { data, cut } = await acp(agent, { writing, text: analysePrompt(faits(l, lignes, langue), contenu), images: [] }, { signal });
   if (cut) throw new Error('Analyse incomplète. Réessaie.');
   return lireAnalyse(data, !!contenu);
@@ -97,7 +97,7 @@ export async function analyserVideo(
 
 /** Une demande de lecture : ChatGPT lit ces légendes, sans ouvrir TikTok. */
 export async function lireLegendes(videos: ALire[], concepts: string[], signal: AbortSignal) {
-  const { agent, writing } = writingTask('changeWriter');
+  const { agent, writing } = chatgptTask('changeWriter');
   const { data, cut } = await acp(agent, { writing, text: lecturePrompt(videos, concepts), images: [] }, { signal });
   if (cut) throw new Error('Lecture incomplète. Réessaie.');
   return lireLectures(

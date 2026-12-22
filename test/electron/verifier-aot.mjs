@@ -10,7 +10,7 @@ import { Decodeur, ORIGINE_HOTE, trame } from '../../desktop/src/liaison.ts';
 const win = process.platform === 'win32';
 const profil = mkdtempSync(join(tmpdir(), 'studio-aot-'));
 const cwd = join(profil, 'configuration');
-const codex = join(profil, win ? 'simulation.exe' : 'simulation');
+const double = join(profil, win ? 'simulation.exe' : 'simulation');
 const env = {
   HOME: profil,
   USERPROFILE: profil,
@@ -54,8 +54,8 @@ try {
   });
   assert.equal(refus.status, 1);
   assert.equal(refus.stdout + refus.stderr, '');
-  execFileSync('bun', ['compile', 'test/electron/codex-simule.mjs', '--outfile', codex]);
-  writeFileSync(join(cwd, 'installation.json'), JSON.stringify({ origin: ORIGINE_HOTE, path: env.PATH, codex }));
+  execFileSync('bun', ['compile', 'test/electron/codex-simule.mjs', '--outfile', double]);
+  writeFileSync(join(cwd, 'installation.json'), JSON.stringify({ origin: ORIGINE_HOTE, path: env.PATH, codex: double, claude: double }));
   const id = '00000000-0000-0000-0000-000000000000';
   const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
   mkdirSync(join(profil, 'recuperation'));
@@ -64,6 +64,12 @@ try {
   assert.deepEqual(await demander({ agent: 'codex', check: true }), [{ error: 'Échec de la liaison ACP' }]);
   const appels = readFileSync(join(profil, 'initialisations'), 'utf8').split(' ');
   assert.ok(appels.includes('initialize') && appels.includes('account/read') && !appels.includes('turn/start'));
+  assert.deepEqual(await demander({ agent: 'claude', check: true }), [{ error: 'Échec de la liaison ACP' }]);
+  const lancements = readFileSync(join(profil, 'claude'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.equal(lancements.length, 1);
+  // Dernier Opus, aucun outil, aucun réglage ni serveur MCP du poste.
+  for (const option of ['--model=opus', '--tools=', '--setting-sources=', '--strict-mcp-config', '--no-session-persistence'])
+    assert.ok(lancements[0].includes(option), `${option} absent`);
   console.log('Liaison AOT du paquet vérifiée, cache et contrôle du compte sans Node.');
 } finally {
   rmSync(profil, { recursive: true, force: true });

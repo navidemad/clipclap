@@ -14,7 +14,7 @@ const config = (model, effort) => [
   select('mode', 'read-only', ['read-only', 'write']),
 ];
 const account = { label: 'ChatGPT Team' };
-const apply = (writing, change) => configureWriting(config('rapide', 'default'), writing, account, change);
+const apply = (writing, change) => configureWriting('codex', config('rapide', 'default'), writing, account, { pools: [] }, change);
 
 test('basculer de modèle change les niveaux de réflexion avant tout envoi', async () => {
   const change = vi
@@ -44,5 +44,42 @@ test('le profil ajuste la réflexion vers le bas sans dépasser la cible et cons
 });
 test('le profil économique refuse une réflexion obligatoirement élevée', async () => {
   const options = [select('model', 'a', ['a']), select('thought_level', 'high', ['high', 'max'])];
-  await expect(configureWriting(options, { target: 'low' }, {}, vi.fn())).rejects.toThrow(/Actualise/);
+  await expect(configureWriting('codex', options, { target: 'low' }, {}, { pools: [] }, vi.fn())).rejects.toThrow(/Actualise/);
+});
+
+const claude = (writing, change, pools = [], preview = false) => {
+  const options = [
+    select('model', 'default', ['default', 'opus', 'claude-opus-5-5', 'sonnet']),
+    select('thought_level', 'default', ['default', 'low', 'medium', 'high']),
+  ];
+  const compte = { label: 'privé', _meta: { claudeCode: { plan: 'team' } } };
+  return configureWriting('claude', options, writing, compte, { pools }, change, preview);
+};
+const choisir = () => {
+  const etat = { model: 'default', effort: 'default' };
+  return vi.fn(async (id, value) => {
+    etat[id] = value;
+    return {
+      configOptions: [
+        select('model', etat.model, ['default', 'opus', 'claude-opus-5-5', 'sonnet']),
+        select('thought_level', etat.effort, ['default', 'low', 'medium', 'high']),
+      ],
+    };
+  });
+};
+test('en automatique, Claude écrit avec le dernier Opus et non avec le modèle par défaut du compte', async () => {
+  const change = choisir();
+  const result = await claude({ target: 'medium' }, change);
+  expect(change.mock.calls).toEqual([
+    ['model', 'opus'],
+    ['effort', 'medium'],
+  ]);
+  expect(result).toMatchObject({ plan: 'Claude Team', model: 'opus' });
+  expect(JSON.stringify(result)).not.toMatch(/privé/);
+});
+test('une limite hebdomadaire atteinte sur Opus bloque l’envoi au lieu de changer de modèle en silence', async () => {
+  const pools = [{ poolId: 'seven_day_opus', state: 'available', meters: [{ usedPercent: 100 }] }];
+  await expect(claude({ target: 'medium' }, choisir(), pools)).rejects.toThrow(/Actualise/);
+  const { models } = await claude({}, choisir(), pools, true);
+  expect(models.map((m) => m.value)).toEqual(['sonnet']);
 });

@@ -250,7 +250,7 @@ let settingsSection = $state<SettingsSection>('settings');
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
     <div class="bg-surface">
-      <Accounts conn={{gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
     {@render motif('Rail')}
     <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>
@@ -455,7 +455,7 @@ let settingsSection = $state<SettingsSection>('settings');
         {@render motif('Sélecteur segmenté')}
         <div class="justify-self-start">
           <div class={segmentGroup} role="group" aria-label="Service">
-            {#each ['ChatGPT', 'Grok'] as site (site)}
+            {#each ['Claude', 'ChatGPT', 'Grok'] as site (site)}
               <button type="button" class={segment} aria-pressed={exampleSite === site} onclick={() => exampleSite = site}>{site}</button>
             {/each}
           </div>

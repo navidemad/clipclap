@@ -11,6 +11,13 @@
   en mode zéro rétention. Contrôler la confidentialité avant envoi et attendre l’outil terminé et le MP4.
   Limiter la permission à `allow-once` pour l’appel vidéo de la scène et ses fichiers temporaires.
   Les clés de stockage historiques `gpt` désignent désormais la voie Codex.
+- **IA d’écriture** (vérifié le 23 décembre 2026) : `writingTask` suit le réglage `writer` (Claude ou ChatGPT) pour
+  l’adaptation, les modifications, les accroches et fins et le scénario. `chatgptTask` garde les images et les autres
+  demandes de texte chez Codex. Sans choix enregistré, `defaultWriter` prend Claude sur Mac et ChatGPT ailleurs.
+  Ne pas écrire ce défaut dans les réglages, une sauvegarde du Mac l’imposerait sous Windows.
+- **Claude** (vérifié le 23 décembre 2026) : demander `opus` explicitement. Avec Claude Code 2.1.354, `default` annonçait
+  Opus 5.5 sur un compte Team alors que `opus` donnait Opus 5.6. Les versions antérieures à la 2.1.354 ne le connaissent pas.
+  L’adaptateur n’exporte que sa bibliothèque : `entree.mjs` importe son `dist/index.js` par chemin.
 - **Vidéo Grok** (vérifié le 15 décembre 2026) : la génération passe uniquement par ACP.
   Grok Build 1.0.112 ajoute `variant: ImageToVideo` lors de la mise à jour et de la demande de permission
   pour `image_to_video` (vérifié le 18 décembre 2026). Garder le JSON initial sans ce champ.

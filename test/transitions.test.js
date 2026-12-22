@@ -325,7 +325,7 @@ test('le rendu de Claude ne déclenche pas une seconde génération pour un pack
 test('les diagnostics vérifient les deux comptes via ACP sans ouvrir le moindre onglet', async () => {
   acp.mockRejectedValueOnce(new Error('Quota épuisé'));
   await p.checkConnections();
-  expect(p.conn).toEqual({ gpt: 'bad', grok: 'ok' });
+  expect(p.conn).toMatchObject({ gpt: 'bad', grok: 'ok' });
   expect(acp.mock.calls.map(([agent, action]) => [agent, action])).toEqual([
     ['codex-text', { check: true }],
     ['grok', { check: true }],
@@ -528,6 +528,65 @@ test('les profils règlent chaque étape et retrouvent les choix propres à chaq
     expect(targets()).toEqual(['high', 'high', 'high']);
     settings.profile = 'custom';
     expect(writingTask('packageWriter')).toMatchObject({ agent: 'codex-write', writing: { model: 'precis', effort: 'high' } });
+  } finally {
+    Object.assign(settings, DEF);
+  }
+});
+
+test('Claude écrit l’histoire et les scènes, ChatGPT garde les autres demandes et chacun retrouve ses modèles', async () => {
+  const { settings, DEF, setChoice, writingTask, chatgptTask } = await import('../src/lib/settings.svelte');
+  try {
+    Object.assign(settings, DEF, { writer: 'claude' });
+    expect(writingTask('packageWriter')).toEqual({ writer: 'claude', agent: 'claude', writing: { target: 'medium' } });
+    expect(chatgptTask('changeWriter')).toMatchObject({ writer: 'chatgpt', agent: 'codex-text' });
+    settings.profile = 'custom';
+    setChoice('packageWriter', 'opus', 'high');
+    settings.writer = 'chatgpt';
+    expect(writingTask('packageWriter').writing).toMatchObject({ model: '', effort: '' });
+    settings.writer = 'claude';
+    expect(writingTask('packageWriter').writing).toMatchObject({ model: 'opus', effort: 'high' });
+    settings.profile = 'balanced';
+    draft.d.transcript = 'Un essai.';
+    acp.mockResolvedValueOnce({ data: 'La poire hésite.', cut: false });
+    await draft.startAdaptation();
+    expect(acp.mock.calls.at(-1)[0]).toBe('claude');
+    expect(draft.d.turns.at(-1)).toMatchObject({ who: 'claude', text: 'La poire hésite.' });
+  } finally {
+    Object.assign(settings, DEF);
+  }
+});
+
+test('sans choix enregistré, un Mac écrit avec Claude et Windows avec ChatGPT, sans figer ce choix dans les réglages', async () => {
+  const { settings, DEF, defaultWriter, loadSettings, saveSettings } = await import('../src/lib/settings.svelte');
+  expect([defaultWriter('mac'), defaultWriter('windows'), defaultWriter('other')]).toEqual(['claude', 'chatgpt', 'chatgpt']);
+  const stockage = window.studio.stockage;
+  const lire = vi.spyOn(stockage, 'lire');
+  const ecrire = vi.spyOn(stockage, 'ecrire');
+  vi.stubGlobal('fetch', async () => new Response('miniature'));
+  try {
+    // Une sauvegarde du Mac relue sous Windows ne doit pas y imposer un abonnement Claude.
+    lire.mockResolvedValue({ settings: { profile: 'eco', writer: 'gemini' } });
+    await loadSettings();
+    expect(settings.writer).toBeUndefined();
+    await saveSettings('writers');
+    expect(JSON.parse(JSON.stringify(ecrire.mock.lastCall[0].settings))).not.toHaveProperty('writer');
+    lire.mockResolvedValue({ settings: { writer: 'claude' } });
+    await loadSettings();
+    expect(settings.writer).toBe('claude');
+  } finally {
+    vi.unstubAllGlobals();
+    lire.mockRestore();
+    ecrire.mockRestore();
+    Object.assign(settings, DEF);
+  }
+});
+
+test('le contrôle des comptes ne demande Claude que s’il écrit', async () => {
+  const { settings, DEF } = await import('../src/lib/settings.svelte');
+  try {
+    settings.writer = 'claude';
+    await p.checkConnections();
+    expect(acp.mock.calls.map(([agent]) => agent)).toEqual(['claude', 'codex-text', 'grok']);
   } finally {
     Object.assign(settings, DEF);
   }
@@ -867,7 +926,7 @@ test('un contrôle Codex lent laisse le diagnostic Grok aboutir sans attendre ni
   const etat = { ...p.conn };
   attente.resolve({});
   await controle;
-  expect(etat).toEqual({ gpt: 'checking', grok: 'ok' });
+  expect(etat).toMatchObject({ gpt: 'checking', grok: 'ok' });
   expect(acp).toHaveBeenCalledTimes(2);
 });
 

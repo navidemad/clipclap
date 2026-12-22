@@ -97,7 +97,7 @@ try {
 } catch (e) {
   // Les erreurs des SDK peuvent contenir le prompt ou les informations du compte.
   const connu =
-    /^codex • (quota inclus indisponible|compte ACP incertain|connexion par abonnement non confirmée|dépassement payant possible ou inconnu)|^Connexion requise • |^Copie locale indisponible|^PNG absent|^Réponse vide/.test(
+    /^(claude|codex) • (quota inclus indisponible|compte ACP incertain|connexion par abonnement non confirmée|dépassement payant possible ou inconnu)|^Connexion requise • |^Copie locale indisponible|^PNG absent|^Réponse vide/.test(
       e.message,
     );
   const error =

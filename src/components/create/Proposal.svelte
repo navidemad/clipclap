@@ -26,6 +26,8 @@ const mixed = $derived(D.turns.some((t) => t.who !== 'me' && writerName(t.who) !
 const summary = $derived(D.phase === 'concepts' ? [] : proposalSummary(D.turns.at(-1)?.text ?? ''));
 let ask = $state('');
 let options = $state<Variantes>();
+// L’IA qui a donné ces choix, même si le réglage change ensuite.
+let conseiller = $state('');
 const choisi = $derived(!!(accroche || fin));
 function fermer() {
   options = undefined;
@@ -126,11 +128,11 @@ async function sendAsk() {
                 {/each}
               </fieldset>
             {/each}
-            <p class="col-span-2 text-fg-muted">ChatGPT conseille l’accroche {options.accroche} et la fin {options.fin}. {options.raison}</p>
+            <p class="col-span-2 text-fg-muted">{conseiller} conseille l’accroche {options.accroche} et la fin {options.fin}. {options.raison}</p>
           </div>
           <div><Button size="sm" variant="ghost" disabled={dis} onclick={fermer}>Fermer sans modifier</Button></div>
         {:else}
-          <div><Button size="sm" disabled={dis} onclick={async()=>{options=await draft.variantes()}}>Demander 3 accroches et 3 fins à ChatGPT</Button></div>
+          <div><Button size="sm" disabled={dis} onclick={async()=>{conseiller=writer; options=await draft.variantes()}}>Demander 3 accroches et 3 fins à {writer}</Button></div>
         {/if}
       {/if}
       <div class="flex items-center gap-2">
@@ -142,9 +144,9 @@ async function sendAsk() {
         {#if !dis}
           <p class="mr-auto text-xs text-fg-muted">
             {#if D.phase === 'import'}
-              Modifications avec ChatGPT
+              Modifications avec {writer}
             {:else}
-              Modifications et scénario avec ChatGPT
+              Modifications et scénario avec {writer}
             {/if}
           </p>
         {/if}
