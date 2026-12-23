@@ -40,7 +40,7 @@ beforeEach(async () => {
         '/files/generate-upload-url': {
           public_url: `${base}/public/${appels.length}.png`,
           upload_url: `${base}/depot`,
-          upload_headers: { 'x-depot': 'signe' },
+          upload_headers: { 'Content-Type': 'image/png', 'x-amz-tagging': 'retention=temporary' },
         },
         '/estimate/sand/magi-2/reference-to-video': { usd: '0.48' },
         '/sand/magi-2/reference-to-video': generation(),
@@ -71,7 +71,9 @@ test('une scène part avec ses images dans l’ordre, en vertical, et la vidéo 
   // Le prix accepté porte sur la demande exacte, pas sur une autre.
   expect(JSON.parse(appels.find((a) => a.url.startsWith('/estimate')).corps)).toEqual(corps);
   const depot = appels.find((a) => a.url === '/depot');
-  expect(depot.entetes['x-depot']).toBe('signe');
+  // Le stockage signe ces en-têtes : un type absent ou doublé fait refuser l’image.
+  expect(depot.entetes['x-amz-tagging']).toBe('retention=temporary');
+  expect(depot.entetes['content-type']).toBe('image/png');
   expect(depot.entetes.authorization).toBeUndefined();
   expect(depot.corps).toBe('image');
   const suivi = await h.suivre('tentative-1', 5000);

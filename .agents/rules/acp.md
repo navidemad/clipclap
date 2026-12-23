@@ -44,6 +44,7 @@ paths:
   L’identifiant de tentative sert de clé d’idempotence. Ne jamais en créer un nouveau pour rejouer un envoi sans réponse.
   L’adresse de suivi est gardée 8 jours dans `reglages.json` (`demandesHiggsfield`). Une réponse perdue reste « incertaine » :
   la dire refusée ferait payer deux fois. Seuls `failed`, `nsfw` et `canceled` libèrent la scène.
+  Le dépôt d’une image reprend `upload_headers` sans doubler `Content-Type`, qui est signé (doc relue le 23 décembre 2026).
   Dans un essai, servir un vrai MP4 : Chromium refuse un WebM annoncé `video/mp4` (vérifié le 23 décembre 2026).
 - **Prompt Magi 2** : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
   écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques mot pour mot,

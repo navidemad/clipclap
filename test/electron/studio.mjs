@@ -188,7 +188,11 @@ test('une scène Magi 2 demande son prix, part une seule fois et se récupère a
     const reponse = {
       '/estimate/sand/magi-2/text-to-video': { usd: '0.48' },
       '/estimate/sand/magi-2/reference-to-video': { usd: '0.48' },
-      '/files/generate-upload-url': { public_url: `${base}/image.png`, upload_url: `${base}/depot`, upload_headers: {} },
+      '/files/generate-upload-url': {
+        public_url: `${base}/image.png`,
+        upload_url: `${base}/depot`,
+        upload_headers: { 'Content-Type': 'image/png' },
+      },
       '/sand/magi-2/reference-to-video': { request_id: 'r1', status: 'queued', status_url: `${base}/requests/r1/status` },
       '/requests/r1/status': prete ? { status: 'completed', video: { url: `${base}/video.mp4` } } : { status: 'in_progress' },
     }[req.url];

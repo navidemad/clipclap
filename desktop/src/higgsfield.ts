@@ -261,10 +261,13 @@ export class Higgsfield {
       upload_headers?: Record<string, string>;
     };
     if (!this.publique(d.public_url) || !this.publique(d.upload_url)) throw new Error(refus(400));
+    // `Content-Type` arrive en majuscules. Dans un objet simple, il s'ajouterait au nôtre et la signature serait refusée.
+    const headers = new Headers(d.upload_headers);
+    headers.set('content-type', type);
     // L'adresse de dépôt est déjà signée. Sans la clé, un autre hébergeur ne l'apprend pas.
     const res = await fetch(d.upload_url, {
       method: 'PUT',
-      headers: { 'content-type': type, ...d.upload_headers },
+      headers,
       body: Buffer.from(donnees, 'base64'),
       redirect: 'error',
       signal: AbortSignal.timeout(120000),
