@@ -36,6 +36,12 @@ Trois prises Grok de 145 images à 24 i/s donnent chacune 181 images à 30 i/s. 
 contrôle de cadence. Garder une horloge multiple de 30 pour les plans préparés et changer la clé de
 cache des scripts quand leur recette change. Une mire fixe seule ne reproduisait pas le défaut.
 
+## Progression du montage (vérifié le 23 décembre 2026)
+
+Les encodages longs lisent `frame=` dans `-progress pipe:1`, avec un total connu en images. Dans `rendre`, les bornes
+50, 55 et 94 viennent de vrais rendus de 24 à 120 s avec le FFmpeg livré : l’incrustation prend environ 40 % du temps.
+Remesure-les si une étape longue s’ajoute. `commande()` ne rend pas sa sortie quand elle sert à la progression.
+
 ## Transcription locale (vérifié 2026-12-14)
 
 Avec le Transformers.js embarqué et whisper-base q8, WebGPU a produit un texte multilingue incohérent

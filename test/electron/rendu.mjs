@@ -111,6 +111,41 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
   }
 });
 
+test('la progression avance pendant l’incrustation, sans reculer ni annoncer la fin avant la livraison', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-progression-'));
+  try {
+    const plan = join(dossier, 'plan.mp4');
+    execFileSync(outils.ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=720x1280:r=24', '-t', '6', '-c:v', 'libx264', plan], {
+      windowsHide: true,
+    });
+    const etapes = [];
+    await rendre(
+      dossier,
+      outils,
+      { clips: [plan, plan], mix: defaultMix, srt: '1\n00:00:00,000 --> 00:00:09,000\nBonjour\n' },
+      new AbortController().signal,
+      (texte, p) => etapes.push([texte, p]),
+      async (_, mode) => assert.equal(mode, 'incrustes'),
+    );
+    const valeurs = etapes.map(([, p]) => p);
+    assert.deepEqual(
+      valeurs,
+      [...valeurs].sort((a, b) => a - b),
+    );
+    assert.equal(valeurs.at(-1), 99);
+    // L'incrustation réencode tout le film : figée, elle fait croire que le montage est bloqué.
+    for (const nom of ['Préparation de la scène 1', 'Ajout des sous-titres']) {
+      const vues = etapes.filter(([texte]) => texte.startsWith(nom)).map(([, p]) => p);
+      assert.ok(vues.length >= 3, `${nom} : ${vues.join(', ')}`);
+    }
+    // Chaque envoi redessine la page et le menu de l'app : jamais deux fois la même chose.
+    assert.equal(new Set(etapes.map(String)).size, etapes.length);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
 test('le montage sans incrustation conserve 30 i/s quand les plans durent une fraction de seconde de plus', { skip: !lot }, async () => {
   const outils = outilsDuLot();
   const dossier = mkdtempSync(join(tmpdir(), 'studio-cadence-'));

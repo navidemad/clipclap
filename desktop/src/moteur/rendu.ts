@@ -16,7 +16,22 @@ type Outils = { ffmpeg: string; ffprobe: string; police: string };
 type Etape = (texte: string, progression: number) => void;
 export type SousTitres = 'aucun' | 'incrustes' | 'separes';
 
-function commande(programme: string, args: string[], cwd: string, signal: AbortSignal) {
+/** Lit la sortie de `-progress` et donne la part des images déjà traitées. Un bloc reçu peut couper une ligne en deux. */
+export function lecteurImages(total: number, avancer: (part: number) => void) {
+  let reste = '';
+  return (bloc: string) => {
+    const lignes = (reste + bloc).split('\n');
+    reste = lignes.pop() ?? '';
+    for (const ligne of lignes) {
+      const images = /^frame=\s*(\d+)\s*$/.exec(ligne)?.[1];
+      // Certaines vidéos n'annoncent pas leur durée : l'étape avance alors seulement à sa fin.
+      if (images && total > 0) avancer(Math.min(1, Number(images) / total));
+    }
+  };
+}
+
+/** Avec `lire`, la sortie va à ce lecteur au fil de l'eau et n'est pas rendue. */
+function commande(programme: string, args: string[], cwd: string, signal: AbortSignal, lire?: (bloc: string) => void) {
   signal.throwIfAborted();
   return new Promise<string>((ok, non) => {
     const p = spawn(programme, ['-hide_banner', '-v', 'error', ...args], { cwd, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -27,7 +42,8 @@ function commande(programme: string, args: string[], cwd: string, signal: AbortS
     const delai = setTimeout(arreter, 30 * 60_000);
     signal.addEventListener('abort', arreter, { once: true });
     p.stdout.on('data', (d) => {
-      sortie = (sortie + d).slice(-200000);
+      if (lire) lire(String(d));
+      else sortie = (sortie + d).slice(-200000);
     });
     p.stderr.on('data', (d) => {
       erreur = (erreur + d).slice(-4000);
@@ -84,6 +100,24 @@ export async function rendre<T>(
     throw new Error('Vérifie les scènes et les sous-titres du film.');
   const travail = await mkdtemp(join(dossier, 'rendu-'));
   const ff = (...args: string[]) => commande(outils.ffmpeg, ['-nostdin', '-xerror', ...args], travail, signal);
+  const ffSuivi = (total: number, avancer: (part: number) => void, ...args: string[]) =>
+    commande(
+      outils.ffmpeg,
+      ['-nostdin', '-xerror', '-progress', 'pipe:1', '-nostats', '-stats_period', '0.2', ...args],
+      travail,
+      signal,
+      lecteurImages(total, avancer),
+    );
+  // Un envoi par point gagné, jamais en arrière. Les 100 % n'existent qu'une fois le film livré.
+  let texteCourant = '',
+    pourcent = 0;
+  const annoncer = (texte: string, p: number) => {
+    const suivant = Math.max(pourcent, Math.min(99, Math.floor(p)));
+    if (texte === texteCourant && suivant === pourcent) return;
+    texteCourant = texte;
+    pourcent = suivant;
+    etape(texte, suivant);
+  };
   const pistes = async (fichier: string): Promise<Piste[]> => {
     const resultat = await commande(
       outils.ffprobe,
@@ -100,19 +134,27 @@ export async function rendre<T>(
     return JSON.parse(resultat).streams;
   };
   try {
-    etape('Vérification des outils de montage', 0);
+    annoncer('Vérification des outils de montage', 0);
     const codecs = await ff('-encoders');
     const filtres = await ff('-filters');
     if (!codecs.includes(' libx264 ') || !codecs.includes(' aac '))
       throw new Error('Les outils de montage sont incomplets. Réinstalle-les.');
     const sousTitres: SousTitres = !srt.trim() ? 'aucun' : !sansIncrustation && filtres.includes(' subtitles ') ? 'incrustes' : 'separes';
+    // Fin de la préparation, de l'assemblage puis de l'ajout des sous-titres. Part du temps mesurée sur des films
+    // de 24 à 120 s (Mac, décembre 2026) : l'incrustation réencode tout le film, les autres modes le copient.
+    const [prepare, assemble, pose] = sousTitres === 'incrustes' ? [50, 55, 94] : [81, 89, 89];
     let images = 0;
     const plan = planMontage(mix, 1);
     for (const [i, chemin] of clips.entries()) {
-      etape(`Préparation de la scène ${i + 1} sur ${clips.length}`, Math.round((70 * i) / clips.length));
+      const preparer = (part: number) =>
+        annoncer(`Préparation de la scène ${i + 1} sur ${clips.length}`, (prepare * (i + part)) / clips.length);
+      preparer(0);
       const original = await realpath(chemin);
-      const son = (await pistes(original)).some((p) => p.codec_type === 'audio');
-      await ff(...entree(original), ...plan.preparation, i + '.mp4');
+      const flux = await pistes(original);
+      const son = flux.some((p) => p.codec_type === 'audio');
+      const attendues = Number(flux.find((p) => p.codec_type === 'video')?.duration) * 30;
+      // Le son de la scène prend le dernier quart.
+      await ffSuivi(attendues, (part) => preparer(0.75 * part), ...entree(original), ...plan.preparation, i + '.mp4');
       const video = (await pistes(i + '.mp4'))[0];
       const n = Number(video?.nb_frames);
       if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`La scène ${i + 1} est illisible. Remplace la vidéo.`);
@@ -136,7 +178,7 @@ export async function rendre<T>(
         i + '.wav',
       );
     }
-    etape('Assemblage des images et du son', 70);
+    annoncer('Assemblage des images et du son', prepare);
     for (const ext of ['mp4', 'wav']) await writeFile(join(travail, ext + '.txt'), clips.map((_, i) => `file '${i}.${ext}'\n`).join(''));
     if (mix.music && mix.volume) {
       if (!sources.musique) throw new Error('Choisis à nouveau la musique du film.');
@@ -147,14 +189,15 @@ export async function rendre<T>(
     await ff(...liste('mp4'), ...liste('wav'), ...mapping, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', 'brut.mp4');
     const film = sousTitres === 'aucun' ? 'brut.mp4' : 'film.mp4';
     if (sousTitres !== 'aucun') {
-      etape('Ajout des sous-titres', 80);
+      const poser = (part: number) => annoncer('Ajout des sous-titres', assemble + (pose - assemble) * part);
+      poser(0);
       await writeFile(join(travail, 'sous-titres.srt'), '\uFEFF' + srt);
       if (sousTitres === 'incrustes') {
         // libass charge tout le dossier de polices : il ne contient que la nôtre.
         await mkdir(join(travail, 'polices'));
         await copyFile(outils.police, join(travail, POLICE.fichier));
         if (ass) await writeFile(join(travail, 'sous-titres.ass'), ass);
-        await ff(...entree('brut.mp4'), '-vf', SUBS, ...video, '-c:a', 'copy', film);
+        await ffSuivi(images, poser, ...entree('brut.mp4'), '-vf', SUBS, ...video, '-c:a', 'copy', film);
       } else
         await ff(
           ...entree('brut.mp4'),
@@ -173,7 +216,8 @@ export async function rendre<T>(
           film,
         );
     }
-    etape('Vérification des images et du son du film', 90);
+    const controler = (part: number) => annoncer('Vérification des images et du son du film', pose + (99 - pose) * part);
+    controler(0);
     const flux = await pistes(film);
     const v = flux.find((p) => p.codec_type === 'video');
     const a = flux.find((p) => p.codec_type === 'audio');
@@ -190,9 +234,22 @@ export async function rendre<T>(
       (sousTitres === 'separes' && !flux.some((p) => p.codec_name === 'mov_text'))
     )
       throw new Error('Film incomplet. Vérifie les scènes puis relance le montage.');
-    await ff('-abort_on', 'empty_output_stream', ...entree(film), '-map', '0:v:0', '-map', '0:a:0', '-f', 'null', '-');
+    await ffSuivi(
+      images,
+      controler,
+      '-abort_on',
+      'empty_output_stream',
+      ...entree(film),
+      '-map',
+      '0:v:0',
+      '-map',
+      '0:a:0',
+      '-f',
+      'null',
+      '-',
+    );
     signal.throwIfAborted();
-    etape('Enregistrement du film', 98);
+    annoncer('Enregistrement du film', 99);
     return await livrer(join(travail, film), sousTitres);
   } finally {
     await rm(travail, { recursive: true, force: true, maxRetries: 3 });
