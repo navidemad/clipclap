@@ -1,15 +1,17 @@
-import { mount, unmount } from 'svelte';
+import { createRawSnippet, mount, unmount } from 'svelte';
 import { afterEach, expect, test } from 'vitest';
 import BilanFilm from '../src/components/BilanFilm.svelte';
 import FilmSummary from '../src/components/FilmSummary.svelte';
+import MontageView from '../src/components/MontageView.svelte';
+import SceneInspector from '../src/components/produce/SceneInspector.svelte';
 import { production } from '../src/lib/production.svelte';
 import { videoBatchLabel } from '../src/lib/refs';
 import { fixture, parse } from './load';
 
 let app;
-function ouvrir(composant) {
+function ouvrir(composant, props = {}) {
   const target = document.createElement('div');
-  app = mount(composant, { target });
+  app = mount(composant, { target, props });
   return target;
 }
 afterEach(async () => {
@@ -46,6 +48,26 @@ test('une scène sans voix repérée est nommée, une écoute en cours n’est p
   await unmount(app);
   production.voix['/media/2'] = [];
   expect(ouvrir(FilmSummary).querySelector('.text-warning').textContent).toMatch(/la scène 2$/);
+});
+
+test('les temps se règlent sur toute la vidéo reçue, même quand le film en coupe les blancs', async () => {
+  film();
+  production.couperBlancs = true;
+  production.state.clipSeconds = { 'video:1': 6 };
+  production.voix['/media/1'] = [{ start: 1.5, end: 4 }];
+  try {
+    const finish = createRawSnippet(() => ({ render: () => '<i></i>' }));
+    const props = { finish, shots: [], selected: 1, onexport() {}, onpreview() {}, onview() {} };
+    // Un maximum à 3 s refuserait un repère que le créateur entend à 4 s dans la prise.
+    expect(ouvrir(MontageView, props).querySelector('[name=end0]').max).toBe('6');
+    await unmount(app);
+    const scene = production.timeline[0];
+    expect(scene.dur).toBeLessThan(4);
+    expect(ouvrir(SceneInspector, { scene, alerts: [], late: false, onview() {} }).querySelector('[name=end0]').max).toBe('6');
+  } finally {
+    production.couperBlancs = false;
+    production.state.clipSeconds = undefined;
+  }
 });
 
 test('le prix accepté s’affiche pendant la génération, avant que le film soit relu', () => {

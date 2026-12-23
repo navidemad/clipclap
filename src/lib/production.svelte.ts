@@ -4,6 +4,7 @@ import { type Bilan, dureeHabituelle, tarifValide } from './bilan';
 import { continuitySource, raccordPrincipal, raccordPrompt } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleurs';
+import { couper, vueRaccord } from './coupe';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { jobOrder } from './jobOrder';
@@ -34,6 +35,7 @@ import { groupesMots } from './motsSousTitres';
 import {
   buildSrt,
   cap,
+  direction,
   norm,
   type Package,
   parlant,
@@ -298,9 +300,16 @@ class Production {
 
   /* ---------- aperçus ---------- */
   // Le package conserve la durée demandée à Grok, même si le clip reçu est plus court.
+  /** Scènes du film monté : durées, voix et temps des sous-titres après la coupe des blancs. */
   get timeline() {
     return this.timedScenes(this.state.clipSeconds);
   }
+  /** Mêmes scènes, en temps de la vidéo reçue : l'écoute, le calage et `state.timings` ne connaissent que ce repère. */
+  get prises() {
+    return this.mesurees(this.state.clipSeconds);
+  }
+  /** Activé avec la case des réglages, quand le montage applique les mêmes bornes. */
+  couperBlancs = $state(false);
   get durationSummary() {
     const scenes = this.pkg?.scenes ?? [];
     const measured = scenes.filter(({ n }) => this.ready[`video:${n}`] && this.state.clipSeconds?.[`video:${n}`]);
@@ -311,7 +320,13 @@ class Production {
       scenes.length,
     );
   }
-  private timedScenes(seconds: PkgState['clipSeconds']) {
+  private timedScenes(seconds: PkgState['clipSeconds']): Scene[] {
+    return this.mesurees(seconds).map((scene) =>
+      // Sans durée mesurée, la fin est inconnue. En émotion et en action, le geste muet avant ou après la réplique est la scène.
+      this.couperBlancs && seconds?.[`video:${scene.n}`] && direction(scene).mode === 'dialogue' ? couper(scene) : scene,
+    );
+  }
+  private mesurees(seconds: PkgState['clipSeconds']): Scene[] {
     return (this.pkg?.scenes ?? []).map((scene) => {
       const key = `video:${scene.n}`;
       const dur = this.ready[key] && seconds?.[key];
@@ -327,7 +342,7 @@ class Production {
   }
   // Par adresse de média : une nouvelle prise a la sienne, et rien n'est à enregistrer dans le film.
   private voix = $state<Record<string, Timing[]>>({});
-  private ecoutes = new Map<string, Promise<void>>();
+  private ecoutes = new Map<string, Promise<Timing[] | undefined>>();
   // Teintes de chaque planche, par adresse de média elles aussi.
   private teintes = $state<Record<string, number[]>>({});
   /** Couleur de chaque personnage dans les sous-titres : le choix du créateur, sinon la teinte de sa planche. */
@@ -374,24 +389,25 @@ class Production {
     const attente = (this.pkg?.scenes ?? [])
       .map((s) => ({ key: `video:${s.n}`, vid: s.vid }))
       .filter(({ key, vid }) => this.ready[key] && this.urls[key] && !this.voix[this.urls[key]] && repliques(vid).length);
+    const lues: { key: string; url: string; voix?: Timing[] }[] = [];
     for (const { key } of attente) {
       const url = this.urls[key];
       if (!url) continue;
       let ecoute = this.ecoutes.get(url);
       if (!ecoute) {
         ecoute = this.media(key)
-          .then(async (blob) => {
-            // Un film changé ou une prise remplacée pendant la lecture n'a plus cette adresse.
-            if (blob && this.urls[key] === url) this.voix[url] = passagesParles(envelope(await decodeMono(blob)));
-          })
-          // Vidéo sans piste audio lisible : l'estimation au nombre de mots reste.
-          .catch(() => {
-            this.voix[url] = [];
-          })
-          .finally(() => this.ecoutes.delete(url));
+          .then(async (blob) => blob && passagesParles(envelope(await decodeMono(blob))))
+          // Vidéo sans piste audio lisible : l'estimation au nombre de mots reste, et la prise reste entière.
+          .catch(() => []);
         this.ecoutes.set(url, ecoute);
       }
-      await ecoute;
+      lues.push({ key, url, voix: await ecoute });
+    }
+    // Tout d'un coup : la durée du film coupé change une seule fois, pas à chaque scène écoutée.
+    for (const { key, url, voix } of lues) {
+      // Un film changé ou une prise remplacée pendant la lecture n'a plus cette adresse.
+      if (voix && this.urls[key] === url) this.voix[url] = voix;
+      this.ecoutes.delete(url);
     }
   }
   async refresh() {
@@ -534,6 +550,11 @@ class Production {
   }
 
   /* ---------- exécution ---------- */
+  /** La scène suivante repart d'une image que le film montre encore. */
+  private vueRaccord(n: number) {
+    const prise = this.prises.find((s) => s.n === n);
+    return vueRaccord(this.timeline.find((s) => s.n === n)?.coupe, prise?.dur ?? 0);
+  }
   async filesFor(j: Job) {
     if (estHiggsfield(this.site(j)) && j.n != null) {
       // Le prompt cite les images par leur rang : envoyer exactement la liste qui a servi à l'écrire.
@@ -571,7 +592,7 @@ class Production {
       if (source != null) {
         const key = `video:${source}`;
         const clip = this.state.stale?.[key] ? undefined : (this.urls[key] ?? (await this.media(key)));
-        const frame = clip && (await continuityFrame(clip));
+        const frame = clip && (await continuityFrame(clip, this.vueRaccord(source)));
         if (frame) {
           files.push({ name: `raccord-${source}.jpg`, data: frame });
           names.push(`une image de la vidéo de la scène ${source} (raccord uniquement)`);
@@ -665,7 +686,7 @@ class Production {
     for (const { cle } of this.referencesMagi(n)) {
       const [genre, source] = cle.split(':');
       const clip = genre === 'raccord' && !this.state.stale?.[`video:${source}`] ? await this.media(`video:${source}`) : null;
-      const vue = clip && (await continuityFrame(clip));
+      const vue = clip && (await continuityFrame(clip, this.vueRaccord(Number(source))));
       const image = vue ? undefined : await this.media(cle.replace('raccord:', 'scene:'));
       if (!vue && !image) throw new Error('Référence manquante. Ajoute l’image avant de relancer.');
       images.push(vue || (await toData(image as Blob)));
@@ -1496,7 +1517,7 @@ class Production {
   /* ---------- export montage ---------- */
   async alignFilm(signal: AbortSignal, progress: (text: string) => void) {
     return this.exclusive(async () => {
-      const pending = this.timeline.filter((s) => this.ready[`video:${s.n}`] && !s.timing && repliques(s.vid).length);
+      const pending = this.prises.filter((s) => this.ready[`video:${s.n}`] && !s.timing && repliques(s.vid).length);
       const review: number[] = [];
       let saved = 0;
       for (const scene of pending) {
@@ -1520,7 +1541,7 @@ class Production {
     return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
   }
   private async timeScene(n: number, choice: Timing[] | undefined | Listen) {
-    const scene = this.timeline.find((s) => s.n === n);
+    const scene = this.prises.find((s) => s.n === n);
     const key = `video:${n}`;
     if (!this.pkg || !scene || !this.ready[key]) return;
     const lines = repliques(scene.vid);
