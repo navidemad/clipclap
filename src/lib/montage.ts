@@ -315,8 +315,6 @@ type nul > "%work%\\%1.neuf" || exit /b 1
 type "%work%\\%1.txt" >> "%work%\\mix.txt" || exit /b 1
 call :compter "%work%\\%1.mp4" || exit /b 1
 set /a expected+=count
-call :compter "%work%\\%1.mp4" || exit /b 1
-set /a expected+=count
 ${measure} "%work%/%1.mp4" > "%work%/duree.txt" || exit /b 1
 set /p "duration="<"%work%/duree.txt" || exit /b 1
 ${probe} "%1" > "%work%\\audio.txt" || exit /b 1

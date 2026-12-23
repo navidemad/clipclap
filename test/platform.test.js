@@ -160,3 +160,17 @@ test('les scripts vérifient le contenu des deux intermédiaires et invalident l
     expect(script).toContain('Assemblage repris');
   }
 });
+
+test('chaque scène compte une seule fois dans le total d’images attendu, sinon le montage manuel ne peut jamais finir', () => {
+  // Le script compare ce total aux images du film avant de le livrer. Une scène comptée deux fois
+  // fait échouer ce contrôle à chaque lancement, même avec un film correct.
+  const files = ['01-scene.mp4', '02-scene.webm'];
+  const { SH, BAT } = montage(files);
+  const boucle = SH.slice(SH.indexOf('\nfor f in', SH.indexOf('expected=0')), SH.indexOf('\ndone', SH.indexOf('expected=0')));
+  const scene = BAT.slice(BAT.indexOf('\r\n:scene\r\n'), BAT.indexOf('\r\n:installer\r\n'));
+  expect(BAT.match(/^call :scene /gm)).toHaveLength(files.length);
+  expect(boucle.match(/expected=\$\(\(expected \+ count\)\)/g)).toHaveLength(1);
+  expect(scene.match(/set \/a expected\+=count/g)).toHaveLength(1);
+  expect(scene.match(/call :compter /g)).toHaveLength(1);
+  expect(BAT).toContain('if not "%count%"=="%expected%" goto erreur');
+});
