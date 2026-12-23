@@ -90,13 +90,17 @@ export const installerSeed = (page) =>
     };
   });
 
-export function testStudio(name, run) {
+export function testStudio(name, run, reglages = {}) {
   if (rang++ % parties !== partie - 1) return;
   test(name, { timeout: 60_000 }, async (t) => {
     const dir = await mkdtemp(resolve(tmpdir(), 'studio-parcours-'));
+    // Les comptes sont déjà vérifiés : seul le test du premier lancement commence sur la préparation.
     // Sur Mac, Claude écrit par défaut. Fixer ChatGPT pour que les scénarios soient les mêmes sur tous les postes.
     await mkdir(resolve(dir, 'profil'), { recursive: true });
-    await writeFile(resolve(dir, 'profil', 'reglages.json'), JSON.stringify({ settings: { writer: 'chatgpt' } }));
+    await writeFile(
+      resolve(dir, 'profil', 'reglages.json'),
+      JSON.stringify({ settings: { writer: 'chatgpt' }, comptes: { verifies: ['gpt', 'grok', 'claude', 'wan', 'magi'] }, ...reglages }),
+    );
     const { app, downloads } = await lancer(dir);
     t.after(async () => {
       try {

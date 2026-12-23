@@ -1,4 +1,5 @@
 <script lang="ts">
+import Package from '@lucide/svelte/icons/package';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { detailMiseAJour } from '@/lib/miseAJour.svelte';
 import type { EtatMiseAJour } from '@/lib/platform/contrat';
@@ -25,7 +26,7 @@ const nouvelle = $derived(etat.etat === 'prete' || etat.etat === 'redemarrage' |
 <section id="version" class="{card} grid gap-3 scroll-mt-6" aria-labelledby="tVersion">
   <div class="flex items-center justify-between gap-3">
     <div class="grid gap-1">
-      <h2 id="tVersion" class="text-lg font-semibold">Version</h2>
+      <h2 id="tVersion" class="flex items-center gap-2 text-lg font-semibold"><Package size={20} class="shrink-0 text-link" aria-hidden="true" />Version</h2>
       <p class="text-fg">ClipClap <span class="font-mono">{etat.actuelle}</span></p>
     </div>
     {#if etat.etat === 'attente' || etat.etat === 'a-jour' || etat.etat === 'erreur' || etat.etat === 'recherche'}
