@@ -2,6 +2,7 @@
 // hors de Chrome : origine stable, verrou, IndexedDB, réglages, téléchargements, Whisper, sécurité.
 // Prérequis : `bun run build` puis `bun run --cwd=desktop build`. Sous Linux sans écran : xvfb-run.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -33,6 +34,21 @@ async function lancer({ reseau = false, profil = 'profil', fichier, env } = {}) 
     .context()
     .route('https://exemple.invalid/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>tiers</p>' }));
   return attendreStudio(app, profil);
+}
+
+/** Coupe l’app sans lui laisser le temps d’enregistrer, comme une panne de courant. */
+async function arretBrutal(app, profil) {
+  const principal = app.process();
+  const ferme = new Promise((ok) => principal.once('exit', ok));
+  // Windows laisse vivre les processus enfants : ils gardent le profil et la réouverture se referme aussitôt.
+  if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(principal.pid), '/T', '/F'], { windowsHide: true });
+  else principal.kill('SIGKILL');
+  await ferme;
+  // Chromium supprime ce verrou Windows quand le dernier accès au profil se ferme.
+  for (let i = 0; process.platform === 'win32' && existsSync(join(profil, 'lockfile')); i++) {
+    assert.ok(i < 100, 'Le profil reste verrouillé 10 s après l’arrêt de tous les processus');
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
 }
 
 before(() => {
@@ -255,9 +271,7 @@ test('une scène Magi 2 demande son prix, part une seule fois et se récupère a
     while (!appels.includes('GET /requests/r1/status')) await new Promise((ok) => setTimeout(ok, 50));
     // La fenêtre n’a aucun moyen de lancer elle-même une vidéo payante.
     assert.equal(await page.evaluate(() => typeof window.studio.higgsfield.creer), 'undefined');
-    const ferme = new Promise((ok) => app.process().once('exit', ok));
-    app.process().kill('SIGKILL');
-    await ferme;
+    await arretBrutal(app, join(donnees, options.profil));
     prete = true;
     ({ app, page } = await lancer(options));
     page.setDefaultTimeout(10000);
