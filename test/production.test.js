@@ -1159,7 +1159,7 @@ test('un ancien film sans durées mesurées ne décale pas ses sous-titres, et r
   const lancer = vi.fn(async () => lancer.etats.push(enregistre()));
   lancer.etats = [];
   const pont = globalThis.studio;
-  globalThis.studio = { ...pont, montage: { lancer } };
+  globalThis.studio = { ...pont, montage: { lancer, gains: async (_projet, scenes) => scenes.map(() => 0) } };
   try {
     for (const n of [1, 2, 3]) records.set('media' + p.full('video:' + n), new Blob(['clip'], { type: 'video/mp4' }));
     await p.refresh();
