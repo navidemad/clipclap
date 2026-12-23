@@ -22,6 +22,8 @@ import { copyFailure } from './delivery';
 import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
+import { erreurPrompt, IMAGES_MAX, type PromptMagi, type Reference } from './magi';
+import { ecrirePrompt } from './magiEcriture';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage } from './montage';
@@ -94,6 +96,8 @@ interface PkgState {
   thumbnail?: Thumbnail;
   stale?: Record<string, boolean>;
   timings?: Record<string, Timing[]>;
+  /** Prompts Magi 2 par numéro de scène, écrits d’après les images du film. */
+  magi?: Record<string, PromptMagi>;
   /** Durées mesurées des clips. Absent sur les anciens films. */
   clipSeconds?: Record<string, number>;
   jobs: Record<string, JobState>;
@@ -487,6 +491,113 @@ class Production {
         }
       }),
     );
+  }
+  /* ---------- prompts Magi 2 ---------- */
+  ecritureMagi = $state<{ projet: string; n: number; fait: number; total: number; depuis: number }>();
+  erreurMagi = $state<{ projet: string; n: number; texte: string }>();
+  private arretMagi?: AbortController;
+  /** Images jointes, dans l’ordre des @Image. Le choix des planches pour Grok ne s’applique pas ici. */
+  referencesMagi(n: number): Reference[] {
+    const j = this.producer(`video:${n}`);
+    if (!j || !this.pkg) return [];
+    const raccord = settings.continuity ? continuitySource(this.pkg, n) : undefined;
+    const planches = (j.charRefs ?? []).slice(0, IMAGES_MAX - 1 - Number(raccord != null));
+    return [
+      { cle: `scene:${n}`, nom: `image de départ de la scène ${n}` },
+      ...planches.map((cle) => ({ cle, nom: this.refLabel(cle) })),
+      ...(raccord != null ? [{ cle: `raccord:${raccord}`, nom: `image de raccord, scène ${raccord}` }] : []),
+    ];
+  }
+  // Une image refaite, une réplique corrigée ou une planche en plus périme le prompt sans l’effacer.
+  private sourceMagi(n: number) {
+    const image = (cle: string) => this.st(this.producer(cle.replace('raccord:', 'scene:')) ?? ({ id: '' } as Job)).at;
+    const scene = this.pkg?.scenes.find((s) => s.n === n);
+    return JSON.stringify([scene?.vid, scene?.dur, this.referencesMagi(n).map(({ cle }) => [cle, image(cle)])]);
+  }
+  magiAJour(n: number) {
+    return this.state.magi?.[n]?.source === this.sourceMagi(n);
+  }
+  /** Ce qui manque avant d’écrire le prompt de cette scène, en une phrase à afficher. */
+  attenteMagi(n: number) {
+    if (this.running) return 'Attends la fin de la production.';
+    for (const { cle } of this.referencesMagi(n)) {
+      const out = cle.replace('raccord:', 'scene:');
+      if (this.ready[out] && !this.state.stale?.[out]) continue;
+      return out.startsWith('char:')
+        ? `Crée d’abord la planche : ${this.refLabel(out)}.`
+        : `Crée d’abord l’image de la scène ${out.slice(6)}.`;
+    }
+    return '';
+  }
+  async imagesMagi(n: number) {
+    const images: string[] = [];
+    for (const { cle } of this.referencesMagi(n)) {
+      const [genre, source] = cle.split(':');
+      const clip = genre === 'raccord' && !this.state.stale?.[`video:${source}`] ? await this.media(`video:${source}`) : null;
+      const vue = clip && (await continuityFrame(clip));
+      const image = vue ? undefined : await this.media(cle.replace('raccord:', 'scene:'));
+      if (!vue && !image) throw new Error('Référence manquante. Ajoute l’image avant de relancer.');
+      images.push(vue || (await toData(image as Blob)));
+    }
+    return images;
+  }
+  /** Écrit les prompts l’un après l’autre. Ceux déjà reçus restent si l’on arrête ou si une scène échoue. */
+  async ecrireMagi(scenes: number[]) {
+    const pkg = this.pkg;
+    if (!pkg || this.ecritureMagi || !scenes.length) return;
+    const arret = new AbortController();
+    this.arretMagi = arret;
+    this.erreurMagi = undefined;
+    const projet = pkg.id;
+    try {
+      for (const [fait, n] of scenes.entries()) {
+        this.ecritureMagi = { projet, n, fait, total: scenes.length, depuis: Date.now() };
+        try {
+          const attente = this.attenteMagi(n);
+          if (attente) throw new Error(attente);
+          const source = this.sourceMagi(n);
+          const texte = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal);
+          await this.garderMagi(projet, n, { texte, source }, arret.signal);
+          log(`Prompt Magi 2 écrit · Scène ${n}`, false, projet);
+        } catch (e) {
+          if (arret.signal.aborted) return;
+          this.erreurMagi = { projet, n, texte: errText(e) };
+          log(`Prompt Magi 2, scène ${n} : ${errText(e)}`, true, projet);
+          return;
+        }
+      }
+    } finally {
+      this.ecritureMagi = undefined;
+    }
+  }
+  arreterMagi() {
+    this.arretMagi?.abort();
+  }
+  private async garderMagi(projet: string, n: number, prompt: PromptMagi, signal?: AbortSignal) {
+    // Un réglage peut être en cours d’enregistrement quand la réponse arrive. Ne pas la perdre pour autant.
+    for (let i = 0; this.occupied && i < 100 && !signal?.aborted; i++) await new Promise((ok) => setTimeout(ok, 100));
+    signal?.throwIfAborted();
+    const garde = await this.exclusive(async () => {
+      if (this.pkg?.id !== projet || this.running || prompt.source !== this.sourceMagi(n)) return false;
+      const next = $state.snapshot(this.state);
+      next.magi = { ...next.magi, [n]: prompt };
+      await put('state', projet, next);
+      this.state = next;
+      return true;
+    });
+    if (!garde) throw new Error('Le film a changé pendant l’écriture. Rouvre la scène, puis relance l’écriture.');
+  }
+  /** Relire et corriger à la main vaut accord sur la scène telle qu’elle est maintenant. */
+  async modifierMagi(n: number, texte: string) {
+    const erreur = erreurPrompt(texte, this.referencesMagi(n).length);
+    if (erreur) return erreur;
+    if (!this.pkg) return 'Film fermé.';
+    try {
+      await this.garderMagi(this.pkg.id, n, { texte: texte.trim(), source: this.sourceMagi(n), modifie: true });
+      return '';
+    } catch {
+      return 'Prompt non enregistré. Attends la fin de l’opération en cours, puis réessaie.';
+    }
   }
   private priseDisponible(j: Job) {
     return j.group === 'scene' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);

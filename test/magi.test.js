@@ -1,0 +1,81 @@
+import { expect, test } from 'vitest';
+import { donneesMagi, erreurPrompt, lirePrompt, promptsValides, TEXTE_MAX } from '../src/lib/magi';
+import { fixture, parse, read } from './load';
+
+const pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+const scene = pkg.scenes[0];
+const complet = `IMAGES:
+@Image1 = opening frame of this clip, first shot only
+@Image2 = reference sheet of MAËLLE
+CLIP: Maëlle finds the empty rack.
+VOICES: MAËLLE: warm adult female voice.
+TIMELINE:
+[0-2.5s] Close-up, slow push-in: MAËLLE (@Image2), shocked: "Ma robe ?!"
+[2.5-6s] Medium shot. MAËLLE (@Image2), rising: “Qui a fait ça ?”
+SOUND: quiet room. No music.
+QUALITY: stable motion, no subtitles.`;
+
+test('une réplique peut couvrir deux plans, mais aucun mot ne change : la vidéo est payante et le montage incruste ce texte', () => {
+  expect(lirePrompt(complet, scene, 2)).toBe(complet);
+  expect(lirePrompt('```text\n' + complet + '\n```\n', scene, 2)).toBe(complet);
+  for (const [avant, apres] of [
+    ['Ma robe ?!', 'Ma belle robe ?!'],
+    ['Qui a fait ça ?', 'Who did this?'],
+    [' “Qui a fait ça ?”', ' no dialogue'],
+  ])
+    expect(() => lirePrompt(complet.replace(avant, apres), scene, 2)).toThrow(/répliques ne sont pas celles du scénario/);
+});
+
+test('une scène muette refuse toute parole inventée', () => {
+  const muette = { dur: 6, vid: 'She turns silently.' };
+  expect(() => lirePrompt(complet, muette, 2)).toThrow(/répliques/);
+  const silence = complet.replace('"Ma robe ?!"', 'no dialogue').replace('“Qui a fait ça ?”', 'no dialogue');
+  expect(lirePrompt(silence, muette, 2)).toBe(silence);
+});
+
+test('des plans qui dépassent, se chevauchent ou s’arrêtent trop tôt sont refusés avant paiement', () => {
+  for (const [avant, apres] of [
+    ['[2.5-6s]', '[2.5-8s]'],
+    ['[2.5-6s]', '[2.5-5s]'],
+    ['[2.5-6s]', '[2-6s]'],
+    ['[2.5-6s]', '[3-6s]'],
+    ['[0-2.5s]', '[1-2.5s]'],
+  ])
+    expect(() => lirePrompt(complet.replace(avant, apres), scene, 2)).toThrow(/ne couvrent pas les 6 secondes/);
+});
+
+test('chaque image jointe est citée et aucun repère ne vise une image absente', () => {
+  expect(() => lirePrompt(complet, scene, 3)).toThrow(/l’image 3 n’est pas utilisée/);
+  expect(() => lirePrompt(complet, scene, 1)).toThrow(/@Image2 ne correspond à aucune image jointe/);
+  // @Image10 ne doit pas compter pour @Image1.
+  expect(() => lirePrompt(complet.replace('@Image1 ', '@Image10 '), scene, 10)).toThrow(/l’image 1 n’est pas utilisée/);
+  expect(erreurPrompt('@Image0', 2)).toMatch(/@Image0/);
+  expect(erreurPrompt('  ', 2)).toBeTruthy();
+  expect(erreurPrompt('x'.repeat(TEXTE_MAX + 1), 2)).toMatch(/Raccourcis/);
+  expect(erreurPrompt('Texte libre @Image2', 2)).toBe('');
+});
+
+test('l’IA reçoit les voix, les répliques exactes et l’ordre des images, sans personnage absent', () => {
+  const donnees = donneesMagi(pkg, 1, [
+    { cle: 'scene:1', nom: 'image de départ de la scène 1' },
+    { cle: 'char:MAELLE', nom: 'Maëlle' },
+  ]);
+  expect(donnees.images).toEqual(['@Image1 : image de départ de la scène 1', '@Image2 : Maëlle']);
+  expect(donnees.repliques).toEqual(['Ma robe ?! Qui a fait ça ?']);
+  expect(donnees.personnages.map((c) => [c.nom, c.voix])).toEqual([['MAËLLE', 'voix adulte femme, timbre chaud, débit rapide']]);
+  expect(donnees.scene_precedente).toMatch(/première scène/);
+  expect(donneesMagi(pkg, 2, []).personnages.map((c) => c.nom)).toEqual(['INÈS']);
+});
+
+test('la consigne demande les rubriques que le Studio contrôle', () => {
+  // Une rubrique renommée d'un seul côté ferait refuser toutes les réponses.
+  const consigne = read('src/public/prompt-magi.txt');
+  for (const rubrique of ['IMAGES:', 'TIMELINE:', 'SOUND:', 'QUALITY:']) expect(consigne).toMatch(new RegExp(`^${rubrique}`, 'm'));
+  expect(consigne).toContain('@Image1');
+});
+
+test('une sauvegarde modifiée ne fait pas entrer un prompt illisible', () => {
+  expect(promptsValides({ 1: { texte: 'a', source: 'b' } })).toBe(true);
+  for (const v of [null, [], { x: { texte: 'a', source: 'b' } }, { 1: {} }, { 1: { texte: 'x'.repeat(TEXTE_MAX + 1), source: '' } }])
+    expect(promptsValides(v)).toBe(false);
+});
