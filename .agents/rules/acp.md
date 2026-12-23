@@ -43,6 +43,8 @@ paths:
   `contact_sales`) : la lire avant de choisir un modèle Higgsfield. La clé se vérifie donc avec Happy Wan, ouvert à tous.
 - **Happy Wan** (doc du 23 décembre 2026) : mêmes champs que Magi 2, 2 à 45 s, 50 images, 0,05 / 0,10 / 0,20 $ par seconde
   en 480p / 720p / 1080p. Le Studio demande le 720p, taille du montage. Le guide d’Alibaba cite les images par `@Image1`.
+  Vérifié le 23 décembre 2026 sur `text-to-video` : `/estimate` rend `{type: 'description', pricing_description}`, le tarif en
+  anglais, et non le `usd` de la doc. `tarifDecrit` en tire le prix et refuse tout montant ou pourcentage inconnu.
 - **Production Higgsfield (Happy Wan et Magi 2)** : la page `atelier` prépare la scène, la coquille envoie (`Higgsfield.creer`) et attend (`suivre`).
   La fenêtre n’a pas ces deux appels. Un ordre part avec les prix confirmés (`OrdreProduction.prix`) : leur présence
   choisit le modèle, pas le réglage lu plus tard. Le moteur SQLite inscrit la tentative avant l’envoi, comme pour l’ACP.

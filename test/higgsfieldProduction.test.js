@@ -99,6 +99,21 @@ test('chaque modèle part à sa propre adresse, dans la définition la moins ch�
   expect(appels).toEqual([]);
 });
 
+test('un tarif en toutes lettres qui augmente arrête aussi l’envoi payant', async () => {
+  const tarif = (prix) => ({
+    pricing_description: `USD per second by resolution: 480p $0.05; 720p $${prix}. Price = output seconds × rate.`,
+  });
+  const estimation = '/estimate/alibaba/happy-wan/reference-to-video';
+  repondre[estimation] = () => [200, tarif('0.12')];
+  expect(await service().creer(demande({ prix: 0.6 }), inscrire)).toMatchObject({
+    etat: 'refusee',
+    message: expect.stringMatching(/0,72.*0,60/),
+  });
+  expect(appels.some((a) => a.url === '/alibaba/happy-wan/reference-to-video')).toBe(false);
+  repondre[estimation] = () => [200, tarif('0.10')];
+  expect(await service().creer(demande({ prix: 0.6 }), inscrire)).toMatchObject({ etat: 'acceptee', usd: 0.6 });
+});
+
 test('un prix supérieur à celui confirmé arrête tout avant l’envoi payant', async () => {
   repondre['/estimate/alibaba/happy-wan/reference-to-video'] = () => [200, { usd: '0.60' }];
   const r = await service().creer(demande(), inscrire);

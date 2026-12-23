@@ -117,6 +117,29 @@ test('un prix illisible n’est jamais affiché comme gratuit', async () => {
   for (const duree of [3, 31, 6.5, '6']) await expect(service().estimer(duree, 'wan')).rejects.toThrow(/4 à 30 secondes/);
 });
 
+test('le tarif en toutes lettres d’Happy Wan donne le prix de la durée demandée, sans jamais ignorer un supplément', async () => {
+  await service().enregistrer('identifiant:secret');
+  // Réponse réelle du 23 décembre 2026.
+  const tarif =
+    'USD per second by resolution: 480p $0.05; 720p $0.10; 1080p $0.20. Price = (total measured input video seconds + output seconds) × rate. Output seconds equal the requested duration.';
+  const lire = (pricing_description, duree = 6) => {
+    reponse = () => Response.json({ type: 'description', pricing_description });
+    return service().estimer(duree, 'wan');
+  };
+  expect([await lire(tarif), await lire(tarif, 10), await lire(tarif, 15)]).toEqual([0.6, 1, 1.5]);
+  // Une hausse chez Higgsfield doit se voir avant l’accord de l’utilisateur.
+  expect(await lire(tarif.replace('0.10', '0.125'))).toBe(0.75);
+  for (const inconnu of [
+    tarif.replace('720p $0.10; ', ''),
+    tarif.replace('720p $0.10', '720p $0'),
+    `${tarif} Audio adds $0.05 per second.`,
+    `${tarif} A 20% surcharge applies.`,
+    tarif.replace('USD per second', 'USD per minute'),
+    'Contact sales',
+  ])
+    await expect(lire(inconnu)).rejects.toThrow(/prix est illisible/);
+});
+
 test('sans clé, ou avec une clé d’un autre ordinateur, rien ne part', async () => {
   await expect(service().estimer(6, 'wan')).rejects.toThrow(/Ajoute ta clé/);
   donnees.accesHiggsfield = 'AAAA';

@@ -139,7 +139,10 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
   const appels = [];
   const serveur = createServer((req, res) => {
     appels.push([req.method, req.url, req.headers.authorization]);
-    res.setHeader('content-type', 'application/json').end('{"usd":"0.60"}');
+    // Réponse réelle d’Happy Wan : un tarif en toutes lettres, pas un montant.
+    const pricing_description =
+      'USD per second by resolution: 480p $0.05; 720p $0.10; 1080p $0.20. Price = (total measured input video seconds + output seconds) × rate. Output seconds equal the requested duration.';
+    res.setHeader('content-type', 'application/json').end(JSON.stringify({ type: 'description', pricing_description }));
   });
   await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
   const { app, page } = await lancer({

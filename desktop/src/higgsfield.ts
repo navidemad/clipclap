@@ -32,17 +32,28 @@ class Refus extends Error {
     super(refus(statut, code || detail));
   }
 }
-// La doc montre un texte (« "0.094" »), mais l'API peut rendre un nombre. Toute autre forme est refusée : un prix ne se devine pas.
-const prixLu = (reponse: unknown) => {
-  const usd = (reponse as { usd?: unknown } | null)?.usd;
+/**
+ * Tarif écrit en toutes lettres : « USD per second by resolution: 480p $0.05; 720p $0.10… ». Le Studio n'envoie aucune
+ * vidéo, donc seules les secondes demandées comptent. Un montant ou un pourcentage de plus serait un supplément inconnu.
+ */
+function tarifDecrit(texte: unknown, duree: number, resolution: string) {
+  if (typeof texte !== 'string' || !/\bUSD per second\b/i.test(texte) || !/\boutput seconds\b/i.test(texte)) return Number.NaN;
+  const tarifs = [...texte.matchAll(/\b(\d+p) \$(\d+(?:\.\d+)?)(?![\d.]*\d)/g)];
+  const voulus = tarifs.filter(([, r]) => r === resolution);
+  if (voulus.length !== 1 || tarifs.length !== texte.split('$').length - 1 || texte.includes('%')) return Number.NaN;
+  return Math.round(Number(voulus[0][2]) * duree * 10000) / 10000 || Number.NaN;
+}
+// Selon le modèle, l'estimation rend un montant (`usd`) ou son tarif en anglais. Toute autre forme est refusée : un prix ne se devine pas.
+const prixLu = (reponse: unknown, duree: number, resolution: string) => {
+  const { usd, pricing_description } = (reponse ?? {}) as { usd?: unknown; pricing_description?: unknown };
   const lisible = typeof usd === 'number' || (typeof usd === 'string' && /^\d+(\.\d+)?(e[+-]?\d+)?$/i.test(usd.trim()));
-  const prix = lisible ? Number(usd) : Number.NaN;
+  const prix = lisible ? Number(usd) : usd === undefined ? tarifDecrit(pricing_description, duree, resolution) : Number.NaN;
   if (Number.isFinite(prix) && prix >= 0) return prix;
   const erreur = new Error(
     'Higgsfield a répondu, mais son prix est illisible. Aucune vidéo n’est lancée. Réessaie, puis mets ClipClap à jour.',
   );
   // Visible dans le terminal seulement, pour connaître la forme reçue.
-  throw Object.assign(erreur, { reponse: JSON.stringify(reponse)?.slice(0, 300) });
+  throw Object.assign(erreur, { reponse: JSON.stringify(reponse)?.slice(0, 1000) });
 };
 type Coffre = Pick<typeof import('electron').safeStorage, 'encryptStringAsync' | 'decryptStringAsync'>;
 
@@ -129,7 +140,7 @@ export class Higgsfield {
       aspect_ratio: '9:16',
       generate_audio: true,
     });
-    return prixLu(reponse);
+    return prixLu(reponse, duree as number, resolution);
   }
 
   /**
@@ -161,7 +172,7 @@ export class Higgsfield {
         aspect_ratio: '9:16',
         generate_audio: true,
       };
-      usd = prixLu(await this.appeler(cle, `/estimate${chemin}`, 'POST', corps));
+      usd = prixLu(await this.appeler(cle, `/estimate${chemin}`, 'POST', corps), d.duree, resolution);
       // Le prix affiché vient d'une estimation antérieure. L'utilisateur n'a accepté que ce montant.
       if (usd > d.prix + 0.0001)
         throw new Error(
