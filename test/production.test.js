@@ -340,7 +340,7 @@ test('un ancien film avec musique s’ouvre, se règle et s’exporte sans elle,
     expect(p.montageError).toBe('');
     expect(out.mock.calls.map(([name]) => name).filter((name) => /musique/.test(name))).toEqual([]);
     expect(await p.setMix({ ...p.mix, yellow: false })).toBe(true);
-    expect(records.get(`state${id}`).mix).toEqual({ font: 12, marginV: 85, outline: 1, yellow: false, mots: true });
+    expect(records.get(`state${id}`).mix).toEqual({ font: 12, marginV: 85, outline: 1, yellow: false, mots: true, couper: true });
     expect(records.get(`state${id}`)).not.toHaveProperty('musicTitle');
     // Effacer un fichier du créateur sans qu’il l’ait demandé serait irréversible.
     expect(records.has(`media${piste}`)).toBe(true);
@@ -360,11 +360,11 @@ test('les scripts reçoivent le gain de chaque scène, et partent quand même si
   try {
     await p.exportMontage();
     expect(gains).toHaveBeenCalledWith(p.pkg.id, [1, 2, 3]);
-    expect(await script()).toMatch(/01-scene\.mp4\) gain=1\.5 ;;\s+02-scene\.mp4\) gain=-2 ;;\s+03-scene\.mp4\) gain=0 ;;/);
+    expect(await script()).toMatch(/01-scene\.mp4\) gain=1\.5 .*;;\s+02-scene\.mp4\) gain=-2 .*;;\s+03-scene\.mp4\) gain=0 .*;;/);
     // Le montage manuel est le recours quand les outils du Studio manquent : l’en priver le rendrait inutile.
     await p.exportMontage();
     expect(p.montageError).toBe('');
-    expect(await script()).toContain('01-scene.mp4) gain=0 ;;');
+    expect(await script()).toContain('01-scene.mp4) gain=0 ');
   } finally {
     globalThis.studio = pont;
     validate.mockRestore();
@@ -816,7 +816,14 @@ test('la référence de raccord vient du clip du film et reste facultative si le
     const first = await p.filesFor(p.producer('video:1'));
     expect(first.files.map((f) => f.name)).toEqual(['scene-1.png', 'char-maelle.png']);
     const { files, names } = await p.filesFor(j);
-    expect(frame).toHaveBeenCalledWith(clip);
+    expect(frame).toHaveBeenCalledWith(clip, 0.9);
+    // Une fin coupée du film ne sert pas de raccord : la suite repart d’une image que le spectateur a vue.
+    p.ready['video:1'] = true;
+    p.urls['video:1'] = 'blob:raccord';
+    p.voix['blob:raccord'] = [{ start: 0.5, end: 4 }];
+    p.state.clipSeconds = { 'video:1': 6 };
+    await p.filesFor(j);
+    expect(frame.mock.lastCall[1]).toBeCloseTo(130 / 30 / 6);
     expect(files.map((f) => f.name)).toEqual(['scene-2.png', 'char-maelle.png', 'char-ines.png', 'raccord-1.jpg']);
     expect(p.messageFor(j, names)).toBe(p.pkg.scenes[1].vid);
     expect(p.messageFor(j, names)).not.toContain('Ma robe');
@@ -825,7 +832,7 @@ test('la référence de raccord vient du clip du film et reste facultative si le
     settings.continuity = true;
     p.state.stale = { 'video:1': true };
     expect((await p.filesFor(j)).files.at(-1).name).toBe('scene-1.png');
-    expect(frame).toHaveBeenCalledTimes(1);
+    expect(frame).toHaveBeenCalledTimes(2);
     p.pkg.scenes[1].cont = 'NOUVEAU DÉCOR';
     expect((await p.filesFor(j)).files).toHaveLength(3);
     records.delete(`media${p.full('scene:2')}`);
@@ -1188,6 +1195,106 @@ test('un ancien film sans durées mesurées ne décale pas ses sous-titres, et r
     lu.mockRestore();
     out.mockRestore();
     globalThis.studio = pont;
+  }
+});
+
+test('le film coupe les blancs alors que l’écoute et les temps saisis restent dans la vidéo reçue', async () => {
+  const { buildSrt, repliques, subtitleCues } = await import('../src/lib/parse');
+  for (const n of [1, 2, 3]) {
+    p.ready['video:' + n] = true;
+    p.urls['video:' + n] = 'blob:coupe-' + n;
+    p.voix['blob:coupe-' + n] = [{ start: 1.5, end: 4 }];
+  }
+  p.state.clipSeconds = { 'video:1': 6, 'video:2': 6 };
+  p.state.mix = { ...p.mix, couper: false };
+  const entier = buildSrt(p.timeline);
+  expect(p.timeline[0].dur).toBe(6);
+  // La case est cochée par défaut, y compris pour un film réglé avant qu’elle existe.
+  delete p.state.mix;
+  // Scène 3 : durée inconnue, la fin de la prise l’est aussi. Rien n’est coupé.
+  expect(p.timeline.map((s) => s.coupe)).toEqual([{ debut: 40, fin: 131 }, { debut: 40, fin: 131 }, undefined]);
+  expect(p.timeline[0].dur).toBeCloseTo(91 / 30);
+  // La deuxième scène commence plus tôt : tous ses sous-titres avancent avec elle.
+  expect(buildSrt(p.timeline)).not.toBe(entier);
+  expect(subtitleCues(p.timeline).find((c) => c.scene === 1).start).toBeCloseTo(91 / 30 + 0.2);
+  // Un repère posé après la voix est une demande du créateur : il se saisit en temps de la prise et reste dans le film.
+  const lignes = repliques(p.pkg.scenes[0].vid).length;
+  const temps = Array.from({ length: lignes }, (_, i) => ({ start: 1 + (4.7 * i) / lignes, end: 1 + (4.7 * (i + 1)) / lignes }));
+  await p.setTiming(1, temps);
+  expect(p.state.timings['video:1']).toEqual(temps);
+  expect(p.prises[0]).toMatchObject({ dur: 6, timing: temps, voix: [{ start: 1.5, end: 4 }] });
+  expect(p.timeline[0].coupe).toEqual({ debut: 30, fin: 171 });
+  expect(subtitleCues(p.timeline)[0].start).toBeCloseTo(0);
+  expect(subtitleCues(p.timeline).findLast((c) => c.scene === 0).end).toBeCloseTo(4.7);
+  p.state.timings = {};
+  // En action et en émotion, le geste muet précède la réplique : le couper viderait la scène.
+  p.pkg.scenes[0].realisation = 'RÉALISATION : ACTION PARLÉE';
+  expect(p.timeline[0].dur).toBe(6);
+});
+
+test('l’app et les scripts reçoivent les bornes qui ont calé les sous-titres, et rien si la case est décochée', async () => {
+  // Des sous-titres calés sur une durée et un film monté sur une autre se décalent dès la deuxième scène.
+  const speech = await import('../src/lib/speech');
+  const parle = new Float32Array(16000 * 6).fill(0.1, 16000 * 2, 16000 * 4);
+  // Scène 2 : silence. Scène 3 : vidéo sans son lisible. Les deux restent entières.
+  const lu = vi.spyOn(speech, 'decodeMono');
+  lu.mockResolvedValueOnce(parle)
+    .mockResolvedValueOnce(new Float32Array(16000 * 6))
+    .mockRejectedValue(new Error('Son illisible'));
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue(6);
+  const out = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  const lancer = vi.fn();
+  const pont = globalThis.studio;
+  globalThis.studio = { ...pont, montage: { lancer, gains: async () => [0, 0, 0] } };
+  const ecrit = (nom) => out.mock.calls.findLast(([n]) => n === nom)[1].text();
+  try {
+    for (const n of [1, 2, 3]) records.set('media' + p.full('video:' + n), new Blob(['clip'], { type: 'video/mp4' }));
+    await p.refresh();
+    p.state.clipSeconds = { 'video:1': 6, 'video:2': 6, 'video:3': 6 };
+    // Aucune écoute préalable : le rendu attend les voix au lieu de partir avec des prises entières.
+    await p.creerFilm();
+    const demande = lancer.mock.calls[0][0];
+    expect(demande.coupes).toEqual([{ debut: 55, fin: 131 }, undefined, undefined]);
+    // 76 images gardées, puis 0,2 s de marge avant la première réplique de la scène 2.
+    expect(demande.srt).toContain('00:00:02,733 --> ');
+    await p.exportMontage();
+    expect(p.montageError).toBe('');
+    expect(await ecrit('montage.sh')).toMatch(/bornes=55-131 .*\n.*bornes=entiere .*\n.*bornes=entiere /);
+    expect(await ecrit('montage.bat')).toContain('01-scene.mp4 1 0 55-131 ||');
+    expect((await ecrit('sous-titres.srt')).replace('\uFEFF', '')).toBe(demande.srt);
+    await p.setMix({ ...p.mix, couper: false });
+    await p.creerFilm();
+    expect(lancer.mock.lastCall[0].coupes).toEqual([undefined, undefined, undefined]);
+    expect(lancer.mock.lastCall[0].srt).toContain('00:00:06,200 --> ');
+  } finally {
+    for (const espion of [lu, validate, out]) espion.mockRestore();
+    globalThis.studio = pont;
+  }
+});
+
+test('la durée du film coupé change une seule fois, quand toutes les voix sont écoutées', async () => {
+  const speech = await import('../src/lib/speech');
+  const pcm = new Float32Array(16000 * 6).fill(0.1, 16000 * 2, 16000 * 4);
+  const lu = vi.spyOn(speech, 'decodeMono');
+  p.state.clipSeconds = { 'video:1': 6, 'video:2': 6, 'video:3': 6 };
+  const duree = () => p.timeline.reduce((t, s) => t + s.dur, 0);
+  const vues = [];
+  lu.mockImplementation(async () => {
+    vues.push(duree());
+    return pcm;
+  });
+  try {
+    for (const n of [1, 2, 3]) {
+      p.ready['video:' + n] = true;
+      p.urls['video:' + n] = 'blob:ecoute-' + n;
+      records.set('media' + p.full('video:' + n), new Blob(['clip']));
+    }
+    // L’écran et l’export demandent les voix en même temps : une seule lecture par prise, et les deux les attendent.
+    await Promise.all([p.preparerSousTitres(), p.preparerSousTitres()]);
+    expect(vues).toEqual([18, 18, 18]);
+    expect(duree()).toBeLessThan(10);
+  } finally {
+    lu.mockRestore();
   }
 });
 

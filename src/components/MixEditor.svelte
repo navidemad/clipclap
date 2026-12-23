@@ -125,6 +125,7 @@ async function save() {
           {#if draft.couleurs}<Button variant="ghost" size="sm" class="justify-self-start" onclick={()=>{draft.couleurs=undefined}}>Reprendre les couleurs des planches</Button>{/if}
         </fieldset>
       {/if}
+      <label class="flex items-center gap-2"><input type="checkbox" class="size-5 shrink-0 accent-link" disabled={busy} bind:checked={draft.couper}/> Couper les blancs au début et à la fin des scènes</label>
       {#if cues.length>1}<label class="grid min-w-0 gap-1">Tester le cadrage<select class="{fieldInline} min-w-0 max-w-full" bind:value={example}>
         <option value={-1}>Réplique la plus longue</option>{#each cues as cue,i (i)}<option value={i}>Scène {cue.scene+1} · {cue.text.slice(0,55)}</option>{/each}</select></label>{/if}
       <p class={hint}>{draft.mots ? '' : 'Le nombre de lignes dépend aussi de la largeur des mots. '}Le style s’applique au texte incrusté dans la vidéo. Sur une piste séparée, le lecteur choisit le style.</p>

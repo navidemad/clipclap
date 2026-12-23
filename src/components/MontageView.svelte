@@ -27,6 +27,8 @@ let {
   onview: (src: string, video: boolean) => void;
 } = $props();
 const scene = $derived(production.timeline.find((s) => s.n === selected));
+// Les temps se règlent sur la vidéo reçue, entière, même si le film en coupe les blancs.
+const prise = $derived(production.prises.find((s) => s.n === selected));
 const clip = $derived(production.urls['video:' + selected]);
 let mixage = $state(false);
 </script>
@@ -54,8 +56,8 @@ let mixage = $state(false);
             <h3 id="tScene" class="text-sm font-semibold">Scène {scene.n} · {scene.title}</h3>
             {#if clip}<Button variant="ghost" size="sm" onclick={()=>onview(clip,true)}>Voir la vidéo, scène {scene.n}</Button>{/if}
           </div>
-          {#if repliques(scene.vid).length}
-            {#key scene.n}<SubtitleEditor {scene}/>{/key}
+          {#if prise && repliques(scene.vid).length}
+            {#key scene.n}<SubtitleEditor scene={prise}/>{/key}
           {/if}
         {/if}
         {@render finish()}

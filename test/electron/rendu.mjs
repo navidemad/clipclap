@@ -198,6 +198,69 @@ test('des prises de niveaux différents sortent au même volume, et une voix qui
   }
 });
 
+test('une scène coupée garde exactement ses images et son son, sans claquement aux raccords ni effet sur les scènes entières', {
+  skip: !lot,
+}, async () => {
+  const outils = outilsDuLot();
+  const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true, maxBuffer: 1e8 });
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-coupe-'));
+  try {
+    // Le vert occupe exactement les images 25 à 100 : une image de trop de chaque côté se verrait en rouge ou en bleu.
+    const couleurs = [
+      ['red', 25],
+      ['lime', 76],
+      ['blue', 19],
+    ].map(([c, n]) => ['-f', 'lavfi', '-i', `color=${c}:s=144x256:r=30,trim=end_frame=${n}`]);
+    const son = ['-f', 'lavfi', '-i', 'aevalsrc=0.1*sin(880*PI*t):s=48000'];
+    const [parlee, entiere] = [join(dossier, 'parlee.mp4'), join(dossier, 'entiere.mp4')];
+    const assembler = ['-filter_complex', '[0:v][1:v][2:v]concat=n=3:v=1[v]', '-map', '[v]', '-map', '3:a'];
+    ff(...couleurs.flat(), ...son, ...assembler, '-c:v', 'libx264', '-c:a', 'aac', '-t', '4', parlee);
+    ff('-f', 'lavfi', '-i', 'color=white:s=144x256:r=30', ...son, '-c:v', 'libx264', '-c:a', 'aac', '-t', '1', entiere);
+    const film = join(dossier, 'film.mp4');
+    const coupe = { debut: 25, fin: 101 };
+    const sources = { clips: [parlee, entiere, parlee], mix: defaultMix, srt: '' };
+    const monter = (coupes) =>
+      rendre(
+        dossier,
+        outils,
+        { ...sources, coupes },
+        new AbortController().signal,
+        () => {},
+        async (f) => copyFileSync(f, film),
+      );
+    const sonde = () => {
+      const json = execFileSync(outils.ffprobe, ['-v', 'error', '-show_entries', 'stream=nb_frames,duration', '-of', 'json', film]);
+      const [video, audio] = JSON.parse(json).streams;
+      assert.ok(Math.abs(audio.duration - video.nb_frames / 30) < 0.03, `Son ${audio.duration} s pour ${video.nb_frames} images`);
+      return Number(video.nb_frames);
+    };
+    await monter([coupe, undefined, coupe]);
+    assert.equal(sonde(), 76 + 30 + 76);
+    const pixels = ff('-i', film, '-vf', 'scale=1:1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
+    const vert = (i) => pixels[3 * i] < 90 && pixels[3 * i + 1] > 180 && pixels[3 * i + 2] < 90;
+    assert.deepEqual(
+      Array.from({ length: 182 }, (_, i) => vert(i)),
+      Array.from({ length: 182 }, (_, i) => i < 76 || i >= 106),
+    );
+    // Le son continu est tranché loin de zéro aux deux raccords. Sans fondu, l’onde y fait une marche.
+    const pcm = ff('-i', film, '-ac', '1', '-ar', '48000', '-f', 's16le', '-');
+    const marche = (t) => {
+      let max = 0;
+      for (let i = Math.round((t - 0.03) * 48000); i < (t + 0.03) * 48000; i++)
+        max = Math.max(max, Math.abs(pcm.readInt16LE(2 * i + 2) - pcm.readInt16LE(2 * i)));
+      return max;
+    };
+    const normale = marche(1.5);
+    const raccords = [76, 106].map((n) => marche(n / 30));
+    console.log('Plus grand écart entre deux échantillons', { normale, raccords });
+    assert.ok(normale > 200 && Math.max(...raccords) < 2 * normale, 'Claquement au raccord');
+    await monter();
+    assert.equal(sonde(), 120 + 30 + 120);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
 test('le montage sans incrustation conserve 30 i/s quand les plans durent une fraction de seconde de plus', { skip: !lot }, async () => {
   const outils = outilsDuLot();
   const dossier = mkdtempSync(join(tmpdir(), 'studio-cadence-'));

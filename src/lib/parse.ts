@@ -1,4 +1,5 @@
 import { type Camera, lireCamera } from './camera';
+import type { Bornes } from './coupe';
 import { fits, repartirVoix, type Timing } from './timing';
 /* Lecture du package (repris du Studio de production).
    Contrat avec le metaprompt (section « TITRES DU PACKAGE ») :
@@ -22,6 +23,8 @@ export interface Scene {
   timing?: Timing[];
   /** Passages parlés mesurés dans la vidéo reçue */
   voix?: Timing[];
+  /** Images gardées de la prise. Présent seulement si le film coupe ses blancs : `dur`, `voix` et `timing` en tiennent compte. */
+  coupe?: Bornes;
   kind: 'scene';
   n: number;
   title: string;

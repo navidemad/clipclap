@@ -35,6 +35,8 @@ async function fermer() {
   if (ouvert) document.getElementById(`${ouvert.vue}-${ouvert.job.id}`)?.focus();
 }
 const jobOf = (id: string) => production.jobs.find((j) => j.id === id);
+// Les temps se règlent sur la vidéo reçue, entière, même si le film en coupe les blancs.
+const prise = $derived(production.prises.find((s) => s.n === scene.n));
 const im = $derived(jobOf(`img:${scene.n}`));
 const vi = $derived(jobOf(`vid:${scene.n}`));
 </script>
@@ -79,9 +81,9 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
     {/if}
   {/each}
   {#key `${production.pkg?.id}:${scene.n}`}<PromptMagi n={scene.n} />{/key}
-  {#if vi && production.ready[vi.out] && repliques(scene.vid).length}
+  {#if vi && prise && production.ready[vi.out] && repliques(scene.vid).length}
   {#key production.pkg?.id+vi.out+production.st(vi).at}
-  <SubtitleEditor {scene}/>
+  <SubtitleEditor scene={prise}/>
   {/key}
   {/if}
   {/if}

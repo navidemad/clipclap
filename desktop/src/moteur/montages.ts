@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bornesValides } from '../../../src/lib/coupe.ts';
 import { checkedMix, defaultMix } from '../../../src/lib/mix.ts';
 import { POLICE } from '../../../src/lib/planMontage.ts';
 import type { DemandeMontage, EtatMontage, Film } from '../../../src/lib/platform/montage.ts';
@@ -93,11 +94,12 @@ export class Montages {
   }
   lancer(d: DemandeMontage) {
     if (this.actif) throw new Error('Un montage est déjà en cours. Attends sa fin.');
-    const { projet, scenes, srt, ass } = d;
+    const { projet, scenes, coupes, srt, ass } = d;
     this.etat(projet);
     if (
       segments(d.repertoire).length !== (d.dossier ? 1 : 2) ||
       !scenesValides(scenes) ||
+      (coupes !== undefined && !bornesValides(coupes, scenes.length)) ||
       typeof srt !== 'string' ||
       srt.length > 1_000_000 ||
       (ass !== undefined && (typeof ass !== 'string' || ass.length > 10_000_000))
@@ -131,7 +133,7 @@ export class Montages {
     progres('Lecture des scènes', 0);
   }
   private async executer(d: DemandeMontage, signal: AbortSignal, progres: (texte: string, n: number) => void) {
-    const { projet, scenes, srt, ass } = d;
+    const { projet, scenes, coupes, srt, ass } = d;
     const film = JSON.parse(String((await this.lire('pkgs', projet)) ?? 'null'));
     if (!film || film.id !== projet || (film.scenes && JSON.stringify(film.scenes) !== JSON.stringify(scenes)))
       throw new Error('Le film a changé. Vérifie les scènes.');
@@ -144,6 +146,7 @@ export class Montages {
     };
     const charger = async () => ({
       clips: await Promise.all(scenes.map(async (n) => original('video:' + n))),
+      coupes,
       mix,
       srt,
       ass,

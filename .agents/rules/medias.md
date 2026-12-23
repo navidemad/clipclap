@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/lib/{captions,continuity,correction,decoupage,delivery,dialogueCheck,gainVoix,mix,montage,planMontage,quality,speech,timing,visual,voice}.ts"
+  - "src/lib/{captions,continuity,correction,coupe,decoupage,delivery,dialogueCheck,gainVoix,mix,montage,planMontage,quality,speech,timing,visual,voice}.ts"
   - "src/lib/{production,quality,visual}.svelte.ts"
   - "src/lib/asr.worker.ts"
   - "src/lib/platform/{montage,transcription}.ts"
@@ -58,6 +58,20 @@ prise de 12 s. `gainVoix.ts` calcule un gain constant par prise, `min(24, −16 
 - `montage.gains` donne ces gains à la page. Les scripts les reçoivent écrits en dur et ne mesurent rien. Sans outils, le gain vaut 0.
 - L’aperçu passe par un `GainNode`. Vérifié dans Electron : une vidéo `studio://app/media/…` n’est pas rendue muette par
   `createMediaElementSource`, et le contexte démarre sans geste supplémentaire.
+
+## Blancs coupés au début et à la fin des scènes (vérifié le 23 décembre 2026)
+
+`coupe.ts` calcule les images gardées d'une prise à 30 i/s : 0,15 s avant la première voix, 0,35 s après la dernière. Les bornes se
+recalculent depuis `passagesParles`, seule la case (`mix.couper`, vraie par défaut) est enregistrée. Une prise reste entière sans voix
+repérée, sans durée mesurée, pour moins de 0,3 s gagnées ou moins de 2 s gardées. Sur quatre vraies prises : 1,50, 1,33, 0,30 et 0 s.
+
+- Deux repères de temps : `production.timeline` donne le film coupé, `production.prises` la vidéo reçue. `state.timings`, l'éditeur de
+  sous-titres, l'écoute et le calage travaillent dans la vidéo reçue. Un sous-titre calé hors de la voix élargit les bornes.
+- Les scènes `RÉALISATION : ACTION` et `ÉMOTION` restent entières : le metaprompt place leur réplique au moment de la décision ou après
+  la figure. Couper avant la voix supprimerait le geste.
+- L'app, les scripts et l'aperçu reçoivent les bornes qui ont calé le SRT. Les clips exportés restent intacts. Le gain reste mesuré sur
+  la prise entière.
+- Sans les 10 ms de fondu, un son continu fait au raccord une marche treize fois plus grande que son écart normal entre deux échantillons.
 
 ## Transcription locale (vérifié 2026-12-14)
 
