@@ -1119,6 +1119,7 @@ test('le film créé sans calage reçoit les sous-titres estimés sur les voix, 
   const speech = await import('../src/lib/speech');
   const pcm = new Float32Array(16000 * 6).fill(0.1, 16000 * 2, 16000 * 3);
   const lu = vi.spyOn(speech, 'decodeMono').mockResolvedValueOnce(pcm).mockRejectedValue(new Error('Son illisible'));
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockRejectedValue(new Error('Vidéo illisible'));
   const lancer = vi.fn();
   const pont = globalThis.studio;
   globalThis.studio = { ...pont, montage: { lancer } };
@@ -1140,8 +1141,52 @@ test('le film créé sans calage reçoit les sous-titres estimés sur les voix, 
     p.state.mix = { ...p.mix, mots: false };
     await p.creerFilm();
     expect(lancer.mock.calls.at(-1)[0].ass).toBeUndefined();
+    // Une durée illisible n'est pas inventée dans le film.
+    expect(p.state.clipSeconds).toBeUndefined();
   } finally {
     lu.mockRestore();
+    validate.mockRestore();
+    globalThis.studio = pont;
+  }
+});
+
+test('un ancien film sans durées mesurées ne décale pas ses sous-titres, et reçoit le même SRT que l’export', async () => {
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue(5);
+  const lu = vi.spyOn(await import('../src/lib/speech'), 'decodeMono').mockRejectedValue(new Error('Son illisible'));
+  const out = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  const enregistre = () => JSON.stringify(records.get('state' + p.pkg.id));
+  // Le montage relit l'état au lancement et refuse le film s'il change ensuite.
+  const lancer = vi.fn(async () => lancer.etats.push(enregistre()));
+  lancer.etats = [];
+  const pont = globalThis.studio;
+  globalThis.studio = { ...pont, montage: { lancer } };
+  try {
+    for (const n of [1, 2, 3]) records.set('media' + p.full('video:' + n), new Blob(['clip'], { type: 'video/mp4' }));
+    await p.refresh();
+    // La durée de la scène 2 est déjà connue : la relire ferait attendre à chaque MP4.
+    Object.assign(p.state, {
+      clipSeconds: { 'video:2': 4 },
+      exported: 1,
+      exportFolder: 'Films',
+      script: { id: 1, relative: 'montage.sh' },
+    });
+    await p.creerFilm();
+    expect(validate).toHaveBeenCalledTimes(2);
+    expect(p.state.clipSeconds).toEqual({ 'video:1': 5, 'video:2': 4, 'video:3': 5 });
+    expect(lancer.etats[0]).toBe(enregistre());
+    expect(JSON.parse(enregistre()).clipSeconds).toEqual(p.state.clipSeconds);
+    // Les fichiers déjà exportés restent valables : seule la durée a été apprise.
+    expect(p.state).toMatchObject({ exported: 1, exportFolder: 'Films', script: { id: 1 } });
+    await p.creerFilm();
+    expect(validate).toHaveBeenCalledTimes(2);
+    validate.mockImplementation(async (blob) => (blob === records.get('media' + p.full('video:2')) ? 4 : 5));
+    await p.exportMontage();
+    const srt = await out.mock.calls.find(([name]) => name === 'sous-titres.srt')[1].text();
+    expect(srt.replace('\uFEFF', '')).toBe(lancer.mock.calls[0][0].srt);
+  } finally {
+    validate.mockRestore();
+    lu.mockRestore();
+    out.mockRestore();
     globalThis.studio = pont;
   }
 });

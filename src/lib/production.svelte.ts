@@ -1587,11 +1587,39 @@ class Production {
       return true;
     });
   }
+  /** Vidéo d’une scène et sa durée réelle, quand le fichier la donne. */
+  private async mesurer(n: number) {
+    const j = this.producer(`video:${n}`);
+    const blob = j && (await this.media(j.out));
+    if (!j || !blob) throw new Error(`Ajoute la vidéo de la scène ${n}`);
+    return { j, blob, seconds: await validateMedia(blob, 'video') };
+  }
+  /** Anciens films : sans durée mesurée, une vidéo plus courte que prévu décale tous les sous-titres suivants. */
+  private async mesurerManquantes() {
+    const mesures: Record<string, number> = {};
+    for (const { n } of this.pkg?.scenes ?? []) {
+      const key = `video:${n}`;
+      if (!this.ready[key] || this.state.clipSeconds?.[key]) continue;
+      // Une vidéo illisible garde sa durée prévue : c’est le montage qui dira si elle bloque.
+      const seconds = await this.mesurer(n).then(
+        (m) => m.seconds,
+        () => undefined,
+      );
+      if (seconds) mesures[key] = seconds;
+    }
+    if (!this.pkg || !Object.keys(mesures).length) return;
+    const next = $state.snapshot(this.state);
+    next.clipSeconds = { ...next.clipSeconds, ...mesures };
+    await put('state', this.pkg.id, next);
+    this.state = next;
+  }
   async creerFilm() {
     return this.exclusive(async () => {
       if (!this.pkg) return;
       const { dir, folder, root } = this.destination();
       if (dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages.');
+      // Avant le lancement : le montage refuse un film modifié pendant le rendu.
+      await this.mesurerManquantes();
       await this.preparerSousTitres();
       const mix = checkedMix(this.mix);
       try {
@@ -1625,13 +1653,9 @@ class Production {
         if (target.dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages');
         const clips = [];
         const clipSeconds: Record<string, number> = {};
-        const videos = new Map(this.jobs.filter((j) => j.kind === 'video').map((j) => [j.n, j]));
         for (const [index, scene] of this.pkg.scenes.entries()) {
           show(`Vérification de la vidéo ${index + 1} sur ${this.pkg.scenes.length} · Scène ${scene.n}`);
-          const j = videos.get(scene.n);
-          const blob = j && (await this.media(j.out));
-          if (!j || !blob) throw new Error(`Ajoute la vidéo de la scène ${scene.n}`);
-          const seconds = await validateMedia(blob, 'video');
+          const { j, blob, seconds } = await this.mesurer(scene.n);
           if (seconds) clipSeconds[j.out] = seconds;
           clips.push({ name: this.filename(j, blob), blob });
         }
