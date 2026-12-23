@@ -35,7 +35,7 @@ let {
 
 // Sous-titres en unités de la hauteur du cadre (cqh), comme libass les place dans le film.
 const k = 100 / SUB_STYLE.refHeight;
-// Contour rond comme celui de libass : text-stroke laisse des pointes sous les lettres et ne sait pas les arrondir.
+// Contour rond comme celui de libass : le trait de texte du navigateur laisse des pointes sous les lettres, sans pouvoir les arrondir.
 const contour = $derived(
   Array.from({ length: 24 }, (_, i) => {
     const angle = (i * Math.PI) / 12;
