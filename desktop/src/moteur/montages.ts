@@ -55,7 +55,7 @@ export class Montages {
   }
   lancer(d: DemandeMontage) {
     if (this.actif) throw new Error('Un montage est déjà en cours. Attends sa fin.');
-    const { projet, scenes, srt } = d;
+    const { projet, scenes, srt, ass } = d;
     this.etat(projet);
     if (
       segments(d.repertoire).length !== (d.dossier ? 1 : 2) ||
@@ -65,7 +65,8 @@ export class Montages {
       !scenes.every((n) => Number.isSafeInteger(n) && n >= 0) ||
       new Set(scenes).size !== scenes.length ||
       typeof srt !== 'string' ||
-      srt.length > 1_000_000
+      srt.length > 1_000_000 ||
+      (ass !== undefined && (typeof ass !== 'string' || ass.length > 10_000_000))
     )
       throw new Error('Vérifie les scènes du montage.');
     const controle = new AbortController();
@@ -96,7 +97,7 @@ export class Montages {
     progres('Lecture des scènes', 0);
   }
   private async executer(d: DemandeMontage, signal: AbortSignal, progres: (texte: string, n: number) => void) {
-    const { projet, scenes, srt } = d;
+    const { projet, scenes, srt, ass } = d;
     const lire = (magasin: 'state' | 'media' | 'pkgs', cle: string) => this.moteur.projets({ nom: 'lire', args: [magasin, cle] });
     const film = JSON.parse(String((await lire('pkgs', projet)) ?? 'null'));
     if (!film || film.id !== projet || (film.scenes && JSON.stringify(film.scenes) !== JSON.stringify(scenes)))
@@ -118,6 +119,7 @@ export class Montages {
       musique: mix.music && mix.volume ? await original('music') : undefined,
       mix,
       srt,
+      ass,
     });
     const sources = await charger();
     const livrer = async (chemin: string, mode: SousTitres) => {

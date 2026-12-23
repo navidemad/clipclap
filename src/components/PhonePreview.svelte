@@ -5,12 +5,15 @@
    couleurs fixes (blanc sur vidéo), comme l'application qu'il imite. */
 
 import type { Snippet } from 'svelte';
+import { ESPACE, type Groupe, REBOND } from '@/lib/ass';
 import type { Mix } from '@/lib/mix';
 import { emSousTitre, POLICE, SUB_STYLE, PHONE_ZONES as Z } from '@/lib/montage';
 
 let {
   children,
   subtitle = '',
+  groupe,
+  temps = 0,
   author = 'toncompte',
   caption = '',
   sound = 'son original',
@@ -21,7 +24,11 @@ let {
 }: {
   /** La vidéo ou l'image, en plein cadre 9:16 */
   children?: Snippet;
+  /** Réplique entière. Les lecteurs d'écran la reçoivent aussi quand le film l'affiche mot par mot. */
   subtitle?: string;
+  /** Mots affichés, et l'instant du film qui désigne celui qu'on entend */
+  groupe?: Groupe;
+  temps?: number;
   author?: string;
   caption?: string;
   sound?: string;
@@ -63,9 +70,9 @@ const rail: [keyof typeof ICONS, string][] = [
       {@render children?.()}
     </div>
 
-    {#if subtitle}
-      <p
-        class="absolute m-0 text-center text-white"
+    {#if subtitle || groupe}
+      <div
+        class="absolute text-center text-white"
         style:left="{(SUB_STYLE.marginL / SUB_STYLE.refWidth) * 100}%"
         style:right="{(SUB_STYLE.marginR / SUB_STYLE.refWidth) * 100}%"
         style:bottom="{mix.marginV * k}cqh"
@@ -74,10 +81,18 @@ const rail: [keyof typeof ICONS, string][] = [
         style:letter-spacing="{(POLICE.espacement * 100) / SUB_STYLE.refWidth}cqw"
         style:color={mix.yellow?"yellow":"white"} style:font-family="{POLICE.nom}, sans-serif"
         style:text-shadow={contour}
-        aria-live="polite"
       >
-        {subtitle}
-      </p>
+        <p class="m-0 {groupe ? 'sr-only' : ''}" aria-live="polite">{subtitle}</p>
+        {#if groupe}
+          <p class="m-0 flex items-baseline justify-center whitespace-nowrap" aria-hidden="true" style:font-size="{groupe.echelle}em"
+            style:column-gap="{0.191 + ESPACE}em" style:--pointe="{REBOND.pointe / 100}em" style:--tenu="{REBOND.tenu / 100}em" style:--rebond="{REBOND.montee + REBOND.descente}ms">
+            {#each groupe.mots as mot (mot.start)}
+              {@const dit = temps >= mot.start && temps < mot.end}
+              <span class:dit style:color={dit ? groupe.couleur : undefined}>{mot.text}</span>
+            {/each}
+          </p>
+        {/if}
+      </div>
     {/if}
 
     {#if chrome}
@@ -120,3 +135,14 @@ const rail: [keyof typeof ICONS, string][] = [
     </nav>
   {/if}
 </figure>
+<style>
+/* Même rebond que dans le film (buildAss) : le mot prononcé dépasse sa taille, puis la garde. */
+@keyframes rebond {
+  from { font-size: 1em; }
+  47% { font-size: var(--pointe); }
+}
+.dit { font-size: var(--tenu); }
+@media (prefers-reduced-motion: no-preference) {
+  .dit { animation: rebond var(--rebond) linear; }
+}
+</style>

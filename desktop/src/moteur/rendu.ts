@@ -9,6 +9,8 @@ export interface Sources {
   musique?: string;
   mix: Mix;
   srt: string;
+  /** Mêmes répliques, mot par mot. Absent si le film affiche des phrases entières. */
+  ass?: string;
 }
 type Outils = { ffmpeg: string; ffprobe: string; police: string };
 type Etape = (texte: string, progression: number) => void;
@@ -76,7 +78,8 @@ export async function rendre<T>(
   sansIncrustation = false,
 ) {
   signal.throwIfAborted();
-  const { clips, mix, srt } = sources;
+  const { clips, srt, ass = '' } = sources;
+  const mix = { ...sources.mix, mots: !!ass };
   if (!clips.length || clips.length > 500 || typeof srt !== 'string' || srt.length > 1_000_000)
     throw new Error('Vérifie les scènes et les sous-titres du film.');
   const travail = await mkdtemp(join(dossier, 'rendu-'));
@@ -150,6 +153,7 @@ export async function rendre<T>(
         // libass charge tout le dossier de polices : il ne contient que la nôtre.
         await mkdir(join(travail, 'polices'));
         await copyFile(outils.police, join(travail, POLICE.fichier));
+        if (ass) await writeFile(join(travail, 'sous-titres.ass'), ass);
         await ff(...entree('brut.mp4'), '-vf', SUBS, ...video, '-c:a', 'copy', film);
       } else
         await ff(

@@ -1,13 +1,12 @@
-import { type Char, cap, dialoguePattern, norm, repliques, type Scene } from './parse';
+import { type Char, cap, dialoguePattern, etiquette, parlant, repliques, type Scene } from './parse';
 
 export function sceneReview(scene: Scene, chars: Char[]) {
   const lines = [];
   const notes = [];
   for (const [full, spoken] of scene.vid.matchAll(dialoguePattern)) {
     const header = full.slice(0, full.indexOf(':'));
-    const tag = norm(header.split(/[—–-]/).slice(1).join('-').split('(')[0]);
-    const actors = chars.filter((c) => tag && (norm(c.tag) === tag || norm(c.name) === tag));
-    const name = actors.length === 1 ? cap(actors[0].name) : '';
+    const actor = parlant(etiquette(full), chars);
+    const name = actor ? cap(actor.name) : '';
     const text = repliques(full)[0];
     if (text) lines.push({ name, text });
     for (const [, note] of (header + spoken).matchAll(/\(([^)]+)\)/g)) notes.push(name ? `${name} · ${note}` : note);

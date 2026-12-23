@@ -15,7 +15,9 @@ export function planMontage(options: Mix, seconds: number) {
   const mix = checkedMix(options);
   const mapping = audioMap(mix, seconds);
   const taille = (emSousTitre(mix.font) * POLICE.ligne).toFixed(2);
-  const SUBS = `subtitles=sous-titres.srt:fontsdir=polices:force_style='FontName=${POLICE.nom},FontSize=${taille},Spacing=${POLICE.espacement},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;
+  // Le filtre `ass` lit le fichier sans démultiplexeur : le FFmpeg livré n'en a pas pour ce format.
+  const phrase = `subtitles=sous-titres.srt:fontsdir=polices:force_style='FontName=${POLICE.nom},FontSize=${taille},Spacing=${POLICE.espacement},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;
+  const SUBS = mix.mots ? 'ass=sous-titres.ass:fontsdir=polices' : phrase;
 
   const image = 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p';
   const level = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad';

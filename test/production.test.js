@@ -307,6 +307,7 @@ test('le montage réécrit tous les clips du film, dont le WebM, avant les scrip
       '02-scene.webm',
       '03-scene.mp4',
       'sous-titres.srt',
+      'sous-titres.ass',
       // Sans elle, le script incrusterait une autre police que celle de l'aperçu.
       'polices/Poppins-ExtraBold.ttf',
       'montage.bat',
@@ -910,7 +911,7 @@ test('une copie interrompue indique le fichier à reprendre et ne laisse pas le 
     const run = p.exportMontage();
     await vi.waitFor(() => expect(out).toHaveBeenCalledTimes(2));
     expect.soft(checks[1]).toMatch(/Vérification.*2 sur 3/);
-    expect.soft(p.progress.montage?.stage).toMatch(/2 sur 7.*02-scene.mp4/);
+    expect.soft(p.progress.montage?.stage).toMatch(/2 sur 8.*02-scene.mp4/);
     expect.soft(p.running).toBe(true);
     expect(p.state.exported).toBeUndefined();
     blocked.reject(new Error('Disque plein'));
@@ -926,8 +927,8 @@ test('une copie interrompue indique le fichier à reprendre et ne laisse pas le 
     expect(p.progress.montage).toBeUndefined();
     const log = activity.entries.filter((e) => e.filmId === p.pkg.id).map((e) => e.text);
     expect(log).toContainEqual(expect.stringMatching(/interrompue.*02-scene.mp4.*Disque plein/));
-    expect(log).toContainEqual(expect.stringMatching(/4 sur 7.*sous-titres.srt/));
-    expect(log).toContainEqual(expect.stringMatching(/7 sur 7.*montage.sh/));
+    expect(log).toContainEqual(expect.stringMatching(/4 sur 8.*sous-titres.srt/));
+    expect(log).toContainEqual(expect.stringMatching(/8 sur 8.*montage.sh/));
   } finally {
     out.mockRestore();
     validate.mockRestore();
@@ -1084,13 +1085,44 @@ test('le film créé sans calage reçoit les sous-titres estimés sur les voix, 
     await p.creerFilm();
     expect(lancer.mock.calls[0][0].srt).toContain('00:00:01,920 --> 00:00:03,180');
     expect(lancer.mock.calls[0][0].srt).toContain('00:00:06,200 --> 00:00:11,800');
+    // Le film affiche les mêmes répliques mot par mot, à partir de la même voix.
+    expect(lancer.mock.calls[0][0].ass).toMatch(/Dialogue: 0,0:00:01\.92,/);
     // Une seule lecture par prise : recréer le MP4 ne redécode rien.
     const lectures = lu.mock.calls.length;
     await p.creerFilm();
     expect(lu).toHaveBeenCalledTimes(lectures);
+    p.state.mix = { ...p.mix, mots: false };
+    await p.creerFilm();
+    expect(lancer.mock.calls.at(-1)[0].ass).toBeUndefined();
   } finally {
     lu.mockRestore();
     globalThis.studio = pont;
+  }
+});
+
+test('chaque personnage parle dans la couleur de sa planche, sauf si le créateur en choisit une autre', async () => {
+  const couleurs = await import('../src/lib/couleurs');
+  const [premier, second] = p.pkg.chars;
+  const lues = vi.spyOn(couleurs, 'teintesImage').mockResolvedValueOnce([210]).mockRejectedValue(new Error('Image illisible'));
+  try {
+    for (const c of [premier, second]) {
+      const key = 'char:' + c.name.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase();
+      p.ready[key] = true;
+      p.urls[key] = 'blob:' + key;
+      records.set('media' + p.full(key), new Blob(['planche']));
+    }
+    await p.preparerSousTitres();
+    // Une planche illisible garde une couleur de secours : le film se crée quand même.
+    expect(p.couleurs[0].couleur).toBe(couleurs.couleurLisible(210));
+    expect(p.couleurs[1].couleur).toMatch(/^#[0-9a-f]{6}$/);
+    expect(p.couleurs[1].couleur).not.toBe(p.couleurs[0].couleur);
+    const scene = (qui) => [{ ...p.pkg.scenes[0], vid: `RÉPLIQUE 1 — ${qui} : "Bonjour."`, dur: 6 }];
+    expect(p.groupes(scene(premier.name))[0].couleur).toBe(p.couleurs[0].couleur);
+    expect(p.groupes(scene('VOIX OFF'))[0].couleur).toBe(couleurs.COULEUR_HORS_CHAMP);
+    p.state.mix = { ...p.mix, couleurs: { [p.couleurs[0].cle]: '#123456' } };
+    expect(p.groupes(scene(premier.name))[0].couleur).toBe('#123456');
+  } finally {
+    lues.mockRestore();
   }
 });
 

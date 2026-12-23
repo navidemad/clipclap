@@ -3,26 +3,35 @@ export interface Mix {
   marginV: number;
   outline: number;
   yellow: boolean;
+  /** Mot par mot, avec la couleur du personnage ; sinon la phrase entière */
+  mots: boolean;
+  /** Couleurs choisies à la main, par nom de personnage normalisé. Les autres viennent des planches. */
+  couleurs?: Record<string, string>;
   music?: 'mp3' | 'wav';
   volume: number;
   duck: boolean;
   fade: boolean;
 }
-export const defaultMix: Mix = { font: 10, marginV: 70, outline: 2, yellow: false, volume: 15, duck: true, fade: true };
-export function checkedMix(value: Mix): Mix {
-  const { font, marginV, outline, yellow, music, volume, duck, fade } = value;
+export const defaultMix: Mix = { font: 10, marginV: 70, outline: 2, yellow: false, mots: true, volume: 15, duck: true, fade: true };
+/** Les films réglés avant les sous-titres mot par mot n'ont pas `mots` : ils prennent la nouvelle présentation. */
+export function checkedMix(value: Omit<Mix, 'mots'> & { mots?: boolean }): Mix {
+  const { font, marginV, outline, yellow, mots = true, couleurs, music, volume, duck, fade } = value;
   if (
     ![9, 10, 11, 12, 13, 14].includes(font) ||
     ![60, 70, 85, 100, 120].includes(marginV) ||
     ![0.5, 1, 1.5, 2].includes(outline) ||
     (music !== undefined && music !== 'wav' && music !== 'mp3') ||
-    ![yellow, duck, fade].every((v) => typeof v === 'boolean') ||
+    (couleurs !== undefined &&
+      (Object.prototype.toString.call(couleurs) !== '[object Object]' ||
+        Object.keys(couleurs).length > 100 ||
+        !Object.values(couleurs).every((c) => /^#[0-9a-f]{6}$/i.test(c)))) ||
+    ![yellow, mots, duck, fade].every((v) => typeof v === 'boolean') ||
     !Number.isInteger(volume) ||
     volume < 0 ||
     volume > 100
   )
     throw new Error('Réglages de montage invalides. Vérifie le son et les sous-titres.');
-  return { font, marginV, outline, yellow, music, volume, duck, fade };
+  return { font, marginV, outline, yellow, mots, ...(couleurs && { couleurs: { ...couleurs } }), music, volume, duck, fade };
 }
 export function audioFormat(bytes: Uint8Array) {
   const tag = new TextDecoder().decode(bytes);
