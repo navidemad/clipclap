@@ -16,8 +16,9 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
     <summary class="cursor-pointer text-sm font-semibold text-danger">À régler ({problems.length})</summary>
     <ul class="mt-3 divide-y divide-border-strong">
       {#each problems as { job: j, state: s, waiting } (j.id)}
-        {@const agent = j.lane === 'gpt' ? 'codex' : 'grok'}
-        {@const verified = production.conn[j.lane] === 'ok'}
+        {@const site = production.site(j)}
+        {@const agent = site === 'gpt' ? 'codex' : 'grok'}
+        {@const verified = production.conn[site] === 'ok'}
         {@const fixed = verified && accountError(s.err ?? '') && !s.pendingResult}
         {@const inHeader = j.id === late?.id}
         {@const fix = !inHeader && s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(s.err ?? '', production.service(j), s.pendingResult, verified)[0] : undefined}
@@ -30,7 +31,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
             {#if fix?.action === 'connect'}
               <span class="text-xs text-fg-muted">{desktop.instructions[agent] || 'Déjà reconnecté ? Vérifie ton compte avant de réessayer.'}</span>
             {/if}
-            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">1 génération sur {production.service(j)}</span>{/if}
+            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">{site === 'magi' ? 'Payant avec Magi 2. Le prix s’affiche avant l’envoi.' : `1 génération sur ${production.service(j)}`}</span>{/if}
             {#if inactive || wait}<span id="wait-{j.id}">{inactive?'Attends la fin de la production.':wait}</span>{/if}
             {#if waiting.length}
               <span class="text-xs text-fg-muted">En attente · {waiting.map((w) => w.label).join(', ')}</span>
@@ -39,7 +40,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
           <!-- Le geste qui règle la cause, sur la ligne : pas besoin d'ouvrir la scène pour le trouver -->
           {#if fix?.action === 'connect'}
             {@const checking = Object.values(production.conn).includes('checking')}
-            <Button size="sm" aria-label="{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)} · {j.label}" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(j.lane); if (production.conn[j.lane]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
+            <Button size="sm" aria-label="{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)} · {j.label}" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(site); if (production.conn[site]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
               {checking ? 'Vérification…' : 'Vérifier ' + production.service(j)}
             </Button>
           {/if}

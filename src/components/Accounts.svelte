@@ -5,7 +5,7 @@ import CircleX from '@lucide/svelte/icons/circle-x';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { accountsSummary } from '@/lib/accounts';
 import type { Conn } from '@/lib/production.svelte';
-import { storyWriter } from '@/lib/settings.svelte';
+import { settings, storyWriter } from '@/lib/settings.svelte';
 import { type Site, siteName } from '@/lib/tabs';
 
 import { tooltip } from './tooltip';
@@ -13,7 +13,7 @@ import Button from './ui/Button.svelte';
 
 let { conn, oncheck, disabled = false }: { conn: Record<Site, Conn>; oncheck: () => void; disabled?: boolean } = $props();
 const checking = $derived(Object.values(conn).includes('checking'));
-const active = $derived<Site[]>(storyWriter() === 'claude' ? ['claude', 'gpt', 'grok'] : ['gpt', 'grok']);
+const active = $derived<Site[]>([...(storyWriter() === 'claude' ? (['claude'] as const) : []), 'gpt', settings.moteurVideo]);
 const states: Record<Conn, [string, string, string]> = {
   unknown: ['Non vérifié', 'Le compte sera vérifié au lancement.', 'border border-fg-muted'],
   checking: ['Vérif…', 'Vérification en cours.', 'bg-info'],

@@ -4,7 +4,7 @@ import { activity, clearActivity } from '@/lib/feedback.svelte';
 import type { LogFilter } from '@/lib/logs/filterLogs';
 import { miseAJour } from '@/lib/miseAJour.svelte';
 import { production, projects } from '@/lib/production.svelte';
-import { storyWriter } from '@/lib/settings.svelte';
+import { settings, storyWriter } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import AppVersion from './AppVersion.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
@@ -38,7 +38,7 @@ const comptes = $derived([
       ? 'Compte Claude pour écrire l’histoire et les scènes. Sans abonnement Claude, choisis ChatGPT dans Réglages → Création.'
       : 'Facultatif. Pour écrire avec Claude, choisis-le dans Réglages → Création.',
   ],
-  ['grok', 'Grok', 'Compte Grok pour créer les vidéos.'],
+  ['grok', 'Grok', settings.moteurVideo === 'magi' ? 'Facultatif. Tu crées tes vidéos avec Magi 2.' : 'Compte Grok pour créer les vidéos.'],
 ] as const);
 const outils = $derived(desktop.outils);
 </script>
@@ -95,7 +95,7 @@ const outils = $derived(desktop.outils);
         {/if}
       </div>
     {/each}
-    <p id="limites" tabindex="-1" class="text-sm text-fg-muted">Si tu as atteint la limite de ton abonnement, attends son renouvellement. Le Studio refuse les demandes qui pourraient entraîner des frais supplémentaires.</p>
+    <p id="limites" tabindex="-1" class="text-sm text-fg-muted">Si tu as atteint la limite de ton abonnement, attends son renouvellement. Avec ChatGPT, Claude et Grok, le Studio refuse les demandes qui pourraient entraîner des frais supplémentaires. Magi 2 est payant à part : le Studio affiche son prix et attend ta confirmation avant chaque lancement.</p>
   </section>
   <section class="{card} grid gap-2" aria-labelledby="tGrok">
     <h2 id="tGrok" tabindex="-1" class="text-lg font-semibold">Vidéos avec Grok</h2>

@@ -12,5 +12,5 @@ function lancer() {
 }
 </script>
 
-<Button size="sm" aria-haspopup="dialog" onclick={()=>dialog?.open()}>Tester la scène {job.n} · 1 vidéo Grok</Button>
+<Button size="sm" aria-haspopup="dialog" onclick={()=>dialog?.open()}>Tester la scène {job.n} · 1 vidéo {production.service(job)}</Button>
 <GenerationDialog bind:this={dialog} label={job.label} video pending={false} ready={false} onconfirm={lancer}/>

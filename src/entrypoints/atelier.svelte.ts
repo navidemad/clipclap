@@ -12,7 +12,7 @@ async function travailler(atelier: NonNullable<Window['atelier']>) {
     if (immediat) void production.stopAll();
     else production.pauseAfter();
   });
-  const { projet, action } = await atelier.debut();
+  const { projet, action, prix } = await atelier.debut();
   await openDB();
   await loadSettings();
   await production.loadOutDir();
@@ -26,9 +26,9 @@ async function travailler(atelier: NonNullable<Window['atelier']>) {
   });
   try {
     if (!arret) {
-      if ('etape' in action) await production.runStep(action.etape);
+      if ('etape' in action) await production.runStep(action.etape, prix);
       else if (action.recuperer) await production.collectOne(action.tache);
-      else await production.runOne(action.tache);
+      else await production.runOne(action.tache, prix);
     }
     await attendreEcritures();
     const dernier = activity.entries[0];

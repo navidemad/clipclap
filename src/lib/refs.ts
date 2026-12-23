@@ -11,7 +11,7 @@ export function refLabel(r: string, jobs: { out: string; name?: string }[]) {
 
 /** `short` : le même geste en quelques mots, pour une ligne de « À régler » */
 export type Remedy = { label: string; short?: string } & (
-  | { action: 'help'; target: 'limites' | 'account' | 'tGrok' }
+  | { action: 'help'; target: 'limites' | 'account' | 'tGrok' | 'tHiggsfield' }
   | { action: 'collect' }
   | { action: 'retry' }
   | { action: 'connect' }
@@ -40,7 +40,11 @@ export function remedies(err: string, site: string, pending = false, verified = 
   const out: Remedy[] = [];
   err = reasonOnly(err);
   if (pending) out.push({ label: `Récupérer le résultat de ${site}`, short: 'Récupérer', action: 'collect' });
-  if (accountError(err)) {
+  if (/Higgsfield/.test(err)) {
+    // Ces messages disent déjà quoi faire. Seule une clé ou un crédit se règle ailleurs que sur la scène.
+    if (/clé|crédit|n’est pas ouvert/.test(err)) out.push({ label: 'Voir la clé Higgsfield', action: 'help', target: 'tHiggsfield' });
+    if (!pending) out.push({ label: 'Réessayer', action: 'retry' });
+  } else if (accountError(err)) {
     if (!verified) out.push({ label: `Reconnecter ${site}`, action: 'connect' });
     else if (!pending) out.push({ label: 'Réessayer', action: 'retry' });
   } else if (/délai dépassé|non reçue après/i.test(err)) out.push({ label: 'Allonger le délai', action: 'settings' });

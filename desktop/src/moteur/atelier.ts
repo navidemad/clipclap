@@ -42,7 +42,7 @@ export class Atelier {
       .digest('hex');
   }
   async lancer(ordre: OrdreProduction) {
-    const { projet, action, revision } = ordre;
+    const { projet, action, revision, prix } = ordre;
     if (
       !action ||
       typeof action !== 'object' ||
@@ -53,6 +53,8 @@ export class Atelier {
           !/^(mini|char:.+|(?:vid|img):\d+)$/.test(action.tache))
     )
       throw new Error('Étape inconnue.');
+    if (prix !== undefined && (!prix || Object.entries(prix).some(([t, usd]) => !/^vid:\d+$/.test(t) || !(usd > 0))))
+      throw new Error('Prix non confirmé.');
     if ((await this.revision(projet)) !== revision) throw new Error('Le film a changé. Rouvre-le avant de continuer.');
     if (this.ferme || this.occupe(projet) || this.file.length >= 10)
       throw new Error('Une production est déjà en cours. Consulte les projets.');

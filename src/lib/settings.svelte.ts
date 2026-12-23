@@ -20,6 +20,9 @@ export const profiles = {
   quality: 'Approfondi',
   custom: 'Personnalisé',
 };
+/** Moteur des prochaines vidéos. Une demande déjà partie garde le sien. */
+export const moteursVideo = ['grok', 'magi'] as const;
+export type MoteurVideo = (typeof moteursVideo)[number];
 type Choice = { model: string; effort: string };
 export interface Settings {
   pausedFilms: string[];
@@ -31,6 +34,7 @@ export interface Settings {
   botRefs: boolean;
   continuity: boolean;
   botTimeout: number;
+  moteurVideo: MoteurVideo;
   folder: string;
   imgTimeout: number;
 }
@@ -45,6 +49,7 @@ export const DEF: Settings = {
   botRefs: true,
   continuity: true,
   botTimeout: 15,
+  moteurVideo: 'grok',
   folder: 'Studio',
   imgTimeout: 8,
 };
@@ -116,6 +121,7 @@ export async function loadSettings() {
   for (const { key } of delays) settings[key] = delayMinutes(key);
   if (!Object.hasOwn(profiles, settings.profile)) settings.profile = DEF.profile;
   if (!writers.some((w) => w === settings.writer)) settings.writer = undefined;
+  if (!moteursVideo.includes(settings.moteurVideo)) settings.moteurVideo = DEF.moteurVideo;
   settings.writingChoices = {};
   for (const [step] of steps) {
     for (const writer of writers) {

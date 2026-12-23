@@ -205,6 +205,7 @@ if (process.isMainFrame && location.href === 'studio://app/atelier.html') {
   contextBridge.exposeInMainWorld('studio', {
     projets: { active, lire, ouvrir, bloc, terminer, valider },
     liaison: studio.liaison,
+    higgsfield: { creer: appel('higgsfield:creer'), suivre: appel('higgsfield:suivre'), lacher: appel('higgsfield:lacher') },
     telechargements,
     stockage: { lire: studio.stockage.lire },
     dossier: { actuel: studio.dossier.actuel, verifier: studio.dossier.verifier },

@@ -1,8 +1,29 @@
-import type { EtatHiggsfield } from '../../src/lib/platform/contrat.ts';
+import { setTimeout as attendre } from 'node:timers/promises';
+import type { DemandeMagi, EnvoiMagi, EtatHiggsfield, SuiviMagi } from '../../src/lib/platform/contrat.ts';
 import type { Stockage } from './stockage.ts';
 
 export const API_HIGGSFIELD = 'https://api.higgsfield.ai';
 const ACCES = 'accesHiggsfield';
+const DEMANDES = 'demandesHiggsfield';
+const MODELE = '/sand/magi-2/reference-to-video';
+// Higgsfield garde les vidéos 7 jours. Au-delà, l'adresse de suivi ne sert plus.
+const CONSERVATION = 8 * 24 * 3600 * 1000;
+const VIDEO_MAX = 512 * 1024 * 1024;
+type Demandes = Record<string, { suivi: string; le: number }>;
+const injoignable = 'Higgsfield ne répond pas. Vérifie ta connexion Internet, puis réessaie.';
+const dollars = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' });
+
+/** Refus dont le statut décide de la suite : rejouer, abandonner ou laisser récupérable. */
+class Refus extends Error {
+  constructor(readonly statut: number) {
+    super(refus(statut));
+  }
+}
+const prixLu = (usd: unknown) => {
+  const prix = typeof usd === 'string' && /^\d+(\.\d+)?$/.test(usd) ? Number(usd) : Number.NaN;
+  if (!Number.isFinite(prix)) throw new Error('Prix Higgsfield illisible. Mets ClipClap à jour, puis réessaie.');
+  return prix;
+};
 type Coffre = Pick<typeof import('electron').safeStorage, 'encryptStringAsync' | 'decryptStringAsync'>;
 
 // Les messages d'Higgsfield ne remontent jamais à la page : ils peuvent changer, et l'utilisateur a besoin d'un remède.
@@ -12,7 +33,20 @@ function refus(statut: number) {
   if (statut === 404 || statut === 423) return 'Magi 2 n’est pas ouvert à ce compte Higgsfield. Vérifie le modèle dans la console.';
   if (statut === 429) return 'Higgsfield reçoit trop de demandes. Réessaie dans une minute.';
   if (statut >= 500) return 'Higgsfield est indisponible. Réessaie dans quelques minutes.';
-  return 'Higgsfield a refusé la vérification. Mets ClipClap à jour, puis réessaie.';
+  return 'Higgsfield a refusé la demande. Mets ClipClap à jour, puis réessaie.';
+}
+
+const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+function verifier(d: DemandeMagi) {
+  if (!d || typeof d.id !== 'string' || !/^[\w-]{8,64}$/.test(d.id)) throw new Error('Demande Magi 2 invalide.');
+  if (typeof d.prompt !== 'string' || !d.prompt.trim() || d.prompt.length > 15000)
+    throw new Error('Écris le prompt Magi 2 de la scène, en 15 000 caractères au maximum.');
+  if (!Number.isInteger(d.duree) || d.duree < 4 || d.duree > 30) throw new Error('Choisis une durée de 4 à 30 secondes pour Magi 2.');
+  if (!Array.isArray(d.images) || !d.images.length || d.images.length > 10) throw new Error('Magi 2 accepte de 1 à 10 images par scène.');
+  for (const image of d.images)
+    if (typeof image !== 'string' || image.length > 40_000_000 || !IMAGE.test(image))
+      throw new Error('Une image de la scène n’est pas lisible par Magi 2. Remplace-la par un PNG, un JPEG ou un WebP.');
+  if (typeof d.prix !== 'number' || !(d.prix > 0)) throw new Error('Confirme le prix avant de lancer la vidéo.');
 }
 
 // La clé appartient à l'utilisateur et reste sur ce poste. Elle est absente des préférences exportables,
@@ -21,6 +55,9 @@ export class Higgsfield {
   private stockage: Stockage;
   private coffre: Coffre;
   private api: string;
+  private attentes = new Map<string, AbortController>();
+  /** Les essais accélèrent les pauses sans changer leur ordre. */
+  rythme = 1;
   constructor(stockage: Stockage, coffre: Coffre, api = API_HIGGSFIELD) {
     this.stockage = stockage;
     this.coffre = coffre;
@@ -58,16 +95,190 @@ export class Higgsfield {
       throw new Error('Choisis une durée de 4 à 30 secondes pour Magi 2.');
     const acces = cle ?? (await this.lireCle());
     // Le mode texte a le même prix à la seconde et n'exige aucune image en ligne.
-    const { usd } = (await this.appeler(acces, '/estimate/sand/magi-2/text-to-video', {
+    const { usd } = (await this.appeler(acces, '/estimate/sand/magi-2/text-to-video', 'POST', {
       prompt: 'Estimation',
       duration: duree,
       resolution: '1080p',
       aspect_ratio: '9:16',
       generate_audio: true,
     })) as { usd?: unknown };
-    const prix = typeof usd === 'string' && /^\d+(\.\d+)?$/.test(usd) ? Number(usd) : Number.NaN;
-    if (!Number.isFinite(prix)) throw new Error('Prix Higgsfield illisible. Mets ClipClap à jour, puis réessaie.');
-    return prix;
+    return prixLu(usd);
+  }
+
+  /**
+   * Prépare tout ce qui est gratuit (images, prix), puis confie l'envoi facturé à `inscrire`,
+   * qui ne l'exécute qu'une fois la tentative enregistrée par le moteur.
+   */
+  async creer(d: DemandeMagi, inscrire: (envoyer: () => Promise<boolean>) => Promise<void>): Promise<EnvoiMagi> {
+    let cle: string;
+    let corps: Record<string, unknown>;
+    let usd: number;
+    const arret = new AbortController();
+    try {
+      verifier(d);
+      this.attentes.set(d.id, arret);
+      cle = await this.lireCle();
+      const image_urls: string[] = [];
+      for (const image of d.images) {
+        if (arret.signal.aborted) throw new Error('Arrêté');
+        image_urls.push(await this.deposer(cle, image));
+      }
+      corps = {
+        prompt: d.prompt,
+        duration: d.duree,
+        image_urls,
+        resolution: '1080p',
+        aspect_ratio: '9:16',
+        generate_audio: true,
+      };
+      usd = prixLu(((await this.appeler(cle, `/estimate${MODELE}`, 'POST', corps)) as { usd?: unknown }).usd);
+      // Le prix affiché vient d'une estimation antérieure. L'utilisateur n'a accepté que ce montant.
+      if (usd > d.prix + 0.0001)
+        throw new Error(
+          `Higgsfield demande maintenant ${dollars.format(usd)} au lieu de ${dollars.format(d.prix)}. Relance pour confirmer ce prix.`,
+        );
+    } catch (e) {
+      return { etat: 'refusee', message: (e as Error).message };
+    }
+    let envoi: Promise<EnvoiMagi> | undefined;
+    try {
+      if (arret.signal.aborted) return { etat: 'refusee', message: 'Arrêté' };
+      await inscrire(async () => {
+        // Dernier moment gratuit : un arrêt demandé pendant la préparation empêche le paiement.
+        if (arret.signal.aborted) {
+          envoi = Promise.resolve({ etat: 'refusee', message: 'Arrêté' });
+          return false;
+        }
+        this.attentes.delete(d.id);
+        envoi = this.envoyer(cle, d.id, corps, usd);
+        return (await envoi).etat === 'acceptee';
+      });
+    } catch (e) {
+      // Sans départ confirmé par le moteur, rien n'a été envoyé.
+      if (!envoi) return { etat: 'refusee', message: (e as Error).message };
+    }
+    return envoi ?? { etat: 'refusee', message: 'Demande non envoyée. Rouvre le film, puis réessaie.' };
+  }
+
+  private async envoyer(cle: string, id: string, corps: unknown, usd: number): Promise<EnvoiMagi> {
+    const incertaine: EnvoiMagi = {
+      etat: 'incertaine',
+      message: 'Higgsfield n’a pas confirmé la vidéo. Cherche-la dans la console Higgsfield avant de relancer.',
+    };
+    // Même identifiant et même corps : Higgsfield rend la demande d'origine sans la facturer deux fois.
+    let doute = false;
+    for (const pause of [2000, 6000, 0]) {
+      try {
+        const { status_url } = (await this.appeler(cle, MODELE, 'POST', corps, { 'idempotency-key': id })) as { status_url?: unknown };
+        if (typeof status_url !== 'string' || !this.deHiggsfield(status_url)) return incertaine;
+        const limite = Date.now() - CONSERVATION;
+        const connues = Object.entries(this.demandes()).filter(([, x]) => x.le > limite);
+        await this.stockage.ecrire({ [DEMANDES]: { ...Object.fromEntries(connues), [id]: { suivi: status_url, le: Date.now() } } });
+        return { etat: 'acceptee', usd };
+      } catch (e) {
+        // Un refus lisible arrive avant l'acceptation, sauf si un essai précédent est resté sans réponse.
+        if (e instanceof Refus && e.statut < 500 && e.statut !== 409 && !doute) return { etat: 'refusee', message: e.message };
+        doute = true;
+        if (pause) await attendre(pause * this.rythme);
+      }
+    }
+    return incertaine;
+  }
+
+  /** Attend la vidéo d'une demande déjà acceptée. N'envoie jamais de nouvelle génération. */
+  async suivre(id: unknown, delai: unknown): Promise<SuiviMagi> {
+    const demande = typeof id === 'string' ? this.demandes()[id] : undefined;
+    if (!demande || typeof id !== 'string')
+      return { etat: 'erreur', message: 'Demande Higgsfield inconnue sur cet ordinateur. Cherche la vidéo dans la console Higgsfield.' };
+    this.attentes.get(id)?.abort();
+    const arret = new AbortController();
+    this.attentes.set(id, arret);
+    const fin = Date.now() + Math.min(Math.max(Number(delai) || 0, 0), 3600000);
+    let pause = 2000;
+    let panne = '';
+    try {
+      const cle = await this.lireCle();
+      for (;;) {
+        try {
+          const r = (await this.appeler(cle, demande.suivi, 'GET')) as { status?: unknown; video?: { url?: unknown } };
+          panne = '';
+          if (r.status === 'completed') return { etat: 'prete', video: await this.telecharger(r.video?.url, arret.signal) };
+          if (r.status === 'nsfw')
+            return {
+              etat: 'echec',
+              message:
+                'Higgsfield a refusé le contenu de cette scène, sans la facturer. Adoucis le prompt Magi 2 ou l’image, puis réessaie.',
+            };
+          if (r.status === 'failed' || r.status === 'canceled')
+            return { etat: 'echec', message: 'Higgsfield n’a pas réussi cette vidéo et ne la facture pas. Tu peux réessayer.' };
+        } catch (e) {
+          // La vidéo continue chez Higgsfield : une coupure passagère ne doit pas arrêter l'attente.
+          if (e instanceof Refus && e.statut < 500 && e.statut !== 429) return { etat: 'erreur', message: e.message };
+          panne = (e as Error).message;
+        }
+        if (arret.signal.aborted) return { etat: 'erreur', message: 'Arrêté' };
+        if (Date.now() + pause * this.rythme > fin)
+          return { etat: 'attente', message: panne || 'Higgsfield prépare encore la vidéo. Réessaie dans quelques minutes.' };
+        await attendre(pause * this.rythme, undefined, { signal: arret.signal }).catch(() => {});
+        pause = Math.min(pause * 1.5, 10000);
+      }
+    } catch (e) {
+      return { etat: 'erreur', message: (e as Error).message };
+    } finally {
+      if (this.attentes.get(id) === arret) this.attentes.delete(id);
+    }
+  }
+
+  lacher(id: unknown) {
+    if (typeof id === 'string') this.attentes.get(id)?.abort();
+  }
+
+  private demandes() {
+    return (this.stockage.lire(DEMANDES)[DEMANDES] ?? {}) as Demandes;
+  }
+
+  // La clé accompagne le suivi : elle ne doit partir que chez Higgsfield.
+  private deHiggsfield(adresse: string) {
+    const url = URL.canParse(adresse) ? new URL(adresse) : undefined;
+    return !!url && (url.origin === new URL(this.api).origin || (url.protocol === 'https:' && url.hostname.endsWith('.higgsfield.ai')));
+  }
+  private publique(adresse: unknown): adresse is string {
+    if (typeof adresse !== 'string' || !URL.canParse(adresse)) return false;
+    // Le faux serveur des essais répond en HTTP sur sa propre adresse.
+    return new URL(adresse).protocol === 'https:' || new URL(adresse).origin === new URL(this.api).origin;
+  }
+
+  private async deposer(cle: string, image: string) {
+    const [, type, donnees] = image.match(IMAGE) as RegExpMatchArray;
+    const d = (await this.appeler(cle, '/files/generate-upload-url', 'POST', { content_type: type })) as {
+      public_url?: unknown;
+      upload_url?: unknown;
+      upload_headers?: Record<string, string>;
+    };
+    if (!this.publique(d.public_url) || !this.publique(d.upload_url)) throw new Error(refus(400));
+    // L'adresse de dépôt est déjà signée. Sans la clé, un autre hébergeur ne l'apprend pas.
+    const res = await fetch(d.upload_url, {
+      method: 'PUT',
+      headers: { 'content-type': type, ...d.upload_headers },
+      body: Buffer.from(donnees, 'base64'),
+      redirect: 'error',
+      signal: AbortSignal.timeout(120000),
+    }).catch(() => undefined);
+    if (!res?.ok) throw new Error('Envoi des images à Higgsfield interrompu. Vérifie ta connexion Internet, puis réessaie.');
+    return d.public_url;
+  }
+
+  private async telecharger(adresse: unknown, arret: AbortSignal) {
+    const interrompu = new Error('Téléchargement de la vidéo interrompu. Récupère-la de nouveau, sans nouvelle génération.');
+    if (!this.publique(adresse)) throw interrompu;
+    const res = await fetch(adresse, { signal: AbortSignal.any([arret, AbortSignal.timeout(300000)]) }).catch(() => undefined);
+    if (!res?.ok || Number(res.headers.get('content-length')) > VIDEO_MAX) throw interrompu;
+    return res
+      .arrayBuffer()
+      .then((b) => new Uint8Array(b))
+      .catch(() => {
+        throw interrompu;
+      });
   }
 
   private async lireCle() {
@@ -82,21 +293,21 @@ export class Higgsfield {
     }
   }
 
-  private async appeler(cle: string, chemin: string, corps: unknown) {
+  private async appeler(cle: string, chemin: string, method: 'GET' | 'POST', corps?: unknown, entetes: Record<string, string> = {}) {
     let res: Response;
     try {
       // Une redirection enverrait la clé à un autre serveur.
-      res = await fetch(this.api + chemin, {
-        method: 'POST',
-        headers: { authorization: `Key ${cle}`, 'content-type': 'application/json' },
-        body: JSON.stringify(corps),
+      res = await fetch(new URL(chemin, this.api).href, {
+        method,
+        headers: { authorization: `Key ${cle}`, ...(corps !== undefined && { 'content-type': 'application/json' }), ...entetes },
+        body: corps === undefined ? undefined : JSON.stringify(corps),
         redirect: 'error',
         signal: AbortSignal.timeout(20000),
       });
     } catch {
-      throw new Error('Higgsfield ne répond pas. Vérifie ta connexion Internet, puis réessaie.');
+      throw new Error(injoignable);
     }
-    if (!res.ok) throw new Error(refus(res.status));
+    if (!res.ok) throw new Refus(res.status);
     return res.json().catch(() => ({}));
   }
 }

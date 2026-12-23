@@ -10,6 +10,7 @@ type Envoi = { port: string; id: string; message: unknown; fragment: boolean; fi
 export class Generations {
   private ports = new Map<string, Envoi>();
   private demandes = new Map<string, Envoi>();
+  private directes = new Map<string, { envoyer: () => Promise<boolean>; parti: () => void }>();
   private liaisons: Liaisons;
   constructor(liaisons: Liaisons) {
     this.liaisons = liaisons;
@@ -29,6 +30,24 @@ export class Generations {
     }
   }
 
+  /** Magi 2 passe par HTTP, sans hôte ACP. Même garde : une seule tentative durable par scène, puis un seul envoi. */
+  async inscrireMagi(moteur: Moteur, id: string, message: unknown, envoyer: () => Promise<boolean>) {
+    if (this.directes.has(id)) throw new Error('Demande déjà en cours.');
+    const revision = 'magi:' + createHash('sha256').update(JSON.stringify(message)).digest('hex');
+    // Retirer la demande suffit à empêcher tout envoi tardif : le moteur ne la trouvera plus.
+    let alarme: NodeJS.Timeout | undefined;
+    const parti = new Promise<void>((ok, non) => {
+      this.directes.set(id, { envoyer, parti: ok });
+      alarme = setTimeout(() => non(new Error('Le moteur n’a pas lancé la demande.')), 60000);
+    });
+    try {
+      await Promise.all([moteur.appeler({ type: 'inscrire', id, agent: 'magi', revision }), parti]);
+    } finally {
+      clearTimeout(alarme);
+      this.directes.delete(id);
+    }
+  }
+
   evenement(port: string, e: Evenement) {
     const envoi = this.ports.get(port);
     if (!envoi) return;
@@ -42,6 +61,17 @@ export class Generations {
 
   async executer(t: Travail, signal: AbortSignal) {
     if (signal.aborted) return;
+    if (t.revision.startsWith('magi:')) {
+      const directe = this.directes.get(t.id);
+      // Après une coupure, la scène garde sa demande : l'utilisateur la récupère sans nouvel envoi.
+      if (!directe || t.etat === 'verification') return;
+      if (t.etat === 'preparation') return 'prêt';
+      if (t.etat !== 'envoi') return;
+      this.directes.delete(t.id);
+      const envoi = directe.envoyer();
+      directe.parti();
+      return (await envoi) ? t.id : undefined;
+    }
     if (t.etat === 'verification') return this.retrouver(t, signal);
     const envoi = this.demandes.get(t.id);
     if (!envoi) return;

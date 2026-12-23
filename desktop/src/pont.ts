@@ -2,6 +2,7 @@
 // chargé depuis studio://app : une page tierce ou un cadre intégré ne peut rien demander.
 import { type BrowserWindow, dialog, type IpcMainInvokeEvent, ipcMain, Notification, safeStorage, shell } from 'electron';
 import { demande, demandeTikTok } from '../../scripts/acp/protocole.mjs';
+import type { DemandeMagi } from '../../src/lib/platform/contrat.ts';
 import type { DemandeMontage } from '../../src/lib/platform/montage.ts';
 import type { Projets } from '../../src/lib/platform/projets.ts';
 import type { Choix } from '../../src/lib/platform/transcription.ts';
@@ -93,6 +94,9 @@ export function brancherPont({
     'liaison:ouvrir',
     'liaison:poster',
     'liaison:fermer',
+    'higgsfield:creer',
+    'higgsfield:suivre',
+    'higgsfield:lacher',
     'stockage:lire',
     'dossier:actuel',
     'dossier:verifier',
@@ -108,6 +112,8 @@ export function brancherPont({
       const interne = atelier.autorise(event);
       if (interne ? !commandes.has(canal) && !canal.startsWith('atelier:') : canal.startsWith('atelier:') || !appelValide(event, fenetre()))
         throw new Error('Appel refusé');
+      // Une vidéo payante ne part que d'une production confirmée, jamais d'un appel de la fenêtre.
+      if (!interne && /^higgsfield:(creer|suivre|lacher)$/.test(canal)) throw new Error('Appel refusé');
       if (canal === 'projets:supprimer' && atelier.occupe(String(args[0]).replace(/^pkg:/, '')))
         throw new Error('Arrête la production de ce film avant de le supprimer.');
       if (canal === 'projets:valider') {
@@ -146,7 +152,7 @@ export function brancherPont({
         });
       }
       if (canal === 'projets:terminer') copies.get(args[0])?.();
-      if (canal === 'liaison:ouvrir') args.push(event.sender);
+      if (canal === 'liaison:ouvrir' || canal === 'higgsfield:creer') args.push(event.sender);
       return f(...args);
     });
   gerer('radar:lire', async (fichier) => {
@@ -249,6 +255,18 @@ export function brancherPont({
   gerer('higgsfield:enregistrer', (id, secret) => higgsfield.enregistrer(id, secret));
   gerer('higgsfield:oublier', () => higgsfield.oublier());
   gerer('higgsfield:estimer', (secondes) => higgsfield.estimer(secondes));
+  gerer('higgsfield:creer', (d, cible) => {
+    const demande = d as DemandeMagi;
+    const source = cible as Electron.WebContents;
+    // Un arrêt forcé ferme la page de production. Rien ne doit partir après elle.
+    const arreter = () => higgsfield.lacher(demande?.id);
+    source.once('destroyed', arreter);
+    return higgsfield
+      .creer(demande, (envoyer) => generations.inscrireMagi(moteur, demande.id, demande, envoyer))
+      .finally(() => source.removeListener('destroyed', arreter));
+  });
+  gerer('higgsfield:suivre', (id, delai) => higgsfield.suivre(id, delai));
+  gerer('higgsfield:lacher', (id) => higgsfield.lacher(id));
   gerer('fermeture:prete', () => {
     pageVidee?.();
     pageVidee = undefined;
