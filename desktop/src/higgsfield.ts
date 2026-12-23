@@ -11,11 +11,11 @@ const MODELES: Record<MoteurHiggsfield, { nom: string; chemin: string; resolutio
   magi: { nom: 'Magi 2', chemin: '/sand/magi-2', resolutions: ['1080p'] },
 };
 function modeleConnu(m: unknown, definition: unknown) {
-  if (m !== 'wan' && m !== 'magi') throw new Error('Modèle vidéo inconnu. Choisis-le dans Réglages → Création.');
+  if (m !== 'wan' && m !== 'magi') throw new Error('Modèle vidéo inconnu. Choisis-le dans Réglages → Images et vidéos.');
   const { nom, chemin, resolutions } = MODELES[m];
   // Magi 2 n'a que le 1080p. Pour Happy Wan, une définition devinée changerait le prix confirmé.
   const resolution = resolutions.length === 1 ? resolutions[0] : resolutions.find((r) => r === definition);
-  if (!resolution) throw new Error(`Choisis la définition d’${nom} dans Réglages → Création.`);
+  if (!resolution) throw new Error(`Choisis la définition d’${nom} dans Réglages → Images et vidéos.`);
   return { nom, chemin, resolution };
 }
 // Higgsfield garde les vidéos 7 jours. Au-delà, l'adresse de suivi ne sert plus.
@@ -67,7 +67,7 @@ function refus(statut: number, code = '') {
   if (code === 'api_key_disabled') return 'Cette clé est désactivée chez Higgsfield. Réactive-la dans la console ou crée-en une autre.';
   if (code === 'api_key_expired') return 'Cette clé a expiré chez Higgsfield. Crée-en une autre dans la console.';
   if (code === 'model_unavailable')
-    return 'Ta clé marche, mais Higgsfield n’ouvre pas ce modèle à ton compte. Magi 2 demande son offre Enterprise. Choisis Happy Wan dans Réglages → Création.';
+    return 'Ta clé marche, mais Higgsfield n’ouvre pas ce modèle à ton compte. Magi 2 demande son offre Enterprise. Choisis Happy Wan dans Réglages → Images et vidéos.';
   // La clé est reconnue : une clé fausse donne 401. Le crédit et la clé peuvent être sur deux comptes différents.
   if (statut === 403)
     return 'Higgsfield reconnaît cette clé mais refuse la demande. Vérifie que ton crédit est sur le compte ou l’organisation où tu as créé la clé.';

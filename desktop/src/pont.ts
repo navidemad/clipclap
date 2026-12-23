@@ -172,7 +172,6 @@ export function brancherPont({
   gerer('radar:apparitions', (ids) => moteur.veille({ nom: 'apparitions', args: [ids as string[]] }));
   gerer('radar:visiter', () => moteur.veille({ nom: 'visiter', args: [] }));
   gerer('radar:oublier', () => stockage.retirer('accesRadar'));
-  gerer('espace', () => bureau.espace());
   gerer('archive', () => ouvertures.suivante());
   gerer('destination', () => bureau.destination());
   gerer('transcription:lancer', (d) => transcription.lancer(d as Choix));
@@ -271,7 +270,7 @@ export function brancherPont({
     pageVidee?.();
     pageVidee = undefined;
   });
-  const permises = new Set(['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques', 'metaprompt']);
+  const permises = new Set(['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques', 'metaprompt', 'comptes']);
   function clesValides(cles: unknown) {
     const liste = Array.isArray(cles) ? cles : [cles];
     if (liste.some((cle) => typeof cle !== 'string' || !permises.has(cle))) throw new Error('Clé de réglage inconnue');

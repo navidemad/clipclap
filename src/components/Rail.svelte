@@ -20,7 +20,7 @@ let { view, onnav, children }: { children: Snippet; view: View; onnav: (v: View)
     </Button>
   </div>
   <span class="grow"></span>
-  <Button variant="ghost" size="rail" aria-current={view !== 'create' && view !== 'prod' && view !== 'radar' ? 'page' : undefined} onclick={() => onnav('settings')}>
+  <Button variant="ghost" size="rail" aria-current={view !== 'create' && view !== 'prod' && view !== 'radar' ? 'page' : undefined} onclick={() => onnav('accounts')}>
     <Settings size={22} aria-hidden="true" />Réglages
   </Button>
 </nav>

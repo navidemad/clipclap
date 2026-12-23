@@ -1,13 +1,26 @@
-import type { Conn } from './production.svelte';
+import type { MoteurVideo, Writer } from './settings.svelte';
+import { estHiggsfield, type Site } from './tabs';
 
-export type AccountsTone = 'ok' | 'bad' | 'checking' | 'unknown';
+export type Besoin = { site: Site; role: string; usage: string };
 
-/** Les comptes en un mot, pour le bandeau. Le pire état l'emporte :
-    un compte à vérifier ne doit jamais se cacher derrière « Comptes prêts ». */
-export function accountsSummary(states: Conn[]): { tone: AccountsTone; label: string } {
-  const bad = states.filter((s) => s === 'bad').length;
-  if (bad) return { tone: 'bad', label: `${bad} à vérifier` };
-  if (states.includes('checking')) return { tone: 'checking', label: 'Vérification…' };
-  if (states.length && states.every((s) => s === 'ok')) return { tone: 'ok', label: 'Comptes prêts' };
-  return { tone: 'unknown', label: 'Comptes' };
+/** Ce qu'il faut relier pour aller du premier texte au dernier clip, selon l'IA d'écriture et le moteur vidéo choisis. */
+export function besoinsDuFilm(writer: Writer, moteur: MoteurVideo): Besoin[] {
+  const claude = writer === 'claude';
+  return [
+    ...(claude ? [{ site: 'claude' as const, role: 'Écriture', usage: 'Adapte l’histoire et rédige les scènes.' }] : []),
+    {
+      site: 'gpt',
+      role: claude ? 'Images' : 'Écriture et images',
+      usage: claude
+        ? 'Dessine les personnages, les images et la miniature.'
+        : 'Adapte l’histoire, rédige les scènes et dessine les images.',
+    },
+    {
+      site: moteur,
+      role: 'Vidéos',
+      usage: estHiggsfield(moteur)
+        ? 'Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.'
+        : 'Anime chaque scène. Compris dans ton abonnement.',
+    },
+  ];
 }

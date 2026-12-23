@@ -5,7 +5,7 @@ import { cause } from '@/lib/platform/electron';
 import { card, field, hint, label } from './ui';
 import Button from './ui/Button.svelte';
 
-let { service }: { service: NonNullable<Pont['higgsfield']> } = $props();
+let { service, onchange }: { service: NonNullable<Pont['higgsfield']>; onchange?: (cle: boolean) => void } = $props();
 let cle = $state<boolean>();
 let modifier = $state(false);
 let confirmer = $state(false);
@@ -42,6 +42,7 @@ const enregistrer = () =>
     valeur = '';
     cle = true;
     modifier = false;
+    onchange?.(true);
     await tick();
     titre.focus();
     return 'Clé vérifiée et enregistrée sur cet ordinateur.';
@@ -56,6 +57,7 @@ const supprimer = () =>
     await service.oublier();
     cle = false;
     confirmer = false;
+    onchange?.(false);
     await tick();
     titre.focus();
     return 'Clé supprimée de cet ordinateur. Elle reste active chez Higgsfield tant que tu ne la révoques pas dans la console.';

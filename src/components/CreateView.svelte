@@ -4,6 +4,7 @@ import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
 import { createHead, stepPath } from '@/lib/filmSteps';
+import { preparation } from '@/lib/preparation.svelte';
 import { storyWriter, writerName, writerSite } from '@/lib/settings.svelte';
 import AccountGuide from './AccountGuide.svelte';
 import AdaptChoices from './create/AdaptChoices.svelte';
@@ -14,6 +15,7 @@ import Regie from './create/Regie.svelte';
 import SourceAcquire from './create/SourceAcquire.svelte';
 import SourcePanel from './create/SourcePanel.svelte';
 import Transcript from './create/Transcript.svelte';
+import Preparation from './Preparation.svelte';
 import StepHead from './StepHead.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import { card, field } from './ui';
@@ -124,7 +126,15 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   <AdaptChoices {chat} {writer} {writingStatus} head={asking} />
 {/snippet}
 
-{#if first}
+{#if first && preparation.requise && !preparation.plusTard && !dis}
+  <Preparation {onimport} />
+{:else if first}
+  {#if preparation.requise}
+    <Notice tone="warning">
+      <p>À préparer avant la fin de ton film : {preparation.reste.join(', ')}.</p>
+      {#snippet aside()}<Button size="sm" onclick={() => preparation.reporter(false)}>Terminer la préparation</Button>{/snippet}
+    </Notice>
+  {/if}
   <section class="grid grid-cols-[minmax(0,1fr)_36%] overflow-hidden rounded-card border border-border-subtle bg-card" aria-labelledby="tHero">
     <div class="grid content-center gap-3 p-4">
       <div class="grid gap-2">

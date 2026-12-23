@@ -35,7 +35,6 @@ window.studio.bureau = {
   archive: async () => null,
   destination: async () => null,
   ecouter: () => () => {},
-  espace: async () => ({ libre: 42e9, originaux: 730e6, cache: 87e6 }),
 };
 
 // Seul le profil éphémère de l’aperçu reçoit ces lignes. Le Studio les relit comme après un redémarrage.

@@ -576,7 +576,7 @@ test('le zoom du contenu reste disponible au clavier et survit au redémarrage',
     await touche(win, '=');
     await page.waitForFunction((base) => devicePixelRatio > base * 1.2, initial);
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-    await page.getByRole('heading', { name: 'IA pour l’écriture' }).waitFor();
+    await page.getByRole('heading', { name: 'Comptes reliés au Studio' }).waitFor();
   } finally {
     await app.close();
   }
