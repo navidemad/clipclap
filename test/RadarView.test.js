@@ -185,3 +185,15 @@ test('une vidéo française sans texte ne réclame pas une lecture impossible', 
   expect(cible.textContent).toContain('Vidéos françaises lues : 5 sur 5');
   expect(cible.textContent).not.toContain('Lis les autres légendes');
 });
+
+test('une chaîne sans langue connue garde une ligne d’origine propre', async () => {
+  api.lire.mockImplementation(async () => ({
+    date: iso(T),
+    profiles: Object.fromEntries(auteurs.slice(0, 5).map((a) => [a, 'ES'])),
+    rows,
+  }));
+  await ouvrir();
+  const lignes = [...cible.querySelectorAll('p')].map((p) => p.textContent.trim());
+  expect(lignes.some((t) => t.startsWith('@ff · 1:25'))).toBe(true);
+  expect(lignes.some((t) => t.startsWith('ES · @ee'))).toBe(true);
+});
