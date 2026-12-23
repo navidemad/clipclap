@@ -8,7 +8,7 @@ import { couper, vueRaccord } from './coupe';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { jobOrder } from './jobOrder';
-import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
+import { checkedMix, defaultMix, type Mix } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
@@ -102,7 +102,6 @@ interface PkgState {
   bilan?: Bilan;
   copyMissing?: boolean;
   mix?: Mix;
-  musicTitle?: string;
   takes?: string[];
   thumbnail?: Thumbnail;
   stale?: Record<string, boolean>;
@@ -1595,29 +1594,15 @@ class Production {
   get mix(): Mix {
     return { ...defaultMix, ...this.state.mix };
   }
-  async track() {
-    const file = await this.media('music');
-    if (!file) throw new Error('Musique introuvable. Choisis un nouveau fichier.');
-    return file;
-  }
-  async setMix(value: Mix, file?: Blob) {
+  async setMix(value: Mix) {
     return this.exclusive(async () => {
       if (!this.pkg) return;
-      const mix = checkedMix(value);
-      const writes: Parameters<typeof commit>[0] = [];
-      if (mix.music) {
-        const blob = file ?? (await this.track());
-        if ((await checkTrack(blob)) !== mix.music) throw new Error('Format de musique incorrect. Choisis un autre fichier.');
-        if (file) writes.push(['media', this.full('music'), file]);
-      }
       const next = $state.snapshot(this.state);
-      next.mix = mix;
-      if (!mix.music) delete next.musicTitle;
-      else if (file instanceof File) next.musicTitle = file.name;
+      next.mix = checkedMix(value);
       delete next.exported;
       delete next.exportFolder;
       delete next.script;
-      await commit([...writes, ['state', this.pkg.id, next]], 'save', mix.music ? [] : [this.full('music')]);
+      await put('state', this.pkg.id, next);
       this.state = next;
       toast('Réglages enregistrés. Ils seront appliqués au prochain MP4.');
       return true;
@@ -1676,22 +1661,27 @@ class Production {
         const timeline = this.timedScenes(clipSeconds);
         const srt = buildSrt(timeline);
         const mix = checkedMix(this.mix);
-        const track = mix.music && mix.volume ? await this.track() : undefined;
+        show('Mesure du niveau des voix');
+        // Les scripts servent aussi quand les outils du Studio manquent : sans mesure, le son des prises reste tel quel.
+        const gains = await Promise.resolve(
+          window.studio.montage?.gains(
+            this.pkg.id,
+            this.pkg.scenes.map((s) => s.n),
+          ),
+        ).catch(() => undefined);
+        if (!gains) this.logFilm('Niveau des voix non mesuré · Les scripts gardent le son des prises tel quel.');
         const { SH, BAT } = montage(
           clips.map((c) => c.name),
           !!srt.trim(),
           mix,
-          timeline.reduce((total, scene) => total + scene.dur, 0),
+          gains,
         );
         let file = 0;
         const write = (name: string, blob: Blob) => {
-          show(
-            `Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!track) + Number(!!srt.trim()) * (mix.mots ? 2 : 1)} · ${name}`,
-          );
+          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!srt.trim()) * (mix.mots ? 2 : 1)} · ${name}`);
           return this.writeOut(name, blob, target);
         };
         for (const clip of clips) await write(clip.name, clip.blob);
-        if (track) await write(`musique.${mix.music}`, track);
         const dl = (text: string, name: string) => write(name, new Blob([text], { type: 'application/octet-stream' }));
         await dl(`\uFEFF${srt}`, 'sous-titres.srt');
         if (srt.trim()) {
@@ -1749,7 +1739,6 @@ class Production {
         files.thumbnail = this.state.thumbnail;
         files.bilan = this.state.bilan;
         files.mix = this.state.mix;
-        if (files.mix?.music) files.set('music', await this.track());
         for (const job of this.jobs) {
           if (!this.ready[job.out]) continue;
           const file = await this.media(job.out);
@@ -1794,11 +1783,6 @@ class Production {
     const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, stored]];
     const state: PkgState = { jobs: {}, clipSeconds: {}, bilan: files.bilan, mix: files.mix, thumbnail: files.thumbnail };
     for (const [key, file] of files) {
-      if (key === 'music') {
-        if ((await checkTrack(file)) !== files.mix?.music) throw new Error('Musique invalide. Vérifie la sauvegarde.');
-        writes.push(['media', copy.full(key), file]);
-        continue;
-      }
       const source = takeSource(key);
       const job = copy.producer(source ?? key);
       if (!job) throw new Error('Fichier inconnu dans cette sauvegarde. Vérifie le film.');
@@ -1890,6 +1874,8 @@ class Production {
       state.jobs ??= {};
       // HappyWan a été retiré : l'ancien choix de moteur ne doit ni bloquer les vidéos ni être réenregistré.
       delete (state as { videoProvider?: unknown }).videoProvider;
+      // La musique s’ajoute dans TikTok. Le fichier d’un ancien film reste enregistré jusqu’à la suppression du film.
+      delete (state as { musicTitle?: unknown }).musicTitle;
       next.musiqueRadar = p.musiqueRadar;
       next.pkg = pkg;
       next.state = state;

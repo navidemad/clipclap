@@ -5,6 +5,8 @@ export interface Montage {
   lancer(demande: DemandeMontage): Promise<void>;
   annuler(projet: string): Promise<void>;
   etat(projet: string): Promise<EtatMontage>;
+  /** Gain en dB de chaque scène, constant sur toute la prise : le même dans le film, l'aperçu et les scripts de secours. */
+  gains(projet: string, scenes: number[]): Promise<number[]>;
   montrer(projet: string): Promise<void>;
   ecouter(f: (etat: EtatMontage) => void): () => void;
 }

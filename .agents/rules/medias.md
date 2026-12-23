@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/lib/{captions,continuity,correction,decoupage,delivery,dialogueCheck,mix,montage,planMontage,quality,speech,timing,visual,voice}.ts"
+  - "src/lib/{captions,continuity,correction,decoupage,delivery,dialogueCheck,gainVoix,mix,montage,planMontage,quality,speech,timing,visual,voice}.ts"
   - "src/lib/{production,quality,visual}.svelte.ts"
   - "src/lib/asr.worker.ts"
   - "src/lib/platform/{montage,transcription}.ts"
@@ -35,6 +35,29 @@ Trois prises Grok de 145 images à 24 i/s donnent chacune 181 images à 30 i/s. 
 1 000 Hz, le montage sans incrustation a perdu une fraction de milliseconde aux raccords et échoué au
 contrôle de cadence. Garder une horloge multiple de 30 pour les plans préparés et changer la clé de
 cache des scripts quand leur recette change. Une mire fixe seule ne reproduisait pas le défaut.
+
+## Cadre du montage (vérifié le 23 décembre 2026)
+
+Grok rend du 720 × 1264. L’ajustement avec bandes laissait 8 lignes noires en haut et en bas, que l’aperçu ne montrait pas.
+Jusqu’à 3 % d’écart avec le 9:16, le filtre remplit le cadre et rogne ; au-delà, la vidéo reste entière entre deux bandes.
+FFmpeg décide seul avec `iw/ih` : les scripts n’ont pas à connaître les dimensions. `remplitCadre` donne la même règle à l’aperçu.
+
+## Pas de musique dans le MP4 (vérifié le 23 décembre 2026)
+
+Le son du film vient uniquement des prises : la musique s’ajoute dans TikTok, pour les droits. Les anciens films peuvent garder
+`mix.music`, `volume`, `duck` et `fade` et un média `<film>:music` : `checkedMix` ignore les réglages, rien ne lit plus le fichier et
+il part avec le film. Une sauvegarde `.studio` ou `.clipclap` qui en contient s’ouvre toujours.
+
+## Niveau des voix (vérifié le 23 décembre 2026)
+
+`loudnorm` en une passe manquait sa cible de 0,6 à 1,8 dB sur les prises courtes et faisait varier le volume de 6,1 dB dans une
+prise de 12 s. `gainVoix.ts` calcule un gain constant par prise, `min(24, −16 − LUFS, −1,5 − pic)`, sur la prise entière.
+
+- Mesurer après `aformat=sample_fmts=s16:channel_layouts=stereo`, comme le son entre dans le film : une piste 5.1 mesurée avant
+  la réduction en stéréo s’écarte de plusieurs dB. `true_peaks_ch*` est linéaire, et seule la dernière valeur compte.
+- `montage.gains` donne ces gains à la page. Les scripts les reçoivent écrits en dur et ne mesurent rien. Sans outils, le gain vaut 0.
+- L’aperçu passe par un `GainNode`. Vérifié dans Electron : une vidéo `studio://app/media/…` n’est pas rendue muette par
+  `createMediaElementSource`, et le contexte démarre sans geste supplémentaire.
 
 ## Transcription locale (vérifié 2026-12-14)
 

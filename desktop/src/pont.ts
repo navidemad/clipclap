@@ -173,7 +173,6 @@ export function brancherPont({
   gerer('radar:apparitions', (ids) => moteur.veille({ nom: 'apparitions', args: [ids as string[]] }));
   gerer('radar:visiter', () => moteur.veille({ nom: 'visiter', args: [] }));
   gerer('radar:oublier', () => stockage.retirer('accesRadar'));
-  gerer('espace', () => bureau.espace());
   gerer('archive', () => ouvertures.suivante());
   gerer('destination', () => bureau.destination());
   gerer('transcription:lancer', (d) => transcription.lancer(d as Choix));
@@ -189,6 +188,7 @@ export function brancherPont({
   gerer('montage:lancer', (d) => montages.lancer(d as DemandeMontage));
   gerer('montage:annuler', (p) => montages.annuler(String(p)));
   gerer('montage:etat', (p) => montages.etat(String(p)));
+  gerer('montage:gains', (p, scenes) => montages.gains(String(p), scenes as number[]));
   gerer('montage:montrer', (p) => shell.showItemInFolder(montages.chemin(String(p))));
   gerer('version', () => ({ coquille: version, pont: 3, plateforme: process.platform }));
   // Seules ces opérations sont appelables depuis la page. Le moteur valide chaque valeur avant écriture.
@@ -272,7 +272,7 @@ export function brancherPont({
     pageVidee?.();
     pageVidee = undefined;
   });
-  const permises = new Set(['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques', 'metaprompt']);
+  const permises = new Set(['settings', 'cal_gpt', 'cal_grok', 'cal_claude', 'musiques', 'metaprompt', 'comptes']);
   function clesValides(cles: unknown) {
     const liste = Array.isArray(cles) ? cles : [cles];
     if (liste.some((cle) => typeof cle !== 'string' || !permises.has(cle))) throw new Error('Clé de réglage inconnue');

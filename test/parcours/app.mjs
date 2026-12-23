@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import test from 'node:test';
 import { lancerElectron } from '../electron/lancement.mjs';
 
@@ -31,7 +31,8 @@ let rang = 0;
 
 const electron = createRequire(resolve('desktop/package.json'))('electron');
 
-export async function lancer(dir, lot) {
+/** `video` : chemins de vrais FFmpeg et ffprobe, copiés parmi les outils inactifs. */
+export async function lancer(dir, lot, video = {}) {
   const downloads = resolve(dir, 'sortie');
   const outils = resolve(dir, 'outils');
   await mkdir(downloads, { recursive: true });
@@ -39,6 +40,10 @@ export async function lancer(dir, lot) {
   // Aucun téléchargement d'outils, ni accès aux installations des agents de la machine.
   const chemins = { claude: 'inactif', codex: 'inactif', grok: 'inactif', ffmpeg: 'inactif', ffprobe: 'inactif' };
   await writeFile(resolve(outils, 'inactif'), '');
+  for (const [outil, source] of Object.entries(video)) {
+    chemins[outil] = basename(source);
+    await copyFile(source, resolve(outils, chemins[outil]));
+  }
   await writeFile(resolve(outils, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   const app = await lancerElectron({
     executablePath: electron,
@@ -59,13 +64,43 @@ export async function lancer(dir, lot) {
   return { app, downloads };
 }
 
-export function testStudio(name, run) {
+// Écrit des données enregistrées par une ancienne version, avec le vrai pont et le vrai moteur.
+export const installerSeed = (page) =>
+  page.evaluate(() => {
+    window.seed = async (store, key, value) => {
+      const p = window.studio.projets;
+      let v = JSON.stringify(value);
+      if (store === 'media') {
+        const data = await value.arrayBuffer();
+        const sum = async (v) => crypto.subtle.digest('SHA-256', v);
+        const id = new Uint8Array(await sum(await sum(data))).toHex();
+        v = {
+          id,
+          taille: value.size,
+          type: value.type,
+          ...(value instanceof File && { nom: value.name, modifie: value.lastModified }),
+        };
+        const cle = await p.ouvrir(v);
+        if (cle) {
+          await p.bloc(cle, new Uint8Array(data));
+          await p.terminer(cle, false);
+        }
+      }
+      await p.valider([[store, key, v]], 'save', []);
+    };
+  });
+
+export function testStudio(name, run, reglages = {}) {
   if (rang++ % parties !== partie - 1) return;
   test(name, { timeout: 60_000 }, async (t) => {
     const dir = await mkdtemp(resolve(tmpdir(), 'studio-parcours-'));
+    // Les comptes sont déjà vérifiés : seul le test du premier lancement commence sur la préparation.
     // Sur Mac, Claude écrit par défaut. Fixer ChatGPT pour que les scénarios soient les mêmes sur tous les postes.
     await mkdir(resolve(dir, 'profil'), { recursive: true });
-    await writeFile(resolve(dir, 'profil', 'reglages.json'), JSON.stringify({ settings: { writer: 'chatgpt' } }));
+    await writeFile(
+      resolve(dir, 'profil', 'reglages.json'),
+      JSON.stringify({ settings: { writer: 'chatgpt' }, comptes: { verifies: ['gpt', 'grok', 'claude', 'wan', 'magi'] }, ...reglages }),
+    );
     const { app, downloads } = await lancer(dir);
     t.after(async () => {
       try {
@@ -87,29 +122,7 @@ export function testStudio(name, run) {
       // que la fenêtre soit stable. La limite globale du parcours reste de 60 s.
       page.setDefaultTimeout(process.env.CI ? 16000 : 7500);
       await page.getByText('Importer un film ou un scénario IA', { exact: true }).first().waitFor();
-      await page.evaluate(() => {
-        window.seed = async (store, key, value) => {
-          const p = window.studio.projets;
-          let v = JSON.stringify(value);
-          if (store === 'media') {
-            const data = await value.arrayBuffer();
-            const sum = async (v) => crypto.subtle.digest('SHA-256', v);
-            const id = new Uint8Array(await sum(await sum(data))).toHex();
-            v = {
-              id,
-              taille: value.size,
-              type: value.type,
-              ...(value instanceof File && { nom: value.name, modifie: value.lastModified }),
-            };
-            const cle = await p.ouvrir(v);
-            if (cle) {
-              await p.bloc(cle, new Uint8Array(data));
-              await p.terminer(cle, false);
-            }
-          }
-          await p.valider([[store, key, v]], 'save', []);
-        };
-      });
+      await installerSeed(page);
       await simulerAgents(app, page);
       await run(page, downloads, app);
     } catch (error) {

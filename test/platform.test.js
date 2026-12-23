@@ -71,11 +71,23 @@ describe('système', () => {
   });
 });
 
-test('le volume des prises et la qualité de la seconde compression restent comparables sur Mac et Windows', () => {
+test('chaque scène reçoit le gain mesuré par l’app, le même sur Mac et Windows, et un autre gain refait son plan', () => {
+  const { SH, BAT } = montage(['01-scene.mp4', '02-scene.webm'], true, defaultMix, [-3.2, 7.45]);
+  expect(SH).toMatch(/01-scene\.mp4\) gain=-3\.2 ;;\n +02-scene\.webm\) gain=7\.45 ;;/);
+  expect(BAT).toContain('call :scene 01-scene.mp4 1 -3.2 ||');
+  expect(BAT).toContain('call :scene 02-scene.webm 2 7.45 ||');
+  expect(SH).toContain('-af "volume=$' + '{gain}dB,aresample=48000,asetpts=N/SR/TB,apad" -t');
+  expect(BAT).toContain('-af "volume=%3dB,aresample=48000,asetpts=N/SR/TB,apad" -t');
+  // Le gain entre dans la signature du plan. Sinon un son préparé avec l’ancien niveau serait repris.
+  expect(SH).toMatch(/echo "gain \$gain" >> "\$tmp\/source\.txt"/);
+  // Sous cmd.exe, un chiffre collé avant >> désigne un canal et disparaît du fichier.
+  expect(BAT).toMatch(/^>>"%work%\\source\.txt" echo gain %3\r$/m);
+  for (const gains of [[1], [1, Number.NaN]]) expect(() => montage(['01-scene.mp4', '02-scene.webm'], true, defaultMix, gains)).toThrow();
+});
+
+test('la qualité de la seconde compression reste comparable sur Mac et Windows', () => {
   const { SH, BAT } = montage(['01-scene.mp4']);
   for (const script of [SH, BAT]) {
-    expect(script).toContain('loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad');
-    expect(script).toMatch(/-af (\$level|%level%) -t/);
     expect(script).toMatch(/ass=sous-titres.ass.*-crf 18/);
     expect(script.indexOf(' -filters')).toBeLessThan(script.indexOf('-vf "scale='));
   }
@@ -121,41 +133,24 @@ test('les trois sorties doivent passer par le contrôle vidéo et audio avant le
   }
 });
 
-test('le fond musical reste facultatif et la vidéo garde ses dialogues et le style choisi sur les deux systèmes', () => {
-  const options = {
-    ...defaultMix,
-    mots: false,
-    font: 13,
-    marginV: 100,
-    outline: 2,
-    yellow: true,
-    music: 'wav',
-    volume: 20,
-    duck: true,
-    fade: true,
-  };
-  const clips = ['01-scene.mp4'];
-  for (const script of Object.values(montage(clips, true, options, 20))) {
+test('le style choisi arrive dans les deux scripts, et l’ancienne musique d’un film n’y entre jamais', () => {
+  // La musique s’ajoute dans TikTok. Un MP4 qui en contient une expose le créateur à une réclamation de droits.
+  const options = { ...defaultMix, mots: false, font: 13, marginV: 100, outline: 2, yellow: true };
+  const ancien = { ...options, music: 'wav', volume: 20, duck: true, fade: true };
+  const scripts = montage(['01-scene.mp4'], true, ancien);
+  for (const script of Object.values(scripts)) {
     expect(script).toContain('FontSize=16.29');
     expect(script).toContain('MarginV=100');
     expect(script).toContain('PrimaryColour=&H0000FFFF');
-    expect(script).toContain('sidechaincompress');
-    expect(script).toContain('amix=inputs=2:duration=first');
-    expect(script).toContain('volume=0.2');
-    expect(script).toContain('afade=t=out:st=19');
+    expect(script).toContain('-map 0:v:0 -map 1:a:0 -c:v copy');
+    expect(script).not.toMatch(/musique|amix|sidechain/);
   }
-  expect(montage(clips, true, { ...options, volume: 0 }, 20).SH).not.toContain('musique.wav');
-  expect(() => montage(clips, true, { ...options, music: 'wav & exit' }, 20)).toThrow();
+  expect(scripts).toEqual(montage(['01-scene.mp4'], true, options));
 });
 
-test('les scripts vérifient le contenu des deux intermédiaires et invalident le mixage seul quand le volume change', async () => {
-  const { defaultMix } = await import('../src/lib/mix');
-  const scripts = (volume) => montage(['01-scene.mp4'], true, { ...defaultMix, music: 'mp3', volume }, 10);
-  for (const key of ['SH', 'BAT']) {
-    const script = scripts(12)[key];
-    expect(script.match(/-f hash -hash sha256/g)).toHaveLength(5);
-    expect(script).toContain('musique.mp3');
-    expect(script.match(/mix-v\d+-[^\s]+/)[0]).not.toEqual(scripts(20)[key].match(/mix-v\d+-[^\s]+/)[0]);
+test('les scripts vérifient le contenu des deux intermédiaires avant de les reprendre', () => {
+  for (const script of Object.values(montage(['01-scene.mp4']))) {
+    expect(script.match(/-f hash -hash sha256/g)).toHaveLength(4);
     expect(script).toContain('Plan repris');
     expect(script).toContain('Assemblage repris');
   }

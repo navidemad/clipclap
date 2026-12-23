@@ -119,13 +119,14 @@ Autres motifs du studio :
 - **Projets à venir** — Avant le premier projet, chaque catégorie présente un cadre pointillé non interactif avec un pictogramme et une explication. Dès le premier projet, seuls les groupes remplis restent visibles. Une recherche sans résultat garde son message.
 - **Projet** — Miniature 9:16 ou pictogramme, titre et état court : une icône colorée, le mot et, pendant la production, les vidéos prêtes sur le total (« 3/7 »). L’icône tourne quand le Studio travaille sur le projet. `projectStage` (`refs.ts`) lit l’état. Un numéro distingue les homonymes. Le survol ou le focus révèle le menu pour créer une variante, renommer ou supprimer.
 
-- **Comptes** — Dans Réglages, la rubrique Comptes présente l’état de chaque service, la vérification groupée et les commandes de connexion individuelles. Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`).
+- **Préparation** — Au lancement, `Preparation` remplace l’accueil du nouveau projet tant qu’un compte utile n’est pas vérifié ou que le dossier des films a perdu son autorisation. `preparation` (`src/lib/preparation.svelte.ts`) déduit les comptes de l’IA d’écriture et du moteur vidéo choisis, et retient ceux déjà vérifiés sur ce poste, hors des sauvegardes. « Vérifier les comptes » est la seule action principale. L’import reste possible. « Continuer sans tout connecter » rend l’accueil avec un encart `warning` qui nomme ce qui manque et propose « Terminer la préparation ».
+- **Comptes** — `CompteLigne` montre un service avec le pictogramme de son rôle (crayon, image, clap, jamais un logo de marque), ce qu’il apporte au film, son état en toutes lettres (`StatusBadge` : Prêt, À vérifier, À connecter) et ses deux commandes. `ComptesRequis` réunit ces lignes et la vérification groupée, à l’accueil comme dans la page Comptes, où les services inutiles avec les choix actuels passent sous « Facultatif ». Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Tant qu’un compte utile manque, la carte ne dit jamais « Comptes prêts ».
 - **Clé Higgsfield** — Dans Comptes, `CleHiggsfield` demande la clé complète (`identifiant:secret`) dans un seul champ masqué, la vérifie sans rien générer puis vide le champ. Une clé enregistrée n’est jamais réaffichée : la carte propose de la vérifier, de la remplacer ou de la supprimer après confirmation. Le prix à la seconde reste écrit à côté, car ce service se paie en plus des abonnements.
 - **Prix Higgsfield** — `ConfirmationMagi` s’ouvre avant toute vidéo payante, pour une scène ou un lot. Il demande le prix à Higgsfield à l’ouverture et l’écrit en dollars dans le bouton (« Payer 0,60 $US et générer »). Il dit ce qui part chez Higgsfield et ce qui n’est pas facturé. Il remplace `GenerationDialog` avec ce moteur : jamais deux confirmations à la suite.
 - **Prompt Higgsfield** — Dans l’inspecteur, `PromptMagi` se déplie sous la vidéo. Il liste les images jointes avec leur repère (@Image1…), fait écrire le prompt d’après elles, puis le laisse relire, corriger et copier. Un prompt écrit avant un changement d’image ou de texte reste lisible avec un encart `warning`. Réécrire un texte corrigé à la main demande une confirmation.
 - **Badge à régler** — Dans le bandeau d’un film, `ARegler` affiche une icône et « 2 à régler » en `danger` dès qu’une tâche attend un geste, à toutes les étapes, montage compris. Il lit `production.problemes`, la même liste que le panneau à régler. Un clic rouvre la file de production et place le focus sur son premier remède. Son nom accessible (« 2 tâches attendent ton intervention · Voir la première ») ne se confond pas avec le filtre « À régler (n) » de la frise.
 - **Mise à jour** — Quand une nouvelle version attend, `UpdateBanner` (encart `info` en tête de page) l’annonce sur tous les écrans et « Voir la mise à jour » mène à la carte Version de Réglages (`AppVersion`). Cette carte donne le numéro installé, « Rechercher une mise à jour » et, une fois la version téléchargée, « Redémarrer et mettre à jour ». Le redémarrage attend la fin d’une génération en cours et le dit. Sans redémarrage, la version s’installe à la fermeture.
-- **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
+- **Infobulle** — Sur le rail et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
 
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Une action discrète indisponible garde son fond transparent avec un contour en pointillés. Un autre bouton indisponible utilise
   `disabled-fg` sur `disabled-bg`. `Switch` annonce son état au clavier avec `aria-checked`.
@@ -169,7 +170,7 @@ Autres motifs du studio :
 - **Panneau à régler** — dans la file de production, accordéon ouvert à l’arrêt avant les compteurs et les contrôles facultatifs. Une demande isolée à récupérer garde son bouton principal. Les tâches dépendantes restent sous leur cause.
 - **Remède** — la première demande en attente se récupère dans le bandeau. Les autres causes restent visibles dessous. La carte renvoie à la commande unique. Regrouper les autres actions
   dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
-- **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ. « IA pour l’écriture » empile deux sélecteurs segmentés : l’IA qui écrit (Claude ou ChatGPT), puis le profil de réflexion. Les textes de l’écran Créer nomment l’IA choisie.
+- **Réglages** — Le titre d’une carte porte un pictogramme `link` de 20 px qui dit son sujet. Un moteur payant porte un symbole monétaire. Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ. « IA pour l’écriture » empile deux sélecteurs segmentés : l’IA qui écrit (Claude ou ChatGPT), puis le profil de réflexion. Les textes de l’écran Créer nomment l’IA choisie.
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
   Le chevron de l’en-tête « Avancé » pivote à l’ouverture.
 - **Section** : titre `text-lg font-semibold` posé sur un trait (`sectionHead` de `ui.ts`), contenu sans cadre. Dans Produire :
@@ -181,7 +182,7 @@ Autres motifs du studio :
 - **Menu « ⋯ »** : `ActionMenu`, bouton nommé avec état ouvert et navigation par flèches, qui se ferme au clic extérieur et sur Échap ; son panneau flotte (`border-border-strong`, `shadow-lg`).
 - **Vignette 9:16** : `Thumb.svelte`, `aspect-[9/16]`, 3:4 sur les cartes de personnage de 96 px de large, accepte un fichier déposé. Un clic ouvre le sélecteur quand elle est vide et l’aperçu quand elle est prête.
 - **Zone de dépôt** — À l’import, un exemple repliable reste séparé du texte saisi. `VideoDrop` associe une bordure pointillée au bouton « Choisir un MP4 ». Seul un glisser de package fait apparaître l’invitation à le déposer sur la page.
-- **Musique et sous-titres** — Régler le son et le style face au téléphone témoin, sans dialogue : `MixButton` ouvre `MixEditor` sur place, dans la colonne de l’inspecteur (Produire) ou dans la colonne du milieu (Montage). Le lecteur et la frise restent visibles. « Annuler » ou Échap rendent la fiche et le focus au bouton ; Échap dans la bibliothèque de musiques ne ferme qu’elle. L’aperçu TikTok estime la baisse de volume selon les répliques. Le montage suit le signal audio réel.
+- **Musique et sous-titres** — Choisir le son TikTok et régler le style des sous-titres face au téléphone témoin, sans dialogue : `MixButton` ouvre `MixEditor` sur place, dans la colonne de l’inspecteur (Produire) ou dans la colonne du milieu (Montage). Le lecteur et la frise restent visibles. « Annuler » ou Échap rendent la fiche et le focus au bouton ; Échap dans la bibliothèque de musiques ne ferme qu’elle.
 - **Historique des prises** — « Voir les prises » remplace la fiche de la scène, dans l’inspecteur, par `TakeHistory` : la prise retenue et une prise écartée côte à côte, la bande des prises, « Retenir cette prise » et « Supprimer la prise affichée ». Aucun dialogue : la frise reste visible. « Retour à la scène » ou Échap rendent la fiche et le focus au bouton d’ouverture, sauf pendant l’enregistrement d’un choix. Choisir une prise conserve la précédente. Une suppression se confirme sur place.
 - **Comparer une variante** — Dans l’inspecteur, « Comparer une variante » remplace la fiche par `CompareImages` : l’image actuelle et la variante côte à côte, puis la référence choisie en vignette. « Garder l’image actuelle » ou Échap rendent la fiche sans rien changer ; « Utiliser la variante » remplace l’image et demande de revalider. Le bouton n’existe que dans l’inspecteur : la galerie sert à valider, la comparaison se fait scène par scène.
 - **Rythme des dialogues** — Dans Produire, replier le détail des écarts sous le nombre de scènes à vérifier. Le calage du film préserve les temps déjà enregistrés.
@@ -208,13 +209,12 @@ Tous ces motifs sont rendus sur la page **Kit UI**, sous le même nom (`src/comp
 `kit.html` dans l'extension ou `http://127.0.0.1:4173/kit.html` avec `bun run preview`). Un motif nouveau s'y ajoute :
 `test/design.test.js` échoue si un motif de cette section n'y est pas.
 
-Dans Dépannage, la carte « Sur cet ordinateur » distingue les médias originaux du cache du navigateur.
-Les films à vérifier ont un lien direct. Le menu système permet de revenir au travail actif même si les notifications sont refusées.
+Le menu système permet de revenir au travail actif même si les notifications sont refusées.
 
 ## 5. Mise en page
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
-- Le lien « ouvrir le Kit UI », dans Réglages sous « Avancé », ouvre une fenêtre isolée pour préserver le projet en cours.
+- Le lien « ouvrir le Kit UI », dans Aide, ouvre une fenêtre isolée pour préserver le projet en cours.
 - Le Radar est accessible depuis le rail, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, la lecture des légendes par ChatGPT
   (sur demande, par lots de 40), puis les onglets Vidéos, Pépites, Plusieurs langues, Suites, Suivies et Chaînes, qui partagent la recherche et la langue.
   Le filtre de langue ne montre que les langues du relevé (le français d’abord, le nom en infobulle). Un pays visé s’écrit « ES · Mexique » sur les cartes et la fiche ; le classement garde le code de langue, le pays en infobulle.
@@ -227,11 +227,11 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.
-- Le rail de 96 px garde Projets et Radar en haut, Réglages en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
+- Le rail de 96 px garde Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
   Le sélecteur propose « Nouveau projet » en tête, classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande), en deux pour choisir les personnages : la bibliothèque, puis une colonne collante de 360 à 520 px (personnage choisi, « Ta demande », réglages, retour à la source). Produire garde un inspecteur de 336 à 520 px (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
-  Réglages garde un menu de 240 px sous le bandeau et une rubrique visible à droite (Création, Comptes, Fichiers et sauvegarde, Aide et journal).
+  Réglages garde un menu de 240 px sous le bandeau et une rubrique visible à droite (Écriture, Images et vidéos, Fichiers et sauvegarde). Sous chaque rubrique, le menu écrit le choix en cours (« Claude · Équilibré »). Comptes et Aide occupent toute la largeur, sans ce menu.
 - Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte ou une section, 20 (`gap-5`) entre cartes.
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
@@ -240,7 +240,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
   Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
-- **Rail** (`Rail.svelte`) : navigation « Studio » collée à gauche sur fond `bg-sunk`. Les boutons `size="rail"` (80 × 60 px) portent un libellé de 13 px sous une icône de 22 px. La page ouverte porte `aria-current="page"`. Le compteur de Projets donne le total « À toi de jouer » avant filtrage et disparaît à zéro. Le panneau Projets s’ouvre à droite, aligné en haut de sa commande.
+- **Rail** (`Rail.svelte`) : navigation « Studio » collée à gauche sur fond `bg-sunk`. Les boutons `size="rail"` (80 × 60 px) portent un libellé de 13 px sous une icône de 22 px. La page ouverte porte `aria-current="page"`. Le compteur de Projets donne le total « À toi de jouer » avant filtrage et disparaît à zéro. Celui de Comptes donne les comptes à relier, nommés dans l’infobulle, puis laisse la place à une coche. Le panneau Projets s’ouvre à droite, aligné en haut de sa commande.
 - **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre
   et, pour un projet, les étapes du film. Un trait `border-subtle` le borde. Sa hauteur, publiée
   en `--bandeau`, règle `scroll-padding-top` : un bloc collant du contenu se place à `top-[calc(var(--bandeau,0px)+…)]`
@@ -393,4 +393,4 @@ La confirmation de génération dans le Kit montre ce cadre. Le volet d’activi
 - **Couleurs de marque** : nuit prune (`app`) pour le fond, ultraviolet (`accent`) et pêche (`spark`) pour le dégradé du logo
   et de l’action principale. `test/marque.test.js` vérifie que le logo garde les couleurs du thème.
 
-Dans « Musique et sous-titres », la bibliothèque TikTok conserve le choix du film et les favoris dès le clic. Le lien du titre ouvre TikTok. Seul le fichier local entre dans le mixage.
+Dans « Musique et sous-titres », la bibliothèque TikTok conserve le choix du film et les favoris dès le clic. Le lien du titre ouvre TikTok. La musique n’entre jamais dans le MP4, pour les droits : elle s’ajoute dans TikTok à la publication.

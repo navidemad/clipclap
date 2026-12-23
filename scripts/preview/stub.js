@@ -220,6 +220,25 @@ function historiqueDemo(ids) {
         ecouter: () => () => {},
       };
     })(),
+    // ?outils=prets (ou installation, erreur) joue l'app de bureau : l'accueil demande alors de relier les comptes.
+    // « Connecter » relie le compte pour de faux, « Vérifier » rend ensuite un compte prêt.
+    ...(() => {
+      const etat = new URLSearchParams(location.search).get('outils');
+      if (!etat) return {};
+      const relies = new Set();
+      const agents = { 'codex-text': 'codex', 'codex-write': 'codex' };
+      return {
+        outils: { etat: async () => ({ etat, progression: 57, message: 'Réseau absent' }), ecouter: () => {} },
+        comptes: { connecter: async (agent) => void relies.add(agent) },
+        liaison: {
+          demander: ({ agent }, rappel) => {
+            const relie = relies.has(agents[agent] ?? agent);
+            setTimeout(() => rappel({ message: relie ? { done: true } : { error: 'Connexion requise' } }), 400);
+            return () => {};
+          },
+        },
+      };
+    })(),
     telechargements: {
       ouvrir: async () => {
         throw new Error('Ouvre le Studio pour enregistrer ce fichier.');

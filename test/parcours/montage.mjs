@@ -4,10 +4,17 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { ouvrirImport } from '../electron/lancement.mjs';
-import { lancer } from './app.mjs';
+import { ouvrirImport, ouvrirProjets } from '../electron/lancement.mjs';
+import { installerSeed, lancer } from './app.mjs';
 
 const clips = ['01-scene.mp4', '02-scene.webm', '03-scene.mp4'];
+
+// Les scripts ne mesurent rien : l’app doit pouvoir le faire à leur place, avec le même FFmpeg système.
+function videoSysteme() {
+  const chercher = process.platform === 'win32' ? 'where' : 'which';
+  const chemin = (outil) => execFileSync(chercher, [outil], { encoding: 'utf8' }).split(/\r?\n/)[0];
+  return { ffmpeg: chemin('ffmpeg'), ffprobe: chemin('ffprobe') };
+}
 
 function makeClips(dir) {
   // La première scène dure 4 s au lieu des 6 s demandées. Le WebM muet impose de compléter le son.
@@ -16,13 +23,13 @@ function makeClips(dir) {
     const args = ['-v', 'error', '-f', 'lavfi', '-i', `color=${color}:s=144x256:r=30`];
     if (i === 1) args.push('-c:v', 'libvpx-vp9');
     else args.push('-f', 'lavfi', '-i', 'sine=frequency=440', '-c:v', 'libx264', '-c:a', 'aac');
-    if (i === 2) args.push('-af', 'volume=0.1');
+    if (i === 2) args.push('-af', 'volume=0.15');
     execFileSync('ffmpeg', [...args, '-t', ['4', '6', '10'][i], join(dir, name)]);
   }
 }
 
-async function exportFilm(dir, music = false) {
-  const { app, downloads } = await lancer(dir);
+async function exportFilm(dir, ancien = false) {
+  const { app, downloads } = await lancer(dir, undefined, videoSysteme());
   try {
     const page = await app.firstWindow();
     page.setDefaultTimeout(10000);
@@ -95,8 +102,8 @@ async function exportFilm(dir, music = false) {
     await page.getByText('Enregistrer les temps', { exact: true }).click();
     await page.getByText('Sous-titres · temps enregistrés').waitFor();
     let titre;
-    if (!music) {
-      // La suggestion doit survivre au changement d’écran sans devenir un fichier à mixer.
+    if (!ancien) {
+      // La suggestion doit survivre au changement d’écran sans devenir un fichier du montage.
       await page.getByRole('button', { name: 'Voir les suggestions TikTok' }).click();
       const sons = page.getByRole('dialog', { name: 'Musiques TikTok', exact: true });
       await sons.getByText('Suggestions pour ton histoire').waitFor();
@@ -107,10 +114,22 @@ async function exportFilm(dir, music = false) {
       await sons.getByText(/Pour ce film/).waitFor();
       await sons.getByText('Fermer').click();
     }
-    if (music) {
+    if (ancien) {
+      // Un film réglé avant décembre 2026 : une musique très audible, enregistrée avec lui.
+      await installerSeed(page);
+      const wav = (await readFile(join(dir, 'court.wav'))).toString('base64');
+      await page.evaluate(async (wav) => {
+        const [id] = await window.studio.projets.cles('pkgs');
+        const etat = JSON.parse(await window.studio.projets.lire('state', id));
+        const mix = { font: 10, marginV: 70, outline: 2, yellow: false, music: 'wav', volume: 100, duck: false, fade: false };
+        await window.seed('media', id + ':music', new File([Uint8Array.fromBase64(wav)], 'court.wav'));
+        await window.seed('state', id, { ...etat, mix, musicTitle: 'court.wav' });
+      }, wav);
+      await page.reload();
+      await ouvrirProjets(page);
+      await page.locator('nav[aria-label=Projets] [data-project]').click();
       await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
       const editor = page.getByRole('region', { name: 'Musique et sous-titres' });
-      await editor.locator('input[type=file]').setInputFiles(join(dir, 'court.wav'));
       await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
       assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), "C'était toi. Depuis le début.");
       const size = editor.getByRole('combobox', { name: 'Taille' });
@@ -120,7 +139,6 @@ async function exportFilm(dir, music = false) {
       await size.selectOption({ label: 'Très grand' });
       assert.equal(await size.locator('option:checked').innerText(), 'Très grand');
       assert.equal(await editor.getByLabel('Contour').locator('option:checked').innerText(), 'Épais');
-      await editor.locator('audio').waitFor();
       await editor.getByText('Enregistrer les réglages').click();
       await editor.waitFor({ state: 'hidden' });
     }
@@ -130,14 +148,11 @@ async function exportFilm(dir, music = false) {
     await page.getByText('Réglages du montage', { exact: true }).click();
     // La vidéo 2 n’a pas de voix : c’est la seule scène à nommer.
     assert.match(await recap.innerText(), /voix non repérée dans la scène 2\n/);
-    if (music) {
-      assert.match(await recap.innerText(), /court.wav · 15 %/);
-      assert.match(await recap.innerText(), /Une musique sera intégrée/);
-    } else {
+    assert.match(await recap.innerText(), /Le MP4 garde le son des scènes/);
+    if (!ancien) {
       await recap.getByText(/À ajouter dans TikTok/).waitFor();
       assert.equal(await recap.getByRole('link', { name: titre, exact: true }).innerText(), titre);
       assert.match(await recap.innerText(), /Temps fort · Scène/);
-      assert.match(await recap.innerText(), /Sans musique ajoutée/);
     }
     await page.getByText('Montage manuel · SRT et scripts').click();
     await page.getByText('Exporter les fichiers pour un montage manuel', { exact: true }).click();
@@ -257,7 +272,7 @@ function verifyRender(cwd) {
     return false;
   };
 
-  // Un écart de 20 dB entre les prises ne doit pas obliger à remonter le volume.
+  // Un écart de 16 dB entre les prises ne doit pas obliger à remonter le volume.
   const rms = (seconds) => {
     let sum = 0;
     for (let i = seconds * 8000; i < (seconds + 1) * 8000; i++) sum += pcm.readInt16LE(i * 2) ** 2;
@@ -265,9 +280,7 @@ function verifyRender(cwd) {
   };
   console.log('Niveaux PCM', [1, 3, 5, 11, 15, 18].map(rms));
   assert.deepEqual([3.8, 4.1, 9.8, 10.1].map(audible), [true, false, false, true]);
-  if (execFileSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).includes(' loudnorm ')) {
-    assert.ok(Math.abs(20 * Math.log10(rms(1) / rms(12))) < 3, 'Écart de volume supérieur à 3 dB');
-  }
+  assert.ok(Math.abs(20 * Math.log10(rms(1) / rms(12))) < 1, 'Écart de volume supérieur à 1 dB');
   if (burn) {
     // Une image rouge unie ne contient du blanc que si la première réplique est incrustée.
     const frame = execFileSync(
@@ -329,7 +342,7 @@ function rerun(cwd, count, assembly) {
   assert.equal(run.stdout.includes('Assemblage repris'), assembly, run.stdout);
 }
 async function checkReuse(cwd) {
-  // Un changement de texte seul doit éviter les trois encodages et le mixage.
+  // Un changement de texte seul doit éviter les trois encodages et l’assemblage.
   const path = join(cwd, 'sous-titres.srt');
   await writeFile(path, (await readFile(path, 'utf8')).replace('Ma robe', 'La robe'));
   rerun(cwd, 3, true);
@@ -378,12 +391,13 @@ test('le montage téléchargé conserve les clips, cale les répliques et produi
   }
 });
 
-test('la musique boucle au-delà de sa durée, baisse sous les voix et le texte choisi est jaune', async () => {
+test('le son du MP4 vient des prises seules, même pour un ancien film avec musique, et le texte choisi est jaune', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'studio-musique-'));
   try {
     makeClips(dir);
     execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=880:duration=1', join(dir, 'court.wav')]);
     const cwd = await exportFilm(dir, true);
+    assert.ok(!(await readdir(cwd)).some((f) => f.startsWith('musique')));
     const windows = process.platform === 'win32';
     const burn = execFileSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).includes(' subtitles ');
     const run = spawnSync(windows ? 'cmd.exe' : 'bash', windows ? ['/d', '/c', 'montage.bat'] : ['montage.sh'], {
@@ -396,21 +410,22 @@ test('la musique boucle au-delà de sa durée, baisse sous les voix et le texte 
     const file = burn ? 'film.mp4' : 'film-sous-titres-separes.mp4';
     const pcm = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-ac', '1', '-ar', '8000', '-f', 's16le', 'pipe:1'], { cwd });
     assert.ok(Math.abs(pcm.length / 16000 - 20) < 0.05);
-    // Mesurer le 880 Hz de la musique indépendamment du 440 Hz des voix.
-    function tone(time) {
+    // Mesurer le 880 Hz de l’ancienne musique indépendamment du 440 Hz des voix.
+    function tone(time, hz) {
       let x = 0,
         y = 0;
       for (let i = 0; i < 2000; i++) {
         const sample = pcm.readInt16LE(2 * (time * 8000 + i));
-        const angle = (i * 2 * Math.PI * 880) / 8000;
+        const angle = (i * 2 * Math.PI * hz) / 8000;
         x += sample * Math.cos(angle);
         y += sample * Math.sin(angle);
       }
       return Math.hypot(x, y) / 1000;
     }
-    const quiet = tone(7);
-    console.log('Musique à 880 Hz', [2, 7, 12].map(tone));
-    assert.ok(quiet > 100 && tone(2) < quiet * 0.8 && tone(12) < quiet * 0.8);
+    const musique = [2, 7, 12].map((t) => tone(t, 880));
+    console.log('Musique à 880 Hz', musique);
+    assert.ok(Math.max(...musique) < 5, 'Le MP4 contient encore la musique');
+    assert.ok(tone(2, 440) > 100 && tone(7, 440) < 5 && tone(12, 440) > 100);
     if (burn) {
       const rgb = execFileSync(
         'ffmpeg',
@@ -422,9 +437,6 @@ test('la musique boucle au-delà de sa durée, baisse sous les voix et le texte 
         'Sous-titre jaune absent',
       );
     }
-    // Remplacer la musique sous le même nom doit invalider le mixage seul.
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'sine=frequency=660:duration=1', join(cwd, 'musique.wav')]);
-    rerun(cwd, 3, false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

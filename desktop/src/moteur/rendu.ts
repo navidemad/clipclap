@@ -1,12 +1,12 @@
 import { spawn } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { gainMesure, MESURE_VOIX } from '../../../src/lib/gainVoix.ts';
 import type { Mix } from '../../../src/lib/mix.ts';
 import { POLICE, planMontage } from '../../../src/lib/planMontage.ts';
 
 export interface Sources {
   clips: string[];
-  musique?: string;
   mix: Mix;
   srt: string;
   /** Mêmes répliques, mot par mot. Absent si le film affiche des phrases entières. */
@@ -67,6 +67,17 @@ interface Piste {
   channels: number;
 }
 
+/** Gain en dB de la prise entière. Une mesure impossible laisse le son tel quel : la préparation dira si la vidéo est illisible. */
+export function mesurerGain(ffmpeg: string, chemin: string, dossier: string, signal: AbortSignal) {
+  return commande(ffmpeg, ['-nostdin', ...entree(chemin), '-map', '0:a:0', '-af', MESURE_VOIX, '-f', 'null', '-'], dossier, signal).then(
+    gainMesure,
+    () => {
+      signal.throwIfAborted();
+      return 0;
+    },
+  );
+}
+
 // Entrées résolues par le moteur. Seuls nos noms relatifs et indices entrent dans les listes de concaténation.
 export async function rendre<T>(
   dossier: string,
@@ -107,7 +118,7 @@ export async function rendre<T>(
       throw new Error('Les outils de montage sont incomplets. Réinstalle-les.');
     const sousTitres: SousTitres = !srt.trim() ? 'aucun' : !sansIncrustation && filtres.includes(' subtitles ') ? 'incrustes' : 'separes';
     let images = 0;
-    const plan = planMontage(mix, 1);
+    const plan = planMontage(mix);
     for (const [i, chemin] of clips.entries()) {
       etape(`Préparation de la scène ${i + 1} sur ${clips.length}`, Math.round((70 * i) / clips.length));
       const original = await realpath(chemin);
@@ -118,7 +129,7 @@ export async function rendre<T>(
       if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`La scène ${i + 1} est illisible. Remplace la vidéo.`);
       images += n;
       const audio = son ? entree(original) : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'];
-      const niveau = son && filtres.includes(' loudnorm ') ? plan.level : 'apad';
+      const niveau = son ? plan.niveau(await mesurerGain(outils.ffmpeg, original, travail, signal)) : 'apad';
       await ff(
         ...audio,
         '-map',
@@ -138,12 +149,8 @@ export async function rendre<T>(
     }
     etape('Assemblage des images et du son', 70);
     for (const ext of ['mp4', 'wav']) await writeFile(join(travail, ext + '.txt'), clips.map((_, i) => `file '${i}.${ext}'\n`).join(''));
-    if (mix.music && mix.volume) {
-      if (!sources.musique) throw new Error('Choisis à nouveau la musique du film.');
-      await copyFile(sources.musique, join(travail, 'musique.' + mix.music));
-    }
     const liste = (ext: string) => ['-protocol_whitelist', 'file', '-f', 'concat', '-safe', '1', '-i', ext + '.txt'];
-    const { mapping, video, SUBS } = planMontage(mix, images / 30);
+    const { mapping, video, SUBS } = plan;
     await ff(...liste('mp4'), ...liste('wav'), ...mapping, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', 'brut.mp4');
     const film = sousTitres === 'aucun' ? 'brut.mp4' : 'film.mp4';
     if (sousTitres !== 'aucun') {

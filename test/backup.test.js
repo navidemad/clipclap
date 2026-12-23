@@ -27,15 +27,22 @@ test('une ancienne prise emporte ses propres sous-titres sans écraser la vidéo
   expect(await restored.get(key).text()).toBe('A');
   expect(await restored.get('video:1').text()).toBe('B');
 });
-test('le fichier .studio garde la musique avec le style et refuse une piste manquante', async () => {
+test('une ancienne sauvegarde .studio s’ouvre sans sa musique et garde le style, que la piste soit présente ou non', async () => {
+  // La musique s’ajoute dans TikTok. Refuser le fichier ferait perdre le film entier pour une piste devenue inutile.
   const { defaultMix } = await import('../src/lib/mix');
-  const files = new Map([['music', new Blob(['piste'])]]);
-  files.mix = { ...defaultMix, music: 'mp3', yellow: true, font: 14 };
-  const copy = await unpackFilm(packFilm({ html: 'essai', files }));
-  expect(copy.files.mix).toEqual(files.mix);
-  expect(await copy.files.get('music').text()).toBe('piste');
-  files.delete('music');
-  await expect(unpackFilm(packFilm({ html: 'essai', files }))).rejects.toThrow();
+  const style = { ...defaultMix, yellow: true, font: 14 };
+  const files = new Map([
+    ['music', new Blob(['piste'])],
+    ['video:1', new Blob(['clip'])],
+  ]);
+  files.mix = { ...style, music: 'mp3', volume: 15, duck: true, fade: true };
+  for (const piste of [true, false]) {
+    if (!piste) files.delete('music');
+    const copy = await unpackFilm(packFilm({ html: 'essai', files }));
+    expect(copy.files.mix).toEqual(style);
+    expect([...copy.files.keys()]).toEqual(['video:1']);
+    expect(await copy.files.get('video:1').text()).toBe('clip');
+  }
 });
 test('le bilan restauré ne peut pas introduire un coût négatif ni un identifiant de requête', async () => {
   const files = new Map();

@@ -1,5 +1,5 @@
 <script module lang="ts">
-// Le bilan et la fenêtre de mixage affichent le même choix, y compris après annulation du mixage.
+// Le bilan et le panneau « Musique et sous-titres » affichent le même choix, y compris après son annulation.
 let partage = $state.raw(bibliotheque());
 </script>
 <script lang="ts">
@@ -22,7 +22,7 @@ import { field, fieldInline, hint } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-let { demo = false, bilan = false, locale = false }: { demo?: boolean; bilan?: boolean; locale?: boolean } = $props();
+let { demo = false, bilan = false }: { demo?: boolean; bilan?: boolean } = $props();
 let dialog = $state<HTMLDialogElement>();
 let exemple = $state(bibliotheque());
 const liste = $derived(demo ? exemple : partage);
@@ -133,11 +133,7 @@ function arreter() {
     <p>Suggestion TikTok · <a class="text-link underline" target="_blank" rel="noopener noreferrer" href={lienSon(idees[0].son)}>{idees[0].son.titre}</a></p>
     <p class={hint}>{repere(production.timeline,idees[0].scene)} · {idees[0].raison}</p>
   {/if}
-  {#if locale}
-    <p class="text-xs text-warning">Une musique sera intégrée au MP4. Retire-la du montage avant d’ajouter un son dans TikTok.</p>
-  {:else}
-    <p class={hint}>Ajoute la musique dans TikTok à la publication. Le MP4 garde le son des scènes.</p>
-  {/if}
+  <p class={hint}>Ajoute la musique dans TikTok à la publication. Le MP4 garde le son des scènes.</p>
   <Button size="sm" aria-haspopup="dialog" onclick={ouvrir}>{bilan ? 'Voir les suggestions TikTok' : 'Explorer les musiques TikTok'}</Button>
 </div>
 

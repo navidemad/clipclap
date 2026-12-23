@@ -1,16 +1,14 @@
 <script lang="ts">
 import { onMount, tick } from 'svelte';
 import { COULEUR_HORS_CHAMP } from '@/lib/couleurs';
-import { checkTrack, defaultMix, fontChoices, type Mix, marginVChoices, outlineChoices } from '@/lib/mix';
+import { defaultMix, fontChoices, type Mix, marginVChoices, outlineChoices } from '@/lib/mix';
 import { groupeA, groupesMots } from '@/lib/motsSousTitres';
 import { norm, parlant, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
-import DirectionMusicale from './DirectionMusicale.svelte';
 import MusicLibrary from './MusicLibrary.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import { card, fieldInline, hint } from './ui';
 import Button from './ui/Button.svelte';
-import FileButton from './ui/FileButton.svelte';
 
 // Musique et sous-titres du film, sans dialogue (DESIGN.md, « Musique et sous-titres ») : dans Produire, le panneau
 // prend la colonne de l’inspecteur (`inspecteur`) ; au Montage, la colonne du milieu. Le film reste visible.
@@ -56,20 +54,8 @@ $effect(() => {
   return () => clearInterval(horloge);
 });
 let busy = $state(false);
-let track = $state<Blob>();
 let error = $state('');
-let preview = $state('');
-let player = $state<HTMLAudioElement>();
-const wait = $derived(busy ? 'Attends la fin de l’enregistrement ou de la lecture du fichier.' : undefined);
-$effect(() => {
-  if (!track) return;
-  const url = URL.createObjectURL(track);
-  preview = url;
-  return () => URL.revokeObjectURL(url);
-});
-$effect(() => {
-  if (player) player.volume = draft.volume / 100;
-});
+const wait = $derived(busy ? 'Attends la fin de l’enregistrement.' : undefined);
 // Fermer rend le focus au bouton d’ouverture, qui réapparaît à la place du panneau.
 async function fermer() {
   if (busy) return;
@@ -77,38 +63,16 @@ async function fermer() {
   await tick();
   document.getElementById('ouvrirMixage')?.focus();
 }
-onMount(async () => {
+onMount(() => {
   if (!demo) panel?.querySelector<HTMLElement>('h3')?.focus();
   draft = { ...production.mix };
-  if (draft.music) {
-    busy = true;
-    try {
-      track = await production.track();
-    } catch {
-      error = 'Musique introuvable. Choisis un fichier ou retire la musique.';
-    } finally {
-      busy = false;
-    }
-  }
 });
-async function choose(file?: File) {
-  if (!file) return;
-  busy = true;
-  error = '';
-  try {
-    draft.music = await checkTrack(file);
-    track = file;
-  } catch {
-    error = 'Musique illisible. Choisis un fichier MP3 ou WAV.';
-  } finally {
-    busy = false;
-  }
-}
 async function save() {
   if (busy) return;
   busy = true;
+  error = '';
   try {
-    if (!demo && !(await production.setMix(draft, track))) error = 'Réglages non enregistrés. Vérifie la musique et l’espace disponible.';
+    if (!demo && !(await production.setMix(draft))) error = 'Réglages non enregistrés. Vérifie l’espace disponible.';
   } finally {
     busy = false;
   }
@@ -127,24 +91,8 @@ async function save() {
     </PhonePreview></div>
     <div class="grid min-w-0 gap-4 text-sm">
       <fieldset disabled={busy} class="grid min-w-0 gap-2">
-        <legend class="mb-1 font-semibold">Musique TikTok · recommandé</legend>
-        <MusicLibrary {demo} locale={!!draft.music && !!draft.volume}/>
-        <p class="mt-1 font-semibold">Musique intégrée au MP4 · facultatif</p>
-        <DirectionMusicale choisir={choose}/>
-        <FileButton size="sm" class="justify-self-start" accept=".mp3,.wav" disabled={busy} title={wait} onpick={choose}>
-          {draft.music?'Changer la musique':'Choisir une musique'} · MP3 ou WAV
-        </FileButton>
-        {#if draft.music}<p class="{hint} truncate">{track instanceof File?track.name:production.state.musicTitle??'Musique du film'}</p>{/if}
-        {#if draft.music}
-          <div class="flex items-center gap-2">
-            {#if track && preview}<audio bind:this={player} src={preview} controls class="h-10 min-w-0 flex-1"></audio>{/if}
-            <Button variant="ghost" size="sm" onclick={()=>{track=undefined;draft.music=undefined;error=''}}>Retirer la musique</Button>
-          </div>
-          <label class="flex gap-3">Volume <input type="range" min="0" max="100" class="grow accent-link" bind:value={draft.volume}/>{draft.volume} %</label>
-          <label><input type="checkbox" class="accent-link" bind:checked={draft.duck}/> Baisser la musique pendant les dialogues</label>
-          <label><input type="checkbox" class="accent-link" bind:checked={draft.fade}/> Fondus au début et à la fin</label>
-          <p class={hint}>Le morceau tourne en boucle. Écoute le mélange dans l’aperçu TikTok. Le Studio ajuste le volume final selon le son des scènes.</p>
-        {/if}
+        <legend class="mb-1 font-semibold">Musique TikTok</legend>
+        <MusicLibrary {demo}/>
       </fieldset>
       <fieldset disabled={busy} class="grid grid-cols-2 gap-3">
         <legend class="mb-2 font-semibold">Sous-titres incrustés</legend>

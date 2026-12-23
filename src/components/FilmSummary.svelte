@@ -22,9 +22,8 @@ const mix = $derived(production.mix);
     {:else}<p>✓ Sous-titres calés sur les voix</p>{/if}
     {#if checked.length}<p>Dialogues écoutés · {checked.length}/{scenes.length}{#if alerts.length} · <strong class="text-warning">{alerts.length} à réécouter</strong>{/if}</p>{/if}
   {:else}<p>Aucun dialogue à caler</p>{/if}
-  <p class="text-fg-muted">{mix.music&&mix.volume ? (production.state.musicTitle||'Musique '+mix.music.toUpperCase())+' · '+mix.volume+' %'+(mix.duck?' · Volume réduit sous les voix':'')+(mix.fade?' · Fondus':''):'Sans musique ajoutée'}</p>
   <p class="text-fg-muted">Sous-titres {mix.yellow?'jaunes':'blancs'} · {mix.mots?'Mot par mot':'Phrase entière'} · Taille {fontChoices.find(([n])=>n===mix.font)?.[1]} · Contour {outlineChoices.find(([n])=>n===mix.outline)?.[1]} · Position {marginVChoices.find(([n])=>n===mix.marginV)?.[1]}</p>
-  {#key production.pkg?.id}<MusicLibrary bilan locale={!!mix.music && !!mix.volume}/>{/key}
+  {#key production.pkg?.id}<MusicLibrary bilan/>{/key}
 </section>
 {/snippet}
 {#if replie}

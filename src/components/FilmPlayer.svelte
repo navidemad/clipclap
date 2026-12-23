@@ -1,7 +1,9 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
+import { onDestroy } from 'svelte';
 import { groupeA } from '@/lib/motsSousTitres';
 import { cueAt, subtitleCues } from '@/lib/parse';
+import { remplitCadre } from '@/lib/planMontage';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import Storyboard from './Storyboard.svelte';
@@ -25,6 +27,8 @@ let local = $derived.by(() => {
   return 0;
 });
 let videoEl = $state<HTMLVideoElement>();
+// Comme dans le film : une vidéo loin du 9:16 reste entière, entre deux bandes noires
+let bandes = $state(false);
 
 const P = $derived(production.pkg);
 const scenes = $derived(production.timeline);
@@ -47,6 +51,38 @@ const jobOut = (id: string) => production.jobs.find((j) => j.id === id)?.out ?? 
 const vid = $derived(scene ? media(jobOut(`vid:${scene.n}`)) : '');
 const img = $derived(scene ? media(jobOut(`img:${scene.n}`)) : '');
 const readyVideos = $derived(scenes.filter((s) => media(jobOut(`vid:${s.n}`))).length);
+
+// Le film met chaque prise au même niveau avec un gain constant. L’aperçu applique le même, demandé une fois par vidéo.
+// Le volume d’une balise s’arrête à 1 : Web Audio permet de monter une prise trop faible.
+let gains = $state<Record<string, number>>({});
+const demandes = new Set<string>();
+$effect(() => {
+  const prises = scenes.map(({ n }) => ({ n, url: media(jobOut(`vid:${n}`)) })).filter(({ url }) => url && !demandes.has(url));
+  for (const { url } of prises) demandes.add(url);
+  if (P && prises.length) void mesurer(P.id, prises);
+});
+async function mesurer(projet: string, prises: { n: number; url: string }[]) {
+  for (const { n, url } of prises) {
+    // Sans mesure, la prise garde son niveau d’origine.
+    const [gain] = (await window.studio.montage?.gains(projet, [n]).catch(() => undefined)) ?? [0];
+    gains[url] = gain;
+  }
+}
+let contexte: AudioContext | undefined;
+const volumes = new WeakMap<HTMLVideoElement, GainNode>();
+onDestroy(() => void contexte?.close());
+$effect(() => {
+  const gain = gains[vid];
+  if (!videoEl || !gain) return;
+  contexte ??= new AudioContext();
+  let volume = volumes.get(videoEl);
+  if (!volume) {
+    volume = contexte.createGain();
+    contexte.createMediaElementSource(videoEl).connect(volume).connect(contexte.destination);
+    volumes.set(videoEl, volume);
+  }
+  volume.gain.value = 10 ** (gain / 20);
+});
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function go(i: number) {
@@ -76,6 +112,7 @@ $effect(() => {
   const player = videoEl;
   if (!player || !playing) return;
   let current = true;
+  void contexte?.resume();
   player.play().catch(() => {
     if (current) playing = false;
   });
@@ -90,54 +127,6 @@ $effect(() => {
     player.pause();
   };
 });
-// Le lecteur suit les sauts de scène. Dans l’aperçu seul, les répliques
-// estiment les passages parlés. Au rendu, FFmpeg mesure le son réel.
-let music = $state<HTMLAudioElement>();
-let musicError = $state(false);
-$effect(() => {
-  if (!production.mix.music || !production.mix.volume) return;
-  let active = true;
-  let url = '';
-  const player = new Audio();
-  player.loop = true;
-  musicError = false;
-  production
-    .track()
-    .then((blob) => {
-      if (!active) return;
-      url = URL.createObjectURL(blob);
-      player.src = url;
-      music = player;
-    })
-    .catch(() => {
-      if (active) musicError = true;
-    });
-  return () => {
-    active = false;
-    player.pause();
-    music = undefined;
-    if (url) URL.revokeObjectURL(url);
-  };
-});
-$effect(() => {
-  const player = music;
-  if (!player || !playing) return;
-  let active = true;
-  player.play().catch(() => {
-    if (active) musicError = true;
-  });
-  return () => {
-    active = false;
-    player.pause();
-  };
-});
-$effect(() => {
-  if (!music) return;
-  const { volume, duck, fade } = production.mix;
-  const factor = fade ? Math.max(0, Math.min(1, t, total - t)) : 1;
-  music.volume = (volume / 100) * factor * (duck && subtitle ? 0.35 : 1);
-  if (music.duration > 0 && Math.abs(music.currentTime - (t % music.duration)) > 0.35) music.currentTime = t % music.duration;
-});
 </script>
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
@@ -151,6 +140,12 @@ $effect(() => {
           bind:this={videoEl}
           src={vid}
           playsinline
+          style:object-fit={bandes ? 'contain' : undefined}
+          style:background={bandes ? 'black' : undefined}
+          onloadedmetadata={(e) => {
+            const { videoWidth, videoHeight } = e.currentTarget as HTMLVideoElement;
+            bandes = !remplitCadre(videoWidth, videoHeight);
+          }}
           ontimeupdate={(e) => (local = (e.currentTarget as HTMLVideoElement).currentTime)}
           onended={next}
         ></video>
@@ -163,7 +158,6 @@ $effect(() => {
   </PhonePreview>
   <div class="grid content-start gap-4">
     <div class="grid gap-1">
-      {#if production.mix.music && production.mix.volume}<p class="text-xs text-fg-muted">{musicError?'Musique indisponible. Vérifie le fichier.':'Musique · aperçu du volume avant le mixage final'}</p>{/if}
       <p class="text-sm text-fg-muted">{production.durationSummary}</p>
       {#if inline}
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>
