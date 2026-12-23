@@ -71,11 +71,13 @@ test('une clé refusée garde l’ancienne et dit quoi faire, sans recopier la r
   expect(donnees).toEqual(avant);
 });
 
-test('un refus 403 dit si la clé est désactivée, expirée ou sans crédit', async () => {
+test('un refus 403 dit si la clé est désactivée, expirée, sans crédit ou sans accès à Magi 2', async () => {
   // Une seule phrase pour les trois envoyait chercher du crédit alors que la clé était désactivée.
   for (const [corps, message] of [
     [{ code: 'api_key_disabled', detail: 'x' }, /est désactivée/],
     [{ code: 'api_key_expired', detail: 'x' }, /a expiré/],
+    // Réponse réelle du 23 décembre 2026, sur un compte crédité de 100 $.
+    [{ detail: 'model_unavailable' }, /offre Enterprise/],
     [{ detail: { code: 'autre', message: 'Refus de id:secret' } }, /ton crédit est sur le compte/],
     [null, /ton crédit est sur le compte/],
   ]) {

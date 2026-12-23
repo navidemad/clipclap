@@ -21,7 +21,7 @@ class Refus extends Error {
     /** Phrase d'Higgsfield, pour le terminal seulement. */
     readonly detail = '',
   ) {
-    super(refus(statut, code));
+    super(refus(statut, code || detail));
   }
 }
 const prixLu = (usd: unknown) => {
@@ -36,6 +36,8 @@ function refus(statut: number, code = '') {
   if (statut === 401) return 'Higgsfield refuse cette clé. Vérifie-la dans la console Higgsfield, puis colle-la en entier.';
   if (code === 'api_key_disabled') return 'Cette clé est désactivée chez Higgsfield. Réactive-la dans la console ou crée-en une autre.';
   if (code === 'api_key_expired') return 'Cette clé a expiré chez Higgsfield. Crée-en une autre dans la console.';
+  if (code === 'model_unavailable')
+    return 'Ta clé marche, mais Higgsfield réserve Magi 2 par API à son offre Enterprise. Demande l’accès avec « Contact Sales » sur la page de Magi 2.';
   // La clé est reconnue : une clé fausse donne 401. Le crédit et la clé peuvent être sur deux comptes différents.
   if (statut === 403)
     return 'Higgsfield reconnaît cette clé mais refuse la demande. Vérifie que ton crédit est sur le compte ou l’organisation où tu as créé la clé.';

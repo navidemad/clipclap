@@ -120,6 +120,8 @@ Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vid
 
 Magi 2 est **payant**, à la seconde de vidéo, sur ton propre compte Higgsfield. Il s’ajoute à tes abonnements.
 
+**Avant d’ajouter du crédit :** Higgsfield réserve Magi 2 par API à son offre Enterprise. Demande l’accès avec **Contact Sales** sur [la page du modèle](https://open.higgsfield.ai/models/sand/magi-2/reference-to-video/api-reference). Sans cet accès, le Studio ne peut pas enregistrer ta clé.
+
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
 2. Dans **Réglages → Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
 3. Dans **Réglages → Création**, choisis **Magi 2** comme moteur des prochaines vidéos.
