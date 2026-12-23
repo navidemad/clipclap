@@ -160,3 +160,34 @@ test('les scripts vérifient le contenu des deux intermédiaires et invalident l
     expect(script).toContain('Assemblage repris');
   }
 });
+
+test('chaque scène compte une seule fois dans le total d’images attendu, sinon le montage manuel ne peut jamais finir', () => {
+  // Le script compare ce total aux images du film avant de le livrer. Une scène comptée deux fois
+  // fait échouer ce contrôle à chaque lancement, même avec un film correct.
+  const files = ['01-scene.mp4', '02-scene.webm'];
+  const { SH, BAT } = montage(files);
+  const boucle = SH.slice(SH.indexOf('\nfor f in', SH.indexOf('expected=0')), SH.indexOf('\ndone', SH.indexOf('expected=0')));
+  const scene = BAT.slice(BAT.indexOf('\r\n:scene\r\n'), BAT.indexOf('\r\n:installer\r\n'));
+  expect(BAT.match(/^call :scene /gm)).toHaveLength(files.length);
+  expect(boucle.match(/expected=\$\(\(expected \+ count\)\)/g)).toHaveLength(1);
+  expect(scene.match(/set \/a expected\+=count/g)).toHaveLength(1);
+  expect(scene.match(/call :compter /g)).toHaveLength(1);
+  expect(BAT).toContain('if not "%count%"=="%expected%" goto erreur');
+});
+
+test('sous Windows, un plan est signé après la création de son image et de son son, et un plan repris n’est pas recalculé', () => {
+  // La signature lit le MP4 et le WAV. Placée avant le WAV, elle échoue sur un fichier absent
+  // et le premier montage s’arrête à la première scène.
+  const { BAT } = montage(['01-scene.mp4']);
+  const scene = BAT.slice(BAT.indexOf('\r\n:scene\r\n'), BAT.indexOf('\r\n:installer\r\n'));
+  const [nouveau, ajout] = scene.split('\r\n:ajouter\r\n');
+  const sorties = (texte, type) => [...texte.matchAll(new RegExp(`^.*ffmpeg .*"%work%/%1\\.${type}" \\|\\|`, 'gm'))].map((m) => m.index);
+  const signature = nouveau.indexOf('call :signature %1');
+  expect(sorties(nouveau, 'mp4')).toHaveLength(1);
+  expect(sorties(nouveau, 'wav')).toHaveLength(2);
+  for (const sortie of [...sorties(nouveau, 'mp4'), ...sorties(nouveau, 'wav')]) expect(signature).toBeGreaterThan(sortie);
+  // Le repère .neuf autorise la mise en cache : il ne vient qu’après une signature réussie.
+  expect(nouveau.indexOf('%1.neuf')).toBeGreaterThan(signature);
+  // Un plan repris saute à :ajouter. Recalculer son WAV ici le séparerait de la signature contrôlée.
+  expect(ajout).not.toContain('ffmpeg');
+});
