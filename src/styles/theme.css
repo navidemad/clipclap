@@ -3,6 +3,13 @@
    et l'interface ne change pas d'un ordinateur à l'autre selon le réglage du système. */
 @import "tailwindcss";
 
+/* Sous-titres du film (POLICE, planMontage.ts) : le fichier même que le montage incruste. */
+@font-face {
+  font-family: "Poppins ExtraBold";
+  src: url("/polices/Poppins-ExtraBold.ttf") format("truetype");
+  font-display: block;
+}
+
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {
     &:hover {

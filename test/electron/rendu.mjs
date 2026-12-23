@@ -6,11 +6,12 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { rendre } from '../../desktop/src/moteur/rendu.ts';
 import { defaultMix } from '../../src/lib/mix.ts';
+import { POLICE } from '../../src/lib/planMontage.ts';
 
 const lot = process.env.STUDIO_OUTILS_REELS;
 function outilsDuLot() {
   const chemins = JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8')).chemins;
-  return { ffmpeg: join(lot, chemins.ffmpeg), ffprobe: join(lot, chemins.ffprobe) };
+  return { ffmpeg: join(lot, chemins.ffmpeg), ffprobe: join(lot, chemins.ffprobe), police: join('src/public', POLICE.fichier) };
 }
 
 test('le lot du Studio monte des voix séparées par un WebM muet, même sans incrustation disponible', { skip: !lot }, async () => {

@@ -27,7 +27,7 @@ import { ecrirePrompt } from './magiEcriture';
 import { magi } from './magiMedia';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
-import { montage } from './montage';
+import { montage, POLICE } from './montage';
 import {
   buildSrt,
   cap,
@@ -1605,13 +1605,18 @@ class Production {
         );
         let file = 0;
         const write = (name: string, blob: Blob) => {
-          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!track)} · ${name}`);
+          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!track) + Number(!!srt.trim())} · ${name}`);
           return this.writeOut(name, blob, target);
         };
         for (const clip of clips) await write(clip.name, clip.blob);
         if (track) await write(`musique.${mix.music}`, track);
         const dl = (text: string, name: string) => write(name, new Blob([text], { type: 'application/octet-stream' }));
         await dl(`\uFEFF${srt}`, 'sous-titres.srt');
+        if (srt.trim()) {
+          const police = await fetch(`/${POLICE.fichier}`);
+          if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance le Studio.');
+          await write(POLICE.fichier, await police.blob());
+        }
         const windows = await dl(BAT, 'montage.bat');
         const mac = await dl(SH, 'montage.sh');
         // La suite se passe hors du studio : la marche à suivre reste affichée, un message éphémère ne suffit pas

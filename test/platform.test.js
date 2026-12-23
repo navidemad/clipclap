@@ -124,7 +124,7 @@ test('le fond musical reste facultatif et la vidéo garde ses dialogues et le st
   const options = { font: 13, marginV: 100, outline: 2, yellow: true, music: 'wav', volume: 20, duck: true, fade: true };
   const clips = ['01-scene.mp4'];
   for (const script of Object.values(montage(clips, true, options, 20))) {
-    expect(script).toContain('FontSize=13');
+    expect(script).toContain('FontSize=16.29');
     expect(script).toContain('MarginV=100');
     expect(script).toContain('PrimaryColour=&H0000FFFF');
     expect(script).toContain('sidechaincompress');

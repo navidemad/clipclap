@@ -32,6 +32,11 @@ vi.stubGlobal(
 const { production: p } = await import('../src/lib/production.svelte');
 const { draft } = await import('../src/lib/draft.svelte');
 vi.stubGlobal('createImageBitmap', async () => ({ close() {} }));
+// La police de l'app, copiée à côté des scripts de montage.
+const reseau = globalThis.fetch;
+vi.stubGlobal('fetch', (url, ...reste) =>
+  String(url).startsWith('/polices/') ? Promise.resolve(new Response('police')) : reseau(url, ...reste),
+);
 const film = fixture('conforme');
 prompts.thumbnail = read('src/public/prompt-miniature.txt').trim();
 beforeEach(async () => {
@@ -302,11 +307,13 @@ test('le montage réécrit tous les clips du film, dont le WebM, avant les scrip
       '02-scene.webm',
       '03-scene.mp4',
       'sous-titres.srt',
+      // Sans elle, le script incrusterait une autre police que celle de l'aperçu.
+      'polices/Poppins-ExtraBold.ttf',
       'montage.bat',
       'montage.sh',
     ]);
     // Chrome renomme les téléchargements text/plain en .txt, ce qui arrête l’export avant les scripts.
-    for (const [, blob] of out.mock.calls.slice(-3)) expect(blob.type).toBe('application/octet-stream');
+    for (const [, blob] of [out.mock.calls.at(3), ...out.mock.calls.slice(-2)]) expect(blob.type).toBe('application/octet-stream');
     for (const [, blob] of out.mock.calls.slice(-2)) {
       const script = await blob.text();
       expect(script).toContain('02-scene.webm');
@@ -903,7 +910,7 @@ test('une copie interrompue indique le fichier à reprendre et ne laisse pas le 
     const run = p.exportMontage();
     await vi.waitFor(() => expect(out).toHaveBeenCalledTimes(2));
     expect.soft(checks[1]).toMatch(/Vérification.*2 sur 3/);
-    expect.soft(p.progress.montage?.stage).toMatch(/2 sur 6.*02-scene.mp4/);
+    expect.soft(p.progress.montage?.stage).toMatch(/2 sur 7.*02-scene.mp4/);
     expect.soft(p.running).toBe(true);
     expect(p.state.exported).toBeUndefined();
     blocked.reject(new Error('Disque plein'));
@@ -919,8 +926,8 @@ test('une copie interrompue indique le fichier à reprendre et ne laisse pas le 
     expect(p.progress.montage).toBeUndefined();
     const log = activity.entries.filter((e) => e.filmId === p.pkg.id).map((e) => e.text);
     expect(log).toContainEqual(expect.stringMatching(/interrompue.*02-scene.mp4.*Disque plein/));
-    expect(log).toContainEqual(expect.stringMatching(/4 sur 6.*sous-titres.srt/));
-    expect(log).toContainEqual(expect.stringMatching(/6 sur 6.*montage.sh/));
+    expect(log).toContainEqual(expect.stringMatching(/4 sur 7.*sous-titres.srt/));
+    expect(log).toContainEqual(expect.stringMatching(/7 sur 7.*montage.sh/));
   } finally {
     out.mockRestore();
     validate.mockRestore();

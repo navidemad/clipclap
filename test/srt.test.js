@@ -1,4 +1,5 @@
 /* Sous-titres : buildSrt() produit le SRT que montage.bat incruste dans le film. */
+import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { fixture, parse } from './load.js';
 
@@ -61,11 +62,15 @@ test("l'aperçu TikTok affiche la réplique que le film montrera au même instan
 
 test("l'aperçu TikTok et le montage utilisent le même style de sous-titres", async () => {
   // Sinon l'aperçu ferait valider une taille ou une marge qui ne sont pas celles du film
-  const { SUB_STYLE, montage } = await import('../src/lib/montage');
+  const { emSousTitre, POLICE, SUB_STYLE, montage } = await import('../src/lib/montage');
   const { SH, BAT } = montage(['01-scene.mp4']);
   for (const script of [SH, BAT]) {
     for (const k of [
-      `FontSize=${SUB_STYLE.font}`,
+      // Une police du système changerait d'un ordinateur à l'autre et ne serait pas celle de l'aperçu.
+      `fontsdir=${POLICE.fichier.split('/')[0]}:`,
+      `FontName=${POLICE.nom},`,
+      `FontSize=${(emSousTitre(SUB_STYLE.font) * POLICE.ligne).toFixed(2)}`,
+      `Spacing=${POLICE.espacement}`,
       `Outline=${SUB_STYLE.outline}`,
       `MarginV=${SUB_STYLE.marginV}`,
       `MarginL=${SUB_STYLE.marginL}`,
@@ -77,12 +82,12 @@ test("l'aperçu TikTok et le montage utilisent le même style de sous-titres", a
 
 test("les sous-titres incrustés restent hors des zones que l'application recouvre sur le téléphone", async () => {
   // Sous la colonne d'icônes ou sous la légende, la réplique n'est plus lisible sur TikTok
-  const { SUB_STYLE: S, PHONE_ZONES: Z } = await import('../src/lib/montage');
+  const { emSousTitre, POLICE, SUB_STYLE: S, PHONE_ZONES: Z } = await import('../src/lib/montage');
   const pctW = (v) => (v / S.refWidth) * 100;
   const pctH = (v) => (v / S.refHeight) * 100;
   // Une ligne de sous-titre occupe, depuis le bas : marge basse puis hauteur d'une ligne (taille + contour)
   const lineBottom = pctH(S.marginV);
-  const lineTop = pctH(S.marginV + S.font + 2 * S.outline);
+  const lineTop = pctH(S.marginV + emSousTitre(S.font) * POLICE.ligne + 2 * S.outline);
   expect(lineBottom).toBeGreaterThanOrEqual(Z.bottom);
   // La ligne est à la hauteur de la colonne d'icônes : elle doit passer à sa gauche
   const lineFromTop = [100 - lineTop, 100 - lineBottom];
@@ -105,4 +110,28 @@ test('la pause de la cheffe reste sans texte sans redécouper les anciens films'
     { a: 0, z: 1.3, text: "J'étais boursière aussi." },
     { a: 3.3, z: 5.2, text: "Regarde ce que j'ai fait de ma tache." },
   ]);
+});
+
+test('la police livrée porte le nom demandé au montage, sa hauteur de ligne et tous les caractères du français', async () => {
+  // libass remplace en silence une police absente ou mal nommée, et une lettre manquante par celle d'une autre police.
+  const { POLICE } = await import('../src/lib/montage');
+  const b = readFileSync(`src/public/${POLICE.fichier}`);
+  const tables = Object.fromEntries(
+    Array.from({ length: b.readUInt16BE(4) }, (_, i) => [b.toString('latin1', 12 + 16 * i, 16 + 16 * i), b.readUInt32BE(20 + 16 * i)]),
+  );
+  expect(b.includes(Buffer.from(POLICE.nom, 'utf16le').swap16())).toBe(true);
+  const em = b.readUInt16BE(tables.head + 18);
+  // libass prend la hauteur « win », le navigateur la hauteur « hhea » : elles doivent rester égales.
+  const [haut, bas] = [b.readUInt16BE(tables['OS/2'] + 74), b.readUInt16BE(tables['OS/2'] + 76)];
+  expect([b.readInt16BE(tables.hhea + 4), -b.readInt16BE(tables.hhea + 6)]).toEqual([haut, bas]);
+  expect((haut + bas) / em).toBeCloseTo(POLICE.ligne);
+  const connus = new Set();
+  for (let i = 0; i < b.readUInt16BE(tables.cmap + 2); i++) {
+    const s = tables.cmap + b.readUInt32BE(tables.cmap + 8 + 8 * i);
+    if (b.readUInt16BE(s) !== 4) continue;
+    const taille = b.readUInt16BE(s + 6);
+    for (let k = 0; k < taille; k += 2)
+      for (let c = b.readUInt16BE(s + 16 + taille + k); c <= b.readUInt16BE(s + 14 + k); c++) connus.add(c);
+  }
+  expect([...'àâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ«»…’–—€!?\u00a0'].filter((c) => !connus.has(c.codePointAt(0)))).toEqual([]);
 });

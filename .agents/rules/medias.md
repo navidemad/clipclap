@@ -54,6 +54,13 @@ la laissait sous le second personnage. `passagesParles` mesure le son de chaque 
 n’est pas enregistrée et cède la place à `timings` (correction manuelle ou « Caler les sous-titres du film »).
 Un son continu, comme une musique, ramène au partage de toute la scène.
 
+## Police des sous-titres (vérifié le 23 décembre 2026)
+
+`src/public/polices/Poppins-ExtraBold.ttf` vient de Poppins 4.004 (licence SIL OFL, sans nom réservé). Seule la hauteur
+« win » de la table OS/2 a changé, de 1135/627 à 1050/350 comme `hhea` : libass en tire la taille et l’interligne,
+trop large avec le fichier d’origine. Refaire ce réglage et `POLICE.ligne` si la police change. Le montage copie ce
+fichier seul dans `polices/`, car `fontsdir` charge tout le dossier. Ne jamais y pointer le dossier du film.
+
 ## Raccord principal (vérifié le 20 décembre 2026)
 
 Sur un essai réel, Grok Build 1.0.112 a fait tomber un compteur de six secondes à zéro en moins de trois secondes.

@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process';
-import { copyFile, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Mix } from '../../../src/lib/mix.ts';
-import { planMontage } from '../../../src/lib/planMontage.ts';
+import { POLICE, planMontage } from '../../../src/lib/planMontage.ts';
 
 export interface Sources {
   clips: string[];
@@ -10,7 +10,7 @@ export interface Sources {
   mix: Mix;
   srt: string;
 }
-type Outils = { ffmpeg: string; ffprobe: string };
+type Outils = { ffmpeg: string; ffprobe: string; police: string };
 type Etape = (texte: string, progression: number) => void;
 export type SousTitres = 'aucun' | 'incrustes' | 'separes';
 
@@ -146,8 +146,12 @@ export async function rendre<T>(
     if (sousTitres !== 'aucun') {
       etape('Ajout des sous-titres', 80);
       await writeFile(join(travail, 'sous-titres.srt'), '\uFEFF' + srt);
-      if (sousTitres === 'incrustes') await ff(...entree('brut.mp4'), '-vf', SUBS, ...video, '-c:a', 'copy', film);
-      else
+      if (sousTitres === 'incrustes') {
+        // libass charge tout le dossier de polices : il ne contient que la nôtre.
+        await mkdir(join(travail, 'polices'));
+        await copyFile(outils.police, join(travail, POLICE.fichier));
+        await ff(...entree('brut.mp4'), '-vf', SUBS, ...video, '-c:a', 'copy', film);
+      } else
         await ff(
           ...entree('brut.mp4'),
           '-f',

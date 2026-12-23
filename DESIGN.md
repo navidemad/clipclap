@@ -74,7 +74,8 @@ Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème
 | Libellés, aide, compteurs | Onest Variable | 13 px (`text-xs`) |
 
 - Échelle fixe : 13, 15, 18, 24, 32, 44 px. Pas d'autre taille, sauf dans l'aperçu du téléphone (section 11).
-- Polices embarquées (`@fontsource-variable`), identiques sur Mac et Windows.
+- Polices embarquées (`@fontsource-variable`), identiques sur Mac et Windows. Poppins ExtraBold (`src/public/polices/`)
+  est réservée aux sous-titres du film, jamais à l'interface.
 - Chiffres qui changent (durées, compteurs, heures) : `tabular-nums`.
 - Réserver la chasse fixe aux chemins, identifiants et journaux.
 
@@ -325,7 +326,7 @@ avant de publier.
   « ♪ son original », sous le cadre la barre de navigation. Option `safe` : zones que l'application recouvre, en rouge
   (approximatives, `PHONE_ZONES` dans `montage.ts` : 9 % en haut, 20 % en bas, 15 % à droite entre 30 % et 80 % de la
   hauteur). Les sous-titres du montage restent hors de ces zones (test dans `test/srt.test.js`).
-- **Sous-titres** : mêmes police (Arial grasse), taille, contour et marges que l'incrustation du montage, calculés
+- **Sous-titres** : mêmes police (Poppins ExtraBold, livrée avec l'app), taille, contour et marges que l'incrustation du montage, calculés
   depuis `SUB_STYLE` (`src/lib/montage.ts`) en unités de la hauteur du cadre ; mêmes instants que le SRT
   (`subtitleCues` / `cueAt` dans `parse.ts`). Changer le style du montage change l'aperçu.
 - **`TikTokPreview.svelte`** : dialogue ouvert par « Aperçu TikTok » dans Produire. « Le film » lit les scènes
