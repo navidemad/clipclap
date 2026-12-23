@@ -1,6 +1,6 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { ageTexte, type Chaine, etiquetteLangue, langueDe, lienVideo, nombre, serieChaine, vitesseTexte } from '@/lib/radar';
+import { ageTexte, type Chaine, dansLangue, etiquetteLangue, lienVideo, nombre, serieChaine, vitesseTexte } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { hint } from '../ui';
 import Sparkline from './Sparkline.svelte';
@@ -15,9 +15,7 @@ const courbes = $derived.by(() => {
   return new Map([...parChaine].map(([a, s]) => [a, serieChaine(s)]));
 });
 const montrees = $derived(
-  liste.filter(
-    (c) => (!f.langue || langueDe(c.langue) === f.langue) && c.auteur.includes(f.recherche.trim().toLowerCase().replace(/^@/, '')),
-  ),
+  liste.filter((c) => dansLangue(c.langue, f.langue) && c.auteur.includes(f.recherche.trim().toLowerCase().replace(/^@/, ''))),
 );
 </script>
 

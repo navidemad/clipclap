@@ -273,6 +273,11 @@ export const PERIODES: [Periode, string][] = [
   ['tout', 'Tout'],
 ];
 const LIMITE: Record<Periode, number> = { '24h': 24, '3j': 72, '7j': 168, tout: Infinity };
+/** Tout sauf le français : le créateur cherche souvent une histoire à importer. */
+export const HORS_FR = '!FR';
+export const dansLangue = (code: string | undefined, filtre: string) =>
+  !filtre || (filtre === HORS_FR ? langueDe(code) !== 'FR' : langueDe(code) === filtre);
+export const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** Genre lu par ChatGPT (radarLecture.ts) : une vidéo pas encore lue ne passe que sans filtre de genre. */
 export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean; genre: string; nouvelles: boolean };
 export const FILTRES: Filtres = { langue: '', recherche: '', periode: '3j', masquerAdaptees: true, genre: '', nouvelles: false };
@@ -281,17 +286,22 @@ export function filtrer(
   data: Radar,
   f: Filtres,
   adaptees: ReadonlySet<string>,
-  genres: Readonly<Record<string, { genre: string }>> = {},
+  lectures: Readonly<Record<string, { genre: string; resume?: string; concept?: string }>> = {},
   nouvelles: ReadonlySet<string> = new Set(),
 ) {
-  const q = f.recherche.trim().toLowerCase().replace(/^@/, '');
+  const q = sansAccents(f.recherche.trim()).replace(/^@/, '');
+  const contient = (l: Ligne) => {
+    const lu = lectures[l.video];
+    return [l.auteur, l.legende, lu?.resume, lu?.concept].some((t) => t && sansAccents(t).includes(q));
+  };
   return lignes.filter(
     (l) =>
-      (!f.langue || langueDe(data.profiles[l.auteur]) === f.langue) &&
-      l.auteur.includes(q) &&
-      heuresEntre(l.publication, data.date) <= LIMITE[f.periode] &&
+      dansLangue(data.profiles[l.auteur], f.langue) &&
+      (!q || contient(l)) &&
+      // Une vidéo reçue depuis la visite se montre quelle que soit sa date : sa chaîne vient peut-être d'entrer au relevé.
+      (f.nouvelles || heuresEntre(l.publication, data.date) <= LIMITE[f.periode]) &&
       !(f.masquerAdaptees && adaptees.has(l.video)) &&
-      (!f.genre || genres[l.video]?.genre === f.genre) &&
+      (!f.genre || lectures[l.video]?.genre === f.genre) &&
       (!f.nouvelles || nouvelles.has(l.video)),
   );
 }
@@ -396,8 +406,12 @@ export function ageTexte(heures: number) {
   if (heures < 24) return `${Math.floor(heures)} h`;
   return `${Math.floor(heures / 24)} j`;
 }
-export const pourcent = (n: number | null, unite: '%' | '‰') =>
-  n === null ? '—' : `${n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 })} ${unite}`;
+const decimal = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 });
+export const pourcent = (n: number | null) => (n === null ? '—' : `${decimal(n)} %`);
+/** Partages et commentaires pour 1 000 vues. */
+export const pourMille = (n: number | null) => (n === null ? '—' : decimal(n));
+export const foisTexte = (n: number | null) => (n === null ? '—' : `×${decimal(n)}`);
+export const chrono = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 export const lienVideo = (l: Pick<Mesure, 'auteur' | 'video'>) => `https://www.tiktok.com/@${l.auteur}/video/${l.video}`;
 export const idVideo = (url: string) => /tiktok\.com\/@[^/]+\/video\/(\d{15,22})/.exec(url)?.[1];
 

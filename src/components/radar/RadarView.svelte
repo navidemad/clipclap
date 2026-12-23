@@ -2,11 +2,11 @@
 import { untrack } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { projects } from '@/lib/production.svelte';
-import { aLaUne, chaines, filtrer, LANGUES, languesDuReleve, vitesseTexte } from '@/lib/radar';
+import { aLaUne, chaines, filtrer, HORS_FR, LANGUES, languesDuReleve } from '@/lib/radar';
 import type { PistesRadar } from '@/lib/radarAnalyse';
-import { radar } from '@/lib/radarEtat.svelte';
+import { type OngletRadar, radar } from '@/lib/radarEtat.svelte';
 import { concepts, GENRES, suites } from '@/lib/radarLecture';
-import { card, fieldInline, hint, segment, segmentGroup } from '../ui';
+import { fieldInline, segment, segmentGroup } from '../ui';
 import RadarAcces from './RadarAcces.svelte';
 import RadarChaines from './RadarChaines.svelte';
 import RadarClassement from './RadarClassement.svelte';
@@ -20,26 +20,26 @@ import RadarUne from './RadarUne.svelte';
 
 // L'écran du Radar : choisir vite une vidéo à adapter, puis la lancer sans recopier son lien.
 let { onadapter, onouvrir }: { onadapter: (url: string, pistes?: PistesRadar) => void; onouvrir: (key: string) => void } = $props();
-let onglet = $state<'videos' | 'pepites' | 'concepts' | 'suites' | 'suivies' | 'chaines'>('videos');
+const onglet = $derived(radar.onglet);
 // Vidéo TikTok déjà reprise dans un projet → clé du projet à rouvrir.
 // Le film l'emporte sur le brouillon dont il est issu.
-const adaptees = $derived.by(() => {
+const projets = $derived.by(() => {
   const m = new Map<string, string>();
   for (const p of projects.list) if (p.tiktok && !m.get(p.tiktok)?.startsWith('pkg:')) m.set(p.tiktok, p.key);
   return m;
 });
-const ids = $derived(new Set(adaptees.keys()));
+// Un lien récupéré puis laissé là n'est pas une adaptation : la vidéo reste proposée, avec « Reprendre ».
+const ids = $derived(new Set([...projets].filter(([, cle]) => cle.startsWith('pkg:')).map(([video]) => video)));
+const actions = $derived({ projets, occupe: draft.busy, onadapter, onouvrir });
 const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids, radar.lectures, radar.nouvelles) : []);
 // Une idée se compare entre langues et une suite se repère sur tout le relevé : ni langue ni période ne les filtrent.
-const listeConcepts = $derived(radar.data ? concepts(radar.toutes, radar.lectures, radar.profiles) : []);
+const listeConcepts = $derived(radar.data ? concepts(radar.toutes, radar.lectures, radar.profiles, radar.estSortie) : []);
 const listeSuites = $derived(suites(radar.lignes, radar.lectures, ids, radar.suivies, radar.toutes));
 const suitesNouvelles = $derived(listeSuites.filter((s) => radar.nouvelles.has(s.ligne.video)).length);
 const conceptsNouveaux = $derived(listeConcepts.filter((c) => c.versions.some((v) => radar.nouvelles.has(v.video))).length);
 function voirNouvelles() {
   radar.filtres.nouvelles = !radar.filtres.nouvelles;
-  // Une nouvelle vidéo peut dater de plus de trois jours si la chaîne vient d'entrer dans le relevé.
-  if (radar.filtres.nouvelles) radar.filtres.periode = 'tout';
-  onglet = 'videos';
+  radar.onglet = 'videos';
 }
 // Une pépite reste à voir quelle que soit sa date, mais suit la langue, le genre et la recherche.
 const listePepites = $derived.by(() => {
@@ -69,68 +69,63 @@ const suivies = $derived(
     ? filtrer(
         radar.toutes,
         { ...radar.data, profiles: radar.profiles },
-        { ...radar.filtres, periode: 'tout', masquerAdaptees: false },
+        { ...radar.filtres, periode: 'tout', masquerAdaptees: false, nouvelles: false },
         ids,
         radar.lectures,
       ).filter((l) => radar.suivies.has(l.video))
     : [],
 );
 const listeChaines = $derived(radar.data ? chaines(radar.lignes, radar.data) : []);
-const meilleure = $derived(
-  radar.lignes.reduce<(typeof radar.lignes)[number] | null>((m, l) => ((l.vitesse ?? -1) > (m?.vitesse ?? -1) ? l : m), null),
-);
 // Seules les langues présentes dans le relevé, avec leur nom en infobulle.
 const langues = $derived(radar.data ? languesDuReleve(radar.data.profiles) : []);
-const chiffres = $derived([
-  ['Prennent de l’avance', String(radar.lignes.filter((l) => l.tendance === 'accelere').length), 'sur les autres vidéos du relevé'],
-  ['Publiées depuis moins de 24 h', String(radar.lignes.filter((l) => l.heures < 24).length), 'au moment du relevé'],
-  ['Meilleure vitesse', meilleure ? vitesseTexte(meilleure) : '—', meilleure ? `@${meilleure.auteur}` : 'pas encore de second relevé'],
-  ['Déjà adaptées', String(radar.lignes.filter((l) => ids.has(l.video)).length), 'retrouve-les dans Projets'],
+const ONGLETS = $derived<[OngletRadar, string, number][]>([
+  ['videos', 'Vidéos', visibles.length],
+  ['pepites', 'Pépites', listePepites.length],
+  ['concepts', 'Plusieurs langues', listeConcepts.length],
+  ['suites', 'Suites', listeSuites.length],
+  ['suivies', 'Suivies', suivies.length],
+  ['chaines', 'Chaînes', listeChaines.length],
 ]);
+// Une idée se compare entre langues et une suite s'attend quelle que soit la langue : un filtre sans effet n'y est pas montré.
+const filtrable = $derived(onglet !== 'concepts' && onglet !== 'suites');
 
 $effect(() => {
-  untrack(() => {
-    if (!radar.data) void radar.lire();
-  });
-  // Le relevé change toutes les 4 h : relire chaque quart d'heure tant que l'écran est ouvert.
+  const revenir = () => (document.hidden ? radar.voir() : void radar.revenir());
+  untrack(revenir);
+  // Le relevé change toutes les 4 h : vérifier chaque quart d'heure tant que l'écran est visible, et dès qu'il le redevient.
   const timer = setInterval(() => {
-    if (radar.data && !document.hidden) void radar.lire();
+    if (!document.hidden) revenir();
   }, 900000);
-  return () => clearInterval(timer);
+  document.addEventListener('visibilitychange', revenir);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', revenir);
+    if (!document.hidden) radar.voir();
+  };
 });
 </script>
 
 <div class="grid gap-5 pt-2">
   <RadarAcces />
   {#if radar.data}
-    <section aria-label="Chiffres clés du relevé" class="grid grid-cols-4 gap-3">
-      {#each chiffres as [titre, valeur, detail] (titre)}
-        <div class="{card} grid gap-1 py-4">
-          <p class={hint}>{titre}</p>
-          <p class="text-xl font-semibold tabular-nums">{valeur}</p>
-          <p class="{hint} truncate">{detail}</p>
-        </div>
-      {/each}
-    </section>
     <RadarNouveautes suites={suitesNouvelles} concepts={conceptsNouveaux} onvoir={voirNouvelles} />
     <RadarLecture />
     <div class="flex flex-wrap items-center gap-3">
       <div class={segmentGroup} role="group" aria-label="Affichage du Radar">
-        <button type="button" class={segment} aria-pressed={onglet === 'videos'} onclick={() => (onglet = 'videos')}>Vidéos ({visibles.length})</button>
-        <button type="button" class={segment} aria-pressed={onglet === 'pepites'} onclick={() => (onglet = 'pepites')}>Pépites ({listePepites.length})</button>
-        <button type="button" class={segment} aria-pressed={onglet === 'concepts'} onclick={() => (onglet = 'concepts')}>Plusieurs langues ({listeConcepts.length})</button>
-        <button type="button" class={segment} aria-pressed={onglet === 'suites'} onclick={() => (onglet = 'suites')}>Suites ({listeSuites.length})</button>
-        <button type="button" class={segment} aria-pressed={onglet === 'suivies'} onclick={() => (onglet = 'suivies')}>Suivies ({suivies.length})</button>
-        <button type="button" class={segment} aria-pressed={onglet === 'chaines'} onclick={() => (onglet = 'chaines')}>Chaînes ({listeChaines.length})</button>
+        {#each ONGLETS as [cle, nom, n] (cle)}
+          <button type="button" class={segment} aria-pressed={onglet === cle} onclick={() => (radar.onglet = cle)}>{nom} ({n})</button>
+        {/each}
       </div>
-      <input type="search" class="{fieldInline} w-60" placeholder="Chercher une chaîne" aria-label="Chercher une chaîne" bind:value={radar.filtres.recherche} />
+      {#if filtrable}
+      <input type="search" class="{fieldInline} w-60" placeholder={onglet === 'chaines' ? 'Chaîne' : 'Chaîne ou sujet'} aria-label={onglet === 'chaines' ? 'Chercher une chaîne' : 'Chercher une chaîne ou un sujet'} bind:value={radar.filtres.recherche} />
       <div class={segmentGroup} role="group" aria-label="Langue">
         <button type="button" class={segment} aria-pressed={!radar.filtres.langue} onclick={() => (radar.filtres.langue = '')}>Toutes</button>
+        {#if langues.length > 1 && langues[0] === 'FR'}<button type="button" class={segment} title="Toutes les langues sauf le français" aria-pressed={radar.filtres.langue === HORS_FR} onclick={() => (radar.filtres.langue = HORS_FR)}>Hors FR</button>{/if}
         {#each langues as code (code)}
           <button type="button" class={segment} title={LANGUES[code]} aria-pressed={radar.filtres.langue === code} onclick={() => (radar.filtres.langue = code)}>{code}</button>
         {/each}
       </div>
-      {#if lu || radar.filtres.genre}
+      {#if onglet !== 'chaines' && (lu || radar.filtres.genre)}
         <div class={segmentGroup} role="group" aria-label="Genre lu par ChatGPT">
           <button type="button" class={segment} aria-pressed={!radar.filtres.genre} onclick={() => (radar.filtres.genre = '')}>Tous</button>
           {#each Object.entries(GENRES) as [code, nom] (code)}
@@ -138,21 +133,22 @@ $effect(() => {
           {/each}
         </div>
       {/if}
+      {/if}
     </div>
     {#if onglet === 'videos'}
-      <RadarUne choix={une} occupe={draft.busy} {onadapter} />
-      <RadarClassement lignes={visibles} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+      <RadarUne choix={une} {visibles} pepites={listePepites.length} {actions} />
+      <RadarClassement lignes={visibles} {actions} />
     {:else if onglet === 'pepites'}
-      <RadarPepites liste={listePepites} occupe={draft.busy} {onadapter} />
+      <RadarPepites liste={listePepites} {actions} />
     {:else if onglet === 'concepts'}
-      <RadarConcepts liste={listeConcepts} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+      <RadarConcepts liste={listeConcepts} {actions} />
     {:else if onglet === 'suites'}
-      <RadarSuites liste={listeSuites} occupe={draft.busy} {onadapter} />
+      <RadarSuites liste={listeSuites} {actions} />
     {:else if onglet === 'suivies'}
-      <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+      <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {actions} />
     {:else}
       <RadarChaines liste={listeChaines} />
     {/if}
-    <RadarFiche {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+    <RadarFiche {actions} />
   {/if}
 </div>

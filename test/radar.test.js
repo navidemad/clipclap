@@ -16,6 +16,7 @@ import {
   etiquetteLangue,
   FILTRES,
   filtrer,
+  HORS_FR,
   idVideo,
   languesDuReleve,
   nouvelles,
@@ -183,6 +184,19 @@ test('filtres : langue, période de publication et vidéos déjà adaptées', ()
   expect(filtrer(lignes, releve, { ...tout, periode: '3j' }, new Set())).toHaveLength(5);
   expect(filtrer(lignes, releve, { ...tout, recherche: '@ee' }, new Set())).toHaveLength(1);
   expect(filtrer(lignes, releve, { ...tout, masquerAdaptees: true }, new Set([rows[0].video]))).toHaveLength(5);
+});
+
+test('la recherche trouve un sujet dans la légende ou le résumé, et « Hors FR » écarte seulement le français', () => {
+  const rows = [{ ...corpus[0], legende: 'Le secret du MARIÉ' }, { ...corpus[18], legende: 'La boda' }, video(90, 'aa', { age: 100 })];
+  const lignes = analyser(rows);
+  const f = { ...FILTRES, periode: 'tout', masquerAdaptees: false };
+  const lus = { [rows[1].video]: { genre: 'fruits', resume: 'Un mariage tourne mal.', concept: 'mariage secret' } };
+  const trouver = (plus, nouvelles) => filtrer(lignes, releve, { ...f, ...plus }, new Set(), lus, nouvelles).map((l) => l.video);
+  expect(trouver({ recherche: 'marie' })).toEqual([rows[0].video]);
+  expect(trouver({ recherche: 'Mariage secret' })).toEqual([rows[1].video]);
+  expect(trouver({ langue: HORS_FR })).toEqual([rows[1].video]);
+  // Une chaîne qui entre au relevé apporte des vidéos déjà anciennes : elles sont nouvelles malgré les « 3 jours ».
+  expect(trouver({ periode: '3j', nouvelles: true }, new Set([rows[2].video]))).toEqual([rows[2].video]);
 });
 
 test('les vidéos à l’arrêt et les vieux premiers relevés passent sous le classement', () => {

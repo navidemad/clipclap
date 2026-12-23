@@ -1,5 +1,5 @@
-import { centiles, type Ligne, type Mesure, mediane, nombre, type Point, RECENTE, type Series } from './radar.ts';
-import { cleConcept, type Lecture, sansAccents } from './radarLecture.ts';
+import { centiles, foisTexte, type Ligne, type Mesure, mediane, nombre, type Point, RECENTE, type Series, sansAccents } from './radar.ts';
+import { cleConcept, type Lecture } from './radarLecture.ts';
 
 /*
  * Tendances et pépites calculées sur les 30 jours gardés par cet ordinateur (docs/architecture/radar/05-videos.md).
@@ -167,6 +167,10 @@ export function themes(
     .sort((a, b) => (b.fois ?? 1) - (a.fois ?? 1) || b.chaines - a.chaines || a.cle.localeCompare(b.cle));
 }
 
+/** Un thème entre ×0,7 et ×1,5 qui ne bouge pas n'apprend rien : il attend derrière « Voir tous les thèmes ». */
+export const parlant = (t: Theme) =>
+  (t.fois !== null && (t.fois >= FOIS_THEME || t.fois <= 0.7)) || t.rythme === 'monte' || t.rythme === 'baisse';
+
 /** Écart du thème chez les AUTRES chaînes : une vidéo ne doit pas prouver elle-même que son thème marche. */
 function foisAilleurs(t: Theme, auteur: string) {
   const autres = Object.entries(t.parChaine).flatMap(([a, v]) => (a === auteur ? [] : v));
@@ -180,8 +184,7 @@ function foisAilleurs(t: Theme, auteur: string) {
  * faire deux fois moins se voit autant que faire deux fois plus.
  */
 export const jauge = (fois: number) => (fois <= 0 ? -1 : Math.max(-1, Math.min(1, Math.log2(fois) / 2)));
-export const foisTexte = (n: number) => `×${n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 })}`;
-export type Preuve = { type: 'ecart' | 'vitesse' | 'partage' | 'theme'; texte: string };
+export type Preuve = { type: 'ecart' | 'partage' | 'theme'; texte: string };
 export type Pepite = { ligne: Ligne; repere: Repere; preuves: Preuve[] };
 const FOIS_PEPITE = 3;
 const FOIS_THEME = 1.5;
@@ -218,11 +221,9 @@ export function pepites(
     const preuves: Preuve[] = [
       {
         type: 'ecart',
-        texte: `${foisTexte(repere.fois)} son habitude à ${nombre(repere.age)} h, face à ${repere.videos} autres vidéos de la chaîne`,
+        texte: `${foisTexte(repere.fois)} son habitude à ${nombre(repere.age)} h (${repere.videos} vidéos comparées)`,
       },
     ];
-    if (ligne.tendance === 'accelere' && !sortie)
-      preuves.push({ type: 'vitesse', texte: 'Prend de l’avance sur les autres vidéos du relevé' });
     if (tresPartagee) preuves.push({ type: 'partage', texte: 'Parmi les plus partagées du relevé' });
     const portes = liste
       .filter((t) => t.type !== 'duree' && t.videos.includes(ligne.video))
@@ -234,16 +235,16 @@ export function pepites(
     if (portes[0])
       preuves.push({
         type: 'theme',
-        texte: `${portes[0].t.type === 'idee' ? `« ${portes[0].t.nom} »` : portes[0].t.nom} marche aussi chez ${portes[0].chaines} autres chaînes (${foisTexte(portes[0].fois)})`,
+        texte: `${portes[0].t.type === 'idee' ? `« ${portes[0].t.nom} »` : portes[0].t.nom} : ${foisTexte(portes[0].fois)} aussi chez ${portes[0].chaines} autres chaînes`,
       });
     return [{ ligne, repere, preuves }];
   };
+  // L'étiquette de tendance montre déjà l'avance prise : elle compte pour l'ordre, sans se répéter dans la liste.
+  const force = (p: Pepite) => p.preuves.length + Number(p.ligne.tendance === 'accelere');
   const ranger = (l: Pepite[]) =>
     l.sort(
       (a, b) =>
-        b.preuves.length - a.preuves.length ||
-        Number(b.repere.videos >= SOLIDE) - Number(a.repere.videos >= SOLIDE) ||
-        b.repere.fois - a.repere.fois,
+        force(b) - force(a) || Number(b.repere.videos >= SOLIDE) - Number(a.repere.videos >= SOLIDE) || b.repere.fois - a.repere.fois,
     );
   const encore = sorties.filter((l) => maintenant - Date.parse(l.publication) <= RECENTE * HEURE);
   return [...ranger(lignes.flatMap((l, i) => juger(l, false, (partages[i] ?? 0) >= 80))), ...ranger(encore.flatMap((l) => juger(l, true)))];
