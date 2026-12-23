@@ -23,13 +23,15 @@ Sur Windows, l’installation se fait pour ton seul compte, sans droits administ
 
 ## Relier le Studio aux abonnements
 
-Laisse le Studio télécharger ses outils. Tu peux suivre l’avancement dans **Réglages → Comptes**.
+Au premier lancement, le Studio télécharge ses outils et te montre les comptes à relier avant ton premier film. Tu retrouves les mêmes commandes dans **Comptes**, dans la colonne de gauche. Un nombre y signale les comptes à relier.
 
-1. Dans **Réglages → Comptes**, clique sur **Connecter ChatGPT**.
+1. Clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
 3. Recommence avec **Connecter Grok** pour les vidéos.
-4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou choisis **ChatGPT** dans **Réglages → Création → IA pour l’écriture** si tu n’as pas d’abonnement Claude. Sous Windows, ChatGPT écrit par défaut.
-5. Dans **Réglages → Comptes**, clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
+4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou sur **Pas d’abonnement Claude ? Écrire avec ChatGPT**. Sous Windows, ChatGPT écrit par défaut.
+5. Clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**. Le Studio s’en souvient aux prochains lancements.
+
+Pour importer un film ou ajouter tes vidéos à la main, clique sur **Continuer sans tout connecter**. Le Studio rappelle ce qui manque sur l’écran **Nouveau projet**.
 
 Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit dix étapes. Prépare la **Source**, les **Personnages** et l’**Adaptation**, puis relis le **Scénario**. Vérifie les **Planches** et les **Images** avant la **Validation**. Une fois les **Vidéos** prêtes, règle le **Montage**, puis clique sur **Passer à l’export** pour ouvrir **Export**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les quatre premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
 
@@ -37,7 +39,7 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 
 ## Dépannage
 
-Dans **Réglages → Aide et journal**, vérifie l’espace libre, la version du Studio et les erreurs récentes.
+Dans **Aide**, en bas de la colonne de gauche, vérifie la version du Studio et les erreurs récentes. Vérifie aussi l’espace libre dans les réglages de ton ordinateur.
 
 | Ce que tu vois | Que faire |
 | --- | --- |
@@ -80,7 +82,7 @@ Le Studio vérifie la signature de la liste des mises à jour, la taille et l’
 
 ### Choisir l’IA qui écrit
 
-Dans **Réglages → Création → IA pour l’écriture**, choisis **Claude** ou **ChatGPT** pour adapter la vidéo, retravailler la proposition et rédiger le scénario. ChatGPT crée toujours les images et garde les traductions, les corrections de prises, la musique et le Radar.
+Dans **Réglages → Écriture**, choisis **Claude** ou **ChatGPT** pour adapter la vidéo, retravailler la proposition et rédiger le scénario. ChatGPT crée toujours les images et garde les traductions, les corrections de prises, la musique et le Radar.
 
 Choisis ensuite ton profil de réflexion.
 
@@ -112,7 +114,7 @@ Par défaut, les vidéos du film passent par **Grok Imagine**. Le mode zéro ré
 
 Valide les images, puis teste la voix sur une scène ou clique sur **Générer les vidéos**. Grok anime chaque image avec les voix françaises et garde les scènes sans dialogue muettes. Surveille ton quota inclus. Le Studio ne commande aucun crédit supplémentaire.
 
-Dans **Réglages → Création**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. Le Studio conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, le Studio joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. Le Studio rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
+Dans **Réglages → Images et vidéos**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. Le Studio conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, le Studio joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. Le Studio rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
 
 Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
 
@@ -126,8 +128,8 @@ Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre comp
 | **Magi 2** | 0,08 $ par seconde | Offre Enterprise d’Higgsfield seulement |
 
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
-2. Dans **Réglages → Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
-3. Dans **Réglages → Création**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier.
+2. Dans **Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
+3. Dans **Réglages → Images et vidéos**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier.
 4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. Claude ou ChatGPT écrit un prompt par scène, puis le Studio affiche le prix en dollars et attend ton accord.
 5. Pour relire un prompt avant de payer, annule et ouvre **Prompt Higgsfield** dans la fiche de la scène. Tu peux ensuite lancer cette scène seule ou tout le lot.
 

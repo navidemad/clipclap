@@ -23,7 +23,7 @@ test("l'extension envoie toujours metaprompt.txt, sans fichier de remplacement",
   const fn = src.slice(src.indexOf('export const metaprompt ='), src.indexOf('});', src.indexOf('export const metaprompt =')));
   expect(fn).toContain("fetch('/metaprompt.txt')");
   expect(fn).not.toContain('stockage');
-  expect(read('src/components/SettingsView.svelte')).not.toMatch(/metaprompt/i);
+  expect(read('src/components/SettingsWriting.svelte')).not.toMatch(/metaprompt/i);
 });
 
 test('Claude doit livrer les scènes dans le chat pour éviter une seconde génération', () => {

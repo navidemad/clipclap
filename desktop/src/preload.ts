@@ -79,7 +79,6 @@ if (process.isMainFrame && location.href === 'studio://app/transcription.html') 
 }
 const studio = {
   bureau: {
-    espace: appel('espace'),
     archive: appel('archive'),
     destination: appel('destination'),
     ecouter(f: () => void) {

@@ -5,7 +5,7 @@ import { type Job, production } from './production.svelte';
 import type { Remedy } from './refs';
 import { estHiggsfield } from './tabs';
 
-async function allerAuxReglages(page: 'accounts' | 'settings', id: string) {
+async function allerAuxReglages(page: 'accounts' | 'media', id: string) {
   window.dispatchEvent(new CustomEvent('studio:nav', { detail: page }));
   await tick();
   const control = document.getElementById(id);
@@ -28,7 +28,7 @@ export async function applyRemedy(job: Job, r: Remedy): Promise<void> {
     } else {
       const id =
         r.action === 'settings' ? `delay-${job.kind}` : r.target === 'account' ? `account-${site === 'gpt' ? 'codex' : site}` : r.target;
-      await allerAuxReglages(r.action === 'help' ? 'accounts' : 'settings', id);
+      await allerAuxReglages(r.action === 'help' ? 'accounts' : 'media', id);
     }
   } catch (e) {
     production.report(e);

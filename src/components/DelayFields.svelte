@@ -18,7 +18,7 @@ const invalid = $state({ imgTimeout: false, botTimeout: false });
           onchange={(e) => {
             if (!e.currentTarget.validity.valid) return;
             settings[key] = e.currentTarget.valueAsNumber;
-            void saveSettings('run');
+            void saveSettings('delais');
           }} />
         <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs font-normal text-fg-subtle">min</span>
       </span>

@@ -40,6 +40,8 @@ Dans la page (console, ou `eval` de ton outil de navigateur) :
 | `studioDemo.drop(element, file)` | dépose un fichier sur un élément (vignette, zone de dépôt) |
 | `studioDemo.button('Texte exact')` | trouve un bouton par son texte |
 
+`/studio.html?outils=prets` (ou `installation`, `erreur`) joue l’app de bureau : l’accueil montre la préparation des comptes, « Connecter » puis « Vérifier » les rend prêts.
+
 L'état vit dans l'IndexedDB du navigateur : pour repartir de zéro (écran d'accueil), ouvre une nouvelle session ou
 un profil vierge.
 

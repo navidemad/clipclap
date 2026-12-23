@@ -62,7 +62,8 @@ test("un seul thème, sombre : l'interface ne bascule pas en clair selon le rég
   expect(css).not.toMatch(/light-dark\(/);
   expect(css).toMatch(/color-scheme:\s*dark;/);
   expect(css).not.toMatch(/color-scheme:\s*light/);
-  expect(read('src/components/SettingsView.svelte')).not.toMatch(/Thème|theme/);
+  for (const vue of ['Accounts', 'Writing', 'Media', 'Files'])
+    expect(read(`src/components/Settings${vue}.svelte`)).not.toMatch(/Thème|theme/);
 });
 
 // Deux noms pour le même rôle (« ink » et « fg », « err » et « danger ») ont déjà coexisté : chaque écran
