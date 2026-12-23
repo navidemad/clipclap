@@ -49,6 +49,7 @@ let exampleLog = $state<Entry[]>([
 ]);
 let joinBoards = $state(false);
 let attached = $state(true);
+const cleDemo = { etat: async () => ({ cle: false }), enregistrer: async () => {}, oublier: async () => {}, estimer: async () => 0.48 };
 
 import Settings from '@lucide/svelte/icons/settings';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
@@ -64,6 +65,7 @@ import AppVersion from './AppVersion.svelte';
 import ARegler from './ARegler.svelte';
 import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
+import CleHiggsfield from './CleHiggsfield.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 /* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
    les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
@@ -252,6 +254,8 @@ let settingsSection = $state<SettingsSection>('settings');
     <div class="bg-surface">
       <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
+    {@render motif('Clé Higgsfield')}
+    <CleHiggsfield service={cleDemo} />
     {@render motif('Rail')}
     <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>
     <div class="flex w-24 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">

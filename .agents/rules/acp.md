@@ -2,7 +2,7 @@
 paths:
   - "scripts/acp/**"
   - "src/lib/{acp,acpMedia,accounts,tiktok}.ts"
-  - "desktop/src/{liaison,comptes,generations,outils,services}.ts"
+  - "desktop/src/{liaison,comptes,generations,higgsfield,outils,services}.ts"
   - "test/{accounts,acp,acp-port,desktop-liaison,grok-acp,tiktok-acp}.test.js"
   - "test/electron/liaison.mjs"
 ---
@@ -33,6 +33,11 @@ paths:
 - **Vidéo Grok** (vérifié le 15 décembre 2026) : la génération passe uniquement par ACP.
   Grok Build 1.0.112 ajoute `variant: ImageToVideo` lors de la mise à jour et de la demande de permission
   pour `image_to_video` (vérifié le 18 décembre 2026). Garder le JSON initial sans ce champ.
+- **Higgsfield** (doc lue le 23 décembre 2026, jamais essayé avec un vrai compte) : API HTTP payante, pas un agent ACP.
+  La clé `ID:SECRET` vient de l’utilisateur, est chiffrée par `safeStorage` et ne quitte pas la coquille (`desktop/src/higgsfield.ts`).
+  `POST /estimate/<modèle>` donne le prix sans générer et sert à vérifier la clé. Hors paquet, `STUDIO_HIGGSFIELD`
+  désigne un faux serveur. Aucun test ne doit joindre la vraie API : chaque vidéo est facturée.
+  Dans un essai Electron, remplacer aussi `safeStorage`, sinon macOS peut demander l’accès au trousseau.
 - **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
   (`scripts/acp/tiktok.mjs`), sans ouvrir d’onglet ni injecter de script dans la page. Le serveur vidéo exige
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module est compilé avec l’hôte.

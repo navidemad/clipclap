@@ -150,6 +150,12 @@ const studio = {
     },
   },
   comptes: { connecter: appel('comptes:connecter') },
+  higgsfield: {
+    etat: appel('higgsfield:etat'),
+    enregistrer: appel('higgsfield:enregistrer'),
+    oublier: appel('higgsfield:oublier'),
+    estimer: appel('higgsfield:estimer'),
+  },
   fermeture: {
     preparer(f: () => unknown) {
       avantFermeture = f;

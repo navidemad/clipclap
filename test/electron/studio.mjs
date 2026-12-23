@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -16,11 +17,11 @@ const electron = createRequire(join(racine, 'desktop', 'package.json'))('electro
 const donnees = mkdtempSync(join(tmpdir(), 'studio-app-'));
 const telechargements = join(donnees, 'Téléchargements');
 
-async function lancer({ reseau = false, profil = 'profil', fichier } = {}) {
+async function lancer({ reseau = false, profil = 'profil', fichier, env } = {}) {
   const app = await lancerElectron({
     executablePath: electron,
     args: [join(racine, 'desktop'), ...(fichier ? [fichier] : []), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    env: { STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements },
+    env: { STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements, ...env },
   });
   // Whisper ne doit pas dépendre du réseau dans ce test : Hugging Face répond « introuvable ».
   if (!reseau)
@@ -118,6 +119,46 @@ test('le pont refuse les commandes mal formées et un rechargement ne multiplie 
 });
 
 // Les projets et réglages doivent survivre à la fermeture : c'est là que vivent les films en cours.
+test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisible depuis la page', async () => {
+  const appels = [];
+  const serveur = createServer((req, res) => {
+    appels.push([req.method, req.url, req.headers.authorization]);
+    res.setHeader('content-type', 'application/json').end('{"usd":"0.48"}');
+  });
+  await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
+  const { app, page } = await lancer({
+    profil: 'higgsfield',
+    env: { STUDIO_HIGGSFIELD: `http://127.0.0.1:${serveur.address().port}` },
+  });
+  try {
+    // Le vrai trousseau de la machine ouvrirait un dialogue système.
+    await app.evaluate(({ safeStorage }) => {
+      safeStorage.encryptStringAsync = async (texte) => Buffer.from([...texte].reverse().join(''));
+      safeStorage.decryptStringAsync = async (octets) => ({ result: [...octets.toString()].reverse().join('') });
+    });
+    await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+    await page.getByRole('button', { name: 'Comptes', exact: true }).click();
+    const carte = page.getByRole('region', { name: 'Magi 2 avec Higgsfield' });
+    await carte.getByLabel('Identifiant de la clé').fill('mon-id');
+    await carte.getByLabel('Secret de la clé').fill('mon-secret');
+    await carte.getByRole('button', { name: 'Vérifier et enregistrer la clé' }).click();
+    await carte.getByText('Clé vérifiée et enregistrée', { exact: false }).waitFor();
+    assert.deepEqual(appels, [['POST', '/estimate/sand/magi-2/text-to-video', 'Key mon-id:mon-secret']]);
+    assert.equal(JSON.stringify(await page.evaluate(() => window.studio.stockage.lire())).includes('Higgsfield'), false);
+    await assert.rejects(
+      page.evaluate(() => window.studio.stockage.lire('accesHiggsfield')),
+      /Clé de réglage inconnue/,
+    );
+    const disque = readFileSync(join(donnees, 'higgsfield', 'reglages.json'), 'utf8');
+    assert.match(disque, /accesHiggsfield/);
+    assert.doesNotMatch(disque, /mon-secret/);
+    assert.equal(await page.evaluate(() => window.studio.higgsfield.estimer(6)), 0.48);
+  } finally {
+    await app.close();
+    serveur.close();
+  }
+});
+
 test('IndexedDB (avec des Blob) et les réglages se relisent au lancement suivant', async () => {
   const profil = 'persistance';
   let { app, page } = await lancer({ profil });

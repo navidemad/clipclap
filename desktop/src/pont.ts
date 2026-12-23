@@ -10,6 +10,7 @@ import type { Bureau } from './bureau.ts';
 import { montageCommand } from './commande.ts';
 import type { Dossiers } from './dossiers.ts';
 import type { Generations } from './generations.ts';
+import type { Higgsfield } from './higgsfield.ts';
 import type { Liaisons } from './liaison.ts';
 import type { Atelier } from './moteur/atelier.ts';
 import type { Operation } from './moteur/commandes.ts';
@@ -61,6 +62,7 @@ export function brancherPont({
   outils,
   miseAJour,
   connecter,
+  higgsfield,
 }: {
   fenetre: () => BrowserWindow | null;
   moteur: Moteur;
@@ -79,6 +81,7 @@ export function brancherPont({
   outils: Outils;
   miseAJour: SuiviMiseAJour;
   connecter: (agent: unknown) => Promise<void>;
+  higgsfield: Higgsfield;
 }) {
   const commandes = new Set([
     'projets:active',
@@ -242,6 +245,10 @@ export function brancherPont({
     if (contenu && !contenu.isDestroyed()) contenu.send('studio:maj', etat);
   });
   gerer('comptes:connecter', (agent) => connecter(agent));
+  gerer('higgsfield:etat', () => higgsfield.etat());
+  gerer('higgsfield:enregistrer', (id, secret) => higgsfield.enregistrer(id, secret));
+  gerer('higgsfield:oublier', () => higgsfield.oublier());
+  gerer('higgsfield:estimer', (secondes) => higgsfield.estimer(secondes));
   gerer('fermeture:prete', () => {
     pageVidee?.();
     pageVidee = undefined;

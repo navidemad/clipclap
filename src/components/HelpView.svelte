@@ -7,6 +7,7 @@ import { production, projects } from '@/lib/production.svelte';
 import { storyWriter } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import AppVersion from './AppVersion.svelte';
+import CleHiggsfield from './CleHiggsfield.svelte';
 import EtatBureau from './EtatBureau.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import { card } from './ui';
@@ -103,6 +104,7 @@ const outils = $derived(desktop.outils);
       <p class="mt-2">Dans la fenêtre de connexion de Grok, saisis /privacy pour vérifier le mode zéro rétention. Si tu le désactives, Grok pourra conserver les données envoyées.</p>
     </details>
   </section>
+  {#if window.studio?.higgsfield}<CleHiggsfield service={window.studio.higgsfield} />{/if}
   {:else}
   {#if espace}<EtatBureau {espace} prets={desktop.prets} {bloques} {ouvrir} />{/if}
   {#if miseAJour.etat}

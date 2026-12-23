@@ -146,6 +146,22 @@ function historiqueDemo(ids) {
         for (const x of [].concat(k)) delete store[x];
       },
     },
+    // La clé de démonstration « refusee » montre le message d'erreur. Aucun appel ne sort de la page.
+    higgsfield: (() => {
+      let cle = false;
+      return {
+        etat: async () => ({ cle }),
+        enregistrer: async (id) => {
+          if (id === 'refusee')
+            throw new Error('Higgsfield refuse cette clé. Vérifie l’identifiant et le secret dans la console Higgsfield.');
+          cle = true;
+        },
+        oublier: async () => {
+          cle = false;
+        },
+        estimer: async (secondes) => secondes * 0.08,
+      };
+    })(),
     notifier: async () => {},
     // ?maj=prete (ou a-jour, erreur, bloquee…) montre la carte Version et le bandeau dans cet état.
     miseAJour: (() => {
