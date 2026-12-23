@@ -478,16 +478,8 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     assert.ok(fin.length > 1 && fin.every((k) => k.startsWith(projet + ':')));
     const journal = readFileSync(join(donnees, 'envois.log'), 'utf8').trim().split('\n');
     assert.equal(journal.filter((l) => l.startsWith('envoi ')).length, fin.length + avant);
-    const espace = await page.evaluate(() => window.studio.bureau.espace());
-    assert.equal(
-      espace.originaux,
-      readFileSync(join(racine, 'src/public/icon128.png')).length,
-      'Deux planches identiques ne comptent qu’une fois',
-    );
-    await page.getByRole('button', { name: 'Réglages' }).click();
-    await page.getByRole('button', { name: 'Aide et journal' }).click();
-    await page.getByText('Médias originaux', { exact: true }).waitFor();
-    assert.doesNotMatch(await page.locator('section[aria-labelledby=titreBureau] dl div').nth(1).innerText(), /0 Go/);
+    const originaux = readdirSync(join(donnees, 'films', 'originaux')).filter((nom) => /^[a-f0-9]{64}$/.test(nom));
+    assert.equal(originaux.length, 1, 'Deux planches identiques ne s’enregistrent qu’une fois');
     assert.deepEqual(erreurs, []);
     if (natif) assert.equal(await app.evaluate(() => globalThis.barres.at(-1)), -1);
   } finally {

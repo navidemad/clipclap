@@ -31,11 +31,13 @@ window.studio.outils = {
   },
 };
 window.studio.comptes = { connecter: async () => {} };
+// Seule la vue de la préparation part de comptes jamais vérifiés.
+if (!location.search.includes('premier'))
+  void window.studio.stockage.ecrire({ comptes: { verifies: ['claude', 'gpt', 'grok', 'wan', 'magi'] } });
 window.studio.bureau = {
   archive: async () => null,
   destination: async () => null,
   ecouter: () => () => {},
-  espace: async () => ({ libre: 42e9, originaux: 730e6, cache: 87e6 }),
 };
 
 // Seul le profil éphémère de l’aperçu reçoit ces lignes. Le Studio les relit comme après un redémarrage.
