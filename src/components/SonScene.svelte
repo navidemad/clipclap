@@ -48,7 +48,7 @@ async function sauver(e: SubmitEvent) {
 </div>
 <Dialog width="edit" heading="Son de la scène {scene.n}" aria-label="Son de la scène {scene.n}" bind:element={dialog} locked={saving?'Enregistrement en cours':undefined} oncancel={e=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4 text-sm" onsubmit={sauver}>
-    <p>Grok suivra ces indications à la génération. Ajoute la musique dans TikTok.</p>
+    <p>{production.prochainMoteur === 'magi' ? 'Le prochain prompt Magi 2 suivra ces indications.' : 'Grok suivra ces indications à la génération.'} Ajoute la musique dans TikTok.</p>
     <label class={label}>Ambiance du lieu<input class={field} bind:value={son.lieu} required /></label>
     <label class={label}>Bruitages et gestes<input class={field} bind:value={son.effet} required /></label>
     <label class={label}>Moment du silence<input class={field} bind:value={son.pause} required /></label>

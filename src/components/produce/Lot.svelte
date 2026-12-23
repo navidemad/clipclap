@@ -49,7 +49,7 @@ const tests = $derived(proposer && production.pkg && !production.running ? essai
         <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
       {:else}
         <Button onclick={() => { if (!pilot) return; if (pilot.n) onselect(pilot.n); production.runOne(pilot.id); }}>Tester la voix · Générer uniquement la scène {pilot.n}</Button>
-        <span class="text-sm text-fg-muted">1 génération sur Grok · Cette scène dure {pilot.duration} s. La prise sera conservée pour le film.</span>
+        <span class="text-sm text-fg-muted">{production.prochainMoteur === 'magi' ? 'Payant avec Magi 2' : '1 génération sur Grok'} · Cette scène dure {pilot.duration} s. La prise sera conservée pour le film.</span>
       {/if}
     </div>
   {/if}

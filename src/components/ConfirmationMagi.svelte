@@ -1,0 +1,67 @@
+<script lang="ts">
+import { prixDollars } from '@/lib/bilan';
+import { cause } from '@/lib/platform/electron';
+import { production } from '@/lib/production.svelte';
+import { dialogActions } from './ui';
+import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
+
+// Dernier écran avant de payer : le prix vient d'Higgsfield au moment du clic, jamais d'un tarif recopié ici.
+const demande = $derived(production.aConfirmer);
+const secondes = $derived(demande?.taches.reduce((t, j) => t + (j.duration ?? 0), 0) ?? 0);
+const enAttente = $derived(demande?.taches.some((j) => production.st(j).pendingResult));
+const refaites = $derived(demande?.taches.some((j) => production.ready[j.out]));
+const nombre = $derived(demande?.taches.length ?? 0);
+let dialog = $state<HTMLDialogElement>();
+let prix = $state<Record<string, number>>();
+let erreur = $state('');
+const total = $derived(prix ? Object.values(prix).reduce((t, usd) => t + usd, 0) : 0);
+
+async function chiffrer() {
+  const pour = demande;
+  if (!pour) return;
+  prix = undefined;
+  erreur = '';
+  try {
+    const service = window.studio?.higgsfield;
+    if (!service) throw new Error('Magi 2 est disponible dans l’application de bureau ClipClap.');
+    // Une estimation par durée suffit : le prix ne dépend que des secondes.
+    const parDuree = new Map<number, number>();
+    for (const { duration = 0 } of pour.taches) if (!parDuree.has(duration)) parDuree.set(duration, await service.estimer(duration));
+    if (production.aConfirmer === pour) prix = Object.fromEntries(pour.taches.map((j) => [j.id, parDuree.get(j.duration ?? 0) ?? 0]));
+  } catch (e) {
+    if (production.aConfirmer === pour) erreur = cause(e).message;
+  }
+}
+$effect(() => {
+  if (!demande) return;
+  dialog?.showModal();
+  void chiffrer();
+});
+function confirmer() {
+  const lancer = demande?.lancer;
+  const accepte = $state.snapshot(prix);
+  dialog?.close();
+  if (accepte) void lancer?.(accepte);
+}
+</script>
+
+<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width="short" bind:element={dialog} onclose={() => { production.aConfirmer = undefined; }}>
+  <div class="grid gap-4 text-sm">
+    <div class="grid gap-2">
+      <p class="font-semibold">{demande?.titre}</p>
+      <p>{nombre} vidéo{nombre > 1 ? 's' : ''} Magi 2 · {secondes} s</p>
+      <p aria-live="polite" class="text-lg font-semibold tabular-nums">{prix ? prixDollars(total) : erreur ? 'Prix indisponible' : 'Calcul du prix…'}</p>
+      <p>Higgsfield débitera ton compte. Une vidéo en échec ou refusée n’est pas facturée. Si le prix augmente avant l’envoi, le Studio s’arrête.</p>
+      <p>Les images de {nombre > 1 ? 'ces scènes' : 'la scène'}, les planches et le prompt partiront chez Higgsfield.</p>
+      {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}
+      {#if refaites}<p>La vidéo actuelle restera dans les prises. Il faudra refaire le montage et recaler les sous-titres de cette scène.</p>{/if}
+      {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
+    </div>
+    <div class={dialogActions}>
+      <Button onclick={() => dialog?.close()}>Annuler</Button>
+      {#if erreur}<Button variant="primary" onclick={chiffrer}>Redemander le prix</Button>
+      {:else}<Button variant="primary" disabled={!prix} title={prix ? undefined : 'Attends le prix'} onclick={confirmer}>{prix ? `Payer ${prixDollars(total)} et générer` : 'Calcul du prix…'}</Button>{/if}
+    </div>
+  </div>
+</Dialog>

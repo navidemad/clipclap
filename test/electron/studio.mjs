@@ -2,6 +2,7 @@
 // hors de Chrome : origine stable, verrou, IndexedDB, réglages, téléchargements, Whisper, sécurité.
 // Prérequis : `bun run build` puis `bun run --cwd=desktop build`. Sous Linux sans écran : xvfb-run.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -9,7 +10,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { attendreStudio, lancerElectron, verifierDiscretion } from './lancement.mjs';
+import { attendreStudio, lancerElectron, ouvrirImport, ouvrirProjets, verifierDiscretion } from './lancement.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
 const contenu = join(racine, '.output', 'studio');
@@ -33,6 +34,21 @@ async function lancer({ reseau = false, profil = 'profil', fichier, env } = {}) 
     .context()
     .route('https://exemple.invalid/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>tiers</p>' }));
   return attendreStudio(app, profil);
+}
+
+/** Coupe l’app sans lui laisser le temps d’enregistrer, comme une panne de courant. */
+async function arretBrutal(app, profil) {
+  const principal = app.process();
+  const ferme = new Promise((ok) => principal.once('exit', ok));
+  // Windows laisse vivre les processus enfants : ils gardent le profil et la réouverture se referme aussitôt.
+  if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(principal.pid), '/T', '/F'], { windowsHide: true });
+  else principal.kill('SIGKILL');
+  await ferme;
+  // Chromium supprime ce verrou Windows quand le dernier accès au profil se ferme.
+  for (let i = 0; process.platform === 'win32' && existsSync(join(profil, 'lockfile')); i++) {
+    assert.ok(i < 100, 'Le profil reste verrouillé 10 s après l’arrêt de tous les processus');
+    await new Promise((ok) => setTimeout(ok, 100));
+  }
 }
 
 before(() => {
@@ -139,8 +155,7 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
     await page.getByRole('button', { name: 'Comptes', exact: true }).click();
     const carte = page.getByRole('region', { name: 'Magi 2 avec Higgsfield' });
-    await carte.getByLabel('Identifiant de la clé').fill('mon-id');
-    await carte.getByLabel('Secret de la clé').fill('mon-secret');
+    await carte.getByLabel('Clé API').fill('mon-id:mon-secret');
     await carte.getByRole('button', { name: 'Vérifier et enregistrer la clé' }).click();
     await carte.getByText('Clé vérifiée et enregistrée', { exact: false }).waitFor();
     assert.deepEqual(appels, [['POST', '/estimate/sand/magi-2/text-to-video', 'Key mon-id:mon-secret']]);
@@ -155,6 +170,129 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
     assert.equal(await page.evaluate(() => window.studio.higgsfield.estimer(6)), 0.48);
   } finally {
     await app.close();
+    serveur.close();
+  }
+});
+
+// Du bouton au MP4 rangé, avec un arrêt brutal au pire moment : la vidéo est déjà payée, mais pas encore reçue.
+test('une scène Magi 2 demande son prix, part une seule fois et se récupère après un arrêt brutal', { timeout: 90000 }, async () => {
+  const appels = [];
+  let video;
+  let prete = false;
+  const serveur = createServer(async (req, res) => {
+    for await (const _ of req);
+    appels.push(`${req.method} ${req.url}`);
+    const base = `http://${req.headers.host}`;
+    if (req.url === '/video.mp4') return res.end(video);
+    const reponse = {
+      '/estimate/sand/magi-2/text-to-video': { usd: '0.48' },
+      '/estimate/sand/magi-2/reference-to-video': { usd: '0.48' },
+      '/files/generate-upload-url': {
+        public_url: `${base}/image.png`,
+        upload_url: `${base}/depot`,
+        upload_headers: { 'Content-Type': 'image/png' },
+      },
+      '/sand/magi-2/reference-to-video': { request_id: 'r1', status: 'queued', status_url: `${base}/requests/r1/status` },
+      '/requests/r1/status': prete ? { status: 'completed', video: { url: `${base}/video.mp4` } } : { status: 'in_progress' },
+    }[req.url];
+    res.setHeader('content-type', 'application/json').end(JSON.stringify(reponse ?? {}));
+  });
+  await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
+  const generations = () => appels.filter((a) => a === 'POST /sand/magi-2/reference-to-video').length;
+  const options = { profil: 'magi', env: { STUDIO_HIGGSFIELD: `http://127.0.0.1:${serveur.address().port}` } };
+  const simulerCoffre = (app) =>
+    app.evaluate(({ safeStorage }) => {
+      safeStorage.encryptStringAsync = async (texte) => Buffer.from(texte);
+      safeStorage.decryptStringAsync = async (octets) => ({ result: octets.toString() });
+    });
+  let { app, page } = await lancer(options);
+  try {
+    await simulerCoffre(app);
+    page.setDefaultTimeout(10000);
+    await ouvrirImport(page);
+    const importer = page.getByRole('dialog', { name: 'Importer un film ou un scénario IA' });
+    await importer.locator('textarea').fill(readFileSync(join(racine, 'test/fixtures/conforme.md'), 'utf8'));
+    await importer.getByRole('button', { name: 'Analyser le texte' }).click();
+    await importer.getByRole('button', { name: /^Importer/ }).click();
+    await importer.waitFor({ state: 'hidden' });
+    const octets = await page.evaluate(async () => {
+      await window.studio.higgsfield.enregistrer('mon-id:mon-secret');
+      await window.studio.stockage.ecrire({ settings: { moteurVideo: 'magi' } });
+      const { projets } = window.studio;
+      const [id] = await projets.cles('pkgs');
+      const image = await new Promise((ok) => document.createElement('canvas').toBlob(ok));
+      const donnees = await image.arrayBuffer();
+      const somme = (v) => crypto.subtle.digest('SHA-256', v);
+      const media = { id: new Uint8Array(await somme(await somme(donnees))).toHex(), taille: image.size, type: image.type };
+      const copie = await projets.ouvrir(media);
+      await projets.bloc(copie, new Uint8Array(donnees));
+      await projets.terminer(copie, false);
+      const cles = ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'];
+      const etat = { jobs: {}, imagesApproved: true, magi: { 1: { texte: 'Ancien prompt @Image1', source: '' } } };
+      await projets.valider([['state', id, JSON.stringify(etat)], ...cles.map((cle) => ['media', `${id}:${cle}`, media])], 'save', []);
+      const toile = document.createElement('canvas');
+      const dessin = toile.getContext('2d');
+      const film = new MediaRecorder(toile.captureStream(30), { mimeType: 'video/mp4;codecs=vp9' });
+      const morceaux = [];
+      film.ondataavailable = (e) => morceaux.push(e.data);
+      film.start();
+      for (let i = 0; i < 20; i++) {
+        dessin.fillStyle = `rgb(${i * 12} 80 120)`;
+        dessin.fillRect(0, 0, toile.width, toile.height);
+        await new Promise((ok) => setTimeout(ok, 40));
+      }
+      const fini = new Promise((ok) => {
+        film.onstop = ok;
+      });
+      film.stop();
+      await fini;
+      return Array.from(new Uint8Array(await new Blob(morceaux).arrayBuffer()));
+    });
+    video = Buffer.from(octets);
+    await page.reload();
+    const ouvrir = async () => {
+      await ouvrirProjets(page);
+      await page.locator('nav[aria-label=Projets] [data-project]').click();
+      await page.locator('button[aria-label^="Scène 1,"]').click();
+    };
+    await ouvrir();
+    const fiche = page.locator('#detail');
+    const generer = fiche.getByRole('button', { name: 'Générer · Vidéo, scène 1' });
+    const panneau = fiche.locator('details', { hasText: 'Prompt Magi 2' });
+    // Un prompt d’une ancienne version de la scène ne part pas.
+    assert.equal(await generer.count(), 0);
+    await panneau.locator('summary').click();
+    await panneau.getByRole('textbox').fill('IMAGES: @Image1 and @Image2');
+    await panneau.getByRole('button', { name: 'Enregistrer le prompt' }).click();
+    await generer.click();
+    const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
+    await prix.getByRole('button', { name: /^Payer 0,48/ }).waitFor();
+    await prix.getByRole('button', { name: 'Annuler' }).click();
+    assert.equal(generations(), 0);
+    await generer.click();
+    await prix.getByRole('button', { name: /^Payer 0,48/ }).click();
+    while (!appels.includes('GET /requests/r1/status')) await new Promise((ok) => setTimeout(ok, 50));
+    // La fenêtre n’a aucun moyen de lancer elle-même une vidéo payante.
+    assert.equal(await page.evaluate(() => typeof window.studio.higgsfield.creer), 'undefined');
+    await arretBrutal(app, join(donnees, options.profil));
+    prete = true;
+    ({ app, page } = await lancer(options));
+    page.setDefaultTimeout(10000);
+    await simulerCoffre(app);
+    await ouvrir();
+    await page
+      .getByRole('button', { name: /^Récupérer la vidéo/ })
+      .first()
+      .click();
+    await page.locator('#detail').getByRole('heading', { name: 'Vidéo · Magi 2' }).waitFor();
+    await page.locator('#detail video').first().waitFor({ state: 'attached', timeout: 20000 });
+    assert.equal(generations(), 1, 'une seule vidéo est payée');
+  } catch (e) {
+    if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE }).catch(() => {});
+    throw e;
+  } finally {
+    await app.close().catch(() => {});
+    serveur.closeAllConnections();
     serveur.close();
   }
 });

@@ -4,7 +4,7 @@ export type Tentative = { id: string; projet: string; tache: string; revision: s
 export type Etat = 'attente' | 'preparation' | 'envoi' | 'verification' | 'incertaine' | 'reussite' | 'echec' | 'annulation';
 export type Travail = Tentative & { etat: Etat; resultat: string | null };
 export type Commande =
-  | { type: 'inscrire'; id: string; agent: 'grok' | 'codex'; revision: string }
+  | { type: 'inscrire'; id: string; agent: 'grok' | 'magi' | 'codex'; revision: string }
   | { type: 'ajouter'; demande: Tentative; remplacer?: string }
   | { type: 'annuler' | 'relire' | 'recuperer'; id: string };
 
@@ -42,7 +42,7 @@ export class File {
     const ligne = correspondances[0];
     if (correspondances.length !== 1 || typeof ligne?.projet !== 'string' || typeof ligne.tache !== 'string')
       throw new Error('Demande sans scène active');
-    if (agent === 'grok' ? !/^vid:\d+$/.test(ligne.tache) || ligne.validation !== 1 : !/^(?:mini|img:\d+|char:.+)$/.test(ligne.tache))
+    if (agent !== 'codex' ? !/^vid:\d+$/.test(ligne.tache) || ligne.validation !== 1 : !/^(?:mini|img:\d+|char:.+)$/.test(ligne.tache))
       throw new Error('Vérifie le service et la validation des images.');
     return { projet: ligne.projet, tache: ligne.tache };
   }
@@ -97,7 +97,7 @@ export class File {
 
   // La transition vers « envoi » doit être durable AVANT de rendre la main à l'agent.
   suite(t: Travail, resultat?: string) {
-    if (t.etat === 'preparation' && t.revision.startsWith('acp:')) {
+    if (t.etat === 'preparation' && /^(acp|magi):/.test(t.revision)) {
       // La scène a pu être retirée pendant l'attente derrière un autre film.
       try {
         const actuelle = this.retrouver(t.id, t.tache.startsWith('vid:') ? 'grok' : 'codex');

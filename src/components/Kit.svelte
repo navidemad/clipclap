@@ -54,6 +54,7 @@ const cleDemo = { etat: async () => ({ cle: false }), enregistrer: async () => {
 import Settings from '@lucide/svelte/icons/settings';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
+import { production } from '@/lib/production.svelte';
 import { TENDANCES, type Tendance } from '@/lib/radar';
 import { STATES, type StateKey } from '@/lib/states';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
@@ -66,6 +67,7 @@ import ARegler from './ARegler.svelte';
 import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
+import ConfirmationMagi from './ConfirmationMagi.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 /* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
    les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
@@ -253,12 +255,15 @@ let settingsSection = $state<SettingsSection>('settings');
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
     <div class="bg-surface">
-      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad', magi:'unknown'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
     {@render motif('Clé Higgsfield')}
     <CleHiggsfield service={cleDemo} />
     {@render motif('Prompt Magi 2')}
     <PromptMagi n={1} />
+    {@render motif('Prix Magi 2')}
+    <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
+    <ConfirmationMagi />
     {@render motif('Rail')}
     <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>
     <div class="flex w-24 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">

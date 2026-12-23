@@ -153,7 +153,7 @@ function historiqueDemo(ids) {
         etat: async () => ({ cle }),
         enregistrer: async (id) => {
           if (id === 'refusee')
-            throw new Error('Higgsfield refuse cette clé. Vérifie l’identifiant et le secret dans la console Higgsfield.');
+            throw new Error('Higgsfield refuse cette clé. Vérifie-la dans la console Higgsfield, puis colle-la en entier.');
           cle = true;
         },
         oublier: async () => {

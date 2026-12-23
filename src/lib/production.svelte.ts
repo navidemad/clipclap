@@ -24,6 +24,7 @@ import type { Draft } from './draft.svelte';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
 import { erreurPrompt, IMAGES_MAX, type PromptMagi, type Reference } from './magi';
 import { ecrirePrompt } from './magiEcriture';
+import { magi } from './magiMedia';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage } from './montage';
@@ -43,10 +44,10 @@ import {
   thumbnailFields,
 } from './parse';
 import { os } from './platform';
-import type { ActionProduction, TravailProduction } from './platform/travaux';
+import type { ActionProduction, PrixConfirmes, TravailProduction } from './platform/travaux';
 import { idVideo } from './radar';
 import { accountError, problemGroups, projectStatus, refLabel } from './refs';
-import { delayMinutes, flushSettings, files as prompts, settings, storyWriter } from './settings.svelte';
+import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { recognize } from './speech';
 import { type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
@@ -78,10 +79,12 @@ export interface JobState {
   st?: 'run' | 'done' | 'err' | 'blocked';
   err?: string;
   manual?: boolean;
+  /** Moteur de la vidéo reçue. Absent : Grok, ou fichier ajouté à la main. */
+  moteur?: 'magi';
   at?: number;
   /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
   sent?: number;
-  request?: { id: string; tab?: number; illustration?: boolean };
+  request?: { id: string; tab?: number; illustration?: boolean; moteur?: 'magi' };
   pendingResult?: boolean;
   collectionFailed?: boolean;
   lastCollection?: number;
@@ -149,7 +152,7 @@ class Production {
     current.stage = stage;
     this.logFilm(`${j.label} · ${stage}`);
   }
-  conn = $state<Record<Site, Conn>>({ gpt: 'unknown', grok: 'unknown', claude: 'unknown' });
+  conn = $state<Record<Site, Conn>>({ gpt: 'unknown', grok: 'unknown', claude: 'unknown', magi: 'unknown' });
   outDir = $state<Dossier | null>(null);
 
   get folder() {
@@ -409,8 +412,47 @@ class Production {
     await this.writeOut(this.filename(j, blob), blob);
   }
 
+  /* ---------- moteur vidéo ---------- */
+  /** Prix acceptés pour la production en cours. Leur présence choisit Magi 2, pas le réglage du moment. */
+  private lancement?: { prix?: PrixConfirmes };
+  /** Vidéos Magi 2 à lancer dès que leur prix est confirmé. */
+  aConfirmer = $state<{ titre: string; taches: Job[]; lancer: (prix: PrixConfirmes) => unknown }>();
+  /** Service qui a la demande en cours, sinon celui qui recevra la prochaine. */
+  site(j: Job): 'gpt' | MoteurVideo {
+    if (j.kind === 'image') return 'gpt';
+    const s = this.st(j);
+    // Pendant l'envoi, la fiche garde encore l'ancienne demande : l'ordre confirmé fait foi.
+    if (this.lancement && s.st === 'run') return this.prochainMoteur;
+    if (s.request && (s.st === 'run' || s.pendingResult)) return s.request.moteur ?? 'grok';
+    return this.prochainMoteur;
+  }
+  get prochainMoteur(): MoteurVideo {
+    if (this.lancement) return this.lancement.prix ? 'magi' : 'grok';
+    return settings.moteurVideo;
+  }
+  /** Service qui a créé la vidéo affichée, ou qui la créera. */
+  origine(j: Job) {
+    return siteName(j.kind === 'video' && this.ready[j.out] ? (this.st(j).moteur ?? 'grok') : this.site(j));
+  }
+  // La fenêtre demande toujours un prix. Le contexte de production, lui, exécute l'ordre déjà confirmé.
+  private demanderPrix(titre: string, taches: Job[], prix: PrixConfirmes | undefined, lancer: (prix: PrixConfirmes) => unknown) {
+    if (window.atelier || prix || settings.moteurVideo !== 'magi') return false;
+    this.aConfirmer = { titre, taches, lancer };
+    return true;
+  }
+  /** Vidéos à créer dont le prompt Magi 2 manque ou ne correspond plus à la scène. */
+  get promptsManquants() {
+    if (settings.moteurVideo !== 'magi') return [];
+    return this.jobs.filter((j) => j.kind === 'video' && !this.ready[j.out] && !this.magiAJour(j.n ?? 0)).map((j) => j.n ?? 0);
+  }
+
   /* ---------- exécution ---------- */
   async filesFor(j: Job) {
+    if (this.site(j) === 'magi' && j.n != null) {
+      // Le prompt cite les images par leur rang : envoyer exactement la liste qui a servi à l'écrire.
+      const images = await this.imagesMagi(j.n);
+      return { files: images.map((data, i) => ({ name: `image-${i + 1}`, data })), names: [] };
+    }
     const files: { name: string; data: string }[] = [];
     const names: string[] = [];
     const add = async (r: string, what: string) => {
@@ -452,6 +494,7 @@ class Production {
     return { files, names };
   }
   messageFor(j: Job, names: string[]) {
+    if (this.site(j) === 'magi') return this.state.magi?.[j.n ?? 0]?.texte ?? '';
     if (j.lane === 'grok') {
       // La durée et les références voyagent séparément. Seul un modèle personnalisé modifie le texte.
       const template = settings.botTemplate;
@@ -471,18 +514,19 @@ class Production {
       : image;
   }
   service(j: Job) {
-    return siteName(j.lane);
+    return siteName(this.site(j));
   }
   private verifiedAt: Partial<Record<Site, number>> = {};
   async checkConnections(only?: Site) {
     if (Object.values(this.conn).includes('checking')) return;
-    const sites: Site[] = only ? [only] : storyWriter() === 'claude' ? ['claude', 'gpt', 'grok'] : ['gpt', 'grok'];
+    const sites: Site[] = only ? [only] : [...(storyWriter() === 'claude' ? (['claude'] as const) : []), 'gpt', settings.moteurVideo];
     await Promise.all(
       sites.map(async (site) => {
         this.conn[site] = 'checking';
         try {
-          const agent = site === 'gpt' ? 'codex-text' : site;
-          await acp(agent, { check: true }, { timeout: 60000 });
+          // Magi 2 n'a pas de compte à ouvrir : demander un prix vérifie la clé sans rien générer.
+          if (site === 'magi') await window.studio.higgsfield?.estimer(6);
+          else await acp(site === 'gpt' ? 'codex-text' : site, { check: true }, { timeout: 60000 });
           this.conn[site] = 'ok';
           this.verifiedAt[site] = Date.now();
         } catch (e) {
@@ -784,7 +828,7 @@ class Production {
     }
     if (!manual && this.stopFlag) throw new Error('Arrêté');
     if (!manual) this.stage(j, 'Enregistrement dans le film');
-    next.jobs[j.id] = { st: 'done', at: Date.now(), manual };
+    next.jobs[j.id] = { st: 'done', at: Date.now(), manual, ...(!manual && this.st(j).request?.moteur && { moteur: 'magi' }) };
     const key = this.full(j.out);
     const urls = await commit([...archives, ['media', key, blob], ['state', this.pkg.id, next]], 'save', remove);
     this.state = next;
@@ -843,7 +887,10 @@ class Production {
       if (this.stopFlag) throw new Error('Arrêté');
       progress.stage = `Connexion à ${this.service(j)}`;
       // Enregistrer l'identifiant avant l'envoi pour retrouver la copie après une interruption.
-      const request = { id: crypto.randomUUID(), illustration: j.group === 'mini' };
+      const parMagi = this.site(j) === 'magi';
+      const prix = parMagi ? this.lancement?.prix?.[j.id] : undefined;
+      if (parMagi && !prix) throw new Error('Confirme le prix de cette vidéo avant de la lancer.');
+      const request = { id: crypto.randomUUID(), illustration: j.group === 'mini', ...(parMagi && { moteur: 'magi' as const }) };
       const sent = Date.now();
       this.state.jobs[j.id] = { st: 'run', sent, request };
       // Même transaction que la demande récupérable. Une reprise ou un import de fichier
@@ -854,6 +901,7 @@ class Production {
       demandes.push({
         sortie: j.out,
         reprise: !!this.ready[j.out] || !!this.state.stale?.[j.out] || demandes.some((d) => d.sortie === j.out),
+        ...(parMagi && { moteur: 'magi', usd: prix }),
       });
       try {
         await this.saveState();
@@ -871,10 +919,12 @@ class Production {
         prompt,
         files,
         ...(j.kind === 'video' && { duration: j.duration }),
+        prix,
         timeout: minutes * 60000,
       });
       if (!resp.ok && resp.submitted === false) demandes.splice(index, 1);
       else demandes[index].ms = Math.round(performance.now() - debut);
+      if (resp.ok && 'usd' in resp && resp.usd) demandes[index].usd = resp.usd;
       if (!resp.ok) {
         if (resp.submitted === false) submission = undefined;
         throw new Error(resp.error);
@@ -884,7 +934,7 @@ class Production {
       return true;
     } catch (e) {
       const err = this.stopFlag ? 'Arrêté' : this.lateText(j, errText(e));
-      if (accountError(err)) this.conn[j.lane] = 'bad';
+      if (accountError(err)) this.conn[this.site(j)] = 'bad';
       this.logFilm(`Erreur (${j.label}) : ${err}`, true);
       this.state.jobs[j.id] = (!submission && previous) || {
         st: 'err',
@@ -896,11 +946,12 @@ class Production {
     await this.saveState();
     return false;
   }
-  private async requestMedia(j: Job, command: Parameters<typeof codex>[0]) {
+  private async requestMedia(j: Job, command: Parameters<typeof magi>[0]) {
     this.mediaRequest = new AbortController();
     try {
       const video = j.kind === 'video';
-      const send = video ? grok : codex;
+      const send = { gpt: codex, grok, magi }[this.site(j)];
+      if (this.site(j) === 'magi' && command.cmd === 'run') this.stage(j, 'Envoi des images à Higgsfield');
       return await send(command, this.mediaRequest.signal, (phase) => {
         if (phase === 'receiving') this.stage(j, video ? 'Réception de la vidéo' : 'Réception de l’image');
         else if (command.cmd === 'run')
@@ -911,10 +962,10 @@ class Production {
     }
   }
   private async receive(j: Job, results: unknown[], illustration = false) {
-    const r = results[results.length - 1] as { url?: string; data?: string | null } | undefined;
-    if (!r?.url) throw new Error('Résultat média manquant');
+    const r = results[results.length - 1] as { url?: string; data?: string | null; blob?: Blob } | undefined;
+    if (!r?.url && !r?.blob) throw new Error('Résultat média manquant');
     this.stage(j, 'Lecture du fichier reçu');
-    let blob = await mediaResponse(r.data || r.url);
+    let blob = r.blob ?? (await mediaResponse(r.data || (r.url as string)));
     // Les demandes antérieures à la composition locale rendaient une image déjà titrée.
     if (illustration && j.thumbnail && !this.stopFlag) {
       this.stage(j, 'Ajout du titre');
@@ -946,24 +997,33 @@ class Production {
       this.stopFlag = false;
       const progress = this.begin(j, `Recherche du résultat de ${this.service(j)}, sans nouvel envoi`);
       this.logFilm(`${j.label} · ${progress.stage}`);
+      // Higgsfield dit clairement quand une vidéo a échoué. Il n'y a alors plus rien à récupérer ni à payer.
+      let perdue = false;
       try {
         const resp = await this.requestMedia(j, { cmd: 'collect', requestId: before.request.id });
         if (this.stopFlag) throw new Error('Arrêté');
-        if (!resp.ok) throw new Error(resp.error);
+        if (!resp.ok) {
+          perdue = before.request.moteur === 'magi' && resp.submitted === false;
+          throw new Error(resp.error);
+        }
         await this.receive(j, resp.results, before.request.illustration);
         toast(`Récupéré : ${j.label}`);
       } catch (e) {
         const err = errText(e);
         this.logFilm(`Récupération impossible (${j.label}) : ${err}`, true);
-        this.state.jobs[j.id] = {
-          st: 'err',
-          err: this.stopFlag ? 'Arrêté' : err,
-          sent: before.sent,
-          request: before.request,
-          pendingResult: true,
-          collectionFailed: !this.stopFlag,
-          lastCollection: this.stopFlag ? before.lastCollection : Date.now(),
-        };
+        const facture = this.state.bilan?.demandes.findLast((d) => d.sortie === j.out && d.moteur === 'magi');
+        if (perdue && facture) facture.usd = 0;
+        this.state.jobs[j.id] = perdue
+          ? { st: 'err', err }
+          : {
+              st: 'err',
+              err: this.stopFlag ? 'Arrêté' : err,
+              sent: before.sent,
+              request: before.request,
+              pendingResult: true,
+              collectionFailed: !this.stopFlag,
+              lastCollection: this.stopFlag ? before.lastCollection : Date.now(),
+            };
         await this.saveState();
       } finally {
         delete this.progress[j.lane];
@@ -976,6 +1036,7 @@ class Production {
   async readyState(j: Job) {
     if (!j.prompt && j.kind === 'video') return { blocked: 'Pas de prompt vidéo. Ajoute la vidéo à la main.' };
     if (!j.prompt && j.group === 'scene') return { blocked: 'Pas de prompt image. Ajoute cette image à la main.' };
+    if (this.site(j) === 'magi' && !this.magiAJour(j.n ?? 0)) return { blocked: 'Écris d’abord le prompt Magi 2 de cette scène.' };
     if (!j.prompt) return { blocked: 'Pas de prompt pour cette planche. Copie-la depuis un autre film ou ajoute un fichier.' };
     for (const r of j.refs) {
       if (await this.has(r)) continue;
@@ -1065,7 +1126,9 @@ class Production {
     );
   }
   blockedJob(j: Job) {
-    return this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
+    const raison = this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
+    if (raison || j.kind === 'image' || this.prochainMoteur !== 'magi' || this.magiAJour(j.n ?? 0)) return raison;
+    return 'Écris d’abord le prompt Magi 2 de cette scène, dans sa fiche.';
   }
   report(e: unknown) {
     const text = `Opération interrompue (${errText(e)}). Vérifie les fichiers et réessaie.`;
@@ -1157,7 +1220,7 @@ class Production {
   get lot() {
     return this.running && this.pkg ? this.lots[this.pkg.id] : undefined;
   }
-  private async confier(action: ActionProduction) {
+  private async confier(action: ActionProduction, prix?: PrixConfirmes) {
     const t = window.studio?.travaux,
       projet = this.pkg?.id;
     if (!t || !projet) return;
@@ -1166,7 +1229,7 @@ class Production {
     const revision = await t.revision(projet);
     const ids =
       'etape' in action ? jobOrder(this.jobs.filter(this.steps[action.etape].f), this.ready).queue.map((j) => j.id) : [action.tache];
-    await t.lancer({ projet, revision, action });
+    await t.lancer({ projet, revision, action, ...(prix && { prix }) });
     this.lots[projet] = { ids, since: Date.now() };
     this.logFilm('Production confiée au Studio.');
   }
@@ -1189,16 +1252,23 @@ class Production {
       this.relire();
     }
   }
-  async runStep(n: number) {
+  async runStep(n: number, prix?: PrixConfirmes) {
     return this.exclusive(async () => {
       if (this.running || !this.steps[n]) return;
       const reason = this.blockedReason(n);
       if (reason) return reportIssue(reason, this.pkg?.id);
-      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3)) return this.confier({ etape: n });
+      if (n === 3) {
+        const taches = this.jobs.filter((j) => this.steps[3].f(j) && !this.ready[j.out]);
+        if (!window.atelier && this.promptsManquants.length)
+          return reportIssue('Écris d’abord les prompts Magi 2 manquants.', this.pkg?.id);
+        if (this.demanderPrix('Générer les vidéos restantes', taches, prix, (p) => this.runStep(3, p))) return;
+      }
+      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3)) return this.confier({ etape: n }, prix);
       if (n === 3) await this.dirReady();
       const step = this.steps[n];
       const list = this.jobs.filter(step.f);
       this.running = true;
+      this.lancement = { prix };
       this.stopFlag = false;
       this.pausing = false;
       for (const j of list) if (['err', 'blocked', 'run'].includes(this.st(j).st || '')) this.state.jobs[j.id] = {};
@@ -1244,20 +1314,24 @@ class Production {
         );
       } finally {
         this.running = false;
+        this.lancement = undefined;
         this.pausing = false;
       }
     });
   }
-  async runOne(id: string) {
+  async runOne(id: string, prix?: PrixConfirmes) {
     return this.exclusive(async () => {
       const j = this.jobs.find((x) => x.id === id);
       if (!j || this.running) return;
       const reason = this.blockedJob(j);
       if (reason) return reportIssue(reason, this.pkg?.id);
-      if (window.studio?.travaux) return this.confier({ tache: id, recuperer: false });
+      if (j.kind === 'video' && this.demanderPrix(j.label, [j], prix, (p) => this.runOne(id, p))) return;
+      if (window.studio?.travaux) return this.confier({ tache: id, recuperer: false }, prix);
       if (j.kind === 'video') await this.dirReady();
+      this.lancement = { prix };
       const r = await this.readyState(j);
       if (!r.ok) {
+        this.lancement = undefined;
         reportIssue(r.blocked || 'Ajoute les images manquantes.', this.pkg?.id);
         return;
       }
@@ -1268,6 +1342,7 @@ class Production {
         if (!ok && !this.stopFlag) notify(`${this.pkg?.title || 'Film'} : ${j.label} à régler`);
       } finally {
         this.running = false;
+        this.lancement = undefined;
         this.pausing = false;
         await this.refresh();
       }
@@ -1737,9 +1812,9 @@ class Production {
       if (
         s.st === 'err' &&
         accountError(s.err ?? '') &&
-        (this.conn[j.lane] === 'unknown' || (s.accountFailureAt ?? 0) > (this.verifiedAt[j.lane] ?? 0))
+        (this.conn[this.site(j)] === 'unknown' || (s.accountFailureAt ?? 0) > (this.verifiedAt[this.site(j)] ?? 0))
       )
-        this.conn[j.lane] = 'bad';
+        this.conn[this.site(j)] = 'bad';
     }
     this.urls = next.urls;
     this.ready = next.ready;

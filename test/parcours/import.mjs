@@ -1093,6 +1093,56 @@ test('le prompt Magi 2 s’écrit d’après les images, reste affiché et survi
   assert.equal((await page.evaluate(() => window.envois)).length, 1);
 });
 
+test('avec Magi 2, le lot écrit les prompts, puis affiche un prix total avant de partir', async (page, _downloads, app) => {
+  const win = await app.browserWindow(page);
+  await win.evaluate((w) => {
+    w.ordres = [];
+    const { ipc } = w.webContents;
+    ipc.handle('studio:higgsfield:estimer', (_e, secondes) => secondes * 0.08);
+    ipc.handle('studio:travaux:lancer', (_e, ordre) => void w.ordres.push(ordre));
+  });
+  await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  await page.getByRole('group', { name: 'Moteur des prochaines vidéos' }).getByRole('button', { name: 'Magi 2' }).click();
+  await importFilm(page, film);
+  await seedImages(page);
+  await page.evaluate(() => {
+    const repliques = ['Ma robe ?! Qui a fait ça ?', "Je n'ai rien vu.", "C'était toi. Depuis le début."];
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      if (q.check) return reply({ done: true });
+      window.envois.push(q.agent);
+      const n = window.envois.length - 1;
+      const images = q.images.map((_, i) => `@Image${i + 1} = reference`).join('\n');
+      reply({ started: true, stream: true });
+      reply({
+        part: `IMAGES:\n${images}\nTIMELINE:\n[0-${n === 2 ? 10 : 6}s] Close-up: "${repliques[n]}"\nSOUND: room.\nQUALITY: stable.`,
+      });
+      reply({ done: true });
+    };
+  });
+  await page.getByText('Valider ces 4 images', { exact: true }).click();
+  // Sans prompt, l’essai d’une scène ne pourrait pas partir : il n’est pas proposé.
+  await page.getByRole('button', { name: 'Écrire les 3 prompts Magi 2' }).waitFor();
+  assert.equal(await page.getByText('Générer uniquement la scène 1').count(), 0);
+  await page.getByRole('button', { name: 'Écrire les 3 prompts Magi 2' }).click();
+  await page.getByRole('button', { name: 'Générer les 3 vidéos restantes' }).click();
+  assert.equal((await page.evaluate(() => window.envois)).length, 3);
+  const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
+  assert.equal(await page.getByRole('dialog', { name: 'Confirmer le lot' }).count(), 0, 'une seule confirmation à lire');
+  await prix.getByText('3 vidéos Magi 2 · 22 s').waitFor();
+  // Fermer sans payer ne lance rien.
+  await prix.getByRole('button', { name: /^Payer 1,76/ }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await win.evaluate((w) => w.ordres), []);
+  await page.getByRole('button', { name: 'Générer les 3 vidéos restantes' }).click();
+  await prix.getByRole('button', { name: /^Payer 1,76/ }).click();
+  await prix.waitFor({ state: 'hidden' });
+  while (!(await win.evaluate((w) => w.ordres.length))) await page.waitForTimeout(20);
+  const [{ action, prix: accepte }] = await win.evaluate((w) => w.ordres);
+  assert.deepEqual(action, { etape: 3 });
+  assert.deepEqual(accepte, { 'vid:1': 0.48, 'vid:2': 0.48, 'vid:3': 0.8 });
+});
+
 test('Le Studio ne copie que l’image de la scène demandée, après le clic sur Télécharger', async (page, downloads) => {
   await importFilm(page, film);
   await page.locator('button[aria-label^="Scène 2,"]').click();

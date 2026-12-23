@@ -38,6 +38,17 @@ paths:
   `POST /estimate/<modèle>` donne le prix sans générer et sert à vérifier la clé. Hors paquet, `STUDIO_HIGGSFIELD`
   désigne un faux serveur. Aucun test ne doit joindre la vraie API : chaque vidéo est facturée.
   Dans un essai Electron, remplacer aussi `safeStorage`, sinon macOS peut demander l’accès au trousseau.
+- **Accès à Magi 2** (vérifié le 23 décembre 2026) : un compte crédité sans offre Enterprise reçoit 403 `model_unavailable`,
+  même pour une estimation. Une clé fausse donne 401. La page d’un modèle l’annonce par `availability_state` (`available` ou
+  `contact_sales`) : la lire avant de choisir un modèle Higgsfield.
+- **Production Magi 2** : la page `atelier` prépare la scène, la coquille envoie (`Higgsfield.creer`) et attend (`suivre`).
+  La fenêtre n’a pas ces deux appels. Un ordre part avec les prix confirmés (`OrdreProduction.prix`) : leur présence
+  choisit Magi 2, pas le réglage lu plus tard. Le moteur SQLite inscrit la tentative avant l’envoi, comme pour l’ACP.
+  L’identifiant de tentative sert de clé d’idempotence. Ne jamais en créer un nouveau pour rejouer un envoi sans réponse.
+  L’adresse de suivi est gardée 8 jours dans `reglages.json` (`demandesHiggsfield`). Une réponse perdue reste « incertaine » :
+  la dire refusée ferait payer deux fois. Seuls `failed`, `nsfw` et `canceled` libèrent la scène.
+  Le dépôt d’une image reprend `upload_headers` sans doubler `Content-Type`, qui est signé (doc relue le 23 décembre 2026).
+  Dans un essai, servir un vrai MP4 : Chromium refuse un WebM annoncé `video/mp4` (vérifié le 23 décembre 2026).
 - **Prompt Magi 2** : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
   écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques mot pour mot,
   durée, images citées). Une rubrique renommée se change des deux côtés. Les repères `@Image1`… suivent l’ordre d’envoi

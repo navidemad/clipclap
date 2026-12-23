@@ -26,7 +26,7 @@ const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
 const key = $derived(cardState(ready, production.progress[job.lane]?.id === job.id ? 'run' : s.st, s.pendingResult, s.collectionFailed));
 const position = $derived(production.lot?.ids.indexOf(job.id) ?? -1);
-const generating = $derived(job.kind === 'video' ? 'Grok génère' : 'ChatGPT génère');
+const generating = $derived(`${production.service(job)} génère`);
 const item =
   'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
 const busy = $derived(
@@ -38,7 +38,7 @@ const busy = $derived(
 );
 const blocked = $derived(production.blockedJob(job));
 const fixes = $derived(
-  s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult, production.conn[job.lane] === 'ok') : [],
+  s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult, production.conn[production.site(job)] === 'ok') : [],
 );
 const actionLabel = $derived(ready ? 'Refaire' : s.st === 'err' ? 'Réessayer' : 'Générer');
 const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
@@ -109,7 +109,7 @@ const copy = async () => {
 </div>
 {#if late}<DiscardDialog bind:this={discard} {job}/>{/if}
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
-{#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[job.lane] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : serviceMessage(s.err)}</p>{/if}
+{#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[production.site(job)] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : serviceMessage(s.err)}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if late && s.request && !busy}
   <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
@@ -124,7 +124,7 @@ const copy = async () => {
     <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
   {/if}
 </div>
-{#if !production.running && !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">1 génération sur {production.service(job)}</p>{/if}
+{#if !production.running && !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">{production.site(job) === 'magi' ? 'Payant avec Magi 2. Le prix s’affiche avant l’envoi.' : `1 génération sur ${production.service(job)}`}</p>{/if}
 {/if}
 {#if ready && job.kind === 'image' && job.group === 'scene' && oncompare}
   <Button size="sm" class="justify-self-start" id="variante-{job.id}" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={() => oncompare(job)}>Comparer une variante</Button>

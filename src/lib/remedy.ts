@@ -4,28 +4,30 @@ import { desktop } from './bureau.svelte';
 import { type Job, production } from './production.svelte';
 import type { Remedy } from './refs';
 
+async function allerAuxReglages(page: 'accounts' | 'settings', id: string) {
+  window.dispatchEvent(new CustomEvent('studio:nav', { detail: page }));
+  await tick();
+  const control = document.getElementById(id);
+  const target = !control || control.matches(':disabled') ? document.getElementById('tAcp') : control;
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: 'center' });
+}
+export const cleHiggsfield = () => allerAuxReglages('accounts', 'tHiggsfield');
+
 export async function applyRemedy(job: Job, r: Remedy): Promise<void> {
   try {
+    const site = production.site(job);
     if (r.action === 'connect') {
-      if (desktop.disponible) return await desktop.connecter(job.lane === 'gpt' ? 'codex' : job.lane);
+      if (desktop.disponible && site !== 'magi') return await desktop.connecter(site === 'gpt' ? 'codex' : site);
       return applyRemedy(job, { action: 'help', target: 'account', label: r.label });
     }
     if (r.action === 'collect') await production.collectOne(job.id);
     else if (r.action === 'retry') {
       if (!production.awaitingResult(job) && production.st(job).st === 'err') await production.runOne(job.id);
     } else {
-      window.dispatchEvent(new CustomEvent('studio:nav', { detail: r.action === 'help' ? 'accounts' : 'settings' }));
-      await tick();
       const id =
-        r.action === 'settings'
-          ? `delay-${job.kind}`
-          : r.target === 'account'
-            ? `account-${job.lane === 'gpt' ? 'codex' : job.lane}`
-            : r.target;
-      const control = document.getElementById(id);
-      const target = !control || control.matches(':disabled') ? document.getElementById('tAcp') : control;
-      target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: 'center' });
+        r.action === 'settings' ? `delay-${job.kind}` : r.target === 'account' ? `account-${site === 'gpt' ? 'codex' : site}` : r.target;
+      await allerAuxReglages(r.action === 'help' ? 'accounts' : 'settings', id);
     }
   } catch (e) {
     production.report(e);

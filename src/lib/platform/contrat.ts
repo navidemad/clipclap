@@ -39,6 +39,26 @@ export type AgentCompte = 'claude' | 'codex' | 'grok';
 
 /** Clé Higgsfield de ce poste. La page peut l'enregistrer ou l'effacer, jamais la relire. */
 export type EtatHiggsfield = { cle: boolean };
+export type DemandeMagi = {
+  /** Identifiant de la tentative, enregistré sur la scène avant l'envoi. Il empêche aussi un double paiement. */
+  id: string;
+  prompt: string;
+  duree: number;
+  /** Images en data URL, dans l'ordre des repères @Image1, @Image2… */
+  images: string[];
+  /** Prix en dollars accepté par l'utilisateur. Le Studio refuse l'envoi si Higgsfield demande plus. */
+  prix: number;
+};
+export type EnvoiMagi =
+  | { etat: 'acceptee'; usd: number }
+  /** Rien n'est parti, ou Higgsfield a refusé : aucune vidéo ne sera facturée. */
+  | { etat: 'refusee'; message: string }
+  /** La réponse s'est perdue : la vidéo existe peut-être. */
+  | { etat: 'incertaine'; message: string };
+export type SuiviMagi =
+  | { etat: 'prete'; video: Uint8Array }
+  /** `echec` est définitif et non facturé. `attente` et `erreur` laissent la demande récupérable. */
+  | { etat: 'attente' | 'echec' | 'erreur'; message: string };
 
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
@@ -94,10 +114,14 @@ export interface Pont {
   higgsfield?: {
     etat(): Promise<EtatHiggsfield>;
     /** Vérifie la clé auprès d'Higgsfield sans rien générer, puis la chiffre sur ce poste. */
-    enregistrer(id: string, secret: string): Promise<void>;
+    enregistrer(cle: string): Promise<void>;
     oublier(): Promise<void>;
     /** Prix en dollars d'une vidéo Magi 2 de cette durée, sans rien générer. */
     estimer(secondes: number): Promise<number>;
+    /** Réservé au contexte de production : la fenêtre ne peut pas lancer une vidéo payante. */
+    creer?(demande: DemandeMagi): Promise<EnvoiMagi>;
+    suivre?(id: string, delai: number): Promise<SuiviMagi>;
+    lacher?(id: string): Promise<void>;
   };
   fermeture: { preparer(f: () => Promise<void>): void };
   stockage: {

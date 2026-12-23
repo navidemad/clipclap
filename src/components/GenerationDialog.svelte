@@ -1,4 +1,5 @@
 <script lang="ts">
+import { production } from '@/lib/production.svelte';
 import { dialogActions } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -23,6 +24,8 @@ let {
 const id = $props.id();
 let dialog = $state<HTMLDialogElement>();
 export function open() {
+  // Magi 2 a sa propre confirmation, avec le prix : une seule fenêtre à lire avant de payer.
+  if (video && production.prochainMoteur === 'magi') return onconfirm();
   dialog?.showModal();
 }
 </script>

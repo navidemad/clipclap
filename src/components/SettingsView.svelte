@@ -10,6 +10,7 @@ import {
   saveSettings as changed,
   choice,
   confirmation,
+  moteursVideo,
   profiles,
   setChoice,
   settings,
@@ -18,6 +19,7 @@ import {
   writerName,
   writers,
 } from '@/lib/settings.svelte';
+import { siteName } from '@/lib/tabs';
 import { safe } from '@/lib/util';
 import DelayFields from './DelayFields.svelte';
 import { card, field, hint, label, segment, segmentGroup } from './ui';
@@ -194,6 +196,17 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
       <h2 id="tRun" class="text-lg font-semibold">Vidéos et délais</h2>
       {@render ok('run')}
     </div>
+    <h3 id="tMoteur" class={label}>Moteur des prochaines vidéos</h3>
+    <div class="{segmentGroup} justify-self-start" role="group" aria-labelledby="tMoteur">
+      {#each moteursVideo as key (key)}
+        <button type="button" class={segment} aria-pressed={settings.moteurVideo === key} onclick={() => {
+          settings.moteurVideo = key;
+          changed('run');
+        }}>{siteName(key)}</button>
+      {/each}
+    </div>
+    <p class={hint} aria-live="polite">{#if settings.moteurVideo === 'magi'}Magi 2 est payant à la seconde sur ton compte Higgsfield. Le prix s’affiche avant chaque lancement. Ajoute ta clé dans Réglages → Comptes, puis écris un prompt par scène dans ton film. Il reçoit toujours les planches. Les vidéos déjà demandées à Grok restent chez Grok.
+      {:else}Grok est compris dans ton abonnement. Magi 2 est payant à la seconde, avec un compte Higgsfield.{/if}</p>
     <DelayFields />
     <p class={hint}>Si la vidéo tarde, récupère le résultat avant de la redemander.</p>
     <div class="border-t border-border-subtle pt-3">
@@ -202,7 +215,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
         bind:checked={settings.botRefs} onchange={() => changed('run')} />
     </div>
     <Switch label="Joindre une image de raccord à Grok"
-      description="Le Studio extrait une image de la scène liée ou reprend son image de départ. Seule cette image sert au raccord, sans le son du clip."
+      description="Le Studio extrait une image de la scène liée ou reprend son image de départ. Seule cette image sert au raccord, sans le son du clip.{settings.moteurVideo === 'magi' ? ' Ce choix vaut aussi pour Magi 2.' : ''}"
       bind:checked={settings.continuity} onchange={() => changed('run')} />
   </section>
 

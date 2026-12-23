@@ -49,7 +49,7 @@ async function sauver(e: SubmitEvent) {
   {/if}
   <div class="grid gap-1 tabular-nums" aria-live="polite">
     {#if bilan.nombre}
-      <div class="flex justify-between"><span>Coût estimé</span><strong>{montant(bilan.cout)}</strong></div>
+      <div class="flex justify-between"><span>Coût estimé</span><strong>{montant(bilan.cout, bilan.usd)}</strong></div>
       <div class="flex justify-between"><span>Attente cumulée</span><strong>{elapsed(0,bilan.ms)}</strong></div>
       <div class="flex justify-between"><span>Régénérations</span><strong>{bilan.reprises} sur {bilan.nombre} demande{bilan.nombre>1?'s':''}</strong></div>
       {#if bilan.incompletes}<p class="text-xs text-warning">Envois en cours ou interrompus inclus dans l’estimation, sans durée mesurée · {bilan.incompletes}</p>{/if}
@@ -63,14 +63,14 @@ async function sauver(e: SubmitEvent) {
       <div class="mt-2 grid gap-2 text-xs tabular-nums">
         {#each bilan.services as service (service.nom)}
           {#if service.nombre}
-            <p class="font-semibold">{service.nom} · {service.nombre} · {elapsed(0,service.ms)} · {montant(service.cout)}</p>
+            <p class="font-semibold">{service.nom} · {service.nombre} · {elapsed(0,service.ms)} · {montant(service.cout, service.usd)}</p>
           {/if}
         {/each}
-        <p class={hint}>Temps d’attente des images et vidéos depuis le début du suivi, y compris les demandes sans résultat. Les récupérations et les imports sont exclus. Le coût dépend de tes tarifs.</p>
+        <p class={hint}>Temps d’attente des images et vidéos depuis le début du suivi, y compris les demandes sans résultat. Les récupérations et les imports sont exclus. Le coût dépend de tes tarifs. Celui de Magi 2 est le prix annoncé par Higgsfield, en dollars.</p>
         {#each bilan.details as d (d.sortie)}
           <div class="grid gap-1 border-t border-border-subtle pt-2 wrap-anywhere">
             <span>{production.producer(d.sortie)?.label ?? d.sortie}</span>
-            <span class={hint}>{d.nombre} demande{d.nombre>1?'s':''} · {d.reprises} relance{d.reprises>1?'s':''} · {elapsed(0,d.ms)} · {montant(d.cout)}</span>
+            <span class={hint}>{d.nombre} demande{d.nombre>1?'s':''} · {d.reprises} relance{d.reprises>1?'s':''} · {elapsed(0,d.ms)} · {montant(d.cout, d.usd)}</span>
           </div>
         {/each}
       </div>

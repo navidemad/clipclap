@@ -4,9 +4,11 @@ import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { qualitySummary } from '@/lib/quality';
 import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict } from '@/lib/refs';
+import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { serviceMessage } from '@/lib/tabs';
 import { voiceSample } from '@/lib/voice';
 import AccountGuide from '../AccountGuide.svelte';
+import ConfirmationMagi from '../ConfirmationMagi.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
 import QualityReview from '../QualityReview.svelte';
@@ -66,6 +68,9 @@ const d2 = $derived(production.stepDone(2));
 let review = $state<ImageReview>();
 const openReview = () => review?.open();
 const needsApproval = $derived(production.imagesReady && !production.state.imagesApproved);
+// Avec Magi 2, chaque scène a besoin de son prompt avant le lot. L’écrire ne lance aucune vidéo.
+const prompts = $derived(production.imagesReady ? production.promptsManquants : []);
+const ecriture = $derived(production.ecritureMagi?.projet === P?.id ? production.ecritureMagi : undefined);
 const next = $derived.by(() => {
   // Un film peut déjà avoir tous ses clips sans planches ni miniature (import manuel).
   if (d3 && onmontage) return { label: 'Retour au montage', run: onmontage, n: 0 };
@@ -85,6 +90,12 @@ const next = $derived.by(() => {
   }
   if (needsApproval) return { label: 'Valider les images', run: openReview, n: 2 };
   const count = J.filter((j) => j.kind === 'video' && !production.ready[j.out]).length;
+  if (prompts.length)
+    return {
+      label: prompts.length === 1 ? `Écrire le prompt Magi 2 de la scène ${prompts[0]}` : `Écrire les ${prompts.length} prompts Magi 2`,
+      run: () => production.ecrireMagi(prompts),
+      n: 3,
+    };
   return {
     label: count === 1 ? 'Générer la dernière vidéo' : 'Générer les ' + count + ' vidéos restantes',
     run: () => production.runStep(3),
@@ -92,8 +103,12 @@ const next = $derived.by(() => {
   };
 });
 // Le moteur reprend uniquement les fichiers manquants de l’étape lancée.
-const batch = $derived(next.n && !(next.n === 2 && d2) ? J.filter((j) => production.steps[next.n].f(j) && !production.ready[j.out]) : []);
+const aEcrire = $derived(next.n === 3 && !needsApproval && prompts.length > 0);
+const batch = $derived(
+  next.n && !aEcrire && !(next.n === 2 && d2) ? J.filter((j) => production.steps[next.n].f(j) && !production.ready[j.out]) : [],
+);
 const confirmBatch = $derived(batch.length >= 3 || (next.n === 3 && batch.length > 0));
+const site = $derived(next.n === 3 ? production.prochainMoteur : 'gpt');
 const retries = $derived(batch.filter((j) => production.st(j).st === 'err'));
 let approval = $state<GenerationDialog>();
 const jobOf = (id: string) => J.find((j) => j.id === id);
@@ -109,17 +124,17 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
         {#if pending}Analyse en cours · {total - pending} sur {total}{:else if flagged}{flagged} vidéo{flagged > 1 ? 's' : ''} à vérifier.{/if}
-      {:else if next.n && !needsApproval && !production.running && !problems.length && production.conn[next.n===3?'grok':'gpt']!=='ok'}Vérifie le compte avant de lancer ce lot.
+      {:else if next.n && !needsApproval && !production.running && !problems.length && production.conn[site]!=='ok'}Vérifie le compte avant de lancer ce lot.
       {:else if !production.running && !problems.length}{verdict(false, [], 0)}{/if}
     {/if}
   </p>
   <div class="flex flex-wrap items-center gap-3">
     {#if !rendu?.etape && !production.progress.montage && !production.running && !late}
       {#if next.n && !needsApproval && !problems.length}
-        <div class="w-full"><AccountGuide site={next.n===3?'grok':'gpt'} target="nextStep" /></div>
+        <div class="w-full"><AccountGuide {site} target="nextStep" /></div>
       {/if}
       {#if batch.length}
-        <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · Durée variable selon le service.
+        <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · {site==='magi'?'Payant. Le prix s’affiche avant l’envoi.':'Durée variable selon le service.'}
           {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
         </p>
         {#if confirmBatch}
@@ -127,6 +142,12 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
             <GenerationDialog bind:this={approval} kept={next.n===3?J.filter(j=>j.kind==='video'&&production.ready[j.out]).map(j=>j.n).join(', '):''} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
           {/key}
         {/if}
+      {/if}
+      {#if aEcrire && !ecriture}
+        <p class="w-full text-sm">{writerName(storyWriter())} écrit un prompt par scène à partir de tes images. Cette étape compte dans ton abonnement, sans lancer de vidéo.</p>
+      {/if}
+      {#if production.erreurMagi?.projet === P.id && !ecriture}
+        <p role="alert" class="w-full text-sm text-danger">Scène {production.erreurMagi.n} · {production.erreurMagi.texte}</p>
       {/if}
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Cette validation ne lance aucune vidéo.</span>
@@ -154,7 +175,13 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {/if}
     {/if}
   </div>
-  {#snippet primary()}<Button id="nextStep" variant="primary" aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>confirmBatch?approval?.open():next.run()}>{next.label}</Button>{/snippet}
+  {#if ecriture}
+    <Notice tone="info" title="{writerName(storyWriter())} écrit les prompts Magi 2">
+      <p aria-live="polite">Scène {ecriture.n} · {ecriture.fait + 1} sur {ecriture.total}. Aucune vidéo n’est demandée.</p>
+      {#snippet aside()}<Button size="sm" onclick={() => production.arreterMagi()}>Arrêter</Button>{/snippet}
+    </Notice>
+  {/if}
+  {#snippet primary()}<Button id="nextStep" variant="primary" disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des prompts.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>confirmBatch?approval?.open():next.run()}>{next.label}</Button>{/snippet}
   {@render children()}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
@@ -167,9 +194,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <a href="#tFiles" class="text-link underline">Voir les fichiers du film</a>
     </p>
   {/if}
-  <Lot proposer={next.n===3 && !late && !problems.length} pilot={!late&&!problems.length?pilot:undefined} {onview} {onshow} {onselect} counts={!d3||!!onmontage}/>
+  <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3||!!onmontage}/>
 </section>
 {#if needsApproval && !late}
   <ImageReview bind:this={review} {onview} />
 {/if}
+<ConfirmationMagi />
 {/if}
