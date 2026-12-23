@@ -6,7 +6,8 @@ import { hint } from '../ui';
 
 // D'où vient la vidéo et ce qu'elle demande à refaire, sur une ligne commune à toutes les cartes.
 let { ligne }: { ligne: Pick<Ligne, 'auteur' | 'duree' | 'legende'> } = $props();
-const taille = $derived(ampleur(ligne));
+// Une chaîne retirée du suivi peut ne plus avoir de langue connue : la ligne ne commence pas par un point.
+const texte = $derived([etiquetteLangue(radar.profiles[ligne.auteur]), `@${ligne.auteur}`, ampleur(ligne)].filter(Boolean).join(' · '));
 </script>
 
-<p class="{hint} tabular-nums">{etiquetteLangue(radar.profiles[ligne.auteur])} · @{ligne.auteur}{taille ? ` · ${taille}` : ''}</p>
+<p class="{hint} tabular-nums">{texte}</p>
