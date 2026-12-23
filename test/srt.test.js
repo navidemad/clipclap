@@ -63,7 +63,7 @@ test("l'aperçu TikTok affiche la réplique que le film montrera au même instan
 test("l'aperçu TikTok et le montage utilisent le même style de sous-titres", async () => {
   // Sinon l'aperçu ferait valider une taille ou une marge qui ne sont pas celles du film
   const { emSousTitre, POLICE, SUB_STYLE, montage } = await import('../src/lib/montage');
-  const { SH, BAT } = montage(['01-scene.mp4']);
+  const { SH, BAT } = montage(['01-scene.mp4'], true, { ...SUB_STYLE, mots: false });
   for (const script of [SH, BAT]) {
     for (const k of [
       // Une police du système changerait d'un ordinateur à l'autre et ne serait pas celle de l'aperçu.

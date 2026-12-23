@@ -72,42 +72,54 @@ export function alignSpeech(lines: string[], result: Recognition, duration: numb
   }
   if (cursor === tokens.length && fits(times, lines.length, duration)) return { times, approximate };
 }
-/** Répartit les répliques sur les seuls passages parlés, au prorata des mots, en changeant de réplique dans une pause
-    si l'une est proche. Sert d'estimation tant qu'aucun temps n'est enregistré : les mots ne sont pas vérifiés. */
-export function repartirVoix(lines: string[], voix: Timing[], duration: number) {
-  const sons = voix.filter((p) => p.start < duration);
-  if (!sons.length || !lines.length) return;
+/** Partage les passages parlés selon des poids, en changeant d'élément dans une pause si l'une est assez proche
+    (`tolerance`, en secondes). Rend le début et la fin parlés de chaque élément. */
+export function partagerVoix(poids: number[], sons: Timing[], tolerance: (i: number) => number): Timing[] {
   // Positions en secondes parlées : pauses[i] suit le passage i.
   let parle = 0;
   const pauses = sons.map((p) => {
     parle += p.end - p.start;
     return parle;
   });
-  const mots = lines.map((line) => spokenWords(line).length || 1);
-  const total = mots.reduce((a, b) => a + b, 0);
+  const total = poids.reduce((a, b) => a + b, 0);
   const coupes = [0];
   let dits = 0;
-  for (const nombre of mots.slice(0, -1)) {
+  poids.slice(0, -1).forEach((nombre, i) => {
     dits += nombre;
     const min = coupes[coupes.length - 1] + 0.1;
     const cible = Math.max(min, (parle * dits) / total);
     const proche = pauses.slice(0, -1).reduce((a, b) => (b >= min && Math.abs(b - cible) < Math.abs(a - cible) ? b : a), Infinity);
-    coupes.push(Math.abs(proche - cible) <= 0.5 ? proche : cible);
-  }
+    coupes.push(Math.abs(proche - cible) <= tolerance(i) ? proche : cible);
+  });
   coupes.push(parle);
-  const debut = (at: number) => {
-    const i = pauses.findIndex((p) => p > at + 1e-9);
-    return i < 0 ? duration : sons[i].end - (pauses[i] - at);
-  };
-  const fin = (at: number) => {
-    const i = pauses.findIndex((p) => p >= at - 1e-9);
-    return i < 0 ? duration : sons[i].end - (pauses[i] - at);
-  };
+  const fin = sons[sons.length - 1].end;
+  const instant = (at: number, i: number) => (i < 0 ? fin : sons[i].end - (pauses[i] - at));
+  return poids.map((_, k) => ({
+    start: instant(
+      coupes[k],
+      pauses.findIndex((p) => p > coupes[k] + 1e-9),
+    ),
+    end: instant(
+      coupes[k + 1],
+      pauses.findIndex((p) => p >= coupes[k + 1] - 1e-9),
+    ),
+  }));
+}
+/** Répartit les répliques sur les seuls passages parlés, au prorata des mots, en changeant de réplique dans une pause
+    si l'une est proche. Sert d'estimation tant qu'aucun temps n'est enregistré : les mots ne sont pas vérifiés. */
+export function repartirVoix(lines: string[], voix: Timing[], duration: number) {
+  const sons = voix.filter((p) => p.start < duration);
+  if (!sons.length || !lines.length) return;
+  const parts = partagerVoix(
+    lines.map((line) => spokenWords(line).length || 1),
+    sons,
+    () => 0.5,
+  );
   // Mêmes marges de scène que l'estimation sans son, pour ne jamais coller au raccord.
-  const starts = lines.map((_, k) => Math.max(0.2, debut(coupes[k]) - 0.08));
-  const times = starts.map((start, k) => ({
-    start,
-    end: Math.min(duration - 0.2, fin(coupes[k + 1]) + 0.18, starts[k + 1] ?? Infinity),
+  const starts = parts.map((p) => Math.max(0.2, p.start - 0.08));
+  const times = parts.map((p, k) => ({
+    start: starts[k],
+    end: Math.min(duration - 0.2, p.end + 0.18, starts[k + 1] ?? Infinity),
   }));
   return fits(times, lines.length, duration) ? times : undefined;
 }

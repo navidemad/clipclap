@@ -68,7 +68,7 @@ level=apad
 if echo "$filters" | grep -q " loudnorm "; then level="${level}"; fi
 ${
   subtitles
-    ? `test -s sous-titres.srt || { echo "Sous-titres manquants. Prépare le montage à nouveau."; exit 1; }
+    ? `test -s sous-titres.srt${mix.mots ? ' && test -s sous-titres.ass' : ''} || { echo "Sous-titres manquants. Prépare le montage à nouveau."; exit 1; }
 if ! echo "$filters" | grep -q " subtitles "; then echo "Sans libass, les sous-titres seront séparés."; fi`
     : ''
 }
@@ -189,7 +189,7 @@ ffmpeg -hide_banner -filters 2>nul | findstr /c:" loudnorm " >nul
 if not errorlevel 1 set "level=${level}"
 ${
   subtitles
-    ? `if not exist sous-titres.srt goto erreur
+    ? `if not exist sous-titres.srt goto erreur${mix.mots ? '\nif not exist sous-titres.ass goto erreur' : ''}
 ffmpeg -hide_banner -filters 2>nul | findstr /c:" subtitles " >nul
 if errorlevel 1 echo Sans libass, les sous-titres seront separes.`
     : ''

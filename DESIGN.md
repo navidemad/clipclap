@@ -329,6 +329,10 @@ avant de publier.
 - **Sous-titres** : mêmes police (Poppins ExtraBold, livrée avec l'app), taille, contour et marges que l'incrustation du montage, calculés
   depuis `SUB_STYLE` (`src/lib/montage.ts`) en unités de la hauteur du cadre ; mêmes instants que le SRT
   (`subtitleCues` / `cueAt` dans `parse.ts`). Changer le style du montage change l'aperçu.
+- **Mot par mot** (par défaut) : un à trois mots en capitales, le mot prononcé dans la couleur du personnage, 8 % plus grand après
+  un bref rebond (`REBOND`, `ass.ts`). La couleur vient de la planche (`couleurs.ts`), assez claire pour le contour noir et éloignée de
+  celles des autres personnages ; « Musique et sous-titres » permet de la changer ou de revenir à la phrase entière. Seule animation
+  du studio sur la taille du texte : elle reproduit le film. En mouvement réduit, l'aperçu garde la couleur sans le rebond.
 - **`TikTokPreview.svelte`** : dialogue ouvert par « Aperçu TikTok » dans Produire. « Le film » lit les scènes
   bout à bout. Sans vidéo, le lecteur garde l’image de départ ou montre le storyboard provisoire avec le titre, l’action et les sous-titres prévus.
   Sans image de couverture, « La miniature » affiche le titre et le badge calculés par le moteur de rendu sur un fond provisoire.

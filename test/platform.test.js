@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { defaultMix } from '../src/lib/mix';
 import { montage } from '../src/lib/montage';
 import { detectOS, exampleDir, modKey } from '../src/lib/platform';
 
@@ -17,7 +18,7 @@ describe('scripts de montage', () => {
       expect(s).not.toContain('??-scene.mp4');
       expect(s).toContain('02-scene.webm');
       expect(s).toContain('100-scene.mp4');
-      expect(s).toContain('subtitles=sous-titres.srt');
+      expect(s).toContain('ass=sous-titres.ass');
       expect(s).toContain('film.mp4');
     }
     // Même encodage des deux côtés : le rendu ne dépend pas de l'ordinateur qui monte
@@ -75,7 +76,7 @@ test('le volume des prises et la qualité de la seconde compression restent comp
   for (const script of [SH, BAT]) {
     expect(script).toContain('loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad');
     expect(script).toMatch(/-af (\$level|%level%) -t/);
-    expect(script).toMatch(/subtitles=sous-titres.srt.*-crf 18/);
+    expect(script).toMatch(/ass=sous-titres.ass.*-crf 18/);
     expect(script.indexOf(' -filters')).toBeLessThan(script.indexOf('-vf "scale='));
   }
 });
@@ -121,7 +122,18 @@ test('les trois sorties doivent passer par le contrôle vidéo et audio avant le
 });
 
 test('le fond musical reste facultatif et la vidéo garde ses dialogues et le style choisi sur les deux systèmes', () => {
-  const options = { font: 13, marginV: 100, outline: 2, yellow: true, music: 'wav', volume: 20, duck: true, fade: true };
+  const options = {
+    ...defaultMix,
+    mots: false,
+    font: 13,
+    marginV: 100,
+    outline: 2,
+    yellow: true,
+    music: 'wav',
+    volume: 20,
+    duck: true,
+    fade: true,
+  };
   const clips = ['01-scene.mp4'];
   for (const script of Object.values(montage(clips, true, options, 20))) {
     expect(script).toContain('FontSize=16.29');

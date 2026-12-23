@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { rendre } from '../../desktop/src/moteur/rendu.ts';
+import { buildAss } from '../../src/lib/ass.ts';
 import { defaultMix } from '../../src/lib/mix.ts';
 import { POLICE } from '../../src/lib/planMontage.ts';
 
@@ -53,6 +54,22 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
     // La première scène rouge ne contient de blanc que si libass a dessiné le dialogue.
     const image = ff('-ss', '0.3', '-i', film, '-frames:v', '1', '-vf', 'scale=360:640', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
     assert.ok(image.some((v, i) => i % 3 === 0 && v > 180 && image[i + 1] > 180 && image[i + 2] > 180));
+    // Mot par mot : la couleur du personnage n'apparaît que si le FFmpeg livré lit le fichier animé avec notre police.
+    const vert = (t) => {
+      const pixels = ff('-ss', String(t), '-i', film, '-frames:v', '1', '-vf', 'scale=360:640', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
+      let n = 0;
+      for (let i = 0; i < pixels.length; i += 3) if (pixels[i] < 110 && pixels[i + 1] > 190 && pixels[i + 2] < 110) n++;
+      return n;
+    };
+    assert.equal(vert(0.3), 0);
+    const mots = [
+      { text: 'BONJOUR', start: 0, end: 0.4 },
+      { text: 'TOI', start: 0.4, end: 0.8 },
+    ];
+    const ass = buildAss([{ start: 0, end: 0.8, mots, couleur: '#20f030', scene: 0, echelle: 1 }], defaultMix);
+    assert.equal(await rendre(dossier, outils, { ...sources, ass }, controle.signal, () => {}, livrer), 'incrustes');
+    assert.ok(vert(0.3) > 1.5 * vert(0.7) && vert(0.7) > 50, `Mots colorés : ${vert(0.3)} puis ${vert(0.7)} pixels`);
+    assert.equal(vert(0.9), 0);
     assert.ok(son(0.3) > 100 && son(1.3) < 5 && son(2.3) > 100);
     assert.ok(scene(0.95)[0] > 160 && scene(1.05)[1] > 70 && scene(2.05)[2] > 160);
     const musique = join(dossier, 'musique.wav');

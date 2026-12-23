@@ -1,0 +1,73 @@
+import type { Mix } from './mix.ts';
+import { emSousTitre, POLICE, SUB_STYLE } from './planMontage.ts';
+import type { Timing } from './timing.ts';
+
+/* Sous-titres mot par mot au format ASS, que FFmpeg incruste. L'aperçu lit les mêmes réglages. */
+export interface Mot extends Timing {
+  text: string;
+}
+export interface Groupe extends Timing {
+  mots: Mot[];
+  couleur: string;
+  scene: number;
+  /** Moins de 1 si un mot très long doit être réduit pour rester entre les marges */
+  echelle: number;
+}
+/** Agrandissement du mot prononcé, en % : bref rebond, puis taille tenue. */
+export const REBOND = { pointe: 116, tenu: 108, montee: 80, descente: 90 };
+
+/** Un mot agrandi se colle au suivant : espace un peu plus large que celle de la police, en em. */
+export const ESPACE = 0.1;
+const temps = (s: number) => {
+  const cs = Math.round(s * 100);
+  const p2 = (n: number) => String(n).padStart(2, '0');
+  return `${Math.floor(cs / 360000)}:${p2(Math.floor(cs / 6000) % 60)}:${p2(Math.floor(cs / 100) % 60)}.${p2(cs % 100)}`;
+};
+/** #RRVVBB vers l'ordre BBVVRR d'ASS */
+const encre = (hex: string) => `&H${hex.slice(5, 7)}${hex.slice(3, 5)}${hex.slice(1, 3)}&`.toUpperCase();
+// Accolades et barre oblique inverse commandent libass : dans une réplique, elles ne sont que du texte.
+const litteral = (s: string) =>
+  s
+    .replace(/\{/g, '(')
+    .replace(/\}/g, ')')
+    .replace(/\\/g, '/')
+    .replace(/[\r\n]+/g, ' ');
+
+export function buildAss(groupes: Groupe[], mix: Pick<Mix, 'font' | 'marginV' | 'outline' | 'yellow'>) {
+  const k = 1280 / SUB_STYLE.refHeight;
+  const w = 720 / SUB_STYLE.refWidth;
+  const n = (v: number) => String(Number(v.toFixed(2)));
+  const taille = emSousTitre(mix.font) * POLICE.ligne * k;
+  const espacement = POLICE.espacement * w;
+  const lignes = groupes.flatMap((g) =>
+    g.mots.map((actif) => {
+      const base = Math.round(g.echelle * 100);
+      const a = (pct: number) => Math.round(g.echelle * pct);
+      const { pointe, tenu, montee, descente } = REBOND;
+      const texte = g.mots
+        .map((m) =>
+          m === actif
+            ? `{\\c${encre(g.couleur)}\\t(0,${montee},\\fscx${a(pointe)}\\fscy${a(pointe)})\\t(${montee},${montee + descente},\\fscx${a(tenu)}\\fscy${a(tenu)})}${litteral(m.text)}{\\r\\fscx${base}\\fscy${base}}`
+            : litteral(m.text),
+        )
+        .join(`{\\fsp${n(espacement + (ESPACE * taille) / POLICE.ligne)}} {\\fsp${n(espacement)}}`);
+      return `Dialogue: 0,${temps(actif.start)},${temps(actif.end)},Mots,,0,0,0,,{\\fscx${base}\\fscy${base}}${texte}`;
+    }),
+  );
+  if (!lignes.length) return '';
+  return `[Script Info]
+ScriptType: v4.00+
+PlayResX: 720
+PlayResY: 1280
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Mots,${POLICE.nom},${n(taille)},${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,${n(espacement)},0,1,${n(mix.outline * k)},0,2,${n(SUB_STYLE.marginL * w)},${n(SUB_STYLE.marginR * w)},${n(mix.marginV * k)},1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+${lignes.join('\n')}
+`;
+}

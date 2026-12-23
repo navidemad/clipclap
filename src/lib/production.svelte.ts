@@ -3,6 +3,7 @@ import { codex, grok } from './acpMedia';
 import { type Bilan, tarifValide } from './bilan';
 import { continuitySource, raccordPrincipal, raccordPrompt } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
+import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleurs';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { jobOrder } from './jobOrder';
@@ -15,6 +16,7 @@ import { reprendreVisuels } from './visuelsSerie';
 
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
+import { buildAss } from './ass';
 import { acousticTiming, envelope, passagesParles } from './audioCues';
 import { type FilmFiles, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
@@ -28,11 +30,13 @@ import { magi } from './magiMedia';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage, POLICE } from './montage';
+import { groupesMots } from './motsSousTitres';
 import {
   buildSrt,
   cap,
   norm,
   type Package,
+  parlant,
   parsePackage,
   previewPackage,
   reglerSon,
@@ -323,14 +327,47 @@ class Production {
   // Par adresse de média : une nouvelle prise a la sienne, et rien n'est à enregistrer dans le film.
   private voix = $state<Record<string, Timing[]>>({});
   private ecoutes = new Map<string, Promise<void>>();
+  // Teintes de chaque planche, par adresse de média elles aussi.
+  private teintes = $state<Record<string, number[]>>({});
+  /** Couleur de chaque personnage dans les sous-titres : le choix du créateur, sinon la teinte de sa planche. */
+  get couleurs() {
+    return this.couleursAvec(this.mix);
+  }
+  couleursAvec(mix: Mix) {
+    const chars = this.pkg?.chars ?? [];
+    const auto = couleursPersonnages(chars.map((c) => this.teintes[this.urls[`char:${norm(c.name)}`]] ?? []));
+    return chars.map((c, i) => ({ cle: norm(c.name), nom: cap(c.name), couleur: mix.couleurs?.[norm(c.name)] ?? auto[i] }));
+  }
+  /** Sous-titres mot par mot, pour l'aperçu comme pour le film */
+  groupes(scenes = this.timeline, mix = this.mix) {
+    const couleurs = this.couleursAvec(mix);
+    const parNom = (qui: string) => {
+      const c = parlant(qui, this.pkg?.chars ?? []);
+      return couleurs.find((x) => x.cle === norm(c?.name ?? ''))?.couleur ?? COULEUR_HORS_CHAMP;
+    };
+    return groupesMots(scenes, mix.font, parNom);
+  }
+  /** Écoute les voix et lit la couleur des planches, sur l'ordinateur et sans modèle. */
+  async preparerSousTitres() {
+    await Promise.all([this.ecouterVoix(), this.lireTeintes()]);
+  }
+  private async lireTeintes() {
+    await Promise.all(
+      (this.pkg?.chars ?? []).map(async ({ name }) => {
+        const key = `char:${norm(name)}`;
+        const url = this.urls[key];
+        if (!this.ready[key] || !url || this.teintes[url]) return;
+        const blob = await this.media(key).catch(() => undefined);
+        const lues = blob ? await teintesImage(blob).catch(() => []) : [];
+        if (this.urls[key] === url) this.teintes[url] = lues;
+      }),
+    );
+  }
   /** Repère les passages parlés des vidéos reçues, sur l'ordinateur et sans modèle, pour estimer les sous-titres. */
   async ecouterVoix() {
     const attente = (this.pkg?.scenes ?? [])
       .map((s) => ({ key: `video:${s.n}`, vid: s.vid }))
-      .filter(
-        ({ key, vid }) =>
-          this.ready[key] && this.urls[key] && !this.state.timings?.[key] && !this.voix[this.urls[key]] && repliques(vid).length,
-      );
+      .filter(({ key, vid }) => this.ready[key] && this.urls[key] && !this.voix[this.urls[key]] && repliques(vid).length);
     for (const { key } of attente) {
       const url = this.urls[key];
       if (!url) continue;
@@ -1514,8 +1551,8 @@ class Production {
         : 'Temps enregistrés. Vérifie le résultat dans l’aperçu.',
     };
   }
-  get mix() {
-    return this.state.mix ?? defaultMix;
+  get mix(): Mix {
+    return { ...defaultMix, ...this.state.mix };
   }
   async track() {
     const file = await this.media('music');
@@ -1550,12 +1587,14 @@ class Production {
       if (!this.pkg) return;
       const { dir, folder, root } = this.destination();
       if (dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages.');
-      await this.ecouterVoix();
+      await this.preparerSousTitres();
+      const mix = checkedMix(this.mix);
       try {
         await window.studio.montage.lancer({
           projet: this.pkg.id,
           scenes: this.pkg.scenes.map((s) => s.n),
           srt: buildSrt(this.timeline),
+          ass: mix.mots ? buildAss(this.groupes(), mix) : undefined,
           dossier: dir?.id,
           repertoire: dir ? folder : root + '/' + folder,
         });
@@ -1592,7 +1631,7 @@ class Production {
           clips.push({ name: this.filename(j, blob), blob });
         }
         show('Préparation des sous-titres et des scripts Mac et Windows');
-        await this.ecouterVoix();
+        await this.preparerSousTitres();
         const timeline = this.timedScenes(clipSeconds);
         const srt = buildSrt(timeline);
         const mix = checkedMix(this.mix);
@@ -1605,7 +1644,9 @@ class Production {
         );
         let file = 0;
         const write = (name: string, blob: Blob) => {
-          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!track) + Number(!!srt.trim())} · ${name}`);
+          show(
+            `Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!track) + Number(!!srt.trim()) * (mix.mots ? 2 : 1)} · ${name}`,
+          );
           return this.writeOut(name, blob, target);
         };
         for (const clip of clips) await write(clip.name, clip.blob);
@@ -1613,6 +1654,7 @@ class Production {
         const dl = (text: string, name: string) => write(name, new Blob([text], { type: 'application/octet-stream' }));
         await dl(`\uFEFF${srt}`, 'sous-titres.srt');
         if (srt.trim()) {
+          if (mix.mots) await dl(buildAss(this.groupes(timeline, mix), mix), 'sous-titres.ass');
           const police = await fetch(`/${POLICE.fichier}`);
           if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance le Studio.');
           await write(POLICE.fichier, await police.blob());
@@ -1629,7 +1671,7 @@ class Production {
         await put('state', this.pkg.id, next);
         this.state = next;
         toast('Fichiers de montage prêts : la marche à suivre est affichée en haut de la page');
-        this.logFilm('Montage préparé : sous-titres.srt, montage.bat (Windows) et montage.sh (Mac)');
+        this.logFilm('Montage préparé : sous-titres, montage.bat (Windows) et montage.sh (Mac)');
       } catch (error) {
         this.montageError = `${live.stage} · ${errText(error)}`;
         this.logFilm(`Préparation du montage interrompue · ${this.montageError}`, true);

@@ -54,6 +54,17 @@ la laissait sous le second personnage. `passagesParles` mesure le son de chaque 
 n’est pas enregistrée et cède la place à `timings` (correction manuelle ou « Caler les sous-titres du film »).
 Un son continu, comme une musique, ramène au partage de toute la scène.
 
+## Sous-titres mot par mot (vérifié le 23 décembre 2026)
+
+`groupesMots` (`motsSousTitres.ts`) découpe chaque réplique et place les mots selon leurs syllabes dans les passages parlés, les
+pauses servant d’abord à la ponctuation. Sur la vraie prise Happy Wan, l’écart avec le spectrogramme reste sous 0,15 s. C’est une
+estimation : elle suppose que la voix dit bien le texte. `buildAss` (`ass.ts`) écrit `sous-titres.ass`, une ligne par mot prononcé.
+
+- Incruster avec le filtre `ass`, jamais `subtitles` : le FFmpeg livré n’a ni démultiplexeur ni décodeur ASS et répond
+  « Unable to open ». `ass` passe directement par libass.
+- `sous-titres.srt` reste écrit pour la piste séparée et pour l’affichage en phrases entières (`mix.mots` à `false`).
+- `ass.ts` et `planMontage.ts` sont chargés par Node dans `test/electron/rendu.mjs` : importer avec l’extension `.ts` et sans `parse.ts`.
+
 ## Police des sous-titres (vérifié le 23 décembre 2026)
 
 `src/public/polices/Poppins-ExtraBold.ttf` vient de Poppins 4.004 (licence SIL OFL, sans nom réservé). Seule la hauteur

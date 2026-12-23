@@ -1,5 +1,6 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
+import { groupeA } from '@/lib/motsSousTitres';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
@@ -39,6 +40,8 @@ const idx = $derived(
 const scene = $derived(scenes[idx]);
 const t = $derived((starts[idx] ?? 0) + local);
 const subtitle = $derived(cueAt(cues, t));
+const groupes = $derived(production.mix.mots ? production.groupes(scenes) : []);
+const groupe = $derived(groupeA(groupes, t));
 const media = (key: string) => (production.ready[key] ? production.urls[key] : '');
 const jobOut = (id: string) => production.jobs.find((j) => j.id === id)?.out ?? '';
 const vid = $derived(scene ? media(jobOut(`vid:${scene.n}`)) : '');
@@ -76,8 +79,14 @@ $effect(() => {
   player.play().catch(() => {
     if (current) playing = false;
   });
+  // timeupdate ne vient que quatre fois par seconde : trop peu pour suivre les mots.
+  let image = requestAnimationFrame(function suivre() {
+    if (!player.ended) local = player.currentTime;
+    image = requestAnimationFrame(suivre);
+  });
   return () => {
     current = false;
+    cancelAnimationFrame(image);
     player.pause();
   };
 });
@@ -133,7 +142,7 @@ $effect(() => {
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
 <div class={inline?'grid gap-3':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6'}>
-  <PhonePreview mix={production.mix} {subtitle} {safe} caption={P.title} chrome={!inline} width={inline?232:340}>
+  <PhonePreview mix={production.mix} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?232:340}>
     {#if vid}
       {#key vid}
         <!-- Les sous-titres sont dessinés par l'aperçu, comme le montage les incruste -->

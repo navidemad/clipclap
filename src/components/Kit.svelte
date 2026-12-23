@@ -52,8 +52,11 @@ let attached = $state(true);
 const cleDemo = { etat: async () => ({ cle: false }), enregistrer: async () => {}, oublier: async () => {}, estimer: async () => 0.48 };
 
 import Settings from '@lucide/svelte/icons/settings';
+import { COULEUR_HORS_CHAMP } from '@/lib/couleurs';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
+import { defaultMix } from '@/lib/mix';
+import { groupesMots } from '@/lib/motsSousTitres';
 import { production } from '@/lib/production.svelte';
 import { TENDANCES, type Tendance } from '@/lib/radar';
 import { STATES, type StateKey } from '@/lib/states';
@@ -156,6 +159,7 @@ let scene = $state(2);
 let demoTake = $state('b');
 let longScene = $state(2);
 let settingsSection = $state<SettingsSection>('settings');
+const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait ça ?"', dur: 2 }], defaultMix.font, () => COULEUR_HORS_CHAMP)[0];
 </script>
 
 {#snippet name(text: string)}
@@ -560,12 +564,12 @@ let settingsSection = $state<SettingsSection>('settings');
       <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-link" bind:checked={chromeOn} /> Interface</label>
     </div>
     <div class="flex items-start gap-6">
-      <PhonePreview subtitle="Ma robe ?! Qui a fait ça ?" caption="La Robe Volée : elle découvre qui a volé sa robe le jour J" {safe} chrome={chromeOn}>
+      <PhonePreview subtitle="Ma robe ?! Qui a fait ça ?" groupe={exempleMots} temps={0.5} caption="La Robe Volée : elle découvre qui a volé sa robe le jour J" {safe} chrome={chromeOn}>
         <Storyboard scene={{n:1,title:'La robe disparue',change:'Maëlle découvre le cintre vide.'}} />
       </PhonePreview>
       <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
         <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes dans le montage, sans l’interface TikTok. Le lecteur partage la musique et les sous-titres avec l’aperçu.</p>
-        <p>{@render name('PhonePreview.svelte')} : écran de téléphone 9:16 avec la colonne d'actions, la légende et la barre de navigation. Les sous-titres reprennent la police, la taille et la marge du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
+        <p>{@render name('PhonePreview.svelte')} : écran de téléphone 9:16 avec la colonne d'actions, la légende et la barre de navigation. Les sous-titres reprennent la police, la taille, la marge et le mot coloré du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
         <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil.</p>
         <p>Icônes génériques, ni logo ni nom de marque. Les zones rouges sont approximatives.</p>
       </div>

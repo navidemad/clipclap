@@ -414,16 +414,27 @@ export function direction(
 /* Répliques dites dans un prompt vidéo (« RÉPLIQUE n — ÉTIQUETTE (…) : "texte" »),
    sans les indications de jeu entre parenthèses : le SRT est incrusté dans le film. */
 export const dialoguePattern = /R[ÉE]PLIQUE\s+\d+\s*[—–-][^:]*:\s*["“«]\s*([\s\S]+?)\s*["”»]\s*$/gm;
-export function repliques(vid: string): string[] {
+/** Répliques avec l'étiquette de celui qui parle, telle qu'écrite dans le prompt */
+function repliquesDites(vid: string) {
   return [...String(vid || '').matchAll(dialoguePattern)]
-    .map((m) =>
-      m[1]
+    .map((m) => ({
+      qui: etiquette(m[0]),
+      text: m[1]
         .replace(/\([^)]*\)/g, ' ')
         .replace(/\s+/g, ' ')
         .replace(/\s+([.,])/g, '$1')
         .trim(),
-    )
-    .filter(Boolean);
+    }))
+    .filter((r) => r.text);
+}
+export const repliques = (vid: string): string[] => repliquesDites(vid).map((r) => r.text);
+/** « RÉPLIQUE 1 — LA FILLE (à voix basse) : … » → « LA FILLE » */
+export const etiquette = (replique: string) =>
+  norm(replique.slice(0, replique.indexOf(':')).split(/[—–-]/).slice(1).join('-').split('(')[0]);
+/** Personnage désigné par une étiquette, sauf si plusieurs lui correspondent */
+export function parlant(qui: string, chars: Char[]) {
+  const trouves = chars.filter((c) => qui && (norm(c.tag) === qui || norm(c.name) === qui));
+  return trouves.length === 1 ? trouves[0] : undefined;
 }
 export function srtTime(s: number): string {
   const p2 = (n: number) => String(n).padStart(2, '0');
@@ -442,17 +453,20 @@ export interface Cue {
   text: string;
   /** Indice de la scène dans la liste (0 pour la première) */
   scene: number;
+  /** Étiquette du personnage qui parle */
+  qui: string;
 }
 const phrases = (line: string) => line.split(/(?<=[.!?…])\s+(?=[\p{L}\d])/u);
 
 // Les anciens films ont un repère par réplique. Le nombre de repères distingue
 // une correction par phrase sans changer le scénario ni les sauvegardes.
-export function subtitleLines(vid: string, count?: number) {
-  const lines = repliques(vid);
+function lignesDites(vid: string, count?: number) {
+  const lines = repliquesDites(vid);
   if (count === undefined || count === lines.length) return lines;
-  const split = lines.flatMap(phrases);
+  const split = lines.flatMap(({ qui, text }) => phrases(text).map((text) => ({ qui, text })));
   return split.length === count ? split : lines;
 }
+export const subtitleLines = (vid: string, count?: number) => lignesDites(vid, count).map((l) => l.text);
 export function splitCues(cues: Cue[]) {
   return cues.flatMap((cue) => {
     const parts = phrases(cue.text);
@@ -469,14 +483,15 @@ export function subtitleCues(scenes: Pick<Scene, 'vid' | 'dur' | 'timing' | 'voi
   const cues: Cue[] = [];
   let t0 = 0;
   scenes.forEach((s, scene) => {
-    const lines = subtitleLines(s.vid, s.timing?.length);
+    const dites = lignesDites(s.vid, s.timing?.length);
+    const lines = dites.map((l) => l.text);
     const timing = s.timing && fits(s.timing, lines.length, s.dur) ? s.timing : s.voix && repartirVoix(lines, s.voix, s.dur);
     const words = lines.map((l) => l.split(/\s+/).length);
     const tot = words.reduce((a, b) => a + b, 0) || 1;
     let t = t0 + 0.2;
-    lines.forEach((text, k) => {
+    dites.forEach(({ text, qui }, k) => {
       const d = ((s.dur - 0.4) * words[k]) / tot;
-      cues.push({ start: timing ? t0 + timing[k].start : t, end: timing ? t0 + timing[k].end : t + d, text, scene });
+      cues.push({ start: timing ? t0 + timing[k].start : t, end: timing ? t0 + timing[k].end : t + d, text, scene, qui });
       t += d;
     });
     t0 += s.dur;
