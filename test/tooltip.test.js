@@ -1,16 +1,13 @@
-import { mount, tick, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
-import Accounts from '../src/components/Accounts.svelte';
+import { tooltip } from '../src/components/tooltip';
 
-test('un passage furtif ne masque rien, puis les comptes voisins se comparent sans deuxième attente', async () => {
+test('un passage furtif ne masque rien, puis les éléments voisins se comparent sans deuxième attente', () => {
   vi.useFakeTimers();
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
-  const target = document.createElement('div');
-  const app = mount(Accounts, { target, props: { conn: { gpt: 'ok', grok: 'bad', claude: 'unknown' }, oncheck: vi.fn() } });
-  const [first, second] = target.querySelectorAll('[data-tip-right]');
+  const [first, second] = [document.createElement('span'), document.createElement('span')];
+  const actions = [tooltip(first, 'Connecté'), tooltip(second, 'Reconnecte ce compte')];
   const tip = () => document.querySelector('[role=tooltip]');
   try {
-    await tick();
     first.dispatchEvent(new PointerEvent('pointerenter'));
     vi.advanceTimersByTime(300);
     expect(tip()).toBeNull();
@@ -27,7 +24,7 @@ test('un passage furtif ne masque rien, puis les comptes voisins se comparent sa
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(tip()).toBeNull();
   } finally {
-    await unmount(app);
+    for (const action of actions) action.destroy();
     vi.unstubAllGlobals();
     vi.useRealTimers();
   }

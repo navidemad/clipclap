@@ -32,7 +32,7 @@ Vite construit le Studio, le Kit, l’atelier de production et la transcription 
 `desktop/` sous `studio://app`. L'ancienne extension reste figée dans le dépôt privé d'origine : on ne la maintient plus ici.
 
 1. **Source** : lien TikTok ou MP4, 6 images clés, transcription (sous-titres TikTok ou Qwen3-ASR en local).
-2. **Adaptation** : Claude (défaut sur Mac) ou ChatGPT via Codex (défaut ailleurs), selon Réglages → Création, en ACP
+2. **Adaptation** : Claude (défaut sur Mac) ou ChatGPT via Codex (défaut ailleurs), selon Réglages → Écriture, en ACP
    pour l’adaptation, les modifications et la rédaction du *package*
    (texte structuré : personnages, scènes, prompts, répliques, miniature).
 3. **Production** : Codex via ACP (planches, images, miniature) et Grok Build via ACP (vidéos).

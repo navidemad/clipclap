@@ -18,7 +18,7 @@ export type Remedy = { label: string; short?: string } & (
   | { action: 'settings' }
 );
 function reasonOnly(err: string) {
-  return err.replace(/\. Vérifie le compte et son quota dans (?:Dépannage|Réglages → Comptes)\.$/i, '');
+  return err.replace(/\. Vérifie le compte et son quota dans (?:Dépannage|(?:Réglages → )?Comptes)\.$/i, '');
 }
 export function recoveryLabel(kind: 'image' | 'video', failed?: boolean) {
   if (failed) return 'Chercher à nouveau';
