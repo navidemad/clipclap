@@ -16,6 +16,8 @@ export type Mesure = {
   commentaires?: number | null;
 };
 export type Radar = { date: string; profiles: Record<string, string>; rows: Mesure[] };
+/** Vidéos vues depuis 30 jours sur cet ordinateur, chacune à sa dernière mesure, et la langue de leur chaîne. */
+export type Archive = Pick<Radar, 'profiles' | 'rows'>;
 
 /**
  * Langues de narration acceptées dans `profiles`. Le pays visé, facultatif, suit un tiret (« ES-MX ») : il précise
@@ -140,7 +142,7 @@ export type Ligne = Mesure & {
   jaime: number | null;
   partage: number | null;
   commentaire: number | null;
-  /** Vues divisées par la médiane des autres vidéos de la chaîne dans ce relevé. */
+  /** Vues divisées par la médiane des autres vidéos de la chaîne, au même âge dès que l'archive le permet. */
   ecart: number | null;
   score: number | null;
   raisons: string[];
@@ -155,7 +157,7 @@ export function mediane(valeurs: number[]) {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
-function signaux(x: Mesure, autres: number[], points: Point[] = []): Omit<Ligne, 'score' | 'raisons'> {
+function signaux(x: Mesure, autres: number[], points: Point[] = [], repere?: { fois: number }): Omit<Ligne, 'score' | 'raisons'> {
   const heures = heuresEntre(x.publication, x.releve);
   const vitesse = progression(x).taux;
   // Avant un quart d'heure, une moyenne depuis la publication ne veut rien dire.
@@ -193,7 +195,7 @@ function signaux(x: Mesure, autres: number[], points: Point[] = []): Omit<Ligne,
     jaime: taux(x.likes, x.vues, 100),
     partage: taux(x.partages, x.vues, 1000),
     commentaire: taux(x.commentaires ?? null, x.vues, 1000),
-    ecart: ref ? x.vues / ref : null,
+    ecart: repere?.fois ?? (ref ? x.vues / ref : null),
   };
 }
 
@@ -220,7 +222,7 @@ const POIDS = [
 ] as const;
 
 /** Signaux, score expliqué et raisons du rang, pour chaque vidéo du relevé. */
-export function analyser(rows: Mesure[], series: Series = {}): Ligne[] {
+export function analyser(rows: Mesure[], series: Series = {}, reperes: Readonly<Record<string, { fois: number }>> = {}): Ligne[] {
   const parAuteur = new Map<string, Mesure[]>();
   for (const x of rows) parAuteur.set(x.auteur, [...(parAuteur.get(x.auteur) ?? []), x]);
   const lignes = rows.map((x) =>
@@ -228,6 +230,7 @@ export function analyser(rows: Mesure[], series: Series = {}): Ligne[] {
       x,
       (parAuteur.get(x.auteur) ?? []).filter((o) => o !== x).map((o) => o.vues),
       series[x.video],
+      reperes[x.video],
     ),
   );
   // Un score n'a de sens que sur un corpus assez large : sinon, tri brut sans score.

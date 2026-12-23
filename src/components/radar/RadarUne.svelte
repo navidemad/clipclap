@@ -7,6 +7,7 @@ import Button from '../ui/Button.svelte';
 import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
 import Nouvelle from './Nouvelle.svelte';
+import Pepite from './Pepite.svelte';
 import Sparkline from './Sparkline.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
@@ -26,7 +27,7 @@ const langue = (a: string) => etiquetteLangue(radar.data?.profiles[a]);
       {#each choix as l (l.video)}
         {@const lecture = radar.lectures[l.video]}
         <article class="{card} grid content-start gap-2.5">
-          <div class="flex flex-wrap items-center gap-2"><p class="{hint} tabular-nums">{langue(l.auteur)} · @{l.auteur}</p><Nouvelle video={l.video} /></div>
+          <div class="flex flex-wrap items-center gap-2"><p class="{hint} tabular-nums">{langue(l.auteur)} · @{l.auteur}</p><Pepite video={l.video} /><Nouvelle video={l.video} /></div>
           {#if lecture?.resume}
             <p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]" title={l.legende}>{lecture.resume}</p>
           {:else if l.legende}<p class="line-clamp-2 font-semibold [overflow-wrap:anywhere]">{l.legende}</p>{/if}

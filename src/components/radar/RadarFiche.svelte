@@ -11,6 +11,7 @@ import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
 import GrandeCourbe from './GrandeCourbe.svelte';
 import RadarAnalyse from './RadarAnalyse.svelte';
+import Sortie from './Sortie.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
@@ -27,7 +28,9 @@ let {
   onouvrir: (key: string) => void;
 } = $props();
 let dialog = $state<HTMLDialogElement>();
-const l = $derived(radar.lignes.find((x) => x.video === radar.fiche));
+const l = $derived(radar.toutes.find((x) => x.video === radar.fiche));
+// L'âge au jour du relevé, pas à la dernière mesure : une vidéo sortie du relevé continue de vieillir.
+const age = $derived(l && radar.data ? (Date.parse(radar.data.date) - Date.parse(l.publication)) / 3600000 : 0);
 const points = $derived(l ? (radar.series[l.video] ?? []) : []);
 const projet = $derived(l ? adaptees.get(l.video) : undefined);
 const lecture = $derived(l ? radar.lectures[l.video] : undefined);
@@ -65,7 +68,7 @@ function adapter(url: string) {
     <div class="grid gap-4">
       <div class="grid gap-1.5">
         <p class="{hint} tabular-nums">
-          {etiquetteLangue(radar.data?.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(l.heures)}{l.duree ? ` · ${Math.floor(l.duree / 60)} min ${String(l.duree % 60).padStart(2, '0')} s` : ''}
+          {etiquetteLangue(radar.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(age)}{l.duree ? ` · ${Math.floor(l.duree / 60)} min ${String(l.duree % 60).padStart(2, '0')} s` : ''}
         </p>
         {#if lecture?.resume}
           <div class="grid gap-1 rounded-card bg-card p-3">
@@ -77,6 +80,7 @@ function adapter(url: string) {
         <Accroche ligne={l} detail />
         {#if l.legende}<p class="whitespace-pre-line [overflow-wrap:anywhere]">{l.legende}</p>{/if}
         <div class="flex flex-wrap items-center gap-2">
+          <Sortie ligne={l} />
           <TendanceBadge tendance={l.tendance} />
           {#if l.score !== null}<span class="text-xs font-semibold tabular-nums">Score {l.score}/100</span>{/if}
           {#each l.raisons as r (r)}<span class="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-link">{r}</span>{/each}

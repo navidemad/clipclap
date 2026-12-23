@@ -20,6 +20,8 @@ import { hint, sectionHead, segment, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
 import Nouvelle from './Nouvelle.svelte';
+import Pepite from './Pepite.svelte';
+import Sortie from './Sortie.svelte';
 import Sparkline from './Sparkline.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
@@ -91,11 +93,13 @@ const f = $derived(radar.filtres);
             {@const projet = adaptees.get(l.video)}
             <tr class="border-t border-border-subtle hover:bg-card-hover">
               <th scope="row" class="p-3 text-left font-normal">
-                <div class="flex items-center gap-2">
-                  <span class="text-fg-muted" title={etiquetteLangue(radar.data?.profiles[l.auteur])}>{langueDe(radar.data?.profiles[l.auteur])}</span>
+                <div class="flex max-w-[320px] flex-wrap items-center gap-x-2 gap-y-1">
+                  <span class="text-fg-muted" title={etiquetteLangue(radar.profiles[l.auteur])}>{langueDe(radar.profiles[l.auteur])}</span>
                   <button type="button" class="font-semibold text-link hover:underline" onclick={() => (radar.fiche = l.video)}>@{l.auteur}</button>
                   <a class="text-link" target="_blank" rel="noopener noreferrer" href={lienVideo(l)} aria-label="Voir sur TikTok" title="Voir sur TikTok"><ExternalLink size={14} aria-hidden="true" /></a>
+                  <Pepite video={l.video} />
                   <Nouvelle video={l.video} />
+                  <Sortie ligne={l} />
                   {#if l.duree}<span class="rounded-full bg-sunk px-2 text-xs font-bold">{Math.floor(l.duree / 60)}:{String(l.duree % 60).padStart(2, '0')}</span>{/if}
                 </div>
                 {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-0.5 max-w-[320px] truncate text-fg" title={[l.legende, l.accroche && `« ${radar.lectures[l.video]?.accroche || l.accroche} »`].filter(Boolean).join('\n')}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
@@ -125,12 +129,12 @@ const f = $derived(radar.filtres);
       </table>
     </div>
   {:else}
-    <p>{filtres ? (radar.filtres.nouvelles ? 'Aucune nouvelle vidéo ne correspond. Désactive « Seulement les nouvelles » ou change de langue.' : 'Aucune vidéo ne correspond. Élargis la période, change de langue ou efface la recherche.') : 'Aucune vidéo suivie dans ce relevé. Utilise « Suivre » sur une vidéo pour la retrouver ici.'}</p>
+    <p>{filtres ? (radar.filtres.nouvelles ? 'Aucune nouvelle vidéo ne correspond. Désactive « Seulement les nouvelles » ou change de langue.' : 'Aucune vidéo ne correspond. Élargis la période, change de langue ou efface la recherche.') : 'Aucune vidéo suivie depuis 30 jours. Utilise « Suivre » sur une vidéo pour la retrouver ici.'}</p>
   {/if}
   {#if parts.repliees.length}
     <Button size="sm" align="start" class="justify-self-start" onclick={() => (tout = !tout)}>
       {tout ? 'Masquer les vidéos à l’arrêt' : `Voir les ${parts.repliees.length} vidéos à l’arrêt ou sans second relevé`}
     </Button>
   {/if}
-  <p class={hint}>Vitesse : vues gagnées entre les deux derniers relevés, par heure. Courbe et tendance profitent des relevés gardés sur cet ordinateur pendant 30 jours. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse n’est qu’un ordre de grandeur. vs chaîne : vues divisées par la médiane des autres vidéos de la chaîne.</p>
+  <p class={hint}>Vitesse : vues gagnées entre les deux derniers relevés, par heure. Courbe et tendance profitent des relevés gardés sur cet ordinateur pendant 30 jours. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse n’est qu’un ordre de grandeur. vs chaîne : vues divisées par la médiane d’au moins trois autres vidéos de la chaîne au même âge.</p>
 </section>
