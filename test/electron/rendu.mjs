@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { setTimeout as patienter } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+
 import { rendre } from '../../desktop/src/moteur/rendu.ts';
+import { retirerAbandons } from '../../desktop/src/moteur/travail.ts';
 import { buildAss } from '../../src/lib/ass.ts';
 import { defaultMix } from '../../src/lib/mix.ts';
 import { POLICE } from '../../src/lib/planMontage.ts';
@@ -146,5 +151,44 @@ test('le montage sans incrustation conserve 30 i/s quand les plans durent une fr
     );
   } finally {
     rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+test('un rendu tué laisse son dossier, que le démarrage suivant retire sans toucher au reste', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-abandon-'));
+  const attendre = async (condition) => {
+    const fin = Date.now() + 15000;
+    while (!(await condition())) {
+      if (Date.now() > fin) throw new Error('Délai dépassé');
+      await patienter(20);
+    }
+  };
+  const rendus = () => readdirSync(dossier).filter((n) => n.startsWith('rendu-'));
+  try {
+    const plan = join(dossier, 'plan.mp4');
+    execFileSync(outils.ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=720x1280:r=24', '-t', '4', '-c:v', 'libx264', plan], {
+      windowsHide: true,
+    });
+    mkdirSync(join(dossier, 'originaux'));
+    const module = pathToFileURL(join(import.meta.dirname, '../../desktop/src/moteur/rendu.ts')).href;
+    const sources = { clips: [plan, plan, plan], mix: defaultMix, srt: '' };
+    const code = `import { rendre } from ${JSON.stringify(module)};
+      await rendre(${JSON.stringify(dossier)}, ${JSON.stringify(outils)}, ${JSON.stringify(sources)}, new AbortController().signal, () => {}, async () => {});`;
+    const app = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: 'ignore', windowsHide: true });
+    const sortie = once(app, 'exit');
+    // Tué en plein travail, une scène déjà préparée : le « finally » du rendu ne s'exécute pas.
+    await attendre(() => rendus().some((n) => existsSync(join(dossier, n, '0.wav'))));
+    app.kill('SIGKILL');
+    await sortie;
+    assert.equal(rendus().length, 1);
+    // Sous Windows, le FFmpeg orphelin retient son fichier quelques instants : un démarrage suivant finit le travail.
+    await attendre(async () => {
+      await retirerAbandons(dossier);
+      return !rendus().length;
+    });
+    assert.deepEqual(readdirSync(dossier).sort(), ['originaux', 'plan.mp4']);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true, maxRetries: 5 });
   }
 });

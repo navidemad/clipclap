@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process';
-import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, realpath, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Mix } from '../../../src/lib/mix.ts';
 import { POLICE, planMontage } from '../../../src/lib/planMontage.ts';
+import { creerTravail, placeRendu, verifierPlace } from './travail.ts';
 
 export interface Sources {
   clips: string[];
@@ -82,7 +83,20 @@ export async function rendre<T>(
   const mix = { ...sources.mix, mots: !!ass };
   if (!clips.length || clips.length > 500 || typeof srt !== 'string' || srt.length > 1_000_000)
     throw new Error('Vérifie les scènes et les sous-titres du film.');
-  const travail = await mkdtemp(join(dossier, 'rendu-'));
+  const mesures: { taille: number; duree: number }[] = [];
+  for (const chemin of clips) {
+    const original = await realpath(chemin);
+    const duree = await commande(
+      outils.ffprobe,
+      ['-show_entries', 'format=duration', '-of', 'default=nk=1:nw=1', ...entree(original)],
+      dossier,
+      signal,
+    );
+    // Durée inconnue : la scène ne compte pas, plutôt que de refuser un film qui tiendrait peut-être.
+    mesures.push({ taille: (await stat(original)).size, duree: Number.parseFloat(duree) || 0 });
+  }
+  await verifierPlace(dossier, placeRendu(mesures));
+  const travail = await creerTravail(dossier);
   const ff = (...args: string[]) => commande(outils.ffmpeg, ['-nostdin', '-xerror', ...args], travail, signal);
   const pistes = async (fichier: string): Promise<Piste[]> => {
     const resultat = await commande(

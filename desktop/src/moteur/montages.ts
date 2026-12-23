@@ -12,6 +12,7 @@ import { Stockage } from '../stockage.ts';
 import type { Telechargements } from '../telechargements.ts';
 import { rendre, type SousTitres } from './rendu.ts';
 import type { Moteur } from './supervision.ts';
+import { retirerAbandons } from './travail.ts';
 
 export class Montages {
   private courant?: { projet: string; controle: AbortController; fin: Promise<void> };
@@ -26,6 +27,8 @@ export class Montages {
     private informer: (etat: EtatMontage) => void,
   ) {
     this.registre = new Stockage(join(donnees, 'films.json'));
+    // Ici, pas dans le processus du moteur : lui peut redémarrer pendant un rendu.
+    void retirerAbandons(donnees);
   }
   get actif() {
     return Boolean(this.courant);
