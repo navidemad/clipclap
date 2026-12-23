@@ -43,9 +43,10 @@ describe('remèdes proposés sous une tâche en échec', () => {
 
 test('la cause détermine le premier geste et une demande en vol ne propose jamais une relance', () => {
   expect(remedies('Compte déconnecté', 'Codex')[0]).toMatchObject({ action: 'connect' });
-  expect(remedies('Connexion requise • Codex. Vérifie le compte et son quota dans Dépannage.', 'Codex', false, true)[0].action).toBe(
-    'retry',
-  );
+  // Les erreurs déjà enregistrées gardent l’ancien nom de la page : leur conseil ne doit pas passer pour la cause.
+  for (const page of ['Dépannage', 'Réglages → Comptes', 'Comptes'])
+    expect(remedies(`Page introuvable • Codex. Vérifie le compte et son quota dans ${page}.`, 'Codex')[0].action, page).toBe('retry');
+  expect(remedies('Connexion requise • Codex. Vérifie le compte et son quota dans Comptes.', 'Codex', false, true)[0].action).toBe('retry');
   expect(remedies('Compte déconnecté', 'Codex', true, true).map((r) => r.action)).toEqual(['collect']);
   expect(remedies('Quota épuisé', 'Codex', false, true)[0].target).toBe('limites');
   expect(remedies('Délai dépassé', 'Codex')[0].action).toBe('settings');

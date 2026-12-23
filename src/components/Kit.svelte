@@ -63,7 +63,6 @@ import { foisTexte } from '@/lib/radarTendances';
 import { STATES, type StateKey } from '@/lib/states';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
-import Accounts from './Accounts.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
 import AppVersion from './AppVersion.svelte';
@@ -71,12 +70,12 @@ import ARegler from './ARegler.svelte';
 import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
+import CompteLigne from './CompteLigne.svelte';
 import ConfirmationMagi from './ConfirmationMagi.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 /* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
    les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
    montrer aux agents ce qu'il faut réutiliser. */
-import EtatBureau from './EtatBureau.svelte';
 import FilmSteps from './FilmSteps.svelte';
 import FilmStrip from './FilmStrip.svelte';
 import ImportDialog from './ImportDialog.svelte';
@@ -162,7 +161,7 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 let scene = $state(2);
 let demoTake = $state('b');
 let longScene = $state(2);
-let settingsSection = $state<SettingsSection>('settings');
+let settingsSection = $state<SettingsSection>('writing');
 const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait ça ?"', dur: 2 }], defaultMix.font, () => COULEUR_HORS_CHAMP)[0];
 </script>
 
@@ -259,12 +258,20 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Badge à régler')}
     <div class="flex"><ARegler count={2} onopen={()=>toast('Exemple du kit : le Studio ouvre la première tâche à régler')} /></div>
     {@render motif('Infobulle')}
-    <p class={hint}>Survole un compte pour lire le détail de son état.</p>
+    <p class={hint}>Survole « Comptes » dans le rail du Studio pour lire ce qu’il reste à relier.</p>
+    {@render motif('Préparation')}
+    <p class={hint}>L’accueil du Studio tant qu’un compte utile manque. Après « Continuer sans tout connecter », ce rappel le remplace.</p>
+    <Notice tone="warning">
+      <p>À préparer avant la fin de ton film : Claude, Grok.</p>
+      {#snippet aside()}<Button size="sm" onclick={()=>toast('Exemple du kit : le Studio rouvre la préparation')}>Terminer la préparation</Button>{/snippet}
+    </Notice>
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
-    <div class="bg-surface">
-      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad', wan:'unknown', magi:'unknown'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
-    </div>
+    <ul class="grid gap-2">
+      {#each [['claude','Écriture','Adapte l’histoire et rédige les scènes.','ok'],['gpt','Images','Dessine les personnages, les images et la miniature.','checking'],['grok','Vidéos','Anime chaque scène. Compris dans ton abonnement.','bad'],['wan','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','unknown']] as const as [site, role, usage, etat] (site)}
+        <CompteLigne {site} {role} {usage} {etat} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      {/each}
+    </ul>
     {@render motif('Clé Higgsfield')}
     <CleHiggsfield service={cleDemo} />
     {@render motif('Prompt Higgsfield')}
@@ -423,8 +430,6 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Notice tone="warning" title="À vérifier"><p>La réplique dépasse la durée de la scène.</p></Notice>
       </div>
       <div class="grid content-start gap-2">
-        {@render motif('État du Studio')}
-        <EtatBureau espace={Promise.resolve({libre:52900000000,originaux:2100000000,cache:400000000})} prets={true} bloques={[{key:'a',title:'La Robe Volée'}]} ouvrir={()=>toast('Exemple de film à vérifier.')} />
         {@render motif('Ligne de journal')}
         <TroubleshootingLog entries={exampleLog} onclear={async (rows) => {exampleLog = exampleLog.filter(e => !rows.includes(e));}} />
       </div>

@@ -5,6 +5,7 @@ import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
 import { loadActivity, reportIssue, toast } from '@/lib/feedback.svelte';
 import { stepCounts } from '@/lib/filmSteps';
+import { preparation } from '@/lib/preparation.svelte';
 import { loadProjects, production, projects } from '@/lib/production.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
@@ -20,7 +21,7 @@ import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
 import Rail from './Rail.svelte';
 import RadarView from './radar/RadarView.svelte';
-import SettingsPage from './SettingsPage.svelte';
+import SettingsPage, { titreDePage } from './SettingsPage.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
 import Notice from './ui/Notice.svelte';
@@ -43,6 +44,7 @@ onMount(async () => {
     restored = await finishRestore();
     await loadSettings();
     await production.loadOutDir();
+    await preparation.charger();
     // Les versions ≤ 0.3 pouvaient garder un metaprompt de remplacement : on l'efface, il ne serait plus jamais envoyé
     await window.studio.stockage.retirer(['metaprompt', 'cal_grok']);
     await draft.migrateOld();
@@ -52,6 +54,10 @@ onMount(async () => {
   } catch (e) {
     failure = String((e as Error).message || e);
   }
+});
+
+$effect(() => {
+  if (ready) preparation.retenir(production.conn);
 });
 
 const current = $derived(
@@ -71,7 +77,7 @@ function reviewStep(index: number) {
   }
   produceView?.goToStep(index);
 }
-const pageTitle = $derived(view === 'create' || view === 'prod' ? projectTitle : view === 'radar' ? 'Radar TikTok' : 'Réglages');
+const pageTitle = $derived(view === 'create' || view === 'prod' ? projectTitle : titreDePage(view));
 const title = $derived(
   pageTitle ||
     (view === 'prod'
@@ -193,7 +199,7 @@ async function importText(text: string, files?: FilmFiles) {
 function newProject() {
   draft.reset();
   view = 'create';
-  void tick().then(() => document.getElementById('cUrl')?.focus());
+  void tick().then(() => (document.getElementById('cUrl') ?? document.getElementById('tPreparation'))?.focus());
 }
 function onbeforeunload(e: BeforeUnloadEvent) {
   if (production.running && (!window.studio?.travaux || production.progress.montage)) e.preventDefault();
@@ -233,7 +239,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
         {:else if view === 'radar'}
           <RadarView onadapter={(url,pistes) => { newProject(); void draft.fetchTikTok(url,false,pistes); }} onouvrir={openProject} />
         {:else}
-          <SettingsPage {view} onselect={v => view = v} ouvrir={openProject}>
+          <SettingsPage {view} onselect={v => view = v}>
             <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />
           </SettingsPage>
         {/if}

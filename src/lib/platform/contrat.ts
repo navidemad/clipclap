@@ -68,7 +68,6 @@ export type SuiviMagi =
 
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
-export type Espace = { libre: number; originaux: number; cache: number };
 export interface Pont {
   radar: {
     lire(fichier?: string): Promise<import('../radar.ts').Radar | null>;
@@ -99,7 +98,6 @@ export interface Pont {
   travaux?: Travaux;
   bureau?: {
     archive(): Promise<{ id: string; nom: string } | undefined>;
-    espace(): Promise<Espace>;
     destination(): Promise<string | undefined>;
     ecouter(f: () => void): () => void;
   };

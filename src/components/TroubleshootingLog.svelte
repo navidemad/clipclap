@@ -3,6 +3,7 @@ import CircleCheck from '@lucide/svelte/icons/circle-check';
 import CircleX from '@lucide/svelte/icons/circle-x';
 import Copy from '@lucide/svelte/icons/copy';
 import History from '@lucide/svelte/icons/history';
+import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import type { Entry } from '@/lib/feedback.svelte';
 import { clock, filterLogs, formatLogs, type LogFilter } from '@/lib/logs/filterLogs';
@@ -65,7 +66,7 @@ async function clear() {
 
 <section class="{card} grid min-w-0 gap-4" aria-labelledby="tLog">
   <header class="flex flex-wrap items-center gap-3">
-    <h2 id="tLog" class="mr-auto text-lg font-semibold">Journal</h2>
+    <h2 id="tLog" class="flex items-center gap-2 mr-auto text-lg font-semibold"><ScrollText size={20} class="shrink-0 text-link" aria-hidden="true" />Journal</h2>
     <div role="group" aria-label="Filtrer le journal" class={segmentGroup}>
       <button type="button" class={segment} aria-pressed={filter === 'all'} onclick={() => select('all')}>Tous</button>
       <button type="button" class={segment} aria-pressed={filter === 'errors'} onclick={() => select('errors')}>

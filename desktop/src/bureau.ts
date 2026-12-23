@@ -1,6 +1,4 @@
-import { lstat, opendir, statfs } from 'node:fs/promises';
-import { join } from 'node:path';
-import { app, type BrowserWindow, Menu, type MenuItemConstructorOptions, Notification, session, type Tray } from 'electron';
+import { app, type BrowserWindow, Menu, type MenuItemConstructorOptions, Notification, type Tray } from 'electron';
 import type { EtatMontage } from '../../src/lib/platform/montage.ts';
 import type { SuiviVoix } from '../../src/lib/platform/transcription.ts';
 import type { TravailProduction } from '../../src/lib/platform/travaux.ts';
@@ -22,18 +20,6 @@ export class Bureau {
   brancher(icone?: Tray) {
     this.icone = icone;
     this.actualiser();
-  }
-  async espace() {
-    const dossier = app.getPath('userData');
-    const disque = await statfs(dossier);
-    const originaux = join(dossier, 'originaux');
-    let taille = 0;
-    for await (const fichier of await opendir(originaux)) {
-      if (!fichier.isFile() || !/^[a-f0-9]{64}$/.test(fichier.name)) continue;
-      const meta = await lstat(join(originaux, fichier.name));
-      if (meta.isFile()) taille += meta.size;
-    }
-    return { libre: disque.bavail * disque.bsize, originaux: taille, cache: await session.defaultSession.getCacheSize() };
   }
   destination() {
     const cle = this.attente;
