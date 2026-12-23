@@ -32,6 +32,8 @@ export async function parcours(page, photo) {
     await fermer(id === 'F02' || id === 'F03' ? 'Projets' : action);
   }
   const accueil = () => page.goto('http://127.0.0.1/studio.html');
+  await page.goto('http://127.0.0.1/studio.html?premier');
+  await photo('S05', 'Préparation du premier lancement', 'Preparation', '#tPreparation');
   await accueil();
   await photo('S01', 'Nouveau projet', 'CreateView', '#tHero');
   await clic('Partir d’une transcription');
@@ -269,11 +271,13 @@ export async function parcours(page, photo) {
   await clic(actions);
   await dialogue('Supprimer', 'F03', 'Confirmation de suppression', 'ProjectBar');
   await clic('Réglages');
-  await photo('R01', 'Réglages', 'SettingsView', '#tWriters');
+  await clic('Images et vidéos');
   await page.locator('summary').filter({ hasText: 'Avancé' }).click();
-  await photo('R02', 'Options avancées', 'SettingsView', '#tGrok', 'section');
+  await photo('R02', 'Images et vidéos', 'SettingsMedia', '#grokMessage');
+  await clic('Écriture');
+  await photo('R01', 'Écriture', 'SettingsWriting', '#tWriters');
   await clic('Personnalisé');
-  await photo('R03', 'Choix des modèles', 'SettingsView', page.getByText('Liste des modèles indisponible', { exact: true }));
+  await photo('R03', 'Choix des modèles', 'SettingsWriting', page.getByText('Liste des modèles indisponible', { exact: true }));
   await clic('Fichiers et sauvegarde');
   await bouton('Vérifier ou restaurer une sauvegarde').focus();
   await page
@@ -282,10 +286,10 @@ export async function parcours(page, photo) {
   await photo('R04', 'Sauvegarde illisible', 'StudioTransfer', 'dialog[open] [role=alert]');
   await fermer('Vérifier ou restaurer une sauvegarde');
   await clic('Aide et journal');
-  await photo('D01', 'Aide et journal', 'HelpView', '#titreBureau');
+  await photo('D01', 'Aide et journal', 'HelpView', '#tLog');
   await clic('Comptes');
   await page.evaluate(() => window.etatOutils({ etat: 'installation', progression: 57 }));
-  await photo('D02', 'Installation des outils', 'HelpView', page.getByText(/installation des outils IA et de montage à 57/i));
+  await photo('D02', 'Installation des outils', 'SettingsAccounts', page.getByText(/installation des outils IA et de montage à 57/i));
   await clic('Aide et journal');
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
