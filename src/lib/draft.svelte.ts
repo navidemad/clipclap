@@ -462,8 +462,15 @@ class DraftStore {
     this.setVideo(blob);
     await loadProjects();
   }
+  /** Source montrée à l'écran. Une vidéo du Radar que TikTok a refusée y garde son lien, sa langue et ses pistes. */
+  private sourceAffichee(): Draft {
+    const d = $state.snapshot(this.d);
+    if (d.url || !this.amorce) return d;
+    const { url, pistes } = $state.snapshot(this.amorce);
+    return { ...d, url, lang: this.langPour(url), ...(pistes && { pistesRadar: pistes }) };
+  }
   async useVideo(input: Blob, complete: boolean, source?: Draft, nom?: string) {
-    const d = source ?? (complete && !this.videoUrl && !this.d.turns.length ? $state.snapshot(this.d) : this.newSource());
+    const d = source ?? (complete && !this.videoUrl && !this.d.turns.length ? this.sourceAffichee() : this.newSource());
     const blob = /^video\//.test(input.type) ? input : new Blob([input], { type: 'video/mp4' });
     const url = URL.createObjectURL(blob);
     try {
@@ -481,16 +488,21 @@ class DraftStore {
   dropVideo(f: File) {
     if (this.busy) return;
     const complete = !this.videoUrl && !this.d.turns.length;
+    // TikTok a refusé une vidéo du Radar et demande le MP4 : rien n'est encore enregistré, le lien est en mémoire.
+    const amorce = complete && !this.d.url ? this.amorce : null;
     if (
       complete &&
-      (this.d.url || this.d.transcript) &&
+      (this.d.url || this.d.transcript || amorce) &&
       !window.confirm(
-        'Ce fichier correspond à la source affichée ? Confirme pour garder sa description et sa transcription. Pour une autre vidéo, clique sur Annuler, puis sur Projets et Nouveau projet.',
+        amorce
+          ? 'Ce fichier est la vidéo choisie dans le Radar ? Confirme pour garder son lien et sa langue. Pour une autre vidéo, clique sur Annuler, puis sur Projets et Nouveau projet.'
+          : 'Ce fichier correspond à la source affichée ? Confirme pour garder sa description et sa transcription. Pour une autre vidéo, clique sur Annuler, puis sur Projets et Nouveau projet.',
       )
     )
       return;
     return this.job('Lecture de la vidéo…', async () => {
-      await this.useVideo(f, complete);
+      // Un projet déjà enregistré garde le nom que le créateur lui a peut-être donné.
+      await this.useVideo(f, complete, undefined, this.d.id ? undefined : amorce?.nom);
     });
   }
 

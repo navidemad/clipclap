@@ -39,7 +39,10 @@ beforeEach(() => {
   readTikTok.mockReset().mockResolvedValue(page);
   draft.reset();
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 const releve = (code, lecture) => ({
   toutes: [{ auteur: 'exemple', video }],
@@ -92,6 +95,23 @@ test.each(['échec', 'arrêt'])(
     }
   },
 );
+
+test('déposer le MP4 après un refus de TikTok garde le lien, la langue, les pistes et le nom du Radar', async () => {
+  // C'est ce que demande le message d'erreur. Sans le lien, le Radar reproposerait la vidéo et l'espagnol serait transcrit en français.
+  vi.spyOn(draft, 'makeFrames').mockResolvedValue();
+  const confirmer = vi.fn(() => false);
+  vi.stubGlobal('confirm', confirmer);
+  readTikTok.mockRejectedValueOnce(new Error('403'));
+  await draft.fetchTikTok(url, false, contexte);
+  const mp4 = new File(['clip'], 'video.mp4', { type: 'video/mp4' });
+  await draft.dropVideo(mp4);
+  expect(confirmer.mock.calls[0][0]).toContain('choisie dans le Radar');
+  expect([...records.keys()]).toEqual([]);
+  confirmer.mockReturnValue(true);
+  await draft.dropVideo(mp4);
+  expect(records.get(`state/draft:${draft.d.id}`)).toMatchObject({ url, lang: 'spanish', pistesRadar: pistes });
+  expect(titres()).toEqual([contexte.nom]);
+});
 
 test('un autre lien ne reprend ni les pistes, ni la langue, ni le nom de la vidéo du Radar', async () => {
   readTikTok.mockRejectedValueOnce(new Error('403'));
