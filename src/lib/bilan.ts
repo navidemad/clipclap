@@ -1,10 +1,13 @@
+import type { MoteurHiggsfield } from './platform/contrat';
+import { estHiggsfield, siteName } from './tabs';
+
 interface Demande {
   sortie: string;
   reprise: boolean;
   // Une fermeture en cours d’envoi ne permet pas de mesurer l’attente.
   ms?: number;
-  /** Vidéo Magi 2 : prix réel en dollars, à part des tarifs saisis en euros. */
-  moteur?: 'magi';
+  /** Vidéo payée chez Higgsfield : prix réel en dollars, à part des tarifs saisis en euros. */
+  moteur?: MoteurHiggsfield;
   usd?: number;
 }
 export interface Bilan {
@@ -28,7 +31,7 @@ export function lireBilan(value: unknown): Bilan {
         !/^(?:mini|char:.*|(?:scene|video):\d+)$/.test(d.sortie) ||
         typeof d.reprise !== 'boolean' ||
         (d.ms !== undefined && (!Number.isSafeInteger(d.ms) || d.ms < 0)) ||
-        (d.moteur !== undefined && d.moteur !== 'magi') ||
+        (d.moteur !== undefined && !estHiggsfield(d.moteur)) ||
         !tarifValide(d.usd)
       )
         throw invalide;
@@ -45,11 +48,11 @@ export function bilanFilm(b: Bilan = { demandes: [] }) {
     groupes.set(d.sortie, groupe);
   }
   function resume(liste: Demande[]) {
-    const magi = liste.filter((d) => d.moteur === 'magi');
-    const videos = liste.filter((d) => d.sortie.startsWith('video:')).length - magi.length;
-    const images = liste.length - videos - magi.length;
+    const payees = liste.filter((d) => d.moteur);
+    const videos = liste.filter((d) => d.sortie.startsWith('video:')).length - payees.length;
+    const images = liste.length - videos - payees.length;
     // Deux monnaies ne s'additionnent pas : le tarif estimé en euros et la facture Higgsfield restent séparés.
-    const usd = magi.length ? magi.reduce((t, d) => t + (d.usd ?? 0), 0) : undefined;
+    const usd = payees.length ? payees.reduce((t, d) => t + (d.usd ?? 0), 0) : undefined;
     const cout =
       (images && b.image === undefined) || (videos && b.video === undefined) || !(images + videos)
         ? undefined
@@ -67,8 +70,10 @@ export function bilanFilm(b: Bilan = { demandes: [] }) {
     incompletes: b.demandes.filter((d) => d.ms === undefined).length,
     services: [
       { nom: 'Images ChatGPT', ...resume(b.demandes.filter((d) => !d.sortie.startsWith('video:'))) },
-      { nom: 'Vidéos Grok', ...resume(b.demandes.filter((d) => d.sortie.startsWith('video:') && d.moteur !== 'magi')) },
-      { nom: 'Vidéos Magi 2', ...resume(b.demandes.filter((d) => d.moteur === 'magi')) },
+      { nom: 'Vidéos Grok', ...resume(b.demandes.filter((d) => d.sortie.startsWith('video:') && !d.moteur)) },
+      ...(['wan', 'magi'] as const)
+        .map((m) => ({ nom: `Vidéos ${siteName(m)}`, ...resume(b.demandes.filter((d) => d.moteur === m)) }))
+        .filter((s) => s.nombre),
     ],
     details: Array.from(groupes, ([sortie, liste]) => ({ sortie, ...resume(liste) })).sort(
       (a, b) => b.reprises - a.reprises || b.ms - a.ms,

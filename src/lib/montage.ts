@@ -2,7 +2,7 @@ import { defaultMix, type Mix } from './mix';
 /** Zones de l'écran que l'application recouvre sur le téléphone (en % du cadre 9:16, approximatives) :
     bandeau du haut, légende et barre du bas, colonne d'icônes à droite entre deux hauteurs. */
 export const PHONE_ZONES = { top: 9, bottom: 20, right: 15, rightFrom: 30, rightTo: 80 };
-export { SUB_STYLE } from './planMontage';
+export { emSousTitre, POLICE, SUB_STYLE } from './planMontage';
 
 import { planMontage } from './planMontage';
 /** Les noms viennent des tâches du film. Aucune recherche par motif dans le dossier. */

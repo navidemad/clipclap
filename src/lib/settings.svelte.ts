@@ -1,4 +1,5 @@
 import { type OS, os } from './platform';
+import type { DefinitionWan } from './platform/contrat';
 import type { Site } from './tabs';
 
 // L’IA qui écrit l’histoire et les scènes. Codex garde les images et les autres demandes de texte.
@@ -21,8 +22,10 @@ export const profiles = {
   custom: 'Personnalisé',
 };
 /** Moteur des prochaines vidéos. Une demande déjà partie garde le sien. */
-export const moteursVideo = ['grok', 'magi'] as const;
+export const moteursVideo = ['grok', 'wan', 'magi'] as const;
 export type MoteurVideo = (typeof moteursVideo)[number];
+/** 480p coûte deux fois moins cher et sert aux essais. Le film se monte en 720p. */
+export const definitionsWan = ['480p', '720p'] as const satisfies readonly DefinitionWan[];
 type Choice = { model: string; effort: string };
 export interface Settings {
   pausedFilms: string[];
@@ -35,6 +38,7 @@ export interface Settings {
   continuity: boolean;
   botTimeout: number;
   moteurVideo: MoteurVideo;
+  definitionWan: DefinitionWan;
   folder: string;
   imgTimeout: number;
 }
@@ -50,6 +54,7 @@ export const DEF: Settings = {
   continuity: true,
   botTimeout: 15,
   moteurVideo: 'grok',
+  definitionWan: '720p',
   folder: 'Studio',
   imgTimeout: 8,
 };
@@ -122,6 +127,7 @@ export async function loadSettings() {
   if (!Object.hasOwn(profiles, settings.profile)) settings.profile = DEF.profile;
   if (!writers.some((w) => w === settings.writer)) settings.writer = undefined;
   if (!moteursVideo.includes(settings.moteurVideo)) settings.moteurVideo = DEF.moteurVideo;
+  if (!definitionsWan.includes(settings.definitionWan)) settings.definitionWan = DEF.definitionWan;
   settings.writingChoices = {};
   for (const [step] of steps) {
     for (const writer of writers) {

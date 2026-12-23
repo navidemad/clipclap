@@ -67,6 +67,7 @@ const TYPES: Record<string, string> = {
   webp: 'image/webp',
   woff2: 'font/woff2',
   woff: 'font/woff',
+  ttf: 'font/ttf',
   // WebAssembly.instantiateStreaming exige ce type exact (Whisper).
   wasm: 'application/wasm',
   map: 'application/json; charset=utf-8',

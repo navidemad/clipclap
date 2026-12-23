@@ -254,7 +254,7 @@ export function brancherPont({
   gerer('higgsfield:etat', () => higgsfield.etat());
   gerer('higgsfield:enregistrer', (cle) => higgsfield.enregistrer(cle));
   gerer('higgsfield:oublier', () => higgsfield.oublier());
-  gerer('higgsfield:estimer', (secondes) => higgsfield.estimer(secondes));
+  gerer('higgsfield:estimer', (secondes, modele, definition) => higgsfield.estimer(secondes, modele, definition));
   gerer('higgsfield:creer', (d, cible) => {
     const demande = d as DemandeMagi;
     const source = cible as Electron.WebContents;

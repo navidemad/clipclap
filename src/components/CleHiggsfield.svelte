@@ -48,7 +48,7 @@ const enregistrer = () =>
   });
 const verifier = () =>
   agir('verifier', async () => {
-    await service.estimer(6);
+    await service.estimer(6, 'wan', '720p');
     return 'Clé vérifiée. Aucune vidéo n’a été créée.';
   });
 const supprimer = () =>
@@ -63,8 +63,8 @@ const supprimer = () =>
 </script>
 
 <section class="{card} grid gap-3" aria-labelledby="tHiggsfield">
-  <h2 id="tHiggsfield" tabindex="-1" bind:this={titre} class="text-lg font-semibold">Magi 2 avec Higgsfield</h2>
-  <p class="text-sm text-fg-muted">Magi 2 crée des vidéos avec le son. Il se paie à la seconde de vidéo sur ton compte Higgsfield, en plus de tes abonnements. Enregistrer ta clé ne lance aucune vidéo.</p>
+  <h2 id="tHiggsfield" tabindex="-1" bind:this={titre} class="text-lg font-semibold">Vidéos avec Higgsfield</h2>
+  <p class="text-sm text-fg-muted">Happy Wan et Magi 2 créent des vidéos avec le son. Ils se paient à la seconde de vidéo sur ton compte Higgsfield, en plus de tes abonnements. Magi 2 demande en plus une offre Enterprise. Enregistrer ta clé ne lance aucune vidéo.</p>
   {#if saisie}
     <form class="grid gap-3" onsubmit={(e) => { e.preventDefault(); if (complet && !occupe) void enregistrer(); }}>
       <p class="text-sm">Crée une clé API dans la <a class="text-link underline" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer">console Higgsfield</a>, puis colle-la ici en entier.</p>

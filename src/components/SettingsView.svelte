@@ -10,6 +10,7 @@ import {
   saveSettings as changed,
   choice,
   confirmation,
+  definitionsWan,
   moteursVideo,
   profiles,
   setChoice,
@@ -205,8 +206,20 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
         }}>{siteName(key)}</button>
       {/each}
     </div>
-    <p class={hint} aria-live="polite">{#if settings.moteurVideo === 'magi'}Magi 2 est payant à la seconde sur ton compte Higgsfield. Le prix s’affiche avant chaque lancement. Ajoute ta clé dans Réglages → Comptes, puis écris un prompt par scène dans ton film. Il reçoit toujours les planches. Les vidéos déjà demandées à Grok restent chez Grok.
-      {:else}Grok est compris dans ton abonnement. Magi 2 est payant à la seconde, avec un compte Higgsfield.{/if}</p>
+    <p class={hint} aria-live="polite">{#if settings.moteurVideo === 'grok'}Grok est compris dans ton abonnement. Happy Wan et Magi 2 sont payants à la seconde, avec un compte Higgsfield.
+      {:else}{settings.moteurVideo === 'magi' ? '! Higgsfield réserve Magi 2 aux comptes Enterprise. ' : ''}{siteName(settings.moteurVideo)} est payant à la seconde sur ton compte Higgsfield. Le prix s’affiche avant chaque lancement. Ajoute ta clé dans Réglages → Comptes, puis écris un prompt par scène dans ton film. Il reçoit toujours les planches. Une vidéo déjà demandée garde son moteur.{/if}</p>
+    {#if settings.moteurVideo === 'wan'}
+      <h3 id="tDefinition" class={label}>Définition d’Happy Wan</h3>
+      <div class="{segmentGroup} justify-self-start" role="group" aria-labelledby="tDefinition">
+        {#each definitionsWan as key (key)}
+          <button type="button" class={segment} aria-pressed={settings.definitionWan === key} onclick={() => {
+            settings.definitionWan = key;
+            changed('run');
+          }}>{key}</button>
+        {/each}
+      </div>
+      <p class={hint} aria-live="polite">{settings.definitionWan === '480p' ? 'Pour tes essais : environ deux fois moins cher, mais image moins nette. Repasse en 720p pour les vidéos à publier.' : 'La taille de ton film monté. Choisis 480p pour payer moins pendant tes essais.'}</p>
+    {/if}
     <DelayFields />
     <p class={hint}>Si la vidéo tarde, récupère le résultat avant de la redemander.</p>
     <div class="border-t border-border-subtle pt-3">
@@ -215,7 +228,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
         bind:checked={settings.botRefs} onchange={() => changed('run')} />
     </div>
     <Switch label="Joindre une image de raccord à Grok"
-      description="Le Studio extrait une image de la scène liée ou reprend son image de départ. Seule cette image sert au raccord, sans le son du clip.{settings.moteurVideo === 'magi' ? ' Ce choix vaut aussi pour Magi 2.' : ''}"
+      description="Le Studio extrait une image de la scène liée ou reprend son image de départ. Seule cette image sert au raccord, sans le son du clip.{settings.moteurVideo === 'grok' ? '' : ` Ce choix vaut aussi pour ${siteName(settings.moteurVideo)}.`}"
       bind:checked={settings.continuity} onchange={() => changed('run')} />
   </section>
 

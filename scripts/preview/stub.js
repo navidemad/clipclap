@@ -159,7 +159,7 @@ function historiqueDemo(ids) {
         oublier: async () => {
           cle = false;
         },
-        estimer: async (secondes) => secondes * 0.08,
+        estimer: async (secondes, modele, definition) => secondes * (modele === 'magi' ? 0.08 : definition === '480p' ? 0.05 : 0.1),
       };
     })(),
     notifier: async () => {},

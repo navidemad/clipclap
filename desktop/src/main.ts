@@ -515,7 +515,7 @@ void app.whenReady().then(() => {
     () => auPremierPlan(),
     (id) => atelier.arreter(id, false),
   );
-  const montages = new Montages(donnees, moteur, telechargements, executables, (etat) => {
+  const montages = new Montages(donnees, moteur, telechargements, executables, racineContenu(), (etat) => {
     if (!fermetureAutorisee) bureau.montage(etat);
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:montage', etat);
     actualiser();

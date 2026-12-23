@@ -30,7 +30,7 @@ export class Generations {
     }
   }
 
-  /** Magi 2 passe par HTTP, sans hôte ACP. Même garde : une seule tentative durable par scène, puis un seul envoi. */
+  /** Happy Wan et Magi 2 passent par HTTP, sans hôte ACP. Même garde : une seule tentative durable par scène, puis un seul envoi. */
   async inscrireMagi(moteur: Moteur, id: string, message: unknown, envoyer: () => Promise<boolean>) {
     if (this.directes.has(id)) throw new Error('Demande déjà en cours.');
     const revision = 'magi:' + createHash('sha256').update(JSON.stringify(message)).digest('hex');

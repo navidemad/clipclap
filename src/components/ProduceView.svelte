@@ -56,6 +56,8 @@ $effect(() => {
     .then((a) => (absent = a))
     .catch((e) => production.report(e));
 });
+// L'aperçu et le film estiment les sous-titres sur les voix entendues, sans attendre un clic.
+$effect(() => void production.ecouterVoix());
 // Une demande partie sans résultat reçu : la retrouver passe avant toute nouvelle génération
 const late = $derived(J.find((j) => production.awaitingResult(j)));
 // App recrée la vue par film. La sélection manuelle reste prioritaire après une récupération.

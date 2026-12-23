@@ -8,7 +8,7 @@ export interface Mix {
   duck: boolean;
   fade: boolean;
 }
-export const defaultMix: Mix = { font: 10, marginV: 70, outline: 1.5, yellow: false, volume: 15, duck: true, fade: true };
+export const defaultMix: Mix = { font: 10, marginV: 70, outline: 2, yellow: false, volume: 15, duck: true, fade: true };
 export function checkedMix(value: Mix): Mix {
   const { font, marginV, outline, yellow, music, volume, duck, fade } = value;
   if (

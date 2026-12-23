@@ -74,7 +74,8 @@ Un rôle n’a qu’un jeton. `test/theme.test.js` échoue si un jeton du thème
 | Libellés, aide, compteurs | Onest Variable | 13 px (`text-xs`) |
 
 - Échelle fixe : 13, 15, 18, 24, 32, 44 px. Pas d'autre taille, sauf dans l'aperçu du téléphone (section 11).
-- Polices embarquées (`@fontsource-variable`), identiques sur Mac et Windows.
+- Polices embarquées (`@fontsource-variable`), identiques sur Mac et Windows. Poppins ExtraBold (`src/public/polices/`)
+  est réservée aux sous-titres du film, jamais à l'interface.
 - Chiffres qui changent (durées, compteurs, heures) : `tabular-nums`.
 - Réserver la chasse fixe aux chemins, identifiants et journaux.
 
@@ -120,8 +121,8 @@ Autres motifs du studio :
 
 - **Comptes** — Dans Réglages, la rubrique Comptes présente l’état de chaque service, la vérification groupée et les commandes de connexion individuelles. Avant la première demande, AccountGuide propose de vérifier le compte directement dans le projet, sans lancer la génération. Le pire état l’emporte (`accountsSummary`).
 - **Clé Higgsfield** — Dans Comptes, `CleHiggsfield` demande la clé complète (`identifiant:secret`) dans un seul champ masqué, la vérifie sans rien générer puis vide le champ. Une clé enregistrée n’est jamais réaffichée : la carte propose de la vérifier, de la remplacer ou de la supprimer après confirmation. Le prix à la seconde reste écrit à côté, car ce service se paie en plus des abonnements.
-- **Prix Magi 2** — `ConfirmationMagi` s’ouvre avant toute vidéo payante, pour une scène ou un lot. Il demande le prix à Higgsfield à l’ouverture et l’écrit en dollars dans le bouton (« Payer 0,48 $US et générer »). Il dit ce qui part chez Higgsfield et ce qui n’est pas facturé. Il remplace `GenerationDialog` avec ce moteur : jamais deux confirmations à la suite.
-- **Prompt Magi 2** — Dans l’inspecteur, `PromptMagi` se déplie sous la vidéo. Il liste les images jointes avec leur repère (@Image1…), fait écrire le prompt d’après elles, puis le laisse relire, corriger et copier. Un prompt écrit avant un changement d’image ou de texte reste lisible avec un encart `warning`. Réécrire un texte corrigé à la main demande une confirmation.
+- **Prix Higgsfield** — `ConfirmationMagi` s’ouvre avant toute vidéo payante, pour une scène ou un lot. Il demande le prix à Higgsfield à l’ouverture et l’écrit en dollars dans le bouton (« Payer 0,60 $US et générer »). Il dit ce qui part chez Higgsfield et ce qui n’est pas facturé. Il remplace `GenerationDialog` avec ce moteur : jamais deux confirmations à la suite.
+- **Prompt Higgsfield** — Dans l’inspecteur, `PromptMagi` se déplie sous la vidéo. Il liste les images jointes avec leur repère (@Image1…), fait écrire le prompt d’après elles, puis le laisse relire, corriger et copier. Un prompt écrit avant un changement d’image ou de texte reste lisible avec un encart `warning`. Réécrire un texte corrigé à la main demande une confirmation.
 - **Badge à régler** — Dans le bandeau d’un film, `ARegler` affiche une icône et « 2 à régler » en `danger` dès qu’une tâche attend un geste, à toutes les étapes, montage compris. Il lit `production.problemes`, la même liste que le panneau à régler. Un clic rouvre la file de production et place le focus sur son premier remède. Son nom accessible (« 2 tâches attendent ton intervention · Voir la première ») ne se confond pas avec le filtre « À régler (n) » de la frise.
 - **Mise à jour** — Quand une nouvelle version attend, `UpdateBanner` (encart `info` en tête de page) l’annonce sur tous les écrans et « Voir la mise à jour » mène à la carte Version de Réglages (`AppVersion`). Cette carte donne le numéro installé, « Rechercher une mise à jour » et, une fois la version téléchargée, « Redémarrer et mettre à jour ». Le redémarrage attend la fin d’une génération en cours et le dit. Sans redémarrage, la version s’installe à la fermeture.
 - **Infobulle** — Sur les comptes et la frise, `use:tooltip` attend 450 ms au premier survol. Pendant les 300 ms qui suivent la sortie, le détail voisin apparaît sans attendre. Garder la même information accessible au lecteur d’écran.
@@ -325,7 +326,7 @@ avant de publier.
   « ♪ son original », sous le cadre la barre de navigation. Option `safe` : zones que l'application recouvre, en rouge
   (approximatives, `PHONE_ZONES` dans `montage.ts` : 9 % en haut, 20 % en bas, 15 % à droite entre 30 % et 80 % de la
   hauteur). Les sous-titres du montage restent hors de ces zones (test dans `test/srt.test.js`).
-- **Sous-titres** : mêmes police (Arial grasse), taille, contour et marges que l'incrustation du montage, calculés
+- **Sous-titres** : mêmes police (Poppins ExtraBold, livrée avec l'app), taille, contour et marges que l'incrustation du montage, calculés
   depuis `SUB_STYLE` (`src/lib/montage.ts`) en unités de la hauteur du cadre ; mêmes instants que le SRT
   (`subtitleCues` / `cueAt` dans `parse.ts`). Changer le style du montage change l'aperçu.
 - **`TikTokPreview.svelte`** : dialogue ouvert par « Aperçu TikTok » dans Produire. « Le film » lit les scènes

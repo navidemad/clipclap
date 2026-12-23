@@ -7,7 +7,7 @@ export async function ecrirePrompt(pkg: Package, n: number, references: Referenc
   const scene = pkg.scenes.find((s) => s.n === n);
   if (!scene) throw new Error('Scène introuvable. Rouvre le film.');
   const consigne = await fetch('/prompt-magi.txt', { signal });
-  if (!consigne.ok) throw new Error('Consigne Magi 2 introuvable. Redémarre le Studio.');
+  if (!consigne.ok) throw new Error('Consigne vidéo introuvable. Redémarre le Studio.');
   const { agent, writing } = writingTask('packageWriter');
   const text = `${await consigne.text()}\n${JSON.stringify(donneesMagi(pkg, n, references))}`;
   const { data, cut } = await acp(agent, { writing, text, images }, { signal });

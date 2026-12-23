@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkedMix, defaultMix } from '../../../src/lib/mix.ts';
+import { POLICE } from '../../../src/lib/planMontage.ts';
 import type { DemandeMontage, EtatMontage, Film } from '../../../src/lib/platform/montage.ts';
 import type { Media } from '../../../src/lib/platform/projets.ts';
 import { segments } from '../chemins.ts';
@@ -21,6 +22,7 @@ export class Montages {
     private moteur: Moteur,
     private sorties: Telechargements,
     private outils: () => Record<Outil, string>,
+    private contenu: string,
     private informer: (etat: EtatMontage) => void,
   ) {
     this.registre = new Stockage(join(donnees, 'films.json'));
@@ -141,6 +143,6 @@ export class Montages {
         throw e;
       }
     };
-    await rendre(this.donnees, this.outils(), sources, signal, progres, livrer);
+    await rendre(this.donnees, { ...this.outils(), police: join(this.contenu, POLICE.fichier) }, sources, signal, progres, livrer);
   }
 }

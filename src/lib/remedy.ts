@@ -3,6 +3,7 @@ import { tick } from 'svelte';
 import { desktop } from './bureau.svelte';
 import { type Job, production } from './production.svelte';
 import type { Remedy } from './refs';
+import { estHiggsfield } from './tabs';
 
 async function allerAuxReglages(page: 'accounts' | 'settings', id: string) {
   window.dispatchEvent(new CustomEvent('studio:nav', { detail: page }));
@@ -18,7 +19,7 @@ export async function applyRemedy(job: Job, r: Remedy): Promise<void> {
   try {
     const site = production.site(job);
     if (r.action === 'connect') {
-      if (desktop.disponible && site !== 'magi') return await desktop.connecter(site === 'gpt' ? 'codex' : site);
+      if (desktop.disponible && !estHiggsfield(site)) return await desktop.connecter(site === 'gpt' ? 'codex' : site);
       return applyRemedy(job, { action: 'help', target: 'account', label: r.label });
     }
     if (r.action === 'collect') await production.collectOne(job.id);

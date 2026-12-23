@@ -1,11 +1,23 @@
 import { setTimeout as attendre } from 'node:timers/promises';
-import type { DemandeMagi, EnvoiMagi, EtatHiggsfield, SuiviMagi } from '../../src/lib/platform/contrat.ts';
+import type { DemandeMagi, EnvoiMagi, EtatHiggsfield, MoteurHiggsfield, SuiviMagi } from '../../src/lib/platform/contrat.ts';
 import type { Stockage } from './stockage.ts';
 
 export const API_HIGGSFIELD = 'https://api.higgsfield.ai';
 const ACCES = 'accesHiggsfield';
 const DEMANDES = 'demandesHiggsfield';
-const MODELE = '/sand/magi-2/reference-to-video';
+const MODELES: Record<MoteurHiggsfield, { nom: string; chemin: string; resolutions: string[] }> = {
+  // Le montage sort en 720 × 1280 : payer le 1080p, deux fois plus cher, ne se verrait pas.
+  wan: { nom: 'Happy Wan', chemin: '/alibaba/happy-wan', resolutions: ['480p', '720p'] },
+  magi: { nom: 'Magi 2', chemin: '/sand/magi-2', resolutions: ['1080p'] },
+};
+function modeleConnu(m: unknown, definition: unknown) {
+  if (m !== 'wan' && m !== 'magi') throw new Error('Modèle vidéo inconnu. Choisis-le dans Réglages → Création.');
+  const { nom, chemin, resolutions } = MODELES[m];
+  // Magi 2 n'a que le 1080p. Pour Happy Wan, une définition devinée changerait le prix confirmé.
+  const resolution = resolutions.length === 1 ? resolutions[0] : resolutions.find((r) => r === definition);
+  if (!resolution) throw new Error(`Choisis la définition d’${nom} dans Réglages → Création.`);
+  return { nom, chemin, resolution };
+}
 // Higgsfield garde les vidéos 7 jours. Au-delà, l'adresse de suivi ne sert plus.
 const CONSERVATION = 8 * 24 * 3600 * 1000;
 const VIDEO_MAX = 512 * 1024 * 1024;
@@ -24,10 +36,28 @@ class Refus extends Error {
     super(refus(statut, code || detail));
   }
 }
-const prixLu = (usd: unknown) => {
-  const prix = typeof usd === 'string' && /^\d+(\.\d+)?$/.test(usd) ? Number(usd) : Number.NaN;
-  if (!Number.isFinite(prix)) throw new Error('Prix Higgsfield illisible. Mets ClipClap à jour, puis réessaie.');
-  return prix;
+/**
+ * Tarif écrit en toutes lettres : « USD per second by resolution: 480p $0.05; 720p $0.10… ». Le Studio n'envoie aucune
+ * vidéo, donc seules les secondes demandées comptent. Un montant ou un pourcentage de plus serait un supplément inconnu.
+ */
+function tarifDecrit(texte: unknown, duree: number, resolution: string) {
+  if (typeof texte !== 'string' || !/\bUSD per second\b/i.test(texte) || !/\boutput seconds\b/i.test(texte)) return Number.NaN;
+  const tarifs = [...texte.matchAll(/\b(\d+p) \$(\d+(?:\.\d+)?)(?![\d.]*\d)/g)];
+  const voulus = tarifs.filter(([, r]) => r === resolution);
+  if (voulus.length !== 1 || tarifs.length !== texte.split('$').length - 1 || texte.includes('%')) return Number.NaN;
+  return Math.round(Number(voulus[0][2]) * duree * 10000) / 10000 || Number.NaN;
+}
+// Selon le modèle, l'estimation rend un montant (`usd`) ou son tarif en anglais. Toute autre forme est refusée : un prix ne se devine pas.
+const prixLu = (reponse: unknown, duree: number, resolution: string) => {
+  const { usd, pricing_description } = (reponse ?? {}) as { usd?: unknown; pricing_description?: unknown };
+  const lisible = typeof usd === 'number' || (typeof usd === 'string' && /^\d+(\.\d+)?(e[+-]?\d+)?$/i.test(usd.trim()));
+  const prix = lisible ? Number(usd) : usd === undefined ? tarifDecrit(pricing_description, duree, resolution) : Number.NaN;
+  if (Number.isFinite(prix) && prix >= 0) return prix;
+  const erreur = new Error(
+    'Higgsfield a répondu, mais son prix est illisible. Aucune vidéo n’est lancée. Réessaie, puis mets ClipClap à jour.',
+  );
+  // Visible dans le terminal seulement, pour connaître la forme reçue.
+  throw Object.assign(erreur, { reponse: JSON.stringify(reponse)?.slice(0, 1000) });
 };
 type Coffre = Pick<typeof import('electron').safeStorage, 'encryptStringAsync' | 'decryptStringAsync'>;
 
@@ -37,11 +67,11 @@ function refus(statut: number, code = '') {
   if (code === 'api_key_disabled') return 'Cette clé est désactivée chez Higgsfield. Réactive-la dans la console ou crée-en une autre.';
   if (code === 'api_key_expired') return 'Cette clé a expiré chez Higgsfield. Crée-en une autre dans la console.';
   if (code === 'model_unavailable')
-    return 'Ta clé marche, mais Higgsfield réserve Magi 2 par API à son offre Enterprise. Demande l’accès avec « Contact Sales » sur la page de Magi 2.';
+    return 'Ta clé marche, mais Higgsfield n’ouvre pas ce modèle à ton compte. Magi 2 demande son offre Enterprise. Choisis Happy Wan dans Réglages → Création.';
   // La clé est reconnue : une clé fausse donne 401. Le crédit et la clé peuvent être sur deux comptes différents.
   if (statut === 403)
     return 'Higgsfield reconnaît cette clé mais refuse la demande. Vérifie que ton crédit est sur le compte ou l’organisation où tu as créé la clé.';
-  if (statut === 404 || statut === 423) return 'Magi 2 n’est pas ouvert à ce compte Higgsfield. Vérifie le modèle dans la console.';
+  if (statut === 404 || statut === 423) return 'Ce modèle n’est pas ouvert à ton compte Higgsfield. Vérifie-le dans la console.';
   if (statut === 429) return 'Higgsfield reçoit trop de demandes. Réessaie dans une minute.';
   if (statut >= 500) return 'Higgsfield est indisponible. Réessaie dans quelques minutes.';
   return 'Higgsfield a refusé la demande. Mets ClipClap à jour, puis réessaie.';
@@ -49,14 +79,15 @@ function refus(statut: number, code = '') {
 
 const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
 function verifier(d: DemandeMagi) {
-  if (!d || typeof d.id !== 'string' || !/^[\w-]{8,64}$/.test(d.id)) throw new Error('Demande Magi 2 invalide.');
+  if (!d || typeof d.id !== 'string' || !/^[\w-]{8,64}$/.test(d.id)) throw new Error('Demande Higgsfield invalide.');
+  const { nom } = modeleConnu(d.modele, d.definition);
   if (typeof d.prompt !== 'string' || !d.prompt.trim() || d.prompt.length > 15000)
-    throw new Error('Écris le prompt Magi 2 de la scène, en 15 000 caractères au maximum.');
-  if (!Number.isInteger(d.duree) || d.duree < 4 || d.duree > 30) throw new Error('Choisis une durée de 4 à 30 secondes pour Magi 2.');
-  if (!Array.isArray(d.images) || !d.images.length || d.images.length > 10) throw new Error('Magi 2 accepte de 1 à 10 images par scène.');
+    throw new Error('Écris le prompt Higgsfield de la scène, en 15 000 caractères au maximum.');
+  if (!Number.isInteger(d.duree) || d.duree < 4 || d.duree > 30) throw new Error(`Choisis une durée de 4 à 30 secondes pour ${nom}.`);
+  if (!Array.isArray(d.images) || !d.images.length || d.images.length > 10) throw new Error(`${nom} accepte de 1 à 10 images par scène.`);
   for (const image of d.images)
     if (typeof image !== 'string' || image.length > 40_000_000 || !IMAGE.test(image))
-      throw new Error('Une image de la scène n’est pas lisible par Magi 2. Remplace-la par un PNG, un JPEG ou un WebP.');
+      throw new Error(`Une image de la scène n’est pas lisible par ${nom}. Remplace-la par un PNG, un JPEG ou un WebP.`);
   if (typeof d.prix !== 'number' || !(d.prix > 0)) throw new Error('Confirme le prix avant de lancer la vidéo.');
 }
 
@@ -84,7 +115,8 @@ export class Higgsfield {
     // Un en-tête HTTP n'accepte que l'ASCII visible, et « : » sépare l'identifiant du secret.
     if (typeof cle !== 'string' || !/^[!-9;-~]{1,512}:[!-9;-~]{1,512}$/.test(cle))
       throw new Error('Colle la clé complète, sous la forme identifiant:secret, sans espace.');
-    await this.estimer(6, cle);
+    // Happy Wan est ouvert à tous les comptes. Vérifier avec Magi 2 refusait une clé valable.
+    await this.estimer(6, 'wan', '720p', cle);
     let chiffree: Buffer;
     try {
       chiffree = await this.coffre.encryptStringAsync(cle);
@@ -99,19 +131,20 @@ export class Higgsfield {
   }
 
   /** Prix en dollars d'une vidéo de cette durée. L'estimation ne crée rien et ne coûte rien. */
-  async estimer(duree: unknown, cle?: string) {
+  async estimer(duree: unknown, modele: unknown, definition: unknown, cle?: string) {
+    const { nom, chemin, resolution } = modeleConnu(modele, definition);
     if (!Number.isInteger(duree) || (duree as number) < 4 || (duree as number) > 30)
-      throw new Error('Choisis une durée de 4 à 30 secondes pour Magi 2.');
+      throw new Error(`Choisis une durée de 4 à 30 secondes pour ${nom}.`);
     const acces = cle ?? (await this.lireCle());
     // Le mode texte a le même prix à la seconde et n'exige aucune image en ligne.
-    const { usd } = (await this.appeler(acces, '/estimate/sand/magi-2/text-to-video', 'POST', {
+    const reponse = await this.appeler(acces, `/estimate${chemin}/text-to-video`, 'POST', {
       prompt: 'Estimation',
       duration: duree,
-      resolution: '1080p',
+      resolution,
       aspect_ratio: '9:16',
       generate_audio: true,
-    })) as { usd?: unknown };
-    return prixLu(usd);
+    });
+    return prixLu(reponse, duree as number, resolution);
   }
 
   /**
@@ -122,9 +155,12 @@ export class Higgsfield {
     let cle: string;
     let corps: Record<string, unknown>;
     let usd: number;
+    let chemin: string;
     const arret = new AbortController();
     try {
       verifier(d);
+      const { resolution, ...modele } = modeleConnu(d.modele, d.definition);
+      chemin = `${modele.chemin}/reference-to-video`;
       this.attentes.set(d.id, arret);
       cle = await this.lireCle();
       const image_urls: string[] = [];
@@ -136,11 +172,11 @@ export class Higgsfield {
         prompt: d.prompt,
         duration: d.duree,
         image_urls,
-        resolution: '1080p',
+        resolution,
         aspect_ratio: '9:16',
         generate_audio: true,
       };
-      usd = prixLu(((await this.appeler(cle, `/estimate${MODELE}`, 'POST', corps)) as { usd?: unknown }).usd);
+      usd = prixLu(await this.appeler(cle, `/estimate${chemin}`, 'POST', corps), d.duree, resolution);
       // Le prix affiché vient d'une estimation antérieure. L'utilisateur n'a accepté que ce montant.
       if (usd > d.prix + 0.0001)
         throw new Error(
@@ -159,7 +195,7 @@ export class Higgsfield {
           return false;
         }
         this.attentes.delete(d.id);
-        envoi = this.envoyer(cle, d.id, corps, usd);
+        envoi = this.envoyer(cle, chemin, d.id, corps, usd);
         return (await envoi).etat === 'acceptee';
       });
     } catch (e) {
@@ -169,7 +205,7 @@ export class Higgsfield {
     return envoi ?? { etat: 'refusee', message: 'Demande non envoyée. Rouvre le film, puis réessaie.' };
   }
 
-  private async envoyer(cle: string, id: string, corps: unknown, usd: number): Promise<EnvoiMagi> {
+  private async envoyer(cle: string, chemin: string, id: string, corps: unknown, usd: number): Promise<EnvoiMagi> {
     const incertaine: EnvoiMagi = {
       etat: 'incertaine',
       message: 'Higgsfield n’a pas confirmé la vidéo. Cherche-la dans la console Higgsfield avant de relancer.',
@@ -178,7 +214,7 @@ export class Higgsfield {
     let doute = false;
     for (const pause of [2000, 6000, 0]) {
       try {
-        const { status_url } = (await this.appeler(cle, MODELE, 'POST', corps, { 'idempotency-key': id })) as { status_url?: unknown };
+        const { status_url } = (await this.appeler(cle, chemin, 'POST', corps, { 'idempotency-key': id })) as { status_url?: unknown };
         if (typeof status_url !== 'string' || !this.deHiggsfield(status_url)) return incertaine;
         const limite = Date.now() - CONSERVATION;
         const connues = Object.entries(this.demandes()).filter(([, x]) => x.le > limite);
@@ -216,7 +252,7 @@ export class Higgsfield {
             return {
               etat: 'echec',
               message:
-                'Higgsfield a refusé le contenu de cette scène, sans la facturer. Adoucis le prompt Magi 2 ou l’image, puis réessaie.',
+                'Higgsfield a refusé le contenu de cette scène, sans la facturer. Adoucis le prompt Higgsfield ou l’image, puis réessaie.',
             };
           if (r.status === 'failed' || r.status === 'canceled')
             return { etat: 'echec', message: 'Higgsfield n’a pas réussi cette vidéo et ne la facture pas. Tu peux réessayer.' };

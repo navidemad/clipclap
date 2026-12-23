@@ -34,8 +34,10 @@ test('vérifier une clé demande un prix, jamais une génération facturée', as
   await service().enregistrer('identifiant:secret');
   expect(appels).toHaveLength(1);
   const [url, options] = appels[0];
-  expect(url).toBe(`${API_HIGGSFIELD}/estimate/sand/magi-2/text-to-video`);
+  expect(url).toBe(`${API_HIGGSFIELD}/estimate/alibaba/happy-wan/text-to-video`);
   expect(options.headers.authorization).toBe('Key identifiant:secret');
+  // Magi 2 est fermé à la plupart des comptes : l’interroger ici refusait une clé valable.
+  expect(JSON.parse(options.body).resolution).toBe('720p');
   // Suivre une redirection donnerait la clé à un autre serveur.
   expect(options.redirect).toBe('error');
 });
@@ -56,7 +58,7 @@ test('une clé refusée garde l’ancienne et dit quoi faire, sans recopier la r
   for (const [statut, message] of [
     [401, /Vérifie-la dans la console/],
     [403, /ton crédit est sur le compte/],
-    [404, /n’est pas ouvert à ce compte/],
+    [404, /n’est pas ouvert à ton compte/],
     [503, /indisponible/],
   ]) {
     reponse = () => Response.json({ detail: 'texte interne' }, { status: statut });
@@ -77,7 +79,7 @@ test('un refus 403 dit si la clé est désactivée, expirée, sans crédit ou sa
     [{ code: 'api_key_disabled', detail: 'x' }, /est désactivée/],
     [{ code: 'api_key_expired', detail: 'x' }, /a expiré/],
     // Réponse réelle du 23 décembre 2026, sur un compte crédité de 100 $.
-    [{ detail: 'model_unavailable' }, /offre Enterprise/],
+    [{ detail: 'model_unavailable' }, /Choisis Happy Wan/],
     [{ detail: { code: 'autre', message: 'Refus de id:secret' } }, /ton crédit est sur le compte/],
     [null, /ton crédit est sur le compte/],
   ]) {
@@ -99,19 +101,54 @@ test('une clé mal collée est refusée avant tout appel', async () => {
 
 test('un prix illisible n’est jamais affiché comme gratuit', async () => {
   await service().enregistrer('identifiant:secret');
-  expect(await service().estimer(6)).toBe(0.48);
-  for (const usd of [undefined, '', 'abc', null, '-1']) {
+  expect(await service().estimer(6, 'wan', '720p')).toBe(0.48);
+  // La doc annonce un texte. Un nombre est le même prix : le refuser bloquait une clé valable.
+  for (const usd of [0.6, '0.60', '6E-1']) {
     reponse = () => Response.json({ usd });
-    await expect(service().estimer(6)).rejects.toThrow(/Prix Higgsfield illisible/);
+    expect(await service().estimer(6, 'wan', '720p')).toBe(0.6);
   }
-  for (const duree of [3, 31, 6.5, '6']) await expect(service().estimer(duree)).rejects.toThrow(/4 à 30 secondes/);
+  for (const usd of [undefined, '', ' ', 'abc', null, '-1', -1, true, [0.6]]) {
+    reponse = () => Response.json({ usd });
+    await expect(service().estimer(6, 'wan', '720p')).rejects.toThrow(/prix est illisible/);
+  }
+  // Sans la forme reçue, un nouveau format resterait impossible à corriger.
+  reponse = () => Response.json({ total: 0.6 });
+  await expect(service().estimer(6, 'wan', '720p')).rejects.toMatchObject({ reponse: '{"total":0.6}' });
+  for (const duree of [3, 31, 6.5, '6']) await expect(service().estimer(duree, 'wan', '720p')).rejects.toThrow(/4 à 30 secondes/);
+});
+
+test('le tarif en toutes lettres d’Happy Wan donne le prix de la durée demandée, sans jamais ignorer un supplément', async () => {
+  await service().enregistrer('identifiant:secret');
+  // Réponse réelle du 23 décembre 2026.
+  const tarif =
+    'USD per second by resolution: 480p $0.05; 720p $0.10; 1080p $0.20. Price = (total measured input video seconds + output seconds) × rate. Output seconds equal the requested duration.';
+  const lire = (pricing_description, duree = 6, definition = '720p') => {
+    reponse = () => Response.json({ type: 'description', pricing_description });
+    return service().estimer(duree, 'wan', definition);
+  };
+  expect([await lire(tarif), await lire(tarif, 10), await lire(tarif, 15)]).toEqual([0.6, 1, 1.5]);
+  // Les essais en 480p doivent annoncer et payer le tarif 480p.
+  expect(await lire(tarif, 6, '480p')).toBe(0.3);
+  expect(JSON.parse(appels.at(-1)[1].body).resolution).toBe('480p');
+  for (const definition of ['1080p', null]) await expect(lire(tarif, 6, definition)).rejects.toThrow(/Choisis la définition/);
+  // Une hausse chez Higgsfield doit se voir avant l’accord de l’utilisateur.
+  expect(await lire(tarif.replace('0.10', '0.125'))).toBe(0.75);
+  for (const inconnu of [
+    tarif.replace('720p $0.10; ', ''),
+    tarif.replace('720p $0.10', '720p $0'),
+    `${tarif} Audio adds $0.05 per second.`,
+    `${tarif} A 20% surcharge applies.`,
+    tarif.replace('USD per second', 'USD per minute'),
+    'Contact sales',
+  ])
+    await expect(lire(inconnu)).rejects.toThrow(/prix est illisible/);
 });
 
 test('sans clé, ou avec une clé d’un autre ordinateur, rien ne part', async () => {
-  await expect(service().estimer(6)).rejects.toThrow(/Ajoute ta clé/);
+  await expect(service().estimer(6, 'wan', '720p')).rejects.toThrow(/Ajoute ta clé/);
   donnees.accesHiggsfield = 'AAAA';
   const casse = { ...coffre, decryptStringAsync: async () => Promise.reject(new Error('trousseau')) };
-  await expect(new Higgsfield(stockage, casse).estimer(6)).rejects.toThrow(/Colle-la de nouveau/);
+  await expect(new Higgsfield(stockage, casse).estimer(6, 'wan', '720p')).rejects.toThrow(/Colle-la de nouveau/);
   expect(appels).toEqual([]);
 });
 

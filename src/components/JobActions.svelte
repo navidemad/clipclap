@@ -10,7 +10,7 @@ import { type Job, production } from '@/lib/production.svelte';
 import { accountError, discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
-import { serviceMessage } from '@/lib/tabs';
+import { estHiggsfield, serviceMessage } from '@/lib/tabs';
 import Correction from './Correction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
@@ -124,7 +124,7 @@ const copy = async () => {
     <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
   {/if}
 </div>
-{#if !production.running && !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">{production.site(job) === 'magi' ? 'Payant avec Magi 2. Le prix s’affiche avant l’envoi.' : `1 génération sur ${production.service(job)}`}</p>{/if}
+{#if !production.running && !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}. Le prix s’affiche avant l’envoi.` : `1 génération sur ${production.service(job)}`}</p>{/if}
 {/if}
 {#if ready && job.kind === 'image' && job.group === 'scene' && oncompare}
   <Button size="sm" class="justify-self-start" id="variante-{job.id}" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={() => oncompare(job)}>Comparer une variante</Button>

@@ -6,7 +6,7 @@
 
 import type { Snippet } from 'svelte';
 import type { Mix } from '@/lib/mix';
-import { SUB_STYLE, PHONE_ZONES as Z } from '@/lib/montage';
+import { emSousTitre, POLICE, SUB_STYLE, PHONE_ZONES as Z } from '@/lib/montage';
 
 let {
   children,
@@ -33,10 +33,15 @@ let {
   mix?: Mix;
 } = $props();
 
-// Sous-titres en unités de la hauteur du cadre (cqh), comme libass les place dans le film. libass donne à
-// FontSize la hauteur ascendante + descendante de la police (1,117 em pour Arial), CSS la taille d'em.
+// Sous-titres en unités de la hauteur du cadre (cqh), comme libass les place dans le film.
 const k = 100 / SUB_STYLE.refHeight;
-const ARIAL_LINE = 1.117;
+// Contour rond comme celui de libass : le trait de texte du navigateur laisse des pointes sous les lettres, sans pouvoir les arrondir.
+const contour = $derived(
+  Array.from({ length: 24 }, (_, i) => {
+    const angle = (i * Math.PI) / 12;
+    return `${(Math.cos(angle) * mix.outline * k).toFixed(3)}cqh ${(Math.sin(angle) * mix.outline * k).toFixed(3)}cqh 0 black`;
+  }).join(', '),
+);
 const ICONS = {
   heart:
     'M12 21s-7.5-4.6-9.6-9.1C1 8.6 3 5 6.5 5c2 0 3.6 1.1 4.5 2.6l1 1.5 1-1.5C13.9 6.1 15.5 5 17.5 5 21 5 23 8.6 21.6 11.9 19.5 16.4 12 21 12 21z',
@@ -60,14 +65,15 @@ const rail: [keyof typeof ICONS, string][] = [
 
     {#if subtitle}
       <p
-        class="absolute m-0 text-center leading-tight font-bold text-white"
+        class="absolute m-0 text-center text-white"
         style:left="{(SUB_STYLE.marginL / SUB_STYLE.refWidth) * 100}%"
         style:right="{(SUB_STYLE.marginR / SUB_STYLE.refWidth) * 100}%"
         style:bottom="{mix.marginV * k}cqh"
-        style:font-size="{(mix.font * k) / ARIAL_LINE}cqh"
-        style:color={mix.yellow?"yellow":"white"} style:font-family="Arial, sans-serif"
-        style:-webkit-text-stroke="{mix.outline * k * 2}cqh black"
-        style:paint-order="stroke fill"
+        style:font-size="{emSousTitre(mix.font) * k}cqh"
+        style:line-height={POLICE.ligne}
+        style:letter-spacing="{(POLICE.espacement * 100) / SUB_STYLE.refWidth}cqw"
+        style:color={mix.yellow?"yellow":"white"} style:font-family="{POLICE.nom}, sans-serif"
+        style:text-shadow={contour}
         aria-live="polite"
       >
         {subtitle}

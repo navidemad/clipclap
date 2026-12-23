@@ -3,7 +3,7 @@ import { desktop } from '@/lib/bureau.svelte';
 import { type Job, production } from '@/lib/production.svelte';
 import { accountError, type problemGroups, recoveryLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
-import { serviceMessage } from '@/lib/tabs';
+import { estHiggsfield, serviceMessage } from '@/lib/tabs';
 import Button from '../ui/Button.svelte';
 
 // Tâches en échec ou bloquées, une ligne par cause, avec le geste qui la règle.
@@ -31,7 +31,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
             {#if fix?.action === 'connect'}
               <span class="text-xs text-fg-muted">{desktop.instructions[agent] || 'Déjà reconnecté ? Vérifie ton compte avant de réessayer.'}</span>
             {/if}
-            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">{site === 'magi' ? 'Payant avec Magi 2. Le prix s’affiche avant l’envoi.' : `1 génération sur ${production.service(j)}`}</span>{/if}
+            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">{estHiggsfield(site) ? `Payant avec ${production.service(j)}. Le prix s’affiche avant l’envoi.` : `1 génération sur ${production.service(j)}`}</span>{/if}
             {#if inactive || wait}<span id="wait-{j.id}">{inactive?'Attends la fin de la production.':wait}</span>{/if}
             {#if waiting.length}
               <span class="text-xs text-fg-muted">En attente · {waiting.map((w) => w.label).join(', ')}</span>

@@ -18,19 +18,21 @@ test('les relances pèsent dans le coût et dans le temps, une interruption ne c
   expect(b.details[0]).toMatchObject({ sortie: 'video:1', ms: 35000, cout: 1, reprises: 1 });
 });
 
-test('les dollars de Magi 2 restent à part des tarifs en euros et survivent à une sauvegarde', () => {
+test('les dollars d’Higgsfield restent à part des tarifs en euros et survivent à une sauvegarde', () => {
   const b = lireBilan({
     video: 0.1,
     demandes: [
       { sortie: 'video:1', reprise: false, ms: 10 },
       { sortie: 'video:2', reprise: false, ms: 10, moteur: 'magi', usd: 0.48 },
       { sortie: 'video:2', reprise: true, ms: 10, moteur: 'magi', usd: 0 },
+      { sortie: 'video:3', reprise: false, ms: 10, moteur: 'wan', usd: 0.6 },
     ],
   });
   const bilan = bilanFilm(b);
-  // Additionner les deux monnaies ou compter Magi 2 au tarif Grok fausserait la dépense affichée.
-  expect([bilan.cout, bilan.usd]).toEqual([0.1, 0.48]);
+  // Additionner les deux monnaies ou compter Happy Wan au tarif Grok fausserait la dépense affichée.
+  expect([bilan.cout, bilan.usd]).toEqual([0.1, 1.08]);
   expect(bilan.services.find((s) => s.nom === 'Vidéos Grok').nombre).toBe(1);
   expect(bilan.services.find((s) => s.nom === 'Vidéos Magi 2')).toMatchObject({ nombre: 2, cout: undefined, usd: 0.48 });
+  expect(bilan.services.find((s) => s.nom === 'Vidéos Happy Wan')).toMatchObject({ nombre: 1, usd: 0.6 });
   expect(() => lireBilan({ demandes: [{ sortie: 'video:1', reprise: false, moteur: 'magi', usd: -1 }] })).toThrow(/invalide/);
 });
