@@ -1061,6 +1061,32 @@ test('le calage collectif préserve une correction manuelle et continue après u
   }
 });
 
+test('le film créé sans calage reçoit les sous-titres estimés sur les voix, et une vidéo illisible ne bloque pas le montage', async () => {
+  const speech = await import('../src/lib/speech');
+  const pcm = new Float32Array(16000 * 6).fill(0.1, 16000 * 2, 16000 * 3);
+  const lu = vi.spyOn(speech, 'decodeMono').mockResolvedValueOnce(pcm).mockRejectedValue(new Error('Son illisible'));
+  const lancer = vi.fn();
+  const pont = globalThis.studio;
+  globalThis.studio = { ...pont, montage: { lancer } };
+  try {
+    for (const n of [1, 2, 3]) {
+      p.ready['video:' + n] = true;
+      p.urls['video:' + n] = 'blob:voix-' + n;
+      records.set('media' + p.full('video:' + n), new Blob(['clip']));
+    }
+    await p.creerFilm();
+    expect(lancer.mock.calls[0][0].srt).toContain('00:00:01,920 --> 00:00:03,180');
+    expect(lancer.mock.calls[0][0].srt).toContain('00:00:06,200 --> 00:00:11,800');
+    // Une seule lecture par prise : recréer le MP4 ne redécode rien.
+    const lectures = lu.mock.calls.length;
+    await p.creerFilm();
+    expect(lu).toHaveBeenCalledTimes(lectures);
+  } finally {
+    lu.mockRestore();
+    globalThis.studio = pont;
+  }
+});
+
 test('retrouver une vidéo écartée et son calage après fermeture sans perdre la prise actuelle', async () => {
   const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue(6);
   const output = vi.spyOn(p, 'saveFile').mockResolvedValue();

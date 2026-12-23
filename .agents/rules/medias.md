@@ -46,6 +46,14 @@ Les fichiers servis sous `src/public/lib/` sont Transformers.js 3.8.1 et le mote
 ONNX Runtime Web. Le worker les charge depuis l’application. Whisper Base reste utilisé pour le contrôle des dialogues et l’aperçu web.
 La source dans Electron utilise Qwen3-ASR via `desktop/src/moteur/qwen.ts`. Vérifié en décembre 2026 sur un TikTok long, un flux DASH 1080p sans audio peut être lu sans erreur. Si TikTok annonce des pistes audio séparées, préférer le MP4 complet. `bun run ci` compare le contenu construit aux sources.
 
+## Sous-titres sans calage enregistré (vérifié le 23 décembre 2026)
+
+Sur la première prise Happy Wan, le partage au nombre de mots affichait la première réplique 0,6 s trop tôt et
+la laissait sous le second personnage. `passagesParles` mesure le son de chaque vidéo reçue, sans modèle, et
+`repartirVoix` n’étale les répliques que sur ces passages. C’est une estimation : elle ne vérifie pas les mots,
+n’est pas enregistrée et cède la place à `timings` (correction manuelle ou « Caler les sous-titres du film »).
+Un son continu, comme une musique, ramène au partage de toute la scène.
+
 ## Raccord principal (vérifié le 20 décembre 2026)
 
 Sur un essai réel, Grok Build 1.0.112 a fait tomber un compteur de six secondes à zéro en moins de trois secondes.

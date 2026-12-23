@@ -1,5 +1,5 @@
 import { type Camera, lireCamera } from './camera';
-import { fits, type Timing } from './timing';
+import { fits, repartirVoix, type Timing } from './timing';
 /* Lecture du package (repris du Studio de production).
    Contrat avec le metaprompt (section « TITRES DU PACKAGE ») :
    # 🎬 HISTOIRE : titre · ## 👤 PERSONNAGES DE RÉFÉRENCE · ## SURNOM — espèce… (planche en bloc de code)
@@ -20,6 +20,8 @@ export interface Char {
 }
 export interface Scene {
   timing?: Timing[];
+  /** Passages parlés mesurés dans la vidéo reçue */
+  voix?: Timing[];
   kind: 'scene';
   n: number;
   title: string;
@@ -432,7 +434,8 @@ export function srtTime(s: number): string {
   return `${p2(h)}:${p2(m)}:${p2(se)},${String(ms % 1000).padStart(3, '0')}`;
 }
 /* Une scène = une vidéo de s.dur secondes mises bout à bout : ses répliques se partagent sa durée
-   (0,2 s de marge de chaque côté) au prorata de leur nombre de mots. */
+   (0,2 s de marge de chaque côté) au prorata de leur nombre de mots. Dès que la vidéo est reçue, ce partage
+   ne porte que sur les passages parlés. Les temps enregistrés passent avant toute estimation. */
 export interface Cue {
   start: number;
   end: number;
@@ -462,12 +465,12 @@ export function splitCues(cues: Cue[]) {
     }));
   });
 }
-export function subtitleCues(scenes: Pick<Scene, 'vid' | 'dur' | 'timing'>[]): Cue[] {
+export function subtitleCues(scenes: Pick<Scene, 'vid' | 'dur' | 'timing' | 'voix'>[]): Cue[] {
   const cues: Cue[] = [];
   let t0 = 0;
   scenes.forEach((s, scene) => {
     const lines = subtitleLines(s.vid, s.timing?.length);
-    const timing = s.timing && fits(s.timing, lines.length, s.dur) ? s.timing : undefined;
+    const timing = s.timing && fits(s.timing, lines.length, s.dur) ? s.timing : s.voix && repartirVoix(lines, s.voix, s.dur);
     const words = lines.map((l) => l.split(/\s+/).length);
     const tot = words.reduce((a, b) => a + b, 0) || 1;
     let t = t0 + 0.2;
@@ -481,7 +484,7 @@ export function subtitleCues(scenes: Pick<Scene, 'vid' | 'dur' | 'timing'>[]): C
   return cues;
 }
 /** SRT incrusté par le script de montage ; l'aperçu TikTok affiche les mêmes repères (subtitleCues) */
-export function buildSrt(scenes: Pick<Scene, 'vid' | 'dur' | 'timing'>[]): string {
+export function buildSrt(scenes: Pick<Scene, 'vid' | 'dur' | 'timing' | 'voix'>[]): string {
   return subtitleCues(scenes)
     .map((c, i) => `${i + 1}\n${srtTime(c.start)} --> ${srtTime(c.end)}\n${c.text}\n\n`)
     .join('');

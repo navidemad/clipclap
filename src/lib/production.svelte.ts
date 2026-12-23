@@ -15,7 +15,7 @@ import { reprendreVisuels } from './visuelsSerie';
 
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
-import { acousticTiming } from './audioCues';
+import { acousticTiming, envelope, passagesParles } from './audioCues';
 import { type FilmFiles, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import { copyFailure } from './delivery';
@@ -49,7 +49,7 @@ import type { ActionProduction, PrixConfirmes, TravailProduction } from './platf
 import { idVideo } from './radar';
 import { accountError, problemGroups, projectStatus, refLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
-import { recognize } from './speech';
+import { decodeMono, recognize } from './speech';
 import { estHiggsfield, type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
@@ -310,10 +310,46 @@ class Production {
     return (this.pkg?.scenes ?? []).map((scene) => {
       const key = `video:${scene.n}`;
       const dur = this.ready[key] && seconds?.[key];
-      if (!dur) return this.ready[key] && this.state.timings?.[key] ? { ...scene, timing: this.state.timings[key] } : scene;
+      const voix = this.ready[key] ? this.voix[this.urls[key]] : undefined;
+      const son = voix?.length ? { voix } : {};
+      if (!dur)
+        return this.ready[key] && (this.state.timings?.[key] || voix?.length)
+          ? { ...scene, ...son, timing: this.state.timings?.[key] }
+          : scene;
       // Sous 400 ms, les deux marges du SRT se chevaucheraient.
-      return { ...scene, dur, timing: this.state.timings?.[key], vid: dur <= 0.4 ? '' : scene.vid };
+      return { ...scene, ...son, dur, timing: this.state.timings?.[key], vid: dur <= 0.4 ? '' : scene.vid };
     });
+  }
+  // Par adresse de média : une nouvelle prise a la sienne, et rien n'est à enregistrer dans le film.
+  private voix = $state<Record<string, Timing[]>>({});
+  private ecoutes = new Map<string, Promise<void>>();
+  /** Repère les passages parlés des vidéos reçues, sur l'ordinateur et sans modèle, pour estimer les sous-titres. */
+  async ecouterVoix() {
+    const attente = (this.pkg?.scenes ?? [])
+      .map((s) => ({ key: `video:${s.n}`, vid: s.vid }))
+      .filter(
+        ({ key, vid }) =>
+          this.ready[key] && this.urls[key] && !this.state.timings?.[key] && !this.voix[this.urls[key]] && repliques(vid).length,
+      );
+    for (const { key } of attente) {
+      const url = this.urls[key];
+      if (!url) continue;
+      let ecoute = this.ecoutes.get(url);
+      if (!ecoute) {
+        ecoute = this.media(key)
+          .then(async (blob) => {
+            // Un film changé ou une prise remplacée pendant la lecture n'a plus cette adresse.
+            if (blob && this.urls[key] === url) this.voix[url] = passagesParles(envelope(await decodeMono(blob)));
+          })
+          // Vidéo sans piste audio lisible : l'estimation au nombre de mots reste.
+          .catch(() => {
+            this.voix[url] = [];
+          })
+          .finally(() => this.ecoutes.delete(url));
+        this.ecoutes.set(url, ecoute);
+      }
+      await ecoute;
+    }
   }
   async refresh() {
     const ready: Record<string, boolean> = {};
@@ -1514,6 +1550,7 @@ class Production {
       if (!this.pkg) return;
       const { dir, folder, root } = this.destination();
       if (dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages.');
+      await this.ecouterVoix();
       try {
         await window.studio.montage.lancer({
           projet: this.pkg.id,
@@ -1555,6 +1592,7 @@ class Production {
           clips.push({ name: this.filename(j, blob), blob });
         }
         show('Préparation des sous-titres et des scripts Mac et Windows');
+        await this.ecouterVoix();
         const timeline = this.timedScenes(clipSeconds);
         const srt = buildSrt(timeline);
         const mix = checkedMix(this.mix);
