@@ -13,7 +13,7 @@ import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-export type View = 'create' | 'prod' | 'radar' | SettingsSection;
+export type View = 'create' | 'prod' | 'radar' | 'accounts' | 'help' | SettingsSection;
 let {
   current,
   onremove,
