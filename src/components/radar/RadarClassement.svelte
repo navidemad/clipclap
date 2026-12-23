@@ -2,12 +2,16 @@
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import {
   ageTexte,
+  chrono,
   etiquetteLangue,
+  FILTRES,
+  foisTexte,
   type Ligne,
   langueDe,
   lienVideo,
   PERIODES,
   pourcent,
+  pourMille,
   repartir,
   type Tri,
   trier,
@@ -15,10 +19,12 @@ import {
   vuesTexte,
 } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
-import { AVERTISSEMENTS } from '@/lib/radarLecture';
+import { AVERTISSEMENTS, episode } from '@/lib/radarLecture';
 import { hint, sectionHead, segment, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
+import Adapter from './Adapter.svelte';
+import type { ActionsRadar } from './actions';
 import Nouvelle from './Nouvelle.svelte';
 import Pepite from './Pepite.svelte';
 import Sortie from './Sortie.svelte';
@@ -31,19 +37,13 @@ let {
   titre = 'Classement',
   filtres = true,
   lignes,
-  adaptees,
-  occupe,
-  onadapter,
-  onouvrir,
+  actions,
 }: {
   titre?: string;
   /** Période et vidéos adaptées : sans objet pour les vidéos suivies, toujours montrées. */
   filtres?: boolean;
   lignes: Ligne[];
-  adaptees: ReadonlyMap<string, string>;
-  occupe: boolean;
-  onadapter: (url: string) => void;
-  onouvrir: (key: string) => void;
+  actions: ActionsRadar;
 } = $props();
 const COLONNES: [Tri | null, string][] = [
   [null, 'Vidéo sur TikTok'],
@@ -52,13 +52,14 @@ const COLONNES: [Tri | null, string][] = [
   [null, 'Courbe'],
   ['vitesse', 'Vitesse'],
   [null, 'J’aime'],
-  ['partage', 'Partages'],
-  ['ecart', 'vs chaîne'],
+  ['partage', 'Partages ‰'],
+  ['ecart', 'Habitude'],
 ];
 let tout = $state(false);
 const parts = $derived(filtres ? repartir(trier(lignes, radar.tri)) : { vives: trier(lignes, radar.tri), repliees: [] });
 const montrees = $derived(tout ? [...parts.vives, ...parts.repliees] : parts.vives);
 const f = $derived(radar.filtres);
+const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
 </script>
 
 <section aria-labelledby="radarClassement" class="grid gap-3">
@@ -81,46 +82,42 @@ const f = $derived(radar.filtres);
         <thead class="text-fg-muted">
           <tr>
             {#each COLONNES as [cle, nom] (nom)}
-              <th scope="col" class="p-3 font-semibold first:text-left" aria-sort={cle && radar.tri === cle ? 'descending' : undefined}>
+              <th scope="col" class="px-2 py-3 font-semibold whitespace-nowrap first:pl-3 first:text-left" aria-sort={cle && radar.tri === cle ? 'descending' : undefined}>
                 {#if cle}<button type="button" class="font-semibold hover:text-fg aria-pressed:text-fg" aria-pressed={radar.tri === cle} onclick={() => (radar.tri = cle)}>{nom}{radar.tri === cle ? ' ▾' : ''}</button>{:else}{nom}{/if}
               </th>
             {/each}
-            <th scope="col" class="p-3"><span class="sr-only">Action</span></th>
+            <th scope="col" class="sticky right-0 bg-card p-3"><span class="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody>
           {#each montrees as l (l.video)}
-            {@const projet = adaptees.get(l.video)}
-            <tr class="border-t border-border-subtle hover:bg-card-hover">
+            {@const partie = episode(l.legende)}
+            <tr class="group border-t border-border-subtle hover:bg-card-hover">
               <th scope="row" class="p-3 text-left font-normal">
-                <div class="flex max-w-[320px] flex-wrap items-center gap-x-2 gap-y-1">
+                <div class="flex max-w-[272px] flex-wrap items-center gap-x-2 gap-y-1">
                   <span class="text-fg-muted" title={etiquetteLangue(radar.profiles[l.auteur])}>{langueDe(radar.profiles[l.auteur])}</span>
-                  <button type="button" class="font-semibold text-link hover:underline" onclick={() => (radar.fiche = l.video)}>@{l.auteur}</button>
-                  <a class="text-link" target="_blank" rel="noopener noreferrer" href={lienVideo(l)} aria-label="Voir sur TikTok" title="Voir sur TikTok"><ExternalLink size={14} aria-hidden="true" /></a>
+                  <button type="button" class="font-semibold text-link hover:underline" title="Voir la fiche" onclick={() => (radar.fiche = l.video)}>@{l.auteur}</button>
+                  <a class="text-link" target="_blank" rel="noopener noreferrer" href={lienVideo(l)} aria-label="Voir sur TikTok, @{l.auteur}" title="Voir sur TikTok"><ExternalLink size={14} aria-hidden="true" /></a>
                   <Pepite video={l.video} />
                   <Nouvelle video={l.video} />
                   <Sortie ligne={l} />
-                  {#if l.duree}<span class="rounded-full bg-sunk px-2 text-xs font-bold">{Math.floor(l.duree / 60)}:{String(l.duree % 60).padStart(2, '0')}</span>{/if}
+                  {#if l.duree}<span class="rounded-full bg-sunk px-2 text-xs font-bold">{chrono(l.duree)}</span>{/if}
+                  {#if partie}<span class="text-fg-muted">Partie {partie}</span>{/if}
                 </div>
-                {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-0.5 max-w-[320px] truncate text-fg" title={[l.legende, l.accroche && `« ${radar.lectures[l.video]?.accroche || l.accroche} »`].filter(Boolean).join('\n')}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
+                {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-0.5 max-w-[272px] truncate text-fg" title={[l.legende, l.accroche && `« ${radar.lectures[l.video]?.accroche || l.accroche} »`].filter(Boolean).join('\n')}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
                 {#if radar.lectures[l.video]?.avertissements.length}<p class="mt-0.5 text-warning">{radar.lectures[l.video].avertissements.map((a) => `! ${AVERTISSEMENTS[a]}`).join(' · ')}</p>{/if}
-                {#if l.raisons.length}<p class="{hint} mt-0.5">{l.raisons.join(' · ')}</p>{/if}
               </th>
-              <td class="p-3">{ageTexte(l.heures)}</td>
-              <td class="p-3">{vuesTexte(l.vues)}</td>
-              <td class="p-3"><div class="grid justify-items-center"><Sparkline points={radar.series[l.video] ?? []} /></div></td>
-              <td class="p-3"><div class="grid justify-items-end gap-1"><strong class="text-sm">{vitesseTexte(l)}</strong><TendanceBadge tendance={l.tendance} /></div></td>
-              <td class="p-3">{pourcent(l.jaime, '%')}</td>
-              <td class="p-3">{pourcent(l.partage, '‰')}</td>
-              <td class="p-3">{l.ecart === null ? '—' : `×${l.ecart.toLocaleString('fr-FR', { maximumFractionDigits: l.ecart < 10 ? 1 : 0 })}`}</td>
-              <td class="p-3">
+              <td class="px-2 py-3 whitespace-nowrap">{ageTexte(l.heures)}</td>
+              <td class="px-2 py-3 whitespace-nowrap">{vuesTexte(l.vues)}</td>
+              <td class="px-2 py-3 whitespace-nowrap"><div class="grid justify-items-center"><Sparkline points={radar.series[l.video] ?? []} largeur={72} /></div></td>
+              <td class="px-2 py-3 whitespace-nowrap"><div class="grid justify-items-end gap-1"><strong class="text-sm">{vitesseTexte(l)}</strong>{#if !radar.estSortie.has(l.video)}<TendanceBadge tendance={l.tendance} />{/if}</div></td>
+              <td class="px-2 py-3 whitespace-nowrap">{pourcent(l.jaime)}</td>
+              <td class="px-2 py-3 whitespace-nowrap">{pourMille(l.partage)}</td>
+              <td class="px-2 py-3 whitespace-nowrap">{foisTexte(l.ecart)}</td>
+              <td class="sticky right-0 bg-card p-3 group-hover:bg-card-hover">
                 <div class="flex items-center justify-end gap-1">
-                <Suivre video={l.video} />
-                {#if projet}
-                  <Button size="sm" variant="ghost" onclick={() => onouvrir(projet)}>✓ Ouvrir le projet</Button>
-                {:else}
-                  <Button size="sm" disabled={occupe} title={occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => onadapter(lienVideo(l))}>Adapter</Button>
-                {/if}
+                  <Suivre ligne={l} seule />
+                  <Adapter ligne={l} {actions} libelle="Adapter" variant="secondary" />
                 </div>
               </td>
             </tr>
@@ -129,12 +126,15 @@ const f = $derived(radar.filtres);
       </table>
     </div>
   {:else}
-    <p>{filtres ? (radar.filtres.nouvelles ? 'Aucune nouvelle vidéo ne correspond. Désactive « Seulement les nouvelles » ou change de langue.' : 'Aucune vidéo ne correspond. Élargis la période, change de langue ou efface la recherche.') : 'Aucune vidéo suivie depuis 30 jours. Utilise « Suivre » sur une vidéo pour la retrouver ici.'}</p>
+    <div class="flex flex-wrap items-center gap-3">
+      <p>{filtres ? 'Aucune vidéo ne correspond à tes filtres.' : filtree ? 'Aucune vidéo suivie ne correspond à tes filtres.' : 'Aucune vidéo suivie depuis 30 jours. Clique sur l’étoile d’une vidéo pour la retrouver ici.'}</p>
+      {#if filtree}<Button size="sm" onclick={() => (radar.filtres = { ...FILTRES, periode: 'tout' })}>Effacer les filtres</Button>{/if}
+    </div>
   {/if}
   {#if parts.repliees.length}
     <Button size="sm" align="start" class="justify-self-start" onclick={() => (tout = !tout)}>
       {tout ? 'Masquer les vidéos à l’arrêt' : `Voir les ${parts.repliees.length} vidéos à l’arrêt ou sans second relevé`}
     </Button>
   {/if}
-  <p class={hint}>Vitesse : vues gagnées entre les deux derniers relevés, par heure. Courbe et tendance profitent des relevés gardés sur cet ordinateur pendant 30 jours. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse n’est qu’un ordre de grandeur. vs chaîne : vues divisées par la médiane d’au moins trois autres vidéos de la chaîne au même âge.</p>
+  <p class={hint}>Vitesse : vues gagnées par heure depuis le relevé précédent. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse se calcule alors sur 24 h au plus. L’étiquette compare chaque vidéo aux autres du même relevé : la nuit, tout ralentit. Partages ‰ : partages pour 1 000 vues. Habitude : vues comparées à au moins trois autres vidéos de la chaîne au même âge.{Object.keys(radar.lectures).length ? ' Résumés rédigés par ChatGPT d’après les légendes, sans voir les vidéos.' : ''}</p>
 </section>

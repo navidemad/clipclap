@@ -2,7 +2,18 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { acp } from '../src/lib/acp';
 import { analyser, FILTRES, filtrer } from '../src/lib/radar';
 import { lireLegendes } from '../src/lib/radarAnalyse';
-import { aLire, concepts, conceptsConnus, episode, lecturePrompt, lireLectures, suites, verifierLecture } from '../src/lib/radarLecture';
+import {
+  aLire,
+  aLireEnsuite,
+  ampleur,
+  concepts,
+  conceptsConnus,
+  episode,
+  lecturePrompt,
+  lireLectures,
+  suites,
+  verifierLecture,
+} from '../src/lib/radarLecture';
 
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
 beforeEach(() => {
@@ -143,6 +154,48 @@ test('un concept ne remonte que s’il est raconté dans au moins deux langues, 
   expect(concepts(analyser([mx, us]), { [mx.video]: lecture('vol de botox'), [us.video]: lecture('vol de botox') }, parPays)).toEqual([]);
   // Deux chaînes françaises ne font pas un concept international.
   expect(concepts(analyser([seul, fr]), { [seul.video]: lecture('x'), [fr.video]: lecture('x') }, profiles)).toEqual([]);
+});
+
+test('l’idée à refaire en français passe devant, par sa version étrangère encore en course', () => {
+  const fr = ligne('paris', 'Le mariage', 3_000_000, 500);
+  const es = ligne('mexique', 'La boda', 900_000, 300);
+  const pt = { ...ligne('bresil', 'O casamento', 40_000, 10), avant: 10_000, depuis: '2026-01-01T00:00:00.000Z' };
+  const [a, b] = [ligne('usa', 'The heist', 10_000, 20), ligne('bresil', 'O roubo', 9_000, 20)];
+  const lectures = {
+    [fr.video]: lecture('mariage secret'),
+    [es.video]: lecture('mariage secret'),
+    [pt.video]: lecture('mariage secret'),
+    [a.video]: lecture('casse du siècle'),
+    [b.video]: lecture('casse du siècle'),
+  };
+  const lignes = analyser([fr, es, pt, a, b]).map((l) => (l.video === pt.video ? { ...l, vitesse: 5000 } : l));
+  // Trois langues dont le français valent moins que deux langues étrangères : l'histoire existe déjà pour ce public.
+  const [neuve, deja] = concepts(lignes, lectures, profiles);
+  expect([neuve.nom, deja.nom]).toEqual(['Casse du siècle', 'Mariage secret']);
+  // Ni la version française, pourtant la plus vue, ni l'espagnole de douze jours.
+  expect(deja.vedette.auteur).toBe('bresil');
+  // Sortie du relevé, elle n'est plus « en course » : la plus vue à l'étranger reprend la main.
+  expect(concepts(lignes, lectures, profiles, new Set([pt.video]))[1].vedette.auteur).toBe('mexique');
+});
+
+test('les vidéos françaises sorties sans lecture se lisent aussi, un lot à la fois pour ménager le compte ChatGPT', () => {
+  const relevé = analyser([ligne('bresil', 'A guerra', 10)]);
+  const sorties = analyser([
+    ligne('mexique', 'La guerra', 999_999),
+    ...Array.from({ length: 50 }, (_, i) => ligne('paris', `La guerre ${i}`, 100 + i)),
+  ]);
+  const liste = aLireEnsuite(relevé, sorties, {}, profiles);
+  expect(liste).toHaveLength(1 + 40);
+  expect(liste[0].langue).toBe('PT');
+  // Une vidéo étrangère sortie ne dit rien de ce qui existe en français.
+  expect(new Set(liste.slice(1).map((v) => v.langue))).toEqual(new Set(['FR']));
+});
+
+test('la carte dit ce qu’il y a à refaire, sans rien inventer quand la durée manque', () => {
+  expect(ampleur({ duree: 85, legende: 'La guerra parte 4' })).toBe('1:25 · environ 10 scènes · partie 4');
+  expect(ampleur({ legende: 'La guerra' })).toBe('');
+  // Trop courte pour être découpée en scènes : la durée seule.
+  expect(ampleur({ duree: 4 })).toBe('0:04');
 });
 
 test('une suite remonte après une vidéo adaptée ou suivie de la même chaîne, jamais d’un autre feuilleton', () => {

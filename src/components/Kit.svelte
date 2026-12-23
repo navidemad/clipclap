@@ -47,6 +47,14 @@ let exampleLog = $state<Entry[]>([
   { at: new Date().setHours(13, 31), text: 'Vidéo, scène 2. Grok n’a pas rendu la vidéo en 15 min.', error: true },
   { at: new Date().setHours(13, 14), text: 'Scénario importé · La Robe Volée' },
 ]);
+const demoRadar = {
+  video: '7700000000000000001',
+  auteur: 'demo',
+  duree: 85,
+  legende: 'La fraise se venge (partie 2)',
+  vues: 205_200,
+  heures: 8,
+} as Ligne;
 let joinBoards = $state(false);
 let attached = $state(true);
 const cleDemo = { etat: async () => ({ cle: false }), enregistrer: async () => {}, oublier: async () => {}, estimer: async () => 0.48 };
@@ -58,8 +66,8 @@ import { type Entry, toast } from '@/lib/feedback.svelte';
 import { defaultMix } from '@/lib/mix';
 import { groupesMots } from '@/lib/motsSousTitres';
 import { production } from '@/lib/production.svelte';
-import { TENDANCES, type Tendance } from '@/lib/radar';
-import { foisTexte } from '@/lib/radarTendances';
+import { foisTexte, type Ligne, TENDANCES, type Tendance } from '@/lib/radar';
+
 import { STATES, type StateKey } from '@/lib/states';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
@@ -88,9 +96,11 @@ import PromptMagi from './produce/PromptMagi.svelte';
 import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import Accroche from './radar/Accroche.svelte';
+import Adapter from './radar/Adapter.svelte';
 import Avertissements from './radar/Avertissements.svelte';
 import Jauge from './radar/Jauge.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
+import Origine from './radar/Origine.svelte';
 import Pepite from './radar/Pepite.svelte';
 import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
@@ -357,6 +367,12 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Nouvelle video="7700000000000000001" toujours />
         {@render motif('Pépite du Radar')}
         <Pepite video="7700000000000000001" toujours />
+        {@render motif('Origine d’une vidéo')}
+        <Origine ligne={demoRadar} />
+        {@render motif('Bouton Adapter du Radar')}
+        <div class="flex flex-wrap gap-2">
+          {#each [undefined, 'draft:demo', 'pkg:demo'] as projet (projet)}<Adapter ligne={demoRadar} variant="secondary" actions={{ projets: new Map(projet ? [[demoRadar.video, projet]] : []), occupe: false, onadapter: () => {}, onouvrir: () => {} }} />{/each}
+        </div>
         {@render motif('Jauge d’habitude')}
         <div class="flex flex-wrap gap-4 text-xs">{#each [0.5, 1, 2.4] as fois (fois)}<span class="flex items-center gap-2"><Jauge {fois} />{foisTexte(fois)}</span>{/each}</div>
         {@render motif('Vidéo sortie du relevé')}

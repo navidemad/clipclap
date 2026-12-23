@@ -66,7 +66,10 @@ export class Veille {
       db.prepare('DELETE FROM fiche WHERE releve < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM analyse WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM lecture WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
-      db.prepare('DELETE FROM apparition WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
+      // Une vidéo épinglée reste au relevé des mois : effacer son arrivée la ferait passer pour nouvelle tous les 30 jours.
+      db.prepare('DELETE FROM apparition WHERE date < ? AND video NOT IN (SELECT video FROM mesure)').run(
+        Date.parse(data.date) - CONSERVATION,
+      );
     });
   }
 

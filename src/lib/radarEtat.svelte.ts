@@ -1,6 +1,6 @@
 import { type Archive, analyser, FILTRES, type Filtres, nouvelles as nouvellesDepuis, type Radar, type Series, type Tri } from './radar';
 import { type Analyse, analyserVideo, lireLegendes } from './radarAnalyse';
-import { aLire, conceptsConnus, type Lecture, PAR_DEMANDE } from './radarLecture';
+import { aLireEnsuite, conceptsConnus, type Lecture, PAR_DEMANDE } from './radarLecture';
 import { pepites, reperes, themes } from './radarTendances';
 
 /** Avancement de la lecture des légendes : vidéos lues dans cette série de demandes, sur le total à lire. */
@@ -14,6 +14,10 @@ async function parLots<T>(ids: string[], lire: (lot: string[]) => Promise<Record
   return Object.assign({}, ...(await Promise.all(lots))) as Record<string, T>;
 }
 
+export type OngletRadar = 'videos' | 'pepites' | 'concepts' | 'suites' | 'suivies' | 'chaines';
+/** Le collecteur passe toutes les 4 h. C'est aussi l'absence à partir de laquelle revenir compte pour une nouvelle visite. */
+export const PASSAGE = 4 * 3600000;
+
 // Le relevé et les choix d'affichage survivent à un aller-retour vers un projet.
 class RadarEtat {
   data = $state<Radar | null>(null);
@@ -21,6 +25,7 @@ class RadarEtat {
   erreur = $state('');
   filtres = $state<Filtres>({ ...FILTRES });
   tri = $state<Tri>('vitesse');
+  onglet = $state<OngletRadar>('videos');
   /** Relevés précédents gardés sur cet ordinateur, par vidéo. */
   series = $state<Series>({});
   suivies = $state<ReadonlySet<string>>(new Set());
@@ -52,15 +57,17 @@ class RadarEtat {
   lectures = $state<Record<string, Lecture>>({});
   lecture = $state<EtatLecture | null>(null);
   themes = $derived(this.data ? themes(this.rows, this.lectures, this.reperes, Date.parse(this.data.date)) : []);
-  pepites = $derived(pepites(this.lignes, this.reperes, this.themes, this.series));
+  pepites = $derived(this.data ? pepites(this.lignes, this.reperes, this.themes, this.sorties, Date.parse(this.data.date)) : []);
   private lecteur: AbortController | null = null;
-  /** Visite précédente du Radar, lue une fois par session : elle ne bouge pas quand le relevé s'actualise. */
+  /** Visite précédente du Radar. Elle ne bouge pas sous les yeux : seule une vraie absence en ouvre une nouvelle. */
   visite = $state<number | null>(null);
   private visiteLue = false;
+  /** Dernier moment où l'écran était visible. */
+  private vu = 0;
   /** Heure de première réception de chaque vidéo, gardée 30 jours dans radar.sqlite. */
   apparitions = $state<Record<string, number>>({});
   nouvelles = $derived(nouvellesDepuis(this.apparitions, this.visite));
-  restantes = $derived(this.data ? aLire(this.lignes, this.lectures, this.data.profiles) : []);
+  restantes = $derived(this.data ? aLireEnsuite(this.lignes, this.sorties, this.lectures, this.profiles) : []);
 
   /**
    * Lit les légendes sans lecture, par demandes de 40 vidéos. Chaque demande réussie est gardée aussitôt :
@@ -70,24 +77,22 @@ class RadarEtat {
     if (this.lecteur || !this.restantes.length) return;
     const controle = new AbortController();
     this.lecteur = controle;
-    const total = this.restantes.length;
+    // La liste se fige au clic : une vidéo sautée par ChatGPT, ou la suite de l'archive, attend le clic suivant.
+    const liste = [...this.restantes];
+    const total = liste.length;
     let lues = 0;
-    // Une vidéo que ChatGPT a sautée reste à lire au prochain clic, sans relancer la même demande en boucle.
-    const essayees = new Set<string>();
     this.lecture = { lues, total };
     try {
-      for (;;) {
-        const lot = this.restantes.filter((v) => !essayees.has(v.video)).slice(0, PAR_DEMANDE);
-        if (!lot.length) break;
+      while (lues < total) {
+        const lot = liste.slice(lues, lues + PAR_DEMANDE);
         const lu = await lireLegendes(lot, conceptsConnus(Object.values(this.lectures)), controle.signal);
-        for (const v of lot) essayees.add(v.video);
         lues += lot.length;
         try {
           const gardees = await window.studio.radar.garderLectures($state.snapshot(lu));
           for (const [video, g] of Object.entries(gardees)) lu[video] = g.lecture;
         } catch {}
         this.lectures = { ...this.lectures, ...lu };
-        this.lecture = { lues: Math.min(lues, total), total };
+        this.lecture = { lues, total };
       }
       this.lecture = null;
     } catch (e) {
@@ -124,6 +129,19 @@ class RadarEtat {
   }
   arreterAnalyse() {
     this.analyse?.abort();
+  }
+
+  /** L'écran s'ouvre ou revient au premier plan : on ne choisit pas sur les chiffres de la veille. */
+  revenir() {
+    const maintenant = Date.now();
+    const absence = this.vu > 0 && maintenant - this.vu >= PASSAGE;
+    this.vu = maintenant;
+    if (absence) this.visiteLue = false;
+    if (absence || !this.data || maintenant - Date.parse(this.data.date) >= PASSAGE) return this.lire();
+  }
+  /** L'écran est encore visible, ou vient de cesser de l'être. */
+  voir() {
+    this.vu = Date.now();
   }
 
   async lire(file?: File) {

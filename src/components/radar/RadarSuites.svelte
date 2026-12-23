@@ -1,17 +1,20 @@
 <script lang="ts">
-import { etiquetteLangue, lienVideo, vitesseTexte, vuesEn } from '@/lib/radar';
+import { vitesseTexte, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import type { Suite } from '@/lib/radarLecture';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import Accroche from './Accroche.svelte';
+import Adapter from './Adapter.svelte';
 import Avertissements from './Avertissements.svelte';
+import type { ActionsRadar } from './actions';
 import Nouvelle from './Nouvelle.svelte';
+import Origine from './Origine.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
 // Les parties suivantes d'une histoire déjà adaptée ou suivie : le lien est dit, et reste à confirmer sans concept commun.
-let { liste, occupe, onadapter }: { liste: Suite[]; occupe: boolean; onadapter: (url: string) => void } = $props();
+let { liste, actions }: { liste: Suite[]; actions: ActionsRadar } = $props();
 const titre = (video: string, legende?: string) => radar.lectures[video]?.resume || legende || 'sans légende';
 </script>
 
@@ -24,24 +27,28 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
     <ul class="grid gap-3" aria-label="Suites repérées">
       {#each liste as s (s.ligne.video)}
         {@const l = s.ligne}
+        {@const avant = actions.projets.get(s.reference.video)}
         <li class="{card} grid grid-cols-[1fr_auto] items-start gap-4">
           <div class="grid gap-1.5">
             <Nouvelle video={l.video} />
-            <p class="{hint} tabular-nums">Partie {s.episode} · {etiquetteLangue(radar.data?.profiles[l.auteur])} · @{l.auteur} · {vuesEn(l)}</p>
+            <Origine ligne={l} />
+            <p class="text-sm font-semibold tabular-nums">{vuesEn(l)}</p>
             <p class="font-semibold [overflow-wrap:anywhere]" title={l.legende}>{titre(l.video, l.legende)}</p>
             <Accroche ligne={l} />
             <Avertissements liste={radar.lectures[l.video]?.avertissements ?? []} />
             <p class="text-sm [overflow-wrap:anywhere]">
               Après « {titre(s.reference.video, s.reference.legende).replace(/[\s.!…]+$/, '')} », que tu as {s.raison === 'adaptee' ? 'adaptée' : 'suivie'}.
               <span class="text-fg-muted">{s.memeHistoire ? 'Même histoire d’après ChatGPT.' : 'À confirmer : une chaîne peut publier plusieurs séries.'}</span>
+              {#if avant}<span class="text-fg-muted">Ce nouveau projet ne reprend pas tes personnages : pour les garder, ouvre ta partie précédente et crée l’épisode suivant.</span>{/if}
             </p>
           </div>
           <div class="grid justify-items-end gap-2">
             <div class="flex items-center gap-2"><strong class="text-sm tabular-nums">{vitesseTexte(l)}</strong><TendanceBadge tendance={l.tendance} /></div>
             <div class="flex flex-wrap items-center justify-end gap-1">
-              <Suivre video={l.video} />
+              <Suivre ligne={l} seule />
               <Button size="sm" variant="ghost" onclick={() => (radar.fiche = l.video)}>Fiche</Button>
-              <Button size="sm" disabled={occupe} title={occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => onadapter(lienVideo(l))}>Adapter la partie {s.episode}</Button>
+              {#if avant}<Button size="sm" onclick={() => actions.onouvrir(avant)}>Ouvrir ta partie précédente</Button>{/if}
+              <Adapter ligne={l} {actions} libelle="Adapter la partie {s.episode}" variant="secondary" />
             </div>
           </div>
         </li>

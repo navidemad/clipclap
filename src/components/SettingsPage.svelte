@@ -1,5 +1,5 @@
 <script module lang="ts">
-const pages: Record<string, string> = { accounts: 'Comptes', help: 'Aide et journal' };
+const pages: Record<string, string> = { radar: 'Radar TikTok', accounts: 'Comptes', help: 'Aide et journal' };
 export const titreDePage = (view: string) => pages[view] ?? 'Réglages';
 </script>
 

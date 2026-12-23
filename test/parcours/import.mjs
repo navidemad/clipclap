@@ -2639,10 +2639,10 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await page.getByRole('button', { name: 'Retirer les pistes du Radar' }).click();
   await page.getByText('Pistes du Radar', { exact: true }).waitFor({ state: 'hidden' });
   await bouton.click();
-  const masque = page.getByRole('switch', { name: 'Masquer les déjà adaptées' });
-  if ((await masque.getAttribute('aria-checked')) === 'true') await masque.click();
-  await classement.getByRole('button', { name: 'Suivre' }).click();
-  await classement.getByRole('button', { name: 'Suivre', pressed: true }).waitFor();
+  // Un lien récupéré sans scénario n'est pas une adaptation : la vidéo reste là et se reprend.
+  await classement.getByRole('button', { name: /^Reprendre, @exemple/ }).waitFor();
+  await classement.getByRole('button', { name: /^Suivre/ }).click();
+  await classement.getByRole('button', { name: /^Suivre/, pressed: true }).waitFor();
   // Première visite : aucun repère de nouveauté, tout serait nouveau.
   assert.equal(await radar.getByRole('region', { name: 'Depuis ta dernière visite' }).count(), 0);
   await page.reload();
@@ -2651,7 +2651,6 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   const memoire = radar.getByRole('region', { name: 'Depuis ta dernière visite' });
   await memoire.getByText('rien de nouveau dans le Radar', { exact: false }).waitFor();
   assert.equal(await radar.getByText('Nouvelle', { exact: true }).count(), 0);
-  if ((await masque.getAttribute('aria-checked')) === 'true') await masque.click();
   // L'analyse revient de radar.sqlite après rechargement, sans nouvelle demande à TikTok ni à ChatGPT.
   await page.evaluate(() => {
     window.envois = [];
@@ -2677,14 +2676,25 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await radar.getByText('Pas encore assez de recul', { exact: false }).waitFor();
   // Le suivi vient de radar.sqlite, pas de la mémoire de la page.
   await radar.getByRole('button', { name: 'Suivies (1)' }).click();
-  await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: 'Suivre', pressed: true }).click();
+  await radar
+    .getByRole('region', { name: 'Classement des vidéos' })
+    .getByRole('button', { name: /^Suivre/, pressed: true })
+    .click();
   await radar.getByRole('button', { name: 'Suivies (0)' }).waitFor();
   await radar.getByRole('button', { name: 'Chaînes (2)' }).click();
   await radar.getByRole('group', { name: 'Langue' }).getByRole('button', { name: 'FR' }).click();
   const chaines = radar.getByRole('region', { name: 'Chaînes suivies' });
   await chaines.getByRole('link', { name: /@autre/ }).waitFor();
   assert.equal(await chaines.getByRole('link').count(), 1);
-  await radar.getByRole('button', { name: 'Oublier l’accès' }).click();
+  // Sans son fichier, l'accès ne se retrouve pas : un refus le garde.
+  const oublier = async (accepter) => {
+    page.once('dialog', (d) => (accepter ? d.accept() : d.dismiss()));
+    await radar.getByRole('button', { name: 'Plus d’actions · accès au Radar' }).click();
+    await radar.getByRole('menuitem', { name: 'Oublier l’accès' }).click();
+  };
+  await oublier(false);
+  assert.ok(await page.evaluate(() => window.studio.radar.lire()));
+  await oublier(true);
   await radar.getByText('Ouvrir mon accès').waitFor();
   assert.equal(await page.evaluate(() => window.studio.radar.lire()), null);
 });
