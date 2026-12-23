@@ -1,5 +1,5 @@
 import { mount, tick, unmount } from 'svelte';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import FilmPlayer from '../src/components/FilmPlayer.svelte';
 import { production } from '../src/lib/production.svelte';
 import { fixture, parse } from './load';
@@ -26,6 +26,71 @@ test('l’aperçu garde les bandes du film pour une vidéo importée et remplit 
     expect(await ajustement(640, 480)).toBe('contain');
     expect(await ajustement(720, 1264)).toBe('');
   } finally {
+    await unmount(app);
+  }
+});
+
+test('l’aperçu montre le film coupé : il part de la première image gardée et passe à la suite après la dernière', async () => {
+  const target = document.createElement('div');
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.jobs = [1, 2, 3].map((n) => ({ id: 'vid:' + n, kind: 'video', out: 'video:' + n, n }));
+  // Les scènes 1 et 2 partagent un fichier : la seconde doit repartir de son début, pas de la fin de la première.
+  production.urls = { 'video:1': 'blob:a', 'video:2': 'blob:a', 'video:3': 'blob:c' };
+  production.ready = { 'video:1': true, 'video:2': true, 'video:3': true };
+  production.state = { jobs: {}, clipSeconds: { 'video:1': 6, 'video:2': 6, 'video:3': 6 } };
+  production.voix = {};
+  const jouer = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  const app = mount(FilmPlayer, { target, props: { inline: true, selected: 1 } });
+  const video = () => target.querySelector('video');
+  const bouton = (nom) =>
+    target.querySelector(`button[aria-label="${nom}"]`) ?? [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === nom);
+  const avancer = async (temps) => {
+    video().currentTime = temps;
+    video().dispatchEvent(new Event('timeupdate'));
+    await tick();
+  };
+  try {
+    await tick();
+    expect(video().currentTime).toBe(0);
+    // Les voix arrivent après l’ouverture : la vidéo quitte le blanc du début.
+    production.voix = { 'blob:a': [{ start: 1, end: 4 }], 'blob:c': [{ start: 2, end: 5 }] };
+    await tick();
+    expect(video().currentTime).toBeCloseTo(25 / 30);
+    expect(target.textContent).toContain('Scène 1 sur 3 · 0:00 / 0:10');
+    bouton('Lire le film').click();
+    await tick();
+    await avancer(3);
+    // Une pause garde la position, sans revenir au début de la partie gardée.
+    bouton('Pause').click();
+    await tick();
+    bouton('Lire le film').click();
+    await tick();
+    expect(video().currentTime).toBe(3);
+    const premiere = video();
+    await avancer(131 / 30);
+    expect(target.textContent).toContain('Scène 2 sur 3 · 0:03');
+    expect(video()).not.toBe(premiere);
+    expect(video().currentTime).toBeCloseTo(25 / 30);
+    bouton('Scène précédente').click();
+    await tick();
+    expect(video().currentTime).toBeCloseTo(25 / 30);
+    bouton('Scène suivante').click();
+    await tick();
+    bouton('Scène suivante').click();
+    await tick();
+    expect(video().currentTime).toBeCloseTo(55 / 30);
+    // Dernière scène : la lecture s’arrête à la fin gardée et le film revient au début.
+    await avancer(161 / 30);
+    expect(target.textContent).toContain('Scène 1 sur 3 · 0:00');
+    expect(bouton('Lire le film')).toBeTruthy();
+    // Case décochée : la prise entière, depuis sa première image.
+    production.state.mix = { ...production.mix, couper: false };
+    await tick();
+    expect(target.textContent).toContain('/ 0:18');
+  } finally {
+    jouer.mockRestore();
+    production.state = { jobs: {} };
+    production.voix = {};
     await unmount(app);
   }
 });

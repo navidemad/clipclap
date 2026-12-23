@@ -1,4 +1,15 @@
-export type DemandeMontage = { projet: string; repertoire: string; dossier?: string; scenes: number[]; srt: string; ass?: string };
+import type { Bornes } from '../coupe.ts';
+
+export type DemandeMontage = {
+  projet: string;
+  repertoire: string;
+  dossier?: string;
+  scenes: number[];
+  /** Images à garder pour chaque scène, celles qui ont servi à caler les sous-titres. Sans bornes, la prise reste entière. */
+  coupes?: (Bornes | undefined)[];
+  srt: string;
+  ass?: string;
+};
 export type Film = { jeton: string; relatif: string; id: number; taille: number; mode: 'aucun' | 'incrustes' | 'separes' };
 export type EtatMontage = { projet: string; etape?: string; progression?: number; erreur?: string; film?: Film };
 export interface Montage {

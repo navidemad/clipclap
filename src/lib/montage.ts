@@ -1,19 +1,29 @@
+import { type Bornes, bornesValides } from './coupe';
 import { defaultMix, type Mix } from './mix';
 /** Zones de l'écran que l'application recouvre sur le téléphone (en % du cadre 9:16, approximatives) :
     bandeau du haut, légende et barre du bas, colonne d'icônes à droite entre deux hauteurs. */
 export const PHONE_ZONES = { top: 9, bottom: 20, right: 15, rightFrom: 30, rightTo: 80 };
 export { emSousTitre, POLICE, SUB_STYLE } from './planMontage';
 
-import { planMontage } from './planMontage';
+import { filtresCoupe, planMontage } from './planMontage';
 /** Les noms viennent des tâches du film. Aucune recherche par motif dans le dossier.
-    `gains` : gain en dB de chaque scène, mesuré par l'app. Les scripts ne mesurent rien. */
-export function montage(files: string[], subtitles = true, options: Mix = defaultMix, gains: number[] = files.map(() => 0)) {
+    `gains` : gain en dB de chaque scène, `coupes` : images gardées. L'app les mesure, pas les scripts. */
+export function montage(
+  files: string[],
+  subtitles = true,
+  options: Mix = defaultMix,
+  gains: number[] = files.map(() => 0),
+  coupes: (Bornes | undefined)[] = files.map(() => undefined),
+) {
   const plan = planMontage(options);
   const { mix, SUBS, niveau } = plan;
   const mapping = plan.mapping.join(' ');
   if (!files.length || files.some((f) => !/^\d{2,}-scene\.(mp4|webm)$/.test(f)) || new Set(files).size !== files.length)
     throw new Error('Liste de scènes incorrecte. Vérifie les vidéos.');
   if (gains.length !== files.length || !gains.every(Number.isFinite)) throw new Error('Niveau des voix incorrect. Relance l’export.');
+  if (!bornesValides(coupes, files.length)) throw new Error('Coupe des scènes incorrecte. Relance l’export.');
+  const filtres = coupes.map(filtresCoupe);
+  const bornes = coupes.map((c) => (c ? `${c.debut}-${c.fin}` : 'entiere'));
   // Avec apad et -shortest, le son peut dépasser la dernière image. Deux segments AAC
   // peuvent alors avoir le même horodatage au raccord. Borner le PCM avant un seul encodage AAC.
   // Garder les erreurs et le temps encodé, sans noyer les étapes sous les détails des codecs.
@@ -25,7 +35,15 @@ export function montage(files: string[], subtitles = true, options: Mix = defaul
   const separate = '[4/4] Ajout des sous-titres sur une piste séparée';
   const embed = '[4/4] Incrustation des sous-titres dans la vidéo';
   const fallback = 'Sous-titres séparés dans film-sous-titres-separes.mp4. TikTok ne les affichera pas. Installe FFmpeg avec libass.';
-  const normalise = plan.preparation.map((v, i) => (i === 4 ? `"${v}"` : v)).join(' ');
+  // Chaque script lit les filtres de la scène dans trois variables, vides pour une prise entière.
+  const variables = (v: (nom: string) => string) => ({ image: v('image'), avant: v('avant'), apres: v('apres') });
+  const dansSh = variables((nom) => `\${${nom}}`);
+  const dansBat = variables((nom) => `%${nom}%`);
+  const normalise = (f: typeof dansSh) =>
+    plan
+      .preparation(f)
+      .map((v, i) => (i === 4 ? `"${v}"` : v))
+      .join(' ');
   const measure = 'ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0';
   const probe = 'ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0';
   const silent = '-f lavfi -i anullsrc=r=48000:cl=stereo';
@@ -46,7 +64,7 @@ export function montage(files: string[], subtitles = true, options: Mix = defaul
   const hash = (file: string) => `ffmpeg -v error -nostdin -xerror -f data -i "${file}" -map 0 -c copy -f hash -hash sha256 -`;
   // Changer le numéro avec la recette de normalisation. Le style et le SRT
   // interviennent uniquement après l’assemblage.
-  const recipe = 'video-720x1280-30-pcm48-v4';
+  const recipe = 'video-720x1280-30-pcm48-v5';
   const audioRecipe = 'aac-v1';
   const SH = `#!/bin/bash
 set -e
@@ -94,15 +112,20 @@ for f in ${files.join(' ')}; do
   i=$((i + 1))
   echo "${scene('$i', '$f')}"
   case "$f" in
-${files.map((f, n) => `    ${f}) gain=${gains[n]} ;;`).join('\n')}
+${files
+  .map((f, n) => {
+    const { image, avant, apres } = filtres[n];
+    return `    ${f}) gain=${gains[n]} bornes=${bornes[n]} image="${image}" avant="${avant}" apres="${apres}" ;;`;
+  })
+  .join('\n')}
   esac
   cat "$tmp/outils.txt" > "$tmp/source.txt"
-  echo "gain $gain" >> "$tmp/source.txt"
+  echo "gain $gain images $bornes" >> "$tmp/source.txt"
   ${hash('$f')} >> "$tmp/source.txt"
   if reprendre; then
     echo "  Plan repris · $f"
   else
-    ${ffmpeg} -xerror -i "$f" ${normalise} "$tmp/$f.mp4"
+    ${ffmpeg} -xerror -i "$f" ${normalise(dansSh)} "$tmp/$f.mp4"
     duration="$(${measure} "$tmp/$f.mp4")"
     audio="$(${probe} "$f")"
     if [ -z "$audio" ]; then
@@ -110,7 +133,7 @@ ${files.map((f, n) => `    ${f}) gain=${gains[n]} ;;`).join('\n')}
       ${ffmpeg} -xerror ${silent} ${sound('$duration')} "$tmp/$f.wav"
     else
       echo "  Préparation du son"
-      ${ffmpeg} -xerror -i "$f" ${sound('$duration', `"${niveau(`\${gain}`)}"`)} "$tmp/$f.wav"
+      ${ffmpeg} -xerror -i "$f" ${sound('$duration', `"${niveau(`\${gain}`, dansSh)}"`)} "$tmp/$f.wav"
     fi
     signature
     touch "$tmp/$f.neuf"
@@ -197,7 +220,12 @@ ffprobe -version >> "%work%\\outils.txt" || goto erreur
 >>"%work%\\outils.txt" echo ${recipe}
 >"%work%\\mix.txt" echo ${audioRecipe}
 set /a expected=0
-${files.map((f, i) => `call :scene ${f} ${i + 1} ${gains[i]} || goto erreur`).join('\n')}
+${files
+  .map((f, i) => {
+    const { image, avant, apres } = filtres[i];
+    return `set "image=${image}"\nset "avant=${avant}"\nset "apres=${apres}"\ncall :scene ${f} ${i + 1} ${gains[i]} ${bornes[i]} || goto erreur`;
+  })
+  .join('\n')}
 echo ${join}
 call :assemblage
 if errorlevel 1 (
@@ -294,14 +322,14 @@ exit /b 0
 :scene
 echo ${scene('%2', '%1')}
 type "%work%\\outils.txt" > "%work%\\source.txt" || exit /b 1
->>"%work%\\source.txt" echo gain %3
+>>"%work%\\source.txt" echo gain %3 images %4
 ${hash('%1')} >> "%work%\\source.txt" || exit /b 1
 call :reprendre %1
 if not errorlevel 1 (
   echo   Plan repris - %1
   goto ajouter
 )
-${ffmpeg} -xerror -i "%1" ${normalise} "%work%/%1.mp4" || exit /b 1
+${ffmpeg} -xerror -i "%1" ${normalise(dansBat)} "%work%/%1.mp4" || exit /b 1
 ${measure} "%work%/%1.mp4" > "%work%/duree.txt" || exit /b 1
 set /p "duration="<"%work%/duree.txt" || exit /b 1
 ${probe} "%1" > "%work%\\audio.txt" || exit /b 1
@@ -312,7 +340,7 @@ if not defined audio (
   ${ffmpeg} -xerror ${silent} ${sound('%duration%')} "%work%/%1.wav" || exit /b 1
 ) else (
   echo   Préparation du son
-  ${ffmpeg} -xerror -i "%1" ${sound('%duration%', `"${niveau('%3')}"`)} "%work%/%1.wav" || exit /b 1
+  ${ffmpeg} -xerror -i "%1" ${sound('%duration%', `"${niveau('%3', dansBat)}"`)} "%work%/%1.wav" || exit /b 1
 )
 call :signature %1 || exit /b 1
 type nul > "%work%\\%1.neuf" || exit /b 1

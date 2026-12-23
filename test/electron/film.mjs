@@ -45,12 +45,14 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
         'lavfi',
         '-i',
         'sine=frequency=440',
+        // Dernière scène de 4 s : une voix entre 1 et 3 s, des blancs autour.
+        ...(i === 3 ? ['-af', "volume='between(t,1,3)':eval=frame"] : []),
         '-c:v',
         'libx264',
         '-c:a',
         'aac',
         '-t',
-        '2',
+        i === 3 ? '4' : '2',
         chemin,
       ]);
       await page.locator(`button[aria-label^="Scène ${i},"]`).click();
@@ -60,6 +62,13 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await assert.rejects(
       page.evaluate(() => window.studio.montage.lancer({ projet: 'autre', repertoire: '../sortie', scenes: [1], srt: '' })),
       /invalide/,
+    );
+    await assert.rejects(
+      page.evaluate(() => {
+        const demande = { projet: 'autre', repertoire: 'Studio/film', scenes: [1], srt: '', coupes: [{ debut: 0, fin: '90;' }] };
+        return window.studio.montage.lancer(demande);
+      }),
+      /Vérifie les scènes/,
     );
     // L’aperçu applique le gain du film. Web Audio rend un média muet, sans erreur, si l’origine studio:// lui est refusée.
     await assert.rejects(
@@ -100,6 +109,23 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       // La source culmine à 1/8 : ce rapport se retrouve à la sortie si le gain, et lui seul, est appliqué.
       assert.ok(Math.abs(pic / gain - 0.125) < 0.05, `Scène ${scene} : pic ${pic}, gain ${gain}`);
     }
+    // La dernière scène commence sur sa première image gardée et la lecture s’arrête avant le blanc de la fin.
+    await page.evaluate(() => {
+      window.vus = [];
+      (function noter() {
+        const video = document.querySelector('dialog[open] video');
+        if (video?.readyState >= 2 && !video.paused) window.vus.push([video.src, video.currentTime]);
+        requestAnimationFrame(noter);
+      })();
+    });
+    await apercu.getByText('Scène 3 sur 3', { exact: false }).first().waitFor();
+    await apercu.getByRole('button', { name: 'Lire le film' }).waitFor();
+    const temps = await page.evaluate(() => {
+      const [src] = window.vus.at(-1);
+      return window.vus.filter(([s]) => s === src).map(([, t]) => t);
+    });
+    assert.ok(temps[0] > 0.8 && temps[0] < 1.1, `La scène coupée commence à ${temps[0]} s`);
+    assert.ok(temps.at(-1) > 3.2 && temps.at(-1) < 3.4, `La scène coupée finit à ${temps.at(-1)} s`);
     await page.keyboard.press('Escape');
     await apercu.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Passer à l’export' }).click();
@@ -128,7 +154,10 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const video = page.getByRole('dialog', { name: 'Aperçu' }).locator('video');
     await video.waitFor();
     await page.waitForFunction(() => document.querySelector('dialog[open] video')?.readyState >= 2);
-    assert.deepEqual(await video.evaluate((v) => [v.videoWidth, v.videoHeight, Math.round(v.duration)]), [720, 1280, 6]);
+    // 60 + 60 images, puis 2 s de voix précédées de 0,15 s et suivies de 0,35 s : 2,5 s à une ou deux images près.
+    const [largeur, hauteur, duree] = await video.evaluate((v) => [v.videoWidth, v.videoHeight, v.duration]);
+    assert.deepEqual([largeur, hauteur], [720, 1280]);
+    assert.ok(Math.abs(duree - 6.5) < 0.1, `Le film dure ${duree} s`);
     await page.keyboard.press('Escape');
     await app.evaluate(({ shell }) => {
       globalThis.selection = new Promise((ok) => {

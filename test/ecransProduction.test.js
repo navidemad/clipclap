@@ -52,7 +52,6 @@ test('une scène sans voix repérée est nommée, une écoute en cours n’est p
 
 test('les temps se règlent sur toute la vidéo reçue, même quand le film en coupe les blancs', async () => {
   film();
-  production.couperBlancs = true;
   production.state.clipSeconds = { 'video:1': 6 };
   production.voix['/media/1'] = [{ start: 1.5, end: 4 }];
   try {
@@ -65,7 +64,6 @@ test('les temps se règlent sur toute la vidéo reçue, même quand le film en c
     expect(scene.dur).toBeLessThan(4);
     expect(ouvrir(SceneInspector, { scene, alerts: [], late: false, onview() {} }).querySelector('[name=end0]').max).toBe('6');
   } finally {
-    production.couperBlancs = false;
     production.state.clipSeconds = undefined;
   }
 });

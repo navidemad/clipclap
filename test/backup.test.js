@@ -30,7 +30,7 @@ test('une ancienne prise emporte ses propres sous-titres sans écraser la vidéo
 test('une ancienne sauvegarde .studio s’ouvre sans sa musique et garde le style, que la piste soit présente ou non', async () => {
   // La musique s’ajoute dans TikTok. Refuser le fichier ferait perdre le film entier pour une piste devenue inutile.
   const { defaultMix } = await import('../src/lib/mix');
-  const style = { ...defaultMix, yellow: true, font: 14 };
+  const style = { ...defaultMix, yellow: true, font: 14, couper: false };
   const files = new Map([
     ['music', new Blob(['piste'])],
     ['video:1', new Blob(['clip'])],

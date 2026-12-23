@@ -307,8 +307,6 @@ class Production {
   get prises() {
     return this.mesurees(this.state.clipSeconds);
   }
-  /** Activé avec la case des réglages, quand le montage applique les mêmes bornes. */
-  couperBlancs = $state(false);
   get durationSummary() {
     const scenes = this.pkg?.scenes ?? [];
     const measured = scenes.filter(({ n }) => this.ready[`video:${n}`] && this.state.clipSeconds?.[`video:${n}`]);
@@ -320,9 +318,11 @@ class Production {
     );
   }
   private timedScenes(seconds: PkgState['clipSeconds']): Scene[] {
-    return this.mesurees(seconds).map((scene) =>
+    const scenes = this.mesurees(seconds);
+    if (!this.mix.couper) return scenes;
+    return scenes.map((scene) =>
       // Sans durée mesurée, la fin est inconnue. En émotion et en action, le geste muet avant ou après la réplique est la scène.
-      this.couperBlancs && seconds?.[`video:${scene.n}`] && direction(scene).mode === 'dialogue' ? couper(scene) : scene,
+      seconds?.[`video:${scene.n}`] && direction(scene).mode === 'dialogue' ? couper(scene) : scene,
     );
   }
   private mesurees(seconds: PkgState['clipSeconds']): Scene[] {
@@ -1615,12 +1615,14 @@ class Production {
       if (dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages.');
       await this.preparerSousTitres();
       const mix = checkedMix(this.mix);
+      const timeline = this.timeline;
       try {
         await window.studio.montage.lancer({
           projet: this.pkg.id,
           scenes: this.pkg.scenes.map((s) => s.n),
-          srt: buildSrt(this.timeline),
-          ass: mix.mots ? buildAss(this.groupes(), mix) : undefined,
+          coupes: timeline.map((s) => s.coupe),
+          srt: buildSrt(timeline),
+          ass: mix.mots ? buildAss(this.groupes(timeline, mix), mix) : undefined,
           dossier: dir?.id,
           repertoire: dir ? folder : root + '/' + folder,
         });
@@ -1675,6 +1677,7 @@ class Production {
           !!srt.trim(),
           mix,
           gains,
+          timeline.map((s) => s.coupe),
         );
         let file = 0;
         const write = (name: string, blob: Blob) => {

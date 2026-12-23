@@ -73,16 +73,35 @@ describe('système', () => {
 
 test('chaque scène reçoit le gain mesuré par l’app, le même sur Mac et Windows, et un autre gain refait son plan', () => {
   const { SH, BAT } = montage(['01-scene.mp4', '02-scene.webm'], true, defaultMix, [-3.2, 7.45]);
-  expect(SH).toMatch(/01-scene\.mp4\) gain=-3\.2 ;;\n +02-scene\.webm\) gain=7\.45 ;;/);
-  expect(BAT).toContain('call :scene 01-scene.mp4 1 -3.2 ||');
-  expect(BAT).toContain('call :scene 02-scene.webm 2 7.45 ||');
-  expect(SH).toContain('-af "volume=$' + '{gain}dB,aresample=48000,asetpts=N/SR/TB,apad" -t');
-  expect(BAT).toContain('-af "volume=%3dB,aresample=48000,asetpts=N/SR/TB,apad" -t');
+  expect(SH).toMatch(/01-scene\.mp4\) gain=-3\.2 .* ;;\n +02-scene\.webm\) gain=7\.45 .* ;;/);
+  expect(BAT).toContain('call :scene 01-scene.mp4 1 -3.2 entiere ||');
+  expect(BAT).toContain('call :scene 02-scene.webm 2 7.45 entiere ||');
+  expect(SH).toContain('-af "$' + '{avant}volume=$' + '{gain}dB,aresample=48000,asetpts=N/SR/TB,$' + '{apres}apad" -t');
+  expect(BAT).toContain('-af "%avant%volume=%3dB,aresample=48000,asetpts=N/SR/TB,%apres%apad" -t');
   // Le gain entre dans la signature du plan. Sinon un son préparé avec l’ancien niveau serait repris.
-  expect(SH).toMatch(/echo "gain \$gain" >> "\$tmp\/source\.txt"/);
+  expect(SH).toMatch(/echo "gain \$gain images \$bornes" >> "\$tmp\/source\.txt"/);
   // Sous cmd.exe, un chiffre collé avant >> désigne un canal et disparaît du fichier.
-  expect(BAT).toMatch(/^>>"%work%\\source\.txt" echo gain %3\r$/m);
+  expect(BAT).toMatch(/^>>"%work%\\source\.txt" echo gain %3 images %4\r$/m);
   for (const gains of [[1], [1, Number.NaN]]) expect(() => montage(['01-scene.mp4', '02-scene.webm'], true, defaultMix, gains)).toThrow();
+});
+
+test('les scripts coupent les mêmes images que l’app, sans toucher aux clips ni aux scènes entières', () => {
+  const files = ['01-scene.mp4', '02-scene.webm'];
+  const { SH, BAT } = montage(files, true, defaultMix, [1, 2], [{ debut: 25, fin: 131 }, undefined]);
+  const image = 'trim=start_frame=25:end_frame=131,setpts=PTS-STARTPTS,';
+  const avant = 'atrim=start=0.833333:end=4.366667,';
+  const apres = 'afade=t=in:d=0.01,afade=t=out:st=3.523333:d=0.01,';
+  expect(SH).toContain(`01-scene.mp4) gain=1 bornes=25-131 image="${image}" avant="${avant}" apres="${apres}" ;;`);
+  // Une variable gardée de la scène précédente couperait une scène muette.
+  expect(SH).toContain('02-scene.webm) gain=2 bornes=entiere image="" avant="" apres="" ;;');
+  expect(BAT).toContain(
+    `set "image=${image}"\r\nset "avant=${avant}"\r\nset "apres=${apres}"\r\ncall :scene 01-scene.mp4 1 1 25-131 || goto erreur`,
+  );
+  expect(BAT).toContain('set "image="\r\nset "avant="\r\nset "apres="\r\ncall :scene 02-scene.webm 2 2 entiere || goto erreur');
+  expect(SH).toContain('fps=30,$' + '{image}format=yuv420p"');
+  expect(BAT).toContain('fps=30,%image%format=yuv420p"');
+  for (const coupes of [[undefined], [{ debut: 0, fin: '9; rm' }, undefined], [{ debut: 30, fin: 60 }, undefined]])
+    expect(() => montage(files, true, defaultMix, [1, 2], coupes)).toThrow('Coupe des scènes');
 });
 
 test('la qualité de la seconde compression reste comparable sur Mac et Windows', () => {

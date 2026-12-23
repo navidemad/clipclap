@@ -1,4 +1,5 @@
-import type { Timing } from './timing.ts';
+// Le bureau charge aussi ce fichier : pas d'import, `Timing` de timing.ts a la même forme.
+type Timing = { start: number; end: number };
 
 /* Blancs au début et à la fin d'une scène. Les bornes se recalculent depuis les voix, rien n'est enregistré :
    la prise d'origine reste entière, et les temps saisis à la main restent exprimés dans cette prise. */
@@ -12,6 +13,13 @@ export interface Bornes {
   debut: number;
   fin: number;
 }
+/** Bornes reçues d'ailleurs, une par scène : elles deviennent des arguments de FFmpeg. Une scène sans bornes reste entière. */
+export const bornesValides = (coupes: unknown, scenes: number): coupes is (Bornes | undefined)[] =>
+  Array.isArray(coupes) &&
+  coupes.length === scenes &&
+  coupes.every(
+    (c) => c === undefined || (Number.isSafeInteger(c?.debut) && Number.isSafeInteger(c.fin) && c.debut >= 0 && c.fin - c.debut >= RESTE),
+  );
 /** Images à garder autour des voix et des répliques calées à la main, ou rien si la prise reste entière. */
 export function bornes(voix: Timing[], repliques: Timing[], duree: number): Bornes | undefined {
   if (!voix.length || !(duree > 0)) return;

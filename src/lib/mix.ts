@@ -7,12 +7,14 @@ export interface Mix {
   mots: boolean;
   /** Couleurs choisies à la main, par nom de personnage normalisé. Les autres viennent des planches. */
   couleurs?: Record<string, string>;
+  /** Retire les blancs avant la première voix et après la dernière. Absent : oui. */
+  couper?: boolean;
 }
-export const defaultMix: Mix = { font: 10, marginV: 70, outline: 2, yellow: false, mots: true };
+export const defaultMix: Mix = { font: 10, marginV: 70, outline: 2, yellow: false, mots: true, couper: true };
 /** Les films réglés avant les sous-titres mot par mot n'ont pas `mots` : ils prennent la nouvelle présentation.
     Les anciens réglages d'une musique intégrée (`music`, `volume`, `duck`, `fade`) sont ignorés : elle s'ajoute dans TikTok. */
 export function checkedMix(value: Omit<Mix, 'mots'> & { mots?: boolean }): Mix {
-  const { font, marginV, outline, yellow, mots = true, couleurs } = value;
+  const { font, marginV, outline, yellow, mots = true, couleurs, couper = true } = value;
   if (
     ![9, 10, 11, 12, 13, 14].includes(font) ||
     ![60, 70, 85, 100, 120].includes(marginV) ||
@@ -21,10 +23,10 @@ export function checkedMix(value: Omit<Mix, 'mots'> & { mots?: boolean }): Mix {
       (Object.prototype.toString.call(couleurs) !== '[object Object]' ||
         Object.keys(couleurs).length > 100 ||
         !Object.values(couleurs).every((c) => /^#[0-9a-f]{6}$/i.test(c)))) ||
-    ![yellow, mots].every((v) => typeof v === 'boolean')
+    ![yellow, mots, couper].every((v) => typeof v === 'boolean')
   )
     throw new Error('Réglages de montage invalides. Vérifie les sous-titres.');
-  return { font, marginV, outline, yellow, mots, ...(couleurs && { couleurs: { ...couleurs } }) };
+  return { font, marginV, outline, yellow, mots, ...(couleurs && { couleurs: { ...couleurs } }), couper };
 }
 export const fontChoices = [
   [9, 'Petit'],

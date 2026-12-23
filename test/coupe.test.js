@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bornes, couper, vueRaccord } from '../src/lib/coupe';
+import { bornes, bornesValides, couper, vueRaccord } from '../src/lib/coupe';
 import { fits } from '../src/lib/timing';
 
 const voix = [
@@ -53,6 +53,23 @@ test('la scène coupée se lit depuis zéro, repères compris, et la prise d’o
   }
   const fin = couper({ dur: 6.0417, voix: [{ start: 2, end: 5.9 }], timing: [{ start: 2, end: 6.0417 }] });
   expect(fits(fin.timing, 1, fin.dur)).toBe(true);
+});
+
+test('le montage n’accepte que des bornes entières, une par scène, avec au moins deux secondes gardées', () => {
+  // Elles arrivent de la page et finissent dans une commande FFmpeg.
+  expect(bornesValides([{ debut: 25, fin: 131 }, undefined], 2)).toBe(true);
+  const refus = [
+    null,
+    {},
+    '1-90',
+    { debut: -1, fin: 90 },
+    { debut: 0.5, fin: 90 },
+    { debut: 0, fin: '90' },
+    { debut: 0, fin: 59 },
+    { debut: 0, fin: Infinity },
+  ];
+  for (const c of refus) expect(bornesValides([c], 1)).toBe(false);
+  for (const liste of [undefined, null, [], [undefined, undefined]]) expect(bornesValides(liste, 1)).toBe(false);
 });
 
 test('la vue de raccord précède la dernière image gardée', () => {

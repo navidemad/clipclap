@@ -1,6 +1,7 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
 import { onDestroy } from 'svelte';
+import { CADENCE } from '@/lib/coupe';
 import { groupeA } from '@/lib/motsSousTitres';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { remplitCadre } from '@/lib/planMontage';
@@ -42,6 +43,9 @@ const idx = $derived(
   ),
 );
 const scene = $derived(scenes[idx]);
+// Partie de la vidéo que le film garde, en secondes de la vidéo
+const debut = $derived((scene?.coupe?.debut ?? 0) / CADENCE);
+const fin = $derived(scene?.coupe ? scene.coupe.fin / CADENCE : Infinity);
 const t = $derived((starts[idx] ?? 0) + local);
 const subtitle = $derived(cueAt(cues, t));
 const groupes = $derived(production.mix.mots ? production.groupes(scenes) : []);
@@ -86,7 +90,7 @@ $effect(() => {
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function go(i: number) {
-  if (idx === i && videoEl) videoEl.currentTime = 0;
+  if (idx === i && videoEl) videoEl.currentTime = debut;
   selected = scenes[Math.max(0, Math.min(scenes.length - 1, i))]?.n;
   local = 0;
 }
@@ -97,6 +101,19 @@ function next() {
     go(0);
   }
 }
+function suivre(player: HTMLVideoElement) {
+  if (player.ended) return;
+  // Une image d’écran d’avance : la première image coupée ne doit pas apparaître.
+  if (playing && player.currentTime >= fin - 1 / 60) next();
+  else local = Math.max(0, player.currentTime - debut);
+}
+// La vidéo se place sur la première image gardée avant de s’afficher. Si les voix arrivent ou si la case change en cours
+// de lecture, elle ne bouge que si elle se trouve dans un blanc.
+$effect(() => {
+  if (!videoEl) return;
+  if (videoEl.currentTime < debut || videoEl.currentTime >= fin) videoEl.currentTime = debut;
+  local = Math.max(0, videoEl.currentTime - debut);
+});
 // Scène sans vidéo : une horloge avance le temps pendant sa durée
 $effect(() => {
   if (!playing || vid || !scene) return;
@@ -107,7 +124,7 @@ $effect(() => {
   }, 100);
   return () => clearInterval(timer);
 });
-// Scène avec vidéo : la vidéo donne le temps et passe à la suivante en finissant
+// Scène avec vidéo : la vidéo donne le temps et passe à la suivante en finissant, ou à la dernière image gardée
 $effect(() => {
   const player = videoEl;
   if (!player || !playing) return;
@@ -117,9 +134,9 @@ $effect(() => {
     if (current) playing = false;
   });
   // timeupdate ne vient que quatre fois par seconde : trop peu pour suivre les mots.
-  let image = requestAnimationFrame(function suivre() {
-    if (!player.ended) local = player.currentTime;
-    image = requestAnimationFrame(suivre);
+  let image = requestAnimationFrame(function boucle() {
+    image = requestAnimationFrame(boucle);
+    suivre(player);
   });
   return () => {
     current = false;
@@ -133,7 +150,8 @@ $effect(() => {
 <div class={inline?'grid gap-3':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6'}>
   <PhonePreview mix={production.mix} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?232:340}>
     {#if vid}
-      {#key vid}
+      <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
+      {#key `${scene?.n} ${vid}`}
         <!-- Les sous-titres sont dessinés par l'aperçu, comme le montage les incruste -->
         <!-- svelte-ignore a11y_media_has_caption -->
         <video
@@ -146,7 +164,7 @@ $effect(() => {
             const { videoWidth, videoHeight } = e.currentTarget as HTMLVideoElement;
             bandes = !remplitCadre(videoWidth, videoHeight);
           }}
-          ontimeupdate={(e) => (local = (e.currentTarget as HTMLVideoElement).currentTime)}
+          ontimeupdate={(e) => suivre(e.currentTarget as HTMLVideoElement)}
           onended={next}
         ></video>
       {/key}

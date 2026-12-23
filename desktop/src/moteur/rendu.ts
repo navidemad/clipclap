@@ -1,12 +1,15 @@
 import { spawn } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Bornes } from '../../../src/lib/coupe.ts';
 import { gainMesure, MESURE_VOIX } from '../../../src/lib/gainVoix.ts';
 import type { Mix } from '../../../src/lib/mix.ts';
-import { POLICE, planMontage } from '../../../src/lib/planMontage.ts';
+import { filtresCoupe, POLICE, planMontage } from '../../../src/lib/planMontage.ts';
 
 export interface Sources {
   clips: string[];
+  /** Images gardées de chaque clip. Absentes : la prise entière. */
+  coupes?: (Bornes | undefined)[];
   mix: Mix;
   srt: string;
   /** Mêmes répliques, mot par mot. Absent si le film affiche des phrases entières. */
@@ -89,7 +92,7 @@ export async function rendre<T>(
   sansIncrustation = false,
 ) {
   signal.throwIfAborted();
-  const { clips, srt, ass = '' } = sources;
+  const { clips, coupes = [], srt, ass = '' } = sources;
   const mix = { ...sources.mix, mots: !!ass };
   if (!clips.length || clips.length > 500 || typeof srt !== 'string' || srt.length > 1_000_000)
     throw new Error('Vérifie les scènes et les sous-titres du film.');
@@ -123,13 +126,14 @@ export async function rendre<T>(
       etape(`Préparation de la scène ${i + 1} sur ${clips.length}`, Math.round((70 * i) / clips.length));
       const original = await realpath(chemin);
       const son = (await pistes(original)).some((p) => p.codec_type === 'audio');
-      await ff(...entree(original), ...plan.preparation, i + '.mp4');
+      const coupe = filtresCoupe(coupes[i]);
+      await ff(...entree(original), ...plan.preparation(coupe), i + '.mp4');
       const video = (await pistes(i + '.mp4'))[0];
       const n = Number(video?.nb_frames);
       if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`La scène ${i + 1} est illisible. Remplace la vidéo.`);
       images += n;
       const audio = son ? entree(original) : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'];
-      const niveau = son ? plan.niveau(await mesurerGain(outils.ffmpeg, original, travail, signal)) : 'apad';
+      const niveau = son ? plan.niveau(await mesurerGain(outils.ffmpeg, original, travail, signal), coupe) : 'apad';
       await ff(
         ...audio,
         '-map',
