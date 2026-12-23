@@ -38,15 +38,15 @@ function oublier() {
       <p class={hint}>Repère les vidéos qui gagnent le plus de vues sur les chaînes que tu suis.</p>
     {/if}
   </div>
+  <!-- Un mauvais fichier laisse le bouton à sa place : c'est ce qu'il faut refaire. -->
+  {#if !data}<FileButton size="sm" accept=".radar" disabled={radar.attente} onpick={(f) => radar.lire(f)} variant="primary">Ouvrir mon accès</FileButton>{/if}
   {#if data || radar.erreur}
     <Button size="sm" loading={radar.attente} onclick={() => radar.lire()}>Actualiser</Button>
     <input bind:this={fichier} hidden type="file" accept=".radar" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void radar.lire(f); }} />
     <ActionMenu label="accès au Radar">
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={radar.attente} title={radar.attente ? 'Attends la fin de la lecture du Radar.' : undefined} onclick={() => fichier?.click()}><FileUp size={16} aria-hidden="true" />Changer d’accès</button>
+      {#if data}<button type="button" role="menuitem" tabindex="-1" class={item} disabled={radar.attente} title={radar.attente ? 'Attends la fin de la lecture du Radar.' : undefined} onclick={() => fichier?.click()}><FileUp size={16} aria-hidden="true" />Changer d’accès</button>{/if}
       <button type="button" role="menuitem" tabindex="-1" class="{item} text-danger" disabled={radar.attente} title={radar.attente ? 'Attends la fin de la lecture du Radar.' : undefined} onclick={oublier}><Trash2 size={16} aria-hidden="true" />Oublier l’accès</button>
     </ActionMenu>
-  {:else}
-    <FileButton size="sm" accept=".radar" disabled={radar.attente} onpick={(f) => radar.lire(f)} variant="primary">Ouvrir mon accès</FileButton>
   {/if}
 </div>
 {#if radar.erreur}<Notice tone="danger" title="Radar indisponible">{radar.erreur}</Notice>{/if}
