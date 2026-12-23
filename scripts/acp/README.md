@@ -1,6 +1,6 @@
 # Liaison ACP du Studio
 
-La coquille Electron lance le binaire Bun AOT compilé depuis `entree.mjs` avec les outils distribués par le canal signé. Un port correspond à une génération ou à un contrôle. Fermer le port demande l’arrêt de la session. Codex gère le texte et les images, Grok Build les vidéos.
+La coquille Electron lance le binaire Bun AOT compilé depuis `entree.mjs` avec les outils distribués par le canal signé. Un port correspond à une génération ou à un contrôle. Fermer le port demande l’arrêt de la session. Claude ou Codex écrit l’histoire, Codex gère les autres textes et les images, Grok Build les vidéos.
 
 ## Tester un scénario et une image avec ACP
 
@@ -32,6 +32,10 @@ bun scripts/acp/poc.mjs --generer ~/Images/poirina.png ~/Desktop/essai-acp
 - Le brief réduit teste le passage d’une scène du texte à l’image. Le 14 décembre 2026, dans un profil temporaire de Chrome for Testing sur Mac, le Studio a reçu une adaptation avec le metaprompt complet. Sur une scène importée séparément, Codex a produit un PNG avec une référence. Après réouverture, la récupération par identifiant a rendu les mêmes octets. Les lots, le film complet, Windows et Brave restent à tester avec ACP.
 
 Voir les règles de consommation de [Codex](https://developers.openai.com/codex/pricing/).
+
+## Écriture par Claude
+
+Le destinataire `claude` accepte un contrôle de compte, un catalogue de modèles (`check: true` avec `writing`) et les demandes de texte avec images de référence. L’hôte relance son binaire avec `--adaptateur-claude`, qui lance le Claude Code des outils. La session n’a aucun outil, aucun réglage ni serveur MCP du poste et n’est pas enregistrée. Le client exige une connexion par abonnement claude.ai, du quota inclus et un dépassement (`extra_usage`) indisponible. Sans modèle choisi, il demande `opus`. Une limite hebdomadaire atteinte pour Opus bloque la demande, sans changer de modèle.
 
 ## Écriture par Codex
 

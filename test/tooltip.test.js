@@ -6,7 +6,7 @@ test('un passage furtif ne masque rien, puis les comptes voisins se comparent sa
   vi.useFakeTimers();
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const target = document.createElement('div');
-  const app = mount(Accounts, { target, props: { conn: { gpt: 'ok', grok: 'bad' }, oncheck: vi.fn() } });
+  const app = mount(Accounts, { target, props: { conn: { gpt: 'ok', grok: 'bad', claude: 'unknown' }, oncheck: vi.fn() } });
   const [first, second] = target.querySelectorAll('[data-tip-right]');
   const tip = () => document.querySelector('[role=tooltip]');
   try {

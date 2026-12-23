@@ -30,7 +30,7 @@ export function discardLabel(kind: 'image' | 'video') {
 export function accountError(err: string) {
   // La liaison ajoute parfois ce conseil à une erreur sans rapport avec le compte.
   const reason = reasonOnly(err);
-  return /déconnect|connexion requise|connexion par abonnement|authentifi|compte (?:ACP )?incertain|reconnecte|connecte (?:Grok|Codex)/i.test(
+  return /déconnect|connexion requise|connexion par abonnement|authentifi|compte (?:ACP )?incertain|reconnecte|connecte (?:Grok|Codex|Claude)/i.test(
     reason,
   );
 }

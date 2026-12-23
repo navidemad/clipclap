@@ -1,6 +1,6 @@
 # ClipClap
 
-ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. Le Studio garde tes films sur ton ordinateur. Tu utilises tes abonnements pour les étapes confiées aux services IA.
+ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. Claude ou ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. Le Studio garde tes films sur ton ordinateur. Tu utilises tes abonnements pour les étapes confiées aux services IA.
 
 ## Installer
 

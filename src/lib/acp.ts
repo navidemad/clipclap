@@ -36,7 +36,8 @@ function rupture(message?: string): string {
 
 /** Un port natif par demande. Seule la fin explicite valide les fragments reçus. */
 export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<Result> {
-  const title = agent === 'tiktok' ? 'TikTok' : agent === 'grok' ? 'Grok Build' : agent === 'codex' ? 'Codex' : 'ChatGPT (Codex)';
+  const titles: Partial<Record<Agent, string>> = { tiktok: 'TikTok', grok: 'Grok Build', claude: 'Claude', codex: 'Codex' };
+  const title = titles[agent] ?? 'ChatGPT (Codex)';
   return new Promise((resolve, reject) => {
     if (opts.signal?.aborted) return reject(new Error('Arrêté'));
     let annuler: (() => void) | undefined;
@@ -71,7 +72,11 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
         opts.info?.(msg);
       } else if (msg?.error?.startsWith('Copie locale indisponible')) finish(msg.error);
       else if (msg?.error?.startsWith('Modèle ou niveau')) finish(msg.error);
-      else if ((agent === 'codex-text' || agent.endsWith('-write')) && msg?.error === 'Échec de la liaison ACP' && !started)
+      else if (
+        (agent === 'claude' || agent === 'codex-text' || agent.endsWith('-write')) &&
+        msg?.error === 'Échec de la liaison ACP' &&
+        !started
+      )
         finish(`${title} • Écriture indisponible. Vérifie le compte dans Réglages → Comptes, puis réessaie.`);
       else if (agent === 'grok' && msg?.error)
         finish(

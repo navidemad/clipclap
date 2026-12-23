@@ -160,7 +160,7 @@ Autres motifs du studio :
 - **Panneau à régler** — dans la file de production, accordéon ouvert à l’arrêt avant les compteurs et les contrôles facultatifs. Une demande isolée à récupérer garde son bouton principal. Les tâches dépendantes restent sous leur cause.
 - **Remède** — la première demande en attente se récupère dans le bandeau. Les autres causes restent visibles dessous. La carte renvoie à la commande unique. Regrouper les autres actions
   dans le menu de la tâche pour éviter une nouvelle génération accidentelle.
-- **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ.
+- **Réglages** — Chemin du film en lecture seule et en chasse fixe, unité des délais à droite dans le champ. « IA pour l’écriture » empile deux sélecteurs segmentés : l’IA qui écrit (Claude ou ChatGPT), puis le profil de réflexion. Les textes de l’écran Créer nomment l’IA choisie.
   Avec une description, `Switch` place le libellé et l’aide à gauche, la commande à droite. Toute la ligne est cliquable.
   Le chevron de l’en-tête « Avancé » pivote à l’ouverture.
 - **Section** : titre `text-lg font-semibold` posé sur un trait (`sectionHead` de `ui.ts`), contenu sans cadre. Dans Produire :

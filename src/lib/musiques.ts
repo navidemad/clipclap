@@ -1,6 +1,6 @@
 import { acp } from './acp';
 import { direction, repliques, type Scene } from './parse';
-import { writingTask } from './settings.svelte';
+import { chatgptTask } from './settings.svelte';
 import type { SonTikTok } from './tiktok';
 
 export interface Son {
@@ -119,7 +119,7 @@ export function conseils(texte: string, scenes: Scene[], sons: Son[]): Conseil[]
   });
 }
 export async function recommander(scenes: Scene[], sons: Son[], signal: AbortSignal) {
-  const { agent, writing } = writingTask('changeWriter');
+  const { agent, writing } = chatgptTask('changeWriter');
   const histoire = scenes.map((scene) => ({
     n: scene.n,
     title: scene.title,

@@ -2,7 +2,7 @@ import { acp } from './acp';
 import { continuitySource, raccordPrincipal } from './continuity';
 import { continuityFrame } from './frames';
 import type { Package } from './parse';
-import { writingTask } from './settings.svelte';
+import { chatgptTask } from './settings.svelte';
 
 export interface Take {
   n: number;
@@ -122,7 +122,7 @@ export async function reviewTake(take: Take, signal: AbortSignal) {
     }
   }
   signal.throwIfAborted();
-  const { agent, writing } = writingTask('changeWriter');
+  const { agent, writing } = chatgptTask('changeWriter');
   const { data, cut } = await acp(
     agent,
     { writing, text: visualPrompt(take.story, references, seconds), images: [...images, image] },

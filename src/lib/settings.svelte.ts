@@ -1,6 +1,13 @@
-// Les anciens échanges gardent leur auteur. Les nouvelles demandes passent toutes par Codex.
+import { type OS, os } from './platform';
+import type { Site } from './tabs';
+
+// L’IA qui écrit l’histoire et les scènes. Codex garde les images et les autres demandes de texte.
 export type Writer = 'claude' | 'chatgpt';
+export const writers = ['claude', 'chatgpt'] as const;
 export const writerName = (writer: Writer) => (writer === 'chatgpt' ? 'ChatGPT' : 'Claude');
+export const writerSite = (writer: Writer): Site => (writer === 'chatgpt' ? 'gpt' : 'claude');
+/** Sans choix enregistré : Claude sur Mac, ChatGPT ailleurs. */
+export const defaultWriter = (o: OS = os): Writer => (o === 'mac' ? 'claude' : 'chatgpt');
 export const steps = [
   ['adaptationWriter', 'Adaptation'],
   ['changeWriter', 'Modifications'],
@@ -16,6 +23,8 @@ export const profiles = {
 type Choice = { model: string; effort: string };
 export interface Settings {
   pausedFilms: string[];
+  /** Absent tant que rien n’est choisi : une sauvegarde relue sur l’autre système y garde le choix par défaut. */
+  writer?: Writer;
   profile: keyof typeof profiles;
   writingChoices: Record<string, Choice>;
   botTemplate: string;
@@ -29,6 +38,7 @@ const OLD_TPL =
   "Crée une vidéo à partir de l'image jointe, qui est la toute première image de la vidéo. Durée : {duree} secondes. Format vertical 9:16, 720p. Dialogues en français, prononciation naturelle. Suis exactement le prompt ci-dessous.\n\n{prompt}";
 export const DEF: Settings = {
   pausedFilms: [],
+  writer: undefined,
   profile: 'balanced',
   writingChoices: {},
   botTemplate: '{prompt}',
@@ -50,20 +60,26 @@ export function delayMinutes(key: Delay, value = settings[key]) {
   const { min, max } = key === 'imgTimeout' ? delays[0] : delays[1];
   return Number.isInteger(value) && value >= min && value <= max ? value : DEF[key];
 }
-const choiceKey = (step: Step) => `${step}:chatgpt`;
-export const choice = (step: Step): Choice => settings.writingChoices[choiceKey(step)] ?? { model: '', effort: '' };
+export const storyWriter = (): Writer => settings.writer ?? defaultWriter();
+// Chaque IA a ses modèles : passer de l’une à l’autre retrouve les choix de chacune.
+const choiceKey = (step: Step, writer: Writer) => `${step}:${writer}`;
+export const choice = (step: Step, writer = storyWriter()): Choice =>
+  settings.writingChoices[choiceKey(step, writer)] ?? { model: '', effort: '' };
 export function setChoice(step: Step, model: string, effort = '') {
-  settings.writingChoices = { ...settings.writingChoices, [choiceKey(step)]: { model, effort } };
+  settings.writingChoices = { ...settings.writingChoices, [choiceKey(step, storyWriter())]: { model, effort } };
 }
 
-// Un instantané par tâche. Les suites du scénario doivent conserver les mêmes choix.
-export function writingTask(step: Step) {
+function task(step: Step, writer: Writer) {
   const profile = settings.profile;
-  const agent = profile === 'balanced' ? 'codex-text' : 'codex-write';
+  const agent = writer === 'claude' ? 'claude' : profile === 'balanced' ? 'codex-text' : 'codex-write';
   const target = profile === 'quality' ? 'high' : profile === 'eco' || step === 'changeWriter' ? 'low' : 'medium';
-  const writing = profile === 'custom' ? { ...choice(step), target } : { target };
-  return { writer: 'chatgpt', agent, writing } as const;
+  const writing = profile === 'custom' ? { ...choice(step, writer), target } : { target };
+  return { writer, agent, writing } as const;
 }
+/** Histoire et scènes, avec l’IA choisie. Un instantané par tâche : les suites du scénario gardent les mêmes choix. */
+export const writingTask = (step: Step) => task(step, storyWriter());
+/** Autres demandes de texte (traduction, corrections, Radar, musique, relecture, titres) : toujours ChatGPT. */
+export const chatgptTask = (step: Step) => task(step, 'chatgpt');
 export type WritingTask = ReturnType<typeof writingTask>;
 
 /** Modèles livrés avec le Studio. */
@@ -99,12 +115,15 @@ export async function loadSettings() {
   settings.pausedFilms = Array.isArray(s.pausedFilms) ? s.pausedFilms.filter((id: unknown) => typeof id === 'string') : [];
   for (const { key } of delays) settings[key] = delayMinutes(key);
   if (!Object.hasOwn(profiles, settings.profile)) settings.profile = DEF.profile;
+  if (!writers.some((w) => w === settings.writer)) settings.writer = undefined;
   settings.writingChoices = {};
   for (const [step] of steps) {
-    const key = choiceKey(step);
-    const item = s.writingChoices?.[key];
-    if (item && typeof item.model === 'string' && typeof item.effort === 'string') {
-      settings.writingChoices[key] = { model: item.model, effort: item.effort };
+    for (const writer of writers) {
+      const key = choiceKey(step, writer);
+      const item = s.writingChoices?.[key];
+      if (item && typeof item.model === 'string' && typeof item.effort === 'string') {
+        settings.writingChoices[key] = { model: item.model, effort: item.effort };
+      }
     }
   }
   const template = settings.botTemplate;

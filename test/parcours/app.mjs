@@ -37,7 +37,7 @@ export async function lancer(dir, lot) {
   await mkdir(downloads, { recursive: true });
   await mkdir(outils, { recursive: true });
   // Aucun téléchargement d'outils, ni accès aux installations des agents de la machine.
-  const chemins = { codex: 'inactif', grok: 'inactif', ffmpeg: 'inactif', ffprobe: 'inactif' };
+  const chemins = { claude: 'inactif', codex: 'inactif', grok: 'inactif', ffmpeg: 'inactif', ffprobe: 'inactif' };
   await writeFile(resolve(outils, 'inactif'), '');
   await writeFile(resolve(outils, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   const app = await lancerElectron({
@@ -63,6 +63,9 @@ export function testStudio(name, run) {
   if (rang++ % parties !== partie - 1) return;
   test(name, { timeout: 60_000 }, async (t) => {
     const dir = await mkdtemp(resolve(tmpdir(), 'studio-parcours-'));
+    // Sur Mac, Claude écrit par défaut. Fixer ChatGPT pour que les scénarios soient les mêmes sur tous les postes.
+    await mkdir(resolve(dir, 'profil'), { recursive: true });
+    await writeFile(resolve(dir, 'profil', 'reglages.json'), JSON.stringify({ settings: { writer: 'chatgpt' } }));
     const { app, downloads } = await lancer(dir);
     t.after(async () => {
       try {

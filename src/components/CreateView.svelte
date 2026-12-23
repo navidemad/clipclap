@@ -4,6 +4,7 @@ import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
 import { createHead, stepPath } from '@/lib/filmSteps';
+import { storyWriter, writerName, writerSite } from '@/lib/settings.svelte';
 import AccountGuide from './AccountGuide.svelte';
 import AdaptChoices from './create/AdaptChoices.svelte';
 import AskButtons from './create/AskButtons.svelte';
@@ -28,7 +29,7 @@ let { ondone, onimport }: { ondone: () => void; onimport: () => void } = $props(
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const chat = $derived(D.turns.length > 0);
-const writer = 'ChatGPT';
+const writer = $derived(writerName(storyWriter()));
 let sourceVideo = $state<HTMLVideoElement>();
 let manual = $state(false);
 // Avec une vidéo, les six images clés allongent la colonne de gauche.
@@ -159,14 +160,14 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
         <ArrowRight size={18} aria-hidden="true" />
       </Button>
     {/if}
-    {#snippet extra()}{#if asking && draft.canAsk() && !dis}<AccountGuide writing site="gpt" target="askAdaptation" />{/if}{/snippet}
+    {#snippet extra()}{#if asking && draft.canAsk() && !dis}<AccountGuide writing site={writerSite(storyWriter())} target="askAdaptation" />{/if}{/snippet}
   </StepHead>
   <div class="grid items-start gap-3 {choosing ? 'grid-cols-1' : besideVideo ? 'grid-cols-[clamp(320px,23vw,440px)_minmax(0,1fr)_minmax(390px,33%)]' : 'grid-cols-[clamp(320px,25vw,480px)_minmax(0,1fr)]'}">
     {#if original}
       <section class="{card} grid gap-3">
         {#if D.bible}<BibleSerie bible={D.bible} locked={chat || dis} />{/if}
         {#if D.visuels?.length}
-          <Switch label="Reprendre les images de l’épisode précédent" description="ChatGPT reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom sont reprises dans le film." disabled={chat || dis} bind:checked={draft.d.useFrames} onchange={()=>void draft.save().catch(()=>reportIssue('Images non enregistrées. Réessaie.'))}/>
+          <Switch label="Reprendre les images de l’épisode précédent" description="{writer} reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom sont reprises dans le film." disabled={chat || dis} bind:checked={draft.d.useFrames} onchange={()=>void draft.save().catch(()=>reportIssue('Images non enregistrées. Réessaie.'))}/>
           <div class="flex flex-wrap gap-2">
             {#each D.visuels as v (v.nom)}
               <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.nom??'Dernier plan'}</figcaption></figure>

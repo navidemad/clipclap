@@ -4,7 +4,7 @@ import { acp } from '@/lib/acp';
 import type { MediaProgress as Progress } from '@/lib/mediaProgress';
 import { type Overlay, parseOverlay } from '@/lib/overlay';
 import { enregistrer } from '@/lib/platform/fichiers';
-import { writingTask } from '@/lib/settings.svelte';
+import { chatgptTask } from '@/lib/settings.svelte';
 import { type Cover, coverFilename, validCover } from '@/lib/thumbnail';
 import { previewTitle } from '@/lib/thumbnailRender';
 import MediaProgress from './MediaProgress.svelte';
@@ -83,7 +83,7 @@ async function generate(retry = false) {
     if (directions.length !== names.length) throw new Error('Consigne incomplète. Redémarre le Studio.');
     const input = JSON.stringify({ mots: cover.title.trim().split(/\s+/u), ambiance: idea.trim() });
     const images = image ? [await reference(image)] : [];
-    const { agent, writing } = writingTask('adaptationWriter');
+    const { agent, writing } = chatgptTask('adaptationWriter');
     live.stage = 'Connexion à ChatGPT…';
     let finished = 0,
       received = 0;

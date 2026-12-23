@@ -1,8 +1,8 @@
 export function demande(q) {
   // Un ancien hôte ignore les champs supplémentaires de « codex » et lancerait une image.
   // Un destinataire distinct le fait échouer avant tout envoi.
-  if (!['grok', 'codex', 'codex-text', 'codex-write'].includes(q?.agent)) throw new Error('Agent inconnu');
-  const agent = q.agent === 'grok' ? 'grok' : 'codex';
+  if (!['grok', 'claude', 'codex', 'codex-text', 'codex-write'].includes(q?.agent)) throw new Error('Agent inconnu');
+  const agent = q.agent === 'grok' || q.agent === 'claude' ? q.agent : 'codex';
   const writing = q.writing;
   if (writing !== undefined || q.agent.endsWith('-write')) {
     if (!writing || typeof writing !== 'object' || Array.isArray(writing) || q.agent === 'codex' || agent === 'grok')

@@ -6,7 +6,18 @@ import { untrack } from 'svelte';
 import { Catalogs, effortNames } from '@/lib/catalogs.svelte';
 import { exampleDir } from '@/lib/platform';
 import { production } from '@/lib/production.svelte';
-import { saveSettings as changed, choice, confirmation, profiles, setChoice, settings, steps } from '@/lib/settings.svelte';
+import {
+  saveSettings as changed,
+  choice,
+  confirmation,
+  profiles,
+  setChoice,
+  settings,
+  steps,
+  storyWriter,
+  writerName,
+  writers,
+} from '@/lib/settings.svelte';
 import { safe } from '@/lib/util';
 import DelayFields from './DelayFields.svelte';
 import { card, field, hint, label, segment, segmentGroup } from './ui';
@@ -16,21 +27,25 @@ import Switch from './ui/Switch.svelte';
 
 let { files }: { files: boolean } = $props();
 const profileKeys = Object.keys(profiles) as (keyof typeof profiles)[];
-const descriptions = {
+const writer = $derived(storyWriter());
+const name = $derived(writerName(writer));
+const descriptions = $derived({
   eco: 'Réflexion faible à chaque étape pour ménager ton quota.',
   balanced: 'Réflexion moyenne pour adapter et rédiger, faible pour les modifications.',
   quality: 'Réflexion élevée à chaque étape. Les réponses peuvent prendre plus de temps et consommer plus de quota.',
-  custom: 'Choisis parmi les options de ton compte ChatGPT. En automatique, la réflexion suit le profil Équilibré.',
-};
+  custom: `Choisis parmi les options de ton compte ${name}. En automatique, la réflexion suit le profil Équilibré.`,
+});
 const catalogs = new Catalogs();
 const base = $derived(catalogs.get());
+const automatic = $derived(base?.catalog?.models.find((m) => m.value === base.catalog?.model)?.name ?? base?.catalog?.model);
 function reloadModels() {
   catalogs.clear();
   catalogs.load();
 }
 const custom = $derived(settings.profile === 'custom');
 $effect(() => {
-  if (!files && custom) untrack(() => catalogs.load());
+  // Changer d’IA vide la liste : les modèles de l’une n’existent pas chez l’autre.
+  if (!files && custom && writer) untrack(() => catalogs.load());
   return () => catalogs.clear();
 });
 const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(settings.folder)}`}/${production.folder || '<titre du film>'}`);
@@ -38,7 +53,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
 
 {#snippet ok(section: string)}
   <span class="text-sm font-semibold text-success fade {confirmation.saved === section ? 'opacity-100' : 'opacity-0'}" aria-live="polite"
-    >{#if confirmation.saved === section}{section === 'writers' ? 'Profil enregistré' : 'Enregistré'} <Check size={16} class="inline" aria-hidden="true" />{/if}</span
+    >{#if confirmation.saved === section}{section === 'writers' ? 'Réglages enregistrés' : 'Enregistré'} <Check size={16} class="inline" aria-hidden="true" />{/if}</span
   >
 {/snippet}
 
@@ -89,6 +104,16 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
       <h2 id="tWriters" class="text-lg font-semibold">IA pour l’écriture</h2>
       {@render ok('writers')}
     </div>
+    <div class="{segmentGroup} justify-self-start" role="group" aria-label="IA qui écrit l’histoire">
+      {#each writers as key (key)}
+        <button type="button" class={segment} aria-pressed={writer === key} onclick={() => {
+          settings.writer = key;
+          changed('writers');
+        }}>{writerName(key)}</button>
+      {/each}
+    </div>
+    <p class={hint} aria-live="polite">{name} adapte la vidéo, retravaille ta proposition et rédige le scénario. Il reçoit la transcription, les images cochées et les échanges précédents.
+      {#if writer === 'claude'}Il te faut un abonnement Claude, à connecter dans Comptes. ChatGPT crée toujours les images et garde les traductions, les corrections et le Radar.{:else}ChatGPT crée aussi les images.{/if}</p>
     <div class="flex items-center justify-between gap-3">
       <div class={segmentGroup} role="group" aria-label="Profil d’écriture">
         {#each profileKeys as key (key)}
@@ -107,7 +132,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
     <p class={hint} aria-live="polite">{descriptions[settings.profile]}</p>
     {#if custom && base?.error}
       <Notice tone="warning" title="Liste des modèles indisponible">
-        <p>ChatGPT · {base.error}</p>
+        <p>{name} · {base.error}</p>
         <p>Tes choix sont conservés.</p>
         {#snippet aside()}
           <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>Réessayer</Button>
@@ -129,7 +154,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
               <select class="{field} min-w-0 truncate font-normal" value={saved.model}
                 aria-describedby={!models.length && !saved.model?`model-${key}`:undefined} disabled={!models.length && !saved.model}
                 onchange={(e) => { setChoice(key, e.currentTarget.value); catalogs.load(); changed('writers'); }}>
-                <option value="">Automatique{base?.catalog?.model ? ' · ' + base.catalog.model : ''}</option>
+                <option value="">Automatique{automatic ? ' · ' + automatic : ''}</option>
                 {#if saved.model && !models.some(m => m.value === saved.model)}
                   <option value={saved.model} disabled>{saved.model}{missing ? ' · indisponible' : ''}</option>
                 {/if}
@@ -162,7 +187,6 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
         <p class={hint} aria-live="polite">{base.catalog.plan} · {base.catalog.models.length} modèle{base.catalog.models.length > 1 ? 's' : ''}</p>
       {/if}
     {/if}
-    <p class={hint}>ChatGPT adapte la vidéo, retravaille ta proposition, rédige le scénario et crée les images. Il reçoit la transcription, les images cochées et les échanges précédents.</p>
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="tRun">

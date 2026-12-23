@@ -2,6 +2,7 @@
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
 import { catalogue } from '@/lib/musiques';
+import { storyWriter, writerSite } from '@/lib/settings.svelte';
 import AccountGuide from '../AccountGuide.svelte';
 import Adaptation from '../Adaptation.svelte';
 import { segment, segmentGroup } from '../ui';
@@ -45,7 +46,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
       </button>
     {/each}
   </div>
-  <p class="text-sm text-fg-muted">{original ? (D.reinvent ? 'Choisis une piste avant de détailler les scènes.' : 'ChatGPT propose les personnages et le déroulé de ton histoire.') : D.reinvent
+  <p class="text-sm text-fg-muted">{original ? (D.reinvent ? 'Choisis une piste avant de détailler les scènes.' : `${writer} propose les personnages et le déroulé de ton histoire.`) : D.reinvent
     ? 'Garde la trame et la chute. Choisis entre trois idées inédites.'
     : 'Garde l’histoire, l’accroche et la chute. Donne un nouveau look aux personnages.'}</p>
   {#if !chat && D.pistesRadar}
@@ -69,7 +70,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
     {/if}
     <!-- Quand l’en-tête d’étape porte la demande, la carte ne la répète pas. -->
     {#if !head}
-      {#if canAsk && !dis && !chat}<AccountGuide writing site="gpt" target="askAdaptation" />{/if}
+      {#if canAsk && !dis && !chat}<AccountGuide writing site={writerSite(storyWriter())} target="askAdaptation" />{/if}
       <AskButtons {chat} {writer} {writingStatus} withStyle={besideVideo && !choosing} />
     {/if}
     {#if !canAsk && !dis}

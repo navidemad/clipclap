@@ -58,6 +58,7 @@ export function preparerLiaison(r: { chemins: Record<Outil, string>; donnees: st
   const dossier = join(racine, r.cle);
   const config = {
     origin: ORIGINE_HOTE,
+    claude: r.chemins.claude,
     codex: r.chemins.codex,
     grok: r.chemins.grok,
     path: process.env.PATH ?? '',

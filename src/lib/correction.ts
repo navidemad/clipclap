@@ -1,5 +1,5 @@
 import { acp } from './acp';
-import { writingTask } from './settings.svelte';
+import { chatgptTask } from './settings.svelte';
 
 export const defauts = [
   'Visage ou tenue',
@@ -26,7 +26,7 @@ export async function proposerCorrection(
   signal: AbortSignal,
   action?: { nom: string; debut: string; fin: string },
 ) {
-  const { agent, writing } = writingTask('changeWriter');
+  const { agent, writing } = chatgptTask('changeWriter');
   const geste = action
     ? ' Pour le raccord principal, préserve le départ et l’arrivée. Si le geste échoue, simplifie le mouvement entre les deux.'
     : '';

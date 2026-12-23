@@ -1,6 +1,7 @@
 <script lang="ts">
 import { draft } from '@/lib/draft.svelte';
 import { type Bible, rubriques } from '@/lib/serie';
+import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { dialogActions, field, hint, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
@@ -34,7 +35,7 @@ async function enregistrer(e: SubmitEvent) {
 <div class="grid min-w-0 justify-items-start gap-2 text-sm">
   <p class="font-semibold wrap-anywhere">{bible.nom} · Épisode {bible.episode}</p>
   <Button size="sm" aria-haspopup="dialog" onclick={ouvrir}>Bible de série</Button>
-  <p class={hint}>{locked?'La bible accompagne la demande envoyée à ChatGPT.':'Vérifie les faits repris du scénario. ChatGPT les recevra avec ton idée.'}</p>
+  <p class={hint}>{locked?`La bible accompagne la demande envoyée à ${writerName(storyWriter())}.`:`Vérifie les faits repris du scénario. ${writerName(storyWriter())} les recevra avec ton idée.`}</p>
 </div>
 <Dialog heading="Bible de série · Épisode {bible.episode}" width="wide" bind:element={dialog} aria-label="Bible de série"
   locked={saving?'Enregistrement en cours':undefined} oncancel={e=>{if(saving)e.preventDefault()}}>

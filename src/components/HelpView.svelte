@@ -4,6 +4,7 @@ import { activity, clearActivity } from '@/lib/feedback.svelte';
 import type { LogFilter } from '@/lib/logs/filterLogs';
 import { miseAJour } from '@/lib/miseAJour.svelte';
 import { production, projects } from '@/lib/production.svelte';
+import { storyWriter } from '@/lib/settings.svelte';
 import Accounts from './Accounts.svelte';
 import AppVersion from './AppVersion.svelte';
 import EtatBureau from './EtatBureau.svelte';
@@ -22,10 +23,22 @@ const bloques = $derived(
   ),
 );
 let filter = $state<LogFilter>('all');
-const comptes = [
-  ['codex', 'ChatGPT', 'Compte ChatGPT pour écrire et créer les images.'],
+const claude = $derived(storyWriter() === 'claude');
+const comptes = $derived([
+  [
+    'codex',
+    'ChatGPT',
+    claude ? 'Compte ChatGPT pour créer les images et aider aux réglages du film.' : 'Compte ChatGPT pour écrire et créer les images.',
+  ],
+  [
+    'claude',
+    'Claude',
+    claude
+      ? 'Compte Claude pour écrire l’histoire et les scènes. Sans abonnement Claude, choisis ChatGPT dans Réglages → Création.'
+      : 'Facultatif. Pour écrire avec Claude, choisis-le dans Réglages → Création.',
+  ],
   ['grok', 'Grok', 'Compte Grok pour créer les vidéos.'],
-] as const;
+] as const);
 const outils = $derived(desktop.outils);
 </script>
 
@@ -58,6 +71,7 @@ const outils = $derived(desktop.outils);
     {/if}
     {#if desktop.disponible}
       <Accounts conn={production.conn} disabled={!desktop.prets} oncheck={() => {
+        delete desktop.instructions.claude;
         delete desktop.instructions.codex;
         delete desktop.instructions.grok;
         production.checkConnections();

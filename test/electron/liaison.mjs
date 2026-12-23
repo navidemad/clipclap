@@ -19,7 +19,7 @@ const donnees = mkdtempSync(join(tmpdir(), 'studio-liaison-app-'));
 function fauxOutils() {
   const d = join(donnees, 'outils');
   mkdirSync(d, { recursive: true });
-  const chemins = { codex: 'codex', grok: 'grok', ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' };
+  const chemins = { claude: 'claude', codex: 'codex', grok: 'grok', ffmpeg: 'ffmpeg', ffprobe: 'ffprobe' };
   for (const f of Object.values(chemins)) writeFileSync(join(d, f), '#!/bin/sh\n', { mode: 0o755 });
   writeFileSync(join(d, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   return d;

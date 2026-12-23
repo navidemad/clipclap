@@ -265,7 +265,7 @@ try {
       copyFileSync(join(lot, m.chemins[nom]), join(dossier, cible));
       m.chemins[nom] = cible;
     }
-    for (const nom of ['codex', 'grok']) m.chemins[nom] = 'inactif';
+    for (const nom of ['claude', 'codex', 'grok']) m.chemins[nom] = 'inactif';
     writeFileSync(join(dossier, 'outils.json'), JSON.stringify(m));
   }
   const second = lancer(app, ['--remote-debugging-port=0', film]);

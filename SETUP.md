@@ -28,7 +28,8 @@ Laisse le Studio télécharger ses outils. Tu peux suivre l’avancement dans **
 1. Dans **Réglages → Comptes**, clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
 3. Recommence avec **Connecter Grok** pour les vidéos.
-4. Dans **Réglages → Comptes**, clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
+4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou choisis **ChatGPT** dans **Réglages → Création → IA pour l’écriture** si tu n’as pas d’abonnement Claude. Sous Windows, ChatGPT écrit par défaut.
+5. Dans **Réglages → Comptes**, clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**.
 
 Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit dix étapes. Prépare la **Source**, les **Personnages** et l’**Adaptation**, puis relis le **Scénario**. Vérifie les **Planches** et les **Images** avant la **Validation**. Une fois les **Vidéos** prêtes, règle le **Montage**, puis clique sur **Passer à l’export** pour ouvrir **Export**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les quatre premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
 
@@ -75,17 +76,19 @@ Le Studio vérifie la signature de la liste des mises à jour, la taille et l’
 ## Utiliser le Studio après installation
 
 <details>
-<summary>Régler le niveau de réflexion</summary>
+<summary>Choisir l’IA qui écrit et son niveau de réflexion</summary>
 
-### Régler la réflexion de ChatGPT
+### Choisir l’IA qui écrit
 
-ChatGPT (Codex) adapte la vidéo, retravaille la proposition et rédige le scénario. Dans **Réglages → Création → IA pour l’écriture**, choisis ton profil de réflexion.
+Dans **Réglages → Création → IA pour l’écriture**, choisis **Claude** ou **ChatGPT** pour adapter la vidéo, retravailler la proposition et rédiger le scénario. ChatGPT crée toujours les images et garde les traductions, les corrections de prises, la musique et le Radar.
 
-**Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. Le Studio ajuste ces niveaux selon les options disponibles. Il utilise le modèle par défaut de Codex. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
+Choisis ensuite ton profil de réflexion.
 
-Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par étape. Le Studio interroge ton compte ChatGPT sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. Le Studio vérifie à nouveau les choix avant chaque envoi.
+**Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. Le Studio ajuste ces niveaux selon les options disponibles. Il utilise le dernier Opus avec Claude et le modèle par défaut de Codex avec ChatGPT. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
 
-ChatGPT reçoit les échanges précédents et les images cochées. Si tu modifies les réglages pendant la rédaction du scénario, les changements s’appliqueront à ta prochaine demande.
+Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par étape. Le Studio interroge le compte de l’IA choisie sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. Le Studio vérifie à nouveau les choix avant chaque envoi.
+
+L’IA choisie reçoit les échanges précédents et les images cochées. Si tu modifies les réglages pendant la rédaction du scénario, les changements s’appliqueront à ta prochaine demande.
 
 </details>
 

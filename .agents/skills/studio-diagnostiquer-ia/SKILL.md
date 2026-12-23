@@ -1,6 +1,6 @@
 ---
 name: studio-diagnostiquer-ia
-description: Diagnostiquer dans ClipClap une liaison ACP indisponible, un refus de compte ou de quota, un modèle inattendu, un package interrompu ou un média manquant avec Codex ou Grok Build. Retrouver un résultat avant toute relance.
+description: Diagnostiquer dans ClipClap une liaison ACP indisponible, un refus de compte ou de quota, un modèle inattendu, un package interrompu ou un média manquant avec Claude, Codex ou Grok Build. Retrouver un résultat avant toute relance.
 ---
 
 # Diagnostiquer une demande IA

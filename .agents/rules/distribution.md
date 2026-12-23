@@ -83,7 +83,7 @@ paths:
 
 - Vérifié le 19 décembre 2026 avec Bun 1.5.0, `bun compile` refuse la compilation croisée.
   Construire la liaison AOT avec la coquille sur le poste cible et tester le binaire du paquet avec `test/electron/verifier-aot.mjs`.
-- Les outils (Codex, Grok Build, FFmpeg et ffprobe) sont distribués séparément.
+- Les outils (Claude Code, Codex, Grok Build, FFmpeg et ffprobe) sont distribués séparément.
   Ils ne vont pas dans le paquet de l'app. `desktop/outils/assembler.ts` les assemble sur Mac en développement et sous Ubuntu pour Windows
   (`bun install --frozen-lockfile --ignore-scripts --os --cpu`), décompresse Grok et retire `node_modules/.bin`
   (des liens, que le tar de Windows refuse). Ils sont distribués dans la release `outils-<empreinte>`
