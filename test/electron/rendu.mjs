@@ -111,6 +111,40 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
   }
 });
 
+test('une prise Grok remplit tout le cadre du film, une vidéo d’un autre format reste entière', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true, maxBuffer: 1e7 });
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-cadre-'));
+  try {
+    // Grok rend du 720 × 1264 : 8 lignes noires en haut et en bas se voient dans TikTok. Un 4:3 rogné perdrait un personnage.
+    const clips = ['720x1264', '640x480'].map((taille, i) => {
+      const chemin = join(dossier, i + '.mp4');
+      ff('-f', 'lavfi', '-i', `color=white:s=${taille}:r=24`, '-frames:v', '24', '-c:v', 'libx264', chemin);
+      return chemin;
+    });
+    const film = join(dossier, 'film.mp4');
+    const sources = { clips, mix: defaultMix, srt: '' };
+    await rendre(
+      dossier,
+      outils,
+      sources,
+      new AbortController().signal,
+      () => {},
+      async (f) => copyFileSync(f, film),
+    );
+    const clair = (t) => {
+      const gris = ff('-ss', String(t), '-i', film, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-');
+      const lignes = Array.from({ length: 1280 }, (_, y) => gris[y * 720 + 360] > 200).filter(Boolean).length;
+      const colonnes = Array.from({ length: 720 }, (_, x) => gris[640 * 720 + x] > 200).filter(Boolean).length;
+      return [colonnes, lignes];
+    };
+    assert.deepEqual(clair(0.5), [720, 1280]);
+    assert.deepEqual(clair(1.5), [720, 540]);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
 test('le montage sans incrustation conserve 30 i/s quand les plans durent une fraction de seconde de plus', { skip: !lot }, async () => {
   const outils = outilsDuLot();
   const dossier = mkdtempSync(join(tmpdir(), 'studio-cadence-'));

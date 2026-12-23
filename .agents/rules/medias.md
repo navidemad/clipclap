@@ -36,6 +36,12 @@ Trois prises Grok de 145 images à 24 i/s donnent chacune 181 images à 30 i/s. 
 contrôle de cadence. Garder une horloge multiple de 30 pour les plans préparés et changer la clé de
 cache des scripts quand leur recette change. Une mire fixe seule ne reproduisait pas le défaut.
 
+## Cadre du montage (vérifié le 23 décembre 2026)
+
+Grok rend du 720 × 1264. L’ajustement avec bandes laissait 8 lignes noires en haut et en bas, que l’aperçu ne montrait pas.
+Jusqu’à 3 % d’écart avec le 9:16, le filtre remplit le cadre et rogne ; au-delà, la vidéo reste entière entre deux bandes.
+FFmpeg décide seul avec `iw/ih` : les scripts n’ont pas à connaître les dimensions. `remplitCadre` donne la même règle à l’aperçu.
+
 ## Transcription locale (vérifié 2026-12-14)
 
 Avec le Transformers.js embarqué et whisper-base q8, WebGPU a produit un texte multilingue incohérent

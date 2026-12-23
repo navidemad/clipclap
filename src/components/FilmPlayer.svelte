@@ -2,6 +2,7 @@
 import Check from '@lucide/svelte/icons/check';
 import { groupeA } from '@/lib/motsSousTitres';
 import { cueAt, subtitleCues } from '@/lib/parse';
+import { remplitCadre } from '@/lib/planMontage';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import Storyboard from './Storyboard.svelte';
@@ -25,6 +26,8 @@ let local = $derived.by(() => {
   return 0;
 });
 let videoEl = $state<HTMLVideoElement>();
+// Comme dans le film : une vidéo loin du 9:16 reste entière, entre deux bandes noires
+let bandes = $state(false);
 
 const P = $derived(production.pkg);
 const scenes = $derived(production.timeline);
@@ -151,6 +154,12 @@ $effect(() => {
           bind:this={videoEl}
           src={vid}
           playsinline
+          style:object-fit={bandes ? 'contain' : undefined}
+          style:background={bandes ? 'black' : undefined}
+          onloadedmetadata={(e) => {
+            const { videoWidth, videoHeight } = e.currentTarget as HTMLVideoElement;
+            bandes = !remplitCadre(videoWidth, videoHeight);
+          }}
           ontimeupdate={(e) => (local = (e.currentTarget as HTMLVideoElement).currentTime)}
           onended={next}
         ></video>

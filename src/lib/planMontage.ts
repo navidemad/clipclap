@@ -11,6 +11,11 @@ export const emSousTitre = (font: number) => font / 1.117;
     L'aperçu TikTok s'en sert pour placer les sous-titres comme dans le film. */
 export const SUB_STYLE = { ...defaultMix, marginL: 60, marginR: 60, refWidth: 384, refHeight: 288 };
 
+/** Écart au 9:16 toléré pour remplir le cadre. Grok rend du 720 × 1264 : sans recadrage, il reste 8 px noirs en haut et en bas.
+    Au-delà, une vidéo importée garde ses bandes plutôt que de perdre une partie de l'image. L'aperçu suit la même règle. */
+const ECART_CADRE = 0.03;
+export const remplitCadre = (largeur: number, hauteur: number) => Math.abs(largeur / hauteur / 0.5625 - 1) <= ECART_CADRE;
+
 export function planMontage(options: Mix, seconds: number) {
   const mix = checkedMix(options);
   const mapping = audioMap(mix, seconds);
@@ -19,7 +24,11 @@ export function planMontage(options: Mix, seconds: number) {
   const phrase = `subtitles=sous-titres.srt:fontsdir=polices:force_style='FontName=${POLICE.nom},FontSize=${taille},Spacing=${POLICE.espacement},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;
   const SUBS = mix.mots ? 'ass=sous-titres.ass:fontsdir=polices' : phrase;
 
-  const image = 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p';
+  // FFmpeg choisit seul selon les dimensions reçues (`a` = iw/ih). Ni % ni guillemet double : cmd.exe lit cette même chaîne.
+  const proche = `lte(abs(a/0.5625-1),${ECART_CADRE})`;
+  const image =
+    `scale=w='if(${proche},max(720,1280*a),min(720,1280*a))':h='if(${proche},max(1280,720/a),min(1280,720/a))',` +
+    "crop=w='min(iw,720)':h='min(ih,1280)':exact=1,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p";
   const level = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad';
   const video = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'];
   // À 30 i/s, l’horloge MP4 par défaut (1 000 Hz) peut tronquer la dernière image au raccord.
