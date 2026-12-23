@@ -10,13 +10,13 @@ import {
   centiles,
   chaines,
   courbe,
-  creneaux,
   detailSerie,
   dureeCourse,
   elanSerie,
   etiquetteLangue,
   FILTRES,
   filtrer,
+  HORS_FR,
   idVideo,
   languesDuReleve,
   nouvelles,
@@ -100,16 +100,51 @@ test('au-delà d’un million de vues, la vitesse s’affiche comme un ordre de 
   expect(vitesseTexte({ vitesse: 19424, approx: false })).toBe('19 424/h');
 });
 
-test('l’écart à la chaîne se mesure contre ses autres vidéos, jamais contre elle-même ni sur une seule', () => {
-  const lignes = analyser([
-    video(1, 'aa', { vues: 60000 }),
-    video(2, 'aa', { vues: 10000 }),
-    video(3, 'aa', { vues: 10000 }),
-    video(4, 'bb', { vues: 50000 }),
-    video(5, 'bb', { vues: 10000 }),
-  ]);
-  expect(lignes[0].ecart).toBe(6);
-  expect(lignes[3].ecart).toBeNull();
+test('sans habitude au même âge, aucun écart : trois jours de vues face à quatre heures ne disent rien', () => {
+  const rows = [video(1, 'aa', { age: 60, vues: 60000 }), video(2, 'aa', { vues: 3000 }), video(3, 'aa', { vues: 5000 })];
+  expect(analyser(rows).map((l) => l.ecart)).toEqual([null, null, null]);
+  expect(analyser(rows, {}, { [rows[0].video]: { fois: 2 } })[0].ecart).toBe(2);
+});
+
+test('la tendance se juge face au relevé : quand tout TikTok s’endort ou se réveille, aucune vidéo n’a changé', () => {
+  // Toutes les vidéos passent de 1 000 à `apres` vues/h ; la première fait deux fois mieux que les autres.
+  const passer = (apres, rows = corpus) => {
+    const fin = Date.parse(passage);
+    const series = {};
+    const vues = rows.map((x, i) => {
+      const v = apres * (i === 0 ? 2 : 1) * 4;
+      series[x.video] = [
+        [fin - 8 * 3600000, 2000],
+        [fin - 4 * 3600000, 6000],
+        [fin, 6000 + v],
+      ];
+      return { ...x, avant: 6000, vues: 6000 + v };
+    });
+    return analyser(vues, series);
+  };
+  for (const apres of [300, 1000, 3000]) {
+    const [une, ...autres] = passer(apres);
+    expect(une.tendance, `${apres} vues/h`).toBe('accelere');
+    expect(new Set(autres.map((l) => l.tendance)), `${apres} vues/h`).toEqual(new Set(['reguliere']));
+  }
+  // Trop peu de vidéos pour connaître le rythme du moment : l'élan se lit seul.
+  expect(passer(300, corpus.slice(0, 6))[1].tendance).toBe('ralentit');
+});
+
+test('au-delà d’un million, un compteur figé quatre heures par l’arrondi n’est pas une vidéo à l’arrêt', () => {
+  const fin = Date.parse(passage);
+  const suite = (vues) => vues.map((v, i) => [fin - (vues.length - 1 - i) * 4 * 3600000, v]);
+  const lire = (vues) => {
+    const x = video(1, 'aa', { age: 40, vues: vues.at(-1), avant: vues.at(-2) });
+    return analyser([x], { [x.video]: suite(vues) })[0];
+  };
+  // 200 000 vues en 24 h, arrivées par à-coups : 8 333 vues/h, ni 0 ni 25 000.
+  const figee = lire([1_900_000, 1_900_000, 2_000_000, 2_000_000, 2_100_000, 2_100_000, 2_100_000]);
+  expect(figee.vitesse).toBeCloseTo(200_000 / 24);
+  expect(figee.tendance).toBe('reguliere');
+  // Un gain bien plus grand que le pas se lit sur le dernier intervalle, sans moyenne qui le retarderait.
+  expect(lire([1_900_000, 2_000_000, 2_600_000]).vitesse).toBe(150_000);
+  expect(lire([2_100_000, 2_100_000, 2_100_000, 2_100_000, 2_100_000, 2_100_000, 2_100_000]).tendance).toBe('stable');
 });
 
 test('sans corpus comparable, aucun score : le tri brut ne prétend pas départager', () => {
@@ -129,6 +164,18 @@ test('les trois choix du moment : une vidéo par chaîne, ni déjà adaptée ni 
   expect(aLaUne(lignes, new Set([choix[0].video])).some((l) => l.video === choix[0].video)).toBe(false);
 });
 
+test('une pépite passe devant un meilleur score, mais une vidéo de quatre jours ne s’adapte plus « maintenant »', () => {
+  const rows = corpus.map((x, i) =>
+    i < 6 ? { ...x, vues: 90000, avant: 20000 } : i === 6 ? { ...x, publication: heure(96), vues: 99000 } : x,
+  );
+  const lignes = analyser(rows);
+  const pepite = lignes[12];
+  expect(aLaUne(lignes, new Set())[0].auteur).toBe('aa');
+  const choix = aLaUne(lignes, new Set(), [lignes[6].video, pepite.video]);
+  expect(choix.map((l) => l.auteur).slice(0, 2)).toEqual([pepite.auteur, 'aa']);
+  expect(choix).not.toContain(lignes[6]);
+});
+
 test('filtres : langue, période de publication et vidéos déjà adaptées', () => {
   const rows = [...corpus.slice(0, 5), video(90, 'ee', { age: 100 })];
   const lignes = analyser(rows);
@@ -137,6 +184,23 @@ test('filtres : langue, période de publication et vidéos déjà adaptées', ()
   expect(filtrer(lignes, releve, { ...tout, periode: '3j' }, new Set())).toHaveLength(5);
   expect(filtrer(lignes, releve, { ...tout, recherche: '@ee' }, new Set())).toHaveLength(1);
   expect(filtrer(lignes, releve, { ...tout, masquerAdaptees: true }, new Set([rows[0].video]))).toHaveLength(5);
+});
+
+test('la recherche trouve un sujet dans la légende ou le résumé, et « Hors FR » écarte seulement le français', () => {
+  const rows = [{ ...corpus[0], legende: 'Le secret du MARIÉ' }, { ...corpus[18], legende: 'La boda' }, video(90, 'aa', { age: 100 })];
+  const lignes = analyser(rows);
+  const f = { ...FILTRES, periode: 'tout', masquerAdaptees: false };
+  const lus = { [rows[1].video]: { genre: 'fruits', resume: 'Un mariage tourne mal.', concept: 'mariage secret' } };
+  const trouver = (plus, nouvelles) => filtrer(lignes, releve, { ...f, ...plus }, new Set(), lus, nouvelles).map((l) => l.video);
+  expect(trouver({ recherche: 'marie' })).toEqual([rows[0].video]);
+  expect(trouver({ recherche: 'Mariage secret' })).toEqual([rows[1].video]);
+  // ChatGPT écrit la même idée avec ou sans article : cliquer sur le thème ne doit pas ouvrir une liste vide.
+  expect(trouver({ recherche: 'Le mariage-secret' })).toEqual([rows[1].video]);
+  // Un signe seul n'est pas une idée.
+  expect(trouver({ recherche: '…' })).toEqual([]);
+  expect(trouver({ langue: HORS_FR })).toEqual([rows[1].video]);
+  // Une chaîne qui entre au relevé apporte des vidéos déjà anciennes : elles sont nouvelles malgré les « 3 jours ».
+  expect(trouver({ periode: '3j', nouvelles: true }, new Set([rows[2].video]))).toEqual([rows[2].video]);
 });
 
 test('les vidéos à l’arrêt et les vieux premiers relevés passent sous le classement', () => {
@@ -273,15 +337,6 @@ test('les commentaires complètent le score quand le collecteur les fournit', ()
   expect(avec.commentaire).toBe(40);
   expect(avec.raisons).toContain('Très commentée');
   expect(analyser(corpus)[0].commentaire).toBeNull();
-});
-
-test('un créneau de publication ne conclut qu’à partir de deux vidéos de plus de 6 h', () => {
-  // Mercredi 7 janvier 2026, 17 h et 18 h à l’heure locale : même case (mer. 16–20 h).
-  const mercredi = (h) => new Date(2026, 0, 7, h).toISOString();
-  const ligne = (publication, moyenne, heures = 10) => ({ publication, moyenne, heures });
-  const grille = creneaux([ligne(mercredi(17), 1000), ligne(mercredi(18), 3000), ligne(mercredi(1), 500), ligne(mercredi(17), 9e9, 2)]);
-  expect(grille[2][4]).toEqual({ jour: 2, tranche: 4, videos: 2, vitesse: 2000 });
-  expect(grille[2][0]).toMatchObject({ videos: 1, vitesse: null });
 });
 
 test('la fiche détaille le gain et la vitesse de chaque relevé', () => {

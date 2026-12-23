@@ -2,6 +2,7 @@
 import { draft, LANGS } from '@/lib/draft.svelte';
 import { reportIssue, toast } from '@/lib/feedback.svelte';
 import { enregistrer } from '@/lib/platform/fichiers';
+import { langueConnue } from '@/lib/platform/transcription';
 import { captionsFile, sourceLines } from '@/lib/traduction';
 import MediaProgress from '../MediaProgress.svelte';
 import { field, fieldInline, label } from '../ui';
@@ -18,6 +19,7 @@ let {
   $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
+const connue = $derived(langueConnue(D.lang));
 // Réglages de la transcription locale : montrés quand ils servent (pas de texte encore, ou demande explicite)
 let expanded = $state(false);
 let asrOpen = $state(false);
@@ -129,10 +131,11 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
     <label class="{label}"
       >Langue
       <select class={fieldInline} disabled={dis} bind:value={draft.d.lang} onchange={save}>
+        {#if !connue}<option value={D.lang} disabled>{D.lang}, non prise en charge</option>{/if}
         {#each Object.entries(LANGS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
       </select>
     </label>
-    <Button disabled={dis || !draft.videoUrl} title={draft.videoUrl ? '' : "Il faut d'abord la vidéo"} onclick={() => draft.transcribe()}
+    <Button disabled={dis || !draft.videoUrl || !connue} title={draft.videoUrl ? '' : "Il faut d'abord la vidéo"} aria-describedby={connue ? undefined : 'langueInconnue'} onclick={() => draft.transcribe()}
       >Transcrire la vidéo</Button>
   </div>
   {#if draft.asr}
@@ -143,6 +146,10 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
       </div>
       {#if !draft.asr.saving}<Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>{/if}
     </div>
+  {:else if !connue}
+    <p id="langueInconnue" class="text-sm">
+      Vidéo en {D.lang}. La transcription sur cet ordinateur ne connaît pas cette langue. Colle le texte ou importe des sous-titres.
+    </p>
   {:else}
     <p class="text-xs text-fg-muted">
       Le son reste sur ton ordinateur. Au premier usage, ClipClap télécharge automatiquement {modelSize}.

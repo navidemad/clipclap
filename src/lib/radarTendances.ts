@@ -1,5 +1,17 @@
-import { centiles, type Ligne, type Mesure, mediane, nombre, type Point, type Series, vitesses } from './radar.ts';
-import { cleConcept, type Lecture, sansAccents } from './radarLecture.ts';
+import {
+  centiles,
+  cleConcept,
+  foisTexte,
+  type Ligne,
+  type Mesure,
+  mediane,
+  nombre,
+  type Point,
+  RECENTE,
+  type Series,
+  sansAccents,
+} from './radar.ts';
+import type { Lecture } from './radarLecture.ts';
 
 /*
  * Tendances et pépites calculées sur les 30 jours gardés par cet ordinateur (docs/architecture/radar/05-videos.md).
@@ -14,7 +26,8 @@ export const MIN_REFERENCES = 3;
 const MIN_CHAINES = 3;
 /**
  * Écart d'âge accepté entre deux mesures comparées. Le Studio n'est pas ouvert à chaque relevé : à âge strictement égal,
- * presque rien ne se compare. Mesuré le 23 décembre 2026 sur 345 vidéos : à 1,5, erreur médiane ×1,01 et ×1,13 au 90e centile.
+ * presque rien ne se compare. Mesuré le 23 décembre 2026 sur 345 vidéos : à 1,5, erreur médiane ×1,01 et ×1,13 au 90e centile,
+ * mais ×1,34 au 90e centile entre 6 et 12 h d'âge.
  */
 const TOLERANCE = 1.5;
 const HEURE = 3600000;
@@ -71,7 +84,7 @@ export const TYPES_THEME: Record<TypeTheme, string> = { idee: 'Idée', hashtag: 
 export type Rythme = 'monte' | 'stable' | 'baisse';
 export const RYTHMES: Record<Rythme, string> = {
   monte: 'De plus en plus repris',
-  stable: 'Repris autant qu’avant',
+  stable: 'Pas de changement net',
   baisse: 'De moins en moins repris',
 };
 export type Theme = {
@@ -101,6 +114,11 @@ const tranche = (s: number) => (s < 30 ? 'Moins de 30 s' : s < 60 ? 'De 30 s à 
 const FENETRE = 72 * HEURE;
 /** Chaînes actives exigées dans chaque fenêtre pour comparer deux périodes. */
 const MIN_ACTIVES = 10;
+/**
+ * Chaînes d'écart exigées avec l'habitude. À part constante, la seule règle « ×1,5 » annonçait une hausse dans 15 à 30 % des cas
+ * (simulation du 23 décembre 2026) ; les deux ensemble, dans 3 à 14 %.
+ */
+const MIN_ECART = 5;
 
 export function themes(
   rows: Mesure[],
@@ -133,8 +151,9 @@ export function themes(
     // Des parts plutôt que des nombres : quelques jours sans ouvrir le Studio ne créent pas une fausse mode.
     const part = n / actives.recentes;
     const partAvant = m / actives.avant;
-    if (n >= MIN_CHAINES && part >= 1.5 * partAvant) return 'monte';
-    if (m >= MIN_CHAINES && part <= partAvant / 1.5) return 'baisse';
+    const ecart = n - partAvant * actives.recentes;
+    if (part >= 1.5 * partAvant && ecart >= MIN_ECART) return 'monte';
+    if (part <= partAvant / 1.5 && ecart <= -MIN_ECART) return 'baisse';
     return n + m >= MIN_CHAINES ? 'stable' : null;
   };
   return [...groupes]
@@ -156,9 +175,13 @@ export function themes(
         rythme: rythme(g.rows),
       };
     })
-    .filter((t) => t.chaines >= MIN_CHAINES && (t.fois !== null || t.rythme === 'monte'))
+    .filter((t) => t.chaines >= MIN_CHAINES && t.fois !== null)
     .sort((a, b) => (b.fois ?? 1) - (a.fois ?? 1) || b.chaines - a.chaines || a.cle.localeCompare(b.cle));
 }
+
+/** Un thème entre ×0,7 et ×1,5 qui ne bouge pas n'apprend rien : il attend derrière « Voir tous les thèmes ». */
+export const parlant = (t: Theme) =>
+  (t.fois !== null && (t.fois >= FOIS_THEME || t.fois <= 0.7)) || t.rythme === 'monte' || t.rythme === 'baisse';
 
 /** Écart du thème chez les AUTRES chaînes : une vidéo ne doit pas prouver elle-même que son thème marche. */
 function foisAilleurs(t: Theme, auteur: string) {
@@ -173,54 +196,68 @@ function foisAilleurs(t: Theme, auteur: string) {
  * faire deux fois moins se voit autant que faire deux fois plus.
  */
 export const jauge = (fois: number) => (fois <= 0 ? -1 : Math.max(-1, Math.min(1, Math.log2(fois) / 2)));
-export const foisTexte = (n: number) => `×${n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 })}`;
-export type Preuve = { type: 'ecart' | 'vitesse' | 'partage' | 'theme'; texte: string };
+export type Preuve = { type: 'ecart' | 'partage' | 'theme'; texte: string };
 export type Pepite = { ligne: Ligne; repere: Repere; preuves: Preuve[] };
 const FOIS_PEPITE = 3;
 const FOIS_THEME = 1.5;
 
-/** Nombre de hausses de vitesse consécutives jusqu'au dernier relevé. */
-function hausses(points: Point[]) {
-  const v = vitesses(points);
-  let n = 0;
-  for (let i = v.length - 1; i > 0 && v[i] > v[i - 1]; i--) n++;
-  return n;
-}
+/** À preuves égales, une habitude tirée de cinq vidéos passe devant : à trois, un ×3 affiché sur cinq ne fait pas ×2 en réalité. */
+const SOLIDE = 5;
 
 /**
  * Une pépite fait au moins trois fois l'habitude de sa chaîne au même âge, reste plus rapide que la moitié du relevé (R05)
- * et ne s'essouffle pas. Les autres signaux ne la créent pas : ils la confirment, et les mieux confirmées passent devant.
+ * et ne perd pas de terrain. Les autres signaux ne la créent pas : ils la confirment, et les mieux confirmées passent devant.
+ *
+ * Le collecteur ne rend que deux vidéos par chaîne : une vidéo sort du relevé dès que sa chaîne en publie deux autres, souvent
+ * en pleine course. `sorties` les garde jusqu'à trois jours, jugées à leur dernière mesure et rangées après les autres.
  */
-export function pepites(lignes: Ligne[], reps: Readonly<Record<string, Repere>>, liste: Theme[], series: Series): Pepite[] {
+export function pepites(
+  lignes: Ligne[],
+  reps: Readonly<Record<string, Repere>>,
+  liste: Theme[],
+  sorties: Ligne[] = [],
+  maintenant = 0,
+): Pepite[] {
   const milieu = mediane(lignes.flatMap((l) => l.vitesse ?? [])) ?? 0;
   const partages = centiles(lignes.map((l) => l.partage));
-  return lignes
-    .flatMap((ligne, i): Pepite[] => {
-      const repere = reps[ligne.video];
-      if (!repere || repere.fois < FOIS_PEPITE || ligne.vues < 1000 || ligne.heures > 72) return [];
-      if (ligne.vitesse === null || ligne.vitesse <= milieu || ['ralentit', 'baisse', 'stable'].includes(ligne.tendance)) return [];
-      const preuves: Preuve[] = [
-        {
-          type: 'ecart',
-          texte: `${foisTexte(repere.fois)} l’habitude de sa chaîne à ${nombre(repere.age)} h, face à ${repere.videos} autres vidéos`,
-        },
-      ];
-      const n = hausses(series[ligne.video] ?? []);
-      if (n >= 2) preuves.push({ type: 'vitesse', texte: `Sa vitesse monte depuis ${n} relevés` });
-      if ((partages[i] ?? 0) >= 80) preuves.push({ type: 'partage', texte: 'Parmi les plus partagées du relevé' });
-      const portes = liste
-        .filter((t) => t.type !== 'duree' && t.videos.includes(ligne.video))
-        .flatMap((t) => {
-          const ailleurs = foisAilleurs(t, ligne.auteur);
-          return ailleurs && ailleurs.fois >= FOIS_THEME ? [{ t, ...ailleurs }] : [];
-        })
-        .sort((a, b) => b.fois - a.fois);
-      if (portes[0])
-        preuves.push({
-          type: 'theme',
-          texte: `${portes[0].t.type === 'idee' ? `« ${portes[0].t.nom} »` : portes[0].t.nom} marche aussi chez ${portes[0].chaines} autres chaînes (${foisTexte(portes[0].fois)})`,
-        });
-      return [{ ligne, repere, preuves }];
-    })
-    .sort((a, b) => b.preuves.length - a.preuves.length || b.repere.fois - a.repere.fois);
+  const juger = (ligne: Ligne, sortie: boolean, tresPartagee = false): Pepite[] => {
+    const repere = reps[ligne.video];
+    if (!repere || repere.fois < FOIS_PEPITE || ligne.vues < 1000 || ligne.heures > RECENTE) return [];
+    // La tendance d'une vidéo sortie parle d'un autre relevé : seul un compteur arrêté l'écarte.
+    if (
+      ligne.vitesse === null ||
+      ligne.vitesse <= milieu ||
+      (sortie ? ['baisse', 'stable'] : ['ralentit', 'baisse', 'stable']).includes(ligne.tendance)
+    )
+      return [];
+    const preuves: Preuve[] = [
+      {
+        type: 'ecart',
+        texte: `${foisTexte(repere.fois)} son habitude à ${nombre(repere.age)} h (${repere.videos} vidéos comparées)`,
+      },
+    ];
+    if (tresPartagee) preuves.push({ type: 'partage', texte: 'Parmi les plus partagées du relevé' });
+    const portes = liste
+      .filter((t) => t.type !== 'duree' && t.videos.includes(ligne.video))
+      .flatMap((t) => {
+        const ailleurs = foisAilleurs(t, ligne.auteur);
+        return ailleurs && ailleurs.fois >= FOIS_THEME ? [{ t, ...ailleurs }] : [];
+      })
+      .sort((a, b) => b.fois - a.fois);
+    if (portes[0])
+      preuves.push({
+        type: 'theme',
+        texte: `${portes[0].t.type === 'idee' ? `« ${portes[0].t.nom} »` : portes[0].t.nom} : ${foisTexte(portes[0].fois)} aussi chez ${portes[0].chaines} autres chaînes`,
+      });
+    return [{ ligne, repere, preuves }];
+  };
+  // L'étiquette de tendance montre déjà l'avance prise : elle compte pour l'ordre, sans se répéter dans la liste.
+  const force = (p: Pepite) => p.preuves.length + Number(p.ligne.tendance === 'accelere');
+  const ranger = (l: Pepite[]) =>
+    l.sort(
+      (a, b) =>
+        force(b) - force(a) || Number(b.repere.videos >= SOLIDE) - Number(a.repere.videos >= SOLIDE) || b.repere.fois - a.repere.fois,
+    );
+  const encore = sorties.filter((l) => maintenant - Date.parse(l.publication) <= RECENTE * HEURE);
+  return [...ranger(lignes.flatMap((l, i) => juger(l, false, (partages[i] ?? 0) >= 80))), ...ranger(encore.flatMap((l) => juger(l, true)))];
 }

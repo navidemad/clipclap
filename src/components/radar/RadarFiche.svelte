@@ -1,57 +1,81 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
-import { ageTexte, detailSerie, etiquetteLangue, lienVideo, nombre, pourcent, vitesseTexte, vuesTexte } from '@/lib/radar';
+import {
+  ageTexte,
+  cleConcept,
+  detailSerie,
+  etiquetteLangue,
+  foisTexte,
+  lienVideo,
+  nombre,
+  pourcent,
+  pourMille,
+  vitesseTexte,
+  vuesTexte,
+} from '@/lib/radar';
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
-import { episode, GENRES } from '@/lib/radarLecture';
+import { ampleur, GENRES } from '@/lib/radarLecture';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
 import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
+import type { ActionsRadar } from './actions';
 import GrandeCourbe from './GrandeCourbe.svelte';
+import Preuves from './Preuves.svelte';
 import RadarAnalyse from './RadarAnalyse.svelte';
 import Sortie from './Sortie.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
 
 // Tout ce que le Radar sait d'une vidéo, valeurs brutes comprises, pour décider sans quitter le Studio (R06).
-let {
-  adaptees,
-  occupe,
-  onadapter,
-  onouvrir,
-}: {
-  adaptees: ReadonlyMap<string, string>;
-  occupe: boolean;
-  onadapter: (url: string, pistes?: PistesRadar) => void;
-  onouvrir: (key: string) => void;
-} = $props();
+let { actions }: { actions: Omit<ActionsRadar, 'onadapter'> & { onadapter: (url: string, pistes?: PistesRadar) => void } } = $props();
 let dialog = $state<HTMLDialogElement>();
 const l = $derived(radar.toutes.find((x) => x.video === radar.fiche));
 // L'âge au jour du relevé, pas à la dernière mesure : une vidéo sortie du relevé continue de vieillir.
 const age = $derived(l && radar.data ? (Date.parse(radar.data.date) - Date.parse(l.publication)) / 3600000 : 0);
 const points = $derived(l ? (radar.series[l.video] ?? []) : []);
-const projet = $derived(l ? adaptees.get(l.video) : undefined);
+const projet = $derived(l ? actions.projets.get(l.video) : undefined);
 const lecture = $derived(l ? radar.lectures[l.video] : undefined);
-const ep = $derived(episode(l?.legende));
 const date = (t: number | string) =>
   new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const fois = (n: number | null) => (n === null ? '—' : `×${n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 })}`);
+const pepite = $derived(radar.pepites.find((p) => p.ligne.video === l?.video));
+// Les quatre chiffres qui comptent pour choisir ; les autres se déplient, chacun avec sa définition (R06).
 const mesures = $derived(
   l
     ? [
         ['Vues', vuesTexte(l.vues)],
-        ['Vitesse récente', vitesseTexte(l)],
-        ['Depuis la publication', vitesseTexte({ vitesse: l.moyenne, approx: l.approx })],
-        ['Élan', fois(l.elan)],
-        ['J’aime', pourcent(l.jaime, '%')],
-        ['Partages', pourcent(l.partage, '‰')],
-        ['Commentaires', pourcent(l.commentaire, '‰')],
-        ['Par rapport à sa chaîne', fois(l.ecart)],
+        ['Vitesse', vitesseTexte(l)],
+        ['Son habitude', foisTexte(l.ecart)],
+        ['Partages pour 1 000 vues', pourMille(l.partage)],
       ]
     : [],
 );
+const details = $derived(
+  l
+    ? [
+        ['Depuis la publication', vitesseTexte({ vitesse: l.moyenne, approx: l.approx }), 'vitesse moyenne depuis sa mise en ligne'],
+        ['Élan', foisTexte(l.elan), 'sa dernière vitesse face à la précédente'],
+        [
+          'Score',
+          l.score === null ? '—' : `${l.score} sur 100`,
+          'sa place dans le relevé : vitesse, élan, habitude, partages, j’aime, commentaires',
+        ],
+        ['J’aime', pourcent(l.jaime), 'part des vues'],
+        ['Commentaires', pourMille(l.commentaire), 'pour 1 000 vues'],
+      ]
+    : [],
+);
+// L'histoire a-t-elle déjà un projet, par une autre vidéo ? Même étiquette ChatGPT : une ressemblance, pas une certitude.
+const proche = $derived.by(() => {
+  const cle = cleConcept(lecture?.concept ?? '');
+  if (!cle || projet) return;
+  const autre = radar.toutes.find(
+    (x) => x.video !== l?.video && actions.projets.has(x.video) && cleConcept(radar.lectures[x.video]?.concept ?? '') === cle,
+  );
+  return autre && actions.projets.get(autre.video);
+});
 $effect(() => {
   if (radar.fiche && dialog && !dialog.open) dialog.showModal();
 });
@@ -59,7 +83,7 @@ let analyse = $state<RadarAnalyse>();
 function adapter(url: string) {
   const pistes = analyse?.choix();
   dialog?.close();
-  onadapter(url, pistes);
+  actions.onadapter(url, pistes);
 }
 </script>
 
@@ -68,12 +92,12 @@ function adapter(url: string) {
     <div class="grid gap-4">
       <div class="grid gap-1.5">
         <p class="{hint} tabular-nums">
-          {etiquetteLangue(radar.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(age)}{l.duree ? ` · ${Math.floor(l.duree / 60)} min ${String(l.duree % 60).padStart(2, '0')} s` : ''}
+          {etiquetteLangue(radar.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(age)}{ampleur(l) ? ` · ${ampleur(l)}` : ''}
         </p>
         {#if lecture?.resume}
           <div class="grid gap-1 rounded-card bg-card p-3">
             <p class="font-semibold [overflow-wrap:anywhere]">{lecture.resume}</p>
-            <p class={hint}>Résumé de la légende par ChatGPT · {lecture.concept} · {GENRES[lecture.genre]}{ep ? ` · partie ${ep}` : ''}</p>
+            <p class={hint}>Résumé de la légende par ChatGPT · {lecture.concept} · {GENRES[lecture.genre]}</p>
             <Avertissements liste={lecture.avertissements} />
           </div>
         {/if}
@@ -81,16 +105,27 @@ function adapter(url: string) {
         {#if l.legende}<p class="whitespace-pre-line [overflow-wrap:anywhere]">{l.legende}</p>{/if}
         <div class="flex flex-wrap items-center gap-2">
           <Sortie ligne={l} />
-          <TendanceBadge tendance={l.tendance} />
-          {#if l.score !== null}<span class="text-xs font-semibold tabular-nums">Score {l.score}/100</span>{/if}
-          {#each l.raisons as r (r)}<span class="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-link">{r}</span>{/each}
+          {#if !radar.estSortie.has(l.video)}<TendanceBadge tendance={l.tendance} />{/if}
+          {#if !pepite}{#each l.raisons as r (r)}<span class="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-link">{r}</span>{/each}{/if}
         </div>
+        {#if pepite}<Preuves liste={pepite.preuves} />{/if}
+        {#if proche}
+          <p class="flex flex-wrap items-center gap-2 text-sm">Tu as déjà un projet sur une idée proche.<Button size="sm" variant="ghost" onclick={() => { dialog?.close(); actions.onouvrir(proche); }}>Ouvrir ce projet</Button></p>
+        {/if}
       </div>
       <dl class="grid grid-cols-4 gap-3">
         {#each mesures as [nom, valeur] (nom)}
           <div class="grid gap-0.5 rounded-card bg-card p-3"><dt class={hint}>{nom}</dt><dd class="text-lg font-semibold tabular-nums">{valeur}</dd></div>
         {/each}
       </dl>
+      <details class="text-sm">
+        <summary class="cursor-pointer text-link">Voir tous les chiffres</summary>
+        <dl class="mt-2 grid gap-1.5">
+          {#each details as [nom, valeur, sens] (nom)}
+            <div class="flex flex-wrap items-baseline gap-x-2"><dt class="font-semibold">{nom}</dt><dd class="tabular-nums">{valeur} <span class={hint}>{sens}</span></dd></div>
+          {/each}
+        </dl>
+      </details>
       {#if points.length >= 2}
         <GrandeCourbe {points} />
         <details class="text-sm">
@@ -110,11 +145,11 @@ function adapter(url: string) {
       {#key radar.analyses[l.video]}<RadarAnalyse bind:this={analyse} video={l.video} adapter={!projet} />{/key}
       <div class="flex flex-wrap items-center gap-3">
         {#if projet}
-          <Button variant="primary" onclick={() => { dialog?.close(); onouvrir(projet); }}>Ouvrir le projet</Button>
+          <Button variant="primary" onclick={() => { dialog?.close(); actions.onouvrir(projet); }}>{projet.startsWith('pkg:') ? 'Ouvrir le projet' : 'Reprendre'}</Button>
         {:else}
-          <Button variant="primary" disabled={occupe} title={occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => adapter(lienVideo(l))}>Adapter cette vidéo</Button>
+          <Button variant="primary" disabled={actions.occupe} title={actions.occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => adapter(lienVideo(l))}>Adapter cette vidéo</Button>
         {/if}
-        <Suivre video={l.video} />
+        <Suivre ligne={l} />
         <a class="inline-flex items-center gap-1.5 text-sm text-link hover:underline" target="_blank" rel="noopener noreferrer" href={lienVideo(l)}>Voir sur TikTok<ExternalLink size={14} aria-hidden="true" /></a>
       </div>
     </div>

@@ -163,6 +163,14 @@ test('une vidéo garde l’heure de sa première réception, pour dire ce qui es
     veille.enregistrer({ ...releve('2026-02-15T08:00:00.000Z', 1), rows: [] });
     expect(veille.apparitions([id])).toEqual({});
     expect(() => veille.apparitions(['abc'])).toThrow(/invalides/);
+    // Une vidéo épinglée, toujours au relevé après 30 jours, ne redevient pas « nouvelle ».
+    vi.setSystemTime(new Date('2026-03-01T09:00:00.000Z'));
+    veille.enregistrer(releve('2026-03-01T08:00:00.000Z', 1));
+    vi.setSystemTime(new Date('2026-04-02T09:00:00.000Z'));
+    veille.enregistrer(releve('2026-04-02T08:00:00.000Z', 2));
+    vi.setSystemTime(new Date('2026-04-02T13:00:00.000Z'));
+    veille.enregistrer(releve('2026-04-02T12:00:00.000Z', 3));
+    expect(veille.apparitions([id])).toEqual({ [id]: Date.parse('2026-03-01T09:00:00.000Z') });
   } finally {
     vi.useRealTimers();
   }

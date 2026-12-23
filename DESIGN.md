@@ -131,8 +131,9 @@ Autres motifs du studio :
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Une action discrète indisponible garde son fond transparent avec un contour en pointillés. Un autre bouton indisponible utilise
   `disabled-fg` sur `disabled-bg`. `Switch` annonce son état au clavier avec `aria-checked`.
 
-- **Tendance du Radar** — `TendanceBadge` associe un symbole et un mot : ↗ Accélère, → Régulière, ↘ Ralentit, = Plus de vues,
+- **Tendance du Radar** — `TendanceBadge` associe un symbole et un mot : ↗ Prend de l’avance, → Suit le rythme, ↘ Perd du terrain, = À l’arrêt,
   ↓ Compteur en baisse, ✦ Premier relevé. Le fond doux suit le ton (`success`, `warning`, `info`), les tendances neutres gardent un contour.
+  Elle se juge face aux autres vidéos du même relevé, jamais seule : la nuit, toutes ralentissent.
   Une vitesse au-delà d’un million de vues s’écrit « ≈ 50 k/h » : TikTok arrondit alors le compteur.
 - **Avertissement lu par ChatGPT** — `Avertissements` écrit « ! Langage cru », « ! Ambiance sombre » ou « ! Sujet sensible » sur fond
   `warning-soft`, à côté du résumé de la légende. Le classement les écrit en texte `warning` sous la ligne.
@@ -141,7 +142,11 @@ Autres motifs du studio :
 - **Nouveauté du Radar** — `Nouvelle` écrit « + Nouvelle » sur fond `info-soft` pour une vidéo reçue depuis la visite précédente.
   Le bandeau « Depuis ta visite de … » résume les nouvelles vidéos, suites et idées, et propose « Voir les N nouvelles » ; rien à la toute première visite.
 - **Pépite du Radar** — `Pepite` écrit « Pépite » avec l’icône `Gem` sur fond `success-soft`, ses preuves en infobulle, dans le classement et les choix du moment.
-  Sur sa carte, chaque preuve a son icône : `Gauge` pour l’écart, `TrendingUp` pour la vitesse, `Share2` pour les partages, `Users` pour un thème qui marche ailleurs.
+  `Preuves` les liste sur sa carte et dans sa fiche, chacune avec son icône : `Gauge` pour l’écart à l’habitude, `Share2` pour les partages, `Users` pour un thème qui marche ailleurs.
+- **Bouton Adapter du Radar** — `Adapter` est le seul bouton qui lance une vidéo, partout. Il devient « Reprendre » si un brouillon existe, « Ouvrir le projet »
+  si le scénario existe. Seules les vidéos avec un scénario comptent comme adaptées et se masquent. Son nom accessible ajoute la chaîne et les vues.
+- **Origine d’une vidéo** — `Origine` écrit sur une ligne la langue, la chaîne, la durée, le nombre de scènes à longueur égale et la partie (« EN · @nom · 1:25 · environ 10 scènes · partie 2 »).
+  Une durée absente ne laisse rien. `CarteVideo` la reprend en tête des choix du moment et des pépites, actions alignées en bas.
 - **Jauge d’habitude** — `Jauge` place l’écart d’un thème autour d’un trait central, l’habitude de la chaîne : barre `success` à droite au-dessus, `warning` à gauche en dessous,
   échelle logarithmique bornée à ×4. Le chiffre (« ×2,4 ») est toujours écrit à côté.
 - **Vidéo sortie du relevé** — `Sortie` écrit « Mesurée jusqu’au 20 déc., 15:54 » avec l’icône `History` et un contour neutre : ses chiffres ne sont pas ceux d’aujourd’hui.
@@ -215,18 +220,19 @@ Le menu système permet de revenir au travail actif même si les notifications s
 
 - Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
 - Le lien « ouvrir le Kit UI », dans Aide, ouvre une fenêtre isolée pour préserver le projet en cours.
-- Le Radar est accessible depuis le rail, sur toute la largeur : accès et fraîcheur du relevé, quatre chiffres clés, la lecture des légendes par ChatGPT
-  (sur demande, par lots de 40), puis les onglets Vidéos, Pépites, Plusieurs langues, Suites, Suivies et Chaînes, qui partagent la recherche et la langue.
-  Le filtre de langue ne montre que les langues du relevé (le français d’abord, le nom en infobulle). Un pays visé s’écrit « ES · Mexique » sur les cartes et la fiche ; le classement garde le code de langue, le pays en infobulle.
+- Le Radar est accessible depuis le rail, sur toute la largeur : fraîcheur du relevé, bandeau de visite, la lecture des légendes par ChatGPT
+  (sur demande, par lots de 40, dans le bandeau après la première lecture), puis les onglets Vidéos, Pépites, Plusieurs langues, Suites, Suivies et Chaînes, qui partagent la recherche et la langue, sauf Plusieurs langues et Suites, où elles ne sont pas montrées.
+  Changer ou oublier l’accès passe par le menu « … », avec confirmation pour l’oubli. L’onglet reste ouvert au retour d’un projet.
+  Le filtre de langue ne montre que « Hors FR » et les langues du relevé (le français d’abord, le nom en infobulle). Un pays visé s’écrit « ES · Mexique » sur les cartes et la fiche ; le classement garde le code de langue, le pays en infobulle.
   Une fois des légendes lues, le résumé en français remplace la légende d’origine (gardée en infobulle et dans la fiche) et un filtre de genre apparaît.
-  « Plusieurs langues » montre une carte par idée vue dans au moins deux langues, la version la plus vue en tête ; « Suites » liste les parties
+  « Plusieurs langues » montre une carte par idée vue dans au moins deux langues, les idées sans version française d’abord, avec la version étrangère à refaire en tête ; « Suites » liste les parties
   suivantes d’une vidéo adaptée ou suivie, en disant si le lien reste à confirmer. « Suivre » garde une vidéo dans l’onglet Suivies, quelle que soit sa date. « À adapter maintenant » propose trois cartes, une par chaîne, chacune avec ses raisons et « Adapter cette vidéo ».
   « Pépites » montre les vidéos qui font au moins trois fois l’habitude de leur chaîne au même âge, chacune avec ses preuves, puis le tableau des idées,
   hashtags et durées que partagent les bonnes vidéos des 30 derniers jours. Une liste vide dit s’il manque du recul ou si rien ne ressort.
   Le chiffre en tête dit « 6,6 M vues en 19 h » (heures jusqu’à trois jours, arrondi vers le bas) ; la vitesse du dernier relevé et sa tendance viennent dessous.
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
-  et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.
+  et la même action principale.
 - Le rail de 96 px garde Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
   Le sélecteur propose « Nouveau projet » en tête, classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.

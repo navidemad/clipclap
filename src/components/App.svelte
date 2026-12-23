@@ -237,7 +237,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           />
           {/key}
         {:else if view === 'radar'}
-          <RadarView onadapter={(url,pistes) => { newProject(); void draft.fetchTikTok(url,false,pistes); }} onouvrir={openProject} />
+          <RadarView onadapter={(url,contexte) => { newProject(); void draft.fetchTikTok(url,false,contexte); }} onouvrir={openProject} />
         {:else}
           <SettingsPage {view} onselect={v => view = v}>
             <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />
