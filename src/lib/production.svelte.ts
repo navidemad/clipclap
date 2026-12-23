@@ -639,14 +639,26 @@ class Production {
       ...(raccord != null ? [{ cle: `raccord:${raccord}`, nom: `image de raccord, scène ${raccord}` }] : []),
     ];
   }
-  // Une image refaite, une réplique corrigée ou une planche en plus périme le prompt sans l’effacer.
-  private sourceMagi(n: number) {
+  /** Vidéo dont une vue sert de raccord, sinon l’image de sa scène. Seule règle pour l’envoi et pour l’empreinte du prompt. */
+  private videoRaccord(cle: string) {
+    const video = cle.replace('raccord:', 'video:');
+    return video !== cle && this.ready[video] && !this.state.stale?.[video] ? video : undefined;
+  }
+  // Une image ou une vidéo de raccord refaite, une réplique corrigée ou une planche en plus périme le prompt sans l’effacer.
+  private sourceMagi(n: number, videos = true) {
     const image = (cle: string) => this.st(this.producer(cle.replace('raccord:', 'scene:')) ?? ({ id: '' } as Job)).at;
+    const reference = (cle: string) => {
+      const video = videos && this.videoRaccord(cle);
+      // L’adresse suit le contenu : une relance échouée efface la date de la tâche, pas la vidéo déjà reçue.
+      return video ? [video, this.urls[video]] : [cle, image(cle)];
+    };
     const scene = this.pkg?.scenes.find((s) => s.n === n);
-    return JSON.stringify([scene?.vid, scene?.dur, this.referencesMagi(n).map(({ cle }) => [cle, image(cle)])]);
+    return JSON.stringify([scene?.vid, scene?.dur, this.referencesMagi(n).map(({ cle }) => reference(cle))]);
   }
   magiAJour(n: number) {
-    return this.state.magi?.[n]?.source === this.sourceMagi(n);
+    const source = this.state.magi?.[n]?.source;
+    // Un prompt écrit d’après l’image reste bon quand la vidéo arrive : dans un lot, tous sont écrits et payés avant elle.
+    return source === this.sourceMagi(n) || source === this.sourceMagi(n, false);
   }
   /** Ce qui manque avant d’écrire le prompt de cette scène, en une phrase à afficher. */
   attenteMagi(n: number) {
@@ -663,8 +675,8 @@ class Production {
   async imagesMagi(n: number) {
     const images: string[] = [];
     for (const { cle } of this.referencesMagi(n)) {
-      const [genre, source] = cle.split(':');
-      const clip = genre === 'raccord' && !this.state.stale?.[`video:${source}`] ? await this.media(`video:${source}`) : null;
+      const video = this.videoRaccord(cle);
+      const clip = video && (await this.media(video));
       const vue = clip && (await continuityFrame(clip));
       const image = vue ? undefined : await this.media(cle.replace('raccord:', 'scene:'));
       if (!vue && !image) throw new Error('Référence manquante. Ajoute l’image avant de relancer.');
@@ -672,8 +684,11 @@ class Production {
     }
     return images;
   }
-  /** Écrit les prompts l’un après l’autre. Ceux déjà reçus restent si l’on arrête ou si une scène échoue. */
-  async ecrireMagi(scenes: number[]) {
+  /**
+   * Écrit les prompts l’un après l’autre. Ceux déjà reçus restent si l’on arrête ou si une scène échoue.
+   * Un texte corrigé à la main n’est remplacé qu’avec l’accord donné dans la scène.
+   */
+  async ecrireMagi(scenes: number[], remplacer = false) {
     const pkg = this.pkg;
     if (!pkg || this.ecritureMagi || !scenes.length) return;
     const arret = new AbortController();
@@ -686,6 +701,10 @@ class Production {
         try {
           const attente = this.attenteMagi(n);
           if (attente) throw new Error(attente);
+          if (this.state.magi?.[n]?.modifie && !remplacer)
+            throw new Error(
+              'Tu as corrigé ce prompt à la main. Dans la scène, choisis « Réécrire » pour garder ton texte ou le remplacer.',
+            );
           const source = this.sourceMagi(n);
           const texte = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal);
           await this.garderMagi(projet, n, { texte, source }, arret.signal);

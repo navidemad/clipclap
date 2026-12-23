@@ -58,6 +58,9 @@ paths:
   écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques mot pour mot,
   durée, images citées). Une rubrique renommée se change des deux côtés. Les repères `@Image1`… suivent l’ordre d’envoi
   des fichiers. Ils viennent de ComfyUI et d’autres intégrations, la doc du modèle chez Higgsfield ne les décrit pas.
+  Vérifié le 23 décembre 2026, un prompt écrit d’après l’image de raccord reste à jour quand la vidéo arrive : un lot écrit et fait
+  payer tous ses prompts avant la première vidéo, et le périmer en route l’arrête à la scène 2. Écrit d’après une vidéo,
+  il est périmé dès qu’elle est remplacée. L’empreinte prend l’adresse du média, car une relance échouée efface `at`.
 - **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
   (`scripts/acp/tiktok.mjs`), sans ouvrir d’onglet ni injecter de script dans la page. Le serveur vidéo exige
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module est compilé avec l’hôte.
