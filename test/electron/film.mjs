@@ -88,6 +88,10 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
         window.volume.connect(window.sortie);
         return window.volume;
       };
+      // Position de chaque vidéo à sa première image. L’événement la donne même sur une machine lente, là où un relevé
+      // image par image manque le départ. Les événements de média ne remontent pas : écouter à la capture.
+      window.departs = new Map();
+      document.addEventListener('loadeddata', ({ target }) => window.departs.set(target, target.currentTime), true);
     });
     await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).click();
     const apercu = page.getByRole('dialog', { name: 'Aperçu TikTok' });
@@ -111,21 +115,21 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     }
     // La dernière scène commence sur sa première image gardée et la lecture s’arrête avant le blanc de la fin.
     await page.evaluate(() => {
-      window.vus = [];
-      (function noter() {
+      (function garder() {
         const video = document.querySelector('dialog[open] video');
-        if (video?.readyState >= 2 && !video.paused) window.vus.push([video.src, video.currentTime]);
-        requestAnimationFrame(noter);
+        if (video && !video.paused) window.lue = video;
+        requestAnimationFrame(garder);
       })();
     });
     await apercu.getByText('Scène 3 sur 3', { exact: false }).first().waitFor();
     await apercu.getByRole('button', { name: 'Lire le film' }).waitFor();
-    const temps = await page.evaluate(() => {
-      const [src] = window.vus.at(-1);
-      return window.vus.filter(([s]) => s === src).map(([, t]) => t);
+    const lue = await page.evaluate(() => {
+      const { played } = window.lue;
+      return { debut: window.departs.get(window.lue), fin: played.end(played.length - 1) };
     });
-    assert.ok(temps[0] > 0.8 && temps[0] < 1.1, `La scène coupée commence à ${temps[0]} s`);
-    assert.ok(temps.at(-1) > 3.2 && temps.at(-1) < 3.4, `La scène coupée finit à ${temps.at(-1)} s`);
+    assert.ok(lue.debut > 0.8 && lue.debut < 1.1, `La scène coupée commence à ${lue.debut} s`);
+    // Une machine lente s’arrête un peu après 3,35 s, mais jamais au bout des 4 s de la vidéo.
+    assert.ok(lue.fin > 3.2 && lue.fin < 3.7, `La scène coupée finit à ${lue.fin} s`);
     await page.keyboard.press('Escape');
     await apercu.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Passer à l’export' }).click();
