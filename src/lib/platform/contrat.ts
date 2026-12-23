@@ -39,7 +39,10 @@ export type AgentCompte = 'claude' | 'codex' | 'grok';
 
 /** Clé Higgsfield de ce poste. La page peut l'enregistrer ou l'effacer, jamais la relire. */
 export type EtatHiggsfield = { cle: boolean };
+/** Modèles vidéo payants d'Higgsfield. Ils partagent la clé, les prompts et la récupération. */
+export type MoteurHiggsfield = 'wan' | 'magi';
 export type DemandeMagi = {
+  modele: MoteurHiggsfield;
   /** Identifiant de la tentative, enregistré sur la scène avant l'envoi. Il empêche aussi un double paiement. */
   id: string;
   prompt: string;
@@ -116,8 +119,8 @@ export interface Pont {
     /** Vérifie la clé auprès d'Higgsfield sans rien générer, puis la chiffre sur ce poste. */
     enregistrer(cle: string): Promise<void>;
     oublier(): Promise<void>;
-    /** Prix en dollars d'une vidéo Magi 2 de cette durée, sans rien générer. */
-    estimer(secondes: number): Promise<number>;
+    /** Prix en dollars d'une vidéo de cette durée avec ce modèle, sans rien générer. */
+    estimer(secondes: number, modele: MoteurHiggsfield): Promise<number>;
     /** Réservé au contexte de production : la fenêtre ne peut pas lancer une vidéo payante. */
     creer?(demande: DemandeMagi): Promise<EnvoiMagi>;
     suivre?(id: string, delai: number): Promise<SuiviMagi>;

@@ -1,7 +1,7 @@
 import { raccords } from './continuity';
 import { norm, type Package, repliques, type Scene } from './parse';
 
-/** Limites de Magi 2 chez Higgsfield (doc du 23 décembre 2026). */
+/** Prompts communs à Happy Wan et à Magi 2, dans les limites de Magi 2, les plus strictes (doc du 23 décembre 2026). */
 export const IMAGES_MAX = 10;
 export const TEXTE_MAX = 15000;
 
@@ -14,7 +14,7 @@ export interface PromptMagi {
 /** `scene:3`, `char:MAELLE` ou `raccord:2`. L'ordre fait foi : la première image est @Image1. */
 export type Reference = { cle: string; nom: string };
 
-// Citer un texte entre guillemets hors de la TIMELINE ferait dire à Magi 2 autre chose que le scénario.
+// Citer un texte entre guillemets hors de la TIMELINE ferait dire au modèle autre chose que le scénario.
 const citations = (texte: string) => [...texte.matchAll(/["“”«]\s*([^"“”«»]*?)\s*["“”»]/g)].map((m) => m[1]);
 const timeline = (texte: string) => texte.match(/^TIMELINE\s*:([\s\S]*?)(?=^SOUND\s*:|(?![\s\S]))/m)?.[1] ?? '';
 

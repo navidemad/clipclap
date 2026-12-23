@@ -34,8 +34,10 @@ test('vérifier une clé demande un prix, jamais une génération facturée', as
   await service().enregistrer('identifiant:secret');
   expect(appels).toHaveLength(1);
   const [url, options] = appels[0];
-  expect(url).toBe(`${API_HIGGSFIELD}/estimate/sand/magi-2/text-to-video`);
+  expect(url).toBe(`${API_HIGGSFIELD}/estimate/alibaba/happy-wan/text-to-video`);
   expect(options.headers.authorization).toBe('Key identifiant:secret');
+  // Magi 2 est fermé à la plupart des comptes : l’interroger ici refusait une clé valable.
+  expect(JSON.parse(options.body).resolution).toBe('720p');
   // Suivre une redirection donnerait la clé à un autre serveur.
   expect(options.redirect).toBe('error');
 });
@@ -56,7 +58,7 @@ test('une clé refusée garde l’ancienne et dit quoi faire, sans recopier la r
   for (const [statut, message] of [
     [401, /Vérifie-la dans la console/],
     [403, /ton crédit est sur le compte/],
-    [404, /n’est pas ouvert à ce compte/],
+    [404, /n’est pas ouvert à ton compte/],
     [503, /indisponible/],
   ]) {
     reponse = () => Response.json({ detail: 'texte interne' }, { status: statut });
@@ -77,7 +79,7 @@ test('un refus 403 dit si la clé est désactivée, expirée, sans crédit ou sa
     [{ code: 'api_key_disabled', detail: 'x' }, /est désactivée/],
     [{ code: 'api_key_expired', detail: 'x' }, /a expiré/],
     // Réponse réelle du 23 décembre 2026, sur un compte crédité de 100 $.
-    [{ detail: 'model_unavailable' }, /offre Enterprise/],
+    [{ detail: 'model_unavailable' }, /Choisis Happy Wan/],
     [{ detail: { code: 'autre', message: 'Refus de id:secret' } }, /ton crédit est sur le compte/],
     [null, /ton crédit est sur le compte/],
   ]) {
@@ -99,19 +101,19 @@ test('une clé mal collée est refusée avant tout appel', async () => {
 
 test('un prix illisible n’est jamais affiché comme gratuit', async () => {
   await service().enregistrer('identifiant:secret');
-  expect(await service().estimer(6)).toBe(0.48);
+  expect(await service().estimer(6, 'wan')).toBe(0.48);
   for (const usd of [undefined, '', 'abc', null, '-1']) {
     reponse = () => Response.json({ usd });
-    await expect(service().estimer(6)).rejects.toThrow(/Prix Higgsfield illisible/);
+    await expect(service().estimer(6, 'wan')).rejects.toThrow(/Prix Higgsfield illisible/);
   }
-  for (const duree of [3, 31, 6.5, '6']) await expect(service().estimer(duree)).rejects.toThrow(/4 à 30 secondes/);
+  for (const duree of [3, 31, 6.5, '6']) await expect(service().estimer(duree, 'wan')).rejects.toThrow(/4 à 30 secondes/);
 });
 
 test('sans clé, ou avec une clé d’un autre ordinateur, rien ne part', async () => {
-  await expect(service().estimer(6)).rejects.toThrow(/Ajoute ta clé/);
+  await expect(service().estimer(6, 'wan')).rejects.toThrow(/Ajoute ta clé/);
   donnees.accesHiggsfield = 'AAAA';
   const casse = { ...coffre, decryptStringAsync: async () => Promise.reject(new Error('trousseau')) };
-  await expect(new Higgsfield(stockage, casse).estimer(6)).rejects.toThrow(/Colle-la de nouveau/);
+  await expect(new Higgsfield(stockage, casse).estimer(6, 'wan')).rejects.toThrow(/Colle-la de nouveau/);
   expect(appels).toEqual([]);
 });
 

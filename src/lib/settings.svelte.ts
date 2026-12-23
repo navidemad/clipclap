@@ -21,7 +21,7 @@ export const profiles = {
   custom: 'Personnalisé',
 };
 /** Moteur des prochaines vidéos. Une demande déjà partie garde le sien. */
-export const moteursVideo = ['grok', 'magi'] as const;
+export const moteursVideo = ['grok', 'wan', 'magi'] as const;
 export type MoteurVideo = (typeof moteursVideo)[number];
 type Choice = { model: string; effort: string };
 export interface Settings {

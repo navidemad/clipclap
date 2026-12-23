@@ -159,7 +159,7 @@ function historiqueDemo(ids) {
         oublier: async () => {
           cle = false;
         },
-        estimer: async (secondes) => secondes * 0.08,
+        estimer: async (secondes, modele) => secondes * (modele === 'wan' ? 0.1 : 0.08),
       };
     })(),
     notifier: async () => {},

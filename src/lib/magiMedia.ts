@@ -1,10 +1,19 @@
 import type { JobFile } from './acpMedia';
-import type { Pont } from './platform/contrat';
+import type { MoteurHiggsfield, Pont } from './platform/contrat';
 import { cause } from './platform/electron';
 
 type Command =
   | { cmd: 'collect'; requestId: string }
-  | { cmd: 'run'; requestId: string; prompt: string; files: JobFile[]; timeout: number; duration?: number; prix?: number };
+  | {
+      cmd: 'run';
+      requestId: string;
+      prompt: string;
+      files: JobFile[];
+      timeout: number;
+      duration?: number;
+      prix?: number;
+      modele?: MoteurHiggsfield;
+    };
 type Reponse =
   | { ok: true; results: { blob: Blob }[]; usd?: number }
   /** `submitted: false` : rien à récupérer ni à payer, la scène peut repartir avec une nouvelle confirmation. */
@@ -22,16 +31,17 @@ export async function magi(
   let submitted = command.cmd === 'collect';
   const arreter = () => void service?.lacher?.(id);
   try {
-    if (!service?.creer || !service.suivre) throw new Error('Magi 2 est disponible dans l’application de bureau ClipClap.');
+    if (!service?.creer || !service.suivre)
+      throw new Error('Les vidéos Higgsfield sont disponibles dans l’application de bureau ClipClap.');
     let usd: number | undefined;
     if (command.cmd === 'run') {
-      if (!command.prix) throw new Error('Confirme le prix avant de lancer la vidéo.');
+      if (!command.prix || !command.modele) throw new Error('Confirme le prix avant de lancer la vidéo.');
       if (signal.aborted) throw new Error('Arrêté');
-      const { prompt, duration = 0, prix } = command;
+      const { prompt, duration = 0, prix, modele } = command;
       // À partir d'ici un silence du pont peut cacher une vidéo facturée.
       submitted = true;
       signal.addEventListener('abort', arreter);
-      const envoi = await service.creer({ id, prompt, duree: duration, images: command.files.map((f) => f.data), prix });
+      const envoi = await service.creer({ id, modele, prompt, duree: duration, images: command.files.map((f) => f.data), prix });
       if (envoi.etat !== 'acceptee') return { ok: false, submitted: envoi.etat === 'incertaine', error: envoi.message };
       usd = envoi.usd;
       progress?.('sent');

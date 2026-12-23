@@ -5,7 +5,7 @@ import { type Job, production } from '@/lib/production.svelte';
 import { qualitySummary } from '@/lib/quality';
 import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict } from '@/lib/refs';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
-import { serviceMessage } from '@/lib/tabs';
+import { estHiggsfield, serviceMessage } from '@/lib/tabs';
 import { voiceSample } from '@/lib/voice';
 import AccountGuide from '../AccountGuide.svelte';
 import ConfirmationMagi from '../ConfirmationMagi.svelte';
@@ -68,7 +68,7 @@ const d2 = $derived(production.stepDone(2));
 let review = $state<ImageReview>();
 const openReview = () => review?.open();
 const needsApproval = $derived(production.imagesReady && !production.state.imagesApproved);
-// Avec Magi 2, chaque scène a besoin de son prompt avant le lot. L’écrire ne lance aucune vidéo.
+// Avec Higgsfield, chaque scène a besoin de son prompt avant le lot. L’écrire ne lance aucune vidéo.
 const prompts = $derived(production.imagesReady ? production.promptsManquants : []);
 const ecriture = $derived(production.ecritureMagi?.projet === P?.id ? production.ecritureMagi : undefined);
 const next = $derived.by(() => {
@@ -92,7 +92,8 @@ const next = $derived.by(() => {
   const count = J.filter((j) => j.kind === 'video' && !production.ready[j.out]).length;
   if (prompts.length)
     return {
-      label: prompts.length === 1 ? `Écrire le prompt Magi 2 de la scène ${prompts[0]}` : `Écrire les ${prompts.length} prompts Magi 2`,
+      label:
+        prompts.length === 1 ? `Écrire le prompt Higgsfield de la scène ${prompts[0]}` : `Écrire les ${prompts.length} prompts Higgsfield`,
       run: () => production.ecrireMagi(prompts),
       n: 3,
     };
@@ -134,7 +135,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <div class="w-full"><AccountGuide {site} target="nextStep" /></div>
       {/if}
       {#if batch.length}
-        <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · {site==='magi'?'Payant. Le prix s’affiche avant l’envoi.':'Durée variable selon le service.'}
+        <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · {estHiggsfield(site)?'Payant. Le prix s’affiche avant l’envoi.':'Durée variable selon le service.'}
           {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
         </p>
         {#if confirmBatch}
@@ -176,7 +177,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     {/if}
   </div>
   {#if ecriture}
-    <Notice tone="info" title="{writerName(storyWriter())} écrit les prompts Magi 2">
+    <Notice tone="info" title="{writerName(storyWriter())} écrit les prompts Higgsfield">
       <p aria-live="polite">Scène {ecriture.n} · {ecriture.fait + 1} sur {ecriture.total}. Aucune vidéo n’est demandée.</p>
       {#snippet aside()}<Button size="sm" onclick={() => production.arreterMagi()}>Arrêter</Button>{/snippet}
     </Notice>

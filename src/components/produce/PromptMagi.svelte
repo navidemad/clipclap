@@ -10,7 +10,7 @@ import { field, hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 
-// Le prompt de la scène pour Magi 2 : écrit d'après ses images, relu ici, jamais envoyé depuis ce panneau.
+// Le prompt de la scène, commun à Happy Wan et à Magi 2 : écrit d'après ses images, relu ici, jamais envoyé depuis ce panneau.
 let { n }: { n: number } = $props();
 const projet = $derived(production.pkg?.id);
 const prompt = $derived(production.state.magi?.[n]);
@@ -47,13 +47,13 @@ async function enregistrer() {
   refus = await production.modifierMagi(n, texte);
   if (refus) return;
   retouche = undefined;
-  toast('Prompt Magi 2 enregistré');
+  toast('Prompt Higgsfield enregistré');
 }
 async function copier() {
   try {
     await navigator.clipboard.writeText(texte);
     copieManuelle = false;
-    toast('Prompt Magi 2 copié');
+    toast('Prompt Higgsfield copié');
   } catch {
     copieManuelle = true;
     zone?.select();
@@ -63,7 +63,7 @@ async function copier() {
 
 <details class="group rounded-md bg-app p-2" bind:open={ouvert}>
   <summary class="flex cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
-    <h3 class="font-semibold">Prompt Magi 2</h3>
+    <h3 class="font-semibold">Prompt Higgsfield</h3>
     <span class="grow text-xs text-fg-muted">{enCours ? 'Écriture en cours' : !prompt ? 'À écrire' : aJour ? '✓ Prêt' : '! À réécrire'}</span>
     <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
   </summary>
@@ -85,7 +85,7 @@ async function copier() {
             <p>Les images ou le texte de la scène ont changé depuis son écriture.</p>
           </Notice>
         {/if}
-        <textarea aria-label="Prompt Magi 2 de la scène {n}" bind:this={zone} rows="12" class="{field} font-mono text-xs" spellcheck="false"
+        <textarea aria-label="Prompt Higgsfield de la scène {n}" bind:this={zone} rows="12" class="{field} font-mono text-xs" spellcheck="false"
           readonly={production.running} value={texte} oninput={(e) => { retouche = e.currentTarget.value; refus = ''; }}></textarea>
         {#if copieManuelle}<p role="alert" class="text-xs text-danger">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</p>{/if}
         {#if refus}<p role="alert" class="text-xs text-danger">{refus}</p>{/if}

@@ -66,7 +66,7 @@ async function sauver(e: SubmitEvent) {
             <p class="font-semibold">{service.nom} · {service.nombre} · {elapsed(0,service.ms)} · {montant(service.cout, service.usd)}</p>
           {/if}
         {/each}
-        <p class={hint}>Temps d’attente des images et vidéos depuis le début du suivi, y compris les demandes sans résultat. Les récupérations et les imports sont exclus. Le coût dépend de tes tarifs. Celui de Magi 2 est le prix annoncé par Higgsfield, en dollars.</p>
+        <p class={hint}>Temps d’attente des images et vidéos depuis le début du suivi, y compris les demandes sans résultat. Les récupérations et les imports sont exclus. Le coût dépend de tes tarifs. Celui des vidéos Happy Wan et Magi 2 est le prix annoncé par Higgsfield, en dollars.</p>
         {#each bilan.details as d (d.sortie)}
           <div class="grid gap-1 border-t border-border-subtle pt-2 wrap-anywhere">
             <span>{production.producer(d.sortie)?.label ?? d.sortie}</span>

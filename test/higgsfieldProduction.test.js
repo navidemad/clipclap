@@ -1,5 +1,5 @@
 // @vitest-environment node
-/* La production Magi 2 côté coquille, avec un faux serveur Higgsfield. Chaque règle évite une vidéo payée pour rien. */
+/* La production Higgsfield côté coquille, avec un faux serveur Higgsfield. Chaque règle évite une vidéo payée pour rien. */
 import { createServer } from 'node:http';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { Higgsfield } from '../desktop/src/higgsfield.ts';
@@ -17,10 +17,10 @@ const stockage = {
 const coffre = { encryptStringAsync: async (t) => Buffer.from(t), decryptStringAsync: async (b) => ({ result: b.toString() }) };
 const service = () => Object.assign(new Higgsfield(stockage, coffre, base), { rythme: 0.001 });
 const png = `data:image/png;base64,${Buffer.from('image').toString('base64')}`;
-const demande = (plus) => ({ id: 'tentative-1', prompt: 'IMAGES…', duree: 6, images: [png, png], prix: 0.48, ...plus });
+const demande = (plus) => ({ id: 'tentative-1', modele: 'wan', prompt: 'IMAGES…', duree: 6, images: [png, png], prix: 0.48, ...plus });
 // Le moteur enregistre la tentative, puis exécute l'envoi une seule fois.
 const inscrire = async (envoyer) => void envoyer();
-const envois = () => appels.filter((a) => a.url === '/sand/magi-2/reference-to-video');
+const envois = () => appels.filter((a) => a.url === '/alibaba/happy-wan/reference-to-video');
 const generation = () => ({ request_id: 'r1', status: 'queued', status_url: `${base}/requests/r1/status` });
 
 beforeEach(async () => {
@@ -42,8 +42,8 @@ beforeEach(async () => {
           upload_url: `${base}/depot`,
           upload_headers: { 'Content-Type': 'image/png', 'x-amz-tagging': 'retention=temporary' },
         },
-        '/estimate/sand/magi-2/reference-to-video': { usd: '0.48' },
-        '/sand/magi-2/reference-to-video': generation(),
+        '/estimate/alibaba/happy-wan/reference-to-video': { usd: '0.48' },
+        '/alibaba/happy-wan/reference-to-video': generation(),
         '/requests/r1/status': { status: 'completed', video: { url: `${base}/video.mp4` } },
         '/video.mp4': 'mp4',
       }[req.url] ?? {},
@@ -65,7 +65,7 @@ test('une scène part avec ses images dans l’ordre, en vertical, et la vidéo 
   const [envoi] = envois();
   expect(envoi.entetes['idempotency-key']).toBe('tentative-1');
   const corps = JSON.parse(envoi.corps);
-  // Sans format explicite, Magi 2 rend une vidéo horizontale.
+  // Sans format explicite, le modèle peut rendre une vidéo horizontale.
   expect(corps).toMatchObject({ aspect_ratio: '9:16', duration: 6, generate_audio: true });
   expect(corps.image_urls).toEqual([`${base}/public/1.png`, `${base}/public/3.png`]);
   // Le prix accepté porte sur la demande exacte, pas sur une autre.
@@ -81,8 +81,26 @@ test('une scène part avec ses images dans l’ordre, en vertical, et la vidéo 
   expect(appels.find((a) => a.url === '/video.mp4').entetes.authorization).toBeUndefined();
 });
 
+test('chaque modèle part à sa propre adresse, dans la définition la moins chère utile au montage', async () => {
+  for (const [modele, chemin, resolution] of [
+    // Le film sort en 720p : demander le 1080p d’Happy Wan doublerait la facture sans rien changer.
+    ['wan', '/alibaba/happy-wan/reference-to-video', '720p'],
+    ['magi', '/sand/magi-2/reference-to-video', '1080p'],
+  ]) {
+    appels = [];
+    repondre[`/estimate${chemin}`] = () => [200, { usd: '0.48' }];
+    repondre[chemin] = () => [200, generation()];
+    expect(await service().creer(demande({ id: `tentative-${modele}`, modele }), inscrire)).toMatchObject({ etat: 'acceptee' });
+    const payants = appels.filter((a) => a.url.endsWith('/reference-to-video') && !a.url.startsWith('/estimate'));
+    expect(payants.map((a) => [a.url, JSON.parse(a.corps).resolution])).toEqual([[chemin, resolution]]);
+  }
+  appels = [];
+  expect(await service().creer(demande({ modele: 'autre' }), inscrire)).toMatchObject({ etat: 'refusee' });
+  expect(appels).toEqual([]);
+});
+
 test('un prix supérieur à celui confirmé arrête tout avant l’envoi payant', async () => {
-  repondre['/estimate/sand/magi-2/reference-to-video'] = () => [200, { usd: '0.60' }];
+  repondre['/estimate/alibaba/happy-wan/reference-to-video'] = () => [200, { usd: '0.60' }];
   const r = await service().creer(demande(), inscrire);
   expect(r).toMatchObject({ etat: 'refusee', message: expect.stringMatching(/0,60.*0,48/) });
   expect(envois()).toHaveLength(0);
@@ -91,7 +109,7 @@ test('un prix supérieur à celui confirmé arrête tout avant l’envoi payant'
 
 test('une réponse perdue rejoue la même demande avec la même clé, donc sans seconde facture', async () => {
   let essais = 0;
-  repondre['/sand/magi-2/reference-to-video'] = () => (++essais < 3 ? 'couper' : undefined);
+  repondre['/alibaba/happy-wan/reference-to-video'] = () => (++essais < 3 ? 'couper' : undefined);
   expect(await service().creer(demande(), inscrire)).toMatchObject({ etat: 'acceptee' });
   expect(envois()).toHaveLength(3);
   expect(new Set(envois().map((e) => e.entetes['idempotency-key'] + e.corps)).size).toBe(1);
@@ -99,14 +117,14 @@ test('une réponse perdue rejoue la même demande avec la même clé, donc sans 
 
 test('sans confirmation, la demande reste incertaine : la dire refusée pousserait à payer deux fois', async () => {
   let essais = 0;
-  repondre['/sand/magi-2/reference-to-video'] = () => (++essais === 1 ? 'couper' : [403, {}]);
+  repondre['/alibaba/happy-wan/reference-to-video'] = () => (++essais === 1 ? 'couper' : [403, {}]);
   expect(await service().creer(demande(), inscrire)).toMatchObject({ etat: 'incertaine' });
-  repondre['/sand/magi-2/reference-to-video'] = () => [503, {}];
+  repondre['/alibaba/happy-wan/reference-to-video'] = () => [503, {}];
   expect(await service().creer(demande({ id: 'tentative-2' }), inscrire)).toMatchObject({ etat: 'incertaine' });
 });
 
 test('un refus net avant toute acceptation permet de réessayer', async () => {
-  repondre['/sand/magi-2/reference-to-video'] = () => [403, { detail: 'texte interne' }];
+  repondre['/alibaba/happy-wan/reference-to-video'] = () => [403, { detail: 'texte interne' }];
   const r = await service().creer(demande(), inscrire);
   expect(r.etat).toBe('refusee');
   expect(r.message).toMatch(/crédit/);
@@ -155,7 +173,7 @@ test('seul un échec annoncé par Higgsfield est définitif', async () => {
 });
 
 test('l’adresse de suivi ne peut pas emmener la clé ailleurs que chez Higgsfield', async () => {
-  repondre['/sand/magi-2/reference-to-video'] = () => [200, { request_id: 'r1', status_url: 'https://exemple.test/vol' }];
+  repondre['/alibaba/happy-wan/reference-to-video'] = () => [200, { request_id: 'r1', status_url: 'https://exemple.test/vol' }];
   expect(await service().creer(demande(), inscrire)).toMatchObject({ etat: 'incertaine' });
   expect(donnees.demandesHiggsfield).toBeUndefined();
 });
@@ -176,7 +194,7 @@ test('arrêter pendant la préparation empêche l’envoi payant', async () => {
   const h = service();
   repondre['/files/generate-upload-url'] = () => void h.lacher('tentative-1');
   expect(await h.creer(demande(), inscrire)).toEqual({ etat: 'refusee', message: 'Arrêté' });
-  repondre = { '/estimate/sand/magi-2/reference-to-video': () => void h.lacher('tentative-2') };
+  repondre = { '/estimate/alibaba/happy-wan/reference-to-video': () => void h.lacher('tentative-2') };
   expect(await h.creer(demande({ id: 'tentative-2' }), inscrire)).toEqual({ etat: 'refusee', message: 'Arrêté' });
   // L’arrêt peut aussi tomber pendant l’attente du moteur.
   repondre = {};

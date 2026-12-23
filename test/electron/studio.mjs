@@ -139,7 +139,7 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
   const appels = [];
   const serveur = createServer((req, res) => {
     appels.push([req.method, req.url, req.headers.authorization]);
-    res.setHeader('content-type', 'application/json').end('{"usd":"0.48"}');
+    res.setHeader('content-type', 'application/json').end('{"usd":"0.60"}');
   });
   await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
   const { app, page } = await lancer({
@@ -154,11 +154,11 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
     });
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
     await page.getByRole('button', { name: 'Comptes', exact: true }).click();
-    const carte = page.getByRole('region', { name: 'Magi 2 avec Higgsfield' });
+    const carte = page.getByRole('region', { name: 'Vidéos avec Higgsfield' });
     await carte.getByLabel('Clé API').fill('mon-id:mon-secret');
     await carte.getByRole('button', { name: 'Vérifier et enregistrer la clé' }).click();
     await carte.getByText('Clé vérifiée et enregistrée', { exact: false }).waitFor();
-    assert.deepEqual(appels, [['POST', '/estimate/sand/magi-2/text-to-video', 'Key mon-id:mon-secret']]);
+    assert.deepEqual(appels, [['POST', '/estimate/alibaba/happy-wan/text-to-video', 'Key mon-id:mon-secret']]);
     assert.equal(JSON.stringify(await page.evaluate(() => window.studio.stockage.lire())).includes('Higgsfield'), false);
     await assert.rejects(
       page.evaluate(() => window.studio.stockage.lire('accesHiggsfield')),
@@ -167,7 +167,7 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
     const disque = readFileSync(join(donnees, 'higgsfield', 'reglages.json'), 'utf8');
     assert.match(disque, /accesHiggsfield/);
     assert.doesNotMatch(disque, /mon-secret/);
-    assert.equal(await page.evaluate(() => window.studio.higgsfield.estimer(6)), 0.48);
+    assert.equal(await page.evaluate(() => window.studio.higgsfield.estimer(6, 'wan')), 0.6);
   } finally {
     await app.close();
     serveur.close();
@@ -175,7 +175,7 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
 });
 
 // Du bouton au MP4 rangé, avec un arrêt brutal au pire moment : la vidéo est déjà payée, mais pas encore reçue.
-test('une scène Magi 2 demande son prix, part une seule fois et se récupère après un arrêt brutal', { timeout: 90000 }, async () => {
+test('une scène Happy Wan demande son prix, part une seule fois et se récupère après un arrêt brutal', { timeout: 90000 }, async () => {
   const appels = [];
   let video;
   let prete = false;
@@ -185,20 +185,20 @@ test('une scène Magi 2 demande son prix, part une seule fois et se récupère a
     const base = `http://${req.headers.host}`;
     if (req.url === '/video.mp4') return res.end(video);
     const reponse = {
-      '/estimate/sand/magi-2/text-to-video': { usd: '0.48' },
-      '/estimate/sand/magi-2/reference-to-video': { usd: '0.48' },
+      '/estimate/alibaba/happy-wan/text-to-video': { usd: '0.60' },
+      '/estimate/alibaba/happy-wan/reference-to-video': { usd: '0.60' },
       '/files/generate-upload-url': {
         public_url: `${base}/image.png`,
         upload_url: `${base}/depot`,
         upload_headers: { 'Content-Type': 'image/png' },
       },
-      '/sand/magi-2/reference-to-video': { request_id: 'r1', status: 'queued', status_url: `${base}/requests/r1/status` },
+      '/alibaba/happy-wan/reference-to-video': { request_id: 'r1', status: 'queued', status_url: `${base}/requests/r1/status` },
       '/requests/r1/status': prete ? { status: 'completed', video: { url: `${base}/video.mp4` } } : { status: 'in_progress' },
     }[req.url];
     res.setHeader('content-type', 'application/json').end(JSON.stringify(reponse ?? {}));
   });
   await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
-  const generations = () => appels.filter((a) => a === 'POST /sand/magi-2/reference-to-video').length;
+  const generations = () => appels.filter((a) => a === 'POST /alibaba/happy-wan/reference-to-video').length;
   const options = { profil: 'magi', env: { STUDIO_HIGGSFIELD: `http://127.0.0.1:${serveur.address().port}` } };
   const simulerCoffre = (app) =>
     app.evaluate(({ safeStorage }) => {
@@ -217,7 +217,7 @@ test('une scène Magi 2 demande son prix, part une seule fois et se récupère a
     await importer.waitFor({ state: 'hidden' });
     const octets = await page.evaluate(async () => {
       await window.studio.higgsfield.enregistrer('mon-id:mon-secret');
-      await window.studio.stockage.ecrire({ settings: { moteurVideo: 'magi' } });
+      await window.studio.stockage.ecrire({ settings: { moteurVideo: 'wan' } });
       const { projets } = window.studio;
       const [id] = await projets.cles('pkgs');
       const image = await new Promise((ok) => document.createElement('canvas').toBlob(ok));
@@ -258,7 +258,7 @@ test('une scène Magi 2 demande son prix, part une seule fois et se récupère a
     await ouvrir();
     const fiche = page.locator('#detail');
     const generer = fiche.getByRole('button', { name: 'Générer · Vidéo, scène 1' });
-    const panneau = fiche.locator('details', { hasText: 'Prompt Magi 2' });
+    const panneau = fiche.locator('details', { hasText: 'Prompt Higgsfield' });
     // Un prompt d’une ancienne version de la scène ne part pas.
     assert.equal(await generer.count(), 0);
     await panneau.locator('summary').click();
@@ -266,11 +266,11 @@ test('une scène Magi 2 demande son prix, part une seule fois et se récupère a
     await panneau.getByRole('button', { name: 'Enregistrer le prompt' }).click();
     await generer.click();
     const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
-    await prix.getByRole('button', { name: /^Payer 0,48/ }).waitFor();
+    await prix.getByRole('button', { name: /^Payer 0,60/ }).waitFor();
     await prix.getByRole('button', { name: 'Annuler' }).click();
     assert.equal(generations(), 0);
     await generer.click();
-    await prix.getByRole('button', { name: /^Payer 0,48/ }).click();
+    await prix.getByRole('button', { name: /^Payer 0,60/ }).click();
     while (!appels.includes('GET /requests/r1/status')) await new Promise((ok) => setTimeout(ok, 50));
     // La fenêtre n’a aucun moyen de lancer elle-même une vidéo payante.
     assert.equal(await page.evaluate(() => typeof window.studio.higgsfield.creer), 'undefined');
@@ -284,7 +284,7 @@ test('une scène Magi 2 demande son prix, part une seule fois et se récupère a
       .getByRole('button', { name: /^Récupérer la vidéo/ })
       .first()
       .click();
-    await page.locator('#detail').getByRole('heading', { name: 'Vidéo · Magi 2' }).waitFor();
+    await page.locator('#detail').getByRole('heading', { name: 'Vidéo · Happy Wan' }).waitFor();
     await page.locator('#detail video').first().waitFor({ state: 'attached', timeout: 20000 });
     assert.equal(generations(), 1, 'une seule vidéo est payée');
   } catch (e) {

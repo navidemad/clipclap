@@ -255,14 +255,14 @@ let settingsSection = $state<SettingsSection>('settings');
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
     <div class="bg-surface">
-      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad', magi:'unknown'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <Accounts conn={{claude:'ok', gpt:'ok', grok:'bad', wan:'unknown', magi:'unknown'}} oncheck={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </div>
     {@render motif('Clé Higgsfield')}
     <CleHiggsfield service={cleDemo} />
-    {@render motif('Prompt Magi 2')}
+    {@render motif('Prompt Higgsfield')}
     <PromptMagi n={1} />
-    {@render motif('Prix Magi 2')}
-    <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
+    {@render motif('Prix Higgsfield')}
+    <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', moteur: 'wan', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
     <ConfirmationMagi />
     {@render motif('Rail')}
     <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>

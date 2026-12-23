@@ -1046,10 +1046,10 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   assert.equal(await page.getByRole('group', { name: 'Moteur vidéo' }).count(), 0);
 });
 
-test('le prompt Magi 2 s’écrit d’après les images, reste affiché et survit à la réouverture sans lancer de vidéo', async (page) => {
+test('le prompt Higgsfield s’écrit d’après les images, reste affiché et survit à la réouverture sans lancer de vidéo', async (page) => {
   await importFilm(page, film);
   await page.locator('button[aria-label^="Scène 1,"]').click();
-  const panneau = page.locator('#detail details', { hasText: 'Prompt Magi 2' });
+  const panneau = page.locator('#detail details', { hasText: 'Prompt Higgsfield' });
   await panneau.locator('summary').click();
   // Sans planche ni image, écrire consommerait l’abonnement pour un prompt aveugle.
   assert.ok(await panneau.getByRole('button', { name: 'Écrire le prompt' }).isDisabled());
@@ -1071,7 +1071,7 @@ test('le prompt Magi 2 s’écrit d’après les images, reste affiché et survi
   if (!(await panneau.evaluate((el) => el.open))) await panneau.locator('summary').click();
   await panneau.getByRole('button', { name: 'Écrire le prompt' }).click();
   // Le panneau ne se replie pas quand la réponse arrive : c’est le moment de la relire.
-  const texte = panneau.getByRole('textbox', { name: 'Prompt Magi 2 de la scène 1' });
+  const texte = panneau.getByRole('textbox', { name: 'Prompt Higgsfield de la scène 1' });
   await texte.waitFor();
   await panneau.getByRole('button', { name: 'Copier le prompt' }).waitFor();
   const envois = await page.evaluate(() => window.envois);
@@ -1093,16 +1093,16 @@ test('le prompt Magi 2 s’écrit d’après les images, reste affiché et survi
   assert.equal((await page.evaluate(() => window.envois)).length, 1);
 });
 
-test('avec Magi 2, le lot écrit les prompts, puis affiche un prix total avant de partir', async (page, _downloads, app) => {
+test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avant de partir', async (page, _downloads, app) => {
   const win = await app.browserWindow(page);
   await win.evaluate((w) => {
     w.ordres = [];
     const { ipc } = w.webContents;
-    ipc.handle('studio:higgsfield:estimer', (_e, secondes) => secondes * 0.08);
+    ipc.handle('studio:higgsfield:estimer', (_e, secondes, modele) => Math.round(secondes * (modele === 'wan' ? 10 : 8)) / 100);
     ipc.handle('studio:travaux:lancer', (_e, ordre) => void w.ordres.push(ordre));
   });
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-  await page.getByRole('group', { name: 'Moteur des prochaines vidéos' }).getByRole('button', { name: 'Magi 2' }).click();
+  await page.getByRole('group', { name: 'Moteur des prochaines vidéos' }).getByRole('button', { name: 'Happy Wan' }).click();
   await importFilm(page, film);
   await seedImages(page);
   await page.evaluate(() => {
@@ -1122,25 +1122,25 @@ test('avec Magi 2, le lot écrit les prompts, puis affiche un prix total avant d
   });
   await page.getByText('Valider ces 4 images', { exact: true }).click();
   // Sans prompt, l’essai d’une scène ne pourrait pas partir : il n’est pas proposé.
-  await page.getByRole('button', { name: 'Écrire les 3 prompts Magi 2' }).waitFor();
+  await page.getByRole('button', { name: 'Écrire les 3 prompts Higgsfield' }).waitFor();
   assert.equal(await page.getByText('Générer uniquement la scène 1').count(), 0);
-  await page.getByRole('button', { name: 'Écrire les 3 prompts Magi 2' }).click();
+  await page.getByRole('button', { name: 'Écrire les 3 prompts Higgsfield' }).click();
   await page.getByRole('button', { name: 'Générer les 3 vidéos restantes' }).click();
   assert.equal((await page.evaluate(() => window.envois)).length, 3);
   const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
   assert.equal(await page.getByRole('dialog', { name: 'Confirmer le lot' }).count(), 0, 'une seule confirmation à lire');
-  await prix.getByText('3 vidéos Magi 2 · 22 s').waitFor();
+  await prix.getByText('3 vidéos Happy Wan · 22 s').waitFor();
   // Fermer sans payer ne lance rien.
-  await prix.getByRole('button', { name: /^Payer 1,76/ }).waitFor();
+  await prix.getByRole('button', { name: /^Payer 2,20/ }).waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await win.evaluate((w) => w.ordres), []);
   await page.getByRole('button', { name: 'Générer les 3 vidéos restantes' }).click();
-  await prix.getByRole('button', { name: /^Payer 1,76/ }).click();
+  await prix.getByRole('button', { name: /^Payer 2,20/ }).click();
   await prix.waitFor({ state: 'hidden' });
   while (!(await win.evaluate((w) => w.ordres.length))) await page.waitForTimeout(20);
   const [{ action, prix: accepte }] = await win.evaluate((w) => w.ordres);
   assert.deepEqual(action, { etape: 3 });
-  assert.deepEqual(accepte, { 'vid:1': 0.48, 'vid:2': 0.48, 'vid:3': 0.8 });
+  assert.deepEqual(accepte, { moteur: 'wan', usd: { 'vid:1': 0.6, 'vid:2': 0.6, 'vid:3': 1 } });
 });
 
 test('Le Studio ne copie que l’image de la scène demandée, après le clic sur Télécharger', async (page, downloads) => {

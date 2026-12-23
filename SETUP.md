@@ -104,7 +104,7 @@ Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’
 </details>
 
 <details>
-<summary>Animer les scènes avec Grok ou Magi 2, ou importer tes vidéos</summary>
+<summary>Animer les scènes avec Grok ou Happy Wan, ou importer tes vidéos</summary>
 
 ### Choisir le moteur vidéo
 
@@ -116,19 +116,24 @@ Dans **Réglages → Création**, les planches et l’image de raccord sont acti
 
 Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
 
-### Utiliser Magi 2
+### Utiliser Happy Wan ou Magi 2
 
-Magi 2 est **payant**, à la seconde de vidéo, sur ton propre compte Higgsfield. Il s’ajoute à tes abonnements.
+Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre compte Higgsfield. Leur prix s’ajoute à tes abonnements.
 
-**Avant d’ajouter du crédit :** Higgsfield réserve Magi 2 par API à son offre Enterprise. Demande l’accès avec **Contact Sales** sur [la page du modèle](https://open.higgsfield.ai/models/sand/magi-2/reference-to-video/api-reference). Sans cet accès, le Studio ne peut pas enregistrer ta clé.
+| Modèle | Prix annoncé le 23/12/2026 | Accès |
+|---|---|---|
+| **Happy Wan** | 0,10 $ par seconde en 720p | Tout compte avec du crédit |
+| **Magi 2** | 0,08 $ par seconde | Offre Enterprise d’Higgsfield seulement |
 
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
 2. Dans **Réglages → Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
-3. Dans **Réglages → Création**, choisis **Magi 2** comme moteur des prochaines vidéos.
-4. Dans ton film, valide les images, puis clique sur **Écrire les prompts Magi 2**. Claude ou ChatGPT écrit un prompt par scène, que tu peux corriger dans la fiche de la scène.
+3. Dans **Réglages → Création**, choisis **Happy Wan** comme moteur des prochaines vidéos.
+4. Dans ton film, valide les images, puis clique sur **Écrire les prompts Higgsfield**. Claude ou ChatGPT écrit un prompt par scène, que tu peux corriger dans la fiche de la scène.
 5. Lance une scène ou le lot. Le Studio affiche le prix en dollars et attend ton accord avant chaque lancement.
 
-Les images de la scène, les planches des personnages et le prompt sont envoyés à Higgsfield. Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si l’app se ferme, clique sur **Récupérer la vidéo** : le Studio la retrouve sans la repayer. Higgsfield la garde 7 jours. Le Studio ne passe jamais de Magi 2 à Grok, ni l’inverse, sans que tu changes ce réglage.
+Les images de la scène, les planches des personnages et le prompt sont envoyés à Higgsfield. Par défaut, Higgsfield peut s’en servir pour entraîner ses modèles : active **Exclude data from training** dans les **Settings** de sa console pour refuser.
+
+Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si l’app se ferme, clique sur **Récupérer la vidéo** : le Studio la retrouve sans la repayer. Higgsfield la garde 7 jours. Le Studio ne change jamais de moteur sans que tu changes ce réglage.
 
 </details>
 
