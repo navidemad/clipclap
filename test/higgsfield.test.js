@@ -55,7 +55,7 @@ test('une clé refusée garde l’ancienne et dit quoi faire, sans recopier la r
   const avant = structuredClone(donnees);
   for (const [statut, message] of [
     [401, /Vérifie-la dans la console/],
-    [403, /du crédit/],
+    [403, /ton crédit est sur le compte/],
     [404, /n’est pas ouvert à ce compte/],
     [503, /indisponible/],
   ]) {
@@ -69,6 +69,24 @@ test('une clé refusée garde l’ancienne et dit quoi faire, sans recopier la r
   reponse = () => Promise.reject(new Error('nouvelle:secret'));
   await expect(service().enregistrer('nouvelle:secret')).rejects.toThrow(/^Higgsfield ne répond pas/);
   expect(donnees).toEqual(avant);
+});
+
+test('un refus 403 dit si la clé est désactivée, expirée ou sans crédit', async () => {
+  // Une seule phrase pour les trois envoyait chercher du crédit alors que la clé était désactivée.
+  for (const [corps, message] of [
+    [{ code: 'api_key_disabled', detail: 'x' }, /est désactivée/],
+    [{ code: 'api_key_expired', detail: 'x' }, /a expiré/],
+    [{ detail: { code: 'autre', message: 'Refus de id:secret' } }, /ton crédit est sur le compte/],
+    [null, /ton crédit est sur le compte/],
+  ]) {
+    reponse = () => Response.json(corps, { status: 403 });
+    const erreur = await service()
+      .enregistrer('id:secret')
+      .catch((e) => e);
+    expect(erreur.message).toMatch(message);
+    // Le détail part dans le terminal, que l’utilisateur peut copier dans une demande d’aide.
+    expect(JSON.stringify(erreur)).not.toContain('secret');
+  }
 });
 
 test('une clé mal collée est refusée avant tout appel', async () => {

@@ -15,8 +15,13 @@ const dollars = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'U
 
 /** Refus dont le statut décide de la suite : rejouer, abandonner ou laisser récupérable. */
 class Refus extends Error {
-  constructor(readonly statut: number) {
-    super(refus(statut));
+  constructor(
+    readonly statut: number,
+    readonly code = '',
+    /** Phrase d'Higgsfield, pour le terminal seulement. */
+    readonly detail = '',
+  ) {
+    super(refus(statut, code));
   }
 }
 const prixLu = (usd: unknown) => {
@@ -27,9 +32,13 @@ const prixLu = (usd: unknown) => {
 type Coffre = Pick<typeof import('electron').safeStorage, 'encryptStringAsync' | 'decryptStringAsync'>;
 
 // Les messages d'Higgsfield ne remontent jamais à la page : ils peuvent changer, et l'utilisateur a besoin d'un remède.
-function refus(statut: number) {
+function refus(statut: number, code = '') {
   if (statut === 401) return 'Higgsfield refuse cette clé. Vérifie-la dans la console Higgsfield, puis colle-la en entier.';
-  if (statut === 403) return 'Higgsfield bloque cette clé. Vérifie dans la console qu’elle est active et que ton compte a du crédit.';
+  if (code === 'api_key_disabled') return 'Cette clé est désactivée chez Higgsfield. Réactive-la dans la console ou crée-en une autre.';
+  if (code === 'api_key_expired') return 'Cette clé a expiré chez Higgsfield. Crée-en une autre dans la console.';
+  // La clé est reconnue : une clé fausse donne 401. Le crédit et la clé peuvent être sur deux comptes différents.
+  if (statut === 403)
+    return 'Higgsfield reconnaît cette clé mais refuse la demande. Vérifie que ton crédit est sur le compte ou l’organisation où tu as créé la clé.';
   if (statut === 404 || statut === 423) return 'Magi 2 n’est pas ouvert à ce compte Higgsfield. Vérifie le modèle dans la console.';
   if (statut === 429) return 'Higgsfield reçoit trop de demandes. Réessaie dans une minute.';
   if (statut >= 500) return 'Higgsfield est indisponible. Réessaie dans quelques minutes.';
@@ -308,7 +317,14 @@ export class Higgsfield {
     } catch {
       throw new Error(injoignable);
     }
-    if (!res.ok) throw new Refus(res.status);
+    if (!res.ok) {
+      const corps = (await res.json().catch(() => ({}))) as { code?: unknown; detail?: unknown } | null;
+      const interne = corps?.detail as { code?: unknown; message?: unknown } | undefined;
+      // Ce texte s'affiche dans le terminal : aucune partie de la clé ne doit y passer.
+      const secret = cle.slice(cle.indexOf(':') + 1);
+      const texte = (v: unknown) => (typeof v === 'string' ? v.replaceAll(secret, '…').slice(0, 200) : '');
+      throw new Refus(res.status, texte(corps?.code ?? interne?.code), texte(interne?.message ?? corps?.detail));
+    }
     return res.json().catch(() => ({}));
   }
 }
