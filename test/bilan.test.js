@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bilanFilm, lireBilan } from '../src/lib/bilan';
+import { bilanFilm, dureeHabituelle, lireBilan } from '../src/lib/bilan';
 
 const demandes = [
   { sortie: 'mini', ms: 4400, reprise: false },
@@ -35,4 +35,21 @@ test('les dollars d’Higgsfield restent à part des tarifs en euros et surviven
   expect(bilan.services.find((s) => s.nom === 'Vidéos Magi 2')).toMatchObject({ nombre: 2, cout: undefined, usd: 0.48 });
   expect(bilan.services.find((s) => s.nom === 'Vidéos Happy Wan')).toMatchObject({ nombre: 1, usd: 0.6 });
   expect(() => lireBilan({ demandes: [{ sortie: 'video:1', reprise: false, moteur: 'magi', usd: -1 }] })).toThrow(/invalide/);
+});
+
+test('l’attente annoncée suit les fichiers reçus dans ce film, pas les refus immédiats', () => {
+  const demandes = [
+    { sortie: 'video:1', reprise: false, ms: 2_000, moteur: 'wan', usd: 0 },
+    { sortie: 'video:1', reprise: true, ms: 300_000, moteur: 'wan', usd: 0.3 },
+    { sortie: 'video:2', reprise: false, ms: 900_000, moteur: 'wan', usd: 0.3 },
+    { sortie: 'video:3', reprise: false, ms: 20_000 },
+    { sortie: 'video:4', reprise: false, moteur: 'wan', usd: 0.3 },
+  ];
+  // La scène 2 a dépassé le délai sans rien rendre : l’inclure annoncerait une attente trop longue.
+  const recu = (sortie) => sortie !== 'video:2';
+  expect(dureeHabituelle({ demandes }, 'wan', recu)).toBe(300_000);
+  expect(dureeHabituelle({ demandes }, 'grok', recu)).toBe(20_000);
+  expect(dureeHabituelle(undefined, 'wan', recu)).toBe(240_000);
+  // Aucune mesure réelle de Magi 2 : pas de durée inventée.
+  expect(dureeHabituelle({ demandes }, 'magi', recu)).toBeUndefined();
 });

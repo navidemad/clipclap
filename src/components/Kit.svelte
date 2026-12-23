@@ -535,7 +535,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Button>Arrêter le montage</Button>
       </div>
       <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Qwen3-ASR 1.7B', stage: 'Chargement du modèle Qwen3-ASR', since: demoStart }} detail="42 Mo lus" />
-      <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'En attente de la vidéo de Grok · Délai réglé à 15 min', references: 2, since: demoStart }} />
+      <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'Demande envoyée à Happy Wan', habituel: 240000, limite: 900000, references: 2, since: demoStart }} />
       <MediaProgress live={{ id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6 · 02-scene.webm', since: demoStart }} />
     </section>
 

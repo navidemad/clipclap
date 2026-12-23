@@ -1,5 +1,5 @@
 import type { MoteurHiggsfield } from './platform/contrat';
-import { estHiggsfield, siteName } from './tabs';
+import { estHiggsfield, type Site, siteName } from './tabs';
 
 interface Demande {
   sortie: string;
@@ -38,6 +38,19 @@ export function lireBilan(value: unknown): Bilan {
       return { sortie: d.sortie, reprise: d.reprise, ms: d.ms, ...(d.moteur && { moteur: d.moteur, usd: d.usd }) };
     }),
   };
+}
+
+// Mesures d’une vraie production (décembre 2026), en attendant celles du film.
+const PREMIERES_MESURES: Partial<Record<Site, number>> = { gpt: 60_000, wan: 240_000 };
+/** Durée habituelle d’une demande, en ms : la médiane des fichiers reçus dans ce film pour ce service. */
+export function dureeHabituelle(b: Bilan | undefined, service: Site, recu: (sortie: string) => boolean) {
+  // Seule la dernière demande d’un fichier reçu a abouti : un refus immédiat raccourcirait l’estimation.
+  const dernieres = new Map((b?.demandes ?? []).map((d) => [d.sortie, d]));
+  const durees = [...dernieres.values()]
+    .filter((d) => d.ms && recu(d.sortie) && (d.sortie.startsWith('video:') ? (d.moteur ?? 'grok') : 'gpt') === service)
+    .map((d) => d.ms ?? 0)
+    .sort((x, y) => x - y);
+  return durees[Math.floor(durees.length / 2)] ?? PREMIERES_MESURES[service];
 }
 
 export function bilanFilm(b: Bilan = { demandes: [] }) {

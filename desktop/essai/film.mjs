@@ -104,9 +104,9 @@ try {
   await bouton('Valider ces 4 images').waitFor({ timeout: 60000 });
   assert.ok(commandes().some((c) => c.id === premier && c.phase === 'lecture'));
   assert.ok(!commandes().some((c) => c.agent === 'grok'));
-  assert.equal(await bouton('Générer les 3 vidéos restantes').count(), 0);
+  assert.equal(await bouton('Générer les 3 vidéos').count(), 0);
   await bouton('Valider ces 4 images').click();
-  await bouton('Générer les 3 vidéos restantes').click();
+  await bouton('Générer les 3 vidéos').click();
   await bouton('Confirmer les 3 générations').click();
   // Les vidéos reçues, le Studio ouvre le Montage ; le MP4 se crée à l’étape Export.
   await bouton('Passer à l’export').click({ timeout: 60000 });

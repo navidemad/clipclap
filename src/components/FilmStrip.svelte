@@ -92,11 +92,10 @@ function arrows(event: KeyboardEvent) {
       <button type="button" tabindex={selected === shot.n ? 0 : -1} aria-pressed={selected === shot.n}
         aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
         aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
-        class="grid grid-cols-1 gap-2 rounded-md text-left {montage ? 'min-w-34 max-w-48 flex-1' : 'min-w-34'}"
-        style:flex={montage ? undefined : `${Math.max(shot.dur,1)} 1 0`}
+        class="grid grid-cols-1 gap-2 rounded-md text-left {montage ? 'min-w-34 max-w-48 flex-1' : 'w-34 shrink-0'}"
         onclick={()=>selected = shot.n}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
-          {montage ? 'aspect-[9/16] justify-end' : 'h-28 justify-between p-1'}
+          aspect-[9/16] {montage ? 'justify-end' : 'justify-between p-1'}
           {selected === shot.n ? 'ring-2 ring-link ring-offset-2 ring-offset-card' : ''}">
           {#if shot.image}
             <img src={shot.image} alt="" class="absolute inset-0 size-full object-cover object-top" />
@@ -127,7 +126,7 @@ function arrows(event: KeyboardEvent) {
           {/if}
         </span>
         {#if shot.warning}<span class="rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning">Qualité à vérifier</span>{/if}
-        <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted [overflow-wrap:anywhere] {montage ? 'line-clamp-3' : 'line-clamp-2 rounded-sm bg-input px-2 py-1'}">{shot.line || 'Pas de réplique'}</span>
+        <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted line-clamp-3 [overflow-wrap:anywhere]">{shot.line || 'Pas de réplique'}</span>
       </button>
     {/each}
   </div>

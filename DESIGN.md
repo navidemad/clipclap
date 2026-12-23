@@ -229,7 +229,7 @@ Les films à vérifier ont un lien direct. Le menu système permet de revenir au
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
   « Récupérer » est l’action principale du lien. « Importer un film ou un scénario IA » se trouve sous le dépôt, à côté de « Partir d’une transcription ».
-- En production, la largeur d’une scène est proportionnelle à sa durée avec un minimum de 136 px.
+- En production, chaque scène est une vignette 9:16 de 136 px de large, même quand le film n’en a qu’une : étirée, elle couperait les personnages.
   Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
 - L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.

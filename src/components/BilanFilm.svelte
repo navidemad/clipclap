@@ -1,11 +1,13 @@
 <script lang="ts">
-import { bilanFilm, montant } from '@/lib/bilan';
+import { bilanFilm, montant, prixDollars } from '@/lib/bilan';
 import { production } from '@/lib/production.svelte';
 import { elapsed } from '@/lib/text';
 import { field, hint, label } from './ui';
 import Button from './ui/Button.svelte';
 
 const bilan = $derived(bilanFilm(production.state.bilan));
+// Le film n’est relu qu’à la réception d’un fichier : jusque-là, le prix accepté vient de l’ordre lancé.
+const accepte = $derived(production.lot?.usd);
 let image = $state<number>();
 let video = $state<number>();
 let edit = $state(false);
@@ -48,12 +50,15 @@ async function sauver(e: SubmitEvent) {
     </form>
   {/if}
   <div class="grid gap-1 tabular-nums" aria-live="polite">
+    {#if accepte !== undefined}
+      <div class="flex justify-between"><span>Prix accepté pour l’envoi en cours</span><strong>{prixDollars(accepte)}</strong></div>
+    {/if}
     {#if bilan.nombre}
       <div class="flex justify-between"><span>Coût estimé</span><strong>{montant(bilan.cout, bilan.usd)}</strong></div>
       <div class="flex justify-between"><span>Attente cumulée</span><strong>{elapsed(0,bilan.ms)}</strong></div>
       <div class="flex justify-between"><span>Régénérations</span><strong>{bilan.reprises} sur {bilan.nombre} demande{bilan.nombre>1?'s':''}</strong></div>
       {#if bilan.incompletes}<p class="text-xs text-warning">Envois en cours ou interrompus inclus dans l’estimation, sans durée mesurée · {bilan.incompletes}</p>{/if}
-    {:else}
+    {:else if accepte === undefined}
       <p class={hint}>Aucune demande suivie. Le bilan commencera à la prochaine génération d’image ou de vidéo.</p>
     {/if}
   </div>

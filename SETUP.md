@@ -128,8 +128,8 @@ Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre comp
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
 2. Dans **Réglages → Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
 3. Dans **Réglages → Création**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier.
-4. Dans ton film, valide les images, puis clique sur **Écrire les prompts Higgsfield**. Claude ou ChatGPT écrit un prompt par scène, que tu peux corriger dans la fiche de la scène.
-5. Lance une scène ou le lot. Le Studio affiche le prix en dollars et attend ton accord avant chaque lancement.
+4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. Claude ou ChatGPT écrit un prompt par scène, puis le Studio affiche le prix en dollars et attend ton accord.
+5. Pour relire un prompt avant de payer, annule et ouvre **Prompt Higgsfield** dans la fiche de la scène. Tu peux ensuite lancer cette scène seule ou tout le lot.
 
 Les images de la scène, les planches des personnages et le prompt sont envoyés à Higgsfield. Par défaut, Higgsfield peut s’en servir pour entraîner ses modèles : active **Exclude data from training** dans les **Settings** de sa console pour refuser.
 

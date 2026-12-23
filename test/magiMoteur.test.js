@@ -69,7 +69,7 @@ test('sans prompt à jour, rien n’est proposé au paiement', async () => {
   await p.runOne('vid:2');
   expect(p.aConfirmer).toBeUndefined();
   expect(p.promptsManquants).toEqual([2]);
-  expect(p.blockedJob(p.producer('video:2'))).toMatch(/prompt Higgsfield/);
+  expect(p.blockedJob(p.producer('video:2'))).toMatch(/écris son prompt/);
 });
 
 test('un ordre confirmé garde son moteur même si le réglage change avant son tour', async () => {

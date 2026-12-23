@@ -1,9 +1,9 @@
 <script lang="ts">
-import type { ComponentProps, Snippet } from 'svelte';
+import { type ComponentProps, onDestroy, type Snippet } from 'svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { qualitySummary } from '@/lib/quality';
-import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict } from '@/lib/refs';
+import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict, videoBatchLabel } from '@/lib/refs';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { estHiggsfield, serviceMessage } from '@/lib/tabs';
 import { voiceSample } from '@/lib/voice';
@@ -71,6 +71,17 @@ const needsApproval = $derived(production.imagesReady && !production.state.image
 // Avec Higgsfield, chaque scène a besoin de son prompt avant le lot. L’écrire ne lance aucune vidéo.
 const prompts = $derived(production.imagesReady ? production.promptsManquants : []);
 const ecriture = $derived(production.ecritureMagi?.projet === P?.id ? production.ecritureMagi : undefined);
+const clips = $derived(J.filter((j) => j.kind === 'video'));
+let quitte = false;
+onDestroy(() => {
+  quitte = true;
+});
+// Un seul geste : les prompts, puis le prix. Rien n’est payé avant l’accord donné dans la fenêtre du prix.
+async function preparer() {
+  const film = P?.id;
+  await production.ecrireMagi(prompts);
+  if (!quitte && P?.id === film && !prompts.length) await production.runStep(3);
+}
 const next = $derived.by(() => {
   // Un film peut déjà avoir tous ses clips sans planches ni miniature (import manuel).
   if (d3 && onmontage) return { label: 'Retour au montage', run: onmontage, n: 0 };
@@ -89,16 +100,15 @@ const next = $derived.by(() => {
     };
   }
   if (needsApproval) return { label: 'Valider les images', run: openReview, n: 2 };
-  const count = J.filter((j) => j.kind === 'video' && !production.ready[j.out]).length;
+  const count = clips.filter((j) => !production.ready[j.out]).length;
   if (prompts.length)
     return {
-      label:
-        prompts.length === 1 ? `Écrire le prompt Higgsfield de la scène ${prompts[0]}` : `Écrire les ${prompts.length} prompts Higgsfield`,
-      run: () => production.ecrireMagi(prompts),
+      label: count === 1 ? 'Préparer la vidéo' : `Préparer les ${count} vidéos`,
+      run: preparer,
       n: 3,
     };
   return {
-    label: count === 1 ? 'Générer la dernière vidéo' : 'Générer les ' + count + ' vidéos restantes',
+    label: videoBatchLabel(count, clips.length),
     run: () => production.runStep(3),
     n: 3,
   };
@@ -145,7 +155,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         {/if}
       {/if}
       {#if aEcrire && !ecriture}
-        <p class="w-full text-sm">{writerName(storyWriter())} écrit un prompt par scène à partir de tes images. Cette étape compte dans ton abonnement, sans lancer de vidéo.</p>
+        <p class="w-full text-sm">{writerName(storyWriter())} écrit {prompts.length>1?`${prompts.length} prompts`:'le prompt'} d’après tes images, avec ton abonnement. Le prix s’affiche ensuite et rien n’est payé sans ton accord.</p>
       {/if}
       {#if production.erreurMagi?.projet === P.id && !ecriture}
         <p role="alert" class="w-full text-sm text-danger">Scène {production.erreurMagi.n} · {production.erreurMagi.texte}</p>
