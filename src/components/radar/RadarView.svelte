@@ -2,7 +2,7 @@
 import { untrack } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { projects } from '@/lib/production.svelte';
-import { aLaUne, chaines, filtrer, LANGUES, langueDe, languesDuReleve, vitesseTexte } from '@/lib/radar';
+import { aLaUne, chaines, filtrer, LANGUES, languesDuReleve, vitesseTexte } from '@/lib/radar';
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
 import { concepts, GENRES, suites } from '@/lib/radarLecture';
@@ -11,7 +11,6 @@ import RadarAcces from './RadarAcces.svelte';
 import RadarChaines from './RadarChaines.svelte';
 import RadarClassement from './RadarClassement.svelte';
 import RadarConcepts from './RadarConcepts.svelte';
-import RadarCreneaux from './RadarCreneaux.svelte';
 import RadarFiche from './RadarFiche.svelte';
 import RadarLecture from './RadarLecture.svelte';
 import RadarNouveautes from './RadarNouveautes.svelte';
@@ -47,8 +46,8 @@ const listePepites = $derived.by(() => {
   if (!radar.data) return [];
   const gardees = new Set(
     filtrer(
-      radar.lignes,
-      radar.data,
+      radar.toutes,
+      { ...radar.data, profiles: radar.profiles },
       { ...radar.filtres, periode: 'tout', masquerAdaptees: true, nouvelles: false },
       ids,
       radar.lectures,
@@ -57,7 +56,13 @@ const listePepites = $derived.by(() => {
   return radar.pepites.filter((p) => gardees.has(p.ligne.video));
 });
 const lu = $derived(Object.keys(radar.lectures).length > 0);
-const une = $derived(aLaUne(visibles, ids));
+const une = $derived(
+  aLaUne(
+    visibles,
+    ids,
+    listePepites.map((p) => p.ligne.video),
+  ),
+);
 // Une vidéo suivie reste visible quelle que soit sa date ou son adaptation, même sortie du relevé.
 const suivies = $derived(
   radar.data
@@ -77,7 +82,7 @@ const meilleure = $derived(
 // Seules les langues présentes dans le relevé, avec leur nom en infobulle.
 const langues = $derived(radar.data ? languesDuReleve(radar.data.profiles) : []);
 const chiffres = $derived([
-  ['En accélération', String(radar.lignes.filter((l) => l.tendance === 'accelere').length), 'vitesse au-dessus de leur moyenne'],
+  ['Prennent de l’avance', String(radar.lignes.filter((l) => l.tendance === 'accelere').length), 'sur les autres vidéos du relevé'],
   ['Publiées depuis moins de 24 h', String(radar.lignes.filter((l) => l.heures < 24).length), 'au moment du relevé'],
   ['Meilleure vitesse', meilleure ? vitesseTexte(meilleure) : '—', meilleure ? `@${meilleure.auteur}` : 'pas encore de second relevé'],
   ['Déjà adaptées', String(radar.lignes.filter((l) => ids.has(l.video)).length), 'retrouve-les dans Projets'],
@@ -147,7 +152,6 @@ $effect(() => {
       <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
     {:else}
       <RadarChaines liste={listeChaines} />
-      <RadarCreneaux lignes={radar.lignes.filter((l) => !radar.filtres.langue || langueDe(radar.data?.profiles[l.auteur]) === radar.filtres.langue)} langue={radar.filtres.langue} />
     {/if}
     <RadarFiche {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
   {/if}

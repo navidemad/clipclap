@@ -52,7 +52,7 @@ class RadarEtat {
   lectures = $state<Record<string, Lecture>>({});
   lecture = $state<EtatLecture | null>(null);
   themes = $derived(this.data ? themes(this.rows, this.lectures, this.reperes, Date.parse(this.data.date)) : []);
-  pepites = $derived(pepites(this.lignes, this.reperes, this.themes, this.series));
+  pepites = $derived(this.data ? pepites(this.lignes, this.reperes, this.themes, this.sorties, Date.parse(this.data.date)) : []);
   private lecteur: AbortController | null = null;
   /** Visite précédente du Radar, lue une fois par session : elle ne bouge pas quand le relevé s'actualise. */
   visite = $state<number | null>(null);

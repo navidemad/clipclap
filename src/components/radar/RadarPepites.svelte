@@ -19,6 +19,7 @@ import Accroche from './Accroche.svelte';
 import Avertissements from './Avertissements.svelte';
 import Jauge from './Jauge.svelte';
 import Nouvelle from './Nouvelle.svelte';
+import Sortie from './Sortie.svelte';
 import Sparkline from './Sparkline.svelte';
 import Suivre from './Suivre.svelte';
 import TendanceBadge from './TendanceBadge.svelte';
@@ -44,7 +45,7 @@ const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
 <section aria-labelledby="radarPepites" class="grid gap-3">
   <div class={sectionHead}>
     <h2 id="radarPepites" class="flex items-center gap-2 text-lg font-semibold"><Gem size={20} aria-hidden="true" class="text-success" />Pépites du moment</h2>
-    <p class={hint}>Au moins trois fois l’habitude de leur chaîne au même âge, publiées depuis moins de trois jours et toujours rapides</p>
+    <p class={hint}>Au moins trois fois les vues habituelles de leur chaîne au même âge, publiées depuis moins de trois jours</p>
   </div>
   <p class="{hint} tabular-nums">
     {radar.toutes.length} vidéos gardées depuis 30 jours. {comparables} {comparables > 1 ? 'chaînes' : 'chaîne'} sur {chaines} {comparables > 1 ? 'ont' : 'a'} assez de vidéos pour être {comparables > 1 ? 'comparées' : 'comparée'} à {comparables > 1 ? 'leur' : 'son'} habitude. Ouvre le Radar chaque jour pour en couvrir plus.
@@ -60,10 +61,10 @@ const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
           <Accroche ligne={l} />
           {#if lecture}<Avertissements liste={lecture.avertissements} />{/if}
           <div class="grid gap-1">
-            <p class="text-xl font-semibold tabular-nums">{foisTexte(p.repere.fois)} l’habitude</p>
+            <p class="text-xl font-semibold tabular-nums">{foisTexte(p.repere.fois)} son habitude</p>
             <div class="flex flex-wrap items-center gap-2">
               <p class="text-sm text-fg-muted tabular-nums">{vuesEn(l)} · {vitesseTexte(l)}</p>
-              <TendanceBadge tendance={l.tendance} />
+              {#if radar.estSortie.has(l.video)}<Sortie ligne={l} />{:else}<TendanceBadge tendance={l.tendance} />{/if}
             </div>
           </div>
           {#if (radar.series[l.video]?.length ?? 0) >= 2}<Sparkline points={radar.series[l.video]} largeur={240} hauteur={36} />{/if}
@@ -102,7 +103,7 @@ const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
         <thead class="text-fg-muted">
           <tr>
             <th scope="col" class="p-3 text-left font-semibold">Thème</th>
-            <th scope="col" class="p-3 font-semibold">vs habitude</th>
+            <th scope="col" class="p-3 font-semibold">Habitude</th>
             <th scope="col" class="p-3 font-semibold">Chaînes</th>
             <th scope="col" class="p-3 font-semibold">Vidéos</th>
             <th scope="col" class="p-3 text-left font-semibold">Ces trois derniers jours</th>
@@ -136,5 +137,5 @@ const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
   {:else}
     <p>Aucun thème ne ressort encore. Il faut au moins trois chaînes comparables qui partagent une idée, un hashtag ou une durée.</p>
   {/if}
-  <p class={hint}>vs habitude : le trait marque l’habitude de la chaîne, la barre part à droite au-dessus et à gauche en dessous. ×2 veut dire que ces vidéos font en général deux fois les vues habituelles de leur chaîne au même âge. Chaque chaîne compte une seule fois. C’est un lien observé, pas la preuve que le thème fait le succès{Object.keys(radar.lectures).length ? '' : '. Lis les légendes avec ChatGPT pour comparer aussi les idées d’histoire'}.</p>
+  <p class={hint}>Habitude : le trait marque l’habitude de la chaîne, la barre part à droite au-dessus et à gauche en dessous. ×2 veut dire que ces vidéos font en général deux fois les vues habituelles de leur chaîne au même âge. Chaque chaîne compte une seule fois. C’est un lien observé, pas la preuve que le thème fait le succès{Object.keys(radar.lectures).length ? '' : '. Lis les légendes avec ChatGPT pour comparer aussi les idées d’histoire'}.</p>
 </section>

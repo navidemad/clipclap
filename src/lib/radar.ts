@@ -116,25 +116,23 @@ export const nombre = (n: number | null) => (n === null ? '—' : Math.round(n).
 /* ---------- Signaux du relevé (docs/architecture/radar/05-videos.md) ---------- */
 
 export type Tendance = 'accelere' | 'reguliere' | 'ralentit' | 'stable' | 'baisse' | 'premier';
-/** Symbole et mot : une tendance ne se lit jamais à la seule couleur. */
+/** Symbole et mot : une tendance ne se lit jamais à la seule couleur. Elle se juge face aux autres vidéos du relevé. */
 export const TENDANCES: Record<Tendance, { symbole: string; mot: string; ton: 'success' | 'info' | 'warning' | 'neutre' }> = {
-  accelere: { symbole: '↗', mot: 'Accélère', ton: 'success' },
-  reguliere: { symbole: '→', mot: 'Régulière', ton: 'neutre' },
-  ralentit: { symbole: '↘', mot: 'Ralentit', ton: 'warning' },
-  stable: { symbole: '=', mot: 'Plus de vues', ton: 'neutre' },
+  accelere: { symbole: '↗', mot: 'Prend de l’avance', ton: 'success' },
+  reguliere: { symbole: '→', mot: 'Suit le rythme', ton: 'neutre' },
+  ralentit: { symbole: '↘', mot: 'Perd du terrain', ton: 'warning' },
+  stable: { symbole: '=', mot: 'À l’arrêt', ton: 'neutre' },
   baisse: { symbole: '↓', mot: 'Compteur en baisse', ton: 'warning' },
   premier: { symbole: '✦', mot: 'Premier relevé', ton: 'info' },
 };
 
 export type Ligne = Mesure & {
   heures: number;
-  /** Vues par heure entre les deux derniers relevés. */
+  /** Vues par heure entre les deux derniers relevés, ou sur une fenêtre plus longue quand TikTok arrondit le compteur. */
   vitesse: number | null;
   /** Vues par heure depuis la publication. */
   moyenne: number | null;
-  /** Vues par heure depuis la publication jusqu'au relevé précédent. */
-  precedente: number | null;
-  /** Rapport entre la vitesse récente et cette moyenne précédente. */
+  /** Rapport entre les deux dernières vitesses, sinon avec la moyenne d'avant. Inconnu sur un compteur arrondi. */
   elan: number | null;
   /** TikTok arrondit les compteurs au-delà d'un million : la vitesse n'est qu'un ordre de grandeur. */
   approx: boolean;
@@ -142,7 +140,7 @@ export type Ligne = Mesure & {
   jaime: number | null;
   partage: number | null;
   commentaire: number | null;
-  /** Vues divisées par la médiane des autres vidéos de la chaîne, au même âge dès que l'archive le permet. */
+  /** Vues divisées par l'habitude de la chaîne au même âge (radarTendances.ts). Null sans trois vidéos comparables. */
   ecart: number | null;
   score: number | null;
   raisons: string[];
@@ -157,46 +155,66 @@ export function mediane(valeurs: number[]) {
   return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
 }
 
-function signaux(x: Mesure, autres: number[], points: Point[] = [], repere?: { fois: number }): Omit<Ligne, 'score' | 'raisons'> {
+const PAS_ARRONDI = 100_000;
+/**
+ * Au-delà d'un million, le compteur avance par pas de 100 000 : sur 4 h, une vidéo affiche 0 ou au moins 25 000 vues/h.
+ * On remonte donc les relevés jusqu'à un gain de quatre pas, sans dépasser 24 h.
+ */
+function vitesseArrondie(points: Point[]) {
+  const [fin, vues] = points[points.length - 1];
+  let vitesse: number | null = null;
+  for (let i = points.length - 2; i >= 0 && points[i][1] <= points[i + 1][1]; i--) {
+    const heures = (fin - points[i][0]) / 3600000;
+    if (vitesse !== null && heures > 24) break;
+    const gain = vues - points[i][1];
+    vitesse = gain / heures;
+    if (gain >= 4 * PAS_ARRONDI) break;
+  }
+  return vitesse;
+}
+
+function signaux(x: Mesure, points: Point[] = [], repere?: { fois: number }): Omit<Ligne, 'score' | 'raisons' | 'tendance'> {
   const heures = heuresEntre(x.publication, x.releve);
-  const vitesse = progression(x).taux;
+  const approx = x.vues >= 1_000_000;
+  const recente = progression(x).taux;
+  const vitesse = approx && recente !== null && points.length >= 2 ? vitesseArrondie(points) : recente;
   // Avant un quart d'heure, une moyenne depuis la publication ne veut rien dire.
   const moyenne = heures >= 0.25 ? x.vues / heures : null;
   const ageAvant = x.depuis ? heuresEntre(x.publication, x.depuis) : 0;
   const avant = x.avant !== undefined && ageAvant >= 0.25 ? x.avant / ageAvant : null;
   // Avec l'historique, l'élan compare les deux dernières vitesses ; sinon, la vitesse à la moyenne précédente.
-  const serie = vitesse === null ? null : elanSerie(points);
-  const elan = serie ?? (vitesse !== null && avant ? vitesse / avant : null);
-  const delta = x.avant === undefined ? null : x.vues - x.avant;
-  const tendance: Tendance =
-    delta === null
-      ? 'premier'
-      : delta < 0
-        ? 'baisse'
-        : delta === 0
-          ? 'stable'
-          : elan === null
-            ? 'reguliere'
-            : elan >= 1.25
-              ? 'accelere'
-              : elan <= 0.6
-                ? 'ralentit'
-                : 'reguliere';
-  const ref = autres.length >= 2 ? mediane(autres) : null;
+  const serie = vitesse === null || approx ? null : elanSerie(points);
   return {
     ...x,
     heures,
     vitesse,
     moyenne,
-    precedente: avant,
-    elan,
-    approx: x.vues >= 1_000_000,
-    tendance,
+    elan: serie ?? (vitesse !== null && avant && !approx ? vitesse / avant : null),
+    approx,
     jaime: taux(x.likes, x.vues, 100),
     partage: taux(x.partages, x.vues, 1000),
     commentaire: taux(x.commentaires ?? null, x.vues, 1000),
-    ecart: repere?.fois ?? (ref ? x.vues / ref : null),
+    ecart: repere?.fois ?? null,
   };
+}
+
+/** Trois jours : au-delà, une vidéo ne se propose plus « maintenant ». */
+export const RECENTE = 72;
+/**
+ * Le public de TikTok dort et se réveille : d'un relevé à l'autre, presque toutes les vidéos ralentissent ou accélèrent
+ * ensemble. Mesuré les 21 et 23 décembre 2026, l'élan médian passe de 0,42 le matin à 1,88 quatre heures après.
+ * La tendance divise donc l'élan de chaque vidéo par celui des vidéos récentes. Sous 30 élans connus, pas de correction.
+ */
+function rythmeDuReleve(lignes: Pick<Ligne, 'elan' | 'heures'>[]) {
+  const elans = lignes.flatMap((l) => (l.heures < RECENTE && l.elan !== null ? l.elan : []));
+  return (elans.length >= 30 && mediane(elans)) || 1;
+}
+function tendanceDe(l: Omit<Ligne, 'score' | 'raisons' | 'tendance'>, rythme: number): Tendance {
+  if (l.avant !== undefined && l.vues < l.avant) return 'baisse';
+  if (l.vitesse === null) return 'premier';
+  if (l.vitesse === 0) return 'stable';
+  const elan = l.elan === null ? 1 : l.elan / rythme;
+  return elan >= 1.25 ? 'accelere' : elan <= 0.6 ? 'ralentit' : 'reguliere';
 }
 
 /** Rang centile de 0 à 100, ex æquo au rang moyen. */
@@ -214,7 +232,8 @@ export function centiles(valeurs: (number | null)[]) {
 // Poids de R05. Sans commentaires dans le relevé, leurs 5 % manquent mais comptent dans le poids exigé.
 const POIDS = [
   ['vitesse', 30, 'Parmi les plus rapides'],
-  ['elan', 20, 'En pleine accélération'],
+  // Sans raison écrite : l'étiquette de tendance dit déjà la même chose.
+  ['elan', 20, ''],
   ['ecart', 20, 'Loin devant sa chaîne'],
   ['partage', 15, 'Très partagée'],
   ['jaime', 10, 'Très aimée'],
@@ -223,18 +242,11 @@ const POIDS = [
 
 /** Signaux, score expliqué et raisons du rang, pour chaque vidéo du relevé. */
 export function analyser(rows: Mesure[], series: Series = {}, reperes: Readonly<Record<string, { fois: number }>> = {}): Ligne[] {
-  const parAuteur = new Map<string, Mesure[]>();
-  for (const x of rows) parAuteur.set(x.auteur, [...(parAuteur.get(x.auteur) ?? []), x]);
-  const lignes = rows.map((x) =>
-    signaux(
-      x,
-      (parAuteur.get(x.auteur) ?? []).filter((o) => o !== x).map((o) => o.vues),
-      series[x.video],
-      reperes[x.video],
-    ),
-  );
+  const brutes = rows.map((x) => signaux(x, series[x.video], reperes[x.video]));
+  const rythme = rythmeDuReleve(brutes);
+  const lignes = brutes.map((l) => ({ ...l, tendance: tendanceDe(l, rythme) }));
   // Un score n'a de sens que sur un corpus assez large : sinon, tri brut sans score.
-  const comparable = lignes.length >= 30 && parAuteur.size >= 5;
+  const comparable = lignes.length >= 30 && new Set(rows.map((x) => x.auteur)).size >= 5;
   const rangs = Object.fromEntries(POIDS.map(([cle]) => [cle, centiles(lignes.map((l) => (l.vitesse === null ? null : l[cle])))]));
   return lignes.map((l, i) => {
     let somme = 0;
@@ -245,9 +257,10 @@ export function analyser(rows: Mesure[], series: Series = {}, reperes: Readonly<
       if (c === null) continue;
       somme += c * w;
       poids += w;
-      if (c >= 80) raisons.push(cle === 'ecart' && l.ecart ? `×${Math.round(l.ecart)} la médiane de sa chaîne` : raison);
+      if (c >= 80 && raison) raisons.push(cle === 'ecart' && l.ecart ? `×${Math.round(l.ecart)} son habitude` : raison);
     }
-    const score = comparable && l.vitesse !== null && poids >= 70 ? Math.round(somme / poids) : null;
+    // Un compteur arrondi n'a pas d'élan : ses 20 % ne sont pas exigés, sinon les plus gros succès perdraient leur score.
+    const score = comparable && l.vitesse !== null && poids >= (l.approx ? 50 : 70) ? Math.round(somme / poids) : null;
     return { ...l, score, raisons: raisons.slice(0, 2) };
   });
 }
@@ -313,12 +326,16 @@ export function repartir(lignes: Ligne[]) {
   return { vives, repliees: lignes.filter((l) => !vives.includes(l)) };
 }
 
-/** Trois choix au plus, une seule vidéo par chaîne, jamais une vidéo déjà adaptée ni qui ralentit. */
-export function aLaUne(lignes: Ligne[], adaptees: ReadonlySet<string>, n = 3) {
+/**
+ * Trois choix au plus, une seule vidéo par chaîne, de moins de trois jours, jamais déjà adaptée ni qui perd du terrain.
+ * Les pépites passent d'abord, dans leur ordre : elles ont des preuves, le score ne fait que compléter.
+ */
+export function aLaUne(lignes: Ligne[], adaptees: ReadonlySet<string>, pepites: string[] = [], n = 3) {
   const choix: Ligne[] = [];
-  for (const l of trier(lignes, 'score')) {
+  const dabord = pepites.flatMap((video) => lignes.find((l) => l.video === video) ?? []);
+  for (const l of [...dabord, ...trier(lignes, 'score').filter((x) => x.score !== null)]) {
     if (choix.length >= n) break;
-    if (l.score === null || adaptees.has(l.video) || ['ralentit', 'baisse', 'stable'].includes(l.tendance)) continue;
+    if (l.heures > RECENTE || adaptees.has(l.video) || ['ralentit', 'baisse', 'stable'].includes(l.tendance)) continue;
     if (!choix.some((c) => c.auteur === l.auteur)) choix.push(l);
   }
   return choix;
@@ -329,28 +346,22 @@ export type Chaine = {
   langue: string;
   videos: number;
   vitesse: number;
-  mediane: number | null;
   meilleure: Ligne | null;
   derniere: number | null;
-  tendance: Tendance;
 };
 /** Une ligne par chaîne suivie, même sans vidéo dans ce relevé. */
 export function chaines(lignes: Ligne[], data: Radar): Chaine[] {
   return Object.entries(data.profiles)
     .map(([auteur, langue]) => {
       const siennes = lignes.filter((l) => l.auteur === auteur);
-      const vives = siennes.filter((l) => l.vitesse !== null && l.precedente);
-      const elan = vives.reduce((s, l) => s + (l.vitesse ?? 0), 0) / vives.reduce((s, l) => s + (l.precedente ?? 0), 0);
       const recente = siennes.reduce<Ligne | null>((r, l) => (!r || l.publication > r.publication ? l : r), null);
       return {
         auteur,
         langue,
         videos: siennes.length,
         vitesse: siennes.reduce((s, l) => s + (l.vitesse ?? 0), 0),
-        mediane: mediane(siennes.map((l) => l.vues)),
         meilleure: trier(siennes, 'vitesse')[0] ?? null,
         derniere: recente ? heuresEntre(recente.publication, data.date) : null,
-        tendance: !vives.length ? 'premier' : elan >= 1.25 ? 'accelere' : elan <= 0.6 ? 'ralentit' : 'reguliere',
       } satisfies Chaine;
     })
     .sort((a, b) => b.vitesse - a.vitesse || a.auteur.localeCompare(b.auteur));
@@ -445,27 +456,6 @@ export function serieChaine(series: Point[][]): Point[] {
       total += g;
       return [t, total];
     });
-}
-
-/* ---------- Créneaux de publication ---------- */
-
-export const JOURS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
-export const TRANCHES = ['0 h', '4 h', '8 h', '12 h', '16 h', '20 h'];
-export type Creneau = { jour: number; tranche: number; vitesse: number | null; videos: number };
-/**
- * Vitesse médiane depuis la publication, par jour et tranche de 4 h (heure de cet ordinateur).
- * Seules comptent les vidéos de plus de 6 h, et une case n'a de valeur qu'à partir de deux vidéos.
- */
-export function creneaux(lignes: Ligne[], minimum = 2): Creneau[][] {
-  const cases = JOURS.map(() => TRANCHES.map(() => [] as number[]));
-  for (const l of lignes) {
-    if (l.heures < 6 || l.moyenne === null) continue;
-    const d = new Date(l.publication);
-    cases[(d.getDay() + 6) % 7][Math.floor(d.getHours() / 4)].push(l.moyenne);
-  }
-  return cases.map((jour, j) =>
-    jour.map((v, t) => ({ jour: j, tranche: t, videos: v.length, vitesse: v.length >= minimum ? mediane(v) : null })),
-  );
 }
 
 /** Chaque relevé avec le gain et la vitesse depuis le précédent, pour la fiche d'une vidéo. */

@@ -44,7 +44,7 @@ test('une vidéo se compare à sa chaîne au même âge, pas au total de vidéos
   const { rows, series } = corpus([...habitude('aa'), jeune]);
   expect(reperes(rows, series)[jeune.row.video]).toMatchObject({ age: 8, videos: 3 });
   expect(reperes(rows, series)[jeune.row.video].fois).toBeCloseTo(2);
-  // Le classement reprend cet écart : avec deux vidéos par chaîne dans le relevé, « vs chaîne » restait toujours vide.
+  // Le classement reprend cet écart : avec deux vidéos par chaîne dans le relevé, l’écart restait toujours vide.
   expect(analyser([jeune.row], series)[0].ecart).toBeNull();
   expect(analyser([jeune.row], series, reperes(rows, series))[0].ecart).toBeCloseTo(2);
 });
@@ -137,18 +137,20 @@ test('les idées lues par ChatGPT se regroupent entre chaînes comme les hashtag
   expect(calculer(videos, lectures).liste).toMatchObject([{ type: 'idee', nom: 'Belle-mère voleuse', chaines: 3 }]);
 });
 
-test('le rythme compare des parts de chaînes actives : ouvrir le Studio plus souvent ne crée pas une mode', () => {
+test('le rythme compare des parts de chaînes actives, et un petit nombre de chaînes ne fait pas une mode', () => {
   const noms = Array.from({ length: 20 }, (_, i) => `c${String(i).padStart(2, '0')}`);
-  const pub = (a, il, legende) => video(a, il, [[1, 500]], { legende });
-  // Moitié des chaînes avant (10), le double ensuite (20) : #constant garde la même part, #neuf passe de 0 à 4.
+  const pub = (a, il, legende) => video(a, il, [[4, 1000]], { legende });
+  // Moitié des chaînes avant (10), le double ensuite (20). #constant garde la même part, #hasard passe de 0 à 3, #mode de 0 à 8.
   const videos = [
+    ...noms.flatMap((a) => habitude(a).slice(1)),
     ...noms.slice(0, 10).map((a, i) => pub(a, 100, i < 4 ? '#constant' : '')),
-    ...noms.map((a, i) => pub(a, 20, i < 8 ? '#constant' : i < 12 ? '#neuf' : '')),
+    ...noms.map((a, i) => pub(a, 20, i < 8 ? '#constant' : i < 11 ? '#hasard' : i < 19 ? '#mode' : '')),
+    ...noms.map((a) => pub(a, 250, '')),
   ];
-  const { liste } = calculer(videos);
-  expect(liste.map((t) => [t.nom, t.rythme])).toEqual([['#neuf', 'monte']]);
+  const rythmes = (v) => Object.fromEntries(calculer(v).liste.map((t) => [t.nom, t.rythme]));
+  expect(rythmes(videos)).toEqual({ '#mode': 'monte', '#constant': 'stable', '#hasard': 'stable' });
   // Sans période précédente assez fournie, aucun rythme n'est annoncé.
-  expect(calculer(videos.slice(10)).liste).toEqual([]);
+  expect(rythmes(videos.filter((v) => v.row.publication !== iso(T - 100 * H)))['#mode']).toBeNull();
 });
 
 const lignesDuMoment = ({ rows, series, reps }) =>
@@ -168,7 +170,7 @@ test('une pépite dépasse trois fois son habitude, et un thème qui marche aill
     ...chaine('ff', 1, ''),
     ...chaine('gg', 1, ''),
   ]);
-  const trouvees = pepites(lignesDuMoment(c), c.reps, c.liste, c.series);
+  const trouvees = pepites(lignesDuMoment(c), c.reps, c.liste);
   // dd fait le plus gros écart, mais rien d'autre ne la confirme ; cc et les ordinaires ne sont pas des pépites.
   expect(trouvees.map((p) => p.ligne.auteur)).toEqual(['aa', 'bb', 'dd']);
   expect(trouvees[0].preuves).toContainEqual({ type: 'theme', texte: '#trahison marche aussi chez 2 autres chaînes (×2,8)' });
@@ -178,7 +180,7 @@ test('une pépite dépasse trois fois son habitude, et un thème qui marche aill
 test('le succès d’une vidéo ne prouve pas son propre thème', () => {
   // Trois chaînes sur #solo, mais seule aa y dépasse son habitude.
   const c = calculer([...chaine('aa', 8, '#solo'), ...chaine('bb', 1, '#solo'), ...chaine('cc', 1, '#solo')]);
-  const [p] = pepites(lignesDuMoment(c), c.reps, c.liste, c.series);
+  const [p] = pepites(lignesDuMoment(c), c.reps, c.liste);
   expect(p.ligne.auteur).toBe('aa');
   expect(p.preuves.map((x) => x.type)).not.toContain('theme');
 });
@@ -192,7 +194,30 @@ test('une vidéo qui s’essouffle n’est plus une pépite, même très au-dess
   ]);
   const c = calculer([...habitude('aa'), finie, ...chaine('bb', 1, ''), ...chaine('cc', 1, '')]);
   expect(c.reps[finie.row.video].fois).toBeGreaterThan(3);
-  expect(pepites(lignesDuMoment(c), c.reps, c.liste, c.series)).toEqual([]);
+  expect(pepites(lignesDuMoment(c), c.reps, c.liste)).toEqual([]);
+});
+
+test('une vidéo poussée hors du relevé par les suivantes de sa chaîne reste une pépite, après celles encore mesurées', () => {
+  const sortie = chaine('zz', 9, '#seule');
+  const c = calculer([...chaine('aa', 4, ''), ...sortie, ...chaine('bb', 1, ''), ...chaine('cc', 1, '')]);
+  const id = sortie.at(-1).row.video;
+  const lignes = lignesDuMoment(c);
+  const trouver = (maintenant) =>
+    pepites(
+      lignes.filter((l) => l.video !== id),
+      c.reps,
+      c.liste,
+      lignes.filter((l) => l.video === id),
+      maintenant,
+    ).map((p) => p.ligne.auteur);
+  expect(trouver(T)).toEqual(['aa', 'zz']);
+  // Son âge continue de courir après sa dernière mesure.
+  expect(trouver(T + 61 * H)).toEqual(['aa']);
+});
+
+test('à preuves égales, une habitude tirée de cinq vidéos passe devant un plus grand écart tiré de trois', () => {
+  const c = calculer([...chaine('aa', 9, ''), ...habitude('bb'), ...chaine('bb', 5, ''), ...chaine('cc', 1, ''), ...chaine('dd', 1, '')]);
+  expect(pepites(lignesDuMoment(c), c.reps, c.liste).map((p) => p.ligne.auteur)).toEqual(['bb', 'aa']);
 });
 
 test('une suite se retrouve même quand l’épisode adapté est sorti du relevé', () => {

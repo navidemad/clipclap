@@ -53,7 +53,7 @@ const COLONNES: [Tri | null, string][] = [
   ['vitesse', 'Vitesse'],
   [null, 'J’aime'],
   ['partage', 'Partages'],
-  ['ecart', 'vs chaîne'],
+  ['ecart', 'Habitude'],
 ];
 let tout = $state(false);
 const parts = $derived(filtres ? repartir(trier(lignes, radar.tri)) : { vives: trier(lignes, radar.tri), repliees: [] });
@@ -136,5 +136,5 @@ const f = $derived(radar.filtres);
       {tout ? 'Masquer les vidéos à l’arrêt' : `Voir les ${parts.repliees.length} vidéos à l’arrêt ou sans second relevé`}
     </Button>
   {/if}
-  <p class={hint}>Vitesse : vues gagnées entre les deux derniers relevés, par heure. Courbe et tendance profitent des relevés gardés sur cet ordinateur pendant 30 jours. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse n’est qu’un ordre de grandeur. vs chaîne : vues divisées par la médiane d’au moins trois autres vidéos de la chaîne au même âge.</p>
+  <p class={hint}>Vitesse : vues gagnées par heure depuis le relevé précédent. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse se calcule alors sur 24 h au plus. L’étiquette compare chaque vidéo aux autres du même relevé : la nuit, tout ralentit. Habitude : vues comparées à au moins trois autres vidéos de la chaîne au même âge.</p>
 </section>

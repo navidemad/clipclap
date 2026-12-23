@@ -48,7 +48,7 @@ const mesures = $derived(
         ['J’aime', pourcent(l.jaime, '%')],
         ['Partages', pourcent(l.partage, '‰')],
         ['Commentaires', pourcent(l.commentaire, '‰')],
-        ['Par rapport à sa chaîne', fois(l.ecart)],
+        ['Face à son habitude', fois(l.ecart)],
       ]
     : [],
 );
