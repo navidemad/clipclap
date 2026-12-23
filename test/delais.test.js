@@ -38,3 +38,17 @@ test.each([
   await loadSettings();
   expect(settings.botTemplate).toBe(attendu);
 });
+
+test('la définition des essais survit au redémarrage, et une valeur inconnue revient au 720p', async () => {
+  vi.stubGlobal('fetch', async () => new Response('miniature'));
+  // Le 1080p coûterait le double du 720p sans se voir dans le film.
+  for (const [lue, attendue] of [
+    ['480p', '480p'],
+    ['1080p', '720p'],
+    [undefined, '720p'],
+  ]) {
+    vi.stubGlobal('studio', { stockage: { lire: async () => ({ settings: { definitionWan: lue } }) } });
+    await loadSettings();
+    expect(settings.definitionWan).toBe(attendue);
+  }
+});

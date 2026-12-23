@@ -5,14 +5,18 @@ import type { Stockage } from './stockage.ts';
 export const API_HIGGSFIELD = 'https://api.higgsfield.ai';
 const ACCES = 'accesHiggsfield';
 const DEMANDES = 'demandesHiggsfield';
-// Le montage sort en 720 × 1280 : payer le 1080p d'Happy Wan, deux fois plus cher, ne se verrait pas. Magi 2 n'a que le 1080p.
-const MODELES: Record<MoteurHiggsfield, { nom: string; chemin: string; resolution: string }> = {
-  wan: { nom: 'Happy Wan', chemin: '/alibaba/happy-wan', resolution: '720p' },
-  magi: { nom: 'Magi 2', chemin: '/sand/magi-2', resolution: '1080p' },
+const MODELES: Record<MoteurHiggsfield, { nom: string; chemin: string; resolutions: string[] }> = {
+  // Le montage sort en 720 × 1280 : payer le 1080p, deux fois plus cher, ne se verrait pas.
+  wan: { nom: 'Happy Wan', chemin: '/alibaba/happy-wan', resolutions: ['480p', '720p'] },
+  magi: { nom: 'Magi 2', chemin: '/sand/magi-2', resolutions: ['1080p'] },
 };
-function modeleConnu(m: unknown) {
+function modeleConnu(m: unknown, definition: unknown) {
   if (m !== 'wan' && m !== 'magi') throw new Error('Modèle vidéo inconnu. Choisis-le dans Réglages → Création.');
-  return MODELES[m];
+  const { nom, chemin, resolutions } = MODELES[m];
+  // Magi 2 n'a que le 1080p. Pour Happy Wan, une définition devinée changerait le prix confirmé.
+  const resolution = resolutions.length === 1 ? resolutions[0] : resolutions.find((r) => r === definition);
+  if (!resolution) throw new Error(`Choisis la définition d’${nom} dans Réglages → Création.`);
+  return { nom, chemin, resolution };
 }
 // Higgsfield garde les vidéos 7 jours. Au-delà, l'adresse de suivi ne sert plus.
 const CONSERVATION = 8 * 24 * 3600 * 1000;
@@ -76,7 +80,7 @@ function refus(statut: number, code = '') {
 const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
 function verifier(d: DemandeMagi) {
   if (!d || typeof d.id !== 'string' || !/^[\w-]{8,64}$/.test(d.id)) throw new Error('Demande Higgsfield invalide.');
-  const { nom } = modeleConnu(d.modele);
+  const { nom } = modeleConnu(d.modele, d.definition);
   if (typeof d.prompt !== 'string' || !d.prompt.trim() || d.prompt.length > 15000)
     throw new Error('Écris le prompt Higgsfield de la scène, en 15 000 caractères au maximum.');
   if (!Number.isInteger(d.duree) || d.duree < 4 || d.duree > 30) throw new Error(`Choisis une durée de 4 à 30 secondes pour ${nom}.`);
@@ -112,7 +116,7 @@ export class Higgsfield {
     if (typeof cle !== 'string' || !/^[!-9;-~]{1,512}:[!-9;-~]{1,512}$/.test(cle))
       throw new Error('Colle la clé complète, sous la forme identifiant:secret, sans espace.');
     // Happy Wan est ouvert à tous les comptes. Vérifier avec Magi 2 refusait une clé valable.
-    await this.estimer(6, 'wan', cle);
+    await this.estimer(6, 'wan', '720p', cle);
     let chiffree: Buffer;
     try {
       chiffree = await this.coffre.encryptStringAsync(cle);
@@ -127,8 +131,8 @@ export class Higgsfield {
   }
 
   /** Prix en dollars d'une vidéo de cette durée. L'estimation ne crée rien et ne coûte rien. */
-  async estimer(duree: unknown, modele: unknown, cle?: string) {
-    const { nom, chemin, resolution } = modeleConnu(modele);
+  async estimer(duree: unknown, modele: unknown, definition: unknown, cle?: string) {
+    const { nom, chemin, resolution } = modeleConnu(modele, definition);
     if (!Number.isInteger(duree) || (duree as number) < 4 || (duree as number) > 30)
       throw new Error(`Choisis une durée de 4 à 30 secondes pour ${nom}.`);
     const acces = cle ?? (await this.lireCle());
@@ -155,7 +159,7 @@ export class Higgsfield {
     const arret = new AbortController();
     try {
       verifier(d);
-      const { resolution, ...modele } = MODELES[d.modele];
+      const { resolution, ...modele } = modeleConnu(d.modele, d.definition);
       chemin = `${modele.chemin}/reference-to-video`;
       this.attentes.set(d.id, arret);
       cle = await this.lireCle();

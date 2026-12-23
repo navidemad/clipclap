@@ -262,7 +262,7 @@ let settingsSection = $state<SettingsSection>('settings');
     {@render motif('Prompt Higgsfield')}
     <PromptMagi n={1} />
     {@render motif('Prix Higgsfield')}
-    <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', moteur: 'wan', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
+    <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', moteur: 'wan', definition: '720p', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
     <ConfirmationMagi />
     {@render motif('Rail')}
     <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>

@@ -56,6 +56,7 @@ export class Atelier {
     if (
       prix !== undefined &&
       (!['wan', 'magi'].includes(prix?.moteur) ||
+        !['480p', '720p'].includes(prix.definition) ||
         !prix.usd ||
         Object.entries(prix.usd).some(([t, usd]) => !/^vid:\d+$/.test(t) || !(usd > 0)))
     )

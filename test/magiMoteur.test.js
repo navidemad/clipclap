@@ -54,7 +54,7 @@ test('aucune vidéo payante ne part sans un prix confirmé, pour une scène comm
   expect(p.aConfirmer.taches.map((j) => j.id)).toEqual(['vid:1', 'vid:2', 'vid:3']);
   expect(magi).not.toHaveBeenCalled();
   expect(grok).not.toHaveBeenCalled();
-  await p.aConfirmer.lancer({ moteur: 'wan', usd: { 'vid:1': 0.48, 'vid:2': 0.48, 'vid:3': 0.8 } });
+  await p.aConfirmer.lancer({ moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48, 'vid:2': 0.48, 'vid:3': 0.8 } });
   expect(magi.mock.calls.map(([c]) => [c.prompt, c.prix])).toEqual([
     ['Prompt 1 @Image1', 0.48],
     ['Prompt 2 @Image1', 0.48],
@@ -74,9 +74,10 @@ test('sans prompt à jour, rien n’est proposé au paiement', async () => {
 
 test('un ordre confirmé garde son moteur même si le réglage change avant son tour', async () => {
   settings.moteurVideo = 'magi';
-  await p.runOne('vid:1', { moteur: 'wan', usd: { 'vid:1': 0.48 } });
+  settings.definitionWan = '480p';
+  await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
   // Le prix accepté était celui d’Happy Wan : l’envoyer à Magi 2 facturerait autre chose.
-  expect(magi.mock.calls.map(([c]) => c.modele)).toEqual(['wan']);
+  expect(magi.mock.calls.map(([c]) => [c.modele, c.definition])).toEqual([['wan', '720p']]);
   expect(grok).not.toHaveBeenCalled();
   expect(p.state.bilan.demandes).toMatchObject([{ moteur: 'wan' }]);
   expect(p.origine(p.producer('video:1'))).toBe('Happy Wan');
@@ -92,7 +93,7 @@ test('une demande partie chez Grok se récupère chez Grok après le passage à 
 
 test('un échec d’Happy Wan arrête le lot sans basculer sur Grok', async () => {
   magi.mockResolvedValue({ ok: false, submitted: false, error: 'Higgsfield a refusé le contenu de cette scène.' });
-  await p.runStep(3, { moteur: 'wan', usd: { 'vid:1': 0.48, 'vid:2': 0.48, 'vid:3': 0.48 } });
+  await p.runStep(3, { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48, 'vid:2': 0.48, 'vid:3': 0.48 } });
   expect(magi).toHaveBeenCalledTimes(1);
   expect(grok).not.toHaveBeenCalled();
   // Ni demande à récupérer, ni dépense : Higgsfield ne facture pas un échec.
@@ -102,7 +103,7 @@ test('un échec d’Happy Wan arrête le lot sans basculer sur Grok', async () =
 
 test('une vidéo en retard garde son identifiant et se récupère sans second paiement', async () => {
   magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)' });
-  await p.runOne('vid:1', { moteur: 'wan', usd: { 'vid:1': 0.48 } });
+  await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
   const id = magi.mock.calls[0][0].requestId;
   await p.open(p.pkg.id);
   expect(p.state.jobs['vid:1']).toMatchObject({ pendingResult: true, request: { id, moteur: 'wan' } });
@@ -115,7 +116,7 @@ test('une vidéo en retard garde son identifiant et se récupère sans second pa
 
 test('un échec appris à la récupération libère la scène et annule la dépense du bilan', async () => {
   magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)' });
-  await p.runOne('vid:1', { moteur: 'wan', usd: { 'vid:1': 0.48 } });
+  await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
   magi.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Higgsfield n’a pas réussi cette vidéo.' });
   await p.collectOne('vid:1');
   expect(p.awaitingResult(p.producer('video:1'))).toBeFalsy();

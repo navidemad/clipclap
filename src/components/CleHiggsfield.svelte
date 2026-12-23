@@ -48,7 +48,7 @@ const enregistrer = () =>
   });
 const verifier = () =>
   agir('verifier', async () => {
-    await service.estimer(6, 'wan');
+    await service.estimer(6, 'wan', '720p');
     return 'Clé vérifiée. Aucune vidéo n’a été créée.';
   });
 const supprimer = () =>

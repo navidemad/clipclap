@@ -170,7 +170,7 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
     const disque = readFileSync(join(donnees, 'higgsfield', 'reglages.json'), 'utf8');
     assert.match(disque, /accesHiggsfield/);
     assert.doesNotMatch(disque, /mon-secret/);
-    assert.equal(await page.evaluate(() => window.studio.higgsfield.estimer(6, 'wan')), 0.6);
+    assert.equal(await page.evaluate(() => window.studio.higgsfield.estimer(6, 'wan', '720p')), 0.6);
   } finally {
     await app.close();
     serveur.close();

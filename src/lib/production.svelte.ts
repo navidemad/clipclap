@@ -44,7 +44,7 @@ import {
   thumbnailFields,
 } from './parse';
 import { os } from './platform';
-import type { MoteurHiggsfield } from './platform/contrat';
+import type { DefinitionWan, MoteurHiggsfield } from './platform/contrat';
 import type { ActionProduction, PrixConfirmes, TravailProduction } from './platform/travaux';
 import { idVideo } from './radar';
 import { accountError, problemGroups, projectStatus, refLabel } from './refs';
@@ -417,7 +417,13 @@ class Production {
   /** Prix acceptés pour la production en cours. Ils choisissent aussi le modèle, pas le réglage du moment. */
   private lancement?: { prix?: PrixConfirmes };
   /** Vidéos payantes à lancer dès que leur prix est confirmé. */
-  aConfirmer = $state<{ titre: string; moteur: MoteurHiggsfield; taches: Job[]; lancer: (prix: PrixConfirmes) => unknown }>();
+  aConfirmer = $state<{
+    titre: string;
+    moteur: MoteurHiggsfield;
+    definition: DefinitionWan;
+    taches: Job[];
+    lancer: (prix: PrixConfirmes) => unknown;
+  }>();
   /** Service qui a la demande en cours, sinon celui qui recevra la prochaine. */
   site(j: Job): 'gpt' | MoteurVideo {
     if (j.kind === 'image') return 'gpt';
@@ -439,7 +445,7 @@ class Production {
   private demanderPrix(titre: string, taches: Job[], prix: PrixConfirmes | undefined, lancer: (prix: PrixConfirmes) => unknown) {
     const moteur = settings.moteurVideo;
     if (window.atelier || prix || !estHiggsfield(moteur)) return false;
-    this.aConfirmer = { titre, moteur, taches, lancer };
+    this.aConfirmer = { titre, moteur, definition: settings.definitionWan, taches, lancer };
     return true;
   }
   /** Vidéos à créer dont le prompt Higgsfield manque ou ne correspond plus à la scène. */
@@ -527,7 +533,7 @@ class Production {
         this.conn[site] = 'checking';
         try {
           // Higgsfield n'a pas de compte à ouvrir : demander un prix vérifie la clé et l'accès au modèle sans rien générer.
-          if (estHiggsfield(site)) await window.studio.higgsfield?.estimer(6, site);
+          if (estHiggsfield(site)) await window.studio.higgsfield?.estimer(6, site, settings.definitionWan);
           else await acp(site === 'gpt' ? 'codex-text' : site, { check: true }, { timeout: 60000 });
           this.conn[site] = 'ok';
           this.verifiedAt[site] = Date.now();
@@ -922,7 +928,7 @@ class Production {
         prompt,
         files,
         ...(j.kind === 'video' && { duration: j.duration }),
-        ...(moteur && { modele: moteur, prix }),
+        ...(moteur && { modele: moteur, definition: this.lancement?.prix?.definition, prix }),
         timeout: minutes * 60000,
       });
       if (!resp.ok && resp.submitted === false) demandes.splice(index, 1);

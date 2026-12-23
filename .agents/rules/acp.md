@@ -42,7 +42,8 @@ paths:
   même pour une estimation. Une clé fausse donne 401. La page d’un modèle l’annonce par `availability_state` (`available` ou
   `contact_sales`) : la lire avant de choisir un modèle Higgsfield. La clé se vérifie donc avec Happy Wan, ouvert à tous.
 - **Happy Wan** (doc du 23 décembre 2026) : mêmes champs que Magi 2, 2 à 45 s, 50 images, 0,05 / 0,10 / 0,20 $ par seconde
-  en 480p / 720p / 1080p. Le Studio demande le 720p, taille du montage. Le guide d’Alibaba cite les images par `@Image1`.
+  en 480p / 720p / 1080p. Réglage `definitionWan` : 720p, taille du montage, ou
+  480p pour les essais. Elle est figée avec le prix confirmé. Le guide d’Alibaba cite les images par `@Image1`.
   Vérifié le 23 décembre 2026 sur `text-to-video` : `/estimate` rend `{type: 'description', pricing_description}`, le tarif en
   anglais, et non le `usd` de la doc. `tarifDecrit` en tire le prix et refuse tout montant ou pourcentage inconnu.
 - **Production Higgsfield (Happy Wan et Magi 2)** : la page `atelier` prépare la scène, la coquille envoie (`Higgsfield.creer`) et attend (`suivre`).

@@ -30,9 +30,13 @@ async function chiffrer() {
     // Une estimation par durée suffit : le prix ne dépend que des secondes.
     const parDuree = new Map<number, number>();
     for (const { duration = 0 } of pour.taches)
-      if (!parDuree.has(duration)) parDuree.set(duration, await service.estimer(duration, pour.moteur));
+      if (!parDuree.has(duration)) parDuree.set(duration, await service.estimer(duration, pour.moteur, pour.definition));
     if (production.aConfirmer === pour)
-      prix = { moteur: pour.moteur, usd: Object.fromEntries(pour.taches.map((j) => [j.id, parDuree.get(j.duration ?? 0) ?? 0])) };
+      prix = {
+        moteur: pour.moteur,
+        definition: pour.definition,
+        usd: Object.fromEntries(pour.taches.map((j) => [j.id, parDuree.get(j.duration ?? 0) ?? 0])),
+      };
   } catch (e) {
     if (production.aConfirmer === pour) erreur = cause(e).message;
   }
@@ -54,7 +58,7 @@ function confirmer() {
   <div class="grid gap-4 text-sm">
     <div class="grid gap-2">
       <p class="font-semibold">{demande?.titre}</p>
-      <p>{nombre} vidéo{nombre > 1 ? 's' : ''} {demande && siteName(demande.moteur)} · {secondes} s</p>
+      <p>{nombre} vidéo{nombre > 1 ? 's' : ''} {demande && siteName(demande.moteur)} · {secondes} s{demande?.moteur === 'wan' ? ` · ${demande.definition}` : ''}</p>
       <p aria-live="polite" class="text-lg font-semibold tabular-nums">{prix ? prixDollars(total) : erreur ? 'Prix indisponible' : 'Calcul du prix…'}</p>
       <p>Higgsfield débitera ton compte. Une vidéo en échec ou refusée n’est pas facturée. Si le prix augmente avant l’envoi, le Studio s’arrête.</p>
       <p>Les images de {nombre > 1 ? 'ces scènes' : 'la scène'}, les planches et le prompt partiront chez Higgsfield.</p>

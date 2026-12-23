@@ -1098,11 +1098,13 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
   await win.evaluate((w) => {
     w.ordres = [];
     const { ipc } = w.webContents;
-    ipc.handle('studio:higgsfield:estimer', (_e, secondes, modele) => Math.round(secondes * (modele === 'wan' ? 10 : 8)) / 100);
+    ipc.handle('studio:higgsfield:estimer', (_e, secondes, _modele, definition) => (secondes * (definition === '480p' ? 5 : 10)) / 100);
     ipc.handle('studio:travaux:lancer', (_e, ordre) => void w.ordres.push(ordre));
   });
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.getByRole('group', { name: 'Moteur des prochaines vidéos' }).getByRole('button', { name: 'Happy Wan' }).click();
+  // Le créateur teste en 480p pour payer moins : le prix et la commande doivent suivre.
+  await page.getByRole('group', { name: 'Définition d’Happy Wan' }).getByRole('button', { name: '480p' }).click();
   await importFilm(page, film);
   await seedImages(page);
   await page.evaluate(() => {
@@ -1129,18 +1131,18 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
   assert.equal((await page.evaluate(() => window.envois)).length, 3);
   const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
   assert.equal(await page.getByRole('dialog', { name: 'Confirmer le lot' }).count(), 0, 'une seule confirmation à lire');
-  await prix.getByText('3 vidéos Happy Wan · 22 s').waitFor();
+  await prix.getByText('3 vidéos Happy Wan · 22 s · 480p').waitFor();
   // Fermer sans payer ne lance rien.
-  await prix.getByRole('button', { name: /^Payer 2,20/ }).waitFor();
+  await prix.getByRole('button', { name: /^Payer 1,10/ }).waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await win.evaluate((w) => w.ordres), []);
   await page.getByRole('button', { name: 'Générer les 3 vidéos restantes' }).click();
-  await prix.getByRole('button', { name: /^Payer 2,20/ }).click();
+  await prix.getByRole('button', { name: /^Payer 1,10/ }).click();
   await prix.waitFor({ state: 'hidden' });
   while (!(await win.evaluate((w) => w.ordres.length))) await page.waitForTimeout(20);
   const [{ action, prix: accepte }] = await win.evaluate((w) => w.ordres);
   assert.deepEqual(action, { etape: 3 });
-  assert.deepEqual(accepte, { moteur: 'wan', usd: { 'vid:1': 0.6, 'vid:2': 0.6, 'vid:3': 1 } });
+  assert.deepEqual(accepte, { moteur: 'wan', definition: '480p', usd: { 'vid:1': 0.3, 'vid:2': 0.3, 'vid:3': 0.5 } });
 });
 
 test('Le Studio ne copie que l’image de la scène demandée, après le clic sur Télécharger', async (page, downloads) => {

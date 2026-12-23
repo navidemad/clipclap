@@ -17,7 +17,16 @@ const stockage = {
 const coffre = { encryptStringAsync: async (t) => Buffer.from(t), decryptStringAsync: async (b) => ({ result: b.toString() }) };
 const service = () => Object.assign(new Higgsfield(stockage, coffre, base), { rythme: 0.001 });
 const png = `data:image/png;base64,${Buffer.from('image').toString('base64')}`;
-const demande = (plus) => ({ id: 'tentative-1', modele: 'wan', prompt: 'IMAGES…', duree: 6, images: [png, png], prix: 0.48, ...plus });
+const demande = (plus) => ({
+  id: 'tentative-1',
+  modele: 'wan',
+  definition: '720p',
+  prompt: 'IMAGES…',
+  duree: 6,
+  images: [png, png],
+  prix: 0.48,
+  ...plus,
+});
 // Le moteur enregistre la tentative, puis exécute l'envoi une seule fois.
 const inscrire = async (envoyer) => void envoyer();
 const envois = () => appels.filter((a) => a.url === '/alibaba/happy-wan/reference-to-video');
@@ -82,15 +91,19 @@ test('une scène part avec ses images dans l’ordre, en vertical, et la vidéo 
 });
 
 test('chaque modèle part à sa propre adresse, dans la définition la moins chère utile au montage', async () => {
-  for (const [modele, chemin, resolution] of [
+  for (const [modele, chemin, resolution, definition = '720p'] of [
     // Le film sort en 720p : demander le 1080p d’Happy Wan doublerait la facture sans rien changer.
     ['wan', '/alibaba/happy-wan/reference-to-video', '720p'],
+    // Un essai choisi et confirmé en 480p ne doit pas partir en 720p, deux fois plus cher.
+    ['wan', '/alibaba/happy-wan/reference-to-video', '480p', '480p'],
     ['magi', '/sand/magi-2/reference-to-video', '1080p'],
   ]) {
     appels = [];
     repondre[`/estimate${chemin}`] = () => [200, { usd: '0.48' }];
     repondre[chemin] = () => [200, generation()];
-    expect(await service().creer(demande({ id: `tentative-${modele}`, modele }), inscrire)).toMatchObject({ etat: 'acceptee' });
+    expect(await service().creer(demande({ id: `tentative-${modele}-${resolution}`, modele, definition }), inscrire)).toMatchObject({
+      etat: 'acceptee',
+    });
     const payants = appels.filter((a) => a.url.endsWith('/reference-to-video') && !a.url.startsWith('/estimate'));
     expect(payants.map((a) => [a.url, JSON.parse(a.corps).resolution])).toEqual([[chemin, resolution]]);
   }
