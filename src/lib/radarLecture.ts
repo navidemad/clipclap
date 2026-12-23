@@ -1,5 +1,5 @@
 import { decoupage } from './decoupage.ts';
-import { chrono, dansLangue, HORS_FR, type Ligne, langueDe, RECENTE, sansAccents } from './radar.ts';
+import { chrono, cleConcept, dansLangue, HORS_FR, type Ligne, langueDe, RECENTE, sansAccents } from './radar.ts';
 
 /*
  * Lecture des légendes du relevé par ChatGPT : un résumé en français, une étiquette de concept, un genre et des
@@ -158,12 +158,6 @@ export function ampleur(l: Pick<Ligne, 'duree' | 'legende'>) {
 }
 
 /* ---------- Concepts vus dans plusieurs langues (R11, sans conclusion sur la France) ---------- */
-
-export const cleConcept = (c: string) =>
-  sansAccents(c)
-    .replace(/[^\p{L}\d]+/gu, ' ')
-    .replace(/^(?:la|le|les|l|un|une|des) /, '')
-    .trim();
 
 export type Concept = {
   cle: string;

@@ -194,6 +194,10 @@ test('la recherche trouve un sujet dans la légende ou le résumé, et « Hors F
   const trouver = (plus, nouvelles) => filtrer(lignes, releve, { ...f, ...plus }, new Set(), lus, nouvelles).map((l) => l.video);
   expect(trouver({ recherche: 'marie' })).toEqual([rows[0].video]);
   expect(trouver({ recherche: 'Mariage secret' })).toEqual([rows[1].video]);
+  // ChatGPT écrit la même idée avec ou sans article : cliquer sur le thème ne doit pas ouvrir une liste vide.
+  expect(trouver({ recherche: 'Le mariage-secret' })).toEqual([rows[1].video]);
+  // Un signe seul n'est pas une idée.
+  expect(trouver({ recherche: '…' })).toEqual([]);
   expect(trouver({ langue: HORS_FR })).toEqual([rows[1].video]);
   // Une chaîne qui entre au relevé apporte des vidéos déjà anciennes : elles sont nouvelles malgré les « 3 jours ».
   expect(trouver({ periode: '3j', nouvelles: true }, new Set([rows[2].video]))).toEqual([rows[2].video]);

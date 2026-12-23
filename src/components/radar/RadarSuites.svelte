@@ -27,7 +27,8 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
     <ul class="grid gap-3" aria-label="Suites repérées">
       {#each liste as s (s.ligne.video)}
         {@const l = s.ligne}
-        {@const avant = actions.projets.get(s.reference.video)}
+        {@const projet = actions.projets.get(s.reference.video)}
+        {@const avant = projet?.startsWith('pkg:') ? projet : undefined}
         <li class="{card} grid grid-cols-[1fr_auto] items-start gap-4">
           <div class="grid gap-1.5">
             <Nouvelle video={l.video} />

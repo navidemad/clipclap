@@ -1,5 +1,17 @@
-import { centiles, foisTexte, type Ligne, type Mesure, mediane, nombre, type Point, RECENTE, type Series, sansAccents } from './radar.ts';
-import { cleConcept, type Lecture } from './radarLecture.ts';
+import {
+  centiles,
+  cleConcept,
+  foisTexte,
+  type Ligne,
+  type Mesure,
+  mediane,
+  nombre,
+  type Point,
+  RECENTE,
+  type Series,
+  sansAccents,
+} from './radar.ts';
+import type { Lecture } from './radarLecture.ts';
 
 /*
  * Tendances et pépites calculées sur les 30 jours gardés par cet ordinateur (docs/architecture/radar/05-videos.md).

@@ -2,6 +2,7 @@
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import {
   ageTexte,
+  cleConcept,
   detailSerie,
   etiquetteLangue,
   foisTexte,
@@ -14,7 +15,7 @@ import {
 } from '@/lib/radar';
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
-import { ampleur, cleConcept, GENRES } from '@/lib/radarLecture';
+import { ampleur, GENRES } from '@/lib/radarLecture';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
