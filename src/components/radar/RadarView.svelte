@@ -6,6 +6,7 @@ import { aLaUne, chaines, filtrer, HORS_FR, LANGUES, languesDuReleve } from '@/l
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { type OngletRadar, radar } from '@/lib/radarEtat.svelte';
 import { concepts, GENRES, suites } from '@/lib/radarLecture';
+import { type ContexteRadar, contexteRadar } from '@/lib/radarProjet';
 import { fieldInline, segment, segmentGroup } from '../ui';
 import RadarAcces from './RadarAcces.svelte';
 import RadarChaines from './RadarChaines.svelte';
@@ -19,7 +20,10 @@ import RadarSuites from './RadarSuites.svelte';
 import RadarUne from './RadarUne.svelte';
 
 // L'écran du Radar : choisir vite une vidéo à adapter, puis la lancer sans recopier son lien.
-let { onadapter, onouvrir }: { onadapter: (url: string, pistes?: PistesRadar) => void; onouvrir: (key: string) => void } = $props();
+let { onadapter: onprojet, onouvrir }: { onadapter: (url: string, contexte: ContexteRadar) => void; onouvrir: (key: string) => void } =
+  $props();
+// La langue et l'idée connues ici suivent la vidéo dans le projet.
+const onadapter = (url: string, pistes?: PistesRadar) => onprojet(url, contexteRadar(url, radar, pistes));
 const onglet = $derived(radar.onglet);
 // Vidéo TikTok déjà reprise dans un projet → clé du projet à rouvrir.
 // Le film l'emporte sur le brouillon dont il est issu.

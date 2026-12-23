@@ -885,7 +885,9 @@ test('le Radar transmet les pistes choisies au bon projet sans mettre le titre m
     });
     return { data: '', cut: false };
   });
-  await draft.fetchTikTok('https://www.tiktok.com/@demo/video/7700000000000000001', false, { actions: ['Ouvre sur la dispute.'], musique });
+  await draft.fetchTikTok('https://www.tiktok.com/@demo/video/7700000000000000001', false, {
+    pistes: { actions: ['Ouvre sur la dispute.'], musique },
+  });
   const id = draft.d.id;
   draft.reset();
   await draft.open(id);
