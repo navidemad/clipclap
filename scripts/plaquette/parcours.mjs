@@ -32,6 +32,8 @@ export async function parcours(page, photo) {
     await fermer(id === 'F02' || id === 'F03' ? 'Projets' : action);
   }
   const accueil = () => page.goto('http://127.0.0.1/studio.html');
+  await page.goto('http://127.0.0.1/studio.html?premier');
+  await photo('S05', 'Préparation du premier lancement', 'Preparation', '#tPreparation');
   await accueil();
   await photo('S01', 'Nouveau projet', 'CreateView', '#tHero');
   await clic('Partir d’une transcription');
