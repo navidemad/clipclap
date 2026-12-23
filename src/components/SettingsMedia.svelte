@@ -1,7 +1,11 @@
 <script lang="ts">
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import CircleDollarSign from '@lucide/svelte/icons/circle-dollar-sign';
+import Clapperboard from '@lucide/svelte/icons/clapperboard';
+import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+import Timer from '@lucide/svelte/icons/timer';
 import { saveSettings as changed, definitionsWan, moteursVideo, settings } from '@/lib/settings.svelte';
-import { siteName } from '@/lib/tabs';
+import { estHiggsfield, siteName } from '@/lib/tabs';
 import DelayFields from './DelayFields.svelte';
 import Enregistre from './Enregistre.svelte';
 import { card, field, hint, label, segment, segmentGroup } from './ui';
@@ -10,20 +14,20 @@ import Switch from './ui/Switch.svelte';
 
 <section class="{card} grid gap-4" aria-labelledby="tRun">
   <div class="flex items-baseline gap-3">
-    <h2 id="tRun" class="text-lg font-semibold">Création des vidéos</h2>
+    <h2 id="tRun" class="flex items-center gap-2 text-lg font-semibold"><Clapperboard size={20} class="shrink-0 text-link" aria-hidden="true" />Création des vidéos</h2>
     <Enregistre section="run" />
   </div>
   <h3 id="tMoteur" class={label}>Moteur des prochaines vidéos</h3>
   <div class="{segmentGroup} justify-self-start" role="group" aria-labelledby="tMoteur">
     {#each moteursVideo as key (key)}
-      <button type="button" class={segment} aria-pressed={settings.moteurVideo === key} onclick={() => {
+      <button type="button" class="{segment} inline-flex items-center gap-1.5" aria-pressed={settings.moteurVideo === key} onclick={() => {
         settings.moteurVideo = key;
         changed('run');
-      }}>{siteName(key)}</button>
+      }}>{siteName(key)}{#if estHiggsfield(key)}<CircleDollarSign size={14} aria-hidden="true" />{/if}</button>
     {/each}
   </div>
   <p class={hint} aria-live="polite">{#if settings.moteurVideo === 'grok'}Grok est compris dans ton abonnement. Happy Wan et Magi 2 sont payants à la seconde, avec un compte Higgsfield.
-    {:else}{settings.moteurVideo === 'magi' ? '! Higgsfield réserve Magi 2 aux comptes Enterprise. ' : ''}{siteName(settings.moteurVideo)} est payant à la seconde sur ton compte Higgsfield. Le prix s’affiche avant chaque lancement. Ajoute ta clé dans Réglages → Comptes, puis écris un prompt par scène dans ton film. Il reçoit toujours les planches. Une vidéo déjà demandée garde son moteur.{/if}</p>
+    {:else}{settings.moteurVideo === 'magi' ? '! Higgsfield réserve Magi 2 aux comptes Enterprise. ' : ''}{siteName(settings.moteurVideo)} est payant à la seconde sur ton compte Higgsfield. Le prix s’affiche avant chaque lancement. Ajoute ta clé dans Comptes, puis écris un prompt par scène dans ton film. Il reçoit toujours les planches. Une vidéo déjà demandée garde son moteur.{/if}</p>
   {#if settings.moteurVideo === 'wan'}
     <h3 id="tDefinition" class={label}>Définition d’Happy Wan</h3>
     <div class="{segmentGroup} justify-self-start" role="group" aria-labelledby="tDefinition">
@@ -48,7 +52,7 @@ import Switch from './ui/Switch.svelte';
 
 <section class="{card} grid gap-4" aria-labelledby="tDelais">
   <div class="flex items-baseline gap-3">
-    <h2 id="tDelais" class="text-lg font-semibold">Délais d’attente</h2>
+    <h2 id="tDelais" class="flex items-center gap-2 text-lg font-semibold"><Timer size={20} class="shrink-0 text-link" aria-hidden="true" />Délais d’attente</h2>
     <Enregistre section="delais" />
   </div>
   <DelayFields />
@@ -57,7 +61,7 @@ import Switch from './ui/Switch.svelte';
 
 <details class="{card} group" aria-labelledby="tAdv">
   <summary class="flex w-full cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
-    <h2 id="tAdv" class="text-lg font-semibold">Avancé</h2>
+    <h2 id="tAdv" class="flex items-center gap-2 text-lg font-semibold"><SlidersHorizontal size={20} class="shrink-0 text-link" aria-hidden="true" />Avancé</h2>
     <span class="grow text-sm text-fg-muted">Message envoyé à Grok</span>
     <Enregistre section="grok" />
     <ChevronDown size={18} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />

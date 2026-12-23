@@ -1,3 +1,8 @@
+<script module lang="ts">
+const pages: Record<string, string> = { accounts: 'Comptes', help: 'Aide et journal' };
+export const titreDePage = (view: string) => pages[view] ?? 'Réglages';
+</script>
+
 <script lang="ts">
 import type { Snippet } from 'svelte';
 import type { LogFilter } from '@/lib/logs/filterLogs';
@@ -11,33 +16,42 @@ import SettingsWriting from './SettingsWriting.svelte';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
-let { view, onselect, children }: { view: SettingsSection; onselect: (section: SettingsSection) => void; children: Snippet } = $props();
-// Le filtre du journal survit à un détour par une autre rubrique.
+// Comptes et Aide s’ouvrent depuis le rail, sur toute la largeur. Le menu ne range que les préférences.
+type Props = { view: 'accounts' | 'help' | SettingsSection; onselect: (section: SettingsSection) => void; children: Snippet };
+let { view, onselect, children }: Props = $props();
+// Le filtre du journal survit à un détour par une autre page.
 let filter = $state<LogFilter>('all');
 </script>
 
-<div class="grid grid-cols-[15rem_minmax(0,1fr)] items-start gap-5">
-  <div class="sticky top-[calc(var(--bandeau,0px)+12px)]">
-    <SettingsNav current={view} {onselect} />
-  </div>
+{#snippet echec()}
+  {#if confirmation.failed}
+    <Notice tone="danger">
+      <p>Réglages non enregistrés. Vérifie l’espace libre puis réessaie.</p>
+      {#snippet aside()}<Button size="sm" onclick={() => saveSettings(confirmation.failed)}>Réessayer</Button>{/snippet}
+    </Notice>
+  {/if}
+{/snippet}
+
+{#if view === 'accounts' || view === 'help'}
   <div class="grid min-w-0 gap-5">
-    {#if confirmation.failed}
-      <Notice tone="danger">
-        <p>Réglages non enregistrés. Vérifie l’espace libre puis réessaie.</p>
-        {#snippet aside()}<Button size="sm" onclick={() => saveSettings(confirmation.failed)}>Réessayer</Button>{/snippet}
-      </Notice>
-    {/if}
-    {#if view === 'accounts'}
-      <SettingsAccounts />
-    {:else if view === 'writing'}
-      <SettingsWriting />
-    {:else if view === 'media'}
-      <SettingsMedia />
-    {:else if view === 'files'}
-      <SettingsFiles />
-      {@render children()}
-    {:else}
-      <HelpView bind:filter />
-    {/if}
+    {@render echec()}
+    {#if view === 'accounts'}<SettingsAccounts />{:else}<HelpView bind:filter />{/if}
   </div>
-</div>
+{:else}
+  <div class="grid grid-cols-[15rem_minmax(0,1fr)] items-start gap-5">
+    <div class="sticky top-[calc(var(--bandeau,0px)+12px)]">
+      <SettingsNav current={view} {onselect} />
+    </div>
+    <div class="grid min-w-0 gap-5">
+      {@render echec()}
+      {#if view === 'writing'}
+        <SettingsWriting />
+      {:else if view === 'media'}
+        <SettingsMedia />
+      {:else}
+        <SettingsFiles />
+        {@render children()}
+      {/if}
+    </div>
+  </div>
+{/if}

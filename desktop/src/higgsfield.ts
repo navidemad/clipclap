@@ -331,13 +331,13 @@ export class Higgsfield {
 
   private async lireCle() {
     const chiffree = this.stockage.lire(ACCES)[ACCES];
-    if (typeof chiffree !== 'string') throw new Error('Ajoute ta clé Higgsfield dans Réglages → Comptes.');
+    if (typeof chiffree !== 'string') throw new Error('Ajoute ta clé Higgsfield dans Comptes.');
     try {
       const { result, shouldReEncrypt } = await this.coffre.decryptStringAsync(Buffer.from(chiffree, 'base64'));
       if (shouldReEncrypt) await this.stockage.ecrire({ [ACCES]: (await this.coffre.encryptStringAsync(result)).toString('base64') });
       return result;
     } catch {
-      throw new Error('Clé Higgsfield illisible sur cet ordinateur. Colle-la de nouveau dans Réglages → Comptes.');
+      throw new Error('Clé Higgsfield illisible sur cet ordinateur. Colle-la de nouveau dans Comptes.');
     }
   }
 

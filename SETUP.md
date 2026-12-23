@@ -23,7 +23,7 @@ Sur Windows, l’installation se fait pour ton seul compte, sans droits administ
 
 ## Relier le Studio aux abonnements
 
-Au premier lancement, le Studio télécharge ses outils et te montre les comptes à relier avant ton premier film. Tu retrouves les mêmes commandes dans **Réglages → Comptes**.
+Au premier lancement, le Studio télécharge ses outils et te montre les comptes à relier avant ton premier film. Tu retrouves les mêmes commandes dans **Comptes**, dans la colonne de gauche. Un nombre y signale les comptes à relier.
 
 1. Clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
@@ -39,7 +39,7 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 
 ## Dépannage
 
-Dans **Réglages → Aide et journal**, vérifie la version du Studio et les erreurs récentes. Vérifie aussi l’espace libre dans les réglages de ton ordinateur.
+Dans **Aide**, en bas de la colonne de gauche, vérifie la version du Studio et les erreurs récentes. Vérifie aussi l’espace libre dans les réglages de ton ordinateur.
 
 | Ce que tu vois | Que faire |
 | --- | --- |
@@ -128,7 +128,7 @@ Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre comp
 | **Magi 2** | 0,08 $ par seconde | Offre Enterprise d’Higgsfield seulement |
 
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
-2. Dans **Réglages → Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
+2. Dans **Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
 3. Dans **Réglages → Images et vidéos**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier.
 4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. Claude ou ChatGPT écrit un prompt par scène, puis le Studio affiche le prix en dollars et attend ton accord.
 5. Pour relire un prompt avant de payer, annule et ouvre **Prompt Higgsfield** dans la fiche de la scène. Tu peux ensuite lancer cette scène seule ou tout le lot.

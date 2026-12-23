@@ -12,7 +12,7 @@ const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(se
 </script>
 
 <section class="{card} grid gap-4" aria-labelledby="tOut">
-  <h2 id="tOut" class="text-lg font-semibold">Dossier des films</h2>
+  <h2 id="tOut" class="flex items-center gap-2 text-lg font-semibold"><FolderOpen size={20} class="shrink-0 text-link" aria-hidden="true" />Dossier des films</h2>
   <label class={label} for="projectPath">{production.folder?'Chemin du film ouvert':'Exemple de chemin pour un film'}</label>
   <div class="flex items-center gap-3">
     <input id="projectPath" readonly title={path} value={path}

@@ -1,4 +1,5 @@
 <script lang="ts">
+import KeyRound from '@lucide/svelte/icons/key-round';
 import { onMount, tick } from 'svelte';
 import type { Pont } from '@/lib/platform/contrat';
 import { cause } from '@/lib/platform/electron';
@@ -65,7 +66,7 @@ const supprimer = () =>
 </script>
 
 <section class="{card} grid gap-3" aria-labelledby="tHiggsfield">
-  <h2 id="tHiggsfield" tabindex="-1" bind:this={titre} class="text-lg font-semibold">Vidéos avec Higgsfield</h2>
+  <h2 id="tHiggsfield" tabindex="-1" bind:this={titre} class="flex items-center gap-2 text-lg font-semibold"><KeyRound size={20} class="shrink-0 text-link" aria-hidden="true" />Vidéos avec Higgsfield</h2>
   <p class="text-sm text-fg-muted">Happy Wan et Magi 2 créent des vidéos avec le son. Ils se paient à la seconde de vidéo sur ton compte Higgsfield, en plus de tes abonnements. Magi 2 demande en plus une offre Enterprise. Enregistrer ta clé ne lance aucune vidéo.</p>
   {#if saisie}
     <form class="grid gap-3" onsubmit={(e) => { e.preventDefault(); if (complet && !occupe) void enregistrer(); }}>

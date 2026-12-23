@@ -1,7 +1,13 @@
 <script lang="ts">
+import CircleCheck from '@lucide/svelte/icons/circle-check';
+import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import RadarIcon from '@lucide/svelte/icons/radar';
 import Settings from '@lucide/svelte/icons/settings';
+import Users from '@lucide/svelte/icons/users';
 import type { Snippet } from 'svelte';
+import { desktop } from '@/lib/bureau.svelte';
+import { preparation } from '@/lib/preparation.svelte';
+import { siteName } from '@/lib/tabs';
 import Brand from './Brand.svelte';
 import type { View } from './ProjectBar.svelte';
 import { tooltip } from './tooltip';
@@ -9,6 +15,9 @@ import Button from './ui/Button.svelte';
 
 // Rail global (DESIGN.md, « Rail ») : ce qui ne dépend pas du film ouvert. Le bandeau ne parle plus que du film.
 let { view, onnav, children }: { children: Snippet; view: View; onnav: (v: View) => void } = $props();
+const manquants = $derived(preparation.comptes.map(({ site }) => siteName(site)));
+const etatComptes = $derived(manquants.length ? `À relier : ${manquants.join(', ')}` : 'Comptes prêts');
+const reglages = $derived(view === 'writing' || view === 'media' || view === 'files');
 </script>
 
 <nav aria-label="Studio" class="sticky top-0 z-40 flex h-dvh w-24 shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-border-subtle bg-sunk py-3">
@@ -20,7 +29,24 @@ let { view, onnav, children }: { children: Snippet; view: View; onnav: (v: View)
     </Button>
   </div>
   <span class="grow"></span>
-  <Button variant="ghost" size="rail" aria-current={view !== 'create' && view !== 'prod' && view !== 'radar' ? 'page' : undefined} onclick={() => onnav('accounts')}>
+  <div use:tooltip={desktop.disponible ? etatComptes : 'Comptes'} data-tip-right class="relative">
+    <Button variant="ghost" size="rail" aria-current={view === 'accounts' ? 'page' : undefined}
+      aria-describedby={desktop.disponible ? 'etatComptes' : undefined} onclick={() => onnav('accounts')}>
+      <Users size={22} aria-hidden="true" />Comptes
+    </Button>
+    {#if desktop.disponible}
+      <span id="etatComptes" class="sr-only">{etatComptes}</span>
+      {#if manquants.length}
+        <span aria-hidden="true" class="pointer-events-none absolute top-0 right-1 rounded-full bg-warning-soft px-1.5 text-xs font-semibold text-warning tabular-nums">{manquants.length}</span>
+      {:else}
+        <CircleCheck size={16} class="pointer-events-none absolute top-1 right-3 text-success" aria-hidden="true" />
+      {/if}
+    {/if}
+  </div>
+  <Button variant="ghost" size="rail" aria-current={reglages ? 'page' : undefined} onclick={() => onnav('writing')}>
     <Settings size={22} aria-hidden="true" />Réglages
+  </Button>
+  <Button variant="ghost" size="rail" aria-label="Aide et journal" aria-current={view === 'help' ? 'page' : undefined} onclick={() => onnav('help')}>
+    <LifeBuoy size={22} aria-hidden="true" />Aide
   </Button>
 </nav>

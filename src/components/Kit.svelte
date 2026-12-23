@@ -157,7 +157,7 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 let scene = $state(2);
 let demoTake = $state('b');
 let longScene = $state(2);
-let settingsSection = $state<SettingsSection>('accounts');
+let settingsSection = $state<SettingsSection>('writing');
 const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait ça ?"', dur: 2 }], defaultMix.font, () => COULEUR_HORS_CHAMP)[0];
 </script>
 
@@ -254,7 +254,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Badge à régler')}
     <div class="flex"><ARegler count={2} onopen={()=>toast('Exemple du kit : le Studio ouvre la première tâche à régler')} /></div>
     {@render motif('Infobulle')}
-    <p class={hint}>Survole « Radar » dans le rail du Studio pour lire son nom complet.</p>
+    <p class={hint}>Survole « Comptes » dans le rail du Studio pour lire ce qu’il reste à relier.</p>
     {@render motif('Préparation')}
     <p class={hint}>L’accueil du Studio tant qu’un compte utile manque. Après « Continuer sans tout connecter », ce rappel le remplace.</p>
     <Notice tone="warning">

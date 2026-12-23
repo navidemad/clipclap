@@ -21,7 +21,7 @@ import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
 import Rail from './Rail.svelte';
 import RadarView from './radar/RadarView.svelte';
-import SettingsPage from './SettingsPage.svelte';
+import SettingsPage, { titreDePage } from './SettingsPage.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
 import Notice from './ui/Notice.svelte';
@@ -77,7 +77,7 @@ function reviewStep(index: number) {
   }
   produceView?.goToStep(index);
 }
-const pageTitle = $derived(view === 'create' || view === 'prod' ? projectTitle : view === 'radar' ? 'Radar TikTok' : 'Réglages');
+const pageTitle = $derived(view === 'create' || view === 'prod' ? projectTitle : titreDePage(view));
 const title = $derived(
   pageTitle ||
     (view === 'prod'

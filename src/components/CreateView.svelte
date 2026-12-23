@@ -1,5 +1,8 @@
 <script lang="ts">
 import ArrowRight from '@lucide/svelte/icons/arrow-right';
+import FileInput from '@lucide/svelte/icons/file-input';
+import FileText from '@lucide/svelte/icons/file-text';
+import Lightbulb from '@lucide/svelte/icons/lightbulb';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
@@ -146,9 +149,9 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
         <p role="status" class="font-semibold text-info">{draft.status}</p>
       {:else}
         <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm font-semibold text-link">
-          <button type="button" class="underline-offset-4 hover:underline" onclick={startIdea}>Partir d’une idée</button>
-          <button type="button" class="underline-offset-4 hover:underline" onclick={startText}>Partir d’une transcription</button>
-          <button type="button" class="underline-offset-4 hover:underline" onclick={onimport}>Importer un film ou un scénario IA</button>
+          <button type="button" class="inline-flex items-center gap-1.5 underline-offset-4 hover:underline" onclick={startIdea}><Lightbulb size={16} aria-hidden="true" />Partir d’une idée</button>
+          <button type="button" class="inline-flex items-center gap-1.5 underline-offset-4 hover:underline" onclick={startText}><FileText size={16} aria-hidden="true" />Partir d’une transcription</button>
+          <button type="button" class="inline-flex items-center gap-1.5 underline-offset-4 hover:underline" onclick={onimport}><FileInput size={16} aria-hidden="true" />Importer un film ou un scénario IA</button>
         </div>
       {/if}
     </div>

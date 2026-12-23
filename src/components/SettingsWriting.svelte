@@ -1,4 +1,9 @@
 <script lang="ts">
+import Brain from '@lucide/svelte/icons/brain';
+import Leaf from '@lucide/svelte/icons/leaf';
+import Pencil from '@lucide/svelte/icons/pencil';
+import Scale from '@lucide/svelte/icons/scale';
+import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import { untrack } from 'svelte';
 import { Catalogs, effortNames } from '@/lib/catalogs.svelte';
 import {
@@ -17,6 +22,8 @@ import { card, field, hint, label, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
+// Le pictogramme dit l’effort : léger, équilibré, réfléchi, ou à régler soi-même.
+const pictos = { eco: Leaf, balanced: Scale, quality: Brain, custom: SlidersHorizontal };
 const profileKeys = Object.keys(profiles) as (keyof typeof profiles)[];
 const writer = $derived(storyWriter());
 const name = $derived(writerName(writer));
@@ -43,7 +50,7 @@ $effect(() => {
 
 <section class="{card} grid gap-3" aria-labelledby="tWriters">
   <div class="flex items-baseline gap-3">
-    <h2 id="tWriters" class="text-lg font-semibold">IA pour l’écriture</h2>
+    <h2 id="tWriters" class="flex items-center gap-2 text-lg font-semibold"><Pencil size={20} class="shrink-0 text-link" aria-hidden="true" />IA pour l’écriture</h2>
     <Enregistre section="writers" texte="Réglages enregistrés" />
   </div>
   <div class="{segmentGroup} justify-self-start" role="group" aria-label="IA qui écrit l’histoire">
@@ -59,10 +66,11 @@ $effect(() => {
   <div class="flex items-center justify-between gap-3">
     <div class={segmentGroup} role="group" aria-label="Profil d’écriture">
       {#each profileKeys as key (key)}
-        <button type="button" class={segment} aria-pressed={settings.profile === key} onclick={() => {
+        {@const Picto = pictos[key]}
+        <button type="button" class="{segment} inline-flex items-center gap-1.5" aria-pressed={settings.profile === key} onclick={() => {
           settings.profile = key;
           changed('writers');
-        }}>{profiles[key]}</button>
+        }}><Picto size={14} aria-hidden="true" />{profiles[key]}</button>
       {/each}
     </div>
     {#if custom && !base?.error}

@@ -631,7 +631,7 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
 });
 
 test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', async (page) => {
-  // Le bandeau ne parle que du film : Radar et Réglages vivent dans le rail, à toutes les pages.
+  // Le bandeau ne parle que du film : Radar, Comptes, Réglages et Aide vivent dans le rail, à toutes les pages.
   await page.setViewportSize({ width: 1440, height: 1000 });
   await importFilm(page, film);
   const rail = page.getByRole('navigation', { name: 'Studio' });
@@ -641,7 +641,9 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
   for (const [name, label] of [
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
+    ['Comptes', 'Comptes'],
     ['Réglages', 'Réglages'],
+    ['Aide et journal', 'Aide'],
   ]) {
     const button = rail.getByRole('button', { name, exact: true });
     assert.equal(await button.innerText(), label);
@@ -651,7 +653,6 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
     );
     assert.equal(await header.getByRole('button', { name, exact: true }).count(), 0, name);
   }
-  assert.equal(await rail.getByRole('button', { name: /^(Comptes|Aide)/ }).count(), 0);
   assert.equal(await header.getByRole('button', { name: /^Comptes/ }).count(), 0);
   const picker = rail.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await picker.evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À toi de jouer · 1');
@@ -670,16 +671,20 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
   assert.equal(await rail.getByRole('button', { name: 'Réglages', exact: true }).getAttribute('aria-current'), 'page');
   const sections = page.getByRole('navigation', { name: 'Rubriques des réglages' });
   for (const [name, id] of [
-    ['Comptes', 'tAcp'],
     ['Fichiers et sauvegarde', 'tOut'],
-    ['Aide et journal', 'tLog'],
-    ['Écriture', 'tWriters'],
     ['Images et vidéos', 'tRun'],
+    ['Écriture', 'tWriters'],
+    ['Comptes', 'tAcp'],
+    ['Aide et journal', 'tLog'],
   ]) {
-    await sections.getByRole('button', { name }).press('Enter');
+    const menu = id === 'tAcp' || id === 'tLog' ? rail : sections;
+    await menu.getByRole('button', { name, exact: true }).press('Enter');
     await page.locator('#' + id).waitFor();
-    assert.equal(await sections.locator('[aria-current=page]').innerText(), name);
-    assert.equal(await rail.locator('[aria-current=page]').innerText(), 'Réglages');
+    assert.equal(
+      (await menu.locator('[aria-current=page]').getAttribute('aria-label')) ?? (await menu.locator('[aria-current=page]').innerText()),
+      name,
+    );
+    assert.equal(await rail.locator('[aria-current=page]').innerText(), { tAcp: 'Comptes', tLog: 'Aide' }[id] ?? 'Réglages');
     // Une rubrique plus haute que la fenêtre montre une barre de défilement : seul un débordement en largeur est un défaut.
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
   }
@@ -2884,10 +2889,9 @@ test(
     const requis = page.getByRole('list', { name: 'Comptes nécessaires' }).getByRole('listitem');
     await requis.filter({ hasText: 'Grok' }).getByText('À connecter').waitFor();
     await requis.filter({ hasText: 'ChatGPT' }).getByText('Prêt').waitFor();
-    // Le menu des réglages mène au même manque.
-    await button('Réglages').click();
-    const comptes = page.getByRole('navigation', { name: 'Rubriques des réglages' }).getByRole('button', { name: 'Comptes' });
-    assert.equal(await comptes.evaluate((el) => el.ariaDescribedByElements[0].textContent), '1 à relier');
+    // Le rail nomme le même manque, sur toutes les pages.
+    await button('Radar TikTok').click();
+    assert.equal(await button('Comptes').evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À relier : Grok');
     await button('Projets').click();
     await button('Nouveau projet').click();
     await page.evaluate(() => window.relies.push('grok'));
