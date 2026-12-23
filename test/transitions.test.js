@@ -480,6 +480,35 @@ test('une panne de ChatGPT ne transmet pas un ancien brouillon à Claude', async
   expect(draft.d.turns).toEqual([{ who: 'claude', text: 'proposition' }]);
 });
 
+test('changer d’IA pendant la rédaction ne mélange pas deux auteurs, et une panne de Claude n’envoie rien à ChatGPT', async () => {
+  const { settings, DEF } = await import('../src/lib/settings.svelte');
+  try {
+    settings.writer = 'claude';
+    chat();
+    acp
+      .mockImplementationOnce(async () => {
+        settings.writer = 'chatgpt';
+        return { data: fixture('coupe-partie1'), cut: true };
+      })
+      .mockResolvedValueOnce({ data: fixture('coupe-partie2'), cut: false });
+    expect(await draft.generate()).toBe(true);
+    // L’IA qui a commencé le scénario le termine : une suite écrite par l’autre changerait de style en plein film.
+    expect(acp.mock.calls.map(([agent]) => agent)).toEqual(['claude', 'claude']);
+    expect(records.get(`pkgs${p.pkg.id}`).origin).toBe('claude');
+
+    // L’utilisateur n’a pas demandé à ChatGPT de recevoir son projet : l’échec s’arrête là.
+    acp.mockClear();
+    settings.writer = 'claude';
+    chat();
+    acp.mockRejectedValue(new Error('quota'));
+    expect(await draft.askChange('bleu')).toBe(false);
+    expect(acp.mock.calls.map(([agent]) => agent)).toEqual(['claude']);
+    expect(draft.d.turns).toEqual([{ who: 'claude', text: 'proposition' }]);
+  } finally {
+    Object.assign(settings, DEF);
+  }
+});
+
 test('les corrections peuvent changer de modèle et les suites gardent le modèle choisi au départ', async () => {
   const { settings, DEF } = await import('../src/lib/settings.svelte');
   try {
@@ -565,7 +594,8 @@ test('sans choix enregistré, un Mac écrit avec Claude et Windows avec ChatGPT,
   vi.stubGlobal('fetch', async () => new Response('miniature'));
   try {
     // Une sauvegarde du Mac relue sous Windows ne doit pas y imposer un abonnement Claude.
-    lire.mockResolvedValue({ settings: { profile: 'eco', writer: 'gemini' } });
+    // Avant le 16 décembre, « claude » était écrit d’office pour chaque étape : ce n’est pas un choix à reprendre.
+    lire.mockResolvedValue({ settings: { profile: 'eco', writer: 'gemini', adaptationWriter: 'claude', packageWriter: 'claude' } });
     await loadSettings();
     expect(settings.writer).toBeUndefined();
     await saveSettings('writers');

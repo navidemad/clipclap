@@ -15,6 +15,9 @@
   l’adaptation, les modifications, les accroches et fins et le scénario. `chatgptTask` garde les images et les autres
   demandes de texte chez Codex. Sans choix enregistré, `defaultWriter` prend Claude sur Mac et ChatGPT ailleurs.
   Ne pas écrire ce défaut dans les réglages, une sauvegarde du Mac l’imposerait sous Windows.
+  Jusqu’au 16 décembre 2026 (#104), le choix se faisait par étape et `adaptationWriter`, `changeWriter` et `packageWriter`
+  enregistraient ce défaut même sans choix de l’utilisateur, Windows compris. Continuer de les effacer sans les convertir en `writer`.
+  Une tâche commencée garde son IA et son modèle jusqu’à la dernière suite. Un échec ne passe jamais à l’autre service.
 - **Claude** (vérifié le 23 décembre 2026) : demander `opus` explicitement. Avec Claude Code 2.1.354, `default` annonçait
   Opus 5.5 sur un compte Team alors que `opus` donnait Opus 5.6. Les versions antérieures à la 2.1.354 ne le connaissent pas.
   L’adaptateur n’exporte que sa bibliothèque : `entree.mjs` importe son `dist/index.js` par chemin.
