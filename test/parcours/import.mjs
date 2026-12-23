@@ -1099,6 +1099,14 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
   await panneau.getByRole('button', { name: 'Réécrire' }).click();
   await panneau.getByRole('button', { name: 'Garder mon texte' }).click();
   assert.equal((await page.evaluate(() => window.envois)).length, 1);
+  // Une image remplacée périme le texte. Le garder vaut accord : sinon la vidéo resterait bloquée ou la retouche serait perdue.
+  await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
+  await panneau.getByText('! À réécrire').waitFor();
+  await panneau.getByRole('button', { name: 'Réécrire' }).click();
+  await panneau.getByRole('button', { name: 'Garder mon texte' }).click();
+  await panneau.getByText('✓ Prêt').waitFor();
+  assert.match(await texte.inputValue(), /Slow close-up/);
+  assert.equal((await page.evaluate(() => window.envois)).length, 1);
 });
 
 test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avant de partir', async (page, _downloads, app) => {

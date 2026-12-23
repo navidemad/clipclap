@@ -41,7 +41,12 @@ async function ecrire() {
   confirmer = false;
   refus = '';
   retouche = undefined;
-  await production.ecrireMagi([n]);
+  await production.ecrireMagi([n], true);
+}
+// Garder un texte devenu ancien vaut accord sur la scène actuelle, sinon la vidéo resterait bloquée.
+async function garder() {
+  confirmer = false;
+  if (!aJour) await enregistrer();
 }
 async function enregistrer() {
   refus = await production.modifierMagi(n, texte);
@@ -82,7 +87,7 @@ async function copier() {
       {#if prompt}
         {#if !aJour}
           <Notice tone="warning" title="Prompt à réécrire">
-            <p>Les images ou le texte de la scène ont changé depuis son écriture.</p>
+            <p>Les images, la vidéo de raccord ou le texte de la scène ont changé depuis son écriture.</p>
           </Notice>
         {/if}
         <textarea aria-label="Prompt Higgsfield de la scène {n}" bind:this={zone} rows="12" class="{field} font-mono text-xs" spellcheck="false"
@@ -96,7 +101,7 @@ async function copier() {
           <Button size="sm" variant="ghost" onclick={() => { retouche = undefined; refus = ''; }}>Annuler les retouches</Button>
         {:else if confirmer}
           <Button size="sm" variant="danger" onclick={ecrire}>Remplacer mon texte</Button>
-          <Button size="sm" variant="ghost" onclick={() => { confirmer = false; }}>Garder mon texte</Button>
+          <Button size="sm" variant="ghost" onclick={garder}>Garder mon texte</Button>
         {:else}
           {#if prompt}<Button size="sm" onclick={copier}>Copier le prompt</Button>{/if}
           <Button size="sm" variant={prompt ? 'ghost' : 'secondary'} disabled={!!attente || !!ecriture} title={attente || (ecriture ? 'Attends la fin de l’écriture en cours.' : undefined)}

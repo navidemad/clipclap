@@ -35,6 +35,7 @@ beforeEach(async () => {
   records.clear();
   acp.mockReset();
   settings.botRefs = settings.continuity = true;
+  settings.moteurVideo = 'wan';
   vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(read('src/public/prompt-magi.txt')));
   await p.importText(fixture('conforme'));
   for (const j of p.jobs.filter((x) => x.kind === 'image')) {
@@ -76,6 +77,63 @@ test('un prompt écrit avant un changement d’image ou de réplique reste lisib
   expect(await p.modifierMagi(1, 'Mon texte @Image1')).toBe('');
   expect(p.magiAJour(1)).toBe(true);
   expect(p.state.magi[1].modifie).toBe(true);
+});
+
+// Comme sous Electron, l'adresse d'une vidéo suit son contenu et survit à la réouverture du film.
+const recevoir = (n, id) => {
+  records.set(`media${p.full(`video:${n}`)}`, new Blob([id], { type: 'video/mp4' }));
+  p.ready[`video:${n}`] = true;
+  p.urls[`video:${n}`] = `/media/${id}`;
+};
+
+test('remplacer la vidéo de raccord périme le prompt suivant : une vidéo payante partirait sur l’ancienne vue', async () => {
+  p.pkg.scenes[2].cont = 'MÊME DÉCOR QUE SCÈNE 2';
+  recevoir(2, 'a');
+  expect(await p.modifierMagi(3, 'Mon texte @Image1')).toBe('');
+  expect(p.magiAJour(3)).toBe(true);
+  // Relancer la vidéo 2 sans succès ne change pas la vue décrite.
+  p.state.jobs['vid:2'] = { st: 'err', err: 'Refusée' };
+  expect(p.magiAJour(3)).toBe(true);
+  recevoir(2, 'b');
+  expect(p.magiAJour(3)).toBe(false);
+  expect(p.promptsManquants).toContain(3);
+  expect(p.state.magi[3].texte).toBe('Mon texte @Image1');
+  // Une vidéo écartée n'est plus envoyée : l'image de sa scène la remplace, le prompt décrit donc autre chose.
+  recevoir(2, 'a');
+  expect(p.magiAJour(3)).toBe(true);
+  p.state.stale = { 'video:2': true };
+  expect(p.magiAJour(3)).toBe(false);
+  const images = await p.imagesMagi(3);
+  expect(atob(images.at(-1).split(',')[1])).toBe('scene:2');
+});
+
+test('un prompt écrit d’après l’image, ou par une ancienne version, reste à jour quand la vidéo de raccord arrive', async () => {
+  // Un lot écrit et fait payer tous les prompts avant la première vidéo : les périmer en route l'arrêterait à la scène 2.
+  const image = (n) => [`raccord:${n}`, 1];
+  const [, s2] = p.pkg.scenes;
+  const source = JSON.stringify([s2.vid, s2.dur, [['scene:2', 1], ['char:MAELLE', 1], ['char:INES', 1], image(1)]]);
+  p.state.magi = { 2: { texte: scene2, source } };
+  expect(p.magiAJour(2)).toBe(true);
+  recevoir(1, 'a');
+  expect(p.magiAJour(2)).toBe(true);
+  p.state.jobs['img:1'].at = 2;
+  expect(p.magiAJour(2)).toBe(false);
+});
+
+test('le bouton du lot ne remplace jamais un texte corrigé à la main, seule la scène le peut', async () => {
+  p.pkg.scenes[2].cont = 'MÊME DÉCOR QUE SCÈNE 2';
+  recevoir(2, 'a');
+  await p.modifierMagi(3, 'Mon texte @Image1');
+  recevoir(2, 'b');
+  await p.ecrireMagi([3]);
+  expect(acp).not.toHaveBeenCalled();
+  expect(p.state.magi[3].texte).toBe('Mon texte @Image1');
+  expect(p.erreurMagi).toMatchObject({ n: 3, texte: expect.stringMatching(/à la main/) });
+  acp.mockResolvedValueOnce({ data: 'illisible', cut: false });
+  await p.ecrireMagi([3], true);
+  expect(acp).toHaveBeenCalledTimes(1);
+  // Une réponse refusée laisse aussi le texte en place.
+  expect(p.state.magi[3].texte).toBe('Mon texte @Image1');
 });
 
 test('une image manquante bloque l’écriture avant de consommer l’abonnement', async () => {
