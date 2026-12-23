@@ -118,6 +118,7 @@ async function submit(e: SubmitEvent) {
 
 <div class="relative">
   <Button size="rail" variant="ghost" id={panelId+"-trigger"} popovertarget={panelId} onclick={e=>place(e.currentTarget)}
+    title={todo ? `${todo} projet${todo > 1 ? 's attendent' : ' attend'} une action de ta part` : undefined}
     aria-describedby={todo ? panelId+"-count" : undefined}>
     <FolderOpen size={22} aria-hidden="true" />Projets
   </Button>

@@ -47,7 +47,7 @@ async function appliquer() {
   else erreur = 'Consigne non enregistrée. Ferme cette fenêtre et vérifie la prise avant de réessayer.';
 }
 </script>
-<Button size="sm" variant="ghost" aria-haspopup="dialog" onclick={()=>{proposition='';erreur='';dialog?.showModal()}}>Corriger avec ChatGPT</Button>
+<Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={()=>{proposition='';erreur='';dialog?.showModal()}}>Corriger avec ChatGPT</Button>
 <Dialog width="edit" heading={'Corriger · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
   <div class="grid gap-3 text-sm">
     {#if proposition}

@@ -79,7 +79,7 @@ async function exportFilm(dir, music = false) {
       await review.locator('article button').last().click();
     }
     // Une correction de la dernière scène doit être décalée de la durée réelle des deux premières.
-    await page.getByText('Sous-titres · temps estimés').click();
+    await page.getByText('Sous-titres · calés sur la voix').click();
     const handle = page.getByRole('slider', { name: 'Déplacer le repère sélectionné' });
     await page.locator('#detail input[name="end0"]').focus();
     assert.equal(await page.getByRole('combobox', { name: 'Repère', exact: true }).inputValue(), '1');
@@ -127,7 +127,9 @@ async function exportFilm(dir, music = false) {
     await action.click();
     assert.equal((await action.innerText()).trim(), 'Créer le MP4');
     const recap = page.getByRole('region', { name: 'Bilan du montage' });
-    assert.match(await recap.innerText(), /Temps enregistrés · 1\/3/);
+    await page.getByText('Réglages du montage', { exact: true }).click();
+    // La vidéo 2 n’a pas de voix : c’est la seule scène à nommer.
+    assert.match(await recap.innerText(), /voix non repérée dans la scène 2\n/);
     if (music) {
       assert.match(await recap.innerText(), /court.wav · 15 %/);
       assert.match(await recap.innerText(), /Une musique sera intégrée/);

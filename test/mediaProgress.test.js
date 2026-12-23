@@ -1,7 +1,7 @@
 import { mount, tick, unmount } from 'svelte';
 import { expect, test } from 'vitest';
 import MediaProgress from '../src/components/MediaProgress.svelte';
-import { mediaTitle } from '../src/lib/mediaProgress';
+import { attente, mediaTitle } from '../src/lib/mediaProgress';
 
 test('le numéro désigne le fichier du film même si la génération reprend en milieu de liste', () => {
   const jobs = [
@@ -33,4 +33,16 @@ test('l’étape et les références sont annoncées sans relire le chronomètre
   } finally {
     await unmount(app);
   }
+});
+
+test('le délai d’abandon ne passe jamais pour une durée prévue', () => {
+  const minute = 60_000;
+  const wan = { since: 0, habituel: 4 * minute, limite: 15 * minute };
+  // Lire « 15 min » pendant une attente normale ferait croire que la vidéo prendra 15 min.
+  expect(attente(wan, minute)).toBe('Environ 4 min d’habitude');
+  expect(attente(wan, 7 * minute)).toBe('Plus long que d’habitude. ClipClap attend jusqu’à 15 min');
+  // Sans mesure pour ce service, ne rien inventer.
+  expect(attente({ since: 0, limite: 15 * minute }, minute)).toBe('ClipClap attend jusqu’à 15 min');
+  // Avant l’envoi et pendant la réception, il n’y a pas d’attente à annoncer.
+  expect(attente({ since: 0, habituel: minute }, minute)).toBe('');
 });

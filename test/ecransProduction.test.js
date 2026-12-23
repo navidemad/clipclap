@@ -1,0 +1,63 @@
+import { mount, unmount } from 'svelte';
+import { afterEach, expect, test } from 'vitest';
+import BilanFilm from '../src/components/BilanFilm.svelte';
+import FilmSummary from '../src/components/FilmSummary.svelte';
+import { production } from '../src/lib/production.svelte';
+import { videoBatchLabel } from '../src/lib/refs';
+import { fixture, parse } from './load';
+
+let app;
+function ouvrir(composant) {
+  const target = document.createElement('div');
+  app = mount(composant, { target });
+  return target;
+}
+afterEach(async () => {
+  if (app) await unmount(app);
+  app = undefined;
+  production.running = false;
+});
+function film() {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.buildJobs();
+  production.state.bilan = undefined;
+  production.ready = {};
+  production.urls = {};
+  for (const { n } of production.pkg.scenes) {
+    production.ready[`video:${n}`] = true;
+    production.urls[`video:${n}`] = `/media/${n}`;
+    production.voix[`/media/${n}`] = [{ start: 0.5, end: 2 }];
+  }
+}
+
+test('le bilan du montage n’alerte que si une voix manque, pas quand le calage automatique a réussi', () => {
+  film();
+  const cale = ouvrir(FilmSummary);
+  expect(cale.textContent).toContain('Sous-titres calés sur les voix');
+  expect(cale.querySelector('.text-warning')).toBeNull();
+});
+
+test('une scène sans voix repérée est nommée, une écoute en cours n’est pas un défaut', async () => {
+  film();
+  delete production.voix['/media/2'];
+  const ecoute = ouvrir(FilmSummary);
+  expect(ecoute.textContent).toContain('écoute des voix en cours');
+  expect(ecoute.querySelector('.text-warning')).toBeNull();
+  await unmount(app);
+  production.voix['/media/2'] = [];
+  expect(ouvrir(FilmSummary).querySelector('.text-warning').textContent).toMatch(/la scène 2$/);
+});
+
+test('le prix accepté s’affiche pendant la génération, avant que le film soit relu', () => {
+  film();
+  production.running = true;
+  production.lots = { [production.pkg.id]: { ids: ['vid:1'], since: 0, usd: 0.3 } };
+  expect(ouvrir(BilanFilm).textContent).toMatch(/Prix accepté pour l’envoi en cours\s*0,30/);
+});
+
+test('« dernière vidéo » suppose qu’il y en a eu d’autres', () => {
+  expect(videoBatchLabel(1, 1)).toBe('Générer la vidéo');
+  expect(videoBatchLabel(1, 3)).toBe('Générer la dernière vidéo');
+  expect(videoBatchLabel(3, 3)).toBe('Générer les 3 vidéos');
+  expect(videoBatchLabel(2, 3)).toBe('Générer les 2 vidéos restantes');
+});

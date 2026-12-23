@@ -1,6 +1,6 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
-import { type Bilan, tarifValide } from './bilan';
+import { type Bilan, dureeHabituelle, tarifValide } from './bilan';
 import { continuitySource, raccordPrincipal, raccordPrompt } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleurs';
@@ -41,6 +41,7 @@ import {
   previewPackage,
   reglerSon,
   repliques,
+  type Scene,
   type SonScene,
   splitCues,
   subtitleCues,
@@ -51,7 +52,7 @@ import { os } from './platform';
 import type { DefinitionWan, MoteurHiggsfield } from './platform/contrat';
 import type { ActionProduction, PrixConfirmes, TravailProduction } from './platform/travaux';
 import { idVideo } from './radar';
-import { accountError, problemGroups, projectStatus, refLabel } from './refs';
+import { accountError, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { decodeMono, recognize } from './speech';
 import { estHiggsfield, type Site, siteName } from './tabs';
@@ -346,6 +347,11 @@ class Production {
       return couleurs.find((x) => x.cle === norm(c?.name ?? ''))?.couleur ?? COULEUR_HORS_CHAMP;
     };
     return groupesMots(scenes, mix.font, parNom);
+  }
+  /** D’où viennent les temps des sous-titres d’une scène : la voix ou la main, une écoute en cours, sinon le nombre de mots. */
+  calage({ n, timing, voix }: Pick<Scene, 'n' | 'timing' | 'voix'>) {
+    if (timing || voix?.length) return 'cale';
+    return this.ready[`video:${n}`] && !this.voix[this.urls[`video:${n}`]] ? 'ecoute' : 'estime';
   }
   /** Écoute les voix et lit la couleur des planches, sur l'ordinateur et sans modèle. */
   async preparerSousTitres() {
@@ -1036,9 +1042,17 @@ class Production {
       const send = estHiggsfield(site) ? magi : { gpt: codex, grok }[site];
       if (estHiggsfield(site) && command.cmd === 'run') this.stage(j, 'Envoi des images à Higgsfield');
       return await send(command, this.mediaRequest.signal, (phase) => {
-        if (phase === 'receiving') this.stage(j, video ? 'Réception de la vidéo' : 'Réception de l’image');
-        else if (command.cmd === 'run')
-          this.stage(j, `Demande envoyée à ${this.service(j)} · Délai réglé à ${command.timeout / 60000} min`);
+        const suivi = this.progress[j.lane];
+        if (phase === 'receiving') {
+          if (suivi) suivi.limite = undefined;
+          this.stage(j, video ? 'Réception de la vidéo' : 'Réception de l’image');
+        } else if (command.cmd === 'run') {
+          if (suivi) {
+            suivi.limite = command.timeout;
+            suivi.habituel = dureeHabituelle(this.state.bilan, site, (sortie) => !!this.ready[sortie]);
+          }
+          this.stage(j, `Demande envoyée à ${this.service(j)}`);
+        }
       });
     } finally {
       this.mediaRequest = undefined;
@@ -1211,7 +1225,7 @@ class Production {
   blockedJob(j: Job) {
     const raison = this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
     if (raison || j.kind === 'image' || !estHiggsfield(this.prochainMoteur) || this.magiAJour(j.n ?? 0)) return raison;
-    return 'Écris d’abord le prompt Higgsfield de cette scène, dans sa fiche.';
+    return 'Prépare la vidéo avec le bouton en haut, ou écris son prompt ci-dessous.';
   }
   report(e: unknown) {
     const text = `Opération interrompue (${errText(e)}). Vérifie les fichiers et réessaie.`;
@@ -1299,7 +1313,7 @@ class Production {
       retirer();
     };
   }
-  private lots = $state<Record<string, { ids: string[]; since: number }>>({});
+  private lots = $state<Record<string, { ids: string[]; since: number; usd?: number }>>({});
   get lot() {
     return this.running && this.pkg ? this.lots[this.pkg.id] : undefined;
   }
@@ -1313,7 +1327,8 @@ class Production {
     const ids =
       'etape' in action ? jobOrder(this.jobs.filter(this.steps[action.etape].f), this.ready).queue.map((j) => j.id) : [action.tache];
     await t.lancer({ projet, revision, action, ...(prix && { prix }) });
-    this.lots[projet] = { ids, since: Date.now() };
+    const usd = prix && Object.values(prix.usd).reduce((t, p) => t + p, 0);
+    this.lots[projet] = { ids, since: Date.now(), usd };
     this.logFilm('Production confiée au Studio.');
   }
   occupied = false;
@@ -1344,7 +1359,12 @@ class Production {
         const taches = this.jobs.filter((j) => this.steps[3].f(j) && !this.ready[j.out]);
         if (!window.atelier && this.promptsManquants.length)
           return reportIssue('Écris d’abord les prompts Higgsfield manquants.', this.pkg?.id);
-        if (this.demanderPrix('Générer les vidéos restantes', taches, prix, (p) => this.runStep(3, p))) return;
+        if (
+          this.demanderPrix(videoBatchLabel(taches.length, this.jobs.filter(this.steps[3].f).length), taches, prix, (p) =>
+            this.runStep(3, p),
+          )
+        )
+          return;
       }
       if (window.studio?.travaux && (n === 1 || n === 2 || n === 3)) return this.confier({ etape: n }, prix);
       if (n === 3) await this.dirReady();

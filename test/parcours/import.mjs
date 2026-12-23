@@ -981,19 +981,19 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const discard = page.getByRole('region', { name: 'Avancement' }).getByText('Abandonner la demande de vidéo', { exact: true });
   await discard.waitFor();
-  assert.equal(await page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: /^Générer (les \d+ vidéos( restantes)?|la dernière vidéo|la vidéo)$/ }).count(), 0);
   await discard.click();
   await page.keyboard.press('Escape');
   await discard.click();
   assert.match(await page.getByRole('dialog').innerText(), /quota Grok[\s\S]*sans relancer/);
   await page.getByRole('dialog').getByRole('button', { name: 'Confirmer l’abandon' }).click();
-  await page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ }).waitFor();
+  await page.getByRole('button', { name: /^Générer (les \d+ vidéos( restantes)?|la dernière vidéo|la vidéo)$/ }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.attempts), []);
 });
 
 test('les vidéos Grok attendent la validation des images et la voix reste testable', async (page) => {
   await importFilm(page, film);
-  const generate = page.getByRole('button', { name: /^Générer (les \d+ vidéos restantes|la dernière vidéo)$/ });
+  const generate = page.getByRole('button', { name: /^Générer (les \d+ vidéos( restantes)?|la dernière vidéo|la vidéo)$/ });
   const individual = page.locator('#detail').getByText('Générer', { exact: true });
   assert.equal(await individual.count(), 0);
   await seedImages(page);
@@ -1124,19 +1124,20 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
   });
   await page.getByText('Valider ces 4 images', { exact: true }).click();
   // Sans prompt, l’essai d’une scène ne pourrait pas partir : il n’est pas proposé.
-  await page.getByRole('button', { name: 'Écrire les 3 prompts Higgsfield' }).waitFor();
+  const preparer = page.getByRole('button', { name: 'Préparer les 3 vidéos' });
+  await preparer.waitFor();
   assert.equal(await page.getByText('Générer uniquement la scène 1').count(), 0);
-  await page.getByRole('button', { name: 'Écrire les 3 prompts Higgsfield' }).click();
-  await page.getByRole('button', { name: 'Générer les 3 vidéos restantes' }).click();
-  assert.equal((await page.evaluate(() => window.envois)).length, 3);
+  // Un seul geste écrit les prompts puis demande l’accord sur le prix. Le deuxième bouton serait une étape technique de plus.
+  await preparer.click();
   const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
-  assert.equal(await page.getByRole('dialog', { name: 'Confirmer le lot' }).count(), 0, 'une seule confirmation à lire');
   await prix.getByText('3 vidéos Happy Wan · 22 s · 480p').waitFor();
+  assert.equal((await page.evaluate(() => window.envois)).length, 3);
+  assert.equal(await page.getByRole('dialog', { name: 'Confirmer le lot' }).count(), 0, 'une seule confirmation à lire');
   // Fermer sans payer ne lance rien.
   await prix.getByRole('button', { name: /^Payer 1,10/ }).waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await win.evaluate((w) => w.ordres), []);
-  await page.getByRole('button', { name: 'Générer les 3 vidéos restantes' }).click();
+  await page.getByRole('button', { name: 'Générer les 3 vidéos', exact: true }).click();
   await prix.getByRole('button', { name: /^Payer 1,10/ }).click();
   await prix.waitFor({ state: 'hidden' });
   while (!(await win.evaluate((w) => w.ordres.length))) await page.waitForTimeout(20);

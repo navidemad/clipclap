@@ -186,8 +186,8 @@ function show(j: Job) {
   {:else if selected === output}
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(460px,43%)] items-start gap-4">
       <section class="grid min-w-0 gap-3" aria-label="Export du film">
-        <FilmSummary/>
         {@render status()}
+        <FilmSummary replie/>
         <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button>{#if rendu?.etape}<span class="ml-2 text-sm text-fg-muted">Le rendu continuera en arrière-plan.</span>{/if}</div>
       </section>
       <Deliverables filmReady={!!rendu?.film} {outLabel} montage />

@@ -132,6 +132,13 @@ export function imageBatchLabel(jobs: { group: string; kind: string; out: string
   return `Générer ${count} image${count > 1 ? 's' : ''}${missing.some((j) => j.group === 'mini') ? ' et la miniature' : ''}`;
 }
 
+/** Le lot de vidéos, sans parler de « dernière » quand le film n'en a qu'une */
+export function videoBatchLabel(restantes: number, total: number) {
+  if (total === 1) return 'Générer la vidéo';
+  if (restantes === 1) return 'Générer la dernière vidéo';
+  return `Générer les ${restantes} vidéos${restantes < total ? ' restantes' : ''}`;
+}
+
 /** Ce qu'il reste à produire, en clair, au lieu d'un numéro d'étape qui ignore le travail fait à la main */
 export function remaining(jobs: { group: string; kind: string; out: string }[], ready: Record<string, boolean>): string {
   const left = (f: (j: { group: string; kind: string }) => boolean) => jobs.filter((j) => f(j) && !ready[j.out]).length;

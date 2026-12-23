@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { MediaProgress } from '@/lib/mediaProgress';
+import { attente, type MediaProgress } from '@/lib/mediaProgress';
 import { elapsed } from '@/lib/text';
 import Notice from './ui/Notice.svelte';
 
@@ -9,10 +9,11 @@ $effect(() => {
   const timer = setInterval(() => (now = Date.now()), 1000);
   return () => clearInterval(timer);
 });
+const delai = $derived(attente(live, now));
 </script>
 
 <Notice tone="info" title={live.title}>
-  <p>{live.stage}{#if live.references}&nbsp;· {live.references} référence{live.references > 1 ? 's' : ''}{/if}</p>
+  <p>{live.stage}{#if delai}&nbsp;· {delai}{/if}{#if live.references}&nbsp;· {live.references} référence{live.references > 1 ? 's' : ''}{/if}</p>
   {#snippet aside()}
     <div class="grid gap-1 text-right tabular-nums">
       <span>{start ? "Tâche · " : ""}<span class="sr-only">Temps écoulé </span>{elapsed(live.since, now)}</span>
