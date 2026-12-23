@@ -1,4 +1,5 @@
 <script lang="ts">
+import History from '@lucide/svelte/icons/history';
 import type { Ligne } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 
@@ -10,5 +11,5 @@ const date = $derived(
 </script>
 
 {#if toujours || radar.estSortie.has(ligne.video)}
-  <span class="inline-flex w-fit items-center rounded-full border border-border-strong px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-fg-muted" title="Le Radar ne suit que les dernières vidéos de chaque chaîne. Les chiffres datent de ce relevé.">Mesurée jusqu’au {date}</span>
+  <span class="inline-flex w-fit items-center gap-1 rounded-full border border-border-strong px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-fg-muted" title="Le Radar ne suit que les dernières vidéos de chaque chaîne. Les chiffres datent de ce relevé."><History size={12} aria-hidden="true" />Mesurée jusqu’au {date}</span>
 {/if}

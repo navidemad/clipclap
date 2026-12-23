@@ -69,10 +69,10 @@ export function reperes(rows: Mesure[], series: Series): Record<string, Repere> 
 export type TypeTheme = 'idee' | 'hashtag' | 'duree';
 export const TYPES_THEME: Record<TypeTheme, string> = { idee: 'Idée', hashtag: 'Hashtag', duree: 'Durée' };
 export type Rythme = 'monte' | 'stable' | 'baisse';
-export const RYTHMES: Record<Rythme, { symbole: string; mot: string }> = {
-  monte: { symbole: '↗', mot: 'De plus en plus repris' },
-  stable: { symbole: '→', mot: 'Repris autant qu’avant' },
-  baisse: { symbole: '↘', mot: 'De moins en moins repris' },
+export const RYTHMES: Record<Rythme, string> = {
+  monte: 'De plus en plus repris',
+  stable: 'Repris autant qu’avant',
+  baisse: 'De moins en moins repris',
 };
 export type Theme = {
   cle: string;
@@ -168,8 +168,14 @@ function foisAilleurs(t: Theme, auteur: string) {
 
 /* ---------- Pépites ---------- */
 
+/**
+ * Longueur de la jauge d'un écart, de -1 à 1, autour de l'habitude (0). Échelle logarithmique, bornée à ×4 :
+ * faire deux fois moins se voit autant que faire deux fois plus.
+ */
+export const jauge = (fois: number) => (fois <= 0 ? -1 : Math.max(-1, Math.min(1, Math.log2(fois) / 2)));
 export const foisTexte = (n: number) => `×${n.toLocaleString('fr-FR', { maximumFractionDigits: n < 10 ? 1 : 0 })}`;
-export type Pepite = { ligne: Ligne; repere: Repere; preuves: string[] };
+export type Preuve = { type: 'ecart' | 'vitesse' | 'partage' | 'theme'; texte: string };
+export type Pepite = { ligne: Ligne; repere: Repere; preuves: Preuve[] };
 const FOIS_PEPITE = 3;
 const FOIS_THEME = 1.5;
 
@@ -193,12 +199,15 @@ export function pepites(lignes: Ligne[], reps: Readonly<Record<string, Repere>>,
       const repere = reps[ligne.video];
       if (!repere || repere.fois < FOIS_PEPITE || ligne.vues < 1000 || ligne.heures > 72) return [];
       if (ligne.vitesse === null || ligne.vitesse <= milieu || ['ralentit', 'baisse', 'stable'].includes(ligne.tendance)) return [];
-      const preuves = [
-        `${foisTexte(repere.fois)} l’habitude de sa chaîne à ${nombre(repere.age)} h, face à ${repere.videos} autres vidéos`,
+      const preuves: Preuve[] = [
+        {
+          type: 'ecart',
+          texte: `${foisTexte(repere.fois)} l’habitude de sa chaîne à ${nombre(repere.age)} h, face à ${repere.videos} autres vidéos`,
+        },
       ];
       const n = hausses(series[ligne.video] ?? []);
-      if (n >= 2) preuves.push(`Sa vitesse monte depuis ${n} relevés`);
-      if ((partages[i] ?? 0) >= 80) preuves.push('Parmi les plus partagées du relevé');
+      if (n >= 2) preuves.push({ type: 'vitesse', texte: `Sa vitesse monte depuis ${n} relevés` });
+      if ((partages[i] ?? 0) >= 80) preuves.push({ type: 'partage', texte: 'Parmi les plus partagées du relevé' });
       const portes = liste
         .filter((t) => t.type !== 'duree' && t.videos.includes(ligne.video))
         .flatMap((t) => {
@@ -207,9 +216,10 @@ export function pepites(lignes: Ligne[], reps: Readonly<Record<string, Repere>>,
         })
         .sort((a, b) => b.fois - a.fois);
       if (portes[0])
-        preuves.push(
-          `${portes[0].t.type === 'idee' ? `« ${portes[0].t.nom} »` : portes[0].t.nom} marche aussi chez ${portes[0].chaines} autres chaînes (${foisTexte(portes[0].fois)})`,
-        );
+        preuves.push({
+          type: 'theme',
+          texte: `${portes[0].t.type === 'idee' ? `« ${portes[0].t.nom} »` : portes[0].t.nom} marche aussi chez ${portes[0].chaines} autres chaînes (${foisTexte(portes[0].fois)})`,
+        });
       return [{ ligne, repere, preuves }];
     })
     .sort((a, b) => b.preuves.length - a.preuves.length || b.repere.fois - a.repere.fois);

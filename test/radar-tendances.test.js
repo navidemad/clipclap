@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { analyser } from '../src/lib/radar.ts';
 import { suites } from '../src/lib/radarLecture.ts';
-import { hashtags, pepites, reperes, themes, vuesA } from '../src/lib/radarTendances.ts';
+import { hashtags, jauge, pepites, reperes, themes, vuesA } from '../src/lib/radarTendances.ts';
 
 const H = 3600000;
 const T = Date.parse('2026-03-20T12:00:00.000Z');
@@ -171,8 +171,8 @@ test('une pépite dépasse trois fois son habitude, et un thème qui marche aill
   const trouvees = pepites(lignesDuMoment(c), c.reps, c.liste, c.series);
   // dd fait le plus gros écart, mais rien d'autre ne la confirme ; cc et les ordinaires ne sont pas des pépites.
   expect(trouvees.map((p) => p.ligne.auteur)).toEqual(['aa', 'bb', 'dd']);
-  expect(trouvees[0].preuves).toContain('#trahison marche aussi chez 2 autres chaînes (×2,8)');
-  expect(trouvees[2].preuves.join()).not.toContain('marche aussi');
+  expect(trouvees[0].preuves).toContainEqual({ type: 'theme', texte: '#trahison marche aussi chez 2 autres chaînes (×2,8)' });
+  expect(trouvees[2].preuves.map((p) => p.type)).not.toContain('theme');
 });
 
 test('le succès d’une vidéo ne prouve pas son propre thème', () => {
@@ -180,7 +180,7 @@ test('le succès d’une vidéo ne prouve pas son propre thème', () => {
   const c = calculer([...chaine('aa', 8, '#solo'), ...chaine('bb', 1, '#solo'), ...chaine('cc', 1, '#solo')]);
   const [p] = pepites(lignesDuMoment(c), c.reps, c.liste, c.series);
   expect(p.ligne.auteur).toBe('aa');
-  expect(p.preuves.join()).not.toContain('#solo');
+  expect(p.preuves.map((x) => x.type)).not.toContain('theme');
 });
 
 test('une vidéo qui s’essouffle n’est plus une pépite, même très au-dessus de son habitude', () => {
@@ -202,4 +202,11 @@ test('une suite se retrouve même quand l’épisode adapté est sorti du relev�
   const adaptees = new Set([un.row.video]);
   expect(suites([l2], {}, adaptees, new Set())).toEqual([]);
   expect(suites([l2], {}, adaptees, new Set(), [l1, l2])).toMatchObject([{ episode: 2, reference: { video: un.row.video } }]);
+});
+
+test('la jauge montre autant une perte de moitié qu’un doublement, et reste dans son cadre', () => {
+  expect(jauge(1)).toBe(0);
+  expect(jauge(2)).toBe(-jauge(0.5));
+  expect(jauge(200)).toBe(1);
+  expect(jauge(0)).toBe(-1);
 });
