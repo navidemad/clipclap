@@ -102,10 +102,18 @@ test('une clé mal collée est refusée avant tout appel', async () => {
 test('un prix illisible n’est jamais affiché comme gratuit', async () => {
   await service().enregistrer('identifiant:secret');
   expect(await service().estimer(6, 'wan')).toBe(0.48);
-  for (const usd of [undefined, '', 'abc', null, '-1']) {
+  // La doc annonce un texte. Un nombre est le même prix : le refuser bloquait une clé valable.
+  for (const usd of [0.6, '0.60', '6E-1']) {
     reponse = () => Response.json({ usd });
-    await expect(service().estimer(6, 'wan')).rejects.toThrow(/Prix Higgsfield illisible/);
+    expect(await service().estimer(6, 'wan')).toBe(0.6);
   }
+  for (const usd of [undefined, '', ' ', 'abc', null, '-1', -1, true, [0.6]]) {
+    reponse = () => Response.json({ usd });
+    await expect(service().estimer(6, 'wan')).rejects.toThrow(/prix est illisible/);
+  }
+  // Sans la forme reçue, un nouveau format resterait impossible à corriger.
+  reponse = () => Response.json({ total: 0.6 });
+  await expect(service().estimer(6, 'wan')).rejects.toMatchObject({ reponse: '{"total":0.6}' });
   for (const duree of [3, 31, 6.5, '6']) await expect(service().estimer(duree, 'wan')).rejects.toThrow(/4 à 30 secondes/);
 });
 

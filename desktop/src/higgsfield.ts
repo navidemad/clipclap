@@ -32,10 +32,17 @@ class Refus extends Error {
     super(refus(statut, code || detail));
   }
 }
-const prixLu = (usd: unknown) => {
-  const prix = typeof usd === 'string' && /^\d+(\.\d+)?$/.test(usd) ? Number(usd) : Number.NaN;
-  if (!Number.isFinite(prix)) throw new Error('Prix Higgsfield illisible. Mets ClipClap à jour, puis réessaie.');
-  return prix;
+// La doc montre un texte (« "0.094" »), mais l'API peut rendre un nombre. Toute autre forme est refusée : un prix ne se devine pas.
+const prixLu = (reponse: unknown) => {
+  const usd = (reponse as { usd?: unknown } | null)?.usd;
+  const lisible = typeof usd === 'number' || (typeof usd === 'string' && /^\d+(\.\d+)?(e[+-]?\d+)?$/i.test(usd.trim()));
+  const prix = lisible ? Number(usd) : Number.NaN;
+  if (Number.isFinite(prix) && prix >= 0) return prix;
+  const erreur = new Error(
+    'Higgsfield a répondu, mais son prix est illisible. Aucune vidéo n’est lancée. Réessaie, puis mets ClipClap à jour.',
+  );
+  // Visible dans le terminal seulement, pour connaître la forme reçue.
+  throw Object.assign(erreur, { reponse: JSON.stringify(reponse)?.slice(0, 300) });
 };
 type Coffre = Pick<typeof import('electron').safeStorage, 'encryptStringAsync' | 'decryptStringAsync'>;
 
@@ -115,14 +122,14 @@ export class Higgsfield {
       throw new Error(`Choisis une durée de 4 à 30 secondes pour ${nom}.`);
     const acces = cle ?? (await this.lireCle());
     // Le mode texte a le même prix à la seconde et n'exige aucune image en ligne.
-    const { usd } = (await this.appeler(acces, `/estimate${chemin}/text-to-video`, 'POST', {
+    const reponse = await this.appeler(acces, `/estimate${chemin}/text-to-video`, 'POST', {
       prompt: 'Estimation',
       duration: duree,
       resolution,
       aspect_ratio: '9:16',
       generate_audio: true,
-    })) as { usd?: unknown };
-    return prixLu(usd);
+    });
+    return prixLu(reponse);
   }
 
   /**
@@ -154,7 +161,7 @@ export class Higgsfield {
         aspect_ratio: '9:16',
         generate_audio: true,
       };
-      usd = prixLu(((await this.appeler(cle, `/estimate${chemin}`, 'POST', corps)) as { usd?: unknown }).usd);
+      usd = prixLu(await this.appeler(cle, `/estimate${chemin}`, 'POST', corps));
       // Le prix affiché vient d'une estimation antérieure. L'utilisateur n'a accepté que ce montant.
       if (usd > d.prix + 0.0001)
         throw new Error(
