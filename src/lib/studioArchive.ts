@@ -1,6 +1,7 @@
 import { lireBilan } from './bilan';
 import type { StudioRow } from './db';
 import { decoupage } from './decoupage';
+import { promptsValides } from './magi';
 import { checkedMix } from './mix';
 import { regieValide } from './regie';
 import { bibleValide } from './serie';
@@ -125,6 +126,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
         throw new Error(invalid);
       if (value.thumbnail?.overlay !== undefined && !validThumbnail(value.thumbnail)) throw new Error(invalid);
       if (value.bilan !== undefined) value.bilan = lireBilan(value.bilan);
+      if (value.magi !== undefined && !promptsValides(value.magi)) throw new Error(invalid);
       if (value.mix !== undefined) value.mix = checkedMix(value.mix);
       delete value.script;
       for (const id of Object.keys(value.jobs ?? {})) {

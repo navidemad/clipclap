@@ -38,6 +38,10 @@ paths:
   `POST /estimate/<modèle>` donne le prix sans générer et sert à vérifier la clé. Hors paquet, `STUDIO_HIGGSFIELD`
   désigne un faux serveur. Aucun test ne doit joindre la vraie API : chaque vidéo est facturée.
   Dans un essai Electron, remplacer aussi `safeStorage`, sinon macOS peut demander l’accès au trousseau.
+- **Prompt Magi 2** : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
+  écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques mot pour mot,
+  durée, images citées). Une rubrique renommée se change des deux côtés. Les repères `@Image1`… suivent l’ordre d’envoi
+  des fichiers. Ils viennent de ComfyUI et d’autres intégrations, la doc du modèle chez Higgsfield ne les décrit pas.
 - **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
   (`scripts/acp/tiktok.mjs`), sans ouvrir d’onglet ni injecter de script dans la page. Le serveur vidéo exige
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module est compilé avec l’hôte.

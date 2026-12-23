@@ -11,6 +11,7 @@ import Thumb from '../Thumb.svelte';
 import { card } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
+import PromptMagi from './PromptMagi.svelte';
 
 // Inspecteur de la scène choisie dans la frise : son image, sa vidéo, ses sous-titres. Les prises et la comparaison
 // d’une variante prennent la place de la fiche, sans dialogue : la frise reste visible.
@@ -76,6 +77,7 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
       </div>
     {/if}
   {/each}
+  {#key `${production.pkg?.id}:${scene.n}`}<PromptMagi n={scene.n} />{/key}
   {#if vi && production.ready[vi.out] && repliques(scene.vid).length}
   {#key production.pkg?.id+vi.out+production.st(vi).at}
   <SubtitleEditor {scene}/>

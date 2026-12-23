@@ -1,0 +1,84 @@
+import { raccords } from './continuity';
+import { norm, type Package, repliques, type Scene } from './parse';
+
+/** Limites de Magi 2 chez Higgsfield (doc du 23 décembre 2026). */
+export const IMAGES_MAX = 10;
+export const TEXTE_MAX = 15000;
+
+export interface PromptMagi {
+  texte: string;
+  /** Empreinte de ce qui a servi à l'écrire. Différente, le prompt ne décrit plus la scène. */
+  source: string;
+  modifie?: true;
+}
+/** `scene:3`, `char:MAELLE` ou `raccord:2`. L'ordre fait foi : la première image est @Image1. */
+export type Reference = { cle: string; nom: string };
+
+// Citer un texte entre guillemets hors de la TIMELINE ferait dire à Magi 2 autre chose que le scénario.
+const citations = (texte: string) => [...texte.matchAll(/["“”«]\s*([^"“”«»]*?)\s*["“”»]/g)].map((m) => m[1]);
+const timeline = (texte: string) => texte.match(/^TIMELINE\s*:([\s\S]*?)(?=^SOUND\s*:|(?![\s\S]))/m)?.[1] ?? '';
+
+/** Ce qui empêche l'envoi, y compris après une retouche à la main. */
+export function erreurPrompt(texte: string, images: number) {
+  if (!texte.trim()) return 'Écris le prompt de la scène.';
+  if (texte.length > TEXTE_MAX) return `Raccourcis le prompt : ${texte.length} caractères pour ${TEXTE_MAX} au maximum.`;
+  const absente = [...texte.matchAll(/@Image(\d+)/gi)].find((m) => +m[1] < 1 || +m[1] > images);
+  if (absente) return `${absente[0]} ne correspond à aucune image jointe. Utilise @Image1 à @Image${images}.`;
+  return '';
+}
+
+/** Contrôle la réponse de l'IA : une réplique changée ou un plan trop court coûterait une vidéo payante. */
+export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, images: number) {
+  const texte = reponse
+    .trim()
+    .replace(/^```\w*\s*\n/, '')
+    .replace(/\n```$/, '')
+    .trim();
+  const refus = (raison: string) => new Error(`Prompt reçu incomplet : ${raison}. Relance l’écriture.`);
+  const erreur = erreurPrompt(texte, images);
+  if (erreur) throw refus(erreur.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase()));
+  const plans = timeline(texte);
+  if (!/^IMAGES\s*:/.test(texte) || !plans.trim() || !/^QUALITY\s*:/m.test(texte)) throw refus('il manque une rubrique');
+  for (let i = 1; i <= images; i++) if (!new RegExp(`@Image${i}(?!\\d)`).test(texte)) throw refus(`l’image ${i} n’est pas utilisée`);
+  // Une réplique peut couvrir deux plans : comparer la suite des paroles, pas leur découpage.
+  if (norm(citations(plans).join(' ')) !== norm(repliques(scene.vid).join(' ')))
+    throw refus('les répliques ne sont pas celles du scénario');
+  const temps = [...plans.matchAll(/\[\s*(\d+(?:\.\d+)?)\s*s?\s*[-–—]\s*(\d+(?:\.\d+)?)\s*s?\s*\]/g)].map((m) => [+m[1], +m[2]]);
+  const suivis = temps.every(([debut, fin], i) => fin > debut && debut === (i ? temps[i - 1][1] : 0));
+  if (!temps.length || !suivis || temps[temps.length - 1][1] !== scene.dur)
+    throw refus(`les plans ne couvrent pas les ${scene.dur} secondes`);
+  return texte;
+}
+
+export function promptsValides(value: unknown) {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.entries(value).every(
+      ([n, p]) => /^\d+$/.test(n) && typeof p?.texte === 'string' && p.texte.length <= TEXTE_MAX && typeof p.source === 'string',
+    )
+  );
+}
+
+export function donneesMagi(pkg: Package, n: number, images: Reference[]) {
+  const i = pkg.scenes.findIndex((s) => s.n === n);
+  const scene = pkg.scenes[i];
+  const avant = pkg.scenes[i - 1];
+  const presents = new Set(images.map((r) => r.cle));
+  return {
+    titre: scene.title,
+    duree: scene.dur,
+    images: images.map((r, k) => `@Image${k + 1} : ${r.nom}`),
+    ...(scene.change && { ce_qui_change: scene.change }),
+    scene_precedente: avant ? { titre: avant.title, ...(avant.change && { ce_qui_change: avant.change }) } : 'aucune, première scène',
+    personnages: pkg.chars
+      .filter((c) => presents.has(`char:${norm(c.name)}`) || (c.tag && scene.vid.includes(c.tag)))
+      .map((c) => ({ nom: c.name, description: c.desc, etiquette: c.tag, voix: c.voice, jeu: c.jeu, univers: c.univers })),
+    raccords: raccords(pkg.scenes)
+      .filter((r) => r.n === n)
+      .map((r) => ({ objet: r.nom, depart: r.ecart?.fin ?? r.debut, arrivee: r.fin })),
+    repliques: repliques(scene.vid),
+    consigne: scene.vid,
+  };
+}

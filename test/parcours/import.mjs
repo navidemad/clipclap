@@ -1046,6 +1046,53 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   assert.equal(await page.getByRole('group', { name: 'Moteur vidéo' }).count(), 0);
 });
 
+test('le prompt Magi 2 s’écrit d’après les images, reste affiché et survit à la réouverture sans lancer de vidéo', async (page) => {
+  await importFilm(page, film);
+  await page.locator('button[aria-label^="Scène 1,"]').click();
+  const panneau = page.locator('#detail details', { hasText: 'Prompt Magi 2' });
+  await panneau.locator('summary').click();
+  // Sans planche ni image, écrire consommerait l’abonnement pour un prompt aveugle.
+  assert.ok(await panneau.getByRole('button', { name: 'Écrire le prompt' }).isDisabled());
+  await seedImages(page);
+  await page.evaluate(() => {
+    window.envois = [];
+    window.simuler = (q, reply) => {
+      window.envois.push({ agent: q.agent, images: q.images?.length });
+      reply({ started: true, stream: true });
+      reply({
+        part: 'IMAGES:\n@Image1 = opening frame\n@Image2 = reference sheet\nTIMELINE:\n[0-6s] Close-up: "Ma robe ?! Qui a fait ça ?"\nSOUND: room.\nQUALITY: stable.',
+      });
+      reply({ done: true });
+    };
+  });
+  // Les images reçues ouvrent la galerie à valider. La fiche de scène est dans l’autre affichage.
+  await page.getByRole('button', { name: 'Par scène' }).click();
+  await page.locator('button[aria-label^="Scène 1,"]').click();
+  if (!(await panneau.evaluate((el) => el.open))) await panneau.locator('summary').click();
+  await panneau.getByRole('button', { name: 'Écrire le prompt' }).click();
+  // Le panneau ne se replie pas quand la réponse arrive : c’est le moment de la relire.
+  const texte = panneau.getByRole('textbox', { name: 'Prompt Magi 2 de la scène 1' });
+  await texte.waitFor();
+  await panneau.getByRole('button', { name: 'Copier le prompt' }).waitFor();
+  const envois = await page.evaluate(() => window.envois);
+  assert.equal(envois.length, 1);
+  assert.equal(envois[0].images, 2);
+  assert.notEqual(envois[0].agent, 'grok');
+  await texte.fill((await texte.inputValue()).replace('Close-up', 'Slow close-up'));
+  await panneau.getByRole('button', { name: 'Enregistrer le prompt' }).click();
+  await panneau.getByRole('button', { name: 'Copier le prompt' }).waitFor();
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('button', { name: 'Par scène' }).click();
+  await page.locator('button[aria-label^="Scène 1,"]').click();
+  if (!(await panneau.evaluate((el) => el.open))) await panneau.locator('summary').click();
+  assert.match(await texte.inputValue(), /Slow close-up/);
+  // Réécrire effacerait la retouche : le Studio demande d’abord.
+  await panneau.getByRole('button', { name: 'Réécrire' }).click();
+  await panneau.getByRole('button', { name: 'Garder mon texte' }).click();
+  assert.equal((await page.evaluate(() => window.envois)).length, 1);
+});
+
 test('Le Studio ne copie que l’image de la scène demandée, après le clic sur Télécharger', async (page, downloads) => {
   await importFilm(page, film);
   await page.locator('button[aria-label^="Scène 2,"]').click();

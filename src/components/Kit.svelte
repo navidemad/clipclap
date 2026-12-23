@@ -79,6 +79,7 @@ import MediaProgress from './MediaProgress.svelte';
 import Onglets from './Onglets.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
+import PromptMagi from './produce/PromptMagi.svelte';
 import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import Accroche from './radar/Accroche.svelte';
@@ -256,6 +257,8 @@ let settingsSection = $state<SettingsSection>('settings');
     </div>
     {@render motif('Clé Higgsfield')}
     <CleHiggsfield service={cleDemo} />
+    {@render motif('Prompt Magi 2')}
+    <PromptMagi n={1} />
     {@render motif('Rail')}
     <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>
     <div class="flex w-24 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">
