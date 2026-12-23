@@ -48,6 +48,6 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
       {/each}
     </ul>
   {:else}
-    <p class={hint}>Aucune suite repérée. Elle apparaît ici quand une chaîne publie la partie suivante d’une vidéo que tu as adaptée ou suivie, tant que les deux sont dans le relevé.</p>
+    <p class={hint}>Aucune suite repérée. Elle apparaît ici quand une chaîne publie la partie suivante d’une vidéo que tu as adaptée ou suivie, jusqu’à 30 jours après.</p>
   {/if}
 </section>

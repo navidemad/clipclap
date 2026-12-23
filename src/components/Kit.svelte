@@ -59,6 +59,7 @@ import { defaultMix } from '@/lib/mix';
 import { groupesMots } from '@/lib/motsSousTitres';
 import { production } from '@/lib/production.svelte';
 import { TENDANCES, type Tendance } from '@/lib/radar';
+import { foisTexte } from '@/lib/radarTendances';
 import { STATES, type StateKey } from '@/lib/states';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
@@ -88,7 +89,10 @@ import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import Accroche from './radar/Accroche.svelte';
 import Avertissements from './radar/Avertissements.svelte';
+import Jauge from './radar/Jauge.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
+import Pepite from './radar/Pepite.svelte';
+import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
 import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
@@ -351,6 +355,12 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Accroche ligne={{ video: '7700000000000000001', auteur: 'demo', accroche: '¡Esta guerra se acaba hoy!' }} />
         {@render motif('Nouveauté du Radar')}
         <Nouvelle video="7700000000000000001" toujours />
+        {@render motif('Pépite du Radar')}
+        <Pepite video="7700000000000000001" toujours />
+        {@render motif('Jauge d’habitude')}
+        <div class="flex flex-wrap gap-4 text-xs">{#each [0.5, 1, 2.4] as fois (fois)}<span class="flex items-center gap-2"><Jauge {fois} />{foisTexte(fois)}</span>{/each}</div>
+        {@render motif('Vidéo sortie du relevé')}
+        <Sortie ligne={{ video: '7700000000000000001', releve: '2026-12-20T14:54:00.000Z' }} toujours />
         {@render motif('Courbe du Radar')}
         <div class="flex flex-wrap items-center gap-4">
           <Sparkline points={[[0, 1000], [4, 4000], [8, 9000], [12, 21000]]} />

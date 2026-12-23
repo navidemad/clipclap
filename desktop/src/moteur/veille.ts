@@ -1,4 +1,4 @@
-import { type AnalyseGardee, type Radar, verifierAnalyse, verifierRadar } from '../../../src/lib/radar.ts';
+import { type AnalyseGardee, type Archive, type Mesure, type Radar, verifierAnalyse, verifierRadar } from '../../../src/lib/radar.ts';
 import { type LectureGardee, verifierLecture } from '../../../src/lib/radarLecture.ts';
 import type { Base } from './base.ts';
 
@@ -8,6 +8,7 @@ export type Point = [releve: number, vues: number];
 export type OperationVeille =
   | { nom: 'enregistrer'; args: [Radar] }
   | { nom: 'historique'; args: [string[]] }
+  | { nom: 'archive'; args: [] }
   | { nom: 'suivies'; args: [] }
   | { nom: 'suivre'; args: [string, boolean] }
   | { nom: 'analyses'; args: [string[]] }
@@ -19,6 +20,8 @@ export type OperationVeille =
 
 const CONSERVATION = 30 * 86400000;
 const MAX_SUIVIES = 500;
+// Le collecteur rend 130 vidéos par passage : 30 jours restent sous cette borne, qui protège seulement la page.
+const MAX_ARCHIVE = 3000;
 const id = (v: unknown): v is string => typeof v === 'string' && /^\d{15,22}$/.test(v);
 
 export class Veille {
@@ -31,7 +34,8 @@ export class Veille {
         CREATE TABLE IF NOT EXISTS lecture(video TEXT PRIMARY KEY, date INTEGER NOT NULL, contenu TEXT NOT NULL) STRICT;
         CREATE TABLE IF NOT EXISTS apparition(video TEXT PRIMARY KEY, date INTEGER NOT NULL) STRICT, WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS visite(id INTEGER PRIMARY KEY CHECK(id = 1), date INTEGER NOT NULL) STRICT;
-        PRAGMA user_version=4;
+        CREATE TABLE IF NOT EXISTS fiche(video TEXT PRIMARY KEY, releve INTEGER NOT NULL, langue TEXT NOT NULL, contenu TEXT NOT NULL) STRICT;
+        PRAGMA user_version=5;
       `),
     );
   }
@@ -46,13 +50,20 @@ export class Veille {
       // L'heure où le Studio reçoit une vidéo pour la première fois, pas celle du relevé : un relevé lu en retard
       // reste nouveau pour qui ne l'a pas encore vu.
       const apparue = db.prepare('INSERT OR IGNORE INTO apparition VALUES(?,?)');
+      // La dernière mesure complète : sans elle, une vidéo sortie du relevé perd sa chaîne, sa légende et ses partages.
+      const decrire = db.prepare(
+        `INSERT INTO fiche VALUES(?,?,?,?) ON CONFLICT(video) DO UPDATE
+         SET releve=excluded.releve, langue=excluded.langue, contenu=excluded.contenu WHERE excluded.releve > fiche.releve`,
+      );
       const maintenant = Date.now();
       for (const x of data.rows) {
         ajouter.run(x.video, Date.parse(x.releve), x.vues);
         apparue.run(x.video, maintenant);
+        decrire.run(x.video, Date.parse(x.releve), data.profiles[x.auteur], JSON.stringify(x));
         if (x.depuis && x.avant !== undefined) ajouter.run(x.video, Date.parse(x.depuis), x.avant);
       }
       db.prepare('DELETE FROM mesure WHERE releve < ?').run(Date.parse(data.date) - CONSERVATION);
+      db.prepare('DELETE FROM fiche WHERE releve < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM analyse WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM lecture WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM apparition WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
@@ -72,6 +83,22 @@ export class Veille {
       series[String(video)] = liste;
     }
     return series;
+  }
+
+  /** Toutes les vidéos vues depuis 30 jours, y compris celles sorties du relevé. Une fiche illisible est ignorée. */
+  archive() {
+    const archive: Archive = { rows: [], profiles: {} };
+    const lignes = this.base.sql.prepare('SELECT langue, contenu FROM fiche ORDER BY releve DESC, video LIMIT ?').all(MAX_ARCHIVE);
+    for (const { langue, contenu } of lignes) {
+      try {
+        const x = JSON.parse(String(contenu)) as Mesure;
+        verifierRadar({ date: x.releve, profiles: { [x.auteur]: String(langue) }, rows: [x] });
+        archive.rows.push(x);
+        // La fiche la plus récente donne la langue de la chaîne.
+        archive.profiles[x.auteur] ??= String(langue);
+      } catch {}
+    }
+    return archive;
   }
 
   suivies() {
@@ -188,6 +215,8 @@ export function traiterVeille(v: Veille | undefined, op: OperationVeille) {
       return v.enregistrer(...op.args);
     case 'historique':
       return v.historique(...op.args);
+    case 'archive':
+      return v.archive();
     case 'suivies':
       return v.suivies();
     case 'suivre':

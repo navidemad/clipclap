@@ -164,6 +164,7 @@ const studio = {
     lire: appel('radar:lire'),
     oublier: appel('radar:oublier'),
     historique: appel('radar:historique'),
+    archive: appel('radar:archive'),
     suivies: appel('radar:suivies'),
     suivre: appel('radar:suivre'),
     analyses: appel('radar:analyses'),

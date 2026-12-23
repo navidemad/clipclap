@@ -15,12 +15,13 @@ import RadarCreneaux from './RadarCreneaux.svelte';
 import RadarFiche from './RadarFiche.svelte';
 import RadarLecture from './RadarLecture.svelte';
 import RadarNouveautes from './RadarNouveautes.svelte';
+import RadarPepites from './RadarPepites.svelte';
 import RadarSuites from './RadarSuites.svelte';
 import RadarUne from './RadarUne.svelte';
 
 // L'écran du Radar : choisir vite une vidéo à adapter, puis la lancer sans recopier son lien.
 let { onadapter, onouvrir }: { onadapter: (url: string, pistes?: PistesRadar) => void; onouvrir: (key: string) => void } = $props();
-let onglet = $state<'videos' | 'concepts' | 'suites' | 'suivies' | 'chaines'>('videos');
+let onglet = $state<'videos' | 'pepites' | 'concepts' | 'suites' | 'suivies' | 'chaines'>('videos');
 // Vidéo TikTok déjà reprise dans un projet → clé du projet à rouvrir.
 // Le film l'emporte sur le brouillon dont il est issu.
 const adaptees = $derived.by(() => {
@@ -31,8 +32,8 @@ const adaptees = $derived.by(() => {
 const ids = $derived(new Set(adaptees.keys()));
 const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids, radar.lectures, radar.nouvelles) : []);
 // Une idée se compare entre langues et une suite se repère sur tout le relevé : ni langue ni période ne les filtrent.
-const listeConcepts = $derived(radar.data ? concepts(radar.lignes, radar.lectures, radar.data.profiles) : []);
-const listeSuites = $derived(suites(radar.lignes, radar.lectures, ids, radar.suivies));
+const listeConcepts = $derived(radar.data ? concepts(radar.toutes, radar.lectures, radar.profiles) : []);
+const listeSuites = $derived(suites(radar.lignes, radar.lectures, ids, radar.suivies, radar.toutes));
 const suitesNouvelles = $derived(listeSuites.filter((s) => radar.nouvelles.has(s.ligne.video)).length);
 const conceptsNouveaux = $derived(listeConcepts.filter((c) => c.versions.some((v) => radar.nouvelles.has(v.video))).length);
 function voirNouvelles() {
@@ -41,14 +42,32 @@ function voirNouvelles() {
   if (radar.filtres.nouvelles) radar.filtres.periode = 'tout';
   onglet = 'videos';
 }
+// Une pépite reste à voir quelle que soit sa date, mais suit la langue, le genre et la recherche.
+const listePepites = $derived.by(() => {
+  if (!radar.data) return [];
+  const gardees = new Set(
+    filtrer(
+      radar.lignes,
+      radar.data,
+      { ...radar.filtres, periode: 'tout', masquerAdaptees: true, nouvelles: false },
+      ids,
+      radar.lectures,
+    ).map((l) => l.video),
+  );
+  return radar.pepites.filter((p) => gardees.has(p.ligne.video));
+});
 const lu = $derived(Object.keys(radar.lectures).length > 0);
 const une = $derived(aLaUne(visibles, ids));
-// Une vidéo suivie reste visible quelle que soit sa date ou son adaptation.
+// Une vidéo suivie reste visible quelle que soit sa date ou son adaptation, même sortie du relevé.
 const suivies = $derived(
   radar.data
-    ? filtrer(radar.lignes, radar.data, { ...radar.filtres, periode: 'tout', masquerAdaptees: false }, ids, radar.lectures).filter((l) =>
-        radar.suivies.has(l.video),
-      )
+    ? filtrer(
+        radar.toutes,
+        { ...radar.data, profiles: radar.profiles },
+        { ...radar.filtres, periode: 'tout', masquerAdaptees: false },
+        ids,
+        radar.lectures,
+      ).filter((l) => radar.suivies.has(l.video))
     : [],
 );
 const listeChaines = $derived(radar.data ? chaines(radar.lignes, radar.data) : []);
@@ -93,6 +112,7 @@ $effect(() => {
     <div class="flex flex-wrap items-center gap-3">
       <div class={segmentGroup} role="group" aria-label="Affichage du Radar">
         <button type="button" class={segment} aria-pressed={onglet === 'videos'} onclick={() => (onglet = 'videos')}>Vidéos ({visibles.length})</button>
+        <button type="button" class={segment} aria-pressed={onglet === 'pepites'} onclick={() => (onglet = 'pepites')}>Pépites ({listePepites.length})</button>
         <button type="button" class={segment} aria-pressed={onglet === 'concepts'} onclick={() => (onglet = 'concepts')}>Plusieurs langues ({listeConcepts.length})</button>
         <button type="button" class={segment} aria-pressed={onglet === 'suites'} onclick={() => (onglet = 'suites')}>Suites ({listeSuites.length})</button>
         <button type="button" class={segment} aria-pressed={onglet === 'suivies'} onclick={() => (onglet = 'suivies')}>Suivies ({suivies.length})</button>
@@ -117,6 +137,8 @@ $effect(() => {
     {#if onglet === 'videos'}
       <RadarUne choix={une} occupe={draft.busy} {onadapter} />
       <RadarClassement lignes={visibles} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
+    {:else if onglet === 'pepites'}
+      <RadarPepites liste={listePepites} occupe={draft.busy} {onadapter} />
     {:else if onglet === 'concepts'}
       <RadarConcepts liste={listeConcepts} {adaptees} occupe={draft.busy} {onadapter} {onouvrir} />
     {:else if onglet === 'suites'}

@@ -74,6 +74,8 @@ export interface Pont {
     oublier(): Promise<void>;
     /** Points [relevé, vues] gardés sur cet ordinateur, par vidéo. 300 vidéos au plus. */
     historique(ids: string[]): Promise<import('../radar.ts').Series>;
+    /** Dernière mesure connue de chaque vidéo vue depuis 30 jours, y compris celles sorties du relevé. */
+    archive(): Promise<import('../radar.ts').Archive>;
     suivies(): Promise<string[]>;
     suivre(video: string, oui: boolean): Promise<void>;
     /** Analyses ChatGPT gardées 30 jours sur cet ordinateur, par vidéo. 300 vidéos au plus. */

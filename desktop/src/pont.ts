@@ -163,6 +163,7 @@ export function brancherPont({
   });
   // Le moteur valide chaque valeur : identifiants de vidéo uniquement.
   gerer('radar:historique', (ids) => moteur.veille({ nom: 'historique', args: [ids as string[]] }));
+  gerer('radar:archive', () => moteur.veille({ nom: 'archive', args: [] }));
   gerer('radar:suivies', () => moteur.veille({ nom: 'suivies', args: [] }));
   gerer('radar:suivre', (video, oui) => moteur.veille({ nom: 'suivre', args: [video as string, oui as boolean] }));
   gerer('radar:analyses', (ids) => moteur.veille({ nom: 'analyses', args: [ids as string[]] }));

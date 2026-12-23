@@ -21,7 +21,7 @@ let {
   onadapter: (url: string) => void;
   onouvrir: (key: string) => void;
 } = $props();
-const langue = (l: Ligne) => etiquetteLangue(radar.data?.profiles[l.auteur]);
+const langue = (l: Ligne) => etiquetteLangue(radar.profiles[l.auteur]);
 const partie = (l: Ligne) => {
   const n = episode(l.legende);
   return n ? ` · partie ${n}` : '';
@@ -43,7 +43,7 @@ const partie = (l: Ligne) => {
           <div class="grid gap-1">
             <h3 class="font-semibold [overflow-wrap:anywhere]">{c.nom}</h3>
             <p class="{hint} tabular-nums">
-              Vu en {c.langues.join(', ')} · {c.auteurs} {c.auteurs > 1 ? 'chaînes' : 'chaîne'} · {c.versions.length} vidéos{c.langues.includes('FR') ? '' : ' · pas encore vu en français dans ce relevé'}
+              Vu en {c.langues.join(', ')} · {c.auteurs} {c.auteurs > 1 ? 'chaînes' : 'chaîne'} · {c.versions.length} vidéos{c.langues.includes('FR') ? '' : ' · pas vu en français parmi les chaînes suivies depuis 30 jours'}
             </p>
           </div>
           <div class="grid gap-1.5 rounded-card bg-sunk p-3">
@@ -70,7 +70,7 @@ const partie = (l: Ligne) => {
                 </li>
               {/each}
             </ul>
-            {#if c.versions.length > 6}<p class={hint}>Et {c.versions.length - 6} autres versions dans le classement.</p>{/if}
+            {#if c.versions.length > 6}<p class={hint}>Et {c.versions.length - 6} autres versions.</p>{/if}
           {/if}
         </article>
       {/each}
@@ -78,7 +78,7 @@ const partie = (l: Ligne) => {
   {:else}
     <p class={hint}>
       {Object.keys(radar.lectures).length
-        ? 'Aucune idée n’apparaît encore dans deux langues parmi les légendes lues de ce relevé.'
+        ? 'Aucune idée n’apparaît encore dans deux langues parmi les légendes lues depuis 30 jours.'
         : 'Lis les légendes avec ChatGPT pour repérer les idées racontées dans plusieurs langues.'}
     </p>
   {/if}

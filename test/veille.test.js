@@ -182,3 +182,39 @@ test('chaque visite rend la précédente et la remplace, même après redémarra
     vi.useRealTimers();
   }
 });
+
+test('une vidéo sortie du relevé garde sa chaîne, sa légende et ses compteurs, sans quoi aucune tendance ne se calcule', () => {
+  const premier = releve('2026-01-01T08:00:00.000Z', 300);
+  premier.rows[0].legende = 'La guerre #frutas';
+  veille.enregistrer(premier);
+  const second = releve('2026-01-01T12:00:00.000Z', 50);
+  second.rows[0].video = '7700000000000000002';
+  veille.enregistrer(second);
+  const archive = traiterVeille(veille, { nom: 'archive', args: [] });
+  expect(archive.profiles).toEqual({ demo: 'FR' });
+  expect(archive.rows.map((x) => [x.video.slice(-1), x.vues, x.legende])).toEqual([
+    ['2', 50, undefined],
+    ['1', 300, 'La guerre #frutas'],
+  ]);
+});
+
+test('l’archive garde la mesure la plus récente, même si un ancien relevé est relu ensuite', () => {
+  veille.enregistrer(releve('2026-01-01T12:00:00.000Z', 900));
+  veille.enregistrer(releve('2026-01-01T08:00:00.000Z', 300));
+  expect(veille.archive().rows.map((x) => x.vues)).toEqual([900]);
+});
+
+test('l’archive oublie après 30 jours et une fiche abîmée n’empêche pas de lire les autres', () => {
+  veille.enregistrer(releve('2026-01-01T08:00:00.000Z', 300));
+  const ajouter = base.sql.prepare('INSERT INTO fiche VALUES(?,?,?,?)');
+  ajouter.run('7700000000000000002', Date.now(), 'FR', '{pas du json');
+  ajouter.run(
+    '7700000000000000003',
+    Date.now(),
+    'FR',
+    JSON.stringify({ ...releve('2026-01-01T08:00:00.000Z', 1).rows[0], auteur: '../x' }),
+  );
+  expect(veille.archive().rows.map((x) => x.video)).toEqual([id]);
+  veille.enregistrer({ ...releve('2026-02-01T08:00:00.000Z', 900), rows: [] });
+  expect(veille.archive().rows).toEqual([]);
+});
