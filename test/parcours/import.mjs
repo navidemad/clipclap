@@ -2578,7 +2578,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await radar.getByText('Aucune vidéo ne correspond à tes filtres.', { exact: true }).waitFor();
   await radar.getByRole('group', { name: 'Genre lu par ChatGPT' }).getByRole('button', { name: 'Tous' }).click();
   // La fiche reprend les mesures et les valeurs brutes, puis rend la main au classement.
-  await classement.getByRole('button', { name: '@exemple' }).click();
+  await classement.getByRole('button', { name: '@exemple', exact: true }).click();
   const fiche = page.getByRole('dialog', { name: '@exemple' });
   await fiche.getByText('« Que la guerre commence ! »').waitFor();
   await fiche.getByText('Voir les 2 relevés').click();
@@ -2659,7 +2659,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await page.evaluate(() => {
     window.envois = [];
   });
-  await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: '@exemple' }).click();
+  await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: '@exemple', exact: true }).click();
   const ficheRelue = page.getByRole('dialog', { name: '@exemple' });
   // La lecture des légendes revient aussi de radar.sqlite : rien n'est relu ni renvoyé à ChatGPT.
   await ficheRelue.getByText('Deux familles de fruits entrent en guerre.').waitFor();
