@@ -101,6 +101,12 @@ Sur un essai réel, Grok Build 1.0.112 a fait tomber un compteur de six secondes
 Garde le délai dans la réplique. Pour une manipulation, compare les mains de l’image de départ au geste demandé
 avant de relancer une vidéo. Le raccord principal décrit le départ pour l’image et les deux états pour la correction vidéo.
 
+## Progression du montage (vérifié le 23 décembre 2026)
+
+Les encodages longs lisent `frame=` dans `-progress pipe:1`, avec un total connu en images. Dans `rendre`, les bornes
+50, 55 et 94 viennent de vrais rendus de 24 à 120 s avec le FFmpeg livré : l’incrustation prend environ 40 % du temps.
+Remesure-les si une étape longue s’ajoute. `commande()` ne rend pas sa sortie quand elle sert à la progression.
+
 ## Contrôle visuel (vérifié le 20 décembre 2026)
 
 Sur les prises Grok, la grille de 16 vues a permis à Codex de repérer une médaille en double.
