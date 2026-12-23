@@ -25,7 +25,9 @@ const onglet = $derived(radar.onglet);
 // Le film l'emporte sur le brouillon dont il est issu.
 const projets = $derived.by(() => {
   const m = new Map<string, string>();
-  for (const p of projects.list) if (p.tiktok && !m.get(p.tiktok)?.startsWith('pkg:')) m.set(p.tiktok, p.key);
+  // Du plus récent au plus ancien : « Reprendre » ouvre le dernier brouillon touché.
+  for (const p of projects.list)
+    if (p.tiktok && (!m.has(p.tiktok) || (p.key.startsWith('pkg:') && !m.get(p.tiktok)?.startsWith('pkg:')))) m.set(p.tiktok, p.key);
   return m;
 });
 // Un lien récupéré puis laissé là n'est pas une adaptation : la vidéo reste proposée, avec « Reprendre ».

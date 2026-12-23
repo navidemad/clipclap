@@ -37,7 +37,7 @@ beforeEach(() => {
   };
   window.studio = { ...window.studio, radar: api };
   projects.list = [];
-  Object.assign(radar, { data: null, onglet: 'videos', filtres: { ...FILTRES }, vu: 0, visiteLue: false });
+  Object.assign(radar, { data: null, lectures: {}, onglet: 'videos', filtres: { ...FILTRES }, vu: 0, visiteLue: false });
   actions = { onadapter: vi.fn(), onouvrir: vi.fn() };
   cible = document.createElement('div');
   document.body.append(cible);
@@ -120,4 +120,68 @@ test('un filtre trop étroit ne passe pas pour un relevé trop petit', async () 
   bouton(/^Effacer les filtres$/).click();
   await poser();
   expect(cible.textContent).not.toContain('ne correspond à tes filtres');
+});
+
+test('la période disparaît quand on ne montre que les nouvelles, car elle n’y change rien', async () => {
+  await ouvrir();
+  expect(cible.querySelector('[aria-label="Publiée depuis"]')).toBeTruthy();
+  bouton(/^Voir la nouvelle$/).click();
+  await poser();
+  expect(cible.querySelector('[aria-label="Publiée depuis"]')).toBeNull();
+});
+
+test('« Reprendre » ouvre le dernier brouillon touché, et le film passe avant lui', async () => {
+  // La liste des projets va du plus récent au plus ancien.
+  projects.list = [
+    { key: 'draft:recent', tiktok: rows[0].video },
+    { key: 'draft:ancien', tiktok: rows[0].video },
+    { key: 'draft:repris', tiktok: rows[6].video },
+    { key: 'pkg:film', tiktok: rows[6].video },
+  ];
+  await ouvrir();
+  radar.filtres.masquerAdaptees = false;
+  await poser();
+  bouton(/^Reprendre, @aa/).click();
+  expect(actions.onouvrir).toHaveBeenLastCalledWith('draft:recent');
+  bouton(/^Ouvrir le projet, @aa/).click();
+  expect(actions.onouvrir).toHaveBeenLastCalledWith('pkg:film');
+});
+
+test('une suite ne renvoie vers ta partie précédente que si elle a un scénario', async () => {
+  // L'épisode suivant se crée depuis un film : un brouillon n'a pas encore de personnages à garder.
+  const partie = (i, n) => ({ ...rows[i], legende: `La fraise se venge partie ${n}` });
+  const suite = rows.map((r, i) => (i === 0 ? partie(0, 2) : i === 6 ? partie(6, 1) : r));
+  api.lire.mockImplementation(async () => ({ date: iso(T), profiles: Object.fromEntries(auteurs.map((a) => [a, 'ES'])), rows: suite }));
+  api.suivies = async () => [rows[6].video];
+  projects.list = [{ key: 'draft:1', tiktok: rows[6].video }];
+  await ouvrir();
+  radar.onglet = 'suites';
+  await poser();
+  expect(bouton(/^Adapter la partie 2/)).toBeTruthy();
+  expect(bouton(/^Ouvrir ta partie précédente$/)).toBeUndefined();
+  projects.list = [{ key: 'pkg:1', tiktok: rows[6].video }];
+  await poser();
+  expect(bouton(/^Ouvrir ta partie précédente$/)).toBeTruthy();
+});
+
+test('une vidéo française sans texte ne réclame pas une lecture impossible', async () => {
+  // Aucun bouton ne pourrait la lire : le conseil resterait affiché trente jours.
+  const concept = 'belle-mère voleuse';
+  const lues = rows.map((r, i) => (i === 5 ? r : { ...r, legende: 'La suegra' }));
+  api.lire.mockImplementation(async () => ({
+    date: iso(T),
+    profiles: { aa: 'ES', bb: 'EN', cc: 'ES', dd: 'ES', ee: 'ES', ff: 'FR' },
+    rows: lues,
+  }));
+  api.lectures = async () =>
+    Object.fromEntries(
+      lues
+        .filter((r) => r.legende)
+        .map((r) => [r.video, { lecture: { resume: 'Elle vole.', concept, genre: 'fruits', avertissements: [] } }]),
+    );
+  await ouvrir();
+  radar.onglet = 'concepts';
+  await poser();
+  expect(cible.textContent).toContain('Vidéos françaises lues : 5 sur 5');
+  expect(cible.textContent).not.toContain('Lis les autres légendes');
 });

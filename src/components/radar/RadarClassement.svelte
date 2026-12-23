@@ -66,11 +66,14 @@ const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
   <div class={sectionHead}>
     <h2 id="radarClassement" class="mr-auto text-lg font-semibold">{titre}</h2>
     {#if filtres}
+    <!-- Les nouvelles se montrent quelle que soit leur date : la période n'aurait aucun effet. -->
+    {#if !f.nouvelles}
     <div class={segmentGroup} role="group" aria-label="Publiée depuis">
       {#each PERIODES as [p, nom] (p)}
         <button type="button" class={segment} aria-pressed={f.periode === p} onclick={() => (radar.filtres.periode = p)}>{nom}</button>
       {/each}
     </div>
+    {/if}
     {#if radar.visite !== null}<Switch label="Seulement les nouvelles" bind:checked={radar.filtres.nouvelles} />{/if}
     <Switch label="Masquer les déjà adaptées" bind:checked={radar.filtres.masquerAdaptees} />
     {/if}

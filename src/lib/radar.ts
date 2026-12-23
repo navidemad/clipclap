@@ -278,6 +278,11 @@ export const HORS_FR = '!FR';
 export const dansLangue = (code: string | undefined, filtre: string) =>
   !filtre || (filtre === HORS_FR ? langueDe(code) !== 'FR' : langueDe(code) === filtre);
 export const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const cleConcept = (c: string) =>
+  sansAccents(c)
+    .replace(/[^\p{L}\d]+/gu, ' ')
+    .replace(/^(?:la|le|les|l|un|une|des) /, '')
+    .trim();
 /** Genre lu par ChatGPT (radarLecture.ts) : une vidéo pas encore lue ne passe que sans filtre de genre. */
 export type Filtres = { langue: string; recherche: string; periode: Periode; masquerAdaptees: boolean; genre: string; nouvelles: boolean };
 export const FILTRES: Filtres = { langue: '', recherche: '', periode: '3j', masquerAdaptees: true, genre: '', nouvelles: false };
@@ -290,9 +295,14 @@ export function filtrer(
   nouvelles: ReadonlySet<string> = new Set(),
 ) {
   const q = sansAccents(f.recherche.trim()).replace(/^@/, '');
+  const idee = cleConcept(q);
   const contient = (l: Ligne) => {
     const lu = lectures[l.video];
-    return [l.auteur, l.legende, lu?.resume, lu?.concept].some((t) => t && sansAccents(t).includes(q));
+    // Une idée s'écrit avec ou sans article selon la lecture : le même mot doit retrouver toutes ses vidéos.
+    return (
+      [l.auteur, l.legende, lu?.resume, lu?.concept].some((t) => t && sansAccents(t).includes(q)) ||
+      (!!idee && cleConcept(lu?.concept ?? '').includes(idee))
+    );
   };
   return lignes.filter(
     (l) =>

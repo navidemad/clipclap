@@ -14,7 +14,10 @@ import Sortie from './Sortie.svelte';
 // Une idée racontée par des chaînes de langues différentes : la version étrangère à refaire d'abord, les autres en dessous.
 let { liste, actions }: { liste: Concept[]; actions: ActionsRadar } = $props();
 // Ce que vaut « aucune version française » : le nombre de vidéos françaises que ChatGPT a vraiment lues.
-const francaises = $derived(radar.toutes.filter((l) => langueDe(radar.profiles[l.auteur]) === 'FR'));
+// Une vidéo sans aucun texte ne se lira jamais : la compter réclamerait une lecture impossible.
+const francaises = $derived(
+  radar.toutes.filter((l) => langueDe(radar.profiles[l.auteur]) === 'FR' && (l.legende?.trim() || l.accroche?.trim())),
+);
 const lues = $derived(francaises.filter((l) => radar.lectures[l.video]).length);
 const langue = (l: Ligne) => etiquetteLangue(radar.profiles[l.auteur]);
 const partie = (l: Ligne) => {
