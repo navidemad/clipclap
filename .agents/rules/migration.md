@@ -18,6 +18,9 @@ paths:
   `src/lib/db.ts` copie une fois dans SQLite.
 - Les sauvegardes s’écrivent en `.clipclap` au format `clipclap/1`.
   L’extension `.studio-local` et le format `studio-local/1` se restaurent toujours.
+- Une sauvegarde `.studio` porte l’heure (`at`) de chaque fichier. La `source` d’un prompt Higgsfield contient ces heures :
+  sans elles, tout prompt restauré paraît périmé et le prochain lot le réécrit, corrections comprises (vérifié le 23 décembre 2026).
+  Une donnée ajoutée à `sourceMagi` doit donc aussi revenir à l’identique dans `restore`.
 
 ## Migration des projets (vérifié le 16 décembre 2026)
 

@@ -45,3 +45,33 @@ test('le bilan restauré ne peut pas introduire un coût négatif ni un identifi
   files.bilan.image = -1;
   await expect(copie()).rejects.toThrow('Bilan');
 });
+test('le fichier .studio garde les prompts Higgsfield, l’origine des vidéos et l’heure des images', async () => {
+  const prise = `take:${crypto.randomUUID()}:video:1`;
+  const contenu = () => {
+    const files = new Map([
+      ['scene:1', new Blob(['image'])],
+      ['video:1', new Blob(['B'])],
+      [prise, new Blob(['A'])],
+    ]);
+    files.magi = { 1: { texte: 'Mon plan', source: '[]', modifie: true, request: 'secret' } };
+    files.moteurs = { 'video:1': 'grok', [prise]: 'wan' };
+    files.dates = { 'scene:1': 1700000000000 };
+    return files;
+  };
+  const copie = (files) => unpackFilm(packFilm({ html: 'film', files }));
+  const { files } = await copie(contenu());
+  expect(files.magi).toEqual({ 1: { texte: 'Mon plan', source: '[]', modifie: true } });
+  expect(files.moteurs).toEqual({ 'video:1': 'grok', [prise]: 'wan' });
+  expect(files.dates).toEqual({ 'scene:1': 1700000000000 });
+  // Une valeur inconnue ferait afficher un service qui n'existe pas ou croire un prompt à jour.
+  for (const [champ, valeur] of [
+    ['magi', { 1: { texte: 3, source: '[]' } }],
+    ['moteurs', { 'video:1': 'autre' }],
+    ['moteurs', { 'scene:1': 'wan' }],
+    ['dates', { 'scene:1': 'hier' }],
+  ])
+    await expect(copie(Object.assign(contenu(), { [champ]: valeur }))).rejects.toThrow('Sauvegarde');
+  // Une sauvegarde d'avant n'a aucun de ces champs.
+  const ancienne = (await copie(new Map([['video:1', new Blob(['clip'])]]))).files;
+  expect([ancienne.magi, ancienne.moteurs, ancienne.dates]).toEqual([undefined, undefined, undefined]);
+});
