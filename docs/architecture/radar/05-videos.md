@@ -32,11 +32,23 @@ car le collecteur ne rend que deux vidéos par chaîne. Trois écarts avec la r�
 - âge accepté à un facteur 1,5 près au lieu de ±10 %, le Studio n’étant pas ouvert à chaque relevé. Mesuré sur 345 vidéos
   réelles, un compteur caché se retrouve avec une erreur médiane de ×1,01 et de ×1,13 au 90e centile, et la part de
   comparaisons possibles passe de 18 à 37 % ;
-- une pépite a moins de trois jours et ne ralentit pas. Les autres signaux (hausses successives, partages, thème qui marche
+- une pépite a moins de trois jours et ne perd pas de terrain. Les autres signaux (avance prise sur le relevé, partages, thème qui marche
   chez au moins deux autres chaînes) la confirment et la classent, sans jamais la créer.
 
+**Tendance ramenée au relevé (23 décembre 2026).** L’élan médian des vidéos de moins de 72 h passait de 0,42 à 1,46 en quatre heures
+(10:54 puis 14:54 UTC) : 47 des 58 vidéos « qui ralentissent » accéléraient au relevé suivant, et 6 des 10 plus rapides étaient
+écartées des choix le matin. Le Studio divise l’élan par cette médiane à partir de 30 élans connus. Au-delà d’un million de vues, le
+compteur avance par pas de 100 000 : la vitesse se mesure sur la plus courte fenêtre qui gagne quatre pas, 24 h au plus, et l’élan
+n’est pas calculé. Une vidéo sortie du relevé reste une pépite possible jusqu’à trois jours, rangée après les autres.
+
+**Retiré le même jour.** « Quand publier » : la case gagnante comptait deux vidéos dans les 14 relevés rejoués, et la vitesse depuis la
+publication baisse avec l’âge. La tendance d’une chaîne : 79 « Ralentit » sur 108 par construction. Essai non concluant à refaire avec
+R14 : la vitesse seule prédit mieux le gain des 16 à 32 h suivantes (corrélation de rang 0,94) que son mélange avec l’élan (0,77),
+sur cinq jours et 120 observations seulement. Les poids restent ceux de R05.
+
 Un thème (idée lue par ChatGPT, hashtag, durée) exige trois chaînes et donne une voix à chacune. Le thème d’une pépite se juge
-sans sa propre chaîne. Le rythme compare la part des chaînes actives qui le reprennent sur deux périodes de 72 h.
+sans sa propre chaîne. Le rythme compare la part des chaînes actives qui le reprennent sur deux périodes de 72 h, et n’annonce un changement
+qu’avec un rapport de 1,5 et cinq chaînes d’écart.
 Aucune prédiction n’est validée : l’essai 1 de [R14](14-validation.md) reste à faire.
 
 **Preuve et repli.** Vérifier +65 k/h puis +150 k/h (hausse de 131 % arrondie), zéro initial, compteur absent,

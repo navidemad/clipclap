@@ -131,8 +131,9 @@ Autres motifs du studio :
 - **Bouton et interrupteur** — `Button` garde un libellé sur une ligne. Une action discrète indisponible garde son fond transparent avec un contour en pointillés. Un autre bouton indisponible utilise
   `disabled-fg` sur `disabled-bg`. `Switch` annonce son état au clavier avec `aria-checked`.
 
-- **Tendance du Radar** — `TendanceBadge` associe un symbole et un mot : ↗ Accélère, → Régulière, ↘ Ralentit, = Plus de vues,
+- **Tendance du Radar** — `TendanceBadge` associe un symbole et un mot : ↗ Prend de l’avance, → Suit le rythme, ↘ Perd du terrain, = À l’arrêt,
   ↓ Compteur en baisse, ✦ Premier relevé. Le fond doux suit le ton (`success`, `warning`, `info`), les tendances neutres gardent un contour.
+  Elle se juge face aux autres vidéos du même relevé, jamais seule : la nuit, toutes ralentissent.
   Une vitesse au-delà d’un million de vues s’écrit « ≈ 50 k/h » : TikTok arrondit alors le compteur.
 - **Avertissement lu par ChatGPT** — `Avertissements` écrit « ! Langage cru », « ! Ambiance sombre » ou « ! Sujet sensible » sur fond
   `warning-soft`, à côté du résumé de la légende. Le classement les écrit en texte `warning` sous la ligne.
@@ -226,7 +227,7 @@ Le menu système permet de revenir au travail actif même si les notifications s
   Le chiffre en tête dit « 6,6 M vues en 19 h » (heures jusqu’à trois jours, arrondi vers le bas) ; la vitesse du dernier relevé et sa tendance viennent dessous.
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
-  et la même action principale. L’onglet Chaînes finit par « Quand publier » : une grille jour × tranche de 4 h où chaque case écrit sa vitesse.
+  et la même action principale.
 - Le rail de 96 px garde Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
   Le sélecteur propose « Nouveau projet » en tête, classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage aligne lecteur, réglages et frise. L’export sépare les actions de rendu et les fichiers.
