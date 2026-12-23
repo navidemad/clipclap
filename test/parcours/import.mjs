@@ -2686,7 +2686,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
     .click();
   await radar.getByRole('button', { name: 'Suivies (0)' }).waitFor();
   await radar.getByRole('button', { name: 'Chaînes (2)' }).click();
-  await radar.getByRole('group', { name: 'Langue' }).getByRole('button', { name: 'FR' }).click();
+  await radar.getByRole('group', { name: 'Langue' }).getByRole('button', { name: 'FR', exact: true }).click();
   const chaines = radar.getByRole('region', { name: 'Chaînes suivies' });
   await chaines.getByRole('link', { name: /@autre/ }).waitFor();
   assert.equal(await chaines.getByRole('link').count(), 1);
