@@ -108,15 +108,13 @@ export class Montages {
     const racine = await realpath(this.donnees);
     const original = async (cle: string) => {
       const m = (await lire('media', projet + ':' + cle)) as Media | undefined;
-      if (!m || !/^[a-f0-9]{64}$/.test(m.id) || etat.stale?.[cle])
-        throw new Error('Une vidéo ou la musique manque. Vérifie les fichiers du film.');
+      if (!m || !/^[a-f0-9]{64}$/.test(m.id) || etat.stale?.[cle]) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
       const chemin = join(racine, 'originaux', m.id);
       if ((await realpath(chemin)) !== chemin) throw new Error('Fichier déplacé. Vérifie les vidéos.');
       return chemin;
     };
     const charger = async () => ({
       clips: await Promise.all(scenes.map((n) => original('video:' + n))),
-      musique: mix.music && mix.volume ? await original('music') : undefined,
       mix,
       srt,
       ass,

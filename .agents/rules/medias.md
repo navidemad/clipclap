@@ -42,6 +42,12 @@ Grok rend du 720 × 1264. L’ajustement avec bandes laissait 8 lignes noires en
 Jusqu’à 3 % d’écart avec le 9:16, le filtre remplit le cadre et rogne ; au-delà, la vidéo reste entière entre deux bandes.
 FFmpeg décide seul avec `iw/ih` : les scripts n’ont pas à connaître les dimensions. `remplitCadre` donne la même règle à l’aperçu.
 
+## Pas de musique dans le MP4 (vérifié le 23 décembre 2026)
+
+Le son du film vient uniquement des prises : la musique s’ajoute dans TikTok, pour les droits. Les anciens films peuvent garder
+`mix.music`, `volume`, `duck` et `fade` et un média `<film>:music` : `checkedMix` ignore les réglages, rien ne lit plus le fichier et
+il part avec le film. Une sauvegarde `.studio` ou `.clipclap` qui en contient s’ouvre toujours.
+
 ## Transcription locale (vérifié 2026-12-14)
 
 Avec le Transformers.js embarqué et whisper-base q8, WebGPU a produit un texte multilingue incohérent

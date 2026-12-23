@@ -6,11 +6,10 @@ export { emSousTitre, POLICE, SUB_STYLE } from './planMontage';
 
 import { planMontage } from './planMontage';
 /** Les noms viennent des tâches du film. Aucune recherche par motif dans le dossier. */
-export function montage(files: string[], subtitles = true, options: Mix = defaultMix, seconds = 0) {
-  const plan = planMontage(options, seconds);
+export function montage(files: string[], subtitles = true, options: Mix = defaultMix) {
+  const plan = planMontage(options);
   const { mix, SUBS, level } = plan;
-  // Seuls les arguments produits par la recette fermée sont mis entre guillemets dans les scripts.
-  const mapping = plan.mapping.map((v) => (v.includes('[') || v.startsWith('musique.') ? `"${v}"` : v)).join(' ');
+  const mapping = plan.mapping.join(' ');
   if (!files.length || files.some((f) => !/^\d{2,}-scene\.(mp4|webm)$/.test(f)) || new Set(files).size !== files.length)
     throw new Error('Liste de scènes incorrecte. Vérifie les vidéos.');
   // Avec apad et -shortest, le son peut dépasser la dernière image. Deux segments AAC
@@ -46,13 +45,9 @@ export function montage(files: string[], subtitles = true, options: Mix = defaul
   // SHA-256 des octets, sans démultiplexage. Aucun chemin ni commande lus dans le cache.
   const hash = (file: string) => `ffmpeg -v error -nostdin -xerror -f data -i "${file}" -map 0 -c copy -f hash -hash sha256 -`;
   // Changer le numéro avec la recette de normalisation. Le style et le SRT
-  // interviennent uniquement après l’assemblage. Le son dépend du mixage.
+  // interviennent uniquement après l’assemblage.
   const recipe = 'video-720x1280-30-pcm48-v3';
-  const audioRecipe =
-    mix.music && mix.volume
-      ? `mix-v1-${mix.music}-${mix.volume}-${Number(mix.fade)}-${Number(mix.duck)}-${mix.fade ? seconds : 0}`
-      : 'aac-v1';
-  const song = mix.music && mix.volume ? `musique.${mix.music}` : '';
+  const audioRecipe = 'aac-v1';
   const SH = `#!/bin/bash
 set -e
 cd "$(dirname "$0")"
@@ -95,7 +90,6 @@ ffmpeg -version > "$tmp/outils.txt"
 ffprobe -version >> "$tmp/outils.txt"
 echo "${recipe} $level" >> "$tmp/outils.txt"
 echo "${audioRecipe}" > "$tmp/mix.txt"
-${song ? `${hash(song)} >> "$tmp/mix.txt"` : ''}
 expected=0
 i=0
 for f in ${files.join(' ')}; do
@@ -203,7 +197,6 @@ ffmpeg -version > "%work%\\outils.txt" || goto erreur
 ffprobe -version >> "%work%\\outils.txt" || goto erreur
 >>"%work%\\outils.txt" echo ${recipe} %level%
 >"%work%\\mix.txt" echo ${audioRecipe}
-${song ? `${hash(song)} >> "%work%\\mix.txt" || goto erreur` : ''}
 set /a expected=0
 ${files.map((f, i) => `call :scene ${f} ${i + 1} || goto erreur`).join('\n')}
 echo ${join}

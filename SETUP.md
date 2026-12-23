@@ -139,7 +139,7 @@ Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si
 
 ## Pour assembler le film sur ton ordinateur
 
-1. Quand toutes les vidéos sont prêtes, vérifie les alertes, la musique et les sous-titres.
+1. Quand toutes les vidéos sont prêtes, vérifie les alertes et les sous-titres. Le MP4 garde le son des scènes : ajoute la musique dans TikTok à la publication.
 2. Clique sur **Créer le MP4**. Le Studio utilise les outils qu’il a téléchargés et vérifie le résultat avant de remplacer le film précédent.
 3. Clique sur **Regarder le film** pour le contrôler, puis sur **Montrer le fichier** pour retrouver le MP4. Tu peux lancer **Recréer le MP4** après une correction.
 

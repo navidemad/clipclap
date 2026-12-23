@@ -78,10 +78,10 @@ export async function unpackFilm(file: Blob): Promise<FilmCopy> {
       files.timings ??= {};
       files.timings[item.key] = item.timing.map(({ start, end }) => ({ start, end }));
     }
-    files.set(item.key, file.slice(offset, offset + item.size, item.type));
+    // Avant décembre 2026, un film pouvait contenir une musique. Elle s’ajoute maintenant dans TikTok.
+    if (item.key !== 'music') files.set(item.key, file.slice(offset, offset + item.size, item.type));
     offset += item.size;
   }
-  if (!!files.mix?.music !== files.has('music')) throw invalid;
   if (offset !== file.size) throw invalid;
   return { html: data.html, files };
 }

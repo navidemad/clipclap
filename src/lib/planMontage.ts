@@ -1,4 +1,4 @@
-import { audioMap, checkedMix, defaultMix, type Mix } from './mix.ts';
+import { checkedMix, defaultMix, type Mix } from './mix.ts';
 /** Police des sous-titres, livrée avec l'app et copiée à côté du montage : même rendu sur Mac et Windows.
     `ligne` : hauteur ascendante + descendante, en em, que libass prend pour FontSize.
     `espacement` entre les lettres, en 384es de la largeur : sans lui, le contour épais colle les mots. */
@@ -16,9 +16,10 @@ export const SUB_STYLE = { ...defaultMix, marginL: 60, marginR: 60, refWidth: 38
 const ECART_CADRE = 0.03;
 export const remplitCadre = (largeur: number, hauteur: number) => Math.abs(largeur / hauteur / 0.5625 - 1) <= ECART_CADRE;
 
-export function planMontage(options: Mix, seconds: number) {
+export function planMontage(options: Mix) {
   const mix = checkedMix(options);
-  const mapping = audioMap(mix, seconds);
+  // Le son du film vient uniquement des prises. La musique s’ajoute dans TikTok, pour les droits.
+  const mapping = ['-map', '0:v:0', '-map', '1:a:0'];
   const taille = (emSousTitre(mix.font) * POLICE.ligne).toFixed(2);
   // Le filtre `ass` lit le fichier sans démultiplexeur : le FFmpeg livré n'en a pas pour ce format.
   const phrase = `subtitles=sous-titres.srt:fontsdir=polices:force_style='FontName=${POLICE.nom},FontSize=${taille},Spacing=${POLICE.espacement},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;

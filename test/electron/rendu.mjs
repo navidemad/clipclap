@@ -72,11 +72,10 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
     assert.equal(vert(0.9), 0);
     assert.ok(son(0.3) > 100 && son(1.3) < 5 && son(2.3) > 100);
     assert.ok(scene(0.95)[0] > 160 && scene(1.05)[1] > 70 && scene(2.05)[2] > 160);
-    const musique = join(dossier, 'musique.wav');
-    ff('-f', 'lavfi', '-i', 'sine=frequency=220', '-t', '0.4', musique);
-    const mix = { ...defaultMix, music: 'wav', volume: 50 };
-    assert.equal(await rendre(dossier, outils, { ...sources, mix, musique }, controle.signal, () => {}, livrer, true), 'separes');
-    assert.ok(son(1.3) > 100, 'La musique doit continuer sur le plan sans voix');
+    // Un ancien film pouvait intégrer une musique. Le son du MP4 vient maintenant des prises seules.
+    const mix = { ...defaultMix, music: 'wav', volume: 50, duck: false, fade: false };
+    assert.equal(await rendre(dossier, outils, { ...sources, mix }, controle.signal, () => {}, livrer, true), 'separes');
+    assert.ok(son(0.3) > 100 && son(1.3) < 5 && son(2.3) > 100, 'Le plan sans voix doit rester muet');
     const valide = readFileSync(film);
     await assert.rejects(
       rendre(

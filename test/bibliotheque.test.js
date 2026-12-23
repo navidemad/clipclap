@@ -34,7 +34,15 @@ const media = {
   nom: 'extrait.mp4',
   modifie: 12,
 };
-const lignes = [film('a'), film('ab'), etat, ['media', 'a:video:1', media], ['media', 'ab:video:1', media]];
+const lignes = [
+  film('a'),
+  film('ab'),
+  etat,
+  ['media', 'a:video:1', media],
+  ['media', 'ab:video:1', media],
+  // La musique d’un ancien film n’est plus lue. Elle doit quand même partir avec lui.
+  ['media', 'a:music', media],
+];
 function copier() {
   const id = b.fichiers.ouvrir(media);
   b.fichiers.bloc(id, contenu.subarray(0, BLOC));
@@ -57,7 +65,7 @@ test('interrompre avant ou après le renommage ne publie jamais un film incomple
   base.sql.close();
   ouvrir();
   expect(b.preparer(lignes)).toEqual([]);
-  expect(() => b.valider([...lignes.slice(0, 4), ['media', 'autre', media]], 'migration')).toThrow(/Inventaire/);
+  expect(() => b.valider([...lignes.slice(0, 4), ['media', 'autre', media], ...lignes.slice(5)], 'migration')).toThrow(/Inventaire/);
   expect(b.active()).toBe(false);
   b.valider(lignes, 'migration');
   base.sql.close();

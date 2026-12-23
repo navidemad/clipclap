@@ -93,54 +93,6 @@ $effect(() => {
     player.pause();
   };
 });
-// Le lecteur suit les sauts de scène. Dans l’aperçu seul, les répliques
-// estiment les passages parlés. Au rendu, FFmpeg mesure le son réel.
-let music = $state<HTMLAudioElement>();
-let musicError = $state(false);
-$effect(() => {
-  if (!production.mix.music || !production.mix.volume) return;
-  let active = true;
-  let url = '';
-  const player = new Audio();
-  player.loop = true;
-  musicError = false;
-  production
-    .track()
-    .then((blob) => {
-      if (!active) return;
-      url = URL.createObjectURL(blob);
-      player.src = url;
-      music = player;
-    })
-    .catch(() => {
-      if (active) musicError = true;
-    });
-  return () => {
-    active = false;
-    player.pause();
-    music = undefined;
-    if (url) URL.revokeObjectURL(url);
-  };
-});
-$effect(() => {
-  const player = music;
-  if (!player || !playing) return;
-  let active = true;
-  player.play().catch(() => {
-    if (active) musicError = true;
-  });
-  return () => {
-    active = false;
-    player.pause();
-  };
-});
-$effect(() => {
-  if (!music) return;
-  const { volume, duck, fade } = production.mix;
-  const factor = fade ? Math.max(0, Math.min(1, t, total - t)) : 1;
-  music.volume = (volume / 100) * factor * (duck && subtitle ? 0.35 : 1);
-  if (music.duration > 0 && Math.abs(music.currentTime - (t % music.duration)) > 0.35) music.currentTime = t % music.duration;
-});
 </script>
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
@@ -172,7 +124,6 @@ $effect(() => {
   </PhonePreview>
   <div class="grid content-start gap-4">
     <div class="grid gap-1">
-      {#if production.mix.music && production.mix.volume}<p class="text-xs text-fg-muted">{musicError?'Musique indisponible. Vérifie le fichier.':'Musique · aperçu du volume avant le mixage final'}</p>{/if}
       <p class="text-sm text-fg-muted">{production.durationSummary}</p>
       {#if inline}
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>

@@ -59,6 +59,32 @@ export async function lancer(dir, lot) {
   return { app, downloads };
 }
 
+// Écrit des données enregistrées par une ancienne version, avec le vrai pont et le vrai moteur.
+export const installerSeed = (page) =>
+  page.evaluate(() => {
+    window.seed = async (store, key, value) => {
+      const p = window.studio.projets;
+      let v = JSON.stringify(value);
+      if (store === 'media') {
+        const data = await value.arrayBuffer();
+        const sum = async (v) => crypto.subtle.digest('SHA-256', v);
+        const id = new Uint8Array(await sum(await sum(data))).toHex();
+        v = {
+          id,
+          taille: value.size,
+          type: value.type,
+          ...(value instanceof File && { nom: value.name, modifie: value.lastModified }),
+        };
+        const cle = await p.ouvrir(v);
+        if (cle) {
+          await p.bloc(cle, new Uint8Array(data));
+          await p.terminer(cle, false);
+        }
+      }
+      await p.valider([[store, key, v]], 'save', []);
+    };
+  });
+
 export function testStudio(name, run) {
   if (rang++ % parties !== partie - 1) return;
   test(name, { timeout: 60_000 }, async (t) => {
@@ -87,29 +113,7 @@ export function testStudio(name, run) {
       // que la fenêtre soit stable. La limite globale du parcours reste de 60 s.
       page.setDefaultTimeout(process.env.CI ? 16000 : 7500);
       await page.getByText('Importer un film ou un scénario IA', { exact: true }).first().waitFor();
-      await page.evaluate(() => {
-        window.seed = async (store, key, value) => {
-          const p = window.studio.projets;
-          let v = JSON.stringify(value);
-          if (store === 'media') {
-            const data = await value.arrayBuffer();
-            const sum = async (v) => crypto.subtle.digest('SHA-256', v);
-            const id = new Uint8Array(await sum(await sum(data))).toHex();
-            v = {
-              id,
-              taille: value.size,
-              type: value.type,
-              ...(value instanceof File && { nom: value.name, modifie: value.lastModified }),
-            };
-            const cle = await p.ouvrir(v);
-            if (cle) {
-              await p.bloc(cle, new Uint8Array(data));
-              await p.terminer(cle, false);
-            }
-          }
-          await p.valider([[store, key, v]], 'save', []);
-        };
-      });
+      await installerSeed(page);
       await simulerAgents(app, page);
       await run(page, downloads, app);
     } catch (error) {
