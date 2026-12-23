@@ -119,7 +119,7 @@ async function exportFilm(dir, music = false) {
       assert.ok(await editor.getByRole('combobox', { name: 'Position' }).evaluate((el) => el === document.activeElement));
       await size.selectOption({ label: 'Très grand' });
       assert.equal(await size.locator('option:checked').innerText(), 'Très grand');
-      assert.equal(await editor.getByLabel('Contour').locator('option:checked').innerText(), 'Normal');
+      assert.equal(await editor.getByLabel('Contour').locator('option:checked').innerText(), 'Épais');
       await editor.locator('audio').waitFor();
       await editor.getByText('Enregistrer les réglages').click();
       await editor.waitFor({ state: 'hidden' });
@@ -362,6 +362,9 @@ test('le montage téléchargé conserve les clips, cale les répliques et produi
     const folder = await exportFilm(dir);
     for (const name of clips) assert.deepEqual(await readFile(join(folder, name)), await readFile(join(dir, name)));
     assert.match(await readFile(join(folder, 'montage.bat'), 'utf8'), /02-scene\.webm/);
+    // Sans la police intacte à côté du script, FFmpeg en choisit une autre sans le dire.
+    const police = 'polices/Poppins-ExtraBold.ttf';
+    assert.deepEqual(await readFile(join(folder, police)), await readFile(join('src/public', police)));
     const srt = await readFile(join(folder, 'sous-titres.srt'), 'utf8');
     assert.match(srt, /00:00:04,200 --> 00:00:09,800/);
     assert.match(srt, /00:00:10,750 --> 00:00:19,800/);
