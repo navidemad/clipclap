@@ -309,12 +309,6 @@ if not errorlevel 1 (
   goto ajouter
 )
 ${ffmpeg} -xerror -i "%1" ${normalise} "%work%/%1.mp4" || exit /b 1
-call :signature %1 || exit /b 1
-type nul > "%work%\\%1.neuf" || exit /b 1
-:ajouter
-type "%work%\\%1.txt" >> "%work%\\mix.txt" || exit /b 1
-call :compter "%work%\\%1.mp4" || exit /b 1
-set /a expected+=count
 ${measure} "%work%/%1.mp4" > "%work%/duree.txt" || exit /b 1
 set /p "duration="<"%work%/duree.txt" || exit /b 1
 ${probe} "%1" > "%work%\\audio.txt" || exit /b 1
@@ -327,6 +321,12 @@ if not defined audio (
   echo   Préparation du son
   ${ffmpeg} -xerror -i "%1" ${sound('%duration%', '%level%')} "%work%/%1.wav" || exit /b 1
 )
+call :signature %1 || exit /b 1
+type nul > "%work%\\%1.neuf" || exit /b 1
+:ajouter
+type "%work%\\%1.txt" >> "%work%\\mix.txt" || exit /b 1
+call :compter "%work%\\%1.mp4" || exit /b 1
+set /a expected+=count
 echo file '%1.mp4'>>"%work%/liste.txt" || exit /b 1
 echo file '%1.wav'>>"%work%/son.txt" || exit /b 1
 exit /b 0
