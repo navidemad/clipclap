@@ -2516,7 +2516,11 @@ test('le Radar refuse une clé de compte et isole son accès des préférences d
     page.evaluate(() => window.studio.stockage.lire('accesRadar')),
     /inconnue/,
   );
-  await ecran.getByRole('button', { name: 'Oublier l’accès' }).click();
+  // Un mauvais fichier se remplace sans chercher : le bouton reste à sa place.
+  await ecran.getByText('Ouvrir mon accès').waitFor();
+  page.once('dialog', (d) => d.accept());
+  await ecran.getByRole('button', { name: 'Plus d’actions · accès au Radar' }).click();
+  await ecran.getByRole('menuitem', { name: 'Oublier l’accès' }).click();
   await ecran.getByRole('alert').waitFor({ state: 'hidden' });
 });
 
@@ -2571,7 +2575,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   // La première réplique part avec la légende, pour revenir traduite.
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex-text', legende: true, accroche: true }]);
   await radar.getByRole('group', { name: 'Genre lu par ChatGPT' }).getByRole('button', { name: 'Chroniques' }).click();
-  await radar.getByText('Aucune vidéo ne correspond.', { exact: false }).waitFor();
+  await radar.getByText('Aucune vidéo ne correspond à tes filtres.', { exact: true }).waitFor();
   await radar.getByRole('group', { name: 'Genre lu par ChatGPT' }).getByRole('button', { name: 'Tous' }).click();
   // La fiche reprend les mesures et les valeurs brutes, puis rend la main au classement.
   await classement.getByRole('button', { name: '@exemple' }).click();
