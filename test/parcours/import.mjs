@@ -2635,6 +2635,13 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   assert.deepEqual(await page.evaluate(() => window.envois), []);
   await ficheRelue.getByRole('button', { name: 'Fermer' }).click();
   await ficheRelue.waitFor({ state: 'hidden' });
+  // L'archive passe par le vrai pont et le vrai moteur : la vidéo du relevé y est, avec sa légende.
+  const archive = await page.evaluate(() => window.studio.radar.archive());
+  assert.equal(archive.profiles.exemple, 'ES');
+  assert.ok(archive.rows[0].legende.includes('La guerra de las frutas'));
+  // Une seule vidéo gardée : l'écran dit qu'il manque du recul au lieu de laisser croire que rien ne marche.
+  await radar.getByRole('button', { name: 'Pépites (0)' }).click();
+  await radar.getByText('Pas encore assez de recul', { exact: false }).waitFor();
   // Le suivi vient de radar.sqlite, pas de la mémoire de la page.
   await radar.getByRole('button', { name: 'Suivies (1)' }).click();
   await radar.getByRole('region', { name: 'Classement des vidéos' }).getByRole('button', { name: 'Suivre', pressed: true }).click();

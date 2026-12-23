@@ -90,6 +90,8 @@ import QualityReview from './QualityReview.svelte';
 import Accroche from './radar/Accroche.svelte';
 import Avertissements from './radar/Avertissements.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
+import Pepite from './radar/Pepite.svelte';
+import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
 import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
@@ -344,6 +346,10 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Accroche ligne={{ video: '7700000000000000001', auteur: 'demo', accroche: '¡Esta guerra se acaba hoy!' }} />
         {@render motif('Nouveauté du Radar')}
         <Nouvelle video="7700000000000000001" toujours />
+        {@render motif('Pépite du Radar')}
+        <Pepite video="7700000000000000001" toujours />
+        {@render motif('Vidéo sortie du relevé')}
+        <Sortie ligne={{ video: '7700000000000000001', releve: '2026-12-20T14:54:00.000Z' }} toujours />
         {@render motif('Courbe du Radar')}
         <div class="flex flex-wrap items-center gap-4">
           <Sparkline points={[[0, 1000], [4, 4000], [8, 9000], [12, 21000]]} />

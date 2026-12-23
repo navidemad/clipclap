@@ -21,6 +21,10 @@ refuse tout le relevé si une valeur sort de ces bornes. Le Studio n'exécute au
 
 À chaque lecture, le moteur ajoute `releve`/`vues` et `depuis`/`avant` à `radar.sqlite` sans écraser un point
 déjà connu, puis supprime les mesures de plus de 30 jours. Les vidéos suivies y restent jusqu’à leur retrait.
+La table `fiche` garde 30 jours la dernière mesure complète de chaque vidéo (chaîne, langue, légende, durée, compteurs), même sortie
+du relevé : le collecteur ne rend que les deux dernières de chaque chaîne. Constaté le 23 décembre 2026 sur un profil réel : 221 vidéos
+sur 345 en étaient sorties en cinq jours. Les mesures d’avant cette table restent sans chaîne ni légende. Les tendances se remplissent donc
+à partir de la mise à jour. `archive()` rend 3 000 fiches au plus et ignore celles que `verifierRadar` refuse.
 La dernière analyse ChatGPT de chaque vidéo y est gardée 30 jours. Le moteur la revérifie avant écriture
 (`verifierAnalyse`) et ignore une ligne illisible à la lecture.
 La lecture des légendes par ChatGPT (`src/lib/radarLecture.ts`) y est gardée 30 jours, une ligne par vidéo :

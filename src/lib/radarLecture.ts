@@ -115,7 +115,7 @@ export function lireLectures(reponse: string, videos: string[]): Record<string, 
 
 /* ---------- Épisodes (docs/architecture/radar/07-episodes.md) ---------- */
 
-const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+export const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const MARQUEUR =
   /(^|[^#\p{L}\d])(?:partie|parte|part|pt|capitulo|cap|chapitre|chapter|episodio|episode|ep|teil|odcinek)\.?\s*n?[°ºo.]?\s*(\d{1,3})(?!\d)(.{0,16})/gu;
 const ANNONCE = /^\s*[-:,!.]?\s*(?:demain|bientot|tomorrow|soon|coming|manana|amanha|em breve|ce soir|tonight|esta noche|hoje)/;
@@ -192,6 +192,8 @@ export function suites(
   lectures: Readonly<Record<string, Lecture>>,
   adaptees: ReadonlySet<string>,
   suivies: ReadonlySet<string>,
+  /** Où chercher l'épisode d'avant : l'archive, car le relevé ne garde que les dernières vidéos d'une chaîne. */
+  references: Ligne[] = lignes,
 ): Suite[] {
   const sortie: Suite[] = [];
   for (const l of lignes) {
@@ -199,8 +201,8 @@ export function suites(
     if (!n || n < 2 || adaptees.has(l.video)) continue;
     const c = cleConcept(lectures[l.video]?.concept ?? '');
     let choix: Omit<Suite, 'ligne' | 'episode'> | null = null;
-    for (const r of lignes) {
-      if (r === l || r.auteur !== l.auteur || r.publication >= l.publication) continue;
+    for (const r of references) {
+      if (r.video === l.video || r.auteur !== l.auteur || r.publication >= l.publication) continue;
       const raison = adaptees.has(r.video) ? 'adaptee' : suivies.has(r.video) ? 'suivie' : null;
       const rang = episode(r.legende);
       if (!raison || (rang !== null && rang >= n)) continue;

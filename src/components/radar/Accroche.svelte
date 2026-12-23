@@ -7,7 +7,7 @@ import { radar } from '@/lib/radarEtat.svelte';
 let { ligne, detail = false }: { ligne: Pick<Ligne, 'video' | 'auteur' | 'accroche'>; detail?: boolean } = $props();
 const originale = $derived(ligne.accroche?.trim() ?? '');
 const traduite = $derived(radar.lectures[ligne.video]?.accroche ?? '');
-const langue = $derived(LANGUES[langueDe(radar.data?.profiles[ligne.auteur])] ?? '');
+const langue = $derived(LANGUES[langueDe(radar.profiles[ligne.auteur])] ?? '');
 </script>
 
 {#if originale}

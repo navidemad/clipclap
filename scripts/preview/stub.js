@@ -7,8 +7,8 @@ const ACCROCHES = [
 ];
 const LEGENDES = [
   'La guerra de las frutas — final #frutas #drama',
-  'La pêche découvre le secret de l’abricot (partie 2)',
-  'Strawberry gets revenge at the wedding 🍓',
+  'La pêche découvre le secret de l’abricot (partie 2) #trahison #fruits',
+  'Strawberry gets revenge at the wedding 🍓 #trahison #wedding',
   'La guerra de las frutas — parte 4',
   'El limón que vendió a su familia',
   'The banana who lied to everyone',
@@ -77,6 +77,43 @@ function radarDemo() {
   return { date: date.toISOString(), profiles, rows };
 }
 
+// Trois semaines de vidéos sorties du relevé, assez pour connaître l'habitude de chaque chaîne et comparer des thèmes.
+const THEMES = ['#trahison', '#mariage', '#ecole', '#bebe', '#cuisine'];
+function archiveDemo() {
+  const { date, profiles, rows } = radarDemo();
+  const fin = Date.parse(date);
+  const series = {};
+  const base = (auteur) => {
+    const v = rows.filter((x) => x.auteur === auteur).map((x) => x.vues);
+    return v.sort((a, b) => a - b)[v.length >> 1];
+  };
+  const anciennes = Object.keys(profiles).flatMap((auteur, a) =>
+    Array.from({ length: 9 }, (_, i) => {
+      const theme = (a + i) % THEMES.length;
+      const publication = fin - (52 + i * 46 + a) * 3600000;
+      const video = String(7570000000000000000n + BigInt((a * 9 + i) * 7919));
+      // La trahison marche mieux que l'habitude, la cuisine moins bien, chez toutes les chaînes.
+      const vues = base(auteur) * [2.4, 1.3, 1, 0.9, 0.5][theme] * (0.85 + ((i * 37) % 30) / 100);
+      const points = [4, 8, 12, 16, 20, 24, 32, 40, 48].map((h) => [publication + h * 3600000, Math.round(vues * (h / 48) ** 0.5)]);
+      series[video] = points;
+      return {
+        auteur,
+        video,
+        publication: new Date(publication).toISOString(),
+        releve: new Date(points.at(-1)[0]).toISOString(),
+        vues: points.at(-1)[1],
+        likes: Math.round(vues / 15),
+        partages: Math.round(vues / 800),
+        avant: points.at(-2)[1],
+        depuis: new Date(points.at(-2)[0]).toISOString(),
+        legende: `Épisode du soir ${THEMES[theme]} #fruits`,
+        duree: 25 + (((a * 9 + i) * 41) % 130),
+      };
+    }),
+  );
+  return { archive: { profiles, rows: [...rows, ...anciennes] }, series };
+}
+
 // Six relevés fictifs par vidéo, à partir de son point actuel, pour dessiner les courbes.
 const suivies = new Set();
 const analysesDemo = new Map();
@@ -85,7 +122,7 @@ const lecturesDemo = new Map();
 let visiteDemo = Date.now() - 6 * 3600000;
 function historiqueDemo(ids) {
   const { rows } = radarDemo();
-  const series = {};
+  const series = Object.fromEntries(Object.entries(archiveDemo().series).filter(([v]) => ids.includes(v)));
   for (const x of rows.filter((r) => ids.includes(r.video))) {
     const fin = Date.parse(x.releve);
     const debut = x.avant ?? x.vues;
@@ -111,6 +148,7 @@ function historiqueDemo(ids) {
       lire: async () => radarDemo(),
       oublier: async () => {},
       historique: async (ids) => historiqueDemo(ids),
+      archive: async () => archiveDemo().archive,
       suivies: async () => [...suivies],
       suivre: async (video, oui) => (oui ? suivies.add(video) : suivies.delete(video)),
       analyses: async (ids) => Object.fromEntries([...analysesDemo].filter(([v]) => ids.includes(v))),

@@ -1,10 +1,18 @@
-import { analyser, FILTRES, type Filtres, nouvelles as nouvellesDepuis, type Radar, type Series, type Tri } from './radar';
+import { type Archive, analyser, FILTRES, type Filtres, nouvelles as nouvellesDepuis, type Radar, type Series, type Tri } from './radar';
 import { type Analyse, analyserVideo, lireLegendes } from './radarAnalyse';
 import { aLire, conceptsConnus, type Lecture, PAR_DEMANDE } from './radarLecture';
+import { pepites, reperes, themes } from './radarTendances';
 
 /** Avancement de la lecture des légendes : vidéos lues dans cette série de demandes, sur le total à lire. */
 export type EtatLecture = { lues: number; total: number } | { erreur: string; lues: number };
 export type EtatAnalyse = { etape: 'lecture' | 'ecriture' } | { resultat: Analyse; date: number } | { erreur: string };
+
+// Le pont borne chaque demande à 300 vidéos ; l'archive en compte davantage.
+async function parLots<T>(ids: string[], lire: (lot: string[]) => Promise<Record<string, T>>) {
+  const lots: Promise<Record<string, T>>[] = [];
+  for (let i = 0; i < ids.length; i += 300) lots.push(lire(ids.slice(i, i + 300)));
+  return Object.assign({}, ...(await Promise.all(lots))) as Record<string, T>;
+}
 
 // Le relevé et les choix d'affichage survivent à un aller-retour vers un projet.
 class RadarEtat {
@@ -18,13 +26,33 @@ class RadarEtat {
   suivies = $state<ReadonlySet<string>>(new Set());
   /** Vidéo dont la fiche est ouverte. */
   fiche = $state<string | null>(null);
-  lignes = $derived(this.data ? analyser(this.data.rows, this.series) : []);
+  /** Vidéos des 30 derniers jours, y compris celles sorties du relevé : le collecteur ne rend que les dernières de chaque chaîne. */
+  archive = $state.raw<Archive>({ profiles: {}, rows: [] });
+  /** Relevé d'abord, puis l'archive : une vidéo présente dans les deux garde sa mesure du relevé. */
+  private rows = $derived.by(() => {
+    const presentes = new Set(this.data?.rows.map((x) => x.video));
+    return [...(this.data?.rows ?? []), ...this.archive.rows.filter((x) => !presentes.has(x.video))];
+  });
+  /** Langue de chaque chaîne, même retirée de la collecte depuis. */
+  profiles = $derived({ ...this.archive.profiles, ...this.data?.profiles });
+  reperes = $derived(reperes(this.rows, this.series));
+  lignes = $derived(this.data ? analyser(this.data.rows, this.series, this.reperes) : []);
+  /** Vidéos sorties du relevé : leur dernière mesure reste lisible, mais ne se classe plus avec celles d'aujourd'hui. */
+  sorties = $derived(
+    this.data
+      ? analyser(this.rows.slice(this.data.rows.length), this.series, this.reperes).map((l) => ({ ...l, score: null, raisons: [] }))
+      : [],
+  );
+  toutes = $derived([...this.lignes, ...this.sorties]);
+  estSortie = $derived(new Set(this.sorties.map((l) => l.video)));
   /** Analyses ChatGPT par vidéo, gardées 30 jours dans radar.sqlite. Une seule à la fois. */
   analyses = $state<Record<string, EtatAnalyse>>({});
   private analyse: AbortController | null = null;
   /** Lectures des légendes par ChatGPT, gardées 30 jours dans radar.sqlite. */
   lectures = $state<Record<string, Lecture>>({});
   lecture = $state<EtatLecture | null>(null);
+  themes = $derived(this.data ? themes(this.rows, this.lectures, this.reperes, Date.parse(this.data.date)) : []);
+  pepites = $derived(pepites(this.lignes, this.reperes, this.themes, this.series));
   private lecteur: AbortController | null = null;
   /** Visite précédente du Radar, lue une fois par session : elle ne bouge pas quand le relevé s'actualise. */
   visite = $state<number | null>(null);
@@ -73,12 +101,12 @@ class RadarEtat {
   }
 
   async analyser(video: string) {
-    const l = this.lignes.find((x) => x.video === video);
+    const l = this.toutes.find((x) => x.video === video);
     if (!l || this.analyse) return;
     const controle = new AbortController();
     this.analyse = controle;
     const lignes = this.lignes;
-    const langue = this.data?.profiles[l.auteur] ?? '';
+    const langue = this.profiles[l.auteur] ?? '';
     try {
       const resultat = await analyserVideo(l, lignes, langue, controle.signal, (etape) => (this.analyses[video] = { etape }));
       this.analyses[video] = { resultat, date: Date.now() };
@@ -111,13 +139,25 @@ class RadarEtat {
     } finally {
       this.attente = false;
     }
+    await this.lireArchive();
     await Promise.all([this.lireHistorique(), this.lireAnalyses(), this.lireLectures(), this.lireMemoire()]);
+  }
+  // Sans archive, le Radar se limite au relevé du moment : ni pépites ni tendances, mais le classement reste là.
+  private async lireArchive() {
+    if (!this.data) return;
+    try {
+      this.archive = await window.studio.radar.archive();
+    } catch {
+      this.archive = { profiles: {}, rows: [] };
+    }
+  }
+  private ids() {
+    return this.rows.map((x) => x.video);
   }
   // L'historique enrichit le relevé : s'il manque, le classement reste lisible avec un seul intervalle.
   private async lireHistorique() {
     try {
-      const ids = this.data?.rows.map((x) => x.video) ?? [];
-      this.series = ids.length ? await window.studio.radar.historique(ids) : {};
+      this.series = await parLots(this.ids(), (lot) => window.studio.radar.historique(lot));
       this.suivies = new Set(await window.studio.radar.suivies());
     } catch {
       this.series = {};
@@ -139,8 +179,7 @@ class RadarEtat {
   // Les analyses gardées s'ajoutent sans masquer celle en cours ou plus récente de cette session.
   private async lireAnalyses() {
     try {
-      const ids = this.data?.rows.map((x) => x.video) ?? [];
-      const gardees = ids.length ? await window.studio.radar.analyses(ids) : {};
+      const gardees = await parLots(this.ids(), (lot) => window.studio.radar.analyses(lot));
       const analyses: Record<string, EtatAnalyse> = {};
       for (const [video, g] of Object.entries(gardees)) analyses[video] = { resultat: g.analyse, date: g.date };
       this.analyses = { ...analyses, ...this.analyses };
@@ -164,8 +203,7 @@ class RadarEtat {
   }
   private async lireLectures() {
     try {
-      const ids = this.data?.rows.map((x) => x.video) ?? [];
-      const gardees = ids.length ? await window.studio.radar.lectures(ids) : {};
+      const gardees = await parLots(this.ids(), (lot) => window.studio.radar.lectures(lot));
       const lectures: Record<string, Lecture> = {};
       for (const [video, g] of Object.entries(gardees)) lectures[video] = g.lecture;
       this.lectures = { ...lectures, ...this.lectures };
