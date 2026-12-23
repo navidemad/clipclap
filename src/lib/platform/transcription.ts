@@ -8,6 +8,8 @@ export const langues = {
   german: 'allemand',
   arabic: 'arabe',
 };
+/** Un brouillon venu du Radar peut porter le nom d'une autre langue (« roumain ») : rien ne doit alors la remplacer en silence. */
+export const langueConnue = (lang: string) => Object.hasOwn(langues, lang || 'french');
 export type Choix = { projet: string; model: string; language: string };
 export type Texte = { transcript: string; tsource: string; sourceCues?: { text: string; start: number; end: number }[] };
 export type SuiviVoix = Choix & { since: number; stage: string; loadedMB?: number; saving?: boolean; fin?: 'ok' | 'erreur' | 'arret' };

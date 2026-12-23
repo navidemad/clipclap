@@ -18,9 +18,10 @@ import { modifierMusiques, retenirSon } from './musiques';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
 import { ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
 import { cause } from './platform/electron';
-import { langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
+import { langueConnue, langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
 import { type ProfilEcriture, profilEcriture } from './profils';
+import { type ContexteRadar, memeVideo } from './radarProjet';
 import { type Bible, episodeSuivant, inscrireSerie } from './serie';
 import { chatgptTask, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { BASE_MODEL, recognize } from './speech';
@@ -136,6 +137,11 @@ class DraftStore {
   private tiktokRequest?: AbortController;
   asr = $state<(MediaProgress & { loadedMB?: number; saving?: boolean }) | null>(null);
   asrError = $state('');
+  /**
+   * Vidéo choisie dans le Radar. Elle reste en mémoire et n’est jamais enregistrée : sans lecture réussie,
+   * un brouillon enregistré serait un projet vide et la vidéo passerait pour déjà adaptée.
+   */
+  amorce = $state<(ContexteRadar & { url: string }) | null>(null);
 
   vkey = () => `draft:${this.d.id}:video`;
   hasContent = () =>
@@ -178,6 +184,7 @@ class DraftStore {
       const video = bureau ? (media && typeof media === 'object' ? '/media/' + media.id : null) : await get<Blob>('media', cle);
       this.checkStop();
       this.d = Object.assign(EMPTY(), saved, { id });
+      this.amorce = null;
       if (!this.d.ctype && saved?.species) this.d.ctype = saved.species;
       this.setVideo(video || null);
       active = suivi?.projet === id && !suivi.fin;
@@ -187,6 +194,7 @@ class DraftStore {
   reset() {
     if (this.busy) return;
     this.d = EMPTY();
+    this.amorce = null;
     this.setVideo(null);
   }
   /** Les versions ≤ 0.3 gardaient un seul brouillon sous __draft : il devient un projet de la liste */
@@ -231,11 +239,12 @@ class DraftStore {
   }
 
   /* ---------- 1. TikTok ---------- */
-  async fetchTikTok(url: string, autoTranscribe = false, pistesRadar?: PistesRadar) {
+  async fetchTikTok(url: string, autoTranscribe = false, radar?: ContexteRadar) {
     if (!TT.test(url)) {
       reportIssue('Colle un lien TikTok (https://www.tiktok.com/@…/video/…)');
       return;
     }
+    if (radar && !this.busy) this.amorce = { ...radar, url };
     let needsSpeech = false;
     await this.job('Récupération de la vidéo TikTok…', async () => {
       this.tiktokRequest = new AbortController();
@@ -243,8 +252,8 @@ class DraftStore {
       try {
         const first = await readTikTok(url, 0, signal);
         this.checkStop();
-        const d = this.newSource();
-        if (pistesRadar) d.pistesRadar = pistesRadar;
+        const d = this.newSource(url);
+        const nom = memeVideo(url, this.amorce?.url) ? this.amorce?.nom : undefined;
         d.url = url;
         d.desc = first.info.desc;
         d.author = first.info.author;
@@ -261,7 +270,7 @@ class DraftStore {
         while (read?.video && Date.now() < deadline) {
           const { index, total, blob } = read.video;
           this.status = `Préparation des images clés… Version ${index + 1} sur ${total}`;
-          if (await this.useVideo(blob, false, { ...d })) {
+          if (await this.useVideo(blob, false, { ...d }, nom)) {
             const son = first.info.son ?? read.info.son;
             if (son) {
               try {
@@ -280,7 +289,7 @@ class DraftStore {
           this.status = `Récupération de la vidéo TikTok… Version ${index + 2} sur ${total}`;
           read = await readTikTok(url, index + 1, signal);
         }
-        await this.publishSource(d, null);
+        await this.publishSource(d, null, nom);
         reportIssue('Vidéo non téléchargée. Enregistre-la depuis TikTok et dépose le MP4 ici.');
       } finally {
         this.tiktokRequest = undefined;
@@ -289,8 +298,21 @@ class DraftStore {
     // Le brouillon est enregistré et le verrou de l'import libéré avant de démarrer la transcription.
     if (needsSpeech && !this.stop) await this.transcribe();
   }
-  private newSource(): Draft {
-    const { ctype, styleId, options, changes, lang, useFrames, reinvent } = this.d;
+  /** Langue de transcription pour ce lien : celle venue du Radar ne vaut que pour sa vidéo, celle choisie à la main reste. */
+  langPour(url: string) {
+    const { lang } = this.d;
+    if (memeVideo(url, this.d.url)) return lang;
+    if (!this.d.url && this.amorce?.lang && memeVideo(url, this.amorce.url)) return this.amorce.lang;
+    return lang === this.amorce?.lang || !langueConnue(lang) ? 'french' : lang;
+  }
+  private newSource(url = ''): Draft {
+    const { ctype, styleId, options, changes, useFrames, reinvent } = this.d;
+    // Relire la même vidéo garde ses pistes, une autre vidéo ne les reprend pas.
+    const pistes = memeVideo(url, this.d.url)
+      ? this.d.pistesRadar
+      : !this.d.url && memeVideo(url, this.amorce?.url)
+        ? this.amorce?.pistes
+        : undefined;
     return {
       ...EMPTY(),
       cible: this.d.cible,
@@ -299,9 +321,10 @@ class DraftStore {
       styleId,
       options: [...options],
       changes,
-      lang,
+      lang: this.langPour(url),
       useFrames,
       reinvent,
+      ...(pistes && { pistesRadar: $state.snapshot(pistes) }),
     };
   }
   /** Un ancien film n’a pas d’identifiant de source. Un titre, même unique, ne suffit pas. */
@@ -431,14 +454,15 @@ class DraftStore {
       await commit(writes);
     } catch (error) {
       if (d.bible) throw new Error('Suite non enregistrée. Vérifie l’espace libre et réessaie.');
-      if (name) throw new Error('Variante non enregistrée. Vérifie l’espace libre et réessaie.', { cause: error });
+      if (name) throw new Error('Projet non enregistré. Vérifie l’espace libre et réessaie.', { cause: error });
       throw error;
     }
     this.d = d;
+    if (!memeVideo(d.url, this.amorce?.url)) this.amorce = null;
     this.setVideo(blob);
     await loadProjects();
   }
-  async useVideo(input: Blob, complete: boolean, source?: Draft) {
+  async useVideo(input: Blob, complete: boolean, source?: Draft, nom?: string) {
     const d = source ?? (complete && !this.videoUrl && !this.d.turns.length ? $state.snapshot(this.d) : this.newSource());
     const blob = /^video\//.test(input.type) ? input : new Blob([input], { type: 'video/mp4' });
     const url = URL.createObjectURL(blob);
@@ -451,7 +475,7 @@ class DraftStore {
     } finally {
       URL.revokeObjectURL(url);
     }
-    await this.publishSource(d, blob);
+    await this.publishSource(d, blob, nom);
     return true;
   }
   dropVideo(f: File) {
@@ -585,6 +609,8 @@ class DraftStore {
     }
   }
   async transcribe() {
+    // L’écran le dit à côté de la langue : transcrire en français une vidéo roumaine donnerait un faux texte.
+    if (!langueConnue(this.d.lang)) return;
     await this.job('Transcription locale…', async () => {
       if (window.studio?.transcription) return this.suivreVoix(window.studio.transcription, true);
       const model = BASE_MODEL;

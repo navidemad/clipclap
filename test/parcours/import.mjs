@@ -2614,9 +2614,25 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await fiche.getByText('Au moment de la trahison.').waitFor();
   await fiche.getByRole('switch', { name: 'Annonce le conflit dans le titre.' }).click();
   await fiche.getByRole('switch', { name: 'Garder ce titre dans les suggestions du film' }).click();
+  // TikTok refuse d'abord la page : le lien reste prêt à réessayer, et aucun projet vide ne fait passer la vidéo pour adaptée.
+  await page.evaluate(() => {
+    window.lire = window.simuler;
+    window.simuler = (_, reply) => reply({ error: 'TikTok a refusé la page (403).' });
+  });
   await fiche.getByRole('button', { name: 'Adapter cette vidéo' }).click();
   await fiche.waitFor({ state: 'hidden' });
+  const recuperer = page.getByRole('button', { name: 'Récupérer', exact: true });
+  await recuperer.and(page.locator(':enabled')).waitFor();
+  assert.equal(await page.getByLabel('Lien TikTok').inputValue(), 'https://www.tiktok.com/@exemple/video/7700000000000000001');
+  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 0);
+  await page.evaluate(() => {
+    window.simuler = window.lire;
+  });
+  // La reprise passe par le bouton habituel, avec les pistes cochées, la langue de la chaîne et l'idée lue en français.
+  await recuperer.click();
   await page.getByText('Pistes du Radar', { exact: true }).waitFor();
+  await page.locator('nav[aria-label=Projets] [data-project]').filter({ hasText: 'Guerre des fruits · ES' }).waitFor({ state: 'attached' });
+  await page.getByText('Sur cet ordinateur, en espagnol.', { exact: false }).waitFor();
   await page.getByText('Annonce le conflit dans le titre.', { exact: true }).waitFor();
   assert.equal(await page.getByText('Découpe en épisodes.', { exact: true }).count(), 0);
   await page.getByText(/Suggestion pour TikTok · Another Love/).waitFor();
