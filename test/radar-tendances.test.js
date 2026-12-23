@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { analyser } from '../src/lib/radar.ts';
 import { suites } from '../src/lib/radarLecture.ts';
-import { hashtags, jauge, pepites, reperes, themes, vuesA } from '../src/lib/radarTendances.ts';
+import { hashtags, jauge, parlant, pepites, reperes, themes, vuesA } from '../src/lib/radarTendances.ts';
 
 const H = 3600000;
 const T = Date.parse('2026-03-20T12:00:00.000Z');
@@ -173,7 +173,7 @@ test('une pépite dépasse trois fois son habitude, et un thème qui marche aill
   const trouvees = pepites(lignesDuMoment(c), c.reps, c.liste);
   // dd fait le plus gros écart, mais rien d'autre ne la confirme ; cc et les ordinaires ne sont pas des pépites.
   expect(trouvees.map((p) => p.ligne.auteur)).toEqual(['aa', 'bb', 'dd']);
-  expect(trouvees[0].preuves).toContainEqual({ type: 'theme', texte: '#trahison marche aussi chez 2 autres chaînes (×2,8)' });
+  expect(trouvees[0].preuves).toContainEqual({ type: 'theme', texte: '#trahison : ×2,8 aussi chez 2 autres chaînes' });
   expect(trouvees[2].preuves.map((p) => p.type)).not.toContain('theme');
 });
 
@@ -227,6 +227,11 @@ test('une suite se retrouve même quand l’épisode adapté est sorti du relev�
   const adaptees = new Set([un.row.video]);
   expect(suites([l2], {}, adaptees, new Set())).toEqual([]);
   expect(suites([l2], {}, adaptees, new Set(), [l1, l2])).toMatchObject([{ episode: 2, reference: { video: un.row.video } }]);
+});
+
+test('un thème ordinaire se range à part, mais un thème qui marche mal reste montré : savoir quoi éviter sert aussi', () => {
+  const t = (fois, rythme = 'stable') => parlant({ fois, rythme });
+  expect([t(1.1), t(0.9), t(2), t(0.5), t(1, 'monte'), t(1, null)]).toEqual([false, false, true, true, true, false]);
 });
 
 test('la jauge montre autant une perte de moitié qu’un doublement, et reste dans son cadre', () => {

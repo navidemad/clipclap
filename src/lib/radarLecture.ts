@@ -1,4 +1,5 @@
-import { type Ligne, langueDe } from './radar.ts';
+import { decoupage } from './decoupage.ts';
+import { chrono, cleConcept, dansLangue, HORS_FR, type Ligne, langueDe, RECENTE, sansAccents } from './radar.ts';
 
 /*
  * Lecture des légendes du relevé par ChatGPT : un résumé en français, une étiquette de concept, un genre et des
@@ -61,6 +62,20 @@ export function aLire(lignes: Ligne[], lectures: Readonly<Record<string, Lecture
     }));
 }
 
+/**
+ * Le relevé d'abord, puis les vidéos françaises sorties sans avoir été lues : sans elles, « aucune version française »
+ * parlerait de vidéos que personne n'a lues. Une seule demande de plus par clic, car chacune consomme le compte ChatGPT.
+ */
+export function aLireEnsuite(
+  lignes: Ligne[],
+  sorties: Ligne[],
+  lectures: Readonly<Record<string, Lecture>>,
+  profiles: Record<string, string>,
+) {
+  const francaises = sorties.filter((l) => langueDe(profiles[l.auteur]) === 'FR');
+  return [...aLire(lignes, lectures, profiles), ...aLire(francaises, lectures, profiles).slice(0, PAR_DEMANDE)];
+}
+
 /** Étiquettes déjà données, pour que ChatGPT les réutilise d'un relevé à l'autre. Les plus fréquentes d'abord. */
 export function conceptsConnus(lectures: Iterable<Lecture>) {
   const compte = new Map<string, number>();
@@ -115,7 +130,6 @@ export function lireLectures(reponse: string, videos: string[]): Record<string, 
 
 /* ---------- Épisodes (docs/architecture/radar/07-episodes.md) ---------- */
 
-export const sansAccents = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const MARQUEUR =
   /(^|[^#\p{L}\d])(?:partie|parte|part|pt|capitulo|cap|chapitre|chapter|episodio|episode|ep|teil|odcinek)\.?\s*n?[°ºo.]?\s*(\d{1,3})(?!\d)(.{0,16})/gu;
 const ANNONCE = /^\s*[-:,!.]?\s*(?:demain|bientot|tomorrow|soon|coming|manana|amanha|em breve|ce soir|tonight|esta noche|hoje)/;
@@ -136,25 +150,36 @@ export function episode(legende: string | undefined): number | null {
   return null;
 }
 
-/* ---------- Concepts vus dans plusieurs langues (R11, sans conclusion sur la France) ---------- */
+/** « 1:25 · environ 10 scènes · partie 4 » : ce que l'adaptation demande, à longueur égale. Rien d'inventé si la durée manque. */
+export function ampleur(l: Pick<Ligne, 'duree' | 'legende'>) {
+  const scenes = l.duree && decoupage(l.duree)?.scenes.length;
+  const n = episode(l.legende);
+  return [l.duree && chrono(l.duree), scenes && `environ ${scenes} scènes`, n && `partie ${n}`].filter(Boolean).join(' · ');
+}
 
-export const cleConcept = (c: string) =>
-  sansAccents(c)
-    .replace(/[^\p{L}\d]+/gu, ' ')
-    .replace(/^(?:la|le|les|l|un|une|des) /, '')
-    .trim();
+/* ---------- Concepts vus dans plusieurs langues (R11, sans conclusion sur la France) ---------- */
 
 export type Concept = {
   cle: string;
   nom: string;
   langues: string[];
   auteurs: number;
-  /** La version la plus vue d'abord : c'est celle à regarder. */
+  /** La version la plus vue d'abord. */
   versions: Ligne[];
+  /** La version étrangère à refaire : la plus rapide encore mesurée et récente, sinon la plus vue. */
+  vedette: Ligne;
 };
 
-/** Concepts racontés dans au moins deux langues, une ligne par concept, les plus répandus d'abord. */
-export function concepts(lignes: Ligne[], lectures: Readonly<Record<string, Lecture>>, profiles: Record<string, string>): Concept[] {
+/**
+ * Concepts racontés dans au moins deux langues, une ligne par concept. Ceux sans version française repérée d'abord, puis les
+ * plus répandus à l'étranger : une version française de plus n'est pas une raison de refaire l'histoire en français.
+ */
+export function concepts(
+  lignes: Ligne[],
+  lectures: Readonly<Record<string, Lecture>>,
+  profiles: Record<string, string>,
+  sorties: ReadonlySet<string> = new Set(),
+): Concept[] {
   const groupes = new Map<string, Ligne[]>();
   for (const l of lignes) {
     const c = lectures[l.video]?.concept;
@@ -167,16 +192,26 @@ export function concepts(lignes: Ligne[], lectures: Readonly<Record<string, Lect
       // « ES-MX » et « ES-US » racontent dans la même langue : une idée n'est pas internationale pour autant.
       const langues = [...new Set(versions.map((l) => langueDe(profiles[l.auteur])).filter(Boolean))].sort();
       const nom = lectures[versions[0].video].concept;
+      const etrangeres = versions.filter((l) => dansLangue(profiles[l.auteur], HORS_FR));
+      const enCourse = etrangeres.filter((l) => l.heures <= RECENTE && l.vitesse && !sorties.has(l.video));
+      const vedette = enCourse.sort((a, b) => (b.vitesse ?? 0) - (a.vitesse ?? 0))[0] ?? etrangeres[0] ?? versions[0];
       return {
         cle,
         nom: nom.charAt(0).toLocaleUpperCase('fr-FR') + nom.slice(1),
         langues,
         auteurs: new Set(versions.map((l) => l.auteur)).size,
         versions,
+        vedette,
       };
     })
     .filter((c) => c.langues.length >= 2)
-    .sort((a, b) => b.langues.length - a.langues.length || b.auteurs - a.auteurs || b.versions[0].vues - a.versions[0].vues);
+    .sort(
+      (a, b) =>
+        Number(a.langues.includes('FR')) - Number(b.langues.includes('FR')) ||
+        b.langues.length - a.langues.length ||
+        b.auteurs - a.auteurs ||
+        b.versions[0].vues - a.versions[0].vues,
+    );
 }
 
 /* ---------- Suites d'une histoire déjà adaptée ou suivie ---------- */
