@@ -1,9 +1,20 @@
 import { type Bilan, lireBilan } from './bilan';
+import { type PromptMagi, promptsValides } from './magi';
 import { checkedMix, type Mix } from './mix';
+import { type MoteursVideo, moteurValide } from './tabs';
 import { takeSource } from './takes';
 import { type Thumbnail, validThumbnail } from './thumbnail';
 import { fits, type Timing } from './timing';
-export type FilmFiles = Map<string, Blob> & { bilan?: Bilan; mix?: Mix; timings?: Record<string, Timing[]>; thumbnail?: Thumbnail };
+export type FilmFiles = Map<string, Blob> & {
+  bilan?: Bilan;
+  mix?: Mix;
+  timings?: Record<string, Timing[]>;
+  thumbnail?: Thumbnail;
+  magi?: Record<string, PromptMagi>;
+  moteurs?: MoteursVideo;
+  /** Heure de réception de chaque fichier. Les prompts Higgsfield s'y réfèrent pour savoir si une image a changé. */
+  dates?: Record<string, number>;
+};
 // Préfixe de quatre octets (taille du manifeste UTF-8), puis les médias dans l’ordre.
 // Pas de base64 : les vidéos restent des tranches de Blob.
 export interface FilmCopy {
@@ -19,8 +30,16 @@ export function packFilm({ html, files }: FilmCopy) {
       thumbnail: files.thumbnail,
       bilan: files.bilan,
       mix: files.mix,
+      magi: files.magi,
       html,
-      items: Array.from(files, ([key, blob]) => ({ key, type: blob.type, size: blob.size, timing: files.timings?.[key] })),
+      items: Array.from(files, ([key, blob]) => ({
+        key,
+        type: blob.type,
+        size: blob.size,
+        timing: files.timings?.[key],
+        moteur: files.moteurs?.[key],
+        at: files.dates?.[key],
+      })),
     }),
   );
   if (header.length > 16 * 1024 * 1024) throw new Error('Scénario trop volumineux pour la sauvegarde.');
@@ -40,8 +59,9 @@ export async function unpackFilm(file: Blob): Promise<FilmCopy> {
     bilan?: Bilan;
     mix?: Mix;
     thumbnail?: Thumbnail;
+    magi?: Record<string, PromptMagi>;
     html: string;
-    items: { key: string; type: string; size: number; timing?: Timing[] }[];
+    items: { key: string; type: string; size: number; timing?: Timing[]; moteur?: unknown; at?: number }[];
   };
   try {
     data = JSON.parse(await file.slice(4, offset).text());
@@ -52,6 +72,12 @@ export async function unpackFilm(file: Blob): Promise<FilmCopy> {
   const files: FilmFiles = new Map<string, Blob>();
   if (data.bilan !== undefined) files.bilan = lireBilan(data.bilan);
   if (data.mix) files.mix = checkedMix(data.mix);
+  if (data.magi !== undefined) {
+    if (!promptsValides(data.magi)) throw invalid;
+    files.magi = Object.fromEntries(
+      Object.entries(data.magi).map(([n, { texte, source, modifie }]) => [n, { texte, source, ...(modifie === true && { modifie }) }]),
+    );
+  }
   if (data.thumbnail !== undefined) {
     if (!validThumbnail(data.thumbnail)) throw invalid;
     const { title, part, moment, refs, episode, style, badge, overlay } = data.thumbnail;
@@ -77,6 +103,16 @@ export async function unpackFilm(file: Blob): Promise<FilmCopy> {
         throw invalid;
       files.timings ??= {};
       files.timings[item.key] = item.timing.map(({ start, end }) => ({ start, end }));
+    }
+    if (item.moteur !== undefined) {
+      if (!moteurValide(item.key, item.moteur)) throw invalid;
+      files.moteurs ??= {};
+      files.moteurs[item.key] = item.moteur;
+    }
+    if (item.at !== undefined) {
+      if (!Number.isSafeInteger(item.at) || item.at <= 0) throw invalid;
+      files.dates ??= {};
+      files.dates[item.key] = item.at;
     }
     // Avant décembre 2026, un film pouvait contenir une musique. Elle s’ajoute maintenant dans TikTok.
     if (item.key !== 'music') files.set(item.key, file.slice(offset, offset + item.size, item.type));

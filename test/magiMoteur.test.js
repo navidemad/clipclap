@@ -20,6 +20,7 @@ vi.mock('../src/lib/frames', () => ({ continuityFrame: vi.fn(async () => 'data:i
 vi.mock('../src/lib/media', () => ({ validateMedia: vi.fn(async () => 6), mediaResponse: vi.fn(async () => new Blob(['grok'])) }));
 
 import { grok } from '../src/lib/acpMedia';
+import { unpackFilm } from '../src/lib/backup';
 import { magi } from '../src/lib/magiMedia';
 import { settings } from '../src/lib/settings.svelte';
 
@@ -131,4 +132,85 @@ test('avec Grok, le prompt, les fichiers et le lancement restent ceux d’avant'
   expect(grok.mock.calls[0][0].prompt).toBe(p.producer('video:1').prompt);
   expect(grok.mock.calls[0][0].files.map((f) => f.name)).toEqual(['scene-1.png', 'char-maelle.png']);
   expect(magi).not.toHaveBeenCalled();
+});
+
+const prixWan = { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } };
+const origine = (n) => p.origine(p.producer(`video:${n}`));
+async function copieDuFilm() {
+  const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  try {
+    await p.backup();
+    return await unpackFilm(write.mock.calls[0][1]);
+  } finally {
+    write.mockRestore();
+  }
+}
+
+test('un film sauvegardé puis restauré garde ses prompts, ses corrections et l’origine des vidéos', async () => {
+  // Trois dates différentes : un prompt restauré sans elles serait jugé périmé, puis réécrit par le prochain lot.
+  p.state.jobs['img:2'].at = 2;
+  await p.runOne('vid:1', prixWan);
+  await p.replaceMedia('video:3', new Blob(['tournée']));
+  const id = p.pkg.id;
+  const { html, files } = await copieDuFilm();
+  await p.importText(html, 'sauvegarde', undefined, files);
+  expect(p.pkg.id).not.toBe(id);
+  expect(p.state.magi[1]).toMatchObject({ texte: 'Prompt 1 @Image1', modifie: true });
+  expect(p.magiAJour(1)).toBe(true);
+  // L'image de la scène 2 a changé après l'écriture : le texte revient, mais ne peut pas partir au paiement.
+  expect(p.state.magi[2].texte).toBe('Prompt 2 @Image1');
+  expect(p.magiAJour(2)).toBe(false);
+  expect(p.promptsManquants).toEqual([2]);
+  expect(origine(1)).toBe('Happy Wan');
+  // Une vidéo ajoutée par le créateur ne vient d'aucun service.
+  expect(origine(3)).toBe('');
+  expect(p.st(p.producer('video:3')).manual).toBe(true);
+});
+
+test('une ancienne sauvegarde se restaure sans inventer l’origine de ses vidéos', async () => {
+  const { html, files } = await copieDuFilm();
+  files.set('video:1', new Blob(['clip'], { type: 'video/mp4' }));
+  for (const champ of ['magi', 'moteurs', 'dates']) delete files[champ];
+  await p.importText(html, 'sauvegarde', undefined, files);
+  expect(p.ready['video:1']).toBe(true);
+  expect(p.state.magi).toBeUndefined();
+  expect(origine(1)).toBe('');
+});
+
+test('reprendre une prise lui rend son service, même après une relance échouée et une sauvegarde', async () => {
+  await p.runOne('vid:1', prixWan);
+  // La relance efface la tâche précédente : l'origine de la vidéo gardée ne doit pas partir avec elle.
+  magi.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Refusé' });
+  await p.runOne('vid:1', prixWan);
+  expect(origine(1)).toBe('Happy Wan');
+  settings.moteurVideo = 'grok';
+  grok.mockResolvedValue({ ok: true, results: [{ url: 'data:video/mp4;base64,' }] });
+  await p.runOne('vid:1');
+  expect(origine(1)).toBe('Grok');
+  await p.replaceMedia('video:1', new Blob(['tournée']));
+  expect(origine(1)).toBe('');
+  const { html, files } = await copieDuFilm();
+  await p.importText(html, 'sauvegarde', undefined, files);
+  const [parGrok, parWan] = p.takesFor('video:1');
+  await p.chooseTake('video:1', parWan);
+  expect(origine(1)).toBe('Happy Wan');
+  expect(p.st(p.producer('video:1')).manual).toBe(false);
+  await p.chooseTake('video:1', parGrok);
+  expect(origine(1)).toBe('Grok');
+  // La vidéo du créateur reste une vidéo du créateur quand il y revient.
+  await p.chooseTake('video:1', p.takesFor('video:1').at(-1));
+  expect(origine(1)).toBe('');
+  expect(p.st(p.producer('video:1')).manual).toBe(true);
+});
+
+test('un film d’avant garde l’origine de ses vidéos à l’ouverture', async () => {
+  const etat = records.get(`state${p.pkg.id}`);
+  etat.jobs = {
+    'vid:1': { st: 'done', manual: false, moteur: 'wan' },
+    'vid:2': { st: 'done', manual: false },
+    'vid:3': { st: 'done', manual: true },
+  };
+  for (const n of [1, 2, 3]) records.set(`media${p.full(`video:${n}`)}`, new Blob(['clip'], { type: 'video/mp4' }));
+  await p.open(p.pkg.id);
+  expect([1, 2, 3].map(origine)).toEqual(['Happy Wan', 'Grok', '']);
 });

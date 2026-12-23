@@ -55,7 +55,7 @@ import { idVideo } from './radar';
 import { accountError, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { decodeMono, recognize } from './speech';
-import { estHiggsfield, type Site, siteName } from './tabs';
+import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
 import { renderThumbnail } from './thumbnailRender';
@@ -85,7 +85,7 @@ export interface JobState {
   st?: 'run' | 'done' | 'err' | 'blocked';
   err?: string;
   manual?: boolean;
-  /** Moteur de la vidéo reçue. Absent : Grok, ou fichier ajouté à la main. */
+  /** Ancien emplacement du moteur de la vidéo reçue, repris dans `moteurs` à l'ouverture. */
   moteur?: MoteurHiggsfield;
   at?: number;
   /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
@@ -106,6 +106,8 @@ interface PkgState {
   thumbnail?: Thumbnail;
   stale?: Record<string, boolean>;
   timings?: Record<string, Timing[]>;
+  /** Service qui a créé chaque vidéo, prises écartées comprises. Absent : ajoutée à la main ou origine inconnue. */
+  moteurs?: MoteursVideo;
   /** Prompts Higgsfield par numéro de scène, écrits d’après les images du film. Communs à Happy Wan et à Magi 2. */
   magi?: Record<string, PromptMagi>;
   /** Durées mesurées des clips. Absent sur les anciens films. */
@@ -517,9 +519,10 @@ class Production {
     if (this.lancement) return this.lancement.prix?.moteur ?? 'grok';
     return settings.moteurVideo;
   }
-  /** Service qui a créé la vidéo affichée, ou qui la créera. */
+  /** Service qui a créé la vidéo affichée, ou qui la créera. Vide si la vidéo a été ajoutée à la main. */
   origine(j: Job) {
-    return siteName(j.kind === 'video' && this.ready[j.out] ? (this.st(j).moteur ?? 'grok') : this.site(j));
+    const site = j.kind === 'video' && this.ready[j.out] ? this.state.moteurs?.[j.out] : this.site(j);
+    return site ? siteName(site) : '';
   }
   // La fenêtre demande toujours un prix. Le contexte de production, lui, exécute l'ordre déjà confirmé.
   private demanderPrix(titre: string, taches: Job[], prix: PrixConfirmes | undefined, lancer: (prix: PrixConfirmes) => unknown) {
@@ -853,6 +856,7 @@ class Production {
       const next = $state.snapshot(this.state);
       next.takes = next.takes?.filter((k) => k !== key);
       if (next.timings) delete next.timings[key];
+      if (next.moteurs) delete next.moteurs[key];
       await commit([['state', this.pkg.id, next]], 'save', [this.full(key)]);
       this.state = next;
       return true;
@@ -910,6 +914,7 @@ class Production {
       next.takes ??= [];
       next.takes.unshift(key);
       if (next.timings?.[out]) next.timings[key] = next.timings[out];
+      if (next.moteurs?.[out]) next.moteurs[key] = next.moteurs[out];
       archives.push(['media', this.full(key), previous]);
       if (out !== j.out) remove.push(this.full(out));
     }
@@ -917,6 +922,7 @@ class Production {
       if (key.startsWith('video:')) {
         if (next.clipSeconds) delete next.clipSeconds[key];
         if (next.timings) delete next.timings[key];
+        if (next.moteurs) delete next.moteurs[key];
         delete next.exported;
         delete next.exportFolder;
         delete next.script;
@@ -931,11 +937,20 @@ class Production {
         next.timings[j.out] = next.timings[selected];
         delete next.timings[selected];
       }
+      if (next.moteurs?.[selected]) {
+        next.moteurs[j.out] = next.moteurs[selected];
+        delete next.moteurs[selected];
+      }
       remove.push(this.full(selected));
     }
     if (!manual && this.stopFlag) throw new Error('Arrêté');
     if (!manual) this.stage(j, 'Enregistrement dans le film');
-    next.jobs[j.id] = { st: 'done', at: Date.now(), manual, ...(!manual && { moteur: this.st(j).request?.moteur }) };
+    if (!manual && j.kind === 'video') {
+      next.moteurs ??= {};
+      next.moteurs[j.out] = this.st(j).request?.moteur ?? 'grok';
+    }
+    // Reprendre une prise générée n'en fait pas un fichier ajouté à la main.
+    next.jobs[j.id] = { st: 'done', at: Date.now(), manual: manual && !next.moteurs?.[j.out] };
     const key = this.full(j.out);
     const urls = await commit([...archives, ['media', key, blob], ['state', this.pkg.id, next]], 'save', remove);
     this.state = next;
@@ -1764,11 +1779,16 @@ class Production {
         files.thumbnail = this.state.thumbnail;
         files.bilan = this.state.bilan;
         files.mix = this.state.mix;
+        files.magi = this.state.magi;
+        files.moteurs = this.state.moteurs;
+        files.dates = {};
         for (const job of this.jobs) {
           if (!this.ready[job.out]) continue;
           const file = await this.media(job.out);
           if (!file) throw new Error(`Fichier manquant : ${job.label}`);
           files.set(job.out, file);
+          const { at } = this.st(job);
+          if (at) files.dates[job.out] = at;
         }
         for (const key of this.state.takes ?? []) {
           const file = await this.takeFile(key);
@@ -1806,7 +1826,7 @@ class Production {
     copy.buildJobs();
     if (files.thumbnail?.refs.some((key) => !copy.producer(key))) throw new Error('Planche de miniature inconnue dans la sauvegarde.');
     const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, stored]];
-    const state: PkgState = { jobs: {}, clipSeconds: {}, bilan: files.bilan, mix: files.mix, thumbnail: files.thumbnail };
+    const state: PkgState = { jobs: {}, clipSeconds: {}, bilan: files.bilan, mix: files.mix, thumbnail: files.thumbnail, magi: files.magi };
     for (const [key, file] of files) {
       const source = takeSource(key);
       const job = copy.producer(source ?? key);
@@ -1819,10 +1839,17 @@ class Production {
         state.timings ??= {};
         state.timings[key] = timing;
       }
+      // L'heure d'origine garde à jour un prompt qui l'était, et périmé un prompt qui ne l'était plus.
+      const at = files.dates?.[key];
+      const moteur = files.moteurs?.[key];
+      if (moteur) {
+        state.moteurs ??= {};
+        state.moteurs[key] = moteur;
+      }
       if (source) {
         state.takes ??= [];
         state.takes.push(key);
-      } else state.jobs[job.id] = { st: 'done', manual: true };
+      } else state.jobs[job.id] = { st: 'done', manual: !moteur, ...(at && { at }) };
       writes.push(['media', copy.full(key), file]);
     }
     // Aucun identifiant de conversation, demande en attente ou droit de dossier importé.
@@ -1905,6 +1932,14 @@ class Production {
       next.pkg = pkg;
       next.state = state;
       next.buildJobs();
+      // Avant `moteurs`, l'origine tenait dans la tâche : une relance l'effaçait, une vidéo Grok n'était pas notée.
+      for (const j of next.jobs) {
+        const job = state.jobs[j.id];
+        if (j.kind !== 'video' || job?.st !== 'done' || job.manual) continue;
+        state.moteurs ??= {};
+        state.moteurs[j.out] ??= estHiggsfield(job.moteur) ? job.moteur : 'grok';
+        delete job.moteur;
+      }
       // Une tâche restée « en cours » : le studio a été fermé pendant qu'elle tournait. Si la demande était partie,
       // le site l'a peut-être terminée : on le dit, au lieu de la remettre « à faire » et de la commander deux fois.
       if (!this.travaux[id])

@@ -154,3 +154,11 @@ test('une sauvegarde complète d’avant la musique TikTok s’ouvre, avec un r�
   expect(copie.rows[1][2].mix).toEqual({ ...defaultMix, yellow: true });
   expect(await copie.rows[2][2].text()).toBe('piste');
 });
+
+test('une sauvegarde complète garde l’origine des vidéos et refuse un service inconnu', async () => {
+  const moteurs = { 'video:1': 'wan', [`take:${crypto.randomUUID()}:video:1`]: 'grok' };
+  const copie = (valeur) => packStudio({ rows: [['state', 'a', { jobs: {}, moteurs: valeur }]], local: {} }).then((b) => unpackStudio(b));
+  expect((await copie(moteurs)).rows[0][2].moteurs).toEqual(moteurs);
+  for (const invalide of [null, ['grok'], { 'video:1': 'autre' }, { 'scene:1': 'wan' }])
+    await expect(copie(invalide)).rejects.toThrow(/incomplète/);
+});
