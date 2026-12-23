@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { files as prompts } from '../src/lib/settings.svelte';
 import { fixture, read } from './load';
 
@@ -1528,4 +1528,82 @@ test('les références ajoutées à la main ne coûtent rien quand seul Grok est
   } finally {
     ask.mockRestore();
   }
+});
+
+describe('un nouveau film reprend les sous-titres du dernier film réglé', () => {
+  // Sans cette reprise, un créateur qui garde le même style le refait à chaque film.
+  const style = { font: 14, marginV: 100, outline: 1, yellow: true, mots: false };
+  const cles = (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length));
+  beforeEach(async () => {
+    const { keys } = await import('../src/lib/db');
+    keys.mockImplementation(async (s) => cles(s));
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 1000 });
+  });
+  afterEach(async () => {
+    const { keys } = await import('../src/lib/db');
+    keys.mockImplementation(async () => []);
+    vi.useRealTimers();
+  });
+  const nouveau = async (...reste) => {
+    vi.advanceTimersByTime(1000);
+    return p.importText(film, ...reste);
+  };
+
+  test('le style est écrit à la création, sans les couleurs, et chaque film garde ensuite le sien', async () => {
+    const ancien = p.pkg.id;
+    await p.setMix({ ...p.mix, ...style, couleurs: { MAELLE: '#ff0000' } });
+    const suivant = await nouveau();
+    expect(p.mix).toMatchObject(style);
+    // Une couleur choisie pour Maëlle ne doit pas colorer un autre personnage du même nom.
+    expect(p.mix.couleurs).toBeUndefined();
+    vi.advanceTimersByTime(1000);
+    await p.setMix({ ...p.mix, font: 9 });
+    await p.open(ancien);
+    expect(p.mix).toMatchObject({ ...style, couleurs: { MAELLE: '#ff0000' } });
+    // Le dernier choix compte, même fait sur un film plus ancien.
+    vi.advanceTimersByTime(1000);
+    await p.setMix({ ...p.mix, font: 12 });
+    await nouveau();
+    expect(p.mix.font).toBe(12);
+    await p.open(suivant);
+    expect(p.mix.font).toBe(9);
+  });
+
+  test('une adaptation, même reçue pendant une production, part aussi du dernier style', async () => {
+    await p.setMix({ ...p.mix, ...style });
+    p.running = true;
+    try {
+      const id = await nouveau('claude', { id: 'brouillon' });
+      expect(records.get(`state${id}`)).toMatchObject({ jobs: {}, mix: style });
+      expect(records.get('statedraft:brouillon').phase).toBe('done');
+    } finally {
+      p.running = false;
+    }
+  });
+
+  test('un film réglé avant cette version sert de modèle, une sauvegarde garde ses réglages', async () => {
+    const { defaultMix } = await import('../src/lib/mix');
+    records.set(`state${p.pkg.id}`, { jobs: {}, mix: { ...defaultMix, font: 13 } });
+    await nouveau();
+    expect(p.mix.font).toBe(13);
+    // Un film sauvegardé sans réglage s'affichait avec le style par défaut : il doit revenir ainsi.
+    await nouveau('fichier', undefined, new Map());
+    expect(p.mix).toEqual(defaultMix);
+    const files = new Map();
+    files.mix = { ...defaultMix, font: 11 };
+    await nouveau('fichier', undefined, files);
+    expect(p.mix.font).toBe(11);
+  });
+
+  test('un style illisible ou un film supprimé rend les réglages par défaut sans bloquer la création', async () => {
+    const { defaultMix } = await import('../src/lib/mix');
+    const source = p.pkg.id;
+    records.set(`state${source}`, { jobs: {}, mix: { ...defaultMix, font: 99 } });
+    expect(await nouveau()).toBeTruthy();
+    expect(p.mix).toEqual(defaultMix);
+    records.delete(`state${source}`);
+    records.delete(`pkgs${source}`);
+    expect(await nouveau()).toBeTruthy();
+    expect(p.mix).toEqual(defaultMix);
+  });
 });

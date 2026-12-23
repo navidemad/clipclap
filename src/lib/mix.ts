@@ -26,6 +26,11 @@ export function checkedMix(value: Omit<Mix, 'mots'> & { mots?: boolean }): Mix {
     throw new Error('Réglages de montage invalides. Vérifie les sous-titres.');
   return { font, marginV, outline, yellow, mots, ...(couleurs && { couleurs: { ...couleurs } }) };
 }
+/** Présentation des sous-titres à reprendre dans un nouveau film. Les couleurs restent propres à chaque film. */
+export function styleRepris({ font, marginV, outline, yellow, mots }: Mix) {
+  return checkedMix({ ...defaultMix, font, marginV, outline, yellow, mots });
+}
+
 export const fontChoices = [
   [9, 'Petit'],
   [10, 'Standard'],

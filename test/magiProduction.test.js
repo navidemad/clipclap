@@ -8,7 +8,9 @@ vi.mock('../src/lib/db', () => ({
   projectNameKey: (key) => `__name:${key}`,
   get: vi.fn(async (s, k) => copy(records.get(s + k))),
   put: vi.fn(async (s, k, v) => void records.set(s + k, copy(v))),
-  commit: vi.fn(async () => {}),
+  commit: vi.fn(async (writes) => {
+    for (const [s, k, v] of writes) records.set(s + k, copy(v));
+  }),
   keys: vi.fn(async () => []),
 }));
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
