@@ -37,6 +37,9 @@ export type Demande = { agent: Agent } & Action;
 export type Evenement = { message: unknown } | { fin: true; erreur?: string };
 export type AgentCompte = 'claude' | 'codex' | 'grok';
 
+/** Clé Higgsfield de ce poste. La page peut l'enregistrer ou l'effacer, jamais la relire. */
+export type EtatHiggsfield = { cle: boolean };
+
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
 export type Espace = { libre: number; originaux: number; cache: number };
@@ -88,6 +91,14 @@ export interface Pont {
     ecouter(f: (etat: EtatMiseAJour) => void): () => void;
   };
   comptes: { connecter(agent: AgentCompte): Promise<void> };
+  higgsfield?: {
+    etat(): Promise<EtatHiggsfield>;
+    /** Vérifie la clé auprès d'Higgsfield sans rien générer, puis la chiffre sur ce poste. */
+    enregistrer(id: string, secret: string): Promise<void>;
+    oublier(): Promise<void>;
+    /** Prix en dollars d'une vidéo Magi 2 de cette durée, sans rien générer. */
+    estimer(secondes: number): Promise<number>;
+  };
   fermeture: { preparer(f: () => Promise<void>): void };
   stockage: {
     lire(cles?: string | string[] | null): Promise<Record<string, unknown>>;

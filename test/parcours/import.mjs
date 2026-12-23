@@ -677,7 +677,8 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
     await page.locator('#' + id).waitFor();
     assert.equal(await sections.locator('[aria-current=page]').innerText(), name);
     assert.equal(await rail.locator('[aria-current=page]').innerText(), 'Réglages');
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 1180);
+    // Une rubrique plus haute que la fenêtre montre une barre de défilement : seul un débordement en largeur est un défaut.
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
   }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');

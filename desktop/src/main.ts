@@ -15,6 +15,7 @@ import {
   powerMonitor,
   powerSaveBlocker,
   protocol,
+  safeStorage,
   session,
   shell,
   Tray,
@@ -30,6 +31,7 @@ import { dossierLancement } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
 import { type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
+import { Higgsfield } from './higgsfield.ts';
 import { bundleMac, echangerMac, installerWindows, obstacleMac, preparerMac, rangerDansApplications } from './installer.ts';
 import { Liaisons, preparerLiaison } from './liaison.ts';
 import { chercher } from './mise-a-jour.ts';
@@ -530,7 +532,11 @@ void app.whenReady().then(() => {
     if (fenetre && !fenetre.isDestroyed()) fenetre.webContents.send('studio:transcription', suivi);
   });
   const miseAJour = suivreMisesAJour(donnees);
+  const stockage = new Stockage(join(donnees, 'reglages.json'));
+  // Hors paquet, les essais remplacent Higgsfield par un serveur local : aucun ne doit pouvoir payer une vidéo.
+  const higgsfield = new Higgsfield(stockage, safeStorage, (!app.isPackaged && process.env.STUDIO_HIGGSFIELD) || undefined);
   brancherPont({
+    higgsfield,
     miseAJour,
     ouvertures,
     bureau,
@@ -540,7 +546,7 @@ void app.whenReady().then(() => {
     generations,
     moteur,
     fenetre: () => fenetre,
-    stockage: new Stockage(join(donnees, 'reglages.json')),
+    stockage,
     telechargements,
     dossiers,
     version: app.getVersion(),
