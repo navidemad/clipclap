@@ -1640,10 +1640,20 @@ class Production {
         const timeline = this.timedScenes(clipSeconds);
         const srt = buildSrt(timeline);
         const mix = checkedMix(this.mix);
+        show('Mesure du niveau des voix');
+        // Les scripts servent aussi quand les outils du Studio manquent : sans mesure, le son des prises reste tel quel.
+        const gains = await Promise.resolve(
+          window.studio.montage?.gains(
+            this.pkg.id,
+            this.pkg.scenes.map((s) => s.n),
+          ),
+        ).catch(() => undefined);
+        if (!gains) this.logFilm('Niveau des voix non mesuré · Les scripts gardent le son des prises tel quel.');
         const { SH, BAT } = montage(
           clips.map((c) => c.name),
           !!srt.trim(),
           mix,
+          gains,
         );
         let file = 0;
         const write = (name: string, blob: Blob) => {

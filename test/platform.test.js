@@ -71,11 +71,23 @@ describe('système', () => {
   });
 });
 
-test('le volume des prises et la qualité de la seconde compression restent comparables sur Mac et Windows', () => {
+test('chaque scène reçoit le gain mesuré par l’app, le même sur Mac et Windows, et un autre gain refait son plan', () => {
+  const { SH, BAT } = montage(['01-scene.mp4', '02-scene.webm'], true, defaultMix, [-3.2, 7.45]);
+  expect(SH).toMatch(/01-scene\.mp4\) gain=-3\.2 ;;\n +02-scene\.webm\) gain=7\.45 ;;/);
+  expect(BAT).toContain('call :scene 01-scene.mp4 1 -3.2 ||');
+  expect(BAT).toContain('call :scene 02-scene.webm 2 7.45 ||');
+  expect(SH).toContain('-af "volume=$' + '{gain}dB,aresample=48000,asetpts=N/SR/TB,apad" -t');
+  expect(BAT).toContain('-af "volume=%3dB,aresample=48000,asetpts=N/SR/TB,apad" -t');
+  // Le gain entre dans la signature du plan. Sinon un son préparé avec l’ancien niveau serait repris.
+  expect(SH).toMatch(/echo "gain \$gain" >> "\$tmp\/source\.txt"/);
+  // Sous cmd.exe, un chiffre collé avant >> désigne un canal et disparaît du fichier.
+  expect(BAT).toMatch(/^>>"%work%\\source\.txt" echo gain %3\r$/m);
+  for (const gains of [[1], [1, Number.NaN]]) expect(() => montage(['01-scene.mp4', '02-scene.webm'], true, defaultMix, gains)).toThrow();
+});
+
+test('la qualité de la seconde compression reste comparable sur Mac et Windows', () => {
   const { SH, BAT } = montage(['01-scene.mp4']);
   for (const script of [SH, BAT]) {
-    expect(script).toContain('loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad');
-    expect(script).toMatch(/-af (\$level|%level%) -t/);
     expect(script).toMatch(/ass=sous-titres.ass.*-crf 18/);
     expect(script.indexOf(' -filters')).toBeLessThan(script.indexOf('-vf "scale='));
   }

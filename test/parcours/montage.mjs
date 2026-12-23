@@ -9,6 +9,13 @@ import { installerSeed, lancer } from './app.mjs';
 
 const clips = ['01-scene.mp4', '02-scene.webm', '03-scene.mp4'];
 
+// Les scripts ne mesurent rien : l’app doit pouvoir le faire à leur place, avec le même FFmpeg système.
+function videoSysteme() {
+  const chercher = process.platform === 'win32' ? 'where' : 'which';
+  const chemin = (outil) => execFileSync(chercher, [outil], { encoding: 'utf8' }).split(/\r?\n/)[0];
+  return { ffmpeg: chemin('ffmpeg'), ffprobe: chemin('ffprobe') };
+}
+
 function makeClips(dir) {
   // La première scène dure 4 s au lieu des 6 s demandées. Le WebM muet impose de compléter le son.
   for (const [i, name] of clips.entries()) {
@@ -16,13 +23,13 @@ function makeClips(dir) {
     const args = ['-v', 'error', '-f', 'lavfi', '-i', `color=${color}:s=144x256:r=30`];
     if (i === 1) args.push('-c:v', 'libvpx-vp9');
     else args.push('-f', 'lavfi', '-i', 'sine=frequency=440', '-c:v', 'libx264', '-c:a', 'aac');
-    if (i === 2) args.push('-af', 'volume=0.1');
+    if (i === 2) args.push('-af', 'volume=0.15');
     execFileSync('ffmpeg', [...args, '-t', ['4', '6', '10'][i], join(dir, name)]);
   }
 }
 
 async function exportFilm(dir, ancien = false) {
-  const { app, downloads } = await lancer(dir);
+  const { app, downloads } = await lancer(dir, undefined, videoSysteme());
   try {
     const page = await app.firstWindow();
     page.setDefaultTimeout(10000);
@@ -265,7 +272,7 @@ function verifyRender(cwd) {
     return false;
   };
 
-  // Un écart de 20 dB entre les prises ne doit pas obliger à remonter le volume.
+  // Un écart de 16 dB entre les prises ne doit pas obliger à remonter le volume.
   const rms = (seconds) => {
     let sum = 0;
     for (let i = seconds * 8000; i < (seconds + 1) * 8000; i++) sum += pcm.readInt16LE(i * 2) ** 2;
@@ -273,9 +280,7 @@ function verifyRender(cwd) {
   };
   console.log('Niveaux PCM', [1, 3, 5, 11, 15, 18].map(rms));
   assert.deepEqual([3.8, 4.1, 9.8, 10.1].map(audible), [true, false, false, true]);
-  if (execFileSync('ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' }).includes(' loudnorm ')) {
-    assert.ok(Math.abs(20 * Math.log10(rms(1) / rms(12))) < 3, 'Écart de volume supérieur à 3 dB');
-  }
+  assert.ok(Math.abs(20 * Math.log10(rms(1) / rms(12))) < 1, 'Écart de volume supérieur à 1 dB');
   if (burn) {
     // Une image rouge unie ne contient du blanc que si la première réplique est incrustée.
     const frame = execFileSync(

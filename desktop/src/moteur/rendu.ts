@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { copyFile, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { gainMesure, MESURE_VOIX } from '../../../src/lib/gainVoix.ts';
 import type { Mix } from '../../../src/lib/mix.ts';
 import { POLICE, planMontage } from '../../../src/lib/planMontage.ts';
 
@@ -66,6 +67,17 @@ interface Piste {
   channels: number;
 }
 
+/** Gain en dB de la prise entière. Une mesure impossible laisse le son tel quel : la préparation dira si la vidéo est illisible. */
+export function mesurerGain(ffmpeg: string, chemin: string, dossier: string, signal: AbortSignal) {
+  return commande(ffmpeg, ['-nostdin', ...entree(chemin), '-map', '0:a:0', '-af', MESURE_VOIX, '-f', 'null', '-'], dossier, signal).then(
+    gainMesure,
+    () => {
+      signal.throwIfAborted();
+      return 0;
+    },
+  );
+}
+
 // Entrées résolues par le moteur. Seuls nos noms relatifs et indices entrent dans les listes de concaténation.
 export async function rendre<T>(
   dossier: string,
@@ -117,7 +129,7 @@ export async function rendre<T>(
       if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`La scène ${i + 1} est illisible. Remplace la vidéo.`);
       images += n;
       const audio = son ? entree(original) : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'];
-      const niveau = son && filtres.includes(' loudnorm ') ? plan.level : 'apad';
+      const niveau = son ? plan.niveau(await mesurerGain(outils.ffmpeg, original, travail, signal)) : 'apad';
       await ff(
         ...audio,
         '-map',

@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/lib/{captions,continuity,correction,decoupage,delivery,dialogueCheck,mix,montage,planMontage,quality,speech,timing,visual,voice}.ts"
+  - "src/lib/{captions,continuity,correction,decoupage,delivery,dialogueCheck,gainVoix,mix,montage,planMontage,quality,speech,timing,visual,voice}.ts"
   - "src/lib/{production,quality,visual}.svelte.ts"
   - "src/lib/asr.worker.ts"
   - "src/lib/platform/{montage,transcription}.ts"
@@ -47,6 +47,17 @@ FFmpeg décide seul avec `iw/ih` : les scripts n’ont pas à connaître les dim
 Le son du film vient uniquement des prises : la musique s’ajoute dans TikTok, pour les droits. Les anciens films peuvent garder
 `mix.music`, `volume`, `duck` et `fade` et un média `<film>:music` : `checkedMix` ignore les réglages, rien ne lit plus le fichier et
 il part avec le film. Une sauvegarde `.studio` ou `.clipclap` qui en contient s’ouvre toujours.
+
+## Niveau des voix (vérifié le 23 décembre 2026)
+
+`loudnorm` en une passe manquait sa cible de 0,6 à 1,8 dB sur les prises courtes et faisait varier le volume de 6,1 dB dans une
+prise de 12 s. `gainVoix.ts` calcule un gain constant par prise, `min(24, −16 − LUFS, −1,5 − pic)`, sur la prise entière.
+
+- Mesurer après `aformat=sample_fmts=s16:channel_layouts=stereo`, comme le son entre dans le film : une piste 5.1 mesurée avant
+  la réduction en stéréo s’écarte de plusieurs dB. `true_peaks_ch*` est linéaire, et seule la dernière valeur compte.
+- `montage.gains` donne ces gains à la page. Les scripts les reçoivent écrits en dur et ne mesurent rien. Sans outils, le gain vaut 0.
+- L’aperçu passe par un `GainNode`. Vérifié dans Electron : une vidéo `studio://app/media/…` n’est pas rendue muette par
+  `createMediaElementSource`, et le contexte démarre sans geste supplémentaire.
 
 ## Transcription locale (vérifié 2026-12-14)
 

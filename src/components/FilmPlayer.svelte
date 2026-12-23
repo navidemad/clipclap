@@ -1,5 +1,6 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
+import { onDestroy } from 'svelte';
 import { groupeA } from '@/lib/motsSousTitres';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { remplitCadre } from '@/lib/planMontage';
@@ -51,6 +52,38 @@ const vid = $derived(scene ? media(jobOut(`vid:${scene.n}`)) : '');
 const img = $derived(scene ? media(jobOut(`img:${scene.n}`)) : '');
 const readyVideos = $derived(scenes.filter((s) => media(jobOut(`vid:${s.n}`))).length);
 
+// Le film met chaque prise au même niveau avec un gain constant. L’aperçu applique le même, demandé une fois par vidéo.
+// Le volume d’une balise s’arrête à 1 : Web Audio permet de monter une prise trop faible.
+let gains = $state<Record<string, number>>({});
+const demandes = new Set<string>();
+$effect(() => {
+  const prises = scenes.map(({ n }) => ({ n, url: media(jobOut(`vid:${n}`)) })).filter(({ url }) => url && !demandes.has(url));
+  for (const { url } of prises) demandes.add(url);
+  if (P && prises.length) void mesurer(P.id, prises);
+});
+async function mesurer(projet: string, prises: { n: number; url: string }[]) {
+  for (const { n, url } of prises) {
+    // Sans mesure, la prise garde son niveau d’origine.
+    const [gain] = (await window.studio.montage?.gains(projet, [n]).catch(() => undefined)) ?? [0];
+    gains[url] = gain;
+  }
+}
+let contexte: AudioContext | undefined;
+const volumes = new WeakMap<HTMLVideoElement, GainNode>();
+onDestroy(() => void contexte?.close());
+$effect(() => {
+  const gain = gains[vid];
+  if (!videoEl || !gain) return;
+  contexte ??= new AudioContext();
+  let volume = volumes.get(videoEl);
+  if (!volume) {
+    volume = contexte.createGain();
+    contexte.createMediaElementSource(videoEl).connect(volume).connect(contexte.destination);
+    volumes.set(videoEl, volume);
+  }
+  volume.gain.value = 10 ** (gain / 20);
+});
+
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function go(i: number) {
   if (idx === i && videoEl) videoEl.currentTime = 0;
@@ -79,6 +112,7 @@ $effect(() => {
   const player = videoEl;
   if (!player || !playing) return;
   let current = true;
+  void contexte?.resume();
   player.play().catch(() => {
     if (current) playing = false;
   });

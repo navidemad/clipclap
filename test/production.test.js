@@ -349,6 +349,28 @@ test('un ancien film avec musique s’ouvre, se règle et s’exporte sans elle,
     out.mockRestore();
   }
 });
+test('les scripts reçoivent le gain de chaque scène, et partent quand même si le Studio ne peut pas mesurer', async () => {
+  for (const n of [1, 2, 3]) records.set(`media${p.full(`video:${n}`)}`, new Blob(['clip'], { type: 'video/mp4' }));
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue();
+  const out = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  const gains = vi.fn().mockResolvedValueOnce([1.5, -2, 0]).mockRejectedValue(new Error('Outils indisponibles'));
+  const pont = globalThis.studio;
+  globalThis.studio = { ...pont, montage: { gains } };
+  const script = () => out.mock.calls.findLast(([nom]) => nom === 'montage.sh')[1].text();
+  try {
+    await p.exportMontage();
+    expect(gains).toHaveBeenCalledWith(p.pkg.id, [1, 2, 3]);
+    expect(await script()).toMatch(/01-scene\.mp4\) gain=1\.5 ;;\s+02-scene\.mp4\) gain=-2 ;;\s+03-scene\.mp4\) gain=0 ;;/);
+    // Le montage manuel est le recours quand les outils du Studio manquent : l’en priver le rendrait inutile.
+    await p.exportMontage();
+    expect(p.montageError).toBe('');
+    expect(await script()).toContain('01-scene.mp4) gain=0 ;;');
+  } finally {
+    globalThis.studio = pont;
+    validate.mockRestore();
+    out.mockRestore();
+  }
+});
 test('un fichier manquant empêche de livrer des scripts incomplets', async () => {
   const out = vi.spyOn(p, 'writeOut').mockResolvedValue();
   try {

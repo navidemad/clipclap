@@ -30,10 +30,11 @@ export function planMontage(options: Mix) {
   const image =
     `scale=w='if(${proche},max(720,1280*a),min(720,1280*a))':h='if(${proche},max(1280,720/a),min(1280,720/a))',` +
     "crop=w='min(iw,720)':h='min(ih,1280)':exact=1,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p";
-  const level = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad';
+  // Gain constant mesuré par l'app sur la prise entière (gainVoix.ts). Le remplissage vient après : il reste muet.
+  const niveau = (gain: number | string) => `volume=${gain}dB,aresample=48000,asetpts=N/SR/TB,apad`;
   const video = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'];
   // À 30 i/s, l’horloge MP4 par défaut (1 000 Hz) peut tronquer la dernière image au raccord.
   // 30 000 Hz donnent exactement 1 000 unités par image avant la concaténation sans réencodage.
   const preparation = ['-map', '0:V:0', '-an', '-vf', image, ...video, '-movie_timescale', '30000'];
-  return { mix, mapping, SUBS, preparation, video, level };
+  return { mix, mapping, SUBS, preparation, video, niveau };
 }

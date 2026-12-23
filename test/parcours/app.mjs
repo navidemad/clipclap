@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import test from 'node:test';
 import { lancerElectron } from '../electron/lancement.mjs';
 
@@ -31,7 +31,8 @@ let rang = 0;
 
 const electron = createRequire(resolve('desktop/package.json'))('electron');
 
-export async function lancer(dir, lot) {
+/** `video` : chemins de vrais FFmpeg et ffprobe, copiés parmi les outils inactifs. */
+export async function lancer(dir, lot, video = {}) {
   const downloads = resolve(dir, 'sortie');
   const outils = resolve(dir, 'outils');
   await mkdir(downloads, { recursive: true });
@@ -39,6 +40,10 @@ export async function lancer(dir, lot) {
   // Aucun téléchargement d'outils, ni accès aux installations des agents de la machine.
   const chemins = { claude: 'inactif', codex: 'inactif', grok: 'inactif', ffmpeg: 'inactif', ffprobe: 'inactif' };
   await writeFile(resolve(outils, 'inactif'), '');
+  for (const [outil, source] of Object.entries(video)) {
+    chemins[outil] = basename(source);
+    await copyFile(source, resolve(outils, chemins[outil]));
+  }
   await writeFile(resolve(outils, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
   const app = await lancerElectron({
     executablePath: electron,

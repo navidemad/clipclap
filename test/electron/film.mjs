@@ -61,6 +61,47 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       page.evaluate(() => window.studio.montage.lancer({ projet: 'autre', repertoire: '../sortie', scenes: [1], srt: '' })),
       /invalide/,
     );
+    // L’aperçu applique le gain du film. Web Audio rend un média muet, sans erreur, si l’origine studio:// lui est refusée.
+    await assert.rejects(
+      page.evaluate(() => window.studio.montage.gains('autre', [1])),
+      /vidéo manque/,
+    );
+    for (const scenes of [[], [1, 1], ['1'], '../film.mp4'])
+      await assert.rejects(
+        page.evaluate((s) => window.studio.montage.gains('autre', s), scenes),
+        /Vérifie les scènes/,
+      );
+    await page.evaluate(() => {
+      const creer = AudioContext.prototype.createGain;
+      AudioContext.prototype.createGain = function () {
+        window.volume = creer.call(this);
+        window.sortie = this.createAnalyser();
+        window.volume.connect(window.sortie);
+        return window.volume;
+      };
+    });
+    await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).click();
+    const apercu = page.getByRole('dialog', { name: 'Aperçu TikTok' });
+    await page.waitForFunction(() => window.volume?.gain.value > 1);
+    await apercu.getByRole('button', { name: 'Lire le film' }).click();
+    // Chaque scène a sa propre balise : la suivante doit démarrer seule, avec du son elle aussi.
+    for (let scene = 1; scene <= 2; scene++) {
+      const sortie = await page.waitForFunction(() => {
+        const son = new Float32Array(window.sortie.fftSize);
+        window.sortie.getFloatTimeDomainData(son);
+        const video = document.querySelector('dialog[open] video');
+        const pic = Math.max(...son);
+        if (window.volume === window.precedent || !(video?.currentTime > 0.5) || pic < 0.01) return;
+        window.precedent = window.volume;
+        return { pic, gain: window.volume.gain.value, etat: window.volume.context.state };
+      });
+      const { pic, gain, etat } = await sortie.jsonValue();
+      assert.equal(etat, 'running');
+      // La source culmine à 1/8 : ce rapport se retrouve à la sortie si le gain, et lui seul, est appliqué.
+      assert.ok(Math.abs(pic / gain - 0.125) < 0.05, `Scène ${scene} : pic ${pic}, gain ${gain}`);
+    }
+    await page.keyboard.press('Escape');
+    await apercu.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Passer à l’export' }).click();
     await page.getByRole('button', { name: 'Créer le MP4', exact: true }).waitFor();
     await capture('pret');

@@ -113,6 +113,7 @@ const studio = {
     lancer: appel('montage:lancer'),
     etat: appel('montage:etat'),
     annuler: appel('montage:annuler'),
+    gains: appel('montage:gains'),
     montrer: appel('montage:montrer'),
     ecouter(f: (e: EtatMontage) => void) {
       ecouteursMontage.add(f);
