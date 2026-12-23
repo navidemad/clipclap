@@ -155,8 +155,7 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
     await page.getByRole('button', { name: 'Comptes', exact: true }).click();
     const carte = page.getByRole('region', { name: 'Magi 2 avec Higgsfield' });
-    await carte.getByLabel('Identifiant de la clé').fill('mon-id');
-    await carte.getByLabel('Secret de la clé').fill('mon-secret');
+    await carte.getByLabel('Clé API').fill('mon-id:mon-secret');
     await carte.getByRole('button', { name: 'Vérifier et enregistrer la clé' }).click();
     await carte.getByText('Clé vérifiée et enregistrée', { exact: false }).waitFor();
     assert.deepEqual(appels, [['POST', '/estimate/sand/magi-2/text-to-video', 'Key mon-id:mon-secret']]);
@@ -217,7 +216,7 @@ test('une scène Magi 2 demande son prix, part une seule fois et se récupère a
     await importer.getByRole('button', { name: /^Importer/ }).click();
     await importer.waitFor({ state: 'hidden' });
     const octets = await page.evaluate(async () => {
-      await window.studio.higgsfield.enregistrer('mon-id', 'mon-secret');
+      await window.studio.higgsfield.enregistrer('mon-id:mon-secret');
       await window.studio.stockage.ecrire({ settings: { moteurVideo: 'magi' } });
       const { projets } = window.studio;
       const [id] = await projets.cles('pkgs');

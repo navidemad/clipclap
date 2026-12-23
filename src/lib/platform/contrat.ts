@@ -114,7 +114,7 @@ export interface Pont {
   higgsfield?: {
     etat(): Promise<EtatHiggsfield>;
     /** Vérifie la clé auprès d'Higgsfield sans rien générer, puis la chiffre sur ce poste. */
-    enregistrer(id: string, secret: string): Promise<void>;
+    enregistrer(cle: string): Promise<void>;
     oublier(): Promise<void>;
     /** Prix en dollars d'une vidéo Magi 2 de cette durée, sans rien générer. */
     estimer(secondes: number): Promise<number>;

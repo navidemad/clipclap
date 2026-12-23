@@ -9,14 +9,13 @@ let { service }: { service: NonNullable<Pont['higgsfield']> } = $props();
 let cle = $state<boolean>();
 let modifier = $state(false);
 let confirmer = $state(false);
-let id = $state('');
-let secret = $state('');
+let valeur = $state('');
 let occupe = $state<'enregistrer' | 'verifier' | 'supprimer'>();
 let message = $state('');
 let erreur = $state('');
 let titre: HTMLElement;
 const saisie = $derived(cle === false || modifier);
-const complet = $derived(!!id.trim() && !!secret.trim());
+const complet = $derived(!!valeur.trim());
 
 async function agir(action: NonNullable<typeof occupe>, faire: () => Promise<string>) {
   occupe = action;
@@ -38,10 +37,9 @@ onMount(lire);
 
 const enregistrer = () =>
   agir('enregistrer', async () => {
-    await service.enregistrer(id.trim(), secret.trim());
+    await service.enregistrer(valeur.trim());
     // La page ne garde pas la clé une fois chiffrée par le bureau.
-    id = '';
-    secret = '';
+    valeur = '';
     cle = true;
     modifier = false;
     await tick();
@@ -69,20 +67,16 @@ const supprimer = () =>
   <p class="text-sm text-fg-muted">Magi 2 crée des vidéos avec le son. Il se paie à la seconde de vidéo sur ton compte Higgsfield, en plus de tes abonnements. Enregistrer ta clé ne lance aucune vidéo.</p>
   {#if saisie}
     <form class="grid gap-3" onsubmit={(e) => { e.preventDefault(); if (complet && !occupe) void enregistrer(); }}>
-      <p class="text-sm">Crée une clé API dans la <a class="text-link underline" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer">console Higgsfield</a>, puis colle ses deux parties ici.</p>
-      <div class="grid grid-cols-2 gap-4">
-        <label class={label}>Identifiant de la clé
-          <input class="{field} font-mono font-normal" autocomplete="off" spellcheck="false" bind:value={id} />
-        </label>
-        <label class={label}>Secret de la clé
-          <input type="password" class="{field} font-mono font-normal" autocomplete="off" bind:value={secret} />
-        </label>
-      </div>
+      <p class="text-sm">Crée une clé API dans la <a class="text-link underline" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer">console Higgsfield</a>, puis colle-la ici en entier.</p>
+      <label class={label}>Clé API
+        <input type="password" class="{field} font-mono font-normal" autocomplete="off" aria-describedby="formeCle" bind:value={valeur} />
+      </label>
+      <p id="formeCle" class={hint}>Sous la forme identifiant:secret. Si la console te donne deux parties, réunis-les avec deux-points, sans espace.</p>
       <div class="flex flex-wrap items-center gap-3">
-        <Button size="sm" type="submit" loading={occupe === 'enregistrer'} disabled={!complet} title={complet ? undefined : 'Colle d’abord l’identifiant et le secret'}>
+        <Button size="sm" type="submit" loading={occupe === 'enregistrer'} disabled={!complet} title={complet ? undefined : 'Colle d’abord la clé'}>
           {occupe === 'enregistrer' ? 'Vérification…' : 'Vérifier et enregistrer la clé'}
         </Button>
-        {#if modifier}<Button size="sm" variant="ghost" disabled={!!occupe} onclick={() => { modifier = false; id = ''; secret = ''; erreur = ''; }}>Garder l’ancienne clé</Button>{/if}
+        {#if modifier}<Button size="sm" variant="ghost" disabled={!!occupe} onclick={() => { modifier = false; valeur = ''; erreur = ''; }}>Garder l’ancienne clé</Button>{/if}
         <span class={hint}>Le Studio la chiffre sur cet ordinateur. Elle ne rejoint pas tes sauvegardes.</span>
       </div>
     </form>

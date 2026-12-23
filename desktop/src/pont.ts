@@ -252,7 +252,7 @@ export function brancherPont({
   });
   gerer('comptes:connecter', (agent) => connecter(agent));
   gerer('higgsfield:etat', () => higgsfield.etat());
-  gerer('higgsfield:enregistrer', (id, secret) => higgsfield.enregistrer(id, secret));
+  gerer('higgsfield:enregistrer', (cle) => higgsfield.enregistrer(cle));
   gerer('higgsfield:oublier', () => higgsfield.oublier());
   gerer('higgsfield:estimer', (secondes) => higgsfield.estimer(secondes));
   gerer('higgsfield:creer', (d, cible) => {

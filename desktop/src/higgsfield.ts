@@ -28,7 +28,7 @@ type Coffre = Pick<typeof import('electron').safeStorage, 'encryptStringAsync' |
 
 // Les messages d'Higgsfield ne remontent jamais à la page : ils peuvent changer, et l'utilisateur a besoin d'un remède.
 function refus(statut: number) {
-  if (statut === 401) return 'Higgsfield refuse cette clé. Vérifie l’identifiant et le secret dans la console Higgsfield.';
+  if (statut === 401) return 'Higgsfield refuse cette clé. Vérifie-la dans la console Higgsfield, puis colle-la en entier.';
   if (statut === 403) return 'Higgsfield bloque cette clé. Vérifie dans la console qu’elle est active et que ton compte a du crédit.';
   if (statut === 404 || statut === 423) return 'Magi 2 n’est pas ouvert à ce compte Higgsfield. Vérifie le modèle dans la console.';
   if (statut === 429) return 'Higgsfield reçoit trop de demandes. Réessaie dans une minute.';
@@ -69,17 +69,10 @@ export class Higgsfield {
   }
 
   // Une clé refusée ne remplace jamais celle qui fonctionne.
-  async enregistrer(id: unknown, secret: unknown) {
-    // Higgsfield donne aussi la clé en un seul morceau, « identifiant:secret ». L'accepter si l'autre case ne la contredit pas.
-    if (typeof id === 'string' && typeof secret === 'string') {
-      if (secret === id || secret.startsWith(`${id}:`)) [id, secret] = secret.split(/:(.*)/s);
-      else if (id.endsWith(`:${secret}`)) id = id.slice(0, -secret.length - 1);
-    }
-    // Un en-tête HTTP n'accepte que l'ASCII visible, et « : » sépare les deux parties.
-    for (const partie of [id, secret])
-      if (typeof partie !== 'string' || partie.length > 512 || !/^[!-9;-~]+$/.test(partie))
-        throw new Error('Colle l’identifiant dans la première case et le secret dans la seconde, sans espace ni « : ».');
-    const cle = `${id}:${secret}`;
+  async enregistrer(cle: unknown) {
+    // Un en-tête HTTP n'accepte que l'ASCII visible, et « : » sépare l'identifiant du secret.
+    if (typeof cle !== 'string' || !/^[!-9;-~]{1,512}:[!-9;-~]{1,512}$/.test(cle))
+      throw new Error('Colle la clé complète, sous la forme identifiant:secret, sans espace.');
     await this.estimer(6, cle);
     let chiffree: Buffer;
     try {

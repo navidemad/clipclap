@@ -121,7 +121,7 @@ Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vid
 Magi 2 est **payant**, à la seconde de vidéo, sur ton propre compte Higgsfield. Il s’ajoute à tes abonnements.
 
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
-2. Dans **Réglages → Comptes**, colle l’identifiant et le secret de la clé. Le Studio les vérifie sans lancer de vidéo et les chiffre sur ton ordinateur.
+2. Dans **Réglages → Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
 3. Dans **Réglages → Création**, choisis **Magi 2** comme moteur des prochaines vidéos.
 4. Dans ton film, valide les images, puis clique sur **Écrire les prompts Magi 2**. Claude ou ChatGPT écrit un prompt par scène, que tu peux corriger dans la fiche de la scène.
 5. Lance une scène ou le lot. Le Studio affiche le prix en dollars et attend ton accord avant chaque lancement.
