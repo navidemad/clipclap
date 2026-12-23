@@ -33,6 +33,10 @@ export function checkedMix(value: Omit<Mix, 'mots'> & { mots?: boolean }): Mix {
     throw new Error('Réglages de montage invalides. Vérifie le son et les sous-titres.');
   return { font, marginV, outline, yellow, mots, ...(couleurs && { couleurs: { ...couleurs } }), music, volume, duck, fade };
 }
+/** Présentation des sous-titres à reprendre dans un nouveau film. Les couleurs et le son restent propres à chaque film. */
+export function styleRepris({ font, marginV, outline, yellow, mots }: Mix) {
+  return checkedMix({ ...defaultMix, font, marginV, outline, yellow, mots });
+}
 export function audioFormat(bytes: Uint8Array) {
   const tag = new TextDecoder().decode(bytes);
   if (tag.startsWith('RIFF') && tag.slice(8, 12) === 'WAVE') return 'wav';

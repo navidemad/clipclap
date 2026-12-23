@@ -7,7 +7,7 @@ import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleur
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { jobOrder } from './jobOrder';
-import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
+import { checkedMix, checkTrack, defaultMix, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
@@ -100,6 +100,8 @@ interface PkgState {
   bilan?: Bilan;
   copyMissing?: boolean;
   mix?: Mix;
+  /** Heure du dernier réglage. Un nouveau film reprend les sous-titres du film réglé en dernier. */
+  mixAt?: number;
   musicTitle?: string;
   takes?: string[];
   thumbnail?: Thumbnail;
@@ -1591,6 +1593,7 @@ class Production {
       }
       const next = $state.snapshot(this.state);
       next.mix = mix;
+      next.mixAt = Date.now();
       if (!mix.music) delete next.musicTitle;
       else if (file instanceof File) next.musicTitle = file.name;
       delete next.exported;
@@ -1935,6 +1938,22 @@ class Production {
     this.ready = next.ready;
     this.synchroniser();
   }
+  /** Réglages de départ d'un nouveau film. Un style illisible n'empêche jamais sa création. */
+  private async styleDepart(): Promise<Pick<PkgState, 'mix' | 'mixAt'> | undefined> {
+    try {
+      let dernier: { mix: Mix; mixAt?: number; added: number } | undefined;
+      for (const id of await keys('pkgs')) {
+        const { mix, mixAt } = (await get<PkgState>('state', id)) ?? {};
+        if (!mix) continue;
+        const added = (await get<StoredPkg>('pkgs', id))?.added ?? 0;
+        // Les films réglés avant cette version n'ont pas d'heure de réglage : le plus récent fait foi.
+        if (!dernier || ((mixAt ?? 0) - (dernier.mixAt ?? 0) || added - dernier.added) > 0) dernier = { mix, mixAt, added };
+      }
+      return dernier && { mix: styleRepris(dernier.mix), mixAt: dernier.mixAt };
+    } catch {
+      return;
+    }
+  }
   /** Importe un scénario (HTML ou Markdown). Renvoie son id, ou null s'il n'est pas lisible. */
   async importText(input: string, origin = 'fichier', draft?: Draft, files?: FilmFiles) {
     const save = async (activate: boolean) => {
@@ -1956,15 +1975,21 @@ class Production {
         ...(draft && { draftId: draft.id }),
         origin,
       };
+      // Une sauvegarde garde ses propres réglages.
+      const style = files ? undefined : await this.styleDepart();
+      const creation: Parameters<typeof commit>[0] = [
+        ['pkgs', p.id, stored],
+        ...(style ? [['state', p.id, { jobs: {}, ...style }] as (typeof creation)[number]] : []),
+      ];
       // Ni doublon au prochain essai, ni brouillon terminé sans film.
       if (files) await this.restore(p, stored, files);
       else if (draft)
         await commit([
-          ['pkgs', p.id, stored],
+          ...creation,
           ...(draft.bible && draft.useFrames && draft.visuels ? reprendreVisuels(p, draft.visuels) : []),
           ['state', `draft:${draft.id}`, { ...draft, phase: 'done' }],
         ]);
-      else await put('pkgs', p.id, stored);
+      else await commit(creation);
       if (!activate) {
         const message = `« ${p.title} » est disponible dans Projets. Ouvre-le après la production en cours.`;
         log(message, false, p.id);
