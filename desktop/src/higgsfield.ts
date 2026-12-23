@@ -70,10 +70,15 @@ export class Higgsfield {
 
   // Une clé refusée ne remplace jamais celle qui fonctionne.
   async enregistrer(id: unknown, secret: unknown) {
+    // Higgsfield donne aussi la clé en un seul morceau, « identifiant:secret ». L'accepter si l'autre case ne la contredit pas.
+    if (typeof id === 'string' && typeof secret === 'string') {
+      if (secret === id || secret.startsWith(`${id}:`)) [id, secret] = secret.split(/:(.*)/s);
+      else if (id.endsWith(`:${secret}`)) id = id.slice(0, -secret.length - 1);
+    }
     // Un en-tête HTTP n'accepte que l'ASCII visible, et « : » sépare les deux parties.
     for (const partie of [id, secret])
       if (typeof partie !== 'string' || partie.length > 512 || !/^[!-9;-~]+$/.test(partie))
-        throw new Error('Colle l’identifiant et le secret de la clé, sans espace.');
+        throw new Error('Colle l’identifiant dans la première case et le secret dans la seconde, sans espace ni « : ».');
     const cle = `${id}:${secret}`;
     await this.estimer(6, cle);
     let chiffree: Buffer;

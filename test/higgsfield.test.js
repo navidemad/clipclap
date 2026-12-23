@@ -71,10 +71,26 @@ test('une clé refusée garde l’ancienne et dit quoi faire, sans recopier la r
   expect(donnees).toEqual(avant);
 });
 
+test('la clé copiée en un seul morceau est acceptée, quelle que soit la case', async () => {
+  for (const [id, secret] of [
+    ['identifiant', 'identifiant:secret'],
+    ['identifiant:secret', 'secret'],
+    ['identifiant:secret', 'identifiant:secret'],
+  ]) {
+    await service().enregistrer(id, secret);
+    expect(appels.at(-1)[1].headers.authorization).toBe('Key identifiant:secret');
+  }
+});
+
 test('une clé mal collée est refusée avant tout appel', async () => {
   for (const [id, secret] of [
     ['', 'secret'],
     ['a:b', 'secret'],
+    // Deux clés différentes : en choisir une à la place de l’utilisateur enregistrerait la mauvaise.
+    ['id', 'autre:secret'],
+    ['id', 'id'],
+    ['id', 'id:'],
+    ['id', 'id:sec:ret'],
     ['id', 'sec ret'],
     ['id', 'secret\r\nx: y'],
     [undefined, {}],
