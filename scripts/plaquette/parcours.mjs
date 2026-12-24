@@ -201,7 +201,9 @@ export async function parcours(page, photo) {
   await photo('P13', 'Galerie de validation', 'ImageGallery', '[aria-label="Images du film"]');
   await clic(/terminée 4 Animation/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
-  await clic(/^Voir les prises/);
+  const menu = bouton('Plus d’actions · Image de départ, scène 1');
+  await menu.click();
+  await page.getByRole('menuitem', { name: /^Voir les prises/ }).click();
   const strip = page.getByRole('group', { name: 'Prises écartées' });
   await strip.locator('img').nth(1).waitFor();
   await photo('P08', 'Historique des prises', 'TakeHistory', '[aria-labelledby="takesTitle"]');
@@ -216,8 +218,9 @@ export async function parcours(page, photo) {
   await bouton('Supprimer la prise affichée').waitFor();
   assert.equal(await strip.getByRole('button').count(), 2);
   await clic('Retour à la scène');
-  assert.ok(await bouton(/^Voir les prises/).evaluate((el) => document.activeElement === el));
-  await clic('Comparer une variante');
+  assert.ok(await menu.evaluate((el) => document.activeElement === el));
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Comparer une variante' }).click();
   await page
     .getByRole('region', { name: 'Comparer une variante · image de départ' })
     .locator('input[type=file]')
@@ -229,7 +232,7 @@ export async function parcours(page, photo) {
     });
   await photo('Q01', 'Comparaison des images', 'CompareImages', bouton('Utiliser la variante'));
   await clic('Garder l’image actuelle');
-  assert.ok(await bouton('Comparer une variante').evaluate((el) => document.activeElement === el));
+  assert.ok(await menu.evaluate((el) => document.activeElement === el));
   await clic('Retour au montage');
   await clic(/^Contrôle qualité/);
   for (const [id, onglet] of [

@@ -247,10 +247,16 @@ describe('bandeau du haut (DESIGN.md, section 5)', () => {
   test('un bloc collant du contenu se place sous le bandeau', () => {
     // Le rail est à côté du contenu, pas dessous : il colle au haut de la fenêtre.
     const HORS_CONTENU = ['Bandeau.svelte', 'ProjectBar.svelte', 'Rail.svelte'];
+    // Le titre de l’inspecteur colle au haut de sa fiche, qui défile seule et se place déjà sous le bandeau.
+    const DANS_LA_FICHE = '<header class="sticky -top-5 z-10 -mx-5 -mt-5 ';
     const found = files
       .filter(({ name }) => !HORS_CONTENU.includes(name))
       .flatMap(({ name, lines }) =>
-        lines.flatMap((l, i) => (/\bsticky\b/.test(l) && /\btop-/.test(l) && !l.includes('var(--bandeau') ? [`${name}:${i + 1}`] : [])),
+        lines.flatMap((l, i) =>
+          /\bsticky\b/.test(l) && /\btop-/.test(l) && !l.includes('var(--bandeau') && !l.includes(DANS_LA_FICHE)
+            ? [`${name}:${i + 1}`]
+            : [],
+        ),
       );
     expect(found).toEqual([]);
   });
@@ -387,7 +393,7 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
     expect(file).toMatch(/<section aria-label="Avancement"[^>]*class="sticky bottom-0/);
     expect(body.split('<FileProduction').length).toBe(2);
     expect(body.includes('<ProblemList')).toBe(false);
-    expect(at('id="tFilm"')).toBeLessThan(at('<SceneInspector'));
+    expect(at('<LeFilm')).toBeLessThan(at('<SceneInspector'));
   });
   test('la scène choisie est un inspecteur à côté de la frise : cliquer une scène ne fait pas défiler', () => {
     // Sous la frise, le détail tombait sous le bas d'un écran de 800 px : on cliquait, rien ne semblait changer
@@ -402,7 +408,7 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
     expect(at('<SceneInspector')).toBeLessThan(body.indexOf('<Deliverables', at('<SceneInspector')));
   });
   test('les planches prêtes passent sous le film : elles ne repoussent plus la frise', () => {
-    expect(at('{#if !d1}<SheetList')).toBeLessThan(at('id="tFilm"'));
+    expect(at('{#if !d1}<SheetList')).toBeLessThan(at('<LeFilm'));
     expect(at('<details bind:open={sheetsOpen}')).toBeGreaterThan(at('<SceneInspector'));
   });
 });
@@ -412,7 +418,7 @@ describe('Produire : une section regroupe, une carte se manipule (DESIGN.md, sec
   // doivent rester les seules boîtes. Les sections qui les contiennent n’ont qu’un titre souligné.
   const sections = {
     'produce/ProduceStatus.svelte': 'aria-label="Étape en cours"',
-    'ProduceView.svelte': 'aria-labelledby="tFilm"',
+    'produce/LeFilm.svelte': 'aria-labelledby="tFilm"',
     'produce/SheetList.svelte': 'aria-labelledby="tChars"',
   };
   test.each(Object.entries(sections))('%s : la section n’est pas une carte et son titre porte le trait', (name, needle) => {

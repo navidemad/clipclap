@@ -186,7 +186,7 @@ ClipClap utilise Vulkan sur Windows x64. Sous Windows, mets à jour le pilote de
 
 ## Comparer deux images avant de faire les vidéos
 
-Dans la scène, clique sur **Comparer une variante** et choisis une image de ton ordinateur. Si plusieurs planches sont disponibles, sélectionne la référence à gauche. **Garder l’image actuelle** ferme la comparaison sans changer le film. **Utiliser la variante** remplace l’image. Il faudra revalider les images et refaire les plans qui en dépendent.
+Dans la scène, ouvre le menu **⋯** de l’image, clique sur **Comparer une variante** et choisis une image de ton ordinateur. Si plusieurs planches sont disponibles, sélectionne la référence à gauche. **Garder l’image actuelle** ferme la comparaison sans changer le film. **Utiliser la variante** remplace l’image. Il faudra revalider les images et refaire les plans qui en dépendent.
 
 Pour départager deux outils déjà inclus dans tes abonnements, garde les mêmes références et le même texte avec **Copier le prompt**. Essaie trois plans du même personnage, un portrait, un plan avec deux personnages et un changement de décor. Pour chaque plan et chaque outil, compte les essais jusqu’à la première image utilisable. Accorde un point pour le visage, un pour la tenue et un pour le décor. Note aussi si le cadrage vertical coupe un élément important. À qualité égale, privilégie celui qui demande le moins de reprises.
 

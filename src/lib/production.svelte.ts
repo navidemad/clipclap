@@ -316,9 +316,10 @@ class Production {
     const measured = scenes.filter(({ n }) => this.ready[`video:${n}`] && this.state.clipSeconds?.[`video:${n}`]);
     return filmDuration(
       scenes.reduce((t, s) => t + s.dur, 0),
-      this.timeline.reduce((t, s) => t + s.dur, 0),
+      this.prises.reduce((t, s) => t + s.dur, 0),
       measured.length,
       scenes.length,
+      this.timeline.reduce((t, s) => t + s.dur, 0),
     );
   }
   private timedScenes(seconds: PkgState['clipSeconds']): Scene[] {

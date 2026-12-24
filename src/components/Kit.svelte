@@ -1,4 +1,5 @@
 <script lang="ts">
+import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import BibleSerie from './create/BibleSerie.svelte';
 import Regie from './create/Regie.svelte';
 import VoiceTrack from './VoiceTrack.svelte';
@@ -112,7 +113,7 @@ import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import UpdateBanner from './UpdateBanner.svelte';
-import { card, dialogActions, field, fieldInline, hint, label, onglet, sectionHead, segment, segmentGroup } from './ui';
+import { card, dialogActions, field, fieldInline, hint, label, onglet, sectionHead, segment, segmentGroup, voletTitre } from './ui';
 import EditSection from './ui/EditSection.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 import VideoDrop from './VideoDrop.svelte';
@@ -525,7 +526,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <div class="flex items-center gap-1.5">
           <Button size="sm">Générer</Button>
           <ActionMenu label="Image de départ, scène 1">
-            {#each ['Copier la consigne','Remplacer par un fichier'] as action (action)}
+            {#each ['Télécharger','Comparer une variante','Copier la consigne','Remplacer par un fichier'] as action (action)}
               <button type="button" role="menuitem" tabindex="-1" class="rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover" onclick={()=>toast('Exemple du kit')}>{action}</button>
             {/each}
           </ActionMenu>
@@ -572,6 +573,11 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
 
     <section class="{card} grid content-start gap-4" aria-labelledby="kMore">
       <h2 id="kMore" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kMore}</h2>
+      {@render motif('Volet de l’inspecteur')}
+      <details class="group rounded-md bg-app p-2">
+        <summary class={voletTitre}><span class="grow font-semibold">Sous-titres · calés sur la voix</span><ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" /></summary>
+        <p class="mt-2 text-sm">Contenu déplié.</p>
+      </details>
       {@render motif('Section repliable')}
       <EditSection title="Ce qui est dit" summary="Ma robe ?! Qui a fait ça ?"><p class="text-sm">Contenu déplié.</p></EditSection>
       <div class="flex gap-8">

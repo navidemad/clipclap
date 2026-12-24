@@ -30,6 +30,9 @@ export function ongletOf(etape: number, reached: number) {
   return stages[i] === 'Miniature' ? i - 1 : i;
 }
 
+/** Étape atteinte affichée par le bandeau : un MP4 vérifié termine le montage, la dernière étape. */
+export const etapeAtteinte = (onglet: number, filmPret: boolean) => (filmPret && onglet === stages.length - 1 ? stages.length : onglet);
+
 /** Un onglet s’ouvre une fois atteint. La miniature se règle dès que les visuels commencent, avant ses images. */
 export function ongletOuvert(i: number, reached: number) {
   return i <= reached || (stages[i] === 'Miniature' && reached >= etapes[etapeOf(i)].from);
@@ -86,6 +89,12 @@ export function stepPath(step: number) {
 
 /** Titre de l’étape Images tant que ses images attendent la validation. */
 export const approvalTitle = 'Valide les images';
+
+/** Étape Animation une fois toutes les vidéos reçues : on y revient pour regarder et retoucher, plus pour générer. */
+export const videosPretes = {
+  title: 'Tes vidéos sont prêtes',
+  sub: 'Choisis une scène pour la retoucher. La musique et les sous-titres se règlent au montage.',
+};
 
 /** Ce que l’étape demande, à l’impératif : le titre de l’en-tête d’étape. */
 export const stepTitles = [

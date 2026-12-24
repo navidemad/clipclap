@@ -2,7 +2,8 @@
 import Ellipsis from '@lucide/svelte/icons/ellipsis';
 import { type Snippet, tick } from 'svelte';
 
-let { label, children }: { label: string; children: Snippet } = $props();
+// `triggerId` : un panneau ouvert depuis le menu rend le focus au bouton « ⋯ » en se fermant.
+let { label, triggerId, children }: { label: string; triggerId?: string; children: Snippet } = $props();
 const id = $props.id();
 let open = $state(false);
 let trigger: HTMLButtonElement;
@@ -35,7 +36,7 @@ function navigate(e: KeyboardEvent) {
 
 <svelte:window onclick={e=>{if(open && !trigger.contains(e.target as Node) && !panel.contains(e.target as Node)) open=false;}} />
 <div class="relative">
-  <button type="button" bind:this={trigger} aria-label="Plus d’actions · {label}" aria-haspopup="menu" aria-controls={id} aria-expanded={open}
+  <button type="button" id={triggerId} bind:this={trigger} aria-label="Plus d’actions · {label}" aria-haspopup="menu" aria-controls={id} aria-expanded={open}
     class="grid size-8 cursor-pointer place-items-center rounded-control border border-border-strong hover:bg-card-hover"
     onkeydown={navigate} onclick={()=>open ? close() : move('Home')}>
     <Ellipsis size={18} aria-hidden="true" />
