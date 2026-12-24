@@ -11,8 +11,7 @@ images et les vidéos générées ressortent. Calme, précis, lisible au premier
 production qui dure des dizaines de minutes. Pas de décoration : chaque bordure, couleur ou
 étiquette porte une information.
 
-- **Pour qui** : un créateur seul, pressé, non développeur, sur un ordinateur (portable 13–15 pouces ou écran externe).
-- **Ce qu'il fait le plus** : surveiller une file de générations lentes et réparer ce qui rate.
+- **Pour qui** : voir [Principes produit](docs/PRODUCT.md). Écran de portable 13–15 pouces ou externe.
 - **Ce qui doit se voir tout de suite** : où en est le film, ce qui bloque, la prochaine action.
 
 ## 2. Couleurs et rôles
