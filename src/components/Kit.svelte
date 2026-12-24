@@ -620,10 +620,10 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <TakeStrip takes={['b','a']} urls={{b:'/affiche.svg',a:'/icon128.png'}} selected={demoTake} onchoose={id=>demoTake=id}/>
       <Button variant="danger-ghost" class="justify-self-start" onclick={()=>toast('Exemple sans suppression')}>Supprimer la prise affichée</Button>
     </div>
-    <div class="grid gap-2">{@render motif('Scénario importé')}
+    <div class="grid gap-2">{@render motif('Histoire du film')}
       <p class="text-fg-muted">{sentenceStart('on découvre que la robe a disparu.')}</p>
-      <p><strong>Maëlle</strong> · {FILM[0].line}</p>
-      <details class="text-fg-muted"><summary>Mise en scène</summary>Maëlle · question choquée</details>
+      <p class="border-l-2 border-accent bg-card-hover pl-2"><strong>Maëlle</strong> · {FILM[0].line}</p>
+      <details class="text-fg-muted"><summary>Consignes pour l’IA</summary>Maëlle · question choquée</details>
     </div>
     <div class="grid justify-items-start gap-3">
       {@render motif('Musique et sous-titres')}

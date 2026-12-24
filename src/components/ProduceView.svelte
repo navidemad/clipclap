@@ -18,6 +18,8 @@ import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
+import HistoireFilm from './produce/HistoireFilm.svelte';
+import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
@@ -29,12 +31,10 @@ import QualityReview from './QualityReview.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import { sectionHead } from './ui';
 import Button from './ui/Button.svelte';
-import Notice from './ui/Notice.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
 // contrôle qualité, problèmes). Chaque bloc lit `production` pour le reste.
-type Props = { onread?: () => void; title?: string; onview: (src: string, video: boolean, imageKey?: string) => void };
-let { onview, onread, title = '' }: Props = $props();
+let { onview, title = '' }: { title?: string; onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
 
 const P = $derived(production.pkg);
 const J = $derived(production.jobs);
@@ -99,11 +99,14 @@ let selected = $derived(arrivee);
 export const current = () => selected;
 const editing = $derived(stage === montage && selected < montage);
 const inMontage = () => selected === montage;
+// L’histoire d’un film se lit sur une seule page : ses onglets ne servent qu’à l’écriture, dans Créer.
+const histoire = $derived(selected > 0 && selected < stepOf('Planches'));
+export const onglets = () => !histoire;
 export function goToStep(index: number) {
   selected = index;
   requestAnimationFrame(() => {
     window.scrollTo(0, 0);
-    (document.querySelector<HTMLElement>('#tChars, #nextStep') ?? document.querySelector('h1'))?.focus({ preventScroll: true });
+    (document.querySelector<HTMLElement>('#tHistoire, #tChars, #nextStep') ?? document.querySelector('h1'))?.focus({ preventScroll: true });
   });
 }
 const review = clipReview();
@@ -130,6 +133,7 @@ let file = $state<FileProduction>();
 export const showProblems = () => file?.ouvrir();
 function show(j: Job) {
   advanced = true;
+  if (histoire) selected = arrivee;
   if (j.group !== 'scene' && (d3 || j.group === 'mini')) selected = stepOf(j.group === 'char' ? 'Planches' : 'Miniature');
   if (j.group === 'char') sheetsOpen = true;
   if (j.group === 'scene' && j.n) requestedScene = sel = j.n;
@@ -137,9 +141,8 @@ function show(j: Job) {
     const target = document.getElementById(j.group === 'scene' ? 'detail' : `job-${j.id}`);
     target?.scrollIntoView({ block: 'center' });
     const action = document.getElementById(`action-${j.id}`) ?? document.getElementById(`thumb-${j.id}`);
-    if (!action) target?.focus({ preventScroll: true });
     action?.scrollIntoView({ block: 'nearest' });
-    action?.focus({ preventScroll: true });
+    (action ?? target)?.focus({ preventScroll: true });
   });
 }
 </script>
@@ -168,7 +171,9 @@ function show(j: Job) {
       {/if}
     </section>
   {/snippet}
-  {#if selected === images && galerie && production.imagesReady && !late}
+  {#if histoire}
+    <HistoireFilm film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
+  {:else if selected === images && galerie && production.imagesReady && !late}
     {#if stage===selected}{@render status()}{:else}<div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Revoir les images</h2>
       <Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Retour aux vidéos'}</Button></div>{/if}
     <VueImages bind:galerie attente={approval}/>
@@ -195,15 +200,10 @@ function show(j: Job) {
   {:else}
     {@const sideBySide = d1 && !late && !problems.length && !absent.length}
     {#if !sideBySide}{@render status()}{/if}
-    {#if absent.length}
-      <Notice tone="danger" title="Il manque {absent.length > 1 ? 'des images' : 'une image'}">
-        <p>{absent.map(production.refLabel).join(', ')}. Ce scénario les réutilise sans les recréer. Importe d'abord la partie précédente, ou ajoute l'image avec
-        « Remplacer par un fichier » sur une tâche qui en a besoin.</p>
-      </Notice>
-    {/if}
+    <ImagesAbsentes {absent} />
     {#if !d1}
       <div class="flex items-center gap-3">
-        {#if onread}<Button size="sm" onclick={onread}>Relire le scénario · {sceneCount(timeline.length)}</Button>{/if}
+        <Button size="sm" onclick={()=>goToStep(stepOf('Scénario'))}>Relire l’histoire · {sceneCount(timeline.length)}</Button>
         <Button size="sm" variant="ghost" aria-expanded={advanced} onclick={()=>advanced=!advanced}>{advanced?'Masquer les outils du film':'Voir tout le film'}</Button>
       </div>
       <DialogueCheck scenes={P.scenes}/>

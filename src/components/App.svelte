@@ -66,13 +66,13 @@ const current = $derived(
 const project = $derived(projects.list.find((p) => p.key === current));
 const projectTitle = $derived(project?.title);
 let createView: CreateView | undefined = $state();
-let review = $state<number | null>(null);
+let source = $state(false);
 let produceView = $state<ProduceView>();
 function reviewStep(index: number) {
   if (view === 'create') return createView?.goToStep(index);
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
-  if (index < 4) {
-    review = index;
+  if (index === 0) {
+    source = true;
     return;
   }
   produceView?.goToStep(index);
@@ -218,7 +218,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
     <Bandeau title={ready ? title : 'ClipClap'} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
     <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps || view === 'radar' ? '' : 'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
-      {#if steps}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
+      {#if steps && (view !== 'prod' || produceView?.onglets() !== false)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
         <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>
       {:else if ready}
@@ -228,7 +228,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           {/key}
         {:else if view === 'prod'}
           {#key production.pkg?.id}
-          <ProduceView bind:this={produceView} {title} onread={()=>review=3}
+          <ProduceView bind:this={produceView} {title}
             onview={(src, video,key) => {
               imageKey=key;
               viewVideo = video;
@@ -252,8 +252,8 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 {#if ready}
   <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
 {/if}
-{#if review !== null && view === 'prod' && production.pkg}
-  <FilmReview film={production.pkg} origin={project?.origin} step={review} onclose={()=> review = null} />
+{#if source && view === 'prod' && production.pkg}
+  <FilmReview film={production.pkg} origin={project?.origin} onclose={()=> source = false} />
 {/if}
 <Viewer {imageKey} bind:src={viewSrc} video={viewVideo} />
 <Toast />
