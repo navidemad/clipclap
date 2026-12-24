@@ -82,6 +82,9 @@
       "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
+      "signIgnore": [
+        "/Resources/(?!liaison/)"
+      ],
       "artifactName": "ClipClap-${version}-mac-${arch}.${ext}"
     },
     "dmg": {

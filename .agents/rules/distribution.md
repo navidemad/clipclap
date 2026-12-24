@@ -84,6 +84,14 @@ paths:
 - En mode rapide, le paquet Windows d’essai peut être sans compression. Pour vérifier le paquet
   compressé, suivre le mode complet de [studio-livrer-version](../skills/studio-livrer-version/SKILL.md).
 
+- `ci:mac` garde aussi l’archive des sources de lecture d’Electron (`sourcesKey`) : le script retéléchargeait tout,
+  20 à 60 s par essai. La publication appelle toujours `sources-electron.sh`.
+- Vérifié le 24 décembre 2026, electron-builder lançait 786 `codesign` par paquet Mac, surtout sur les fichiers `.pak`.
+  `mac.signIgnore` saute les ressources sauf `liaison/` : 4 s au lieu de 15 par application, signature toujours valide.
+  Un nouvel exécutable placé dans `Resources` doit être ajouté à cette exception.
+- Le ZIP et le DMG Mac ne sont pas publiés : `packageApp` les compresse au niveau 1 (14 s le paquet complet).
+  Chaque commande de la qualification affiche sa durée entre crochets.
+
 ## Assemblage des outils
 
 - Vérifié le 19 décembre 2026 avec Bun 1.5.0, `bun compile` refuse la compilation croisée.
