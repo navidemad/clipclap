@@ -13,11 +13,14 @@ import Button from './ui/Button.svelte';
 
 let {
   inline = false,
+  frise = false,
   selected = $bindable(),
   safe = $bindable(false),
   onscene,
 }: {
   inline?: boolean;
+  /** Une frise affiche déjà la durée et l’instant : le lecteur garde la place pour l’image. */
+  frise?: boolean;
   selected?: number;
   safe?: boolean;
   onscene?: (n: number) => void;
@@ -197,9 +200,12 @@ $effect(() => {
   </PhonePreview>
   <div class="grid content-start gap-4">
     <div class="grid gap-1 empty:hidden">
-      <!-- Au montage, la frise porte la durée et l’instant : le lecteur garde la place pour l’image. -->
-      {#if !inline}
-      <p class="text-sm text-fg-muted">{production.durationSummary}</p>
+      {#if !frise}
+      <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as duree, i (duree)}{i ? ' · ' : ''}<span class="whitespace-nowrap">{duree}</span>{/each}</p>
+      {/if}
+      {#if inline && !frise}
+        <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>
+      {:else if !inline}
       <p class="text-lg font-semibold wrap-anywhere">Scène {scene?.n} sur {scenes.length} : {scene?.title}</p>
       <p class="text-sm text-fg-muted tabular-nums">{fmt(t)} / {fmt(total)}, {readyVideos} vidéo{readyVideos > 1 ? 's' : ''} prête{readyVideos > 1 ? 's' : ''} sur {scenes.length}</p>
       {/if}

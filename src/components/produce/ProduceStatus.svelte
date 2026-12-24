@@ -34,7 +34,7 @@ let {
   onselect,
 }: {
   children: Snippet;
-  head: { path: string; title: string };
+  head: { path: string; title: string; sub?: string };
   gallery?: boolean;
   onmontage?: () => void;
   rendu?: EtatMontage;
@@ -130,7 +130,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 
 {#if P}
 <section aria-label="Étape en cours" class="grid gap-2">
-  <StepHead path={head.path} title={heading}>{#if !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
+  <StepHead path={head.path} title={heading} sub={heading === head.title ? head.sub : undefined}>{#if !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
   <p role="status" aria-live="polite" class="sr-only">
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
@@ -139,7 +139,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {:else if !production.running && !problems.length}{verdict(false, [], 0)}{/if}
     {/if}
   </p>
-  <div class="flex flex-wrap items-center gap-3">
+  <div class="flex flex-wrap items-center gap-3" hidden={!!onmontage && !pending && !flagged && !needsApproval}>
     {#if !rendu?.etape && !production.progress.montage && !production.running && !late}
       {#if next.n && !needsApproval && !problems.length}
         <div class="w-full"><AccountGuide {site} target="nextStep" /></div>
@@ -166,18 +166,19 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
       {:else if d3 && flagged}
         <span class="text-sm text-fg-muted">Vérifie les dialogues et les raccords.</span>
-      {:else if d3 && left}
+      {:else if d3 && left && !onmontage}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
-      {:else if left}
+      {:else if left && !d3}
         <span class="text-sm text-fg-muted">{left}</span>
       {:else}
-        <span class="font-semibold text-success">Tout est prêt</span>
+        <!-- De retour sur les vidéos finies, le titre le dit déjà. -->
+        {#if !onmontage}<span class="font-semibold text-success">Tout est prêt</span>{/if}
         {#if needsApproval}
           <Button variant="ghost" onclick={openReview}>Valider les images pour refaire des vidéos</Button>
         {/if}
       {/if}
-      <span class="grow"></span>
       {#if d3 && montage && !onmontage}
+        <span class="grow"></span>
         {#if rendu?.film && !rendu.erreur}<Button onclick={()=>production.creerFilm()}>Recréer le MP4</Button>{/if}
         {#if !production.state.exported || production.montageError}<details class="text-sm">
           <summary class="cursor-pointer text-link">Montage manuel · SRT et scripts</summary>
@@ -205,7 +206,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <a href="#tFiles" class="text-link underline">Voir les fichiers du film</a>
     </p>
   {/if}
-  <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3||!!onmontage}/>
+  <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3}/>
 </section>
 {#if needsApproval && !late}
   <ImageReview bind:this={review} {onview} />

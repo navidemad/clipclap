@@ -130,3 +130,21 @@ test('la frise vise un instant du film : la bonne scène s’ouvre à cet endroi
     await unmount(app);
   }
 });
+
+test('l’instant lu reste affiché une seule fois : par le lecteur, ou par la frise quand elle est là', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.jobs = [];
+  production.state = { jobs: {} };
+  // « Tes vidéos sont prêtes » n’a pas de frise : sans le lecteur, on ne saurait plus où en est le film.
+  for (const frise of [false, true]) {
+    const target = document.createElement('div');
+    const app = mount(FilmPlayer, { target, props: { inline: true, frise, selected: 2 } });
+    try {
+      await tick();
+      expect(/Scène 2 sur 3 · \d+:\d\d \/ \d+:\d\d/.test(target.textContent)).toBe(!frise);
+      expect(target.textContent.includes(production.durationSummary)).toBe(!frise);
+    } finally {
+      await unmount(app);
+    }
+  }
+});

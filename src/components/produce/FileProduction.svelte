@@ -17,6 +17,7 @@ import Notice from '../ui/Notice.svelte';
 import ProblemList from './ProblemList.svelte';
 
 // File de production : collée en bas de Produire à toutes les étapes, montage compris (DESIGN.md, « File de production »).
+// Produire est en colonne (`App`) : `mt-auto` la cale aussi en bas de la fenêtre sous un film court.
 // Elle porte ce qui tourne, la demande à récupérer, les causes à régler et l’activité du film ; l’en-tête
 // d’étape garde la prochaine action. Au repos, elle tient sur une ligne.
 let {
@@ -75,7 +76,7 @@ export async function ouvrir() {
 </script>
 
 {#if production.pkg}
-<section aria-label="Avancement" bind:offsetHeight={hauteur} class="sticky bottom-0 z-20 -mx-5 grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
+<section aria-label="Avancement" bind:offsetHeight={hauteur} class="sticky bottom-0 z-20 -mx-5 mt-auto grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
   <div class="flex flex-wrap items-center gap-3">
     <h2 class="text-sm font-semibold">File de production</h2>
     <p role="status" aria-live="polite" class={bilan ? 'text-sm font-semibold' : 'sr-only'}>{#if bilan}{verdict(production.running, [], problems.length)}{/if}</p>

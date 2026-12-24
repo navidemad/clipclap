@@ -17,11 +17,16 @@ export function sentenceStart(summary: string) {
 
 const seconds = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 export const durationLabel = (duration: number) => `${seconds.format(duration)} s`;
-export function filmDuration(planned: number, current: number, measured: number, count: number) {
+/** `received` : durée des vidéos entières. `current` : durée du film, plus courte quand il coupe les blancs. */
+export function filmDuration(planned: number, received: number, measured: number, count: number, current = received) {
   const plan = `Durée prévue : ${durationLabel(planned)}`;
   if (!measured) return plan;
-  return `${plan} · ${measured === count ? 'Reçue' : 'Estimée'} : ${durationLabel(current)}`;
+  const total = `${plan} · ${measured === count ? 'Reçue' : 'Estimée'} : ${durationLabel(received)}`;
+  return durationLabel(current) === durationLabel(received) ? total : `${total} · Dans le film : ${durationLabel(current)}`;
 }
+const precise = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** Repère de calage : toujours deux décimales, pour que le nombre ne saute pas quand on déplace le curseur. */
+export const timeLabel = (time: number) => precise.format(time);
 export const sceneCount = (count: number) => `${count} scène${count > 1 ? 's' : ''}`;
 
 /* Texte affiché à partir de contenus extérieurs (description TikTok, réponses de l’IA). */

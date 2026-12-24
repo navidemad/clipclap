@@ -1,14 +1,19 @@
 <script lang="ts">
+import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import { onDestroy } from 'svelte';
+import { CADENCE } from '@/lib/coupe';
 import { type Scene, splitCues, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
-import { fieldInline, label } from './ui';
+import { timeLabel } from '@/lib/text';
+import { fieldInline, label, voletTitre } from './ui';
 import Button from './ui/Button.svelte';
 import VoiceTrack from './VoiceTrack.svelte';
 
 let { scene }: { scene: Scene } = $props();
 const hint = $props.id();
 const original = $derived(subtitleCues([scene]));
+// Les repères suivent la vidéo reçue, entière : dire ce que le film en garde explique une fin au-delà de sa durée.
+const coupe = $derived(production.timeline.find(({ n }) => n === scene.n)?.coupe);
 const split = $derived(splitCues(original));
 let cues = $derived(original);
 let open = $state(false);
@@ -40,10 +45,13 @@ async function save(form: HTMLFormElement) {
     )) ?? '';
 }
 </script>
-<details bind:open class="rounded-md bg-app p-3 text-sm">
-  <summary class="cursor-pointer font-semibold">Sous-titres · {scene.timing?'temps enregistrés':scene.voix?.length?'calés sur la voix':'temps estimés'}</summary>
-  <div class="mt-3 grid gap-3">
-    <p class="text-xs text-fg-muted">Ajuste les temps à la voix de cette scène. Ton texte reste intact.</p>
+<details bind:open class="group rounded-md bg-app p-2 text-sm">
+  <summary class={voletTitre}>
+    <span class="grow font-semibold">Sous-titres · {scene.timing?'temps enregistrés':scene.voix?.length?'calés sur la voix':'temps estimés'}</span>
+    <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
+  </summary>
+  <div class="mt-2 grid gap-3">
+    <p class="text-xs text-fg-muted">Ajuste les temps à la voix de cette scène. Ton texte reste intact.{#if coupe} Les temps suivent la vidéo entière. Le film garde la partie de {timeLabel(coupe.debut / CADENCE)} à {timeLabel(coupe.fin / CADENCE)} s.{/if}</p>
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
     {:else}

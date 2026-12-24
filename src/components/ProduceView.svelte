@@ -1,6 +1,6 @@
 <script lang="ts">
 import { clipReview } from '@/lib/clipReview.svelte';
-import { approvalTitle, productionStage, stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
+import { approvalTitle, etapeAtteinte, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
@@ -10,16 +10,15 @@ import { stateOf } from '@/lib/states';
 import { sceneCount } from '@/lib/text';
 import { safe } from '@/lib/util';
 import DialogueCheck from './DialogueCheck.svelte';
-import FilmStrip from './FilmStrip.svelte';
 import FilmSummary from './FilmSummary.svelte';
 import ImageGallery from './ImageGallery.svelte';
-import MixButton from './MixButton.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import Finitions from './produce/Finitions.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
+import LeFilm from './produce/LeFilm.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
@@ -96,7 +95,7 @@ const arrivee = $derived(
     ? output
     : stage,
 );
-export const travail = () => arrivee;
+export const travail = () => etapeAtteinte(arrivee, !!rendu?.film && !rendu.erreur && !rendu.etape);
 let selected = $derived(arrivee);
 export const current = () => selected;
 const editing = $derived(stage === montage && selected < montage);
@@ -156,10 +155,10 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus head={{path:stepPath(selected),title:selected===images&&approval?approvalTitle:stepTitles[selected]}} gallery={selected===images&&galerie&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
+    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} gallery={selected===images&&galerie&&!late} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
       {#if !d3}<Raccords scenes={timeline}/>{/if}
     </ProduceStatus>
-    {#key P?.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
+    {#key P?.id}<MontagePanel {rendu} {d3} regarder={editing} {outLabel} {onview} />{/key}
   {/snippet}
   {#snippet verifier()}
     {#key P?.id}<Verifications visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
@@ -205,23 +204,12 @@ function show(j: Job) {
     {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
     <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_clamp(336px,29vw,520px)] items-start gap-3">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
-        <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">
-          <div class={sectionHead}>
-            <h2 id="tFilm" tabindex="-1" class="scroll-mt-8 text-lg font-semibold">Le film</h2>
-            <span class="grow text-sm text-fg-muted">{sceneCount(timeline.length)} · {production.durationSummary}</span>
-            <Button variant="secondary" size="sm" onclick={() => (tiktok = true)}>Aperçu TikTok</Button>
-          </div>
-          <FilmStrip {shots} bind:selected={sel} />
-          <div class="flex flex-wrap items-center gap-3">
-            <MixButton bind:open={mixage} />
-            <span class="text-xs text-fg-muted">{production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
-          </div>
-        </section>
+        <LeFilm {shots} fini={editing} bind:selected={sel} bind:mixage onpreview={()=>tiktok=true} />
 
-        {#if mixage}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
+        {#if mixage && !editing}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
         {:else if scene}
           {#key scene.n}
-            <SceneInspector {scene} {alerts} late={!!late} {onview} />
+            <SceneInspector {scene} {alerts} late={!!late} onmontage={editing ? () => goToStep(montage) : undefined} {onview} />
           {/key}
         {/if}
 

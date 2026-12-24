@@ -7,7 +7,7 @@ import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-let { job }: { job: Job } = $props();
+let { job, onrefaire }: { job: Job; onrefaire: () => void } = $props();
 let dialog = $state<HTMLDialogElement>();
 const id = $props.id();
 const video = $derived(job.kind === 'video');
@@ -17,6 +17,9 @@ let proposition = $state('');
 let erreur = $state('');
 let controller = $state<AbortController>();
 let saving = $state(false);
+let enregistree = $state(false);
+// Corriger une vidéo Higgsfield change son texte : son prompt est alors à réécrire avant de la refaire.
+const attente = $derived(enregistree ? production.blockedJob(job) : '');
 let before = '';
 let url = '';
 function stop() {
@@ -43,17 +46,24 @@ async function appliquer() {
   saving = true;
   const ok = await production.appliquerCorrection(job, before, url, proposition);
   saving = false;
-  if (ok) dialog?.close();
+  if (ok) enregistree = true;
   else erreur = 'Consigne non enregistrée. Ferme cette fenêtre et vérifie la prise avant de réessayer.';
 }
 </script>
-<Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={()=>{proposition='';erreur='';dialog?.showModal()}}>Corriger avec ChatGPT</Button>
-<Dialog width="edit" heading={'Corriger · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
+<Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={()=>{proposition='';erreur='';enregistree=false;dialog?.showModal()}}>Corriger la consigne</Button>
+<Dialog width="edit" heading={'Corriger la consigne · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
   <div class="grid gap-3 text-sm">
-    {#if proposition}
+    {#if enregistree}
+      <p role="status">Consigne enregistrée. {video?'La vidéo':'L’image'} actuelle ne change pas tant que tu ne la refais pas.</p>
+      {#if attente}<p class="text-fg-muted">{attente}</p>{/if}
+      <div class={dialogActions}>
+        <Button onclick={()=>dialog?.close()}>Plus tard</Button>
+        {#if !attente}<Button variant="primary" onclick={()=>{dialog?.close();onrefaire()}}>Refaire maintenant</Button>{/if}
+      </div>
+    {:else if proposition}
       <p>Consigne proposée pour la prochaine génération. Elle remplacera la correction précédente, sans modifier la prise actuelle.</p>
       <p class="rounded-control bg-input p-3 wrap-anywhere">{proposition}</p>
-      <p class="text-fg-muted">Après enregistrement, tu pourras refaire {video?'la vidéo':'l’image'} séparément.</p>
+      <p class="text-fg-muted">Après enregistrement, tu pourras refaire {video?'la vidéo':'l’image'} tout de suite ou plus tard.</p>
       <div class={dialogActions}>
         <Button disabled={saving} onclick={()=>{proposition='';erreur=''}}>Revoir le défaut</Button>
         <Button variant="primary" disabled={saving} onclick={appliquer}>Enregistrer la consigne</Button>

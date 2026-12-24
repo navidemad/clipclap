@@ -47,7 +47,7 @@ let mixage = $state(false);
   </StepHead>
   <div class="grid grid-cols-[var(--lecteur)_minmax(0,1fr)] items-start gap-6">
     <section class="sticky top-[calc(var(--bandeau,0px)+1rem)]" aria-label="Lecture du montage">
-      <FilmPlayer bind:this={lecteur} inline bind:selected />
+      <FilmPlayer bind:this={lecteur} inline frise bind:selected />
     </section>
     {#if mixage}<div class="max-w-[960px] min-w-0"><MixEditor montage onclose={() => (mixage = false)} /></div>
     {:else}
