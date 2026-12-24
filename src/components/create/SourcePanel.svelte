@@ -1,6 +1,7 @@
 <script lang="ts">
-import { draft, FILM_SCRIPT } from '@/lib/draft.svelte';
+import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
+import { FILM_SCRIPT } from '@/lib/sourceFilm';
 import { durationLabel } from '@/lib/text';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
