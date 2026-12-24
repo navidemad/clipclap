@@ -15,11 +15,6 @@ export function sentenceStart(summary: string) {
   return summary.replace(/[\p{L}\p{N}]/u, (letter) => letter.toLocaleUpperCase('fr'));
 }
 
-export function filmInfo(line: string) {
-  if (/^Parties?\s*:\s*STANDALONE$/i.test(line)) return 'Film en une seule partie';
-  return line.replace(/^Moteur\s*:\s*/i, 'Thème du film · ');
-}
-
 const seconds = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 export const durationLabel = (duration: number) => `${seconds.format(duration)} s`;
 export function filmDuration(planned: number, current: number, measured: number, count: number) {
