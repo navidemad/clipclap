@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Bornes } from '../../../src/lib/coupe.ts';
 import { gainMesure, MESURE_VOIX } from '../../../src/lib/gainVoix.ts';
 import type { Mix } from '../../../src/lib/mix.ts';
-import { filtresCoupe, POLICE, planMontage } from '../../../src/lib/planMontage.ts';
+import { entree, filtresCoupe, POLICE, planMontage } from '../../../src/lib/planMontage.ts';
 import { creerTravail, placeRendu, verifierPlace } from './travail.ts';
 
 export interface Sources {
@@ -73,8 +73,6 @@ function commande(programme: string, args: string[], cwd: string, signal: AbortS
   });
 }
 
-const local = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,matroska,webm'];
-const entree = (chemin: string) => [...local, '-i', chemin];
 interface Piste {
   codec_type: string;
   codec_name: string;
@@ -184,35 +182,22 @@ export async function rendre<T>(
       const coupe = filtresCoupe(bornes);
       const attendues = bornes ? bornes.fin - bornes.debut : Number(flux.find((p) => p.codec_type === 'video')?.duration) * 30;
       // Le son de la scène prend le dernier quart.
-      await ffSuivi(attendues, (part) => preparer(0.75 * part), ...entree(original), ...plan.preparation(coupe), i + '.mp4');
+      await ffSuivi(attendues, (part) => preparer(0.75 * part), ...plan.image(original, coupe, i + '.mp4'));
       const video = (await pistes(i + '.mp4'))[0];
       const n = Number(video?.nb_frames);
       if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`La scène ${i + 1} est illisible. Remplace la vidéo.`);
       images += n;
-      const audio = son ? entree(original) : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'];
-      const niveau = son ? plan.niveau(await mesurerGain(outils.ffmpeg, original, travail, signal), coupe) : 'apad';
+      const duree = (n / 30).toFixed(7);
+      const wav = i + '.wav';
       await ff(
-        ...audio,
-        '-map',
-        '0:a:0',
-        '-af',
-        niveau,
-        '-t',
-        (n / 30).toFixed(7),
-        '-ar',
-        '48000',
-        '-ac',
-        '2',
-        '-c:a',
-        'pcm_s16le',
-        i + '.wav',
+        ...(son
+          ? plan.son(original, await mesurerGain(outils.ffmpeg, original, travail, signal), coupe, duree, wav)
+          : plan.silence(duree, wav)),
       );
     }
     annoncer('Assemblage des images et du son', prepare);
     for (const ext of ['mp4', 'wav']) await writeFile(join(travail, ext + '.txt'), clips.map((_, i) => `file '${i}.${ext}'\n`).join(''));
-    const liste = (ext: string) => ['-protocol_whitelist', 'file', '-f', 'concat', '-safe', '1', '-i', ext + '.txt'];
-    const { mapping, video, SUBS } = plan;
-    await ff(...liste('mp4'), ...liste('wav'), ...mapping, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', 'brut.mp4');
+    await ff(...plan.assembler('mp4.txt', 'wav.txt', 'brut.mp4'));
     const film = sousTitres === 'aucun' ? 'brut.mp4' : 'film.mp4';
     if (sousTitres !== 'aucun') {
       const poser = (part: number) => annoncer('Ajout des sous-titres', assemble + (pose - assemble) * part);
@@ -223,24 +208,8 @@ export async function rendre<T>(
         await mkdir(join(travail, 'polices'));
         await copyFile(outils.police, join(travail, POLICE.fichier));
         if (ass) await writeFile(join(travail, 'sous-titres.ass'), ass);
-        await ffSuivi(images, poser, ...entree('brut.mp4'), '-vf', SUBS, ...video, '-c:a', 'copy', film);
-      } else
-        await ff(
-          ...entree('brut.mp4'),
-          '-f',
-          'srt',
-          '-i',
-          'sous-titres.srt',
-          '-map',
-          '0',
-          '-map',
-          '1',
-          '-c',
-          'copy',
-          '-c:s',
-          'mov_text',
-          film,
-        );
+        await ffSuivi(images, poser, ...plan.incruster('brut.mp4', film));
+      } else await ff(...plan.separer('brut.mp4', 'sous-titres.srt', film));
     }
     const controler = (part: number) => annoncer('Vérification des images et du son du film', pose + (99 - pose) * part);
     controler(0);
@@ -260,20 +229,7 @@ export async function rendre<T>(
       (sousTitres === 'separes' && !flux.some((p) => p.codec_name === 'mov_text'))
     )
       throw new Error('Film incomplet. Vérifie les scènes puis relance le montage.');
-    await ffSuivi(
-      images,
-      controler,
-      '-abort_on',
-      'empty_output_stream',
-      ...entree(film),
-      '-map',
-      '0:v:0',
-      '-map',
-      '0:a:0',
-      '-f',
-      'null',
-      '-',
-    );
+    await ffSuivi(images, controler, ...plan.controler(film));
     signal.throwIfAborted();
     annoncer('Enregistrement du film', 99);
     return await livrer(join(travail, film), sousTitres);

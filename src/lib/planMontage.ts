@@ -30,10 +30,15 @@ export function filtresCoupe(coupe?: Bornes) {
 }
 type Filtres = ReturnType<typeof filtresCoupe>;
 
+/** Une vidéo du disque, et rien d'autre : ni réseau, ni format qui renvoie à d'autres fichiers. */
+export const entree = (fichier: string) => ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,matroska,webm', '-i', fichier];
+// Sans liste de formats : FFmpeg l'applique aussi à la liste elle-même et aux fichiers qu'elle nomme.
+const suite = (fichier: string) => ['-protocol_whitelist', 'file', '-f', 'concat', '-safe', '1', '-i', fichier];
+
+/** Seul exemplaire des commandes FFmpeg du film. L'app les lance, montage.sh et montage.bat les reçoivent écrites.
+    Chacun ajoute ses options générales, ses chemins et ses contrôles. */
 export function planMontage(options: Mix) {
   const mix = checkedMix(options);
-  // Le son du film vient uniquement des prises. La musique s’ajoute dans TikTok, pour les droits.
-  const mapping = ['-map', '0:v:0', '-map', '1:a:0'];
   const taille = (emSousTitre(mix.font) * POLICE.ligne).toFixed(2);
   // Le filtre `ass` lit le fichier sans démultiplexeur : le FFmpeg livré n'en a pas pour ce format.
   const phrase = `subtitles=sous-titres.srt:fontsdir=polices:force_style='FontName=${POLICE.nom},FontSize=${taille},Spacing=${POLICE.espacement},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;
@@ -47,9 +52,65 @@ export function planMontage(options: Mix) {
   // Gain constant mesuré par l'app sur la prise entière (gainVoix.ts). Le remplissage vient après : il reste muet.
   const niveau = (gain: number | string, coupe: Filtres) =>
     `${coupe.avant}volume=${gain}dB,aresample=48000,asetpts=N/SR/TB,${coupe.apres}apad`;
+  const pcm = (source: string[], filtre: string, duree: string, sortie: string) => [
+    ...source,
+    ...['-map', '0:a:0', '-af', filtre, '-t', duree, '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', sortie],
+  ];
   const video = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'];
-  // À 30 i/s, l’horloge MP4 par défaut (1 000 Hz) peut tronquer la dernière image au raccord.
-  // 30 000 Hz donnent exactement 1 000 unités par image avant la concaténation sans réencodage.
-  const preparation = (coupe: Filtres) => ['-map', '0:V:0', '-an', '-vf', image(coupe), ...video, '-movie_timescale', '30000'];
-  return { mix, mapping, SUBS, preparation, video, niveau };
+  return {
+    mix,
+    // À 30 i/s, l’horloge MP4 par défaut (1 000 Hz) peut tronquer la dernière image au raccord.
+    // 30 000 Hz donnent exactement 1 000 unités par image avant la concaténation sans réencodage.
+    image: (clip: string, coupe: Filtres, sortie: string) => [
+      ...entree(clip),
+      '-map',
+      '0:V:0',
+      '-an',
+      '-vf',
+      image(coupe),
+      ...video,
+      '-movie_timescale',
+      '30000',
+      sortie,
+    ],
+    /** Le remplissage dépasse toujours la scène : `duree`, celle de l'image préparée, borne le son avant un seul encodage AAC. */
+    son: (clip: string, gain: number | string, coupe: Filtres, duree: string, sortie: string) =>
+      pcm(entree(clip), niveau(gain, coupe), duree, sortie),
+    silence: (duree: string, sortie: string) => pcm(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'], 'apad', duree, sortie),
+    // Le son du film vient uniquement des prises. La musique s’ajoute dans TikTok, pour les droits.
+    assembler: (images: string, sons: string, sortie: string) => [
+      ...suite(images),
+      ...suite(sons),
+      '-map',
+      '0:v:0',
+      '-map',
+      '1:a:0',
+      '-c:v',
+      'copy',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '192k',
+      sortie,
+    ],
+    incruster: (film: string, sortie: string) => [...entree(film), '-vf', SUBS, ...video, '-c:a', 'copy', sortie],
+    separer: (film: string, srt: string, sortie: string) => [
+      ...entree(film),
+      '-f',
+      'srt',
+      '-i',
+      srt,
+      '-map',
+      '0',
+      '-map',
+      '1',
+      '-c',
+      'copy',
+      '-c:s',
+      'mov_text',
+      sortie,
+    ],
+    /** Décode le film entier : une piste absente ou illisible est une erreur. */
+    controler: (film: string) => ['-abort_on', 'empty_output_stream', ...entree(film), '-map', '0:v:0', '-map', '0:a:0', '-f', 'null', '-'],
+  };
 }

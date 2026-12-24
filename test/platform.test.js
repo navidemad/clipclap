@@ -205,3 +205,51 @@ test('sous Windows, un plan est signé après la création de son image et de so
   // Un plan repris saute à :ajouter. Recalculer son WAV ici le séparerait de la signature contrôlée.
   expect(ajout).not.toContain('ffmpeg');
 });
+
+test('une touche tapée pendant le montage ne coupe pas la scène en cours', () => {
+  // Sans -nostdin, « q » arrête FFmpeg avec un code de réussite. Le film sort raccourci, annoncé comme terminé,
+  // et la scène tronquée reste reprise aux montages suivants. ffprobe ne lit pas le clavier et refuse cette option.
+  for (const script of Object.values(montage(['01-scene.mp4', '02-scene.webm']))) {
+    const travaux = script.split(/\r?\n/).filter((l) => /\bffmpeg -/.test(l) && !/-version|-filters/.test(l));
+    expect(travaux).toHaveLength(11);
+    for (const ligne of travaux) expect(ligne).toContain(' -nostdin ');
+    expect(script).not.toMatch(/ffprobe [^\n]*-nostdin/);
+  }
+});
+
+test('Mac et Windows reçoivent les mêmes commandes FFmpeg que l’app, aux chemins près', async () => {
+  // Une commande corrigée d'un seul côté donnerait un autre film selon l'ordinateur, ou aucun film.
+  const { planMontage } = await import('../src/lib/planMontage');
+  const { SH, BAT } = montage(['01-scene.mp4']);
+  const commandes = (script) =>
+    script
+      .split(/\r?\n/)
+      .filter((l) => /ffmpeg -(v|hide_banner -loglevel) error/.test(l))
+      .map((l) =>
+        l
+          .slice(l.indexOf('ffmpeg'))
+          .split(/ (?:\|\||&&|>>?) /)[0]
+          .replaceAll('"', '')
+          .replace(/%work%[\\/]|\$tmp\//g, 'T/')
+          .replace(/%3|\$\{gain\}/g, 'GAIN')
+          .replace(/%1|\$f/g, 'SCENE')
+          .replace(/%(\w+)%|\$\{?(\w+)\}?/g, (_, bat, sh) => bat ?? sh),
+      )
+      .sort();
+  expect(commandes(SH)).toEqual(commandes(BAT));
+  const plan = planMontage(defaultMix);
+  const coupe = { image: 'image', avant: 'avant', apres: 'apres' };
+  const brut = 'T/film-sans-sous-titres.mp4';
+  const app = [
+    plan.image('SCENE', coupe, 'T/SCENE.mp4'),
+    plan.son('SCENE', 'GAIN', coupe, 'duration', 'T/SCENE.wav'),
+    plan.silence('duration', 'T/SCENE.wav'),
+    plan.assembler('T/liste.txt', 'T/son.txt', brut),
+    plan.incruster(brut, 'T/film.mp4'),
+    plan.separer(brut, 'sous-titres.srt', 'T/film-sous-titres-separes.mp4'),
+    plan.controler('T/output'),
+  ].map((args) => args.join(' '));
+  // Le hachage des plans repris n'existe que dans les scripts.
+  const scripts = commandes(SH).filter((c) => !c.includes('-f hash'));
+  expect(scripts.map((c) => c.replace(/^ffmpeg .*? -nostdin -xerror /, '')).sort()).toEqual(app.sort());
+});

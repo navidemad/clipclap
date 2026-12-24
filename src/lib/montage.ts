@@ -5,7 +5,7 @@ import { defaultMix, type Mix } from './mix';
 export const PHONE_ZONES = { top: 9, bottom: 20, right: 15, rightFrom: 30, rightTo: 80 };
 export { emSousTitre, POLICE, SUB_STYLE } from './planMontage';
 
-import { filtresCoupe, planMontage } from './planMontage';
+import { entree, filtresCoupe, planMontage } from './planMontage';
 /** Les noms viennent des tâches du film. Aucune recherche par motif dans le dossier.
     `gains` : gain en dB de chaque scène, `coupes` : images gardées. L'app les mesure, pas les scripts. */
 export function montage(
@@ -16,18 +16,18 @@ export function montage(
   coupes: (Bornes | undefined)[] = files.map(() => undefined),
 ) {
   const plan = planMontage(options);
-  const { mix, SUBS, niveau } = plan;
-  const mapping = plan.mapping.join(' ');
+  const { mix } = plan;
   if (!files.length || files.some((f) => !/^\d{2,}-scene\.(mp4|webm)$/.test(f)) || new Set(files).size !== files.length)
     throw new Error('Liste de scènes incorrecte. Vérifie les vidéos.');
   if (gains.length !== files.length || !gains.every(Number.isFinite)) throw new Error('Niveau des voix incorrect. Relance l’export.');
   if (!bornesValides(coupes, files.length)) throw new Error('Coupe des scènes incorrecte. Relance l’export.');
   const filtres = coupes.map(filtresCoupe);
   const bornes = coupes.map((c) => (c ? `${c.debut}-${c.fin}` : 'entiere'));
-  // Avec apad et -shortest, le son peut dépasser la dernière image. Deux segments AAC
-  // peuvent alors avoir le même horodatage au raccord. Borner le PCM avant un seul encodage AAC.
   // Garder les erreurs et le temps encodé, sans noyer les étapes sous les détails des codecs.
-  const ffmpeg = 'ffmpeg -hide_banner -loglevel error -stats -y';
+  // -nostdin : sans lui, un « q » tapé dans la fenêtre arrête FFmpeg sans erreur et tronque la scène.
+  const ffmpeg = 'ffmpeg -hide_banner -loglevel error -stats -y -nostdin -xerror';
+  // Bash et cmd.exe lisent les mêmes guillemets. Les variables des scripts restent actives à l'intérieur.
+  const ligne = (args: string[]) => args.map((a) => (/^[\w.:-]+$/.test(a) ? a : `"${a}"`)).join(' ');
   const check = '[1/4] Vérification de FFmpeg et des fichiers';
   const scene = (index: string, file: string) => `[2/4] Scène ${index} sur ${files.length} - Préparation de la vidéo ${file}`;
   const join = '[3/4] Assemblage des images et du son';
@@ -39,32 +39,23 @@ export function montage(
   const variables = (v: (nom: string) => string) => ({ image: v('image'), avant: v('avant'), apres: v('apres') });
   const dansSh = variables((nom) => `\${${nom}}`);
   const dansBat = variables((nom) => `%${nom}%`);
-  const normalise = (f: typeof dansSh) =>
-    plan
-      .preparation(f)
-      .map((v, i) => (i === 4 ? `"${v}"` : v))
-      .join(' ');
   const measure = 'ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0';
-  const probe = 'ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0';
-  const silent = '-f lavfi -i anullsrc=r=48000:cl=stereo';
-  const sound = (duration: string, filter = 'apad') => `-map 0:a:0 -af ${filter} -t "${duration}" -ar 48000 -ac 2 -c:a pcm_s16le`;
+  const probe = (file: string) => `ffprobe -v error -select_streams a:0 -show_entries stream=codec_type -of csv=p=0 ${ligne(entree(file))}`;
   // Toutes les sorties restent dans le dossier temporaire du film jusqu'au contrôle final.
   const raw = 'film-sans-sous-titres.mp4';
   const separateFile = 'film-sous-titres-separes.mp4';
   const frames = 'ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0';
   const subtitleTrack = 'ffprobe -v error -select_streams s:0 -show_entries stream=codec_name -of csv=p=0';
   const verifying = 'Vérification des images et du son du film…';
-  const concat = (dir: string) =>
-    `${ffmpeg} -xerror -f concat -i "${dir}/liste.txt" -f concat -i "${dir}/son.txt" ${mapping} -c:v copy -c:a aac -b:a 192k "${dir}/${raw}"`;
-  const mux = (dir: string) =>
-    `${ffmpeg} -xerror -i "${dir}/${raw}" -i sous-titres.srt -map 0 -map 1 -c copy -c:s mov_text "${dir}/${separateFile}"`;
-  const burn = (dir: string) => `${ffmpeg} -xerror -i "${dir}/${raw}" -vf "${SUBS}" ${plan.video.join(' ')} -c:a copy "${dir}/film.mp4"`;
-  const decode = (path: string) => `ffmpeg -v error -xerror -abort_on empty_output_stream -i "${path}" -map 0:v:0 -map 0:a:0 -f null -`;
+  const concat = (dir: string) => `${ffmpeg} ${ligne(plan.assembler(`${dir}/liste.txt`, `${dir}/son.txt`, `${dir}/${raw}`))}`;
+  const mux = (dir: string) => `${ffmpeg} ${ligne(plan.separer(`${dir}/${raw}`, 'sous-titres.srt', `${dir}/${separateFile}`))}`;
+  const burn = (dir: string) => `${ffmpeg} ${ligne(plan.incruster(`${dir}/${raw}`, `${dir}/film.mp4`))}`;
+  const decode = (path: string) => `ffmpeg -v error -nostdin -xerror ${ligne(plan.controler(path))}`;
   // SHA-256 des octets, sans démultiplexage. Aucun chemin ni commande lus dans le cache.
   const hash = (file: string) => `ffmpeg -v error -nostdin -xerror -f data -i "${file}" -map 0 -c copy -f hash -hash sha256 -`;
-  // Changer le numéro avec la recette de normalisation. Le style et le SRT
-  // interviennent uniquement après l’assemblage.
-  const recipe = 'video-720x1280-30-pcm48-v5';
+  // Changer le numéro avec la recette de normalisation, ou pour écarter des plans abîmés (v6 : scènes tronquées par une touche).
+  // Le style et le SRT interviennent uniquement après l’assemblage.
+  const recipe = 'video-720x1280-30-pcm48-v6';
   const audioRecipe = 'aac-v1';
   const SH = `#!/bin/bash
 set -e
@@ -125,15 +116,15 @@ ${files
   if reprendre; then
     echo "  Plan repris · $f"
   else
-    ${ffmpeg} -xerror -i "$f" ${normalise(dansSh)} "$tmp/$f.mp4"
+    ${ffmpeg} ${ligne(plan.image('$f', dansSh, '$tmp/$f.mp4'))}
     duration="$(${measure} "$tmp/$f.mp4")"
-    audio="$(${probe} "$f")"
+    audio="$(${probe('$f')})"
     if [ -z "$audio" ]; then
       echo "  Scène muette - Ajout de silence"
-      ${ffmpeg} -xerror ${silent} ${sound('$duration')} "$tmp/$f.wav"
+      ${ffmpeg} ${ligne(plan.silence('$duration', '$tmp/$f.wav'))}
     else
       echo "  Préparation du son"
-      ${ffmpeg} -xerror -i "$f" ${sound('$duration', `"${niveau(`\${gain}`, dansSh)}"`)} "$tmp/$f.wav"
+      ${ffmpeg} ${ligne(plan.son('$f', `\${gain}`, dansSh, '$duration', '$tmp/$f.wav'))}
     fi
     signature
     touch "$tmp/$f.neuf"
@@ -329,18 +320,18 @@ if not errorlevel 1 (
   echo   Plan repris - %1
   goto ajouter
 )
-${ffmpeg} -xerror -i "%1" ${normalise(dansBat)} "%work%/%1.mp4" || exit /b 1
+${ffmpeg} ${ligne(plan.image('%1', dansBat, '%work%/%1.mp4'))} || exit /b 1
 ${measure} "%work%/%1.mp4" > "%work%/duree.txt" || exit /b 1
 set /p "duration="<"%work%/duree.txt" || exit /b 1
-${probe} "%1" > "%work%\\audio.txt" || exit /b 1
+${probe('%1')} > "%work%\\audio.txt" || exit /b 1
 set "audio="
 set /p "audio="<"%work%\\audio.txt"
 if not defined audio (
   echo   Scène muette - Ajout de silence
-  ${ffmpeg} -xerror ${silent} ${sound('%duration%')} "%work%/%1.wav" || exit /b 1
+  ${ffmpeg} ${ligne(plan.silence('%duration%', '%work%/%1.wav'))} || exit /b 1
 ) else (
   echo   Préparation du son
-  ${ffmpeg} -xerror -i "%1" ${sound('%duration%', `"${niveau('%3', dansBat)}"`)} "%work%/%1.wav" || exit /b 1
+  ${ffmpeg} ${ligne(plan.son('%1', '%3', dansBat, '%duration%', '%work%/%1.wav'))} || exit /b 1
 )
 call :signature %1 || exit /b 1
 type nul > "%work%\\%1.neuf" || exit /b 1
