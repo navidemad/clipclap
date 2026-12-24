@@ -39,7 +39,7 @@ Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas
 |---|---|---|---|
 | Du texte extérieur devient du code dans la page | `{@html}` réservé à `renderMd()`, CSP sans script externe | `src/lib/text.ts`, `desktop/src/chemins.ts` | `design`, `text` |
 | Une injection envoie des données ou quitte l’app | `connect-src` limité à Hugging Face, navigation bloquée, liens `https` ouverts dans le navigateur | `desktop/src/chemins.ts`, `main.ts` | `electron/studio.mjs` |
-| Une injection atteint le système | Sandbox, isolation, pas de Node, appels acceptés du seul cadre principal du studio | `desktop/src/main.ts`, `pont.ts` | `desktop` |
+| Une injection atteint le système | Sandbox, isolation, pas de Node, appels acceptés du seul cadre principal du studio, canaux de la production et vidéos payantes fermés à la fenêtre | `desktop/src/main.ts`, `pont.ts` | `desktop`, `pont-acces` |
 | La page vise un fichier ou un programme arbitraire | Chemins relatifs contrôlés, dossier désigné par un identifiant révocable, services dans une liste fermée | `chemins.ts`, `dossiers.ts`, `comptes.ts` | `desktop`, `desktop-liaison` |
 | Une source piégée fait agir l’IA | Claude sans outil, Codex en lecture seule et sans terminal, Grok limité à un appel exact autorisé une fois, aucun serveur MCP | `scripts/acp/agent.mjs`, `grok.mjs` | `acp`, `grok-acp` |
 | Une clé d’API de la machine est utilisée à l’insu du créateur | Environnement filtré, connexion par abonnement exigée | `scripts/acp/gardes.mjs` | `acp` |

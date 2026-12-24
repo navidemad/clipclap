@@ -2,7 +2,7 @@
 paths:
   - "desktop/src/**"
   - "src/lib/platform/**"
-  - "test/{desktop,pont}.test.js"
+  - "test/{desktop,pont,pont-acces}.test.js"
 ---
 
 # Coquille Electron et pont (vérifié le 16 décembre 2026)
@@ -21,6 +21,9 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
 - La page ne transmet jamais un chemin absolu ni un programme : la coquille choisit les dossiers et refuse les appels
   qui ne viennent pas du cadre principal de sa fenêtre.
 - Déclarer toute commande de `window.studio` dans `src/lib/platform/contrat.ts`, valider ses arguments côté bureau et tester le refus.
+  Elle s’écrit dans le contrat, `preload.ts` et `pont.ts`, plus la liste `commandes` si la page de production s’en sert.
+  `test/pont-acces.test.js` compare ce que chaque preload appelle à ce que le pont accepte. Pas de table commune des canaux
+  (décidé le 24 décembre 2026) : les 69 canaux concordaient, et l’essai trouve un oubli sans déplacer cette frontière.
 - Vérifié le 23 décembre 2026, un arrêt brutal pendant un montage laisse un dossier `rendu-XXXXXX` dans les données (87 Mo pour
   60 s de film). `Montages` les retire à sa construction, dans le processus principal et sous le verrou d'instance. Ne pas déplacer
   ce nettoyage dans `processus.ts` : le moteur peut redémarrer seul pendant un rendu. Le motif et sa création restent dans `travail.ts`.
