@@ -1,7 +1,11 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
+import { dossierJetable } from '../scripts/ci/jetable.mjs';
 import { prendreTour } from '../scripts/ci/tour.mjs';
 
 const fermer = [];
@@ -71,18 +75,97 @@ test('un port pris par un autre programme ne bloque pas la suite', async () => {
   expect(dire).toHaveBeenCalledWith(expect.stringContaining('autre programme'));
 });
 
-test('une suite tuée brutalement rend son tour sans nettoyage à la main', async () => {
+// Sans rang, la dernière arrivée pouvait passer devant une suite qui attend depuis une heure.
+test('les suites passent dans leur ordre d’arrivée, même quand celle qui tourne s’arrête d’un coup', async () => {
   const port = await portLibre();
-  const premiere = lancer(port, 'console.log("en cours"); setTimeout(() => {}, 1500)');
+  const premiere = lancer(port, 'console.log("en cours"); setTimeout(() => {}, 60000)');
   await contient(premiere, 'en cours');
-  const seconde = lancer(port, 'console.log("à moi"); process.exit(3)');
-  await contient(seconde, 'J’attends mon tour');
-  expect(seconde.lire()).not.toContain('à moi');
-  premiere.p.kill('SIGKILL');
-  // Le code de sortie de la suite reste celui que voit l'agent.
-  expect((await seconde.fin)[0]).toBe(3);
-  expect(seconde.lire()).toContain('à moi');
+  const ordre = [];
+  const attentes = [];
+  for (const nom of ['a', 'b', 'c']) {
+    const dire = vi.fn();
+    attentes.push(
+      prendreTour({ port, suite: suite(`/${nom}`, nom.charCodeAt(0)), dire }).then(async (liberer) => {
+        ordre.push(nom);
+        await new Promise((ok) => setTimeout(ok, 20));
+        liberer();
+      }),
+    );
+    await vi.waitFor(() => expect(dire).toHaveBeenCalled());
+  }
+  // Laisser à la suite en cours le temps de donner son rang à la dernière arrivée.
+  await new Promise((ok) => setTimeout(ok, 100));
+  premiere.p.kill('SIGTERM');
+  await Promise.all(attentes);
+  expect(ordre).toEqual(['a', 'b', 'c']);
 }, 15_000);
+
+// La commande lance un petit-fils, comme ci:mac lance ses tests. Lui seul écrit, à intervalle régulier.
+const travail = (fichier, duree) => {
+  const petit = `const t = setInterval(() => require('fs').appendFileSync(${JSON.stringify(fichier)}, 'x'), 20); setTimeout(() => clearInterval(t), ${duree})`;
+  return `console.log('en cours'); require('child_process').execFileSync('node', ['-e', ${JSON.stringify(petit)}])`;
+};
+const relire = (fichier) => `console.log('à moi', require('fs').readFileSync(${JSON.stringify(fichier)}, 'utf8').length); process.exit(3)`;
+function fichierTemporaire() {
+  const dir = mkdtempSync(join(tmpdir(), 'tour-'));
+  fermer.push(() => rmSync(dir, { recursive: true, force: true }));
+  return join(dir, 'travail');
+}
+const taille = (fichier) => readFileSync(fichier, 'utf8').length;
+
+test.skipIf(process.platform === 'win32')(
+  'arrêter une suite arrête aussi ses tests avant de laisser la place',
+  async () => {
+    const port = await portLibre();
+    const fichier = fichierTemporaire();
+    const premiere = lancer(port, travail(fichier, 60_000));
+    await vi.waitFor(() => expect(taille(fichier)).toBeGreaterThan(2), 8000);
+    const seconde = lancer(port, relire(fichier));
+    await contient(seconde, 'J’attends mon tour');
+    premiere.p.kill('SIGTERM');
+    expect((await premiere.fin)[0]).toBe(143);
+    // Le code de sortie de la suite reste celui que voit l'agent.
+    expect((await seconde.fin)[0]).toBe(3);
+    const vu = Number(/à moi (\d+)/.exec(seconde.lire())[1]);
+    await new Promise((ok) => setTimeout(ok, 200));
+    expect(taille(fichier)).toBe(vu);
+  },
+  15_000,
+);
+
+test.skipIf(process.platform === 'win32')(
+  'une suite dont le lanceur est tué net est attendue jusqu’au bout, sans verrou à effacer',
+  async () => {
+    const port = await portLibre();
+    const fichier = fichierTemporaire();
+    const premiere = lancer(port, travail(fichier, 2500));
+    await vi.waitFor(() => expect(taille(fichier)).toBeGreaterThan(2), 8000);
+    premiere.p.kill('SIGKILL');
+    const seconde = lancer(port, relire(fichier));
+    await contient(seconde, 'tourne encore');
+    expect((await seconde.fin)[0]).toBe(3);
+    const vu = Number(/à moi (\d+)/.exec(seconde.lire())[1]);
+    await new Promise((ok) => setTimeout(ok, 200));
+    expect(taille(fichier)).toBe(vu);
+  },
+  15_000,
+);
+
+// Chaque suite tuée laissait jusqu’à 3 Go, 20 Go en deux jours.
+test('la copie d’une suite tuée est retirée par la suivante, jamais celle d’une suite en cours', async () => {
+  const racine = fichierTemporaire();
+  mkdirSync(racine);
+  const mort = spawn('node', ['-e', '']);
+  await once(mort, 'close');
+  const [abandonnee, active, autre] = [
+    `studio-release-${mort.pid}-AbC123`,
+    `studio-release-${process.ppid}-AbC123`,
+    `studio-maj-${mort.pid}-AbC123`,
+  ];
+  for (const nom of [abandonnee, active, autre, 'studio-release-AbC123']) mkdirSync(join(racine, nom));
+  const nouvelle = dossierJetable('studio-release', racine);
+  expect(readdirSync(racine).sort()).toEqual([active, autre, 'studio-release-AbC123', basename(nouvelle)].sort());
+});
 
 test('la suite lancée par ci:mac dans sa copie n’attend pas ci:mac, et GitHub n’attend jamais', async () => {
   const port = await portLibre();

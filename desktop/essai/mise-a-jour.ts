@@ -5,10 +5,10 @@
 // Prérequis : `bun install` puis `bun run build` à la racine. Lancement : bun essai/mise-a-jour.ts
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
+import { dossierJetable } from '../../scripts/ci/jetable.mjs';
 import { cible, signerIndex } from '../src/index-signe.ts';
 import { ecrireFilm, installerVideo } from './preparation.mjs';
 
@@ -16,7 +16,7 @@ const ici = resolve(import.meta.dirname, '..');
 const mac = process.platform === 'darwin';
 if (!(mac && process.arch === 'arm64') && !(process.platform === 'win32' && process.arch === 'x64'))
   throw new Error('Essai prévu pour Mac Apple Silicon ou Windows x64.');
-const travail = mkdtempSync(join(tmpdir(), 'studio-maj-'));
+const travail = dossierJetable('studio-maj');
 const lot = process.env.STUDIO_OUTILS_REELS;
 const profil = join(travail, 'profil');
 const journal = join(profil, 'journal.log');

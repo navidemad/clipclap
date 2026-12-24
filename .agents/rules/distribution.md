@@ -20,10 +20,15 @@ paths:
   `ci:mac` inclut `bun run ci` et garde le ZIP et le DMG dans `.output/ci-mac/<commit>`. Elle ne pousse rien
   et ne déclenche aucun workflow. Tout nouveau fichier du bureau qui lit `app.isPackaged` ou `resourcesPath` entre dans
   la liste, `test/ci-locale.test.js` le vérifie.
-- `ci` et `ci:mac` passent par `scripts/ci/tour.mjs`, qui tient le port local 21730 pendant toute la suite.
-  Le système libère le port même après un arrêt brutal : aucun verrou à effacer. `STUDIO_TOUR` évite que la suite
-  imbriquée dans `ci:mac` s’attende elle-même. Ajouté le 24 décembre 2026, après un parcours en échec sur délai
-  dépassé pendant que plusieurs suites tournaient. Appeler `scripts/ci/local.mjs` directement saute la file.
+- `ci` et `ci:mac` passent par `scripts/ci/tour.mjs`, qui tient le port local 21730 pendant toute la suite. Les suites
+  passent dans leur ordre d’arrivée. Le système libère le port même après un arrêt brutal : aucun verrou à effacer.
+  `STUDIO_TOUR` évite que la suite imbriquée dans `ci:mac` s’attende elle-même. Appeler `scripts/ci/local.mjs` directement
+  saute la file, comme une branche qui n’a pas encore récupéré ce script.
+- Vérifié le 24 décembre 2026, arrêter le seul `ci:mac` laissait tourner ses tests et abandonnait sa copie de travail (jusqu’à 3 Go).
+  `tour.mjs` arrête tout l’arbre de processus avant de rendre la place. S’il est tué net, la suite suivante attend la fin
+  de la commande restée seule. Un dossier temporaire volumineux se crée avec `dossierJetable` (`scripts/ci/jetable.mjs`) :
+  la suite suivante retire ceux dont le processus n’existe plus.
+- Quand `ci:mac` échoue, les captures et les traces de sa copie sont gardées dans `test-results/ci-mac-<commit>`.
 - La qualification Windows (`desktop.yml`) est lente : elle est réservée à la PR de release, avant sa fusion,
   avec `gh workflow run desktop.yml --ref codex/release-studio`. Ne la lance pas pour une PR ordinaire, même si
   elle touche Windows, son installateur ou des outils communs, sauf demande explicite de l’utilisateur.

@@ -3,13 +3,13 @@
 // sans construire ni installer deux versions de l’app. Lancement : bun run test:film (scripts/ci/film.mjs fournit FFmpeg).
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { ecrireFilm, installerVideo } from '../../desktop/essai/preparation.mjs';
+import { dossierJetable } from '../../scripts/ci/jetable.mjs';
 import { lancerElectron, verifierDiscretion } from '../electron/lancement.mjs';
 
 const executer = promisify(execFile);
@@ -64,7 +64,7 @@ async function piloter(script, profil) {
 }
 
 test('du MP4 à la restauration, le film suit les mêmes gestes que dans l’app installée', { skip: !lot, timeout: 240_000 }, async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'studio-film-'));
+  const dir = dossierJetable('studio-film');
   const profil = join(dir, 'profil');
   let app;
   try {

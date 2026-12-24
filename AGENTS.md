@@ -58,7 +58,7 @@ bun run build        # .output/studio : le contenu que la coquille desktop/ sert
 bun run preview      # construit puis sert les pages avec un faux pont Studio, sur le premier port libre à partir de 4173 (adresse affichée)
 bun run ecran        # largeur et hauteur de l’app agrandie sur l’écran de cette machine, pour tout navigateur de test
 bun run ci           # suite complète locale avant de pousser une PR
-bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64
+bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64 (--montage possible)
 bun run ci --montage # ajoute l’export et le rendu avec les scripts de secours
 bun run lint         # Biome (lint + format) ; bun run format pour corriger
 bun run check        # svelte-check, avertissements comptés comme erreurs

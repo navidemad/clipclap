@@ -77,7 +77,8 @@ export function qualify(dir, output, version, mode) {
   const mac = process.platform === 'darwin';
   const electronOnly = mode === '--electron';
   const installerOnly = mode === '--installation';
-  if (mode && mode !== '--mesures' && (process.platform !== 'win32' || !(electronOnly || installerOnly))) {
+  const avecMontage = mac && mode === '--montage';
+  if (mode && mode !== '--mesures' && !avecMontage && (process.platform !== 'win32' || !(electronOnly || installerOnly))) {
     throw new Error(`Mode de qualification inconnu : ${mode}`);
   }
   const desktop = join(dir, 'desktop');
@@ -85,7 +86,7 @@ export function qualify(dir, output, version, mode) {
   const tar = mac ? '/usr/bin/tar' : join(process.env.SystemRoot, 'System32', 'tar.exe');
   if (!electronOnly) prepareTools(dir, output, tools, tar);
   if (mac) {
-    run(dir, ['bun', 'run', 'ci'], { STUDIO_QUALIFICATION: '1' });
+    run(dir, ['bun', 'run', 'ci', ...(avecMontage ? ['--montage'] : [])], { STUDIO_QUALIFICATION: '1' });
   } else {
     run(dir, ['bun', 'install', '--frozen-lockfile']);
     run(dir, ['bun', 'run', 'build']);
