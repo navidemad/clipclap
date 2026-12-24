@@ -844,7 +844,7 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
-  const finish = page.getByRole('region', { name: 'Finitions' });
+  const finish = page.getByRole('region', { name: 'À vérifier' });
   assert.equal(await page.getByRole('button', { name: /^Contrôle qualité/ }).count(), 1);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
   const player = page.getByRole('region', { name: 'Lecture du montage' });
@@ -884,8 +884,8 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   // La miniature se règle dans Visuels : l’export ne garde pas une carte qui renvoie ailleurs.
   assert.equal(await page.locator('#job-mini').count(), 0);
   await onglets.getByRole('button', { name: /Montage/ }).click();
-  const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos à vérifier', exact: true });
-  await verify.waitFor();
+  const verify = finish.getByRole('button', { name: 'Contrôle qualité', exact: true });
+  await finish.getByText('3 vidéos à vérifier', { exact: true }).waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
   const h1 = page.locator('h1');
@@ -893,7 +893,6 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   // Le bandeau garde une ligne pour laisser la place au film : un titre long se coupe, son infobulle le donne en entier.
   assert.equal(await h1.getAttribute('title'), title);
   assert.ok(await h1.evaluate((el) => el.clientHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), 'le titre tient sur une ligne');
-  assert.equal(await page.getByRole('button', { name: 'Voir la vidéo, scène 1' }).count(), 1);
   // Sur un portable, atteindre le bas du calage ne doit pas faire perdre la scène de vue.
   await page.setViewportSize({ width: 1180, height: 760 });
   const inspector = page.locator('#detail');

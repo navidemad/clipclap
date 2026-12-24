@@ -18,6 +18,7 @@ let generation: GenerationDialog;
 let batch: GenerationDialog;
 
 import DialogueCheck from './DialogueCheck.svelte';
+import LigneControle from './LigneControle.svelte';
 import MixEditor from './MixEditor.svelte';
 import TakeStrip from './TakeStrip.svelte';
 import Button from './ui/Button.svelte';
@@ -481,6 +482,12 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="grid w-full min-w-0 grid-cols-1 content-start gap-2">
         {@render motif('Contrôle qualité')}
         <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
+        {@render motif('À vérifier')}
+        <div>
+          {#each [{ton:'attention',texte:'1 dialogue à écouter'},{ton:'cours',texte:'Vidéos et raccords · analyse en cours'},{ton:'ok',texte:'Sous-titres calés sur les voix'}] as const as controle (controle.ton)}
+            <LigneControle {controle}>{#snippet action(description)}<Button size="sm" aria-describedby={description} onclick={()=>toast('Exemple du kit')}>Voir</Button>{/snippet}</LigneControle>
+          {/each}
+        </div>
         {@render motif('Section')}
         <div class="grid max-w-[720px] gap-3">
           <div class={sectionHead}><span class="text-lg font-semibold">Le film</span><span class="grow text-sm text-fg-muted">3 scènes · {filmDuration(22,18,1,3)}</span><Button size="sm" onclick={()=>toast('Aperçu TikTok')}>Aperçu TikTok</Button></div>

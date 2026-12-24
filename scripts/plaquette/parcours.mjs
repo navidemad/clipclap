@@ -186,7 +186,7 @@ export async function parcours(page, photo) {
   await clic('Projets');
   await clic(/^La Robe Volée/);
   // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
-  await bouton('Contrôle qualité · 3 vidéos à vérifier').waitFor();
+  await page.getByText('3 vidéos à vérifier', { exact: true }).waitFor();
   assert.match(await page.locator('[aria-label="Lecture du montage"]').innerText(), /Durée prévue : 22 s · Reçue : 6 s/);
   await photo('M01', 'Montage du film', 'MontageView', page.locator('li[aria-current=step]').filter({ hasText: 'Montage' }));
   assert.equal(await bouton(/^Contrôle qualité/).count(), 1);
@@ -248,10 +248,10 @@ export async function parcours(page, photo) {
   await fermer(/^Contrôle qualité/);
   await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
   await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
-  await clic('Musique et sous-titres');
-  await photo('M03', 'Musique et texte', 'MixEditor', 'section[aria-label="Musique et sous-titres"]');
+  await clic('Modifier les sous-titres et la coupe');
+  await photo('M03', 'Style des sous-titres et coupe', 'MixEditor', 'section[aria-label="Sous-titres et coupe"]');
   await clic('Annuler');
-  assert.ok(await bouton('Musique et sous-titres').evaluate((el) => document.activeElement === el));
+  assert.ok(await bouton('Modifier les sous-titres et la coupe').evaluate((el) => document.activeElement === el));
   await clic('Aperçu TikTok');
   // Le titre apparaît avant la première image. Attendre le fond rose de la vidéo de démonstration.
   await page.waitForFunction(() => {

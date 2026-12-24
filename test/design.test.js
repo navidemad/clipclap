@@ -430,7 +430,7 @@ describe('Produire : une section regroupe, une carte se manipule (DESIGN.md, sec
     expect(src.slice(src.indexOf(`<section ${needle}`))).toMatch(/sectionHead|<StepHead/);
   });
   test('Finitions est une section, pas une carte', () => {
-    const view = read('src/components/ProduceView.svelte');
+    const view = read('src/components/produce/Finitions.svelte');
     const open = view.slice(
       view.lastIndexOf('<section', view.indexOf('aria-labelledby="tFinish"')),
       view.indexOf('aria-labelledby="tFinish"'),

@@ -11,8 +11,15 @@ import { card, fieldInline, hint } from './ui';
 import Button from './ui/Button.svelte';
 
 // Musique et sous-titres du film, sans dialogue (DESIGN.md, « Musique et sous-titres ») : dans Produire, le panneau
-// prend la colonne de l’inspecteur (`inspecteur`) ; au Montage, la colonne du milieu. Le film reste visible.
-let { demo = false, inspecteur = false, onclose = () => {} }: { demo?: boolean; inspecteur?: boolean; onclose?: () => void } = $props();
+// prend la colonne de l’inspecteur (`inspecteur`) ; au Montage (`montage`), la colonne à côté du lecteur, sans la musique
+// qui y a son bloc. Le film reste visible.
+let {
+  demo = false,
+  montage = false,
+  inspecteur = false,
+  onclose = () => {},
+}: { demo?: boolean; montage?: boolean; inspecteur?: boolean; onclose?: () => void } = $props();
+const titre = $derived(montage ? 'Sous-titres et coupe' : 'Musique et sous-titres');
 let panel = $state<HTMLElement>();
 const cues = $derived(subtitleCues(production.timeline));
 let example = $state(-1);
@@ -81,19 +88,21 @@ async function save() {
 </script>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Échap annule, sauf dans la bibliothèque de musiques) -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier dans l’inspecteur) -->
-<section bind:this={panel} aria-label="Musique et sous-titres" tabindex="0" class="grid gap-3 {inspecteur ? `${card} sticky top-[calc(var(--bandeau,0px)+1rem)] col-start-2 row-span-4 row-start-1 max-h-[calc(100dvh-var(--bandeau,0px)-2rem)] overflow-y-auto` : ''}"
+<section bind:this={panel} aria-label={titre} tabindex="0" class="grid gap-3 {inspecteur ? `${card} sticky top-[calc(var(--bandeau,0px)+1rem)] col-start-2 row-span-4 row-start-1 max-h-[calc(100dvh-var(--bandeau,0px)-2rem)] overflow-y-auto` : ''}"
   onkeydown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('dialog')) { e.preventDefault(); fermer(); } }}>
-  <h3 id="mixTitle" tabindex="-1" class="text-lg font-semibold">Musique et sous-titres</h3>
-  <form class="grid gap-4" onsubmit={e=>{e.preventDefault();save()}}>
+  <h3 id="mixTitle" tabindex="-1" class="text-lg font-semibold">{titre}</h3>
+  <form class="grid gap-4 {montage ? 'grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6' : ''}" onsubmit={e=>{e.preventDefault();save()}}>
     <div class="justify-self-center"><PhonePreview width={200} mix={draft} subtitle={line.subtitle} groupe={groupeA(groupes, temps)} {temps}>
       {#if line.image}<img src={line.image} alt="Décor de la scène"/>
       {:else}<div class="size-full bg-linear-to-b from-link to-sunk"></div>{/if}
     </PhonePreview></div>
     <div class="grid min-w-0 gap-4 text-sm">
-      <fieldset disabled={busy} class="grid min-w-0 gap-2">
-        <legend class="mb-1 font-semibold">Musique TikTok</legend>
-        <MusicLibrary {demo}/>
-      </fieldset>
+      {#if !montage}
+        <fieldset disabled={busy} class="grid min-w-0 gap-2">
+          <legend class="mb-1 font-semibold">Musique TikTok</legend>
+          <MusicLibrary {demo}/>
+        </fieldset>
+      {/if}
       <fieldset disabled={busy} class="grid grid-cols-2 gap-3">
         <legend class="mb-2 font-semibold">Sous-titres incrustés</legend>
         <label class="col-span-2 grid gap-1">Affichage<select class={fieldInline} bind:value={draft.mots}>
