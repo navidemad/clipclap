@@ -148,7 +148,7 @@ $effect(() => {
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
 <div class={inline?'grid gap-3':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6'}>
-  <PhonePreview mix={production.mix} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?232:340}>
+  <PhonePreview mix={production.mix} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?'100%':340}>
     {#if vid}
       <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
       {#key `${scene?.n} ${vid}`}
@@ -176,7 +176,7 @@ $effect(() => {
   </PhonePreview>
   <div class="grid content-start gap-4">
     <div class="grid gap-1">
-      <p class="text-sm text-fg-muted">{production.durationSummary}</p>
+      <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as duree, i (duree)}{i ? ' · ' : ''}<span class="whitespace-nowrap">{duree}</span>{/each}</p>
       {#if inline}
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>
       {:else}

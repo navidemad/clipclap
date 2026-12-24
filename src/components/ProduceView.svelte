@@ -18,6 +18,7 @@ import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
+import Finitions from './produce/Finitions.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
@@ -25,11 +26,11 @@ import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import VueImages from './produce/VueImages.svelte';
-import QualityReview from './QualityReview.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import { sectionHead } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
+import Verifications from './Verifications.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
 // contrôle qualité, problèmes). Chaque bloc lit `production` pour le reste.
@@ -98,6 +99,15 @@ export const travail = () => arrivee;
 let selected = $derived(arrivee);
 export const current = () => selected;
 const editing = $derived(stage === montage && selected < montage);
+const refaire = $derived(
+  production.running || production.blockedReason(3) || rendu?.etape || production.progress.montage
+    ? undefined
+    : (n: number) => production.runOne(`vid:${n}`),
+);
+function onscene(n: number) {
+  const job = jobOf(`vid:${n}`);
+  if (job) show(job);
+}
 const inMontage = () => selected === montage;
 export function goToStep(index: number) {
   selected = index;
@@ -150,23 +160,8 @@ function show(j: Job) {
     </ProduceStatus>
     {#key P?.id}<MontagePanel {rendu} {d3} {outLabel} {onview} />{/key}
   {/snippet}
-  {#snippet finish()}
-    <section class="col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
-      <h2 id="tFinish" class="{sectionHead} text-lg font-semibold">Finitions</h2>
-      {#key P?.id}
-        <DialogueCheck scenes={P?.scenes ?? []} showRhythm={d1&&!inMontage()} pending={timeline.some(s=>production.ready['video:'+s.n]&&!s.timing&&repliques(s.vid).length>0)}/>
-      {/key}
-      {#if stage===stepOf('Vidéos') || reviewed.some(c=>c.url)}
-        {#key P?.id}
-          <QualityReview visual={review.visual} {dialogues} clips={reviewed}
-            onretry={production.running || production.blockedReason(3) || rendu?.etape || production.progress.montage ? undefined : n => production.runOne(`vid:${n}`)}
-            onscene={n=>{const job=jobOf(`vid:${n}`);if(job) show(job)}} />
-        {/key}
-        {#if reviewed.some(c=>c.url && c.line)}
-          <p class="text-xs text-fg-muted">Pour le calage et la vérification des dialogues, ClipClap écoute le français sur ton ordinateur. La première écoute télécharge le modèle.</p>
-        {/if}
-      {/if}
-    </section>
+  {#snippet verifier()}
+    {#key P?.id}<Verifications visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
   {/snippet}
   {#if selected === images && galerie && production.imagesReady && !late}
     {#if stage===selected}{@render status()}{:else}<div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Revoir les images</h2>
@@ -182,12 +177,12 @@ function show(j: Job) {
     {:else if !chars.length}<p>Ce film réutilise des références sans planche à créer.</p>{/if}
     <div><Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Reprendre la production'}</Button></div>
   {:else if inMontage()}
-    <MontageView onexport={()=>goToStep(output)} {finish} {shots} bind:selected={sel} onpreview={()=>tiktok=true} {onview}/>
+    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>tiktok=true}/>
   {:else if selected === output}
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(460px,43%)] items-start gap-4">
       <section class="grid min-w-0 gap-3" aria-label="Export du film">
         {@render status()}
-        <FilmSummary replie/>
+        <FilmSummary/>
         <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button>{#if rendu?.etape}<span class="ml-2 text-sm text-fg-muted">Le rendu continuera en arrière-plan.</span>{/if}</div>
       </section>
       <Deliverables filmReady={!!rendu?.film} {outLabel} montage />
@@ -232,7 +227,7 @@ function show(j: Job) {
           {/key}
         {/if}
 
-      {#if !editing}{@render finish()}{/if}
+      {#if !editing}{#key P.id}<Finitions scenes={P.scenes} rythme={d1} controle={stage===stepOf('Vidéos') || reviewed.some(c=>c.url)} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}{/if}
       {#if !editing || production.state.copyMissing}<Deliverables filmReady={!!rendu?.film} {outLabel} />{/if}
     </div>
     {#if d1 && chars.length && !editing}

@@ -1,9 +1,11 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
+import type { Controle } from '@/lib/controles';
 import { dialogueCheck } from '@/lib/dialogueCheck';
 import type { Scene } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import DialogueEditor from './DialogueEditor.svelte';
+import LigneControle from './LigneControle.svelte';
 import Button from './ui/Button.svelte';
 
 let {
@@ -11,7 +13,15 @@ let {
   pending = false,
   demo = false,
   showRhythm = true,
-}: { showRhythm?: boolean; demo?: boolean; scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[]; pending?: boolean } = $props();
+  controle,
+}: {
+  /** Au montage : l’état du calage, affiché en une ligne de « À vérifier ». */
+  controle?: Controle;
+  showRhythm?: boolean;
+  demo?: boolean;
+  scenes: Pick<Scene, 'vid' | 'dur' | 'n'>[];
+  pending?: boolean;
+} = $props();
 const hint = $props.id();
 
 import { confirmation, saveSettings, settings } from '@/lib/settings.svelte';
@@ -73,7 +83,15 @@ async function align() {
 </details>
 {/if}
 
-{#if pending||controller||summary}
+{#if controle}
+  <LigneControle {controle}>
+    {#snippet detail()}{#if controller || summary}<p role="status">{summary}</p>{:else if pending}<p>{production.running ? 'Attends la fin de la production.' : controle.ton === 'ok' ? 'Recale-les si un mot tombe à côté de la voix.' : 'Synchronise le texte avec les voix des scènes reçues.'}</p>{/if}{/snippet}
+    {#snippet action(description)}
+      {#if controller}<Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
+      {:else if pending}<Button size="sm" aria-describedby={description} disabled={production.running} title={production.running?'Attends la fin de la production.':undefined} onclick={align}>Caler les sous-titres du film</Button>{/if}
+    {/snippet}
+  </LigneControle>
+{:else if pending||controller||summary}
   <div class="flex flex-wrap items-center gap-3 text-xs text-fg-muted">
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>

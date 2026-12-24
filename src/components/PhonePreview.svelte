@@ -36,7 +36,8 @@ let {
   safe?: boolean;
   /** Masque l'interface pour voir le cadre seul */
   chrome?: boolean;
-  width?: number;
+  /** En pixels, ou « 100% » pour remplir sa colonne */
+  width?: number | '100%';
   mix?: Mix;
 } = $props();
 
@@ -64,7 +65,7 @@ const rail: [keyof typeof ICONS, string][] = [
 ];
 </script>
 
-<figure class="m-0 grid gap-0 overflow-hidden rounded-[26px] bg-black ring-1 ring-border-strong" style:width="{width}px" aria-label="Aperçu sur téléphone">
+<figure class="m-0 grid gap-0 overflow-hidden rounded-[26px] bg-black ring-1 ring-border-strong" style:width={typeof width === 'number' ? `${width}px` : width} aria-label="Aperçu sur téléphone">
   <div class="relative aspect-[9/16] overflow-hidden bg-sunk [container-type:size]">
     <div class="absolute inset-0 [&>img]:size-full [&>img]:object-cover [&>video]:size-full [&>video]:object-cover">
       {@render children?.()}

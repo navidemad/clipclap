@@ -78,10 +78,10 @@ export function productionStage(clips: boolean, sheets: boolean, images: boolean
   return stepOf(images && approved ? 'Vidéos' : 'Images');
 }
 
-/** Repère au-dessus du titre d’étape : l’étape, puis l’onglet quand elle en a plusieurs. */
+/** Repère au-dessus du titre d’étape : l’étape, puis l’onglet quand elle en a plusieurs et qu’il ne répète pas son nom. */
 export function stepPath(step: number) {
   const { name, from, to } = etapes[etapeOf(step)];
-  return from === to ? name : `${name} · ${stages[step]}`;
+  return from === to || name === stages[step] ? name : `${name} · ${stages[step]}`;
 }
 
 /** Titre de l’étape Images tant que ses images attendent la validation. */
@@ -97,7 +97,7 @@ export const stepTitles = [
   'Génère les images de départ',
   'Règle la miniature',
   'Génère les vidéos',
-  'Règle le montage',
+  'Vérifie le montage',
   'Exporte le film',
 ] as const;
 
