@@ -1,0 +1,85 @@
+# Sécurité et modèle de menace
+
+**Signaler une faille.** N’en publie pas les détails. Ouvre une [issue](https://github.com/navidemad/clipclap/issues) qui demande
+seulement un contact privé. Seule la dernière version publiée est corrigée.
+
+La suite s’adresse à l’agent qui maintient le dépôt : ce qu’on protège, contre qui, et ce qu’on accepte.
+Ce fichier est public. N’y décris jamais une faille encore ouverte.
+
+## Contexte
+
+ClipClap est une app de bureau locale, pour une seule personne, sans serveur ni compte. Personne ne s’y connecte à distance.
+Le danger vient de ce qu’elle **lit** (TikTok, réponses des IA, fichiers reçus) et de ce qu’elle **installe** (mises à jour, outils).
+
+## Ce qu’on protège, par ordre d’importance
+
+1. **L’ordinateur** : ne rien exécuter ni écrire hors des dossiers prévus.
+2. **Le canal de mise à jour** : une clé de signature volée toucherait tous les utilisateurs.
+3. **L’argent et les quotas** : aucune dépense sans accord, aucune scène payée deux fois.
+4. **Les accès** : comptes Claude, ChatGPT et Grok, clé Higgsfield, lien du Radar.
+5. **Les films** : ni perdus, ni envoyés ailleurs que vers les services choisis.
+
+## À qui on fait confiance
+
+| Source | Confiance | Conséquence |
+|---|---|---|
+| Processus principal et moteur Electron | Oui | Ils décident des chemins, des programmes et du réseau. |
+| Page du studio | Limitée | Elle affiche du texte extérieur. La coquille vérifie chacun de ses appels. |
+| Page TikTok, description, sous-titres | Non | Du texte, jamais du HTML ni une consigne. Seuls les serveurs TikTok sont joints. |
+| Réponses des IA | Non | Validées ou échappées avant usage. Une réponse peut suivre une consigne cachée dans la source. |
+| Fichiers `.studio`, `.clipclap`, `.studio-local`, relevé du Radar | Non | Contrôlés avant import. Ouvrir un fichier ne lance ni écrasement ni génération. |
+| Index de mise à jour et des outils | Si signé | Signature ed25519, puis taille et SHA-256 de chaque fichier. |
+| Claude Code, Codex, Grok Build | Limitée | Outils du créateur, lancés avec le minimum de droits. |
+
+## Protections à conserver
+
+Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas seulement une PR qui passe.
+
+| Menace | Protection | Où | Test |
+|---|---|---|---|
+| Du texte extérieur devient du code dans la page | `{@html}` réservé à `renderMd()`, CSP sans script externe | `src/lib/text.ts`, `desktop/src/chemins.ts` | `design`, `text` |
+| Une injection envoie des données ou quitte l’app | `connect-src` limité à Hugging Face, navigation bloquée, liens `https` ouverts dans le navigateur | `desktop/src/chemins.ts`, `main.ts` | `electron/studio.mjs` |
+| Une injection atteint le système | Sandbox, isolation, pas de Node, appels acceptés du seul cadre principal du studio | `desktop/src/main.ts`, `pont.ts` | `desktop` |
+| La page vise un fichier ou un programme arbitraire | Chemins relatifs contrôlés, dossier désigné par un identifiant révocable, services dans une liste fermée | `chemins.ts`, `dossiers.ts`, `comptes.ts` | `desktop`, `desktop-liaison` |
+| Une source piégée fait agir l’IA | Claude sans outil, Codex en lecture seule et sans terminal, Grok limité à un appel exact autorisé une fois, aucun serveur MCP | `scripts/acp/agent.mjs`, `grok.mjs` | `acp`, `grok-acp` |
+| Une clé d’API de la machine est utilisée à l’insu du créateur | Environnement filtré, connexion par abonnement exigée | `scripts/acp/gardes.mjs` | `acp` |
+| Une dépense non voulue | Quota et dépassement contrôlés avant envoi, prix confirmé, tentative inscrite avant l’appel | `gardes.mjs`, `grok.mjs`, `desktop/src/higgsfield.ts` | `acp`, `grok-acp`, `higgsfield` |
+| La clé Higgsfield ou le lien du Radar fuit | Chiffrés par `safeStorage`, jamais rendus à la page, absents du journal et des sauvegardes | `higgsfield.ts`, `radar.ts` | `higgsfield`, `radar` |
+| Une archive piégée | Clés, liens et réglages filtrés, jeton de lecture à usage unique | `src/lib/studioArchive.ts`, `backup.ts`, `desktop/src/ouvertures.ts` | `studioArchive`, `backup`, `ouvertures` |
+| Une mise à jour falsifiée ou plus ancienne | Index signé, empreintes, retour en arrière refusé | `desktop/src/index-signe.ts`, `mise-a-jour.ts` | `desktop-maj` |
+| L’app signée sert à lancer autre chose | Fusibles Electron | `desktop/package.json` | Voir [Distribution](../.agents/rules/distribution.md) |
+
+## Ce qui sort de l’ordinateur
+
+| Destination | Données |
+|---|---|
+| Claude, ChatGPT, Grok | Textes et images nécessaires à la demande, par le compte du créateur |
+| Higgsfield, si choisi | Prompt, images de la scène et planches des personnages |
+| TikTok | Le lien demandé, sans compte ni cookie du navigateur |
+| Hugging Face, GitHub | Téléchargement des modèles, des outils et des mises à jour. Aucun film |
+| Apify, si le Radar est activé | Lecture d’un relevé par un lien signé |
+
+Aucune télémétrie. Toute destination ou donnée supplémentaire se signale dans la PR et s’ajoute ici.
+La transcription reste locale. Le mode de confidentialité de Grok et l’usage des données chez Higgsfield se règlent chez eux :
+l’app l’explique, elle ne change jamais ces réglages.
+
+## Risques acceptés
+
+Ne propose pas de garde pour ces cas sans demande.
+
+- **Un attaquant qui contrôle déjà la session ou l’ordinateur.** Il peut lire les films comme n’importe quel fichier.
+- **Des projets et sauvegardes non chiffrés.** Le chiffrement du disque relève du système. Le guide prévient pour les sauvegardes.
+- **Une source piégée qui dégrade le scénario.** Sans outil, l’IA ne peut que mal écrire. Le créateur relit avant de produire.
+- **Un service IA compromis ou qui conserve ses données.** Le créateur choisit ses fournisseurs.
+- **Une première installation qui repose sur GitHub.** Le script PowerShell vérifie la taille et l’empreinte, pas la signature.
+  L’app contrôle ensuite la signature à chaque mise à jour.
+- **Un usage abusif par le créateur lui-même.** Il est seul sur sa machine : pas de rôles, de limites de débit ni de journal d’audit.
+
+## Décider vite
+
+- **Une donnée vient de l’extérieur** : la valider une fois, à l’entrée, côté bureau si elle touche au disque, au réseau ou à un programme.
+  Ne pas répéter le contrôle à chaque étage.
+- **Un contrôle de compte ou de prix est incomplet** : ne pas envoyer.
+- **Un appel est ajouté à `window.studio`** : le déclarer dans `contrat.ts`, valider ses arguments et tester le refus.
+- **Un secret est ajouté** : `safeStorage`, jamais rendu à la page, ni écrit dans le journal, une sauvegarde ou une fixture.
+- **Une clé de signature, `publier.yml` ou `cles.ts` est concerné** : s’arrêter et demander.

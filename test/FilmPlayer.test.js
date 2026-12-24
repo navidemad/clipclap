@@ -40,7 +40,7 @@ test('l’aperçu montre le film coupé : il part de la première image gardée 
   production.state = { jobs: {}, clipSeconds: { 'video:1': 6, 'video:2': 6, 'video:3': 6 } };
   production.voix = {};
   const jouer = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
-  const app = mount(FilmPlayer, { target, props: { inline: true, selected: 1 } });
+  const app = mount(FilmPlayer, { target, props: { selected: 1 } });
   const video = () => target.querySelector('video');
   const bouton = (nom) =>
     target.querySelector(`button[aria-label="${nom}"]`) ?? [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === nom);
@@ -56,7 +56,7 @@ test('l’aperçu montre le film coupé : il part de la première image gardée 
     production.voix = { 'blob:a': [{ start: 1, end: 4 }], 'blob:c': [{ start: 2, end: 5 }] };
     await tick();
     expect(video().currentTime).toBeCloseTo(25 / 30);
-    expect(target.textContent).toContain('Scène 1 sur 3 · 0:00 / 0:10');
+    expect(target.textContent).toMatch(/Scène 1 sur 3 .*0:00 \/ 0:10/s);
     bouton('Lire le film').click();
     await tick();
     await avancer(3);
@@ -68,7 +68,7 @@ test('l’aperçu montre le film coupé : il part de la première image gardée 
     expect(video().currentTime).toBe(3);
     const premiere = video();
     await avancer(131 / 30);
-    expect(target.textContent).toContain('Scène 2 sur 3 · 0:03');
+    expect(target.textContent).toMatch(/Scène 2 sur 3 .*0:03/s);
     expect(video()).not.toBe(premiere);
     expect(video().currentTime).toBeCloseTo(25 / 30);
     bouton('Scène précédente').click();
@@ -81,7 +81,7 @@ test('l’aperçu montre le film coupé : il part de la première image gardée 
     expect(video().currentTime).toBeCloseTo(55 / 30);
     // Dernière scène : la lecture s’arrête à la fin gardée et le film revient au début.
     await avancer(161 / 30);
-    expect(target.textContent).toContain('Scène 1 sur 3 · 0:00');
+    expect(target.textContent).toMatch(/Scène 1 sur 3 .*0:00/s);
     expect(bouton('Lire le film')).toBeTruthy();
     // Case décochée : la prise entière, depuis sa première image.
     production.state.mix = { ...production.mix, couper: false };
@@ -92,5 +92,59 @@ test('l’aperçu montre le film coupé : il part de la première image gardée 
     production.state = { jobs: {} };
     production.voix = {};
     await unmount(app);
+  }
+});
+
+test('la frise vise un instant du film : la bonne scène s’ouvre à cet endroit, blancs coupés compris', async () => {
+  const target = document.createElement('div');
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.jobs = [1, 2, 3].map((n) => ({ id: 'vid:' + n, kind: 'video', out: 'video:' + n, n }));
+  production.urls = { 'video:1': 'blob:a', 'video:2': 'blob:a', 'video:3': 'blob:c' };
+  production.ready = { 'video:1': true, 'video:2': true, 'video:3': true };
+  production.state = { jobs: {}, clipSeconds: { 'video:1': 6, 'video:2': 6, 'video:3': 6 } };
+  production.voix = { 'blob:a': [{ start: 1, end: 4 }], 'blob:c': [{ start: 2, end: 5 }] };
+  const app = mount(FilmPlayer, { target, props: { inline: true, selected: 1 } });
+  const video = () => target.querySelector('video');
+  try {
+    await tick();
+    const premiere = production.timeline[0].dur;
+    app.aller(2);
+    await tick();
+    expect(app.instant()).toBeCloseTo(2);
+    expect(video().currentTime).toBeCloseTo(25 / 30 + 2);
+    // Autre scène, même fichier : sans l’instant gardé, elle repartirait de son début.
+    app.aller(premiere + 1.5);
+    await tick();
+    expect(video().dataset.scene).toBe('2');
+    expect(app.instant()).toBeCloseTo(premiere + 1.5);
+    expect(video().currentTime).toBeCloseTo(25 / 30 + 1.5);
+    // L’instant demandé ne sert qu’une fois : revenir à la scène la reprend au début.
+    app.aller(0);
+    await tick();
+    [...target.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Scène suivante').click();
+    await tick();
+    expect(app.instant()).toBeCloseTo(premiere);
+  } finally {
+    production.state = { jobs: {} };
+    production.voix = {};
+    await unmount(app);
+  }
+});
+
+test('l’instant lu reste affiché une seule fois : par le lecteur, ou par la frise quand elle est là', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.jobs = [];
+  production.state = { jobs: {} };
+  // « Tes vidéos sont prêtes » n’a pas de frise : sans le lecteur, on ne saurait plus où en est le film.
+  for (const frise of [false, true]) {
+    const target = document.createElement('div');
+    const app = mount(FilmPlayer, { target, props: { inline: true, frise, selected: 2 } });
+    try {
+      await tick();
+      expect(/Scène 2 sur 3 · \d+:\d\d \/ \d+:\d\d/.test(target.textContent)).toBe(!frise);
+      expect(target.textContent.includes(production.durationSummary)).toBe(!frise);
+    } finally {
+      await unmount(app);
+    }
   }
 });

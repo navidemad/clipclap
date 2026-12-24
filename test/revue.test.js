@@ -16,10 +16,10 @@ test('les notes de la session se comparent aux archives importées sans prendre 
       join(dossier, 'resultats.json'),
       JSON.stringify({ date: new Date().toISOString(), revision: 'abc1234', vues: 1, ...donnees }),
     );
-    writeFileSync(join(dossier, 'critique.md'), 'P02 à 1180 px');
-    if (!sansAudit) writeFileSync(join(dossier, 'audit.md'), 'P02 à 1180 px');
+    writeFileSync(join(dossier, 'critique.md'), 'P02');
+    if (!sansAudit) writeFileSync(join(dossier, 'audit.md'), 'P02');
   }
-  const passe = (note) => ({ note, captures: ['P02-1180.png'] });
+  const passe = (note) => ({ note, captures: ['P02.png'] });
   archive('1', { origine: 'Import', critique: { note: 27 }, audit: { note: 16 } });
   archive('2', { critique: { note: 40, captures: [] }, audit: passe(18) });
   archive('3', { critique: passe(31), audit: passe(21) });

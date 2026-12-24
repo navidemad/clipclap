@@ -14,12 +14,11 @@ interface Shot {
   img: StateKey;
   vid: StateKey;
   image?: string;
-  clip?: string;
   line: string;
   warning?: boolean;
 }
 
-let { shots: all, selected = $bindable(), montage }: { shots: Shot[]; selected: number; montage: boolean } = $props();
+let { shots: all, selected = $bindable() }: { shots: Shot[]; selected: number } = $props();
 
 const issues = $derived(all.filter((s) => [s.img, s.vid].some((key) => ['err', 'late', 'unfound', 'blocked'].includes(key))));
 let filtered = $state(false);
@@ -69,7 +68,7 @@ function arrows(event: KeyboardEvent) {
 }
 </script>
 
- {#if all.length>6 && !montage}
+ {#if all.length>6}
   <div class="{segmentGroup} justify-self-start" role="group" aria-label="Filtrer les scènes">
     <button type="button" class={segment} aria-pressed={!onlyIssues} onclick={()=>filtered=false}>Toutes ({all.length})</button>
     <button type="button" class={segment} aria-pressed={onlyIssues} disabled={!issues.length} title={!issues.length?'Aucune scène à régler':undefined}
@@ -85,45 +84,37 @@ function arrows(event: KeyboardEvent) {
 {/if}
 <div bind:this={strip} bind:clientWidth={available} class="relative overflow-x-auto p-1 pb-2" role="group" aria-label="Frise du film">
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:offsetWidth={content} style:min-width={`calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * ${montage ? 0.5 : 0.375}rem)`} class="flex items-start {montage ? 'gap-2' : 'gap-1.5'}" role="group" aria-label="Scènes" onkeydown={arrows}>
+  <div bind:offsetWidth={content} style:min-width={`calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * 0.375rem)`} class="flex items-start gap-1.5" role="group" aria-label="Scènes" onkeydown={arrows}>
     {#each shots as shot (shot.n)}
       {@const duration = durationLabel(shot.dur)}
       {@const status = `Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`}
       <button type="button" tabindex={selected === shot.n ? 0 : -1} aria-pressed={selected === shot.n}
         aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
         aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
-        class="grid grid-cols-1 gap-2 rounded-md text-left {montage ? 'min-w-34 max-w-48 flex-1' : 'w-34 shrink-0'}"
+        class="grid grid-cols-1 gap-2 w-34 shrink-0 rounded-md text-left"
         onclick={()=>selected = shot.n}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
-          aspect-[9/16] {montage ? 'justify-end' : 'justify-between p-1'}
+          aspect-[9/16] justify-between p-1
           {selected === shot.n ? 'ring-2 ring-link ring-offset-2 ring-offset-card' : ''}">
           {#if shot.image}
             <img src={shot.image} alt="" class="absolute inset-0 size-full object-cover object-top" />
-          {:else if montage && shot.clip}
-            <video muted playsinline preload="metadata" src={shot.clip} class="absolute inset-0 size-full object-cover object-top"></video>
           {/if}
-          <span class="relative flex items-center justify-between gap-1 text-xs font-semibold {montage ? 'bg-linear-to-t from-sunk/95 to-transparent px-2.5 pt-8 pb-1' : ''}">
+          <span class="relative flex items-center justify-between gap-1 text-xs font-semibold">
             <span class="rounded-sm bg-sunk/85 px-1">Scène {shot.n}</span>
             <span class="rounded-sm bg-sunk/85 px-1 font-bold whitespace-nowrap tabular-nums">{duration}</span>
           </span>
-          {#if !montage && !shot.image && shot.title}
+          {#if !shot.image && shot.title}
             <span class="flex min-w-0 items-center justify-center gap-2 px-1 text-xs text-fg-muted">
               <Clapperboard size={16} class="shrink-0" aria-hidden="true" />
               <span class="line-clamp-2 wrap-anywhere">{shot.title}</span>
             </span>
           {/if}
-          {#if montage}
-            <span class="relative flex bg-sunk/95 px-2.5 pt-1 pb-2.5">
-              <StatusBadge status={STATES[shot.vid].status} size="sm" />
-            </span>
-          {:else}
-            <span class="relative flex flex-wrap gap-1 items-end" aria-hidden="true">
-              {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
-                {@const detail = ['late','unfound','err','blocked','run'].includes(key) ? STATES[key].word : undefined}
-                <span class="inline-flex bg-sunk {detail?'rounded-md':'rounded-full'}"><StatusBadge status={STATES[key].status} size="strip" label={name} {detail}/></span>
-              {/each}
-            </span>
-          {/if}
+          <span class="relative flex flex-wrap gap-1 items-end" aria-hidden="true">
+            {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
+              {@const detail = ['late','unfound','err','blocked','run'].includes(key) ? STATES[key].word : undefined}
+              <span class="inline-flex bg-sunk {detail?'rounded-md':'rounded-full'}"><StatusBadge status={STATES[key].status} size="strip" label={name} {detail}/></span>
+            {/each}
+          </span>
         </span>
         {#if shot.warning}<span class="rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning">Qualité à vérifier</span>{/if}
         <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted line-clamp-3 [overflow-wrap:anywhere]">{shot.line || 'Pas de réplique'}</span>

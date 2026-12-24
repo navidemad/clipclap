@@ -27,6 +27,22 @@ export function needsFullSuite(files) {
   );
 }
 
+// Ce que seule l’app construite et installée peut vérifier : paquet, ressources, mise à jour, outils, liaison compilée
+// et code qui change de chemin une fois empaqueté. Le reste, libellés compris, est couvert par `bun run ci`.
+const packaged = [
+  /^bun\.lock$/,
+  /^scripts\/(acp|release)\//,
+  /^desktop\/(package\.json|construire\.ts|cache-aot\.ts|publier\.ts)$/,
+  /^desktop\/(ressources|outils)\//,
+  /^desktop\/essai\/(mise-a-jour\.ts|archives\.mjs|simulation\/)/,
+  /^desktop\/src\/(bureau|cles|donnees|fermeture|index-signe|installer|liaison|main|mise-a-jour|outils|outils-recette|ouvertures|preload|services|suivi-maj)\.ts$/,
+  /^desktop\/src\/moteur\/(poids|processus|qwen|supervision)\.ts$/,
+  /^test\/electron\/(pilote-paquet|verifier-aot)\.mjs$/,
+];
+export function needsMac(files) {
+  return files.some((path) => packaged.some((pattern) => pattern.test(path)));
+}
+
 function parts(version) {
   if (typeof version !== 'string' || !/^(?:0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/.test(version)) {
     throw new Error(`Version invalide « ${version} ».`);

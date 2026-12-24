@@ -56,3 +56,15 @@ export const outlineChoices = [
   [1.5, 'Normal'],
   [2, 'Épais'],
 ] as const;
+
+/** Le style choisi, en une ligne : « Sous-titres blancs · Mot par mot · Taille Standard… ». */
+export function styleSousTitres({ yellow, mots, font, outline, marginV }: Mix) {
+  const nom = (choix: readonly (readonly [number, string])[], valeur: number) => choix.find(([n]) => n === valeur)?.[1];
+  return [
+    `Sous-titres ${yellow ? 'jaunes' : 'blancs'}`,
+    mots ? 'Mot par mot' : 'Phrase entière',
+    `Taille ${nom(fontChoices, font)}`,
+    `Contour ${nom(outlineChoices, outline)}`,
+    `Position ${nom(marginVChoices, marginV)}`,
+  ].join(' · ');
+}

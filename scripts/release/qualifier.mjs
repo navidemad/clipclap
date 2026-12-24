@@ -14,7 +14,10 @@ function run(cwd, args, extra = {}) {
   const env = { ...process.env, CSC_FOR_PULL_REQUEST: 'true', COPYFILE_DISABLE: '1', ...extra };
   for (const key of ['STUDIO_ESSAI_CONFIG', 'STUDIO_UPDATE_KEY', 'GH_TOKEN', 'GITHUB_TOKEN', 'STUDIO_LIAISON', 'STUDIO_OUTILS'])
     delete env[key];
+  const start = performance.now();
   execFileSync(args[0], args.slice(1), { cwd, env, stdio: 'inherit' });
+  // Sans ces durées, une qualification lente ne dit pas quelle étape a dérivé.
+  console.log(`[${((performance.now() - start) / 1000).toFixed(1)} s] ${args.slice(0, 4).join(' ')}`);
 }
 
 export function archiveSources(video, output) {
@@ -74,7 +77,8 @@ export function qualify(dir, output, version, mode) {
   const mac = process.platform === 'darwin';
   const electronOnly = mode === '--electron';
   const installerOnly = mode === '--installation';
-  if (mode && mode !== '--mesures' && (process.platform !== 'win32' || !(electronOnly || installerOnly))) {
+  const avecMontage = mac && mode === '--montage';
+  if (mode && mode !== '--mesures' && !avecMontage && (process.platform !== 'win32' || !(electronOnly || installerOnly))) {
     throw new Error(`Mode de qualification inconnu : ${mode}`);
   }
   const desktop = join(dir, 'desktop');
@@ -82,7 +86,7 @@ export function qualify(dir, output, version, mode) {
   const tar = mac ? '/usr/bin/tar' : join(process.env.SystemRoot, 'System32', 'tar.exe');
   if (!electronOnly) prepareTools(dir, output, tools, tar);
   if (mac) {
-    run(dir, ['bun', 'run', 'ci']);
+    run(dir, ['bun', 'run', 'ci', ...(avecMontage ? ['--montage'] : [])], { STUDIO_QUALIFICATION: '1' });
   } else {
     run(dir, ['bun', 'install', '--frozen-lockfile']);
     run(dir, ['bun', 'run', 'build']);
@@ -114,7 +118,9 @@ export function packageApp(dir, output, version, tar, uncompressed = false) {
   const licenses = notices(dir, output, tar);
   const targets = mac ? ['--mac', 'zip', 'dmg', '--arm64'] : ['--win', 'nsis', '--x64'];
   if (!mac && uncompressed) targets.push('-c.compression=store');
-  run(desktop, ['bun', 'run', 'electron-builder', ...targets, '--publish', 'never']);
+  // Le Mac n’est pas publié : le niveau 7 du ZIP prenait 39 s pour gagner 8 Mio sur 173. Windows garde la compression du manifeste.
+  const level = mac ? { ELECTRON_BUILDER_COMPRESSION_LEVEL: '1' } : {};
+  run(desktop, ['bun', 'run', 'electron-builder', ...targets, '--publish', 'never'], level);
   verifyNotices(desktop, licenses, mac);
   for (const name of mac ? macNames(version) : [exeName(version)]) copyFileSync(join(desktop, 'paquets', name), join(output, name));
 }

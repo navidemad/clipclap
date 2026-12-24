@@ -3,7 +3,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { cachedFile, cacheKeys } from '../scripts/release/cache-essai.mjs';
+import { cachedFile, cacheKeys, prepareMacSources, sourcesKey } from '../scripts/release/cache-essai.mjs';
+import { sourceName } from '../scripts/release/qualifier.mjs';
 
 let dir;
 beforeEach(() => {
@@ -71,4 +72,51 @@ test('un échec laisse la prochaine tentative libre et deux compilations concurr
     throw new Error('recompilation inutile');
   });
   expect(readFileSync(file, 'utf8')).toBe('premier');
+});
+
+// Une archive périmée livrerait les avis de licence d’une autre version d’Electron.
+test('les sources de lecture suivent la recette, les avis et la version d’Electron, sans rien retélécharger sinon', () => {
+  const projet = join(dir, 'projet');
+  const outils = join(projet, 'desktop/outils');
+  mkdirSync(outils, { recursive: true });
+  const manifeste = join(projet, 'desktop/package.json');
+  const electron = (version) => writeFileSync(manifeste, JSON.stringify({ devDependencies: { electron: version } }));
+  electron('46.0.0');
+  writeFileSync(join(outils, 'FFmpeg.txt'), 'avis');
+  const recette = (texte) =>
+    writeFileSync(
+      join(outils, 'sources-electron.sh'),
+      `mkdir "$1"; printf %s "${texte}" > "$1/${sourceName(projet)}"; echo x >> ../appels`,
+    );
+  recette('un');
+  const cache = join(dir, 'cache');
+  const lire = (nom) => {
+    prepareMacSources(projet, join(dir, nom), cache);
+    return readFileSync(join(dir, nom, sourceName(projet)), 'utf8');
+  };
+  const appels = () => readFileSync(join(dir, 'appels'), 'utf8').split('x').length - 1;
+  expect([lire('a'), lire('b'), appels()]).toEqual(['un', 'un', 1]);
+  recette('deux');
+  expect([lire('c'), appels()]).toEqual(['deux', 2]);
+  const cle = sourcesKey(projet);
+  writeFileSync(join(outils, 'FFmpeg.txt'), 'avis corrigé');
+  const avis = sourcesKey(projet);
+  electron('46.0.1');
+  expect(new Set([cle, avis, sourcesKey(projet)]).size).toBe(3);
+});
+
+// Signer un à un les fichiers de langue prenait 11 s par paquet. La liaison est un exécutable et doit rester signée avec l’application.
+test('la signature Mac saute les ressources mais jamais un exécutable', () => {
+  const { mac, extraResources } = JSON.parse(readFileSync('desktop/package.json', 'utf8')).build;
+  const ignore = (chemin) => mac.signIgnore.some((motif) => new RegExp(motif).test(`/paquets/ClipClap.app/Contents/${chemin}`));
+  expect(ignore('Frameworks/Electron Framework.framework/Versions/A/Resources/fr.lproj/locale.pak')).toBe(true);
+  expect(ignore('Resources/contenu/icon128.png')).toBe(true);
+  expect(extraResources.map((r) => r.to)).toContain('liaison');
+  for (const code of [
+    'Resources/liaison/liaison',
+    'MacOS/ClipClap',
+    'Frameworks/ClipClap Helper.app',
+    'Frameworks/Electron Framework.framework/Versions/A/Libraries/libffmpeg.dylib',
+  ])
+    expect(ignore(code)).toBe(false);
 });

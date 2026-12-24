@@ -32,10 +32,15 @@ native qui sortirait du profil de test. Vérifier les fichiers produits dans le 
   La CI Linux garde les fenêtres ordinaires sur l’écran virtuel Xvfb.
   Vérifié le 16 décembre 2026, `open -a` active le paquet sur Mac même sans fenêtre visible. Garder `open -g -a`
   dans le test d’association de fichiers.
+- La fenêtre d’essai a la taille de l’app agrandie sur l’écran de la machine (`occuperEcran`, `desktop/src/ecran.ts`), sans être montrée.
+  N’appelle `setViewportSize` que si la règle testée dépend d’une taille, et dis pourquoi : aucun essai ne contrôle une petite fenêtre.
+  Compare les positions à `innerWidth` et `innerHeight`,
+  jamais à un nombre écrit en dur : un parcours doit passer sur tout écran.
 - Vérifié le 16 décembre 2026 sous Windows, si l’attente de « Nouveau projet » échoue avant le retour de
   `lancer`, le `finally` du test ne s’exécute pas. Electron garde le profil verrouillé (`EBUSY`) et le job peut
   durer 35 minutes. Pour les essais du Studio et de la liaison, utiliser `attendreStudio` dans `test/electron/lancement.mjs`.
-- `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
+- `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun),
+  à côté de la coquille et, sur Mac, du film complet :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
 
 Dans un nouveau worktree, construire le contenu et `desktop/out/main.js` avant tout lancement.

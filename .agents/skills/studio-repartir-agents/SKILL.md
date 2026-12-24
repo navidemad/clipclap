@@ -76,6 +76,6 @@ Pendant ce temps, ne modifie pas les fichiers réservés aux lots.
 | `.output/`, `desktop/out/`, `test-results/`, `node_modules` | Propres à chaque worktree. Deux agents dans le même dossier se les écrasent. |
 | Aperçu | Premier port libre à partir de 4173. Lire l'adresse affichée. |
 | `bun run app` | Un seul à la fois : le profil de développement et le verrou d'instance sont communs. |
-| `bun run ci`, `bun run ci:mac` | Une seule suite à la fois : elle lance déjà quatre groupes Electron et sature la machine. |
+| `bun run ci`, `bun run ci:mac` | Une seule suite à la fois : chacune attend son tour et dit laquelle tourne. La lancer en arrière-plan. |
 | Pile de `git stash` | Commune à tous les worktrees. Faire un commit provisoire. |
 | Scratchpad | Commun aux sous-agents d'une session. Un sous-dossier par lot. |

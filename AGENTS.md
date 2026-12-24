@@ -14,6 +14,8 @@ Les chemins cités dans les règles partent de la racine du dépôt.
 
 | Sujet | Règles |
 |---|---|
+| Nouvelle fonction, nouveau réglage, arbitrage entre deux comportements | [Principes produit](docs/PRODUCT.md) |
+| Contenu extérieur, secret, réseau, disque, droits d’un agent IA, dépense | [Sécurité](docs/SECURITY.md) |
 | Liaison locale, comptes, modèles, TikTok, envoi ou récupération de médias, essai IA réel | [ACP](.agents/rules/acp.md) |
 | Fenêtre, origine `studio://app`, CSP, pont `window.studio`, dossier de sortie | [Bureau](.agents/rules/bureau.md) |
 | Tests Electron et Playwright, simulation hors ligne, captures, fenêtres et fermeture | [Chromium](.agents/rules/chromium.md) |
@@ -39,7 +41,11 @@ Vite construit le Studio, le Kit, l’atelier de production et la transcription 
 4. **Montage** : création du MP4 avec FFmpeg intégré, sous-titres SRT et scripts de secours (`montage.sh` sous Mac, `montage.bat` sous Windows).
 
 Contraintes qui ne bougent pas : pas de serveur ni de compte (tout en local), un seul utilisateur,
-**ordinateur uniquement** (1 180 px de large au minimum), **thème sombre uniquement**, Mac et Windows.
+**ordinateur uniquement**, **thème sombre uniquement**, Mac et Windows.
+
+**L’app se juge agrandie.** Elle s’ouvre sur toute la surface de l’écran. Pour tester, capturer ou critiquer l’interface,
+utilise la largeur et la hauteur que donne `bun run ecran` sur la machine en cours, jamais une taille écrite en dur.
+C’est le seul format à contrôler : aucun utilisateur ne travaille dans une petite fenêtre.
 
 La logique sans interface vit dans `src/lib/`, les primitives d’interface dans `src/components/ui/`. La page Kit
 (`src/components/Kit.svelte`) montre tous les composants et se tient à jour avec eux. Le contrat entre la page et le
@@ -52,14 +58,16 @@ bun install          # installe l’interface et le workspace desktop/ avec le v
 bun run dev          # Vite sur 127.0.0.1, /studio.html et /kit.html avec les doubles de l’aperçu
 bun run build        # .output/studio : le contenu que la coquille desktop/ sert et embarque
 bun run preview      # construit puis sert les pages avec un faux pont Studio, sur le premier port libre à partir de 4173 (adresse affichée)
+bun run ecran        # largeur et hauteur de l’app agrandie sur l’écran de cette machine, pour tout navigateur de test
 bun run ci           # suite complète locale avant de pousser une PR
-bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64
+bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64 (--montage possible)
 bun run ci --montage # ajoute l’export et le rendu avec les scripts de secours
 bun run lint         # Biome (lint + format) ; bun run format pour corriger
 bun run check        # svelte-check, avertissements comptés comme erreurs
 bun run test         # Vitest
 bun run test:parcours  # après les deux builds, scénarios complets dans Electron (Playwright)
 bun run test:montage # après les deux builds, export réel dans Electron puis montage.sh avec FFmpeg et ffprobe (Mac/Linux)
+bun run test:film    # après les deux builds, film complet, rendu et montage avec le vrai FFmpeg et la vraie transcription (Mac arm64)
 bun run release status   # état de la release et du canal signé
 bun run release preview  # notes proposées sans pousser
 bun run release patch    # sur demande, préparer la PR de release (minor pour une nouveauté)
@@ -75,10 +83,12 @@ après commit si la qualification Mac s’applique. Cette dernière inclut `bun 
 N’enchaîne pas les deux. La suite installe les dépendances avec le verrou racine, lance le lint, les contrôles de types
 et Vitest, construit et vérifie le contenu et la coquille,
 puis exécute les tests Electron et tous les parcours. En cas d’échec, corrige puis rejoue la suite.
+Une seule suite tourne à la fois sur la machine : `ci` et `ci:mac` disent laquelle elles attendent, puis partent seules.
+Lance-les en arrière-plan. Ne modifie pas le worktree pendant l’attente et n’arrête pas la suite d’une autre session.
 Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
 Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
-Une PR qui change un libellé, une étape ou l’accès aux projets lance `bun run ci:mac` : des essais que `bun run ci`
-ne joue pas en dépendent, et leur échec bloque la publication ([Distribution](.agents/rules/distribution.md)).
+Sur Mac, `bun run ci` joue aussi le film complet avec les libellés que suit l’app installée. Elle dit elle-même,
+dès le départ, si la branche touche l’app installée et demande `bun run ci:mac` ([Distribution](.agents/rules/distribution.md)).
 
 ## Règles du projet
 
@@ -96,7 +106,8 @@ ne joue pas en dépendent, et leur échec bloque la publication ([Distribution](
 - **Mac et Windows** : raccourcis par `modKey()`, chemins et exemples par `src/lib/platform.ts`, montage en `.sh` et `.bat`.
 - **Données enregistrées** : SQLite dans le processus du moteur, médias sous `originaux/`, réglages via `window.studio.stockage`. Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
   mettent à jour sans perdre leurs projets.
-- Signale dans la PR tout accès supplémentaire au réseau, au disque ou aux fonctions du système.
+- Signale dans la PR tout accès supplémentaire au réseau, au disque ou aux fonctions du système,
+  et mets à jour [Sécurité](docs/SECURITY.md) s’il change une protection ou une destination.
 
 ## Plusieurs agents en parallèle
 
@@ -141,7 +152,8 @@ avec un script, demande.
 - Ne monte jamais la version du Studio dans une PR ordinaire. Ne modifie pas non plus le changelog.
   Pour préparer une release sur demande, suis la skill `studio-livrer-version`.
 - La description de PR finit par « Vérifié » (commandes et contrôles faits) et « Pas vérifié » (ce qui demande l'app installée).
-- Pour le bureau, la liaison, les outils ou la distribution, lance `bun run ci:mac` sur le commit propre.
+- Pour le paquet, la mise à jour, la liaison, les outils ou la distribution (`needsMac` dans `scripts/ci/versions.mjs`),
+  lance `bun run ci:mac` sur le commit propre.
   Ne lance pas la qualification Windows pour une PR ordinaire, même si elle touche Windows : elle est lente
   et se fait une fois, sur la PR de release. Écris « Windows » sous « Pas vérifié ».
   Voir [Distribution](.agents/rules/distribution.md) pour les commandes et les contrôles.

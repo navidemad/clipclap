@@ -69,7 +69,7 @@ Les outils IA (`scripts/acp/`) conservent leur installation et leur verrou indé
 - Appliquer les [règles du dépôt](../../AGENTS.md), notamment les versions, les tests de régression et la vérification visuelle.
   Exécuter `bun run ci` pour chaque unité, y compris les tests du bureau et les parcours Electron.
   Maintenir les commandes valides pendant la migration ou documenter leur remplacement dans la même PR.
-- Pour les changements de bureau, de liaison ou d’outils, lancer `bun run ci:mac` sur le commit propre.
+- Pour les changements de paquet, de mise à jour, de liaison ou d’outils, lancer `bun run ci:mac` sur le commit propre.
   Windows se vérifie avec `desktop.yml` sur la PR de release seulement. Conserver le SHA et les résultats
   par système. Ces essais ne publient jamais. Distinguer compilation et exécution réelle.
 - Conserver une application utilisable à chaque étape. Si une décision change, consigner le motif et la preuve
