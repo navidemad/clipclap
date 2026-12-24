@@ -1,8 +1,8 @@
 # AGENTS.md — ClipClap
 
 Consignes pour tout agent de code (Claude Code, Codex…) qui travaille dans ce dépôt.
-`CLAUDE.md` est un lien symbolique vers ce fichier. `.claude/skills` et `.claude/rules` pointent sur `.agents/skills`
-et `.agents/rules` : modifie toujours la source. Les choix visuels sont dans [DESIGN.md](DESIGN.md).
+`CLAUDE.md` est un lien symbolique vers ce fichier. `.claude/skills`, `.claude/rules` et `.claude/agents` pointent sur
+`.agents/skills`, `.agents/rules` et `.agents/agents` : modifie toujours la source. Les choix visuels sont dans [DESIGN.md](DESIGN.md).
 
 L’introduction du README présente le studio aux utilisateurs et `SETUP.md` les guide dans son installation. Écris le reste de la documentation du dépôt pour l’agent qui le maintient.
 
@@ -55,7 +55,7 @@ bureau est `src/lib/platform/contrat.ts`. Les fichiers de `src/public/` sont ser
 bun install          # installe l’interface et le workspace desktop/ avec le verrou racine
 bun run dev          # Vite sur 127.0.0.1, /studio.html et /kit.html avec les doubles de l’aperçu
 bun run build        # .output/studio : le contenu que la coquille desktop/ sert et embarque
-bun run preview      # construit puis sert les pages avec un faux pont Studio : http://127.0.0.1:4173/studio.html et /kit.html
+bun run preview      # construit puis sert les pages avec un faux pont Studio, sur le premier port libre à partir de 4173 (adresse affichée)
 bun run ecran        # largeur et hauteur de l’app agrandie sur l’écran de cette machine, pour tout navigateur de test
 bun run ci           # suite complète locale avant de pousser une PR
 bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64
@@ -102,6 +102,17 @@ ne joue pas en dépendent, et leur échec bloque la publication ([Distribution](
 - **Données enregistrées** : SQLite dans le processus du moteur, médias sous `originaux/`, réglages via `window.studio.stockage`. Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
   mettent à jour sans perdre leurs projets.
 - Signale dans la PR tout accès supplémentaire au réseau, au disque ou aux fonctions du système.
+
+## Plusieurs agents en parallèle
+
+Dès que l’utilisateur demande un swarm ou des subagents, ou avant de lancer plus d’un agent qui écrit, suis la skill
+`studio-repartir-agents`. En bref :
+
+- Un agent qui écrit a son worktree. Dans Claude Code, utilise l’agent `studio-lot`, isolé d’office. Un agent qui ne fait
+  que lire peut partager le tien.
+- Un fichier appartient à un seul lot. Ce dont plusieurs lots dépendent est commité avant de les lancer.
+- Chaque lot part d’un SHA donné dans son brief et rend un commit. Toi seul fusionnes, pousses et lances la suite
+  complète, une fois sur l’ensemble.
 
 ## Tests
 
