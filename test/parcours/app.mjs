@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -125,6 +126,11 @@ export function testStudio(name, run, reglages = {}) {
       await installerSeed(page);
       await simulerAgents(app, page);
       await run(page, downloads, app);
+      // Une boîte native, comme confirm(), fait apparaître la fenêtre masquée devant la personne qui travaille.
+      if (process.env.STUDIO_VISIBLE !== '1') {
+        const visibles = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w.isVisible()).length);
+        assert.equal(visibles, 0, 'Le parcours a fait apparaître une fenêtre : utilise repondreConfirmation pour une confirmation native');
+      }
     } catch (error) {
       // Une page déjà fermée ne doit pas masquer la cause de l’échec.
       await diagnostics(context, messages).catch(console.error);
