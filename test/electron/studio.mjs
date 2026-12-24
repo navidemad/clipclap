@@ -123,12 +123,13 @@ test('le pont refuse les commandes mal formées et un rechargement ne multiplie 
         window.arreter = window.studio.outils.ecouter((etat) => window.studio.notifier(etat.etat));
       });
     }
-    await win.evaluate((w) => w.webContents.send('studio:outils', { etat: 'prets' }));
+    // Annoncer de faux outils prêts lancerait le contrôle des comptes, donc une vraie installation et un avis de plus.
+    await win.evaluate((w) => w.webContents.send('studio:outils', { etat: 'erreur', message: 'Réseau absent' }));
     await page.evaluate(() => window.arreter());
     await win.evaluate((w) => w.webContents.send('studio:outils', { etat: 'absents' }));
     // Une commande aller-retour laisse passer les événements précédents.
     await page.evaluate(() => window.studio.version());
-    assert.deepEqual(await win.evaluate((w) => w.alertes), ['prets']);
+    assert.deepEqual(await win.evaluate((w) => w.alertes), ['erreur']);
   } finally {
     await app.close();
   }
