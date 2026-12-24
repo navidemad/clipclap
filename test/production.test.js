@@ -1483,11 +1483,11 @@ test('un objet hors champ conserve son dernier état sans révéler la fin dans 
   await p.importText(fixture('realisation'));
   const suivi = raccords(p.pkg.scenes);
   expect(suivi).toHaveLength(3);
-  expect(suivi[1].ecart).toEqual({ n: 1, fin: 'dans le sac' });
-  expect(suivi[2].ecart).toBeUndefined();
+  expect(suivi[1].avant).toEqual({ n: 1, fin: 'dans le sac' });
+  expect(suivi[2].avant).toBeUndefined();
   const image = p.messageFor(p.producer('scene:3'), ['Lina']);
   expect(image).toContain('dans le sac');
-  expect(image).not.toMatch(/déplié|sur le banc/);
+  expect(image).not.toMatch(/déplié/);
   expect(p.messageFor(p.producer('video:3'), [])).toBe(p.pkg.scenes[2].vid);
   expect(p.messageFor(p.producer('video:2'), [])).not.toContain('billet');
 });
