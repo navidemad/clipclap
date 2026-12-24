@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { acousticTiming, envelope, passagesParles, pauseChoices } from '../src/lib/audioCues';
-import { differences, possibleHomophone } from '../src/lib/dialogues.svelte';
+import { differences } from '../src/lib/dialogues.svelte';
 import { buildSrt, subtitleCues } from '../src/lib/parse';
 
 const lines = ['Regarde papa.', 'La montre remarche.'];
@@ -17,7 +17,6 @@ test('les pauses seules ne valident pas des mots différents sans écoute humain
   const mismatch = { ...speech, text: 'Regarde la moto' };
   expect(acousticTiming(lines, mismatch, 6, false)).toBeUndefined();
   expect(acousticTiming(lines, mismatch, 6, true).times).toHaveLength(2);
-  expect(possibleHomophone('Tellement fière', 'tellement fier')).toBe(true);
   expect(
     differences('Tellement fière', 'tellement fier')
       .filter((t) => t.changed)

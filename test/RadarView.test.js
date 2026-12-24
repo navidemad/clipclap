@@ -152,6 +152,8 @@ test('une suite ne renvoie vers ta partie précédente que si elle a un scénari
   const partie = (i, n) => ({ ...rows[i], legende: `La fraise se venge partie ${n}` });
   const suite = rows.map((r, i) => (i === 0 ? partie(0, 2) : i === 6 ? partie(6, 1) : r));
   api.lire.mockImplementation(async () => ({ date: iso(T), profiles: Object.fromEntries(auteurs.map((a) => [a, 'ES'])), rows: suite }));
+  const lu = (episode) => ({ lecture: { resume: '', concept: '', genre: 'fruits', avertissements: [], accroche: '', episode } });
+  api.lectures = async () => ({ [rows[0].video]: lu(2), [rows[6].video]: lu(1) });
   api.suivies = async () => [rows[6].video];
   projects.list = [{ key: 'draft:1', tiktok: rows[6].video }];
   await ouvrir();

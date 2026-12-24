@@ -15,6 +15,8 @@ le Studio envoie « SUITE » en boucle. Rien ne plante : le film est juste faux.
   (`# HISTOIRE`, `## PERSONNAGES DE RÉFÉRENCE` puis un `##` par personnage avec sa ligne « PLANCHE DE RÉFÉRENCE »,
   `## SCÈNE [N] — … — [n] secondes`, `### PROMPT IMAGE`, `### Version …`, `## MINIATURE`) et la dernière ligne
   `[FIN DU PACKAGE]`, absente d'une réponse coupée. `GEN_MSG` dans `draft.svelte.ts` les rappelle à l’IA.
+- Ligne d’en-tête `Musique : [ambiance], scène [n] — [raison]`, lue par `suggestions` (`src/lib/musiques.ts`). Les ambiances sont celles
+  du catalogue. Un film sans cette ligne n’a pas de suggestion automatique.
 - `parse.ts` : `parsePackage`, `mdToHtml` / `looksMd` (Markdown collé), `packageComplete` (scènes 1..N complètes,
   nombre annoncé atteint, fin visible), `previewPackage` (aperçu avant import), `repliques` et `buildSrt` (sous-titres).
 - `src/lib/profils.ts` sélectionne des extraits de ce même texte pour les concepts et le scénario.

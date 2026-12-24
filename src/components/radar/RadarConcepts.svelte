@@ -1,7 +1,7 @@
 <script lang="ts">
 import { etiquetteLangue, type Ligne, langueDe, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
-import { type Concept, episode } from '@/lib/radarLecture';
+import type { Concept } from '@/lib/radarLecture';
 import { card, hint, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import Accroche from './Accroche.svelte';
@@ -21,7 +21,7 @@ const francaises = $derived(
 const lues = $derived(francaises.filter((l) => radar.lectures[l.video]).length);
 const langue = (l: Ligne) => etiquetteLangue(radar.profiles[l.auteur]);
 const partie = (l: Ligne) => {
-  const n = episode(l.legende);
+  const n = radar.lectures[l.video]?.episode;
   return n ? ` · partie ${n}` : '';
 };
 </script>
