@@ -22,7 +22,7 @@ export async function parcours(page, photo) {
   };
   async function dialogue(action, id, titre, composant) {
     await clic(action);
-    // Le calque du titre apparaît après l'ouverture. Comparer les deux largeurs avec la même image décodée.
+    // Le calque du titre apparaît après l'ouverture. Attendre l’image décodée avant la capture.
     if (composant === 'ThumbnailEditor') {
       const preview = page.getByRole('img', { name: 'Aperçu de la miniature' });
       await preview.waitFor();
@@ -193,7 +193,7 @@ export async function parcours(page, photo) {
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
   for (const action of [bouton('Lire le film'), page.locator('#nextStep')]) {
     const rect = await action.boundingBox();
-    assert.ok(rect.y >= 0 && rect.y + rect.height <= 1000);
+    assert.ok(rect.y >= 0 && rect.y + rect.height <= page.viewportSize().height);
   }
   await clic('Passer à l’export');
   await photo('M07', 'Bilan avant le rendu', 'FilmSummary', '[aria-label="Export du film"]');

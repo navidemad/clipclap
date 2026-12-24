@@ -222,7 +222,7 @@ Le menu système permet de revenir au travail actif même si les notifications s
 
 ## 5. Mise en page
 
-- Ordinateur seulement : 1 180 px de fenêtre, barre de défilement comprise, la page défile de côté plutôt que de s'empiler.
+- Ordinateur seulement, dans l’app agrandie. Sous 1 180 px, la page défile de côté plutôt que de s'empiler : ce format n’est pas contrôlé.
 - Le lien « ouvrir le Kit UI », dans Aide, ouvre une fenêtre isolée pour préserver le projet en cours.
 - Le Radar est accessible depuis le rail, sur toute la largeur : fraîcheur du relevé, bandeau de visite, la lecture des légendes par ChatGPT
   (sur demande, par lots de 40, dans le bandeau après la première lecture), puis les onglets Vidéos, Pépites, Plusieurs langues, Suites, Suivies et Chaînes, qui partagent la recherche et la langue, sauf Plusieurs langues et Suites, où elles ne sont pas montrées.
@@ -237,7 +237,7 @@ Le menu système permet de revenir au travail actif même si les notifications s
   Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale.
-- Le rail de 96 px garde Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne dès 1 180 px.
+- Le rail de 96 px garde Projets et Radar en haut, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, les cinq étapes et le badge à régler sur une ligne.
   Le sélecteur propose « Nouveau projet » en tête, classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Le parcours du film utilise la largeur disponible avec 20 px de marge de chaque côté. Le montage est pensé pour un écran d’au moins 1 800 × 1 000 : tout y tient sans défiler. Le lecteur collant à gauche prend la hauteur que laissent les autres blocs (212 à 520 px de large, la largeur de ses commandes au minimum), puis viennent « À vérifier » et la scène choisie, les sous-titres et la musique, et la frise en bas. L’export sépare les actions de rendu et les fichiers.
 - Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande), en deux pour choisir les personnages : la bibliothèque, puis une colonne collante de 360 à 520 px (personnage choisi, « Ta demande », réglages, retour à la source). Produire garde un inspecteur de 336 à 520 px (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
@@ -253,7 +253,7 @@ Le menu système permet de revenir au travail actif même si les notifications s
 - En production, chaque scène est une vignette 9:16 de 136 px de large, même quand le film n’en a qu’une : étirée, elle couperait les personnages.
   Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
-- L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
+- L'action principale reste visible sans défiler dans l’app agrandie (`bun run ecran`) quand c'est possible.
 - **Rail** (`Rail.svelte`) : navigation « Navigation principale » collée à gauche sur fond `bg-sunk`. Les boutons `size="rail"` (80 × 60 px) portent un libellé de 13 px sous une icône de 22 px. La page ouverte porte `aria-current="page"`. Le compteur de Projets donne le total « À toi de jouer » avant filtrage et disparaît à zéro. Comptes n’a pas de compteur, pour ne pas se confondre avec lui : un triangle `danger` signale un compte dont le contrôle a échoué, une coche dit que tout est prêt, et rien ne s’affiche avant le premier contrôle. L’infobulle nomme les comptes. Le panneau Projets s’ouvre à droite, aligné en haut de sa commande.
 - **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre
   et, pour un projet, les étapes du film. Un trait `border-subtle` le borde. Sa hauteur, publiée
@@ -305,7 +305,7 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 | L'erreur et son remède sous la tâche | Un message éphémère pour une erreur |
 | Jetons du thème | Couleur en dur, ombre sur une carte, thème clair |
 | `renderMd()` pour le texte de ChatGPT | `{@html}` sur du texte venu d'ailleurs |
-| Grille fixe pour 1180 px et plus | Points de rupture mobiles (`sm:`, `md:`) |
+| Grille fixe pour l’app agrandie | Points de rupture mobiles (`sm:`, `md:`) |
 
 ### Lois vérifiées par les tests
 
@@ -330,13 +330,13 @@ Une exception se décide ici d'abord, puis dans le test, avec sa raison.
 
 Avant d'écrire une interface, relis les sections 2, 4 et 8, puis :
 
-> Écran du studio « banc de montage », thème sombre seul, ordinateur (1180 px et plus). Fond `app`, cartes `card`
+> Écran du studio « banc de montage », thème sombre seul, ordinateur, app agrandie. Fond `app`, cartes `card`
 > sans ombre, texte `fg` / `fg-muted`. Une seule action principale en `<Button variant="primary">` ; le reste en `secondary` ou `ghost`.
 > Titres en Unbounded seulement pour le h1 et les titres de dialogue. États en étiquettes mot + symbole (✓ … ✕ ! ○) sur fond doux.
 > Texte en français, tutoiement, l'action nommée par son verbe, chaque erreur avec quoi faire.
 > Svelte 5 en runes, primitives de `ui/` et classes de `ui.ts`, aucune couleur en dur, aucun `{@html}` hors `renderMd()`.
 
-Puis vérifie l'écran construit à 1440 × 1000 (skill `studio-verifier-interface`).
+Puis vérifie l'écran construit dans l’app agrandie, à la taille de `bun run ecran` (skill `studio-verifier-interface`).
 
 ## 11. Aperçu TikTok
 

@@ -15,9 +15,8 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const ffmpeg = join(lot, JSON.parse(await readFile(join(lot, 'outils.json'), 'utf8')).chemins.ffmpeg);
     let page = await app.firstWindow();
     let win = await app.browserWindow(page);
-    const capture = async (nom, w = 1440) => {
+    const capture = async (nom) => {
       if (!process.env.STUDIO_CAPTURES) return;
-      await win.evaluate((b, w) => b.setContentSize(w, 1000), w);
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-' + nom + '.png', scale: 'css' });
     };
@@ -154,7 +153,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     // Durée lue dans le fichier rendu : 60 + 60 images, puis 2,5 s.
     await montage.getByText(/^6,5\d? s · 720 × 1 280/).waitFor();
     await verifierDiscretion(app, 1);
-    await capture('resultat', 1180);
+    await capture('resultat');
     await page.getByText('Regarder le film', { exact: true }).click();
     const video = page.getByRole('dialog', { name: 'Aperçu' }).locator('video');
     await video.waitFor();

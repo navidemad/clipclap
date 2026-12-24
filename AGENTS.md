@@ -39,7 +39,11 @@ Vite construit le Studio, le Kit, l’atelier de production et la transcription 
 4. **Montage** : création du MP4 avec FFmpeg intégré, sous-titres SRT et scripts de secours (`montage.sh` sous Mac, `montage.bat` sous Windows).
 
 Contraintes qui ne bougent pas : pas de serveur ni de compte (tout en local), un seul utilisateur,
-**ordinateur uniquement** (1 180 px de large au minimum), **thème sombre uniquement**, Mac et Windows.
+**ordinateur uniquement**, **thème sombre uniquement**, Mac et Windows.
+
+**L’app se juge agrandie.** Elle s’ouvre sur toute la surface de l’écran. Pour tester, capturer ou critiquer l’interface,
+utilise la largeur et la hauteur que donne `bun run ecran` sur la machine en cours, jamais une taille écrite en dur.
+C’est le seul format à contrôler : aucun utilisateur ne travaille dans une petite fenêtre.
 
 La logique sans interface vit dans `src/lib/`, les primitives d’interface dans `src/components/ui/`. La page Kit
 (`src/components/Kit.svelte`) montre tous les composants et se tient à jour avec eux. Le contrat entre la page et le
@@ -52,6 +56,7 @@ bun install          # installe l’interface et le workspace desktop/ avec le v
 bun run dev          # Vite sur 127.0.0.1, /studio.html et /kit.html avec les doubles de l’aperçu
 bun run build        # .output/studio : le contenu que la coquille desktop/ sert et embarque
 bun run preview      # construit puis sert les pages avec un faux pont Studio, sur le premier port libre à partir de 4173 (adresse affichée)
+bun run ecran        # largeur et hauteur de l’app agrandie sur l’écran de cette machine, pour tout navigateur de test
 bun run ci           # suite complète locale avant de pousser une PR
 bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64
 bun run ci --montage # ajoute l’export et le rendu avec les scripts de secours

@@ -12,14 +12,15 @@ const groupes = [
   { codes: 'D', nom: 'Dépannage et kit UI', question: 'Les états sont-ils cohérents et les erreurs compréhensibles ?' },
 ];
 
-export function planche({ version, revision, modifie, vues }, image) {
+export function planche({ version, revision, modifie, fenetre, vues }, image) {
   const edition = `v${version}  /  ${revision}${modifie ? ' + modifications locales' : ''}`;
   const donnees = {
     edition,
+    ecran: `${fenetre.width} × ${fenetre.height}`,
     groupes,
-    vues: vues.map(({ id, titre, source, captures }) => {
+    vues: vues.map(({ id, titre, source, capture }) => {
       if (!groupes.some((g) => g.codes.includes(id[0]))) throw new Error(`Groupe manquant pour ${id}`);
-      return { id, titre, source, 1440: image(captures[1440].fichier), 1180: image(captures[1180].fichier) };
+      return { id, titre, source, image: image(capture.fichier) };
     }),
   };
   const modele = readFileSync('scripts/plaquette/planche.html', 'utf8');
@@ -36,19 +37,11 @@ export async function publier(browser, dossier, manifeste) {
   );
   await page.goto(pathToFileURL(html).href);
   await page.locator('#aide').evaluate((el) => {
-    el.textContent = 'Vue d’ensemble à 1 440 px. Les pages longues continuent dans Studio.html, disponible aussi à 1 180 px.';
+    el.textContent = 'Vue d’ensemble de l’app agrandie. Les pages longues continuent dans Studio.html.';
   });
   const vignettes = page.locator('section img');
   if ((await vignettes.count()) !== manifeste.vues.length) throw new Error('Planche incomplète');
   await vignettes.evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
   await page.screenshot({ path: `${dossier}/Studio.png`, fullPage: true });
-  // Vérifier aussi la seconde série, qui n’est pas chargée dans la grille.
-  await page.locator('section button').first().click();
-  await page.locator('#largeur').click();
-  const etroite = await page.locator('dialog img').evaluate(async (img) => {
-    await img.decode();
-    return img.naturalWidth;
-  });
-  if (etroite !== 1180) throw new Error('La capture étroite est indisponible');
   await page.close();
 }
