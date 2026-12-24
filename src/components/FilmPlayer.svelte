@@ -1,7 +1,10 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
+import { onDestroy } from 'svelte';
+import { CADENCE } from '@/lib/coupe';
 import { groupeA } from '@/lib/motsSousTitres';
 import { cueAt, subtitleCues } from '@/lib/parse';
+import { remplitCadre } from '@/lib/planMontage';
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import Storyboard from './Storyboard.svelte';
@@ -25,6 +28,8 @@ let local = $derived.by(() => {
   return 0;
 });
 let videoEl = $state<HTMLVideoElement>();
+// Comme dans le film : une vidéo loin du 9:16 reste entière, entre deux bandes noires
+let bandes = $state(false);
 
 const P = $derived(production.pkg);
 const scenes = $derived(production.timeline);
@@ -38,6 +43,9 @@ const idx = $derived(
   ),
 );
 const scene = $derived(scenes[idx]);
+// Partie de la vidéo que le film garde, en secondes de la vidéo
+const debut = $derived((scene?.coupe?.debut ?? 0) / CADENCE);
+const fin = $derived(scene?.coupe ? scene.coupe.fin / CADENCE : Infinity);
 const t = $derived((starts[idx] ?? 0) + local);
 const subtitle = $derived(cueAt(cues, t));
 const groupes = $derived(production.mix.mots ? production.groupes(scenes) : []);
@@ -48,9 +56,41 @@ const vid = $derived(scene ? media(jobOut(`vid:${scene.n}`)) : '');
 const img = $derived(scene ? media(jobOut(`img:${scene.n}`)) : '');
 const readyVideos = $derived(scenes.filter((s) => media(jobOut(`vid:${s.n}`))).length);
 
+// Le film met chaque prise au même niveau avec un gain constant. L’aperçu applique le même, demandé une fois par vidéo.
+// Le volume d’une balise s’arrête à 1 : Web Audio permet de monter une prise trop faible.
+let gains = $state<Record<string, number>>({});
+const demandes = new Set<string>();
+$effect(() => {
+  const prises = scenes.map(({ n }) => ({ n, url: media(jobOut(`vid:${n}`)) })).filter(({ url }) => url && !demandes.has(url));
+  for (const { url } of prises) demandes.add(url);
+  if (P && prises.length) void mesurer(P.id, prises);
+});
+async function mesurer(projet: string, prises: { n: number; url: string }[]) {
+  for (const { n, url } of prises) {
+    // Sans mesure, la prise garde son niveau d’origine.
+    const [gain] = (await window.studio.montage?.gains(projet, [n]).catch(() => undefined)) ?? [0];
+    gains[url] = gain;
+  }
+}
+let contexte: AudioContext | undefined;
+const volumes = new WeakMap<HTMLVideoElement, GainNode>();
+onDestroy(() => void contexte?.close());
+$effect(() => {
+  const gain = gains[vid];
+  if (!videoEl || !gain) return;
+  contexte ??= new AudioContext();
+  let volume = volumes.get(videoEl);
+  if (!volume) {
+    volume = contexte.createGain();
+    contexte.createMediaElementSource(videoEl).connect(volume).connect(contexte.destination);
+    volumes.set(videoEl, volume);
+  }
+  volume.gain.value = 10 ** (gain / 20);
+});
+
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function go(i: number) {
-  if (idx === i && videoEl) videoEl.currentTime = 0;
+  if (idx === i && videoEl) videoEl.currentTime = debut;
   selected = scenes[Math.max(0, Math.min(scenes.length - 1, i))]?.n;
   local = 0;
 }
@@ -61,6 +101,19 @@ function next() {
     go(0);
   }
 }
+function suivre(player: HTMLVideoElement) {
+  if (player.ended) return;
+  // Une image d’écran d’avance : la première image coupée ne doit pas apparaître.
+  if (playing && player.currentTime >= fin - 1 / 60) next();
+  else local = Math.max(0, player.currentTime - debut);
+}
+// La vidéo se place sur la première image gardée avant de s’afficher. Si les voix arrivent ou si la case change en cours
+// de lecture, elle ne bouge que si elle se trouve dans un blanc.
+$effect(() => {
+  if (!videoEl) return;
+  if (videoEl.currentTime < debut || videoEl.currentTime >= fin) videoEl.currentTime = debut;
+  local = Math.max(0, videoEl.currentTime - debut);
+});
 // Scène sans vidéo : une horloge avance le temps pendant sa durée
 $effect(() => {
   if (!playing || vid || !scene) return;
@@ -71,18 +124,19 @@ $effect(() => {
   }, 100);
   return () => clearInterval(timer);
 });
-// Scène avec vidéo : la vidéo donne le temps et passe à la suivante en finissant
+// Scène avec vidéo : la vidéo donne le temps et passe à la suivante en finissant, ou à la dernière image gardée
 $effect(() => {
   const player = videoEl;
   if (!player || !playing) return;
   let current = true;
+  void contexte?.resume();
   player.play().catch(() => {
     if (current) playing = false;
   });
   // timeupdate ne vient que quatre fois par seconde : trop peu pour suivre les mots.
-  let image = requestAnimationFrame(function suivre() {
-    if (!player.ended) local = player.currentTime;
-    image = requestAnimationFrame(suivre);
+  let image = requestAnimationFrame(function boucle() {
+    image = requestAnimationFrame(boucle);
+    suivre(player);
   });
   return () => {
     current = false;
@@ -90,68 +144,27 @@ $effect(() => {
     player.pause();
   };
 });
-// Le lecteur suit les sauts de scène. Dans l’aperçu seul, les répliques
-// estiment les passages parlés. Au rendu, FFmpeg mesure le son réel.
-let music = $state<HTMLAudioElement>();
-let musicError = $state(false);
-$effect(() => {
-  if (!production.mix.music || !production.mix.volume) return;
-  let active = true;
-  let url = '';
-  const player = new Audio();
-  player.loop = true;
-  musicError = false;
-  production
-    .track()
-    .then((blob) => {
-      if (!active) return;
-      url = URL.createObjectURL(blob);
-      player.src = url;
-      music = player;
-    })
-    .catch(() => {
-      if (active) musicError = true;
-    });
-  return () => {
-    active = false;
-    player.pause();
-    music = undefined;
-    if (url) URL.revokeObjectURL(url);
-  };
-});
-$effect(() => {
-  const player = music;
-  if (!player || !playing) return;
-  let active = true;
-  player.play().catch(() => {
-    if (active) musicError = true;
-  });
-  return () => {
-    active = false;
-    player.pause();
-  };
-});
-$effect(() => {
-  if (!music) return;
-  const { volume, duck, fade } = production.mix;
-  const factor = fade ? Math.max(0, Math.min(1, t, total - t)) : 1;
-  music.volume = (volume / 100) * factor * (duck && subtitle ? 0.35 : 1);
-  if (music.duration > 0 && Math.abs(music.currentTime - (t % music.duration)) > 0.35) music.currentTime = t % music.duration;
-});
 </script>
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
 <div class={inline?'grid gap-3':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6'}>
   <PhonePreview mix={production.mix} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?232:340}>
     {#if vid}
-      {#key vid}
+      <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
+      {#key `${scene?.n} ${vid}`}
         <!-- Les sous-titres sont dessinés par l'aperçu, comme le montage les incruste -->
         <!-- svelte-ignore a11y_media_has_caption -->
         <video
           bind:this={videoEl}
           src={vid}
           playsinline
-          ontimeupdate={(e) => (local = (e.currentTarget as HTMLVideoElement).currentTime)}
+          style:object-fit={bandes ? 'contain' : undefined}
+          style:background={bandes ? 'black' : undefined}
+          onloadedmetadata={(e) => {
+            const { videoWidth, videoHeight } = e.currentTarget as HTMLVideoElement;
+            bandes = !remplitCadre(videoWidth, videoHeight);
+          }}
+          ontimeupdate={(e) => suivre(e.currentTarget as HTMLVideoElement)}
           onended={next}
         ></video>
       {/key}
@@ -163,7 +176,6 @@ $effect(() => {
   </PhonePreview>
   <div class="grid content-start gap-4">
     <div class="grid gap-1">
-      {#if production.mix.music && production.mix.volume}<p class="text-xs text-fg-muted">{musicError?'Musique indisponible. Vérifie le fichier.':'Musique · aperçu du volume avant le mixage final'}</p>{/if}
       <p class="text-sm text-fg-muted">{production.durationSummary}</p>
       {#if inline}
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>

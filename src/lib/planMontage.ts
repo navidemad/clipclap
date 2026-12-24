@@ -1,4 +1,5 @@
-import { audioMap, checkedMix, defaultMix, type Mix } from './mix.ts';
+import { type Bornes, CADENCE } from './coupe.ts';
+import { checkedMix, defaultMix, type Mix } from './mix.ts';
 /** Police des sous-titres, livrée avec l'app et copiée à côté du montage : même rendu sur Mac et Windows.
     `ligne` : hauteur ascendante + descendante, en em, que libass prend pour FontSize.
     `espacement` entre les lettres, en 384es de la largeur : sans lui, le contour épais colle les mots. */
@@ -11,19 +12,44 @@ export const emSousTitre = (font: number) => font / 1.117;
     L'aperçu TikTok s'en sert pour placer les sous-titres comme dans le film. */
 export const SUB_STYLE = { ...defaultMix, marginL: 60, marginR: 60, refWidth: 384, refHeight: 288 };
 
-export function planMontage(options: Mix, seconds: number) {
+/** Écart au 9:16 toléré pour remplir le cadre. Grok rend du 720 × 1264 : sans recadrage, il reste 8 px noirs en haut et en bas.
+    Au-delà, une vidéo importée garde ses bandes plutôt que de perdre une partie de l'image. L'aperçu suit la même règle. */
+const ECART_CADRE = 0.03;
+export const remplitCadre = (largeur: number, hauteur: number) => Math.abs(largeur / hauteur / 0.5625 - 1) <= ECART_CADRE;
+
+/** Morceaux de filtre d'une scène coupée, vides pour une prise entière. Dix millisecondes de fondu : une onde tranchée net claque. */
+export function filtresCoupe(coupe?: Bornes) {
+  if (!coupe) return { image: '', avant: '', apres: '' };
+  const { debut, fin } = coupe;
+  const s = (images: number) => (images / CADENCE).toFixed(6);
+  return {
+    image: `trim=start_frame=${debut}:end_frame=${fin},setpts=PTS-STARTPTS,`,
+    avant: `atrim=start=${s(debut)}:end=${s(fin)},`,
+    apres: `afade=t=in:d=0.01,afade=t=out:st=${((fin - debut) / CADENCE - 0.01).toFixed(6)}:d=0.01,`,
+  };
+}
+type Filtres = ReturnType<typeof filtresCoupe>;
+
+export function planMontage(options: Mix) {
   const mix = checkedMix(options);
-  const mapping = audioMap(mix, seconds);
+  // Le son du film vient uniquement des prises. La musique s’ajoute dans TikTok, pour les droits.
+  const mapping = ['-map', '0:v:0', '-map', '1:a:0'];
   const taille = (emSousTitre(mix.font) * POLICE.ligne).toFixed(2);
   // Le filtre `ass` lit le fichier sans démultiplexeur : le FFmpeg livré n'en a pas pour ce format.
   const phrase = `subtitles=sous-titres.srt:fontsdir=polices:force_style='FontName=${POLICE.nom},FontSize=${taille},Spacing=${POLICE.espacement},Bold=1,PrimaryColour=${mix.yellow ? '&H0000FFFF' : '&H00FFFFFF'},Outline=${mix.outline},Shadow=0,Alignment=2,MarginL=${SUB_STYLE.marginL},MarginR=${SUB_STYLE.marginR},MarginV=${mix.marginV}'`;
   const SUBS = mix.mots ? 'ass=sous-titres.ass:fontsdir=polices' : phrase;
 
-  const image = 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p';
-  const level = 'loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetpts=N/SR/TB,apad';
+  // FFmpeg choisit seul selon les dimensions reçues (`a` = iw/ih). Ni % ni guillemet double : cmd.exe lit cette même chaîne.
+  const proche = `lte(abs(a/0.5625-1),${ECART_CADRE})`;
+  const image = (coupe: Filtres) =>
+    `scale=w='if(${proche},max(720,1280*a),min(720,1280*a))':h='if(${proche},max(1280,720/a),min(1280,720/a))',` +
+    `crop=w='min(iw,720)':h='min(ih,1280)':exact=1,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,${coupe.image}format=yuv420p`;
+  // Gain constant mesuré par l'app sur la prise entière (gainVoix.ts). Le remplissage vient après : il reste muet.
+  const niveau = (gain: number | string, coupe: Filtres) =>
+    `${coupe.avant}volume=${gain}dB,aresample=48000,asetpts=N/SR/TB,${coupe.apres}apad`;
   const video = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'];
   // À 30 i/s, l’horloge MP4 par défaut (1 000 Hz) peut tronquer la dernière image au raccord.
   // 30 000 Hz donnent exactement 1 000 unités par image avant la concaténation sans réencodage.
-  const preparation = ['-map', '0:V:0', '-an', '-vf', image, ...video, '-movie_timescale', '30000'];
-  return { mix, mapping, SUBS, preparation, video, level };
+  const preparation = (coupe: Filtres) => ['-map', '0:V:0', '-an', '-vf', image(coupe), ...video, '-movie_timescale', '30000'];
+  return { mix, mapping, SUBS, preparation, video, niveau };
 }

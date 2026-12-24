@@ -5,6 +5,7 @@ import { promptsValides } from './magi';
 import { checkedMix } from './mix';
 import { regieValide } from './regie';
 import { bibleValide } from './serie';
+import { moteurValide } from './tabs';
 import { validCover, validThumbnail } from './thumbnail';
 import { visuelsValides } from './visuelsSerie';
 
@@ -127,6 +128,14 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
       if (value.thumbnail?.overlay !== undefined && !validThumbnail(value.thumbnail)) throw new Error(invalid);
       if (value.bilan !== undefined) value.bilan = lireBilan(value.bilan);
       if (value.magi !== undefined && !promptsValides(value.magi)) throw new Error(invalid);
+      if (
+        value.moteurs !== undefined &&
+        (!value.moteurs ||
+          typeof value.moteurs !== 'object' ||
+          Array.isArray(value.moteurs) ||
+          !Object.entries(value.moteurs).every(([cle, moteur]) => moteurValide(cle, moteur)))
+      )
+        throw new Error(invalid);
       if (value.mix !== undefined) value.mix = checkedMix(value.mix);
       delete value.script;
       for (const id of Object.keys(value.jobs ?? {})) {

@@ -35,6 +35,8 @@ async function fermer() {
   if (ouvert) document.getElementById(`${ouvert.vue}-${ouvert.job.id}`)?.focus();
 }
 const jobOf = (id: string) => production.jobs.find((j) => j.id === id);
+// Les temps se règlent sur la vidéo reçue, entière, même si le film en coupe les blancs.
+const prise = $derived(production.prises.find((s) => s.n === scene.n));
 const im = $derived(jobOf(`img:${scene.n}`));
 const vi = $derived(jobOf(`vid:${scene.n}`));
 </script>
@@ -60,11 +62,12 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
   {#if scene.change}<p class="text-sm text-fg-muted">{sentenceStart(scene.change)}</p>{/if}
   {#each [[im, 'Image'], [vi, 'Vidéo']] as const as [j, titre] (titre)}
     {#if j}
+      {@const origine=production.origine(j)}
       {@const count=production.takesFor(j.out).length}
       <div class="grid grid-cols-[72px_minmax(0,1fr)] items-start gap-2 rounded-md bg-app p-2 [overflow-wrap:anywhere]">
         <Thumb job={j} {onview} />
         <div class="grid gap-2">
-          <h3 class="text-sm font-semibold">{titre}{j ? ` · ${production.origine(j)}` : ''}</h3>
+          <h3 class="text-sm font-semibold">{titre}{origine ? ` · ${origine}` : ''}</h3>
           <JobActions awaitingResult={late} job={j} oncompare={(job) => (panneau = { vue: 'variante', job })} />
           {#if count}
             {#if production.running || late}
@@ -78,9 +81,9 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
     {/if}
   {/each}
   {#key `${production.pkg?.id}:${scene.n}`}<PromptMagi n={scene.n} />{/key}
-  {#if vi && production.ready[vi.out] && repliques(scene.vid).length}
+  {#if vi && prise && production.ready[vi.out] && repliques(scene.vid).length}
   {#key production.pkg?.id+vi.out+production.st(vi).at}
-  <SubtitleEditor {scene}/>
+  <SubtitleEditor scene={prise}/>
   {/key}
   {/if}
   {/if}

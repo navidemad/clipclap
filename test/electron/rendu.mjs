@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { setTimeout as patienter } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+
 import { rendre } from '../../desktop/src/moteur/rendu.ts';
+import { retirerAbandons } from '../../desktop/src/moteur/travail.ts';
 import { buildAss } from '../../src/lib/ass.ts';
 import { defaultMix } from '../../src/lib/mix.ts';
 import { POLICE } from '../../src/lib/planMontage.ts';
@@ -72,11 +77,10 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
     assert.equal(vert(0.9), 0);
     assert.ok(son(0.3) > 100 && son(1.3) < 5 && son(2.3) > 100);
     assert.ok(scene(0.95)[0] > 160 && scene(1.05)[1] > 70 && scene(2.05)[2] > 160);
-    const musique = join(dossier, 'musique.wav');
-    ff('-f', 'lavfi', '-i', 'sine=frequency=220', '-t', '0.4', musique);
-    const mix = { ...defaultMix, music: 'wav', volume: 50 };
-    assert.equal(await rendre(dossier, outils, { ...sources, mix, musique }, controle.signal, () => {}, livrer, true), 'separes');
-    assert.ok(son(1.3) > 100, 'La musique doit continuer sur le plan sans voix');
+    // Un ancien film pouvait intégrer une musique. Le son du MP4 vient maintenant des prises seules.
+    const mix = { ...defaultMix, music: 'wav', volume: 50, duck: false, fade: false };
+    assert.equal(await rendre(dossier, outils, { ...sources, mix }, controle.signal, () => {}, livrer, true), 'separes');
+    assert.ok(son(0.3) > 100 && son(1.3) < 5 && son(2.3) > 100, 'Le plan sans voix doit rester muet');
     const valide = readFileSync(film);
     await assert.rejects(
       rendre(
@@ -106,6 +110,152 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
     );
     assert.deepEqual(readFileSync(film), valide);
     assert.ok(!readdirSync(dossier).some((n) => n.startsWith('rendu-')));
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+test('une prise Grok remplit tout le cadre du film, une vidéo d’un autre format reste entière', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true, maxBuffer: 1e7 });
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-cadre-'));
+  try {
+    // Grok rend du 720 × 1264 : 8 lignes noires en haut et en bas se voient dans TikTok. Un 4:3 rogné perdrait un personnage.
+    const clips = ['720x1264', '640x480'].map((taille, i) => {
+      const chemin = join(dossier, i + '.mp4');
+      ff('-f', 'lavfi', '-i', `color=white:s=${taille}:r=24`, '-frames:v', '24', '-c:v', 'libx264', chemin);
+      return chemin;
+    });
+    const film = join(dossier, 'film.mp4');
+    const sources = { clips, mix: defaultMix, srt: '' };
+    await rendre(
+      dossier,
+      outils,
+      sources,
+      new AbortController().signal,
+      () => {},
+      async (f) => copyFileSync(f, film),
+    );
+    const clair = (t) => {
+      const gris = ff('-ss', String(t), '-i', film, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-');
+      const lignes = Array.from({ length: 1280 }, (_, y) => gris[y * 720 + 360] > 200).filter(Boolean).length;
+      const colonnes = Array.from({ length: 720 }, (_, x) => gris[640 * 720 + x] > 200).filter(Boolean).length;
+      return [colonnes, lignes];
+    };
+    assert.deepEqual(clair(0.5), [720, 1280]);
+    assert.deepEqual(clair(1.5), [720, 540]);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+test('des prises de niveaux différents sortent au même volume, et une voix qui monte puis baisse garde son écart', {
+  skip: !lot,
+}, async () => {
+  const outils = outilsDuLot();
+  const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true, maxBuffer: 1e8 });
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-voix-'));
+  try {
+    // Quatre prises courtes, de 34 dB d'écart, dont une mono. La dernière dure 12 s : quatre secondes à voix basse au milieu, 12 dB
+    // plus bas. La musique de TikTok a un volume constant : une scène plus faible passerait dessous.
+    const prises = [
+      ['volume=0.5', 2],
+      ['volume=0.04', 2],
+      ['volume=6dB,aformat=channel_layouts=mono', 3],
+      ["volume='if(between(t,4,8),0.05,0.2)':eval=frame", 12],
+    ];
+    const clips = prises.map(([filtre, duree], i) => {
+      const chemin = join(dossier, i + '.mp4');
+      const son = 'aevalsrc=0.5*sin(880*PI*t)|0.5*sin(880*PI*t):s=48000';
+      const video = ['-f', 'lavfi', '-i', 'color=gray:s=144x256:r=30'];
+      ff(...video, '-f', 'lavfi', '-i', son, '-af', filtre, '-t', String(duree), '-c:v', 'libx264', '-c:a', 'aac', chemin);
+      return chemin;
+    });
+    const film = join(dossier, 'film.mp4');
+    const sources = { clips, mix: defaultMix, srt: '' };
+    await rendre(
+      dossier,
+      outils,
+      sources,
+      new AbortController().signal,
+      () => {},
+      async (f) => copyFileSync(f, film),
+    );
+    const pcm = ff('-i', film, '-ac', '1', '-ar', '8000', '-f', 's16le', '-');
+    const niveau = (debut) => {
+      let somme = 0;
+      for (let i = debut * 8000; i < (debut + 1) * 8000; i++) somme += pcm.readInt16LE(i * 2) ** 2;
+      return 10 * Math.log10(somme / 8000 / 32768 ** 2);
+    };
+    const courtes = [0.5, 2.5, 5].map(niveau);
+    console.log('Niveaux des prises (dB)', courtes, 'voix qui baisse', [8, 12, 16].map(niveau));
+    assert.ok(Math.max(...courtes) - Math.min(...courtes) < 1, 'Les scènes n’ont pas le même volume');
+    const [forte, basse, retour] = [8, 12, 16].map(niveau);
+    assert.ok(Math.abs(forte - basse - 20 * Math.log10(4)) < 0.3, 'Le murmure a été remonté pendant la prise');
+    assert.ok(Math.abs(forte - retour) < 0.3);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+test('une scène coupée garde exactement ses images et son son, sans claquement aux raccords ni effet sur les scènes entières', {
+  skip: !lot,
+}, async () => {
+  const outils = outilsDuLot();
+  const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true, maxBuffer: 1e8 });
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-coupe-'));
+  try {
+    // Le vert occupe exactement les images 25 à 100 : une image de trop de chaque côté se verrait en rouge ou en bleu.
+    const couleurs = [
+      ['red', 25],
+      ['lime', 76],
+      ['blue', 19],
+    ].map(([c, n]) => ['-f', 'lavfi', '-i', `color=${c}:s=144x256:r=30,trim=end_frame=${n}`]);
+    const son = ['-f', 'lavfi', '-i', 'aevalsrc=0.1*sin(880*PI*t):s=48000'];
+    const [parlee, entiere] = [join(dossier, 'parlee.mp4'), join(dossier, 'entiere.mp4')];
+    const assembler = ['-filter_complex', '[0:v][1:v][2:v]concat=n=3:v=1[v]', '-map', '[v]', '-map', '3:a'];
+    ff(...couleurs.flat(), ...son, ...assembler, '-c:v', 'libx264', '-c:a', 'aac', '-t', '4', parlee);
+    ff('-f', 'lavfi', '-i', 'color=white:s=144x256:r=30', ...son, '-c:v', 'libx264', '-c:a', 'aac', '-t', '1', entiere);
+    const film = join(dossier, 'film.mp4');
+    const coupe = { debut: 25, fin: 101 };
+    const sources = { clips: [parlee, entiere, parlee], mix: defaultMix, srt: '' };
+    const monter = (coupes) =>
+      rendre(
+        dossier,
+        outils,
+        { ...sources, coupes },
+        new AbortController().signal,
+        () => {},
+        async (f) => copyFileSync(f, film),
+      );
+    const sonde = () => {
+      const json = execFileSync(outils.ffprobe, ['-v', 'error', '-show_entries', 'stream=nb_frames,duration', '-of', 'json', film]);
+      const [video, audio] = JSON.parse(json).streams;
+      assert.ok(Math.abs(audio.duration - video.nb_frames / 30) < 0.03, `Son ${audio.duration} s pour ${video.nb_frames} images`);
+      return Number(video.nb_frames);
+    };
+    await monter([coupe, undefined, coupe]);
+    assert.equal(sonde(), 76 + 30 + 76);
+    const pixels = ff('-i', film, '-vf', 'scale=1:1', '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-');
+    const vert = (i) => pixels[3 * i] < 90 && pixels[3 * i + 1] > 180 && pixels[3 * i + 2] < 90;
+    assert.deepEqual(
+      Array.from({ length: 182 }, (_, i) => vert(i)),
+      Array.from({ length: 182 }, (_, i) => i < 76 || i >= 106),
+    );
+    // Le son continu est tranché loin de zéro aux deux raccords. Sans fondu, l’onde y fait une marche.
+    const pcm = ff('-i', film, '-ac', '1', '-ar', '48000', '-f', 's16le', '-');
+    const marche = (t) => {
+      let max = 0;
+      for (let i = Math.round((t - 0.03) * 48000); i < (t + 0.03) * 48000; i++)
+        max = Math.max(max, Math.abs(pcm.readInt16LE(2 * i + 2) - pcm.readInt16LE(2 * i)));
+      return max;
+    };
+    const normale = marche(1.5);
+    const raccords = [76, 106].map((n) => marche(n / 30));
+    console.log('Plus grand écart entre deux échantillons', { normale, raccords });
+    assert.ok(normale > 200 && Math.max(...raccords) < 2 * normale, 'Claquement au raccord');
+    await monter();
+    assert.equal(sonde(), 120 + 30 + 120);
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }
@@ -146,5 +296,79 @@ test('le montage sans incrustation conserve 30 i/s quand les plans durent une fr
     );
   } finally {
     rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+test('la progression avance pendant l’incrustation, sans reculer ni annoncer la fin avant la livraison', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-progression-'));
+  try {
+    const plan = join(dossier, 'plan.mp4');
+    execFileSync(outils.ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=720x1280:r=24', '-t', '6', '-c:v', 'libx264', plan], {
+      windowsHide: true,
+    });
+    const etapes = [];
+    await rendre(
+      dossier,
+      outils,
+      { clips: [plan, plan], mix: defaultMix, srt: '1\n00:00:00,000 --> 00:00:09,000\nBonjour\n' },
+      new AbortController().signal,
+      (texte, p) => etapes.push([texte, p]),
+      async (_, mode) => assert.equal(mode, 'incrustes'),
+    );
+    const valeurs = etapes.map(([, p]) => p);
+    assert.deepEqual(
+      valeurs,
+      [...valeurs].sort((a, b) => a - b),
+    );
+    assert.equal(valeurs.at(-1), 99);
+    // L'incrustation réencode tout le film : figée, elle fait croire que le montage est bloqué.
+    for (const nom of ['Préparation de la scène 1', 'Ajout des sous-titres']) {
+      const vues = etapes.filter(([texte]) => texte.startsWith(nom)).map(([, p]) => p);
+      assert.ok(vues.length >= 3, `${nom} : ${vues.join(', ')}`);
+    }
+    // Chaque envoi redessine la page et le menu de l'app : jamais deux fois la même chose.
+    assert.equal(new Set(etapes.map(String)).size, etapes.length);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+test('un rendu tué laisse son dossier, que le démarrage suivant retire sans toucher au reste', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-abandon-'));
+  const attendre = async (condition) => {
+    const fin = Date.now() + 15000;
+    while (!(await condition())) {
+      if (Date.now() > fin) throw new Error('Délai dépassé');
+      await patienter(20);
+    }
+  };
+  const rendus = () => readdirSync(dossier).filter((n) => n.startsWith('rendu-'));
+  try {
+    const plan = join(dossier, 'plan.mp4');
+    execFileSync(outils.ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=s=720x1280:r=24', '-t', '4', '-c:v', 'libx264', plan], {
+      windowsHide: true,
+    });
+    mkdirSync(join(dossier, 'originaux'));
+    const module = pathToFileURL(join(import.meta.dirname, '../../desktop/src/moteur/rendu.ts')).href;
+    const sources = { clips: [plan, plan, plan], mix: defaultMix, srt: '' };
+    const code = `import { rendre } from ${JSON.stringify(module)};
+      await rendre(${JSON.stringify(dossier)}, ${JSON.stringify(outils)}, ${JSON.stringify(sources)}, new AbortController().signal, () => {}, async () => {});`;
+    const app = spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: 'ignore', windowsHide: true });
+    const sortie = once(app, 'exit');
+    // Tué en plein travail, une scène déjà préparée : le « finally » du rendu ne s'exécute pas.
+    await attendre(() => rendus().some((n) => existsSync(join(dossier, n, '0.wav'))));
+    app.kill('SIGKILL');
+    await sortie;
+    assert.equal(rendus().length, 1);
+    // Sous Windows, le FFmpeg orphelin retient son fichier quelques instants : un démarrage suivant finit le travail.
+    await attendre(async () => {
+      await retirerAbandons(dossier);
+      return !rendus().length;
+    });
+    assert.deepEqual(readdirSync(dossier).sort(), ['originaux', 'plan.mp4']);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true, maxRetries: 5 });
   }
 });

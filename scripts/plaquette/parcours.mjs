@@ -244,7 +244,7 @@ export async function parcours(page, photo) {
   await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
   await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
   await clic('Musique et sous-titres');
-  await photo('M03', 'Mixage et texte', 'MixEditor', 'section[aria-label="Musique et sous-titres"]');
+  await photo('M03', 'Musique et texte', 'MixEditor', 'section[aria-label="Musique et sous-titres"]');
   await clic('Annuler');
   assert.ok(await bouton('Musique et sous-titres').evaluate((el) => document.activeElement === el));
   await clic('Aperçu TikTok');

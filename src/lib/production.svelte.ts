@@ -4,10 +4,11 @@ import { type Bilan, dureeHabituelle, tarifValide } from './bilan';
 import { continuitySource, raccordPrincipal, raccordPrompt } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleurs';
+import { couper, vueRaccord } from './coupe';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { jobOrder } from './jobOrder';
-import { checkedMix, checkTrack, defaultMix, type Mix } from './mix';
+import { checkedMix, defaultMix, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
@@ -34,6 +35,7 @@ import { groupesMots } from './motsSousTitres';
 import {
   buildSrt,
   cap,
+  direction,
   norm,
   type Package,
   parlant,
@@ -55,7 +57,7 @@ import { idVideo } from './radar';
 import { accountError, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { decodeMono, recognize } from './speech';
-import { estHiggsfield, type Site, siteName } from './tabs';
+import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
 import { renderThumbnail } from './thumbnailRender';
@@ -85,7 +87,7 @@ export interface JobState {
   st?: 'run' | 'done' | 'err' | 'blocked';
   err?: string;
   manual?: boolean;
-  /** Moteur de la vidéo reçue. Absent : Grok, ou fichier ajouté à la main. */
+  /** Ancien emplacement du moteur de la vidéo reçue, repris dans `moteurs` à l'ouverture. */
   moteur?: MoteurHiggsfield;
   at?: number;
   /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
@@ -100,11 +102,14 @@ interface PkgState {
   bilan?: Bilan;
   copyMissing?: boolean;
   mix?: Mix;
-  musicTitle?: string;
+  /** Heure du dernier réglage. Un nouveau film reprend les sous-titres du film réglé en dernier. */
+  mixAt?: number;
   takes?: string[];
   thumbnail?: Thumbnail;
   stale?: Record<string, boolean>;
   timings?: Record<string, Timing[]>;
+  /** Service qui a créé chaque vidéo, prises écartées comprises. Absent : ajoutée à la main ou origine inconnue. */
+  moteurs?: MoteursVideo;
   /** Prompts Higgsfield par numéro de scène, écrits d’après les images du film. Communs à Happy Wan et à Magi 2. */
   magi?: Record<string, PromptMagi>;
   /** Durées mesurées des clips. Absent sur les anciens films. */
@@ -298,8 +303,13 @@ class Production {
 
   /* ---------- aperçus ---------- */
   // Le package conserve la durée demandée à Grok, même si le clip reçu est plus court.
+  /** Scènes du film monté : durées, voix et temps des sous-titres après la coupe des blancs. */
   get timeline() {
     return this.timedScenes(this.state.clipSeconds);
+  }
+  /** Mêmes scènes, en temps de la vidéo reçue : l'écoute, le calage et `state.timings` ne connaissent que ce repère. */
+  get prises() {
+    return this.mesurees(this.state.clipSeconds);
   }
   get durationSummary() {
     const scenes = this.pkg?.scenes ?? [];
@@ -311,7 +321,15 @@ class Production {
       scenes.length,
     );
   }
-  private timedScenes(seconds: PkgState['clipSeconds']) {
+  private timedScenes(seconds: PkgState['clipSeconds']): Scene[] {
+    const scenes = this.mesurees(seconds);
+    if (!this.mix.couper) return scenes;
+    return scenes.map((scene) =>
+      // Sans durée mesurée, la fin est inconnue. En émotion et en action, le geste muet avant ou après la réplique est la scène.
+      seconds?.[`video:${scene.n}`] && direction(scene).mode === 'dialogue' ? couper(scene) : scene,
+    );
+  }
+  private mesurees(seconds: PkgState['clipSeconds']): Scene[] {
     return (this.pkg?.scenes ?? []).map((scene) => {
       const key = `video:${scene.n}`;
       const dur = this.ready[key] && seconds?.[key];
@@ -327,7 +345,7 @@ class Production {
   }
   // Par adresse de média : une nouvelle prise a la sienne, et rien n'est à enregistrer dans le film.
   private voix = $state<Record<string, Timing[]>>({});
-  private ecoutes = new Map<string, Promise<void>>();
+  private ecoutes = new Map<string, Promise<Timing[] | undefined>>();
   // Teintes de chaque planche, par adresse de média elles aussi.
   private teintes = $state<Record<string, number[]>>({});
   /** Couleur de chaque personnage dans les sous-titres : le choix du créateur, sinon la teinte de sa planche. */
@@ -374,24 +392,25 @@ class Production {
     const attente = (this.pkg?.scenes ?? [])
       .map((s) => ({ key: `video:${s.n}`, vid: s.vid }))
       .filter(({ key, vid }) => this.ready[key] && this.urls[key] && !this.voix[this.urls[key]] && repliques(vid).length);
+    const lues: { key: string; url: string; voix?: Timing[] }[] = [];
     for (const { key } of attente) {
       const url = this.urls[key];
       if (!url) continue;
       let ecoute = this.ecoutes.get(url);
       if (!ecoute) {
         ecoute = this.media(key)
-          .then(async (blob) => {
-            // Un film changé ou une prise remplacée pendant la lecture n'a plus cette adresse.
-            if (blob && this.urls[key] === url) this.voix[url] = passagesParles(envelope(await decodeMono(blob)));
-          })
-          // Vidéo sans piste audio lisible : l'estimation au nombre de mots reste.
-          .catch(() => {
-            this.voix[url] = [];
-          })
-          .finally(() => this.ecoutes.delete(url));
+          .then(async (blob) => blob && passagesParles(envelope(await decodeMono(blob))))
+          // Vidéo sans piste audio lisible : l'estimation au nombre de mots reste, et la prise reste entière.
+          .catch(() => []);
         this.ecoutes.set(url, ecoute);
       }
-      await ecoute;
+      lues.push({ key, url, voix: await ecoute });
+    }
+    // Tout d'un coup : la durée du film coupé change une seule fois, pas à chaque scène écoutée.
+    for (const { key, url, voix } of lues) {
+      // Un film changé ou une prise remplacée pendant la lecture n'a plus cette adresse.
+      if (voix && this.urls[key] === url) this.voix[url] = voix;
+      this.ecoutes.delete(url);
     }
   }
   async refresh() {
@@ -516,9 +535,10 @@ class Production {
     if (this.lancement) return this.lancement.prix?.moteur ?? 'grok';
     return settings.moteurVideo;
   }
-  /** Service qui a créé la vidéo affichée, ou qui la créera. */
+  /** Service qui a créé la vidéo affichée, ou qui la créera. Vide si la vidéo a été ajoutée à la main. */
   origine(j: Job) {
-    return siteName(j.kind === 'video' && this.ready[j.out] ? (this.st(j).moteur ?? 'grok') : this.site(j));
+    const site = j.kind === 'video' && this.ready[j.out] ? this.state.moteurs?.[j.out] : this.site(j);
+    return site ? siteName(site) : '';
   }
   // La fenêtre demande toujours un prix. Le contexte de production, lui, exécute l'ordre déjà confirmé.
   private demanderPrix(titre: string, taches: Job[], prix: PrixConfirmes | undefined, lancer: (prix: PrixConfirmes) => unknown) {
@@ -534,6 +554,11 @@ class Production {
   }
 
   /* ---------- exécution ---------- */
+  /** La scène suivante repart d'une image que le film montre encore. */
+  private vueRaccord(n: number) {
+    const prise = this.prises.find((s) => s.n === n);
+    return vueRaccord(this.timeline.find((s) => s.n === n)?.coupe, prise?.dur ?? 0);
+  }
   async filesFor(j: Job) {
     if (estHiggsfield(this.site(j)) && j.n != null) {
       // Le prompt cite les images par leur rang : envoyer exactement la liste qui a servi à l'écrire.
@@ -571,7 +596,7 @@ class Production {
       if (source != null) {
         const key = `video:${source}`;
         const clip = this.state.stale?.[key] ? undefined : (this.urls[key] ?? (await this.media(key)));
-        const frame = clip && (await continuityFrame(clip));
+        const frame = clip && (await continuityFrame(clip, this.vueRaccord(source)));
         if (frame) {
           files.push({ name: `raccord-${source}.jpg`, data: frame });
           names.push(`une image de la vidéo de la scène ${source} (raccord uniquement)`);
@@ -639,14 +664,26 @@ class Production {
       ...(raccord != null ? [{ cle: `raccord:${raccord}`, nom: `image de raccord, scène ${raccord}` }] : []),
     ];
   }
-  // Une image refaite, une réplique corrigée ou une planche en plus périme le prompt sans l’effacer.
-  private sourceMagi(n: number) {
+  /** Vidéo dont une vue sert de raccord, sinon l’image de sa scène. Seule règle pour l’envoi et pour l’empreinte du prompt. */
+  private videoRaccord(cle: string) {
+    const video = cle.replace('raccord:', 'video:');
+    return video !== cle && this.ready[video] && !this.state.stale?.[video] ? video : undefined;
+  }
+  // Une image ou une vidéo de raccord refaite, une réplique corrigée ou une planche en plus périme le prompt sans l’effacer.
+  private sourceMagi(n: number, videos = true) {
     const image = (cle: string) => this.st(this.producer(cle.replace('raccord:', 'scene:')) ?? ({ id: '' } as Job)).at;
+    const reference = (cle: string) => {
+      const video = videos && this.videoRaccord(cle);
+      // L’adresse suit le contenu : une relance échouée efface la date de la tâche, pas la vidéo déjà reçue.
+      return video ? [video, this.urls[video]] : [cle, image(cle)];
+    };
     const scene = this.pkg?.scenes.find((s) => s.n === n);
-    return JSON.stringify([scene?.vid, scene?.dur, this.referencesMagi(n).map(({ cle }) => [cle, image(cle)])]);
+    return JSON.stringify([scene?.vid, scene?.dur, this.referencesMagi(n).map(({ cle }) => reference(cle))]);
   }
   magiAJour(n: number) {
-    return this.state.magi?.[n]?.source === this.sourceMagi(n);
+    const source = this.state.magi?.[n]?.source;
+    // Un prompt écrit d’après l’image reste bon quand la vidéo arrive : dans un lot, tous sont écrits et payés avant elle.
+    return source === this.sourceMagi(n) || source === this.sourceMagi(n, false);
   }
   /** Ce qui manque avant d’écrire le prompt de cette scène, en une phrase à afficher. */
   attenteMagi(n: number) {
@@ -663,17 +700,20 @@ class Production {
   async imagesMagi(n: number) {
     const images: string[] = [];
     for (const { cle } of this.referencesMagi(n)) {
-      const [genre, source] = cle.split(':');
-      const clip = genre === 'raccord' && !this.state.stale?.[`video:${source}`] ? await this.media(`video:${source}`) : null;
-      const vue = clip && (await continuityFrame(clip));
+      const video = this.videoRaccord(cle);
+      const clip = video && (await this.media(video));
+      const vue = clip && (await continuityFrame(clip, this.vueRaccord(Number(cle.split(':')[1]))));
       const image = vue ? undefined : await this.media(cle.replace('raccord:', 'scene:'));
       if (!vue && !image) throw new Error('Référence manquante. Ajoute l’image avant de relancer.');
       images.push(vue || (await toData(image as Blob)));
     }
     return images;
   }
-  /** Écrit les prompts l’un après l’autre. Ceux déjà reçus restent si l’on arrête ou si une scène échoue. */
-  async ecrireMagi(scenes: number[]) {
+  /**
+   * Écrit les prompts l’un après l’autre. Ceux déjà reçus restent si l’on arrête ou si une scène échoue.
+   * Un texte corrigé à la main n’est remplacé qu’avec l’accord donné dans la scène.
+   */
+  async ecrireMagi(scenes: number[], remplacer = false) {
     const pkg = this.pkg;
     if (!pkg || this.ecritureMagi || !scenes.length) return;
     const arret = new AbortController();
@@ -686,6 +726,10 @@ class Production {
         try {
           const attente = this.attenteMagi(n);
           if (attente) throw new Error(attente);
+          if (this.state.magi?.[n]?.modifie && !remplacer)
+            throw new Error(
+              'Tu as corrigé ce prompt à la main. Dans la scène, choisis « Réécrire » pour garder ton texte ou le remplacer.',
+            );
           const source = this.sourceMagi(n);
           const texte = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal);
           await this.garderMagi(projet, n, { texte, source }, arret.signal);
@@ -833,6 +877,7 @@ class Production {
       const next = $state.snapshot(this.state);
       next.takes = next.takes?.filter((k) => k !== key);
       if (next.timings) delete next.timings[key];
+      if (next.moteurs) delete next.moteurs[key];
       await commit([['state', this.pkg.id, next]], 'save', [this.full(key)]);
       this.state = next;
       return true;
@@ -890,6 +935,7 @@ class Production {
       next.takes ??= [];
       next.takes.unshift(key);
       if (next.timings?.[out]) next.timings[key] = next.timings[out];
+      if (next.moteurs?.[out]) next.moteurs[key] = next.moteurs[out];
       archives.push(['media', this.full(key), previous]);
       if (out !== j.out) remove.push(this.full(out));
     }
@@ -897,6 +943,7 @@ class Production {
       if (key.startsWith('video:')) {
         if (next.clipSeconds) delete next.clipSeconds[key];
         if (next.timings) delete next.timings[key];
+        if (next.moteurs) delete next.moteurs[key];
         delete next.exported;
         delete next.exportFolder;
         delete next.script;
@@ -911,11 +958,20 @@ class Production {
         next.timings[j.out] = next.timings[selected];
         delete next.timings[selected];
       }
+      if (next.moteurs?.[selected]) {
+        next.moteurs[j.out] = next.moteurs[selected];
+        delete next.moteurs[selected];
+      }
       remove.push(this.full(selected));
     }
     if (!manual && this.stopFlag) throw new Error('Arrêté');
     if (!manual) this.stage(j, 'Enregistrement dans le film');
-    next.jobs[j.id] = { st: 'done', at: Date.now(), manual, ...(!manual && { moteur: this.st(j).request?.moteur }) };
+    if (!manual && j.kind === 'video') {
+      next.moteurs ??= {};
+      next.moteurs[j.out] = this.st(j).request?.moteur ?? 'grok';
+    }
+    // Reprendre une prise générée n'en fait pas un fichier ajouté à la main.
+    next.jobs[j.id] = { st: 'done', at: Date.now(), manual: manual && !next.moteurs?.[j.out] };
     const key = this.full(j.out);
     const urls = await commit([...archives, ['media', key, blob], ['state', this.pkg.id, next]], 'save', remove);
     this.state = next;
@@ -1496,7 +1552,7 @@ class Production {
   /* ---------- export montage ---------- */
   async alignFilm(signal: AbortSignal, progress: (text: string) => void) {
     return this.exclusive(async () => {
-      const pending = this.timeline.filter((s) => this.ready[`video:${s.n}`] && !s.timing && repliques(s.vid).length);
+      const pending = this.prises.filter((s) => this.ready[`video:${s.n}`] && !s.timing && repliques(s.vid).length);
       const review: number[] = [];
       let saved = 0;
       for (const scene of pending) {
@@ -1520,7 +1576,7 @@ class Production {
     return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
   }
   private async timeScene(n: number, choice: Timing[] | undefined | Listen) {
-    const scene = this.timeline.find((s) => s.n === n);
+    const scene = this.prises.find((s) => s.n === n);
     const key = `video:${n}`;
     if (!this.pkg || !scene || !this.ready[key]) return;
     const lines = repliques(scene.vid);
@@ -1574,47 +1630,64 @@ class Production {
   get mix(): Mix {
     return { ...defaultMix, ...this.state.mix };
   }
-  async track() {
-    const file = await this.media('music');
-    if (!file) throw new Error('Musique introuvable. Choisis un nouveau fichier.');
-    return file;
-  }
-  async setMix(value: Mix, file?: Blob) {
+  async setMix(value: Mix) {
     return this.exclusive(async () => {
       if (!this.pkg) return;
-      const mix = checkedMix(value);
-      const writes: Parameters<typeof commit>[0] = [];
-      if (mix.music) {
-        const blob = file ?? (await this.track());
-        if ((await checkTrack(blob)) !== mix.music) throw new Error('Format de musique incorrect. Choisis un autre fichier.');
-        if (file) writes.push(['media', this.full('music'), file]);
-      }
       const next = $state.snapshot(this.state);
-      next.mix = mix;
-      if (!mix.music) delete next.musicTitle;
-      else if (file instanceof File) next.musicTitle = file.name;
+      next.mix = checkedMix(value);
+      next.mixAt = Date.now();
       delete next.exported;
       delete next.exportFolder;
       delete next.script;
-      await commit([...writes, ['state', this.pkg.id, next]], 'save', mix.music ? [] : [this.full('music')]);
+      await put('state', this.pkg.id, next);
       this.state = next;
       toast('Réglages enregistrés. Ils seront appliqués au prochain MP4.');
       return true;
     });
+  }
+  /** Vidéo d’une scène et sa durée réelle, quand le fichier la donne. */
+  private async mesurer(n: number) {
+    const j = this.producer(`video:${n}`);
+    const blob = j && (await this.media(j.out));
+    if (!j || !blob) throw new Error(`Ajoute la vidéo de la scène ${n}`);
+    return { j, blob, seconds: await validateMedia(blob, 'video') };
+  }
+  /** Anciens films : sans durée mesurée, une vidéo plus courte que prévu décale tous les sous-titres suivants. */
+  private async mesurerManquantes() {
+    const mesures: Record<string, number> = {};
+    for (const { n } of this.pkg?.scenes ?? []) {
+      const key = `video:${n}`;
+      if (!this.ready[key] || this.state.clipSeconds?.[key]) continue;
+      // Une vidéo illisible garde sa durée prévue : c’est le montage qui dira si elle bloque.
+      const seconds = await this.mesurer(n).then(
+        (m) => m.seconds,
+        () => undefined,
+      );
+      if (seconds) mesures[key] = seconds;
+    }
+    if (!this.pkg || !Object.keys(mesures).length) return;
+    const next = $state.snapshot(this.state);
+    next.clipSeconds = { ...next.clipSeconds, ...mesures };
+    await put('state', this.pkg.id, next);
+    this.state = next;
   }
   async creerFilm() {
     return this.exclusive(async () => {
       if (!this.pkg) return;
       const { dir, folder, root } = this.destination();
       if (dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages.');
+      // Avant le lancement : le montage refuse un film modifié pendant le rendu.
+      await this.mesurerManquantes();
       await this.preparerSousTitres();
       const mix = checkedMix(this.mix);
+      const timeline = this.timeline;
       try {
         await window.studio.montage.lancer({
           projet: this.pkg.id,
           scenes: this.pkg.scenes.map((s) => s.n),
-          srt: buildSrt(this.timeline),
-          ass: mix.mots ? buildAss(this.groupes(), mix) : undefined,
+          coupes: timeline.map((s) => s.coupe),
+          srt: buildSrt(timeline),
+          ass: mix.mots ? buildAss(this.groupes(timeline, mix), mix) : undefined,
           dossier: dir?.id,
           repertoire: dir ? folder : root + '/' + folder,
         });
@@ -1640,13 +1713,9 @@ class Production {
         if (target.dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages');
         const clips = [];
         const clipSeconds: Record<string, number> = {};
-        const videos = new Map(this.jobs.filter((j) => j.kind === 'video').map((j) => [j.n, j]));
         for (const [index, scene] of this.pkg.scenes.entries()) {
           show(`Vérification de la vidéo ${index + 1} sur ${this.pkg.scenes.length} · Scène ${scene.n}`);
-          const j = videos.get(scene.n);
-          const blob = j && (await this.media(j.out));
-          if (!j || !blob) throw new Error(`Ajoute la vidéo de la scène ${scene.n}`);
-          const seconds = await validateMedia(blob, 'video');
+          const { j, blob, seconds } = await this.mesurer(scene.n);
           if (seconds) clipSeconds[j.out] = seconds;
           clips.push({ name: this.filename(j, blob), blob });
         }
@@ -1655,22 +1724,28 @@ class Production {
         const timeline = this.timedScenes(clipSeconds);
         const srt = buildSrt(timeline);
         const mix = checkedMix(this.mix);
-        const track = mix.music && mix.volume ? await this.track() : undefined;
+        show('Mesure du niveau des voix');
+        // Les scripts servent aussi quand les outils du Studio manquent : sans mesure, le son des prises reste tel quel.
+        const gains = await Promise.resolve(
+          window.studio.montage?.gains(
+            this.pkg.id,
+            this.pkg.scenes.map((s) => s.n),
+          ),
+        ).catch(() => undefined);
+        if (!gains) this.logFilm('Niveau des voix non mesuré · Les scripts gardent le son des prises tel quel.');
         const { SH, BAT } = montage(
           clips.map((c) => c.name),
           !!srt.trim(),
           mix,
-          timeline.reduce((total, scene) => total + scene.dur, 0),
+          gains,
+          timeline.map((s) => s.coupe),
         );
         let file = 0;
         const write = (name: string, blob: Blob) => {
-          show(
-            `Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!track) + Number(!!srt.trim()) * (mix.mots ? 2 : 1)} · ${name}`,
-          );
+          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!srt.trim()) * (mix.mots ? 2 : 1)} · ${name}`);
           return this.writeOut(name, blob, target);
         };
         for (const clip of clips) await write(clip.name, clip.blob);
-        if (track) await write(`musique.${mix.music}`, track);
         const dl = (text: string, name: string) => write(name, new Blob([text], { type: 'application/octet-stream' }));
         await dl(`\uFEFF${srt}`, 'sous-titres.srt');
         if (srt.trim()) {
@@ -1728,12 +1803,16 @@ class Production {
         files.thumbnail = this.state.thumbnail;
         files.bilan = this.state.bilan;
         files.mix = this.state.mix;
-        if (files.mix?.music) files.set('music', await this.track());
+        files.magi = this.state.magi;
+        files.moteurs = this.state.moteurs;
+        files.dates = {};
         for (const job of this.jobs) {
           if (!this.ready[job.out]) continue;
           const file = await this.media(job.out);
           if (!file) throw new Error(`Fichier manquant : ${job.label}`);
           files.set(job.out, file);
+          const { at } = this.st(job);
+          if (at) files.dates[job.out] = at;
         }
         for (const key of this.state.takes ?? []) {
           const file = await this.takeFile(key);
@@ -1771,13 +1850,8 @@ class Production {
     copy.buildJobs();
     if (files.thumbnail?.refs.some((key) => !copy.producer(key))) throw new Error('Planche de miniature inconnue dans la sauvegarde.');
     const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, stored]];
-    const state: PkgState = { jobs: {}, clipSeconds: {}, bilan: files.bilan, mix: files.mix, thumbnail: files.thumbnail };
+    const state: PkgState = { jobs: {}, clipSeconds: {}, bilan: files.bilan, mix: files.mix, thumbnail: files.thumbnail, magi: files.magi };
     for (const [key, file] of files) {
-      if (key === 'music') {
-        if ((await checkTrack(file)) !== files.mix?.music) throw new Error('Musique invalide. Vérifie la sauvegarde.');
-        writes.push(['media', copy.full(key), file]);
-        continue;
-      }
       const source = takeSource(key);
       const job = copy.producer(source ?? key);
       if (!job) throw new Error('Fichier inconnu dans cette sauvegarde. Vérifie le film.');
@@ -1789,10 +1863,17 @@ class Production {
         state.timings ??= {};
         state.timings[key] = timing;
       }
+      // L'heure d'origine garde à jour un prompt qui l'était, et périmé un prompt qui ne l'était plus.
+      const at = files.dates?.[key];
+      const moteur = files.moteurs?.[key];
+      if (moteur) {
+        state.moteurs ??= {};
+        state.moteurs[key] = moteur;
+      }
       if (source) {
         state.takes ??= [];
         state.takes.push(key);
-      } else state.jobs[job.id] = { st: 'done', manual: true };
+      } else state.jobs[job.id] = { st: 'done', manual: !moteur, ...(at && { at }) };
       writes.push(['media', copy.full(key), file]);
     }
     // Aucun identifiant de conversation, demande en attente ou droit de dossier importé.
@@ -1869,10 +1950,20 @@ class Production {
       state.jobs ??= {};
       // HappyWan a été retiré : l'ancien choix de moteur ne doit ni bloquer les vidéos ni être réenregistré.
       delete (state as { videoProvider?: unknown }).videoProvider;
+      // La musique s’ajoute dans TikTok. Le fichier d’un ancien film reste enregistré jusqu’à la suppression du film.
+      delete (state as { musicTitle?: unknown }).musicTitle;
       next.musiqueRadar = p.musiqueRadar;
       next.pkg = pkg;
       next.state = state;
       next.buildJobs();
+      // Avant `moteurs`, l'origine tenait dans la tâche : une relance l'effaçait, une vidéo Grok n'était pas notée.
+      for (const j of next.jobs) {
+        const job = state.jobs[j.id];
+        if (j.kind !== 'video' || job?.st !== 'done' || job.manual) continue;
+        state.moteurs ??= {};
+        state.moteurs[j.out] ??= estHiggsfield(job.moteur) ? job.moteur : 'grok';
+        delete job.moteur;
+      }
       // Une tâche restée « en cours » : le studio a été fermé pendant qu'elle tournait. Si la demande était partie,
       // le site l'a peut-être terminée : on le dit, au lieu de la remettre « à faire » et de la commander deux fois.
       if (!this.travaux[id])
@@ -1935,6 +2026,22 @@ class Production {
     this.ready = next.ready;
     this.synchroniser();
   }
+  /** Réglages de départ d'un nouveau film. Un style illisible n'empêche jamais sa création. */
+  private async styleDepart(): Promise<Pick<PkgState, 'mix' | 'mixAt'> | undefined> {
+    try {
+      let dernier: { mix: Mix; mixAt?: number; added: number } | undefined;
+      for (const id of await keys('pkgs')) {
+        const { mix, mixAt } = (await get<PkgState>('state', id)) ?? {};
+        if (!mix) continue;
+        const added = (await get<StoredPkg>('pkgs', id))?.added ?? 0;
+        // Les films réglés avant cette version n'ont pas d'heure de réglage : le plus récent fait foi.
+        if (!dernier || ((mixAt ?? 0) - (dernier.mixAt ?? 0) || added - dernier.added) > 0) dernier = { mix, mixAt, added };
+      }
+      return dernier && { mix: styleRepris(dernier.mix), mixAt: dernier.mixAt };
+    } catch {
+      return;
+    }
+  }
   /** Importe un scénario (HTML ou Markdown). Renvoie son id, ou null s'il n'est pas lisible. */
   async importText(input: string, origin = 'fichier', draft?: Draft, files?: FilmFiles) {
     const save = async (activate: boolean) => {
@@ -1956,15 +2063,21 @@ class Production {
         ...(draft && { draftId: draft.id }),
         origin,
       };
+      // Une sauvegarde garde ses propres réglages.
+      const style = files ? undefined : await this.styleDepart();
+      const creation: Parameters<typeof commit>[0] = [
+        ['pkgs', p.id, stored],
+        ...(style ? [['state', p.id, { jobs: {}, ...style }] as (typeof creation)[number]] : []),
+      ];
       // Ni doublon au prochain essai, ni brouillon terminé sans film.
       if (files) await this.restore(p, stored, files);
       else if (draft)
         await commit([
-          ['pkgs', p.id, stored],
+          ...creation,
           ...(draft.bible && draft.useFrames && draft.visuels ? reprendreVisuels(p, draft.visuels) : []),
           ['state', `draft:${draft.id}`, { ...draft, phase: 'done' }],
         ]);
-      else await put('pkgs', p.id, stored);
+      else await commit(creation);
       if (!activate) {
         const message = `« ${p.title} » est disponible dans Projets. Ouvre-le après la production en cours.`;
         log(message, false, p.id);

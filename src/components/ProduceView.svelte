@@ -221,7 +221,7 @@ function show(j: Job) {
           <FilmStrip {shots} montage={false} bind:selected={sel} />
           <div class="flex flex-wrap items-center gap-3">
             <MixButton bind:open={mixage} />
-            <span class="text-xs text-fg-muted">{production.mix.music && production.mix.volume ? 'Musique à '+production.mix.volume+' %' : 'Sans musique ajoutée'} · {production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
+            <span class="text-xs text-fg-muted">{production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
           </div>
         </section>
 

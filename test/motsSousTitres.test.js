@@ -161,6 +161,9 @@ test('un film réglé avant les mots animés s’ouvre encore, et une couleur in
   const { mots, ...ancien } = defaultMix;
   expect(mots).toBe(true);
   expect(checkedMix(ancien).mots).toBe(true);
+  expect(checkedMix(ancien).couper).toBe(true);
+  expect(checkedMix({ ...ancien, couper: false }).couper).toBe(false);
+  expect(() => checkedMix({ ...ancien, couper: 'non' })).toThrow('Réglages');
   expect(checkedMix({ ...defaultMix, couleurs: { JADITO: '#12ab3f' } }).couleurs).toEqual({ JADITO: '#12ab3f' });
   for (const couleurs of [{ A: 'red' }, { A: '#fff' }, ['#ffffff'], null, { A: 3 }])
     expect(() => checkedMix({ ...defaultMix, couleurs })).toThrow('Réglages');

@@ -1,5 +1,5 @@
 import { mount, tick, unmount } from 'svelte';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import MixEditor from '../src/components/MixEditor.svelte';
 import { production } from '../src/lib/production.svelte';
 import { fixture, parse } from './load';
@@ -22,5 +22,30 @@ test('la taille se juge sur la réplique la plus longue, même après un changem
     expect(subtitle()).toMatch(/^Exemple/);
   } finally {
     await unmount(app);
+  }
+});
+
+test('la coupe des blancs est cochée pour un ancien film, et la décocher s’enregistre avec les autres réglages', async () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state.mix = { font: 12, marginV: 85, outline: 1, yellow: true };
+  const setMix = vi.spyOn(production, 'setMix').mockResolvedValue(true);
+  const app = mount(MixEditor, { target });
+  try {
+    await tick();
+    const label = [...target.querySelectorAll('label')].find((l) =>
+      l.textContent.includes('Couper les blancs au début et à la fin des scènes'),
+    );
+    const cases = label.querySelector('input');
+    expect(cases.checked).toBe(true);
+    cases.click();
+    target.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await tick();
+    expect(setMix.mock.calls[0][0]).toMatchObject({ font: 12, yellow: true, couper: false });
+  } finally {
+    setMix.mockRestore();
+    production.state.mix = undefined;
+    await unmount(app);
+    target.remove();
   }
 });

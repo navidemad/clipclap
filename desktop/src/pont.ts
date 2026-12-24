@@ -188,6 +188,7 @@ export function brancherPont({
   gerer('montage:lancer', (d) => montages.lancer(d as DemandeMontage));
   gerer('montage:annuler', (p) => montages.annuler(String(p)));
   gerer('montage:etat', (p) => montages.etat(String(p)));
+  gerer('montage:gains', (p, scenes) => montages.gains(String(p), scenes as number[]));
   gerer('montage:montrer', (p) => shell.showItemInFolder(montages.chemin(String(p))));
   gerer('version', () => ({ coquille: version, pont: 3, plateforme: process.platform }));
   // Seules ces opérations sont appelables depuis la page. Le moteur valide chaque valeur avant écriture.

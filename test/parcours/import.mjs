@@ -1099,6 +1099,14 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
   await panneau.getByRole('button', { name: 'Réécrire' }).click();
   await panneau.getByRole('button', { name: 'Garder mon texte' }).click();
   assert.equal((await page.evaluate(() => window.envois)).length, 1);
+  // Une image remplacée périme le texte. Le garder vaut accord : sinon la vidéo resterait bloquée ou la retouche serait perdue.
+  await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
+  await panneau.getByText('! À réécrire').waitFor();
+  await panneau.getByRole('button', { name: 'Réécrire' }).click();
+  await panneau.getByRole('button', { name: 'Garder mon texte' }).click();
+  await panneau.getByText('✓ Prêt').waitFor();
+  assert.match(await texte.inputValue(), /Slow close-up/);
+  assert.equal((await page.evaluate(() => window.envois)).length, 1);
 });
 
 test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avant de partir', async (page, _downloads, app) => {
@@ -1200,7 +1208,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   assert.ok(await mixage.isVisible());
   await mixage.getByLabel('Couleur').selectOption({ label: 'Jaune' });
   await page.getByText('Enregistrer les réglages').click();
-  await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
+  await page.getByText('Texte jaune', { exact: true }).waitFor();
   await page.getByText('Sauvegarder le projet (.studio)', { exact: true }).click();
   await page
     .getByText(/Sauvegarde créée/)
@@ -1221,7 +1229,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
     return pkgs.map((id) => media.includes(id + ':scene:1'));
   });
-  await page.getByText(/Sans musique ajoutée · Texte jaune/).waitFor();
+  await page.getByText('Texte jaune', { exact: true }).waitFor();
   await page.getByText('Voir les prises (2)').click();
   // Les prises s’ouvrent dans l’inspecteur : la frise reste visible, aucune fenêtre ne recouvre le film.
   const prises = page.getByRole('region', { name: 'Prises · image de départ' });
@@ -2718,27 +2726,29 @@ test('une idée originale reste modifiable après réouverture sans vidéo', asy
   assert.equal(await page.locator('#askAdaptation').isEnabled(), true);
 });
 
-test('la piste composée reste lisible après enregistrement et annuler conserve la première version', async (page) => {
+test('un ancien film avec une musique s’ouvre sans la proposer et annuler ne change pas ses réglages', async (page) => {
   await importFilm(page, await readFile('test/fixtures/realisation.md', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const mix = { font: 12, marginV: 85, outline: 1, yellow: true, music: 'wav', volume: 40, duck: true, fade: true };
+    await window.seed('media', id + ':music', new File(['piste'], 'piste.wav'));
+    await window.seed('state', id, { jobs: {}, mix, musicTitle: 'piste.wav' });
+  });
+  await page.reload();
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('button', { name: 'Voir tout le film' }).click();
+  await page.getByText('Texte jaune', { exact: true }).waitFor();
   const ouvrir = page.getByRole('button', { name: 'Musique et sous-titres' });
   await ouvrir.click();
   const editeur = page.getByRole('region', { name: 'Musique et sous-titres' });
-  await editeur.getByText('Composer une musique pour le film').click();
-  await editeur.getByLabel('Moment fort').selectOption('3');
-  await editeur.getByRole('button', { name: /Composer la piste/ }).click();
-  await editeur.getByText('Suspense - scène 3.wav').waitFor();
-  await editeur.getByText('Enregistrer les réglages').click();
-  await editeur.waitFor({ state: 'hidden' });
-  await ouvrir.click();
-  await editeur.getByText('Retirer la musique').click();
+  await editeur.getByText('Le MP4 garde le son des scènes.', { exact: false }).waitFor();
+  assert.equal(await editeur.locator('audio, input[type=file], input[type=range]').count(), 0);
+  await editeur.getByLabel('Couleur').selectOption({ label: 'Blanc' });
   await editeur.getByText('Annuler').click();
   assert.ok(await ouvrir.evaluate((el) => el === document.activeElement), 'Annuler rend le focus au bouton');
-  await ouvrir.click();
-  await editeur.getByText('Suspense - scène 3.wav').waitFor();
-  await editeur.locator('audio').evaluate(async (a) => {
-    if (a.readyState < 1) await new Promise((resolve) => (a.onloadedmetadata = resolve));
-  });
-  assert.equal(await editeur.locator('audio').evaluate((a) => a.duration), 22);
+  await page.getByText('Texte jaune', { exact: true }).waitFor();
+  assert.ok(await page.evaluate(async () => (await window.studio.projets.cles('media')).some((c) => c.endsWith(':music'))));
 });
 
 test('traduire et exporter les répliques sans devoir produire un film ni écraser la source', async (page, downloads) => {

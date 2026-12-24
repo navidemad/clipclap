@@ -599,7 +599,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Storyboard scene={{n:1,title:'La robe disparue',change:'Maëlle découvre le cintre vide.'}} />
       </PhonePreview>
       <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
-        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes dans le montage, sans l’interface TikTok. Le lecteur partage la musique et les sous-titres avec l’aperçu.</p>
+        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes dans le montage, sans l’interface TikTok. Le lecteur partage les sous-titres avec l’aperçu.</p>
         <p>{@render name('PhonePreview.svelte')} : écran de téléphone 9:16 avec la colonne d'actions, la légende et la barre de navigation. Les sous-titres reprennent la police, la taille, la marge et le mot coloré du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
         <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil.</p>
         <p>Icônes génériques, ni logo ni nom de marque. Les zones rouges sont approximatives.</p>

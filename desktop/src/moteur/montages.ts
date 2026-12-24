@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bornesValides } from '../../../src/lib/coupe.ts';
 import { checkedMix, defaultMix } from '../../../src/lib/mix.ts';
 import { POLICE } from '../../../src/lib/planMontage.ts';
 import type { DemandeMontage, EtatMontage, Film } from '../../../src/lib/platform/montage.ts';
@@ -10,13 +11,24 @@ import { segments } from '../chemins.ts';
 import type { Outil } from '../outils-recette.ts';
 import { Stockage } from '../stockage.ts';
 import type { Telechargements } from '../telechargements.ts';
-import { rendre, type SousTitres } from './rendu.ts';
+import { mesurerGain, rendre, type SousTitres } from './rendu.ts';
 import type { Moteur } from './supervision.ts';
+import { retirerAbandons } from './travail.ts';
+
+const scenesValides = (scenes: unknown) =>
+  Array.isArray(scenes) &&
+  scenes.length > 0 &&
+  scenes.length <= 500 &&
+  scenes.every((n) => Number.isSafeInteger(n) && n >= 0) &&
+  new Set(scenes).size === scenes.length;
 
 export class Montages {
   private courant?: { projet: string; controle: AbortController; fin: Promise<void> };
   private registre: Stockage;
   private suivi = new Map<string, EtatMontage>();
+  /** Gain par contenu de vidéo : l'aperçu et les scripts le redemandent souvent. */
+  private niveaux = new Map<string, number>();
+  private arret = new AbortController();
   constructor(
     private donnees: string,
     private moteur: Moteur,
@@ -26,6 +38,8 @@ export class Montages {
     private informer: (etat: EtatMontage) => void,
   ) {
     this.registre = new Stockage(join(donnees, 'films.json'));
+    // Ici, pas dans le processus du moteur : lui peut redémarrer pendant un rendu.
+    void retirerAbandons(donnees);
   }
   get actif() {
     return Boolean(this.courant);
@@ -50,20 +64,42 @@ export class Montages {
     if (this.courant?.projet === projet) this.courant.controle.abort();
   }
   fermer() {
+    this.arret.abort();
     this.courant?.controle.abort();
     return this.courant?.fin;
   }
+  /** Gain en dB de chaque scène, celui du film. La page désigne des scènes et ne reçoit que des nombres. */
+  async gains(projet: string, scenes: number[]) {
+    this.etat(projet);
+    if (!scenesValides(scenes)) throw new Error('Vérifie les scènes du montage.');
+    const { ffmpeg } = this.outils();
+    const gains: number[] = [];
+    for (const n of scenes) {
+      const chemin = await this.original(projet, 'video:' + n);
+      const gain = this.niveaux.get(chemin) ?? (await mesurerGain(ffmpeg, chemin, this.donnees, this.arret.signal));
+      this.niveaux.set(chemin, gain);
+      gains.push(gain);
+    }
+    return gains;
+  }
+  private lire(magasin: 'state' | 'media' | 'pkgs', cle: string) {
+    return this.moteur.projets({ nom: 'lire', args: [magasin, cle] });
+  }
+  private async original(projet: string, cle: string) {
+    const m = (await this.lire('media', projet + ':' + cle)) as Media | undefined;
+    if (!m || !/^[a-f0-9]{64}$/.test(m.id)) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
+    const chemin = join(await realpath(this.donnees), 'originaux', m.id);
+    if ((await realpath(chemin)) !== chemin) throw new Error('Fichier déplacé. Vérifie les vidéos.');
+    return chemin;
+  }
   lancer(d: DemandeMontage) {
     if (this.actif) throw new Error('Un montage est déjà en cours. Attends sa fin.');
-    const { projet, scenes, srt, ass } = d;
+    const { projet, scenes, coupes, srt, ass } = d;
     this.etat(projet);
     if (
       segments(d.repertoire).length !== (d.dossier ? 1 : 2) ||
-      !Array.isArray(scenes) ||
-      !scenes.length ||
-      scenes.length > 500 ||
-      !scenes.every((n) => Number.isSafeInteger(n) && n >= 0) ||
-      new Set(scenes).size !== scenes.length ||
+      !scenesValides(scenes) ||
+      (coupes !== undefined && !bornesValides(coupes, scenes.length)) ||
       typeof srt !== 'string' ||
       srt.length > 1_000_000 ||
       (ass !== undefined && (typeof ass !== 'string' || ass.length > 10_000_000))
@@ -97,26 +133,20 @@ export class Montages {
     progres('Lecture des scènes', 0);
   }
   private async executer(d: DemandeMontage, signal: AbortSignal, progres: (texte: string, n: number) => void) {
-    const { projet, scenes, srt, ass } = d;
-    const lire = (magasin: 'state' | 'media' | 'pkgs', cle: string) => this.moteur.projets({ nom: 'lire', args: [magasin, cle] });
-    const film = JSON.parse(String((await lire('pkgs', projet)) ?? 'null'));
+    const { projet, scenes, coupes, srt, ass } = d;
+    const film = JSON.parse(String((await this.lire('pkgs', projet)) ?? 'null'));
     if (!film || film.id !== projet || (film.scenes && JSON.stringify(film.scenes) !== JSON.stringify(scenes)))
       throw new Error('Le film a changé. Vérifie les scènes.');
-    const version = await lire('state', projet);
+    const version = await this.lire('state', projet);
     const etat = JSON.parse(String(version ?? '{}'));
     const mix = checkedMix(etat.mix ?? defaultMix);
-    const racine = await realpath(this.donnees);
-    const original = async (cle: string) => {
-      const m = (await lire('media', projet + ':' + cle)) as Media | undefined;
-      if (!m || !/^[a-f0-9]{64}$/.test(m.id) || etat.stale?.[cle])
-        throw new Error('Une vidéo ou la musique manque. Vérifie les fichiers du film.');
-      const chemin = join(racine, 'originaux', m.id);
-      if ((await realpath(chemin)) !== chemin) throw new Error('Fichier déplacé. Vérifie les vidéos.');
-      return chemin;
+    const original = (cle: string) => {
+      if (etat.stale?.[cle]) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
+      return this.original(projet, cle);
     };
     const charger = async () => ({
-      clips: await Promise.all(scenes.map((n) => original('video:' + n))),
-      musique: mix.music && mix.volume ? await original('music') : undefined,
+      clips: await Promise.all(scenes.map(async (n) => original('video:' + n))),
+      coupes,
       mix,
       srt,
       ass,
@@ -124,8 +154,8 @@ export class Montages {
     const sources = await charger();
     const livrer = async (chemin: string, mode: SousTitres) => {
       if (
-        version !== (await lire('state', projet)) ||
-        !(await lire('pkgs', projet)) ||
+        version !== (await this.lire('state', projet)) ||
+        !(await this.lire('pkgs', projet)) ||
         JSON.stringify(await charger()) !== JSON.stringify(sources)
       )
         throw new Error('Les scènes ont changé. Relance le montage.');

@@ -141,7 +141,7 @@ Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si
 
 ## Pour assembler le film sur ton ordinateur
 
-1. Quand toutes les vidéos sont prêtes, vérifie les alertes, la musique et les sous-titres.
+1. Quand toutes les vidéos sont prêtes, vérifie les alertes et les sous-titres. Le MP4 garde le son des scènes : ajoute la musique dans TikTok à la publication.
 2. Clique sur **Créer le MP4**. Le Studio utilise les outils qu’il a téléchargés et vérifie le résultat avant de remplacer le film précédent.
 3. Clique sur **Regarder le film** pour le contrôler, puis sur **Montrer le fichier** pour retrouver le MP4. Tu peux lancer **Recréer le MP4** après une correction.
 
@@ -161,7 +161,7 @@ Pour assembler le film séparément, utilise **Préparer le montage**. Les scrip
 
 - **Windows** — dans le terminal, lance `winget install Gyan.FFmpeg`. Dans le dossier du film, double-clique ensuite sur `montage.bat`.
 
-Prépare à nouveau le montage après chaque changement de vidéo. Le studio réécrit les clips du film et les scripts dans le dossier indiqué. Garde les fichiers ensemble, sans les renommer. Le montage adapte les clips au format vertical 720 × 1 280 à 30 images par seconde. Prévois de la place pour les copies temporaires.
+Prépare à nouveau le montage après chaque changement de vidéo. Le studio réécrit les clips du film et les scripts dans le dossier indiqué. Garde les fichiers ensemble, sans les renommer. Le montage adapte les clips au format vertical 720 × 1 280 à 30 images par seconde. Il coupe aussi les blancs avant et après les voix, dans les scènes de dialogue. Pour garder les vidéos entières, décoche **Couper les blancs au début et à la fin des scènes** dans **Musique et sous-titres**. Prévois de la place pour les copies temporaires.
 
 Pour incruster les sous-titres dans l’image, il faut une version de FFmpeg avec libass. Si le script produit `film-sous-titres-separes.mp4`, tu peux aussi importer `sous-titres.srt` dans ton logiciel de montage.
 
