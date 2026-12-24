@@ -37,6 +37,7 @@ Les agents qui ne font que lire (recherche, revue) n'ont besoin ni de worktree n
 ## 2. Lancer
 
 Dans Claude Code, lance les lots indépendants dans un même message avec l'agent `studio-lot`, qui crée son worktree.
+La liste des agents est lue au démarrage : si `studio-lot` manque, ouvre une nouvelle session ou utilise un autre type.
 Avec un autre type d'agent qui écrit, passe `isolation: "worktree"` et recopie les consignes de
 [studio-lot](../../agents/studio-lot.md).
 
@@ -63,8 +64,10 @@ Pendant ce temps, ne modifie pas les fichiers réservés aux lots.
    En cas de conflit, relis l'intention des deux lots. Ne choisis pas un côté en bloc.
 3. Ajoute ce qui était réservé à l'intégration (Kit, DESIGN.md, parcours).
 4. Lance la suite complète une seule fois, sur l'ensemble (skill `studio-livrer-version`). Une PR par sujet indépendant.
-5. Une fois un lot fusionné, retire son worktree avec `git worktree remove <dossier>` et sa branche avec
-   `git branch -d lot/<nom>`. Si Git refuse, regarde ce qui reste au lieu de forcer. Ne touche pas aux autres worktrees.
+5. Une fois un lot fusionné, retire son worktree avec `git worktree remove <dossier>`, puis ses deux branches avec
+   `git branch -d lot/<nom> worktree-agent-<id>` : Claude Code crée la seconde et `studio-lot` la quitte au démarrage.
+   Si Git refuse, regarde ce qui reste au lieu de forcer. Ne touche qu'aux worktrees de tes lots, d'autres sessions
+   en ont dans le même dossier.
 
 ## Ce qui reste commun à la machine
 
