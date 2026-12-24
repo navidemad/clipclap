@@ -846,9 +846,13 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
     const rect = await action.boundingBox();
     assert.ok(rect.y >= 0 && rect.y + rect.height < (await page.evaluate(() => innerHeight)));
   }
+  // Le film d’essai dure 1,5 s : sur une machine chargée, il finirait avant le clic sur Pause. En boucle, seule la pause l’arrête.
+  await player.locator('video').evaluate((video) => {
+    video.loop = true;
+  });
   await play.click();
-  await player.getByRole('button', { name: 'Pause' }).waitFor();
   await player.getByRole('button', { name: 'Pause' }).click();
+  await play.waitFor();
   const progress = page.getByRole('list', { name: 'Étapes du film' });
   const onglets = page.getByRole('navigation', { name: /^Onglets/ });
   // Images validées : Visuels montre tout sur une page, ouverte sur la première image, sans onglets à parcourir.
@@ -891,7 +895,6 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   assert.equal(await h1.getAttribute('title'), title);
   assert.ok(await h1.evaluate((el) => el.clientHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), 'le titre tient sur une ligne');
   // Atteindre le bas du calage ne doit pas faire perdre la scène de vue.
-  // La lecture lancée plus haut a pu passer à la scène suivante : ces vidéos durent une demi-seconde.
   await strip.getByRole('button', { name: /^Scène 1,/ }).press('Enter');
   const inspector = page.locator('#detail');
   await inspector.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));

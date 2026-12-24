@@ -23,6 +23,18 @@
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
     return new File([blob], 'demo.png', { type: 'image/png' });
   }
+  const lisible = (fichier) =>
+    new Promise((r) => {
+      const v = document.createElement('video');
+      const url = URL.createObjectURL(fichier);
+      const finir = (ok) => {
+        URL.revokeObjectURL(url);
+        r(ok);
+      };
+      v.onloadeddata = () => finir(true);
+      v.onerror = () => finir(false);
+      v.src = url;
+    });
   /** Vidéo WebM 9:16 de quelques secondes (un disque qui avance) */
   async function video(from = '#d9668c', to = '#3a1d4f', secs = 2) {
     const c = document.createElement('canvas');
@@ -41,19 +53,24 @@
       g.fill();
     };
     if (window.studioDemo.encode) return window.studioDemo.encode(c, draw, secs, from);
-    const rec = new MediaRecorder(c.captureStream(30), { mimeType: 'video/webm' });
-    const chunks = [];
-    rec.ondataavailable = (e) => chunks.push(e.data);
-    rec.start();
-    for (let i = 0; i < secs * 20; i++) {
-      draw(i);
-      await wait(50);
+    // Sur une machine chargée, l’encodeur peut s’arrêter avant sa première image et ne rendre qu’un en-tête illisible.
+    for (let essai = 0; essai < 5; essai++) {
+      const rec = new MediaRecorder(c.captureStream(30), { mimeType: 'video/webm' });
+      const chunks = [];
+      rec.ondataavailable = (e) => chunks.push(e.data);
+      rec.start();
+      for (let i = 0; i < secs * 20; i++) {
+        draw(i);
+        await wait(50);
+      }
+      rec.stop();
+      await new Promise((r) => {
+        rec.onstop = r;
+      });
+      const fichier = new File(chunks, 'demo.webm', { type: 'video/webm' });
+      if (await lisible(fichier)) return fichier;
     }
-    rec.stop();
-    await new Promise((r) => {
-      rec.onstop = r;
-    });
-    return new File([new Blob(chunks, { type: 'video/webm' })], 'demo.webm', { type: 'video/webm' });
+    throw new Error('Vidéo de démonstration illisible après 5 enregistrements');
   }
   function drop(el, file) {
     const dt = new DataTransfer();
