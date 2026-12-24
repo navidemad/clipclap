@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { nouveauProjet, ouvrirImport, ouvrirProjets, verifierDiscretion } from '../electron/lancement.mjs';
+import { nouveauProjet, ouvrirImport, ouvrirProjets, repondreConfirmation, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
@@ -1384,8 +1384,7 @@ test('consulter les comptes conserve le filtre du journal et effacer les erreurs
   await button('Aide et journal').click();
   await page.getByText('Vidéo refusée').waitFor();
   assert.equal(await page.getByText('Image reçue').count(), 0);
-  page.once('dialog', (dialog) => dialog.accept());
-  await button('Effacer').click();
+  await repondreConfirmation(page, true, /^Effacer /, () => button('Effacer').click());
   await button('Erreurs (0)').waitFor();
   assert.ok(await button('Copier').isDisabled());
   await help();
@@ -2558,9 +2557,10 @@ test('le Radar refuse une clé de compte et isole son accès des préférences d
   );
   // Un mauvais fichier se remplace sans chercher : le bouton reste à sa place.
   await ecran.getByText('Ouvrir mon accès').waitFor();
-  page.once('dialog', (d) => d.accept());
   await ecran.getByRole('button', { name: 'Plus d’actions · accès au Radar' }).click();
-  await ecran.getByRole('menuitem', { name: 'Oublier l’accès' }).click();
+  await repondreConfirmation(page, true, /^Oublier l’accès au Radar/, () =>
+    ecran.getByRole('menuitem', { name: 'Oublier l’accès' }).click(),
+  );
   await ecran.getByRole('alert').waitFor({ state: 'hidden' });
 });
 
@@ -2732,9 +2732,10 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   assert.equal(await chaines.getByRole('link').count(), 1);
   // Sans son fichier, l'accès ne se retrouve pas : un refus le garde.
   const oublier = async (accepter) => {
-    page.once('dialog', (d) => (accepter ? d.accept() : d.dismiss()));
     await radar.getByRole('button', { name: 'Plus d’actions · accès au Radar' }).click();
-    await radar.getByRole('menuitem', { name: 'Oublier l’accès' }).click();
+    await repondreConfirmation(page, accepter, /^Oublier l’accès au Radar/, () =>
+      radar.getByRole('menuitem', { name: 'Oublier l’accès' }).click(),
+    );
   };
   await oublier(false);
   assert.ok(await page.evaluate(() => window.studio.radar.lire()));

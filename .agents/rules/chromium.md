@@ -32,6 +32,9 @@ native qui sortirait du profil de test. Vérifier les fichiers produits dans le 
   La CI Linux garde les fenêtres ordinaires sur l’écran virtuel Xvfb.
   Vérifié le 16 décembre 2026, `open -a` active le paquet sur Mac même sans fenêtre visible. Garder `open -g -a`
   dans le test d’association de fichiers.
+- Vérifié le 24 décembre 2026 sur Mac, `window.confirm()` ouvre une boîte native qui affiche aussi la fenêtre masquée,
+  et les deux restent visibles même après la réponse de `page.on('dialog')`. Utiliser `repondreConfirmation`
+  (`test/electron/lancement.mjs`). `testStudio` échoue si une fenêtre est visible à la fin d’un parcours.
 - La fenêtre d’essai a la taille de l’app agrandie sur l’écran de la machine (`occuperEcran`, `desktop/src/ecran.ts`), sans être montrée.
   N’appelle `setViewportSize` que si la règle testée dépend d’une taille, et dis pourquoi : aucun essai ne contrôle une petite fenêtre.
   Compare les positions à `innerWidth` et `innerHeight`,
