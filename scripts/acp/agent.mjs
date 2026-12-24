@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { Readable, Writable } from 'node:stream';
 import { client, methods, ndJsonStream } from '@agentclientprotocol/sdk/unstable';
 
-import { environnement, verifierCLI, verifierCompte } from './gardes.mjs';
+import { ErreurSure, environnement, verifierCLI, verifierCompte } from './gardes.mjs';
 
 import { ErreurGrok, videoGrok } from './grok.mjs';
 import { configureWriting } from './modeles.mjs';
@@ -79,7 +79,7 @@ export async function lancer(
         timeout: 15000,
         encoding: 'utf8',
       });
-      if (status.status !== 0) throw new Error(`Connexion requise • ${agent}`);
+      if (status.status !== 0) throw new ErreurSure(`Connexion requise • ${agent}`, 'connexion');
       verifierCLI(agent, claude ? status.stdout : status.stdout + status.stderr);
       if (claude) env.CLAUDE_CODE_EXECUTABLE = exe;
       else
@@ -140,7 +140,7 @@ export async function lancer(
       const init = await ctx.request(methods.agent.initialize, { protocolVersion: 1, clientCapabilities: {} });
       if (!init.agentCapabilities.promptCapabilities?.image) throw new Error('Référence image non prise en charge');
       if (grok && !['cached_token', 'grok.com'].includes((await ctx.request('_x.ai/auth/info', {})).methodId))
-        throw new ErreurGrok('Connexion requise. Relance l’installateur et connecte Grok.');
+        throw new ErreurGrok('Connexion requise. Relance l’installateur et connecte Grok.', 'connexion');
       const session = await ctx.request(methods.agent.session.new, {
         cwd,
         mcpServers: [],

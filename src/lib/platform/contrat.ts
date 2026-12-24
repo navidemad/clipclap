@@ -37,6 +37,17 @@ export type Demande = { agent: Agent } & Action;
 export type Evenement = { message: unknown } | { fin: true; erreur?: string };
 export type AgentCompte = 'claude' | 'codex' | 'grok';
 
+/**
+ * Cause d'un échec, donnée par le service qui l'a constaté. Elle choisit le geste proposé ; la phrase sert seulement à être lue.
+ * `connexion` : compte à relier. `cle` et `cle_absente` : clé Higgsfield. `quota` : limite de l'abonnement atteinte.
+ * `frais` : dépassement payant possible. `confidentialite` : réglage de Grok. `delai` : rien reçu à temps.
+ * `liaison` : l'outil local ne répond pas. `panne` : tout le reste, à réessayer.
+ */
+export type CodeErreur = 'connexion' | 'cle' | 'cle_absente' | 'quota' | 'frais' | 'confidentialite' | 'delai' | 'liaison' | 'panne';
+export type Echec = { message: string; code: CodeErreur };
+/** Electron ne transmet que le texte d'une erreur : un échec revient donc comme une réponse, avec son code. */
+export type PrixMagi = { usd: number } | Echec;
+
 /** Clé Higgsfield de ce poste. La page peut l'enregistrer ou l'effacer, jamais la relire. */
 export type EtatHiggsfield = { cle: boolean };
 /** Modèles vidéo payants d'Higgsfield. Ils partagent la clé, les prompts et la récupération. */
@@ -58,13 +69,13 @@ export type DemandeMagi = {
 export type EnvoiMagi =
   | { etat: 'acceptee'; usd: number }
   /** Rien n'est parti, ou Higgsfield a refusé : aucune vidéo ne sera facturée. */
-  | { etat: 'refusee'; message: string }
+  | ({ etat: 'refusee' } & Echec)
   /** La réponse s'est perdue : la vidéo existe peut-être. */
-  | { etat: 'incertaine'; message: string };
+  | ({ etat: 'incertaine' } & Echec);
 export type SuiviMagi =
   | { etat: 'prete'; video: Uint8Array }
   /** `echec` est définitif et non facturé. `attente` et `erreur` laissent la demande récupérable. */
-  | { etat: 'attente' | 'echec' | 'erreur'; message: string };
+  | ({ etat: 'attente' | 'echec' | 'erreur' } & Echec);
 
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
@@ -123,7 +134,7 @@ export interface Pont {
     enregistrer(cle: string): Promise<void>;
     oublier(): Promise<void>;
     /** Prix en dollars d'une vidéo de cette durée avec ce modèle, sans rien générer. */
-    estimer(secondes: number, modele: MoteurHiggsfield, definition: DefinitionWan): Promise<number>;
+    estimer(secondes: number, modele: MoteurHiggsfield, definition: DefinitionWan): Promise<PrixMagi>;
     /** Réservé au contexte de production : la fenêtre ne peut pas lancer une vidéo payante. */
     creer?(demande: DemandeMagi): Promise<EnvoiMagi>;
     suivre?(id: string, delai: number): Promise<SuiviMagi>;

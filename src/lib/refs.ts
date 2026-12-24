@@ -1,5 +1,6 @@
 /* Libellés et navigation sans état : testables sans Svelte ni Chrome. */
 import { cap } from './parse';
+import type { CodeErreur } from './platform/contrat';
 
 /** Nom d'une référence tel que le package l'écrit. La clé interne (char:MAELLE) est sans accents :
     on reprend le nom de la planche qui la produit, et on ne retombe sur la clé que pour une
@@ -17,9 +18,6 @@ export type Remedy = { label: string; short?: string } & (
   | { action: 'connect' }
   | { action: 'settings' }
 );
-function reasonOnly(err: string) {
-  return err.replace(/\. Vérifie le compte et son quota dans (?:Dépannage|(?:Réglages → )?Comptes)\.$/i, '');
-}
 export function recoveryLabel(kind: 'image' | 'video', failed?: boolean) {
   if (failed) return 'Chercher à nouveau';
   return kind === 'video' ? 'Récupérer la vidéo' : 'Récupérer l’image';
@@ -27,33 +25,25 @@ export function recoveryLabel(kind: 'image' | 'video', failed?: boolean) {
 export function discardLabel(kind: 'image' | 'video') {
   return kind === 'video' ? 'Abandonner la demande de vidéo' : 'Abandonner la demande d’image';
 }
-export function accountError(err: string) {
-  // La liaison ajoute parfois ce conseil à une erreur sans rapport avec le compte.
-  const reason = reasonOnly(err);
-  return /déconnect|connexion requise|connexion par abonnement|authentifi|compte (?:ACP )?incertain|reconnecte|connecte (?:Grok|Codex|Claude)/i.test(
-    reason,
-  );
-}
-
 /** La récupération est prioritaire. Une erreur sur une demande envoyée ne justifie jamais un nouvel envoi. */
-export function remedies(err: string, site: string, pending = false, verified = false): Remedy[] {
-  const out: Remedy[] = [];
-  err = reasonOnly(err);
-  if (pending) out.push({ label: `Récupérer le résultat de ${site}`, short: 'Récupérer', action: 'collect' });
-  if (/Higgsfield/.test(err)) {
-    // Ces messages disent déjà quoi faire. Seule une clé ou un crédit se règle ailleurs que sur la scène.
-    if (/clé|crédit|n’est pas ouvert/.test(err)) out.push({ label: 'Voir la clé Higgsfield', action: 'help', target: 'tHiggsfield' });
-    if (!pending) out.push({ label: 'Réessayer', action: 'retry' });
-  } else if (accountError(err)) {
-    if (!verified) out.push({ label: `Reconnecter ${site}`, action: 'connect' });
-    else if (!pending) out.push({ label: 'Réessayer', action: 'retry' });
-  } else if (/délai dépassé|non reçue après/i.test(err)) out.push({ label: 'Allonger le délai', action: 'settings' });
-  else if (/quota|crédit|limite atteinte/i.test(err)) out.push({ label: 'Comprendre la limite', action: 'help', target: 'limites' });
-  else if (/rétention|privacy/i.test(err)) out.push({ label: 'Voir les options de Grok', action: 'help', target: 'tGrok' });
-  else if (/compte|liaison|connexion|connecté|abonnement|authentifi|installation/i.test(err))
-    out.push({ label: `Voir le compte ${site}`, action: 'help', target: 'account' });
-  else if (!pending) out.push({ label: 'Réessayer', action: 'retry' });
-  return out;
+export function remedies(code: CodeErreur, site: string, pending = false, verified = false): Remedy[] {
+  const recuperer: Remedy[] = pending ? [{ label: `Récupérer le résultat de ${site}`, short: 'Récupérer', action: 'collect' }] : [];
+  const relancer: Remedy[] = pending ? [] : [{ label: 'Réessayer', action: 'retry' }];
+  const compte: Remedy = { label: `Voir le compte ${site}`, action: 'help', target: 'account' };
+  const cle: Remedy = { label: 'Voir la clé Higgsfield', action: 'help', target: 'tHiggsfield' };
+  // Un code ajouté au contrat sans geste ici ne compile pas.
+  const gestes: Record<CodeErreur, Remedy[]> = {
+    connexion: verified ? relancer : [{ label: `Reconnecter ${site}`, action: 'connect' }],
+    cle: [cle, ...relancer],
+    cle_absente: [cle, ...relancer],
+    quota: [{ label: 'Comprendre la limite', action: 'help', target: 'limites' }],
+    frais: [compte],
+    confidentialite: [{ label: 'Voir les options de Grok', action: 'help', target: 'tGrok' }],
+    delai: [{ label: 'Allonger le délai', action: 'settings' }],
+    liaison: [compte],
+    panne: relancer,
+  };
+  return [...recuperer, ...gestes[code]];
 }
 
 /** Où en est un film, en une ligne de la liste des projets : de quoi retrouver le bon le lendemain */
@@ -189,11 +179,12 @@ export function aRegler(n: number) {
   return { label: `${n} à régler`, aria: `${n} ${n > 1 ? 'tâches attendent' : 'tâche attend'} ton intervention · Voir la première` };
 }
 
+type EtatTache = { st?: string; err?: string; code?: CodeErreur; pendingResult?: boolean };
 export function problemGroups<J extends { id: string; out: string; refs: string[] }>(
   jobs: J[],
   ready: Record<string, boolean>,
-  st: (j: J) => { st?: string; err?: string; pendingResult?: boolean },
-): { job: J; state: { st?: string; err?: string; pendingResult?: boolean }; waiting: J[] }[] {
+  st: (j: J) => EtatTache,
+): { job: J; state: EtatTache; waiting: J[] }[] {
   const bad = jobs.filter((j) => {
     const state = st(j);
     return (state.st === 'err' && state.pendingResult) || (!ready[j.out] && ['err', 'blocked'].includes(state.st || ''));
@@ -223,7 +214,7 @@ export function problemGroups<J extends { id: string; out: string; refs: string[
     for (const j of path) if (!causes.has(j.id)) causes.set(j.id, root);
   }
   const cause = (j: J) => causes.get(j.id) ?? j;
-  const groups = new Map<string, { job: J; state: { st?: string; err?: string; pendingResult?: boolean }; waiting: J[] }>();
+  const groups = new Map<string, { job: J; state: EtatTache; waiting: J[] }>();
   for (const j of bad) if (cause(j).id === j.id) groups.set(j.id, { job: j, state: st(j), waiting: [] });
   for (const j of bad) {
     const c = cause(j);

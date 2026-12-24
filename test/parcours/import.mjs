@@ -1210,7 +1210,9 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
   await win.evaluate((w) => {
     w.ordres = [];
     const { ipc } = w.webContents;
-    ipc.handle('studio:higgsfield:estimer', (_e, secondes, _modele, definition) => (secondes * (definition === '480p' ? 5 : 10)) / 100);
+    ipc.handle('studio:higgsfield:estimer', (_e, secondes, _modele, definition) => ({
+      usd: (secondes * (definition === '480p' ? 5 : 10)) / 100,
+    }));
     ipc.handle('studio:travaux:lancer', (_e, ordre) => void w.ordres.push(ordre));
   });
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
@@ -3039,7 +3041,8 @@ test(
     await button('Radar TikTok').click();
     await page.evaluate(() => {
       window.relies = ['codex-text'];
-      window.simuler = ({ agent }, reply) => reply(window.relies.includes(agent) ? { done: true } : { error: 'Connexion requise' });
+      window.simuler = ({ agent }, reply) =>
+        reply(window.relies.includes(agent) ? { done: true } : { error: 'Connexion requise', code: 'connexion' });
     });
     await button('Projets').click();
     await button('Nouveau projet').click();

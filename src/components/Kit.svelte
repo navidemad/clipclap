@@ -68,7 +68,12 @@ const demoRadar = {
 } as Ligne;
 let joinBoards = $state(false);
 let attached = $state(true);
-const cleDemo = { etat: async () => ({ cle: false }), enregistrer: async () => {}, oublier: async () => {}, estimer: async () => 0.48 };
+const cleDemo = {
+  etat: async () => ({ cle: false }),
+  enregistrer: async () => {},
+  oublier: async () => {},
+  estimer: async () => ({ usd: 0.48 }),
+};
 
 import Settings from '@lucide/svelte/icons/settings';
 import { COULEUR_HORS_CHAMP } from '@/lib/couleurs';

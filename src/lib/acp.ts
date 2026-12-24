@@ -1,8 +1,9 @@
-import type { Action, Agent, Catalog, Evenement } from './platform/contrat';
+import { codeConnu, ErreurService } from './erreurs';
+import type { Action, Agent, Catalog, CodeErreur, Evenement } from './platform/contrat';
 
 export type { Catalog } from './platform/contrat';
 
-type Reponse = Record<string, unknown> & { error?: string; catalog?: Catalog };
+type Reponse = Record<string, unknown> & { error?: string; code?: unknown; catalog?: Catalog };
 type Options = {
   signal?: AbortSignal;
   timeout?: number;
@@ -44,62 +45,63 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
     let finished = false;
     let started = false;
     let described = false;
-    function finish(error?: string, cut = false, catalog?: Catalog) {
-      if (finished) return;
+    function clore() {
+      if (finished) return false;
       finished = true;
       clearTimeout(timer);
       opts.signal?.removeEventListener('abort', abort);
       annuler?.();
-      if (error) reject(new Error(error));
-      else resolve({ data: parts.join(''), cut, ...(catalog && { catalog }) });
+      return true;
     }
-    const abort = () => finish('Arrêté');
-    const timer = setTimeout(() => finish(`${title} ne répond plus. Vérifie la liaison dans Comptes.`), opts.timeout ?? 30 * 60000);
+    function echouer(message: string, code: CodeErreur = 'liaison') {
+      if (clore()) reject(new ErreurService(message, code));
+    }
+    const abort = () => echouer('Arrêté', 'panne');
+    // Une demande partie qui reste sans réponse a dépassé le délai choisi. Avant son départ, c’est l’outil local qui ne répond pas.
+    const timer = setTimeout(
+      () => echouer(`${title} ne répond plus. Vérifie la liaison dans Comptes.`, started ? 'delai' : 'liaison'),
+      opts.timeout ?? 30 * 60000,
+    );
     opts.signal?.addEventListener('abort', abort, { once: true });
     function recevoir(e: Evenement) {
       if (finished) return;
-      if ('fin' in e) return finish(rupture(e.erreur));
+      if ('fin' in e) return echouer(rupture(e.erreur));
       const msg = e.message as Reponse | undefined;
-      if (msg?.error != null && typeof msg.error !== 'string') return finish(rupture());
+      if (msg?.error != null && typeof msg.error !== 'string') return echouer(rupture());
+      const code = codeConnu(msg?.code) ?? 'liaison';
+      const muette = msg?.error === 'Échec de la liaison ACP';
       if (agent === 'tiktok' && msg?.error)
-        finish(msg.error === 'Échec de la liaison ACP' ? 'Lecture TikTok indisponible. Réessaie, ou dépose le MP4.' : msg.error);
+        echouer(muette ? 'Lecture TikTok indisponible. Réessaie, ou dépose le MP4.' : msg.error, 'panne');
       else if (agent === 'tiktok' && msg?.info && !described) {
         described = true;
         opts.info?.(msg);
-      } else if (msg?.error?.startsWith('Copie locale indisponible')) finish(msg.error);
-      else if (msg?.error?.startsWith('Modèle ou niveau')) finish(msg.error);
-      else if (
-        (agent === 'claude' || agent === 'codex-text' || agent.endsWith('-write')) &&
-        msg?.error === 'Échec de la liaison ACP' &&
-        !started
-      )
-        finish(`${title} • Écriture indisponible. Vérifie le compte dans Comptes, puis réessaie.`);
-      else if (agent === 'grok' && msg?.error)
-        finish(
-          msg.error === 'Échec de la liaison ACP'
-            ? started
-              ? 'Grok n’a pas confirmé la vidéo. Vérifie la copie locale avant de relancer.'
-              : 'Liaison Grok indisponible. Connecte Grok Build dans Comptes.'
-            : `Grok Build • ${msg.error}`,
-        );
-      else if (msg?.error) finish(`${title} • ${msg.error}. Vérifie le compte et son quota dans Comptes.`);
+      } else if (msg?.error?.startsWith('Copie locale indisponible') || msg?.error?.startsWith('Modèle ou niveau'))
+        echouer(msg.error, code);
+      else if ((agent === 'claude' || agent === 'codex-text' || agent.endsWith('-write')) && muette && !started)
+        echouer(`${title} • Écriture indisponible. Vérifie le compte dans Comptes, puis réessaie.`);
+      else if (agent === 'grok' && msg?.error) {
+        if (!muette) echouer(`Grok Build • ${msg.error}`, code);
+        else if (started) echouer('Grok n’a pas confirmé la vidéo. Vérifie la copie locale avant de relancer.', 'panne');
+        else echouer('Liaison Grok indisponible. Connecte Grok Build dans Comptes.');
+      } else if (msg?.error) echouer(`${title} • ${msg.error}. Vérifie le compte et son quota dans Comptes.`, code);
       else if (msg?.started) {
         started = true;
         opts.started?.(msg.stream === true);
       } else if (typeof msg?.part === 'string') {
         parts.push(msg.part);
         opts.part?.(msg.part);
-      } else if (msg?.done && (parts.length || 'check' in action || described)) finish(undefined, msg.cut === true, msg.catalog);
-      else finish(`Réponse incomplète de ${title}. Vérifie la liaison dans Comptes.`);
+      } else if (msg?.done && (parts.length || 'check' in action || described)) {
+        if (clore()) resolve({ data: parts.join(''), cut: msg.cut === true, ...(msg.catalog && { catalog: msg.catalog }) });
+      } else echouer(`Réponse incomplète de ${title}. Vérifie la liaison dans Comptes.`);
     }
     try {
       const message = { agent, ...action };
       if (new Blob([JSON.stringify(message)]).size > 48 * 1024 * 1024)
-        return finish('Envoi trop volumineux. Réduis la taille des images ou le nombre de références.');
+        return echouer('Envoi trop volumineux. Réduis la taille des images ou le nombre de références.', 'panne');
       annuler = window.studio.liaison.demander(message, recevoir);
       if (finished) annuler();
     } catch {
-      finish(liaisonIndisponible);
+      echouer(liaisonIndisponible);
     }
   });
 }

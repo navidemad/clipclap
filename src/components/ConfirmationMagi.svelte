@@ -30,7 +30,11 @@ async function chiffrer() {
     // Une estimation par durée suffit : le prix ne dépend que des secondes.
     const parDuree = new Map<number, number>();
     for (const { duration = 0 } of pour.taches)
-      if (!parDuree.has(duration)) parDuree.set(duration, await service.estimer(duration, pour.moteur, pour.definition));
+      if (!parDuree.has(duration)) {
+        const p = await service.estimer(duration, pour.moteur, pour.definition);
+        if ('code' in p) throw new Error(p.message);
+        parDuree.set(duration, p.usd);
+      }
     if (production.aConfirmer === pour)
       prix = {
         moteur: pour.moteur,

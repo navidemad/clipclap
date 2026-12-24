@@ -7,10 +7,11 @@ import ExternalLink from '@lucide/svelte/icons/external-link';
 import FileUp from '@lucide/svelte/icons/file-up';
 import Images from '@lucide/svelte/icons/images';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import { codeTache } from '@/lib/erreurs';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
-import { accountError, discardLabel, remedies } from '@/lib/refs';
+import { discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { estHiggsfield, serviceMessage } from '@/lib/tabs';
@@ -48,7 +49,7 @@ const busy = $derived(
 );
 const blocked = $derived(production.blockedJob(job));
 const fixes = $derived(
-  s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult, production.conn[production.site(job)] === 'ok') : [],
+  s.st === 'err' ? remedies(codeTache(s), production.service(job), s.pendingResult, production.conn[production.site(job)] === 'ok') : [],
 );
 const prises = $derived(production.takesFor(job.out).length);
 // Ailleurs, une image prête garde « Télécharger » et sa relance reste dans le menu.
@@ -139,7 +140,7 @@ const copy = async () => {
 </div>
 {#if late}<DiscardDialog bind:this={discard} {job}/>{/if}
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
-{#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{accountError(s.err) && production.conn[production.site(job)] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : serviceMessage(s.err)}</p>{/if}
+{#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{codeTache(s) === 'connexion' && production.conn[production.site(job)] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : serviceMessage(s.err)}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if late && s.request && !busy}
   <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>

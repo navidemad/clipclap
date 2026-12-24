@@ -149,6 +149,11 @@ test('sans clé, ou avec une clé d’un autre ordinateur, rien ne part', async 
   donnees.accesHiggsfield = 'AAAA';
   const casse = { ...coffre, decryptStringAsync: async () => Promise.reject(new Error('trousseau')) };
   await expect(new Higgsfield(stockage, casse).estimer(6, 'wan', '720p')).rejects.toThrow(/Colle-la de nouveau/);
+  // La page doit distinguer une clé à ajouter d'une clé à recoller, sans relire la phrase.
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(await new Higgsfield(stockage, casse).prix(6, 'wan', '720p')).toMatchObject({ code: 'cle' });
+  delete donnees.accesHiggsfield;
+  expect(await service().prix(6, 'wan', '720p')).toMatchObject({ code: 'cle_absente' });
   expect(appels).toEqual([]);
 });
 

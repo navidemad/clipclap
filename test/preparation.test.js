@@ -14,6 +14,7 @@ const acp = vi.hoisted(() => vi.fn());
 vi.mock('../src/lib/acp', async (original) => ({ ...(await original()), acp }));
 vi.mock('../src/lib/bureau.svelte', () => ({ desktop: bureau }));
 
+const { ErreurService } = await import('../src/lib/erreurs');
 const { besoinsDuFilm, etatCompte, verdict } = await import('../src/lib/accounts');
 const { preparation } = await import('../src/lib/preparation.svelte');
 const { activity } = await import('../src/lib/feedback.svelte');
@@ -40,7 +41,9 @@ beforeEach(async () => {
   Object.assign(settings, DEF, { writer: 'claude' });
   production.outDir = null;
   Object.assign(bureau, { disponible: true, prets: true, attentes: [] });
-  acp.mockReset().mockRejectedValue(new Error('Claude • Connexion requise • claude. Vérifie le compte et son quota dans Comptes.'));
+  acp
+    .mockReset()
+    .mockRejectedValue(new ErreurService('Claude • Connexion requise • claude. Vérifie le compte et son quota dans Comptes.', 'connexion'));
   await redemarrer();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -91,35 +94,41 @@ test('effacer la clé Higgsfield remet Happy Wan parmi les réglages à complét
 
 const SUITE = '. Vérifie le compte et son quota dans Comptes.';
 test.each([
-  ['gpt', `ChatGPT (Codex) • Connexion requise • codex${SUITE}`, 'À connecter', 'connecter'],
-  ['claude', `Claude • claude • compte ACP incertain${SUITE}`, 'À connecter', 'connecter'],
-  ['grok', 'Grok Build • Abonnement Grok non confirmé. Reconnecte Grok avec l’installateur.', 'À connecter', 'connecter'],
-  ['claude', `Claude • claude • quota inclus indisponible jusqu’au 24/12/2026 18:00:00${SUITE}`, 'Limite atteinte', 'reessayer'],
-  ['claude', `Claude • claude • dépassement payant possible ou inconnu${SUITE}`, 'À régler', 'reessayer'],
+  ['gpt', 'connexion', `ChatGPT (Codex) • Connexion requise • codex${SUITE}`, 'À connecter', 'connecter'],
+  ['claude', 'connexion', `Claude • claude • compte ACP incertain${SUITE}`, 'À connecter', 'connecter'],
+  ['grok', 'connexion', 'Grok Build • Abonnement Grok non confirmé. Reconnecte Grok avec l’installateur.', 'À connecter', 'connecter'],
+  ['claude', 'quota', `Claude • claude • quota inclus indisponible jusqu’au 24/12/2026 18:00:00${SUITE}`, 'Limite atteinte', 'reessayer'],
+  ['claude', 'frais', `Claude • claude • dépassement payant possible ou inconnu${SUITE}`, 'À régler', 'reessayer'],
   // Une coupure Internet ou une liaison lente : reconnecter le compte ferait perdre du temps pour rien.
-  ['claude', 'Claude • Écriture indisponible. Vérifie le compte dans Comptes, puis réessaie.', 'Vérification impossible', 'reessayer'],
-  ['grok', 'Liaison Grok indisponible. Connecte Grok Build dans Comptes.', 'Vérification impossible', 'reessayer'],
-  ['gpt', 'ChatGPT (Codex) ne répond plus. Vérifie la liaison dans Comptes.', 'Vérification impossible', 'reessayer'],
-  ['wan', 'Higgsfield ne répond pas. Vérifie ta connexion Internet, puis réessaie.', 'Vérification impossible', 'reessayer'],
-  ['wan', 'Ajoute ta clé Higgsfield dans Comptes.', 'Clé à ajouter', 'cle'],
-  ['wan', 'Higgsfield refuse cette clé. Vérifie-la dans la console Higgsfield, puis colle-la en entier.', 'Clé à vérifier', 'cle'],
-])('un échec propose la bonne réparation : %s, %s', (site, err, label, geste) => {
-  expect(etatCompte(site, verdict(site, err), err)).toMatchObject({ label, geste });
+  [
+    'claude',
+    'liaison',
+    'Claude • Écriture indisponible. Vérifie le compte dans Comptes, puis réessaie.',
+    'Vérification impossible',
+    'reessayer',
+  ],
+  ['grok', 'liaison', 'Liaison Grok indisponible. Connecte Grok Build dans Comptes.', 'Vérification impossible', 'reessayer'],
+  ['gpt', 'liaison', 'ChatGPT (Codex) ne répond plus. Vérifie la liaison dans Comptes.', 'Vérification impossible', 'reessayer'],
+  ['wan', 'panne', 'Higgsfield ne répond pas. Vérifie ta connexion Internet, puis réessaie.', 'Vérification impossible', 'reessayer'],
+  ['wan', 'cle_absente', 'Ajoute ta clé Higgsfield dans Comptes.', 'Clé à ajouter', 'cle'],
+  ['wan', 'cle', 'Higgsfield refuse cette clé. Vérifie-la dans la console Higgsfield, puis colle-la en entier.', 'Clé à vérifier', 'cle'],
+])('un échec propose la bonne réparation : %s, %s, %s', (site, code, texte, label, geste) => {
+  expect(etatCompte(site, verdict(code), { texte, code })).toMatchObject({ label, geste });
 });
 
 test('une limite atteinte dit quand revenir, et un compte prêt ne demande aucun geste', () => {
-  const err = `Claude • claude • quota inclus indisponible jusqu’au 24/12/2026 18:00:00${SUITE}`;
-  expect(etatCompte('claude', 'limite', err).message).toContain('jusqu’au 24/12/2026 18:00');
+  const texte = `Claude • claude • quota inclus indisponible jusqu’au 24/12/2026 18:00:00${SUITE}`;
+  expect(etatCompte('claude', 'limite', { texte, code: 'quota' }).message).toContain('jusqu’au 24/12/2026 18:00');
   expect(etatCompte('claude', 'ok').geste).toBeUndefined();
   // Grok inutile avec Happy Wan : son absence n’est pas un problème à signaler en rouge.
-  expect(etatCompte('grok', 'bad', '', true)).toMatchObject({ status: 'pending', label: 'Non connecté' });
+  expect(etatCompte('grok', 'bad', undefined, true)).toMatchObject({ status: 'pending', label: 'Non connecté' });
 });
 
 test('une coupure Internet ne fait pas repasser par la préparation un compte déjà vérifié', async () => {
   Object.assign(production.conn, { claude: 'ok', gpt: 'ok', grok: 'ok' });
   preparation.retenir(production.conn);
   await redemarrer();
-  acp.mockRejectedValue(new Error('Claude ne répond plus. Vérifie la liaison dans Comptes.'));
+  acp.mockRejectedValue(new ErreurService('Claude ne répond plus. Vérifie la liaison dans Comptes.', 'liaison'));
   await production.verifierSeul(['claude', 'gpt', 'grok']);
   preparation.retenir(production.conn);
   expect(production.conn.claude).toBe('panne');
@@ -128,14 +137,14 @@ test('une coupure Internet ne fait pas repasser par la préparation un compte d�
   expect(preparation.requise).toBe(false);
 });
 
-test('une erreur de la coquille arrive sans son préfixe technique : sans clé, la ligne propose de l’ajouter', async () => {
-  window.studio.higgsfield = {
-    estimer: async () => {
-      throw new Error("Error invoking remote method 'studio:higgsfield:estimer': Error: Ajoute ta clé Higgsfield dans Comptes.");
-    },
-  };
+test('sans clé Higgsfield, la ligne propose de l’ajouter. Une panne du pont garde sa cause, sans préfixe technique', async () => {
+  const estimer = vi.fn(async () => ({ message: 'Ajoute ta clé Higgsfield dans Comptes.', code: 'cle_absente' }));
+  window.studio.higgsfield = { estimer };
   await production.verifierSeul(['wan']);
   expect(etatCompte('wan', production.conn.wan, production.raisons.wan)).toMatchObject({ label: 'Clé à ajouter', message: '' });
+  estimer.mockRejectedValue(new Error("Error invoking remote method 'studio:higgsfield:estimer': Error: Appel refusé"));
+  await production.verifierSeul(['wan']);
+  expect(etatCompte('wan', production.conn.wan, production.raisons.wan)).toMatchObject({ geste: 'reessayer', message: 'Appel refusé' });
 });
 
 test('un contrôle sans clic n’écrit rien au journal : un ordinateur neuf doit pouvoir restaurer une sauvegarde', async () => {
@@ -150,7 +159,7 @@ test('un contrôle sans clic n’écrit rien au journal : un ordinateur neuf doi
 
 test('ouvrir deux fois l’écran ne refait pas un contrôle réussi, mais reprend un échec', async () => {
   acp.mockImplementation(async (agent) => {
-    if (agent === 'grok') throw new Error('Connexion requise');
+    if (agent === 'grok') throw new ErreurService('Connexion requise', 'connexion');
     return {};
   });
   await production.verifierSeul(['claude', 'grok']);

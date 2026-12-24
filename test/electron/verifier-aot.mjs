@@ -61,10 +61,10 @@ try {
   mkdirSync(join(profil, 'recuperation'));
   writeFileSync(join(profil, 'recuperation', `${id}.png`), Buffer.from(png, 'base64'));
   assert.deepEqual(await demander({ agent: 'codex', collect: id }), [{ part: png }, { done: true, cut: false }]);
-  assert.deepEqual(await demander({ agent: 'codex', check: true }), [{ error: 'Échec de la liaison ACP' }]);
+  assert.deepEqual(await demander({ agent: 'codex', check: true }), [{ error: 'Échec de la liaison ACP', code: 'liaison' }]);
   const appels = readFileSync(join(profil, 'initialisations'), 'utf8').split(' ');
   assert.ok(appels.includes('initialize') && appels.includes('account/read') && !appels.includes('turn/start'));
-  assert.deepEqual(await demander({ agent: 'claude', check: true }), [{ error: 'Échec de la liaison ACP' }]);
+  assert.deepEqual(await demander({ agent: 'claude', check: true }), [{ error: 'Échec de la liaison ACP', code: 'liaison' }]);
   const lancements = readFileSync(join(profil, 'claude'), 'utf8').trim().split('\n').map(JSON.parse);
   assert.equal(lancements.length, 1);
   // Dernier Opus, aucun outil, aucun réglage ni serveur MCP du poste.

@@ -2,8 +2,8 @@ import { once } from 'node:events';
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { consigne, lancer } from './agent.mjs';
-import { verifierPNG } from './gardes.mjs';
-import { ErreurGrok, verifierMP4 } from './grok.mjs';
+import { ErreurSure, verifierPNG } from './gardes.mjs';
+import { verifierMP4 } from './grok.mjs';
 import { ChoixIndisponible } from './modeles.mjs';
 import { demande, demandeTikTok, diffusion, lire, trame } from './protocole.mjs';
 import { ErreurTikTok, lireTikTok } from './tiktok.mjs';
@@ -35,7 +35,7 @@ function retrouver(id, extension) {
   try {
     return readFileSync(cache(id, extension));
   } catch {
-    throw new Error('Copie locale indisponible. Ajoute le fichier à la main ou relance la tâche');
+    throw new ErreurSure('Copie locale indisponible. Ajoute le fichier à la main ou relance la tâche');
   }
 }
 async function travail() {
@@ -71,7 +71,7 @@ async function travail() {
       } catch {}
     }
     const data = modeTexte ? r.texte : media.toString('base64');
-    if (!data?.trim()) throw new Error('Réponse vide');
+    if (!data?.trim()) throw new ErreurSure('Réponse vide');
     await flux.terminer(data);
   }
   await envoyer({ done: true, cut: !!r.cut, catalog: r.catalog });
@@ -96,15 +96,10 @@ try {
   await travail();
 } catch (e) {
   // Les erreurs des SDK peuvent contenir le prompt ou les informations du compte.
-  const connu =
-    /^(claude|codex) • (quota inclus indisponible|compte ACP incertain|connexion par abonnement non confirmée|dépassement payant possible ou inconnu)|^Connexion requise • |^Copie locale indisponible|^PNG absent|^Réponse vide/.test(
-      e.message,
-    );
-  const error =
-    e instanceof ErreurGrok || e instanceof ErreurTikTok || e instanceof ChoixIndisponible || connu
-      ? e.message.slice(0, 120)
-      : 'Échec de la liaison ACP';
-  await envoyer({ error }).catch(() => {});
+  const sure = e instanceof ErreurSure || e instanceof ErreurTikTok || e instanceof ChoixIndisponible;
+  await envoyer(
+    sure ? { error: e.message.slice(0, 120), code: e.code ?? 'panne' } : { error: 'Échec de la liaison ACP', code: 'liaison' },
+  ).catch(() => {});
 } finally {
   process.stdin.destroy();
 }
