@@ -582,27 +582,34 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   const modal = page.locator('dialog[open]');
+  // La source a sa page : le film importé montre son scénario, jamais le brouillon ouvert avant lui.
+  await steps.getByRole('button', { name: /Source/ }).click();
+  await page.getByRole('heading', { level: 2, name: 'Scénario importé' }).waitFor();
+  assert.equal(await modal.count(), 0);
+  const contenu = page.locator('#main');
+  assert.match(await contenu.innerText(), /Maëlle veut sa robe/);
+  assert.equal(await contenu.getByRole('region', { name: 'Scènes' }).getByRole('listitem').count(), 3);
+  assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
+  await page.getByRole('button', { name: 'Reprendre la production' }).click();
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   const relire = async () => {
     assert.match(await modal.innerText(), /La Robe Volée/);
     assert.doesNotMatch(await modal.innerText(), /Ce brouillon est différent/);
   };
-  for (const name of ['Source', 'Histoire']) {
-    await steps.getByRole('button', { name: new RegExp(name) }).click();
+  await steps.getByRole('button', { name: /Histoire/ }).click();
+  await relire();
+  // L’étape Histoire regroupe trois onglets : la relecture rouvre le scénario et garde les deux autres à portée.
+  assert.equal(await modal.getByRole('button', { name: 'Scénario' }).getAttribute('aria-pressed'), 'true');
+  for (const partie of ['Personnages', 'Adaptation', 'Scénario']) {
+    await modal.getByRole('group', { name: 'Partie de l’histoire' }).getByRole('button', { name: partie }).click();
     await relire();
-    // L’étape Histoire regroupe trois onglets : la relecture rouvre le scénario et garde les deux autres à portée.
-    if (name === 'Histoire') {
-      assert.equal(await modal.getByRole('button', { name: 'Scénario' }).getAttribute('aria-pressed'), 'true');
-      for (const partie of ['Personnages', 'Adaptation', 'Scénario']) {
-        await modal.getByRole('group', { name: 'Partie de l’histoire' }).getByRole('button', { name: partie }).click();
-        await relire();
-        if (partie === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
-      }
-    }
-    await page.keyboard.press('Escape');
-    await modal.waitFor({ state: 'hidden' });
-    assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
-    assert.equal(await page.locator('nav [data-project]').count(), 2);
+    if (partie === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
   }
+  await page.keyboard.press('Escape');
+  await modal.waitFor({ state: 'hidden' });
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
+  assert.equal(await page.locator('nav [data-project]').count(), 2);
 });
 
 test('le titre et les étapes restent visibles quand le film défile, sans masquer la scène choisie', async (page) => {
@@ -2062,6 +2069,13 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await button(/Demander l.adaptation/).click();
   await button(/Valider l.adaptation/).click();
   await page.locator('#tChars').waitFor();
+  // Le film garde le lien vers son brouillon : la page Source rend le texte et la demande de départ.
+  await page
+    .getByRole('list', { name: 'Étapes du film' })
+    .getByRole('button', { name: /Source/ })
+    .click();
+  await page.getByRole('region', { name: 'Transcription' }).getByText('Qui a caché la robe ?').waitFor();
+  assert.match(await page.getByRole('region', { name: 'Ta demande' }).innerText(), /Verre/);
   await ouvrirProjets(page);
   await button('Actions pour La Robe Volée').click();
   await button('Créer une variante').click();
