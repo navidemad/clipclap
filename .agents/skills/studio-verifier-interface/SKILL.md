@@ -16,14 +16,16 @@ description: Voir et capturer une page de ClipClap construite, hors d’Electron
 ## Lancer l'aperçu
 
 ```bash
-bun run preview                  # construit, puis sert /studio.html et /kit.html sur http://127.0.0.1:4173
+bun run preview                  # construit, puis sert /studio.html et /kit.html sur le premier port libre à partir de 4173
 bun run preview -- --no-build    # resservir le dernier build
-PORT=4180 bun run preview        # autre port
+PORT=4180 bun run preview        # port imposé, échoue s'il est occupé
 ```
+
+Ouvre l'adresse affichée au démarrage : un autre agent peut déjà occuper 4173 avec l'interface de son worktree.
 
 Pour le développement, `bun run dev` sert aussi les deux pages et les fixtures avec rechargement à chaud. Pour contrôler le build, utilise `bun run preview`.
 
-Lance-le en arrière-plan : il tourne jusqu'à ce que tu l'arrêtes. Il copie le build `.output/studio` dans `.output/preview` au démarrage : après un
+Lance-le en arrière-plan : il tourne jusqu'à ce que tu l'arrêtes. Il copie le build `.output/studio` dans `.output/preview/<port>` au démarrage : après un
 nouveau `bun run build`, arrête-le et relance-le, sinon tu captures l'ancienne interface. `scripts/preview/stub.js` remplace `window.studio` ;
 `scripts/preview/demo.js` expose `window.studioDemo` dans la page.
 
