@@ -23,7 +23,7 @@ export async function recognize(
   try {
     return await new Promise<Recognition>((resolve, reject) => {
       signal.addEventListener('abort', () => reject(new Error('Transcription arrêtée')), { once: true });
-      worker.onerror = () => reject(new Error('Transcription indisponible. Redémarre le Studio.'));
+      worker.onerror = () => reject(new Error('Transcription indisponible. Redémarre ClipClap.'));
       worker.onmessage = ({ data }) => {
         if (signal.aborted) return;
         if (data.loadedMB != null) {

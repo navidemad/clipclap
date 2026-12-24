@@ -50,7 +50,7 @@ async function click(label: string) {
 test('un journal vierge explique son rôle et ne propose pas de copier du vide', async () => {
   activity.entries = [];
   await tick();
-  expect(document.body.textContent).toContain('Les actions du Studio');
+  expect(document.body.textContent).toContain('Les actions de ClipClap');
   expect(document.querySelector<HTMLButtonElement>('button[title="Aucune action enregistrée."]')?.disabled).toBe(true);
   await click('Erreurs');
   expect(document.body.textContent).toContain('Aucune erreur enregistrée.');

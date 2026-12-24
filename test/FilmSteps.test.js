@@ -60,6 +60,23 @@ test('en relecture, une étape déjà commencée rouvre son dernier onglet attei
   }
 });
 
+// Ouvrir une étape ou un onglet déjà terminé lui retirait sa coche : le libellé rétrécissait et toute la rangée
+// glissait sous le pointeur. La coche dit ce qui est fait, pas ce qui est affiché : elle ne dépend pas de l’ouverture.
+test.each([
+  ['étape', FilmSteps, 'li', [true, true, true, true, false], [0, 1, 5, 7, 8]],
+  ['onglet', Onglets, 'nav > *', [true, true, false], [5, 6]],
+])('%s : ce qui est terminé garde sa coche une fois ouvert', async (_, composant, sel, attendu, ouverts) => {
+  for (const current of [stepOf('Planches'), ...ouverts]) {
+    const target = document.createElement('div');
+    const component = mount(composant, { target, props: { current, reached: stepOf('Montage'), onreview: vi.fn() } });
+    try {
+      expect([...target.querySelectorAll(sel)].map((el) => !!el.querySelector('svg'))).toEqual(attendu);
+    } finally {
+      await unmount(component);
+    }
+  }
+});
+
 // Les onglets gardent chacun l’écran d’une ancienne étape. Un onglet à venir cliquable ouvrirait
 // un écran vide ; une étape à un seul onglet n’a pas de sélecteur inutile.
 test('les onglets de l’étape ouvrent seulement les onglets atteints', async () => {

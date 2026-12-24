@@ -32,7 +32,7 @@ export function scriptConnexion(agent: AgentCompte, exe: string, plateforme: str
         'echo.',
         commande,
         'echo.',
-        'echo Tu peux fermer cette fenêtre, puis cliquer sur « Vérifier les comptes » dans le Studio.',
+        'echo Tu peux fermer cette fenêtre, puis revenir dans ClipClap. Il vérifie ton compte tout seul.',
         'pause >nul',
         '',
       ].join('\r\n'),
@@ -48,7 +48,7 @@ export function scriptConnexion(agent: AgentCompte, exe: string, plateforme: str
       'echo',
       commande,
       'echo',
-      `echo ${citerSh('Tu peux fermer cette fenêtre, puis cliquer sur « Vérifier les comptes » dans le Studio.')}`,
+      `echo ${citerSh('Tu peux fermer cette fenêtre, puis revenir dans ClipClap. Il vérifie ton compte tout seul.')}`,
       '',
     ].join('\n'),
   };

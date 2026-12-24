@@ -55,7 +55,7 @@ export class Catalogs {
       const message = (e as Error).message;
       entry.error =
         message === liaisonIndisponible
-          ? 'Liaison locale indisponible. Réessaie. Si la liste reste indisponible, redémarre le Studio.'
+          ? 'Liaison locale indisponible. Réessaie. Si la liste reste indisponible, redémarre ClipClap.'
           : message;
     } finally {
       entry.loading = false;

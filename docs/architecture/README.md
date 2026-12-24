@@ -70,7 +70,7 @@ Les outils IA (`scripts/acp/`) conservent leur installation et leur verrou indé
   Exécuter `bun run ci` pour chaque unité, y compris les tests du bureau et les parcours Electron.
   Maintenir les commandes valides pendant la migration ou documenter leur remplacement dans la même PR.
 - Pour les changements de bureau, de liaison ou d’outils, lancer `bun run ci:mac` sur le commit propre.
-  Si Windows est concerné, ajouter `desktop.yml` sur la branche poussée. Conserver le SHA et les résultats
+  Windows se vérifie avec `desktop.yml` sur la PR de release seulement. Conserver le SHA et les résultats
   par système. Ces essais ne publient jamais. Distinguer compilation et exécution réelle.
 - Conserver une application utilisable à chaque étape. Si une décision change, consigner le motif et la preuve
   dans l’ADR concerné. Ne jamais présenter comme validé un scénario ignoré, simulé à une autre couche ou non exécuté.

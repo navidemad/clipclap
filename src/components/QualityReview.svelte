@@ -94,7 +94,7 @@ function go(n: number) {
       {/each}
     </div>
     {#if tab==='Visuel' && visual}
-      <p class="text-fg-muted">Pour chaque vidéo déjà reçue ou à venir, le Studio envoie à Codex 16 vues, un extrait du scénario et les images de raccord disponibles. Une demande sur ton quota par prise. Aucun son envoyé. Fermer cette fenêtre laisse le contrôle actif jusqu’à la sortie de la production.</p>
+      <p class="text-fg-muted">Pour chaque vidéo déjà reçue ou à venir, ClipClap envoie à Codex 16 vues, un extrait du scénario et les images de raccord disponibles. Une demande sur ton quota par prise. Aucun son envoyé. Fermer cette fenêtre laisse le contrôle actif jusqu’à la sortie de la production.</p>
       <div class="flex items-center gap-3">
         {#if visual.enabled}
           <Button size="sm" onclick={()=>visual.stop()}>Arrêter le contrôle automatique</Button>
@@ -118,7 +118,7 @@ function go(n: number) {
     {:else if joins}
       <p class="text-fg-muted">Compare la fin de chaque scène au début de la suivante. Vérifie les personnages, les objets et le décor.</p>
     {:else}
-      <p class="text-fg-muted">Le Studio vérifie la durée, l’image et le son des scènes avec dialogue. Un plan fixe ou un silence peut être volontaire.</p>
+      <p class="text-fg-muted">ClipClap vérifie la durée, l’image et le son des scènes avec dialogue. Un plan fixe ou un silence peut être volontaire.</p>
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <section class="grid max-h-[60vh] gap-3 overflow-y-auto pr-2 [overflow-wrap:anywhere]" tabindex="0" aria-label={tab==='Scènes'?'Résultats par scène':tab}>

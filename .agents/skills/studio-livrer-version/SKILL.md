@@ -51,6 +51,8 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
   Conserve le titre, le commentaire de base et les notes des versions précédentes.
   Si `main` avance avant la fusion, relance la même commande. Les retouches sont conservées et les
   nouveaux changements ajoutés. Regroupe les rubriques répétées et vérifie le dernier diff avant fusion.
+- Quand les notes sont prêtes et avant la fusion, lance la qualification Windows (§ 4, point 3). C’est le seul
+  essai Windows depuis la release précédente : un échec se corrige sur `main` avant de reprendre la préparation.
 
 ## 3. Commit et PR
 
@@ -76,15 +78,17 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
    Les worktrees partagent `~/Library/Caches/studio-ci`. Pour refaire une qualification à froid,
    déplace ce dossier avant de lancer la commande. Le lot complet évite aussi de restaurer FFmpeg.
    Après un changement des agents, seul FFmpeg reste réutilisable.
-3. Si le changement concerne Windows ou des outils et chemins communs, ajoute après envoi
-   `gh workflow run desktop.yml --ref <branche>`. Il vérifie Windows sans publier. Note le commit et
-   les résultats distincts dans la PR. Si l’installation change, mets à jour `SETUP.md`.
+3. Windows se qualifie uniquement sur la PR de release, avant sa fusion :
+   `gh workflow run desktop.yml --ref codex/release-studio`. Il vérifie Windows sans publier. Note le commit et
+   le résultat dans la PR. Pour une PR ordinaire, ne le lance pas, même si elle touche Windows ou des outils
+   communs, sauf demande explicite de l’utilisateur : écris « Windows » sous « Pas vérifié ».
+   Si l’installation change, mets à jour `SETUP.md`.
+   Sur la branche de release, tous les contrôles passent en série avec l’installateur compressé, comme à la
+   publication. Ailleurs, le mode rapide les répartit sur deux postes, `electron` (types et tests de la coquille)
+   et `paquets` (rendu, mise à jour, licences, installateur sans compression conservé un jour et liaison).
+   `-f complet=true` y rejoue le parcours en série, comme les mesures et les révisions explicites.
    Le job Ubuntu réutilise le lot Windows ou, à défaut, la compilation FFmpeg de la recette.
-   Sur deux postes Windows distincts, vérifier les jobs `electron` (types et tests de la coquille) et
-   `paquets` (rendu, mise à jour, licences, installateur sans compression conservé un jour et liaison).
-   Pour rejouer en série avec compression, ajouter `-f complet=true`. C’est aussi le parcours des mesures,
-   des révisions explicites et de la branche de release. La publication ne lit aucun de ces caches d’essai.
-   Sur `main`, les changements des entrées du cache lancent le workflow pour alimenter les branches.
+   La publication ne lit aucun de ces caches d’essai.
    Pour mesurer le gain, comparer les durées totales et les étapes de restauration sur deux essais du même commit.
 4. Fusion seulement sur demande.
 
@@ -103,7 +107,7 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
 
 ## 5. Publier sur demande explicite
 
-- Vérifie la PR fusionnée et la réussite du workflow CI sur son commit de fusion.
+- Vérifie la PR fusionnée, sa qualification Windows et la réussite du workflow CI sur son commit de fusion.
 - Lance `bun run release publish` avec Git, Bun et `gh` connecté au dépôt officiel ou déclenche
   `publier.yml` sur main avec le SHA complet de cette fusion. Suis le run dans Actions.
 - Ubuntu récupère le lot Windows signé ou le reconstruit sans cache d’essai, avec les sources.
