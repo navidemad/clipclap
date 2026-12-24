@@ -17,10 +17,12 @@ paths:
 - Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
   commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
   dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.
-- Si le changement touche Windows, son installateur ou des outils et chemins communs aux deux systèmes,
-  lance aussi `gh workflow run desktop.yml --ref <branche>` avant fusion. Ce workflow manuel qualifie
-  Windows sans publier. Aucun runner Mac n’est requis. Les autres PR d’interface restent sur `bun run ci`,
-  sauf si elles changent un libellé, une étape ou l’accès aux projets (voir « Essais réservés à la publication »).
+- La qualification Windows (`desktop.yml`) est lente : elle est réservée à la PR de release, avant sa fusion,
+  avec `gh workflow run desktop.yml --ref codex/release-studio`. Ne la lance pas pour une PR ordinaire, même si
+  elle touche Windows, son installateur ou des outils communs, sauf demande explicite de l’utilisateur.
+  Signale alors « Windows » sous « Pas vérifié ». Ce workflow ne publie rien et ne part jamais seul.
+- Les PR d’interface restent sur `bun run ci`, sauf si elles changent un libellé, une étape ou l’accès
+  aux projets (voir « Essais réservés à la publication »).
 - Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
   vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
   Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
@@ -59,7 +61,9 @@ paths:
   Seuls `bun run ci:mac` et la publication les exécutent. Une PR qui change un libellé, une étape ou l’accès
   aux projets lance `bun run ci:mac`, sinon la release échoue sur le Mac.
 - `publish` teste le commit de la release fusionnée : une release dont un essai échoue ne se republie pas.
-  Corrige sur `main`, puis monte à la main une PR de release patch sur `codex/release-studio` (version du bureau,
+  D’où la qualification Windows sur `codex/release-studio` avant la fusion. Si elle échoue, corrige par une PR
+  ordinaire sur `main`, relance la préparation puis la qualification. Si l’échec survient après la fusion :
+  corrige sur `main`, puis monte à la main une PR de release patch sur `codex/release-studio` (version du bureau,
   `bun.lock`, `CHANGELOG.md` avec `<!-- base <main> canal <canal> -->`). `release patch` refuse tant que
   la précédente attend. Vérifie avec `bun scripts/ci/check-version.mjs <sha de main> codex/release-studio` après commit.
 
@@ -74,7 +78,8 @@ paths:
 ## Caches de qualification
 
 - Les caches d’essai de `desktop.yml` sont distincts des lots publiés. Vérifier les entrées
-  de `scripts/release/cache-essai.mjs` et les chemins du déclencheur sur `main` quand la recette change.
+  de `scripts/release/cache-essai.mjs` quand la recette change. `main` ne les prépare plus : après un tel
+  changement, la première qualification de la branche de release recompile FFmpeg, les suivantes le réutilisent.
   Une modification du lot IA peut laisser FFmpeg réutilisable.
 - En mode rapide, le paquet Windows d’essai peut être sans compression. Pour vérifier le paquet
   compressé, suivre le mode complet de [studio-livrer-version](../skills/studio-livrer-version/SKILL.md).

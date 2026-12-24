@@ -79,7 +79,8 @@ le pilote de panne. Les paquets ordinaires du Studio 0.9.2 puis 0.9.3 sont const
 ## Rejouer sur une branche
 
 Depuis un worktree de la branche à vérifier, après les [contrôles communs](README.md#contrôles-communs),
-vérifier le commit local sur Apple Silicon. Pour Windows, utiliser la même révision poussée.
+vérifier le commit local sur Apple Silicon. Pour Windows, essai lent à lancer seulement si l’utilisateur
+demande ces mesures, utiliser la même révision poussée.
 Les deux essais ci-dessous incluent les mesures facultatives et ne publient rien.
 
 ```sh
