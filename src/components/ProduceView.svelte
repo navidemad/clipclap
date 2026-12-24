@@ -26,6 +26,7 @@ import ProduceStatus from './produce/ProduceStatus.svelte';
 import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
+import VisuelsFilm from './produce/VisuelsFilm.svelte';
 import VueImages from './produce/VueImages.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import { sectionHead } from './ui';
@@ -82,6 +83,7 @@ let sheetsOpen = $state(false);
 const stage = $derived(productionStage(d3 && !late, d1, production.imagesReady, !!production.state.imagesApproved));
 const montage = stepOf('Montage');
 const images = stepOf('Images');
+const miniature = stepOf('Miniature');
 const approval = $derived(production.imagesReady && !production.state.imagesApproved);
 // Galerie ouverte d’office tant que les images attendent leur validation ; un clic garde le choix.
 let galerie = $derived(approval);
@@ -98,6 +100,9 @@ export const travail = () => etapeAtteinte(arrivee, !!rendu?.film && !rendu.erre
 let selected = $derived(arrivee);
 export const current = () => selected;
 const editing = $derived(stage === montage && selected < montage);
+// Images validées : Visuels devient une seule page, sans onglets. `visuel` est l’image ouverte dans son inspecteur.
+const visuels = $derived(stage > miniature && selected >= stepOf('Planches') && selected <= miniature);
+let visuel = $state('');
 const refaire = $derived(
   production.running || production.blockedReason(3) || rendu?.etape || production.progress.montage
     ? undefined
@@ -110,9 +115,10 @@ function onscene(n: number) {
 const inMontage = () => selected === montage;
 // Source et Histoire se lisent chacune sur une seule page : leurs onglets ne servent qu’à l’écriture, dans Créer.
 const lecture = $derived(selected < stepOf('Planches'));
-export const onglets = () => !lecture;
+export const onglets = () => !lecture && !visuels;
 export function goToStep(index: number) {
   selected = index;
+  visuel = '';
   requestAnimationFrame(() => {
     window.scrollTo(0, 0);
     (document.querySelector<HTMLElement>('#tHistoire, #tChars, #nextStep') ?? document.querySelector('h1'))?.focus({ preventScroll: true });
@@ -143,7 +149,10 @@ export const showProblems = () => file?.ouvrir();
 function show(j: Job) {
   advanced = true;
   if (lecture) selected = arrivee;
-  if (j.group !== 'scene' && (d3 || j.group === 'mini')) selected = stepOf(j.group === 'char' ? 'Planches' : 'Miniature');
+  if (j.group !== 'scene' && (d3 || j.group === 'mini')) {
+    selected = j.group === 'char' ? stepOf('Planches') : miniature;
+    visuel = j.out;
+  }
   if (j.group === 'char') sheetsOpen = true;
   if (j.group === 'scene' && j.n) requestedScene = sel = j.n;
   requestAnimationFrame(() => {
@@ -167,19 +176,18 @@ function show(j: Job) {
   {/snippet}
   {#if lecture}
     <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
+  {:else if visuels}
+    <VisuelsFilm bind:choisi={visuel} fini={d3} late={!!late} {onview} onretour={()=>goToStep(stage)}/>
   {:else if selected === images && galerie && production.imagesReady && !late}
-    {#if stage===selected}{@render status()}{:else}<div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Revoir les images</h2>
-      <Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Retour aux vidéos'}</Button></div>{/if}
+    {@render status()}
     <VueImages bind:galerie attente={approval}/>
     <ImageGallery {onview}/>
-  {:else if selected === stepOf('Miniature')}
-    <OngletMiniature {chars} {mini} late={!!late} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
+  {:else if selected === miniature}
+    <OngletMiniature {mini} late={!!late} {onview} retour="Reprendre la production" onretour={()=>goToStep(stage)} />
   {:else if selected < stage && selected < stepOf('Vidéos')}
-    {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
-    <SheetList chars={selected===stepOf('Planches') ? chars : J.filter(j=>j.kind==='image' && j.group==='scene')} images={selected!==stepOf('Planches')} reuse={false} late={!!late} {onview}/>
-    {#if selected!==stepOf('Planches')}<Deliverables filmReady={!!rendu?.film} {outLabel} />
-    {:else if !chars.length}<p>Ce film réutilise des références sans planche à créer.</p>{/if}
-    <div><Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Reprendre la production'}</Button></div>
+    <SheetList {chars} reuse={false} late={!!late} {onview}/>
+    {#if !chars.length}<p>Ce film réutilise des références sans planche à créer.</p>{/if}
+    <div><Button onclick={()=>goToStep(stage)}>Reprendre la production</Button></div>
   {:else if inMontage()}
     <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>tiktok=true}/>
   {:else if selected === output}
@@ -230,7 +238,10 @@ function show(j: Job) {
 
 <TikTokPreview
   bind:open={tiktok}
-  onthumbnail={() => (selected = stepOf('Miniature'))}
+  onthumbnail={() => {
+    selected = miniature;
+    visuel = 'mini';
+  }}
   onscene={(n) => {
     sel = n;
     requestAnimationFrame(() => {

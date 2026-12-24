@@ -70,3 +70,9 @@ test('la proposition ne réclame plus une validation déjà donnée', () => {
     sanitizeClaudeProposal('Fin\n> En attente de ta validation de l’adaptation avant la génération du package de production complet.'),
   ).toBe('Fin');
 });
+
+test('les cellules du tableau de contrôle ne peuvent pas injecter du HTML', () => {
+  const html = renderMd('| Scène | Durée |\n|---|---|\n| <img> | 6 s |');
+  expect(html).toContain('<th scope="col">Durée</th>');
+  expect(html).toContain('<td>&lt;img&gt;</td>');
+});

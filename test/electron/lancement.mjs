@@ -88,6 +88,29 @@ export async function verifierDiscretion(app, nombre, { reouverture = false } = 
   }
 }
 
+/**
+ * Répond à la confirmation native ouverte par `agir`, sans l'afficher, et vérifie son texte.
+ * Sur Mac, `page.on('dialog')` ne suffit pas : la vraie boîte s'ouvre quand même et sort la fenêtre masquée avec elle.
+ */
+export async function repondreConfirmation(page, reponse, texte, agir) {
+  await page.evaluate((reponse) => {
+    const native = window.confirm;
+    window.messagesConfirmation = [];
+    window.confirm = (message) => {
+      window.messagesConfirmation.push(message);
+      return reponse;
+    };
+    window.rendreConfirmation = () => {
+      window.confirm = native;
+      return window.messagesConfirmation;
+    };
+  }, reponse);
+  await agir();
+  const messages = await page.evaluate(() => window.rendreConfirmation());
+  assert.equal(messages.length, 1, 'Une seule confirmation attendue');
+  assert.match(messages[0], texte);
+}
+
 /** Ouvre la fenêtre d'import. Le bouton vit sur l'écran « Nouveau projet » : depuis un film, passer par Projets. */
 export async function ouvrirImport(page) {
   const bouton = page.getByRole('button', { name: 'Importer un film ou un scénario IA', exact: true });

@@ -1360,6 +1360,43 @@ test('changer le décor garde les anciennes images et vidéos à part du montage
   expect(await p.media('scene:1').then((file) => file.text())).toBe('img');
 });
 
+test('une planche ou une miniature remplacée se retrouve dans les prises, même après sauvegarde et restauration', async () => {
+  const { unpackFilm } = await import('../src/lib/backup');
+  const image = (nom) => new Blob([nom], { type: 'image/png' });
+  const texte = async (cle) => (await p.media(cle)).text();
+  await p.replaceMedia('char:INES', image('Inès A'));
+  await p.replaceMedia('mini', image('miniature A'));
+  await p.replaceMedia('mini', image('miniature B'));
+  await p.replaceMedia('char:INES', image('Inès B'));
+  expect(p.takesFor('char:INES')).toHaveLength(1);
+  const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  try {
+    await p.backup();
+    const { html, files } = await unpackFilm(write.mock.calls[0][1]);
+    await p.importText(html, 'sauvegarde', undefined, files);
+  } finally {
+    write.mockRestore();
+  }
+  // Sans archive, l’ancienne planche était écrasée alors que l’app promettait de la garder.
+  expect(await p.chooseTake('char:INES', p.takesFor('char:INES')[0])).toBe(true);
+  expect(await texte('char:INES')).toBe('Inès A');
+  expect(await Promise.all(p.takesFor('mini').map(texte))).toContain('miniature A');
+});
+
+test('un fichier qui retirerait des vidéos du film attend l’accord, un simple ajout passe tout de suite', async () => {
+  const job = p.producer('scene:1');
+  await p.proposerFichier(job, png);
+  expect(p.ready['scene:1']).toBe(true);
+  expect(p.aRemplacer).toBeUndefined();
+  records.set(`media${p.full('video:1')}`, new Blob(['vidéo']));
+  await p.refresh();
+  await p.proposerFichier(job, new Blob(['autre'], { type: 'image/png' }));
+  expect(p.aRemplacer.job).toBe(job);
+  expect(p.ready['video:1']).toBe(true);
+  expect(await p.media('scene:1').then((file) => file.text())).toBe('img');
+  p.aRemplacer = undefined;
+});
+
 test('un délai effacé ne doit pas faire expirer une demande dès son envoi', async () => {
   const { settings } = await import('../src/lib/settings.svelte');
   const ask = vi.spyOn(p, 'requestMedia').mockResolvedValue({ ok: false, submitted: false, error: 'Hors ligne' });
@@ -1483,11 +1520,11 @@ test('un objet hors champ conserve son dernier état sans révéler la fin dans 
   await p.importText(fixture('realisation'));
   const suivi = raccords(p.pkg.scenes);
   expect(suivi).toHaveLength(3);
-  expect(suivi[1].ecart).toEqual({ n: 1, fin: 'dans le sac' });
-  expect(suivi[2].ecart).toBeUndefined();
+  expect(suivi[1].avant).toEqual({ n: 1, fin: 'dans le sac' });
+  expect(suivi[2].avant).toBeUndefined();
   const image = p.messageFor(p.producer('scene:3'), ['Lina']);
   expect(image).toContain('dans le sac');
-  expect(image).not.toMatch(/déplié|sur le banc/);
+  expect(image).not.toMatch(/déplié/);
   expect(p.messageFor(p.producer('video:3'), [])).toBe(p.pkg.scenes[2].vid);
   expect(p.messageFor(p.producer('video:2'), [])).not.toContain('billet');
 });

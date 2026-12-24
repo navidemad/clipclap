@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { nouveauProjet, ouvrirImport, ouvrirProjets, verifierDiscretion } from '../electron/lancement.mjs';
+import { nouveauProjet, ouvrirImport, ouvrirProjets, repondreConfirmation, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
 import { lancer, testStudio as test } from './app.mjs';
 
@@ -741,6 +741,8 @@ test('le tiroir ne mélange pas deux films et rend le focus au projet à la ferm
   assert.equal(await button.evaluate((el) => document.activeElement === el), true);
   await ouvrirProjets(page);
   await page.locator('nav [data-project]').last().click();
+  // Tant que l’autre film s’ouvre, l’écran montre encore le premier : le tiroir ouvert trop tôt se refermerait.
+  await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).waitFor();
   await button.click();
   await drawer.getByText('Tarifs du film').click();
   assert.equal(await drawer.getByLabel('Image ChatGPT (€)').inputValue(), '');
@@ -872,12 +874,13 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await player.getByRole('button', { name: 'Pause' }).click();
   const progress = page.getByRole('list', { name: 'Étapes du film' });
   const onglets = page.getByRole('navigation', { name: /^Onglets/ });
-  // Une étape terminée rouvre son dernier onglet : les images, pas les planches déjà finies.
+  // Images validées : Visuels montre tout sur une page, ouverte sur la première image, sans onglets à parcourir.
   await progress.getByRole('button', { name: /3 Visuels/ }).click();
-  assert.match(await page.locator('#tChars').innerText(), /Images du film/);
-  await onglets.getByRole('button', { name: /Planches/ }).click();
-  assert.match(await onglets.locator('[aria-current=step]').innerText(), /Planches/);
-  await page.locator('#tChars').waitFor();
+  const fiche = page.getByRole('region', { name: 'Visuel choisi' });
+  assert.match(await fiche.innerText(), /Scène 1/);
+  assert.equal(await onglets.count(), 0);
+  await page.getByRole('button', { name: /^Maëlle/ }).click();
+  assert.match(await fiche.innerText(), /Maëlle/);
   await progress.getByRole('button', { name: /5 Montage/ }).click();
   await play.waitFor();
   await page.getByRole('button', { name: /terminée 4 Animation/ }).press('Enter');
@@ -957,6 +960,20 @@ async function ouvrirMiniature(page) {
   await page.locator('#job-mini').waitFor();
 }
 
+// Après une génération, le film est relu deux fois : à l’arrivée de l’image, puis à la fin de la production. Rien à l’écran
+// ne dit quand la seconde se termine. Pendant ce temps, l’app refuse l’enregistrement et garde la saisie : recommencer.
+async function enregistrerMiniature(dialog) {
+  for (let essai = 1; ; essai++) {
+    await dialog.getByText('Enregistrer', { exact: true }).click();
+    try {
+      return await dialog.waitFor({ state: 'hidden', timeout: 2000 });
+    } catch (error) {
+      if (essai === 4) throw error;
+      await dialog.getByText('Réglages non enregistrés.', { exact: false }).waitFor();
+    }
+  }
+}
+
 async function seedImages(page) {
   await page.evaluate(async () => {
     const [id] = await window.studio.projets.cles('pkgs');
@@ -995,10 +1012,64 @@ test('au montage, la file et le bandeau signalent une miniature en échec et mè
   await badge.click();
   await page.waitForFunction(() => !!document.activeElement?.closest('[aria-label="À régler"]'));
   assert.match(await page.evaluate(() => document.activeElement.textContent), /Réessayer|Voir/);
-  // Même au montage, « Voir » mène à l’onglet Miniature : la seule place où la régler.
+  // Même au montage, « Voir » ouvre la miniature dans Visuels : la seule place où la régler.
   await file.getByRole('button', { name: 'Voir · Miniature TikTok' }).click();
   await page.locator('#job-mini').waitFor();
-  assert.match(await page.getByRole('navigation', { name: 'Onglets : Visuels' }).locator('[aria-current=step]').innerText(), /Miniature/);
+  assert.match(await page.getByRole('region', { name: 'Visuel choisi' }).innerText(), /Miniature TikTok[\s\S]*Régler la miniature/);
+});
+
+test('remplacer une planche sur un film fini annonce ce qu’il perd, puis l’ancienne se reprend dans les prises', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'])
+      await window.seed('media', id + ':' + key, await window.studioDemo.image(key));
+    const video = await window.studioDemo.video(undefined, undefined, 0.5);
+    for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
+    await window.seed('state', id, { imagesApproved: true, jobs: {} });
+  });
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
+  await page.getByRole('button', { name: /3 Visuels/ }).click();
+  await page.getByRole('button', { name: /^Inès/ }).click();
+  const fiche = page.getByRole('region', { name: 'Visuel choisi' });
+  const grand = fiche.locator('button[id^="thumb-"] img');
+  const avant = await grand.evaluate((img) => img.src);
+  const deposer = () =>
+    fiche.locator('input[type=file]').evaluate(async (input) => {
+      const data = new DataTransfer();
+      data.items.add(await window.studioDemo.image('Nouvelle Inès', '#259984'));
+      input.files = data.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  await deposer();
+  const accord = page.getByRole('dialog', { name: 'Remplacer cette image' });
+  assert.match(await accord.innerText(), /les vidéos des scènes 2 et 3 et la miniature/);
+  // Refuser ne touche à rien : le film garde sa planche et toutes ses vidéos.
+  await page.keyboard.press('Escape');
+  await accord.waitFor({ state: 'hidden' });
+  assert.equal(await grand.evaluate((img) => img.src), avant);
+  await page.getByRole('button', { name: 'Retour au montage' }).waitFor();
+  await deposer();
+  await accord.getByRole('button', { name: 'Remplacer l’image' }).click();
+  await accord.waitFor({ state: 'hidden' });
+  const onglets = page.getByRole('navigation', { name: 'Onglets : Visuels' });
+  await onglets.waitFor();
+  const prises = await page.evaluate(async () =>
+    (await window.studio.projets.cles('media')).filter((cle) => cle.includes(':take:')).map((cle) => cle.split(':').slice(3).join(':')),
+  );
+  assert.deepEqual(prises.sort(), ['char:INES', 'mini', 'scene:2', 'scene:3', 'video:2', 'video:3']);
+  // Le film repasse en production. C’est là qu’on regrette : l’ancienne planche doit se reprendre sans attendre la suite.
+  await page
+    .getByRole('navigation', { name: 'Onglets : Visuels' })
+    .getByRole('button', { name: /Planches/ })
+    .click();
+  await page.getByRole('button', { name: 'Plus d’actions · Planche d’Inès' }).click();
+  await page.getByRole('menuitem', { name: /^Voir les prises/ }).click();
+  await page.getByRole('button', { name: 'Retenir cette prise' }).click();
+  await page.waitForFunction((url) => document.querySelector('[id="thumb-char:INES"] img')?.src === url, avant);
 });
 
 test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement après la migration', async (page) => {
@@ -1120,6 +1191,9 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
   await texte.fill((await texte.inputValue()).replace('Close-up', 'Slow close-up'));
   await panneau.getByRole('button', { name: 'Enregistrer le prompt' }).click();
   await panneau.getByRole('button', { name: 'Copier le prompt' }).waitFor();
+  // Quitter le film avant de le rouvrir : ses écrans ne reviennent qu’une fois relus. Sans ce détour, l’ancien écran
+  // reste cliquable pendant la relecture, et l’image remplacée plus bas serait refusée.
+  await nouveauProjet(page);
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('button', { name: 'Par scène' }).click();
@@ -1132,6 +1206,8 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
   assert.equal((await page.evaluate(() => window.envois)).length, 1);
   // Une image remplacée périme le texte. Le garder vaut accord : sinon la vidéo resterait bloquée ou la retouche serait perdue.
   await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
+  // Les images suivantes partent de celle-ci : le fichier n’entre dans le film qu’après accord.
+  await page.getByRole('dialog', { name: 'Remplacer cette image' }).getByRole('button', { name: 'Remplacer l’image' }).click();
   await panneau.getByText('! À réécrire').waitFor();
   await panneau.getByRole('button', { name: 'Réécrire' }).click();
   await panneau.getByRole('button', { name: 'Garder mon texte' }).click();
@@ -1388,8 +1464,7 @@ test('consulter les comptes conserve le filtre du journal et effacer les erreurs
   await button('Aide et journal').click();
   await page.getByText('Vidéo refusée').waitFor();
   assert.equal(await page.getByText('Image reçue').count(), 0);
-  page.once('dialog', (dialog) => dialog.accept());
-  await button('Effacer').click();
+  await repondreConfirmation(page, true, /^Effacer /, () => button('Effacer').click());
   await button('Erreurs (0)').waitFor();
   assert.ok(await button('Copier').isDisabled());
   await help();
@@ -1800,9 +1875,9 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
     await dialog.getByLabel('Titre sur l’image').fill(title);
     await dialog.getByLabel('Partie', { exact: true }).fill(part);
-    await dialog.getByText('Enregistrer', { exact: true }).click();
+    await enregistrerMiniature(dialog);
     const before = await image.evaluate((img) => img.src);
-    const redo = page.getByRole('button', { name: 'Refaire la miniature', exact: true });
+    const redo = page.getByRole('button', { name: 'Refaire · Miniature TikTok', exact: true });
     await redo.click();
     const confirmation = page.getByRole('dialog', { name: 'Nouvelle génération' });
     await confirmation.getByRole('button', { name: 'Annuler' }).click();
@@ -2562,9 +2637,10 @@ test('le Radar refuse une clé de compte et isole son accès des préférences d
   );
   // Un mauvais fichier se remplace sans chercher : le bouton reste à sa place.
   await ecran.getByText('Ouvrir mon accès').waitFor();
-  page.once('dialog', (d) => d.accept());
   await ecran.getByRole('button', { name: 'Plus d’actions · accès au Radar' }).click();
-  await ecran.getByRole('menuitem', { name: 'Oublier l’accès' }).click();
+  await repondreConfirmation(page, true, /^Oublier l’accès au Radar/, () =>
+    ecran.getByRole('menuitem', { name: 'Oublier l’accès' }).click(),
+  );
   await ecran.getByRole('alert').waitFor({ state: 'hidden' });
 });
 
@@ -2736,9 +2812,10 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   assert.equal(await chaines.getByRole('link').count(), 1);
   // Sans son fichier, l'accès ne se retrouve pas : un refus le garde.
   const oublier = async (accepter) => {
-    page.once('dialog', (d) => (accepter ? d.accept() : d.dismiss()));
     await radar.getByRole('button', { name: 'Plus d’actions · accès au Radar' }).click();
-    await radar.getByRole('menuitem', { name: 'Oublier l’accès' }).click();
+    await repondreConfirmation(page, accepter, /^Oublier l’accès au Radar/, () =>
+      radar.getByRole('menuitem', { name: 'Oublier l’accès' }).click(),
+    );
   };
   await oublier(false);
   assert.ok(await page.evaluate(() => window.studio.radar.lire()));

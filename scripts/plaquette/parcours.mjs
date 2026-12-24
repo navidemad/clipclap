@@ -170,6 +170,21 @@ export async function parcours(page, photo) {
   await page.getByText('Refaire cette vidéo · 1 génération de plus', { exact: true }).click();
   await photo('P12', 'Conditions pour refaire la vidéo', 'produce/ProduceStatus', bouton('Voir l’image à ajouter'));
 
+  // Toutes les images reçues, pas encore validées : la galerie s’ouvre d’office.
+  await page.evaluate(
+    async (id) =>
+      window.enregistrer([
+        ['media', `${id}:scene:3`, await studioDemo.image('Scène 3')],
+        ['media', `${id}:mini`, await studioDemo.image('La robe|volée')],
+        ['state', id, { jobs: {}, clipSeconds: { 'video:1': 2 } }],
+      ]),
+    film,
+  );
+  await accueil();
+  await clic('Projets');
+  await clic(/^La Robe Volée/);
+  await photo('P13', 'Galerie de validation', 'ImageGallery', page.getByRole('group', { name: 'Images du film' }));
+
   await page.evaluate(async (id) => {
     const autre = `take:${crypto.randomUUID()}:scene:1`;
     const prise = `take:${crypto.randomUUID()}:scene:1`;
@@ -201,8 +216,7 @@ export async function parcours(page, photo) {
   await photo('M07', 'Bilan avant le rendu', 'FilmSummary', '[aria-label="Export du film"]');
   await clic('Retour au montage');
   await clic(/terminée 3 Visuels/);
-  await clic('Galerie');
-  await photo('P13', 'Galerie de validation', 'ImageGallery', '[aria-label="Images du film"]');
+  await photo('P15', 'Page Visuels', 'produce/VisuelsFilm', '[aria-label="Visuel choisi"]');
   await clic(/terminée 4 Animation/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
   const menu = bouton('Plus d’actions · Image de départ, scène 1');

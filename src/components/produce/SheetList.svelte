@@ -1,25 +1,33 @@
 <script lang="ts">
+import { tick } from 'svelte';
 import { type Job, production, projects } from '@/lib/production.svelte';
 import JobActions from '../JobActions.svelte';
+import TakeHistory from '../TakeHistory.svelte';
 import Thumb from '../Thumb.svelte';
-import { fieldInline, sectionHead } from '../ui';
+import { card, fieldInline, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 
 // Planches des personnages : en tête de Produire tant qu'il en manque, sous le film ensuite.
 let {
   chars,
-  images = false,
   reuse,
   late,
   onview,
 }: {
-  images?: boolean;
   chars: Job[] /** Proposer de copier les planches d'un autre film */;
   reuse: boolean;
   late: boolean;
   onview: (src: string, video: boolean) => void;
 } = $props();
 let source = $state('');
+// Reprendre une ancienne planche annule un remplacement : possible aussi pendant que le reste se refait.
+let prises = $state<Job>();
+async function fermer() {
+  const job = prises;
+  prises = undefined;
+  await tick();
+  if (job) document.getElementById(`menu-${job.id}`)?.focus();
+}
 const missing = $derived(new Set(chars.filter((j) => !production.ready[j.out]).map((j) => j.out)));
 const previous = $derived(
   projects.list.filter((item) => item.key !== `pkg:${production.pkg?.id}` && item.sheets?.some((key) => missing.has(key))),
@@ -31,8 +39,8 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
 {#if chars.length}
   <section aria-labelledby="tChars" class="grid gap-3">
     <div class={sectionHead}>
-      <h2 id="tChars" tabindex="-1" class="text-lg font-semibold">{images?'Images du film':'Personnages'}</h2>
-      {#if !images}<p class="text-sm text-fg-muted">Chaque film garde ses propres planches.</p>{/if}
+      <h2 id="tChars" tabindex="-1" class="text-lg font-semibold">Personnages</h2>
+      <p class="text-sm text-fg-muted">Chaque film garde ses propres planches.</p>
     </div>
     {#if reuse && missing.size && !previous.length && !legacy}
       <p class="text-sm text-fg-muted">Tu pourras réutiliser ces planches dans tes prochains films si les personnages gardent le même nom.</p>
@@ -55,16 +63,17 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
         </div>
       </details>
     {/if}
+    {#if prises}<div class="{card} max-w-xl"><TakeHistory job={prises} onclose={fermer} /></div>{/if}
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {#each chars as j (j.id)}
         <article id="job-{j.id}" class="bg-card border border-border-subtle rounded-card p-3 flex gap-3 items-start [&>button]:w-24 [&>button]:shrink-0">
           <Thumb job={j} {onview} />
           <div class="min-w-0 flex-1 flex flex-col gap-2.5 [overflow-wrap:anywhere]">
-            <h3 class="font-semibold">{images ? j.label : j.name}</h3>
+            <h3 class="font-semibold">{j.name}</h3>
             {#if !production.ready[j.out] && j.description}
               <p class="line-clamp-2 text-xs text-fg-muted" title={j.description}>{j.description}</p>
             {/if}
-            <JobActions awaitingResult={late} job={j} />
+            <JobActions awaitingResult={late} job={j} onpanneau={(_, job) => (prises = job)} />
           </div>
         </article>
       {/each}

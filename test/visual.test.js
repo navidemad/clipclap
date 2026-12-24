@@ -25,7 +25,10 @@ test('le contrôle suit le geste adapté, même si deux scènes utilisent le mê
   const [first, second] = visual.visualTakes(pkg, urls, urls);
   expect(first.key).not.toBe(second.key);
   expect(second).toMatchObject({ reference: 'départ', previous: 'même' });
-  expect(JSON.parse(second.story)).toMatchObject({ action: 'Il récupère la clé.', raccord: { debut: 'ouvert', fin: 'vide' } });
+  expect(JSON.parse(second.story)).toMatchObject({
+    action: 'Il récupère la clé.',
+    raccord: { fin_precedente: 'ouvert', debut: 'fermé', fin: 'vide' },
+  });
   expect(second.story).not.toMatch(/tiktok|coffre/);
   expect(visual.visualTakes(pkg, urls, { 'video:2': true })[0].previous).toBeUndefined();
 });

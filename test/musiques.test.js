@@ -30,28 +30,36 @@ test('réimporter un son garde son favori, deux sons originaux homonymes restent
   expect(bibliotheque({ imports: [null, { ...son, id: '../' }] }).imports).toEqual([]);
 });
 
-test('un geste muet oriente les recommandations et les favoris départagent les titres de même ambiance', () => {
-  const scenes = [
-    { n: 2, title: 'Le départ', dur: 4.25, vid: '' },
-    { n: 5, title: 'Le saut', dur: 6, vid: 'RÉALISATION : ACTION MUETTE' },
-  ];
-  const favori = catalogue.filter((s) => s.ambiance === 'Chaos').at(-1);
-  const avis = suggestions(scenes, [favori.id]);
-  expect(avis[0]).toMatchObject({ son: favori, scene: 5 });
+const drame = ['Scènes : 2 — 2 × 6 s', 'Musique : Drame, scène 5 — l’aveu brise l’amitié.'];
+const film = [
+  { n: 2, title: 'La porte', dur: 4.25, vid: '' },
+  { n: 5, title: 'La photocopie', dur: 6, vid: '' },
+];
+
+test('l’ambiance vient du scénariste, pas des mots du film, et les favoris départagent ses titres', () => {
+  const favori = catalogue.filter((s) => s.ambiance === 'Drame').at(-1);
+  const avis = suggestions(drame, film, [favori.id]);
+  expect(avis[0]).toEqual({ son: favori, scene: 5, raison: 'l’aveu brise l’amitié.' });
+  expect(avis.map((a) => a.son.ambiance)).toEqual(['Drame', 'Drame', 'Drame']);
   expect(new Set(avis.map((a) => a.son.id)).size).toBe(3);
-  expect(repere(scenes, 5)).toContain('4,25 s');
-  scenes[0].dur = 3;
-  expect(repere(scenes, 5)).toContain('3 s');
-  expect(repere(scenes, 4)).toBe('');
-  expect(suggestions([])).toEqual([]);
 });
 
-test('la réplique oriente le choix sans exposer de titre inventé même si aucun indice ne ressort', () => {
-  const avis = (texte) => suggestions([{ n: 1, title: 'La lettre', vid: `RÉPLIQUE 1 — LINA : "${texte}"` }]);
-  expect(avis('Il cache un secret.')[0].son.ambiance).toBe('Suspense');
-  expect(avis('Je t’aime !')[0].son.ambiance).toBe('Amour');
-  expect(avis('Bonjour.')).toHaveLength(3);
-  expect(avis('Bonjour.').every((a) => catalogue.includes(a.son))).toBe(true);
+test('un ancien film ou une ambiance inconnue ne reçoit pas de suggestion au hasard', () => {
+  expect(suggestions([], film)).toEqual([]);
+  expect(suggestions(['Musique : Tango, scène 5 — pour danser.'], film)).toEqual([]);
+  expect(suggestions(drame, [])).toEqual([]);
+});
+
+test('une scène absente du film ne crée pas de repère, le titre reste proposé', () => {
+  const [avis] = suggestions(['Musique : Amour, scène 9 — la demande.'], film);
+  expect(avis).toMatchObject({ scene: undefined, raison: 'la demande.' });
+  expect(repere(film, avis.scene)).toBe('');
+});
+
+test('le repère suit la durée réelle des scènes', () => {
+  expect(repere(film, 5)).toContain('4,25 s');
+  expect(repere([{ ...film[0], dur: 3 }, film[1]], 5)).toContain('3 s');
+  expect(repere(film, 4)).toBe('');
 });
 
 test('les anciennes sélections sans repère restent lisibles et les repères orphelins sont écartés', () => {
@@ -60,17 +68,14 @@ test('les anciennes sélections sans repère restent lisibles et les repères or
   expect(bibliotheque({ films, reperes: { a: 2, b: -1, c: 3 } }).reperes).toEqual({ a: 2 });
 });
 
-test('le morceau du Radar garde le repère du film sans éliminer le favori ou les autres ambiances', () => {
-  const scenes = [
-    { n: 5, title: 'Le secret', vid: '' },
-    { n: 8, title: 'La chute', vid: '' },
-  ];
-  const radar = catalogue.find((s) => s.ambiance === 'Suspense');
-  const favori = catalogue.filter((s) => s.ambiance === 'Suspense').at(-1);
-  const avis = suggestions(scenes, [favori.id], radar.id);
-  expect(avis.find((a) => a.son.id === radar.id)).toMatchObject({ scene: 5, raison: expect.stringContaining('Radar') });
-  expect(avis.some((a) => a.son.id === favori.id)).toBe(true);
+test('le morceau gardé depuis le Radar reste proposé, avec ou sans ambiance écrite dans le scénario', () => {
+  const radar = catalogue.find((s) => s.ambiance === 'Drame');
+  const favori = catalogue.filter((s) => s.ambiance === 'Drame').at(-1);
+  const avis = suggestions(drame, film, [favori.id], radar.id);
+  expect(avis).toHaveLength(3);
+  expect(avis[0].son).toBe(favori);
+  expect(avis[2]).toEqual({ son: radar, scene: 5, raison: expect.stringContaining('Radar') });
   expect(new Set(avis.map((a) => a.son.id)).size).toBe(3);
-  expect(suggestions(scenes, [], 'inconnu')).toEqual(suggestions(scenes));
-  expect(suggestions([], [], radar.id)).toEqual([]);
+  expect(suggestions([], film, [], radar.id).map((a) => a.son)).toEqual([radar]);
+  expect(suggestions(drame, film, [], 'inconnu')).toEqual(suggestions(drame, film));
 });

@@ -66,7 +66,7 @@ describe('réponse coupée puis SUITE', () => {
 
 test("un package qui annonce 3 scènes mais n'en livre que 2 n'est pas complet", () => {
   const md = fixture('conforme');
-  const p = parseMd(md.slice(0, md.indexOf('## SCÈNE 3')) + md.slice(md.indexOf('## 📊 SCRIPT COMPLET')));
+  const p = parseMd(md.slice(0, md.indexOf('## SCÈNE 3')) + md.slice(md.indexOf('## 🖼️ MINIATURE')));
   expect(p.scenes.length).toBe(2);
   expect(packageComplete(p)).toBe(false);
 });

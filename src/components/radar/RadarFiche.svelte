@@ -92,7 +92,7 @@ function adapter(url: string) {
     <div class="grid gap-4">
       <div class="grid gap-1.5">
         <p class="{hint} tabular-nums">
-          {etiquetteLangue(radar.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(age)}{ampleur(l) ? ` · ${ampleur(l)}` : ''}
+          {etiquetteLangue(radar.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(age)}{ampleur(l, lecture) ? ` · ${ampleur(l, lecture)}` : ''}
         </p>
         {#if lecture?.resume}
           <div class="grid gap-1 rounded-card bg-card p-3">
