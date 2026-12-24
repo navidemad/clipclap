@@ -131,7 +131,9 @@ export async function parcours(page, photo) {
   await clic(/terminée 1 Source/);
   await photo('P04', 'Origine du film', 'produce/SourceFilm', '#tFiche');
   await clic('Reprendre la production');
-  await dialogue(/terminée 2 Histoire/, 'P05', 'Scénario importé', 'FilmReview');
+  await clic(/terminée 2 Histoire/);
+  await photo('P05', 'Histoire du film', 'produce/HistoireFilm', '#tHistoire');
+  await clic('Reprendre la production');
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   // La miniature a son onglet dans Visuels, ouvert dès les planches.
   await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByRole('button', { name: 'Miniature', exact: true }).click();

@@ -7,6 +7,7 @@ import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleur
 import { couper, vueRaccord } from './coupe';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
+import { TEXTE_FIGE } from './histoire';
 import { jobOrder } from './jobOrder';
 import { checkedMix, defaultMix, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
@@ -850,8 +851,7 @@ class Production {
     if (!job || this.running) return 'Attends la fin de la production.';
     if (this.awaitingResult(job) || this.st(job).st === 'run')
       return 'Une vidéo a déjà été demandée. Termine la recherche avant de modifier le texte.';
-    if (this.ready[job.out] || this.state.stale?.[job.out] || this.takesFor(job.out).length)
-      return 'Une vidéo existe déjà pour cette scène. Son texte est figé.';
+    if (this.ready[job.out] || this.state.stale?.[job.out] || this.takesFor(job.out).length) return TEXTE_FIGE;
   }
   async editDialogue(n: number, before: string, lines: string[]) {
     return this.editVideo(n, before, (html) => editScript(html, n, before, lines));

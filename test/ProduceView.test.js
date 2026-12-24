@@ -473,3 +473,32 @@ test('au repos, la file tient sur une ligne et garde l’accès à l’activité
     vi.restoreAllMocks();
   }
 });
+
+// La file reste sous les pages Source et Histoire : sans ce retour, « Voir la scène » viserait un inspecteur absent et ne ferait rien.
+test.each([
+  ['la source', 0],
+  ['l’histoire', 3],
+])('voir une scène à régler depuis %s quitte la lecture et montre cette scène', async (_, etape) => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.buildJobs();
+  production.state.jobs = { 'img:3': { st: 'err', err: 'Compte ChatGPT déconnecté.' } };
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  try {
+    app.goToStep(etape);
+    await tick();
+    expect(app.current()).toBe(etape);
+    expect(app.onglets()).toBe(false);
+    expect(target.querySelector('#detail')).toBeNull();
+    target.querySelector('details[aria-label="À régler"] button[aria-label^="Voir"]').click();
+    await tick();
+    expect(target.querySelector('#detail').getAttribute('aria-label')).toBe('Inspecteur de la scène 3');
+  } finally {
+    await unmount(app);
+    target.remove();
+    vi.restoreAllMocks();
+    production.state = { jobs: {} };
+  }
+});

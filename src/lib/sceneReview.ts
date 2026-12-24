@@ -11,7 +11,11 @@ export function sceneReview(scene: Scene, chars: Char[]) {
     if (text) lines.push({ name, text });
     for (const [, note] of (header + spoken).matchAll(/\(([^)]+)\)/g)) notes.push(name ? `${name} · ${note}` : note);
   }
-  const action = scene.vid.replace(dialoguePattern, '').trim();
+  // Les répliques retirées laissent des trous dans la consigne.
+  const action = scene.vid
+    .replace(dialoguePattern, '')
+    .replace(/\n\s*\n/g, '\n\n')
+    .trim();
   if (action || scene.img) notes.unshift(action || scene.img);
   return { lines, notes };
 }

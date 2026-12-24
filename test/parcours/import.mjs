@@ -593,21 +593,17 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   await page.getByRole('button', { name: 'Reprendre la production' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
-  const relire = async () => {
-    assert.match(await modal.innerText(), /La Robe Volée/);
-    assert.doesNotMatch(await modal.innerText(), /Ce brouillon est différent/);
-  };
+  // L’histoire est une page : le bandeau la montre comme étape ouverte, et tout s’y lit sans onglet.
   await steps.getByRole('button', { name: /Histoire/ }).click();
-  await relire();
-  // L’étape Histoire regroupe trois onglets : la relecture rouvre le scénario et garde les deux autres à portée.
-  assert.equal(await modal.getByRole('button', { name: 'Scénario' }).getAttribute('aria-pressed'), 'true');
-  for (const partie of ['Personnages', 'Adaptation', 'Scénario']) {
-    await modal.getByRole('group', { name: 'Partie de l’histoire' }).getByRole('button', { name: partie }).click();
-    await relire();
-    if (partie === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
-  }
-  await page.keyboard.press('Escape');
-  await modal.waitFor({ state: 'hidden' });
+  const histoire = page.getByRole('region', { name: 'Histoire', exact: true });
+  await histoire.waitFor();
+  assert.equal(await modal.count(), 0);
+  assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Histoire/);
+  assert.equal(await page.getByRole('navigation', { name: /Onglets/ }).count(), 0);
+  assert.equal(await histoire.getByRole('list', { name: 'Scènes de l’histoire' }).getByRole('article').count(), 3);
+  assert.match(await histoire.innerText(), /Maëlle/);
+  await histoire.getByRole('button', { name: 'Reprendre la production' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   assert.equal(await page.locator('nav [data-project]').count(), 2);
 });

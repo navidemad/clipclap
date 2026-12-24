@@ -18,6 +18,7 @@ import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import Finitions from './produce/Finitions.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
+import LectureFilm from './produce/LectureFilm.svelte';
 import LeFilm from './produce/LeFilm.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
@@ -25,7 +26,6 @@ import ProduceStatus from './produce/ProduceStatus.svelte';
 import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
-import SourceFilm from './produce/SourceFilm.svelte';
 import VueImages from './produce/VueImages.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import { sectionHead } from './ui';
@@ -34,8 +34,7 @@ import Verifications from './Verifications.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
 // contrôle qualité, problèmes). Chaque bloc lit `production` pour le reste.
-type Props = { onread?: () => void; title?: string; onview: (src: string, video: boolean, imageKey?: string) => void };
-let { onview, onread, title = '' }: Props = $props();
+let { onview, title = '' }: { title?: string; onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
 
 const P = $derived(production.pkg);
 const J = $derived(production.jobs);
@@ -109,11 +108,14 @@ function onscene(n: number) {
   if (job) show(job);
 }
 const inMontage = () => selected === montage;
+// Source et Histoire se lisent chacune sur une seule page : leurs onglets ne servent qu’à l’écriture, dans Créer.
+const lecture = $derived(selected < stepOf('Planches'));
+export const onglets = () => !lecture;
 export function goToStep(index: number) {
   selected = index;
   requestAnimationFrame(() => {
     window.scrollTo(0, 0);
-    (document.querySelector<HTMLElement>('#tChars, #nextStep') ?? document.querySelector('h1'))?.focus({ preventScroll: true });
+    (document.querySelector<HTMLElement>('#tHistoire, #tChars, #nextStep') ?? document.querySelector('h1'))?.focus({ preventScroll: true });
   });
 }
 const review = clipReview();
@@ -140,6 +142,7 @@ let file = $state<FileProduction>();
 export const showProblems = () => file?.ouvrir();
 function show(j: Job) {
   advanced = true;
+  if (lecture) selected = arrivee;
   if (j.group !== 'scene' && (d3 || j.group === 'mini')) selected = stepOf(j.group === 'char' ? 'Planches' : 'Miniature');
   if (j.group === 'char') sheetsOpen = true;
   if (j.group === 'scene' && j.n) requestedScene = sel = j.n;
@@ -147,9 +150,8 @@ function show(j: Job) {
     const target = document.getElementById(j.group === 'scene' ? 'detail' : `job-${j.id}`);
     target?.scrollIntoView({ block: 'center' });
     const action = document.getElementById(`action-${j.id}`) ?? document.getElementById(`thumb-${j.id}`);
-    if (!action) target?.focus({ preventScroll: true });
     action?.scrollIntoView({ block: 'nearest' });
-    action?.focus({ preventScroll: true });
+    (action ?? target)?.focus({ preventScroll: true });
   });
 }
 </script>
@@ -163,8 +165,8 @@ function show(j: Job) {
   {#snippet verifier()}
     {#key P?.id}<Verifications visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
   {/snippet}
-  {#if selected === stepOf('Source')}
-    <SourceFilm film={P} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
+  {#if lecture}
+    <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
   {:else if selected === images && galerie && production.imagesReady && !late}
     {#if stage===selected}{@render status()}{:else}<div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Revoir les images</h2>
       <Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Retour aux vidéos'}</Button></div>{/if}
@@ -195,7 +197,7 @@ function show(j: Job) {
     <ImagesAbsentes {absent} />
     {#if !d1}
       <div class="flex items-center gap-3">
-        {#if onread}<Button size="sm" onclick={onread}>Relire le scénario · {sceneCount(timeline.length)}</Button>{/if}
+        <Button size="sm" onclick={()=>goToStep(stepOf('Scénario'))}>Relire l’histoire · {sceneCount(timeline.length)}</Button>
         <Button size="sm" variant="ghost" aria-expanded={advanced} onclick={()=>advanced=!advanced}>{advanced?'Masquer les outils du film':'Voir tout le film'}</Button>
       </div>
       <DialogueCheck scenes={P.scenes}/>
