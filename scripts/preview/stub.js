@@ -197,7 +197,10 @@ function historiqueDemo(ids) {
         oublier: async () => {
           cle = false;
         },
-        estimer: async (secondes, modele, definition) => secondes * (modele === 'magi' ? 0.08 : definition === '480p' ? 0.05 : 0.1),
+        estimer: async (secondes, modele, definition) => {
+          if (!cle) throw new Error('Ajoute ta clé Higgsfield dans Comptes.');
+          return secondes * (modele === 'magi' ? 0.08 : definition === '480p' ? 0.05 : 0.1);
+        },
       };
     })(),
     notifier: async () => {},
@@ -241,7 +244,7 @@ function historiqueDemo(ids) {
     })(),
     telechargements: {
       ouvrir: async () => {
-        throw new Error('Ouvre le Studio pour enregistrer ce fichier.');
+        throw new Error('Ouvre ClipClap pour enregistrer ce fichier.');
       },
     },
   };

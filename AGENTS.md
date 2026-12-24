@@ -131,7 +131,8 @@ avec un script, demande.
   Pour préparer une release sur demande, suis la skill `studio-livrer-version`.
 - La description de PR finit par « Vérifié » (commandes et contrôles faits) et « Pas vérifié » (ce qui demande l'app installée).
 - Pour le bureau, la liaison, les outils ou la distribution, lance `bun run ci:mac` sur le commit propre.
-  Si Windows ou les chemins et outils communs sont touchés, ajoute la qualification Windows avant fusion.
+  Ne lance pas la qualification Windows pour une PR ordinaire, même si elle touche Windows : elle est lente
+  et se fait une fois, sur la PR de release. Écris « Windows » sous « Pas vérifié ».
   Voir [Distribution](.agents/rules/distribution.md) pour les commandes et les contrôles.
 
 Les procédures du projet sont des skills dans `.agents/skills/`. Avant de pousser, suis `studio-livrer-version`.

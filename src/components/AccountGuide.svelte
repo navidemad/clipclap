@@ -1,5 +1,6 @@
 <script lang="ts">
 import { tick } from 'svelte';
+import { etatCompte } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
 import { production } from '@/lib/production.svelte';
 import { cleHiggsfield } from '@/lib/remedy';
@@ -12,6 +13,14 @@ const agent = $derived(site === 'gpt' ? 'codex' : estHiggsfield(site) ? undefine
 const name = $derived(siteName(site));
 const title = $derived(`${writing ? 'Écriture' : site === 'grok' || estHiggsfield(site) ? 'Vidéo' : 'Images'} (${name})`);
 const state = $derived(demo ? 'unknown' : production.conn[site]);
+const conseil = $derived.by(() => {
+  if (state === 'unknown')
+    return estHiggsfield(site)
+      ? 'Clé Higgsfield non vérifiée. La vérifier ne lance aucune vidéo.'
+      : 'Compte non vérifié. Vérifie-le avant ta première demande.';
+  const { label, message } = etatCompte(site, state, production.raisons[site]);
+  return message || (label === 'À connecter' ? 'Connecte ton compte pour continuer.' : `${label}.`);
+});
 const checking = $derived(Object.values(production.conn).includes('checking'));
 const unavailable = $derived(
   demo ? 'Exemple du kit' : !estHiggsfield(site) && !desktop.prets ? 'Attends la fin de l’installation des outils IA.' : undefined,
@@ -31,7 +40,7 @@ async function verify() {
   <div role="group" aria-label={title} class="flex flex-wrap items-center gap-2 rounded-control border border-border-strong bg-surface p-3 text-xs">
     <p role="status" class="min-w-0 grow basis-48">
       <b>{title}</b> ·
-      {state==='checking'?'Vérification en cours…':unavailable || (agent && desktop.instructions[agent]) || (estHiggsfield(site)?(state==='bad'?'Clé refusée ou modèle fermé à ton compte. Regarde le journal, puis vérifie ta clé.':'Clé Higgsfield non vérifiée. La vérifier ne lance aucune vidéo.'):state==='bad'?'Reconnecte ton compte puis vérifie-le ici.':'Compte non vérifié. Vérifie-le avant ta première demande.')}
+      {state === 'checking' ? 'Vérification en cours…' : unavailable || (agent && desktop.instructions[agent]) || conseil}
     </p>
     {#if desktop.disponible || demo}
       <Button size="sm" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={verify}>Vérifier {name}</Button>

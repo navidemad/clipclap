@@ -58,6 +58,11 @@ $effect(() => {
   if (besideVideo && !dis && !choosing && document.activeElement === document.body)
     document.getElementById('sourcePanel')?.focus({ preventScroll: true });
 });
+/** La préparation des comptes précède le film : ses étapes n’ont pas encore commencé. */
+const enPreparation = $derived(first && preparation.requise && !preparation.plusTard && !dis);
+export function prepare() {
+  return enPreparation;
+}
 export function reached() {
   return draft.live?.package || D.phase === 'import' ? 3 : chat || draft.live ? 2 : draft.canAsk() || draft.videoUrl ? 1 : 0;
 }
@@ -129,7 +134,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   <AdaptChoices {chat} {writer} {writingStatus} head={asking} />
 {/snippet}
 
-{#if first && preparation.requise && !preparation.plusTard && !dis}
+{#if enPreparation}
   <Preparation {onimport} />
 {:else if first}
   {#if preparation.requise}
@@ -142,7 +147,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     <div class="grid content-center gap-3 p-4">
       <div class="grid gap-2">
         <h2 id="tHero" class="text-xl font-semibold">Quelle vidéo veux-tu adapter ?</h2>
-        <p class="max-w-[52ch] text-fg-muted">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. Le Studio garde les images clés pour guider l’adaptation.</p>
+        <p class="max-w-[52ch] text-fg-muted">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. ClipClap garde les images clés pour guider l’adaptation.</p>
       </div>
       <SourceAcquire {modelSize} />
       {#if dis}

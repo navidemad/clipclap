@@ -123,12 +123,13 @@ test('le pont refuse les commandes mal formées et un rechargement ne multiplie 
         window.arreter = window.studio.outils.ecouter((etat) => window.studio.notifier(etat.etat));
       });
     }
-    await win.evaluate((w) => w.webContents.send('studio:outils', { etat: 'prets' }));
+    // Annoncer de faux outils prêts lancerait le contrôle des comptes, donc une vraie installation et un avis de plus.
+    await win.evaluate((w) => w.webContents.send('studio:outils', { etat: 'erreur', message: 'Réseau absent' }));
     await page.evaluate(() => window.arreter());
     await win.evaluate((w) => w.webContents.send('studio:outils', { etat: 'absents' }));
     // Une commande aller-retour laisse passer les événements précédents.
     await page.evaluate(() => window.studio.version());
-    assert.deepEqual(await win.evaluate((w) => w.alertes), ['prets']);
+    assert.deepEqual(await win.evaluate((w) => w.alertes), ['erreur']);
   } finally {
     await app.close();
   }
@@ -157,11 +158,16 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
     });
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
     await page.getByRole('button', { name: 'Comptes', exact: true }).click();
-    const carte = page.getByRole('region', { name: 'Vidéos avec Higgsfield' });
+    // Avec Grok pour les vidéos, la clé est facultative : son réglage est replié sous la ligne de Happy Wan.
+    const carte = page.getByRole('listitem').filter({ hasText: 'Happy Wan' });
+    await carte.getByRole('button', { name: 'Ajouter ma clé' }).click();
     await carte.getByLabel('Clé API').fill('mon-id:mon-secret');
     await carte.getByRole('button', { name: 'Vérifier et enregistrer la clé' }).click();
     await carte.getByText('Clé vérifiée et enregistrée', { exact: false }).waitFor();
-    assert.deepEqual(appels, [['POST', '/estimate/alibaba/happy-wan/text-to-video', 'Key mon-id:mon-secret']]);
+    await carte.getByText('Prêt', { exact: true }).waitFor();
+    // Seules des estimations partent, gratuites : l’enregistrement, puis le contrôle de la ligne.
+    assert.ok(appels.length);
+    for (const appel of appels) assert.deepEqual(appel, ['POST', '/estimate/alibaba/happy-wan/text-to-video', 'Key mon-id:mon-secret']);
     assert.equal(JSON.stringify(await page.evaluate(() => window.studio.stockage.lire())).includes('Higgsfield'), false);
     await assert.rejects(
       page.evaluate(() => window.studio.stockage.lire('accesHiggsfield')),
@@ -545,7 +551,7 @@ test('ouvrir depuis le système à froid puis à chaud prévisualise un seul fic
     await boite.getByText('Restaurer une copie', { exact: true }).waitFor();
     await app.evaluate(({ app }, f) => app.emit('second-instance', {}, ['studio', f], process.cwd(), {}), copie);
     await page.keyboard.press('Escape');
-    await boite.getByText('Restaurer tout le studio', { exact: true }).waitFor();
+    await boite.getByText('Tout restaurer', { exact: true }).waitFor();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-archive.png' });
     await page.keyboard.press('Escape');
     await app.evaluate(({ app }, f) => app.emit('open-file', { preventDefault() {} }, f), invalide);

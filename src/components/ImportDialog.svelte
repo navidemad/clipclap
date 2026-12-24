@@ -70,7 +70,7 @@ export async function readFile(file: File) {
   if (isBackup(file.name)) {
     if (!onstudio) {
       open = true;
-      error = 'Ouvre cette sauvegarde dans le Studio.';
+      error = 'Ouvre cette sauvegarde dans ClipClap.';
       return;
     }
     revision++;

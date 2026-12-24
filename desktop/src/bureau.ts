@@ -80,7 +80,7 @@ export class Bureau {
     const modele = JSON.stringify([[...this.actifs], this.dernier]);
     if (!this.icone || this.modele === modele) return;
     this.modele = modele;
-    const items: MenuItemConstructorOptions[] = [{ label: 'Ouvrir le Studio', click: this.montrer }];
+    const items: MenuItemConstructorOptions[] = [{ label: 'Ouvrir ClipClap', click: this.montrer }];
     for (const [type, etat] of this.actifs) {
       items.push({ id: 'ouvrir-' + type, label: etat.texte, click: () => this.ouvrir(etat.cle) });
       if (etat.pause) items.push({ id: 'pause', label: 'Arrêter après cette tâche', click: () => this.suspendre(etat.cle.slice(4)) });
@@ -89,7 +89,7 @@ export class Bureau {
     if (dernier && ![...this.actifs.values()].some((t) => t.cle === dernier.cle)) {
       items.push({ label: dernier.texte, click: () => this.ouvrir(dernier.cle) });
     }
-    items.push({ type: 'separator' }, { label: 'Quitter le Studio', click: () => app.quit() });
+    items.push({ type: 'separator' }, { label: 'Quitter ClipClap', click: () => app.quit() });
     this.icone.setToolTip(['ClipClap', ...[...this.actifs.values()].map((s) => s.texte)].join(' · ').slice(0, 120));
     this.icone.setContextMenu(Menu.buildFromTemplate(items));
   }

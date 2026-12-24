@@ -31,6 +31,6 @@ describe('textes de la mise à jour', () => {
     const at = new Date(2026, 11, 18, 14, 5).getTime();
     expect(detailMiseAJour({ ...base, etat: 'a-jour', verifiee: at })).toBe('Tu as la dernière version. Vérifié à 14:05.');
     expect(detailMiseAJour({ ...base, etat: 'erreur', verifiee: at })).toMatch(/^Vérification impossible à 14:05\. Vérifie ta connexion/);
-    expect(detailMiseAJour({ ...base, etat: 'prete', version: '0.7.0' })).toMatch(/s’installe quand tu fermes le Studio/);
+    expect(detailMiseAJour({ ...base, etat: 'prete', version: '0.7.0' })).toMatch(/s’installe quand tu fermes ClipClap/);
   });
 });

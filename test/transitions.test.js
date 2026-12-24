@@ -325,7 +325,8 @@ test('le rendu de Claude ne déclenche pas une seconde génération pour un pack
 test('les diagnostics vérifient les deux comptes via ACP sans ouvrir le moindre onglet', async () => {
   acp.mockRejectedValueOnce(new Error('Quota épuisé'));
   await p.checkConnections();
-  expect(p.conn).toMatchObject({ gpt: 'bad', grok: 'ok' });
+  // Un quota épuisé n’est pas un compte à reconnecter.
+  expect(p.conn).toMatchObject({ gpt: 'limite', grok: 'ok' });
   expect(acp.mock.calls.map(([agent, action]) => [agent, action])).toEqual([
     ['codex-text', { check: true }],
     ['grok', { check: true }],
