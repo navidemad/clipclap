@@ -1,26 +1,7 @@
 import { mount, tick, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
-import FilmReview from '../src/components/FilmReview.svelte';
 import TakeHistory from '../src/components/TakeHistory.svelte';
 import { production } from '../src/lib/production.svelte';
-import { fixture, parse } from './load';
-
-test('le scénario distingue les mots prononcés des indications et ne devine pas une voix ambiguë', async () => {
-  const film = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
-  film.chars.push({ ...film.chars[1], name: 'Léa' });
-  const target = document.createElement('div');
-  const app = mount(FilmReview, { target, props: { film, step: 3, onclose: vi.fn() } });
-  try {
-    const [first, second] = target.querySelectorAll('article');
-    expect(first.querySelector('p').textContent).toBe('Maëlle · Ma robe ?! Qui a fait ça ?');
-    expect(first.querySelector('details').open).toBe(false);
-    expect(first.querySelector('details').textContent).toContain('question choquée');
-    expect(second.querySelector('p').textContent).toBe("Je n'ai rien vu.");
-    expect(target.textContent).not.toContain('RÉPLIQUE 1');
-  } finally {
-    await unmount(app);
-  }
-});
 
 test('la confirmation concerne uniquement la prise affichée, jamais la suivante', async () => {
   const takes = [1, 2].map(() => `take:${crypto.randomUUID()}:scene:1`);

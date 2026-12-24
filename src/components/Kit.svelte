@@ -26,6 +26,7 @@ const suitesDemo = suites(
 let batch: GenerationDialog;
 
 import DialogueCheck from './DialogueCheck.svelte';
+import LigneControle from './LigneControle.svelte';
 import MixEditor from './MixEditor.svelte';
 import SuitesRemplacement from './SuitesRemplacement.svelte';
 import TakeStrip from './TakeStrip.svelte';
@@ -97,6 +98,7 @@ import EmptyProjects from './EmptyProjects.svelte';
    montrer aux agents ce qu'il faut réutiliser. */
 import FilmSteps from './FilmSteps.svelte';
 import FilmStrip from './FilmStrip.svelte';
+import FriseTemps from './FriseTemps.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import MediaProgress from './MediaProgress.svelte';
@@ -183,6 +185,7 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 let scene = $state(2);
 let demoTake = $state('b');
 let longScene = $state(2);
+let instant = $state(1.5);
 let passage = $state(0);
 let settingsSection = $state<SettingsSection>('writing');
 const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait ça ?"', dur: 2 }], defaultMix.font, () => COULEUR_HORS_CHAMP)[0];
@@ -486,14 +489,21 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <div class="grid justify-items-start gap-4 [&>*:first-child]:justify-self-stretch">
       <div class="grid content-start gap-2">
         {@render motif('Frise du film')}
-        <!-- Une frise assez longue pour montrer la navigation aux deux largeurs du Kit. -->
-        <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4}))]} montage={false} bind:selected={longScene} />
-        <p class={hint}>Au montage, les plans gardent leur format vertical.</p>
-        <FilmStrip shots={FILM.map(shot=>({...shot,vid:'ready' as const,image:'/affiche.svg'}))} montage bind:selected={scene} />
+        <!-- Une frise assez longue pour montrer la navigation. -->
+        <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4}))]} bind:selected={longScene} />
+        {@render motif('Frise du montage')}
+        <p class={hint}>Au montage, les scènes sont à l’échelle de leur durée. Clique ou glisse pour déplacer la lecture.</p>
+        <FriseTemps demo shots={FILM.map((shot,i)=>({...shot,vid:'ready' as const,image:'/affiche.svg',warning:i===1}))} cues={[{start:0.5,end:4,text:FILM[0].line}]} bind:selected={scene} temps={instant} onaller={t=>instant=t}/>
       </div>
       <div class="grid w-full min-w-0 grid-cols-1 content-start gap-2">
         {@render motif('Contrôle qualité')}
         <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
+        {@render motif('À vérifier')}
+        <div>
+          {#each [{ton:'attention',texte:'1 dialogue à écouter'},{ton:'cours',texte:'Vidéos et raccords · analyse en cours'},{ton:'ok',texte:'Sous-titres calés sur les voix'}] as const as controle (controle.ton)}
+            <LigneControle {controle}>{#snippet action(description)}<Button size="sm" aria-describedby={description} onclick={()=>toast('Exemple du kit')}>Voir</Button>{/snippet}</LigneControle>
+          {/each}
+        </div>
         {@render motif('Section')}
         <div class="grid max-w-[720px] gap-3">
           <div class={sectionHead}><span class="text-lg font-semibold">Le film</span><span class="grow text-sm text-fg-muted">3 scènes · {filmDuration(22,18,1,3)}</span><Button size="sm" onclick={()=>toast('Aperçu TikTok')}>Aperçu TikTok</Button></div>
@@ -644,10 +654,10 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <TakeStrip takes={['b','a']} urls={{b:'/affiche.svg',a:'/icon128.png'}} selected={demoTake} onchoose={id=>demoTake=id}/>
       <Button variant="danger-ghost" class="justify-self-start" onclick={()=>toast('Exemple sans suppression')}>Supprimer la prise affichée</Button>
     </div>
-    <div class="grid gap-2">{@render motif('Scénario importé')}
+    <div class="grid gap-2">{@render motif('Histoire du film')}
       <p class="text-fg-muted">{sentenceStart('on découvre que la robe a disparu.')}</p>
-      <p><strong>Maëlle</strong> · {FILM[0].line}</p>
-      <details class="text-fg-muted"><summary>Mise en scène</summary>Maëlle · question choquée</details>
+      <p class="border-l-2 border-accent bg-card-hover pl-2"><strong>Maëlle</strong> · {FILM[0].line}</p>
+      <details class="text-fg-muted"><summary>Consignes pour l’IA</summary>Maëlle · question choquée</details>
     </div>
     <div class="grid justify-items-start gap-3">
       {@render motif('Musique et sous-titres')}

@@ -34,10 +34,10 @@ let {
   {#if fini}
     <div class="grid grid-cols-[232px_minmax(0,1fr)] items-start gap-4">
       <section aria-label="Lecture du film"><FilmPlayer inline bind:selected /></section>
-      <div class="grid min-w-0 grid-cols-1 gap-3"><FilmStrip {shots} montage={false} bind:selected /></div>
+      <div class="grid min-w-0 grid-cols-1 gap-3"><FilmStrip {shots} bind:selected /></div>
     </div>
   {:else}
-    <FilmStrip {shots} montage={false} bind:selected />
+    <FilmStrip {shots} bind:selected />
     <div class="flex flex-wrap items-center gap-3">
       <MixButton bind:open={mixage} />
       <span class="text-xs text-fg-muted">{production.mix.yellow ? 'Texte jaune' : 'Texte blanc'}</span>

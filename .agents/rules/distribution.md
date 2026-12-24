@@ -14,15 +14,26 @@ paths:
 
 ## Qualification et publication
 
-- Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
-  commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
-  dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.
+- Quand la branche touche l’app installée, exécute `bun run ci:mac` sur le commit propre dans le worktree Apple Silicon.
+  `needsMac` (`scripts/ci/versions.mjs`) en tient la liste : paquet, ressources, outils, liaison compilée, mise à jour,
+  verrou et code qui change de chemin une fois empaqueté. `bun run ci` le signale au départ et à la fin.
+  `ci:mac` inclut `bun run ci` et garde le ZIP et le DMG dans `.output/ci-mac/<commit>`. Elle ne pousse rien
+  et ne déclenche aucun workflow. Tout nouveau fichier du bureau qui lit `app.isPackaged` ou `resourcesPath` entre dans
+  la liste, `test/ci-locale.test.js` le vérifie.
+- `ci` et `ci:mac` passent par `scripts/ci/tour.mjs`, qui tient le port local 21730 pendant toute la suite. Les suites
+  passent dans leur ordre d’arrivée. Le système libère le port même après un arrêt brutal : aucun verrou à effacer.
+  `STUDIO_TOUR` évite que la suite imbriquée dans `ci:mac` s’attende elle-même. Appeler `scripts/ci/local.mjs` directement
+  saute la file, comme une branche qui n’a pas encore récupéré ce script.
+- Vérifié le 24 décembre 2026, arrêter le seul `ci:mac` laissait tourner ses tests et abandonnait sa copie de travail (jusqu’à 3 Go).
+  `tour.mjs` arrête tout l’arbre de processus avant de rendre la place. S’il est tué net, la suite suivante attend la fin
+  de la commande restée seule. Un dossier temporaire volumineux se crée avec `dossierJetable` (`scripts/ci/jetable.mjs`) :
+  la suite suivante retire ceux dont le processus n’existe plus.
+- Quand `ci:mac` échoue, les captures et les traces de sa copie sont gardées dans `test-results/ci-mac-<commit>`.
 - La qualification Windows (`desktop.yml`) est lente : elle est réservée à la PR de release, avant sa fusion,
   avec `gh workflow run desktop.yml --ref codex/release-studio`. Ne la lance pas pour une PR ordinaire, même si
   elle touche Windows, son installateur ou des outils communs, sauf demande explicite de l’utilisateur.
   Signale alors « Windows » sous « Pas vérifié ». Ce workflow ne publie rien et ne part jamais seul.
-- Les PR d’interface restent sur `bun run ci`, sauf si elles changent un libellé, une étape ou l’accès
-  aux projets (voir « Essais réservés à la publication »).
+- Les autres PR restent sur `bun run ci`, y compris quand elles changent un libellé, une étape ou l’accès aux projets.
 - Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
   vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
   Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
@@ -55,11 +66,16 @@ paths:
   `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts`. Seuls les deux installateurs jetables
   de cet essai sont sans compression. Conserver la compression des paquets de distribution.
 
-## Essais réservés à la publication (vérifié le 17 décembre 2026)
+## Essais du film et de l’app installée (vérifié le 24 décembre 2026)
 
-- `bun run ci` ne lance ni `test/electron/film.mjs` avec les vrais outils ni les pilotes de `desktop/essai/`.
-  Seuls `bun run ci:mac` et la publication les exécutent. Une PR qui change un libellé, une étape ou l’accès
-  aux projets lance `bun run ci:mac`, sinon la release échoue sur le Mac.
+- Sur Mac arm64, `bun run ci` lance `bun run test:film` à côté des parcours. `test/parcours/film.mjs` pilote l’app
+  de développement avec `desktop/essai/film.mjs` et `restaurer.mjs`, les mêmes que pour le paquet installé : un libellé renommé
+  échoue donc dès la suite ordinaire. Il construit sa coquille dans `desktop/out-essai`, car `desktop/out` sert aux autres
+  parcours au même moment. Les essais `rendu.mjs` et `test/electron/film.mjs` l’accompagnent.
+- FFmpeg, les poids de transcription et l’archive de son moteur viennent de `~/Library/Caches/studio-ci`. Sur un Mac
+  neuf, le premier passage compile FFmpeg et télécharge 2,5 Go.
+- Seuls `ci:mac` et la publication vérifient le lot d’outils assemblé, l’installation, la mise à jour, les fusibles, les associations de fichiers
+  et la liaison livrée. Linux ne joue pas `test:film`.
 - `publish` teste le commit de la release fusionnée : une release dont un essai échoue ne se republie pas.
   D’où la qualification Windows sur `codex/release-studio` avant la fusion. Si elle échoue, corrige par une PR
   ordinaire sur `main`, relance la préparation puis la qualification. Si l’échec survient après la fusion :
@@ -83,6 +99,14 @@ paths:
   Une modification du lot IA peut laisser FFmpeg réutilisable.
 - En mode rapide, le paquet Windows d’essai peut être sans compression. Pour vérifier le paquet
   compressé, suivre le mode complet de [studio-livrer-version](../skills/studio-livrer-version/SKILL.md).
+
+- `ci:mac` garde aussi l’archive des sources de lecture d’Electron (`sourcesKey`) : le script retéléchargeait tout,
+  20 à 60 s par essai. La publication appelle toujours `sources-electron.sh`.
+- Vérifié le 24 décembre 2026, electron-builder lançait 786 `codesign` par paquet Mac, surtout sur les fichiers `.pak`.
+  `mac.signIgnore` saute les ressources sauf `liaison/` : 4 s au lieu de 15 par application, signature toujours valide.
+  Un nouvel exécutable placé dans `Resources` doit être ajouté à cette exception.
+- Le ZIP et le DMG Mac ne sont pas publiés : `packageApp` les compresse au niveau 1 (14 s le paquet complet).
+  Chaque commande de la qualification affiche sa durée entre crochets.
 
 ## Assemblage des outils
 

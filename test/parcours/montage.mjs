@@ -46,7 +46,6 @@ async function exportFilm(dir, ancien = false) {
     // Avec les clips seuls, le bandeau doit proposer l’export et chaque scène conserver son cadre vertical.
     const action = page.locator('#nextStep');
     assert.equal((await action.innerText()).trim(), 'Passer à l’export');
-    await page.setViewportSize({ width: 1180, height: 800 });
     const strip = page.locator('[aria-label="Scènes"]');
     const video = strip.locator('video').first();
     const box = await video.boundingBox();
@@ -63,6 +62,23 @@ async function exportFilm(dir, ancien = false) {
       last.x + last.width <= viewport.x + viewport.width,
       'le dernier plan doit être entièrement visible après la navigation au clavier',
     );
+    {
+      // Un appui dans la frise place la lecture à cet instant, dans la bonne scène, pas à son début.
+      const milieu = await strip.locator('button').nth(1).boundingBox();
+      await page.mouse.click(milieu.x + milieu.width / 2, milieu.y + milieu.height / 2);
+      assert.match(await page.locator('#tScene').innerText(), /Scène 2/);
+      const instant = page.getByRole('slider', { name: 'Instant du film' });
+      const durees = (await strip.locator('button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).map((nom) =>
+        Number(/, ([\d,]+) s/.exec(nom)[1].replace(',', '.')),
+      );
+      const vise = durees[0] + durees[1] / 2;
+      await page.waitForFunction(
+        ([el, t]) => Math.abs(Number(el.getAttribute('aria-valuenow')) - t) < 0.3,
+        [await instant.elementHandle(), vise],
+      );
+      await strip.locator('button').last().press('Enter');
+      assert.match(await page.locator('#tScene').innerText(), /Scène 3/);
+    }
     {
       // Contrôler les prises avant que le remplissage audio masque la scène muette.
       await page.getByRole('button', { name: /^Contrôle qualité/ }).click();
@@ -128,8 +144,8 @@ async function exportFilm(dir, ancien = false) {
       await page.reload();
       await ouvrirProjets(page);
       await page.locator('nav[aria-label=Projets] [data-project]').click();
-      await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
-      const editor = page.getByRole('region', { name: 'Musique et sous-titres' });
+      await page.getByRole('button', { name: 'Modifier les sous-titres et la coupe' }).click();
+      const editor = page.getByRole('region', { name: 'Sous-titres et coupe', exact: true }).filter({ has: page.locator('form') });
       await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
       assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), "C'était toi. Depuis le début.");
       const size = editor.getByRole('combobox', { name: 'Taille' });

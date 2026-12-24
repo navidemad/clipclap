@@ -4,6 +4,7 @@
    Sans reconstruire : bun run preview --no-build */
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
+import { tailleEcran } from './ecran.mjs';
 import { surPortLibre } from './port.ts';
 
 const root = join(import.meta.dir, '..', '..');
@@ -56,4 +57,6 @@ for (const f of pages) {
 }
 
 console.log(`Aperçu : ${pages.map((f) => `http://127.0.0.1:${port}/${f}`).join('  ')}`);
+const { width, height } = tailleEcran();
+console.log(`Fenêtre à utiliser : ${width} × ${height}, l’app agrandie sur cet écran.`);
 console.log('Données de démo : window.studioDemo.seedProduction() dans la console de la page.');

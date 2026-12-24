@@ -1,4 +1,4 @@
-// Parcours du paquet mis à jour. Vrais moteurs multimédias, réponses synthétiques des agents.
+// Parcours du film, dans le paquet mis à jour ou dans l’app de développement. Vrais moteurs multimédias, réponses synthétiques des agents.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -41,14 +41,14 @@ video('source.mp4', ['-i', join(racine, 'test/fixtures/voix-fr.mp3')], '10');
 video('scene.mp4', ['-f', 'lavfi', '-i', 'sine=frequency=440'], '2');
 copyFileSync(join(racine, 'src/public/icon128.png'), ici('planche.png'));
 copyFileSync(join(racine, 'test/fixtures/conforme.md'), ici('package.md'));
-// Seuls les poids sont réutilisés entre deux qualifications locales. Le paquet
-// revérifie les deux SHA-256 avant l'inférence. STUDIO_VOIX teste le départ à froid.
+// Les poids et l’archive du moteur sont réutilisés entre deux essais locaux, sans réseau. L’app
+// revérifie leurs SHA-256 avant l'inférence. STUDIO_VOIX teste le départ à froid.
 const cache = process.platform === 'darwin' && join(homedir(), 'Library/Caches/studio-ci/qwen');
 function copierPoids(de, vers) {
   if (!existsSync(de)) return;
   mkdirSync(vers, { recursive: true });
   for (const nom of readdirSync(de)) {
-    if (nom.endsWith('.gguf')) copyFileSync(join(de, nom), join(vers, nom), constants.COPYFILE_FICLONE);
+    if (/\.gguf$|^llama-.*\.tar\.gz$/.test(nom)) copyFileSync(join(de, nom), join(vers, nom), constants.COPYFILE_FICLONE);
   }
 }
 const commandes = () =>
@@ -76,7 +76,7 @@ try {
   assert.equal(suivi.fin, 'ok', suivi.stage);
   assert.equal(suivi.model, 'Qwen3-ASR 1.7B');
   if (cache) copierPoids(ici('qwen'), cache);
-  console.log('✔ MP4 importé et transcrit dans le paquet');
+  console.log('✔ MP4 importé et transcrit');
   await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
   await page.getByRole('button', { name: /Valider l.adaptation/ }).click();
   await bouton('Générer les planches').click();

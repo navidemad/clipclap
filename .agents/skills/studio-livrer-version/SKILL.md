@@ -16,12 +16,12 @@ sur cet état, réutilise son résultat. En cas d’échec, consulte `test-resul
 
 | Changement | Commande |
 |---|---|
-| Bureau, liaison, outils, distribution, ou libellé, étape et accès aux projets du Studio, sur Mac Apple Silicon | Après commit propre, directement `bun run ci:mac` (inclut `bun run ci`, voir § 4) |
+| Paquet, mise à jour, liaison, outils ou distribution (signalé par `bun run ci`), sur Mac Apple Silicon | Après commit propre, directement `bun run ci:mac` (inclut `bun run ci`, voir § 4) |
 | Export, découpage, production, durées ou scripts de montage | `bun run ci --montage` |
 | Autres changements | `bun run ci` |
 
-Si le changement exige aussi le montage, complète `ci:mac` avec `bun run test:montage` après les deux builds
-du worktree. Même complément si `ci` a déjà réussi sur le même état. Les scripts de secours utilisent FFmpeg
+Si le changement exige aussi le montage, lance `bun run ci:mac --montage`. Si une suite a déjà réussi sur le même état,
+complète-la avec `bun run test:montage` après les deux builds du worktree. Les scripts de secours utilisent FFmpeg
 et ffprobe système. Indique si l’incrustation a été testée. Sur Linux, `gh workflow run montage.yml --ref <branche>`
 permet de vérifier les scripts avec le filtre `subtitles`. Indique le résultat local dans la PR.
 

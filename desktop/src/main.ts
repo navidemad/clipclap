@@ -29,6 +29,7 @@ import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { dossierLancement } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
+import { occuperEcran } from './ecran.ts';
 import { type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
 import { Higgsfield } from './higgsfield.ts';
@@ -356,10 +357,12 @@ function ouvrir() {
   });
   const ouverte = fenetre;
   if (inactiveEnTest) ouverte.setIgnoreMouseEvents(true);
+  // Les essais voient la même surface que l'utilisateur, sur l'écran de la machine qui les lance.
+  if (discret) occuperEcran(ouverte);
   ouverte.once('ready-to-show', () => {
     if (masquee || fenetre !== ouverte) return;
     // Agrandie à tout l'écran, sans plein écran : 1440 × 1000 reste la taille rendue quand on la rétrécit.
-    // Après le premier rendu, car maximize() montre aussi une fenêtre cachée. Les tests gardent la taille fixe.
+    // Après le premier rendu, car maximize() montre aussi une fenêtre cachée.
     if (!discret) ouverte.maximize();
     montrer(ouverte);
   });
