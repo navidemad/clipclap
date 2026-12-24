@@ -23,13 +23,13 @@ Sur Windows, l’installation se fait pour ton seul compte, sans droits administ
 
 ## Relier le Studio aux abonnements
 
-Au premier lancement, le Studio télécharge ses outils et te montre les comptes à relier avant ton premier film. Tu retrouves les mêmes commandes dans **Comptes**, dans la colonne de gauche. Un nombre y signale les comptes à relier.
+Au premier lancement, le Studio télécharge ses outils et te montre les comptes à relier avant ton premier film. Il vérifie tout seul ceux que tu as déjà connectés. Tu retrouves les mêmes commandes dans **Comptes**, dans la colonne de gauche. Un nombre y signale les comptes à relier.
 
 1. Clique sur **Connecter ChatGPT**.
-2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée.
+2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée, puis reviens dans le Studio. Il vérifie ton compte tout seul.
 3. Recommence avec **Connecter Grok** pour les vidéos.
 4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou sur **Pas d’abonnement Claude ? Écrire avec ChatGPT**. Sous Windows, ChatGPT écrit par défaut.
-5. Clique sur **Vérifier les comptes**. Chaque compte connecté doit afficher **Prêt**. Le Studio s’en souvient aux prochains lancements.
+5. Chaque compte connecté doit afficher **Prêt**. Le Studio s’en souvient aux prochains lancements. Si la vérification échoue, clique sur **Réessayer**.
 
 Pour importer un film ou ajouter tes vidéos à la main, clique sur **Continuer sans tout connecter**. Le Studio rappelle ce qui manque sur l’écran **Nouveau projet**.
 

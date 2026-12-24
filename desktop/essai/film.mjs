@@ -65,8 +65,8 @@ const bouton = (name) => page.getByRole('button', { name, exact: true });
 try {
   await bouton('Projets').click();
   await bouton('Nouveau projet').click();
-  // Un profil neuf commence par la préparation : le choix de la vidéo n’apparaît qu’une fois les comptes vérifiés.
-  await bouton('Vérifier les comptes').click();
+  // Un profil neuf commence par la préparation : elle vérifie les comptes seule, puis laisse la place au choix de la vidéo.
+  await page.locator('#cUrl').waitFor();
   await page.locator('input[accept="video/*"]').first().setInputFiles(ici('source.mp4'));
   if (cache) copierPoids(cache, ici('qwen'));
   await bouton('Transcrire la vidéo').click();

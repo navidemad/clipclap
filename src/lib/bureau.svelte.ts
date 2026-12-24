@@ -30,11 +30,20 @@ class Bureau {
   }
 
   instructions = $state<Partial<Record<AgentCompte, string>>>({});
-  async connecter(agent: AgentCompte) {
+  /** Comptes dont la fenêtre de connexion est ouverte : à vérifier quand l’utilisateur revient. */
+  attentes = $state<AgentCompte[]>([]);
+
+  relie(agent: AgentCompte) {
+    this.attentes = this.attentes.filter((a) => a !== agent);
     delete this.instructions[agent];
+  }
+
+  async connecter(agent: AgentCompte) {
+    this.relie(agent);
     try {
       await bureau?.comptes.connecter(agent);
-      this.instructions[agent] = 'Termine la connexion dans la fenêtre ouverte, puis vérifie ton compte ici.';
+      this.instructions[agent] = 'Termine la connexion dans la fenêtre ouverte, puis reviens ici. Le Studio vérifie ton compte tout seul.';
+      this.attentes.push(agent);
     } catch (e) {
       const message = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '') : '';
       this.instructions[agent] =

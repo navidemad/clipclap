@@ -238,7 +238,8 @@ test('la progression des outils de montage explique pourquoi les comptes restent
   await page.getByText(/outils IA et de montage à 57 %/).waitFor();
   const bar = page.getByRole('progressbar', { name: 'Installation des outils' });
   assert.equal(await bar.evaluate((el) => el.position, undefined, { timeout: 2000 }), 0.57);
-  assert.ok(await page.getByRole('button', { name: /Connecter ChatGPT/ }).isDisabled());
+  await page.getByRole('button', { name: 'Plus d’actions · ChatGPT' }).click();
+  assert.ok(await page.getByRole('menuitem', { name: 'Reconnecter ChatGPT' }).isDisabled());
   if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-outils.png' });
 });
 
@@ -1338,9 +1339,9 @@ test('consulter les comptes conserve le filtre du journal et effacer les erreurs
   await button('Erreurs (1)').click();
   await button('Comptes').click();
   const comptes = page.locator('section[aria-labelledby="tAcp"]');
-  await comptes.getByText(/Connecte chaque compte/).waitFor();
-  assert.equal(await comptes.getByRole('button', { name: /^Connecter / }).count(), 3);
-  assert.equal(await comptes.locator('a').count(), 0);
+  await comptes.getByText(/Connecte les comptes/).waitFor();
+  assert.equal(await comptes.getByRole('button', { name: /^Plus d’actions/ }).count(), 4);
+  assert.equal(await comptes.locator('a:visible').count(), 0);
   assert.ok(await page.locator('#tGrok').isVisible());
   assert.equal(await page.locator('#tCal').count(), 0);
   assert.equal(await page.evaluate(async () => (await window.studio.stockage.lire('cal_grok')).cal_grok), undefined);
@@ -1831,7 +1832,7 @@ test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, a
   assert.ok(!('adaptationWriter' in saved));
   assert.deepEqual(saved.writingChoices, { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } });
   await page.getByRole('button', { name: 'Comptes', exact: true }).click();
-  await comptes.getByRole('button', { name: 'Connecter Claude' }).waitFor();
+  await comptes.getByRole('heading', { name: 'Claude' }).waitFor();
   await page.reload();
   await page.getByText('Partir d’une transcription').click();
   await page.evaluate((pkg) => {
@@ -2928,21 +2929,32 @@ test(
     const accueil = page.getByRole('heading', { name: 'Quelle vidéo veux-tu adapter ?' });
     await page.getByRole('heading', { name: 'Prépare le Studio avant de créer un film' }).waitFor();
     assert.equal(await accueil.count(), 0);
+    // L’écran vérifie les comptes dès son ouverture : le rouvrir une fois les réponses simulées suffit.
+    await button('Radar TikTok').click();
     await page.evaluate(() => {
       window.relies = ['codex-text'];
       window.simuler = ({ agent }, reply) => reply(window.relies.includes(agent) ? { done: true } : { error: 'Connexion requise' });
     });
-    await button('Vérifier les comptes').click();
+    await button('Projets').click();
+    await button('Nouveau projet').click();
     const requis = page.getByRole('list', { name: 'Comptes nécessaires' }).getByRole('listitem');
     await requis.filter({ hasText: 'Grok' }).getByText('À connecter').waitFor();
     await requis.filter({ hasText: 'ChatGPT' }).getByText('Prêt').waitFor();
+    // Un compte prêt ne demande rien, celui qui manque porte le seul bouton.
+    assert.equal(await requis.filter({ hasText: 'ChatGPT' }).getByRole('button').count(), 1);
+    await requis.filter({ hasText: 'Grok' }).getByRole('button', { name: 'Connecter Grok' }).waitFor();
     // Le rail nomme le même manque, sur toutes les pages.
     await button('Radar TikTok').click();
     assert.equal(await button('Comptes').evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À relier : Grok');
     await button('Projets').click();
     await button('Nouveau projet').click();
-    await page.evaluate(() => window.relies.push('grok'));
-    await button('Vérifier Grok').click();
+    // La connexion se finit dans le terminal : revenir dans la fenêtre vérifie le compte sans autre clic.
+    await button('Connecter Grok').click();
+    await page.getByText(/reviens ici/).waitFor();
+    await page.evaluate(() => {
+      window.relies.push('grok');
+      window.dispatchEvent(new Event('focus'));
+    });
     await accueil.waitFor();
     assert.ok(await page.locator('#cUrl').evaluate((el) => document.activeElement === el));
     await page.reload();
