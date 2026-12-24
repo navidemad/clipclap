@@ -23,6 +23,19 @@ paths:
   Il vérifie les raccords sonores et la sortie selon
   la présence du filtre `subtitles`. Il lance le BAT sous Windows, le SH ailleurs, sans contacter les sites IA.
 
+## Trois montages, une seule écriture des commandes (vérifié le 24 décembre 2026)
+
+`planMontage()` rend les arguments de chaque commande FFmpeg du film. `rendu.ts` les lance, `montage.ts` les écrit dans `montage.sh`
+et `montage.bat` : corriger une commande à cet endroit seulement. Le déroulé (reprise, contrôles, nettoyage) reste écrit par script.
+
+- Une liste entièrement calculée par l'app est impossible : il faut sonder chaque prise, et les scripts servent quand les outils de l'app manquent.
+- `montage.bat` n'a jamais pu finir de la version 0.9.3 à la 0.12.0 : aucun essai ne l'exécutait. Un essai sur Mac ne dit rien de cmd.exe.
+- Garder `-nostdin` : un « q » tapé dans la fenêtre arrête FFmpeg avec le code 0. Un film de 80 s est sorti à 36 s, sans erreur.
+  `ffprobe` refuse cette option.
+- `-format_whitelist` vaut pour une vidéo seule. Sur `lavfi`, un SRT ou une liste de concaténation, FFmpeg refuse l'entrée.
+- La reprise (`.studio-cache`) sert à relancer le script : 8 scènes de 10 s, 35 s la première fois, 9 s si seul le texte change,
+  15 s pour une scène remplacée. Elle n'enregistre rien avant le contrôle final, donc ne reprend pas un montage interrompu.
+
 ## Son du montage Windows (vérifié 2026-12-14)
 
 Dans le BAT, `findstr audio "%work%/audio.txt"` cherche `audio.txt` hors du sous-dossier
