@@ -895,6 +895,8 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   assert.ok(await h1.evaluate((el) => el.clientHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), 'le titre tient sur une ligne');
   // Sur un portable, atteindre le bas du calage ne doit pas faire perdre la scène de vue.
   await page.setViewportSize({ width: 1180, height: 760 });
+  // La lecture lancée plus haut a pu passer à la scène suivante : ces vidéos durent une demi-seconde.
+  await strip.getByRole('button', { name: /^Scène 1,/ }).press('Enter');
   const inspector = page.locator('#detail');
   await inspector.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await inspector.getByText('Sous-titres · temps estimés').click();
@@ -908,7 +910,8 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   const scene = await player.locator('figure').boundingBox();
   const button = await save.boundingBox();
   assert.ok(scene.y >= 0 && scene.y + scene.height <= 760, 'la scène reste visible');
-  assert.ok(button.y >= 0 && button.y + button.height <= 760, 'le calage reste accessible');
+  const frise = await page.getByRole('region', { name: 'Séquence du film' }).boundingBox();
+  assert.ok(button.y >= 0 && button.y + button.height <= frise.y, 'le calage reste accessible au-dessus de la frise');
   await verify.click();
   await page.getByRole('button', { name: 'Refaire la vidéo de la scène 2' }).click();
   const confirm = page.getByRole('dialog', { name: 'Nouvelle génération' });

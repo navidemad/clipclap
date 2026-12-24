@@ -57,8 +57,14 @@ let corps = $state<HTMLElement>();
 let hauteur = $state(0);
 // Comme le bandeau en haut : un élément qui reçoit le focus défile au-dessus de la file, jamais dessous.
 $effect(() => {
-  document.documentElement.style.scrollPaddingBottom = `${hauteur + 16}px`;
-  return () => document.documentElement.style.removeProperty('scroll-padding-bottom');
+  const { style } = document.documentElement;
+  // La frise du montage se colle juste au-dessus (`--file`) et ajoute sa propre hauteur (`--frise`).
+  style.setProperty('--file', `${hauteur}px`);
+  style.scrollPaddingBottom = `calc(${hauteur + 16}px + var(--frise, 0px))`;
+  return () => {
+    style.removeProperty('--file');
+    style.removeProperty('scroll-padding-bottom');
+  };
 });
 /** Ouvre la file et place le focus sur le premier remède. */
 export async function ouvrir() {
