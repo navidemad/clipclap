@@ -124,6 +124,8 @@
 /* Barres de défilement et contrôles natifs aux couleurs du thème : sous Windows, Chrome
    affiche sinon de larges barres grises, et les cases et listes gardent le bleu système. */
 html {
+  /* La place de la barre reste réservée : déplier un volet ne décale plus toute la page. */
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--color-border-strong) transparent;
   accent-color: var(--color-link);
@@ -131,8 +133,9 @@ html {
 /* Studio pensé pour ordinateur : en dessous de 1180 px, la page défile de côté plutôt que
    de s'empiler comme sur un téléphone. */
 body {
-  /* Les 1180 px de la fenêtre comprennent la barre de défilement verticale. */
-  min-width: calc(1180px - (100vw - 100%));
+  /* Les 1180 px de la fenêtre comprennent la barre de défilement, 17 px au plus. Une valeur fixe : 100vw exclut la barre
+     dans Electron 46 dès que sa place est réservée, et la page débordait (vérifié en décembre 2026). */
+  min-width: 1163px;
 
   font-size: 15px;
   line-height: 1.5;

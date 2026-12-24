@@ -4,14 +4,23 @@ import { buildSrt } from '@/lib/parse';
 import { montageSteps, os } from '@/lib/platform';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { production } from '@/lib/production.svelte';
+import { durationLabel } from '@/lib/text';
 import { card } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import StatusBadge from '../ui/StatusBadge.svelte';
 
 // Dernier MP4 créé par l'app, puis les fichiers et le script de secours pour monter à la main.
-let { rendu, d3, outLabel, onview }: { rendu?: EtatMontage; d3: boolean; outLabel: string; onview: (src: string, video: boolean) => void } =
-  $props();
+// `regarder` : hors de l’export, l’en-tête d’étape ne propose pas déjà de regarder le film.
+let {
+  rendu,
+  d3,
+  regarder = false,
+  outLabel,
+  onview,
+}: { rendu?: EtatMontage; d3: boolean; regarder?: boolean; outLabel: string; onview: (src: string, video: boolean) => void } = $props();
+// Lue dans le fichier : la frise peut avoir changé depuis ce rendu.
+let duree = $state<{ jeton: string; secondes: number }>();
 const montage = window.studio?.montage;
 let issue = $state('');
 let showSrt = $state(false);
@@ -62,9 +71,11 @@ const staleScenes = $derived(
       <div class="flex flex-wrap items-center gap-3">
         <div class="min-w-0 flex-1">
           <h2 class="text-lg font-semibold">Dernier MP4 vérifié</h2>
-          <p role="status" class="text-sm text-fg-muted [overflow-wrap:anywhere]">{film.relatif} · 720 × 1 280 · 30 images/s</p>
+          <p role="status" class="text-sm text-fg-muted">{duree?.jeton === film.jeton ? `${durationLabel(duree.secondes)} · ` : ''}720 × 1 280 · 30 images/s</p>
+          <!-- svelte-ignore a11y_media_has_caption -->
+          <video hidden preload="metadata" src={'/films/'+film.jeton} onloadedmetadata={e=>{duree={jeton:film.jeton,secondes:e.currentTarget.duration}}}></video>
         </div>
-        {#if rendu.erreur || !d3}<Button onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</Button>{/if}
+        {#if regarder || rendu.erreur || !d3}<Button onclick={()=>onview('/films/'+film.jeton,true)}>Regarder le film</Button>{/if}
         <Button variant="ghost" onclick={showFilm}>Montrer le fichier</Button>
       </div>
       {#if film.mode==='separes'}<p class="text-warning">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}

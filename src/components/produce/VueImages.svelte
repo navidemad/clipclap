@@ -6,7 +6,7 @@ import { segment, segmentGroup } from '../ui';
 let { galerie = $bindable(), attente }: { galerie: boolean; attente: boolean } = $props();
 </script>
 
-<div class="{segmentGroup} justify-self-start" role="group" aria-label="Affichage des images">
+<div class="{segmentGroup} self-start justify-self-start" role="group" aria-label="Affichage des images">
   <button type="button" class={segment} aria-pressed={!galerie} onclick={() => (galerie = false)}>Par scène</button>
   <button type="button" class={segment} aria-pressed={galerie} onclick={() => (galerie = true)}>{attente ? 'Galerie à valider' : 'Galerie'}</button>
 </div>

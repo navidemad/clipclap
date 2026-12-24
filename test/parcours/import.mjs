@@ -693,8 +693,9 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
       name,
     );
     assert.equal(await rail.locator('[aria-current=page]').innerText(), { tAcp: 'Comptes', tLog: 'Aide' }[id] ?? 'Réglages');
-    // Une rubrique plus haute que la fenêtre montre une barre de défilement : seul un débordement en largeur est un défaut.
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    // Seul un débordement en largeur est un défaut. Sans barre visible, le contenu est plus étroit de la place qu’elle réserve.
+    const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(debord <= 0, `${name} déborde de ${debord} px`);
   }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
@@ -1178,7 +1179,8 @@ test('Le Studio ne copie que l’image de la scène demandée, après le clic su
   await page.locator('#detail input[accept="image/*"]').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: image });
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 2', { exact: true }).waitFor({ state: 'attached' });
   assert.deepEqual(await readdir(downloads), []);
-  await page.getByRole('button', { name: 'Télécharger · Image de départ, scène 2' }).click();
+  await page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 2' }).click();
+  await page.getByRole('menuitem', { name: 'Télécharger' }).click();
   await page.getByText(/Image téléchargée.*02-scene-image.png/).waitFor();
   const images = (await readdir(downloads, { recursive: true })).filter((name) => name.endsWith('.png'));
   assert.equal(images.length, 1);
@@ -1192,7 +1194,9 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.locator('#detail input[accept="image/*"]').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: image });
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
   await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
-  await page.getByText('Voir les prises (2)').waitFor();
+  const menuImage = page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 1' });
+  const voirPrises = page.getByRole('menuitem', { name: 'Voir les prises (2)', includeHidden: true });
+  await voirPrises.waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
   // Le réglage s’ouvre sur place, dans la colonne de l’inspecteur : la frise reste visible, aucune fenêtre ne la couvre.
   const mixage = page.getByRole('region', { name: 'Musique et sous-titres' });
@@ -1238,7 +1242,8 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     return pkgs.map((id) => media.includes(id + ':scene:1'));
   });
   await page.getByText('Texte jaune', { exact: true }).waitFor();
-  await page.getByText('Voir les prises (2)').click();
+  await menuImage.click();
+  await voirPrises.click();
   // Les prises s’ouvrent dans l’inspecteur : la frise reste visible, aucune fenêtre ne recouvre le film.
   const prises = page.getByRole('region', { name: 'Prises · image de départ' });
   const images = prises.locator('img');
@@ -1247,10 +1252,10 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   assert.ok(await page.getByRole('group', { name: 'Frise du film' }).isVisible());
   await images.evaluateAll((nodes) => Promise.all(nodes.map((img) => img.decode())));
   assert.deepEqual(await images.evaluateAll((nodes) => nodes.map((img) => img.naturalWidth)), [48, 128]);
-  // Échap rend la fiche de la scène et le focus au bouton qui a ouvert les prises.
+  // Échap rend la fiche de la scène et le focus au menu qui a ouvert les prises.
   await page.keyboard.press('Escape');
   await prises.waitFor({ state: 'detached' });
-  assert.ok(await page.getByRole('button', { name: 'Voir les prises (2)' }).evaluate((el) => document.activeElement === el));
+  assert.ok(await menuImage.evaluate((el) => document.activeElement === el));
   assert.deepEqual(restored, [true, true]);
 });
 
@@ -1261,8 +1266,12 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
   const thumb = page.locator('#detail img').first();
   const original = await thumb.getAttribute('src');
-  const compare = page.getByRole('button', { name: 'Comparer une variante' });
-  await compare.click();
+  const menu = page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 1' });
+  const comparer = async () => {
+    await menu.click();
+    await page.getByRole('menuitem', { name: 'Comparer une variante' }).click();
+  };
+  await comparer();
   // La comparaison s’ouvre dans l’inspecteur, sans fenêtre : la frise reste visible pendant le choix.
   const modal = page.getByRole('region', { name: 'Comparer une variante · image de départ' });
   assert.equal(await page.locator('dialog[open]').count(), 0);
@@ -1272,15 +1281,15 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
   await modal.getByText('48 × 48 px', { exact: false }).waitFor();
   await modal.getByText('Garder l’image actuelle').click();
   assert.equal(await thumb.getAttribute('src'), original);
-  assert.ok(await compare.evaluate((el) => document.activeElement === el), 'le focus revient au bouton');
+  assert.ok(await menu.evaluate((el) => document.activeElement === el), 'le focus revient au menu');
   // Échap garde aussi l’image actuelle, même avec une variante prête.
-  await compare.click();
+  await comparer();
   await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');
   await modal.getByText('48 × 48 px', { exact: false }).waitFor();
   await page.keyboard.press('Escape');
   await modal.waitFor({ state: 'detached' });
   assert.equal(await thumb.getAttribute('src'), original);
-  await compare.click();
+  await comparer();
   await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');
   await modal.getByText('Utiliser la variante').click();
   await page.waitForFunction(() => document.querySelector('#detail img')?.naturalWidth === 48);
