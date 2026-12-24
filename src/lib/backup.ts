@@ -23,7 +23,7 @@ export interface FilmCopy {
 }
 
 export function packFilm({ html, files }: FilmCopy) {
-  if (files.size > 1000) throw new Error('Trop de fichiers. Supprime des prises ou sauvegarde tout le Studio.');
+  if (files.size > 1000) throw new Error('Trop de fichiers. Supprime des prises ou clique sur « Tout sauvegarder » dans Réglages.');
   const header = new TextEncoder().encode(
     JSON.stringify({
       version: 1,

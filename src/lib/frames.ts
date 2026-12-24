@@ -38,7 +38,7 @@ export async function keyFrames(video: HTMLVideoElement, duration: number, n: nu
   thumbnail.width = 12;
   thumbnail.height = 16;
   const ctx = thumbnail.getContext('2d', { willReadFrequently: true });
-  if (!ctx) throw new Error('Capture impossible. Redémarre le Studio.');
+  if (!ctx) throw new Error('Capture impossible. Redémarre ClipClap.');
 
   const choisir = async (debut: number, fin: number, previous?: Sample) => {
     const choices: Sample[] = [];

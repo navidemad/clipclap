@@ -1,21 +1,8 @@
 name: Qualification Windows
 
-# Sur main, préparer les caches que les nouvelles branches pourront lire.
-# Les autres changements restent à la demande. Aucune publication ici.
+# Essai lent, réservé à la PR de release avant sa fusion. Ni les PR ordinaires ni main ne le lancent.
+# Aucune publication ici.
 on:
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/desktop.yml
-      - scripts/release/cache-essai.mjs
-      - desktop/outils/video/**
-      - desktop/outils/assembler.ts
-      - desktop/outils/video.ts
-      - desktop/src/outils-recette.ts
-      - scripts/acp/package.json
-      - scripts/acp/bun.lock
-      - bun.lock
-      - .tool-versions
   workflow_dispatch:
     inputs:
       revision:

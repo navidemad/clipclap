@@ -177,7 +177,7 @@ class DraftStore {
       // Vérifier avant la lecture. Si l’enregistrement se termine pendant l’ouverture, relire le résultat.
       const suivi = await service?.etat();
       const saved = await get<Draft & { species?: string }>('state', `draft:${id}`);
-      if (!saved) throw new Error('Brouillon introuvable. Redémarre le Studio.');
+      if (!saved) throw new Error('Brouillon introuvable. Redémarre ClipClap.');
       const video = await videoDuBrouillon(id);
       this.checkStop();
       this.d = Object.assign(EMPTY(), saved, { id });
@@ -384,7 +384,7 @@ class DraftStore {
     let created = false;
     await this.job('Création de la variante…', async () => {
       const source = await this.sourceForVariant(project.key);
-      if (!source) throw new Error('Projet introuvable. Redémarre le Studio.');
+      if (!source) throw new Error('Projet introuvable. Redémarre ClipClap.');
       const video = source.id ? await get<Blob>('media', `draft:${source.id}:video`) : null;
       const { url, desc, author, duration, idea, bible, regie, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } =
         {
@@ -688,7 +688,7 @@ class DraftStore {
       const { signal } = this.writingRequest;
       try {
         const prompt = await fetch('/prompt-traduction.txt', { signal });
-        if (!prompt.ok) throw new Error('Consigne de traduction introuvable. Redémarre le Studio.');
+        if (!prompt.ok) throw new Error('Consigne de traduction introuvable. Redémarre ClipClap.');
         const { data, cut } = await acp(
           agent,
           { writing, images: [], text: (await prompt.text()) + '\n' + source },
@@ -980,7 +980,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       log(`Package · ${progress.retry}`);
       if (restart) {
         retried = true;
-        this.status = 'Le Studio redemande le scénario entier…';
+        this.status = 'ClipClap redemande le scénario entier…';
         res = await this.send(task, RETRY_MSG, 'package', { progress });
         html = res.html;
         continue;

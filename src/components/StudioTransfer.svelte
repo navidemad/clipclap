@@ -80,7 +80,7 @@ export async function start(file?: File) {
 
 async function restore() {
   if (!copy || !empty || progress) return;
-  progress = 'Copie de tes projets et médias… Garde le Studio ouvert.';
+  progress = 'Copie de tes projets et médias… Garde ClipClap ouvert.';
   error = '';
   try {
     await restoreStudio(copy);
@@ -99,10 +99,10 @@ async function restore() {
 <svelte:window onbeforeunload={(e) => { if (progress) e.preventDefault(); }} />
 <section class="{card} grid gap-3" aria-labelledby="tStudioCopy">
   <h2 class="flex items-center gap-2 text-lg font-semibold" id="tStudioCopy"><Archive size={20} class="shrink-0 text-link" aria-hidden="true" />Sauvegarde complète</h2>
-  <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète exige un Studio sans projets ni réglages.</p>
+  <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète demande que ClipClap soit encore vide, sans projets ni réglages.</p>
   <p class="text-sm text-fg-muted">Pour reprendre un seul film ici, utilise « {backupLabel} » dans « Fichiers du film », puis importe le fichier obtenu.</p>
   <div class="flex flex-wrap gap-3">
-    <Button onclick={() => start()}>Sauvegarder tout le studio</Button>
+    <Button onclick={() => start()}>Tout sauvegarder</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
     <input hidden type="file" accept={`${BACKUP_ACCEPT},.studio`} bind:this={picker} onchange={() => {
       const file = picker.files?.[0];
@@ -126,13 +126,13 @@ async function restore() {
       <p class="text-sm">Essaie une autre copie du fichier. Si tu n’en as pas, refais la sauvegarde sur l’ordinateur d’origine.</p>
       <details class="text-sm text-fg-muted">
         <summary class="cursor-pointer text-link">Quels fichiers puis-je ouvrir ?</summary>
-        <p>Studio complet · <b>.clipclap</b> ou <b>.studio-local</b><br />Un seul film · <b>.studio</b></p>
+        <p>Sauvegarde complète · <b>.clipclap</b> ou <b>.studio-local</b><br />Un seul film · <b>.studio</b></p>
       </details>
     {/if}
     {#if !progress}
       {#if copy && !error}
         {#if empty}
-          <p class="text-sm text-fg-muted">Restaure uniquement ta propre sauvegarde. Le Studio va copier les projets, les médias et les réglages, puis se rouvrir.</p>
+          <p class="text-sm text-fg-muted">Restaure uniquement ta propre sauvegarde. ClipClap va copier les projets, les médias et les réglages, puis se rouvrir.</p>
           {#if copy.folder}
             <p class="text-sm text-fg-muted">Tu devras choisir à nouveau le dossier « {copy.folder} » dans Réglages.</p>
           {/if}
@@ -147,7 +147,7 @@ async function restore() {
           <Button variant="primary" onclick={() => picker.click()}>Choisir un autre fichier</Button>
         {/if}
         {#if copy && empty}
-          <Button variant="primary" onclick={restore}>Restaurer tout le studio</Button>
+          <Button variant="primary" onclick={restore}>Tout restaurer</Button>
         {/if}
       </div>
       {/if}
