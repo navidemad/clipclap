@@ -127,7 +127,7 @@ const copy = async () => {
     onchange={(e) => {
       const file = e.currentTarget.files?.[0];
       e.currentTarget.value = '';
-      if (file) production.replaceMedia(job.out, file);
+      if (file) production.proposerFichier(job, file);
     }}
   />
 </div>
@@ -154,7 +154,7 @@ const copy = async () => {
   <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={busy ?? 'Demander une nouvelle image à ChatGPT'} onclick={()=>confirmation?.open()}>Refaire la miniature</Button>
 {/if}
 {#key job}
-  <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready}
+  <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready} suite={production.suites(job)}
     onconfirm={() => production.runOne(job.id)} />
 {/key}
 {#if manualCopy}

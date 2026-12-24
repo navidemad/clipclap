@@ -2,6 +2,7 @@
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import { onMount, tick } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
+import SuitesRemplacement from './SuitesRemplacement.svelte';
 import TakeStrip from './TakeStrip.svelte';
 import Button from './ui/Button.svelte';
 
@@ -10,6 +11,7 @@ import Button from './ui/Button.svelte';
 let { job, onclose }: { job: Job; onclose: () => void } = $props();
 let panel = $state<HTMLElement>();
 const takes = $derived(production.takesFor(job.out));
+const suite = $derived(production.suites(job));
 const current = $derived(production.urls[job.out]);
 let selected = $state('');
 const key = $derived(takes.includes(selected) ? selected : takes[0]);
@@ -74,7 +76,7 @@ async function apply(remove: boolean) {
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Échap rend la fiche de la scène) -->
 <section bind:this={panel} aria-labelledby="takesTitle" class="grid gap-3" onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); back(); } }}>
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h3 id="takesTitle" tabindex="-1" class="text-base font-semibold">Prises · {job.kind==='video'?'vidéo':'image de départ'}</h3>
+    <h3 id="takesTitle" tabindex="-1" class="text-base font-semibold">Prises · {job.kind==='video'?'vidéo':job.group==='scene'?'image de départ':job.name??'miniature'}</h3>
     <Button size="sm" variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={back}><ArrowLeft size={16} aria-hidden="true"/>Retour à la scène</Button>
   </div>
   <!-- Côte à côte, comme les deux prises à départager : la bande et les actions restent visibles sans défiler. -->
@@ -96,5 +98,8 @@ async function apply(remove: boolean) {
     {/if}
   </div>
   {#if error}<p class="text-danger" role="alert">{error}</p>{/if}
-  <p class="text-sm text-fg-muted">La prise retenue reste dans l’historique si tu la remplaces. {job.kind==='image'?'Les scènes qui dépendent de cette image seront à revoir. Leurs prises seront conservées.':'Vérifie que la vidéo correspond encore à l’image de départ.'}</p>
+  <div class="grid gap-1 text-sm text-fg-muted">
+    <p>La prise retenue reste dans l’historique si tu la remplaces.{job.kind==='video'?' Vérifie que la vidéo correspond encore à l’image de départ.':''}</p>
+    {#if suite}<SuitesRemplacement {suite} />{/if}
+  </div>
 </section>

@@ -59,6 +59,7 @@ import { idVideo } from './radar';
 import { accountError, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { decodeMono, recognize } from './speech';
+import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
@@ -930,27 +931,16 @@ class Production {
     // L’historique, les médias et les dépendances basculent dans une transaction.
     const changed = new Set([j.out]);
     if (this.ready[j.out] || j.group === 'char') {
-      const children = new Map<string, Job[]>();
-      for (const child of this.jobs) {
-        for (const ref of [...child.refs, ...(child.charRefs ?? [])]) {
-          const group = children.get(ref) ?? [];
-          group.push(child);
-          children.set(ref, group);
-        }
-      }
-      for (const parent of changed) {
-        for (const child of children.get(parent) ?? []) {
-          if (changed.has(child.out)) continue;
-          changed.add(child.out);
-          if (this.ready[child.out]) next.stale[child.out] = true;
-          delete next.jobs[child.id];
-        }
+      for (const child of dependants(j.out, this.jobs)) {
+        changed.add(child.out);
+        if (this.ready[child.out]) next.stale[child.out] = true;
+        delete next.jobs[child.id];
       }
     }
     const archives: Parameters<typeof commit>[0] = [];
     const remove: string[] = [];
     for (const out of changed) {
-      if (!this.ready[out] || !/^(scene|video):\d+$/.test(out)) continue;
+      if (!this.ready[out]) continue;
       const previous = await this.media(out);
       if (!previous) continue;
       const key = takeKey(out);
@@ -1569,6 +1559,16 @@ class Production {
       this.logFilm(`Fichier ajouté à la main : ${j.label}`);
       return true;
     });
+  }
+
+  /** Fichier choisi pour remplacer un média dont le reste du film dépend : il attend l’accord du créateur. */
+  aRemplacer = $state<{ job: Job; fichier: File | Blob }>();
+  /** Ce que remplacer ce média retire du film. Rien tant que rien n’en dépend. */
+  suites = (job: Job) => suites(job.out, this.jobs, this.ready);
+  /** Ajouter un fichier à la main. Un remplacement qui retire d’autres médias se confirme d’abord. */
+  proposerFichier(job: Job, fichier: File | Blob) {
+    if (this.running || !this.suites(job)) return this.replaceMedia(job.out, fichier);
+    this.aRemplacer = { job, fichier };
   }
 
   /* ---------- export montage ---------- */
