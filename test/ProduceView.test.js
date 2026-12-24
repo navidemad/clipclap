@@ -102,10 +102,10 @@ test('les vidéos suffisent au montage même si les planches et la miniature son
     expect(shots[0].querySelector('img').classList.contains('object-top')).toBe(true);
     expect(shots[0].textContent).toContain('6,04 s');
     // Une vidéo prête sans mesure connue ne doit pas faire passer une estimation pour une durée reçue.
-    expect(target.querySelector('[aria-label="Lecture du montage"]').textContent).toContain('Durée prévue : 22 s · Estimée : 22,04 s');
+    expect(target.querySelector('[aria-label="Séquence du film"]').textContent).toContain('Durée prévue : 22 s · Estimée : 22,04 s');
     production.state.clipSeconds = { 'video:1': 6.04, 'video:2': 2, 'video:3': 2 };
     await tick();
-    expect(target.querySelector('[aria-label="Lecture du montage"]').textContent).toContain('Reçue : 10,04 s');
+    expect(target.querySelector('[aria-label="Séquence du film"]').textContent).toContain('Reçue : 10,04 s');
     expect(shots[0].textContent).toContain('Ma robe');
     expect(shots[1].querySelector('video').getAttribute('src')).toBe('blob:clip');
     expect(target.querySelector('[aria-labelledby="tFilm"]').textContent).not.toContain('À récupérer');

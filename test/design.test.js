@@ -308,7 +308,14 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
   });
   test('une zone qui défile a un nom, et le focus du clavier si elle ne contient pas que des boutons', () => {
     // Le sélecteur ne contient que des boutons : le focus la fait défiler, un arrêt de tabulation en plus gênerait
-    const BUTTONS_ONLY = ['Rail.svelte', 'ProjectBar.svelte', 'CharacterLibrary.svelte', 'FilmStrip.svelte', 'TakeStrip.svelte'];
+    const BUTTONS_ONLY = [
+      'Rail.svelte',
+      'ProjectBar.svelte',
+      'CharacterLibrary.svelte',
+      'FilmStrip.svelte',
+      'FriseTemps.svelte',
+      'TakeStrip.svelte',
+    ];
     const scrolling = markup.filter((t) => /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/.test(t.attrs));
     expect(scrolling.length).toBeGreaterThan(0);
     const bad = scrolling

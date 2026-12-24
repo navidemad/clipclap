@@ -213,7 +213,7 @@ function show(j: Job) {
             <span class="grow text-sm text-fg-muted">{sceneCount(timeline.length)} · {production.durationSummary}</span>
             <Button variant="secondary" size="sm" onclick={() => (tiktok = true)}>Aperçu TikTok</Button>
           </div>
-          <FilmStrip {shots} montage={false} bind:selected={sel} />
+          <FilmStrip {shots} bind:selected={sel} />
           <div class="flex flex-wrap items-center gap-3">
             <MixButton bind:open={mixage} />
             <span class="text-xs text-fg-muted">{production.mix.yellow?'Texte jaune':'Texte blanc'}</span>
