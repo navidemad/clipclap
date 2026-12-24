@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { prepareMacTools } from './cache-essai.mjs';
+import { prepareMacSources, prepareMacTools } from './cache-essai.mjs';
 import { git, isolated } from './depot.mjs';
 import { macNames, qualify } from './qualifier.mjs';
 
@@ -16,11 +15,7 @@ console.log(`Essai local du commit ${sha}`);
 isolated(sha, (dir) => {
   const { version } = JSON.parse(readFileSync(join(dir, 'desktop/package.json'), 'utf8'));
   const output = join(dir, 'lecture');
-  execFileSync('bash', ['desktop/outils/sources-electron.sh', output], {
-    cwd: dir,
-    stdio: 'inherit',
-    env: { ...process.env, COPYFILE_DISABLE: '1' },
-  });
+  prepareMacSources(dir, output);
   prepareMacTools(dir, output);
   qualify(dir, output, version, options[0]);
   mkdirSync(destination, { recursive: true });

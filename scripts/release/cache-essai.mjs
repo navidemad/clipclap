@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { empreinteOutils } from '../../desktop/src/outils-recette.ts';
 import { digest } from './publication.mjs';
-import { assembleTarget, toolName } from './qualifier.mjs';
+import { assembleTarget, sourceName, toolName } from './qualifier.mjs';
 import { compileMac } from './video-mac.mjs';
 
 // Le verrou ACP peut changer sans imposer une recompilation de FFmpeg. Ces clés ne servent jamais à la publication.
@@ -59,11 +59,37 @@ export function cachedFile(root, key, file, build) {
   console.log(`Cache préparé — ${key}`);
 }
 
+const macCache = () => join(homedir(), 'Library/Caches/studio-ci');
+
+/** Clé des sources de lecture : le script fixe les révisions et les contrôles, FFmpeg.txt est copié dans l’archive. */
+export function sourcesKey(dir) {
+  const inputs = ['desktop/outils/sources-electron.sh', 'desktop/outils/FFmpeg.txt'].map((name) => digest(join(dir, name)));
+  return `sources-electron-${createHash('sha256')
+    .update(JSON.stringify([sourceName(dir), ...inputs]))
+    .digest('hex')}`;
+}
+
+/** Réunit les sources de lecture sans retélécharger une archive déjà contrôlée. La publication appelle toujours le script. */
+export function prepareMacSources(dir, output, root = macCache()) {
+  mkdirSync(output, { recursive: true });
+  const name = sourceName(dir);
+  cachedFile(root, sourcesKey(dir), join(output, name), () => {
+    const work = join(output, 'sources');
+    execFileSync('bash', ['desktop/outils/sources-electron.sh', work], {
+      cwd: dir,
+      stdio: 'inherit',
+      env: { ...process.env, COPYFILE_DISABLE: '1' },
+    });
+    renameSync(join(work, name), join(output, name));
+    rmSync(work, { recursive: true, force: true });
+  });
+}
+
 export function prepareMacTools(dir, output) {
   const target = 'darwin-arm64';
   const id = empreinteOutils(join(dir, 'scripts/acp'));
   if (process.env.STUDIO_VIDEO) return assembleTarget(dir, output, id, resolve(process.env.STUDIO_VIDEO), target);
-  const root = join(homedir(), 'Library/Caches/studio-ci');
+  const root = macCache();
   const keys = cacheKeys(dir, target, Bun.version);
   cachedFile(root, keys.tools, join(output, toolName(id, target)), () => {
     const video = join(output, 'video');
