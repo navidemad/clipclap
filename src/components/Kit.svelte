@@ -88,6 +88,7 @@ import EmptyProjects from './EmptyProjects.svelte';
    montrer aux agents ce qu'il faut réutiliser. */
 import FilmSteps from './FilmSteps.svelte';
 import FilmStrip from './FilmStrip.svelte';
+import FriseTemps from './FriseTemps.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import MediaProgress from './MediaProgress.svelte';
@@ -174,6 +175,7 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 let scene = $state(2);
 let demoTake = $state('b');
 let longScene = $state(2);
+let instant = $state(1.5);
 let passage = $state(0);
 let settingsSection = $state<SettingsSection>('writing');
 const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait ça ?"', dur: 2 }], defaultMix.font, () => COULEUR_HORS_CHAMP)[0];
@@ -475,9 +477,10 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="grid content-start gap-2">
         {@render motif('Frise du film')}
         <!-- Une frise assez longue pour montrer la navigation. -->
-        <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4}))]} montage={false} bind:selected={longScene} />
-        <p class={hint}>Au montage, les plans gardent leur format vertical.</p>
-        <FilmStrip shots={FILM.map(shot=>({...shot,vid:'ready' as const,image:'/affiche.svg'}))} montage bind:selected={scene} />
+        <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4}))]} bind:selected={longScene} />
+        {@render motif('Frise du montage')}
+        <p class={hint}>Au montage, les scènes sont à l’échelle de leur durée. Clique ou glisse pour déplacer la lecture.</p>
+        <FriseTemps demo shots={FILM.map((shot,i)=>({...shot,vid:'ready' as const,image:'/affiche.svg',warning:i===1}))} cues={[{start:0.5,end:4,text:FILM[0].line}]} bind:selected={scene} temps={instant} onaller={t=>instant=t}/>
       </div>
       <div class="grid w-full min-w-0 grid-cols-1 content-start gap-2">
         {@render motif('Contrôle qualité')}

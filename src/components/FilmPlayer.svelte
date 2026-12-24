@@ -2,6 +2,7 @@
 import Check from '@lucide/svelte/icons/check';
 import { onDestroy } from 'svelte';
 import { CADENCE } from '@/lib/coupe';
+import { debuts, horloge as fmt, positionA } from '@/lib/frise';
 import { groupeA } from '@/lib/motsSousTitres';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { remplitCadre } from '@/lib/planMontage';
@@ -12,11 +13,14 @@ import Button from './ui/Button.svelte';
 
 let {
   inline = false,
+  frise = false,
   selected = $bindable(),
   safe = $bindable(false),
   onscene,
 }: {
   inline?: boolean;
+  /** Une frise affiche déjà la durée et l’instant : le lecteur garde la place pour l’image. */
+  frise?: boolean;
   selected?: number;
   safe?: boolean;
   onscene?: (n: number) => void;
@@ -34,7 +38,7 @@ let bandes = $state(false);
 const P = $derived(production.pkg);
 const scenes = $derived(production.timeline);
 const cues = $derived(subtitleCues(scenes));
-const starts = $derived(scenes.map((_, i) => scenes.slice(0, i).reduce((a, s) => a + (s.dur || 0), 0)));
+const starts = $derived(debuts(scenes.map((s) => s.dur)));
 const total = $derived(scenes.reduce((a, s) => a + (s.dur || 0), 0));
 const idx = $derived(
   Math.max(
@@ -88,11 +92,27 @@ $effect(() => {
   volume.gain.value = 10 ** (gain / 20);
 });
 
-const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function go(i: number) {
   if (idx === i && videoEl) videoEl.currentTime = debut;
   selected = scenes[Math.max(0, Math.min(scenes.length - 1, i))]?.n;
   local = 0;
+}
+// Instant demandé dans une scène dont la vidéo n’est pas encore là
+let depart: { n: number; temps: number } | undefined;
+/** Instant du film, en secondes : la frise du montage le lit et le déplace. */
+export const instant = () => t;
+export function aller(vers: number) {
+  const { index, temps } = positionA(
+    scenes.map((s) => s.dur),
+    vers,
+  );
+  const n = scenes[index]?.n;
+  if (n === undefined) return;
+  if (index !== idx) {
+    depart = { n, temps };
+    selected = n;
+  } else if (videoEl) videoEl.currentTime = debut + temps;
+  local = temps;
 }
 function next() {
   if (idx < scenes.length - 1) go(idx + 1);
@@ -111,7 +131,10 @@ function suivre(player: HTMLVideoElement) {
 // de lecture, elle ne bouge que si elle se trouve dans un blanc.
 $effect(() => {
   if (!videoEl) return;
-  if (videoEl.currentTime < debut || videoEl.currentTime >= fin) videoEl.currentTime = debut;
+  if (depart && Number(videoEl.dataset.scene) === depart.n) {
+    videoEl.currentTime = debut + depart.temps;
+    depart = undefined;
+  } else if (videoEl.currentTime < debut || videoEl.currentTime >= fin) videoEl.currentTime = debut;
   local = Math.max(0, videoEl.currentTime - debut);
 });
 // Scène sans vidéo : une horloge avance le temps pendant sa durée
@@ -157,6 +180,7 @@ $effect(() => {
         <video
           bind:this={videoEl}
           src={vid}
+          data-scene={scene?.n}
           playsinline
           style:object-fit={bandes ? 'contain' : undefined}
           style:background={bandes ? 'black' : undefined}
@@ -175,11 +199,13 @@ $effect(() => {
     {/if}
   </PhonePreview>
   <div class="grid content-start gap-4">
-    <div class="grid gap-1">
+    <div class="grid gap-1 empty:hidden">
+      {#if !frise}
       <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as duree, i (duree)}{i ? ' · ' : ''}<span class="whitespace-nowrap">{duree}</span>{/each}</p>
-      {#if inline}
+      {/if}
+      {#if inline && !frise}
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>
-      {:else}
+      {:else if !inline}
       <p class="text-lg font-semibold wrap-anywhere">Scène {scene?.n} sur {scenes.length} : {scene?.title}</p>
       <p class="text-sm text-fg-muted tabular-nums">{fmt(t)} / {fmt(total)}, {readyVideos} vidéo{readyVideos > 1 ? 's' : ''} prête{readyVideos > 1 ? 's' : ''} sur {scenes.length}</p>
       {/if}

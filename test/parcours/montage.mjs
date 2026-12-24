@@ -63,6 +63,23 @@ async function exportFilm(dir, ancien = false) {
       'le dernier plan doit être entièrement visible après la navigation au clavier',
     );
     {
+      // Un appui dans la frise place la lecture à cet instant, dans la bonne scène, pas à son début.
+      const milieu = await strip.locator('button').nth(1).boundingBox();
+      await page.mouse.click(milieu.x + milieu.width / 2, milieu.y + milieu.height / 2);
+      assert.match(await page.locator('#tScene').innerText(), /Scène 2/);
+      const instant = page.getByRole('slider', { name: 'Instant du film' });
+      const durees = (await strip.locator('button').evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))).map((nom) =>
+        Number(/, ([\d,]+) s/.exec(nom)[1].replace(',', '.')),
+      );
+      const vise = durees[0] + durees[1] / 2;
+      await page.waitForFunction(
+        ([el, t]) => Math.abs(Number(el.getAttribute('aria-valuenow')) - t) < 0.3,
+        [await instant.elementHandle(), vise],
+      );
+      await strip.locator('button').last().press('Enter');
+      assert.match(await page.locator('#tScene').innerText(), /Scène 3/);
+    }
+    {
       // Contrôler les prises avant que le remplissage audio masque la scène muette.
       await page.getByRole('button', { name: /^Contrôle qualité/ }).click();
       const review = page.getByRole('dialog', { name: 'Contrôle qualité' });
