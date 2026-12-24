@@ -59,7 +59,7 @@ function commande(programme: string, args: string[], cwd: string, signal: AbortS
       clearTimeout(delai);
       signal.removeEventListener('abort', arreter);
       if (signal.aborted) non(signal.reason);
-      else if (demarrage) non(new Error('Outils de montage indisponibles. Relance le Studio.'));
+      else if (demarrage) non(new Error('Outils de montage indisponibles. Relance ClipClap.'));
       else if (code !== 0)
         non(
           new Error(

@@ -60,7 +60,7 @@ function confirmer() {
       <p class="font-semibold">{demande?.titre}</p>
       <p>{nombre} vidéo{nombre > 1 ? 's' : ''} {demande && siteName(demande.moteur)} · {secondes} s{demande?.moteur === 'wan' ? ` · ${demande.definition}` : ''}</p>
       <p aria-live="polite" class="text-lg font-semibold tabular-nums">{prix ? prixDollars(total) : erreur ? 'Prix indisponible' : 'Calcul du prix…'}</p>
-      <p>Higgsfield débitera ton compte. Une vidéo en échec ou refusée n’est pas facturée. Si le prix augmente avant l’envoi, le Studio s’arrête.</p>
+      <p>Higgsfield débitera ton compte. Une vidéo en échec ou refusée n’est pas facturée. Si le prix augmente avant l’envoi, ClipClap s’arrête.</p>
       <p>Les images de {nombre > 1 ? 'ces scènes' : 'la scène'}, les planches et le prompt partiront chez Higgsfield.</p>
       {#if !refaites}<p>Pour relire {nombre > 1 ? 'les prompts' : 'le prompt'} avant de payer, annule, puis ouvre « Prompt Higgsfield » dans la fiche de {nombre > 1 ? 'chaque' : 'la'} scène.</p>{/if}
       {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}

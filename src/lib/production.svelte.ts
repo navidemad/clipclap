@@ -17,6 +17,7 @@ import { reprendreVisuels } from './visuelsSerie';
 
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
+import { type Conn, verdict } from './accounts';
 import { buildAss } from './ass';
 import { acousticTiming, envelope, passagesParles } from './audioCues';
 import { type FilmFiles, packFilm } from './backup';
@@ -131,7 +132,6 @@ export interface StoredPkg {
   added: number;
   origin: string;
 }
-export type Conn = 'unknown' | 'checking' | 'ok' | 'bad';
 
 class Production {
   private logFilm(text: string, error = false) {
@@ -455,7 +455,7 @@ class Production {
     }
   }
   async chooseOutDir() {
-    if (!window.studio.dossier) return reportIssue('Dans le Studio, choisis un dossier ou garde Téléchargements.');
+    if (!window.studio.dossier) return reportIssue('Dans ClipClap, choisis un dossier ou garde Téléchargements.');
     try {
       const h = await window.studio.dossier.choisir();
       if (!h) return;
@@ -630,11 +630,24 @@ class Production {
     return siteName(this.site(j));
   }
   private verifiedAt: Partial<Record<Site, number>> = {};
-  async checkConnections(only?: Site) {
-    if (Object.values(this.conn).includes('checking')) return;
-    const sites: Site[] = only ? [only] : [...(storyWriter() === 'claude' ? (['claude'] as const) : []), 'gpt', settings.moteurVideo];
+  /** Dernière erreur de chaque compte, pour dire quoi faire. Elle ne vaut que si `conn` n’est pas `ok`. */
+  raisons = $state<Partial<Record<Site, string>>>({});
+  /** Contrôle lancé par un écran, sans clic : il ne refait pas un contrôle réussi depuis moins de dix minutes. */
+  async verifierSeul(sites: Site[]) {
+    const recent = (s: Site) => this.conn[s] === 'ok' && Date.now() - (this.verifiedAt[s] ?? 0) < 600000;
+    await this.checkConnections(
+      sites.filter((s) => !recent(s)),
+      true,
+    );
+  }
+  async checkConnections(only?: Site | Site[], seul = false) {
+    const sites: Site[] = only
+      ? [only].flat()
+      : [...(storyWriter() === 'claude' ? (['claude'] as const) : []), 'gpt', settings.moteurVideo];
+    // Un contrôle déjà parti pour un compte n’empêche pas de vérifier les autres.
+    const libres = sites.filter((s) => this.conn[s] !== 'checking');
     await Promise.all(
-      sites.map(async (site) => {
+      libres.map(async (site) => {
         this.conn[site] = 'checking';
         try {
           // Higgsfield n'a pas de compte à ouvrir : demander un prix vérifie la clé et l'accès au modèle sans rien générer.
@@ -643,11 +656,19 @@ class Production {
           this.conn[site] = 'ok';
           this.verifiedAt[site] = Date.now();
         } catch (e) {
-          this.conn[site] = 'bad';
-          log(`Vérification ${siteName(site)} : ${errText(e)}`, true);
+          const err = cause(e).message;
+          this.raisons[site] = err;
+          this.conn[site] = verdict(site, err);
+          // Le journal compte comme une donnée : y écrire sans clic empêcherait de restaurer une sauvegarde sur un ordinateur neuf.
+          if (!seul) log(`Vérification ${siteName(site)} : ${err}`, true);
         }
       }),
     );
+  }
+  /** Un compte refusé pendant une génération. */
+  private refuser(site: Site, err: string) {
+    this.raisons[site] = err;
+    this.conn[site] = 'bad';
   }
   /* ---------- prompts Higgsfield ---------- */
   ecritureMagi = $state<{ projet: string; n: number; fait: number; total: number; depuis: number }>();
@@ -1079,7 +1100,7 @@ class Production {
       return true;
     } catch (e) {
       const err = this.stopFlag ? 'Arrêté' : this.lateText(j, errText(e));
-      if (accountError(err)) this.conn[this.site(j)] = 'bad';
+      if (accountError(err)) this.refuser(this.site(j), err);
       this.logFilm(`Erreur (${j.label}) : ${err}`, true);
       this.state.jobs[j.id] = (!submission && previous) || {
         st: 'err',
@@ -1386,7 +1407,7 @@ class Production {
     await t.lancer({ projet, revision, action, ...(prix && { prix }) });
     const usd = prix && Object.values(prix.usd).reduce((t, p) => t + p, 0);
     this.lots[projet] = { ids, since: Date.now(), usd };
-    this.logFilm('Production confiée au Studio.');
+    this.logFilm('Production confiée à ClipClap.');
   }
   occupied = false;
   private async exclusive<T>(action: () => Promise<T>) {
@@ -1432,7 +1453,7 @@ class Production {
       this.stopFlag = false;
       this.pausing = false;
       for (const j of list) if (['err', 'blocked', 'run'].includes(this.st(j).st || '')) this.state.jobs[j.id] = {};
-      this.logFilm(`Étape ${n} : le studio génère ${step.name}`);
+      this.logFilm(`Étape ${n} : ClipClap génère ${step.name}`);
       try {
         await this.saveState();
         await this.lane(list);
@@ -1752,7 +1773,7 @@ class Production {
         if (srt.trim()) {
           if (mix.mots) await dl(buildAss(this.groupes(timeline, mix), mix), 'sous-titres.ass');
           const police = await fetch(`/${POLICE.fichier}`);
-          if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance le Studio.');
+          if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance ClipClap.');
           await write(POLICE.fichier, await police.blob());
         }
         const windows = await dl(BAT, 'montage.bat');
@@ -1944,7 +1965,7 @@ class Production {
     const next = new Production();
     if (id) {
       const p = await get<StoredPkg>('pkgs', id);
-      if (!p) throw new Error('Film introuvable. Redémarre le Studio.');
+      if (!p) throw new Error('Film introuvable. Redémarre ClipClap.');
       const pkg = parsePackage(p.html);
       pkg.id = id;
       const state = (await get<PkgState>('state', id)) ?? { jobs: {} };
@@ -2021,7 +2042,7 @@ class Production {
         accountError(s.err ?? '') &&
         (this.conn[this.site(j)] === 'unknown' || (s.accountFailureAt ?? 0) > (this.verifiedAt[this.site(j)] ?? 0))
       )
-        this.conn[this.site(j)] = 'bad';
+        this.refuser(this.site(j), s.err ?? '');
     }
     this.urls = next.urls;
     this.ready = next.ready;

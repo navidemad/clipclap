@@ -234,7 +234,7 @@ async function save(action: 'model' | 'file' | 'film') {
                   </label>
                 {/each}
               </div>
-              <p class={hint}>Le Studio joint une ou deux planches à la demande.</p>
+              <p class={hint}>ClipClap joint une ou deux planches à la demande.</p>
             </fieldset>
           {/if}
           <p class={hint}>L’image choisie sert uniquement à l’export PNG. Enregistrer prépare la prochaine illustration ChatGPT sans la lancer.{ready?' Tu gardes la miniature actuelle.':''}</p>

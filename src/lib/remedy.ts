@@ -10,6 +10,8 @@ async function allerAuxReglages(page: 'accounts' | 'media', id: string) {
   await tick();
   const control = document.getElementById(id);
   const target = !control || control.matches(':disabled') ? document.getElementById('tAcp') : control;
+  // Un réglage replié sous sa ligne s’ouvre : arriver devant un titre fermé ne montrerait pas quoi faire.
+  if (target?.matches('summary')) (target.parentElement as HTMLDetailsElement).open = true;
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: 'center' });
 }

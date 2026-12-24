@@ -1,6 +1,6 @@
 # ClipClap
 
-ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. Claude ou ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. Le Studio garde tes films sur ton ordinateur. Tu utilises tes abonnements pour les étapes confiées aux services IA.
+ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. Claude ou ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. ClipClap garde tes films sur ton ordinateur. Tu utilises tes abonnements pour les étapes confiées aux services IA.
 
 ## Installer
 
@@ -8,7 +8,7 @@ ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’
 
 [Guide d’installation](https://navidemad.github.io/clipclap/#installation) · [Connecter tes comptes](SETUP.md#relier-le-studio-aux-abonnements) · [Reprendre tes films de l’extension](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
 
-Le Studio utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ultérieure) et le montage (GPL 3 ou ultérieure). [Consulter les licences et télécharger les sources](SETUP.md#ffmpeg-et-ses-licences).
+ClipClap utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ultérieure) et le montage (GPL 3 ou ultérieure). [Consulter les licences et télécharger les sources](SETUP.md#ffmpeg-et-ses-licences).
 
 ## Pour l’agent qui maintient le projet
 
@@ -32,11 +32,10 @@ Pour tester les paquets sans publier, lance `bun run ci:mac` sur le commit propr
 La commande inclut la suite locale puis vérifie les outils, le rendu, la mise à jour et les licences.
 Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`. Prévois Python 3, les outils de développement Apple,
 `pkg-config` et une connexion pour les sources, les dépendances et le modèle de transcription.
-Le [workflow Windows](.github/workflows/desktop.yml) se lance si nécessaire avec `gh workflow run desktop.yml --ref <branche>`.
-Les tests Electron démarrent pendant la préparation des outils. Un autre poste vérifie le rendu, la mise à jour et les licences,
-puis fournit un installateur de test sans compression pendant un jour. Pour rejouer la suite en série avec l’installateur compressé,
-ajoute `-f complet=true`. La publication conserve toujours ce parcours complet.
-Sur `main`, une modification de la recette, du workflow ou des verrous prépare automatiquement les caches pour les branches.
+Le [workflow Windows](.github/workflows/desktop.yml) est lent : il se lance uniquement sur la PR de release, avant sa fusion,
+avec `gh workflow run desktop.yml --ref codex/release-studio`. Il y rejoue toute la suite avec l’installateur compressé, comme la publication.
+Les PR de développement ne le lancent pas. Sur une autre branche, à la demande, il répartit les contrôles sur deux postes
+et fournit un installateur sans compression pendant un jour. `-f complet=true` y rejoue le parcours complet.
 Pour vérifier une révision déjà intégrée à la branche, ajoute `-f revision="$sha" -f version_attendue="$version"`.
 
 Pour préparer une release depuis le terminal, utilise Git et `gh` connecté au dépôt officiel.

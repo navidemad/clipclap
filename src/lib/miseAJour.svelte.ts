@@ -17,7 +17,7 @@ export function detailMiseAJour(etat: EtatMiseAJour): string {
     case 'inactive':
       return 'Les mises à jour se font seulement dans l’app installée.';
     case 'attente':
-      return 'Le Studio cherche les nouvelles versions au lancement, puis toutes les 30 minutes.';
+      return 'ClipClap cherche les nouvelles versions au lancement, puis toutes les 30 minutes.';
     case 'recherche':
       return 'Recherche en cours. Une nouvelle version se télécharge en arrière-plan.';
     case 'a-jour':
@@ -25,7 +25,7 @@ export function detailMiseAJour(etat: EtatMiseAJour): string {
     case 'erreur':
       return `Vérification impossible à ${clock(etat.verifiee)}. Vérifie ta connexion internet, puis réessaie.`;
     case 'prete':
-      return `ClipClap ${etat.version} est téléchargé. Il s’installe quand tu fermes le Studio, ou tout de suite si tu redémarres.`;
+      return `ClipClap ${etat.version} est téléchargé. Il s’installe quand tu fermes ClipClap, ou tout de suite si tu redémarres.`;
     case 'redemarrage':
       return etat.raison ? `${etat.raison} ClipClap redémarrera dès qu’elle sera finie.` : 'Redémarrage de ClipClap…';
     case 'bloquee':
@@ -63,7 +63,7 @@ class MiseAJour {
     try {
       await this.pont?.installer();
     } catch (e) {
-      this.echec = `${cause(e).message}. Ferme le Studio pour installer la mise à jour.`;
+      this.echec = `${cause(e).message}. Ferme ClipClap pour installer la mise à jour.`;
     }
   }
 }
