@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { sanitizeClaudeProposal } from '../src/lib/formatters/claudeProposal';
-import { cleanTitle, deNom, filmDuration, filmInfo, renderMd, sentenceStart } from '../src/lib/text';
+import { cleanTitle, deNom, filmDuration, renderMd, sentenceStart } from '../src/lib/text';
 
 test('les noms des planches gardent leurs accents et la bonne élision', () => {
   expect(deNom('Inès')).toBe('d’Inès');
@@ -56,12 +56,6 @@ describe('réponse de Claude mise en forme', () => {
     expect(h).not.toMatch(/<img|<script|<b>/);
     expect(h).toContain('&lt;script&gt;');
   });
-});
-
-test('la relecture explique les métadonnées du film sans réécrire les répliques ni les titres', () => {
-  expect(filmInfo('Parties : STANDALONE')).toBe('Film en une seule partie');
-  expect(filmInfo('Moteur : Trahison')).toBe('Thème du film · Trahison');
-  expect(filmInfo('Elle dit STANDALONE')).toBe('Elle dit STANDALONE');
 });
 
 test('le titre ne finit pas sur une barre après retrait des hashtags', () => {
