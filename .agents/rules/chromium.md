@@ -64,6 +64,10 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
 
 ## Parcours et captures
 
+- Ouverture d’un film (vérifié le 24 décembre 2026) : l’ancien écran reste cliquable pendant la relecture, et un clic donné trop
+  tôt est perdu sur une machine lente. Après un clic sur un projet, attendre ce que seul le film relu affiche : son titre, un compteur,
+  ou passer d’abord par « Nouveau projet » quand c’est le même film. Après une génération, le film est relu deux fois. Pour trouver
+  ces courses, ajouter 400 ms dans `loadPackage` (`src/lib/production.svelte.ts`) avant la publication du film, puis rejouer les parcours.
 - Dialogues (vérifié le 16 décembre 2026) : le snapshot Playwright de `body` inclut le fond
   même sous `showModal()`. Vérifier l’inertie avec `Accessibility.getFullAXTree` avant de capturer
   le dialogue seul. Dans Chromium, Maj+Tab depuis le premier bouton peut quitter le dialogue.
