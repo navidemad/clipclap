@@ -1406,7 +1406,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
     .waitFor();
   assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un scénario IA/);
   assert.equal(await page.locator('dialog[open]').count(), 1);
-  assert.equal(await page.getByText('Tout restaurer').count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Tout restaurer' }).count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
 });
 
@@ -1468,7 +1468,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     const picker = fresh.locator('input[accept=".clipclap,.studio-local,.studio"]');
     await picker.setInputFiles(archive);
     await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
-    const restore = fresh.getByText('Tout restaurer');
+    const restore = fresh.getByRole('button', { name: 'Tout restaurer' });
     // Un réglage enregistré après l’aperçu doit aussi bloquer la restauration.
     await fresh.evaluate(() => window.studio.stockage.ecrire({ settings: { folder: 'Ne pas remplacer' } }));
     await restore.click();
@@ -1863,8 +1863,8 @@ test('une panne de liaison permet de réessayer la liste avant de redémarrer le
   await page.getByRole('button', { name: 'Personnalisé' }).click();
   await page.getByText('Liste des modèles indisponible').waitFor();
   const info = await page.locator('[aria-labelledby="tWriters"]').innerText();
-  assert.match(info, /Réessaie[\s\S]*redémarre le Studio/i);
-  assert.doesNotMatch(info, /Redémarre le Studio[\s\S]*Réessaie pour/);
+  assert.match(info, /Réessaie[\s\S]*redémarre ClipClap/i);
+  assert.doesNotMatch(info, /Redémarre ClipClap[\s\S]*Réessaie pour/);
 });
 
 test('la réflexion dépend du modèle et un changement de forfait ne remplace pas un choix enregistré', async (page) => {
@@ -2333,7 +2333,7 @@ test('arrêter la vérification d’une archive laisse le film intact et permet 
   await dialog.getByRole('button', { name: 'Arrêter' }).click();
   await page.evaluate(() => window.continuer());
   await dialog.getByText(/Opération arrêtée/).waitFor();
-  assert.equal(await dialog.getByText('Tout restaurer').count(), 0);
+  assert.equal(await dialog.getByRole('button', { name: 'Tout restaurer' }).count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
   await picker.setInputFiles(archive);
   await dialog.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();

@@ -50,7 +50,7 @@ test('l’interface dit toujours ClipClap : « le Studio » laissait croire à u
     read(f)
       .replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')
       .replace(/(^|\s)\/\/ .*$/gm, '');
-  const fautes = fichiers.filter((f) => !f.endsWith('delivery.ts') && /\b(?:le|du|au|ce) studio\b/i.test(visible(f)));
+  const fautes = fichiers.filter((f) => !f.endsWith('delivery.ts') && /\b(?:le|du|au|ce|un|ton) studio\b/i.test(visible(f)));
   expect(fautes).toEqual([]);
 });
 
