@@ -167,6 +167,19 @@ test('un film sauvegardé puis restauré garde ses prompts, ses corrections et l
   expect(p.st(p.producer('video:3')).manual).toBe(true);
 });
 
+test('la musique suggérée par le Radar suit le film dans son fichier .studio', async () => {
+  // Elle vit dans la fiche du film, pas dans son état : la sauvegarde l’oubliait et la suggestion disparaissait.
+  const musique = 'After Dark — Mr.Kitty';
+  await p.importText(fixture('conforme'), 'claude', { id: 'brouillon', pistesRadar: { actions: [], musique } });
+  expect(p.musiqueRadar).toBe(musique);
+  const { html, files } = await copieDuFilm();
+  // Le brouillon d’origine reste sur l’ancien ordinateur.
+  expect(files).not.toHaveProperty('draftId');
+  await p.importText(html, 'sauvegarde', undefined, files);
+  expect(p.musiqueRadar).toBe(musique);
+  expect(records.get('pkgs' + p.pkg.id).draftId).toBeUndefined();
+});
+
 test('une ancienne sauvegarde se restaure sans inventer l’origine de ses vidéos', async () => {
   const { html, files } = await copieDuFilm();
   files.set('video:1', new Blob(['clip'], { type: 'video/mp4' }));

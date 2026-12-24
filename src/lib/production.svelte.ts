@@ -21,7 +21,7 @@ import { reprendreVisuels } from './visuelsSerie';
 import { type Conn, verdict } from './accounts';
 import { buildAss } from './ass';
 import { acousticTiming, envelope, passagesParles } from './audioCues';
-import { type FilmFiles, packFilm } from './backup';
+import { etatGarde, type FilmFiles, filmGarde, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import { copyFailure } from './delivery';
 import { Dialogues } from './dialogues.svelte';
@@ -101,7 +101,8 @@ export interface JobState {
   lastCollection?: number;
   accountFailureAt?: number;
 }
-interface PkgState {
+/** Une donnée ajoutée ici se classe dans `REGLES_ETAT` (backup.ts) : gardée dans le fichier .studio, ou exclue avec sa raison. */
+export interface PkgState {
   bilan?: Bilan;
   copyMissing?: boolean;
   mix?: Mix;
@@ -1848,14 +1849,11 @@ class Production {
         if (target.dir && !(await this.dirReady())) throw new Error('Choisis à nouveau le dossier de sortie dans Réglages');
         const stored = await get<StoredPkg>('pkgs', this.pkg.id);
         if (!stored) throw new Error('Film introuvable. Rouvre le projet.');
-        const files: FilmFiles = new Map<string, Blob>();
-        files.timings = this.state.timings;
-        files.thumbnail = this.state.thumbnail;
-        files.bilan = this.state.bilan;
-        files.mix = this.state.mix;
-        files.magi = this.state.magi;
-        files.moteurs = this.state.moteurs;
-        files.dates = {};
+        const files: FilmFiles & { dates: Record<string, number> } = Object.assign(new Map<string, Blob>(), {
+          ...etatGarde($state.snapshot(this.state)),
+          ...filmGarde(stored),
+          dates: {},
+        });
         for (const job of this.jobs) {
           if (!this.ready[job.out]) continue;
           const file = await this.media(job.out);
@@ -1899,8 +1897,9 @@ class Production {
     copy.state.thumbnail = files.thumbnail;
     copy.buildJobs();
     if (files.thumbnail?.refs.some((key) => !copy.producer(key))) throw new Error('Planche de miniature inconnue dans la sauvegarde.');
-    const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, stored]];
-    const state: PkgState = { jobs: {}, clipSeconds: {}, bilan: files.bilan, mix: files.mix, thumbnail: files.thumbnail, magi: files.magi };
+    const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, { ...stored, ...filmGarde(files) }]];
+    // Le calage et le service de chaque vidéo se remettent plus bas, une fois son fichier contrôlé.
+    const state: PkgState = { ...etatGarde(files), timings: undefined, moteurs: undefined, jobs: {}, clipSeconds: {} };
     for (const [key, file] of files) {
       const source = takeSource(key);
       const job = copy.producer(source ?? key);

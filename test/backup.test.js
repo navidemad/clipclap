@@ -76,6 +76,7 @@ test('le fichier .studio garde les prompts Higgsfield, l’origine des vidéos e
     ['moteurs', { 'video:1': 'autre' }],
     ['moteurs', { 'scene:1': 'wan' }],
     ['dates', { 'scene:1': 'hier' }],
+    ['musiqueRadar', { titre: 'After Dark' }],
   ])
     await expect(copie(Object.assign(contenu(), { [champ]: valeur }))).rejects.toThrow('Sauvegarde');
   // Une sauvegarde d'avant n'a aucun de ces champs.
