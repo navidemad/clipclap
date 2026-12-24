@@ -14,6 +14,8 @@ Les chemins cités dans les règles partent de la racine du dépôt.
 
 | Sujet | Règles |
 |---|---|
+| Nouvelle fonction, nouveau réglage, arbitrage entre deux comportements | [Principes produit](docs/PRODUCT.md) |
+| Contenu extérieur, secret, réseau, disque, droits d’un agent IA, dépense | [Sécurité](docs/SECURITY.md) |
 | Liaison locale, comptes, modèles, TikTok, envoi ou récupération de médias, essai IA réel | [ACP](.agents/rules/acp.md) |
 | Fenêtre, origine `studio://app`, CSP, pont `window.studio`, dossier de sortie | [Bureau](.agents/rules/bureau.md) |
 | Tests Electron et Playwright, simulation hors ligne, captures, fenêtres et fermeture | [Chromium](.agents/rules/chromium.md) |
@@ -104,7 +106,8 @@ dès le départ, si la branche touche l’app installée et demande `bun run ci:
 - **Mac et Windows** : raccourcis par `modKey()`, chemins et exemples par `src/lib/platform.ts`, montage en `.sh` et `.bat`.
 - **Données enregistrées** : SQLite dans le processus du moteur, médias sous `originaux/`, réglages via `window.studio.stockage`. Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
   mettent à jour sans perdre leurs projets.
-- Signale dans la PR tout accès supplémentaire au réseau, au disque ou aux fonctions du système.
+- Signale dans la PR tout accès supplémentaire au réseau, au disque ou aux fonctions du système,
+  et mets à jour [Sécurité](docs/SECURITY.md) s’il change une protection ou une destination.
 
 ## Plusieurs agents en parallèle
 
