@@ -943,6 +943,9 @@ async function seedImages(page) {
   });
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
+  // L’ancien écran reste cliquable pendant la relecture du film, qui choisit ensuite l’onglet. Sur une machine lente,
+  // un clic donné avant serait annulé : attendre que l’étape Visuels compte les cinq images ajoutées.
+  await page.getByRole('list', { name: 'Étapes du film' }).getByText('5/5', { exact: true }).waitFor();
 }
 
 test('au montage, la file et le bandeau signalent une miniature en échec et mènent à son remède', async (page) => {
