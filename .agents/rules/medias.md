@@ -30,6 +30,7 @@ et `montage.bat` : corriger une commande à cet endroit seulement. Le déroulé 
 
 - Une liste entièrement calculée par l'app est impossible : il faut sonder chaque prise, et les scripts servent quand les outils de l'app manquent.
 - `montage.bat` n'a jamais pu finir de la version 0.9.3 à la 0.12.0 : aucun essai ne l'exécutait. Un essai sur Mac ne dit rien de cmd.exe.
+  `montage.yml` lance les deux scripts, sous Ubuntu et sous Windows, sur la PR de release ou à la main.
 - Garder `-nostdin` : un « q » tapé dans la fenêtre arrête FFmpeg avec le code 0. Un film de 80 s est sorti à 36 s, sans erreur.
   `ffprobe` refuse cette option.
 - `-format_whitelist` vaut pour une vidéo seule. Sur `lavfi`, un SRT ou une liste de concaténation, FFmpeg refuse l'entrée.

@@ -22,8 +22,9 @@ sur cet état, réutilise son résultat. En cas d’échec, consulte `test-resul
 
 Si le changement exige aussi le montage, lance `bun run ci:mac --montage`. Si une suite a déjà réussi sur le même état,
 complète-la avec `bun run test:montage` après les deux builds du worktree. Les scripts de secours utilisent FFmpeg
-et ffprobe système. Indique si l’incrustation a été testée. Sur Linux, `gh workflow run montage.yml --ref <branche>`
-permet de vérifier les scripts avec le filtre `subtitles`. Indique le résultat local dans la PR.
+et ffprobe système. Indique si l’incrustation a été testée. `gh workflow run montage.yml --ref <branche>`
+vérifie `montage.sh` sous Ubuntu et `montage.bat` sous Windows, avec un FFmpeg complet. Il part seul sur la PR de release :
+ne fusionne pas celle-ci si l’un des deux échoue. Pour une PR ordinaire, attends l’accord de l’utilisateur. Indique le résultat local dans la PR.
 
 ## 2. Version réservée à la release
 

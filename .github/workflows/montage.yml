@@ -6,6 +6,7 @@ on:
       - CHANGELOG.md
       - .github/workflows/montage.yml
       - src/lib/montage.ts
+      - src/lib/planMontage.ts
       - src/lib/parse.ts
       - src/lib/production.svelte.ts
       - src/components/ProduceView.svelte
@@ -25,8 +26,13 @@ jobs:
   export:
     # Les agents du dépôt vérifient les scripts avec le FFmpeg système via bun run ci --montage.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.fork || github.head_ref == 'codex/release-studio'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Windows exécute montage.bat, Ubuntu montage.sh. montage.bat est sorti cassé dans quatre versions faute de cet essai.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,8 +40,12 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .tool-versions
-      - run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+      # Compilation de Gyan, la source que conseille montage.bat. Son dossier de commandes est déjà dans le PATH.
+      - if: runner.os == 'Windows'
+        run: choco install ffmpeg --yes --no-progress
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run --cwd=desktop build
-      - run: xvfb-run -a bun run test:montage
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun run test:montage
