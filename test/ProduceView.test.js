@@ -428,8 +428,11 @@ test('au repos, la file tient sur une ligne et garde l’accès à l’activité
   }
 });
 
-// La file reste sous la page Histoire : sans ce retour, « Voir la scène » viserait un inspecteur absent et ne ferait rien.
-test('voir une scène à régler depuis l’histoire quitte la lecture et montre cette scène', async () => {
+// La file reste sous les pages Source et Histoire : sans ce retour, « Voir la scène » viserait un inspecteur absent et ne ferait rien.
+test.each([
+  ['la source', 0],
+  ['l’histoire', 3],
+])('voir une scène à régler depuis %s quitte la lecture et montre cette scène', async (_, etape) => {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.buildJobs();
   production.state.jobs = { 'img:3': { st: 'err', err: 'Compte ChatGPT déconnecté.' } };
@@ -438,14 +441,13 @@ test('voir une scène à régler depuis l’histoire quitte la lecture et montre
   document.body.append(target);
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
-    app.goToStep(3);
+    app.goToStep(etape);
     await tick();
-    expect(target.querySelector('#tHistoire')).toBeTruthy();
+    expect(app.current()).toBe(etape);
     expect(app.onglets()).toBe(false);
     expect(target.querySelector('#detail')).toBeNull();
     target.querySelector('details[aria-label="À régler"] button[aria-label^="Voir"]').click();
     await tick();
-    expect(target.querySelector('#tHistoire')).toBeNull();
     expect(target.querySelector('#detail').getAttribute('aria-label')).toBe('Inspecteur de la scène 3');
   } finally {
     await unmount(app);

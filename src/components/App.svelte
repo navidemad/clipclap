@@ -12,7 +12,6 @@ import { finishRestore } from '@/lib/studioTransfer';
 import { cleanTitle } from '@/lib/text';
 import Bandeau from './Bandeau.svelte';
 import CreateView from './CreateView.svelte';
-import FilmReview from './FilmReview.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import Onglets from './Onglets.svelte';
@@ -66,15 +65,10 @@ const current = $derived(
 const project = $derived(projects.list.find((p) => p.key === current));
 const projectTitle = $derived(project?.title);
 let createView: CreateView | undefined = $state();
-let source = $state(false);
 let produceView = $state<ProduceView>();
 function reviewStep(index: number) {
   if (view === 'create') return createView?.goToStep(index);
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
-  if (index === 0) {
-    source = true;
-    return;
-  }
   produceView?.goToStep(index);
 }
 const pageTitle = $derived(view === 'create' || view === 'prod' ? projectTitle : titreDePage(view));
@@ -251,9 +245,6 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 </div>
 {#if ready}
   <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
-{/if}
-{#if source && view === 'prod' && production.pkg}
-  <FilmReview film={production.pkg} origin={project?.origin} onclose={()=> source = false} />
 {/if}
 <Viewer {imageKey} bind:src={viewSrc} video={viewVideo} />
 <Toast />

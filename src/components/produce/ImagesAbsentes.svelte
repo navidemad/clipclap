@@ -2,7 +2,7 @@
 import { production } from '@/lib/production.svelte';
 import Notice from '../ui/Notice.svelte';
 
-// Une partie suivante réutilise des images qu’elle ne recrée pas : dire lesquelles manquent et d’où les prendre.
+// Images réutilisées par le scénario sans être créées par lui : à fournir avant de produire.
 let { absent }: { absent: string[] } = $props();
 </script>
 

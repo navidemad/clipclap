@@ -582,21 +582,23 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   const modal = page.locator('dialog[open]');
-  const relire = async (zone) => {
-    assert.match(await zone.innerText(), /La Robe Volée/);
-    assert.doesNotMatch(await zone.innerText(), /Ce brouillon est différent/);
-  };
+  // La source a sa page : le film importé montre son scénario, jamais le brouillon ouvert avant lui.
   await steps.getByRole('button', { name: /Source/ }).click();
-  await relire(modal);
-  await page.keyboard.press('Escape');
-  await modal.waitFor({ state: 'hidden' });
+  await page.getByRole('heading', { level: 2, name: 'Scénario importé' }).waitFor();
+  assert.equal(await modal.count(), 0);
+  const contenu = page.locator('#main');
+  assert.match(await contenu.innerText(), /Maëlle veut sa robe/);
+  assert.equal(await contenu.getByRole('region', { name: 'Scènes' }).getByRole('listitem').count(), 3);
+  assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
+  await page.getByRole('button', { name: 'Reprendre la production' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   // L’histoire est une page : le bandeau la montre comme étape ouverte, et tout s’y lit sans onglet.
   await steps.getByRole('button', { name: /Histoire/ }).click();
   const histoire = page.getByRole('region', { name: 'Histoire', exact: true });
   await histoire.waitFor();
   assert.equal(await modal.count(), 0);
-  await relire(page.locator('#main'));
+  assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Histoire/);
   assert.equal(await page.getByRole('navigation', { name: /Onglets/ }).count(), 0);
   assert.equal(await histoire.getByRole('list', { name: 'Scènes de l’histoire' }).getByRole('article').count(), 3);
@@ -1997,6 +1999,13 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await button(/Demander l.adaptation/).click();
   await button(/Valider l.adaptation/).click();
   await page.locator('#tChars').waitFor();
+  // Le film garde le lien vers son brouillon : la page Source rend le texte et la demande de départ.
+  await page
+    .getByRole('list', { name: 'Étapes du film' })
+    .getByRole('button', { name: /Source/ })
+    .click();
+  await page.getByRole('region', { name: 'Transcription' }).getByText('Qui a caché la robe ?').waitFor();
+  assert.match(await page.getByRole('region', { name: 'Ta demande' }).innerText(), /Verre/);
   await ouvrirProjets(page);
   await button('Actions pour La Robe Volée').click();
   await button('Créer une variante').click();

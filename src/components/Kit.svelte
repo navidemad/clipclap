@@ -93,6 +93,7 @@ import Onglets from './Onglets.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
+import SourceParoles from './produce/SourceParoles.svelte';
 import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import Accroche from './radar/Accroche.svelte';
@@ -171,6 +172,7 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 let scene = $state(2);
 let demoTake = $state('b');
 let longScene = $state(2);
+let passage = $state(0);
 let settingsSection = $state<SettingsSection>('writing');
 const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait ça ?"', dur: 2 }], defaultMix.font, () => COULEUR_HORS_CHAMP)[0];
 </script>
@@ -494,6 +496,8 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         {@render motif('Onglets d’étape')}
         <Onglets current={5} reached={5} counts={{4:'2/2',5:'1/3'}} onreview={(index)=>toast('Onglet '+(index+1))} />
         <div class="{segmentGroup} justify-self-start"><span class={onglet}>Personnages</span><span class={onglet} aria-current="step">Scénario</span></div>
+        {@render motif('Répliques de la source')}
+        <div class="w-full"><SourceParoles brouillon={{transcript:'Qui a pris ma robe ?\nPas moi.',tsource:'Sous-titres TikTok (fr)',sourceCues:[{start:0,end:3,text:'Qui a pris ma robe ?'},{start:65,end:67,text:'Pas moi.'}]}} instant={passage} onaller={(s)=>passage=s} /></div>
         {@render motif('En-tête d’étape')}
         <div class="w-full">
           <StepHead path="Visuels · Images" title="Génère les images de départ" sub="Il reste 3 images de départ, 3 vidéos et la miniature.">

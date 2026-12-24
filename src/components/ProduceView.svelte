@@ -18,8 +18,8 @@ import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
-import HistoireFilm from './produce/HistoireFilm.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
+import LectureFilm from './produce/LectureFilm.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
@@ -99,9 +99,9 @@ let selected = $derived(arrivee);
 export const current = () => selected;
 const editing = $derived(stage === montage && selected < montage);
 const inMontage = () => selected === montage;
-// L’histoire d’un film se lit sur une seule page : ses onglets ne servent qu’à l’écriture, dans Créer.
-const histoire = $derived(selected > 0 && selected < stepOf('Planches'));
-export const onglets = () => !histoire;
+// Source et Histoire se lisent chacune sur une seule page : leurs onglets ne servent qu’à l’écriture, dans Créer.
+const lecture = $derived(selected < stepOf('Planches'));
+export const onglets = () => !lecture;
 export function goToStep(index: number) {
   selected = index;
   requestAnimationFrame(() => {
@@ -133,7 +133,7 @@ let file = $state<FileProduction>();
 export const showProblems = () => file?.ouvrir();
 function show(j: Job) {
   advanced = true;
-  if (histoire) selected = arrivee;
+  if (lecture) selected = arrivee;
   if (j.group !== 'scene' && (d3 || j.group === 'mini')) selected = stepOf(j.group === 'char' ? 'Planches' : 'Miniature');
   if (j.group === 'char') sheetsOpen = true;
   if (j.group === 'scene' && j.n) requestedScene = sel = j.n;
@@ -171,8 +171,8 @@ function show(j: Job) {
       {/if}
     </section>
   {/snippet}
-  {#if histoire}
-    <HistoireFilm film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
+  {#if lecture}
+    <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
   {:else if selected === images && galerie && production.imagesReady && !late}
     {#if stage===selected}{@render status()}{:else}<div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Revoir les images</h2>
       <Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Retour aux vidéos'}</Button></div>{/if}
