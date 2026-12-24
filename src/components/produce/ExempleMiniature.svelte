@@ -5,8 +5,10 @@ import { watchOverlay } from '@/lib/thumbnailRender';
 
 // Avant la miniature, un exemple : le titre du film posé sur sa première image. Aucune génération.
 const fond = $derived(production.jobs.find((j) => j.group === 'scene' && j.kind === 'image' && production.urls[j.out]));
-let titre = $state('');
+// Le dessin du titre prend une demi-seconde : `dejaDessine` reprend celui de la vignette dans le grand aperçu.
+let { titre = $bindable(''), dejaDessine = false }: { titre?: string; dejaDessine?: boolean } = $props();
 $effect(() => {
+  if (dejaDessine) return;
   const reglages = production.thumbnail;
   if (!reglages || !validCover(reglages)) return;
   return watchOverlay($state.snapshot(reglages), (url) => (titre = url));

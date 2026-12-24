@@ -18,6 +18,7 @@ let {
   cle,
   ordre,
   titre,
+  exemple,
   late,
   onview,
   onchoisir,
@@ -26,6 +27,8 @@ let {
   /** Clés des visuels dans l’ordre de la page, pour les flèches. */
   ordre: string[];
   titre?: string;
+  /** Titre de la miniature d’exemple, déjà dessiné par sa vignette. */
+  exemple: string;
   late: boolean;
   onview: (src: string, video: boolean, imageKey?: string) => void;
   onchoisir: (cle: string) => void;
@@ -72,7 +75,7 @@ async function aller(sens: -1 | 1) {
         <img {src} alt="" class="max-h-[46vh] max-w-full object-contain" />
       </button>
     {:else if cle === 'mini'}
-      <div class="mx-auto aspect-[9/16] h-[40vh] overflow-hidden rounded-md bg-sunk"><ExempleMiniature /></div>
+      <div class="mx-auto aspect-[9/16] h-[40vh] overflow-hidden rounded-md bg-sunk"><ExempleMiniature titre={exemple} dejaDessine /></div>
     {:else}
       <p class="rounded-md bg-sunk p-6 text-center text-sm text-fg-muted">Image à créer.</p>
     {/if}
