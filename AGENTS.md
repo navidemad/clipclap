@@ -75,6 +75,8 @@ après commit si la qualification Mac s’applique. Cette dernière inclut `bun 
 N’enchaîne pas les deux. La suite installe les dépendances avec le verrou racine, lance le lint, les contrôles de types
 et Vitest, construit et vérifie le contenu et la coquille,
 puis exécute les tests Electron et tous les parcours. En cas d’échec, corrige puis rejoue la suite.
+Une seule suite tourne à la fois sur la machine : `ci` et `ci:mac` disent laquelle elles attendent, puis partent seules.
+Lance-les en arrière-plan. Ne modifie pas le worktree pendant l’attente et n’arrête pas la suite d’une autre session.
 Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
 Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
 Une PR qui change un libellé, une étape ou l’accès aux projets lance `bun run ci:mac` : des essais que `bun run ci`

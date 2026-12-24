@@ -7,8 +7,8 @@
     "desktop"
   ],
   "scripts": {
-    "ci": "node scripts/ci/local.mjs",
-    "ci:mac": "bun scripts/release/essai-mac.mjs",
+    "ci": "node scripts/ci/tour.mjs node scripts/ci/local.mjs",
+    "ci:mac": "node scripts/ci/tour.mjs bun scripts/release/essai-mac.mjs",
     "release": "bun scripts/release/cli.mjs",
     "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
     "build": "node node_modules/vite/bin/vite.js build",
