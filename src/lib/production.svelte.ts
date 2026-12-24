@@ -202,9 +202,12 @@ class Production {
     return job?.thumbnail ?? (this.pkg && thumbnailFields(this.pkg, job?.prompt ?? '', job?.refs ?? []).options);
   }
   async setThumbnail(options: Thumbnail) {
+    const projet = this.pkg?.id;
+    // L’app relit d’elle-même le film après une génération : ce n’est pas à l’utilisateur de recommencer.
+    while (this.relecture) await this.relecture;
     return this.exclusive(async () => {
       const job = this.producer('mini');
-      if (!this.pkg || this.running || (job && this.awaitingResult(job))) return false;
+      if (!this.pkg || this.pkg.id !== projet || this.running || (job && this.awaitingResult(job))) return false;
       if (!validThumbnail(options) || options.refs.some((key) => !this.producer(key))) return false;
       const next = $state.snapshot(this.state);
       next.thumbnail = options;
@@ -1312,6 +1315,7 @@ class Production {
   }
   private travaux = $state<Record<string, TravailProduction>>({});
   private aRelire = new Set<string>();
+  private relecture?: Promise<unknown>;
   statutTravail(cle: string) {
     if (!cle.startsWith('pkg:')) return;
     const t = this.travaux[cle.slice(4)];
@@ -1331,7 +1335,13 @@ class Production {
     const recharger = actif && this.aRelire.has(actif);
     this.aRelire.clear();
     // Une ouverture de B pendant la fin de A a priorité. Ne recharger que le film encore affiché.
-    if (recharger) void this.open(actif);
+    if (recharger) {
+      const lecture = this.open(actif).finally(() => {
+        // Une seconde relecture a pu partir à la fin de celle-ci.
+        if (this.relecture === lecture) this.relecture = undefined;
+      });
+      this.relecture = lecture;
+    }
     void loadProjects().catch((e) => this.report(e));
   }
   suivre() {
