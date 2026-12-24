@@ -147,7 +147,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     <div class="grid content-center gap-3 p-4">
       <div class="grid gap-2">
         <h2 id="tHero" class="text-xl font-semibold">Quelle vidéo veux-tu adapter ?</h2>
-        <p class="max-w-[52ch] text-fg-muted">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. Le Studio garde les images clés pour guider l’adaptation.</p>
+        <p class="max-w-[52ch] text-fg-muted">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. ClipClap garde les images clés pour guider l’adaptation.</p>
       </div>
       <SourceAcquire {modelSize} />
       {#if dis}

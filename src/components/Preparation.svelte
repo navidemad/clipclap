@@ -28,13 +28,13 @@ async function versSource() {
 
 <section class="{card} mx-auto grid w-full max-w-[860px] gap-4" aria-labelledby="tPreparation">
   <div class="grid gap-1">
-    <h2 id="tPreparation" tabindex="-1" class="text-xl font-semibold">Prépare le Studio avant de créer un film</h2>
-    <p class="text-fg-muted">Connecte les services qui manquent. Le Studio vérifie les autres tout seul, sans lancer de génération.</p>
+    <h2 id="tPreparation" tabindex="-1" class="text-xl font-semibold">Prépare ClipClap avant de créer un film</h2>
+    <p class="text-fg-muted">Connecte les services qui manquent. ClipClap vérifie les autres tout seul, sans lancer de génération.</p>
   </div>
   <ComptesRequis principal />
   {#if preparation.dossier}
     <Notice tone="warning" title="Dossier des films à choisir de nouveau">
-      <p>Le Studio n’a plus l’autorisation d’écrire dans « {production.outDir?.name} ».</p>
+      <p>ClipClap n’a plus l’autorisation d’écrire dans « {production.outDir?.name} ».</p>
       {#snippet aside()}
         <div class="flex gap-2">
           <Button size="sm" onclick={() => production.chooseOutDir()}><FolderOpen size={16} aria-hidden="true" />Choisir un dossier</Button>

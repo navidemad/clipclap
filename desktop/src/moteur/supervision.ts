@@ -69,7 +69,7 @@ export class Moteur {
   }
   private envoyer(message: { operation: Operation } | { veille: OperationVeille } | { action: Commande }): Promise<unknown> {
     return new Promise((ok, non) => {
-      if (this.arret || !this.processus) return non(new Error('Moteur indisponible. Redémarre le Studio.'));
+      if (this.arret || !this.processus) return non(new Error('Moteur indisponible. Redémarre ClipClap.'));
       const numero = ++this.numero;
       this.rappels.set(numero, (valeur, erreur) => (erreur ? non(new Error(erreur)) : ok(valeur)));
       try {

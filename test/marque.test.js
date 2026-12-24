@@ -39,6 +39,21 @@ test('un seul nom, du paquet à la page : le Dock, la fenêtre et la barre laté
   expect(read('site/index.html')).toContain('<title>Télécharger ClipClap pour Windows</title>');
 });
 
+test('l’interface dit toujours ClipClap : « le Studio » laissait croire à une seconde application', () => {
+  const fichiers = ['src', 'desktop/src'].flatMap((dossier) =>
+    readdirSync(dossier, { recursive: true })
+      .filter((f) => /\.(svelte|ts)$/.test(f))
+      .map((f) => join(dossier, f)),
+  );
+  // Les commentaires s’adressent aux mainteneurs. `delivery.ts` reconnaît encore les anciens messages des journaux.
+  const visible = (f) =>
+    read(f)
+      .replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|\s)\/\/ .*$/gm, '');
+  const fautes = fichiers.filter((f) => !f.endsWith('delivery.ts') && /\b(?:le|du|au|ce) studio\b/i.test(visible(f)));
+  expect(fautes).toEqual([]);
+});
+
 test('au premier lancement, ClipClap reprend les projets rangés sous l’ancien nom « Studio local app »', ({ onTestFinished }) => {
   const base = mkdtempSync(join(tmpdir(), 'clipclap-'));
   onTestFinished(() => rmSync(base, { recursive: true, force: true }));

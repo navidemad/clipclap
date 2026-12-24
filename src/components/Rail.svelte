@@ -28,7 +28,7 @@ const etatComptes = $derived(
 const reglages = $derived(view === 'writing' || view === 'media' || view === 'files');
 </script>
 
-<nav aria-label="Studio" class="sticky top-0 z-40 flex h-dvh w-24 shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-border-subtle bg-sunk py-3">
+<nav aria-label="Navigation principale" class="sticky top-0 z-40 flex h-dvh w-24 shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-border-subtle bg-sunk py-3">
   <div class="mb-2"><Brand size={32} stacked /></div>
   {@render children()}
   <div use:tooltip={'Radar TikTok'} data-tip-right>

@@ -550,7 +550,7 @@ test('ouvrir depuis le système à froid puis à chaud prévisualise un seul fic
     await boite.getByText('Restaurer une copie', { exact: true }).waitFor();
     await app.evaluate(({ app }, f) => app.emit('second-instance', {}, ['studio', f], process.cwd(), {}), copie);
     await page.keyboard.press('Escape');
-    await boite.getByText('Restaurer tout le studio', { exact: true }).waitFor();
+    await boite.getByText('Tout restaurer', { exact: true }).waitFor();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-archive.png' });
     await page.keyboard.press('Escape');
     await app.evaluate(({ app }, f) => app.emit('open-file', { preventDefault() {} }, f), invalide);

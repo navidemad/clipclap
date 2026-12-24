@@ -2,12 +2,12 @@
 
 ## Installer l’application
 
-**[Télécharge le Studio et suis les trois étapes d’installation](https://navidemad.github.io/clipclap/#installation)** pour Windows 64 bits (x64).
+**[Télécharge ClipClap et suis les trois étapes d’installation](https://navidemad.github.io/clipclap/#installation)** pour Windows 64 bits (x64).
 
 - Si la page ne s’ouvre pas, [télécharge la dernière version sur GitHub](https://github.com/navidemad/clipclap/releases/latest). Choisis le fichier qui finit par `-windows-x64.exe` sur Windows.
 - Tu peux aussi [installer avec PowerShell](#installer-avec-powershell).
 - Si tu viens de l’extension, [récupère tes films avant de modifier les réglages](#passer-de-lextension-à-lapplication).
-- Si tu utilises déjà le Studio, [retrouve tes films après la mise à jour](#retrouver-tes-films-après-la-mise-à-jour).
+- Si tu utilises déjà ClipClap, [retrouve tes films après la mise à jour](#retrouver-tes-films-après-la-mise-à-jour).
 
 ### Installer avec PowerShell
 
@@ -21,17 +21,19 @@ irm https://raw.githubusercontent.com/navidemad/clipclap/main/scripts/installer/
 
 Sur Windows, l’installation se fait pour ton seul compte, sans droits administrateur. Tes projets et réglages restent en place.
 
-## Relier le Studio aux abonnements
+<a id="relier-le-studio-aux-abonnements"></a>
 
-Au premier lancement, le Studio télécharge ses outils et te montre les comptes à relier avant ton premier film. Il vérifie tout seul ceux que tu as déjà connectés. Tu retrouves les mêmes commandes dans **Comptes**, dans la colonne de gauche. Un nombre y signale les comptes à relier.
+## Relier ClipClap aux abonnements
+
+Au premier lancement, ClipClap télécharge ses outils et te montre les comptes à relier avant ton premier film. Il vérifie tout seul ceux que tu as déjà connectés. Tu retrouves les mêmes commandes dans **Comptes**, dans la colonne de gauche. Un triangle rouge y signale un compte à relier.
 
 1. Clique sur **Connecter ChatGPT**.
-2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée, puis reviens dans le Studio. Il vérifie ton compte tout seul.
+2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée, puis reviens dans ClipClap. Il vérifie ton compte tout seul.
 3. Recommence avec **Connecter Grok** pour les vidéos.
 4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou sur **Pas d’abonnement Claude ? Écrire avec ChatGPT**. Sous Windows, ChatGPT écrit par défaut.
-5. Chaque compte connecté doit afficher **Prêt**. Le Studio s’en souvient aux prochains lancements. Si la vérification échoue, clique sur **Réessayer**.
+5. Chaque compte connecté doit afficher **Prêt**. ClipClap s’en souvient aux prochains lancements. Si la vérification échoue, clique sur **Réessayer**.
 
-Pour importer un film ou ajouter tes vidéos à la main, clique sur **Continuer sans tout connecter**. Le Studio rappelle ce qui manque sur l’écran **Nouveau projet**.
+Pour importer un film ou ajouter tes vidéos à la main, clique sur **Continuer sans tout connecter**. ClipClap rappelle ce qui manque sur l’écran **Nouveau projet**.
 
 Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit dix étapes. Prépare la **Source**, les **Personnages** et l’**Adaptation**, puis relis le **Scénario**. Vérifie les **Planches** et les **Images** avant la **Validation**. Une fois les **Vidéos** prêtes, règle le **Montage**, puis clique sur **Passer à l’export** pour ouvrir **Export**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les quatre premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
 
@@ -39,13 +41,13 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 
 ## Dépannage
 
-Dans **Aide**, en bas de la colonne de gauche, vérifie la version du Studio et les erreurs récentes. Vérifie aussi l’espace libre dans les réglages de ton ordinateur.
+Dans **Aide**, en bas de la colonne de gauche, vérifie la version de ClipClap et les erreurs récentes. Vérifie aussi l’espace libre dans les réglages de ton ordinateur.
 
 | Ce que tu vois | Que faire |
 | --- | --- |
-| Windows ne reconnaît pas le Studio | Ouvre le [guide d’installation](https://navidemad.github.io/clipclap/#installation) et déplie l’aide sous les étapes de ton système. |
-| « Le Studio installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre le Studio : il reprend le téléchargement. |
-| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre le Studio. Le journal technique est dans `%LOCALAPPDATA%\ClipClap\journal.log` (Windows). |
+| Windows ne reconnaît pas ClipClap | Ouvre le [guide d’installation](https://navidemad.github.io/clipclap/#installation) et déplie l’aide sous les étapes de ton système. |
+| « ClipClap installe ses outils IA » ne disparaît pas | Vérifie Internet et l’espace disque (prévois au moins 2 Go pour les nouveaux outils, en plus de tes films), puis ferme et rouvre ClipClap : il reprend le téléchargement. |
+| Aucune mise à jour n’arrive | Vérifie Internet, puis ferme et rouvre ClipClap. Le journal technique est dans `%LOCALAPPDATA%\ClipClap\journal.log` (Windows). |
 
 ## Passer de l’extension à l’application
 
@@ -53,16 +55,16 @@ Tes films de l’extension restent dans le navigateur : l’application démarre
 
 1. Dans l’extension, termine les générations en cours. Ouvre **Réglages → Sauvegarde complète** et clique sur **Sauvegarder tout le studio**. Note les nombres de films, de brouillons et de médias.
 2. Dans l’application, **avant de créer un projet ou de changer un réglage**, ouvre **Réglages → Fichiers et sauvegarde → Vérifier ou restaurer une sauvegarde** et choisis le fichier `.studio-local`.
-3. Compare les trois nombres, puis clique sur **Restaurer tout le studio**. Laisse l’app ouverte jusqu’à la réouverture du Studio.
+3. Compare les trois nombres, puis clique sur **Tout restaurer**. Laisse l’app ouverte jusqu’à la réouverture de ClipClap.
 4. Ouvre un film et un brouillon pour vérifier images, vidéos et réglages. Si tu avais choisi un dossier de films, choisis-le à nouveau dans **Réglages → Fichiers et sauvegarde**.
 
 Garde l’extension et ta sauvegarde tant que tout n’est pas vérifié. Le fichier `.studio-local` contient tes données privées et n’est pas chiffré.
 
 ## Retrouver tes films après la mise à jour
 
-Si tu utilises déjà l’application, sauvegarde tes projets avant de changer de version. À la première ouverture, laisse le Studio copier tes médias et tes projets sur le même ordinateur. Prévois assez de place pour une deuxième copie des originaux. Si le Studio signale un manque de place, libère de l’espace et rouvre-le. Garde tes données d’origine.
+Si tu utilises déjà l’application, sauvegarde tes projets avant de changer de version. À la première ouverture, laisse ClipClap copier tes médias et tes projets sur le même ordinateur. Prévois assez de place pour une deuxième copie des originaux. Si ClipClap signale un manque de place, libère de l’espace et rouvre-le. Garde tes données d’origine.
 
-Dans **Réglages → Fichiers et sauvegarde**, vérifie le dossier des films. Si tu avais choisi un dossier, sélectionne-le de nouveau ou clique sur **Revenir à Téléchargements**. Le Studio attend ton choix avant de pouvoir y créer le MP4.
+Dans **Réglages → Fichiers et sauvegarde**, vérifie le dossier des films. Si tu avais choisi un dossier, sélectionne-le de nouveau ou clique sur **Revenir à Téléchargements**. ClipClap attend ton choix avant de pouvoir y créer le MP4.
 
 Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir avec → ClipClap**. Vérifie l’aperçu avant de confirmer.
 
@@ -71,11 +73,11 @@ Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir ave
 
 ## Mises à jour
 
-L’application vérifie les nouvelles versions au lancement, puis toutes les 30 minutes. Quand une version est prête, une notification l’annonce. Clique sur la notification pour redémarrer après les opérations en cours. Tu peux aussi attendre la fin de tes travaux et choisir **Quitter le Studio** pour installer la mise à jour.
+L’application vérifie les nouvelles versions au lancement, puis toutes les 30 minutes. Quand une version est prête, une notification l’annonce. Clique sur la notification pour redémarrer après les opérations en cours. Tu peux aussi attendre la fin de tes travaux et choisir **Quitter ClipClap** pour installer la mise à jour.
 
-Le Studio vérifie la signature de la liste des mises à jour, la taille et l’empreinte du fichier avant de l’installer. Il refuse les versions plus anciennes.
+ClipClap vérifie la signature de la liste des mises à jour, la taille et l’empreinte du fichier avant de l’installer. Il refuse les versions plus anciennes.
 
-## Utiliser le Studio après installation
+## Utiliser ClipClap après installation
 
 <details>
 <summary>Choisir l’IA qui écrit et son niveau de réflexion</summary>
@@ -86,9 +88,9 @@ Dans **Réglages → Écriture**, choisis **Claude** ou **ChatGPT** pour adapter
 
 Choisis ensuite ton profil de réflexion.
 
-**Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. Le Studio ajuste ces niveaux selon les options disponibles. Il utilise le dernier Opus avec Claude et le modèle par défaut de Codex avec ChatGPT. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
+**Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. ClipClap ajuste ces niveaux selon les options disponibles. Il utilise le dernier Opus avec Claude et le modèle par défaut de Codex avec ChatGPT. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
 
-Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par étape. Le Studio interroge le compte de l’IA choisie sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. Le Studio vérifie à nouveau les choix avant chaque envoi.
+Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par étape. ClipClap interroge le compte de l’IA choisie sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. ClipClap vérifie à nouveau les choix avant chaque envoi.
 
 L’IA choisie reçoit les échanges précédents et les images cochées. Si tu modifies les réglages pendant la rédaction du scénario, les changements s’appliqueront à ta prochaine demande.
 
@@ -99,9 +101,9 @@ L’IA choisie reçoit les échanges précédents et les images cochées. Si tu 
 
 ### Continuer pendant la production
 
-Tu peux ouvrir un autre film pendant que le Studio crée les images ou les vidéos du premier. Le Studio traite un film à la fois. Si tu fermes la fenêtre pendant une production, tu peux la retrouver depuis l’icône du Studio près de l’horloge sur Windows, même si les notifications sont désactivées.
+Tu peux ouvrir un autre film pendant que ClipClap crée les images ou les vidéos du premier. ClipClap traite un film à la fois. Si tu fermes la fenêtre pendant une production, tu peux la retrouver depuis l’icône de ClipClap près de l’horloge sur Windows, même si les notifications sont désactivées.
 
-Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’application, choisis **Quitter le Studio**. Si tu interromps une demande déjà envoyée, elle peut compter dans ton quota. À la réouverture, essaie de récupérer la copie locale avant de relancer une génération.
+Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’application, choisis **Quitter ClipClap**. Si tu interromps une demande déjà envoyée, elle peut compter dans ton quota. À la réouverture, essaie de récupérer la copie locale avant de relancer une génération.
 
 </details>
 
@@ -110,13 +112,13 @@ Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’
 
 ### Choisir le moteur vidéo
 
-Par défaut, les vidéos du film passent par **Grok Imagine**. Le mode zéro rétention de Grok Build bloque les vidéos. Vérifie `/privacy` dans Grok Build. Si tu désactives ce mode, Grok pourra conserver les données envoyées. Le Studio ne modifie jamais ce réglage. Tu peux conserver ce mode et importer des MP4 à la main.
+Par défaut, les vidéos du film passent par **Grok Imagine**. Le mode zéro rétention de Grok Build bloque les vidéos. Vérifie `/privacy` dans Grok Build. Si tu désactives ce mode, Grok pourra conserver les données envoyées. ClipClap ne modifie jamais ce réglage. Tu peux conserver ce mode et importer des MP4 à la main.
 
-Valide les images, puis teste la voix sur une scène ou clique sur **Générer les vidéos**. Grok anime chaque image avec les voix françaises et garde les scènes sans dialogue muettes. Surveille ton quota inclus. Le Studio ne commande aucun crédit supplémentaire.
+Valide les images, puis teste la voix sur une scène ou clique sur **Générer les vidéos**. Grok anime chaque image avec les voix françaises et garde les scènes sans dialogue muettes. Surveille ton quota inclus. ClipClap ne commande aucun crédit supplémentaire.
 
-Dans **Réglages → Images et vidéos**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. Le Studio conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, le Studio joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. Le Studio rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
+Dans **Réglages → Images et vidéos**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. ClipClap conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, ClipClap joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. ClipClap rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
 
-Le Studio transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
+ClipClap transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
 
 ### Utiliser Happy Wan ou Magi 2
 
@@ -128,29 +130,29 @@ Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre comp
 | **Magi 2** | 0,08 $ par seconde | Offre Enterprise d’Higgsfield seulement |
 
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
-2. Dans **Comptes**, colle la clé complète, sous la forme `identifiant:secret`. Le Studio la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
+2. Dans **Comptes**, colle la clé complète, sous la forme `identifiant:secret`. ClipClap la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
 3. Dans **Réglages → Images et vidéos**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier.
-4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. Claude ou ChatGPT écrit un prompt par scène, puis le Studio affiche le prix en dollars et attend ton accord.
+4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. Claude ou ChatGPT écrit un prompt par scène, puis ClipClap affiche le prix en dollars et attend ton accord.
 5. Pour relire un prompt avant de payer, annule et ouvre **Prompt Higgsfield** dans la fiche de la scène. Tu peux ensuite lancer cette scène seule ou tout le lot.
 
 Les images de la scène, les planches des personnages et le prompt sont envoyés à Higgsfield. Par défaut, Higgsfield peut s’en servir pour entraîner ses modèles : active **Exclude data from training** dans les **Settings** de sa console pour refuser.
 
-Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si l’app se ferme, clique sur **Récupérer la vidéo** : le Studio la retrouve sans la repayer. Higgsfield la garde 7 jours. Le Studio ne change jamais de moteur sans que tu changes ce réglage.
+Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si l’app se ferme, clique sur **Récupérer la vidéo** : ClipClap la retrouve sans la repayer. Higgsfield la garde 7 jours. ClipClap ne change jamais de moteur sans que tu changes ce réglage.
 
 </details>
 
 ## Pour assembler le film sur ton ordinateur
 
 1. Quand toutes les vidéos sont prêtes, vérifie les alertes et les sous-titres. Le MP4 garde le son des scènes : ajoute la musique dans TikTok à la publication.
-2. Clique sur **Créer le MP4**. Le Studio utilise les outils qu’il a téléchargés et vérifie le résultat avant de remplacer le film précédent.
+2. Clique sur **Créer le MP4**. ClipClap utilise les outils qu’il a téléchargés et vérifie le résultat avant de remplacer le film précédent.
 3. Clique sur **Regarder le film** pour le contrôler, puis sur **Montrer le fichier** pour retrouver le MP4. Tu peux lancer **Recréer le MP4** après une correction.
 
 ### FFmpeg et ses licences
 
-Le Studio utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Tu n’as rien à installer pour monter ton film dans le Studio. Tu peux consulter, modifier et redistribuer ces composants dans les conditions de leurs licences.
+ClipClap utilise [FFmpeg](https://ffmpeg.org), © les développeurs de FFmpeg, sans garantie. Tu n’as rien à installer pour monter ton film dans ClipClap. Tu peux consulter, modifier et redistribuer ces composants dans les conditions de leurs licences.
 
-- **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions du Studio](https://github.com/navidemad/clipclap/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `resources/contenu/licences` sous Windows.
-- **Montage** — Le Studio lance FFmpeg et ffprobe séparément sous GNU GPL 3 ou ultérieure. Suis le lien du Studio vers le lot d’outils correspondant à ta version. Télécharge `sources-ffmpeg-montage-8.1.4.tar.gz` pour obtenir le code, les bibliothèques et la procédure de compilation sans les outils IA. Chaque archive des outils contient également `video/sources` et `video/licences`.
+- **Lecture** — Electron charge FFmpeg sous GNU LGPL 2.1 ou ultérieure. Dans les [versions de ClipClap](https://github.com/navidemad/clipclap/releases), ouvre celle que tu as installée et prends le fichier `sources-ffmpeg-electron-*.tar.gz`. Les avis et licences sont aussi dans `resources/contenu/licences` sous Windows.
+- **Montage** — ClipClap lance FFmpeg et ffprobe séparément sous GNU GPL 3 ou ultérieure. Suis le lien de ClipClap vers le lot d’outils correspondant à ta version. Télécharge `sources-ffmpeg-montage-8.1.4.tar.gz` pour obtenir le code, les bibliothèques et la procédure de compilation sans les outils IA. Chaque archive des outils contient également `video/sources` et `video/licences`.
 
 <details>
 <summary>Préparer un montage séparé avec FFmpeg et les sous-titres</summary>

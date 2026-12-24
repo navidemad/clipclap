@@ -193,8 +193,8 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
   </nav>
 <main class="grid min-w-0 grid-cols-1 gap-6">
   <header class="grid gap-2">
-    <h1 class="text-2xl font-semibold tracking-tight text-fg">Kit UI du studio</h1>
-    <p class="text-fg-muted">Explore les composants du studio. Les choix que tu fais ici ne modifient pas tes projets.</p>
+    <h1 class="text-2xl font-semibold tracking-tight text-fg">Kit UI de ClipClap</h1>
+    <p class="text-fg-muted">Explore les composants de ClipClap. Les choix que tu fais ici ne modifient pas tes projets.</p>
   </header>
 
   <section class="{card} grid gap-4" aria-labelledby="kAdapt">
@@ -241,7 +241,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
 
   <section class="{card} grid gap-3" aria-labelledby="kType">
     <h2 id="kType" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kType}</h2>
-    <p class="font-display text-lg font-bold">Unbounded, nom du studio</p>
+    <p class="font-display text-lg font-bold">Unbounded, nom de ClipClap</p>
     {#each SIZES as [cls, desc] (cls)}
       <p class="{cls} flex items-baseline gap-3">Onest : la robe a disparu {@render name(`${cls}, ${desc}`)}</p>
     {/each}
@@ -266,14 +266,14 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <div class="flex items-center gap-3"><ActivityDrawer title="Premier film" entries={[]} /><span class={hint}>Avant la première action</span></div>
     <div><ActivityDrawer title="La Robe Volée" entries={[{at:0, text:'Vidéo reçue'},{at:0, text:'Délai dépassé',error:true}]} /></div>
     {@render motif('Badge à régler')}
-    <div class="flex"><ARegler count={2} onopen={()=>toast('Exemple du kit : le Studio ouvre la première tâche à régler')} /></div>
+    <div class="flex"><ARegler count={2} onopen={()=>toast('Exemple du kit : ClipClap ouvre la première tâche à régler')} /></div>
     {@render motif('Infobulle')}
-    <p class={hint}>Survole « Comptes » dans le rail du Studio pour lire ce qu’il reste à relier.</p>
+    <p class={hint}>Survole « Comptes » dans le rail de ClipClap pour lire ce qu’il reste à relier.</p>
     {@render motif('Préparation')}
-    <p class={hint}>L’accueil du Studio tant qu’un compte utile manque. Après « Continuer sans tout connecter », ce rappel le remplace.</p>
+    <p class={hint}>L’accueil de ClipClap tant qu’un compte utile manque. Après « Continuer sans tout connecter », ce rappel le remplace.</p>
     <Notice tone="warning">
       <p>À préparer avant la fin de ton film : Claude, Grok.</p>
-      {#snippet aside()}<Button size="sm" onclick={()=>toast('Exemple du kit : le Studio rouvre la préparation')}>Terminer la préparation</Button>{/snippet}
+      {#snippet aside()}<Button size="sm" onclick={()=>toast('Exemple du kit : ClipClap rouvre la préparation')}>Terminer la préparation</Button>{/snippet}
     </Notice>
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
@@ -290,7 +290,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', moteur: 'wan', definition: '720p', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
     <ConfirmationMagi />
     {@render motif('Rail')}
-    <p class={hint}>Le rail du Studio garde le nom des commandes sous chaque icône.</p>
+    <p class={hint}>Le rail de ClipClap garde le nom des commandes sous chaque icône.</p>
     <div class="flex w-24 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">
       <Button size="rail" variant="ghost"><FolderOpen size={22} aria-hidden="true" />Projets</Button>
       <Button size="rail" variant="ghost" aria-current="page"><Settings size={22} aria-hidden="true" />Réglages</Button>
@@ -452,7 +452,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="col-span-2 grid content-start gap-2">
         {@render motif('Mise à jour')}
         <UpdateBanner message="ClipClap 0.7.0 est disponible." />
-        <AppVersion etat={{ actuelle: '0.6.2', etat: 'prete', version: '0.7.0' }} onverifier={() => {}} oninstaller={() => toast('Exemple : le Studio redémarrerait.')} />
+        <AppVersion etat={{ actuelle: '0.6.2', etat: 'prete', version: '0.7.0' }} onverifier={() => {}} oninstaller={() => toast('Exemple : ClipClap redémarrerait.')} />
       </div>
     </div>
   </section>

@@ -376,7 +376,7 @@ function ouvrir() {
   fenetre.on('closed', () => {
     fenetre = null;
   });
-  fenetre.webContents.on('render-process-gone', (_event, details) => log.error('Page du studio arrêtée', details.reason));
+  fenetre.webContents.on('render-process-gone', (_event, details) => log.error('Page de ClipClap arrêtée', details.reason));
   zoomClavier(fenetre);
   void fenetre.loadURL(PAGE);
 }
@@ -597,7 +597,7 @@ void app.whenReady().then(() => {
         icone.on('click', () => auPremierPlan());
       }
     } catch {
-      log.warn('Icône du Studio indisponible');
+      log.warn('Icône de ClipClap indisponible');
     }
   }
   if (process.platform === 'win32') app.setAppUserModelId('fr.clipclap.app');

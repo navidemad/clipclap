@@ -192,7 +192,7 @@ async function importText(text: string, files?: FilmFiles) {
     await loadProjects();
     if (!active) toast('Scénario enregistré. Ouvre-le dans Projets pour continuer.');
   } catch {
-    reportIssue('Scénario enregistré. Redémarre le Studio pour actualiser les projets.');
+    reportIssue('Scénario enregistré. Redémarre ClipClap pour actualiser les projets.');
   }
   return true;
 }
@@ -220,7 +220,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       <ProjectStatus {ready} {failure} bind:restored />
       {#if steps}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
-        <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>
+        <Notice tone="danger"><p>ClipClap n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre ClipClap.</p></Notice>
       {:else if ready}
         {#if view === 'create'}
           {#key draft.d}

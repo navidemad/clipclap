@@ -244,7 +244,7 @@ function historiqueDemo(ids) {
     })(),
     telechargements: {
       ouvrir: async () => {
-        throw new Error('Ouvre le Studio pour enregistrer ce fichier.');
+        throw new Error('Ouvre ClipClap pour enregistrer ce fichier.');
       },
     },
   };
