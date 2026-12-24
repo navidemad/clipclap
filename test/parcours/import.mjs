@@ -582,27 +582,34 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   const modal = page.locator('dialog[open]');
+  // La source a sa page : le film importé montre son scénario, jamais le brouillon ouvert avant lui.
+  await steps.getByRole('button', { name: /Source/ }).click();
+  await page.getByRole('heading', { level: 2, name: 'Scénario importé' }).waitFor();
+  assert.equal(await modal.count(), 0);
+  const contenu = page.locator('#main');
+  assert.match(await contenu.innerText(), /Maëlle veut sa robe/);
+  assert.equal(await contenu.getByRole('region', { name: 'Scènes' }).getByRole('listitem').count(), 3);
+  assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
+  await page.getByRole('button', { name: 'Reprendre la production' }).click();
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   const relire = async () => {
     assert.match(await modal.innerText(), /La Robe Volée/);
     assert.doesNotMatch(await modal.innerText(), /Ce brouillon est différent/);
   };
-  for (const name of ['Source', 'Histoire']) {
-    await steps.getByRole('button', { name: new RegExp(name) }).click();
+  await steps.getByRole('button', { name: /Histoire/ }).click();
+  await relire();
+  // L’étape Histoire regroupe trois onglets : la relecture rouvre le scénario et garde les deux autres à portée.
+  assert.equal(await modal.getByRole('button', { name: 'Scénario' }).getAttribute('aria-pressed'), 'true');
+  for (const partie of ['Personnages', 'Adaptation', 'Scénario']) {
+    await modal.getByRole('group', { name: 'Partie de l’histoire' }).getByRole('button', { name: partie }).click();
     await relire();
-    // L’étape Histoire regroupe trois onglets : la relecture rouvre le scénario et garde les deux autres à portée.
-    if (name === 'Histoire') {
-      assert.equal(await modal.getByRole('button', { name: 'Scénario' }).getAttribute('aria-pressed'), 'true');
-      for (const partie of ['Personnages', 'Adaptation', 'Scénario']) {
-        await modal.getByRole('group', { name: 'Partie de l’histoire' }).getByRole('button', { name: partie }).click();
-        await relire();
-        if (partie === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
-      }
-    }
-    await page.keyboard.press('Escape');
-    await modal.waitFor({ state: 'hidden' });
-    assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
-    assert.equal(await page.locator('nav [data-project]').count(), 2);
+    if (partie === 'Adaptation') assert.match(await modal.innerText(), /Scène 3/);
   }
+  await page.keyboard.press('Escape');
+  await modal.waitFor({ state: 'hidden' });
+  assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
+  assert.equal(await page.locator('nav [data-project]').count(), 2);
 });
 
 test('le titre et les étapes restent visibles quand le film défile, sans masquer la scène choisie', async (page) => {
@@ -685,8 +692,9 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
       name,
     );
     assert.equal(await rail.locator('[aria-current=page]').innerText(), { tAcp: 'Comptes', tLog: 'Aide' }[id] ?? 'Réglages');
-    // Une rubrique plus haute que la fenêtre montre une barre de défilement : seul un débordement en largeur est un défaut.
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    // Seul un débordement en largeur est un défaut. Sans barre visible, le contenu est plus étroit de la place qu’elle réserve.
+    const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(debord <= 0, `${name} déborde de ${debord} px`);
   }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
@@ -831,7 +839,7 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
-  const finish = page.getByRole('region', { name: 'Finitions' });
+  const finish = page.getByRole('region', { name: 'À vérifier' });
   assert.equal(await page.getByRole('button', { name: /^Contrôle qualité/ }).count(), 1);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
   const player = page.getByRole('region', { name: 'Lecture du montage' });
@@ -874,8 +882,8 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   // La miniature se règle dans Visuels : l’export ne garde pas une carte qui renvoie ailleurs.
   assert.equal(await page.locator('#job-mini').count(), 0);
   await onglets.getByRole('button', { name: /Montage/ }).click();
-  const verify = page.getByRole('button', { name: 'Contrôle qualité · 3 vidéos à vérifier', exact: true });
-  await verify.waitFor();
+  const verify = finish.getByRole('button', { name: 'Contrôle qualité', exact: true });
+  await finish.getByText('3 vidéos à vérifier', { exact: true }).waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
   const h1 = page.locator('h1');
@@ -883,7 +891,6 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   // Le bandeau garde une ligne pour laisser la place au film : un titre long se coupe, son infobulle le donne en entier.
   assert.equal(await h1.getAttribute('title'), title);
   assert.ok(await h1.evaluate((el) => el.clientHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), 'le titre tient sur une ligne');
-  assert.equal(await page.getByRole('button', { name: 'Voir la vidéo, scène 1' }).count(), 1);
   // Atteindre le bas du calage ne doit pas faire perdre la scène de vue.
   const inspector = page.locator('#detail');
   await inspector.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -1170,7 +1177,8 @@ test('Le Studio ne copie que l’image de la scène demandée, après le clic su
   await page.locator('#detail input[accept="image/*"]').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: image });
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 2', { exact: true }).waitFor({ state: 'attached' });
   assert.deepEqual(await readdir(downloads), []);
-  await page.getByRole('button', { name: 'Télécharger · Image de départ, scène 2' }).click();
+  await page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 2' }).click();
+  await page.getByRole('menuitem', { name: 'Télécharger' }).click();
   await page.getByText(/Image téléchargée.*02-scene-image.png/).waitFor();
   const images = (await readdir(downloads, { recursive: true })).filter((name) => name.endsWith('.png'));
   assert.equal(images.length, 1);
@@ -1184,7 +1192,9 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.locator('#detail input[accept="image/*"]').setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: image });
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
   await page.locator('#detail input[accept="image/*"]').setInputFiles('src/public/icon48.png');
-  await page.getByText('Voir les prises (2)').waitFor();
+  const menuImage = page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 1' });
+  const voirPrises = page.getByRole('menuitem', { name: 'Voir les prises (2)', includeHidden: true });
+  await voirPrises.waitFor({ state: 'attached' });
   await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
   // Le réglage s’ouvre sur place, dans la colonne de l’inspecteur : la frise reste visible, aucune fenêtre ne la couvre.
   const mixage = page.getByRole('region', { name: 'Musique et sous-titres' });
@@ -1230,7 +1240,8 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     return pkgs.map((id) => media.includes(id + ':scene:1'));
   });
   await page.getByText('Texte jaune', { exact: true }).waitFor();
-  await page.getByText('Voir les prises (2)').click();
+  await menuImage.click();
+  await voirPrises.click();
   // Les prises s’ouvrent dans l’inspecteur : la frise reste visible, aucune fenêtre ne recouvre le film.
   const prises = page.getByRole('region', { name: 'Prises · image de départ' });
   const images = prises.locator('img');
@@ -1239,10 +1250,10 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   assert.ok(await page.getByRole('group', { name: 'Frise du film' }).isVisible());
   await images.evaluateAll((nodes) => Promise.all(nodes.map((img) => img.decode())));
   assert.deepEqual(await images.evaluateAll((nodes) => nodes.map((img) => img.naturalWidth)), [48, 128]);
-  // Échap rend la fiche de la scène et le focus au bouton qui a ouvert les prises.
+  // Échap rend la fiche de la scène et le focus au menu qui a ouvert les prises.
   await page.keyboard.press('Escape');
   await prises.waitFor({ state: 'detached' });
-  assert.ok(await page.getByRole('button', { name: 'Voir les prises (2)' }).evaluate((el) => document.activeElement === el));
+  assert.ok(await menuImage.evaluate((el) => document.activeElement === el));
   assert.deepEqual(restored, [true, true]);
 });
 
@@ -1253,8 +1264,12 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 1', { exact: true }).waitFor({ state: 'attached' });
   const thumb = page.locator('#detail img').first();
   const original = await thumb.getAttribute('src');
-  const compare = page.getByRole('button', { name: 'Comparer une variante' });
-  await compare.click();
+  const menu = page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 1' });
+  const comparer = async () => {
+    await menu.click();
+    await page.getByRole('menuitem', { name: 'Comparer une variante' }).click();
+  };
+  await comparer();
   // La comparaison s’ouvre dans l’inspecteur, sans fenêtre : la frise reste visible pendant le choix.
   const modal = page.getByRole('region', { name: 'Comparer une variante · image de départ' });
   assert.equal(await page.locator('dialog[open]').count(), 0);
@@ -1264,15 +1279,15 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
   await modal.getByText('48 × 48 px', { exact: false }).waitFor();
   await modal.getByText('Garder l’image actuelle').click();
   assert.equal(await thumb.getAttribute('src'), original);
-  assert.ok(await compare.evaluate((el) => document.activeElement === el), 'le focus revient au bouton');
+  assert.ok(await menu.evaluate((el) => document.activeElement === el), 'le focus revient au menu');
   // Échap garde aussi l’image actuelle, même avec une variante prête.
-  await compare.click();
+  await comparer();
   await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');
   await modal.getByText('48 × 48 px', { exact: false }).waitFor();
   await page.keyboard.press('Escape');
   await modal.waitFor({ state: 'detached' });
   assert.equal(await thumb.getAttribute('src'), original);
-  await compare.click();
+  await comparer();
   await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');
   await modal.getByText('Utiliser la variante').click();
   await page.waitForFunction(() => document.querySelector('#detail img')?.naturalWidth === 48);
@@ -1988,6 +2003,13 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await button(/Demander l.adaptation/).click();
   await button(/Valider l.adaptation/).click();
   await page.locator('#tChars').waitFor();
+  // Le film garde le lien vers son brouillon : la page Source rend le texte et la demande de départ.
+  await page
+    .getByRole('list', { name: 'Étapes du film' })
+    .getByRole('button', { name: /Source/ })
+    .click();
+  await page.getByRole('region', { name: 'Transcription' }).getByText('Qui a caché la robe ?').waitFor();
+  assert.match(await page.getByRole('region', { name: 'Ta demande' }).innerText(), /Verre/);
   await ouvrirProjets(page);
   await button('Actions pour La Robe Volée').click();
   await button('Créer une variante').click();

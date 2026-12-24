@@ -92,7 +92,7 @@ function arrows(event: KeyboardEvent) {
       <button type="button" tabindex={selected === shot.n ? 0 : -1} aria-pressed={selected === shot.n}
         aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
         aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
-        class="grid grid-cols-1 gap-2 rounded-md text-left {montage ? 'min-w-34 max-w-48 flex-1' : 'w-34 shrink-0'}"
+        class="grid grid-cols-1 gap-2 w-34 shrink-0 rounded-md text-left"
         onclick={()=>selected = shot.n}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
           aspect-[9/16] {montage ? 'justify-end' : 'justify-between p-1'}

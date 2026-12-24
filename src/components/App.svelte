@@ -71,7 +71,7 @@ let produceView = $state<ProduceView>();
 function reviewStep(index: number) {
   if (view === 'create') return createView?.goToStep(index);
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
-  if (index < 4) {
+  if (index > 0 && index < 4) {
     review = index;
     return;
   }
@@ -214,9 +214,9 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       <ProjectBar onremove={removeProject} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
     </Rail>
   {/if}
-  <main id="main" tabindex="-1" class="min-w-0 flex-1 pb-3" style:--bandeau="{bandeau}px">
+  <main id="main" tabindex="-1" class="flex min-w-0 flex-1 flex-col {view === 'prod' ? '' : 'pb-3'}" style:--bandeau="{bandeau}px">
     <Bandeau title={ready ? title : 'ClipClap'} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
-    <div class="mx-auto mt-3 grid grid-cols-1 gap-3 px-5 {steps || view === 'radar' ? '' : 'max-w-[1260px]'}">
+    <div class="mx-auto mt-3 w-full gap-3 px-5 {view === 'prod' ? 'flex grow flex-col' : 'grid grid-cols-1'} {steps || view === 'radar' ? '' : 'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if steps}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
@@ -253,7 +253,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
 {/if}
 {#if review !== null && view === 'prod' && production.pkg}
-  <FilmReview film={production.pkg} origin={project?.origin} step={review} onclose={()=> review = null} />
+  <FilmReview film={production.pkg} step={review} onclose={()=> review = null} />
 {/if}
 <Viewer {imageKey} bind:src={viewSrc} video={viewVideo} />
 <Toast />

@@ -1,6 +1,7 @@
 import { createRawSnippet, mount, unmount } from 'svelte';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import BilanFilm from '../src/components/BilanFilm.svelte';
+import Correction from '../src/components/Correction.svelte';
 import FilmSummary from '../src/components/FilmSummary.svelte';
 import MontageView from '../src/components/MontageView.svelte';
 import SceneInspector from '../src/components/produce/SceneInspector.svelte';
@@ -55,8 +56,8 @@ test('les temps se règlent sur toute la vidéo reçue, même quand le film en c
   production.state.clipSeconds = { 'video:1': 6 };
   production.voix['/media/1'] = [{ start: 1.5, end: 4 }];
   try {
-    const finish = createRawSnippet(() => ({ render: () => '<i></i>' }));
-    const props = { finish, shots: [], selected: 1, onexport() {}, onpreview() {}, onview() {} };
+    const verifier = createRawSnippet(() => ({ render: () => '<i></i>' }));
+    const props = { verifier, shots: [], selected: 1, onexport() {}, onpreview() {} };
     // Un maximum à 3 s refuserait un repère que le créateur entend à 4 s dans la prise.
     expect(ouvrir(MontageView, props).querySelector('[name=end0]').max).toBe('6');
     await unmount(app);
@@ -65,6 +66,57 @@ test('les temps se règlent sur toute la vidéo reçue, même quand le film en c
     expect(ouvrir(SceneInspector, { scene, alerts: [], late: false, onview() {} }).querySelector('[name=end0]').max).toBe('6');
   } finally {
     production.state.clipSeconds = undefined;
+  }
+});
+
+test('dans la fiche, refaire et corriger sont aussi accessibles pour l’image que pour la vidéo', async () => {
+  film();
+  production.ready = Object.fromEntries(production.jobs.map((j) => [j.out, true]));
+  production.state.imagesApproved = true;
+  production.state.magi = undefined;
+  production.urls['scene:1'] = '/media/image';
+  const fiche = ouvrir(SceneInspector, { scene: production.timeline[0], alerts: [], late: false, onview() {} });
+  const visibles = [...fiche.querySelectorAll('button')].filter((b) => !b.closest('[role=menu], dialog')).map((b) => b.textContent.trim());
+  expect(visibles.filter((t) => t === 'Refaire')).toHaveLength(2);
+  expect(visibles.filter((t) => t === 'Corriger la consigne')).toHaveLength(2);
+  expect(visibles).not.toContain('Télécharger');
+  const menu = fiche.querySelector('[role=menu]').textContent;
+  expect(menu).toContain('Télécharger');
+  expect(menu).toContain('Comparer une variante');
+  // Refaire une image consomme une génération : le bouton visible ouvre la confirmation, il n’envoie rien.
+  const envoi = vi.spyOn(production, 'runOne').mockResolvedValue();
+  const refaire = [...fiche.querySelectorAll('button[id^="action-img"]')][0];
+  HTMLDialogElement.prototype.showModal ??= () => {};
+  refaire.click();
+  expect(envoi).not.toHaveBeenCalled();
+  envoi.mockRestore();
+});
+
+// Corriger réécrit la consigne sans toucher à l’image : sans suite proposée, le créateur croyait l’image corrigée.
+test('une consigne corrigée propose de refaire l’image, sans rien envoyer d’elle-même', async () => {
+  film();
+  production.ready = Object.fromEntries(production.jobs.map((j) => [j.out, true]));
+  const job = production.jobs.find((j) => j.id === 'img:1');
+  const conseil = vi.spyOn(production, 'conseiller').mockResolvedValue('Garde la clé dans sa main droite.');
+  const appliquer = vi.spyOn(production, 'appliquerCorrection').mockResolvedValue(true);
+  const onrefaire = vi.fn();
+  HTMLDialogElement.prototype.showModal ??= () => {};
+  const cible = ouvrir(Correction, { job, onrefaire });
+  const clic = async (texte) => {
+    await vi.waitFor(() => expect(cible.textContent).toContain(texte));
+    [...cible.querySelectorAll('button')].find((b) => b.textContent.trim() === texte).click();
+  };
+  try {
+    await clic('Corriger la consigne');
+    await clic('Demander une correction');
+    await clic('Enregistrer la consigne');
+    await vi.waitFor(() => expect(cible.textContent).toContain('L’image actuelle ne change pas'));
+    expect(onrefaire).not.toHaveBeenCalled();
+    await clic('Refaire maintenant');
+    expect(onrefaire).toHaveBeenCalledOnce();
+  } finally {
+    conseil.mockRestore();
+    appliquer.mockRestore();
   }
 });
 

@@ -127,8 +127,8 @@ async function exportFilm(dir, ancien = false) {
       await page.reload();
       await ouvrirProjets(page);
       await page.locator('nav[aria-label=Projets] [data-project]').click();
-      await page.getByRole('button', { name: 'Musique et sous-titres' }).click();
-      const editor = page.getByRole('region', { name: 'Musique et sous-titres' });
+      await page.getByRole('button', { name: 'Modifier les sous-titres et la coupe' }).click();
+      const editor = page.getByRole('region', { name: 'Sous-titres et coupe', exact: true }).filter({ has: page.locator('form') });
       await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
       assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), "C'était toi. Depuis le début.");
       const size = editor.getByRole('combobox', { name: 'Taille' });

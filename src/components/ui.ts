@@ -7,6 +7,8 @@ export const fieldInline = fieldBase;
 export const card = 'rounded-card border border-border-subtle bg-card p-5';
 /** Titre de section posé sur un trait : une section regroupe, seule une carte se manipule (DESIGN.md, section 4) */
 export const sectionHead = 'flex flex-wrap items-center gap-3 border-b border-border-subtle pb-2.5';
+/** Ligne d’un volet de l’inspecteur (`<details class="group">`) : le titre, puis un chevron qui pivote à l’ouverture */
+export const voletTitre = 'flex cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden';
 export const dialogActions = 'flex flex-wrap items-center justify-end gap-3';
 export const label = 'grid gap-1.5 text-xs font-semibold';
 export const hint = 'text-xs font-normal text-fg-muted';

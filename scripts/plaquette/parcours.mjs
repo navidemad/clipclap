@@ -128,7 +128,9 @@ export async function parcours(page, photo) {
   await photo('P02', 'Blocages et reprises', 'produce/ProblemList', panneau, 'section');
   await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
-  await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
+  await clic(/terminée 1 Source/);
+  await photo('P04', 'Origine du film', 'produce/SourceFilm', '#tFiche');
+  await clic('Reprendre la production');
   await dialogue(/terminée 2 Histoire/, 'P05', 'Scénario importé', 'FilmReview');
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   // La miniature a son onglet dans Visuels, ouvert dès les planches.
@@ -184,7 +186,7 @@ export async function parcours(page, photo) {
   await clic('Projets');
   await clic(/^La Robe Volée/);
   // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
-  await bouton('Contrôle qualité · 3 vidéos à vérifier').waitFor();
+  await page.getByText('3 vidéos à vérifier', { exact: true }).waitFor();
   assert.match(await page.locator('[aria-label="Lecture du montage"]').innerText(), /Durée prévue : 22 s · Reçue : 6 s/);
   await photo('M01', 'Montage du film', 'MontageView', page.locator('li[aria-current=step]').filter({ hasText: 'Montage' }));
   assert.equal(await bouton(/^Contrôle qualité/).count(), 1);
@@ -201,7 +203,9 @@ export async function parcours(page, photo) {
   await photo('P13', 'Galerie de validation', 'ImageGallery', '[aria-label="Images du film"]');
   await clic(/terminée 4 Animation/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
-  await clic(/^Voir les prises/);
+  const menu = bouton('Plus d’actions · Image de départ, scène 1');
+  await menu.click();
+  await page.getByRole('menuitem', { name: /^Voir les prises/ }).click();
   const strip = page.getByRole('group', { name: 'Prises écartées' });
   await strip.locator('img').nth(1).waitFor();
   await photo('P08', 'Historique des prises', 'TakeHistory', '[aria-labelledby="takesTitle"]');
@@ -216,8 +220,9 @@ export async function parcours(page, photo) {
   await bouton('Supprimer la prise affichée').waitFor();
   assert.equal(await strip.getByRole('button').count(), 2);
   await clic('Retour à la scène');
-  assert.ok(await bouton(/^Voir les prises/).evaluate((el) => document.activeElement === el));
-  await clic('Comparer une variante');
+  assert.ok(await menu.evaluate((el) => document.activeElement === el));
+  await menu.click();
+  await page.getByRole('menuitem', { name: 'Comparer une variante' }).click();
   await page
     .getByRole('region', { name: 'Comparer une variante · image de départ' })
     .locator('input[type=file]')
@@ -229,7 +234,7 @@ export async function parcours(page, photo) {
     });
   await photo('Q01', 'Comparaison des images', 'CompareImages', bouton('Utiliser la variante'));
   await clic('Garder l’image actuelle');
-  assert.ok(await bouton('Comparer une variante').evaluate((el) => document.activeElement === el));
+  assert.ok(await menu.evaluate((el) => document.activeElement === el));
   await clic('Retour au montage');
   await clic(/^Contrôle qualité/);
   for (const [id, onglet] of [
@@ -243,10 +248,10 @@ export async function parcours(page, photo) {
   await fermer(/^Contrôle qualité/);
   await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
   await photo('M02', 'Calage des sous-titres', 'SubtitleEditor', '#detail details[open]', 'section');
-  await clic('Musique et sous-titres');
-  await photo('M03', 'Musique et texte', 'MixEditor', 'section[aria-label="Musique et sous-titres"]');
+  await clic('Modifier les sous-titres et la coupe');
+  await photo('M03', 'Style des sous-titres et coupe', 'MixEditor', 'section[aria-label="Sous-titres et coupe"]');
   await clic('Annuler');
-  assert.ok(await bouton('Musique et sous-titres').evaluate((el) => document.activeElement === el));
+  assert.ok(await bouton('Modifier les sous-titres et la coupe').evaluate((el) => document.activeElement === el));
   await clic('Aperçu TikTok');
   // Le titre apparaît avant la première image. Attendre le fond rose de la vidéo de démonstration.
   await page.waitForFunction(() => {
