@@ -71,7 +71,7 @@ let produceView = $state<ProduceView>();
 function reviewStep(index: number) {
   if (view === 'create') return createView?.goToStep(index);
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
-  if (index < 4) {
+  if (index > 0 && index < 4) {
     review = index;
     return;
   }
@@ -253,7 +253,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
 {/if}
 {#if review !== null && view === 'prod' && production.pkg}
-  <FilmReview film={production.pkg} origin={project?.origin} step={review} onclose={()=> review = null} />
+  <FilmReview film={production.pkg} step={review} onclose={()=> review = null} />
 {/if}
 <Viewer {imageKey} bind:src={viewSrc} video={viewVideo} />
 <Toast />

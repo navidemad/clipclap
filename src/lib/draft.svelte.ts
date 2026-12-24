@@ -24,6 +24,7 @@ import { type ProfilEcriture, profilEcriture } from './profils';
 import { type ContexteRadar, memeVideo } from './radarProjet';
 import { type Bible, episodeSuivant, inscrireSerie } from './serie';
 import { chatgptTask, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
+import { brouillonDuFilm, FILM_SCRIPT, videoDuBrouillon } from './sourceFilm';
 import { BASE_MODEL, recognize } from './speech';
 import { elapsed } from './text';
 import { pickCaptions, readTikTok } from './tiktok';
@@ -91,7 +92,6 @@ const EMPTY = (): Draft => ({
   pkgHtml: '',
 });
 export const LANGS: Record<string, string> = langues;
-export const FILM_SCRIPT = 'Scénario du film';
 const TT = /^https?:\/\/([a-z]+\.)?tiktok\.com\//i;
 const GEN_MSG =
   "C'est validé. Génère maintenant le package de production complet.\n" +
@@ -178,15 +178,12 @@ class DraftStore {
       const suivi = await service?.etat();
       const saved = await get<Draft & { species?: string }>('state', `draft:${id}`);
       if (!saved) throw new Error('Brouillon introuvable. Redémarre le Studio.');
-      const cle = `draft:${id}:video`;
-      const bureau = window.studio?.projets;
-      const media = await bureau?.lire('media', cle);
-      const video = bureau ? (media && typeof media === 'object' ? '/media/' + media.id : null) : await get<Blob>('media', cle);
+      const video = await videoDuBrouillon(id);
       this.checkStop();
       this.d = Object.assign(EMPTY(), saved, { id });
       this.amorce = null;
       if (!this.d.ctype && saved?.species) this.d.ctype = saved.species;
-      this.setVideo(video || null);
+      this.setVideo(video);
       active = suivi?.projet === id && !suivi.fin;
     });
     if (active && service) void this.job('Transcription locale…', () => this.suivreVoix(service, false));
@@ -327,28 +324,12 @@ class DraftStore {
       ...(pistes && { pistesRadar: $state.snapshot(pistes) }),
     };
   }
-  /** Un ancien film n’a pas d’identifiant de source. Un titre, même unique, ne suffit pas. */
   private async sourceForVariant(key: string) {
     if (key.startsWith('draft:')) return get<Draft>('state', key);
     const film = await get<StoredPkg>('pkgs', key.slice(4));
     if (!film) return;
-    if (film.draftId) {
-      const source = await get<Draft>('state', `draft:${film.draftId}`);
-      if (source) return source;
-    } else if (film.origin === 'claude' || film.origin === 'chatgpt') {
-      let match: Draft | undefined;
-      for (const k of await keys('state')) {
-        if (!/^draft:[^:]+$/.test(k)) continue;
-        const candidate = await get<Draft>('state', k);
-        if (candidate?.pkgHtml !== film.html) continue;
-        if (match) {
-          match = undefined;
-          break;
-        }
-        match = candidate;
-      }
-      if (match) return match;
-    }
+    const source = await brouillonDuFilm(film);
+    if (source) return source;
     const pkg = parsePackage(film.html);
     const transcript = pkg.scenes
       .map((s) => [`Scène ${s.n} — ${s.title}`, s.change, ...repliques(s.vid)].filter(Boolean).join('\n'))
