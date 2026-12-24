@@ -110,6 +110,7 @@ import PromptMagi from './produce/PromptMagi.svelte';
 import SourceParoles from './produce/SourceParoles.svelte';
 import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
+import RailFilm from './RailFilm.svelte';
 import Accroche from './radar/Accroche.svelte';
 import Adapter from './radar/Adapter.svelte';
 import Avertissements from './radar/Avertissements.svelte';
@@ -310,9 +311,16 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', moteur: 'wan', definition: '720p', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
     <ConfirmationMagi />
     {@render motif('Rail')}
-    <p class={hint}>Le rail de ClipClap garde le nom des commandes sous chaque icône.</p>
+    <p class={hint}>Le rail de ClipClap garde le nom des commandes sous chaque icône. Entre Radar et Comptes, les films récents montrent leur avancement.</p>
     <div class="flex w-24 flex-col items-center gap-2 border-r border-border-subtle bg-sunk py-3">
+      <Button size="rail" variant="ghost"><Plus size={22} aria-hidden="true" />Nouveau</Button>
       <Button size="rail" variant="ghost"><FolderOpen size={22} aria-hidden="true" />Projets</Button>
+      <ul aria-label="Films récents" class="grid w-full justify-items-center border-t border-border-subtle">
+        {#each [['run','En production','1/3'],['bad','À régler','2/5'],['ok','Montage préparé','']] as const as [tone, etat, count] (tone)}
+          <RailFilm project={{key:`draft:rail-${tone}`,title:'La Robe Volée',origin:'Vidéo',status:etat,at:0}} preview={null} {tone} {count} active={tone === 'run'}
+            detail="La Robe Volée · {etat}" onopen={()=>toast('Exemple de film')} />
+        {/each}
+      </ul>
       <Button size="rail" variant="ghost" aria-current="page"><Settings size={22} aria-hidden="true" />Réglages</Button>
     </div>
     <div class="w-60"><SettingsNav current={settingsSection} onselect={v => settingsSection = v} /></div>

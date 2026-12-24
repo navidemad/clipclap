@@ -3,8 +3,10 @@ import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
 import { montageSteps } from '../src/lib/platform';
 import {
   aRegler,
+  filmsDuRail,
   foldDone,
   groupProjects,
+  imageDuFilm,
   matchesProject,
   problemGroups,
   projectStage,
@@ -300,6 +302,48 @@ describe('projets rangés par ce qu’ils attendent', () => {
     expect(foldDone(done, false, (k) => k === 'e')).toEqual(['a', 'b', 'c', 'e']);
     expect(foldDone(done, false, () => false)).toEqual(['a', 'b', 'c']);
     expect(foldDone(done, true, () => false)).toEqual(done);
+  });
+});
+
+// Le film ouvert lit ses planches dans l'ordre du scénario, la liste dans celui du stockage. Une image qui change
+// au clic ferait croire que l'on a ouvert un autre film.
+test('un film garde la même image, ouvert ou non, et sa miniature passe avant ses planches', () => {
+  const scenario = ['char:MAELLE', 'char:INES'];
+  expect(imageDuFilm(false, scenario)).toBe(imageDuFilm(false, [...scenario].reverse()));
+  expect(imageDuFilm(true, scenario)).toBe('mini');
+  expect(imageDuFilm(false)).toBeUndefined();
+});
+
+describe('films du rail', () => {
+  const films = [
+    { key: 'a', status: 'Vidéos prêtes · montage à préparer' },
+    { key: 'b', status: 'Montage préparé' },
+    { key: 'c', status: 'À régler · 1 vidéo sur 3' },
+    { key: 'd', status: 'Source · adaptation à demander' },
+    { key: 'e', status: 'En production' },
+  ];
+  const rail = (limit, ouvert) =>
+    filmsDuRail(
+      films,
+      (f) => projectStage(f.status).tone,
+      (f) => f.key === ouvert,
+      limit,
+    )
+      .map((f) => f.key)
+      .join('');
+  // Le rail est le seul endroit qui suit une production depuis le Radar ou les Réglages : un vieux film
+  // en production ou bloqué ne doit pas céder sa place à un brouillon plus récent.
+  test('ce qui tourne puis ce qui est bloqué passent avant les plus récents', () => {
+    expect(rail(5)).toBe('ecabd');
+    expect(rail(2)).toBe('ec');
+  });
+  // Sans cela, ouvrir un ancien film depuis Projets laisserait le rail sans repère.
+  test('le film ouvert garde une place sans allonger la liste', () => {
+    expect(rail(3, 'd')).toBe('ecd');
+    expect(rail(3, 'e')).toBe('eca');
+  });
+  test('une fenêtre trop basse ne montre aucun film plutôt qu’un film coupé', () => {
+    expect(rail(0, 'e')).toBe('');
   });
 });
 

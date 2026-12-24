@@ -204,7 +204,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   {#if ready}
-    <Rail {view} onnav={(v) => (view = v)}>
+    <Rail {view} {current} onnav={(v) => (view = v)} onnew={newProject} onopen={openProject}>
       <ProjectBar onremove={removeProject} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
     </Rail>
   {/if}

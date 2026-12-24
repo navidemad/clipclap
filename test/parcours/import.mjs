@@ -634,6 +634,28 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
   assert.equal(await steps.locator('svg').count(), 0);
 });
 
+test('le rail garde les films récents sur toutes les pages et ouvre un nouveau projet', async (page) => {
+  // La file de production n’existe que dans son film : ailleurs, seul le rail dit où il en est et y ramène.
+  const rail = page.getByRole('navigation', { name: 'Navigation principale' });
+  const films = rail.getByRole('list', { name: 'Films récents' });
+  assert.equal(await films.count(), 0);
+  await importFilm(page, film);
+  const carte = films.getByRole('button', { name: /^Ouvrir La Robe Volée · Production · 0 vidéo sur/ });
+  await carte.waitFor();
+  assert.equal(await carte.getAttribute('aria-current'), 'true');
+  await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
+  assert.equal(await carte.getAttribute('aria-current'), null);
+  const bas = await rail.getByRole('button', { name: 'Comptes', exact: true }).boundingBox();
+  const box = await carte.boundingBox();
+  assert.ok(box.y + box.height <= bas.y, 'un film ne recouvre pas les commandes du bas');
+  await carte.click();
+  await page.locator('h1', { hasText: 'La Robe Volée' }).waitFor();
+  await rail.getByRole('button', { name: 'Nouveau', exact: true }).click();
+  await page.locator('h1', { hasText: 'Nouveau projet' }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'cUrl');
+  assert.equal(await films.getByRole('button').count(), 1);
+});
+
 test('le rail nomme les commandes et laisse une ligne au film', async (page) => {
   // Le bandeau ne parle que du film : Radar, Comptes, Réglages et Aide vivent dans le rail, à toutes les pages.
   await importFilm(page, film);
@@ -642,6 +664,7 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
   assert.equal((await rail.boundingBox()).width, 96);
   assert.equal(await page.getByRole('button', { name: 'Nouveau projet' }).count(), 0);
   for (const [name, label] of [
+    ['Nouveau', 'Nouveau'],
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
     ['Comptes', 'Comptes'],

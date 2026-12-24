@@ -3,9 +3,9 @@ import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Plus from '@lucide/svelte/icons/plus';
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
+import { lignes } from '@/lib/lignesProjets.svelte';
 import { type Project, production, projects } from '@/lib/production.svelte';
 import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/refs';
-import { writerName } from '@/lib/settings.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import type { SettingsSection } from './SettingsNav.svelte';
@@ -28,31 +28,9 @@ let {
   onnav: (v: View) => void;
 } = $props();
 
-const numbers = $derived.by(() => {
-  const counts = new Map<string, number>();
-  const result = new Map<string, number>();
-  for (const p of projects.list) counts.set(p.title, (counts.get(p.title) ?? 0) + 1);
-  for (const p of projects.list) {
-    const n = counts.get(p.title) ?? 0;
-    if (n > 1) result.set(p.key, n);
-    counts.set(p.title, n - 1);
-  }
-  return result;
-});
-const writingStatus = $derived(draft.live ? `${writerName(draft.live.writer)} ${draft.live.text ? 'écrit' : 'prépare'}…` : '');
-const draftProgress = $derived(draft.asr ? 'Transcription…' : writingStatus);
-const activeStatus = $derived(production.currentStatus());
-// L'état affiché de chaque projet : le travail du moteur d'abord, puis le film chargé ou le brouillon en cours.
-const rows = $derived(
-  projects.list.map((p) => {
-    const loaded = p.key === `pkg:${production.pkg?.id}`;
-    const live = loaded ? activeStatus : draftProgress && p.key === `draft:${draft.d.id}` ? draftProgress : p.status;
-    return { p, loaded, status: production.statutTravail(p.key) ?? live };
-  }),
-);
 // La recherche n'apparaît que lorsque la liste ne tient plus d'un regard.
 const searchable = $derived(projects.list.length >= 8);
-const todo = $derived(rows.filter((r) => projectStage(r.status).group === 'todo').length);
+const todo = $derived(lignes.rows.filter((r) => projectStage(r.status).group === 'todo').length);
 let panel: HTMLElement;
 const panelId = $props.id();
 function place(trigger: HTMLButtonElement) {
@@ -70,7 +48,7 @@ let query = $state('');
 const q = $derived(searchable ? query.trim() : '');
 const groups = $derived(
   groupProjects(
-    rows.filter((r) => matchesProject(r.p.title, q)),
+    lignes.rows.filter((r) => matchesProject(r.p.title, q)),
     (r) => projectStage(r.status).group,
   ),
 );
@@ -94,7 +72,7 @@ async function edit(project: Project, action: 'rename' | 'delete' | 'variant' | 
   }
   target = project;
   deleting = action === 'delete';
-  const number = numbers.get(project.key);
+  const number = lignes.numbers.get(project.key);
   name = deleting && number ? `${project.title} · ${number}` : project.title;
   error = '';
   await tick();
@@ -144,8 +122,8 @@ async function submit(e: SubmitEvent) {
         {g.label}<span class="font-normal tabular-nums">{g.rows.length}</span>
       </p>
       {#each shown as { p, loaded, status } (p.key)}
-        <ProjectRow project={p} number={numbers.get(p.key)} active={p.key === current} {status}
-          preview={loaded ? (production.ready.mini ? production.urls.mini : null) : undefined}
+        <ProjectRow project={p} number={lignes.numbers.get(p.key)} active={p.key === current} {status}
+          preview={loaded ? production.vignette : undefined}
           busy={draft.busy || !!production.statutTravail(p.key) || (loaded && production.running)} onopen={() => select(p.key)} onaction={(action) => edit(p,action)} />
       {/each}
       {#if g.id === 'done' && !q && (g.rows.length > shown.length || (allDone && g.rows.length > 3))}
