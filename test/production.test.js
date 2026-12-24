@@ -1439,6 +1439,51 @@ test('une réception dans l’atelier actualise le film pendant le lot sans le d
   }
 });
 
+// L’app relit le film à l’arrivée de l’image, puis à la fin de la production. L’utilisateur n’a rien lancé :
+// lui refuser son réglage à ce moment-là l’obligeait à recommencer sans comprendre pourquoi.
+test('un réglage de miniature enregistré pendant les relectures qui suivent une génération est gardé', async () => {
+  const projet = p.pkg.id;
+  const old = window.studio.travaux;
+  let notify;
+  window.studio.travaux = {
+    ecouter: (fn) => {
+      notify = fn;
+      return () => {};
+    },
+    liste: async () => [],
+  };
+  const stop = p.suivre();
+  try {
+    notify({ projet, etat: 'termine', message: 'Image reçue' });
+    notify({ projet, etat: 'termine', message: 'Production terminée.' });
+    expect(p.occupied).toBe(true);
+    const options = { title: 'Où est ma robe ?', part: '', moment: 'Inès en larmes', refs: ['char:INES'] };
+    expect(await p.setThumbnail(options)).toBe(true);
+    // Une relecture encore en route ne doit pas remettre l’ancien réglage.
+    await vi.waitFor(() => expect(p.occupied).toBe(false));
+    expect(p.thumbnail.title).toBe(options.title);
+    expect(records.get('state' + projet).thumbnail.title).toBe(options.title);
+  } finally {
+    stop();
+    window.studio.travaux = old;
+  }
+});
+
+test('un réglage de miniature en attente ne s’applique jamais à un autre film ouvert entre-temps', async () => {
+  const { pkg } = p;
+  const options = { title: 'Où est ma robe ?', part: '', moment: 'Inès en larmes', refs: ['char:INES'] };
+  p.relecture = Promise.resolve().then(() => {
+    p.pkg = { ...pkg, id: 'autre' };
+    p.relecture = undefined;
+  });
+  try {
+    expect(await p.setThumbnail(options)).toBe(false);
+    expect(records.has('stateautre')).toBe(false);
+  } finally {
+    p.pkg = pkg;
+  }
+});
+
 test('une figure muette conserve sa durée au montage sans solliciter de voix ni décaler la réplique suivante', async () => {
   const { buildSrt, packageComplete } = await import('../src/lib/parse');
   const { dialogueCheck } = await import('../src/lib/dialogueCheck');

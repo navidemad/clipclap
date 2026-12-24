@@ -936,20 +936,6 @@ async function ouvrirMiniature(page) {
   await page.locator('#job-mini').waitFor();
 }
 
-// Après une génération, le film est relu deux fois : à l’arrivée de l’image, puis à la fin de la production. Rien à l’écran
-// ne dit quand la seconde se termine. Pendant ce temps, l’app refuse l’enregistrement et garde la saisie : recommencer.
-async function enregistrerMiniature(dialog) {
-  for (let essai = 1; ; essai++) {
-    await dialog.getByText('Enregistrer', { exact: true }).click();
-    try {
-      return await dialog.waitFor({ state: 'hidden', timeout: 2000 });
-    } catch (error) {
-      if (essai === 4) throw error;
-      await dialog.getByText('Réglages non enregistrés.', { exact: false }).waitFor();
-    }
-  }
-}
-
 async function seedImages(page) {
   await page.evaluate(async () => {
     const [id] = await window.studio.projets.cles('pkgs');
@@ -1796,7 +1782,9 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
     await dialog.getByLabel('Titre sur l’image').fill(title);
     await dialog.getByLabel('Partie', { exact: true }).fill(part);
-    await enregistrerMiniature(dialog);
+    // Au second tour, l’app peut encore relire le film après la génération : l’enregistrement attend sans rien redemander.
+    await dialog.getByText('Enregistrer', { exact: true }).click();
+    await dialog.waitFor({ state: 'hidden' });
     const before = await image.evaluate((img) => img.src);
     const redo = page.getByRole('button', { name: 'Refaire la miniature', exact: true });
     await redo.click();
