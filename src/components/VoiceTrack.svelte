@@ -1,6 +1,7 @@
 <script lang="ts">
 import { envelope, pauseChoices } from '@/lib/audioCues';
 import { decodeMono } from '@/lib/speech';
+import { timeLabel } from '@/lib/text';
 import type { Timing } from '@/lib/timing';
 import { fieldInline } from './ui';
 import Button from './ui/Button.svelte';
@@ -78,7 +79,7 @@ function play() {
         <option value={2*i}>Début {i+1}</option><option value={2*i+1}>Fin {i+1}</option>
       {/each}
     </select></label>
-    <span class="tabular-nums">{Number(point).toFixed(2)} s</span>
+    <span class="tabular-nums">{timeLabel(point)} s</span>
     {#if url}
       <audio bind:this={player} src={url} preload="metadata" ontimeupdate={()=>{if(loop&&player&&player.currentTime>=to)player.currentTime=from}} onended={()=>{if(loop)play()}}></audio>
       <Button size="sm" onclick={()=>{if(loop){loop=false;player?.pause()}else play()}}>{loop?'Arrêter la boucle':'Écouter autour du repère'}</Button>
@@ -88,10 +89,10 @@ function play() {
     <details class="text-xs"><summary class="cursor-pointer text-link">Pauses détectées ({pauses.length}) · phrases {boundary} et {boundary+1}</summary>
     <p>Choisis la coupure à essayer en boucle. Enregistre si elle convient.</p>
     <div class="flex flex-wrap gap-1">{#each pauses as p (p.start)}
-    <Button size="sm" disabled={disabled||p.end<=times[boundary-1].start||p.start>=times[boundary].end} onclick={()=>applyPause(p)}>Essayer {p.end.toFixed(2)} – {p.start.toFixed(2)} s</Button>
+    <Button size="sm" disabled={disabled||p.end<=times[boundary-1].start||p.start>=times[boundary].end} onclick={()=>applyPause(p)}>Essayer {timeLabel(p.end)} – {timeLabel(p.start)} s</Button>
     {/each}</div></details>
   {/if}
-  <input aria-valuetext={point.toFixed(2)+' secondes'} type="range" class="w-full accent-spark" aria-label="Déplacer le repère sélectionné" {disabled} min="0" max={duration} step="0.01" value={point} oninput={e=>{
+  <input aria-valuetext={timeLabel(point)+' secondes'} type="range" class="w-full accent-spark" aria-label="Déplacer le repère sélectionné" {disabled} min="0" max={duration} step="0.01" value={point} oninput={e=>{
     onchange?.();const value=e.currentTarget.valueAsNumber;
     times=times.map((t,i)=>i===Math.floor(edge/2)?{...t,[edge%2?'end':'start']:value}:t);
     if(loop&&player)player.currentTime=Math.max(0,e.currentTarget.valueAsNumber-0.8);

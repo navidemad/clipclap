@@ -1,8 +1,11 @@
 <script lang="ts">
 import Clock from '@lucide/svelte/icons/clock';
+import Columns2 from '@lucide/svelte/icons/columns-2';
 import Copy from '@lucide/svelte/icons/copy';
+import Download from '@lucide/svelte/icons/download';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import FileUp from '@lucide/svelte/icons/file-up';
+import Images from '@lucide/svelte/icons/images';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
@@ -19,8 +22,10 @@ import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
-// `oncompare` : l’inspecteur de la scène ouvre la comparaison d’une variante à la place de sa fiche.
-let { job, awaitingResult, oncompare }: { job: Job; awaitingResult: boolean; oncompare?: (job: Job) => void } = $props();
+// `onpanneau` : dans l’inspecteur de la scène, « Refaire » et « Corriger » restent visibles pour l’image comme pour la vidéo.
+// Le menu regroupe le reste ; la comparaison et les prises s’ouvrent à la place de la fiche.
+let { job, awaitingResult, onpanneau }: { job: Job; awaitingResult: boolean; onpanneau?: (vue: 'prises' | 'variante', job: Job) => void } =
+  $props();
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
@@ -40,6 +45,9 @@ const blocked = $derived(production.blockedJob(job));
 const fixes = $derived(
   s.st === 'err' ? remedies(s.err ?? '', production.service(job), s.pendingResult, production.conn[production.site(job)] === 'ok') : [],
 );
+const prises = $derived(production.takesFor(job.out).length);
+// Ailleurs, une image prête garde « Télécharger » et sa relance reste dans le menu.
+const telecharger = $derived(ready && job.kind === 'image' && !onpanneau);
 const actionLabel = $derived(ready ? 'Refaire' : s.st === 'err' ? 'Réessayer' : 'Générer');
 const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
 const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
@@ -67,7 +75,7 @@ const copy = async () => {
 
 <div class="flex flex-wrap items-center justify-between gap-1">
   <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : key==='todo' && position>=0 ? 'En attente · '+(position+1) : stateWord(key)} />
-  <ActionMenu label={job.label}>
+  <ActionMenu label={job.label} triggerId="menu-{job.id}">
     {#each others as r (r.label)}
       <button type="button" role="menuitem" tabindex="-1" class={item} onclick={() => { applyRemedy(job, r);}}>
         {#if r.action === 'settings'}<Clock size={16} aria-hidden="true" />
@@ -75,7 +83,7 @@ const copy = async () => {
         {r.label}
       </button>
     {/each}
-    {#if !blocked && (late || collect || (ready && job.kind === 'image'))}
+    {#if !blocked && (late || collect || telecharger)}
       <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running}
         title={busy ?? `Envoie une nouvelle demande à ${production.service(job)} : une génération de plus`}
         onclick={() => { confirmation?.open();}}>
@@ -91,6 +99,22 @@ const copy = async () => {
     {#if late && !s.collectionFailed && (ready || blocked)}
       <button type="button" role="menuitem" tabindex="-1" class="{item} text-danger" aria-haspopup="dialog" disabled={production.running} title={busy} onclick={() => {discard?.open();}}>
         {discardLabel(job.kind)}
+      </button>
+    {/if}
+    {#if onpanneau && ready && job.kind === 'image' && !collect}
+      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => production.downloadImage(job.id)}>
+        <Download size={16} aria-hidden="true" />Télécharger
+      </button>
+      {#if job.group === 'scene'}
+        <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => onpanneau('variante', job)}>
+          <Columns2 size={16} aria-hidden="true" />Comparer une variante
+        </button>
+      {/if}
+    {/if}
+    {#if onpanneau && prises}
+      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running || awaitingResult}
+        title={awaitingResult ? 'Récupère la demande en attente pour voir les prises.' : busy} onclick={() => onpanneau('prises', job)}>
+        <Images size={16} aria-hidden="true" />Voir les prises ({prises + Number(ready)})
       </button>
     {/if}
     <button type="button" role="menuitem" tabindex="-1" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier la consigne</button>
@@ -114,20 +138,17 @@ const copy = async () => {
 {#if late && s.request && !busy}
   <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
 {/if}
-{#if !collect && ((ready && job.kind === 'image') || (!blocked && !late))}
+{#if !collect && (telecharger || (!blocked && !late))}
 {#if busy && !production.running}<p class="sr-only" id="busy-{job.id}">{busy}</p>{/if}
 <div class="flex">
-  {#if ready && job.kind === 'image'}
+  {#if telecharger}
     <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
       disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
   {:else}
     <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
   {/if}
 </div>
-{#if !production.running && !(ready && job.kind==='image')}<p class="text-xs text-fg-muted" id="cost-{job.id}">{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}. Le prix s’affiche avant l’envoi.` : `1 génération sur ${production.service(job)}`}</p>{/if}
-{/if}
-{#if ready && job.kind === 'image' && job.group === 'scene' && oncompare}
-  <Button size="sm" class="justify-self-start" id="variante-{job.id}" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={() => oncompare(job)}>Comparer une variante</Button>
+{#if !production.running && !telecharger}<p class="text-xs text-fg-muted" id="cost-{job.id}">{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}. Le prix s’affiche avant l’envoi.` : `1 génération sur ${production.service(job)}`}</p>{/if}
 {/if}
 {#if ready && job.thumbnail && !awaitingResult && !blocked}
   <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={busy ?? 'Demander une nouvelle image à ChatGPT'} onclick={()=>confirmation?.open()}>Refaire la miniature</Button>
@@ -146,6 +167,6 @@ const copy = async () => {
 
 {#if ready && job.group==='scene' && job.prompt && !busy && !awaitingResult && !late}
   {#key job}
-    <Correction {job} />
+    <Correction {job} onrefaire={() => confirmation?.open()} />
   {/key}
 {/if}

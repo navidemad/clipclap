@@ -151,7 +151,8 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await projet.click();
     const montage = page.getByRole('region', { name: 'Dernier montage' });
     await montage.getByRole('heading', { name: 'Dernier MP4 vérifié' }).waitFor({ timeout: 60000 });
-    assert.match(await montage.getByRole('status').innerText(), /film\.mp4/);
+    // Durée lue dans le fichier rendu : 60 + 60 images, puis 2,5 s.
+    await montage.getByText(/^6,5\d? s · 720 × 1 280/).waitFor();
     await verifierDiscretion(app, 1);
     await capture('resultat', 1180);
     await page.getByText('Regarder le film', { exact: true }).click();
@@ -173,6 +174,14 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     assert.ok((await realpath(fichier)).startsWith(await realpath(downloads)) && fichier.endsWith('film.mp4'));
     const original = await readFile(fichier);
     assert.equal(await page.locator('#nextStep').innerText(), 'Regarder le film');
+    // Revenir sur les vidéos d’un film exporté : le montage est coché et le MP4 se regarde sans repasser par l’export.
+    const etapes = page.getByRole('list', { name: 'Étapes du film' });
+    await etapes.getByRole('button', { name: /4 Animation/ }).click();
+    await etapes.getByRole('button', { name: /terminée 5 Montage/ }).waitFor();
+    await montage.getByRole('button', { name: 'Regarder le film' }).waitFor();
+    await montage.getByText(/^6,5\d? s · 720 × 1 280/).waitFor();
+    await capture('animation');
+    await etapes.getByRole('button', { name: /5 Montage/ }).click();
     await page.getByText('Recréer le MP4', { exact: true }).click();
     // Sur ce film court, le rendu peut finir avant que le bouton cesse de bouger sous la souris.
     const arret = page.getByRole('button', { name: 'Arrêter le montage', exact: true });

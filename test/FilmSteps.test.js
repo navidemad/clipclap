@@ -4,6 +4,7 @@ import FilmSteps from '../src/components/FilmSteps.svelte';
 import Onglets from '../src/components/Onglets.svelte';
 import {
   createHead,
+  etapeAtteinte,
   etapeCounts,
   etapeOf,
   etapes,
@@ -121,6 +122,22 @@ test('les compteurs suivent les fichiers prêts et ignorent une étape sans fich
     { group: 'mini', kind: 'image', out: 'mini' },
   ];
   expect(stepCounts(jobs, { 'scene:1': true, mini: true })).toEqual({ [stepOf('Images')]: '1/2', [stepOf('Vidéos')]: '0/1' });
+});
+
+// Le dernier onglet du film ne peut être dépassé par aucun autre : sans règle à part, le montage ne serait jamais fini.
+test('un MP4 vérifié coche le montage, un film pas encore exporté non', async () => {
+  const coche = async (filmPret) => {
+    const target = document.createElement('div');
+    const reached = etapeAtteinte(stepOf('Export'), filmPret);
+    const component = mount(FilmSteps, { target, props: { current: stepOf('Vidéos'), reached, onreview: vi.fn() } });
+    const svg = target.querySelectorAll('li')[4].querySelector('svg');
+    await unmount(component);
+    return !!svg;
+  };
+  expect(await coche(false)).toBe(false);
+  expect(await coche(true)).toBe(true);
+  // Une vidéo à refaire ramène le film à l’animation, même si l’ancien MP4 existe encore.
+  expect(etapeAtteinte(stepOf('Vidéos'), true)).toBe(stepOf('Vidéos'));
 });
 
 // La validation des images est un affichage de l’étape Images, pas une étape : le film n’atteint

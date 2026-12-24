@@ -19,7 +19,7 @@ const fini = (name: string, i: number) => i < reached && name !== 'Miniature';
 </script>
 
 {#if onglets.length > 1}
-  <nav aria-label="Onglets : {etape.name}" class="{segmentGroup} justify-self-start">
+  <nav aria-label="Onglets : {etape.name}" class="{segmentGroup} self-start justify-self-start">
     {#each onglets as { name, i } (name)}
       {#if i === current || !ongletOuvert(i, reached)}
         <span class="{onglet} {!ongletOuvert(i, reached) ? 'cursor-default text-fg-subtle' : ''}" aria-current={i === current ? 'step' : undefined}>
