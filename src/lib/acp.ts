@@ -12,22 +12,22 @@ type Options = {
   info?: (message: Record<string, unknown>) => void;
 };
 type Result = { data: string; cut: boolean; catalog?: Catalog };
-export const liaisonIndisponible = 'Liaison locale indisponible. Redémarre le Studio, puis ouvre Aide si le problème continue.';
+export const liaisonIndisponible = 'Liaison locale indisponible. Redémarre ClipClap, puis ouvre Aide si le problème continue.';
 
 // Garder les détails inconnus hors du journal partagé. Les trois derniers messages sont ceux de Chrome,
 // que la coquille de l'app reproduit (desktop/src/liaison.ts).
 function rupture(message?: string): string {
   switch (message) {
     case 'Outils en cours d’installation':
-      return 'Le Studio installe ses outils IA et de montage. Suis l’avancement dans Comptes. Réessaie dans quelques minutes.';
+      return 'ClipClap installe ses outils IA et de montage. Suis l’avancement dans Comptes. Réessaie dans quelques minutes.';
     case 'Outils indisponibles':
-      return 'Outils IA indisponibles. Vérifie ta connexion Internet : le Studio réessaie tout seul.';
+      return 'Outils IA indisponibles. Vérifie ta connexion Internet : ClipClap réessaie tout seul.';
     case 'Failed to start native messaging host.':
-      return 'Impossible de démarrer la liaison. Redémarre le Studio, puis ouvre Aide si le problème continue.';
+      return 'Impossible de démarrer la liaison. Redémarre ClipClap, puis ouvre Aide si le problème continue.';
     case 'Native host has exited.':
-      return 'Liaison interrompue. Ouvre Comptes, puis clique sur « Vérifier les comptes ».';
+      return 'Liaison interrompue. Ouvre Comptes : ClipClap vérifie la liaison tout seul.';
     case 'Error when communicating with the native messaging host.':
-      return 'Liaison • réponse illisible. Redémarre le Studio.';
+      return 'Liaison • réponse illisible. Redémarre ClipClap.';
     default:
       return liaisonIndisponible;
   }

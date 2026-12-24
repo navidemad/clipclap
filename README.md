@@ -1,6 +1,6 @@
 # ClipClap
 
-ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. Claude ou ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. Le Studio garde tes films sur ton ordinateur. Tu utilises tes abonnements pour les étapes confiées aux services IA.
+ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’histoire d’origine ou choisis parmi trois nouveaux concepts. Claude ou ChatGPT t’aide à écrire les scènes, Codex crée les images et Grok Imagine anime le film. ClipClap garde tes films sur ton ordinateur. Tu utilises tes abonnements pour les étapes confiées aux services IA.
 
 ## Installer
 
@@ -8,7 +8,7 @@ ClipClap transforme une vidéo TikTok en court film d’animation 3D. Garde l’
 
 [Guide d’installation](https://navidemad.github.io/clipclap/#installation) · [Connecter tes comptes](SETUP.md#relier-le-studio-aux-abonnements) · [Reprendre tes films de l’extension](SETUP.md#passer-de-lextension-à-lapplication) · [Dépannage](SETUP.md#dépannage)
 
-Le Studio utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ultérieure) et le montage (GPL 3 ou ultérieure). [Consulter les licences et télécharger les sources](SETUP.md#ffmpeg-et-ses-licences).
+ClipClap utilise [FFmpeg](https://ffmpeg.org) pour la lecture (LGPL 2.1 ou ultérieure) et le montage (GPL 3 ou ultérieure). [Consulter les licences et télécharger les sources](SETUP.md#ffmpeg-et-ses-licences).
 
 ## Pour l’agent qui maintient le projet
 

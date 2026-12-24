@@ -167,10 +167,10 @@ async function submit(e: SubmitEvent) {
 <Dialog heading={deleting ? 'Supprimer ce projet ?' : 'Renommer le projet'} locked={saving?"Enregistrement en cours":undefined} width="compact" bind:element={dialog} aria-labelledby="projectEdit" oncancel={(e)=>{if(saving)e.preventDefault()}}>
   <form class="grid gap-4" onsubmit={submit}>
     {#if deleting}
-      <p class="[overflow-wrap:anywhere]">« {name} » et ses médias seront définitivement supprimés du studio. Les fichiers téléchargés resteront sur ton ordinateur.</p>
+      <p class="[overflow-wrap:anywhere]">« {name} » et ses médias seront définitivement supprimés de ClipClap. Les fichiers téléchargés resteront sur ton ordinateur.</p>
     {:else}
       <label class="grid gap-2">Nom du projet<input class={field} required bind:value={name} /></label>
-      <p class="text-xs text-fg-muted">Seul le nom dans le studio change. Le dossier des fichiers garde son nom.</p>
+      <p class="text-xs text-fg-muted">Seul le nom dans ClipClap change. Le dossier des fichiers garde son nom.</p>
     {/if}
     {#if error}<p role="alert" class="text-danger">{error}</p>{/if}
     <div class={dialogActions}>

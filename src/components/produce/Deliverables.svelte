@@ -20,7 +20,7 @@ const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out
     </dl>
     {#if !hasMedia}<p class="text-sm text-fg-muted">Tu pourras copier les images et les vidéos dès que tu en auras ajouté ou généré une.</p>{/if}
     {#if production.state.copyMissing}
-      <Notice tone="warning" title="Copie à terminer">ClipClap n’a pas pu écrire dans le dossier. Tes médias restent dans le Studio. Vérifie l’espace libre et les droits d’écriture ou choisis un autre dossier.</Notice>
+      <Notice tone="warning" title="Copie à terminer">ClipClap n’a pas pu écrire dans le dossier. Tes médias restent dans ClipClap. Vérifie l’espace libre et les droits d’écriture ou choisis un autre dossier.</Notice>
     {/if}
     <p class="select-text font-mono text-xs text-fg-muted wrap-anywhere">{outLabel}</p>
     <div class="flex flex-wrap gap-2">

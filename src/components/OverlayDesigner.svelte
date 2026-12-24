@@ -78,9 +78,9 @@ async function generate(retry = false) {
   };
   try {
     const prompt = await fetch('/prompt-calque.txt', { signal });
-    if (!prompt.ok) throw new Error('Consigne introuvable. Redémarre le Studio.');
+    if (!prompt.ok) throw new Error('Consigne introuvable. Redémarre ClipClap.');
     const [base, ...directions] = (await prompt.text()).split(/\r?\n---\r?\n/);
-    if (directions.length !== names.length) throw new Error('Consigne incomplète. Redémarre le Studio.');
+    if (directions.length !== names.length) throw new Error('Consigne incomplète. Redémarre ClipClap.');
     const input = JSON.stringify({ mots: cover.title.trim().split(/\s+/u), ambiance: idea.trim() });
     const images = image ? [await reference(image)] : [];
     const { agent, writing } = chatgptTask('adaptationWriter');

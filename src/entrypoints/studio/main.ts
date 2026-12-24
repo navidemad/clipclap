@@ -20,7 +20,7 @@ void navigator.locks
     // Texte fixe du Studio : rien ne vient de l'extérieur dans ce fragment.
     const children = createRawSnippet(() => ({
       render: () =>
-        '<p>Le Studio est ouvert dans une autre fenêtre. Continue dans cette fenêtre. Si tu ne la retrouves pas, redémarre le Studio.</p>',
+        '<p>ClipClap est ouvert dans une autre fenêtre. Continue dans cette fenêtre. Si tu ne la retrouves pas, redémarre ClipClap.</p>',
     }));
     mount(Notice, { target, props: { tone: 'danger', class: 'm-10', children } });
   });

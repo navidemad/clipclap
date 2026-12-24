@@ -60,7 +60,7 @@ async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits
   const manquants = mode === 'migration' ? await p.preparer(plan) : copies.keys();
   for (const id of manquants) {
     const copie = copies.get(id);
-    if (!copie) throw new Error('Inventaire de médias incomplet. Redémarre le Studio.');
+    if (!copie) throw new Error('Inventaire de médias incomplet. Redémarre ClipClap.');
     await copier(p, ...copie);
   }
   await p.valider(plan, mode, retraits);
@@ -70,7 +70,7 @@ async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits
 export async function openDB() {
   const p = globalThis.window?.studio?.projets;
   if (!p) {
-    if (globalThis.location?.protocol === 'studio:') throw new Error('Le moteur ne répond pas. Redémarre le Studio.');
+    if (globalThis.location?.protocol === 'studio:') throw new Error('Le moteur ne répond pas. Redémarre ClipClap.');
     return historique.openDB();
   }
   if (!(await p.active())) {

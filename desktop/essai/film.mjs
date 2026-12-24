@@ -65,8 +65,8 @@ const bouton = (name) => page.getByRole('button', { name, exact: true });
 try {
   await bouton('Projets').click();
   await bouton('Nouveau projet').click();
-  // Un profil neuf commence par la préparation : le choix de la vidéo n’apparaît qu’une fois les comptes vérifiés.
-  await bouton('Vérifier les comptes').click();
+  // Un profil neuf commence par la préparation : elle vérifie les comptes seule, puis laisse la place au choix de la vidéo.
+  await page.locator('#cUrl').waitFor();
   await page.locator('input[accept="video/*"]').first().setInputFiles(ici('source.mp4'));
   if (cache) copierPoids(cache, ici('qwen'));
   await bouton('Transcrire la vidéo').click();
@@ -135,7 +135,7 @@ try {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Réglages' }).click();
   await bouton('Fichiers et sauvegarde').click();
-  await bouton('Sauvegarder tout le studio').click();
+  await bouton('Tout sauvegarder').click();
   await page.getByText(/Sauvegarde créée/).waitFor();
   const copie = readdirSync(ici('sortie')).find((n) => n.endsWith('.clipclap'));
   writeFileSync(ici('sauvegarde'), ici(join('sortie', copie)));

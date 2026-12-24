@@ -98,7 +98,7 @@ test('la référence de la prise précédente et son état restent ensemble en c
       ['a:video:1'],
     ),
   ).toThrow();
-  expect(() => b.valider([film('b')], 'restore')).toThrow(/vide/);
+  expect(() => b.valider([film('b')], 'restore')).toThrow(/déjà des données/);
   expect(b.instantane()).toEqual(avant);
 });
 

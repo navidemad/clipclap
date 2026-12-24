@@ -3,8 +3,10 @@ import CircleCheck from '@lucide/svelte/icons/circle-check';
 import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import RadarIcon from '@lucide/svelte/icons/radar';
 import Settings from '@lucide/svelte/icons/settings';
+import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import Users from '@lucide/svelte/icons/users';
 import type { Snippet } from 'svelte';
+import type { Besoin } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
 import { preparation } from '@/lib/preparation.svelte';
 import { siteName } from '@/lib/tabs';
@@ -15,12 +17,18 @@ import Button from './ui/Button.svelte';
 
 // Rail global (DESIGN.md, « Rail ») : ce qui ne dépend pas du film ouvert. Le bandeau ne parle plus que du film.
 let { view, onnav, children }: { children: Snippet; view: View; onnav: (v: View) => void } = $props();
-const manquants = $derived(preparation.comptes.map(({ site }) => siteName(site)));
-const etatComptes = $derived(manquants.length ? `À relier : ${manquants.join(', ')}` : 'Comptes prêts');
+const liste = (comptes: Besoin[]) => comptes.map(({ site }) => siteName(site)).join(', ');
+const etatComptes = $derived(
+  preparation.aRegler.length
+    ? `À relier : ${liste(preparation.aRegler)}`
+    : preparation.comptes.length
+      ? `À vérifier : ${liste(preparation.comptes)}`
+      : 'Comptes prêts',
+);
 const reglages = $derived(view === 'writing' || view === 'media' || view === 'files');
 </script>
 
-<nav aria-label="Studio" class="sticky top-0 z-40 flex h-dvh w-24 shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-border-subtle bg-sunk py-3">
+<nav aria-label="Navigation principale" class="sticky top-0 z-40 flex h-dvh w-24 shrink-0 flex-col items-center gap-2 overflow-y-auto border-r border-border-subtle bg-sunk py-3">
   <div class="mb-2"><Brand size={32} stacked /></div>
   {@render children()}
   <div use:tooltip={'Radar TikTok'} data-tip-right>
@@ -36,9 +44,10 @@ const reglages = $derived(view === 'writing' || view === 'media' || view === 'fi
     </Button>
     {#if desktop.disponible}
       <span id="etatComptes" class="sr-only">{etatComptes}</span>
-      {#if manquants.length}
-        <span aria-hidden="true" class="pointer-events-none absolute top-0 right-1 rounded-full bg-warning-soft px-1.5 text-xs font-semibold text-warning tabular-nums">{manquants.length}</span>
-      {:else}
+      <!-- Un nombre resterait lu comme celui de Projets, qui compte des films à reprendre. -->
+      {#if preparation.aRegler.length}
+        <TriangleAlert size={16} class="pointer-events-none absolute top-1 right-3 text-danger" aria-hidden="true" />
+      {:else if !preparation.comptes.length}
         <CircleCheck size={16} class="pointer-events-none absolute top-1 right-3 text-success" aria-hidden="true" />
       {/if}
     {/if}

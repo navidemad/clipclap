@@ -84,7 +84,7 @@ const title = $derived(
       ? production.pkg?.title || 'Film sans titre'
       : cleanTitle(draft.d.idea ?? draft.d.desc, draft.d.url, draft.d.author) || (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
 );
-const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!production.pkg)));
+const steps = $derived(ready && ((view === 'create' && !createView?.prepare()) || (view === 'prod' && !!production.pkg)));
 // Le brouillon et le film ouverts peuvent être deux projets différents.
 const reached = $derived(view === 'create' ? (createView?.reached() ?? 0) : (produceView?.reached() ?? 4));
 const step = $derived(view === 'create' ? (createView?.current() ?? reached) : (produceView?.current() ?? reached));
@@ -192,7 +192,7 @@ async function importText(text: string, files?: FilmFiles) {
     await loadProjects();
     if (!active) toast('Scénario enregistré. Ouvre-le dans Projets pour continuer.');
   } catch {
-    reportIssue('Scénario enregistré. Redémarre le Studio pour actualiser les projets.');
+    reportIssue('Scénario enregistré. Redémarre ClipClap pour actualiser les projets.');
   }
   return true;
 }
@@ -206,7 +206,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 }
 </script>
 
-<svelte:window {onbeforeunload} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
+<svelte:window {onbeforeunload} onfocus={() => void preparation.auRetour()} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
 <a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   {#if ready}
@@ -220,7 +220,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       <ProjectStatus {ready} {failure} bind:restored />
       {#if steps && (view !== 'prod' || produceView?.onglets() !== false)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
-        <Notice tone="danger"><p>Le studio n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre le Studio.</p></Notice>
+        <Notice tone="danger"><p>ClipClap n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre ClipClap.</p></Notice>
       {:else if ready}
         {#if view === 'create'}
           {#key draft.d}

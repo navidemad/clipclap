@@ -31,7 +31,7 @@ export async function exportStudio(progress: (message: string, percent?: number)
     signal,
     finalize,
   });
-  return `Sauvegarde créée ✓ ${inventory(copy)}. Vérifie le fichier « ${fichier.nom} » avant de changer de studio.`;
+  return `Sauvegarde créée ✓ ${inventory(copy)}. Vérifie le fichier « ${fichier.nom} » avant de changer d’ordinateur.`;
 }
 
 export async function canRestore() {
@@ -49,9 +49,9 @@ interface Pending {
 export async function restoreStudio(copy: StudioCopy) {
   await settledStudio();
   if (!(await canRestore()))
-    throw new Error('Ce Studio contient déjà des données. Ouvre ta sauvegarde dans une autre session sans projets ni réglages.');
+    throw new Error('ClipClap contient déjà des données. Ouvre ta sauvegarde dans une autre session sans projets ni réglages.');
   const folder = copy.folder ? ` Dans Réglages, choisis à nouveau le dossier « ${copy.folder} ».` : '';
-  const pending: Pending = { local: copy.local, summary: `Studio restauré ✓ ${inventory(copy)}.${folder}` };
+  const pending: Pending = { local: copy.local, summary: `Sauvegarde restaurée ✓ ${inventory(copy)}.${folder}` };
   // Le prochain démarrage termine le transfert, même après une fermeture imprévue.
   await commit([...copy.rows, ['state', pendingSettings, pending]], 'restore');
 }
@@ -64,6 +64,6 @@ export async function finishRestore() {
     await put('state', pendingSettings, null);
     return pending.summary;
   } catch {
-    throw new Error('Tes projets sont copiés. Redémarre le Studio pour terminer la restauration des réglages');
+    throw new Error('Tes projets sont copiés. Redémarre ClipClap pour terminer la restauration des réglages');
   }
 }
