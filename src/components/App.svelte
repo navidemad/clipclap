@@ -218,7 +218,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
     <Bandeau title={ready ? title : 'ClipClap'} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
     <div class="mx-auto mt-3 w-full gap-3 px-5 {view === 'prod' ? 'flex grow flex-col' : 'grid grid-cols-1'} {steps || view === 'radar' ? '' : 'max-w-[1260px]'}">
       <ProjectStatus {ready} {failure} bind:restored />
-      {#if steps}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
+      {#if steps && (view !== 'prod' || produceView?.onglets() !== false)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
         <Notice tone="danger"><p>ClipClap n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre ClipClap.</p></Notice>
       {:else if ready}

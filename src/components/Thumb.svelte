@@ -2,7 +2,7 @@
 import UserRound from '@lucide/svelte/icons/user-round';
 import { type Job, production } from '@/lib/production.svelte';
 
-let { job, onview }: { job: Job; onview: (src: string, video: boolean) => void } = $props();
+let { job, onview }: { job: Job; onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
 let over = $state(false);
 const src = $derived(production.urls[job.out]);
 const ready = $derived(!!production.ready[job.out]);
@@ -25,13 +25,13 @@ function ondrop(e: DragEvent) {
 <button
   type="button" id="thumb-{job.id}"
   class="relative overflow-hidden text-center text-xs {job.group === 'char'
-    ? 'w-24 aspect-[3/4] shrink-0 rounded-lg bg-input border border-dashed flex items-center justify-center text-fg-subtle'
+    ? 'w-24 shrink-0 rounded-lg bg-input border border-dashed flex items-center justify-center text-fg-subtle ' + (ready ? 'aspect-[9/16]' : 'aspect-[3/4]')
     : `grid aspect-[9/16] w-full place-items-center rounded-md text-fg-muted bg-sunk ${ready ? '' : 'border-2 border-dashed'}`}
     {over ? 'border-link' : job.group === 'char' ? 'border-border-strong' : 'border-border-strong'}"
   aria-label={action}
   onclick={() => {
     if (!ready) document.getElementById(`media-${job.id}`)?.click();
-    else if (src) onview(src, job.kind === 'video');
+    else if (src) onview(src, job.kind === 'video', job.out);
   }}
   ondragover={(e) => {
     e.preventDefault();
@@ -45,7 +45,8 @@ function ondrop(e: DragEvent) {
       <video {src} muted preload="metadata" class="size-full object-cover"></video>
       <span class="absolute bottom-2 left-2 rounded-full bg-sunk/85 px-2.5 py-0.5 text-xs font-semibold text-fg">Voir</span>
     {:else}
-      <img {src} alt="" class="size-full object-cover" />
+      <!-- Une planche se montre entière : le visage est tout en haut. -->
+      <img {src} alt="" class="size-full {job.group === 'char' ? 'object-contain' : 'object-cover'}" />
     {/if}
   {:else}
     {#if job.group === 'char'}

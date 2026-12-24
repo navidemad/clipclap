@@ -24,8 +24,13 @@ import StatusBadge from './ui/StatusBadge.svelte';
 
 // `onpanneau` : dans l’inspecteur de la scène, « Refaire » et « Corriger » restent visibles pour l’image comme pour la vidéo.
 // Le menu regroupe le reste ; la comparaison et les prises s’ouvrent à la place de la fiche.
-let { job, awaitingResult, onpanneau }: { job: Job; awaitingResult: boolean; onpanneau?: (vue: 'prises' | 'variante', job: Job) => void } =
-  $props();
+// `prisesVisibles` : l’inspecteur des visuels a son propre bouton « Voir les prises », le menu ne le répète pas.
+let {
+  job,
+  awaitingResult,
+  prisesVisibles = false,
+  onpanneau,
+}: { job: Job; awaitingResult: boolean; prisesVisibles?: boolean; onpanneau?: (vue: 'prises' | 'variante', job: Job) => void } = $props();
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
@@ -83,13 +88,6 @@ const copy = async () => {
         {r.label}
       </button>
     {/each}
-    {#if !blocked && (late || collect || telecharger)}
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running}
-        title={busy ?? `Envoie une nouvelle demande à ${production.service(job)} : une génération de plus`}
-        onclick={() => { confirmation?.open();}}>
-        <RefreshCw size={16} aria-hidden="true" /><span>Demander une nouvelle {what}<br/>Compte pour une génération de plus.</span>
-      </button>
-    {/if}
     {#if collect && ready && job.kind === 'image'}
       <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.downloadImage(job.id);}}>Télécharger le fichier précédent</button>
     {/if}
@@ -111,7 +109,7 @@ const copy = async () => {
         </button>
       {/if}
     {/if}
-    {#if onpanneau && prises}
+    {#if onpanneau && prises && !prisesVisibles}
       <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running || awaitingResult}
         title={awaitingResult ? 'Récupère la demande en attente pour voir les prises.' : busy} onclick={() => onpanneau('prises', job)}>
         <Images size={16} aria-hidden="true" />Voir les prises ({prises + Number(ready)})
@@ -121,6 +119,14 @@ const copy = async () => {
     <button type="button" role="menuitem" tabindex="-1" class={item} onclick={()=>picker.click()}>
       <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
     </button>
+    <!-- En dernier : le menu donne le focus à sa première ligne, qui ne doit pas être celle qui consomme une génération. -->
+    {#if !blocked && (late || collect || telecharger)}
+      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running}
+        title={busy}
+        onclick={() => { confirmation?.open();}}>
+        <RefreshCw size={16} aria-hidden="true" /><span>Demander une nouvelle {what}<br/>Compte pour une génération de plus.</span>
+      </button>
+    {/if}
   </ActionMenu>
   <input type="file" hidden bind:this={picker} id="media-{job.id}"
     accept={job.kind === 'video' ? 'video/*' : 'image/*'}
@@ -149,9 +155,6 @@ const copy = async () => {
   {/if}
 </div>
 {#if !production.running && !telecharger}<p class="text-xs text-fg-muted" id="cost-{job.id}">{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}. Le prix s’affiche avant l’envoi.` : `1 génération sur ${production.service(job)}`}</p>{/if}
-{/if}
-{#if ready && job.thumbnail && !awaitingResult && !blocked}
-  <Button variant="ghost" size="sm" class="justify-self-start" disabled={production.running} title={busy ?? 'Demander une nouvelle image à ChatGPT'} onclick={()=>confirmation?.open()}>Refaire la miniature</Button>
 {/if}
 {#key job}
   <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready} suite={production.suites(job)}

@@ -3,17 +3,17 @@ type Maillon = { group: string; kind: string; n?: number; out: string; refs: str
 
 /** Tout ce qui a été fait à partir de `out`, de proche en proche : une planche mène à ses images, puis à leurs vidéos. */
 export function dependants<J extends Maillon>(out: string, jobs: J[]): J[] {
-  const suite = new Map<string, J>();
-  const parents = new Set([out]);
-  // Un Set se parcourt avec ce qu’on y ajoute en route : chaque élément trouvé cherche à son tour ses descendants.
-  for (const parent of parents) {
-    for (const job of jobs) {
-      if (parents.has(job.out) || ![...job.refs, ...(job.charRefs ?? [])].includes(parent)) continue;
-      parents.add(job.out);
-      suite.set(job.out, job);
+  const enfants = new Map<string, J[]>();
+  for (const job of jobs)
+    for (const ref of [...job.refs, ...(job.charRefs ?? [])]) {
+      const groupe = enfants.get(ref);
+      if (groupe) groupe.push(job);
+      else enfants.set(ref, [job]);
     }
-  }
-  return jobs.filter((job) => suite.has(job.out));
+  // Un Set se parcourt avec ce qu’on y ajoute en route : chaque élément trouvé cherche à son tour ses descendants.
+  const suite = new Set([out]);
+  for (const parent of suite) for (const enfant of enfants.get(parent) ?? []) suite.add(enfant.out);
+  return jobs.filter((job) => job.out !== out && suite.has(job.out));
 }
 
 const liste = (mots: (string | number)[]) => (mots.length > 1 ? `${mots.slice(0, -1).join(', ')} et ${mots.at(-1)}` : `${mots[0] ?? ''}`);

@@ -1,5 +1,6 @@
 import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
+import JobActions from '../src/components/JobActions.svelte';
 import ProduceView from '../src/components/ProduceView.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import QualityReview from '../src/components/QualityReview.svelte';
@@ -9,6 +10,21 @@ import { filmLong } from './fixtures/film-long.mjs';
 import { fixture, parse } from './load';
 
 const head = { path: 'Produire · Planches', title: 'Génère les planches' };
+
+test('le menu ne pose jamais le focus d’ouverture sur l’action qui consomme une génération', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.buildJobs();
+  const job = production.jobs.find((j) => j.id === 'char:MAELLE');
+  // Demande partie, sans erreur à expliquer : aucun remède ne précède la relance.
+  production.state.jobs[job.id] = { st: 'err', pendingResult: true, request: { id: 'demande' } };
+  const target = document.createElement('div');
+  const app = mount(JobActions, { target, props: { job, awaitingResult: true } });
+  const lignes = [...target.querySelectorAll('[role=menuitem]')].map((ligne) => ligne.textContent);
+  expect(lignes.some((ligne) => ligne.includes('Compte pour une génération de plus'))).toBe(true);
+  expect(lignes[0]).not.toContain('génération');
+  await unmount(app);
+  production.state.jobs = {};
+});
 
 test('un résultat en attente se récupère sans nouvelle génération ni troisième alerte', async () => {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
