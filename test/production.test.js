@@ -1478,7 +1478,8 @@ test('une réception dans l’atelier actualise le film pendant le lot sans le d
 
 // L’app relit le film à l’arrivée de l’image, puis à la fin de la production. L’utilisateur n’a rien lancé :
 // lui refuser son réglage à ce moment-là l’obligeait à recommencer sans comprendre pourquoi.
-test('un réglage de miniature enregistré pendant les relectures qui suivent une génération est gardé', async () => {
+// Les relectures passent par le vrai suivi de production : l’image reçue, puis la fin.
+async function pendantRelecture(essai) {
   const projet = p.pkg.id;
   const old = window.studio.travaux;
   let notify;
@@ -1494,27 +1495,54 @@ test('un réglage de miniature enregistré pendant les relectures qui suivent un
     notify({ projet, etat: 'termine', message: 'Image reçue' });
     notify({ projet, etat: 'termine', message: 'Production terminée.' });
     expect(p.occupied).toBe(true);
-    const options = { title: 'Où est ma robe ?', part: '', moment: 'Inès en larmes', refs: ['char:INES'] };
-    expect(await p.setThumbnail(options)).toBe(true);
+    await essai(projet);
     // Une relecture encore en route ne doit pas remettre l’ancien réglage.
     await vi.waitFor(() => expect(p.occupied).toBe(false));
-    expect(p.thumbnail.title).toBe(options.title);
-    expect(records.get('state' + projet).thumbnail.title).toBe(options.title);
   } finally {
     stop();
     window.studio.travaux = old;
   }
+}
+
+test('un réglage de miniature ou de sous-titres fait pendant les relectures qui suivent une génération est gardé', async () => {
+  const options = { title: 'Où est ma robe ?', part: '', moment: 'Inès en larmes', refs: ['char:INES'] };
+  await pendantRelecture(async () => expect(await p.setThumbnail(options)).toBe(true));
+  expect(p.thumbnail.title).toBe(options.title);
+  await pendantRelecture(async () => expect(await p.setMix({ ...p.mix, yellow: !p.mix.yellow })).toBe(true));
+  const { thumbnail, mix } = records.get('state' + p.pkg.id);
+  expect(thumbnail.title).toBe(options.title);
+  expect(mix.yellow).toBe(p.mix.yellow);
 });
 
-test('un réglage de miniature en attente ne s’applique jamais à un autre film ouvert entre-temps', async () => {
+// Mettre en file derrière une action de l’utilisateur ferait partir deux fois la même génération.
+test('un double clic pendant une relecture ne lance l’action qu’une fois', async () => {
+  let faites = 0;
+  const action = async () => {
+    faites++;
+    await new Promise((ok) => setTimeout(ok));
+    return true;
+  };
+  await pendantRelecture(async () => {
+    expect(await Promise.all([p.exclusive(action), p.exclusive(action)])).toEqual([true, undefined]);
+  });
+  expect(faites).toBe(1);
+});
+
+test('une action en attente ne s’applique jamais à un autre film ouvert entre-temps', async () => {
   const { pkg } = p;
   const options = { title: 'Où est ma robe ?', part: '', moment: 'Inès en larmes', refs: ['char:INES'] };
-  p.relecture = Promise.resolve().then(() => {
-    p.pkg = { ...pkg, id: 'autre' };
-    p.relecture = undefined;
-  });
+  const changer = () => {
+    p.pkg = pkg;
+    p.relecture = Promise.resolve().then(() => {
+      p.pkg = { ...pkg, id: 'autre' };
+      p.relecture = undefined;
+    });
+  };
   try {
-    expect(await p.setThumbnail(options)).toBe(false);
+    changer();
+    expect(await p.setThumbnail(options)).toBeFalsy();
+    changer();
+    expect(await p.setMix(p.mix)).toBeFalsy();
     expect(records.has('stateautre')).toBe(false);
   } finally {
     p.pkg = pkg;

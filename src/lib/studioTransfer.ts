@@ -13,7 +13,7 @@ export function inventory(copy: StudioCopy) {
 }
 
 async function settledStudio() {
-  if (draft.busy || production.occupied) throw new Error('Attends la fin du travail en cours, puis réessaie.');
+  if (draft.busy || !(await production.libre())) throw new Error('Attends la fin du travail en cours, puis réessaie.');
   await flushSettings();
   await flushActivity();
 }

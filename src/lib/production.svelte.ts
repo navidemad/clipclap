@@ -135,6 +135,8 @@ export interface StoredPkg {
   origin: string;
 }
 
+const horsFilm = { duFilm: false };
+
 class Production {
   private logFilm(text: string, error = false) {
     log(text, error, this.pkg?.id);
@@ -202,12 +204,9 @@ class Production {
     return job?.thumbnail ?? (this.pkg && thumbnailFields(this.pkg, job?.prompt ?? '', job?.refs ?? []).options);
   }
   async setThumbnail(options: Thumbnail) {
-    const projet = this.pkg?.id;
-    // L’app relit d’elle-même le film après une génération : ce n’est pas à l’utilisateur de recommencer.
-    while (this.relecture) await this.relecture;
     return this.exclusive(async () => {
       const job = this.producer('mini');
-      if (!this.pkg || this.pkg.id !== projet || this.running || (job && this.awaitingResult(job))) return false;
+      if (!this.pkg || this.running || (job && this.awaitingResult(job))) return false;
       if (!validThumbnail(options) || options.refs.some((key) => !this.producer(key))) return false;
       const next = $state.snapshot(this.state);
       next.thumbnail = options;
@@ -1336,7 +1335,8 @@ class Production {
     this.aRelire.clear();
     // Une ouverture de B pendant la fin de A a priorité. Ne recharger que le film encore affiché.
     if (recharger) {
-      const lecture = this.open(actif).finally(() => {
+      // Sans passer par `exclusive`, qui attendrait la fin de cette même relecture.
+      const lecture = this.tenir(() => this.loadPackage(actif)).finally(() => {
         // Une seconde relecture a pu partir à la fin de celle-ci.
         if (this.relecture === lecture) this.relecture = undefined;
       });
@@ -1410,7 +1410,25 @@ class Production {
     this.logFilm('Production confiée à ClipClap.');
   }
   occupied = false;
-  private async exclusive<T>(action: () => Promise<T>) {
+  /** Rien d’autre en cours. Une relecture lancée par l’app est attendue : elle dure peu et personne ne l’a demandée. */
+  async libre() {
+    while (this.relecture) await this.relecture;
+    return !this.occupied;
+  }
+  /**
+   * Une seule action à la fois. Elle attend une relecture de l’app, jamais une autre action de l’utilisateur :
+   * un double clic mis en file paierait deux générations. `duFilm: false` : l’action ne porte pas sur le film ouvert.
+   */
+  private async exclusive<T>(action: () => Promise<T>, { duFilm = true } = {}) {
+    const projet = this.pkg?.id;
+    if (this.relecture) await this.libre();
+    if (duFilm && this.pkg?.id !== projet) {
+      reportIssue('Action annulée : un autre film s’est ouvert entre-temps. Rouvre le premier pour recommencer.', projet);
+      return;
+    }
+    return this.tenir(action);
+  }
+  private async tenir<T>(action: () => Promise<T>) {
     if (this.occupied) {
       reportIssue("Attends la fin de l'opération en cours avant de continuer.", this.pkg?.id);
       return;
@@ -1945,7 +1963,7 @@ class Production {
       const project = projects.list.find((p) => p.key === key);
       if (project) project.title = title;
       return true;
-    });
+    }, horsFilm);
   }
   async removeProject(key: string) {
     return this.exclusive(async () => {
@@ -1953,10 +1971,10 @@ class Production {
       if (key === `pkg:${this.pkg?.id}`) await this.loadPackage(null);
       projects.list = projects.list.filter((p) => p.key !== key);
       return true;
-    });
+    }, horsFilm);
   }
   async open(id: string | null) {
-    return this.exclusive(() => this.loadPackage(id));
+    return this.exclusive(() => this.loadPackage(id), horsFilm);
   }
   private get planches() {
     return this.jobs.filter((j) => j.group === 'char' && this.ready[j.out]).map((j) => j.out);
@@ -2136,8 +2154,8 @@ class Production {
       log(`Scénario importé : ${p.title}`, false, p.id);
       return p.id;
     };
-    if (this.occupied && (origin === 'claude' || origin === 'chatgpt')) return save(false);
-    return (await this.exclusive(() => save(true))) ?? null;
+    if ((origin === 'claude' || origin === 'chatgpt') && !(await this.libre())) return save(false);
+    return (await this.exclusive(() => save(true), horsFilm)) ?? null;
   }
 }
 
