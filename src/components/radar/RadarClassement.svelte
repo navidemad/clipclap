@@ -19,7 +19,7 @@ import {
   vuesTexte,
 } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
-import { AVERTISSEMENTS, episode } from '@/lib/radarLecture';
+import { AVERTISSEMENTS } from '@/lib/radarLecture';
 import { hint, sectionHead, segment, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
@@ -94,7 +94,7 @@ const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
         </thead>
         <tbody>
           {#each montrees as l (l.video)}
-            {@const partie = episode(l.legende)}
+            {@const partie = radar.lectures[l.video]?.episode}
             <tr class="group border-t border-border-subtle hover:bg-card-hover">
               <th scope="row" class="p-3 text-left font-normal">
                 <div class="flex max-w-[272px] flex-wrap items-center gap-x-2 gap-y-1">

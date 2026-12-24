@@ -94,3 +94,22 @@ test('les exemples destinés au scénariste donnent un seul plan complet sans en
     expect(dialogueCheck(scene).issues).toEqual([]);
   }
 });
+
+test('l’ambiance demandée au scénariste existe dans le catalogue, sinon le film perd ses suggestions de musique', async () => {
+  const { catalogue, suggestions } = await import('../src/lib/musiques');
+  const [, liste] = metaprompt.match(/^Musique : \[([^\]]+)\], scène \[n\] — /m);
+  const ambiances = liste.split(/, | ou /);
+  expect(ambiances.sort()).toEqual([...new Set(catalogue.map((s) => s.ambiance))].sort());
+  for (const a of ambiances) expect(suggestions([`Musique : ${a}, scène 1 — la chute.`], [{ n: 1 }])).toHaveLength(3);
+});
+
+test('les répliques ne sont pas réécrites en fin de package : le Studio les a déjà et la réponse serait coupée plus tôt', () => {
+  expect(metaprompt).not.toMatch(/SCRIPT COMPLET|tableau de script|PROPOSITION DE L'AUTRE VERSION/i);
+  const titres = metaprompt.split('## 🧩 TITRES DU PACKAGE')[1].split('- **Le titre')[0];
+  expect(titres).toMatch(/TEST DU PETIT COUSIN\n## 🖼️ MINIATURE\n.*\n\n\[FIN DU PACKAGE\]/);
+});
+
+test('la proposition finit par ses répliques, pour relire les dialogues sans que le Studio les cherche dans le texte', async () => {
+  const { profilEcriture } = await import('../src/lib/profils');
+  expect(profilEcriture(metaprompt, 'scenario')).toContain('« ## Répliques »');
+});

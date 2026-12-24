@@ -114,6 +114,8 @@ fichier seul dans `polices/`, car `fontsdir` charge tout le dossier. Ne jamais y
 Sur un essai réel, Grok Build 1.0.112 a fait tomber un compteur de six secondes à zéro en moins de trois secondes.
 Garde le délai dans la réplique. Pour une manipulation, compare les mains de l’image de départ au geste demandé
 avant de relancer une vidéo. Le raccord principal décrit le départ pour l’image et les deux états pour la correction vidéo.
+Si le départ écrit diffère de la fin connue de l’objet, `raccordPrompt` envoie les deux et le modèle tranche (24 décembre 2026) : comparés mot à mot,
+« posé sur le banc » et « sur le banc » passaient pour un écart.
 
 ## Progression du montage (vérifié le 23 décembre 2026)
 

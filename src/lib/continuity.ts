@@ -25,25 +25,26 @@ export function raccords(scenes: Package['scenes']) {
     (raccords ?? []).map(({ nom, debut, fin, principal }) => {
       const cle = norm(nom);
       const avant = etats.get(cle);
-      const ecart = avant && norm(avant.fin) !== norm(debut) ? avant : undefined;
+      // Deux formulations du même état se valent : montrer les deux, sans décider à la place du modèle.
       etats.set(cle, { n, fin });
-      return { n, nom, debut, fin, ecart, principal };
+      return { n, nom, debut, fin, avant: avant && norm(avant.fin) !== norm(debut) ? avant : undefined, principal };
     }),
   );
 }
 
+const DEUX_ETATS =
+  'Quand un élément a deux états, pars de la fin de la scène précédente si les deux disent la même chose ou se contredisent. Suis le départ seulement si le prompt montre que l’élément a changé entre les deux scènes.';
 export function raccordPrompt(pkg: Package, n: number) {
-  const lignes = raccords(pkg.scenes)
-    .filter((r) => r.n === n)
-    .map((r) => {
-      const debut = r.ecart?.fin ?? r.debut;
-      const etat = `${r.nom} · départ = ${debut}`;
-      return r.principal ? `Action principale · ${etat}. Cadre ce point de contact et garde le geste à venir pour la vidéo.` : etat;
-    });
-  return lignes.length ? ['Raccords prioritaires à respecter', ...lignes].join('\n') : '';
+  const suivis = raccords(pkg.scenes).filter((r) => r.n === n);
+  if (!suivis.length) return '';
+  const lignes = suivis.map((r) => {
+    const etat = `${r.nom} · départ = ${r.debut}${r.avant ? ` · fin de la scène ${r.avant.n} = ${r.avant.fin}` : ''}`;
+    return r.principal ? `Action principale · ${etat}. Cadre ce point de contact et garde le geste à venir pour la vidéo.` : etat;
+  });
+  return ['Raccords prioritaires à respecter', ...(suivis.some((r) => r.avant) ? [DEUX_ETATS] : []), ...lignes].join('\n');
 }
 
 export function raccordPrincipal(pkg: Package, n: number) {
   const r = raccords(pkg.scenes).find((r) => r.n === n && r.principal);
-  if (r) return { nom: r.nom, debut: r.ecart?.fin ?? r.debut, fin: r.fin };
+  if (r) return { nom: r.nom, ...(r.avant && { fin_precedente: r.avant.fin }), debut: r.debut, fin: r.fin };
 }
