@@ -16,7 +16,7 @@ sur cet état, réutilise son résultat. En cas d’échec, consulte `test-resul
 
 | Changement | Commande |
 |---|---|
-| Bureau, liaison, outils, distribution, ou libellé, étape et accès aux projets du Studio, sur Mac Apple Silicon | Après commit propre, directement `bun run ci:mac` (inclut `bun run ci`, voir § 4) |
+| Paquet, mise à jour, liaison, outils ou distribution (signalé par `bun run ci`), sur Mac Apple Silicon | Après commit propre, directement `bun run ci:mac` (inclut `bun run ci`, voir § 4) |
 | Export, découpage, production, durées ou scripts de montage | `bun run ci --montage` |
 | Autres changements | `bun run ci` |
 

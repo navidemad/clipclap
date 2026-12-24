@@ -85,6 +85,21 @@ export function prepareMacSources(dir, output, root = macCache()) {
   });
 }
 
+/** FFmpeg et ffprobe de la recette, compilés une fois par Mac. Rend le dossier qui contient `darwin-arm64`. */
+export function prepareMacVideo(dir, output, root = macCache()) {
+  if (process.env.STUDIO_VIDEO) return resolve(process.env.STUDIO_VIDEO);
+  const target = 'darwin-arm64';
+  const video = join(output, 'video');
+  const archive = join(output, 'ffmpeg.tar');
+  mkdirSync(video, { recursive: true });
+  cachedFile(root, cacheKeys(dir, target).ffmpeg, archive, () => {
+    compileMac(dir, video);
+    execFileSync('tar', ['cf', archive, '-C', video, target], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
+  });
+  if (!existsSync(join(video, target))) execFileSync('tar', ['xf', archive, '-C', video]);
+  return video;
+}
+
 export function prepareMacTools(dir, output) {
   const target = 'darwin-arm64';
   const id = empreinteOutils(join(dir, 'scripts/acp'));
@@ -92,14 +107,7 @@ export function prepareMacTools(dir, output) {
   const root = macCache();
   const keys = cacheKeys(dir, target, Bun.version);
   cachedFile(root, keys.tools, join(output, toolName(id, target)), () => {
-    const video = join(output, 'video');
-    const archive = join(output, 'ffmpeg.tar');
-    mkdirSync(video, { recursive: true });
-    cachedFile(root, keys.ffmpeg, archive, () => {
-      compileMac(dir, video);
-      execFileSync('tar', ['cf', archive, '-C', video, target], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
-    });
-    if (!existsSync(join(video, target))) execFileSync('tar', ['xf', archive, '-C', video]);
+    const video = prepareMacVideo(dir, output, root);
     assembleTarget(dir, output, id, video, target);
   });
 }

@@ -5,11 +5,12 @@
 // Prérequis : `bun install` puis `bun run build` à la racine. Lancement : bun essai/mise-a-jour.ts
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FuseState, FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
 import { cible, signerIndex } from '../src/index-signe.ts';
+import { ecrireFilm, installerVideo } from './preparation.mjs';
 
 const ici = resolve(import.meta.dirname, '..');
 const mac = process.platform === 'darwin';
@@ -248,26 +249,8 @@ try {
   }
   etape('Fusibles vérifiés. Relance de la 0.1.1');
   const film = join(travail, 'Film du jour.studio');
-  const debut = Buffer.from(
-    JSON.stringify({ version: 1, items: [], html: readFileSync(join(ici, '../test/fixtures/miniature.md'), 'utf8') }),
-  );
-  const taille = Buffer.alloc(4);
-  taille.writeUInt32BE(debut.length);
-  writeFileSync(film, Buffer.concat([taille, debut]));
-  if (lot) {
-    // Ni agents réels ni clés. Le manifeste ne contient que FFmpeg et ffprobe opérationnels.
-    const m = JSON.parse(readFileSync(join(lot, 'outils.json'), 'utf8'));
-    const dossier = join(profil, 'outils', m.empreinte);
-    mkdirSync(dossier, { recursive: true });
-    writeFileSync(join(dossier, 'inactif'), '');
-    for (const nom of ['ffmpeg', 'ffprobe']) {
-      const cible = nom + (mac ? '' : '.exe');
-      copyFileSync(join(lot, m.chemins[nom]), join(dossier, cible));
-      m.chemins[nom] = cible;
-    }
-    for (const nom of ['claude', 'codex', 'grok']) m.chemins[nom] = 'inactif';
-    writeFileSync(join(dossier, 'outils.json'), JSON.stringify(m));
-  }
+  ecrireFilm(film);
+  if (lot) installerVideo(lot, profil);
   const second = lancer(app, ['--remote-debugging-port=0', film]);
   try {
     await jusqua('démarrage de la 0.1.1', () => readFileSync(journal, 'utf8').includes('ClipClap 0.1.1 démarré'), 60_000);
