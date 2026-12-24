@@ -58,7 +58,7 @@ bun run build        # .output/studio : le contenu que la coquille desktop/ sert
 bun run preview      # construit puis sert les pages avec un faux pont Studio, sur le premier port libre à partir de 4173 (adresse affichée)
 bun run ecran        # largeur et hauteur de l’app agrandie sur l’écran de cette machine, pour tout navigateur de test
 bun run ci           # suite complète locale avant de pousser une PR
-bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64
+bun run ci:mac       # après commit, suite locale et qualification de l’application installée sur Mac arm64 (--montage possible)
 bun run ci --montage # ajoute l’export et le rendu avec les scripts de secours
 bun run lint         # Biome (lint + format) ; bun run format pour corriger
 bun run check        # svelte-check, avertissements comptés comme erreurs
@@ -81,6 +81,8 @@ après commit si la qualification Mac s’applique. Cette dernière inclut `bun 
 N’enchaîne pas les deux. La suite installe les dépendances avec le verrou racine, lance le lint, les contrôles de types
 et Vitest, construit et vérifie le contenu et la coquille,
 puis exécute les tests Electron et tous les parcours. En cas d’échec, corrige puis rejoue la suite.
+Une seule suite tourne à la fois sur la machine : `ci` et `ci:mac` disent laquelle elles attendent, puis partent seules.
+Lance-les en arrière-plan. Ne modifie pas le worktree pendant l’attente et n’arrête pas la suite d’une autre session.
 Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
 Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
 Sur Mac, `bun run ci` joue aussi le film complet avec les libellés que suit l’app installée. Elle dit elle-même,

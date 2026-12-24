@@ -1,9 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rmSync } from 'node:fs';
 import { CLES } from '../../desktop/src/cles.ts';
 import { verifierIndex } from '../../desktop/src/index-signe.ts';
+import { dossierJetable } from '../ci/jetable.mjs';
 import { changelog, manifest, releaseBranch } from '../ci/versions.mjs';
 
 export const repo = 'navidemad/clipclap';
@@ -15,7 +14,7 @@ export const git = gitAt('.');
 export const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', env: { ...process.env, GH_REPO: repo } }).trimEnd();
 
 export function isolated(sha, work) {
-  const temp = mkdtempSync(join(tmpdir(), 'studio-release-'));
+  const temp = dossierJetable('studio-release');
   try {
     git('clone', '--local', '--quiet', '--no-checkout', '.', temp);
     const local = gitAt(temp);
