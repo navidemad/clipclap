@@ -21,7 +21,7 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
 <section aria-labelledby="radarSuites" class="grid gap-3">
   <div class={sectionHead}>
     <h2 id="radarSuites" class="text-lg font-semibold">Suites à faire</h2>
-    <p class={hint}>Parties suivantes d’une histoire dont tu as adapté ou suivi un épisode, repérées par le numéro écrit dans la légende.</p>
+    <p class={hint}>Parties suivantes d’une histoire dont tu as adapté ou suivi un épisode, repérées par le numéro que ChatGPT lit dans la légende.</p>
   </div>
   {#if liste.length}
     <ul class="grid gap-3" aria-label="Suites repérées">
@@ -56,6 +56,6 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
       {/each}
     </ul>
   {:else}
-    <p class={hint}>Aucune suite repérée. Elle apparaît ici quand une chaîne publie la partie suivante d’une vidéo que tu as adaptée ou suivie, jusqu’à 30 jours après.</p>
+    <p class={hint}>Aucune suite repérée. Elle apparaît ici quand une chaîne publie la partie suivante d’une vidéo que tu as adaptée ou suivie, jusqu’à 30 jours après, une fois sa légende lue par ChatGPT.</p>
   {/if}
 </section>

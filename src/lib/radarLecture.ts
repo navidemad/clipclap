@@ -16,8 +16,17 @@ export const AVERTISSEMENTS: Record<Avertissement, string> = { cru: 'Langage cru
 /**
  * Résumé et concept vides : la légende ne disait rien de l'histoire. La vidéo n'est pas relue pour autant.
  * `accroche` : première réplique traduite en français, vide si le collecteur n'en a pas fourni.
+ * `episode` : numéro écrit dans la légende (docs/architecture/radar/07-episodes.md), null sans numéro, absent d'une lecture
+ * plus ancienne que ce champ.
  */
-export type Lecture = { resume: string; concept: string; genre: Genre; avertissements: Avertissement[]; accroche: string };
+export type Lecture = {
+  resume: string;
+  concept: string;
+  genre: Genre;
+  avertissements: Avertissement[];
+  accroche: string;
+  episode?: number | null;
+};
 export type LectureGardee = { date: number; lecture: Lecture };
 
 /** Vidéos envoyées par demande : assez pour regrouper les concepts, assez peu pour une réponse complète. */
@@ -37,20 +46,25 @@ export function verifierLecture(o: unknown): Lecture {
     ? [...new Set(x.avertissements.filter((a): a is Avertissement => Object.hasOwn(AVERTISSEMENTS, String(a))))]
     : [];
   // Une lecture gardée avant l'arrivée des accroches n'en a pas : elle reste valide.
-  return { resume, concept, genre: x.genre as Genre, avertissements, accroche: texte(x.accroche, 200) };
+  const lue = { resume, concept, genre: x.genre as Genre, avertissements, accroche: texte(x.accroche, 200) };
+  if (x.episode === undefined) return lue;
+  const n = Number(x.episode);
+  return { ...lue, episode: Number.isInteger(n) && n >= 1 && n <= 999 ? n : null };
 }
 
 export type ALire = { video: string; langue: string; legende: string; accroche?: string; duree?: number };
 
 /**
  * Les vidéos à lire : une légende ou une accroche, pas encore de lecture gardée. Une vidéo lue avant que le
- * collecteur ne fournisse son accroche est relue une fois pour la traduire. Les plus vues d'abord.
+ * collecteur ne fournisse son accroche, ou avant que la lecture ne donne l'épisode, est relue une fois. Les plus vues d'abord.
  */
 export function aLire(lignes: Ligne[], lectures: Readonly<Record<string, Lecture>>, profiles: Record<string, string>): ALire[] {
   return [...lignes]
     .filter((l) => {
       const lu = lectures[l.video];
-      return lu ? !!l.accroche?.trim() && !lu.accroche : !!(l.legende?.trim() || l.accroche?.trim());
+      return lu
+        ? (!!l.accroche?.trim() && !lu.accroche) || (!!l.legende?.trim() && lu.episode === undefined)
+        : !!(l.legende?.trim() || l.accroche?.trim());
     })
     .sort((a, b) => b.vues - a.vues)
     .map((l) => ({
@@ -101,7 +115,8 @@ Pour chaque vidéo, en t’appuyant sur la légende et, si elle est fournie, sur
 - "genre" : "fruits" si les personnages sont des fruits, des légumes, des objets ou des animaux humanoïdes ; "chronique" si ce sont des humains (lycée, cité, couple, famille) ; "autre" sinon ou si tu ne sais pas.
 - "accroche" : si la vidéo a un champ "accroche" (sa première réplique), traduis-la fidèlement en français, entre 1 et 25 mots, sans guillemets ; garde le ton et les insultes éventuelles. Chaîne vide si ce champ manque.
 - "avertissements" : liste parmi "cru" (insultes, langage grossier), "sombre" (mort, violence, horreur), "sensible" (accident, maladie, enfant en danger). Liste vide sinon.
-Réponds uniquement par un objet JSON {"videos":[{"n":1,"resume":"…","concept":"…","genre":"fruits","accroche":"","avertissements":[]}]}, une entrée par vidéo, dans l’ordre.
+- "episode" : le numéro de cette vidéo dans sa série, en chiffres, s’il est écrit dans la légende, dans n’importe quelle langue ou forme (« Partie II », « 2/5 », « Bölüm 3 », « S02E03 » donne 3). null sans numéro, si la légende annonce seulement la suite (« partie 2 demain »), ou si le nombre est une année, une durée ou seulement dans un hashtag. Ne le déduis jamais de l’histoire.
+Réponds uniquement par un objet JSON {"videos":[{"n":1,"resume":"…","concept":"…","genre":"fruits","accroche":"","avertissements":[],"episode":null}]}, une entrée par vidéo, dans l’ordre.
 ${JSON.stringify({ concepts, videos: donnees })}`;
 }
 
@@ -121,39 +136,18 @@ export function lireLectures(reponse: string, videos: string[]): Record<string, 
       const video = Number.isInteger(n) ? videos[Number(n) - 1] : undefined;
       if (!video || lues[video]) continue;
       try {
-        lues[video] = verifierLecture(e);
+        // Un champ oublié vaut « sans numéro » : sinon la vidéo serait relue à chaque clic.
+        lues[video] = { episode: null, ...verifierLecture(e) };
       } catch {}
     }
   if (!Object.keys(lues).length) throw new Error('Lecture incomplète. Réessaie.');
   return lues;
 }
 
-/* ---------- Épisodes (docs/architecture/radar/07-episodes.md) ---------- */
-
-const MARQUEUR =
-  /(^|[^#\p{L}\d])(?:partie|parte|part|pt|capitulo|cap|chapitre|chapter|episodio|episode|ep|teil|odcinek)\.?\s*n?[°ºo.]?\s*(\d{1,3})(?!\d)(.{0,16})/gu;
-const ANNONCE = /^\s*[-:,!.]?\s*(?:demain|bientot|tomorrow|soon|coming|manana|amanha|em breve|ce soir|tonight|esta noche|hoje)/;
-
-/**
- * Numéro explicite de la vidéo dans sa série, ou null. « partie 2 demain » annonce une suite et ne numérote pas
- * la vidéo ; un hashtag (#parte2), une année ou un nombre seul ne comptent pas.
- */
-export function episode(legende: string | undefined): number | null {
-  if (!legende) return null;
-  const t = sansAccents(legende);
-  const saison = /(?:^|[^\p{L}\d])s\d{1,2}\s*e(\d{1,3})(?!\d)/u.exec(t);
-  if (saison) return Number(saison[1]) || null;
-  for (const m of t.matchAll(MARQUEUR)) {
-    const n = Number(m[2]);
-    if (n >= 1 && !ANNONCE.test(m[3])) return n;
-  }
-  return null;
-}
-
 /** « 1:25 · environ 10 scènes · partie 4 » : ce que l'adaptation demande, à longueur égale. Rien d'inventé si la durée manque. */
-export function ampleur(l: Pick<Ligne, 'duree' | 'legende'>) {
+export function ampleur(l: Pick<Ligne, 'duree'>, lecture?: Lecture) {
   const scenes = l.duree && decoupage(l.duree)?.scenes.length;
-  const n = episode(l.legende);
+  const n = lecture?.episode;
   return [l.duree && chrono(l.duree), scenes && `environ ${scenes} scènes`, n && `partie ${n}`].filter(Boolean).join(' · ');
 }
 
@@ -219,7 +213,7 @@ export function concepts(
 export type Suite = { ligne: Ligne; episode: number; reference: Ligne; raison: 'adaptee' | 'suivie'; memeHistoire: boolean };
 
 /**
- * Une vidéo numérotée 2 ou plus, d'une chaîne dont une vidéo antérieure est adaptée ou suivie. Si les deux ont un
+ * Une vidéo lue et numérotée 2 ou plus, d'une chaîne dont une vidéo antérieure est adaptée ou suivie. Si les deux ont un
  * concept, il doit être le même : un auteur peut alterner deux feuilletons. Sans concept, la suite reste à confirmer.
  */
 export function suites(
@@ -232,15 +226,14 @@ export function suites(
 ): Suite[] {
   const sortie: Suite[] = [];
   for (const l of lignes) {
-    const n = episode(l.legende);
+    const n = lectures[l.video]?.episode;
     if (!n || n < 2 || adaptees.has(l.video)) continue;
     const c = cleConcept(lectures[l.video]?.concept ?? '');
     let choix: Omit<Suite, 'ligne' | 'episode'> | null = null;
     for (const r of references) {
       if (r.video === l.video || r.auteur !== l.auteur || r.publication >= l.publication) continue;
       const raison = adaptees.has(r.video) ? 'adaptee' : suivies.has(r.video) ? 'suivie' : null;
-      const rang = episode(r.legende);
-      if (!raison || (rang !== null && rang >= n)) continue;
+      if (!raison || (lectures[r.video]?.episode ?? 0) >= n) continue;
       const cr = cleConcept(lectures[r.video]?.concept ?? '');
       if (c && cr && c !== cr) continue;
       // Une vidéo adaptée l'emporte sur une vidéo suivie, puis la plus récente.
