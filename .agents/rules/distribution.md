@@ -20,6 +20,10 @@ paths:
   `ci:mac` inclut `bun run ci` et garde le ZIP et le DMG dans `.output/ci-mac/<commit>`. Elle ne pousse rien
   et ne déclenche aucun workflow. Tout nouveau fichier du bureau qui lit `app.isPackaged` ou `resourcesPath` entre dans
   la liste, `test/ci-locale.test.js` le vérifie.
+- `ci` et `ci:mac` passent par `scripts/ci/tour.mjs`, qui tient le port local 21730 pendant toute la suite.
+  Le système libère le port même après un arrêt brutal : aucun verrou à effacer. `STUDIO_TOUR` évite que la suite
+  imbriquée dans `ci:mac` s’attende elle-même. Ajouté le 24 décembre 2026, après un parcours en échec sur délai
+  dépassé pendant que plusieurs suites tournaient. Appeler `scripts/ci/local.mjs` directement saute la file.
 - La qualification Windows (`desktop.yml`) est lente : elle est réservée à la PR de release, avant sa fusion,
   avec `gh workflow run desktop.yml --ref codex/release-studio`. Ne la lance pas pour une PR ordinaire, même si
   elle touche Windows, son installateur ou des outils communs, sauf demande explicite de l’utilisateur.

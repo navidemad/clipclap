@@ -28,7 +28,8 @@ et la compilation vidéo seule. L’option `mesures` sert à la transcription et
   éligible. Ce délai peut inclure la sérialisation des runs. N’attribue au runner que l’attente prouvée.
 - Reconstitue le chemin critique avec `needs`. En mode rapide, `electron` peut avancer pendant
   `video`, tandis que `paquets` attend `video`. Additionner les jobs parallèles surestime le délai.
-- En local, compare les mêmes options de `scripts/ci/local.mjs` sur la même machine.
+- En local, compare les mêmes options de `scripts/ci/local.mjs` sur la même machine. Ne compte pas l’attente
+  du tour (`scripts/ci/tour.mjs`), affichée au départ de la suite.
   Vérifie les quatre processus (coquille et trois parts des parcours), y compris le plus lent.
 - Distingue les caches des outils et de FFmpeg dans les journaux. Compare deux essais du même
   commit pour mesurer le réemploi. Sur Windows, modifier `desktop.yml` change aussi la clé FFmpeg
