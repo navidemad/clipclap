@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest';
 import ProduceView from '../src/components/ProduceView.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import QualityReview from '../src/components/QualityReview.svelte';
+import { stepOf } from '../src/lib/filmSteps';
 import { production } from '../src/lib/production.svelte';
 import { filmLong } from './fixtures/film-long.mjs';
 import { fixture, parse } from './load';
@@ -121,6 +122,51 @@ test('les vidéos suffisent au montage même si les planches et la miniature son
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
+    production.ready = {};
+    production.urls = {};
+    production.state = { jobs: {} };
+  }
+});
+
+// Revenir sur les vidéos d’un film fini sert à regarder et à retoucher : l’écran demandait encore de les générer,
+// et le MP4 ne pouvait pas s’y regarder.
+test('de retour sur l’animation d’un film fini, l’écran montre le film au lieu de demander des vidéos', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state = { jobs: {}, clipSeconds: { 'video:1': 6, 'video:2': 8, 'video:3': 8 } };
+  production.buildJobs();
+  production.ready = Object.fromEntries(production.jobs.map((j) => [j.out, true]));
+  production.urls = { 'video:1': 'blob:un', 'video:2': 'blob:deux', 'video:3': 'blob:trois' };
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const ancien = window.studio.montage;
+  const film = { jeton: 'j', relatif: 'Studio/film.mp4', id: 1, taille: 1, mode: 'incrustes' };
+  window.studio.montage = { ecouter: () => () => {}, etat: async () => ({ projet: production.pkg.id, film }), gains: async () => [0] };
+  const onview = vi.fn();
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview } });
+  try {
+    await vi.waitFor(() => expect(target.textContent).toContain('Dernier MP4 vérifié'));
+    app.goToStep(stepOf('Vidéos'));
+    await tick();
+    const etape = target.querySelector('[aria-label="Étape en cours"]');
+    expect(etape.querySelector('h2').textContent).toBe('Tes vidéos sont prêtes');
+    expect(target.textContent).not.toMatch(/Génère les vidéos|Tout est prêt/);
+    expect(target.querySelector('[role=progressbar]')).toBeNull();
+    [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Regarder le film').click();
+    expect(onview).toHaveBeenCalledWith('/films/j', true);
+    // Le lecteur suit la scène choisie dans la frise.
+    target.querySelectorAll('[aria-label="Scènes"] button')[1].click();
+    await tick();
+    expect(target.querySelector('[aria-label="Lecture du film"] video').getAttribute('src')).toBe('blob:deux');
+    // Les sous-titres et la musique ne se règlent qu’à un endroit, sur la même scène.
+    expect(target.querySelector('#detail [name=start0], #ouvrirMixage')).toBeNull();
+    [...target.querySelectorAll('#detail button')].find((b) => b.textContent.includes('sous-titres au montage')).click();
+    await tick();
+    expect(target.querySelector('#tScene').textContent).toContain('Scène 2');
+    expect(target.querySelector('#detail [name=start0]')).toBeTruthy();
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    window.studio.montage = ancien;
     production.ready = {};
     production.urls = {};
     production.state = { jobs: {} };

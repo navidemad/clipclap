@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { sanitizeClaudeProposal } from '../src/lib/formatters/claudeProposal';
-import { cleanTitle, deNom, renderMd, sentenceStart } from '../src/lib/text';
+import { cleanTitle, deNom, filmDuration, renderMd, sentenceStart } from '../src/lib/text';
 
 test('les noms des planches gardent leurs accents et la bonne élision', () => {
   expect(deNom('Inès')).toBe('d’Inès');
@@ -9,6 +9,13 @@ test('les noms des planches gardent leurs accents et la bonne élision', () => {
   expect(deNom('Hélène')).toBe('d’Hélène');
   expect(deNom('Haricot')).toBe('de Haricot');
   expect(deNom('Œillet')).toBe('d’Œillet');
+});
+
+// Une scène de 6 s annoncée « Reçue : 4,27 s » faisait croire à une vidéo tronquée, avec des sous-titres finissant après elle.
+test('la durée reçue reste celle des vidéos entières, même quand le film en coupe les blancs', () => {
+  expect(filmDuration(6, 6.04, 1, 1, 4.27)).toBe('Durée prévue : 6 s · Reçue : 6,04 s · Dans le film : 4,27 s');
+  expect(filmDuration(6, 6.04, 1, 1, 6.04)).toBe('Durée prévue : 6 s · Reçue : 6,04 s');
+  expect(filmDuration(6, 6, 0, 1)).toBe('Durée prévue : 6 s');
 });
 
 test('la majuscule du résumé respecte les guillemets, les sigles et la ponctuation du scénario', () => {

@@ -6,7 +6,7 @@ import { modKey } from '@/lib/platform';
 import { production } from '@/lib/production.svelte';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
-import { field, hint } from '../ui';
+import { field, hint, voletTitre } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 
@@ -67,7 +67,7 @@ async function copier() {
 </script>
 
 <details class="group rounded-md bg-app p-2" bind:open={ouvert}>
-  <summary class="flex cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
+  <summary class={voletTitre}>
     <h3 class="font-semibold">Prompt Higgsfield</h3>
     <span class="grow text-xs text-fg-muted">{enCours ? 'Écriture en cours' : !prompt ? 'À écrire' : aJour ? '✓ Prêt' : '! À réécrire'}</span>
     <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
