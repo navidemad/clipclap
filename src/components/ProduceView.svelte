@@ -19,17 +19,18 @@ import MontageView from './MontageView.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import Finitions from './produce/Finitions.svelte';
+import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
 import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
+import SourceFilm from './produce/SourceFilm.svelte';
 import VueImages from './produce/VueImages.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import { sectionHead } from './ui';
 import Button from './ui/Button.svelte';
-import Notice from './ui/Notice.svelte';
 import Verifications from './Verifications.svelte';
 
 // Écran Produire : il assemble les blocs de produce/ et garde ce qu'ils partagent (scène choisie,
@@ -163,7 +164,9 @@ function show(j: Job) {
   {#snippet verifier()}
     {#key P?.id}<Verifications visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
   {/snippet}
-  {#if selected === images && galerie && production.imagesReady && !late}
+  {#if selected === stepOf('Source')}
+    <SourceFilm film={P} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
+  {:else if selected === images && galerie && production.imagesReady && !late}
     {#if stage===selected}{@render status()}{:else}<div class="flex items-center justify-between"><h2 class="text-lg font-semibold">Revoir les images</h2>
       <Button onclick={()=>goToStep(stage)}>{d3?'Retour au montage':'Retour aux vidéos'}</Button></div>{/if}
     <VueImages bind:galerie attente={approval}/>
@@ -190,12 +193,7 @@ function show(j: Job) {
   {:else}
     {@const sideBySide = d1 && !late && !problems.length && !absent.length}
     {#if !sideBySide}{@render status()}{/if}
-    {#if absent.length}
-      <Notice tone="danger" title="Il manque {absent.length > 1 ? 'des images' : 'une image'}">
-        <p>{absent.map(production.refLabel).join(', ')}. Ce scénario les réutilise sans les recréer. Importe d'abord la partie précédente, ou ajoute l'image avec
-        « Remplacer par un fichier » sur une tâche qui en a besoin.</p>
-      </Notice>
-    {/if}
+    <ImagesAbsentes {absent} />
     {#if !d1}
       <div class="flex items-center gap-3">
         {#if onread}<Button size="sm" onclick={onread}>Relire le scénario · {sceneCount(timeline.length)}</Button>{/if}

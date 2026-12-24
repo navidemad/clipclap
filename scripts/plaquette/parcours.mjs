@@ -128,7 +128,9 @@ export async function parcours(page, photo) {
   await photo('P02', 'Blocages et reprises', 'produce/ProblemList', panneau, 'section');
   await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
   await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
-  await dialogue(/terminée 1 Source/, 'P04', 'Origine du film', 'FilmReview');
+  await clic(/terminée 1 Source/);
+  await photo('P04', 'Origine du film', 'produce/SourceFilm', '#tFiche');
+  await clic('Reprendre la production');
   await dialogue(/terminée 2 Histoire/, 'P05', 'Scénario importé', 'FilmReview');
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   // La miniature a son onglet dans Visuels, ouvert dès les planches.
