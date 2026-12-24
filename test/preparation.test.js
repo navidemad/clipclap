@@ -159,6 +159,15 @@ test('ouvrir deux fois l’écran ne refait pas un contrôle réussi, mais repre
   expect(acp.mock.calls.every(([, action]) => action.check === true)).toBe(true);
 });
 
+test('un compte pas encore vérifié ne s’affiche pas comme un problème, un compte refusé si', async () => {
+  expect(preparation.comptes).toHaveLength(3);
+  expect(preparation.aRegler).toEqual([]);
+  production.conn.claude = 'bad';
+  // Une coupure Internet ne se règle pas dans Comptes.
+  production.conn.gpt = 'panne';
+  expect(preparation.aRegler.map(({ site }) => site)).toEqual(['claude']);
+});
+
 test('revenir de la fenêtre de connexion vérifie ce compte, et lui seul', async () => {
   await preparation.auRetour();
   expect(acp).not.toHaveBeenCalled();

@@ -29,7 +29,7 @@ const autres = $derived<Besoin[]>([
 const facultatifs = $derived(autres.filter(({ site }) => !preparation.besoins.some((b) => b.site === site)));
 </script>
 
-<section class="{card} grid gap-3" aria-labelledby="tAcp">
+<section class="{card} mx-auto grid w-full max-w-[860px] gap-3" aria-labelledby="tAcp">
   <div class="grid gap-1">
     <h2 id="tAcp" tabindex="-1" class="flex items-center gap-2 text-lg font-semibold"><Users size={20} class="shrink-0 text-link" aria-hidden="true" />Comptes reliés au Studio</h2>
     <p class="text-sm text-fg-muted">Connecte les comptes dont tu as besoin. Le Studio les vérifie tout seul, sans lancer de génération.</p>

@@ -73,12 +73,12 @@ async function deplier() {
       <div class="flex items-center gap-2">
         <h3 {id} tabindex="-1" class="font-semibold">{nom}</h3>
         <span class="text-sm text-fg-muted">{role}</span>
+        <StatusBadge status={vu.status} label={vu.label} />
       </div>
       <p class="text-sm text-fg-muted">{usage}</p>
       <p class="text-sm empty:hidden" role="status">{message}</p>
       {@render note?.()}
     </div>
-    <StatusBadge status={vu.status} label={vu.label} size="md" />
     {#if onconnecter && onverifier && etat !== 'checking'}
       {#if vu.geste === 'cle'}
         <Button size="sm" variant={principal ? 'primary' : 'secondary'} onclick={deplier}><KeyRound size={14} aria-hidden="true" />{raison && !raison.startsWith('Ajoute') ? 'Corriger ma clé' : 'Ajouter ma clé'}</Button>

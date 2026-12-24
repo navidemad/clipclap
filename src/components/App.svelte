@@ -84,7 +84,7 @@ const title = $derived(
       ? production.pkg?.title || 'Film sans titre'
       : cleanTitle(draft.d.idea ?? draft.d.desc, draft.d.url, draft.d.author) || (draft.videoUrl ? 'Vidéo importée' : 'Nouveau projet')),
 );
-const steps = $derived(ready && (view === 'create' || (view === 'prod' && !!production.pkg)));
+const steps = $derived(ready && ((view === 'create' && !createView?.prepare()) || (view === 'prod' && !!production.pkg)));
 // Le brouillon et le film ouverts peuvent être deux projets différents.
 const reached = $derived(view === 'create' ? (createView?.reached() ?? 0) : (produceView?.reached() ?? 4));
 const step = $derived(view === 'create' ? (createView?.current() ?? reached) : (produceView?.current() ?? reached));

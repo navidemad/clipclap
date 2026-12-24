@@ -26,10 +26,10 @@ async function versSource() {
 }
 </script>
 
-<section class="{card} mx-auto grid w-full max-w-[1220px] gap-4" aria-labelledby="tPreparation">
+<section class="{card} mx-auto grid w-full max-w-[860px] gap-4" aria-labelledby="tPreparation">
   <div class="grid gap-1">
     <h2 id="tPreparation" tabindex="-1" class="text-xl font-semibold">Prépare le Studio avant de créer un film</h2>
-    <p class="text-fg-muted">Ton film passe par ces services. Connecte ceux qui manquent. Le Studio vérifie les autres tout seul, sans lancer de génération.</p>
+    <p class="text-fg-muted">Connecte les services qui manquent. Le Studio vérifie les autres tout seul, sans lancer de génération.</p>
   </div>
   <ComptesRequis principal />
   {#if preparation.dossier}
@@ -45,6 +45,6 @@ async function versSource() {
   {/if}
   <div class="flex items-center justify-between gap-4 border-t border-border-subtle pt-4">
     <button type="button" class="inline-flex items-center gap-1.5 text-sm font-semibold text-link underline-offset-4 hover:underline" onclick={onimport}><FileInput size={16} aria-hidden="true" />Importer un film ou un scénario IA</button>
-    <Button variant="ghost" onclick={() => { preparation.reporter(true); void versSource(); }}>Continuer sans tout connecter</Button>
+    <Button onclick={() => { preparation.reporter(true); void versSource(); }}>Continuer sans tout connecter</Button>
   </div>
 </section>
