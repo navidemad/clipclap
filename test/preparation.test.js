@@ -16,6 +16,7 @@ vi.mock('../src/lib/bureau.svelte', () => ({ desktop: bureau }));
 
 const { besoinsDuFilm, etatCompte, verdict } = await import('../src/lib/accounts');
 const { preparation } = await import('../src/lib/preparation.svelte');
+const { activity } = await import('../src/lib/feedback.svelte');
 const { production } = await import('../src/lib/production.svelte');
 const { DEF, settings } = await import('../src/lib/settings.svelte');
 const { preferences } = await import('../src/lib/studioArchive');
@@ -135,6 +136,16 @@ test('une erreur de la coquille arrive sans son préfixe technique : sans clé, 
   };
   await production.verifierSeul(['wan']);
   expect(etatCompte('wan', production.conn.wan, production.raisons.wan)).toMatchObject({ label: 'Clé à ajouter', message: '' });
+});
+
+test('un contrôle sans clic n’écrit rien au journal : un ordinateur neuf doit pouvoir restaurer une sauvegarde', async () => {
+  activity.entries = [];
+  await production.verifierSeul(['claude']);
+  expect(production.conn.claude).toBe('bad');
+  expect(activity.entries).toEqual([]);
+  // « Réessayer » garde la cause exacte pour le dépannage.
+  await production.checkConnections('claude');
+  expect(activity.entries).toHaveLength(1);
 });
 
 test('ouvrir deux fois l’écran ne refait pas un contrôle réussi, mais reprend un échec', async () => {

@@ -658,8 +658,8 @@ class Production {
           const err = cause(e).message;
           this.raisons[site] = err;
           this.conn[site] = verdict(site, err);
-          // Sans clic, un compte non relié est une information, pas une erreur à signaler dans l’aide.
-          log(`Vérification ${siteName(site)} : ${err}`, !seul);
+          // Le journal compte comme une donnée : y écrire sans clic empêcherait de restaurer une sauvegarde sur un ordinateur neuf.
+          if (!seul) log(`Vérification ${siteName(site)} : ${err}`, true);
         }
       }),
     );
