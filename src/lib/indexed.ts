@@ -93,7 +93,7 @@ export const projectNameKey = (key: string) => `__name:${key}`;
 export function deleteProject(key: string) {
   return new Promise<void>((resolve, reject) => {
     const match = /^(pkg|draft):([^:]+)$/.exec(key);
-    if (!match) throw new Error('Projet inconnu. Redémarre le Studio.');
+    if (!match) throw new Error('Projet inconnu. Redémarre ClipClap.');
     const [, kind, id] = match;
     const tx = db.transaction(['pkgs', 'state', 'media'], 'readwrite');
     tx.oncomplete = () => resolve();

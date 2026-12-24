@@ -37,3 +37,5 @@ Vérifié en décembre 2026 dans Chromium avec deux identifiants d’extension d
 - Un média IndexedDB peut être un `File`. Sa conversion en tranche de `Blob` conserve les octets mais perd le nom et la date. Les conserver dans l’index de la sauvegarde et les rétablir à la lecture.
 - Le test de migration de `test/parcours/import.mjs` supprime l’archive avant la reprise des réglages. Garder cette étape pour détecter les références au fichier source et comparer les données des deux profils après redémarrage.
 - Lors d’un ajout à `window.studio.stockage`, vérifier si la clé doit rejoindre `preferences` dans `src/lib/studioArchive.ts`. Les identifiants de téléchargement, onglets, autorisations de dossier et comptes vérifiés (`comptes`) restent propres au profil.
+- Vérifié le 24 décembre 2026, une ligne du journal suffit à faire refuser la restauration (`canRestore`). Un contrôle lancé sans clic
+  sur un profil neuf ne doit donc rien écrire, ni au journal ni dans `preferences`.

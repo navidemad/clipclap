@@ -85,7 +85,11 @@ async function capturer(format) {
       assert.equal(await page.locator('li[aria-current=step]').count(), 1, id);
     // La page en cours est marquée une seule fois : le film dans le bandeau, ou Radar ou Réglages dans le rail.
     if (['P01', 'R01', 'R03', 'D01'].includes(id))
-      assert.equal(await page.locator('header [aria-current=page], nav[aria-label=Studio] [aria-current=page]').count(), 1, id);
+      assert.equal(
+        await page.locator('header [aria-current=page], nav[aria-label="Navigation principale"] [aria-current=page]').count(),
+        1,
+        id,
+      );
     if (['A03', 'A04'].includes(id)) assert.equal(await page.getByRole('img', { name: /^Image clé/ }).count(), 6, id);
     if (id === 'I04' || id === 'P01') {
       const bars = page.getByRole('progressbar');

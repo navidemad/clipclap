@@ -43,7 +43,7 @@ async function ouvrir(api, n) {
       const wasm=await fetch('/lib/ort-wasm-simd-threaded.jsep.wasm');
       await wasm.body.cancel();
       const kit=await fetch('/kit.html');
-      return {origine:location.origin,securise:isSecureContext,kit:document.body.innerText.includes('Kit UI du studio'),csp:kit.headers.get('content-security-policy')===${JSON.stringify(CSP)},wasm:wasm.headers.get('content-type'),absent:await lire('/absent.bin'),hors:await lire('/..%2f..%2fpackage.json')};
+      return {origine:location.origin,securise:isSecureContext,kit:document.body.innerText.includes('Kit UI de ClipClap'),csp:kit.headers.get('content-security-policy')===${JSON.stringify(CSP)},wasm:wasm.headers.get('content-type'),absent:await lire('/absent.bin'),hors:await lire('/..%2f..%2fpackage.json')};
     })()`);
     return { ms, ...rapport };
   } finally {
