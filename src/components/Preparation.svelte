@@ -26,15 +26,15 @@ async function versSource() {
 }
 </script>
 
-<section class="{card} mx-auto grid w-full max-w-[1220px] gap-4" aria-labelledby="tPreparation">
+<section class="{card} mx-auto grid w-full max-w-[860px] gap-4" aria-labelledby="tPreparation">
   <div class="grid gap-1">
-    <h2 id="tPreparation" tabindex="-1" class="text-xl font-semibold">Prépare le Studio avant de créer un film</h2>
-    <p class="text-fg-muted">Ton film passe par ces services. Connecte ceux qui manquent. Le Studio vérifie les autres tout seul, sans lancer de génération.</p>
+    <h2 id="tPreparation" tabindex="-1" class="text-xl font-semibold">Prépare ClipClap avant de créer un film</h2>
+    <p class="text-fg-muted">Connecte les services qui manquent. ClipClap vérifie les autres tout seul, sans lancer de génération.</p>
   </div>
   <ComptesRequis principal />
   {#if preparation.dossier}
     <Notice tone="warning" title="Dossier des films à choisir de nouveau">
-      <p>Le Studio n’a plus l’autorisation d’écrire dans « {production.outDir?.name} ».</p>
+      <p>ClipClap n’a plus l’autorisation d’écrire dans « {production.outDir?.name} ».</p>
       {#snippet aside()}
         <div class="flex gap-2">
           <Button size="sm" onclick={() => production.chooseOutDir()}><FolderOpen size={16} aria-hidden="true" />Choisir un dossier</Button>
@@ -45,6 +45,6 @@ async function versSource() {
   {/if}
   <div class="flex items-center justify-between gap-4 border-t border-border-subtle pt-4">
     <button type="button" class="inline-flex items-center gap-1.5 text-sm font-semibold text-link underline-offset-4 hover:underline" onclick={onimport}><FileInput size={16} aria-hidden="true" />Importer un film ou un scénario IA</button>
-    <Button variant="ghost" onclick={() => { preparation.reporter(true); void versSource(); }}>Continuer sans tout connecter</Button>
+    <Button onclick={() => { preparation.reporter(true); void versSource(); }}>Continuer sans tout connecter</Button>
   </div>
 </section>

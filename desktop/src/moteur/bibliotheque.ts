@@ -28,7 +28,7 @@ export class Bibliotheque {
     this.temoin = join(dossier, 'bibliotheque-active');
     this.fichiers = new Originaux(dossier);
     const version = base.sql.prepare('PRAGMA user_version').get()?.user_version;
-    if (version !== 0 && version !== 1) throw new Error('Mets à jour le Studio pour ouvrir ces projets.');
+    if (version !== 0 && version !== 1) throw new Error('Mets à jour ClipClap pour ouvrir ces projets.');
     base.transaction(() =>
       base.sql.exec(`
    CREATE TABLE IF NOT EXISTS projets(magasin TEXT, cle TEXT, valeur TEXT NOT NULL, PRIMARY KEY(magasin,cle)) STRICT;
@@ -79,7 +79,7 @@ export class Bibliotheque {
           throw new Error('Migration incohérente');
       } else this.exigerActive();
       if (mode !== 'save' && (retraits.length || db.prepare('SELECT 1 FROM projets LIMIT 1').get()))
-        throw new Error('Utilise un studio vide.');
+        throw new Error('ClipClap contient déjà des données.');
       const retirer = db.prepare("DELETE FROM projets WHERE magasin='media' AND cle=?");
       for (const cle of retraits) {
         verifier('media', cle);
@@ -91,9 +91,8 @@ export class Bibliotheque {
         verifierLigne(ligne);
         const [magasin, cle, v] = ligne;
         const texte = JSON.stringify(v);
-        if (mode === 'migration' && compare.get(magasin, cle)?.valeur !== texte) throw new Error('Inventaire modifié. Recharge le Studio.');
-        if (magasin === 'media' && !this.fichiers.contient(v, mode === 'migration'))
-          throw new Error('Copie manquante. Recharge le Studio.');
+        if (mode === 'migration' && compare.get(magasin, cle)?.valeur !== texte) throw new Error('Inventaire modifié. Recharge ClipClap.');
+        if (magasin === 'media' && !this.fichiers.contient(v, mode === 'migration')) throw new Error('Copie manquante. Recharge ClipClap.');
         inserer.run(magasin, cle, texte);
       }
       if (mode === 'migration') db.exec('INSERT INTO profil VALUES(1); DELETE FROM migration');

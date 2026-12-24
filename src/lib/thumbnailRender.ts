@@ -73,7 +73,7 @@ function drawIllustration(ctx: OffscreenCanvasRenderingContext2D, bitmap: ImageB
   // Étendre les couleurs du bord, sans dupliquer les visages derrière les commandes TikTok.
   const bg = new OffscreenCanvas(width, height);
   const back = bg.getContext('2d');
-  if (!back) throw new Error('Dessin du fond indisponible. Redémarre le Studio puis récupère le résultat.');
+  if (!back) throw new Error('Dessin du fond indisponible. Redémarre ClipClap puis récupère le résultat.');
   back.drawImage(bitmap, x, y, w, h);
   back.drawImage(bitmap, 0, 0, 1, bitmap.height, 0, y, x + 1, h);
   back.drawImage(bitmap, bitmap.width - 1, 0, 1, bitmap.height, x + w - 1, y, x + 1, h);
@@ -104,7 +104,7 @@ export function localCover(options: Cover, image?: Blob) {
 async function compose(options: Cover, image?: Blob, fullBleed = false) {
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Dessin du titre indisponible. Redémarre le Studio puis récupère le résultat.');
+  if (!ctx) throw new Error('Dessin du titre indisponible. Redémarre ClipClap puis récupère le résultat.');
   if (image) {
     const bitmap = await createImageBitmap(image);
     try {

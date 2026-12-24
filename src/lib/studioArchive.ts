@@ -47,7 +47,7 @@ export async function packStudio(copy: StudioCopy, progress?: Progress, signal?:
   const parts: Blob[] = [];
   const index = copy.rows.map(([store, key, value]) => {
     const data = store === 'media' ? value : new Blob([JSON.stringify(value)]);
-    if (!(data instanceof Blob)) throw new Error('Média illisible. Vérifie les fichiers du studio.');
+    if (!(data instanceof Blob)) throw new Error('Média illisible. Vérifie les fichiers de ClipClap.');
     parts.push(data);
     const file = data instanceof File ? { name: data.name, lastModified: data.lastModified } : undefined;
     return { store, key, size: data.size, type: data.type, file };
@@ -157,7 +157,7 @@ export async function unpackStudio(file: Blob, progress?: Progress, signal?: Abo
   const actual = await digest(file.slice(32), progress, signal);
   if (actual.some((byte, i) => byte !== new Uint8Array(prefix)[i])) throw new Error(invalid);
   const header = parse(await file.slice(36, offset).text());
-  if (!formats.includes(header.format)) throw new Error('Format inconnu. Mets à jour le studio et choisis une sauvegarde complète.');
+  if (!formats.includes(header.format)) throw new Error('Format inconnu. Mets à jour ClipClap et choisis une sauvegarde complète.');
   const { local, folder, index } = header;
   if (
     !Array.isArray(index) ||

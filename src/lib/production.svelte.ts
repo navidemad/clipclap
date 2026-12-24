@@ -454,7 +454,7 @@ class Production {
     }
   }
   async chooseOutDir() {
-    if (!window.studio.dossier) return reportIssue('Dans le Studio, choisis un dossier ou garde Téléchargements.');
+    if (!window.studio.dossier) return reportIssue('Dans ClipClap, choisis un dossier ou garde Téléchargements.');
     try {
       const h = await window.studio.dossier.choisir();
       if (!h) return;
@@ -1406,7 +1406,7 @@ class Production {
     await t.lancer({ projet, revision, action, ...(prix && { prix }) });
     const usd = prix && Object.values(prix.usd).reduce((t, p) => t + p, 0);
     this.lots[projet] = { ids, since: Date.now(), usd };
-    this.logFilm('Production confiée au Studio.');
+    this.logFilm('Production confiée à ClipClap.');
   }
   occupied = false;
   private async exclusive<T>(action: () => Promise<T>) {
@@ -1452,7 +1452,7 @@ class Production {
       this.stopFlag = false;
       this.pausing = false;
       for (const j of list) if (['err', 'blocked', 'run'].includes(this.st(j).st || '')) this.state.jobs[j.id] = {};
-      this.logFilm(`Étape ${n} : le studio génère ${step.name}`);
+      this.logFilm(`Étape ${n} : ClipClap génère ${step.name}`);
       try {
         await this.saveState();
         await this.lane(list);
@@ -1772,7 +1772,7 @@ class Production {
         if (srt.trim()) {
           if (mix.mots) await dl(buildAss(this.groupes(timeline, mix), mix), 'sous-titres.ass');
           const police = await fetch(`/${POLICE.fichier}`);
-          if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance le Studio.');
+          if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance ClipClap.');
           await write(POLICE.fichier, await police.blob());
         }
         const windows = await dl(BAT, 'montage.bat');
@@ -1964,7 +1964,7 @@ class Production {
     const next = new Production();
     if (id) {
       const p = await get<StoredPkg>('pkgs', id);
-      if (!p) throw new Error('Film introuvable. Redémarre le Studio.');
+      if (!p) throw new Error('Film introuvable. Redémarre ClipClap.');
       const pkg = parsePackage(p.html);
       pkg.id = id;
       const state = (await get<PkgState>('state', id)) ?? { jobs: {} };

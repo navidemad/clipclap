@@ -19,6 +19,9 @@ class Preparation {
   dossier = $derived(!!production.outDir && !production.outDir.id);
   reste = $derived([...this.comptes.map(({ site }) => siteName(site)), ...(this.dossier ? ['dossier des films'] : [])]);
 
+  /** Comptes dont un contrôle a montré qu’il faut agir. Un compte pas encore vérifié n’est pas un problème. */
+  aRegler = $derived(this.comptes.filter(({ site }) => production.conn[site] === 'bad'));
+
   /** Hors de l'app de bureau, aucun compte ne peut être relié : rien à demander. */
   get requise() {
     return desktop.disponible && this.reste.length > 0;

@@ -13,4 +13,4 @@ let { filter = $bindable('all') }: { filter?: LogFilter } = $props();
   <AppVersion etat={miseAJour.etat} echec={miseAJour.echec} onverifier={() => miseAJour.verifier()} oninstaller={() => miseAJour.installer()} />
 {/if}
 <TroubleshootingLog entries={activity.entries} onclear={clearActivity} bind:filter />
-<p class={hint}>Pour qui développe le Studio : <a class="text-link underline" href="/kit.html" target="_blank" rel="noopener noreferrer">ouvrir le Kit UI</a> dans une nouvelle fenêtre.</p>
+<p class={hint}>Pour qui développe ClipClap : <a class="text-link underline" href="/kit.html" target="_blank" rel="noopener noreferrer">ouvrir le Kit UI</a> dans une nouvelle fenêtre.</p>

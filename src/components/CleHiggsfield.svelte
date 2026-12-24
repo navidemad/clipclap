@@ -73,7 +73,7 @@ const supprimer = () =>
           {occupe === 'enregistrer' ? 'Vérification…' : 'Vérifier et enregistrer la clé'}
         </Button>
         {#if modifier}<Button size="sm" variant="ghost" disabled={!!occupe} onclick={() => { modifier = false; valeur = ''; erreur = ''; }}>Garder l’ancienne clé</Button>{/if}
-        <span class={hint}>Le Studio la chiffre sur cet ordinateur. Elle ne rejoint pas tes sauvegardes.</span>
+        <span class={hint}>ClipClap la chiffre sur cet ordinateur. Elle ne rejoint pas tes sauvegardes.</span>
       </div>
     </form>
   {:else if cle}

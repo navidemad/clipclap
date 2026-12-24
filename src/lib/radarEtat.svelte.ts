@@ -190,8 +190,7 @@ class RadarEtat {
       else suite.delete(video);
       this.suivies = suite;
     } catch (e) {
-      this.erreur =
-        e instanceof Error && e.message.startsWith('Tu suis') ? e.message : 'Suivi impossible. Redémarre le Studio et réessaie.';
+      this.erreur = e instanceof Error && e.message.startsWith('Tu suis') ? e.message : 'Suivi impossible. Redémarre ClipClap et réessaie.';
     }
   }
   // Les analyses gardées s'ajoutent sans masquer celle en cours ou plus récente de cette session.
@@ -235,7 +234,7 @@ class RadarEtat {
       this.filtres = { ...FILTRES };
       this.lectures = {};
     } catch {
-      this.erreur = 'Impossible de retirer l’accès. Redémarre le Studio et réessaie.';
+      this.erreur = 'Impossible de retirer l’accès. Redémarre ClipClap et réessaie.';
     }
   }
 }

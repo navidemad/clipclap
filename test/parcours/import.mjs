@@ -635,7 +635,7 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
   // Le bandeau ne parle que du film : Radar, Comptes, Réglages et Aide vivent dans le rail, à toutes les pages.
   await page.setViewportSize({ width: 1440, height: 1000 });
   await importFilm(page, film);
-  const rail = page.getByRole('navigation', { name: 'Studio' });
+  const rail = page.getByRole('navigation', { name: 'Navigation principale' });
   const header = page.locator('header');
   assert.equal((await rail.boundingBox()).width, 96);
   assert.equal(await page.getByRole('button', { name: 'Nouveau projet' }).count(), 0);
@@ -1362,7 +1362,7 @@ test('consulter les comptes conserve le filtre du journal et effacer les erreurs
 async function saveStudio(page, downloads) {
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
-  await page.getByRole('button', { name: 'Sauvegarder tout le studio' }).click();
+  await page.getByRole('button', { name: 'Tout sauvegarder' }).click();
   await page.getByText(/Sauvegarde créée ✓/).waitFor();
   await page.locator('dialog[open]').getByText('Fermer').click();
   return resolve(
@@ -1384,7 +1384,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   assert.match(await dialog.innerText(), /refais la sauvegarde/i);
   await dialog.getByText('Quels fichiers puis-je ouvrir ?').click();
   assert.match(await dialog.innerText(), /Un seul film.*\.studio/);
-  assert.match(await dialog.innerText(), /Studio complet.*\.clipclap.*\.studio-local/);
+  assert.match(await dialog.innerText(), /Sauvegarde complète.*\.clipclap.*\.studio-local/);
   const next = page.waitForEvent('filechooser');
   await dialog.getByRole('button', { name: 'Choisir un autre fichier' }).click();
   await (await next).setFiles(archive);
@@ -1406,7 +1406,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
     .waitFor();
   assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un scénario IA/);
   assert.equal(await page.locator('dialog[open]').count(), 1);
-  assert.equal(await page.getByText('Restaurer tout le studio').count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Tout restaurer' }).count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
 });
 
@@ -1468,11 +1468,11 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     const picker = fresh.locator('input[accept=".clipclap,.studio-local,.studio"]');
     await picker.setInputFiles(archive);
     await fresh.getByText(/Sauvegarde vérifiée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
-    const restore = fresh.getByText('Restaurer tout le studio');
+    const restore = fresh.getByRole('button', { name: 'Tout restaurer' });
     // Un réglage enregistré après l’aperçu doit aussi bloquer la restauration.
     await fresh.evaluate(() => window.studio.stockage.ecrire({ settings: { folder: 'Ne pas remplacer' } }));
     await restore.click();
-    await fresh.getByText(/Ce Studio contient déjà des données/).waitFor();
+    await fresh.getByText(/ClipClap contient déjà des données/).waitFor();
     assert.equal((await studioData(fresh)).local.settings.folder, 'Ne pas remplacer');
     await fresh.evaluate(() => window.studio.stockage.retirer('settings'));
     const win = await app.browserWindow(fresh);
@@ -1495,7 +1495,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.getByText(/terminer la restauration des réglages/).waitFor();
     await rm(archive);
     await fresh.reload();
-    await fresh.getByText(/Studio restauré ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
+    await fresh.getByText(/Sauvegarde restaurée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
     assert.equal(await fresh.locator('nav[aria-label=Projets] [data-project]').count(), 3);
     await fresh.locator('nav [data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor({ state: 'attached' });
     const expected = structuredClone(source);
@@ -1512,7 +1512,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
       await fresh.getByLabel('Exemple de chemin pour un film', { exact: true }).inputValue(),
       'Téléchargements/Travail/<titre du film>',
     );
-    assert.equal(await fresh.getByText(/Studio restauré/).count(), 0);
+    assert.equal(await fresh.getByText(/Sauvegarde restaurée/).count(), 0);
   } finally {
     await app.close();
   }
@@ -1863,8 +1863,8 @@ test('une panne de liaison permet de réessayer la liste avant de redémarrer le
   await page.getByRole('button', { name: 'Personnalisé' }).click();
   await page.getByText('Liste des modèles indisponible').waitFor();
   const info = await page.locator('[aria-labelledby="tWriters"]').innerText();
-  assert.match(info, /Réessaie[\s\S]*redémarre le Studio/i);
-  assert.doesNotMatch(info, /Redémarre le Studio[\s\S]*Réessaie pour/);
+  assert.match(info, /Réessaie[\s\S]*redémarre ClipClap/i);
+  assert.doesNotMatch(info, /Redémarre ClipClap[\s\S]*Réessaie pour/);
 });
 
 test('la réflexion dépend du modèle et un changement de forfait ne remplace pas un choix enregistré', async (page) => {
@@ -2333,7 +2333,7 @@ test('arrêter la vérification d’une archive laisse le film intact et permet 
   await dialog.getByRole('button', { name: 'Arrêter' }).click();
   await page.evaluate(() => window.continuer());
   await dialog.getByText(/Opération arrêtée/).waitFor();
-  assert.equal(await dialog.getByText('Restaurer tout le studio').count(), 0);
+  assert.equal(await dialog.getByRole('button', { name: 'Tout restaurer' }).count(), 0);
   assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
   await picker.setInputFiles(archive);
   await dialog.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
@@ -2927,8 +2927,11 @@ test(
   async (page) => {
     const button = (name) => page.getByRole('button', { name, exact: true });
     const accueil = page.getByRole('heading', { name: 'Quelle vidéo veux-tu adapter ?' });
-    await page.getByRole('heading', { name: 'Prépare le Studio avant de créer un film' }).waitFor();
+    await page.getByRole('heading', { name: 'Prépare ClipClap avant de créer un film' }).waitFor();
     assert.equal(await accueil.count(), 0);
+    // Le film n’a pas commencé : annoncer « 1 Source » ferait croire que ses étapes sont ouvertes.
+    const etapes = page.getByRole('list', { name: 'Étapes du film' });
+    assert.equal(await etapes.count(), 0);
     // L’écran vérifie les comptes dès son ouverture : le rouvrir une fois les réponses simulées suffit.
     await button('Radar TikTok').click();
     await page.evaluate(() => {
@@ -2956,6 +2959,7 @@ test(
       window.dispatchEvent(new Event('focus'));
     });
     await accueil.waitFor();
+    await etapes.waitFor();
     assert.ok(await page.locator('#cUrl').evaluate((el) => document.activeElement === el));
     await page.reload();
     await accueil.waitFor();

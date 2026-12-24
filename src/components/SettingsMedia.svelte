@@ -46,7 +46,7 @@ import Switch from './ui/Switch.svelte';
       bind:checked={settings.botRefs} onchange={() => changed('run')} />
   </div>
   <Switch label="Joindre une image de raccord à Grok"
-    description="Le Studio extrait une image de la scène liée ou reprend son image de départ. Seule cette image sert au raccord, sans le son du clip.{settings.moteurVideo === 'grok' ? '' : ` Ce choix vaut aussi pour ${siteName(settings.moteurVideo)}.`}"
+    description="ClipClap extrait une image de la scène liée ou reprend son image de départ. Seule cette image sert au raccord, sans le son du clip.{settings.moteurVideo === 'grok' ? '' : ` Ce choix vaut aussi pour ${siteName(settings.moteurVideo)}.`}"
     bind:checked={settings.continuity} onchange={() => changed('run')} />
 </section>
 

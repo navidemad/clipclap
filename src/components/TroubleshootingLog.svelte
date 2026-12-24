@@ -100,7 +100,7 @@ async function clear() {
         <div>
           <p class="font-semibold text-fg">{empty}</p>
           {#if filter === 'all'}
-            <p>Les actions du Studio et les problèmes rencontrés apparaîtront ici.</p>
+            <p>Les actions de ClipClap et les problèmes rencontrés apparaîtront ici.</p>
           {:else if entries.length}
             <p>Choisis « Tous » pour revoir les autres actions.</p>
           {/if}

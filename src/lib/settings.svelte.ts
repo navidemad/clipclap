@@ -97,7 +97,7 @@ export const files = $state({ thumbnail: '' });
 
 export async function loadSettings() {
   const thumbnail = await fetch('/prompt-miniature.txt');
-  if (!thumbnail.ok) throw new Error('Modèle de miniature introuvable. Redémarre le Studio.');
+  if (!thumbnail.ok) throw new Error('Modèle de miniature introuvable. Redémarre ClipClap.');
   files.thumbnail = (await thumbnail.text()).trim();
   const o = await window.studio.stockage.lire('settings');
   const s = (o.settings || {}) as Partial<Settings> & Record<string, unknown>;

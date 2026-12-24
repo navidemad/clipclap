@@ -80,13 +80,13 @@ function cleChangee(site: Site) {
 {:else if outils?.etat === 'installation'}
   {@const value = outils.progression}
   <Notice tone="info" title="Installation des outils IA et de montage à {value} %">
-    Garde le Studio ouvert. Tu pourras connecter tes comptes à la fin de l’installation.
+    Garde ClipClap ouvert. Tu pourras connecter tes comptes à la fin de l’installation.
     {#snippet extra()}
       <progress class="w-full accent-info" aria-label="Installation des outils" {value} max="100">{value} %</progress>
     {/snippet}
   </Notice>
 {:else if outils?.etat === 'erreur'}
-  <p class="text-sm" role="status">Outils IA et de montage non installés. Vérifie ta connexion Internet. Le Studio réessaie tout seul.</p>
+  <p class="text-sm" role="status">Outils IA et de montage non installés. Vérifie ta connexion Internet. ClipClap réessaie tout seul.</p>
 {:else if !desktop.prets}
   <p class="text-sm" role="status">Préparation des outils IA et de montage…</p>
 {/if}

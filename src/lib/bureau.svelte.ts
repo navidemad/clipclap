@@ -42,14 +42,14 @@ class Bureau {
     this.relie(agent);
     try {
       await bureau?.comptes.connecter(agent);
-      this.instructions[agent] = 'Termine la connexion dans la fenêtre ouverte, puis reviens ici. Le Studio vérifie ton compte tout seul.';
+      this.instructions[agent] = 'Termine la connexion dans la fenêtre ouverte, puis reviens ici. ClipClap vérifie ton compte tout seul.';
       this.attentes.push(agent);
     } catch (e) {
       const message = e instanceof Error ? e.message.replace(/^Error invoking remote method '[^']+': (?:Error: )?/, '') : '';
       this.instructions[agent] =
         message === 'Outils en cours d’installation'
           ? 'Les outils IA s’installent encore. Réessaie dans quelques minutes.'
-          : 'Le terminal ne s’est pas ouvert. Redémarre le Studio puis réessaie.';
+          : 'Le terminal ne s’est pas ouvert. Redémarre ClipClap puis réessaie.';
       reportIssue(this.instructions[agent]);
     }
   }

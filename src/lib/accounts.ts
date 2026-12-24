@@ -77,7 +77,7 @@ export function etatCompte(site: Site, conn: Conn, err = '', facultatif = false)
     return {
       status: alerte('to_recover'),
       label: 'Vérification impossible',
-      message: higgsfield && err ? err : `Le Studio n’a pas pu vérifier ${nom}. Vérifie ta connexion Internet, puis réessaie.`,
+      message: higgsfield && err ? err : `ClipClap n’a pas pu vérifier ${nom}. Vérifie ta connexion Internet, puis réessaie.`,
       geste: 'reessayer',
     };
   if (higgsfield) {
