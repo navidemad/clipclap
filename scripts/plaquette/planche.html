@@ -42,14 +42,13 @@ section button:hover img{outline:3px solid #d6371f}
 <div><small>REVUE D’INTERFACE &nbsp; / &nbsp; CRÉATION VIDÉO</small><h1>ClipClap</h1></div>
 <aside><strong></strong><span></span></aside>
 </header>
-<p>Un créateur travaille seul, de la vidéo source au film monté. Pour chaque retour, indique la référence, la largeur et l’action qui pose problème.</p>
+<p>Un créateur travaille seul, de la vidéo source au film monté. Pour chaque retour, indique la référence et l’action qui pose problème.</p>
 <p id="aide">Ouvre une capture pour la voir en entier. Utilise les flèches ← → pour naviguer, puis Échap pour revenir.</p>
 <main></main>
 <footer><span>CLIPCLAP &nbsp; / &nbsp; UX · UI · DX</span><span>Projets, médias et services simulés &nbsp; · &nbsp; Chromium</span></footer>
 <dialog aria-labelledby="titre">
 <nav>
 <div><strong id="titre"></strong><code></code></div>
-<button type="button" id="largeur"></button>
 <button type="button" id="zoom">Taille réelle</button>
 <button type="button" id="avant" aria-label="Vue précédente">←</button>
 <button type="button" id="apres" aria-label="Vue suivante">→</button>
@@ -61,23 +60,20 @@ section button:hover img{outline:3px solid #d6371f}
 <script>
 const $ = s => document.querySelector(s)
 const {edition, ecran, groupes, vues} = JSON.parse($('#donnees').textContent)
-$('aside strong').textContent = `${vues.length} vues  /  2 largeurs`
+$('aside strong').textContent = `${vues.length} vues  /  ${ecran}`
 $('aside span').textContent = edition
 const dlg = $('dialog'), image = $('dialog img')
-let index = 0, largeur = 'max'
-const autreLargeur = () => largeur === 'max' ? 1180 : 'max'
-const nomLargeur = l => l === 'max' ? `app agrandie, ${ecran} px` : `${l} px`
+let index = 0
 function ouvrir(i) {
   index = (i + vues.length) % vues.length
   const vue = vues[index]
-  $('#titre').textContent = `${vue.id}   /   ${vue.titre}   ·   ${nomLargeur(largeur)}`
+  $('#titre').textContent = `${vue.id}   /   ${vue.titre}`
   $('nav code').textContent = vue.source
-  $('#largeur').textContent = `Voir : ${nomLargeur(autreLargeur())}`
   image.alt = vue.titre
-  image.src = vue[largeur]
+  image.src = vue.image
   if (!dlg.open) dlg.showModal()
   dlg.scrollTo(0,0)
-  history.replaceState(null,'',`#${vue.id}-${largeur}`)
+  history.replaceState(null,'',`#${vue.id}`)
 }
 let section
 for (const [i,vue] of vues.entries()) {
@@ -94,7 +90,7 @@ for (const [i,vue] of vues.entries()) {
   }
   const bouton = document.createElement('button'), img = new Image()
   bouton.type = 'button'
-  img.src = vue.max
+  img.src = vue.image
   img.alt = ''
   const legende = document.createElement('span'), ref = document.createElement('b')
   legende.className = 'legende'
@@ -107,7 +103,6 @@ for (const [i,vue] of vues.entries()) {
 $('#avant').onclick = () => ouvrir(index-1)
 $('#apres').onclick = () => ouvrir(index+1)
 $('#fermer').onclick = () => dlg.close()
-$('#largeur').onclick = () => { largeur = autreLargeur(); ouvrir(index) }
 $('#zoom').onclick = image.onclick = () => {
   $('#zoom').textContent = image.classList.toggle('zoom') ? 'Ajuster' : 'Taille réelle'
 }
@@ -119,10 +114,9 @@ dlg.onkeydown = e => {
 }
 dlg.onclose = () => history.replaceState(null,'',location.href.split('#')[0])
 function lireReference() {
-  const [ref, format] = location.hash.slice(1).split('-')
+  const ref = location.hash.slice(1)
   const cible = vues.findIndex(vue => vue.id === ref)
   if (cible < 0) return dlg.close()
-  largeur = format === '1180' ? 1180 : 'max'
   ouvrir(cible)
 }
 window.onhashchange = lireReference

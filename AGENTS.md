@@ -39,11 +39,11 @@ Vite construit le Studio, le Kit, l’atelier de production et la transcription 
 4. **Montage** : création du MP4 avec FFmpeg intégré, sous-titres SRT et scripts de secours (`montage.sh` sous Mac, `montage.bat` sous Windows).
 
 Contraintes qui ne bougent pas : pas de serveur ni de compte (tout en local), un seul utilisateur,
-**ordinateur uniquement** (1 180 px de large au minimum), **thème sombre uniquement**, Mac et Windows.
+**ordinateur uniquement**, **thème sombre uniquement**, Mac et Windows.
 
 **L’app se juge agrandie.** Elle s’ouvre sur toute la surface de l’écran. Pour tester, capturer ou critiquer l’interface,
 utilise la largeur et la hauteur que donne `bun run ecran` sur la machine en cours, jamais une taille écrite en dur.
-1 180 px reste un second contrôle, pour la plus petite fenêtre permise.
+C’est le seul format à contrôler : aucun utilisateur ne travaille dans une petite fenêtre.
 
 La logique sans interface vit dans `src/lib/`, les primitives d’interface dans `src/components/ui/`. La page Kit
 (`src/components/Kit.svelte`) montre tous les composants et se tient à jour avec eux. Le contrat entre la page et le

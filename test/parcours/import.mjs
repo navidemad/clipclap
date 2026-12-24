@@ -631,7 +631,7 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
   assert.equal(await steps.locator('svg').count(), 0);
 });
 
-test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', async (page) => {
+test('le rail nomme les commandes et laisse une ligne au film', async (page) => {
   // Le bandeau ne parle que du film : Radar, Comptes, Réglages et Aide vivent dans le rail, à toutes les pages.
   await importFilm(page, film);
   const rail = page.getByRole('navigation', { name: 'Navigation principale' });
@@ -656,21 +656,17 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
   assert.equal(await header.getByRole('button', { name: /^Comptes/ }).count(), 0);
   const picker = rail.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await picker.evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À toi de jouer · 1');
-  // D’abord la fenêtre agrandie, puis la plus petite permise.
-  for (const minimum of [false, true]) {
-    if (minimum) await page.setViewportSize({ width: 1180, height: 1000 });
-    const titre = await header.locator('h1').boundingBox();
-    const etapes = await header.getByRole('list', { name: 'Étapes du film' }).boundingBox();
-    assert.ok(Math.abs(etapes.y - titre.y) < titre.height, 'les étapes restent sur la ligne du titre');
-    const menu = await ouvrirProjets(page);
-    const box = await menu.boundingBox();
-    assert.ok(
-      box.x >= 96 && box.y + box.height <= (await page.evaluate(() => innerHeight)),
-      'les projets restent accessibles sans masquer le rail',
-    );
-    await page.keyboard.press('Escape');
-    await menu.waitFor({ state: 'hidden' });
-  }
+  const titre = await header.locator('h1').boundingBox();
+  const etapes = await header.getByRole('list', { name: 'Étapes du film' }).boundingBox();
+  assert.ok(Math.abs(etapes.y - titre.y) < titre.height, 'les étapes restent sur la ligne du titre');
+  const projets = await ouvrirProjets(page);
+  const box = await projets.boundingBox();
+  assert.ok(
+    box.x >= 96 && box.y + box.height <= (await page.evaluate(() => innerHeight)),
+    'les projets restent accessibles sans masquer le rail',
+  );
+  await page.keyboard.press('Escape');
+  await projets.waitFor({ state: 'hidden' });
   await rail.getByRole('button', { name: 'Réglages', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Réglages', exact: true }).getAttribute('aria-current'), 'page');
   const sections = page.getByRole('navigation', { name: 'Rubriques des réglages' });
@@ -728,8 +724,7 @@ test('le tiroir ne mélange pas deux films et rend le focus au projet à la ferm
   assert.match(await page.locator('h1').innerText(), /La Robe Volée/);
 });
 
-test('sur petit écran la durée et les deux états restent lisibles même pour la scène la plus courte', async (page) => {
-  await page.setViewportSize({ width: 1180, height: 800 });
+test('la durée et les deux états restent lisibles même pour la scène la plus courte', async (page) => {
   await importFilm(page, film);
   const scene = page.getByRole('group', { name: 'Scènes', exact: true }).getByRole('button').first();
   const image = await scene.getByText('Image', { exact: true }).boundingBox();
@@ -744,7 +739,6 @@ test('sur petit écran la durée et les deux états restent lisibles même pour 
 });
 
 test('sur un film long le choix depuis une tâche rend la scène visible dans la frise sans prendre le focus', async (page) => {
-  await page.setViewportSize({ width: 1180, height: 1000 });
   await importFilm(page, filmLong(film));
   await page.evaluate(async () => {
     const [id] = await window.studio.projets.cles('pkgs');
@@ -780,12 +774,11 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
   assert.ok(box.x >= bounds.x && box.x + box.width <= bounds.x + bounds.width, 'la scène en panne doit être entièrement visible');
 });
 
-test('à 1180 px les actions restent dans leur carte et le menu de scène reste dans la fenêtre', async (page) => {
-  await page.setViewportSize({ width: 1180, height: 800 });
+test('les actions restent dans leur carte et le menu de scène reste dans la fenêtre', async (page) => {
   await importFilm(page, film);
   await page.locator('#detail [aria-haspopup=menu]').first().click();
   const menu = await page.locator('#detail [role=menu]:visible').boundingBox();
-  assert.ok(menu.x + menu.width <= page.viewportSize().width, 'le menu ne doit pas obliger à faire défiler la page de côté');
+  assert.ok(menu.x + menu.width <= (await page.evaluate(() => innerWidth)), 'le menu ne doit pas obliger à faire défiler la page de côté');
   await page.keyboard.press('Escape');
   const strip = page.getByRole('group', { name: 'Frise du film' });
   const first = strip.getByRole('button').first();
@@ -824,8 +817,7 @@ test('au clavier la source explique le bouton inactif et le film importé repren
   assert.ok(await page.locator('main').evaluate((el) => el.contains(document.activeElement)));
 });
 
-test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo exige un accord', async (page) => {
-  await page.setViewportSize({ width: 1180, height: 800 });
+test('au montage le titre se retrouve en entier et refaire une vidéo exige un accord', async (page) => {
   const title = 'La robe volée et le mystère des trois témoins qui avaient tout vu depuis leur fenêtre';
   await importFilm(page, film.replace('La Robe Volée', title));
   await seedImages(page);
@@ -846,7 +838,7 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   const play = player.getByRole('button', { name: 'Lire le film' });
   for (const action of [play, page.locator('#nextStep')]) {
     const rect = await action.boundingBox();
-    assert.ok(rect.y >= 0 && rect.y + rect.height < 800);
+    assert.ok(rect.y >= 0 && rect.y + rect.height < (await page.evaluate(() => innerHeight)));
   }
   await play.click();
   await player.getByRole('button', { name: 'Pause' }).waitFor();
@@ -865,7 +857,10 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
   const top = await page.locator('header.sticky').first().boundingBox();
   const detail = await page.locator('#detail').boundingBox();
-  assert.ok(detail.y >= top.y + top.height && detail.y + detail.height <= 800, 'la scène reste entièrement visible sous le bandeau');
+  assert.ok(
+    detail.y >= top.y + top.height && detail.y + detail.height <= (await page.evaluate(() => innerHeight)),
+    'la scène reste entièrement visible sous le bandeau',
+  );
   await page.getByRole('button', { name: 'Retour au montage' }).press('Enter');
   await play.waitFor();
   for (const name of [/^Contrôle qualité/, 'Caler les sous-titres du film']) {
@@ -889,8 +884,7 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   assert.equal(await h1.getAttribute('title'), title);
   assert.ok(await h1.evaluate((el) => el.clientHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), 'le titre tient sur une ligne');
   assert.equal(await page.getByRole('button', { name: 'Voir la vidéo, scène 1' }).count(), 1);
-  // Sur un portable, atteindre le bas du calage ne doit pas faire perdre la scène de vue.
-  await page.setViewportSize({ width: 1180, height: 760 });
+  // Atteindre le bas du calage ne doit pas faire perdre la scène de vue.
   const inspector = page.locator('#detail');
   await inspector.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await inspector.getByText('Sous-titres · temps estimés').click();
@@ -903,8 +897,9 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
   await save.scrollIntoViewIfNeeded();
   const scene = await player.locator('figure').boundingBox();
   const button = await save.boundingBox();
-  assert.ok(scene.y >= 0 && scene.y + scene.height <= 760, 'la scène reste visible');
-  assert.ok(button.y >= 0 && button.y + button.height <= 760, 'le calage reste accessible');
+  const hauteur = await page.evaluate(() => innerHeight);
+  assert.ok(scene.y >= 0 && scene.y + scene.height <= hauteur, 'la scène reste visible');
+  assert.ok(button.y >= 0 && button.y + button.height <= hauteur, 'le calage reste accessible');
   await verify.click();
   await page.getByRole('button', { name: 'Refaire la vidéo de la scène 2' }).click();
   const confirm = page.getByRole('dialog', { name: 'Nouvelle génération' });
@@ -916,7 +911,8 @@ test('au montage à 1180 px le titre se retrouve en entier et refaire une vidéo
 });
 
 test('ouvrir les comptes depuis le bas du film ramène aux premières consignes', async (page) => {
-  await page.setViewportSize({ width: 1180, height: 800 });
+  // Sur un grand écran le film tient sans défiler, et ce test ne prouverait plus rien.
+  await page.setViewportSize({ width: await page.evaluate(() => innerWidth), height: 800 });
   await importFilm(page, film);
   await page.locator('#tFiles').scrollIntoViewIfNeeded();
   assert.ok(await page.evaluate(() => window.scrollY > 0));
@@ -1639,9 +1635,6 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await kit.waitForURL(new URL('/kit.html', page.url()).href);
   assert.equal(await kit.evaluate(() => typeof window.studio), 'undefined');
   for (const screen of [page, kit]) {
-    const win = await app.browserWindow(screen);
-    await win.evaluate((w) => w.setContentSize(1180, 900));
-    await screen.waitForFunction(() => innerWidth === 1180);
     await screen.evaluate(() => document.fonts.ready);
     assert.ok(await screen.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), screen.url());
   }
@@ -1968,18 +1961,13 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
   await page.getByLabel('Retrouver une réplique dans la source').selectOption('0.5');
   await page.waitForFunction(() => document.querySelector('#sourcePanel video')?.currentTime === 0.5);
   assert.equal(await page.locator('#sourcePanel img').count(), 6);
-  for (const minimum of [false, true]) {
-    if (minimum) await page.setViewportSize({ width: 1180, height: 1000 });
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const ask = page.getByRole('button', { name: /Demander l’adaptation/ });
-    const box = await ask.boundingBox();
-    const fenetre = await page.evaluate(() => ({ largeur: innerWidth, hauteur: innerHeight }));
-    assert.ok(
-      box.y >= 0 && box.y + box.height <= fenetre.hauteur,
-      `la vidéo et les six images ne repoussent pas la prochaine action sous la fenêtre de ${fenetre.largeur} px`,
-    );
-    assert.equal(await page.getByLabel('Personnage choisi', { exact: true }).count(), 1);
-  }
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const ask = await page.getByRole('button', { name: /Demander l’adaptation/ }).boundingBox();
+  assert.ok(
+    ask.y >= 0 && ask.y + ask.height <= (await page.evaluate(() => innerHeight)),
+    'la vidéo et les six images ne repoussent pas la prochaine action sous la fenêtre',
+  );
+  assert.equal(await page.getByLabel('Personnage choisi', { exact: true }).count(), 1);
 });
 
 test('une variante reprend la source du film et attend le choix du concept après rechargement', async (page) => {
@@ -2026,7 +2014,6 @@ test('une variante reprend la source du film et attend le choix du concept aprè
 });
 
 test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèque au défilement', async (page) => {
-  await page.setViewportSize({ width: 1180, height: 700 });
   await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
   await page.getByRole('group', { name: 'Importer une vidéo locale' }).evaluate(async (zone) => {
     window.studioDemo.drop(zone, await window.studioDemo.video(undefined, undefined, 0.5));
@@ -2043,7 +2030,7 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   const request = await page.locator('#askAdaptation').boundingBox();
   // La demande est l’action de l’en-tête d’étape : au-dessus de la bibliothèque, jamais mêlée aux styles.
   assert.ok(request.y + request.height <= (await library.boundingBox()).y);
-  assert.ok(request.y + request.height <= 700, 'la demande reste visible sans défilement');
+  assert.ok(request.y + request.height <= (await page.evaluate(() => innerHeight)), 'la demande reste visible sans défilement');
   await page.getByRole('button', { name: /Version longue/ }).click();
   // La demande reste à côté de la bibliothèque : le réglage choisi s’y lit sans résumé à part.
   assert.equal(await page.getByRole('button', { name: /Version longue/ }).getAttribute('aria-pressed'), 'true');
@@ -2051,7 +2038,6 @@ test('avec une vidéo, la demande d’adaptation ne recouvre pas la bibliothèqu
   await page.locator('#askAdaptation:focus').waitFor();
   assert.ok(await library.isVisible(), 'le retour au bouton d’envoi garde la bibliothèque ouverte');
   await page.getByRole('link', { name: 'Revoir la source' }).click();
-  await page.setViewportSize({ width: 1920, height: 1080 });
   const source = await page.locator('#sourcePanel').boundingBox();
   const ask = await page.locator('#askAdaptation').boundingBox();
   // Deux marges de 20 px, puis 20 px et la bordure de la carte autour du bouton.
@@ -2199,7 +2185,6 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   });
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
-  await page.setViewportSize({ width: 1180, height: 720 });
   const top = page.getByRole('region', { name: 'Avancement' });
   await top.getByText('Compte déconnecté.').waitFor({ timeout: 3000 });
   assert.equal(await page.getByRole('button', { name: /^Récupérer la vidéo/ }).count(), 1);

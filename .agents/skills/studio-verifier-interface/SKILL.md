@@ -9,7 +9,7 @@ description: Voir et capturer une page de ClipClap construite, hors d’Electron
 
 | Changement | Preuve à recueillir |
 |---|---|
-| Texte, disposition, état | Même état de démonstration dans l’app agrandie, puis à 1180 px, dans l’aperçu construit. |
+| Texte, disposition, état | Même état de démonstration à la taille de l’app agrandie, dans l’aperçu construit. |
 | Clavier, dialogue, changement de fenêtre ou appel du pont | Ajouter un parcours Electron ciblé. Lire les [règles Chromium](../../rules/chromium.md) pour le focus, l’inertie et les appels système simulés. |
 | Notification native, ouverture d’un dossier ou mise à jour | Distinguer l’appel vérifié sur un double du résultat observé dans l’application installée. |
 
@@ -56,10 +56,10 @@ un profil vierge.
   intégré : `resize_window` avec `width` et `height`. Avec Playwright : `viewport`.
 - Regarde chaque capture : texte coupé ou qui passe à la ligne, deux boutons principaux, état sans mot, contraste,
   message éphémère qui masque une zone, action principale sous la ligne de flottaison.
-- Dans l’app agrandie, juge la hiérarchie, l’ordre des actions, le cadrage et la place laissée vide.
-  Ensuite, à 1180 px de large et à la même hauteur, vérifie seulement les débordements horizontaux et les actions masquées par un pied fixe. Pour une opération longue,
+- Juge la hiérarchie, l’ordre des actions, le cadrage, la place laissée vide, les débordements horizontaux
+  et les actions masquées par un pied fixe. Ne contrôle pas de fenêtre plus petite. Pour une opération longue,
   capture aussi l’arrêt et la reprise si le double les reproduit.
-- Lis aussi les erreurs de la console. Rapporte les tailles utilisées et nomme les états non reproduits.
+- Lis aussi les erreurs de la console. Rapporte la taille utilisée et nomme les états non reproduits.
 
 ## Contrôler un comportement dans Electron
 
@@ -86,16 +86,16 @@ Lance `bun run plaquette` à la racine. Le script reconstruit le Studio et rempl
 Les deux profils Playwright sont jetables. Les requêtes HTTP de la page sont interceptées et le pont,
 les médias, les échanges IA et l’état du disque sont simulés.
 
-- Pour un designer, donne `Studio.html` seul (navigation au clavier, taille réelle et deux largeurs)
-  ou `Studio.png` pour la planche fixe. Cite les retours avec la référence et le format, par exemple `P02-max`.
+- Pour un designer, donne `Studio.html` seul (navigation au clavier, taille réelle)
+  ou `Studio.png` pour la planche fixe. Cite les retours avec la référence, par exemple `P02`.
 - Pour un agent, joins `REVUE.md`, `manifest.json`, `Studio.png` et les PNG et fichiers ARIA concernés.
   Pour une revue complète, transmets le dossier.
 - Pour une critique et un audit archivés, utilise la [skill revue](../revue/SKILL.md) dans la session courante.
   Pour comparer les résultats existants, lance `bun run revue:historique`.
 
-Dans `manifest.json`, chaque référence donne le composant principal et, pour chaque format (`max`, l’app agrandie, et 1 180 px),
+Dans `manifest.json`, chaque référence donne le composant principal,
 le PNG et la représentation accessible Playwright (`.aria.yml`, page ou dialogue actif).
-`fenetres` donne leurs dimensions, mesurées sur l’écran de la machine. Les pages longues sont entières, les dialogues et les sections ciblées sont cadrés.
+`fenetre` donne les dimensions de l’app agrandie, mesurées sur l’écran de la machine. Les pages longues sont entières, les dialogues et les sections ciblées sont cadrés.
 Les fenêtres du système, les états transitoires et les services réels restent à vérifier séparément.
 
 Pour ajouter une vue, reproduis son état dans `scripts/plaquette/parcours.mjs`, donne à `photo` une référence

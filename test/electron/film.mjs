@@ -15,13 +15,10 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const ffmpeg = join(lot, JSON.parse(await readFile(join(lot, 'outils.json'), 'utf8')).chemins.ffmpeg);
     let page = await app.firstWindow();
     let win = await app.browserWindow(page);
-    const capture = async (nom, w) => {
+    const capture = async (nom) => {
       if (!process.env.STUDIO_CAPTURES) return;
-      const avant = await win.evaluate((b) => b.getBounds());
-      if (w) await win.evaluate((b, w) => b.setContentSize(w, 1000), w);
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-' + nom + '.png', scale: 'css' });
-      if (w) await win.evaluate((b, avant) => b.setBounds(avant), avant);
     };
     page.setDefaultTimeout(16000);
     await ouvrirImport(page);
@@ -155,7 +152,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await montage.getByRole('heading', { name: 'Dernier MP4 vérifié' }).waitFor({ timeout: 60000 });
     assert.match(await montage.getByRole('status').innerText(), /film\.mp4/);
     await verifierDiscretion(app, 1);
-    await capture('resultat', 1180);
+    await capture('resultat');
     await page.getByText('Regarder le film', { exact: true }).click();
     const video = page.getByRole('dialog', { name: 'Aperçu' }).locator('video');
     await video.waitFor();

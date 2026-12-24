@@ -22,7 +22,7 @@ export async function parcours(page, photo) {
   };
   async function dialogue(action, id, titre, composant) {
     await clic(action);
-    // Le calque du titre apparaît après l'ouverture. Comparer les deux largeurs avec la même image décodée.
+    // Le calque du titre apparaît après l'ouverture. Attendre l’image décodée avant la capture.
     if (composant === 'ThumbnailEditor') {
       const preview = page.getByRole('img', { name: 'Aperçu de la miniature' });
       await preview.waitFor();

@@ -10,17 +10,16 @@ import { publier } from './planche.mjs';
 
 const destination = '.output/plaquette';
 const build = resolve('.output/studio');
-// « max » : l’app agrandie sur cet écran. 1 180 px reste la plus petite fenêtre permise.
-const ecran = tailleEcran();
-const fenetres = { max: ecran, 1180: { width: 1180, height: ecran.height } };
+// L’app agrandie sur cet écran, comme le créateur la voit.
+const fenetre = tailleEcran();
 const browser = await chromium.launch();
 const dossier = mkdtempSync(`${destination}-`);
-async function capturer(format) {
+async function capturer() {
   const erreurs = [];
   const vues = [];
   const page = await browser.newPage({
     timezoneId: 'Europe/Paris',
-    viewport: fenetres[format],
+    viewport: fenetre,
     reducedMotion: 'reduce',
     serviceWorkers: 'block',
   });
@@ -55,13 +54,13 @@ async function capturer(format) {
     if (!/^[A-Z]\d{2}$/.test(id)) throw new Error(`Référence invalide : ${id}`);
     const source = `src/components/${composant}.svelte`;
     if (!existsSync(source)) throw new Error(source);
-    console.log(format, id, titre);
+    console.log(id, titre);
     const repere = typeof cible === 'string' ? page.locator(cible) : cible;
     await repere.waitFor();
     await page.mouse.move(0, 0);
-    const fenetre = (await page.locator('dialog[open], :popover-open').count()) > 0;
+    const calque = (await page.locator('dialog[open], :popover-open').count()) > 0;
     if (mode === 'section') await repere.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-    else if (!fenetre) await page.evaluate(() => window.scrollTo(0, 0));
+    else if (!calque) await page.evaluate(() => window.scrollTo(0, 0));
     await page.locator('[role=status].fixed.opacity-100').waitFor({ state: 'hidden' });
     await page.evaluate(async () => {
       await document.fonts.ready;
@@ -74,15 +73,16 @@ async function capturer(format) {
           }),
       );
     });
-    const fichier = `${id}-${format}.png`;
-    const fullPage = !fenetre && !mode;
+    const fichier = `${id}.png`;
+    const fullPage = !calque && !mode;
     const png = await page.screenshot({ path: `${dossier}/${fichier}`, animations: 'disabled', fullPage });
-    const aria = `${id}-${format}.aria.yml`;
+    const aria = `${id}.aria.yml`;
     const modal = page.locator('dialog[open]');
     const ouvert = await modal.count();
     if (['I01', 'I02'].includes(id)) assert.equal(await page.getByRole('textbox', { name: 'Scénario IA', exact: true }).count(), 1, id);
     if (['S01', 'S02', 'A03', 'A04', 'I04', 'P01', 'M01', 'D04'].includes(id))
-      assert.equal(await page.locator('li[aria-current=step]').count(), 1, id);
+      // Le Kit montre deux exemples de la barre d’étapes : film en cours et film terminé.
+      assert.equal(await page.locator('li[aria-current=step]').count(), id === 'D04' ? 2 : 1, id);
     // La page en cours est marquée une seule fois : le film dans le bandeau, ou Radar ou Réglages dans le rail.
     if (['P01', 'R01', 'R03', 'D01'].includes(id))
       assert.equal(
@@ -128,24 +128,20 @@ async function capturer(format) {
       id,
       titre,
       source,
-      capture: { fichier, aria, hauteur: png.readUInt32BE(20), cadrage: fenetre ? 'fenêtre' : (mode ?? 'page') },
+      capture: { fichier, aria, hauteur: png.readUInt32BE(20), cadrage: calque ? 'fenêtre' : (mode ?? 'page') },
     });
   });
   await page.close();
   return vues;
 }
 try {
-  const vues = catalogue(await capturer('max'), await capturer(1180));
-  for (const { id, captures } of vues) {
-    const arbre = (format) => readFileSync(`${dossier}/${captures[format].aria}`, 'utf8');
-    assert.equal(arbre(1180), arbre('max'), id);
-  }
+  const vues = catalogue(await capturer());
   const manifeste = {
     version: JSON.parse(readFileSync('desktop/package.json', 'utf8')).version,
     revision: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(),
     modifie: !!execFileSync('git', ['status', '--porcelain']).length,
     navigateur: browser.version(),
-    fenetres,
+    fenetre,
     vues,
   };
   writeFileSync(`${dossier}/manifest.json`, JSON.stringify(manifeste, null, 2));

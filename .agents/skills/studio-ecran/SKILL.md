@@ -21,7 +21,7 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
   thème (`bg-raised`, `text-fg-muted`, `bg-danger-soft`…). Aucune couleur en dur, aucune ombre sur une carte.
 - Un seul `<Button variant="primary">` visible : si l'écran en a déjà un, la nouvelle action est `secondary` ou `ghost`.
   Jamais de `<button>` stylé à la main pour une action : `Button`, et du placement seulement dans son `class`.
-- Grilles fixes pour 1180 px et plus ; pas de `sm:` / `md:` / `lg:`.
+- Grilles fixes pour l’app agrandie ; pas de `sm:` / `md:` / `lg:`.
 - États : mot ou symbole + couleur (✓ … ✕ ! ○), jamais la couleur seule. Bouton désactivé : dis pourquoi.
 - Texte en français, tutoiement, verbe de l'action ; erreur = ce qui s'est passé + quoi faire.
 - Avancement et confirmations dans une région `aria-live="polite"` ; zone qui défile : `tabindex="0"` + `aria-label`.
@@ -43,7 +43,7 @@ description: Ajouter ou modifier un écran, un composant, un dialogue ou un text
 
 1. Pendant les retouches, cible les tests du composant ou de sa logique. Pour un parcours, suis
    `studio-verifier-interface`. Réserve la suite complète à la vérification avant envoi de `studio-livrer-version`.
-2. Vérifie l'écran dans l’app agrandie (taille de `bun run ecran`), puis à 1180 px, avec `studio-verifier-interface`. Capture chaque état touché
+2. Vérifie l'écran dans l’app agrandie (taille de `bun run ecran`) avec `studio-verifier-interface`. Capture chaque état touché
    (vide, rempli, erreur, en cours si possible). Regarde la capture, ne te contente pas du DOM.
 3. Si un motif nouveau apparaît (composant, état, couleur), ajoute-le à `DESIGN.md` et à la page Kit UI
    (`src/components/Kit.svelte`) dans la même PR.

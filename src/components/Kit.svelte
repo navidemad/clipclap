@@ -470,7 +470,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <div class="grid justify-items-start gap-4 [&>*:first-child]:justify-self-stretch">
       <div class="grid content-start gap-2">
         {@render motif('Frise du film')}
-        <!-- Une frise assez longue pour montrer la navigation aux deux largeurs du Kit. -->
+        <!-- Une frise assez longue pour montrer la navigation. -->
         <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4}))]} montage={false} bind:selected={longScene} />
         <p class={hint}>Au montage, les plans gardent leur format vertical.</p>
         <FilmStrip shots={FILM.map(shot=>({...shot,vid:'ready' as const,image:'/affiche.svg'}))} montage bind:selected={scene} />

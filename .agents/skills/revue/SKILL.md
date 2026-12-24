@@ -57,7 +57,7 @@ Copie dedans `Studio.html`, `manifest.json`, `REVUE.md`, `contexte.txt` et ce `S
 
 1. **Critique sur 40.** Lis les critères de `.agents/skills/impeccable/reference/critique.md`
    et `critique-rubric.md` dans le même dossier. Pars de `Studio.png`, puis ouvre par lots les PNG
-   individuels de chaque vue dans l’app agrandie (`-max`), puis à 1 180 px. Note l’app agrandie ; 1 180 px sert à repérer ce qui casse. Le HTML sert à naviguer. Suis les questions de
+   individuels de chaque vue. Le HTML sert à naviguer. Suis les questions de
    `REVUE.md` comme un créateur débutant qui réalise sa première vidéo. Examine la hiérarchie,
    la charge cognitive, la cohérence visuelle, le coût des générations, les attentes, erreurs et reprises.
    Enregistre `critique.md` et sa note avant de consulter les détections techniques.
@@ -70,7 +70,7 @@ Copie dedans `Studio.html`, `manifest.json`, `REVUE.md`, `contexte.txt` et ce `S
 
 Pour chaque rapport autonome en français, justifie le verdict, les sous-notes et le total.
 Indique les forces à préserver et classe les problèmes dédupliqués de P0 à P3. Pour chacun,
-donne une référence avec format (ex. `P02-max`), la preuve, l’impact, la correction et le test.
+donne une référence (ex. `P02`), la preuve, l’impact, la correction et le test.
 Termine par les priorités et les limites, dont les vues et comportements non vérifiés.
 Distingue observations, hypothèses et effets des données simulées.
 
@@ -81,7 +81,7 @@ Après chaque passe, mets à jour `resultats.json` dans le dossier créé. Conse
 `echecs` (liste de messages) et une entrée par passe réussie (`critique`, `audit`) de cette forme :
 
 ```json
-{"note": 27, "modele": null, "refus": 0, "captures": ["P02-1180.png", "P02-max.png"]}
+{"note": 27, "modele": null, "refus": 0, "captures": ["P02.png"]}
 ```
 
 Renseigne le modèle seulement si connu, le nombre de refus d’outils constatés et les noms des PNG
@@ -91,7 +91,7 @@ n’a pu être vu, garde le rapport disponible, omets l’entrée et précise la
 Poursuis l’autre passe si possible. Ne change pas de modèle pour contourner une limite.
 
 Enfin, lance `bun run revue:historique`. Résume les priorités, la couverture et les écarts avec
-la dernière paire complète. Signale les changements de modèle, de taille d’écran (`fenetres` du manifeste) ou de méthode qui limitent la comparaison.
+la dernière paire complète. Signale les changements de modèle, de taille d’écran (`fenetre` du manifeste) ou de méthode qui limitent la comparaison.
 Donne les liens vers les rapports, la plaquette et l’historique, et signale tout échec.
 
 ## Boucle d’amélioration orientée objectif
