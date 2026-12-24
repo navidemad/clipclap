@@ -88,10 +88,3 @@ export function differences(text: string, other: string) {
     return { part, changed };
   });
 }
-export function possibleHomophone(expected: string, heard: string) {
-  const sounds = (s: string) =>
-    spokenWords(s)
-      .map((w) => (w === 'fiere' ? 'fier' : w))
-      .join(' ');
-  return sounds(expected) === sounds(heard);
-}

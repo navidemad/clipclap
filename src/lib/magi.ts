@@ -77,7 +77,7 @@ export function donneesMagi(pkg: Package, n: number, images: Reference[]) {
       .map((c) => ({ nom: c.name, description: c.desc, etiquette: c.tag, voix: c.voice, jeu: c.jeu, univers: c.univers })),
     raccords: raccords(pkg.scenes)
       .filter((r) => r.n === n)
-      .map((r) => ({ objet: r.nom, depart: r.ecart?.fin ?? r.debut, arrivee: r.fin })),
+      .map((r) => ({ objet: r.nom, ...(r.avant && { fin_precedente: r.avant.fin }), depart: r.debut, arrivee: r.fin })),
     repliques: repliques(scene.vid),
     consigne: scene.vid,
   };

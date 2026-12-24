@@ -225,8 +225,10 @@ test('une suite se retrouve même quand l’épisode adapté est sorti du relev�
   const deux = video('aa', 5, [[4, 5000]], { legende: 'La trahison partie 2' });
   const [l1, l2] = analyser([un.row, deux.row]);
   const adaptees = new Set([un.row.video]);
-  expect(suites([l2], {}, adaptees, new Set())).toEqual([]);
-  expect(suites([l2], {}, adaptees, new Set(), [l1, l2])).toMatchObject([{ episode: 2, reference: { video: un.row.video } }]);
+  const lu = (episode) => ({ resume: '', concept: '', genre: 'autre', avertissements: [], accroche: '', episode });
+  const lectures = { [un.row.video]: lu(1), [deux.row.video]: lu(2) };
+  expect(suites([l2], lectures, adaptees, new Set())).toEqual([]);
+  expect(suites([l2], lectures, adaptees, new Set(), [l1, l2])).toMatchObject([{ episode: 2, reference: { video: un.row.video } }]);
 });
 
 test('un thème ordinaire se range à part, mais un thème qui marche mal reste montré : savoir quoi éviter sert aussi', () => {

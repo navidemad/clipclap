@@ -1,7 +1,7 @@
 <script lang="ts">
 import { tick } from 'svelte';
 import { controleDialogues, controleVideos } from '@/lib/controles';
-import { type Dialogues, differences, possibleHomophone } from '@/lib/dialogues.svelte';
+import { type Dialogues, differences } from '@/lib/dialogues.svelte';
 import { production } from '@/lib/production.svelte';
 import { qualitySummary, type Reviewed } from '@/lib/quality';
 import type { VisualReview } from '@/lib/visual.svelte';
@@ -149,8 +149,7 @@ function go(n: number) {
               <p class="text-warning">Cette vidéo n’a pas de piste sonore. Remplace-la pour vérifier les répliques.</p>
             {:else if clip.dialogue}
               {#if clip.dialogue.heard}<p><strong>Entendu</strong> · {@render words(clip.dialogue.heard,clip.line)}</p>
-              {#if clip.dialogue.warning && production.pkg?.chars.length}<p class="text-xs text-fg-muted">Noms à comparer à l’écoute · {production.pkg.chars.map(c=>c.name).join(', ')}</p>{/if}
-              {#if clip.dialogue.warning && possibleHomophone(clip.line||'',clip.dialogue.heard)}<p>Homophone possible. Vérifie la prononciation à l’écoute.</p>{/if}{/if}
+              {#if clip.dialogue.warning && production.pkg?.chars.length}<p class="text-xs text-fg-muted">Noms à comparer à l’écoute · {production.pkg.chars.map(c=>c.name).join(', ')}</p>{/if}{/if}
               {#if clip.dialogue.warning}<p class="text-warning">{clip.dialogue.warning}</p>
               {:else if clip.dialogue.accepted}<p class="text-success">Dialogue validé à l’écoute.</p>
               {:else}<p class="text-success">Les mots correspondent.</p>{/if}

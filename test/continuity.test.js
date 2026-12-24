@@ -17,19 +17,25 @@ test('le plan précédent est celui du montage, sauf indication de décor plus p
   }
 });
 
-test('le raccord principal guide la composition sans révéler la surprise ni écraser le dernier état connu', () => {
+test('le raccord principal donne les deux états au générateur sans révéler la surprise ni trancher à sa place', () => {
   const { pkg } = parse.previewPackage(fixture('realisation'));
   const prompt = raccordPrompt(pkg, 3);
-  expect(prompt).toContain('Billet · départ = dans le sac');
+  expect(prompt).toContain('Billet · départ = sur le banc · fin de la scène 1 = dans le sac');
+  expect(prompt).toContain('pars de la fin de la scène précédente');
   expect(prompt).toContain('Action principale');
   expect(prompt).toContain('sac · départ = fermé');
-  expect(prompt).not.toMatch(/sur le banc|déplié|ouvert/);
+  expect(prompt).not.toMatch(/déplié|ouvert/);
   expect(raccordPrompt(pkg, 1)).toBe('Raccords prioritaires à respecter\nbillet · départ = sur le banc');
 });
 
 test('deux raccords annoncés principaux gardent les deux objets mais un seul mouvement à corriger', () => {
   const { pkg } = parse.previewPackage(fixture('realisation').replace('Raccord : sac', 'Raccord principal : sac'));
-  expect(raccordPrincipal(pkg, 3)).toEqual({ nom: 'Billet', debut: 'dans le sac', fin: 'déplié dans la main' });
+  expect(raccordPrincipal(pkg, 3)).toEqual({
+    nom: 'Billet',
+    fin_precedente: 'dans le sac',
+    debut: 'sur le banc',
+    fin: 'déplié dans la main',
+  });
   expect(raccordPrompt(pkg, 3).match(/Action principale/g)).toHaveLength(1);
   expect(raccordPrompt(pkg, 3)).toContain('sac · départ = fermé');
   expect(raccordPrincipal(pkg, 1)).toBeUndefined();

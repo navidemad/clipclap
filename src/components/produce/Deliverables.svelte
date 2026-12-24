@@ -30,7 +30,7 @@ const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out
     {#if production.running}<p id="mediaBusy" class="text-xs text-fg-muted">Attends la fin de la production pour enregistrer les médias.</p>{/if}
     <div class="grid justify-items-start gap-2 border-t border-border-strong pt-3">
       <Button size="sm" disabled={production.running || production.backingUp} aria-describedby="backupHint" title="Sauvegarder le projet et ses médias" onclick={() => production.backup()}>{backupLabel}</Button>
-      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : 'Le fichier .studio regroupe ton scénario, tes médias et tes réglages de montage. Pour publier la vidéo, crée le MP4 à l’étape Export.'}</p>
+      <p id="backupHint" role={production.backingUp ? "status" : undefined} class="text-xs text-fg-muted">{production.backingUp ? 'Sauvegarde en cours…' : production.running ? 'Attends la fin de la production pour sauvegarder.' : `Le fichier .studio regroupe ton scénario, tes médias et tes réglages de montage.${filmReady ? '' : ' Pour publier la vidéo, crée le MP4 dans l’onglet Export du montage.'}`}</p>
     </div>
   </section>
 </aside>

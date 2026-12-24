@@ -1,6 +1,8 @@
 <script lang="ts">
 import { production } from '@/lib/production.svelte';
+import type { Suites } from '@/lib/suites';
 import { estHiggsfield } from '@/lib/tabs';
+import SuitesRemplacement from './SuitesRemplacement.svelte';
 import { dialogActions } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -12,6 +14,7 @@ let {
   video,
   pending,
   ready,
+  suite,
   onconfirm,
 }: {
   count?: number;
@@ -20,6 +23,8 @@ let {
   video: boolean;
   pending: boolean;
   ready: boolean;
+  /** Ce que la nouvelle image retire du film (`production.suites`). */
+  suite?: Suites;
   onconfirm: () => void;
 } = $props();
 const id = $props.id();
@@ -39,7 +44,8 @@ export function open() {
       <p>{#if count>1}{count} générations sur {video?'Grok':'ChatGPT'}. Chaque demande envoyée peut compter dans ton quota.{:else}Cette demande compte pour une génération de plus sur {video?'Grok':'ChatGPT'}. Une fois envoyée, elle ne peut plus être annulée.{/if}</p>
       {#if pending}<p>Le résultat précédent peut encore arriver. Une nouvelle demande remplacera celle à récupérer.</p>{/if}
       {#if ready && video}<p>La vidéo actuelle restera dans les prises. Si tu la remplaces, il faudra refaire le montage et recaler les sous-titres de cette scène.</p>
-      {:else if ready}<p>L’image actuelle restera dans les prises. Vérifie les éléments qui en dépendent après son remplacement.</p>{/if}
+      {:else if ready}<p>L’image actuelle restera dans les prises.</p>{/if}
+      {#if suite}<SuitesRemplacement {suite} />{/if}
     </div>
     <div class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>

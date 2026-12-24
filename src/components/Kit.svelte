@@ -15,11 +15,20 @@ import GenerationDialog from './GenerationDialog.svelte';
 import ActionMenu from './ui/ActionMenu.svelte';
 
 let generation: GenerationDialog;
+const suitesDemo = suites(
+  'char:INES',
+  [
+    { group: 'scene', kind: 'image', n: 1, out: 'scene:1', refs: ['char:INES'] },
+    { group: 'scene', kind: 'video', n: 1, out: 'video:1', refs: ['scene:1'] },
+  ],
+  { 'scene:1': true, 'video:1': true },
+) as Suites;
 let batch: GenerationDialog;
 
 import DialogueCheck from './DialogueCheck.svelte';
 import LigneControle from './LigneControle.svelte';
 import MixEditor from './MixEditor.svelte';
+import SuitesRemplacement from './SuitesRemplacement.svelte';
 import TakeStrip from './TakeStrip.svelte';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
@@ -71,6 +80,7 @@ import { production } from '@/lib/production.svelte';
 import { foisTexte, type Ligne, TENDANCES, type Tendance } from '@/lib/radar';
 
 import { STATES, type StateKey } from '@/lib/states';
+import { type Suites, suites } from '@/lib/suites';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
@@ -95,6 +105,7 @@ import MediaProgress from './MediaProgress.svelte';
 import Onglets from './Onglets.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
+import ExempleMiniature from './produce/ExempleMiniature.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
 import SourceParoles from './produce/SourceParoles.svelte';
 import VueImages from './produce/VueImages.svelte';
@@ -267,6 +278,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <div><Button onclick={()=>batch.open()}>Générer les images et la miniature</Button> <span class={hint}>13 générations sur ChatGPT · Durée variable selon le service.</span></div>
     <GenerationDialog bind:this={batch} count={13} label="Générer les images et la miniature" video={false} ready={false} pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     <GenerationDialog bind:this={generation} label="Vidéo, scène 2" video ready pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
+    {@render motif('Conséquences d’un remplacement')}
+    <p class={hint}>Avant une génération, un fichier ajouté, une prise ou une variante, quand le film dépend de l’image.</p>
+    <div class="grid max-w-md gap-2 text-sm"><SuitesRemplacement suite={suitesDemo} /></div>
     {@render motif('Activité du projet')}
     <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
     <div class="flex items-center gap-3"><ActivityDrawer title="Premier film" entries={[]} /><span class={hint}>Avant la première action</span></div>
@@ -413,6 +427,13 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="grid content-start gap-2">
         {@render motif('Vue des images')}
         <VueImages galerie attente />
+        {@render motif('Page Visuels')}
+        <p class={hint}>Une vignette choisie, une vignette entière et la miniature pas encore créée. La fiche du visuel choisi s’ouvre à droite.</p>
+        <div class="flex flex-wrap gap-4 p-1 text-xs">
+          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk ring-2 ring-link ring-offset-2 ring-offset-app"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span><b>Inès</b></div>
+          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span><b>Scène 1</b></div>
+          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md border-2 border-dashed border-border-strong bg-sunk"><ExempleMiniature /></span><b>Miniature</b></div>
+        </div>
         {@render motif('File de production')}
         <section aria-label="Exemple de file de production" class="grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
           <div class="flex flex-wrap items-center gap-3">
