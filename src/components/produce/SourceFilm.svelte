@@ -101,7 +101,7 @@ const colonnes = $derived(
 <div class="grid gap-4">
   <StepHead path="Source" title={tete.titre} sub={tete.aide}><Button onclick={onretour}>{retour}</Button></StepHead>
   {#if erreur}
-    <Notice tone="danger"><p>Source illisible. Redémarre le Studio, puis rouvre cette page.</p></Notice>
+    <Notice tone="danger"><p>Source illisible. Redémarre ClipClap, puis rouvre cette page.</p></Notice>
   {:else if !source}
     <p role="status" class="text-sm text-fg-muted">Lecture de la source…</p>
   {:else}
