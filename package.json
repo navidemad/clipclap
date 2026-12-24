@@ -13,6 +13,7 @@
     "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
     "build": "node node_modules/vite/bin/vite.js build",
     "preview": "bun scripts/preview/serve.ts",
+    "ecran": "node scripts/preview/ecran.mjs",
     "impeccable:install": "node scripts/plaquette/impeccable.mjs",
     "revue:historique": "node scripts/plaquette/historique.mjs",
     "plaquette": "bun run build && node scripts/plaquette/export.mjs",

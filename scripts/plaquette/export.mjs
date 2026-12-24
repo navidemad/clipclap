@@ -3,20 +3,24 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
+import { tailleEcran } from '../preview/ecran.mjs';
 import { catalogue } from './catalogue.mjs';
 import { parcours } from './parcours.mjs';
 import { publier } from './planche.mjs';
 
 const destination = '.output/plaquette';
 const build = resolve('.output/studio');
+// « max » : l’app agrandie sur cet écran. 1 180 px reste la plus petite fenêtre permise.
+const ecran = tailleEcran();
+const fenetres = { max: ecran, 1180: { width: 1180, height: ecran.height } };
 const browser = await chromium.launch();
 const dossier = mkdtempSync(`${destination}-`);
-async function capturer(width) {
+async function capturer(format) {
   const erreurs = [];
   const vues = [];
   const page = await browser.newPage({
     timezoneId: 'Europe/Paris',
-    viewport: { width, height: 1000 },
+    viewport: fenetres[format],
     reducedMotion: 'reduce',
     serviceWorkers: 'block',
   });
@@ -51,7 +55,7 @@ async function capturer(width) {
     if (!/^[A-Z]\d{2}$/.test(id)) throw new Error(`Référence invalide : ${id}`);
     const source = `src/components/${composant}.svelte`;
     if (!existsSync(source)) throw new Error(source);
-    console.log(width, id, titre);
+    console.log(format, id, titre);
     const repere = typeof cible === 'string' ? page.locator(cible) : cible;
     await repere.waitFor();
     await page.mouse.move(0, 0);
@@ -70,10 +74,10 @@ async function capturer(width) {
           }),
       );
     });
-    const fichier = `${id}-${width}.png`;
+    const fichier = `${id}-${format}.png`;
     const fullPage = !fenetre && !mode;
     const png = await page.screenshot({ path: `${dossier}/${fichier}`, animations: 'disabled', fullPage });
-    const aria = `${id}-${width}.aria.yml`;
+    const aria = `${id}-${format}.aria.yml`;
     const modal = page.locator('dialog[open]');
     const ouvert = await modal.count();
     if (['I01', 'I02'].includes(id)) assert.equal(await page.getByRole('textbox', { name: 'Scénario IA', exact: true }).count(), 1, id);
@@ -127,17 +131,17 @@ async function capturer(width) {
   return vues;
 }
 try {
-  const vues = catalogue(await capturer(1440), await capturer(1180));
+  const vues = catalogue(await capturer('max'), await capturer(1180));
   for (const { id, captures } of vues) {
-    const arbre = (width) => readFileSync(`${dossier}/${captures[width].aria}`, 'utf8');
-    assert.equal(arbre(1180), arbre(1440), id);
+    const arbre = (format) => readFileSync(`${dossier}/${captures[format].aria}`, 'utf8');
+    assert.equal(arbre(1180), arbre('max'), id);
   }
   const manifeste = {
     version: JSON.parse(readFileSync('desktop/package.json', 'utf8')).version,
     revision: execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim(),
     modifie: !!execFileSync('git', ['status', '--porcelain']).length,
     navigateur: browser.version(),
-    hauteurFenetre: 1000,
+    fenetres,
     vues,
   };
   writeFileSync(`${dossier}/manifest.json`, JSON.stringify(manifeste, null, 2));

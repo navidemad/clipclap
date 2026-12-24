@@ -3,6 +3,7 @@
    Port : PORT=4173 par défaut. Sans reconstruire : bun run preview --no-build */
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
+import { tailleEcran } from './ecran.mjs';
 
 const root = join(import.meta.dir, '..', '..');
 const out = join(root, '.output', 'preview');
@@ -51,4 +52,6 @@ Bun.serve({
   },
 });
 console.log(`Aperçu : ${pages.map((f) => `http://127.0.0.1:${port}/${f}`).join('  ')}`);
+const { width, height } = tailleEcran();
+console.log(`Fenêtre à utiliser : ${width} × ${height}, l’app agrandie sur cet écran.`);
 console.log('Données de démo : window.studioDemo.seedProduction() dans la console de la page.');

@@ -632,7 +632,6 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
 
 test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', async (page) => {
   // Le bandeau ne parle que du film : Radar, Comptes, Réglages et Aide vivent dans le rail, à toutes les pages.
-  await page.setViewportSize({ width: 1440, height: 1000 });
   await importFilm(page, film);
   const rail = page.getByRole('navigation', { name: 'Studio' });
   const header = page.locator('header');
@@ -656,14 +655,18 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
   assert.equal(await header.getByRole('button', { name: /^Comptes/ }).count(), 0);
   const picker = rail.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await picker.evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À toi de jouer · 1');
-  for (const width of [1440, 1180]) {
-    await page.setViewportSize({ width, height: 1000 });
+  // D’abord la fenêtre agrandie, puis la plus petite permise.
+  for (const minimum of [false, true]) {
+    if (minimum) await page.setViewportSize({ width: 1180, height: 1000 });
     const titre = await header.locator('h1').boundingBox();
     const etapes = await header.getByRole('list', { name: 'Étapes du film' }).boundingBox();
     assert.ok(Math.abs(etapes.y - titre.y) < titre.height, 'les étapes restent sur la ligne du titre');
     const menu = await ouvrirProjets(page);
     const box = await menu.boundingBox();
-    assert.ok(box.x >= 96 && box.y + box.height <= 1000, 'les projets restent accessibles sans masquer le rail');
+    assert.ok(
+      box.x >= 96 && box.y + box.height <= (await page.evaluate(() => innerHeight)),
+      'les projets restent accessibles sans masquer le rail',
+    );
     await page.keyboard.press('Escape');
     await menu.waitFor({ state: 'hidden' });
   }
@@ -1964,14 +1967,15 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
   await page.getByLabel('Retrouver une réplique dans la source').selectOption('0.5');
   await page.waitForFunction(() => document.querySelector('#sourcePanel video')?.currentTime === 0.5);
   assert.equal(await page.locator('#sourcePanel img').count(), 6);
-  for (const width of [1180, 1440]) {
-    await page.setViewportSize({ width, height: 1000 });
+  for (const minimum of [false, true]) {
+    if (minimum) await page.setViewportSize({ width: 1180, height: 1000 });
     await page.evaluate(() => window.scrollTo(0, 0));
     const ask = page.getByRole('button', { name: /Demander l’adaptation/ });
     const box = await ask.boundingBox();
+    const fenetre = await page.evaluate(() => ({ largeur: innerWidth, hauteur: innerHeight }));
     assert.ok(
-      box.y >= 0 && box.y + box.height <= 1000,
-      `la vidéo et les six images ne repoussent pas la prochaine action sous la fenêtre de ${width} px`,
+      box.y >= 0 && box.y + box.height <= fenetre.hauteur,
+      `la vidéo et les six images ne repoussent pas la prochaine action sous la fenêtre de ${fenetre.largeur} px`,
     );
     assert.equal(await page.getByLabel('Personnage choisi', { exact: true }).count(), 1);
   }

@@ -84,6 +84,25 @@ test('le studio s’ouvre dans l’app avec une origine stable et sécurisée', 
   }
 });
 
+// L’utilisateur travaille dans une fenêtre agrandie : un essai plus étroit validerait un écran qu’il ne voit pas.
+// En débogage visible, c’est maximize() qui agit, et un écran virtuel sans gestionnaire de fenêtres l’ignore.
+test('les essais occupent tout l’écran de la machine sans montrer la fenêtre', { skip: process.env.STUDIO_VISIBLE === '1' }, async () => {
+  const { app, page } = await lancer({ profil: 'ecran' });
+  try {
+    const { zone, contenu, cadre } = await app.evaluate(({ BrowserWindow, screen }) => {
+      const [w] = BrowserWindow.getAllWindows();
+      return { zone: screen.getPrimaryDisplay().workArea, contenu: w.getContentBounds(), cadre: w.getBounds() };
+    });
+    // Comparer le contenu : sous Windows, les bordures d’une fenêtre agrandie sortent de l’écran.
+    assert.equal(contenu.width, Math.max(zone.width, 1180));
+    assert.ok(cadre.height >= zone.height, 'la hauteur suit l’écran, barre des tâches ou Dock déduits');
+    assert.equal(await page.evaluate(() => innerWidth), contenu.width);
+    await verifierDiscretion(app, 1);
+  } finally {
+    await app.close();
+  }
+});
+
 test('le pont refuse les commandes mal formées et un rechargement ne multiplie pas les notifications', async () => {
   const { app, page } = await lancer({ profil: 'contrat' });
   try {

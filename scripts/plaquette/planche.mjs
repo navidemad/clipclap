@@ -12,14 +12,15 @@ const groupes = [
   { codes: 'D', nom: 'Dépannage et kit UI', question: 'Les états sont-ils cohérents et les erreurs compréhensibles ?' },
 ];
 
-export function planche({ version, revision, modifie, vues }, image) {
+export function planche({ version, revision, modifie, fenetres, vues }, image) {
   const edition = `v${version}  /  ${revision}${modifie ? ' + modifications locales' : ''}`;
   const donnees = {
     edition,
+    ecran: fenetres.max.width,
     groupes,
     vues: vues.map(({ id, titre, source, captures }) => {
       if (!groupes.some((g) => g.codes.includes(id[0]))) throw new Error(`Groupe manquant pour ${id}`);
-      return { id, titre, source, 1440: image(captures[1440].fichier), 1180: image(captures[1180].fichier) };
+      return { id, titre, source, max: image(captures.max.fichier), 1180: image(captures[1180].fichier) };
     }),
   };
   const modele = readFileSync('scripts/plaquette/planche.html', 'utf8');
@@ -36,7 +37,7 @@ export async function publier(browser, dossier, manifeste) {
   );
   await page.goto(pathToFileURL(html).href);
   await page.locator('#aide').evaluate((el) => {
-    el.textContent = 'Vue d’ensemble à 1 440 px. Les pages longues continuent dans Studio.html, disponible aussi à 1 180 px.';
+    el.textContent = 'Vue d’ensemble de l’app agrandie. Les pages longues continuent dans Studio.html, disponible aussi à 1 180 px.';
   });
   const vignettes = page.locator('section img');
   if ((await vignettes.count()) !== manifeste.vues.length) throw new Error('Planche incomplète');

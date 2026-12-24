@@ -245,7 +245,7 @@ Le menu système permet de revenir au travail actif même si les notifications s
 - En production, chaque scène est une vignette 9:16 de 136 px de large, même quand le film n’en a qu’une : étirée, elle couperait les personnages.
   Au montage, chaque plan mesure entre 136 et 176 px de large au format 9:16. Quand la frise déborde, les boutons Précédente et Suivante complètent les flèches du clavier.
   Le chemin figure sous « Fichiers du film » pour garder le bouton d’aperçu près du titre.
-- L'action principale reste visible sans défiler à 1440 × 1000 quand c'est possible.
+- L'action principale reste visible sans défiler dans l’app agrandie (`bun run ecran`) quand c'est possible.
 - **Rail** (`Rail.svelte`) : navigation « Studio » collée à gauche sur fond `bg-sunk`. Les boutons `size="rail"` (80 × 60 px) portent un libellé de 13 px sous une icône de 22 px. La page ouverte porte `aria-current="page"`. Le compteur de Projets donne le total « À toi de jouer » avant filtrage et disparaît à zéro. Celui de Comptes donne les comptes à relier, nommés dans l’infobulle, puis laisse la place à une coche. Le panneau Projets s’ouvre à droite, aligné en haut de sa commande.
 - **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre
   et, pour un projet, les étapes du film. Un trait `border-subtle` le borde. Sa hauteur, publiée
@@ -327,7 +327,7 @@ Avant d'écrire une interface, relis les sections 2, 4 et 8, puis :
 > Texte en français, tutoiement, l'action nommée par son verbe, chaque erreur avec quoi faire.
 > Svelte 5 en runes, primitives de `ui/` et classes de `ui.ts`, aucune couleur en dur, aucun `{@html}` hors `renderMd()`.
 
-Puis vérifie l'écran construit à 1440 × 1000 (skill `studio-verifier-interface`).
+Puis vérifie l'écran construit dans l’app agrandie, à la taille de `bun run ecran` (skill `studio-verifier-interface`).
 
 ## 11. Aperçu TikTok
 

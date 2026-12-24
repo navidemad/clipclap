@@ -60,18 +60,19 @@ section button:hover img{outline:3px solid #d6371f}
 <script type="application/json" id="donnees">"__STUDIO__"</script>
 <script>
 const $ = s => document.querySelector(s)
-const {edition, groupes, vues} = JSON.parse($('#donnees').textContent)
+const {edition, ecran, groupes, vues} = JSON.parse($('#donnees').textContent)
 $('aside strong').textContent = `${vues.length} vues  /  2 largeurs`
 $('aside span').textContent = edition
 const dlg = $('dialog'), image = $('dialog img')
-let index = 0, largeur = 1440
-const autreLargeur = () => largeur === 1440 ? 1180 : 1440
+let index = 0, largeur = 'max'
+const autreLargeur = () => largeur === 'max' ? 1180 : 'max'
+const nomLargeur = l => l === 'max' ? `app agrandie, ${ecran} px` : `${l} px`
 function ouvrir(i) {
   index = (i + vues.length) % vues.length
   const vue = vues[index]
-  $('#titre').textContent = `${vue.id}   /   ${vue.titre}   ·   ${largeur} px`
+  $('#titre').textContent = `${vue.id}   /   ${vue.titre}   ·   ${nomLargeur(largeur)}`
   $('nav code').textContent = vue.source
-  $('#largeur').textContent = `Voir en ${autreLargeur()} px`
+  $('#largeur').textContent = `Voir : ${nomLargeur(autreLargeur())}`
   image.alt = vue.titre
   image.src = vue[largeur]
   if (!dlg.open) dlg.showModal()
@@ -93,7 +94,7 @@ for (const [i,vue] of vues.entries()) {
   }
   const bouton = document.createElement('button'), img = new Image()
   bouton.type = 'button'
-  img.src = vue[1440]
+  img.src = vue.max
   img.alt = ''
   const legende = document.createElement('span'), ref = document.createElement('b')
   legende.className = 'legende'
@@ -121,7 +122,7 @@ function lireReference() {
   const [ref, format] = location.hash.slice(1).split('-')
   const cible = vues.findIndex(vue => vue.id === ref)
   if (cible < 0) return dlg.close()
-  largeur = format === '1180' ? 1180 : 1440
+  largeur = format === '1180' ? 1180 : 'max'
   ouvrir(cible)
 }
 window.onhashchange = lireReference

@@ -1,6 +1,6 @@
 ---
 name: studio-verifier-interface
-description: Voir et capturer une page de ClipClap construite, hors d’Electron, avec un faux pont Studio et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à 1180 et 1440 px, choisir le parcours Electron complémentaire, produire une plaquette de revue UX/UI/DX ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
+description: Voir et capturer une page de ClipClap construite, hors d’Electron, avec un faux pont Studio et des données de démonstration (bun run preview). À utiliser pour vérifier un écran modifié, faire des captures à la taille de l’app agrandie sur cet écran, choisir le parcours Electron complémentaire, produire une plaquette de revue UX/UI/DX ou montrer l'interface, avant de dire qu'un changement d'interface est fini.
 ---
 
 # Vérifier l'interface
@@ -9,7 +9,7 @@ description: Voir et capturer une page de ClipClap construite, hors d’Electron
 
 | Changement | Preuve à recueillir |
 |---|---|
-| Texte, disposition, état | Même état de démonstration aux deux largeurs dans l’aperçu construit. |
+| Texte, disposition, état | Même état de démonstration dans l’app agrandie, puis à 1180 px, dans l’aperçu construit. |
 | Clavier, dialogue, changement de fenêtre ou appel du pont | Ajouter un parcours Electron ciblé. Lire les [règles Chromium](../../rules/chromium.md) pour le focus, l’inertie et les appels système simulés. |
 | Notification native, ouverture d’un dossier ou mise à jour | Distinguer l’appel vérifié sur un double du résultat observé dans l’application installée. |
 
@@ -47,16 +47,19 @@ un profil vierge.
 
 ## Capturer
 
-- Taille : **1440 × 1000** et **1180 × 1000**, thème sombre (le studio l'impose). Capture la fenêtre pour ce que l'utilisateur voit
+- Taille : **celle de l’app agrandie sur cet écran**. `bun run ecran` affiche `largeur hauteur`, et `bun run preview` la rappelle
+  au démarrage. Règle-la avant la première capture et redemande-la à chaque session : elle dépend de l’écran principal et du Dock
+  ou de la barre des tâches. Le panneau d’un navigateur intégré est plus étroit que l’app : ne juge jamais à sa taille par défaut.
+- Thème sombre (le studio l'impose). Capture la fenêtre pour ce que l'utilisateur voit
   d'abord, la page entière pour un écran long.
-- Avec agent-browser : `open` l'URL, puis `set viewport 1440 1000`, puis `eval` / `screenshot`. Avec un autre outil
-  (Playwright, navigateur intégré), même principe.
+- Avec agent-browser : `open` l'URL, puis `set viewport <largeur> <hauteur>`, puis `eval` / `screenshot`. Dans le navigateur
+  intégré : `resize_window` avec `width` et `height`. Avec Playwright : `viewport`.
 - Regarde chaque capture : texte coupé ou qui passe à la ligne, deux boutons principaux, état sans mot, contraste,
   message éphémère qui masque une zone, action principale sous la ligne de flottaison.
-- À 1180 px, vérifie les débordements horizontaux et les actions masquées par un pied fixe.
-  À 1440 px, compare l’ordre des actions et le cadrage du même état. Pour une opération longue,
+- Dans l’app agrandie, juge la hiérarchie, l’ordre des actions, le cadrage et la place laissée vide.
+  Ensuite, à 1180 px de large et à la même hauteur, vérifie seulement les débordements horizontaux et les actions masquées par un pied fixe. Pour une opération longue,
   capture aussi l’arrêt et la reprise si le double les reproduit.
-- Lis aussi les erreurs de la console. Rapporte les deux largeurs et nomme les états non reproduits.
+- Lis aussi les erreurs de la console. Rapporte les tailles utilisées et nomme les états non reproduits.
 
 ## Contrôler un comportement dans Electron
 
@@ -84,15 +87,15 @@ Les deux profils Playwright sont jetables. Les requêtes HTTP de la page sont in
 les médias, les échanges IA et l’état du disque sont simulés.
 
 - Pour un designer, donne `Studio.html` seul (navigation au clavier, taille réelle et deux largeurs)
-  ou `Studio.png` pour la planche fixe. Cite les retours avec la référence et la largeur, par exemple `P02-1180`.
+  ou `Studio.png` pour la planche fixe. Cite les retours avec la référence et le format, par exemple `P02-max`.
 - Pour un agent, joins `REVUE.md`, `manifest.json`, `Studio.png` et les PNG et fichiers ARIA concernés.
   Pour une revue complète, transmets le dossier.
 - Pour une critique et un audit archivés, utilise la [skill revue](../revue/SKILL.md) dans la session courante.
   Pour comparer les résultats existants, lance `bun run revue:historique`.
 
-Dans `manifest.json`, chaque référence donne le composant principal et, pour chaque largeur (1 440 et 1 180 px),
+Dans `manifest.json`, chaque référence donne le composant principal et, pour chaque format (`max`, l’app agrandie, et 1 180 px),
 le PNG et la représentation accessible Playwright (`.aria.yml`, page ou dialogue actif).
-La fenêtre mesure 1 000 px de haut. Les pages longues sont entières, les dialogues et les sections ciblées sont cadrés.
+`fenetres` donne leurs dimensions, mesurées sur l’écran de la machine. Les pages longues sont entières, les dialogues et les sections ciblées sont cadrés.
 Les fenêtres du système, les états transitoires et les services réels restent à vérifier séparément.
 
 Pour ajouter une vue, reproduis son état dans `scripts/plaquette/parcours.mjs`, donne à `photo` une référence
