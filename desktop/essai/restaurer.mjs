@@ -9,8 +9,8 @@ const navigateur = await chromium.connectOverCDP('http://127.0.0.1:' + readFileS
 try {
   const contexte = navigateur.contexts()[0];
   const page = contexte.pages()[0] ?? (await contexte.waitForEvent('page'));
-  await page.getByRole('button', { name: 'Restaurer tout le studio' }).click();
-  await page.getByText(/Studio restauré ✓/).waitFor();
+  await page.getByRole('button', { name: 'Tout restaurer' }).click();
+  await page.getByText(/Sauvegarde restaurée ✓/).waitFor();
   const attendu = JSON.parse(readFileSync(join(profil, '../profil/attendu'), 'utf8'));
   const obtenu = await inventaire(page);
   // Le film restauré au lancement, le film produit et ses dix médias.

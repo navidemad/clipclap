@@ -69,7 +69,7 @@ port.on('message', ({ data }: { data: Ordre }) => {
           ? e.message
           : e instanceof Error && 'code' in e && e.code === 'ENOSPC'
             ? 'Espace disque insuffisant. Libère de la place puis réessaie.'
-            : 'Accès au projet impossible. Vérifie le disque et recharge le Studio.';
+            : 'Accès au projet impossible. Vérifie le disque et recharge ClipClap.';
       port.postMessage({ numero, erreur });
     }
     return;
