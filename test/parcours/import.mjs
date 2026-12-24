@@ -685,8 +685,9 @@ test('le rail nomme les commandes et laisse une ligne au film dès 1 180 px', as
       name,
     );
     assert.equal(await rail.locator('[aria-current=page]').innerText(), { tAcp: 'Comptes', tLog: 'Aide' }[id] ?? 'Réglages');
-    // Une rubrique plus haute que la fenêtre montre une barre de défilement : seul un débordement en largeur est un défaut.
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    // Seul un débordement en largeur est un défaut. Sans barre visible, le contenu est plus étroit de la place qu’elle réserve.
+    const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(debord <= 0, `${name} déborde de ${debord} px`);
   }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
