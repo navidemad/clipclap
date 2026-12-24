@@ -49,7 +49,8 @@ const film = $derived(demo ? 'demo' : production.pkg?.id);
 const sons = $derived([...liste.imports.map(sonImporte), ...catalogue]);
 const choix = $derived(sons.find((s) => film && liste.films[film] === s.id));
 const moment = $derived(film && repere(production.timeline, liste.reperes[film]));
-const idees = $derived(suggestions(production.timeline, liste.favoris,demo?undefined:production.musiqueRadar));
+const idees = $derived(suggestions(production.pkg?.meta ?? [], production.timeline, liste.favoris, demo ? undefined : production.musiqueRadar));
+const detail = (c: Conseil) => [repere(production.timeline, c.scene), c.raison].filter(Boolean).join(' · ');
 const visibles = $derived(
   filtre === 'Conseils'
     ? avis.map((a) => a.son)
@@ -131,10 +132,10 @@ function arreter() {
     {#if moment}<p class={hint}>Temps fort · {moment}</p>{/if}
   {:else if idees.length && bilan}
     <p>Suggestion TikTok · <a class="text-link underline" target="_blank" rel="noopener noreferrer" href={lienSon(idees[0].son)}>{idees[0].son.titre}</a></p>
-    <p class={hint}>{repere(production.timeline,idees[0].scene)} · {idees[0].raison}</p>
+    <p class={hint}>{detail(idees[0])}</p>
   {/if}
   <p class={hint}>Ajoute la musique dans TikTok à la publication. Le MP4 garde le son des scènes.</p>
-  <Button size="sm" aria-haspopup="dialog" onclick={ouvrir}>{bilan ? 'Voir les suggestions TikTok' : 'Explorer les musiques TikTok'}</Button>
+  <Button size="sm" aria-haspopup="dialog" onclick={ouvrir}>{bilan && idees.length ? 'Voir les suggestions TikTok' : 'Explorer les musiques TikTok'}</Button>
 </div>
 
 <Dialog heading="Musiques TikTok" width="archive" bind:element={dialog} aria-label="Musiques TikTok" onclose={arreter}>
@@ -166,7 +167,7 @@ function arreter() {
         <div class="flex items-center gap-2 border-b border-border-subtle py-3">
           <div class="min-w-0 flex-1 break-words">
             <a href={lienSon(son)} target="_blank" rel="noopener noreferrer" class="text-link underline">{son.titre}</a>
-            <p class={hint}>{son.ambiance}{#if conseil}{' · '}{repere(production.timeline,conseil.scene)} · {conseil.raison}{/if}</p>
+            <p class={hint}>{son.ambiance}{#if conseil}{' · '}{detail(conseil)}{/if}</p>
           </div>
           <Button variant="ghost" size="sm" disabled={attente} aria-label={'Favori · '+son.titre} aria-pressed={favori} onclick={()=>enregistrer(son,true)}>{favori?'★ Favori':'☆ Favori'}</Button>
           <Button size="sm" disabled={attente} aria-pressed={choix?.id===son.id} onclick={()=>enregistrer(son,false)}>{choix?.id===son.id?'Retirer':'Choisir'}</Button>

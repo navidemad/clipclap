@@ -4,6 +4,7 @@ Moteur : 💔 Trahison
 Durée : ~22 secondes
 Scènes : 3 — 2 × 6 s · 1 × 10 s
 Parties : STANDALONE
+Musique : Drame, scène 3 — l’aveu fait basculer l’amitié.
 
 📌 EN UNE PHRASE : Maëlle veut sa robe, Inès l'a cachée, elle perd sa meilleure amie.
 
@@ -84,12 +85,6 @@ Même loge, la robe dépasse du sac d'Inès…
 RÉPLIQUE 1 — LA FEMME AU GILET NOIR (gauche, framboise, gilet noir) : "C'était toi. (lent) Depuis le début."
 ```
 
-## 📊 SCRIPT COMPLET
-
-| Temps | Scène | Dialogue |
-|---|---|---|
-| 0:00 | 1 | Ma robe ?! |
-
 ## 🖼️ MINIATURE
 
 🎭 Planches à joindre dans ChatGPT : Maëlle, Inès
@@ -97,9 +92,5 @@ RÉPLIQUE 1 — LA FEMME AU GILET NOIR (gauche, framboise, gilet noir) : "C'éta
 ```
 PROMPT MINIATURE — LA ROBE VOLÉE
 ```
-
-## 🎬 PROPOSITION DE L'AUTRE VERSION
-
-🎬 Chaque scène a été livrée dans sa version recommandée.
 
 [FIN DU PACKAGE]

@@ -106,7 +106,8 @@ export function modifierMusiques(modifier: (liste: Bibliotheque) => void) {
 }
 export interface Conseil {
   son: Son;
-  scene: number;
+  /** Absente si le scénario ne désigne aucune scène du film. */
+  scene?: number;
   raison: string;
 }
 export function conseils(texte: string, scenes: Scene[], sons: Son[]): Conseil[] {
@@ -135,96 +136,20 @@ export async function recommander(scenes: Scene[], sons: Son[], signal: AbortSig
   return conseils(data, scenes, sons);
 }
 
-const indices = [
-  {
-    ambiance: 'Suspense',
-    mots: /\b(secret|cache|mystere|mensonge|peur|danger|menace|enquete|disparu|enveloppe|revelation)\w*/,
-    raison: 'Fais monter la tension avant la révélation.',
-  },
-  {
-    ambiance: 'Revanche',
-    mots: /\b(revanche|venge|victoire|gagn|triomph|champion|reussi|finale|defi|pari\b)\w*/,
-    raison: 'Souligne le défi avec un rythme marqué.',
-  },
-  {
-    ambiance: 'Amour',
-    mots: /\b(amour|aim[er]|mariage|fianc|baiser|embrass|amoureux|romanti)\w*/,
-    raison: 'Laisse la mélodie accompagner le rapprochement.',
-  },
-  {
-    ambiance: 'Nostalgie',
-    mots: /\b(souvenir|enfance|autrefois|nostalgi|retrouv|passe\b|photo|adieu)\w*/,
-    raison: 'Laisse résonner le souvenir entre deux répliques.',
-  },
-  {
-    ambiance: 'Chaos',
-    mots: /\b(course|chute|saut|fuite|dans[er]|panique|explos|bagarre|poursuite)\w*/,
-    raison: 'Fais coïncider le rythme avec le mouvement.',
-  },
-  {
-    ambiance: 'Drame',
-    mots: /\b(trahi|pleur|mort|quitt|rupture|perd|dispute|larm|divorce|abandon|verdict)\w*/,
-    raison: 'Appuie le basculement émotionnel sans couvrir les voix.',
-  },
-];
-
-// Aucun appel IA à l’ouverture. Pondérer les indices par scène évite qu’un long
-// monologue répété éclipse un geste décisif dans une scène muette.
-export function suggestions(scenes: Scene[], favoris: string[] = [], musiqueRadar?: string): Conseil[] {
+// Le scénariste connaît toute l’histoire : il nomme l’ambiance, la scène et la raison dans l’en-tête du scénario.
+const ligneMusique = /^Musique\s*:\s*(\p{L}+)\s*,\s*sc[èe]ne\s+(\d+)\s*[—–-]\s*(.+)$/iu;
+/** Trois titres au plus, sans appel IA. Un film sans cette ligne n’a que le morceau gardé depuis le Radar. */
+export function suggestions(meta: string[], scenes: Scene[], favoris: string[] = [], musiqueRadar?: string): Conseil[] {
   if (!scenes.length) return [];
-  const plans = scenes.map((s) => ({
-    scene: s.n,
-    mode: direction(s).mode,
-    texte: [s.title, s.change, ...repliques(s.vid)].join(' ').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(),
-  }));
-  const pistes = indices
-    .map((indice) => {
-      let score = 0;
-      let meilleur = 0;
-      let scene = plans[plans.length - 1].scene;
-      for (const plan of plans) {
-        const geste = (plan.mode === 'action' && indice.ambiance === 'Chaos') || (plan.mode === 'emotion' && indice.ambiance === 'Drame');
-        const points = (indice.mots.test(plan.texte) ? 3 : 0) + (geste ? 2 : 0);
-        score += points;
-        if (points >= meilleur) {
-          meilleur = points;
-          scene = plan.scene;
-        }
-      }
-      return { ambiance: indice.ambiance, raison: indice.raison, score, scene };
-    })
-    .filter((p) => p.score)
-    .sort((a, b) => b.score - a.score);
-  if (!pistes.length)
-    pistes.push({
-      ambiance: 'Drame',
-      scene: plans[plans.length - 1].scene,
-      score: 0,
-      raison: 'Essaie une montée douce sur la dernière scène.',
-    });
-  const avis: Conseil[] = [];
-  for (let i = 0; i < 3; i++) {
-    const { ambiance, scene, raison } = pistes[i % pistes.length];
-    const candidats = catalogue.filter((s) => s.ambiance === ambiance && !avis.some((a) => a.son.id === s.id));
-    const son = candidats.find((s) => favoris.includes(s.id)) ?? candidats[0];
-    const variante =
-      i === 1
-        ? 'Essaie un passage instrumental pour laisser les voix au premier plan.'
-        : 'Décale le passage le plus fort sur la fin du plan.';
-    avis.push({ son, scene, raison: i < pistes.length ? raison : variante });
-  }
-  const son = catalogue.find((s) => s.id === musiqueRadar);
-  if (son) {
-    const cible = pistes.find((p) => p.ambiance === son.ambiance);
-    const index = avis.findIndex((a) => a.son.id === son.id);
-    // Garder les deux premières propositions du film si son ambiance a changé.
-    avis[index < 0 ? 2 : index] = {
-      son,
-      scene: cible?.scene ?? pistes[0].scene,
-      raison: cible ? 'Radar · ' + cible.raison : 'Radar · Compare l’ambiance de la source avec celle de ce passage.',
-    };
-  }
-  return avis;
+  const [, ambiance = '', numero, raison = ''] = meta.map((m) => m.match(ligneMusique)).find((m) => m) ?? [];
+  const scene = scenes.find((s) => s.n === Number(numero))?.n;
+  const radar = catalogue.find((s) => s.id === musiqueRadar);
+  const titres = catalogue
+    .filter((s) => s.ambiance.toLowerCase() === ambiance.toLowerCase() && s !== radar)
+    .sort((a, b) => Number(favoris.includes(b.id)) - Number(favoris.includes(a.id)))
+    .slice(0, radar ? 2 : 3)
+    .map((son): Conseil => ({ son, scene, raison: raison.slice(0, 160) }));
+  return radar ? [...titres, { son: radar, scene, raison: 'Choisi dans le Radar.' }] : titres;
 }
 
 export function repere(scenes: Scene[], numero: number | undefined) {
