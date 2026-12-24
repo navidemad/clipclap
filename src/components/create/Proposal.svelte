@@ -2,7 +2,6 @@
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
-import { proposalSummary } from '@/lib/proposalSummary';
 import { writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
 import { choixNarratif, type Variantes } from '@/lib/variantes';
@@ -23,7 +22,6 @@ const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const author = $derived(writerName(draft.lastWriter));
 const mixed = $derived(D.turns.some((t) => t.who !== 'me' && writerName(t.who) !== author));
-const summary = $derived(D.phase === 'concepts' ? [] : proposalSummary(D.turns.at(-1)?.text ?? ''));
 let ask = $state('');
 let options = $state<Variantes>();
 // L’IA qui a donné ces choix, même si le réglage change ensuite.
@@ -59,15 +57,9 @@ async function sendAsk() {
       <p class="text-sm text-success">Adaptation validée · Écriture du scénario, sans génération d’images</p>
       <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
     </footer>
-  {:else if summary.length}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
-    <div role="region" aria-label="Répliques par scène" tabindex="0" class="grid max-h-[45vh] overflow-auto gap-1 text-sm wrap-anywhere">
-      <h3 class="font-semibold text-link">Répliques repérées · {draft.characterType}</h3>
-      {#each summary as line,i (i)}<p class:font-semibold={line.startsWith('Scène ')}>{line}</p>{/each}
-    </div>
   {/if}
   {#key D.turns.length + ':' + !!draft.live?.package}
-  <details open={!draft.live?.package && !summary.length} class="min-w-0 pb-2">
+  <details open={!draft.live?.package} class="min-w-0 pb-2">
   <summary class="cursor-pointer text-sm text-link">Lire la proposition complète et les échanges</summary>
   <ol id="turns" class="grid min-w-0 grid-cols-1 gap-4 [overflow-wrap:anywhere]" aria-label={mixed ? "Échange avec Claude et ChatGPT" : `Échange avec ${author}`}>
     {#each D.turns as t, i (i)}

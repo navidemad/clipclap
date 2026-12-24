@@ -44,10 +44,8 @@ export function packageStep(text: string, total: number) {
     } else if (scene && heading.startsWith('PROMPT IMAGE')) step = `${scene} · Écriture des consignes pour l’image`;
     else if (scene && /^(VERSION|PROMPT VIDEO)\b/.test(heading)) step = `${scene} · Écriture des consignes pour la vidéo`;
     else if (heading.startsWith('PERSONNAGES DE REFERENCE')) step = 'Fiches des personnages';
-    else if (heading.includes('SCRIPT COMPLET')) step = 'Finalisation du script';
     else if (heading.startsWith('TEST DU PETIT COUSIN')) step = 'Vérification du scénario';
     else if (heading.startsWith('MINIATURE')) step = 'Miniature';
-    else if (heading.includes('PROPOSITION DE L AUTRE VERSION')) step = 'Proposition finale';
   }
   return step;
 }

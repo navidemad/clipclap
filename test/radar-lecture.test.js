@@ -8,7 +8,6 @@ import {
   ampleur,
   concepts,
   conceptsConnus,
-  episode,
   lecturePrompt,
   lireLectures,
   suites,
@@ -33,28 +32,30 @@ const ligne = (auteur, legende, vues, heuresAvant = 10) => ({
   legende,
 });
 const profiles = { bresil: 'PT', mexique: 'ES', usa: 'EN', paris: 'FR', lyon: 'FR' };
-const lecture = (concept, genre = 'fruits', avertissements = [], accroche = '') => ({
+const lecture = (concept, genre = 'fruits', avertissements = [], accroche = '', episode = null) => ({
   resume: `Histoire : ${concept}.`,
   concept,
   genre,
   avertissements,
   accroche,
+  episode,
 });
 
-test('le numéro d’épisode vient d’un marqueur explicite, pour ne jamais rattacher une vidéo par hasard', () => {
-  expect(episode('El robo de bótox (parte 2) #frutas')).toBe(2);
-  expect(episode('Capítulo 109: la mesa del centro')).toBe(109);
-  expect(episode('The Other Daughter, part 3')).toBe(3);
-  expect(episode('Schulkrone Teil 5')).toBe(5);
-  expect(episode('Lycée S03E11 house party')).toBe(11);
-  expect(episode('Ep.4 la revanche')).toBe(4);
-  // Une annonce de suite ne numérote pas la vidéo courante (R07).
-  expect(episode('La pêche et l’abricot, partie 2 demain !')).toBeNull();
-  // Ni un hashtag, ni une année, ni un mot qui contient « part ».
-  expect(episode('#parte2 #fruta')).toBeNull();
-  expect(episode('Noël 2026, départ en vacances')).toBeNull();
-  expect(episode('El apartamento 3')).toBeNull();
-  expect(episode(undefined)).toBeNull();
+test('le numéro d’épisode vient de ChatGPT, et un nombre impossible ne rattache jamais une vidéo à une série', () => {
+  const lu = (episode) => verifierLecture({ resume: '', concept: '', genre: 'autre', episode }).episode;
+  expect([lu(3), lu(null), lu(0), lu(-2), lu(2.5), lu(2026), lu('deux')]).toEqual([3, null, null, null, null, null, null]);
+  expect(lecturePrompt([{ video: '1', langue: 'TR', legende: 'Bölüm 3' }], [])).toMatch(
+    /"episode" : .*n’importe quelle langue.*partie 2 demain/,
+  );
+});
+
+test('une lecture d’avant les épisodes se refait une seule fois, même si ChatGPT oublie le champ', () => {
+  const v = analyser([ligne('usa', 'The Other Daughter, part 3', 10)]);
+  const { episode, ...ancienne } = lecture('fille cachée');
+  expect(verifierLecture(ancienne).episode).toBeUndefined();
+  expect(aLire(v, { [v[0].video]: verifierLecture(ancienne) }, profiles)).toHaveLength(1);
+  const lues = lireLectures(JSON.stringify({ videos: [{ n: 1, ...ancienne }] }), [v[0].video]);
+  expect(aLire(v, lues, profiles)).toEqual([]);
 });
 
 test('une lecture invalide est refusée et les champs sont bornés, car la réponse vient d’une IA et s’affiche dans le Studio', () => {
@@ -191,9 +192,10 @@ test('les vidéos françaises sorties sans lecture se lisent aussi, un lot à la
   expect(new Set(liste.slice(1).map((v) => v.langue))).toEqual(new Set(['FR']));
 });
 
+const numero = (n, concept = 'x') => lecture(concept, 'fruits', [], '', n);
 test('la carte dit ce qu’il y a à refaire, sans rien inventer quand la durée manque', () => {
-  expect(ampleur({ duree: 85, legende: 'La guerra parte 4' })).toBe('1:25 · environ 10 scènes · partie 4');
-  expect(ampleur({ legende: 'La guerra' })).toBe('');
+  expect(ampleur({ duree: 85 }, numero(4))).toBe('1:25 · environ 10 scènes · partie 4');
+  expect(ampleur({}, numero(null))).toBe('');
   // Trop courte pour être découpée en scènes : la durée seule.
   expect(ampleur({ duree: 4 })).toBe('0:04');
 });
@@ -204,14 +206,20 @@ test('une suite remonte après une vidéo adaptée ou suivie de la même chaîne
   const autre = ligne('mexique', 'Justicia podrida parte 4', 461_000, 30);
   const ailleurs = ligne('bresil', 'O nome do bebê parte 2', 194_000, 15);
   const lignes = analyser([p1, p3, autre, ailleurs]);
-  const lectures = { [p1.video]: lecture('prénom volé'), [p3.video]: lecture('prénom volé'), [autre.video]: lecture('justice pourrie') };
+  const lectures = {
+    [p1.video]: numero(1, 'prénom volé'),
+    [p3.video]: numero(3, 'prénom volé'),
+    [autre.video]: numero(4, 'justice pourrie'),
+    [ailleurs.video]: numero(2, 'prénom volé'),
+  };
   const [s, ...reste] = suites(lignes, lectures, new Set([p1.video]), new Set());
   expect(reste).toEqual([]);
   expect(s).toMatchObject({ episode: 3, raison: 'adaptee', memeHistoire: true });
   expect(s.ligne.video).toBe(p3.video);
   expect(s.reference.video).toBe(p1.video);
-  // Sans lecture, la même chaîne suffit, mais la suite reste à confirmer.
-  const sansLecture = suites(lignes, {}, new Set(), new Set([p1.video]));
+  // Sans concept, la même chaîne suffit, mais la suite reste à confirmer.
+  const sansConcept = Object.fromEntries(Object.entries(lectures).map(([v, l]) => [v, { ...l, concept: '' }]));
+  const sansLecture = suites(lignes, sansConcept, new Set(), new Set([p1.video]));
   expect(sansLecture.map((x) => [x.ligne.video, x.raison, x.memeHistoire])).toEqual([
     [autre.video, 'suivie', false],
     [p3.video, 'suivie', false],

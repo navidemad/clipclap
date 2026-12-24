@@ -23,3 +23,8 @@ manuellement avec prévisualisation des scores invalidés. Ne jamais réordonner
 **Preuve et repli.** Constituer 40 cas annotés équilibrés entre langues, avec homonymes, saison 2, compte renommé
 et republication. Mesurer précision et rappel des paires réunies. Viser 95 % de précision sur au moins 20 paires
 prédites et aucune fusion entre auteurs. Sinon revenir aux regroupements confirmés seulement.
+
+**Appliqué dans le Studio (24 décembre 2026).** Le numéro n’est plus extrait par une expression régulière. Celle-ci ignorait six des
+treize langues acceptées (roumain, russe, turc, arabe, ourdou, indonésien) et des formes comme « Partie II » ou « 2/5 ».
+ChatGPT le rend avec la lecture des légendes, champ `episode`, avec les mêmes refus : suite annoncée, année, durée, hashtag seul.
+Une vidéo pas encore lue n’a donc ni numéro ni suite. Une lecture plus ancienne que ce champ est refaite une fois.
