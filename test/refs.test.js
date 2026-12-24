@@ -39,21 +39,25 @@ describe('libellés des références', () => {
 
 describe('remèdes proposés sous une tâche en échec', () => {
   test.each(['Grok Build', 'Codex'])('un quota de %s mène à son explication, sans nouvel envoi', (site) => {
-    expect(remedies('Quota épuisé', site)).toMatchObject([{ action: 'help', target: 'limites' }]);
+    expect(remedies('quota', site)).toMatchObject([{ action: 'help', target: 'limites' }]);
   });
 });
 
 test('la cause détermine le premier geste et une demande en vol ne propose jamais une relance', () => {
-  expect(remedies('Compte déconnecté', 'Codex')[0]).toMatchObject({ action: 'connect' });
-  // Les erreurs déjà enregistrées gardent l’ancien nom de la page : leur conseil ne doit pas passer pour la cause.
-  for (const page of ['Dépannage', 'Réglages → Comptes', 'Comptes'])
-    expect(remedies(`Page introuvable • Codex. Vérifie le compte et son quota dans ${page}.`, 'Codex')[0].action, page).toBe('retry');
-  expect(remedies('Connexion requise • Codex. Vérifie le compte et son quota dans Comptes.', 'Codex', false, true)[0].action).toBe('retry');
-  expect(remedies('Compte déconnecté', 'Codex', true, true).map((r) => r.action)).toEqual(['collect']);
-  expect(remedies('Quota épuisé', 'Codex', false, true)[0].target).toBe('limites');
-  expect(remedies('Délai dépassé', 'Codex')[0].action).toBe('settings');
-  expect(remedies('Page introuvable', 'Codex')[0].action).toBe('retry');
-  expect(remedies('Page introuvable', 'Codex', true).map((r) => r.action)).toEqual(['collect']);
+  expect(remedies('connexion', 'Codex')[0]).toMatchObject({ action: 'connect' });
+  // Compte vérifié depuis : le reconnecter ne servirait à rien.
+  expect(remedies('connexion', 'Codex', false, true)[0].action).toBe('retry');
+  expect(remedies('connexion', 'Codex', true, true).map((r) => r.action)).toEqual(['collect']);
+  expect(remedies('quota', 'Codex', false, true)[0].target).toBe('limites');
+  expect(remedies('delai', 'Codex')[0].action).toBe('settings');
+  // Une panne de la liaison ou des frais possibles se règlent sur la ligne du compte.
+  for (const code of ['liaison', 'frais']) expect(remedies(code, 'Codex')[0], code).toMatchObject({ action: 'help', target: 'account' });
+  expect(remedies('panne', 'Codex')[0].action).toBe('retry');
+  for (const code of ['panne', 'cle', 'cle_absente'])
+    expect(
+      remedies(code, 'Codex', true).some((r) => r.action === 'retry'),
+      code,
+    ).toBe(false);
 });
 
 describe('ce qu’il reste à produire', () => {
@@ -106,18 +110,18 @@ describe('une demande partie sans résultat reçu', () => {
   // Une vidéo coûte jusqu'à 15 minutes : la redemander alors que le site l'a peut-être finie double l'attente.
   // Le premier geste proposé est donc d'aller la chercher, pas de la relancer.
   test('après un délai dépassé, récupérer le résultat passe avant tout le reste', () => {
-    const r = remedies('Vidéo non reçue après 15 min.', 'Grok Build', true);
+    const r = remedies('delai', 'Grok Build', true);
     expect(r[0]).toMatchObject({ label: 'Récupérer le résultat de Grok Build', action: 'collect' });
     // La ligne de « À régler » est étroite : le même geste s'y dit en trois mots
     expect(r[0].short).toBe('Récupérer');
     expect(r.map((x) => x.action)).toEqual(['collect', 'settings']);
   });
   test("après une fermeture du studio, allonger le délai ne sert à rien : il n'est pas proposé", () => {
-    const r = remedies('Interrompue', 'Codex', true);
+    const r = remedies('panne', 'Codex', true);
     expect(r.map((x) => x.action)).toEqual(['collect']);
   });
   test('sans demande, un délai ne propose pas de récupérer un résultat inexistant', () => {
-    expect(remedies('Délai dépassé', 'Codex').some((x) => x.action === 'collect')).toBe(false);
+    expect(remedies('delai', 'Codex').some((x) => x.action === 'collect')).toBe(false);
   });
 });
 

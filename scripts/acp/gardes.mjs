@@ -1,3 +1,12 @@
+// Seules ces erreurs gardent leur phrase jusqu’au Studio. Celles des SDK peuvent contenir le prompt ou les informations du compte.
+// `code` choisit le geste proposé (`CodeErreur`, src/lib/platform/contrat.ts).
+export class ErreurSure extends Error {
+  constructor(message, code = 'panne') {
+    super(message);
+    this.code = code;
+  }
+}
+
 export function environnement(source) {
   const champs = [
     'HOME',
@@ -36,7 +45,7 @@ export function verifierCLI(agent, sortie) {
     )
       return;
   } else if (agent === 'codex' && sortie.trim() === 'Logged in using ChatGPT') return;
-  throw new Error(`${agent} • connexion par abonnement non confirmée`);
+  throw new ErreurSure(`${agent} • connexion par abonnement non confirmée`, 'connexion');
 }
 
 function creditsEpuises(compte, pools) {
@@ -56,12 +65,13 @@ export function verifierCompte(agent, auth, quota) {
   const bonCompte = claude
     ? actifs[0]?._meta?.claudeCode?.kind === 'account'
     : agent === 'codex' && /^ChatGPT\b/.test(actifs[0]?.label ?? '');
-  if (auth.state !== 'authenticated' || actifs.length !== 1 || !bonCompte) throw new Error(`${agent} • compte ACP incertain`);
+  if (auth.state !== 'authenticated' || actifs.length !== 1 || !bonCompte)
+    throw new ErreurSure(`${agent} • compte ACP incertain`, 'connexion');
 
   const plan = quota.pools.find((p) => p.poolId === (claude ? 'plan' : 'codex'));
   const extra = quota.pools.find((p) => p.poolId === (claude ? 'extra_usage' : 'credits'));
   const bloque = claude ? extra?.state === 'unavailable' : creditsEpuises(actifs[0], quota.pools);
-  if (!bloque) throw new Error(`${agent} • dépassement payant possible ou inconnu`);
+  if (!bloque) throw new ErreurSure(`${agent} • dépassement payant possible ou inconnu`, 'frais');
   if (
     plan?.state !== 'available' ||
     !plan.meters.length ||
@@ -69,7 +79,7 @@ export function verifierCompte(agent, auth, quota) {
   ) {
     const reset = plan?.meters.find((m) => m.status === 'exceeded')?.resetsAt;
     const fin = reset && new Date(reset).toLocaleString('fr-FR');
-    throw new Error(`${agent} • quota inclus indisponible${fin ? ` jusqu’au ${fin}` : ''}`);
+    throw new ErreurSure(`${agent} • quota inclus indisponible${fin ? ` jusqu’au ${fin}` : ''}`, 'quota');
   }
   return { abonnement: claude ? 'Claude' : 'ChatGPT', supplement: extra.state, utilisation: plan.meters.map((m) => m.usedPercent) };
 }
@@ -80,7 +90,7 @@ export function verifierPNG(octets) {
     octets.length < 33 ||
     octets.toString('ascii', 12, 16) !== 'IHDR'
   ) {
-    throw new Error('PNG absent ou en-tête invalide');
+    throw new ErreurSure('PNG absent ou en-tête invalide');
   }
   return [octets.readUInt32BE(16), octets.readUInt32BE(20)];
 }

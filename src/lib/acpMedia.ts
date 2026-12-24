@@ -1,4 +1,5 @@
 import { acp } from './acp';
+import { codeDe } from './erreurs';
 import { errText } from './util';
 
 export interface JobFile {
@@ -47,7 +48,7 @@ function mediaAgent(agent: 'codex' | 'grok') {
         throw new Error('Image Codex illisible. Récupère le résultat ou ajoute le fichier manuellement.');
       return { ok: true as const, results: [{ url: `data:image/png;base64,${data}` }] };
     } catch (e) {
-      return { ok: false as const, submitted, error: errText(e) };
+      return { ok: false as const, submitted, error: errText(e), code: codeDe(e) };
     }
   };
 }

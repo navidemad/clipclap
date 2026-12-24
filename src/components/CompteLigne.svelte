@@ -6,7 +6,7 @@ import Pencil from '@lucide/svelte/icons/pencil';
 import Plug from '@lucide/svelte/icons/plug';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { type Snippet, tick } from 'svelte';
-import { type Conn, etatCompte } from '@/lib/accounts';
+import { type Conn, etatCompte, type Raison } from '@/lib/accounts';
 import { estHiggsfield, type Site, siteName } from '@/lib/tabs';
 import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
@@ -34,7 +34,7 @@ let {
   usage: string;
   etat: Conn;
   /** Erreur du dernier contrôle, traduite ici en conseil. */
-  raison?: string;
+  raison?: Raison;
   /** Suite d’une connexion en cours. Elle passe avant le conseil. */
   consigne?: string;
   /** Cible du focus quand une erreur renvoie vers ce compte. */
@@ -81,7 +81,7 @@ async function deplier() {
     </div>
     {#if onconnecter && onverifier && etat !== 'checking'}
       {#if vu.geste === 'cle'}
-        <Button size="sm" variant={principal ? 'primary' : 'secondary'} onclick={deplier}><KeyRound size={14} aria-hidden="true" />{raison && !raison.startsWith('Ajoute') ? 'Corriger ma clé' : 'Ajouter ma clé'}</Button>
+        <Button size="sm" variant={principal ? 'primary' : 'secondary'} onclick={deplier}><KeyRound size={14} aria-hidden="true" />{raison && raison.code !== 'cle_absente' ? 'Corriger ma clé' : 'Ajouter ma clé'}</Button>
       {:else if vu.geste === 'reessayer'}
         <Button size="sm" variant={principal ? 'primary' : 'secondary'} disabled={!!bloque} title={bloque} aria-label="Réessayer {nom}" onclick={onverifier}><RefreshCw size={14} aria-hidden="true" />Réessayer</Button>
       {:else if vu.geste}

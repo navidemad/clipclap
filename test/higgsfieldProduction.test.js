@@ -163,7 +163,7 @@ test('si le moteur refuse la tentative, rien n’est envoyé', async () => {
   const r = await service().creer(demande(), async () => {
     throw new Error('Une demande est déjà en cours.');
   });
-  expect(r).toEqual({ etat: 'refusee', message: 'Une demande est déjà en cours.' });
+  expect(r).toEqual({ etat: 'refusee', message: 'Une demande est déjà en cours.', code: 'panne' });
   expect(envois()).toHaveLength(0);
 });
 
@@ -213,7 +213,7 @@ test('arrêter l’attente rend la main tout de suite et garde la demande récup
   const attente = h.suivre('tentative-1', 60000);
   await new Promise((ok) => setTimeout(ok, 50));
   h.lacher('tentative-1');
-  expect(await attente).toEqual({ etat: 'erreur', message: 'Arrêté' });
+  expect(await attente).toEqual({ etat: 'erreur', message: 'Arrêté', code: 'panne' });
   repondre = {};
   expect((await h.suivre('tentative-1', 0)).etat).toBe('prete');
 });
@@ -221,15 +221,15 @@ test('arrêter l’attente rend la main tout de suite et garde la demande récup
 test('arrêter pendant la préparation empêche l’envoi payant', async () => {
   const h = service();
   repondre['/files/generate-upload-url'] = () => void h.lacher('tentative-1');
-  expect(await h.creer(demande(), inscrire)).toEqual({ etat: 'refusee', message: 'Arrêté' });
+  expect(await h.creer(demande(), inscrire)).toEqual({ etat: 'refusee', message: 'Arrêté', code: 'panne' });
   repondre = { '/estimate/alibaba/happy-wan/reference-to-video': () => void h.lacher('tentative-2') };
-  expect(await h.creer(demande({ id: 'tentative-2' }), inscrire)).toEqual({ etat: 'refusee', message: 'Arrêté' });
+  expect(await h.creer(demande({ id: 'tentative-2' }), inscrire)).toEqual({ etat: 'refusee', message: 'Arrêté', code: 'panne' });
   // L’arrêt peut aussi tomber pendant l’attente du moteur.
   repondre = {};
   const tardif = async (envoyer) => {
     h.lacher('tentative-3');
     await envoyer();
   };
-  expect(await h.creer(demande({ id: 'tentative-3' }), tardif)).toEqual({ etat: 'refusee', message: 'Arrêté' });
+  expect(await h.creer(demande({ id: 'tentative-3' }), tardif)).toEqual({ etat: 'refusee', message: 'Arrêté', code: 'panne' });
   expect(envois()).toHaveLength(0);
 });

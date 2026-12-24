@@ -1,5 +1,5 @@
 import type { JobFile } from './acpMedia';
-import type { DefinitionWan, MoteurHiggsfield, Pont } from './platform/contrat';
+import type { CodeErreur, DefinitionWan, MoteurHiggsfield, Pont } from './platform/contrat';
 import { cause } from './platform/electron';
 
 type Command =
@@ -18,7 +18,7 @@ type Command =
 type Reponse =
   | { ok: true; results: { blob: Blob }[]; usd?: number }
   /** `submitted: false` : rien à récupérer ni à payer, la scène peut repartir avec une nouvelle confirmation. */
-  | { ok: false; submitted: boolean; error: string };
+  | { ok: false; submitted: boolean; error: string; code: CodeErreur };
 
 /** Même contrat que `grok` et `codex`, par le pont Higgsfield réservé au contexte de production. */
 export async function magi(
@@ -51,7 +51,7 @@ export async function magi(
         images: command.files.map((f) => f.data),
         prix,
       });
-      if (envoi.etat !== 'acceptee') return { ok: false, submitted: envoi.etat === 'incertaine', error: envoi.message };
+      if (envoi.etat !== 'acceptee') return { ok: false, submitted: envoi.etat === 'incertaine', error: envoi.message, code: envoi.code };
       usd = envoi.usd;
       progress?.('sent');
     }
@@ -59,12 +59,12 @@ export async function magi(
     signal.addEventListener('abort', arreter);
     const suivi = await service.suivre(id, command.cmd === 'run' ? command.timeout : 5000);
     if (suivi.etat === 'attente' && command.cmd === 'run')
-      return { ok: false, submitted, error: `Délai dépassé sans résultat (${command.timeout / 60000} min)` };
-    if (suivi.etat !== 'prete') return { ok: false, submitted: suivi.etat !== 'echec', error: suivi.message };
+      return { ok: false, submitted, error: `Délai dépassé sans résultat (${command.timeout / 60000} min)`, code: 'delai' };
+    if (suivi.etat !== 'prete') return { ok: false, submitted: suivi.etat !== 'echec', error: suivi.message, code: suivi.code };
     progress?.('receiving');
     return { ok: true, results: [{ blob: new Blob([suivi.video as Uint8Array<ArrayBuffer>], { type: 'video/mp4' }) }], usd };
   } catch (e) {
-    return { ok: false, submitted, error: cause(e).message };
+    return { ok: false, submitted, error: cause(e).message, code: 'panne' };
   } finally {
     signal.removeEventListener('abort', arreter);
   }

@@ -3,7 +3,9 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-export class ErreurGrok extends Error {}
+import { ErreurSure } from './gardes.mjs';
+
+export class ErreurGrok extends ErreurSure {}
 
 export function verifierGrok(auth, billing, topup) {
   if (
@@ -11,9 +13,12 @@ export function verifierGrok(auth, billing, topup) {
     !billing?.subscription_tier ||
     /free|basic/i.test(billing.subscription_tier)
   )
-    throw new ErreurGrok('Abonnement Grok non confirmé. Reconnecte Grok avec l’installateur.');
+    throw new ErreurGrok('Abonnement Grok non confirmé. Reconnecte Grok avec l’installateur.', 'connexion');
   if (auth.codingDataRetentionOptOut !== false)
-    throw new ErreurGrok('Le mode confidentialité de Grok Build bloque la vidéo. Vérifie /privacy dans Grok Build ou importe un MP4.');
+    throw new ErreurGrok(
+      'Le mode confidentialité de Grok Build bloque la vidéo. Vérifie /privacy dans Grok Build ou importe un MP4.',
+      'confidentialite',
+    );
   const config = billing.config;
   if (
     config?.onDemandCap?.val !== 0 ||
@@ -23,9 +28,10 @@ export function verifierGrok(auth, billing, topup) {
     Array.isArray(topup) ||
     !(Object.keys(topup).length === 0 || topup.rule?.enabled === false)
   )
-    throw new ErreurGrok('Dépassement payant possible ou inconnu. Vérifie les crédits et la recharge automatique de Grok.');
+    throw new ErreurGrok('Dépassement payant possible ou inconnu. Vérifie les crédits et la recharge automatique de Grok.', 'frais');
   const used = config.creditUsagePercent;
-  if (!Number.isFinite(used) || used < 0 || used >= 100) throw new ErreurGrok('Quota inclus indisponible. Vérifie ton abonnement Grok.');
+  if (!Number.isFinite(used) || used < 0 || used >= 100)
+    throw new ErreurGrok('Quota inclus indisponible. Vérifie ton abonnement Grok.', 'quota');
 }
 
 export function scene(cwd, [message, ...images], duration) {
@@ -145,7 +151,7 @@ export async function videoGrok(ctx, { cwd, sessionId, prompt, avantEnvoi, signa
   verifierGrok(auth, billing, topup);
   if (!prompt) return {};
   // Ne jamais ouvrir un chemin donné par le modèle, même en cas d’échec.
-  if (!/^[0-9a-f-]{36}$/.test(sessionId)) throw new ErreurGrok('Session Grok inconnue. Vérifie la liaison.');
+  if (!/^[0-9a-f-]{36}$/.test(sessionId)) throw new ErreurGrok('Session Grok inconnue. Vérifie la liaison.', 'liaison');
   // Le CLI encode aussi les apostrophes et parenthèses du dossier temporaire.
   const key = encodeURIComponent(cwd).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   const home = realpathSync(homedir());

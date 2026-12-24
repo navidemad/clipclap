@@ -18,6 +18,7 @@ vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
 
 import { acp } from '../src/lib/acp';
 import { keys, put } from '../src/lib/db';
+import { ErreurService } from '../src/lib/erreurs';
 
 vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
 
@@ -53,7 +54,7 @@ test('le statut du film reste identique après un nouvel inventaire si Refaire �
   }
 });
 const sheet = 'char:MAELLE';
-const timeout = { ok: false, error: 'Délai dépassé sans résultat (8 min)' };
+const timeout = { ok: false, error: 'Délai dépassé sans résultat (8 min)', code: 'delai' };
 test('une rupture du canal après envoi ne déclenche ni la suite ni une deuxième commande après réouverture', async () => {
   codex.mockRejectedValue(new Error('message port closed'));
   await p.runStep(1);
@@ -143,7 +144,7 @@ test('un refus certain avant clic ne bloque pas la planche indépendante', async
   expect(p.awaitingResult(p.producer(sheet))).toBeFalsy();
 });
 test('un quota refusé ne provoque aucune répétition de la demande', async () => {
-  codex.mockResolvedValue({ ok: false, submitted: false, error: 'quota' });
+  codex.mockResolvedValue({ ok: false, submitted: false, error: 'quota', code: 'quota' });
   await p.runOne(sheet);
   expect(codex).toHaveBeenCalledOnce();
   expect(p.state.jobs[sheet].request).toBeUndefined();
@@ -153,7 +154,7 @@ test('un quota Grok refusé arrête la file avant la prochaine vidéo', async ()
   for (const j of p.jobs) if (j.kind === 'image') records.set(`media${p.full(j.out)}`, new Blob(['img']));
   await p.refresh();
   await p.approveImages();
-  grok.mockResolvedValue({ ok: false, submitted: false, error: 'Quota épuisé' });
+  grok.mockResolvedValue({ ok: false, submitted: false, error: 'Quota épuisé', code: 'quota' });
   await p.runStep(3);
   expect(grok).toHaveBeenCalledOnce();
   expect(p.state.jobs['vid:1'].pendingResult).toBeFalsy();
@@ -323,7 +324,7 @@ test('le rendu de Claude ne déclenche pas une seconde génération pour un pack
 });
 
 test('les diagnostics vérifient les deux comptes via ACP sans ouvrir le moindre onglet', async () => {
-  acp.mockRejectedValueOnce(new Error('Quota épuisé'));
+  acp.mockRejectedValueOnce(new ErreurService('Quota épuisé', 'quota'));
   await p.checkConnections();
   // Un quota épuisé n’est pas un compte à reconnecter.
   expect(p.conn).toMatchObject({ gpt: 'limite', grok: 'ok' });
@@ -790,7 +791,7 @@ test('un manque de place pendant la copie laisse le brouillon ouvert et sa vidé
 
 test('un échec de compte invalide le voyant prêt, la vérification ciblée ne relance pas le film', async () => {
   p.conn.gpt = 'ok';
-  codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Compte Codex déconnecté' });
+  codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Compte Codex déconnecté', code: 'connexion' });
   await p.runOne(sheet);
   expect(p.conn.gpt).toBe('bad');
   await p.checkConnections('gpt');

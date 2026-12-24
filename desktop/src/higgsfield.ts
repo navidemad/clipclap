@@ -1,5 +1,14 @@
 import { setTimeout as attendre } from 'node:timers/promises';
-import type { DemandeMagi, EnvoiMagi, EtatHiggsfield, MoteurHiggsfield, SuiviMagi } from '../../src/lib/platform/contrat.ts';
+import type {
+  CodeErreur,
+  DemandeMagi,
+  Echec,
+  EnvoiMagi,
+  EtatHiggsfield,
+  MoteurHiggsfield,
+  PrixMagi,
+  SuiviMagi,
+} from '../../src/lib/platform/contrat.ts';
 import type { Stockage } from './stockage.ts';
 
 export const API_HIGGSFIELD = 'https://api.higgsfield.ai';
@@ -25,15 +34,26 @@ type Demandes = Record<string, { suivi: string; le: number }>;
 const injoignable = 'Higgsfield ne répond pas. Vérifie ta connexion Internet, puis réessaie.';
 const dollars = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' });
 
+class ErreurHiggsfield extends Error {
+  constructor(
+    message: string,
+    readonly code: CodeErreur,
+  ) {
+    super(message);
+  }
+}
+const enEchec = (e: unknown): Echec => ({ message: (e as Error).message, code: e instanceof ErreurHiggsfield ? e.code : 'panne' });
+const arrete: Echec = { message: 'Arrêté', code: 'panne' };
+
 /** Refus dont le statut décide de la suite : rejouer, abandonner ou laisser récupérable. */
-class Refus extends Error {
+class Refus extends ErreurHiggsfield {
   constructor(
     readonly statut: number,
-    readonly code = '',
+    readonly motif = '',
     /** Phrase d'Higgsfield, pour le terminal seulement. */
     readonly detail = '',
   ) {
-    super(refus(statut, code || detail));
+    super(...refus(statut, motif || detail));
   }
 }
 /**
@@ -62,19 +82,26 @@ const prixLu = (reponse: unknown, duree: number, resolution: string) => {
 type Coffre = Pick<typeof import('electron').safeStorage, 'encryptStringAsync' | 'decryptStringAsync'>;
 
 // Les messages d'Higgsfield ne remontent jamais à la page : ils peuvent changer, et l'utilisateur a besoin d'un remède.
-function refus(statut: number, code = '') {
-  if (statut === 401) return 'Higgsfield refuse cette clé. Vérifie-la dans la console Higgsfield, puis colle-la en entier.';
-  if (code === 'api_key_disabled') return 'Cette clé est désactivée chez Higgsfield. Réactive-la dans la console ou crée-en une autre.';
-  if (code === 'api_key_expired') return 'Cette clé a expiré chez Higgsfield. Crée-en une autre dans la console.';
-  if (code === 'model_unavailable')
-    return 'Ta clé marche, mais Higgsfield n’ouvre pas ce modèle à ton compte. Magi 2 demande son offre Enterprise. Choisis Happy Wan dans Réglages → Images et vidéos.';
+function refus(statut: number, motif = ''): [string, CodeErreur] {
+  if (statut === 401) return ['Higgsfield refuse cette clé. Vérifie-la dans la console Higgsfield, puis colle-la en entier.', 'cle'];
+  if (motif === 'api_key_disabled')
+    return ['Cette clé est désactivée chez Higgsfield. Réactive-la dans la console ou crée-en une autre.', 'cle'];
+  if (motif === 'api_key_expired') return ['Cette clé a expiré chez Higgsfield. Crée-en une autre dans la console.', 'cle'];
+  if (motif === 'model_unavailable')
+    return [
+      'Ta clé marche, mais Higgsfield n’ouvre pas ce modèle à ton compte. Magi 2 demande son offre Enterprise. Choisis Happy Wan dans Réglages → Images et vidéos.',
+      'cle',
+    ];
   // La clé est reconnue : une clé fausse donne 401. Le crédit et la clé peuvent être sur deux comptes différents.
   if (statut === 403)
-    return 'Higgsfield reconnaît cette clé mais refuse la demande. Vérifie que ton crédit est sur le compte ou l’organisation où tu as créé la clé.';
-  if (statut === 404 || statut === 423) return 'Ce modèle n’est pas ouvert à ton compte Higgsfield. Vérifie-le dans la console.';
-  if (statut === 429) return 'Higgsfield reçoit trop de demandes. Réessaie dans une minute.';
-  if (statut >= 500) return 'Higgsfield est indisponible. Réessaie dans quelques minutes.';
-  return 'Higgsfield a refusé la demande. Mets ClipClap à jour, puis réessaie.';
+    return [
+      'Higgsfield reconnaît cette clé mais refuse la demande. Vérifie que ton crédit est sur le compte ou l’organisation où tu as créé la clé.',
+      'cle',
+    ];
+  if (statut === 404 || statut === 423) return ['Ce modèle n’est pas ouvert à ton compte Higgsfield. Vérifie-le dans la console.', 'cle'];
+  if (statut === 429) return ['Higgsfield reçoit trop de demandes. Réessaie dans une minute.', 'panne'];
+  if (statut >= 500) return ['Higgsfield est indisponible. Réessaie dans quelques minutes.', 'panne'];
+  return ['Higgsfield a refusé la demande. Mets ClipClap à jour, puis réessaie.', 'panne'];
 }
 
 const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
@@ -147,6 +174,17 @@ export class Higgsfield {
     return prixLu(reponse, duree as number, resolution);
   }
 
+  /** Le même prix pour la page, où l'échec doit garder son code. */
+  async prix(duree: unknown, modele: unknown, definition: unknown): Promise<PrixMagi> {
+    try {
+      return { usd: await this.estimer(duree, modele, definition) };
+    } catch (e) {
+      // La réponse reçue reste dans le terminal, comme le ferait Electron.
+      console.error(e);
+      return enEchec(e);
+    }
+  }
+
   /**
    * Prépare tout ce qui est gratuit (images, prix), puis confie l'envoi facturé à `inscrire`,
    * qui ne l'exécute qu'une fois la tentative enregistrée par le moteur.
@@ -183,15 +221,15 @@ export class Higgsfield {
           `Higgsfield demande maintenant ${dollars.format(usd)} au lieu de ${dollars.format(d.prix)}. Relance pour confirmer ce prix.`,
         );
     } catch (e) {
-      return { etat: 'refusee', message: (e as Error).message };
+      return { etat: 'refusee', ...enEchec(e) };
     }
     let envoi: Promise<EnvoiMagi> | undefined;
     try {
-      if (arret.signal.aborted) return { etat: 'refusee', message: 'Arrêté' };
+      if (arret.signal.aborted) return { etat: 'refusee', ...arrete };
       await inscrire(async () => {
         // Dernier moment gratuit : un arrêt demandé pendant la préparation empêche le paiement.
         if (arret.signal.aborted) {
-          envoi = Promise.resolve({ etat: 'refusee', message: 'Arrêté' });
+          envoi = Promise.resolve({ etat: 'refusee', ...arrete });
           return false;
         }
         this.attentes.delete(d.id);
@@ -200,15 +238,16 @@ export class Higgsfield {
       });
     } catch (e) {
       // Sans départ confirmé par le moteur, rien n'a été envoyé.
-      if (!envoi) return { etat: 'refusee', message: (e as Error).message };
+      if (!envoi) return { etat: 'refusee', ...enEchec(e) };
     }
-    return envoi ?? { etat: 'refusee', message: 'Demande non envoyée. Rouvre le film, puis réessaie.' };
+    return envoi ?? { etat: 'refusee', message: 'Demande non envoyée. Rouvre le film, puis réessaie.', code: 'panne' };
   }
 
   private async envoyer(cle: string, chemin: string, id: string, corps: unknown, usd: number): Promise<EnvoiMagi> {
     const incertaine: EnvoiMagi = {
       etat: 'incertaine',
       message: 'Higgsfield n’a pas confirmé la vidéo. Cherche-la dans la console Higgsfield avant de relancer.',
+      code: 'panne',
     };
     // Même identifiant et même corps : Higgsfield rend la demande d'origine sans la facturer deux fois.
     let doute = false;
@@ -222,7 +261,7 @@ export class Higgsfield {
         return { etat: 'acceptee', usd };
       } catch (e) {
         // Un refus lisible arrive avant l'acceptation, sauf si un essai précédent est resté sans réponse.
-        if (e instanceof Refus && e.statut < 500 && e.statut !== 409 && !doute) return { etat: 'refusee', message: e.message };
+        if (e instanceof Refus && e.statut < 500 && e.statut !== 409 && !doute) return { etat: 'refusee', ...enEchec(e) };
         doute = true;
         if (pause) await attendre(pause * this.rythme);
       }
@@ -234,41 +273,53 @@ export class Higgsfield {
   async suivre(id: unknown, delai: unknown): Promise<SuiviMagi> {
     const demande = typeof id === 'string' ? this.demandes()[id] : undefined;
     if (!demande || typeof id !== 'string')
-      return { etat: 'erreur', message: 'Demande Higgsfield inconnue sur cet ordinateur. Cherche la vidéo dans la console Higgsfield.' };
+      return {
+        etat: 'erreur',
+        message: 'Demande Higgsfield inconnue sur cet ordinateur. Cherche la vidéo dans la console Higgsfield.',
+        code: 'panne',
+      };
     this.attentes.get(id)?.abort();
     const arret = new AbortController();
     this.attentes.set(id, arret);
     const fin = Date.now() + Math.min(Math.max(Number(delai) || 0, 0), 3600000);
     let pause = 2000;
-    let panne = '';
+    let panne: Echec | undefined;
     try {
       const cle = await this.lireCle();
       for (;;) {
         try {
           const r = (await this.appeler(cle, demande.suivi, 'GET')) as { status?: unknown; video?: { url?: unknown } };
-          panne = '';
+          panne = undefined;
           if (r.status === 'completed') return { etat: 'prete', video: await this.telecharger(r.video?.url, arret.signal) };
           if (r.status === 'nsfw')
             return {
               etat: 'echec',
               message:
                 'Higgsfield a refusé le contenu de cette scène, sans la facturer. Adoucis le prompt Higgsfield ou l’image, puis réessaie.',
+              code: 'panne',
             };
           if (r.status === 'failed' || r.status === 'canceled')
-            return { etat: 'echec', message: 'Higgsfield n’a pas réussi cette vidéo et ne la facture pas. Tu peux réessayer.' };
+            return {
+              etat: 'echec',
+              message: 'Higgsfield n’a pas réussi cette vidéo et ne la facture pas. Tu peux réessayer.',
+              code: 'panne',
+            };
         } catch (e) {
           // La vidéo continue chez Higgsfield : une coupure passagère ne doit pas arrêter l'attente.
-          if (e instanceof Refus && e.statut < 500 && e.statut !== 429) return { etat: 'erreur', message: e.message };
-          panne = (e as Error).message;
+          if (e instanceof Refus && e.statut < 500 && e.statut !== 429) return { etat: 'erreur', ...enEchec(e) };
+          panne = enEchec(e);
         }
-        if (arret.signal.aborted) return { etat: 'erreur', message: 'Arrêté' };
+        if (arret.signal.aborted) return { etat: 'erreur', ...arrete };
         if (Date.now() + pause * this.rythme > fin)
-          return { etat: 'attente', message: panne || 'Higgsfield prépare encore la vidéo. Réessaie dans quelques minutes.' };
+          return {
+            etat: 'attente',
+            ...(panne ?? { message: 'Higgsfield prépare encore la vidéo. Réessaie dans quelques minutes.', code: 'panne' }),
+          };
         await attendre(pause * this.rythme, undefined, { signal: arret.signal }).catch(() => {});
         pause = Math.min(pause * 1.5, 10000);
       }
     } catch (e) {
-      return { etat: 'erreur', message: (e as Error).message };
+      return { etat: 'erreur', ...enEchec(e) };
     } finally {
       if (this.attentes.get(id) === arret) this.attentes.delete(id);
     }
@@ -300,7 +351,7 @@ export class Higgsfield {
       upload_url?: unknown;
       upload_headers?: Record<string, string>;
     };
-    if (!this.publique(d.public_url) || !this.publique(d.upload_url)) throw new Error(refus(400));
+    if (!this.publique(d.public_url) || !this.publique(d.upload_url)) throw new Refus(400);
     // `Content-Type` arrive en majuscules. Dans un objet simple, il s'ajouterait au nôtre et la signature serait refusée.
     const headers = new Headers(d.upload_headers);
     headers.set('content-type', type);
@@ -331,13 +382,13 @@ export class Higgsfield {
 
   private async lireCle() {
     const chiffree = this.stockage.lire(ACCES)[ACCES];
-    if (typeof chiffree !== 'string') throw new Error('Ajoute ta clé Higgsfield dans Comptes.');
+    if (typeof chiffree !== 'string') throw new ErreurHiggsfield('Ajoute ta clé Higgsfield dans Comptes.', 'cle_absente');
     try {
       const { result, shouldReEncrypt } = await this.coffre.decryptStringAsync(Buffer.from(chiffree, 'base64'));
       if (shouldReEncrypt) await this.stockage.ecrire({ [ACCES]: (await this.coffre.encryptStringAsync(result)).toString('base64') });
       return result;
     } catch {
-      throw new Error('Clé Higgsfield illisible sur cet ordinateur. Colle-la de nouveau dans Comptes.');
+      throw new ErreurHiggsfield('Clé Higgsfield illisible sur cet ordinateur. Colle-la de nouveau dans Comptes.', 'cle');
     }
   }
 

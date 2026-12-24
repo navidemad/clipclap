@@ -207,14 +207,14 @@ test('une ancienne planche sans prompt reste récupérable sans rattachement aut
 
 // Une vidéo prend jusqu'à 15 minutes sur le site : la redemander quand elle est peut-être déjà prête double l'attente.
 test('un délai dépassé garde l’heure d’envoi et propose de récupérer, sans redemander', async () => {
-  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)' });
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)', code: 'delai' });
   await p.runOne('char:MAELLE');
   const s = p.state.jobs['char:MAELLE'];
   expect(s.st).toBe('err');
   expect(s.err).toMatch(/non reçue après 8 min/);
   expect(s.sent).toBeGreaterThan(0);
   const { remedies } = await import('../src/lib/refs');
-  expect(remedies(s.err, 'Codex', s.pendingResult)[0].action).toBe('collect');
+  expect(remedies(s.code, 'Codex', s.pendingResult)[0].action).toBe('collect');
 });
 test('récupérer un résultat ne renvoie pas le prompt au site', async () => {
   p.state.jobs['char:MAELLE'] = { st: 'err', sent: 123, request: { id: 'unique' } };
@@ -498,7 +498,7 @@ test('arrêter pendant la sauvegarde juste avant envoi empêche encore la comman
   expect(p.state.jobs['char:MAELLE'].sent).toBeUndefined();
 });
 test('deux films au même prompt ne partagent jamais une demande à récupérer', async () => {
-  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)' });
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)', code: 'delai' });
   await p.runOne('char:MAELLE');
   const first = codex.mock.calls[0][0].requestId;
   await p.importText(film);
@@ -511,7 +511,7 @@ test('deux films au même prompt ne partagent jamais une demande à récupérer'
   expect(codex.mock.lastCall[0]).toMatchObject({ cmd: 'collect', requestId: second });
 });
 test('un délai dépassé ne perd pas sa demande en continuant la file ou en relançant l’étape', async () => {
-  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)' });
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)', code: 'delai' });
   await p.runStep(1);
   await p.runStep(1);
   expect(codex).toHaveBeenCalledTimes(1);
@@ -588,7 +588,7 @@ test('un résultat reçu mais non téléchargé reste récupérable sans renvoye
 test('après un délai sur Refaire, garder la planche précédente débloque la suite sans nouvelle commande', async () => {
   const id = 'char:MAELLE';
   await p.replaceMedia(id, png);
-  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)' });
+  codex.mockReset().mockResolvedValue({ ok: false, error: 'Délai dépassé sans résultat (8 min)', code: 'delai' });
   await p.runOne(id);
   await p.open(p.pkg.id);
   const { problemGroups } = await import('../src/lib/refs');
@@ -1721,7 +1721,7 @@ test('le bilan du film compte les envois et les relances, jamais le refus avant 
   codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Hors ligne' });
   await p.runOne(job);
   expect(p.state.bilan?.demandes ?? []).toHaveLength(0);
-  codex.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (8 min)' });
+  codex.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (8 min)', code: 'delai' });
   await p.runOne(job);
   codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
   await p.collectOne(job);
@@ -1738,7 +1738,9 @@ test('le bilan du film compte les envois et les relances, jamais le refus avant 
 test('les références ajoutées à la main ne coûtent rien quand seul Grok est sollicité', async () => {
   for (const j of p.jobs) if (j.kind === 'image') await p.replaceMedia(j.out, png);
   await p.approveImages();
-  const ask = vi.spyOn(p, 'requestMedia').mockResolvedValue({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (8 min)' });
+  const ask = vi
+    .spyOn(p, 'requestMedia')
+    .mockResolvedValue({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (8 min)', code: 'delai' });
   try {
     await p.runOne('vid:1');
     expect(p.state.bilan.demandes).toEqual([{ sortie: 'video:1', reprise: false, ms: expect.any(Number) }]);

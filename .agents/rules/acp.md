@@ -1,7 +1,7 @@
 ---
 paths:
   - "scripts/acp/**"
-  - "src/lib/{acp,acpMedia,accounts,tiktok}.ts"
+  - "src/lib/{acp,acpMedia,accounts,erreurs,tiktok}.ts"
   - "desktop/src/{liaison,comptes,generations,higgsfield,outils,services}.ts"
   - "test/{accounts,acp,acp-port,desktop-liaison,grok-acp,tiktok-acp}.test.js"
   - "test/electron/liaison.mjs"
@@ -20,6 +20,11 @@ paths:
   en mode zéro rétention. Contrôler la confidentialité avant envoi et attendre l’outil terminé et le MP4.
   Limiter la permission à `allow-once` pour l’appel vidéo de la scène et ses fichiers temporaires.
   Les clés de stockage historiques `gpt` désignent désormais la voie Codex.
+- **Codes d’erreur** (vérifié le 24 décembre 2026) : la source donne un code (`CodeErreur` dans `contrat.ts`) avec sa phrase, et seul ce
+  code choisit le bouton (`remedies`) et l’état du compte (`verdict`). Ne pas relire une phrase pour en déduire un geste. Côté liaison,
+  lever `ErreurSure` (`scripts/acp/gardes.mjs`) : toute autre erreur devient « Échec de la liaison ACP », car celles des SDK peuvent
+  contenir le prompt. Electron ne transmet que le texte d’une erreur : un échec qui a besoin de son code revient comme une réponse
+  (`PrixMagi`). `codeAncien` (`src/lib/erreurs.ts`) ne sert qu’aux films enregistrés avant les codes.
 - **IA d’écriture** (vérifié le 23 décembre 2026) : `writingTask` suit le réglage `writer` (Claude ou ChatGPT) pour
   l’adaptation, les modifications, les accroches et fins et le scénario. `chatgptTask` garde les images et les autres
   demandes de texte chez Codex. Sans choix enregistré, `defaultWriter` prend Claude sur Mac et ChatGPT ailleurs.

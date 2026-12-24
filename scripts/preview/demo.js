@@ -130,8 +130,9 @@
       request: { id: 'demo' },
       pendingResult: true,
       err: 'Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération.',
+      code: 'delai',
     };
-    st.jobs['img:3'] = { st: 'err', err: 'Compte ChatGPT déconnecté. Reconnecte-le pour créer l’image.' };
+    st.jobs['img:3'] = { st: 'err', err: 'Compte ChatGPT déconnecté. Reconnecte-le pour créer l’image.', code: 'connexion' };
     st.jobs['vid:3'] = { st: 'blocked', err: '« Image de départ, scène 3 » est en échec ou bloquée. Corrige-la d’abord.' };
     await new Promise((r) => {
       const t = db.transaction('state', 'readwrite');

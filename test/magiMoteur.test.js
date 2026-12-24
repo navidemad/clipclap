@@ -103,7 +103,7 @@ test('un échec d’Happy Wan arrête le lot sans basculer sur Grok', async () =
 });
 
 test('une vidéo en retard garde son identifiant et se récupère sans second paiement', async () => {
-  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)' });
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)', code: 'delai' });
   await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
   const id = magi.mock.calls[0][0].requestId;
   await p.open(p.pkg.id);
@@ -116,7 +116,7 @@ test('une vidéo en retard garde son identifiant et se récupère sans second pa
 });
 
 test('un échec appris à la récupération libère la scène et annule la dépense du bilan', async () => {
-  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)' });
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)', code: 'delai' });
   await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
   magi.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Higgsfield n’a pas réussi cette vidéo.' });
   await p.collectOne('vid:1');

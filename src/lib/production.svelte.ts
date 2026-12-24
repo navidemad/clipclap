@@ -18,7 +18,7 @@ import { reprendreVisuels } from './visuelsSerie';
 
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
-import { type Conn, verdict } from './accounts';
+import { type Conn, type Raison, verdict } from './accounts';
 import { buildAss } from './ass';
 import { acousticTiming, envelope, passagesParles } from './audioCues';
 import { etatGarde, type FilmFiles, filmGarde, packFilm } from './backup';
@@ -26,6 +26,7 @@ import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, pu
 import { copyFailure } from './delivery';
 import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
+import { codeDe, codeTache, ErreurService } from './erreurs';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
 import { erreurPrompt, IMAGES_MAX, type PromptMagi, type Reference } from './magi';
 import { ecrirePrompt } from './magiEcriture';
@@ -53,10 +54,10 @@ import {
   thumbnailFields,
 } from './parse';
 import { os } from './platform';
-import type { DefinitionWan, MoteurHiggsfield } from './platform/contrat';
+import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/contrat';
 import type { ActionProduction, PrixConfirmes, TravailProduction } from './platform/travaux';
 import { idVideo } from './radar';
-import { accountError, imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
+import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { decodeMono, recognize } from './speech';
 import { dependants, suites } from './suites';
@@ -89,6 +90,8 @@ export interface Job {
 export interface JobState {
   st?: 'run' | 'done' | 'err' | 'blocked';
   err?: string;
+  /** Cause de `err`, donnée par le service. Absente des films enregistrés avant elle : lire par `codeTache`. */
+  code?: CodeErreur;
   manual?: boolean;
   /** Ancien emplacement du moteur de la vidéo reçue, repris dans `moteurs` à l'ouverture. */
   moteur?: MoteurHiggsfield;
@@ -636,7 +639,7 @@ class Production {
   }
   private verifiedAt: Partial<Record<Site, number>> = {};
   /** Dernière erreur de chaque compte, pour dire quoi faire. Elle ne vaut que si `conn` n’est pas `ok`. */
-  raisons = $state<Partial<Record<Site, string>>>({});
+  raisons = $state<Partial<Record<Site, Raison>>>({});
   /** Contrôle lancé par un écran, sans clic : il ne refait pas un contrôle réussi depuis moins de dix minutes. */
   async verifierSeul(sites: Site[]) {
     const recent = (s: Site) => this.conn[s] === 'ok' && Date.now() - (this.verifiedAt[s] ?? 0) < 600000;
@@ -656,14 +659,17 @@ class Production {
         this.conn[site] = 'checking';
         try {
           // Higgsfield n'a pas de compte à ouvrir : demander un prix vérifie la clé et l'accès au modèle sans rien générer.
-          if (estHiggsfield(site)) await window.studio.higgsfield?.estimer(6, site, settings.definitionWan);
-          else await acp(site === 'gpt' ? 'codex-text' : site, { check: true }, { timeout: 60000 });
+          if (estHiggsfield(site)) {
+            const prix = await window.studio.higgsfield?.estimer(6, site, settings.definitionWan);
+            if (prix && 'code' in prix) throw new ErreurService(prix.message, prix.code);
+          } else await acp(site === 'gpt' ? 'codex-text' : site, { check: true }, { timeout: 60000 });
           this.conn[site] = 'ok';
           this.verifiedAt[site] = Date.now();
         } catch (e) {
           const err = cause(e).message;
-          this.raisons[site] = err;
-          this.conn[site] = verdict(site, err);
+          const code = codeDe(e);
+          this.raisons[site] = { texte: err, code };
+          this.conn[site] = verdict(code);
           // Le journal compte comme une donnée : y écrire sans clic empêcherait de restaurer une sauvegarde sur un ordinateur neuf.
           if (!seul) log(`Vérification ${siteName(site)} : ${err}`, true);
         }
@@ -671,8 +677,8 @@ class Production {
     );
   }
   /** Un compte refusé pendant une génération. */
-  private refuser(site: Site, err: string) {
-    this.raisons[site] = err;
+  private refuser(site: Site, texte: string) {
+    this.raisons[site] = { texte, code: 'connexion' };
     this.conn[site] = 'bad';
   }
   /* ---------- prompts Higgsfield ---------- */
@@ -1015,7 +1021,7 @@ class Production {
       return await this.generateJob(j, previous);
     } catch (error) {
       // Même si IndexedDB refuse le tout premier enregistrement, la carte doit quitter « en cours ».
-      if (this.st(j).st === 'run') this.state.jobs[j.id] = previous ?? { st: 'err', err: errText(error) };
+      if (this.st(j).st === 'run') this.state.jobs[j.id] = previous ?? { st: 'err', err: errText(error), code: codeDe(error) };
       throw error;
     } finally {
       delete this.progress[j.lane];
@@ -1041,6 +1047,7 @@ class Production {
     const { files, names } = await this.filesFor(j);
     progress.references = files.length;
     const prompt = this.messageFor(j, names);
+    const minutes = delayMinutes(j.lane === 'grok' ? 'botTimeout' : 'imgTimeout');
     try {
       if (this.stopFlag) throw new Error('Arrêté');
       progress.stage = `Connexion à ${this.service(j)}`;
@@ -1070,7 +1077,6 @@ class Production {
         throw error;
       }
       submission = { sent, request, pendingResult: true };
-      const minutes = delayMinutes(j.lane === 'grok' ? 'botTimeout' : 'imgTimeout');
       const debut = performance.now();
       const resp = await this.requestMedia(j, {
         cmd: 'run',
@@ -1086,20 +1092,22 @@ class Production {
       if (resp.ok && 'usd' in resp && resp.usd) demandes[index].usd = resp.usd;
       if (!resp.ok) {
         if (resp.submitted === false) submission = undefined;
-        throw new Error(resp.error);
+        throw new ErreurService(resp.error, resp.code);
       }
       if (this.stopFlag) throw new Error('Arrêté');
       await this.receive(j, resp.results, request.illustration);
       return true;
     } catch (e) {
-      const err = this.stopFlag ? 'Arrêté' : this.lateText(j, errText(e));
-      if (accountError(err)) this.refuser(this.site(j), err);
+      const code = this.stopFlag ? 'panne' : codeDe(e);
+      const err = this.stopFlag ? 'Arrêté' : code === 'delai' ? this.lateText(j, minutes) : errText(e);
+      if (code === 'connexion') this.refuser(this.site(j), err);
       this.logFilm(`Erreur (${j.label}) : ${err}`, true);
       this.state.jobs[j.id] = (!submission && previous) || {
         st: 'err',
         err,
+        code,
         ...submission,
-        ...(accountError(err) && { accountFailureAt: Date.now() }),
+        ...(code === 'connexion' && { accountFailureAt: Date.now() }),
       };
     }
     await this.saveState();
@@ -1144,9 +1152,7 @@ class Production {
     this.logFilm(`Terminé : ${j.label}`);
   }
   /** Un délai dépassé ne dit pas que le site a échoué : seulement que le studio n'a rien reçu à temps */
-  private lateText(j: Job, err: string) {
-    const min = err.match(/Délai dépassé sans résultat \((\d+) min\)/)?.[1];
-    if (!min) return err;
+  private lateText(j: Job, min: number) {
     return `${j.kind === 'image' ? 'Image' : 'Vidéo'} non reçue après ${min} min. Récupère le résultat sans nouvelle génération.`;
   }
   /** Va chercher le résultat d'une demande déjà envoyée (délai dépassé, studio fermé entre-temps), sans la renvoyer */
@@ -1172,20 +1178,22 @@ class Production {
         if (this.stopFlag) throw new Error('Arrêté');
         if (!resp.ok) {
           perdue = !!before.request.moteur && resp.submitted === false;
-          throw new Error(resp.error);
+          throw new ErreurService(resp.error, resp.code);
         }
         await this.receive(j, resp.results, before.request.illustration);
         toast(`Récupéré : ${j.label}`);
       } catch (e) {
         const err = errText(e);
+        const code = this.stopFlag ? 'panne' : codeDe(e);
         this.logFilm(`Récupération impossible (${j.label}) : ${err}`, true);
         const facture = this.state.bilan?.demandes.findLast((d) => d.sortie === j.out && d.moteur);
         if (perdue && facture) facture.usd = 0;
         this.state.jobs[j.id] = perdue
-          ? { st: 'err', err }
+          ? { st: 'err', err, code }
           : {
               st: 'err',
               err: this.stopFlag ? 'Arrêté' : err,
+              code,
               sent: before.sent,
               request: before.request,
               pendingResult: true,
@@ -2038,6 +2046,7 @@ class Production {
             sent: job.sent,
             request,
             pendingResult: true,
+            code: request && job.st === 'err' ? job.code : 'panne',
             collectionFailed: job.collectionFailed,
             lastCollection: job.lastCollection,
             err: !request
@@ -2074,7 +2083,7 @@ class Production {
       const s = this.st(j);
       if (
         s.st === 'err' &&
-        accountError(s.err ?? '') &&
+        codeTache(s) === 'connexion' &&
         (this.conn[this.site(j)] === 'unknown' || (s.accountFailureAt ?? 0) > (this.verifiedAt[this.site(j)] ?? 0))
       )
         this.refuser(this.site(j), s.err ?? '');

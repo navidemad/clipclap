@@ -1,7 +1,8 @@
 <script lang="ts">
 import { desktop } from '@/lib/bureau.svelte';
+import { codeTache } from '@/lib/erreurs';
 import { type Job, production } from '@/lib/production.svelte';
-import { accountError, type problemGroups, recoveryLabel, remedies } from '@/lib/refs';
+import { type problemGroups, recoveryLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { estHiggsfield, serviceMessage } from '@/lib/tabs';
 import Button from '../ui/Button.svelte';
@@ -19,9 +20,9 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
         {@const site = production.site(j)}
         {@const agent = site === 'gpt' ? 'codex' : 'grok'}
         {@const verified = production.conn[site] === 'ok'}
-        {@const fixed = verified && accountError(s.err ?? '') && !s.pendingResult}
+        {@const fixed = verified && codeTache(s) === 'connexion' && !s.pendingResult}
         {@const inHeader = j.id === late?.id}
-        {@const fix = !inHeader && s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(s.err ?? '', production.service(j), s.pendingResult, verified)[0] : undefined}
+        {@const fix = !inHeader && s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(codeTache(s), production.service(j), s.pendingResult, verified)[0] : undefined}
         {@const wait = fix?.action === 'retry' ? production.blockedJob(j) : undefined}
         {@const inactive = (fix?.action === 'collect' || fix?.action === 'retry') && production.running}
         <li class="flex flex-wrap items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">

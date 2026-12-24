@@ -198,8 +198,8 @@ function historiqueDemo(ids) {
           cle = false;
         },
         estimer: async (secondes, modele, definition) => {
-          if (!cle) throw new Error('Ajoute ta clé Higgsfield dans Comptes.');
-          return secondes * (modele === 'magi' ? 0.08 : definition === '480p' ? 0.05 : 0.1);
+          if (!cle) return { message: 'Ajoute ta clé Higgsfield dans Comptes.', code: 'cle_absente' };
+          return { usd: secondes * (modele === 'magi' ? 0.08 : definition === '480p' ? 0.05 : 0.1) };
         },
       };
     })(),
@@ -236,7 +236,7 @@ function historiqueDemo(ids) {
         liaison: {
           demander: ({ agent }, rappel) => {
             const relie = relies.has(agents[agent] ?? agent);
-            setTimeout(() => rappel({ message: relie ? { done: true } : { error: 'Connexion requise' } }), 400);
+            setTimeout(() => rappel({ message: relie ? { done: true } : { error: 'Connexion requise', code: 'connexion' } }), 400);
             return () => {};
           },
         },
