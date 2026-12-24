@@ -19,13 +19,13 @@ mkdirSync(destination, { recursive: true });
 const binaire = resolve(destination, process.platform === 'win32' ? 'liaison.exe' : 'liaison');
 const executer = (args: string[]) => execFileSync(process.execPath, args, { cwd: acp, stdio: 'inherit' });
 const dev = process.argv.includes('--dev') && !essai && !process.env.CI;
-compilerLiaison(acp, binaire, executer, dev ? Bun.revision : undefined);
-const config = {
-  ...(essai
-    ? JSON.parse(readFileSync(essai, 'utf8'))
-    : { depot: 'https://github.com/navidemad/clipclap', cles: CLES, delai: 20_000, intervalle: 30 * 60_000 }),
-  outils,
-};
+// L’essai du film dans l’app de développement a sa propre sortie et sa liaison simulée : out/ et la vraie liaison
+// servent au même moment aux autres parcours.
+const { sortie = 'out', ...reglages } = essai
+  ? JSON.parse(readFileSync(essai, 'utf8'))
+  : { depot: 'https://github.com/navidemad/clipclap', cles: CLES, delai: 20_000, intervalle: 30 * 60_000 };
+if (sortie === 'out') compilerLiaison(acp, binaire, executer, dev ? Bun.revision : undefined);
+const config = { ...reglages, outils };
 if (essai) console.warn(`Construction d’essai : mises à jour depuis ${config.depot}`);
 
 const constructions: Bun.BuildConfig[] = [
@@ -45,7 +45,7 @@ async function construireBureau() {
       ...options,
       metafile: dev,
       target: 'node',
-      outdir: 'out',
+      outdir: sortie,
       define: { __CONFIG__: JSON.stringify(config) },
     });
     if (!resultat.success) {

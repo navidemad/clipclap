@@ -85,7 +85,7 @@ export function qualify(dir, output, version, mode) {
   const tar = mac ? '/usr/bin/tar' : join(process.env.SystemRoot, 'System32', 'tar.exe');
   if (!electronOnly) prepareTools(dir, output, tools, tar);
   if (mac) {
-    run(dir, ['bun', 'run', 'ci']);
+    run(dir, ['bun', 'run', 'ci'], { STUDIO_QUALIFICATION: '1' });
   } else {
     run(dir, ['bun', 'install', '--frozen-lockfile']);
     run(dir, ['bun', 'run', 'build']);

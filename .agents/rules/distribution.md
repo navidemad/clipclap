@@ -14,15 +14,17 @@ paths:
 
 ## Qualification et publication
 
-- Pour un changement de bureau, de liaison, d’outils ou de distribution, exécute `bun run ci:mac` sur le
-  commit propre dans le worktree Apple Silicon. Cette commande inclut `bun run ci` et garde le ZIP et le DMG
-  dans `.output/ci-mac/<commit>`. Elle ne pousse rien et ne déclenche aucun workflow.
+- Quand la branche touche l’app installée, exécute `bun run ci:mac` sur le commit propre dans le worktree Apple Silicon.
+  `needsMac` (`scripts/ci/versions.mjs`) en tient la liste : paquet, ressources, outils, liaison compilée, mise à jour,
+  verrou et code qui change de chemin une fois empaqueté. `bun run ci` le signale au départ et à la fin.
+  `ci:mac` inclut `bun run ci` et garde le ZIP et le DMG dans `.output/ci-mac/<commit>`. Elle ne pousse rien
+  et ne déclenche aucun workflow. Tout nouveau fichier du bureau qui lit `app.isPackaged` ou `resourcesPath` entre dans
+  la liste, `test/ci-locale.test.js` le vérifie.
 - La qualification Windows (`desktop.yml`) est lente : elle est réservée à la PR de release, avant sa fusion,
   avec `gh workflow run desktop.yml --ref codex/release-studio`. Ne la lance pas pour une PR ordinaire, même si
   elle touche Windows, son installateur ou des outils communs, sauf demande explicite de l’utilisateur.
   Signale alors « Windows » sous « Pas vérifié ». Ce workflow ne publie rien et ne part jamais seul.
-- Les PR d’interface restent sur `bun run ci`, sauf si elles changent un libellé, une étape ou l’accès
-  aux projets (voir « Essais réservés à la publication »).
+- Les autres PR restent sur `bun run ci`, y compris quand elles changent un libellé, une étape ou l’accès aux projets.
 - Les PR ordinaires ne changent aucune version du Studio, y compris dans une pile. Le seul numéro public
   vit dans `desktop/package.json`. Le `package.json` racine, privé, reste sans version.
   Seule la PR `codex/release-studio` vers `main` modifie le numéro et `CHANGELOG.md` ensemble.
@@ -55,11 +57,16 @@ paths:
   `bun run build`, puis dans `desktop/` : `bun essai/mise-a-jour.ts`. Seuls les deux installateurs jetables
   de cet essai sont sans compression. Conserver la compression des paquets de distribution.
 
-## Essais réservés à la publication (vérifié le 17 décembre 2026)
+## Essais du film et de l’app installée (vérifié le 24 décembre 2026)
 
-- `bun run ci` ne lance ni `test/electron/film.mjs` avec les vrais outils ni les pilotes de `desktop/essai/`.
-  Seuls `bun run ci:mac` et la publication les exécutent. Une PR qui change un libellé, une étape ou l’accès
-  aux projets lance `bun run ci:mac`, sinon la release échoue sur le Mac.
+- Sur Mac arm64, `bun run ci` lance `bun run test:film` à côté des parcours. `test/parcours/film.mjs` pilote l’app
+  de développement avec `desktop/essai/film.mjs` et `restaurer.mjs`, les mêmes que pour le paquet installé : un libellé renommé
+  échoue donc dès la suite ordinaire. Il construit sa coquille dans `desktop/out-essai`, car `desktop/out` sert aux autres
+  parcours au même moment. Les essais `rendu.mjs` et `test/electron/film.mjs` l’accompagnent.
+- FFmpeg, les poids de transcription et l’archive de son moteur viennent de `~/Library/Caches/studio-ci`. Sur un Mac
+  neuf, le premier passage compile FFmpeg et télécharge 2,5 Go.
+- Seuls `ci:mac` et la publication vérifient le lot d’outils assemblé, l’installation, la mise à jour, les fusibles, les associations de fichiers
+  et la liaison livrée. Linux ne joue pas `test:film`.
 - `publish` teste le commit de la release fusionnée : une release dont un essai échoue ne se republie pas.
   D’où la qualification Windows sur `codex/release-studio` avant la fusion. Si elle échoue, corrige par une PR
   ordinaire sur `main`, relance la préparation puis la qualification. Si l’échec survient après la fusion :

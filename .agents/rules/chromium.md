@@ -39,7 +39,8 @@ native qui sortirait du profil de test. Vérifier les fichiers produits dans le 
 - Vérifié le 16 décembre 2026 sous Windows, si l’attente de « Nouveau projet » échoue avant le retour de
   `lancer`, le `finally` du test ne s’exécute pas. Electron garde le profil verrouillé (`EBUSY`) et le job peut
   durer 35 minutes. Pour les essais du Studio et de la liaison, utiliser `attendreStudio` dans `test/electron/lancement.mjs`.
-- `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun) :
+- `bun run ci` répartit les parcours Electron en trois processus locaux (`STUDIO_PARTIE=k/3`, un test sur trois chacun),
+  à côté de la coquille et, sur Mac, du film complet :
   un parcours ne dépend jamais d'un autre ni de leur ordre.
 
 Dans un nouveau worktree, construire le contenu et `desktop/out/main.js` avant tout lancement.
