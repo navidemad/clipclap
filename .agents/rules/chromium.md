@@ -69,8 +69,9 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
 
 - Ouverture d’un film (vérifié le 24 décembre 2026) : l’ancien écran reste cliquable pendant la relecture, et un clic donné trop
   tôt est perdu sur une machine lente. Après un clic sur un projet, attendre ce que seul le film relu affiche : son titre, un compteur,
-  ou passer d’abord par « Nouveau projet » quand c’est le même film. Après une génération, le film est relu deux fois : pendant
-  ce temps, le réglage de la miniature attend, mais la plupart des autres actions sont refusées. Pour trouver ces courses, ajouter 400 ms dans `loadPackage` (`src/lib/production.svelte.ts`) avant la publication du film, puis rejouer les parcours.
+  ou passer d’abord par « Nouveau projet » quand c’est le même film. Après une génération, le film est relu deux fois : les
+  actions faites pendant ce temps attendent (`exclusive` dans `production.svelte.ts`). Elles restent refusées derrière une autre
+  action de l’utilisateur, pour qu’un double clic ne paie pas deux générations. Pour trouver ces courses, ajouter 400 ms dans `loadPackage` (`src/lib/production.svelte.ts`) avant la publication du film, puis rejouer les parcours.
 - Lecture d’une vidéo d’essai (vérifié le 24 décembre 2026) : sous charge, un clic Playwright peut rendre la main plus de 2 s après
   avoir agi. Un film de 1,5 s est alors fini avant l’action suivante, et « Pause » a disparu. Mettre `video.loop = true` avant
   de lancer la lecture, plutôt que d’allonger la vidéo ou le délai.

@@ -143,7 +143,8 @@ $effect(() => {
     await archives();
     const cle = await bureau?.destination();
     if (!cle) return;
-    if (document.querySelector('dialog[open]') || production.occupied || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
+    const libre = await production.libre();
+    if (document.querySelector('dialog[open]') || !libre || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
       reportIssue('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
       return;
     }
