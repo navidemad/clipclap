@@ -18,6 +18,9 @@ paths:
   `src/lib/db.ts` copie une fois dans SQLite.
 - Les sauvegardes s’écrivent en `.clipclap` au format `clipclap/1`.
   L’extension `.studio-local` et le format `studio-local/1` se restaurent toujours.
+- Une donnée ajoutée à `PkgState` ou à `StoredPkg` se classe dans `REGLES_ETAT` ou `REGLES_FILM` (`src/lib/backup.ts`) : gardée avec
+  son contrôle de lecture, ou exclue avec la raison. Sans règle, `bun run check` échoue (vérifié le 24 décembre 2026). La sauvegarde
+  complète `.clipclap` garde tout par défaut et contrôle dans `portable()`.
 - Une sauvegarde `.studio` porte l’heure (`at`) de chaque fichier. La `source` d’un prompt Higgsfield contient ces heures :
   sans elles, tout prompt restauré paraît périmé et le prochain lot le réécrit, corrections comprises (vérifié le 23 décembre 2026).
   Une donnée ajoutée à `sourceMagi` doit donc aussi revenir à l’identique dans `restore`.
