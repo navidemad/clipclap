@@ -105,6 +105,7 @@ import MediaProgress from './MediaProgress.svelte';
 import Onglets from './Onglets.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
+import ExempleMiniature from './produce/ExempleMiniature.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
 import SourceParoles from './produce/SourceParoles.svelte';
 import VueImages from './produce/VueImages.svelte';
@@ -426,6 +427,13 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="grid content-start gap-2">
         {@render motif('Vue des images')}
         <VueImages galerie attente />
+        {@render motif('Page Visuels')}
+        <p class={hint}>Une vignette choisie, une vignette entière et la miniature pas encore créée. La fiche du visuel choisi s’ouvre à droite.</p>
+        <div class="flex flex-wrap gap-4 p-1 text-xs">
+          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk ring-2 ring-link ring-offset-2 ring-offset-app"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span><b>Inès</b></div>
+          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span><b>Scène 1</b></div>
+          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md border-2 border-dashed border-border-strong bg-sunk"><ExempleMiniature /></span><b>Miniature</b></div>
+        </div>
         {@render motif('File de production')}
         <section aria-label="Exemple de file de production" class="grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
           <div class="flex flex-wrap items-center gap-3">

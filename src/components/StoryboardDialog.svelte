@@ -1,11 +1,13 @@
 <script lang="ts">
 import { production } from '@/lib/production.svelte';
 import { storyboard } from '@/lib/storyboard';
+import { sentenceStart } from '@/lib/text';
 import SonScene from './SonScene.svelte';
 import { hint } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
+let { size = 'sm' }: { size?: 'sm' | 'md' } = $props();
 let dialog = $state<HTMLDialogElement>();
 let temps = $state(0);
 let lecture = $state(false);
@@ -28,7 +30,7 @@ $effect(() => {
 </script>
 
 {#if plan}
-  <Button size="sm" aria-haspopup="dialog" onclick={()=>{aller(0);dialog?.showModal()}}>Voir le storyboard</Button>
+  <Button {size} aria-haspopup="dialog" onclick={()=>{aller(0);dialog?.showModal()}}>Voir le storyboard</Button>
   <Dialog heading="Storyboard" width="wide" aria-label="Storyboard" bind:element={dialog} onclose={()=>aller(0)}>
     <div class="grid grid-cols-[32%_1fr] gap-5">
 
@@ -37,13 +39,15 @@ $effect(() => {
       </div>
       <div class="flex min-w-0 flex-col gap-3">
         <p class={hint}>Aperçu sans son, avec les images de départ. Aucune vidéo ne sera générée.</p>
-        <div class="grow space-y-3 break-words" aria-live="polite">
+        <div class="grow space-y-3">
+        <div class="space-y-3 break-words" aria-live="polite">
           <p class="text-sm text-fg-muted">Scène {plan.scene.n} · {plan.scene.dur} s · {plan.jeu}</p>
           <h3 class="text-lg font-semibold">{plan.scene.title}</h3>
-          {#if plan.scene.change}<p class="text-sm">{plan.scene.change}</p>{/if}
+          {#if plan.scene.change}<p class="text-sm">{sentenceStart(plan.scene.change)}</p>{/if}
           {#each plan.lignes as ligne,i (i)}<p>« {ligne} »</p>{/each}
         </div>
         <SonScene scene={plan.scene} pause={()=>lecture=false}/>
+        </div>
         <div class="flex gap-3 text-sm tabular-nums">
           <input type="range" class="min-w-0 grow accent-link" aria-label="Position dans le storyboard" min="0" max={film.total} value={temps} oninput={e=>aller(e.currentTarget.valueAsNumber)}/>
           {temps} / {film.total} s

@@ -77,7 +77,7 @@ async function apply(remove: boolean) {
 <section bind:this={panel} aria-labelledby="takesTitle" class="grid gap-3" onkeydown={(e) => { if (e.key === 'Escape') { e.preventDefault(); back(); } }}>
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h3 id="takesTitle" tabindex="-1" class="text-base font-semibold">Prises · {job.kind==='video'?'vidéo':job.group==='scene'?'image de départ':job.name??'miniature'}</h3>
-    <Button size="sm" variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={back}><ArrowLeft size={16} aria-hidden="true"/>Retour à la scène</Button>
+    <Button size="sm" variant="ghost" disabled={busy} title={busy?'Attends la fin de l’enregistrement.':undefined} onclick={back}><ArrowLeft size={16} aria-hidden="true"/>{job.group==='char' || job.group==='mini' ? 'Retour à l’image' : 'Retour à la scène'}</Button>
   </div>
   <!-- Côte à côte, comme les deux prises à départager : la bande et les actions restent visibles sans défiler. -->
   <div class="grid gap-2 {current?'grid-cols-2':'grid-cols-1'}">

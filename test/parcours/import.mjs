@@ -851,12 +851,13 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await player.getByRole('button', { name: 'Pause' }).click();
   const progress = page.getByRole('list', { name: 'Étapes du film' });
   const onglets = page.getByRole('navigation', { name: /^Onglets/ });
-  // Une étape terminée rouvre son dernier onglet : les images, pas les planches déjà finies.
+  // Images validées : Visuels montre tout sur une page, ouverte sur la première image, sans onglets à parcourir.
   await progress.getByRole('button', { name: /3 Visuels/ }).click();
-  assert.match(await page.locator('#tChars').innerText(), /Images du film/);
-  await onglets.getByRole('button', { name: /Planches/ }).click();
-  assert.match(await onglets.locator('[aria-current=step]').innerText(), /Planches/);
-  await page.locator('#tChars').waitFor();
+  const fiche = page.getByRole('region', { name: 'Visuel choisi' });
+  assert.match(await fiche.innerText(), /Scène 1/);
+  assert.equal(await onglets.count(), 0);
+  await page.getByRole('button', { name: /^Maëlle/ }).click();
+  assert.match(await fiche.innerText(), /Maëlle/);
   await progress.getByRole('button', { name: /5 Montage/ }).click();
   await play.waitFor();
   await page.getByRole('button', { name: /terminée 4 Animation/ }).press('Enter');
@@ -988,10 +989,64 @@ test('au montage, la file et le bandeau signalent une miniature en échec et mè
   await badge.click();
   await page.waitForFunction(() => !!document.activeElement?.closest('[aria-label="À régler"]'));
   assert.match(await page.evaluate(() => document.activeElement.textContent), /Réessayer|Voir/);
-  // Même au montage, « Voir » mène à l’onglet Miniature : la seule place où la régler.
+  // Même au montage, « Voir » ouvre la miniature dans Visuels : la seule place où la régler.
   await file.getByRole('button', { name: 'Voir · Miniature TikTok' }).click();
   await page.locator('#job-mini').waitFor();
-  assert.match(await page.getByRole('navigation', { name: 'Onglets : Visuels' }).locator('[aria-current=step]').innerText(), /Miniature/);
+  assert.match(await page.getByRole('region', { name: 'Visuel choisi' }).innerText(), /Miniature TikTok[\s\S]*Régler la miniature/);
+});
+
+test('remplacer une planche sur un film fini annonce ce qu’il perd, puis l’ancienne se reprend dans les prises', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'])
+      await window.seed('media', id + ':' + key, await window.studioDemo.image(key));
+    const video = await window.studioDemo.video(undefined, undefined, 0.5);
+    for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
+    await window.seed('state', id, { imagesApproved: true, jobs: {} });
+  });
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
+  await page.getByRole('button', { name: /3 Visuels/ }).click();
+  await page.getByRole('button', { name: /^Inès/ }).click();
+  const fiche = page.getByRole('region', { name: 'Visuel choisi' });
+  const grand = fiche.locator('button[id^="thumb-"] img');
+  const avant = await grand.evaluate((img) => img.src);
+  const deposer = () =>
+    fiche.locator('input[type=file]').evaluate(async (input) => {
+      const data = new DataTransfer();
+      data.items.add(await window.studioDemo.image('Nouvelle Inès', '#259984'));
+      input.files = data.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  await deposer();
+  const accord = page.getByRole('dialog', { name: 'Remplacer cette image' });
+  assert.match(await accord.innerText(), /les vidéos des scènes 2 et 3 et la miniature/);
+  // Refuser ne touche à rien : le film garde sa planche et toutes ses vidéos.
+  await page.keyboard.press('Escape');
+  await accord.waitFor({ state: 'hidden' });
+  assert.equal(await grand.evaluate((img) => img.src), avant);
+  await page.getByRole('button', { name: 'Retour au montage' }).waitFor();
+  await deposer();
+  await accord.getByRole('button', { name: 'Remplacer l’image' }).click();
+  await accord.waitFor({ state: 'hidden' });
+  const onglets = page.getByRole('navigation', { name: 'Onglets : Visuels' });
+  await onglets.waitFor();
+  const prises = await page.evaluate(async () =>
+    (await window.studio.projets.cles('media')).filter((cle) => cle.includes(':take:')).map((cle) => cle.split(':').slice(3).join(':')),
+  );
+  assert.deepEqual(prises.sort(), ['char:INES', 'mini', 'scene:2', 'scene:3', 'video:2', 'video:3']);
+  // Le film repasse en production. C’est là qu’on regrette : l’ancienne planche doit se reprendre sans attendre la suite.
+  await page
+    .getByRole('navigation', { name: 'Onglets : Visuels' })
+    .getByRole('button', { name: /Planches/ })
+    .click();
+  await page.getByRole('button', { name: 'Plus d’actions · Planche d’Inès' }).click();
+  await page.getByRole('menuitem', { name: /^Voir les prises/ }).click();
+  await page.getByRole('button', { name: 'Retenir cette prise' }).click();
+  await page.waitForFunction((url) => document.querySelector('[id="thumb-char:INES"] img')?.src === url, avant);
 });
 
 test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement après la migration', async (page) => {
@@ -1799,7 +1854,7 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
     await dialog.getByLabel('Partie', { exact: true }).fill(part);
     await enregistrerMiniature(dialog);
     const before = await image.evaluate((img) => img.src);
-    const redo = page.getByRole('button', { name: 'Refaire la miniature', exact: true });
+    const redo = page.getByRole('button', { name: 'Refaire · Miniature TikTok', exact: true });
     await redo.click();
     const confirmation = page.getByRole('dialog', { name: 'Nouvelle génération' });
     await confirmation.getByRole('button', { name: 'Annuler' }).click();
