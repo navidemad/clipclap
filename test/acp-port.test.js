@@ -84,7 +84,7 @@ test.each([
   ['Outils en cours d’installation', /installe ses outils IA et de montage.*Comptes.*Réessaie dans quelques minutes/],
   ['Outils indisponibles', /connexion Internet.*réessaie tout seul/],
   ['Failed to start native messaging host.', /démarrer la liaison.*Redémarre le Studio/],
-  ['Native host has exited.', /interrompue.*Vérifier les comptes/],
+  ['Native host has exited.', /interrompue.*Ouvre Comptes/],
   ['Error when communicating with the native messaging host.', /réponse illisible.*Redémarre/],
   ['détail privé dans une erreur inconnue', /Liaison locale indisponible/],
 ])('la vérification doit orienter vers la bonne réparation sans publier le détail brut de la coquille (%s)', async (message, attendu) => {

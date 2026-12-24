@@ -278,7 +278,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
     <ul class="grid gap-2">
-      {#each [['claude','Écriture','Adapte l’histoire et rédige les scènes.','ok'],['gpt','Images','Dessine les personnages, les images et la miniature.','checking'],['grok','Vidéos','Anime chaque scène. Compris dans ton abonnement.','bad'],['wan','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','unknown']] as const as [site, role, usage, etat] (site)}
+      {#each [['claude','Écriture','Adapte l’histoire et rédige les scènes.','ok'],['gpt','Images','Dessine les personnages, les images et la miniature.','checking'],['grok','Vidéos','Anime chaque scène. Compris dans ton abonnement.','bad'],['wan','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','panne'],['magi','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','bad']] as const as [site, role, usage, etat] (site)}
         <CompteLigne {site} {role} {usage} {etat} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
       {/each}
     </ul>

@@ -25,7 +25,7 @@ function rupture(message?: string): string {
     case 'Failed to start native messaging host.':
       return 'Impossible de démarrer la liaison. Redémarre le Studio, puis ouvre Aide si le problème continue.';
     case 'Native host has exited.':
-      return 'Liaison interrompue. Ouvre Comptes, puis clique sur « Vérifier les comptes ».';
+      return 'Liaison interrompue. Ouvre Comptes : le Studio vérifie la liaison tout seul.';
     case 'Error when communicating with the native messaging host.':
       return 'Liaison • réponse illisible. Redémarre le Studio.';
     default:

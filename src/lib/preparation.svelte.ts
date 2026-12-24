@@ -24,9 +24,19 @@ class Preparation {
     return desktop.disponible && this.reste.length > 0;
   }
 
+  /** Une limite atteinte se règle en attendant : le compte est relié. Une panne ne dit rien, le dernier verdict vaut encore. */
   pret(site: Site) {
     const etat = production.conn[site];
-    return etat === 'ok' || (etat !== 'bad' && this.verifies.includes(site));
+    return etat === 'ok' || etat === 'limite' || (etat !== 'bad' && this.verifies.includes(site));
+  }
+
+  /** La connexion se termine dans une autre fenêtre : revenir dans le Studio suffit à la vérifier. */
+  async auRetour() {
+    const sites = desktop.attentes.map((agent): Site => (agent === 'codex' ? 'gpt' : agent));
+    if (!sites.length) return;
+    // Une autre connexion remplace la précédente : le dernier contrôle réussi ne vaut plus.
+    await production.checkConnections(sites, true);
+    for (const agent of [...desktop.attentes]) if (production.conn[agent === 'codex' ? 'gpt' : agent] === 'ok') desktop.relie(agent);
   }
 
   async charger() {
@@ -37,7 +47,9 @@ class Preparation {
 
   /** Retient le dernier verdict de chaque compte, pour ne pas redemander une vérification à chaque ouverture. */
   retenir(conn: typeof production.conn) {
-    const sites = (Object.keys(conn) as Site[]).filter((s) => conn[s] === 'ok' || (conn[s] !== 'bad' && this.verifies.includes(s)));
+    const sites = (Object.keys(conn) as Site[]).filter(
+      (s) => conn[s] === 'ok' || conn[s] === 'limite' || (conn[s] !== 'bad' && this.verifies.includes(s)),
+    );
     if (sites.join() === this.verifies.join()) return;
     this.verifies = sites;
     this.enregistrer();
