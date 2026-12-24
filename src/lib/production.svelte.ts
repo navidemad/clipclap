@@ -56,7 +56,7 @@ import { os } from './platform';
 import type { DefinitionWan, MoteurHiggsfield } from './platform/contrat';
 import type { ActionProduction, PrixConfirmes, TravailProduction } from './platform/travaux';
 import { idVideo } from './radar';
-import { accountError, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
+import { accountError, imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { decodeMono, recognize } from './speech';
 import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
@@ -1948,6 +1948,14 @@ class Production {
   async open(id: string | null) {
     return this.exclusive(() => this.loadPackage(id));
   }
+  private get planches() {
+    return this.jobs.filter((j) => j.group === 'char' && this.ready[j.out]).map((j) => j.out);
+  }
+  /** Adresse de l'image qui représente le film ouvert */
+  get vignette() {
+    const out = imageDuFilm(this.ready.mini, this.planches);
+    return (out && this.urls[out]) || null;
+  }
   currentStatus() {
     if (this.progress.montage) return 'Préparation…';
     if (this.montageError) return 'À régler · Préparation du montage interrompue';
@@ -2024,7 +2032,7 @@ class Production {
     if (previous) {
       previous.status = this.currentStatus();
       previous.mini = !!this.ready.mini;
-      previous.sheets = this.jobs.filter((j) => j.group === 'char' && this.ready[j.out]).map((j) => j.out);
+      previous.sheets = this.planches;
     }
     // Publier ensemble les tâches et leurs aperçus, une fois toutes les lectures réussies.
     for (const k of Object.keys(this.urls)) this.dropUrl(k);

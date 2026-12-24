@@ -104,6 +104,22 @@ export function foldDone<T>(rows: T[], open: boolean, isCurrent: (row: T) => boo
   return open ? rows : rows.filter((r, i) => i < limit || isCurrent(r));
 }
 
+/** L'image qui représente un film : sa miniature, sinon une planche. L'ordre alphabétique donne la même planche
+    que le film soit ouvert (ordre du scénario) ou lu dans la liste (ordre du stockage). */
+export function imageDuFilm(mini: boolean | undefined, planches: string[] = []): string | undefined {
+  return mini ? 'mini' : [...planches].sort()[0];
+}
+
+/** Les films montrés dans le rail : ce qui tourne, ce qui est bloqué, puis les plus récents.
+    Le film ouvert garde une place, même ancien. `limit` suit la hauteur disponible. */
+export function filmsDuRail<T>(rows: T[], toneOf: (row: T) => ProjectStage['tone'], isCurrent: (row: T) => boolean, limit: number): T[] {
+  if (limit < 1) return [];
+  const rang = (row: T) => ({ run: 0, bad: 1, warn: 2, ok: 2, wait: 2 })[toneOf(row)];
+  const tries = [...rows].sort((a, b) => rang(a) - rang(b));
+  const ouvert = tries.slice(limit).find(isCurrent);
+  return ouvert ? [...tries.slice(0, limit - 1), ouvert] : tries.slice(0, limit);
+}
+
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Recherche d'un projet par son titre : sans tenir compte des accents ni des majuscules,
