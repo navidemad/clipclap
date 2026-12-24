@@ -1,6 +1,7 @@
 <script lang="ts">
 import { onDestroy, onMount } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
+import SuitesRemplacement from './SuitesRemplacement.svelte';
 import { fieldInline } from './ui';
 import Button from './ui/Button.svelte';
 import FileButton from './ui/FileButton.svelte';
@@ -17,6 +18,7 @@ let ref = $derived(references[0] ?? '');
 let original = $state('');
 let width = $state(0);
 let height = $state(0);
+const suite = $derived(production.suites(job));
 const busy = $derived(production.running ? 'Attends la fin de la production.' : undefined);
 function dimensions(w: number, h: number) {
   return `${w} × ${h} px · ${Math.abs(w / h - 9 / 16) < 0.01 ? 'Format vertical 9:16' : 'Vérifie le cadrage vertical'}`;
@@ -86,7 +88,8 @@ const image = 'h-[30vh] w-full rounded-md bg-sunk object-contain';
       </label>
     </div>
   {/if}
-  <p class="text-sm">Si tu remplaces l’image, il faudra revalider les images et refaire les plans qui en dépendent.</p>
+  {#if suite}<div class="grid gap-1 text-sm"><SuitesRemplacement {suite} /></div>{/if}
+  <p class="text-sm">Après un remplacement, tu valides à nouveau les images.</p>
   <div class="flex flex-wrap items-center gap-2">
     <Button onclick={onclose}>Garder l’image actuelle</Button>
     {#if width}<Button variant="primary" class="ml-auto" disabled={!!busy} title={busy} onclick={use}>Utiliser la variante</Button>{/if}

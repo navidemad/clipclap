@@ -1,0 +1,36 @@
+<script lang="ts">
+import { production } from '@/lib/production.svelte';
+import SuitesRemplacement from './SuitesRemplacement.svelte';
+import { dialogActions } from './ui';
+import Button from './ui/Button.svelte';
+import Dialog from './ui/Dialog.svelte';
+
+// Un fichier choisi ou déposé remplace une image dont d’autres médias dépendent : le film change seulement après accord.
+const demande = $derived(production.aRemplacer);
+const suite = $derived(demande && production.suites(demande.job));
+let dialog = $state<HTMLDialogElement>();
+$effect(() => {
+  if (demande && !dialog?.open) dialog?.showModal();
+});
+function remplacer() {
+  const pour = demande;
+  dialog?.close();
+  if (pour) production.replaceMedia(pour.job.out, pour.fichier);
+}
+</script>
+
+<Dialog heading="Remplacer cette image" aria-label="Remplacer cette image" width="short" bind:element={dialog} onclose={() => (production.aRemplacer = undefined)}>
+  {#if demande}
+    <div class="grid gap-4">
+      <div class="grid gap-2 text-sm">
+        <p class="font-semibold">{demande.job.label}</p>
+        <p>L’image actuelle restera dans les prises.</p>
+        {#if suite}<SuitesRemplacement {suite} />{/if}
+      </div>
+      <div class={dialogActions}>
+        <Button onclick={() => dialog?.close()}>Garder l’image actuelle</Button>
+        <Button variant="primary" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={remplacer}>Remplacer l’image</Button>
+      </div>
+    </div>
+  {/if}
+</Dialog>

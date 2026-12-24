@@ -18,7 +18,7 @@ function ondrop(e: DragEvent) {
   e.stopPropagation();
   over = false;
   const f = e.dataTransfer?.files[0];
-  if (f && !/\.(html?|md|markdown)$/i.test(f.name)) production.replaceMedia(job.out, f);
+  if (f && !/\.(html?|md|markdown)$/i.test(f.name)) production.proposerFichier(job, f);
 }
 </script>
 

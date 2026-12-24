@@ -376,6 +376,10 @@ les fichiers et les scripts de secours accessibles séparément.
 Afficher le nombre de demandes manquantes et le service. Dès trois demandes, confirmer le lot. Ne pas promettre de délai.
 
 Sur une prise prête ou une demande en attente, `GenerationDialog` annonce le coût avant tout nouvel envoi.
+Toute image ou vidéo remplacée reste dans les prises, planches et miniature comprises.
+Quand d’autres médias ont été faits à partir de l’image, `SuitesRemplacement` nomme ce que le film perd et le nombre de générations
+pour le refaire. Même texte avant une génération, une prise reprise, une variante ou un fichier choisi ou déposé : ce dernier
+s’arrête alors sur « Remplacer cette image » (`RemplacementDialog`). Sans dépendance, le fichier est ajouté tout de suite.
 Annuler et Échap conservent la prise et la demande. Après un échec de récupération, garder au même endroit
 la recherche du résultat, l’ajout manuel et l’abandon avec confirmation (`DiscardDialog`, y compris dans le menu).
 Indiquer que les autres générations attendent. Lister les prérequis ensemble et garder la relance payante repliée.

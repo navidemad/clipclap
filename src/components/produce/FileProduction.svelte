@@ -11,6 +11,7 @@ import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
 import MediaProgress from '../MediaProgress.svelte';
+import RemplacementDialog from '../RemplacementDialog.svelte';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -158,7 +159,7 @@ export async function ouvrir() {
             </div>
           </details>
           {#key task}
-            <GenerationDialog bind:this={confirmation} label={task.label} {video} pending ready={!!production.ready[task.out]} onconfirm={() => production.runOne(task.id)} />
+            <GenerationDialog bind:this={confirmation} label={task.label} {video} pending ready={!!production.ready[task.out]} suite={production.suites(task)} onconfirm={() => production.runOne(task.id)} />
           {/key}
         {/if}
       </div>
@@ -181,6 +182,7 @@ export async function ouvrir() {
   {/if}
 </section>
 {/if}
+<RemplacementDialog />
 {#if needsApproval && late}
   <ImageReview bind:this={review} {onview} />
 {/if}

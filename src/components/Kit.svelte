@@ -15,10 +15,19 @@ import GenerationDialog from './GenerationDialog.svelte';
 import ActionMenu from './ui/ActionMenu.svelte';
 
 let generation: GenerationDialog;
+const suitesDemo = suites(
+  'char:INES',
+  [
+    { group: 'scene', kind: 'image', n: 1, out: 'scene:1', refs: ['char:INES'] },
+    { group: 'scene', kind: 'video', n: 1, out: 'video:1', refs: ['scene:1'] },
+  ],
+  { 'scene:1': true, 'video:1': true },
+) as Suites;
 let batch: GenerationDialog;
 
 import DialogueCheck from './DialogueCheck.svelte';
 import MixEditor from './MixEditor.svelte';
+import SuitesRemplacement from './SuitesRemplacement.svelte';
 import TakeStrip from './TakeStrip.svelte';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
@@ -70,6 +79,7 @@ import { production } from '@/lib/production.svelte';
 import { foisTexte, type Ligne, TENDANCES, type Tendance } from '@/lib/radar';
 
 import { STATES, type StateKey } from '@/lib/states';
+import { type Suites, suites } from '@/lib/suites';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
@@ -262,6 +272,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <div><Button onclick={()=>batch.open()}>Générer les images et la miniature</Button> <span class={hint}>13 générations sur ChatGPT · Durée variable selon le service.</span></div>
     <GenerationDialog bind:this={batch} count={13} label="Générer les images et la miniature" video={false} ready={false} pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     <GenerationDialog bind:this={generation} label="Vidéo, scène 2" video ready pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
+    {@render motif('Conséquences d’un remplacement')}
+    <p class={hint}>Avant une génération, un fichier ajouté, une prise ou une variante, quand le film dépend de l’image.</p>
+    <div class="grid max-w-md gap-2 text-sm"><SuitesRemplacement suite={suitesDemo} /></div>
     {@render motif('Activité du projet')}
     <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
     <div class="flex items-center gap-3"><ActivityDrawer title="Premier film" entries={[]} /><span class={hint}>Avant la première action</span></div>
