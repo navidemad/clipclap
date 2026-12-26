@@ -3078,6 +3078,11 @@ test('le contrôle visuel attend ton accord et distingue trois scènes même ave
   assert.match(await dialog.locator('article').nth(1).innerText(), /Deux badges/);
   await dialog.getByText('Arrêter le contrôle automatique').click();
   assert.deepEqual(await page.evaluate(() => window.analyses), Array(3).fill({ agent: 'codex-text', jpeg: true }));
+  // La relecture rapprochée consomme du quota : une demande par clic, même quand le contrôle automatique est arrêté.
+  await dialog.getByRole('button', { name: 'Regarder de plus près' }).click();
+  await dialog.getByText(/Non confirmé de plus près · .*Deux badges/).waitFor();
+  assert.equal(await dialog.getByRole('button', { name: 'Regarder de plus près' }).count(), 0);
+  assert.equal(await page.evaluate(() => window.analyses.length), 4);
 });
 
 test(

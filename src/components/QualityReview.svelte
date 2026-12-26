@@ -4,6 +4,7 @@ import { controleDialogues, controleVideos } from '@/lib/controles';
 import { type Dialogues, differences } from '@/lib/dialogues.svelte';
 import { production } from '@/lib/production.svelte';
 import { qualitySummary, type Reviewed } from '@/lib/quality';
+import { texteAlerte } from '@/lib/visual';
 import type { VisualReview } from '@/lib/visual.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
 import LigneControle from './LigneControle.svelte';
@@ -94,7 +95,7 @@ function go(n: number) {
       {/each}
     </div>
     {#if tab==='Visuel' && visual}
-      <p class="text-fg-muted">Pour chaque vidéo déjà reçue ou à venir, ClipClap envoie à Codex 16 vues, un extrait du scénario et les images de raccord disponibles. Une demande sur ton quota par prise. Aucun son envoyé. Fermer cette fenêtre laisse le contrôle actif jusqu’à la sortie de la production.</p>
+      <p class="text-fg-muted">Pour chaque vidéo déjà reçue ou à venir, ClipClap envoie à Codex 16 vues, un extrait du scénario et les images de raccord disponibles. Une demande sur ton quota par prise. « Regarder de plus près » en ajoute une, avec 16 vues serrées autour de l’alerte. Aucun son envoyé. Fermer cette fenêtre laisse le contrôle actif jusqu’à la sortie de la production.</p>
       <div class="flex items-center gap-3">
         {#if visual.enabled}
           <Button size="sm" onclick={()=>visual.stop()}>Arrêter le contrôle automatique</Button>
@@ -129,9 +130,17 @@ function go(n: number) {
             <div class="grid grow gap-2">
               <h3 class="font-semibold">Scène {clip.n} · {clip.title}</h3>
               {#if clip.findings}
-                {#each clip.findings as finding (finding)}
-                  <p class="text-warning">{finding}</p>
+                {#each clip.findings as alerte (texteAlerte(alerte))}
+                  {#if alerte.avis === 'ecartee'}
+                    <p class="text-fg-muted">Non confirmé de plus près · {texteAlerte(alerte)}</p>
+                  {:else}
+                    <p class="text-warning">{alerte.avis ? 'Confirmé de plus près · ' : ''}{texteAlerte(alerte)}</p>
+                    {#if !alerte.avis && visual?.current == null}
+                      <Button class="justify-self-start" size="sm" onclick={()=>visual?.preciser(clip.n,alerte)}>Regarder de plus près</Button>
+                    {/if}
+                  {/if}
                 {:else}<p>Aucun écart repéré sur les 16 vues.</p>{/each}
+                {#if visual?.current===clip.n}<p class="text-fg-muted">Relecture en cours…</p>{/if}
               {:else}<p class="text-fg-muted">{visual?.current===clip.n?'Analyse en cours…':'Vidéo à vérifier'}</p>{/if}
               <Button class="justify-self-start" size="sm" onclick={()=>go(clip.n)}>Voir la scène {clip.n}</Button>
             </div>

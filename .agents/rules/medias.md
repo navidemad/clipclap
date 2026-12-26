@@ -142,8 +142,8 @@ Remesure-les si une étape longue s’ajoute. `commande()` ne rend pas sa sortie
 ## Changement de plan dans une prise (vérifié le 27 décembre 2026)
 
 Grok et Wan coupent parfois au milieu d'une prise. Sur la vraie scène « La Clé Dorée », la clé et son pompon quittent la veste à 3,0 s et y
-reviennent à 4,2 s. `sauts` (`quality.ts`) compare toutes les images en 27 × 48. Sur 25 vidéos locales, une coupe vaut 28 à 75 et au moins
-2,8 fois ses voisines. Aucun panoramique, zoom ou mouvement de caméra ne réunit 20 et 2. L'alerte reste une indication : la coupe peut être voulue.
+reviennent à 4,2 s. `sauts` (`quality.ts`) compare toutes les images en 27 × 48. Sur 22 vidéos locales, une coupe repérée vaut 28 à 75 et au
+moins 2,8 fois ses voisines. Aucun panoramique, zoom ou mouvement de caméra ne réunit 20 et 2. L'alerte reste une indication : la coupe peut être voulue.
 
 ## Contrôle visuel (vérifié le 20 décembre 2026)
 
@@ -151,3 +151,5 @@ Sur les prises Grok, la grille de 16 vues a permis à Codex de repérer une méd
 Pour le décompte de six secondes, le premier essai a manqué le défaut. Avec l’intervalle entre les
 vues et la consigne de vérifier le décompte, Codex a signalé le zéro vers 2,8 s. Ces alertes restent
 des indications pour la relecture. Ne pas déclencher de génération à partir d’une alerte.
+Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un bandeau sous l’image, au lieu d’une numérotation « mentale ».
+« Regarder de plus près » envoie 16 vues serrées autour de l’alerte : une demande de quota de plus, donc seulement sur clic.

@@ -261,7 +261,20 @@ test('une scène coupée garde exactement ses images et son son, sans claquement
     // Celle-ci porte en plus un son plus court que l'image, comme Grok (4,00 s de son pour 4,04 s d'image).
     // En PCM : l'AAC complète son dernier paquet par du silence, et la marche serait dans la prise elle-même.
     const courte = join(dossier, 'courte.mov');
-    ff('-f', 'lavfi', '-i', 'color=white:s=144x256:r=30:d=1', ...son, '-af', 'atrim=end=0.95', '-c:v', 'libx264', '-c:a', 'pcm_s16le', courte);
+    ff(
+      '-f',
+      'lavfi',
+      '-i',
+      'color=white:s=144x256:r=30:d=1',
+      ...son,
+      '-af',
+      'atrim=end=0.95',
+      '-c:v',
+      'libx264',
+      '-c:a',
+      'pcm_s16le',
+      courte,
+    );
     sources.clips = [courte, entiere, parlee];
     await monter();
     const bords = [0.95, 1, 2].map(marche);

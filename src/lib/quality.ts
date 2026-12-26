@@ -1,6 +1,7 @@
 import type { Input } from 'mediabunny';
 import type { Dialogue } from './dialogues.svelte';
 import { durationLabel } from './text';
+import type { Alerte } from './visual';
 
 export interface Clip {
   n: number;
@@ -15,7 +16,7 @@ export interface Report {
   first?: string;
   last?: string;
 }
-export type Reviewed = Clip & { report?: Report; dialogue?: Dialogue; findings?: string[] };
+export type Reviewed = Clip & { report?: Report; dialogue?: Dialogue; findings?: Alerte[] };
 
 /** Les scènes sans vidéo ne font pas partie de l’analyse en cours. */
 export function qualitySummary(clips: Reviewed[]) {
@@ -66,7 +67,7 @@ function ecart(a: Uint8ClampedArray, b: Uint8ClampedArray) {
 }
 /** Instants où l'image change d'un coup au milieu d'une prise. `ecarts[i]` sépare l'image i de la précédente.
     Un mouvement rapide ou un éclair s'étale sur plusieurs images : une coupe est seule à dépasser ses voisines.
-    Réglé sur 25 vidéos locales : les coupes valent 28 à 75 et au moins 2,8 fois leurs voisines, le reste ne réunit jamais 20 et 2. */
+    Réglé sur 22 vidéos locales : les coupes repérées valent 28 à 75 et au moins 2,8 fois leurs voisines, le reste ne réunit jamais 20 et 2. */
 const VOISINES = 6;
 export function sauts(ecarts: number[], instants: number[]) {
   return instants.filter((_, i) => {

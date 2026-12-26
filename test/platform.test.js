@@ -76,8 +76,14 @@ test('chaque scène reçoit le gain mesuré par l’app, le même sur Mac et Win
   expect(SH).toMatch(/01-scene\.mp4\) gain=-3\.2 .* ;;\n +02-scene\.webm\) gain=7\.45 .* ;;/);
   expect(BAT).toContain('call :scene 01-scene.mp4 1 -3.2 entiere ||');
   expect(BAT).toContain('call :scene 02-scene.webm 2 7.45 entiere ||');
-  expect(SH).toContain('-af "$' + '{avant}volume=$' + '{gain}dB,aresample=48000,asetpts=N/SR/TB,atrim=end=$duration,afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad" -t');
-  expect(BAT).toContain('-af "%avant%volume=%3dB,aresample=48000,asetpts=N/SR/TB,atrim=end=%duration%,afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad" -t');
+  expect(SH).toContain(
+    '-af "$' +
+      '{avant}volume=$' +
+      '{gain}dB,aresample=48000,asetpts=N/SR/TB,atrim=end=$duration,afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad" -t',
+  );
+  expect(BAT).toContain(
+    '-af "%avant%volume=%3dB,aresample=48000,asetpts=N/SR/TB,atrim=end=%duration%,afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad" -t',
+  );
   // Le gain entre dans la signature du plan. Sinon un son préparé avec l’ancien niveau serait repris.
   expect(SH).toMatch(/echo "gain \$gain images \$bornes" >> "\$tmp\/source\.txt"/);
   // Sous cmd.exe, un chiffre collé avant >> désigne un canal et disparaît du fichier.
@@ -93,9 +99,7 @@ test('les scripts coupent les mêmes images que l’app, sans toucher aux clips 
   expect(SH).toContain(`01-scene.mp4) gain=1 bornes=25-131 image="${image}" avant="${avant}" ;;`);
   // Une variable gardée de la scène précédente couperait une scène muette.
   expect(SH).toContain('02-scene.webm) gain=2 bornes=entiere image="" avant="" ;;');
-  expect(BAT).toContain(
-    `set "image=${image}"\r\nset "avant=${avant}"\r\ncall :scene 01-scene.mp4 1 1 25-131 || goto erreur`,
-  );
+  expect(BAT).toContain(`set "image=${image}"\r\nset "avant=${avant}"\r\ncall :scene 01-scene.mp4 1 1 25-131 || goto erreur`);
   expect(BAT).toContain('set "image="\r\nset "avant="\r\ncall :scene 02-scene.webm 2 2 entiere || goto erreur');
   expect(SH).toContain('fps=30,$' + '{image}format=yuv420p"');
   expect(BAT).toContain('fps=30,%image%format=yuv420p"');
