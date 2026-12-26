@@ -198,7 +198,7 @@ test('des prises de niveaux différents sortent au même volume, et une voix qui
   }
 });
 
-test('une scène coupée garde exactement ses images et son son, sans claquement aux raccords ni effet sur les scènes entières', {
+test('une scène coupée garde exactement ses images et son son, sans claquement aux raccords, scènes entières comprises', {
   skip: !lot,
 }, async () => {
   const outils = outilsDuLot();
@@ -211,7 +211,8 @@ test('une scène coupée garde exactement ses images et son son, sans claquement
       ['lime', 76],
       ['blue', 19],
     ].map(([c, n]) => ['-f', 'lavfi', '-i', `color=${c}:s=144x256:r=30,trim=end_frame=${n}`]);
-    const son = ['-f', 'lavfi', '-i', 'aevalsrc=0.1*sin(880*PI*t):s=48000'];
+    // Ni le début ni la fin des prises ne tombe sur un passage à zéro : un bord sans fondu se mesure toujours.
+    const son = ['-f', 'lavfi', '-i', 'aevalsrc=0.1*sin(881.5*PI*t+1):s=48000'];
     const [parlee, entiere] = [join(dossier, 'parlee.mp4'), join(dossier, 'entiere.mp4')];
     const assembler = ['-filter_complex', '[0:v][1:v][2:v]concat=n=3:v=1[v]', '-map', '[v]', '-map', '3:a'];
     ff(...couleurs.flat(), ...son, ...assembler, '-c:v', 'libx264', '-c:a', 'aac', '-t', '4', parlee);
@@ -243,8 +244,8 @@ test('une scène coupée garde exactement ses images et son son, sans claquement
       Array.from({ length: 182 }, (_, i) => i < 76 || i >= 106),
     );
     // Le son continu est tranché loin de zéro aux deux raccords. Sans fondu, l’onde y fait une marche.
-    const pcm = ff('-i', film, '-ac', '1', '-ar', '48000', '-f', 's16le', '-');
     const marche = (t) => {
+      const pcm = ff('-i', film, '-ac', '1', '-ar', '48000', '-f', 's16le', '-');
       let max = 0;
       for (let i = Math.round((t - 0.03) * 48000); i < (t + 0.03) * 48000; i++)
         max = Math.max(max, Math.abs(pcm.readInt16LE(2 * i + 2) - pcm.readInt16LE(2 * i)));
@@ -256,6 +257,16 @@ test('une scène coupée garde exactement ses images et son son, sans claquement
     assert.ok(normale > 200 && Math.max(...raccords) < 2 * normale, 'Claquement au raccord');
     await monter();
     assert.equal(sonde(), 120 + 30 + 120);
+    // Une prise entière garde ses bords tels que l'IA les a rendus : même marche, même claquement sans fondu.
+    // Celle-ci porte en plus un son plus court que l'image, comme Grok (4,00 s de son pour 4,04 s d'image).
+    // En PCM : l'AAC complète son dernier paquet par du silence, et la marche serait dans la prise elle-même.
+    const courte = join(dossier, 'courte.mov');
+    ff('-f', 'lavfi', '-i', 'color=white:s=144x256:r=30:d=1', ...son, '-af', 'atrim=end=0.95', '-c:v', 'libx264', '-c:a', 'pcm_s16le', courte);
+    sources.clips = [courte, entiere, parlee];
+    await monter();
+    const bords = [0.95, 1, 2].map(marche);
+    console.log('Prises entières', { normale, bords });
+    assert.ok(Math.max(...bords) < 2 * normale, 'Claquement au bord d’une prise entière');
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }

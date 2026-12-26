@@ -17,15 +17,14 @@ export const SUB_STYLE = { ...defaultMix, marginL: 60, marginR: 60, refWidth: 38
 const ECART_CADRE = 0.03;
 export const remplitCadre = (largeur: number, hauteur: number) => Math.abs(largeur / hauteur / 0.5625 - 1) <= ECART_CADRE;
 
-/** Morceaux de filtre d'une scène coupée, vides pour une prise entière. Dix millisecondes de fondu : une onde tranchée net claque. */
+/** Morceaux de filtre d'une scène coupée, vides pour une prise entière. */
 export function filtresCoupe(coupe?: Bornes) {
-  if (!coupe) return { image: '', avant: '', apres: '' };
+  if (!coupe) return { image: '', avant: '' };
   const { debut, fin } = coupe;
   const s = (images: number) => (images / CADENCE).toFixed(6);
   return {
     image: `trim=start_frame=${debut}:end_frame=${fin},setpts=PTS-STARTPTS,`,
     avant: `atrim=start=${s(debut)}:end=${s(fin)},`,
-    apres: `afade=t=in:d=0.01,afade=t=out:st=${((fin - debut) / CADENCE - 0.01).toFixed(6)}:d=0.01,`,
   };
 }
 type Filtres = ReturnType<typeof filtresCoupe>;
@@ -50,8 +49,11 @@ export function planMontage(options: Mix) {
     `scale=w='if(${proche},max(720,1280*a),min(720,1280*a))':h='if(${proche},max(1280,720/a),min(1280,720/a))',` +
     `crop=w='min(iw,720)':h='min(ih,1280)':exact=1,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,${coupe.image}format=yuv420p`;
   // Gain constant mesuré par l'app sur la prise entière (gainVoix.ts). Le remplissage vient après : il reste muet.
-  const niveau = (gain: number | string, coupe: Filtres) =>
-    `${coupe.avant}volume=${gain}dB,aresample=48000,asetpts=N/SR/TB,${coupe.apres}apad`;
+  // Dix millisecondes de fondu à chaque bord, prise entière ou coupée : une onde tranchée net claque au raccord.
+  // Le son peut finir avant ou après l'image. Retourné, il se fond à sa vraie fin, sans calcul que cmd.exe ne sait pas faire.
+  const niveau = (gain: number | string, coupe: Filtres, duree: string) =>
+    `${coupe.avant}volume=${gain}dB,aresample=48000,asetpts=N/SR/TB,atrim=end=${duree},` +
+    'afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad';
   const pcm = (source: string[], filtre: string, duree: string, sortie: string) => [
     ...source,
     ...['-map', '0:a:0', '-af', filtre, '-t', duree, '-ar', '48000', '-ac', '2', '-c:a', 'pcm_s16le', sortie],
@@ -75,7 +77,7 @@ export function planMontage(options: Mix) {
     ],
     /** Le remplissage dépasse toujours la scène : `duree`, celle de l'image préparée, borne le son avant un seul encodage AAC. */
     son: (clip: string, gain: number | string, coupe: Filtres, duree: string, sortie: string) =>
-      pcm(entree(clip), niveau(gain, coupe), duree, sortie),
+      pcm(entree(clip), niveau(gain, coupe, duree), duree, sortie),
     silence: (duree: string, sortie: string) => pcm(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'], 'apad', duree, sortie),
     // Le son du film vient uniquement des prises. La musique s’ajoute dans TikTok, pour les droits.
     assembler: (images: string, sons: string, sortie: string) => [

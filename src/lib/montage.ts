@@ -35,8 +35,8 @@ export function montage(
   const separate = '[4/4] Ajout des sous-titres sur une piste séparée';
   const embed = '[4/4] Incrustation des sous-titres dans la vidéo';
   const fallback = 'Sous-titres séparés dans film-sous-titres-separes.mp4. TikTok ne les affichera pas. Installe FFmpeg avec libass.';
-  // Chaque script lit les filtres de la scène dans trois variables, vides pour une prise entière.
-  const variables = (v: (nom: string) => string) => ({ image: v('image'), avant: v('avant'), apres: v('apres') });
+  // Chaque script lit les filtres de la scène dans deux variables, vides pour une prise entière.
+  const variables = (v: (nom: string) => string) => ({ image: v('image'), avant: v('avant') });
   const dansSh = variables((nom) => `\${${nom}}`);
   const dansBat = variables((nom) => `%${nom}%`);
   const measure = 'ffprobe -v error -select_streams v:0 -show_entries stream=duration -of csv=p=0';
@@ -53,9 +53,9 @@ export function montage(
   const decode = (path: string) => `ffmpeg -v error -nostdin -xerror ${ligne(plan.controler(path))}`;
   // SHA-256 des octets, sans démultiplexage. Aucun chemin ni commande lus dans le cache.
   const hash = (file: string) => `ffmpeg -v error -nostdin -xerror -f data -i "${file}" -map 0 -c copy -f hash -hash sha256 -`;
-  // Changer le numéro avec la recette de normalisation, ou pour écarter des plans abîmés (v6 : scènes tronquées par une touche).
+  // Changer le numéro avec la recette de normalisation, ou pour écarter des plans abîmés (v7 : fondu aux bords de toutes les prises).
   // Le style et le SRT interviennent uniquement après l’assemblage.
-  const recipe = 'video-720x1280-30-pcm48-v6';
+  const recipe = 'video-720x1280-30-pcm48-v7';
   const audioRecipe = 'aac-v1';
   const SH = `#!/bin/bash
 set -e
@@ -105,8 +105,8 @@ for f in ${files.join(' ')}; do
   case "$f" in
 ${files
   .map((f, n) => {
-    const { image, avant, apres } = filtres[n];
-    return `    ${f}) gain=${gains[n]} bornes=${bornes[n]} image="${image}" avant="${avant}" apres="${apres}" ;;`;
+    const { image, avant } = filtres[n];
+    return `    ${f}) gain=${gains[n]} bornes=${bornes[n]} image="${image}" avant="${avant}" ;;`;
   })
   .join('\n')}
   esac
@@ -213,8 +213,8 @@ ffprobe -version >> "%work%\\outils.txt" || goto erreur
 set /a expected=0
 ${files
   .map((f, i) => {
-    const { image, avant, apres } = filtres[i];
-    return `set "image=${image}"\nset "avant=${avant}"\nset "apres=${apres}"\ncall :scene ${f} ${i + 1} ${gains[i]} ${bornes[i]} || goto erreur`;
+    const { image, avant } = filtres[i];
+    return `set "image=${image}"\nset "avant=${avant}"\ncall :scene ${f} ${i + 1} ${gains[i]} ${bornes[i]} || goto erreur`;
   })
   .join('\n')}
 echo ${join}
