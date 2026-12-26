@@ -1,6 +1,7 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import {
+  ageAu,
   ageTexte,
   chrono,
   etiquetteLangue,
@@ -9,6 +10,7 @@ import {
   type Ligne,
   langueDe,
   lienVideo,
+  nombre,
   PERIODES,
   pourcent,
   pourMille,
@@ -55,9 +57,15 @@ const COLONNES: [Tri | null, string][] = [
   ['partage', 'Partages ‰'],
   ['ecart', 'Habitude'],
 ];
+// L'archive de 30 jours dépasse 2 000 vidéos : le tableau s'allonge à la demande.
+const PAGE = 200;
 let tout = $state(false);
-const parts = $derived(filtres ? repartir(trier(lignes, radar.tri)) : { vives: trier(lignes, radar.tri), repliees: [] });
-const montrees = $derived(tout ? [...parts.vives, ...parts.repliees] : parts.vives);
+let limite = $state(PAGE);
+const triees = $derived(trier(lignes, radar.tri, radar.estSortie));
+const parts = $derived(filtres ? repartir(triees, radar.estSortie) : { vives: triees, repliees: [] });
+const liste = $derived(tout ? [...parts.vives, ...parts.repliees] : parts.vives);
+const montrees = $derived(liste.slice(0, limite));
+const restantes = $derived(liste.length - montrees.length);
 const f = $derived(radar.filtres);
 const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
 </script>
@@ -110,10 +118,10 @@ const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
                 {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-0.5 max-w-[272px] truncate text-fg" title={[l.legende, l.accroche && `« ${radar.lectures[l.video]?.accroche || l.accroche} »`].filter(Boolean).join('\n')}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
                 {#if radar.lectures[l.video]?.avertissements.length}<p class="mt-0.5 text-warning">{radar.lectures[l.video].avertissements.map((a) => `! ${AVERTISSEMENTS[a]}`).join(' · ')}</p>{/if}
               </th>
-              <td class="px-2 py-3 whitespace-nowrap">{ageTexte(l.heures)}</td>
+              <td class="px-2 py-3 whitespace-nowrap">{ageTexte(radar.data ? ageAu(l, radar.data.date) : l.heures)}</td>
               <td class="px-2 py-3 whitespace-nowrap">{vuesTexte(l.vues)}</td>
               <td class="px-2 py-3 whitespace-nowrap"><div class="grid justify-items-center"><Sparkline points={radar.series[l.video] ?? []} largeur={72} /></div></td>
-              <td class="px-2 py-3 whitespace-nowrap"><div class="grid justify-items-end gap-1"><strong class="text-sm">{vitesseTexte(l)}</strong>{#if !radar.estSortie.has(l.video)}<TendanceBadge tendance={l.tendance} />{/if}</div></td>
+              <td class="px-2 py-3 whitespace-nowrap"><div class="grid justify-items-end gap-1">{#if radar.estSortie.has(l.video)}<span>—</span>{:else}<strong class="text-sm">{vitesseTexte(l)}</strong><TendanceBadge tendance={l.tendance} />{/if}</div></td>
               <td class="px-2 py-3 whitespace-nowrap">{pourcent(l.jaime)}</td>
               <td class="px-2 py-3 whitespace-nowrap">{pourMille(l.partage)}</td>
               <td class="px-2 py-3 whitespace-nowrap">{foisTexte(l.ecart)}</td>
@@ -134,10 +142,12 @@ const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
       {#if filtree}<Button size="sm" onclick={() => (radar.filtres = { ...FILTRES, periode: 'tout' })}>Effacer les filtres</Button>{/if}
     </div>
   {/if}
-  {#if parts.repliees.length}
+  {#if restantes}
+    <Button size="sm" align="start" class="justify-self-start" onclick={() => (limite += PAGE)}>Voir plus de vidéos ({nombre(restantes)} {restantes > 1 ? 'restantes' : 'restante'})</Button>
+  {:else if parts.repliees.length}
     <Button size="sm" align="start" class="justify-self-start" onclick={() => (tout = !tout)}>
       {tout ? 'Masquer les vidéos à l’arrêt' : `Voir les ${parts.repliees.length} vidéos à l’arrêt ou sans second relevé`}
     </Button>
   {/if}
-  <p class={hint}>Vitesse : vues gagnées par heure depuis le relevé précédent. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse se calcule alors sur 24 h au plus. L’étiquette compare chaque vidéo aux autres du même relevé : la nuit, tout ralentit. Partages ‰ : partages pour 1 000 vues. Habitude : vues comparées à au moins trois autres vidéos de la chaîne au même âge.{Object.keys(radar.lectures).length ? ' Résumés rédigés par ChatGPT d’après les légendes, sans voir les vidéos.' : ''}</p>
+  <p class={hint}>Vitesse : vues gagnées par heure depuis le relevé précédent. « ≈ » : au-delà d’un million de vues, TikTok arrondit le compteur, la vitesse se calcule alors sur 24 h au plus. L’étiquette compare chaque vidéo aux autres du même relevé : la nuit, tout ralentit. « Mesurée jusqu’au » : le relevé ne suit que les deux dernières vidéos de chaque chaîne, celle-ci garde ses derniers chiffres. Partages ‰ : partages pour 1 000 vues. Habitude : vues comparées à au moins trois autres vidéos de la chaîne au même âge.{Object.keys(radar.lectures).length ? ' Résumés rédigés par ChatGPT d’après les légendes, sans voir les vidéos.' : ''}</p>
 </section>

@@ -41,6 +41,10 @@ car le collecteur ne rend que deux vidéos par chaîne. Trois écarts avec la r�
 compteur avance par pas de 100 000 : la vitesse se mesure sur la plus courte fenêtre qui gagne quatre pas, 24 h au plus, et l’élan
 n’est pas calculé. Une vidéo sortie du relevé reste une pépite possible jusqu’à trois jours, rangée après les autres.
 
+**Sorties du relevé dans le classement (27 décembre 2026).** L’onglet Vidéos ne lisait que le relevé : une vidéo à 4,7 M de vues disparaissait
+dès que sa chaîne en publiait deux autres. Il lit maintenant aussi l’archive locale. Sur un profil réel, 78 vidéos reviennent, dont 69 de moins
+de sept jours et aucune de moins de trois jours. Leur vitesse n’est plus connue : elle ne s’affiche pas et ne les classe pas.
+
 **Retiré le même jour.** « Quand publier » : la case gagnante comptait deux vidéos dans les 14 relevés rejoués, et la vitesse depuis la
 publication baisse avec l’âge. La tendance d’une chaîne : 79 « Ralentit » sur 108 par construction. Essai non concluant à refaire avec
 R14 : la vitesse seule prédit mieux le gain des 16 à 32 h suivantes (corrélation de rang 0,94) que son mélange avec l’élan (0,77),

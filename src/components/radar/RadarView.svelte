@@ -37,7 +37,12 @@ const projets = $derived.by(() => {
 // Un lien récupéré puis laissé là n'est pas une adaptation : la vidéo reste proposée, avec « Reprendre ».
 const ids = $derived(new Set([...projets].filter(([, cle]) => cle.startsWith('pkg:')).map(([video]) => video)));
 const actions = $derived({ projets, occupe: draft.busy, onadapter, onouvrir });
-const visibles = $derived(radar.data ? filtrer(radar.lignes, radar.data, radar.filtres, ids, radar.lectures, radar.nouvelles) : []);
+// Le relevé ne garde que les deux dernières vidéos de chaque chaîne : sans l'archive, un succès disparaît dès que sa chaîne publie.
+const visibles = $derived(
+  radar.data ? filtrer(radar.toutes, { ...radar.data, profiles: radar.profiles }, radar.filtres, ids, radar.lectures, radar.nouvelles) : [],
+);
+// « À adapter maintenant » ne propose que des vidéos encore mesurées.
+const mesurees = $derived(visibles.filter((l) => !radar.estSortie.has(l.video)));
 // Une idée se compare entre langues et une suite se repère sur tout le relevé : ni langue ni période ne les filtrent.
 const listeConcepts = $derived(radar.data ? concepts(radar.toutes, radar.lectures, radar.profiles, radar.estSortie) : []);
 const listeSuites = $derived(suites(radar.lignes, radar.lectures, ids, radar.suivies, radar.toutes));
@@ -64,7 +69,7 @@ const listePepites = $derived.by(() => {
 const lu = $derived(Object.keys(radar.lectures).length > 0);
 const une = $derived(
   aLaUne(
-    visibles,
+    mesurees,
     ids,
     listePepites.map((p) => p.ligne.video),
   ),
@@ -142,7 +147,7 @@ $effect(() => {
       {/if}
     </div>
     {#if onglet === 'videos'}
-      <RadarUne choix={une} {visibles} pepites={listePepites.length} {actions} />
+      <RadarUne choix={une} visibles={mesurees} pepites={listePepites.length} {actions} />
       <RadarClassement lignes={visibles} {actions} />
     {:else if onglet === 'pepites'}
       <RadarPepites liste={listePepites} {actions} />

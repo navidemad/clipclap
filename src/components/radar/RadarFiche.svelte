@@ -1,6 +1,7 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import {
+  ageAu,
   ageTexte,
   cleConcept,
   detailSerie,
@@ -33,8 +34,7 @@ import TendanceBadge from './TendanceBadge.svelte';
 let { actions }: { actions: Omit<ActionsRadar, 'onadapter'> & { onadapter: (url: string, pistes?: PistesRadar) => void } } = $props();
 let dialog = $state<HTMLDialogElement>();
 const l = $derived(radar.toutes.find((x) => x.video === radar.fiche));
-// L'âge au jour du relevé, pas à la dernière mesure : une vidéo sortie du relevé continue de vieillir.
-const age = $derived(l && radar.data ? (Date.parse(radar.data.date) - Date.parse(l.publication)) / 3600000 : 0);
+const age = $derived(l && radar.data ? ageAu(l, radar.data.date) : 0);
 const points = $derived(l ? (radar.series[l.video] ?? []) : []);
 const projet = $derived(l ? actions.projets.get(l.video) : undefined);
 const lecture = $derived(l ? radar.lectures[l.video] : undefined);
