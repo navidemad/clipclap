@@ -100,7 +100,6 @@ export async function parcours(page, photo) {
   await clic(/^Le piano fantôme/);
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
-  await clic('Projets');
   await clic('Nouveau projet');
   await clic('Importer un film ou un scénario IA');
   await photo('I01', 'Import du texte', 'ImportDialog', '#importText');
@@ -314,7 +313,6 @@ export async function parcours(page, photo) {
   await clic('Aide et journal');
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
-  await clic('Projets');
   await clic('Nouveau projet');
   await clic('Importer un film ou un scénario IA');
   await page.locator('#importText').fill(filmLong(fixture('conforme')));

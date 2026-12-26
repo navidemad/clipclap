@@ -24,7 +24,8 @@ let {
   ...attrs
 }: Omit<HTMLButtonAttributes, 'class'> & {
   variant?: keyof typeof variants;
-  size?: 'sm' | 'md' | 'rail';
+  /** `rail` et `ligne` : une commande de la barre latérale, réduite ou large */
+  size?: 'sm' | 'md' | 'rail' | 'ligne';
   loading?: boolean;
   align?: 'start' | 'center';
   fullWidth?: boolean;
@@ -39,8 +40,8 @@ const inactive = $derived(disabled || loading);
   {type}
   disabled={inactive}
   aria-busy={loading}
-  class="inline-flex items-center {align === 'start' ? 'justify-start' : 'justify-center'} {size === 'rail' ? 'gap-1' : 'gap-2'} rounded-control font-medium whitespace-nowrap press current:bg-accent/12 current:text-link {place}
-    {fullWidth ? 'w-full' : ''} {size === 'rail' ? 'h-15 w-20 shrink-0 flex-col text-xs' : size === 'sm' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'}
+  class="inline-flex items-center {align === 'start' || size === 'ligne' ? 'justify-start' : 'justify-center'} {size === 'rail' ? 'gap-1' : size === 'ligne' ? 'gap-3' : 'gap-2'} rounded-control font-medium whitespace-nowrap press current:bg-accent/12 current:text-link {place}
+    {fullWidth ? 'w-full' : ''} {size === 'rail' ? 'h-15 w-20 shrink-0 flex-col text-xs' : size === 'ligne' ? 'h-10 w-full shrink-0 px-3 text-sm' : size === 'sm' ? 'h-8 px-3 text-xs' : 'h-10 px-4 text-sm'}
     {inactive ? (variant==='ghost'||variant==='danger-ghost' ? 'text-disabled-fg bg-transparent border border-dashed border-border-strong cursor-not-allowed' : 'bg-disabled-bg text-disabled-fg border border-border-subtle cursor-not-allowed opacity-100') : variants[variant]}"
 >
   {#if loading}<Loader2 size={16} class="animate-spin" aria-hidden="true" />{/if}
