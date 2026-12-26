@@ -23,7 +23,8 @@ function makeClips(dir) {
     const args = ['-v', 'error', '-f', 'lavfi', '-i', `color=${color}:s=144x256:r=30`];
     if (i === 1) args.push('-c:v', 'libvpx-vp9');
     else args.push('-f', 'lavfi', '-i', 'sine=frequency=440', '-c:v', 'libx264', '-c:a', 'aac');
-    if (i === 2) args.push('-af', 'volume=0.15');
+    // La troisième change de plan à mi-parcours, comme une prise où l’IA coupe sans qu’on le demande.
+    if (i === 2) args.push('-af', 'volume=0.15', '-vf', "drawbox=c=navy:t=fill:enable='gte(t,5)'");
     execFileSync('ffmpeg', [...args, '-t', ['4', '6', '10'][i], join(dir, name)]);
   }
 }
@@ -89,6 +90,8 @@ async function exportFilm(dir, ancien = false) {
       assert.match(rows[1], /Aucune piste sonore/);
       assert.doesNotMatch(rows[2], /sonore|Son /);
       for (const row of rows) assert.match(row, /immobile/);
+      assert.match(rows[2], /change d’un coup vers 5,0 s\./);
+      for (const row of rows.slice(0, 2)) assert.doesNotMatch(row, /d’un coup/);
       // Ne pas envoyer une scène sans piste au moteur de transcription.
       await review.getByText('Dialogues', { exact: true }).click();
       assert.match(await review.locator('article').nth(1).innerText(), /pas de piste sonore/);

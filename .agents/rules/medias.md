@@ -86,6 +86,8 @@ repérée, sans durée mesurée, pour moins de 0,3 s gagnées ou moins de 2 s ga
 - L'app, les scripts et l'aperçu reçoivent les bornes qui ont calé le SRT. Les clips exportés restent intacts. Le gain reste mesuré sur
   la prise entière.
 - Sans les 10 ms de fondu, un son continu fait au raccord une marche treize fois plus grande que son écart normal entre deux échantillons.
+  Vérifié le 27 décembre 2026 : une prise entière en a besoin aussi, et le fondu suit la vraie fin du son (`areverse`). Grok rend 4,00 s de son
+  pour 4,04 s d'image. Sur six vraies prises, les bords sont déjà presque muets, de −48 à −70 dBFS : le défaut touche surtout un son continu.
 
 ## Transcription locale (vérifié 2026-12-14)
 
@@ -137,9 +139,17 @@ Les encodages longs lisent `frame=` dans `-progress pipe:1`, avec un total connu
 50, 55 et 94 viennent de vrais rendus de 24 à 120 s avec le FFmpeg livré : l’incrustation prend environ 40 % du temps.
 Remesure-les si une étape longue s’ajoute. `commande()` ne rend pas sa sortie quand elle sert à la progression.
 
+## Changement de plan dans une prise (vérifié le 27 décembre 2026)
+
+Grok et Wan coupent parfois au milieu d'une prise. Sur la vraie scène « La Clé Dorée », la clé et son pompon quittent la veste à 3,0 s et y
+reviennent à 4,2 s. `sauts` (`quality.ts`) compare toutes les images en 27 × 48. Sur 22 vidéos locales, une coupe repérée vaut 28 à 75 et au
+moins 2,8 fois ses voisines. Aucun panoramique, zoom ou mouvement de caméra ne réunit 20 et 2. L'alerte reste une indication : la coupe peut être voulue.
+
 ## Contrôle visuel (vérifié le 20 décembre 2026)
 
 Sur les prises Grok, la grille de 16 vues a permis à Codex de repérer une médaille en double.
 Pour le décompte de six secondes, le premier essai a manqué le défaut. Avec l’intervalle entre les
 vues et la consigne de vérifier le décompte, Codex a signalé le zéro vers 2,8 s. Ces alertes restent
 des indications pour la relecture. Ne pas déclencher de génération à partir d’une alerte.
+Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un bandeau sous l’image, au lieu d’une numérotation « mentale ».
+« Regarder de plus près » envoie 16 vues serrées autour de l’alerte : une demande de quota de plus, donc seulement sur clic.

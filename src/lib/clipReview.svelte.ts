@@ -2,7 +2,7 @@ import { untrack } from 'svelte';
 import { repliques } from './parse';
 import { production } from './production.svelte';
 import { Quality } from './quality.svelte';
-import { visualTakes } from './visual';
+import { texteAlerte, visualTakes } from './visual';
 import { VisualReview } from './visual.svelte';
 
 export function clipReview() {
@@ -33,7 +33,10 @@ export function clipReview() {
       const dialogue = c.url ? dialogues.results[c.url] : undefined;
       const take = takes.find((t) => t.n === c.n);
       const findings = take && visual.results[take.key];
-      const extra = [...(findings ?? []), ...(dialogue?.warning ? [dialogue.warning] : [])];
+      const extra = [
+        ...(findings ?? []).filter((a) => a.avis !== 'ecartee').map(texteAlerte),
+        ...(dialogue?.warning ? [dialogue.warning] : []),
+      ];
       return {
         ...c,
         findings,

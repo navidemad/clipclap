@@ -34,9 +34,70 @@ test('le contrôle suit le geste adapté, même si deux scènes utilisent le mê
 });
 
 test('la vue signalée donne un repère dans la durée reçue, une réponse illisible ne valide jamais la vidéo', () => {
-  expect(visual.visualFindings('{"alertes":[{"vue":6,"detail":"Deux médailles."}]}', 6.04)).toEqual(['Vers 2,0 s · Deux médailles.']);
+  const instants = visual.instantsVues(6.04);
+  const [alerte] = visual.visualFindings('{"alertes":[{"vue":6,"detail":"Deux médailles."}]}', instants);
+  expect(visual.texteAlerte(alerte)).toBe('Vers 2,0 s · Deux médailles.');
   for (const text of ['OK', '{}', '{"alertes":[{"vue":17,"detail":"x"}]}', '{"alertes":[{"vue":2,"detail":" "}]}'])
     expect(() => visual.visualFindings(text, 6)).toThrow();
+});
+
+test('de plus près, les 16 vues couvrent le vide laissé entre deux vues de la première planche, sans sortir de la prise', () => {
+  // Sur 15 s, la première planche saute une seconde entière entre deux vues : le défaut peut s’y trouver, d’un côté ou de l’autre.
+  const large = visual.instantsVues(15);
+  const pres = visual.instantsVues(15, large[7]);
+  expect(pres).toHaveLength(16);
+  expect(pres[0]).toBeCloseTo(large[6]);
+  expect(pres[15]).toBeCloseTo(large[8]);
+  // Une alerte sur la première ou la dernière vue ne demande jamais une image qui n’existe pas.
+  expect(visual.instantsVues(6, 0)[0]).toBe(0);
+  expect(visual.instantsVues(6, 6)[15]).toBeLessThan(6);
+  const alerte = { t: 7, detail: 'La clé disparaît.' };
+  expect(visual.visualPrompt('{}', [], pres, alerte)).toContain('vers 7,0 s : "La clé disparaît."');
+  expect(visual.visualPrompt('{}', [], large)).not.toContain('première lecture');
+});
+
+test('regarder de plus près coûte une seule demande, sur clic, et garde l’alerte avec sa réponse', async () => {
+  const alertes = [
+    { t: 2, detail: 'Deux badges.' },
+    { t: 4, detail: 'Main coupée.' },
+  ];
+  const run = vi.spyOn(visual, 'reviewTake').mockResolvedValueOnce(alertes);
+  try {
+    const v = new VisualReview();
+    v.sync('film', [a]);
+    v.start();
+    await vi.waitFor(() => expect(v.results.a).toEqual(alertes));
+    v.stop();
+    expect(run).toHaveBeenCalledTimes(1);
+    const pending = Promise.withResolvers();
+    run.mockReturnValueOnce(pending.promise);
+    // Un double clic ne doit pas compter deux fois dans le quota.
+    const relecture = v.preciser(1, alertes[0]);
+    await v.preciser(1, alertes[0]);
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(run.mock.calls[1][2]).toBe(alertes[0]);
+    pending.resolve([{ t: 2.1, detail: 'Un second badge apparaît.' }]);
+    await relecture;
+    run.mockResolvedValueOnce([]);
+    await v.preciser(1, alertes[1]);
+    expect(v.results.a).toEqual([
+      { t: 2.1, detail: 'Un second badge apparaît.', avis: 'confirmee' },
+      { t: 4, detail: 'Main coupée.', avis: 'ecartee' },
+    ]);
+    // Une réponse déjà obtenue ne se redemande pas, et le contrôle automatique reste arrêté.
+    await v.preciser(1, v.results.a[0]);
+    expect(run).toHaveBeenCalledTimes(3);
+    expect(v.enabled).toBe(false);
+    // Une relecture en panne ne fait pas disparaître l’alerte.
+    v.sync('film', [a, b]);
+    v.results = { ...v.results, b: [{ t: 1, detail: 'Gant.' }] };
+    run.mockRejectedValueOnce(new Error());
+    await v.preciser(2, v.results.b[0]);
+    expect(v.results.b).toEqual([{ t: 1, detail: 'Gant.' }]);
+    expect(v.error).toContain('Scène 2');
+  } finally {
+    run.mockRestore();
+  }
 });
 
 test('une seule demande par prise après activation, y compris si une nouvelle vidéo arrive pendant le contrôle', async () => {

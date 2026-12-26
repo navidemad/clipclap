@@ -1,6 +1,7 @@
 import type { Input } from 'mediabunny';
 import type { Dialogue } from './dialogues.svelte';
 import { durationLabel } from './text';
+import type { Alerte } from './visual';
 
 export interface Clip {
   n: number;
@@ -15,7 +16,7 @@ export interface Report {
   first?: string;
   last?: string;
 }
-export type Reviewed = Clip & { report?: Report; dialogue?: Dialogue; findings?: string[] };
+export type Reviewed = Clip & { report?: Report; dialogue?: Dialogue; findings?: Alerte[] };
 
 /** Les scènes sans vidéo ne font pas partie de l’analyse en cours. */
 export function qualitySummary(clips: Reviewed[]) {
@@ -58,6 +59,29 @@ export function visualWarnings(samples: Uint8ClampedArray[], seconds: number) {
   return [...warnings];
 }
 
+/** Écart moyen par couleur entre deux vues, de 0 à 255. */
+function ecart(a: Uint8ClampedArray, b: Uint8ClampedArray) {
+  let total = 0;
+  for (let i = 0; i < a.length; i++) if (i % 4 !== 3) total += Math.abs(a[i] - b[i]);
+  return total / (a.length * 0.75);
+}
+/** Instants où l'image change d'un coup au milieu d'une prise. `ecarts[i]` sépare l'image i de la précédente.
+    Un mouvement rapide ou un éclair s'étale sur plusieurs images : une coupe est seule à dépasser ses voisines.
+    Réglé sur 22 vidéos locales : les coupes repérées valent 28 à 75 et au moins 2,8 fois leurs voisines, le reste ne réunit jamais 20 et 2. */
+const VOISINES = 6;
+export function sauts(ecarts: number[], instants: number[]) {
+  return instants.filter((_, i) => {
+    const autour = [...ecarts.slice(Math.max(0, i - VOISINES), i), ...ecarts.slice(i + 1, i + 1 + VOISINES)];
+    return ecarts[i] >= 20 && ecarts[i] >= 2 * (Math.max(0, ...autour) + 1);
+  });
+}
+export function avisSauts(instants: number[]) {
+  if (!instants.length) return;
+  const temps = instants.map((t) => `${t.toFixed(1).replace('.', ',')} s`);
+  const liste = temps.length > 1 ? `${temps.slice(0, -1).join(', ')} et ${temps.at(-1)}` : temps[0];
+  return `L’image change d’un coup vers ${liste}. Vérifie les personnages, les objets et le décor.`;
+}
+
 async function checkSound(input: Input, end: number, report: Report) {
   const track = await input.getPrimaryAudioTrack();
   if (!track) {
@@ -91,24 +115,35 @@ async function inspect(input: Input, clip: Clip, report: Report) {
   const { CanvasSink } = await import('mediabunny');
   const sink = new CanvasSink(video, { width: 216, height: 384, fit: 'contain', poolSize: 2 });
   const steps = Math.ceil(seconds * 2);
-  const times = Array.from({ length: steps + 1 }, (_, i) => start + Math.min((i * seconds) / steps, seconds * 0.999));
   const canvas = document.createElement('canvas');
   canvas.width = 216;
   canvas.height = 384;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error();
+  const vue = () => canvas.toDataURL('image/jpeg', 0.85);
   const samples: Uint8ClampedArray[] = [];
-  for await (const frame of sink.canvasesAtTimestamps(times)) {
-    if (!frame) throw new Error();
-    if (!samples.length || samples.length === steps) {
-      ctx.drawImage(frame.canvas, 0, 0);
-      report[samples.length ? 'last' : 'first'] = canvas.toDataURL('image/jpeg', 0.85);
-    }
-    ctx.drawImage(frame.canvas, 0, 0, 27, 48);
-    samples.push(ctx.getImageData(0, 0, 27, 48).data);
+  const ecarts: number[] = [];
+  const instants: number[] = [];
+  let avant: Uint8ClampedArray | undefined;
+  // Une seule lecture de toutes les images : un saut entre deux prélèvements d'une demi-seconde passerait inaperçu.
+  for await (const { canvas: image, timestamp } of sink.canvases(start, end)) {
+    const t = timestamp - start;
+    ctx.drawImage(image, 0, 0, 27, 48);
+    const pixels = ctx.getImageData(0, 0, 27, 48).data;
+    // Chaque prélèvement garde l'image affichée à son instant, donc la dernière reçue avant lui.
+    while (avant && samples.length < steps && (samples.length * seconds) / steps < t) samples.push(avant);
+    ecarts.push(avant ? ecart(avant, pixels) : 0);
+    instants.push(t);
+    ctx.drawImage(image, 0, 0);
+    if (!avant) report.first = vue();
+    avant = pixels;
   }
-  if (samples.length !== times.length) throw new Error();
+  if (!avant) throw new Error();
+  report.last = vue();
+  while (samples.length <= steps) samples.push(avant);
   report.warnings.push(...visualWarnings(samples, seconds));
+  const saut = avisSauts(sauts(ecarts, instants));
+  if (saut) report.warnings.push(saut);
 }
 
 export async function inspectClip(clip: Clip & { url: string }, signal: AbortSignal): Promise<Report> {
