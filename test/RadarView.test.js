@@ -199,3 +199,50 @@ test('une chaîne sans langue connue garde une ligne d’origine propre', async 
   expect(lignes.some((t) => t.startsWith('@ff · 1:25'))).toBe(true);
   expect(lignes.some((t) => t.startsWith('ES · @ee'))).toBe(true);
 });
+
+// Une vidéo que sa chaîne a poussée hors du relevé, mesurée pour la dernière fois il y a deux jours.
+const sortie = (i, plus = {}) => ({
+  ...rows[0],
+  video: String(7600000000000000000n + BigInt(i)),
+  publication: iso(T - 100 * H),
+  releve: iso(T - 48 * H),
+  depuis: iso(T - 52 * H),
+  vues: 4_700_000,
+  avant: 4_500_000,
+  ...plus,
+});
+const lignesDuTableau = () => [...cible.querySelectorAll('tbody tr')];
+
+test('un succès reste dans Vidéos quand sa chaîne publie, daté et sans passer pour un choix du moment', async () => {
+  // Le collecteur ne rend que deux vidéos par chaîne : la vidéo à 4,7 M disparaissait au bout de deux publications.
+  api.archive = async () => ({
+    profiles: { aa: 'ES' },
+    rows: [sortie(1), sortie(2, { publication: iso(T - 60 * H), vues: 900_000, avant: 100_000 })],
+  });
+  await ouvrir();
+  // Trois jours par défaut : seule la plus récente des deux passe.
+  expect(bouton(/^Vidéos \(37\)$/)).toBeTruthy();
+  // Au tri par vitesse, son dernier rythme connu ne la met pas devant celles d'aujourd'hui.
+  expect(lignesDuTableau().at(-1).textContent).toContain('Mesurée jusqu’au');
+  radar.filtres.periode = '7j';
+  bouton(/^Vues$/).click();
+  await poser();
+  const premiere = lignesDuTableau()[0].textContent;
+  expect(premiere).toContain('4,7 M');
+  expect(premiere).toContain('Mesurée jusqu’au');
+  // L'âge compte jusqu'au relevé du jour, pas jusqu'à sa dernière mesure (2 j).
+  expect(premiere).toContain('4 j');
+  expect(cible.querySelector('[aria-labelledby=radarUne]').textContent).not.toContain('Mesurée jusqu’au');
+  radar.tri = 'vitesse';
+});
+
+test('un mois d’archive n’affiche pas deux mille lignes d’un coup', async () => {
+  api.archive = async () => ({ profiles: { aa: 'ES' }, rows: Array.from({ length: 250 }, (_, i) => sortie(i)) });
+  await ouvrir();
+  radar.filtres.periode = 'tout';
+  await poser();
+  expect(lignesDuTableau()).toHaveLength(200);
+  bouton(/^Voir plus de vidéos \(86 restantes\)$/).click();
+  await poser();
+  expect(lignesDuTableau()).toHaveLength(286);
+});

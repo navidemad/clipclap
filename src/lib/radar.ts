@@ -147,6 +147,8 @@ export type Ligne = Mesure & {
 };
 
 const heuresEntre = (a: string, b: string) => (Date.parse(b) - Date.parse(a)) / 3600000;
+/** L'âge au jour du relevé, pas à la dernière mesure : une vidéo sortie du relevé continue de vieillir. */
+export const ageAu = (l: Pick<Mesure, 'publication'>, releve: string) => heuresEntre(l.publication, releve);
 const taux = (n: number | null, vues: number, base: number) => (n === null || vues < 1000 ? null : (n / vues) * base);
 export function mediane(valeurs: number[]) {
   const v = [...valeurs].sort((a, b) => a - b);
@@ -338,11 +340,16 @@ const CLE_TRI: Record<Tri, (l: Ligne) => number> = {
   partage: (l) => l.partage ?? -1,
   ecart: (l) => l.ecart ?? -1,
 };
-export const trier = (lignes: Ligne[], tri: Tri) => [...lignes].sort((a, b) => CLE_TRI[tri](b) - CLE_TRI[tri](a) || b.vues - a.vues);
+const AUCUNE: ReadonlySet<string> = new Set();
+/** La vitesse d'une vidéo sortie du relevé date d'un autre jour : sur ce tri, elle passe après celles d'aujourd'hui. */
+export function trier(lignes: Ligne[], tri: Tri, sorties = AUCUNE) {
+  const apres = (l: Ligne) => Number(tri === 'vitesse' && sorties.has(l.video));
+  return [...lignes].sort((a, b) => apres(a) - apres(b) || CLE_TRI[tri](b) - CLE_TRI[tri](a) || b.vues - a.vues);
+}
 
-/** Les vidéos qui bougent d'un côté, celles qui ne disent plus rien de l'autre. */
-export function repartir(lignes: Ligne[]) {
-  const vives = lignes.filter((l) => (l.vitesse ?? 0) > 0 || (l.tendance === 'premier' && l.heures < 24));
+/** Les vidéos qui bougent d'un côté, celles qui ne disent plus rien de l'autre. Sortie du relevé, une vidéo n'est pas « à l'arrêt » : on n'en sait rien. */
+export function repartir(lignes: Ligne[], sorties = AUCUNE) {
+  const vives = lignes.filter((l) => sorties.has(l.video) || (l.vitesse ?? 0) > 0 || (l.tendance === 'premier' && l.heures < 24));
   return { vives, repliees: lignes.filter((l) => !vives.includes(l)) };
 }
 

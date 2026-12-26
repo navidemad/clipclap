@@ -148,7 +148,7 @@ Autres motifs du studio :
   Une durée absente ne laisse rien. `CarteVideo` la reprend en tête des choix du moment et des pépites, actions alignées en bas.
 - **Jauge d’habitude** — `Jauge` place l’écart d’un thème autour d’un trait central, l’habitude de la chaîne : barre `success` à droite au-dessus, `warning` à gauche en dessous,
   échelle logarithmique bornée à ×4. Le chiffre (« ×2,4 ») est toujours écrit à côté.
-- **Vidéo sortie du relevé** — `Sortie` écrit « Mesurée jusqu’au 20 déc., 15:54 » avec l’icône `History` et un contour neutre : ses chiffres ne sont pas ceux d’aujourd’hui.
+- **Vidéo sortie du relevé** — `Sortie` écrit « Mesurée jusqu’au 20 déc., 15:54 » avec l’icône `History` et un contour neutre : ses chiffres ne sont pas ceux d’aujourd’hui. Dans le classement, sa vitesse devient « — ».
 - **Courbe du Radar** — `Sparkline` trace les vues d’une vidéo ou les vues gagnées d’une chaîne au fil des relevés gardés sur l’ordinateur,
   en `link`, sans axe, du premier au dernier point. Son nom accessible donne les chiffres (« Vues : de 1 000 à 21 000 sur 4 relevés »).
   Avec un seul relevé, elle laisse la place à « Un seul relevé ».
@@ -235,7 +235,7 @@ Le menu système permet de revenir au travail actif même si les notifications s
   « Pépites » montre les vidéos qui font au moins trois fois l’habitude de leur chaîne au même âge, chacune avec ses preuves, puis le tableau des idées,
   hashtags et durées que partagent les bonnes vidéos des 30 derniers jours. Une liste vide dit s’il manque du recul ou si rien ne ressort.
   Le chiffre en tête dit « 6,6 M vues en 19 h » (heures jusqu’à trois jours, arrondi vers le bas) ; la vitesse du dernier relevé et sa tendance viennent dessous.
-  Le classement replie les vidéos à l’arrêt. Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
+  Le classement replie les vidéos à l’arrêt et s’allonge par 200. Il garde 30 jours les vidéos sorties du relevé : après les autres au tri par vitesse, à leur place aux autres tris, jamais dans « À adapter maintenant ». Une vidéo déjà reprise mène à son projet au lieu d’en créer un autre.
   Le nom de la chaîne ouvre la fiche (dialogue `wide`) : mesures, grande courbe avec les gains de chaque relevé, valeurs brutes repliées
   et la même action principale.
 - La barre latérale (240 px, ou 96 px réduite) garde Nouveau projet, Projets et Radar en haut, les films récents au milieu, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, qui ouvre le panneau Projets, les cinq étapes et le badge à régler sur une ligne.

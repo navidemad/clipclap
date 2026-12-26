@@ -215,6 +215,21 @@ test('les vidéos à l’arrêt et les vieux premiers relevés passent sous le c
   expect(repliees.map((l) => l.video.slice(-1))).toEqual(['2', '4']);
 });
 
+test('un succès sorti du relevé se classe par ses vues, jamais par une vitesse qui date', () => {
+  const [lente, arretee, sortie] = analyser([
+    video(1, 'aa'),
+    video(2, 'aa', { avant: 10000 }),
+    video(3, 'aa', { age: 80, vues: 4_700_000, avant: 4_500_000 }),
+  ]);
+  const sorties = new Set([sortie.video]);
+  // Sa vitesse d'il y a trois jours la placerait devant tout ce qui monte aujourd'hui.
+  expect(trier([sortie, arretee, lente], 'vitesse', sorties)).toEqual([lente, arretee, sortie]);
+  expect(trier([lente, arretee, sortie], 'vues', sorties)[0]).toBe(sortie);
+  // Sans nouvelle mesure, rien ne dit qu'elle est à l'arrêt : la replier la ferait disparaître à nouveau.
+  const figee = { ...sortie, vitesse: 0, tendance: 'stable' };
+  expect(repartir([lente, arretee, figee], sorties)).toEqual({ vives: [lente, figee], repliees: [arretee] });
+});
+
 test('chaque chaîne suivie apparaît, même sans vidéo dans le relevé', () => {
   const data = { ...releve, profiles: { ...profils, zz: 'PT' } };
   const liste = chaines(analyser(corpus), data);
