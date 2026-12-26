@@ -189,3 +189,10 @@ test('le nom venu du Radar reste au brouillon : le film prend le titre du scéna
   await loadProjects();
   expect(projects.list.find((p) => p.key === cle).title).toBe('Mon titre');
 });
+
+test('deux parties d’une série donnent deux projets que l’on distingue dans la liste', () => {
+  const r = { toutes: [{ video, auteur: 'exemple' }], profiles: { exemple: 'ES' }, lectures: { [video]: { concept: 'disparus' } } };
+  expect(contexteRadar(url, r).nom).toBe('Disparus · ES');
+  r.lectures[video] = { concept: 'disparus', serie: 'appétit criminel', episode: 3 };
+  expect(contexteRadar(url, r).nom).toBe('Appétit criminel · partie 3 · ES');
+});

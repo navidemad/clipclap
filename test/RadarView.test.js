@@ -1,9 +1,12 @@
 import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import RadarView from '../src/components/radar/RadarView.svelte';
+import { acp } from '../src/lib/acp';
 import { projects } from '../src/lib/production.svelte';
 import { FILTRES } from '../src/lib/radar';
 import { radar } from '../src/lib/radarEtat.svelte';
+
+vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
 
 const H = 3600000;
 const T = Date.parse('2026-01-03T12:00:00.000Z');
@@ -32,12 +35,25 @@ beforeEach(() => {
     suivies: async () => [rows[3].video],
     analyses: async () => ({}),
     lectures: async () => ({}),
+    garderLectures: vi.fn(async (l) => Object.fromEntries(Object.entries(l).map(([v, lecture]) => [v, { date: T, lecture }]))),
+    textes: async () => ({}),
+    garderTextes: vi.fn(async () => {}),
     apparitions: async () => ({ [rows[0].video]: T }),
     visiter: vi.fn(async () => T - 5 * H),
   };
   window.studio = { ...window.studio, radar: api };
   projects.list = [];
-  Object.assign(radar, { data: null, lectures: {}, onglet: 'videos', filtres: { ...FILTRES }, vu: 0, visiteLue: false });
+  Object.assign(radar, {
+    data: null,
+    lectures: {},
+    textes: {},
+    refusees: new Set(),
+    lecture: null,
+    onglet: 'videos',
+    filtres: { ...FILTRES },
+    vu: 0,
+    visiteLue: false,
+  });
   actions = { onadapter: vi.fn(), onouvrir: vi.fn() };
   cible = document.createElement('div');
   document.body.append(cible);
@@ -104,12 +120,12 @@ test('de retour le lendemain, le Radar relit le relevé et compte une nouvelle v
 
 test('l’onglet reste ouvert au retour d’un projet, sans filtre là où il n’agit pas', async () => {
   await ouvrir();
-  bouton(/^Suites/).click();
+  bouton(/^Plusieurs langues/).click();
   await poser();
   expect(cible.querySelector('input[type=search]')).toBeNull();
   await fermer();
   await ouvrir();
-  expect(bouton(/^Suites/).getAttribute('aria-pressed')).toBe('true');
+  expect(bouton(/^Plusieurs langues/).getAttribute('aria-pressed')).toBe('true');
 });
 
 test('un filtre trop étroit ne passe pas pour un relevé trop petit', async () => {
@@ -157,7 +173,7 @@ test('une suite ne renvoie vers ta partie précédente que si elle a un scénari
   api.suivies = async () => [rows[6].video];
   projects.list = [{ key: 'draft:1', tiktok: rows[6].video }];
   await ouvrir();
-  radar.onglet = 'suites';
+  radar.onglet = 'series';
   await poser();
   expect(bouton(/^Adapter la partie 2/)).toBeTruthy();
   expect(bouton(/^Ouvrir ta partie précédente$/)).toBeUndefined();
@@ -245,4 +261,80 @@ test('un mois d’archive n’affiche pas deux mille lignes d’un coup', async 
   bouton(/^Voir plus de vidéos \(86 restantes\)$/).click();
   await poser();
   expect(lignesDuTableau()).toHaveLength(286);
+});
+
+// TikTok donne le texte, ChatGPT reconnaît l'histoire : les deux vidéos de @aa se suivent, les autres non.
+const repondre = async (agent, q, { info } = {}) => {
+  if (agent === 'tiktok') return info({ info: { desc: q.url.includes('@aa/') ? 'Parte' : '#fyp', author: '', duration: 80 }, subs: [] });
+  const { videos } = JSON.parse(q.text.slice(q.text.lastIndexOf('{"concepts"')));
+  const lues = videos.map((v) => {
+    const aa = v.chaine === 'aa';
+    const episode = aa ? videos.filter((x) => x.chaine === 'aa').indexOf(v) + 1 : null;
+    return {
+      n: v.n,
+      resume: 'Une histoire.',
+      concept: 'histoire',
+      genre: 'fruits',
+      accroche: '',
+      avertissements: [],
+      episode,
+      serie: aa ? 'Le Smoothie' : '',
+    };
+  });
+  return { data: JSON.stringify({ videos: lues }), cut: false };
+};
+
+test('un clic suffit pour passer de compteurs sans texte à une série à reprendre, partie 1 en tête', async () => {
+  acp.mockReset().mockImplementation(async (...args) => (await repondre(...args)) ?? {});
+  radar.onglet = 'series';
+  await ouvrir();
+  bouton(/^Chercher des séries$/).click();
+  await vi.waitFor(() => expect(bouton(/^Séries \(1\)$/)).toBeTruthy());
+  await poser();
+  // Six vidéos par chaîne : la plus ancienne ouvre la série.
+  expect(cible.textContent).toContain('Parties 1 à 6');
+  bouton(/^Adapter la partie 1, @aa/).click();
+  const [url, pistes] = actions.onadapter.mock.calls[0];
+  expect(url).toContain(rows[30].video);
+  expect(pistes.pistes.actions[0]).toContain('partie 1 d’une série, « Le Smoothie »');
+  // Tout est lu : relancer ne rouvrirait que des pages déjà gardées.
+  expect(bouton(/^Lire .* autre/)).toBeUndefined();
+  expect(api.garderTextes).toHaveBeenCalledTimes(36);
+});
+
+test('TikTok qui bloque en route garde ce qui est lu, et les autres vidéos restent à lire', async () => {
+  let pages = 0;
+  acp.mockReset().mockImplementation(async (agent, q, o) => {
+    if (agent === 'tiktok' && ++pages > 6) throw new Error('refus');
+    return (await repondre(agent, q, o)) ?? {};
+  });
+  radar.onglet = 'series';
+  await ouvrir();
+  bouton(/^Chercher des séries$/).click();
+  await vi.waitFor(() => expect(Object.keys(radar.lectures)).toHaveLength(6));
+  expect(radar.restantes).toHaveLength(30);
+});
+
+test('TikTok qui bloque arrête vite la recherche, et ses vidéos restent à lire', async () => {
+  acp.mockReset().mockRejectedValue(new Error('refus'));
+  radar.onglet = 'series';
+  await ouvrir();
+  bouton(/^Chercher des séries$/).click();
+  await vi.waitFor(() => expect(cible.textContent).toContain('TikTok ne donne plus les textes'));
+  // Insister sur les 36 pages prolongerait le blocage.
+  expect(acp.mock.calls.length).toBeLessThan(10);
+  expect(radar.restantes).toHaveLength(36);
+});
+
+test('une vidéo privée n’empêche pas de lire les autres, et n’est pas redemandée à chaque clic', async () => {
+  acp.mockReset().mockImplementation(async (agent, q, o) => {
+    if (agent === 'tiktok' && q.url.includes(rows[1].video)) throw new Error('Vidéo privée');
+    return (await repondre(agent, q, o)) ?? {};
+  });
+  radar.onglet = 'series';
+  await ouvrir();
+  bouton(/^Chercher des séries$/).click();
+  await vi.waitFor(() => expect(radar.lecture).toBeNull());
+  await vi.waitFor(() => expect(Object.keys(radar.lectures)).toHaveLength(35));
+  expect(radar.restantes).toEqual([]);
 });

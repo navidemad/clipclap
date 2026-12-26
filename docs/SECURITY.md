@@ -55,7 +55,7 @@ Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas
 |---|---|
 | Claude, ChatGPT, Grok | Textes et images nécessaires à la demande, par le compte du créateur |
 | Higgsfield, si choisi | Prompt, images de la scène et planches des personnages |
-| TikTok | Le lien demandé, sans compte ni cookie du navigateur |
+| TikTok | Le lien demandé, sans compte ni cookie du navigateur. « Chercher des séries » ouvre jusqu’à 80 vidéos du Radar par clic, trois à la fois, en texte seul |
 | Hugging Face, GitHub | Téléchargement des modèles, des outils et des mises à jour. Aucun film |
 | Apify, si le Radar est activé | Lecture d’un relevé par un lien signé |
 

@@ -142,6 +142,9 @@ Autres motifs du studio :
   Le bandeau « Depuis ta visite de … » résume les nouvelles vidéos, suites et idées, et propose « Voir les N nouvelles » ; rien à la toute première visite.
 - **Pépite du Radar** — `Pepite` écrit « Pépite » avec l’icône `Gem` sur fond `success-soft`, ses preuves en infobulle, dans le classement et les choix du moment.
   `Preuves` les liste sur sa carte et dans sa fiche, chacune avec son icône : `Gauge` pour l’écart à l’habitude, `Share2` pour les partages, `Users` pour un thème qui marche ailleurs.
+- **Série du Radar** — `CarteSerie` donne le nom français de la série, l’histoire de sa première partie vue, les vues typiques par partie, une phrase sur leur tenue au même âge,
+  puis une barre par partie (cinq au plus, la première et les dernières). Un trou reste visible (« Parties 122, 123, 127 et 128 ») et une partie 1 jamais vue est dite. Le bouton adapte la première partie vue
+  et passe au projet une piste « série », que le créateur peut retirer. Les parties 1 sans suite ont leur propre section, « Une seule partie pour l’instant ».
 - **Bouton Adapter du Radar** — `Adapter` est le seul bouton qui lance une vidéo, partout. Il devient « Reprendre » si un brouillon existe, « Ouvrir le projet »
   si le scénario existe. Seules les vidéos avec un scénario comptent comme adaptées et se masquent. Son nom accessible ajoute la chaîne et les vues.
 - **Origine d’une vidéo** — `Origine` écrit sur une ligne la langue, la chaîne, la durée, le nombre de scènes à longueur égale et la partie (« EN · @nom · 1:25 · environ 10 scènes · partie 2 »).
@@ -225,12 +228,12 @@ Le menu système permet de revenir au travail actif même si les notifications s
 
 - Ordinateur seulement, dans l’app agrandie. Sous 1 180 px, la page défile de côté plutôt que de s'empiler : ce format n’est pas contrôlé.
 - Le lien « ouvrir le Kit UI », dans Aide, ouvre une fenêtre isolée pour préserver le projet en cours.
-- Le Radar est accessible depuis le rail, sur toute la largeur : fraîcheur du relevé, bandeau de visite, la lecture des légendes par ChatGPT
-  (sur demande, par lots de 40, dans le bandeau après la première lecture), puis les onglets Vidéos, Pépites, Plusieurs langues, Suites, Suivies et Chaînes, qui partagent la recherche et la langue, sauf Plusieurs langues et Suites, où elles ne sont pas montrées.
+- Le Radar est accessible depuis le rail, sur toute la largeur : fraîcheur du relevé, bandeau de visite, la recherche de séries
+  (sur demande, 80 vidéos par clic : textes sur TikTok puis lecture par ChatGPT, dans le bandeau après la première recherche), puis les onglets Séries (ouvert en premier), Vidéos, Pépites, Plusieurs langues, Suivies et Chaînes, qui partagent la recherche et la langue, sauf Plusieurs langues, où elles ne sont pas montrées.
   Changer ou oublier l’accès passe par le menu « … », avec confirmation pour l’oubli. L’onglet reste ouvert au retour d’un projet.
   Le filtre de langue ne montre que « Hors FR » et les langues du relevé (le français d’abord, le nom en infobulle). Un pays visé s’écrit « ES · Mexique » sur les cartes et la fiche ; le classement garde le code de langue, le pays en infobulle.
   Une fois des légendes lues, le résumé en français remplace la légende d’origine (gardée en infobulle et dans la fiche) et un filtre de genre apparaît.
-  « Plusieurs langues » montre une carte par idée vue dans au moins deux langues, les idées sans version française d’abord, avec la version étrangère à refaire en tête ; « Suites » liste les parties
+  « Plusieurs langues » montre une carte par idée vue dans au moins deux langues, les idées sans version française d’abord, avec la version étrangère à refaire en tête ; en haut de « Séries », « Suites à faire » n’apparaît que s’il y en a et liste les parties
   suivantes d’une vidéo adaptée ou suivie, en disant si le lien reste à confirmer. « Suivre » garde une vidéo dans l’onglet Suivies, quelle que soit sa date. « À adapter maintenant » propose trois cartes, une par chaîne, chacune avec ses raisons et « Adapter cette vidéo ».
   « Pépites » montre les vidéos qui font au moins trois fois l’habitude de leur chaîne au même âge, chacune avec ses preuves, puis le tableau des idées,
   hashtags et durées que partagent les bonnes vidéos des 30 derniers jours. Une liste vide dit s’il manque du recul ou si rien ne ressort.

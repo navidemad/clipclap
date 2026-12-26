@@ -99,6 +99,10 @@ export interface Pont {
     garderLectures(
       lectures: Record<string, import('../radarLecture.ts').Lecture>,
     ): Promise<Record<string, import('../radarLecture.ts').LectureGardee>>;
+    /** Textes lus sur TikTok à la demande, gardés 30 jours sur cet ordinateur. 300 vidéos au plus. */
+    textes(ids: string[]): Promise<Record<string, import('../radarLecture.ts').Texte>>;
+    /** Garde le texte de ces vidéos ; le moteur le borne. 300 vidéos au plus. */
+    garderTextes(textes: Record<string, import('../radarLecture.ts').Texte>): Promise<void>;
     /** Heure où le Studio a reçu chaque vidéo pour la première fois. 300 vidéos au plus. */
     apparitions(ids: string[]): Promise<Record<string, number>>;
     /** Note la visite du Radar et rend la précédente, null à la toute première. */

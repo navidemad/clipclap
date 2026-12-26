@@ -48,6 +48,13 @@ export function vuesA(points: Point[], publication: number, age: number): number
   return proche && ecart(proche) <= TOLERANCE ? proche.vues : null;
 }
 
+/** Les relevés gardés d'une vidéo, complétés par sa dernière mesure si l'historique ne l'a pas encore. */
+export function pointsDe(x: Pick<Mesure, 'video' | 'releve' | 'vues'>, series: Series): Point[] {
+  const connus = series[x.video] ?? [];
+  const releve = Date.parse(x.releve);
+  return (connus.at(-1)?.[0] ?? 0) < releve ? [...connus, [releve, x.vues]] : connus;
+}
+
 /** `fois` : vues rapportées à la médiane de `videos` autres vidéos de la chaîne à `age` heures. */
 export type Repere = { fois: number; age: number; videos: number };
 
@@ -57,8 +64,7 @@ export function reperes(rows: Mesure[], series: Series): Record<string, Repere> 
   for (const x of rows) {
     const releve = Date.parse(x.releve);
     const publication = Date.parse(x.publication);
-    const connus = series[x.video] ?? [];
-    const points: Point[] = (connus.at(-1)?.[0] ?? 0) < releve ? [...connus, [releve, x.vues]] : connus;
+    const points = pointsDe(x, series);
     chaines.set(x.auteur, [...(chaines.get(x.auteur) ?? []), { video: x.video, publication, age: (releve - publication) / HEURE, points }]);
   }
   const sortie: Record<string, Repere> = {};

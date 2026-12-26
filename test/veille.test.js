@@ -226,3 +226,21 @@ test('l’archive oublie après 30 jours et une fiche abîmée n’empêche pas 
   veille.enregistrer({ ...releve('2026-02-01T08:00:00.000Z', 900), rows: [] });
   expect(veille.archive().rows).toEqual([]);
 });
+
+test('un texte lu sur TikTok survit au redémarrage, borné : sinon chaque clic rouvrirait les mêmes pages', () => {
+  veille.enregistrer(releve('2026-01-01T08:00:00.000Z', 300));
+  traiterVeille(veille, { nom: 'garderTextes', args: [{ [id]: { legende: 'x'.repeat(9000), accroche: 'Hola', extrait: '', duree: 60 } }] });
+  base.sql.close();
+  base = new Base(join(dossier, 'radar.sqlite'));
+  veille = new Veille(base);
+  const lus = traiterVeille(veille, { nom: 'textes', args: [[id, '7700000000000000002']] });
+  expect(Object.keys(lus)).toEqual([id]);
+  expect(lus[id]).toMatchObject({ accroche: 'Hola', duree: 60 });
+  expect(lus[id].legende).toHaveLength(2200);
+  for (const casse of [null, [], { abc: {} }, { [id]: null }]) expect(() => veille.garderTextes(casse)).toThrow(/invalide/);
+  // Quand la vidéo quitte l'historique, son texte aussi.
+  const autre = releve(new Date(Date.now() + 40 * 86400000).toISOString(), 1);
+  autre.rows[0].video = '7700000000000000003';
+  veille.enregistrer(autre);
+  expect(veille.textes([id])).toEqual({});
+});

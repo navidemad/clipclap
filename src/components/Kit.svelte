@@ -66,6 +66,25 @@ const demoRadar = {
   vues: 205_200,
   heures: 8,
 } as Ligne;
+const parties = [1, 2, 3].map((numero) => ({
+  numero,
+  ligne: {
+    ...demoRadar,
+    video: String(7700000000000000001n + BigInt(numero)),
+    publication: '2026-12-20T10:00:00.000Z',
+    vues: 90_000 * numero,
+  },
+}));
+const serieRadar = {
+  cle: 'demo',
+  nom: 'La revanche de Fraise',
+  auteur: 'demo',
+  episodes: parties,
+  vues: 180_000,
+  tenue: { fois: 1.6, age: 24, de: parties[0], a: parties[2] },
+  debut: false,
+  active: true,
+} satisfies Serie;
 let joinBoards = $state(false);
 let attached = $state(true);
 const cleDemo = {
@@ -83,7 +102,7 @@ import { defaultMix } from '@/lib/mix';
 import { groupesMots } from '@/lib/motsSousTitres';
 import { production } from '@/lib/production.svelte';
 import { foisTexte, type Ligne, TENDANCES, type Tendance } from '@/lib/radar';
-
+import type { Serie } from '@/lib/radarSeries';
 import { STATES, type StateKey } from '@/lib/states';
 import { type Suites, suites } from '@/lib/suites';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
@@ -119,6 +138,7 @@ import RailFilm from './RailFilm.svelte';
 import Accroche from './radar/Accroche.svelte';
 import Adapter from './radar/Adapter.svelte';
 import Avertissements from './radar/Avertissements.svelte';
+import CarteSerie from './radar/CarteSerie.svelte';
 import Jauge from './radar/Jauge.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
 import Origine from './radar/Origine.svelte';
@@ -406,6 +426,8 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Nouvelle video="7700000000000000001" toujours />
         {@render motif('Pépite du Radar')}
         <Pepite video="7700000000000000001" toujours />
+        {@render motif('Série du Radar')}
+        <div class="max-w-md"><CarteSerie serie={serieRadar} actions={{ projets: new Map(), occupe: false, onadapter: () => {}, onouvrir: () => {} }} /></div>
         {@render motif('Origine d’une vidéo')}
         <Origine ligne={demoRadar} />
         {@render motif('Bouton Adapter du Radar')}

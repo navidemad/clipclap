@@ -2703,6 +2703,9 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await radar
     .locator('input[type=file][accept=".radar"]')
     .setInputFiles({ name: 'demo.radar', mimeType: 'text/plain', buffer: Buffer.from(url) });
+  // Le Radar s'ouvre sur les séries : sans lecture, il propose de les chercher plutôt qu'un écran vide.
+  await radar.getByRole('button', { name: 'Séries (0)', exact: true, pressed: true }).waitFor();
+  await radar.getByRole('button', { name: 'Vidéos (1)', exact: true }).click();
   // 90 vues gagnées en 1 h 30 : la vitesse du relevé, sans arrondi sous le million de vues.
   const classement = radar.getByRole('region', { name: 'Classement des vidéos' });
   await classement.getByText('60/h', { exact: true }).waitFor();
@@ -2735,7 +2738,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
       reply({ done: true });
     };
   });
-  await radar.getByRole('button', { name: 'Lire la légende avec ChatGPT' }).click();
+  await radar.getByRole('button', { name: 'Chercher des séries' }).click();
   await classement.getByText('Deux familles de fruits entrent en guerre.').waitFor();
   await classement.getByText('! Ambiance sombre').waitFor();
   // La première réplique part avec la légende, pour revenir traduite.
@@ -2817,6 +2820,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   assert.equal(await radar.getByRole('region', { name: 'Depuis ta dernière visite' }).count(), 0);
   await page.reload();
   await bouton.click();
+  await radar.getByRole('button', { name: 'Vidéos (1)', exact: true }).click();
   // La visite d'avant vient de radar.sqlite ; la vidéo y était déjà, elle n'est plus nouvelle.
   const memoire = radar.getByRole('region', { name: 'Depuis ta dernière visite' });
   await memoire.getByText('rien de nouveau dans le Radar', { exact: false }).waitFor();
@@ -2830,7 +2834,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   // La lecture des légendes revient aussi de radar.sqlite : rien n'est relu ni renvoyé à ChatGPT.
   await ficheRelue.getByText('Deux familles de fruits entrent en guerre.').waitFor();
   await ficheRelue.getByText(/Accroche traduite par ChatGPT · original : « ¡Que empiece la guerra! »/).waitFor();
-  assert.equal(await radar.getByRole('button', { name: /avec ChatGPT/ }).count(), 0);
+  assert.equal(await radar.getByRole('button', { name: /^(Chercher des séries|Lire )/ }).count(), 0);
   await ficheRelue.getByRole('link', { name: /Another Love/ }).waitFor();
   await ficheRelue.getByText('Au moment de la trahison.').waitFor();
   await ficheRelue.getByText('Une trahison annoncée dès le titre.').waitFor();

@@ -3,15 +3,18 @@ import { acp } from '../src/lib/acp';
 import { analyser, FILTRES, filtrer } from '../src/lib/radar';
 import { lireLegendes } from '../src/lib/radarAnalyse';
 import {
+  aChercher,
   aLire,
-  aLireEnsuite,
   ampleur,
+  completer,
   concepts,
   conceptsConnus,
   lecturePrompt,
   lireLectures,
+  seriesConnues,
   suites,
   verifierLecture,
+  verifierTexte,
 } from '../src/lib/radarLecture';
 
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
@@ -39,6 +42,7 @@ const lecture = (concept, genre = 'fruits', avertissements = [], accroche = '', 
   avertissements,
   accroche,
   episode,
+  serie: '',
 });
 
 test('le numéro d’épisode vient de ChatGPT, et un nombre impossible ne rattache jamais une vidéo à une série', () => {
@@ -51,8 +55,10 @@ test('le numéro d’épisode vient de ChatGPT, et un nombre impossible ne ratta
 
 test('une lecture d’avant les épisodes se refait une seule fois, même si ChatGPT oublie le champ', () => {
   const v = analyser([ligne('usa', 'The Other Daughter, part 3', 10)]);
-  const { episode, ...ancienne } = lecture('fille cachée');
+  const { episode, serie, ...ancienne } = lecture('fille cachée');
   expect(verifierLecture(ancienne).episode).toBeUndefined();
+  // Lue avant les séries, elle n'apparaîtrait dans aucune sans une seconde lecture.
+  expect(aLire(v, { [v[0].video]: verifierLecture({ ...ancienne, episode: 3 }) }, profiles)).toHaveLength(1);
   expect(aLire(v, { [v[0].video]: verifierLecture(ancienne) }, profiles)).toHaveLength(1);
   const lues = lireLectures(JSON.stringify({ videos: [{ n: 1, ...ancienne }] }), [v[0].video]);
   expect(aLire(v, lues, profiles)).toEqual([]);
@@ -101,12 +107,12 @@ test('la réponse est rattachée par numéro, une entrée illisible est écarté
   expect(() => lireLectures('pas du json', ids)).toThrow('Lecture incomplète');
 });
 
-test('seules les légendes pas encore lues partent, les plus vues d’abord, avec les étiquettes connues à réutiliser', () => {
+test('seules les vidéos avec un texte pas encore lu partent, les chaînes les plus vues d’abord, avec les étiquettes connues à réutiliser', () => {
   const a = ligne('bresil', 'A guerra das frutas', 100);
   const b = ligne('mexique', 'La guerra de las frutas', 900);
   const sans = ligne('usa', '', 5000);
   const deja = ligne('paris', 'La guerre des fruits', 50);
-  const restantes = aLire([a, b, sans, deja], { [deja.video]: lecture('guerre des fruits') }, profiles);
+  const restantes = aLire(analyser([a, b, sans, deja]), { [deja.video]: lecture('guerre des fruits') }, profiles);
   expect(restantes.map((v) => v.video)).toEqual([b.video, a.video]);
   expect(restantes[0]).toMatchObject({ langue: 'ES', legende: 'La guerra de las frutas' });
   expect(conceptsConnus([lecture('âme sœur'), lecture('guerre'), lecture('âme sœur'), { ...lecture(''), resume: '' }])).toEqual([
@@ -179,17 +185,63 @@ test('l’idée à refaire en français passe devant, par sa version étrangère
   expect(concepts(lignes, lectures, profiles, new Set([pt.video]))[1].vedette.auteur).toBe('mexique');
 });
 
-test('les vidéos françaises sorties sans lecture se lisent aussi, un lot à la fois pour ménager le compte ChatGPT', () => {
-  const relevé = analyser([ligne('bresil', 'A guerra', 10)]);
-  const sorties = analyser([
-    ligne('mexique', 'La guerra', 999_999),
-    ...Array.from({ length: 50 }, (_, i) => ligne('paris', `La guerre ${i}`, 100 + i)),
+test('un clic voit d’abord les dernières vidéos des chaînes les plus vues, parties côte à côte', () => {
+  // Trente vidéos d'une seule chaîne rempliraient le clic : aucune autre série ne sortirait avant longtemps.
+  const grosse = Array.from({ length: 30 }, (_, i) => ligne('mexique', `Parte ${30 - i}`, 5_000_000, 10 + i));
+  const petite = [ligne('bresil', 'Parte 2', 900, 5), ligne('bresil', 'Parte 1', 800, 30)];
+  const ordre = aChercher(analyser([...grosse, ...petite]), {});
+  expect(ordre).toHaveLength(32);
+  expect(ordre.slice(0, 8).map((l) => l.legende)).toEqual([
+    'Parte 25',
+    'Parte 26',
+    'Parte 27',
+    'Parte 28',
+    'Parte 29',
+    'Parte 30',
+    'Parte 1',
+    'Parte 2',
   ]);
-  const liste = aLireEnsuite(relevé, sorties, {}, profiles);
-  expect(liste).toHaveLength(1 + 40);
-  expect(liste[0].langue).toBe('PT');
-  // Une vidéo étrangère sortie ne dit rien de ce qui existe en français.
-  expect(new Set(liste.slice(1).map((v) => v.langue))).toEqual(new Set(['FR']));
+});
+
+test('une vidéo sans texte n’est ouverte qu’une fois sur TikTok, et ne part jamais vide vers ChatGPT', () => {
+  // Le collecteur n'envoie que des compteurs : sans ouvrir la vidéo, aucune série ne se voit.
+  const [l] = analyser([ligne('usa', undefined, 100)]);
+  const vide = { legende: '', accroche: '', extrait: '', duree: null };
+  expect(aChercher([l], {})).toHaveLength(1);
+  expect(aLire([l], {}, profiles)).toEqual([]);
+  expect(aChercher([l], {}, { [l.video]: vide })).toEqual([]);
+  // Des hashtags seuls ne disent rien, mais les sous-titres racontent l'histoire.
+  const dit = { ...vide, extrait: 'You sold my recipe […] See you in court' };
+  expect(aLire([l], {}, profiles, { [l.video]: dit })[0]).toMatchObject({ chaine: 'usa', extrait: dit.extrait });
+  expect(lecturePrompt(aLire([l], {}, profiles, { [l.video]: dit }), [])).toContain('"repliques":"You sold my recipe');
+  // Une accroche que ChatGPT n'a pas traduite ne fait pas relire la vidéo à chaque clic.
+  const lu = completer(l, { ...dit, accroche: 'You sold my recipe' });
+  expect(aChercher([lu], { [l.video]: lecture('recette volée') }, { [l.video]: dit })).toEqual([]);
+});
+
+test('le texte de TikTok est borné, et la légende du collecteur garde la main', () => {
+  expect(verifierTexte({ legende: 'x'.repeat(9000), accroche: 3, extrait: 'y'.repeat(9000), duree: 99999 })).toEqual({
+    legende: 'x'.repeat(2200),
+    accroche: '',
+    extrait: 'y'.repeat(1000),
+    duree: null,
+  });
+  expect(() => verifierTexte(null)).toThrow('invalide');
+  const t = { legende: 'De TikTok', accroche: 'Hola', extrait: '', duree: 60 };
+  expect(completer(ligne('usa', 'Du collecteur', 1), t)).toMatchObject({ legende: 'Du collecteur', accroche: 'Hola', duree: 60 });
+  expect(completer(ligne('usa', '', 1), t).legende).toBe('De TikTok');
+});
+
+test('une partie lue demain rejoint la série d’hier : ses noms connus repartent avec la chaîne, et elle seule', () => {
+  const lignes = analyser([ligne('mexique', 'Parte 1', 10), ligne('mexique', 'Parte 2', 10), ligne('usa', 'Part 1', 10)]);
+  const lectures = {
+    [lignes[0].video]: { ...lecture('disparus'), serie: 'Appétit criminel' },
+    [lignes[2].video]: { ...lecture('x'), serie: 'Autre' },
+  };
+  const videos = aLire(lignes, lectures, profiles);
+  const connues = seriesConnues(videos, lignes, lectures);
+  expect(connues).toEqual({ mexique: ['Appétit criminel'] });
+  expect(lecturePrompt(videos, [], connues)).toContain('"series":{"mexique":["Appétit criminel"]}');
 });
 
 const numero = (n, concept = 'x') => lecture(concept, 'fruits', [], '', n);
