@@ -118,7 +118,7 @@ function go(n: number) {
     {:else if joins}
       <p class="text-fg-muted">Compare la fin de chaque scène au début de la suivante. Vérifie les personnages, les objets et le décor.</p>
     {:else}
-      <p class="text-fg-muted">ClipClap vérifie la durée, l’image et le son des scènes avec dialogue. Un plan fixe ou un silence peut être volontaire.</p>
+      <p class="text-fg-muted">ClipClap vérifie la durée, l’image et le son des scènes avec dialogue. Un plan fixe, un changement de plan ou un silence peut être volontaire.</p>
     {/if}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <section class="grid max-h-[60vh] gap-3 overflow-y-auto pr-2 [overflow-wrap:anywhere]" tabindex="0" aria-label={tab==='Scènes'?'Résultats par scène':tab}>
