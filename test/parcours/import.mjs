@@ -650,10 +650,55 @@ test('le rail garde les films récents sur toutes les pages et ouvre un nouveau 
   assert.ok(box.y + box.height <= bas.y, 'un film ne recouvre pas les commandes du bas');
   await carte.click();
   await page.locator('h1', { hasText: 'La Robe Volée' }).waitFor();
-  await rail.getByRole('button', { name: 'Nouveau', exact: true }).click();
+  await rail.getByRole('button', { name: 'Nouveau projet', exact: true }).click();
   await page.locator('h1', { hasText: 'Nouveau projet' }).waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'cUrl');
   assert.equal(await films.getByRole('button').count(), 1);
+});
+
+// La largeur par défaut dépend de l’écran : un essai qui la contrôle la choisit d’abord.
+async function largeurRail(page, action) {
+  const bouton = page.getByRole('button', { name: `${action} la barre latérale`, exact: true });
+  if (await bouton.count()) await bouton.click();
+}
+
+test('la barre large écrit l’état des films, se réduit et garde ce choix au prochain lancement', async (page) => {
+  await importFilm(page, film);
+  await importFilm(page, film.replace('La Robe Volée', 'Un autre film'));
+  const rail = page.getByRole('navigation', { name: 'Navigation principale' });
+  await largeurRail(page, 'Agrandir');
+  // Réduit, le rail coupe le titre et ne montre qu’un symbole : large, le film se reconnaît sans survol.
+  const carte = rail.getByRole('button', { name: /^Ouvrir La Robe Volée/ });
+  assert.match(await carte.innerText(), /La Robe Volée\s+Production\s+0\/3/);
+  assert.ok(await carte.getByText('La Robe Volée').evaluate((el) => el.scrollWidth <= el.clientWidth), 'le titre se lit en entier');
+  const large = (await rail.boundingBox()).width;
+  await rail.getByRole('button', { name: 'Réduire la barre latérale' }).press('Enter');
+  assert.ok((await rail.boundingBox()).width < large);
+  // Au clavier, le même bouton doit pouvoir rendre la barre aussitôt.
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Agrandir la barre latérale');
+  await page.reload();
+  await rail.getByRole('button', { name: 'Agrandir la barre latérale' }).waitFor();
+});
+
+test('le titre du bandeau ouvre les projets et passe à un autre film', async (page) => {
+  await importFilm(page, film);
+  // Un nouveau projet vide n’est pas dans la liste : son titre reste un simple titre.
+  await nouveauProjet(page);
+  assert.equal(await page.locator('h1').getByRole('button').count(), 0);
+  await importFilm(page, film.replace('La Robe Volée', 'Un autre film'));
+  const titre = page.locator('h1').getByRole('button', { name: 'Un autre film', exact: true });
+  const projets = page.getByRole('navigation', { name: 'Projets' });
+  await titre.click();
+  await projets.waitFor();
+  const box = await projets.boundingBox();
+  const bouton = await titre.boundingBox();
+  assert.ok(box.y >= bouton.y + bouton.height && Math.abs(box.x - bouton.x) < 2, 'le panneau s’ouvre sous le titre');
+  await titre.click();
+  await projets.waitFor({ state: 'hidden' });
+  await titre.press('Enter');
+  await projets.locator('[data-project]', { hasText: 'La Robe Volée' }).click();
+  await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).waitFor();
+  await projets.waitFor({ state: 'hidden' });
 });
 
 test('le rail nomme les commandes et laisse une ligne au film', async (page) => {
@@ -661,10 +706,11 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
   await importFilm(page, film);
   const rail = page.getByRole('navigation', { name: 'Navigation principale' });
   const header = page.locator('header');
+  await largeurRail(page, 'Réduire');
   assert.equal((await rail.boundingBox()).width, 96);
-  assert.equal(await page.getByRole('button', { name: 'Nouveau projet' }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Nouveau projet' }).count(), 1);
   for (const [name, label] of [
-    ['Nouveau', 'Nouveau'],
+    ['Nouveau projet', 'Nouveau'],
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
     ['Comptes', 'Comptes'],
@@ -714,6 +760,13 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     // Seul un débordement en largeur est un défaut. Sans barre visible, le contenu est plus étroit de la place qu’elle réserve.
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(debord <= 0, `${name} déborde de ${debord} px`);
+    // Une page étroite et centrée laissait deux bandes vides : chacune part de la marge gauche et va jusqu’à la droite.
+    const marges = await page.locator('#main').evaluate((main) => {
+      const zone = main.getBoundingClientRect();
+      const blocs = [...main.querySelectorAll('section, nav')].map((el) => el.getBoundingClientRect()).filter((b) => b.width);
+      return [Math.min(...blocs.map((b) => b.left)) - zone.left, zone.right - Math.max(...blocs.map((b) => b.right))].map(Math.round);
+    });
+    assert.deepEqual(marges, [20, 20], `${name} prend toute la largeur`);
   }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
@@ -3044,7 +3097,6 @@ test(
       window.simuler = ({ agent }, reply) =>
         reply(window.relies.includes(agent) ? { done: true } : { error: 'Connexion requise', code: 'connexion' });
     });
-    await button('Projets').click();
     await button('Nouveau projet').click();
     const requis = page.getByRole('list', { name: 'Comptes nécessaires' }).getByRole('listitem');
     await requis.filter({ hasText: 'Grok' }).getByText('À connecter').waitFor();
@@ -3055,7 +3107,6 @@ test(
     // Le rail nomme le même manque, sur toutes les pages.
     await button('Radar TikTok').click();
     assert.equal(await button('Comptes').evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À relier : Grok');
-    await button('Projets').click();
     await button('Nouveau projet').click();
     // La connexion se finit dans le terminal : revenir dans la fenêtre vérifie le compte sans autre clic.
     await button('Connecter Grok').click();

@@ -49,7 +49,7 @@ let mixage = $state(false);
     <section class="sticky top-[calc(var(--bandeau,0px)+1rem)]" aria-label="Lecture du montage">
       <FilmPlayer bind:this={lecteur} inline frise bind:selected />
     </section>
-    {#if mixage}<div class="max-w-[960px] min-w-0"><MixEditor montage onclose={() => (mixage = false)} /></div>
+    {#if mixage}<div class="min-w-0"><MixEditor montage onclose={() => (mixage = false)} /></div>
     {:else}
       <div class="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-6">
         <div class="grid min-w-0 grid-cols-1 gap-6">

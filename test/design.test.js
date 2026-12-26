@@ -210,9 +210,11 @@ describe('typographie (DESIGN.md, section 3)', () => {
   });
   test('le nom du film garde une ligne dans le bandeau, la page Kit garde son grand titre', () => {
     // Le bandeau tient sur une ligne avec les étapes : un titre de 32 px les repousserait sous la navigation.
-    const style = (name) =>
-      name === 'Kit.svelte' ? 'text-2xl font-semibold tracking-tight text-fg' : 'truncate text-base font-semibold text-fg';
+    const style = (name) => (name === 'Kit.svelte' ? 'text-2xl font-semibold tracking-tight text-fg' : 'text-base font-semibold text-fg');
     expect(hits(/<h1\b/g, (name, line) => !line.includes(style(name)))).toEqual([]);
+    // Coupé dans le sélecteur du projet comme sans lui : un titre long ne pousse jamais les étapes à la ligne.
+    expect(read(`${DIR}/Bandeau.svelte`)).toMatch(/<span class="truncate">\{title\}<\/span>/);
+    expect(read(`${DIR}/Bandeau.svelte`)).toMatch(/<h1[^>]*\{projet \? '' : 'truncate'\}/);
   });
   test('aucun libellé en capitales', () => {
     expect(hits(/(?<![\w-])(?:uppercase|small-caps)(?![\w-])/g, () => true)).toEqual([]);

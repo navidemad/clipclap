@@ -6,15 +6,16 @@ import type { Project } from '@/lib/production.svelte';
 import { imageDuFilm } from '@/lib/refs';
 
 // La vignette 9:16 d’un projet : sa miniature, sinon sa première planche, sinon un pictogramme.
+const tailles = { sm: ['h-6', 10], md: ['h-10', 14], lg: ['h-20', 20] } as const;
 let {
   project,
   preview,
-  large = false,
+  size = 'md',
 }: {
   project: Project;
   /** Adresse déjà chargée, pour le film ouvert. `null` : il n’a pas encore d’image. */
   preview?: string | null;
-  large?: boolean;
+  size?: keyof typeof tailles;
 } = $props();
 
 let saved = $state('');
@@ -43,6 +44,6 @@ onDestroy(() => montrer(''));
 const src = $derived(preview === undefined ? saved : preview);
 </script>
 
-<span class="grid aspect-[9/16] shrink-0 grid-rows-1 place-items-center overflow-hidden rounded-xs border border-border-subtle bg-input text-fg-muted {large ? 'h-20' : 'h-10'}">
-  {#if src}<img {src} alt="" class="h-full w-full object-cover" />{:else}<Film size={large ? 20 : 14} aria-hidden="true" />{/if}
+<span class="grid aspect-[9/16] shrink-0 grid-rows-1 place-items-center overflow-hidden rounded-xs border border-border-subtle bg-input text-fg-muted {tailles[size][0]}">
+  {#if src}<img {src} alt="" class="h-full w-full object-cover" />{:else}<Film size={tailles[size][1]} aria-hidden="true" />{/if}
 </span>

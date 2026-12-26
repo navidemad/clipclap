@@ -63,7 +63,6 @@ let page = contexte.pages().find((p) => p.url().startsWith('studio://app/studio.
 // Le détail d’une étape peut reprendre mot pour mot le libellé de son bouton.
 const bouton = (name) => page.getByRole('button', { name, exact: true });
 try {
-  await bouton('Projets').click();
   await bouton('Nouveau projet').click();
   // Un profil neuf commence par la préparation : elle vérifie les comptes seule, puis laisse la place au choix de la vidéo.
   await page.locator('#cUrl').waitFor();

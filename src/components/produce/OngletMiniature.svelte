@@ -27,9 +27,9 @@ async function fermer() {
 </script>
 
 {#if prises && mini}
-  <section class="{card} max-w-xl" aria-label="Prises de la miniature"><TakeHistory job={mini} onclose={fermer} /></section>
+  <section class="{card}" aria-label="Prises de la miniature"><TakeHistory job={mini} onclose={fermer} /></section>
 {:else if production.thumbnail}
-  <section id="job-mini" aria-labelledby="tMini" class="grid max-w-3xl grid-cols-[6rem_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-3 [overflow-wrap:anywhere]">
+  <section id="job-mini" aria-labelledby="tMini" class="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-3 [overflow-wrap:anywhere]">
     {#if mini}<Thumb job={mini} {onview} />{/if}
     <div class="grid min-w-0 gap-2 {mini ? '' : 'col-span-2'}">
       <h2 id="tMini" class="text-lg font-semibold">Miniature TikTok</h2>

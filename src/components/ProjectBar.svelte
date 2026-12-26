@@ -1,3 +1,8 @@
+<script module lang="ts">
+/** Le bandeau ouvre ce même panneau depuis le titre du film. */
+export const PANNEAU_PROJETS = 'panneauProjets';
+</script>
+
 <script lang="ts">
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Plus from '@lucide/svelte/icons/plus';
@@ -5,6 +10,7 @@ import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { lignes } from '@/lib/lignesProjets.svelte';
 import { type Project, production, projects } from '@/lib/production.svelte';
+import { rail } from '@/lib/rail.svelte';
 import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/refs';
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
@@ -32,12 +38,16 @@ let {
 const searchable = $derived(projects.list.length >= 8);
 const todo = $derived(lignes.rows.filter((r) => projectStage(r.status).group === 'todo').length);
 let panel: HTMLElement;
-const panelId = $props.id();
-function place(trigger: HTMLButtonElement) {
+const panelId = PANNEAU_PROJETS;
+let declencheur: HTMLButtonElement | undefined;
+/** À droite de sa commande dans la barre latérale, dessous depuis le titre du bandeau. */
+export function place(trigger: HTMLButtonElement, dessous = false) {
   const box = trigger.getBoundingClientRect();
-  panel.style.left = `${box.right + 16}px`;
-  panel.style.top = `${box.top}px`;
-  panel.style.maxHeight = `calc(100dvh - ${box.top + 12}px)`;
+  const top = dessous ? box.bottom + 8 : box.top;
+  panel.style.left = `${dessous ? box.left : box.right + 16}px`;
+  panel.style.top = `${top}px`;
+  panel.style.maxHeight = `calc(100dvh - ${top + 12}px)`;
+  declencheur = trigger;
   query = '';
 }
 function select(key: string) {
@@ -76,7 +86,7 @@ async function edit(project: Project, action: 'rename' | 'delete' | 'variant' | 
   name = deleting && number ? `${project.title} · ${number}` : project.title;
   error = '';
   await tick();
-  document.getElementById(panelId + '-trigger')?.focus();
+  declencheur?.focus();
   dialog?.showModal();
   dialog?.querySelector('input')?.select();
 }
@@ -95,14 +105,14 @@ async function submit(e: SubmitEvent) {
 </script>
 
 <div class="relative">
-  <Button size="rail" variant="ghost" id={panelId+"-trigger"} popovertarget={panelId} onclick={e=>place(e.currentTarget)}
+  <Button size={rail.reduit ? 'rail' : 'ligne'} variant="ghost" popovertarget={panelId} onclick={e=>place(e.currentTarget)}
     title={todo ? `${todo} projet${todo > 1 ? 's attendent' : ' attend'} une action de ta part` : undefined}
     aria-describedby={todo ? panelId+"-count" : undefined}>
-    <FolderOpen size={22} aria-hidden="true" />Projets
+    <FolderOpen size={rail.reduit ? 22 : 18} aria-hidden="true" />Projets
   </Button>
   {#if todo}
     <span id={panelId+"-count"} class="sr-only">À toi de jouer · {todo}</span>
-    <span aria-hidden="true" class="pointer-events-none absolute top-0 right-1 rounded-full bg-warning-soft px-1.5 text-xs font-semibold text-warning tabular-nums">{todo > 99 ? '99+' : todo}</span>
+    <span aria-hidden="true" class="pointer-events-none absolute {rail.reduit ? 'top-0 right-1' : 'top-2.5 right-3'} rounded-full bg-warning-soft px-1.5 text-xs font-semibold text-warning tabular-nums">{todo > 99 ? '99+' : todo}</span>
   {/if}
   <nav id={panelId} bind:this={panel} popover="auto" aria-label="Projets" class="floating-menu fixed inset-auto m-0 w-96 overflow-y-auto rounded-card border border-border-strong bg-raised p-3 text-fg shadow-lg">
     <div class="grid gap-1">

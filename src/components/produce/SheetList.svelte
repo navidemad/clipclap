@@ -63,7 +63,7 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
         </div>
       </details>
     {/if}
-    {#if prises}<div class="{card} max-w-xl"><TakeHistory job={prises} onclose={fermer} /></div>{/if}
+    {#if prises}<div class="{card}"><TakeHistory job={prises} onclose={fermer} /></div>{/if}
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       {#each chars as j (j.id)}
         <article id="job-{j.id}" class="bg-card border border-border-subtle rounded-card p-3 flex gap-3 items-start [&>button]:w-24 [&>button]:shrink-0">
