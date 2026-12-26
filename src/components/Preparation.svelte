@@ -26,7 +26,7 @@ async function versSource() {
 }
 </script>
 
-<section class="{card} mx-auto grid w-full max-w-[860px] gap-4" aria-labelledby="tPreparation">
+<section class="{card} grid w-full gap-4" aria-labelledby="tPreparation">
   <div class="grid gap-1">
     <h2 id="tPreparation" tabindex="-1" class="text-xl font-semibold">Prépare ClipClap avant de créer un film</h2>
     <p class="text-fg-muted">Connecte les services qui manquent. ClipClap vérifie les autres tout seul, sans lancer de génération.</p>

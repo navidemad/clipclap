@@ -760,6 +760,13 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     // Seul un débordement en largeur est un défaut. Sans barre visible, le contenu est plus étroit de la place qu’elle réserve.
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(debord <= 0, `${name} déborde de ${debord} px`);
+    // Une page étroite et centrée laissait deux bandes vides : chacune part de la marge gauche et va jusqu’à la droite.
+    const marges = await page.locator('#main').evaluate((main) => {
+      const zone = main.getBoundingClientRect();
+      const blocs = [...main.querySelectorAll('section, nav')].map((el) => el.getBoundingClientRect()).filter((b) => b.width);
+      return [Math.min(...blocs.map((b) => b.left)) - zone.left, zone.right - Math.max(...blocs.map((b) => b.right))].map(Math.round);
+    });
+    assert.deepEqual(marges, [20, 20], `${name} prend toute la largeur`);
   }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
