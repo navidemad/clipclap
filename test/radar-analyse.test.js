@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { acp } from '../src/lib/acp';
 import { catalogue } from '../src/lib/musiques';
 import { analyser } from '../src/lib/radar';
-import { analysePrompt, analyserVideo, faits, lireAnalyse } from '../src/lib/radarAnalyse';
+import { analysePrompt, analyserVideo, faits, lireAnalyse, texteTikTok } from '../src/lib/radarAnalyse';
 
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
 // Les accolades comptent : une fonction renvoyée par beforeEach serait rappelée comme nettoyage.
@@ -111,4 +111,27 @@ test('la musique doit venir du catalogue et du texte, jamais des vues seules', (
   for (const n of [null, -1, 0.5, '1', catalogue.length, 'https://inconnu']) expect(lire(n).musique).toBeUndefined();
   expect(lire(index, false).musique).toBeUndefined();
   expect(lire(0).reprendre).toEqual(reponse.reprendre);
+});
+
+test('le texte gardé vient de la piste d’origine, avec le début et la fin pour reconnaître une suite', () => {
+  const srt = (t) => `1\n00:00:00,000 --> 00:00:02,000\n${t}\n`;
+  const info = { desc: 'Parte 2 #fyp', duration: 80.4 };
+  // La traduction automatique de TikTok change les prénoms d'une partie à l'autre.
+  const deux = [
+    { lang: 'fra-FR', text: srt('Citron a disparu.') },
+    { lang: 'spa-ES', text: srt('Limón desapareció. ¿Quién fue?') },
+  ];
+  expect(texteTikTok(info, deux, 'ES')).toEqual({
+    legende: 'Parte 2 #fyp',
+    accroche: 'Limón desapareció.',
+    extrait: 'Limón desapareció. ¿Quién fue?',
+    duree: 80,
+  });
+  // Beaucoup de pistes n'ont aucun point : l'accroche ne doit pas devenir tout le film.
+  const long = `debut ${'mot '.repeat(600)}fin`;
+  const t = texteTikTok(info, [{ lang: 'spa-ES', text: srt(long) }], 'ES');
+  expect(t.accroche.length).toBeLessThanOrEqual(121);
+  expect(t.accroche).toMatch(/^debut .*mot…$/);
+  expect(t.extrait).toMatch(/^debut .* \[…\] .*fin$/);
+  expect(texteTikTok(info, [], 'ES')).toMatchObject({ accroche: '', extrait: '' });
 });

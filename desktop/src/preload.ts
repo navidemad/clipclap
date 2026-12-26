@@ -172,6 +172,8 @@ const studio = {
     garderAnalyse: appel('radar:garderAnalyse'),
     lectures: appel('radar:lectures'),
     garderLectures: appel('radar:garderLectures'),
+    textes: appel('radar:textes'),
+    garderTextes: appel('radar:garderTextes'),
     apparitions: appel('radar:apparitions'),
     visiter: appel('radar:visiter'),
   },

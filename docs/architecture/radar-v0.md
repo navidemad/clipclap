@@ -53,5 +53,9 @@ Le seuil de neuf observations exploitables sur dix par langue échoue dès le pr
 Aucun délai de détection, gain horaire, taux de republication ou classement viral validé.
 Reprendre le protocole temporel uniquement avec une source autorisée fournissant les champs manquants.
 Comparer alors aux relevés manuels à heure connue et mesurer le retard sur au moins dix nouvelles publications.
+**Exception du 27 décembre 2026.** Le collecteur n’envoie que des compteurs : sur un profil réel, 0 légende pour 202 vidéos, donc aucune série visible.
+« Chercher des séries » lit à la demande la page de 80 vidéos au plus, une seule fois chacune, et s’arrête après six refus d’affilée. Aucune lecture
+périodique ni en arrière-plan. À retirer le jour où le collecteur fournit légende et sous-titres : le relevé l’emporte déjà sur ces textes.
+
 À court terme, accepter des observations saisies ou fournies par les créateurs et présenter les liens incertains
 à confirmer avant classement. Ne pas convertir des nombres abrégés ou des extraits de recherche en mesures exactes.

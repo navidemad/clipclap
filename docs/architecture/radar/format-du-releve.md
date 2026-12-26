@@ -30,6 +30,8 @@ La dernière analyse ChatGPT de chaque vidéo y est gardée 30 jours. Le moteur 
 La lecture des légendes par ChatGPT (`src/lib/radarLecture.ts`) y est gardée 30 jours, une ligne par vidéo :
 résumé en français, concept, genre, avertissements, accroche et numéro d'épisode. Le moteur revérifie chaque lot (`verifierLecture`) et le refuse
 entier si une lecture est invalide. Une ligne illisible rend seulement sa vidéo à lire.
+La table `texte` garde 30 jours la légende, la première réplique, un extrait des sous-titres et la durée lus sur TikTok quand le créateur cherche des séries
+(`lireTextes`, `src/lib/radarAnalyse.ts`). Ils complètent un relevé sans légende, jamais l’inverse (`completer`).
 La table `apparition` garde l'heure à laquelle le Studio a reçu chaque vidéo pour la première fois (30 jours) et `visite`
 la dernière visite du Radar, notée après un relevé lu, à la première ouverture puis au retour après 4 h d'absence. Une vidéo est « nouvelle » si elle est
 apparue après la visite précédente.
@@ -45,6 +47,8 @@ valeurs et l'entrée planifiée, reconstruire, puis lancer un passage : un crén
 sans nouvelle collecte. À 0,15 $ pour 1 000 vidéos et 6 passages par jour, 130 vidéos coûtent environ 3,6 $ par mois,
 dans le crédit gratuit d'Apify. N'ajouter une langue hors FR, ES, PT, EN, un pays visé ou plus de 100 chaînes
 qu'après la publication d'un Studio qui les accepte : une version plus ancienne refuse tout le relevé.
+
+Constaté le 27 décembre 2026 : ses lignes n’ont ni `legende`, ni `accroche`, ni `duree`, ni `commentaires`. Les fournir éviterait d’ouvrir TikTok depuis le Studio.
 
 ## Accroche : ce que le collecteur doit fournir
 

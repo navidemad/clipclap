@@ -1,9 +1,9 @@
 import { acp } from './acp';
 import { catalogue } from './musiques';
-import { type Analyse, type Ligne, lienVideo, mediane, TENDANCES, verifierAnalyse } from './radar';
-import { type ALire, lecturePrompt, lireLectures } from './radarLecture';
+import { type Analyse, type Ligne, langueDe, lienVideo, mediane, TENDANCES, verifierAnalyse } from './radar';
+import { type ALire, lecturePrompt, lireLectures, type Texte, verifierTexte } from './radarLecture';
 import { chatgptTask } from './settings.svelte';
-import { lireTexteTikTok, pickCaptions } from './tiktok';
+import { lireTexteTikTok, pickCaptions, type TikTokInfo, type TikTokTrack } from './tiktok';
 
 export interface PistesRadar {
   actions: string[];
@@ -95,10 +95,65 @@ export async function analyserVideo(
   return lireAnalyse(data, !!contenu);
 }
 
+// TikTok nomme ses pistes « spa-ES » ou « eng-US » ; les chaînes du Radar portent un code à deux lettres.
+const codePiste = (lang: string) => {
+  try {
+    return new Intl.Locale(lang).language.toUpperCase();
+  } catch {
+    return '';
+  }
+};
+const DEBUT = 650;
+const FIN = 300;
+/** Beaucoup de pistes automatiques n'ont aucune ponctuation : sans phrase à finir, la réplique s'arrête à un mot. */
+const ACCROCHE = 120;
+const couper = (s: string) => (s.length <= ACCROCHE ? s : `${s.slice(0, ACCROCHE).replace(/\s+\S*$/, '')}…`);
+/** Ce que le Radar garde d'une page TikTok : la légende, la première réplique et de quoi reconnaître une suite, début et fin. */
+export function texteTikTok(info: Pick<TikTokInfo, 'desc' | 'duration'>, subs: TikTokTrack[], langue: string): Texte {
+  // La piste d'origine d'abord : une traduction automatique changerait les noms des personnages d'une partie à l'autre.
+  const pistes = [...subs].sort((a, b) => Number(codePiste(b.lang) === langue) - Number(codePiste(a.lang) === langue));
+  const dit = (pistes.map((p) => pickCaptions([p])?.text).find(Boolean) ?? '').replace(/\s+/g, ' ').trim();
+  return verifierTexte({
+    legende: info.desc,
+    accroche: /^.{1,279}?[.!?…](?=\s|$)/u.exec(dit)?.[0] ?? couper(dit),
+    extrait: dit.length > DEBUT + FIN ? `${dit.slice(0, DEBUT)} […] ${dit.slice(-FIN)}` : dit,
+    duree: info.duration,
+  });
+}
+
+const LECTEURS = 3;
+/** Pages refusées d'affilée avant de renoncer : insister ne ferait que prolonger un blocage de TikTok. */
+const REFUS = 6;
+/** Ouvre ces vidéos sur TikTok, en texte seul, trois à la fois. Une vidéo privée ou supprimée n'arrête pas les autres. */
+export async function lireTextes(
+  lignes: Ligne[],
+  profiles: Record<string, string>,
+  signal: AbortSignal,
+  recu: (video: string, texte: Texte | null) => void,
+) {
+  const file = [...lignes];
+  let refus = 0;
+  const lecteur = async () => {
+    for (let l = file.shift(); l && refus < REFUS; l = file.shift()) {
+      try {
+        const { info, subs } = await lireTexteTikTok(lienVideo(l), signal);
+        refus = 0;
+        recu(l.video, texteTikTok(info, subs, langueDe(profiles[l.auteur])));
+      } catch (e) {
+        if (signal.aborted) throw e;
+        refus++;
+        recu(l.video, null);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: LECTEURS }, lecteur));
+  return refus < REFUS;
+}
+
 /** Une demande de lecture : ChatGPT lit ces légendes, sans ouvrir TikTok. */
-export async function lireLegendes(videos: ALire[], concepts: string[], signal: AbortSignal) {
+export async function lireLegendes(videos: ALire[], concepts: string[], signal: AbortSignal, series: Record<string, string[]> = {}) {
   const { agent, writing } = chatgptTask('changeWriter');
-  const { data, cut } = await acp(agent, { writing, text: lecturePrompt(videos, concepts), images: [] }, { signal });
+  const { data, cut } = await acp(agent, { writing, text: lecturePrompt(videos, concepts, series), images: [] }, { signal });
   if (cut) throw new Error('Lecture incomplète. Réessaie.');
   return lireLectures(
     data,

@@ -118,6 +118,26 @@ function archiveDemo() {
 const suivies = new Set();
 const analysesDemo = new Map();
 const lecturesDemo = new Map();
+// Trois séries de démonstration sur les premières vidéos du relevé, et une partie 1 seule. ?series=aucune montre la recherche à lancer.
+const SERIES = [
+  [0, 'La guerre des fruits', 5, 'Deux familles de fruits s’affrontent une dernière fois pour le verger.', ['sombre']],
+  [3, 'La guerre des fruits', 4, 'La reine Papaye trahit son camp la veille de la bataille.', []],
+  [9, 'La guerre des fruits', 3, 'Un espion découvre le plan de la famille Citron.', []],
+  [1, 'Le secret de l’abricot', 2, 'La pêche trouve une lettre qu’Abricot cachait depuis leur mariage.', []],
+  [6, 'Le secret de l’abricot', 1, 'Abricot reçoit une lettre et refuse de dire de qui elle vient.', []],
+  [5, 'La banane menteuse', null, 'Une banane ment à tout son village pour garder un trésor.', []],
+  [7, 'La banane menteuse', null, 'Le village découvre le mensonge et enferme la banane.', []],
+  [2, 'La revanche de Fraise', 1, 'Fraise interrompt le mariage de celui qui l’a abandonnée.', ['cru']],
+];
+if (new URLSearchParams(location.search).get('series') !== 'aucune') {
+  const { rows } = radarDemo();
+  for (const [i, serie, episode, resume, avertissements] of SERIES)
+    lecturesDemo.set(rows[i].video, {
+      date: Date.now(),
+      lecture: { resume, concept: serie.toLowerCase(), genre: 'fruits', avertissements, accroche: '', episode, serie },
+    });
+}
+const textesDemo = {};
 // Visite précédente il y a 6 h ; une vidéo sur trois est arrivée depuis.
 let visiteDemo = Date.now() - 6 * 3600000;
 function historiqueDemo(ids) {
@@ -157,6 +177,8 @@ function historiqueDemo(ids) {
         analysesDemo.set(video, gardee);
         return gardee;
       },
+      textes: async (ids) => Object.fromEntries(ids.filter((id) => textesDemo[id]).map((id) => [id, textesDemo[id]])),
+      garderTextes: async (textes) => void Object.assign(textesDemo, textes),
       visiter: async () => {
         const precedente = visiteDemo;
         visiteDemo = Date.now();

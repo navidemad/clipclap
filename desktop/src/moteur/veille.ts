@@ -1,5 +1,5 @@
 import { type AnalyseGardee, type Archive, type Mesure, type Radar, verifierAnalyse, verifierRadar } from '../../../src/lib/radar.ts';
-import { type LectureGardee, verifierLecture } from '../../../src/lib/radarLecture.ts';
+import { type LectureGardee, type Texte, verifierLecture, verifierTexte } from '../../../src/lib/radarLecture.ts';
 import type { Base } from './base.ts';
 
 // Historique du Radar, dans radar.sqlite : séparé des films, il ne gonfle ni les sauvegardes ni leur restauration
@@ -15,6 +15,8 @@ export type OperationVeille =
   | { nom: 'garderAnalyse'; args: [string, unknown] }
   | { nom: 'lectures'; args: [string[]] }
   | { nom: 'garderLectures'; args: [Record<string, unknown>] }
+  | { nom: 'textes'; args: [string[]] }
+  | { nom: 'garderTextes'; args: [Record<string, unknown>] }
   | { nom: 'apparitions'; args: [string[]] }
   | { nom: 'visiter'; args: [] };
 
@@ -35,7 +37,8 @@ export class Veille {
         CREATE TABLE IF NOT EXISTS apparition(video TEXT PRIMARY KEY, date INTEGER NOT NULL) STRICT, WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS visite(id INTEGER PRIMARY KEY CHECK(id = 1), date INTEGER NOT NULL) STRICT;
         CREATE TABLE IF NOT EXISTS fiche(video TEXT PRIMARY KEY, releve INTEGER NOT NULL, langue TEXT NOT NULL, contenu TEXT NOT NULL) STRICT;
-        PRAGMA user_version=5;
+        CREATE TABLE IF NOT EXISTS texte(video TEXT PRIMARY KEY, date INTEGER NOT NULL, contenu TEXT NOT NULL) STRICT;
+        PRAGMA user_version=6;
       `),
     );
   }
@@ -66,6 +69,8 @@ export class Veille {
       db.prepare('DELETE FROM fiche WHERE releve < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM analyse WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
       db.prepare('DELETE FROM lecture WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
+      // Une vidéo épinglée reste au relevé des mois : effacer son texte la ferait rouvrir sur TikTok tous les 30 jours.
+      db.prepare('DELETE FROM texte WHERE date < ? AND video NOT IN (SELECT video FROM mesure)').run(Date.parse(data.date) - CONSERVATION);
       // Une vidéo épinglée reste au relevé des mois : effacer son arrivée la ferait passer pour nouvelle tous les 30 jours.
       db.prepare('DELETE FROM apparition WHERE date < ? AND video NOT IN (SELECT video FROM mesure)').run(
         Date.parse(data.date) - CONSERVATION,
@@ -182,6 +187,32 @@ export class Veille {
     return gardees;
   }
 
+  /** Textes lus sur TikTok et gardés, pour n'ouvrir chaque vidéo qu'une fois. Une ligne illisible est ignorée. */
+  textes(ids: unknown) {
+    verifierIds(ids);
+    const gardes: Record<string, Texte> = {};
+    if (!ids.length) return gardes;
+    const lignes = this.base.sql.prepare(`SELECT video, contenu FROM texte WHERE video IN (${ids.map(() => '?').join(',')})`).all(...ids);
+    for (const { video, contenu } of lignes) {
+      try {
+        gardes[String(video)] = verifierTexte(JSON.parse(String(contenu)));
+      } catch {}
+    }
+    return gardes;
+  }
+
+  /** Garde le texte de ces vidéos. Le moteur le borne de nouveau : il vient d'une page extérieure. */
+  garderTextes(textes: unknown) {
+    if (!textes || typeof textes !== 'object' || Array.isArray(textes)) throw new Error('Textes du Radar invalides');
+    const entrees = Object.entries(textes);
+    verifierIds(entrees.map(([video]) => video));
+    const verifies = entrees.map(([video, t]) => [video, JSON.stringify(verifierTexte(t))] as const);
+    this.base.transaction(() => {
+      const ecrire = this.base.sql.prepare('INSERT OR REPLACE INTO texte VALUES(?,?,?)');
+      for (const [video, contenu] of verifies) ecrire.run(video, Date.now(), contenu);
+    });
+  }
+
   /** Heure à laquelle le Studio a reçu chaque vidéo pour la première fois. */
   apparitions(ids: unknown) {
     verifierIds(ids);
@@ -232,6 +263,10 @@ export function traiterVeille(v: Veille | undefined, op: OperationVeille) {
       return v.lectures(...op.args);
     case 'garderLectures':
       return v.garderLectures(...op.args);
+    case 'textes':
+      return v.textes(...op.args);
+    case 'garderTextes':
+      return v.garderTextes(...op.args);
     case 'apparitions':
       return v.apparitions(...op.args);
     case 'visiter':

@@ -1,10 +1,22 @@
 import { type Archive, analyser, FILTRES, type Filtres, nouvelles as nouvellesDepuis, type Radar, type Series, type Tri } from './radar';
-import { type Analyse, analyserVideo, lireLegendes } from './radarAnalyse';
-import { aLireEnsuite, conceptsConnus, type Lecture, PAR_DEMANDE } from './radarLecture';
+import { type Analyse, analyserVideo, lireLegendes, lireTextes } from './radarAnalyse';
+import {
+  aChercher,
+  aLire,
+  completer,
+  conceptsConnus,
+  type Lecture,
+  PAR_CLIC,
+  PAR_DEMANDE,
+  sansTexte,
+  seriesConnues,
+  type Texte,
+} from './radarLecture';
+import { series as seriesDe } from './radarSeries';
 import { pepites, reperes, themes } from './radarTendances';
 
-/** Avancement de la lecture des légendes : vidéos lues dans cette série de demandes, sur le total à lire. */
-export type EtatLecture = { lues: number; total: number } | { erreur: string; lues: number };
+/** Avancement d'une recherche de séries : textes ouverts sur TikTok, puis vidéos lues par ChatGPT, sur le total du clic. */
+export type EtatLecture = { etape: 'textes' | 'chatgpt'; lues: number; total: number } | { erreur: string; lues: number };
 export type EtatAnalyse = { etape: 'lecture' | 'ecriture' } | { resultat: Analyse; date: number } | { erreur: string };
 
 // Le pont borne chaque demande à 300 vidéos ; l'archive en compte davantage.
@@ -14,7 +26,7 @@ async function parLots<T>(ids: string[], lire: (lot: string[]) => Promise<Record
   return Object.assign({}, ...(await Promise.all(lots))) as Record<string, T>;
 }
 
-export type OngletRadar = 'videos' | 'pepites' | 'concepts' | 'suites' | 'suivies' | 'chaines';
+export type OngletRadar = 'series' | 'videos' | 'pepites' | 'concepts' | 'suivies' | 'chaines';
 /** Le collecteur passe toutes les 4 h. C'est aussi l'absence à partir de laquelle revenir compte pour une nouvelle visite. */
 export const PASSAGE = 4 * 3600000;
 
@@ -25,7 +37,7 @@ class RadarEtat {
   erreur = $state('');
   filtres = $state<Filtres>({ ...FILTRES });
   tri = $state<Tri>('vitesse');
-  onglet = $state<OngletRadar>('videos');
+  onglet = $state<OngletRadar>('series');
   /** Relevés précédents gardés sur cet ordinateur, par vidéo. */
   series = $state<Series>({});
   suivies = $state<ReadonlySet<string>>(new Set());
@@ -36,12 +48,14 @@ class RadarEtat {
   /** Relevé d'abord, puis l'archive : une vidéo présente dans les deux garde sa mesure du relevé. */
   private rows = $derived.by(() => {
     const presentes = new Set(this.data?.rows.map((x) => x.video));
-    return [...(this.data?.rows ?? []), ...this.archive.rows.filter((x) => !presentes.has(x.video))];
+    return [...(this.data?.rows ?? []), ...this.archive.rows.filter((x) => !presentes.has(x.video))].map((x) =>
+      completer(x, this.textes[x.video]),
+    );
   });
   /** Langue de chaque chaîne, même retirée de la collecte depuis. */
   profiles = $derived({ ...this.archive.profiles, ...this.data?.profiles });
   reperes = $derived(reperes(this.rows, this.series));
-  lignes = $derived(this.data ? analyser(this.data.rows, this.series, this.reperes) : []);
+  lignes = $derived(this.data ? analyser(this.rows.slice(0, this.data.rows.length), this.series, this.reperes) : []);
   /** Vidéos sorties du relevé : leur dernière mesure reste lisible, mais ne se classe plus avec celles d'aujourd'hui. */
   sorties = $derived(
     this.data
@@ -53,6 +67,10 @@ class RadarEtat {
   /** Analyses ChatGPT par vidéo, gardées 30 jours dans radar.sqlite. Une seule à la fois. */
   analyses = $state<Record<string, EtatAnalyse>>({});
   private analyse: AbortController | null = null;
+  /** Textes lus sur TikTok à la demande, gardés 30 jours dans radar.sqlite : le relevé n'a que des compteurs. */
+  textes = $state.raw<Record<string, Texte>>({});
+  /** Vidéos que TikTok a refusées depuis l'ouverture de l'app : les redemander à chaque clic bloquerait les suivantes. */
+  private refusees = $state.raw<ReadonlySet<string>>(new Set());
   /** Lectures des légendes par ChatGPT, gardées 30 jours dans radar.sqlite. */
   lectures = $state<Record<string, Lecture>>({});
   lecture = $state<EtatLecture | null>(null);
@@ -67,38 +85,75 @@ class RadarEtat {
   /** Heure de première réception de chaque vidéo, gardée 30 jours dans radar.sqlite. */
   apparitions = $state<Record<string, number>>({});
   nouvelles = $derived(nouvellesDepuis(this.apparitions, this.visite));
-  restantes = $derived(this.data ? aLireEnsuite(this.lignes, this.sorties, this.lectures, this.profiles) : []);
+  restantes = $derived(this.data ? aChercher(this.toutes, this.lectures, this.textes).filter((l) => !this.refusees.has(l.video)) : []);
+  seriesReperees = $derived(this.data ? seriesDe(this.toutes, this.lectures, this.series, Date.parse(this.data.date)) : []);
 
   /**
-   * Lit les légendes sans lecture, par demandes de 40 vidéos. Chaque demande réussie est gardée aussitôt :
-   * un arrêt ou une erreur ne fait perdre que la demande en cours, et la reprise repart des vidéos restantes.
+   * Cherche des séries parmi les prochaines vidéos : leur texte sur TikTok, puis leur lecture par ChatGPT, 40 à la fois.
+   * Chaque texte et chaque demande réussie sont gardés aussitôt : un arrêt ne fait perdre que ce qui est en cours.
    */
   async lireLegendes() {
     if (this.lecteur || !this.restantes.length) return;
     const controle = new AbortController();
     this.lecteur = controle;
     // La liste se fige au clic : une vidéo sautée par ChatGPT, ou la suite de l'archive, attend le clic suivant.
-    const liste = [...this.restantes];
-    const total = liste.length;
+    const choisies = new Set(this.restantes.slice(0, PAR_CLIC).map((l) => l.video));
     let lues = 0;
-    this.lecture = { lues, total };
     try {
+      const joignable = await this.lireTextesManquants(choisies, controle.signal);
+      const liste = aLire(
+        this.toutes.filter((l) => choisies.has(l.video)),
+        this.lectures,
+        this.profiles,
+        this.textes,
+      );
+      if (!joignable && !liste.length) throw new Error('TikTok ne donne plus les textes des vidéos. Réessaie dans quelques heures.');
+      const total = liste.length;
       while (lues < total) {
+        this.lecture = { etape: 'chatgpt', lues, total };
         const lot = liste.slice(lues, lues + PAR_DEMANDE);
-        const lu = await lireLegendes(lot, conceptsConnus(Object.values(this.lectures)), controle.signal);
+        const lu = await lireLegendes(
+          lot,
+          conceptsConnus(Object.values(this.lectures)),
+          controle.signal,
+          seriesConnues(lot, this.toutes, this.lectures),
+        );
         lues += lot.length;
         try {
           const gardees = await window.studio.radar.garderLectures($state.snapshot(lu));
           for (const [video, g] of Object.entries(gardees)) lu[video] = g.lecture;
         } catch {}
         this.lectures = { ...this.lectures, ...lu };
-        this.lecture = { lues, total };
       }
       this.lecture = null;
     } catch (e) {
       this.lecture = controle.signal.aborted ? null : { erreur: e instanceof Error ? e.message : 'Lecture impossible. Réessaie.', lues };
     } finally {
       this.lecteur = null;
+    }
+  }
+  /** Rend faux si TikTok a cessé de répondre. Les textes déjà reçus servent quand même. */
+  private async lireTextesManquants(choisies: ReadonlySet<string>, signal: AbortSignal) {
+    const manquantes = this.toutes.filter((l) => choisies.has(l.video) && sansTexte(l, this.textes[l.video]));
+    if (!manquantes.length) return true;
+    const recus: Record<string, Texte> = {};
+    const refus = new Set<string>();
+    const total = manquantes.length;
+    let lues = 0;
+    this.lecture = { etape: 'textes', lues, total };
+    try {
+      const joignable = await lireTextes(manquantes, this.profiles, signal, (video, texte) => {
+        this.lecture = { etape: 'textes', lues: ++lues, total };
+        if (!texte) return void refus.add(video);
+        recus[video] = texte;
+        void window.studio.radar.garderTextes({ [video]: texte }).catch(() => {});
+      });
+      // Un blocage de TikTok ne dit rien de ces vidéos : elles restent à lire. Seul un refus isolé les écarte.
+      if (joignable) this.refusees = new Set([...this.refusees, ...refus]);
+      return joignable;
+    } finally {
+      // Une seule mise à jour : chaque texte ferait recalculer tout le Radar.
+      this.textes = { ...this.textes, ...recus };
     }
   }
   arreterLecture() {
@@ -158,6 +213,7 @@ class RadarEtat {
       this.attente = false;
     }
     await this.lireArchive();
+    await this.lireTextesGardes();
     await Promise.all([this.lireHistorique(), this.lireAnalyses(), this.lireLectures(), this.lireMemoire()]);
   }
   // Sans archive, le Radar se limite au relevé du moment : ni pépites ni tendances, mais le classement reste là.
@@ -168,6 +224,12 @@ class RadarEtat {
     } catch {
       this.archive = { profiles: {}, rows: [] };
     }
+  }
+  // Sans ces textes, le Radar garde ses chiffres : la recherche de séries les relira.
+  private async lireTextesGardes() {
+    try {
+      this.textes = { ...(await parLots(this.ids(), (lot) => window.studio.radar.textes(lot))), ...this.textes };
+    } catch {}
   }
   private ids() {
     return this.rows.map((x) => x.video);
@@ -233,6 +295,7 @@ class RadarEtat {
       this.erreur = '';
       this.filtres = { ...FILTRES };
       this.lectures = {};
+      this.textes = {};
     } catch {
       this.erreur = 'Impossible de retirer l’accès. Redémarre ClipClap et réessaie.';
     }

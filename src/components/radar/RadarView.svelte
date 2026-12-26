@@ -16,6 +16,7 @@ import RadarFiche from './RadarFiche.svelte';
 import RadarLecture from './RadarLecture.svelte';
 import RadarNouveautes from './RadarNouveautes.svelte';
 import RadarPepites from './RadarPepites.svelte';
+import RadarSeries from './RadarSeries.svelte';
 import RadarSuites from './RadarSuites.svelte';
 import RadarUne from './RadarUne.svelte';
 
@@ -46,6 +47,20 @@ const mesurees = $derived(visibles.filter((l) => !radar.estSortie.has(l.video)))
 // Une idée se compare entre langues et une suite se repère sur tout le relevé : ni langue ni période ne les filtrent.
 const listeConcepts = $derived(radar.data ? concepts(radar.toutes, radar.lectures, radar.profiles, radar.estSortie) : []);
 const listeSuites = $derived(suites(radar.lignes, radar.lectures, ids, radar.suivies, radar.toutes));
+// Une série se montre dès qu'une de ses parties passe les filtres, quelle que soit sa date.
+const listeSeries = $derived.by(() => {
+  if (!radar.data) return [];
+  const gardees = new Set(
+    filtrer(
+      radar.toutes,
+      { ...radar.data, profiles: radar.profiles },
+      { ...radar.filtres, periode: 'tout', masquerAdaptees: false, nouvelles: false },
+      ids,
+      radar.lectures,
+    ).map((l) => l.video),
+  );
+  return radar.seriesReperees.filter((s) => s.episodes.some((e) => gardees.has(e.ligne.video)));
+});
 const suitesNouvelles = $derived(listeSuites.filter((s) => radar.nouvelles.has(s.ligne.video)).length);
 const conceptsNouveaux = $derived(listeConcepts.filter((c) => c.versions.some((v) => radar.nouvelles.has(v.video))).length);
 function voirNouvelles() {
@@ -90,15 +105,15 @@ const listeChaines = $derived(radar.data ? chaines(radar.lignes, radar.data) : [
 // Seules les langues présentes dans le relevé, avec leur nom en infobulle.
 const langues = $derived(radar.data ? languesDuReleve(radar.data.profiles) : []);
 const ONGLETS = $derived<[OngletRadar, string, number][]>([
+  ['series', 'Séries', listeSeries.length],
   ['videos', 'Vidéos', visibles.length],
   ['pepites', 'Pépites', listePepites.length],
   ['concepts', 'Plusieurs langues', listeConcepts.length],
-  ['suites', 'Suites', listeSuites.length],
   ['suivies', 'Suivies', suivies.length],
   ['chaines', 'Chaînes', listeChaines.length],
 ]);
-// Une idée se compare entre langues et une suite s'attend quelle que soit la langue : un filtre sans effet n'y est pas montré.
-const filtrable = $derived(onglet !== 'concepts' && onglet !== 'suites');
+// Une idée se compare entre langues : un filtre sans effet n'y est pas montré.
+const filtrable = $derived(onglet !== 'concepts');
 
 $effect(() => {
   const revenir = () => (document.hidden ? radar.voir() : void radar.revenir());
@@ -146,15 +161,16 @@ $effect(() => {
       {/if}
       {/if}
     </div>
-    {#if onglet === 'videos'}
+    {#if onglet === 'series'}
+      {#if listeSuites.length}<RadarSuites liste={listeSuites} {actions} />{/if}
+      <RadarSeries liste={listeSeries} {actions} />
+    {:else if onglet === 'videos'}
       <RadarUne choix={une} visibles={mesurees} pepites={listePepites.length} {actions} />
       <RadarClassement lignes={visibles} {actions} />
     {:else if onglet === 'pepites'}
       <RadarPepites liste={listePepites} {actions} />
     {:else if onglet === 'concepts'}
       <RadarConcepts liste={listeConcepts} {actions} />
-    {:else if onglet === 'suites'}
-      <RadarSuites liste={listeSuites} {actions} />
     {:else if onglet === 'suivies'}
       <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {actions} />
     {:else}

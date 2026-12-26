@@ -55,7 +55,5 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
         </li>
       {/each}
     </ul>
-  {:else}
-    <p class={hint}>Aucune suite repérée. Elle apparaît ici quand une chaîne publie la partie suivante d’une vidéo que tu as adaptée ou suivie, jusqu’à 30 jours après, une fois sa légende lue par ChatGPT.</p>
   {/if}
 </section>

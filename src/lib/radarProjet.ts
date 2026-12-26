@@ -20,12 +20,14 @@ export function contexteRadar(
   const l = radar.toutes.find((x) => x.video === idVideo(url));
   const code = l && langueDe(radar.profiles[l.auteur]);
   const langue = code && LANGUES[code];
-  const concept = l && radar.lectures[l.video]?.concept;
+  const lu = l && radar.lectures[l.video];
+  // Deux parties de la même histoire ont la même idée : le nom de la série et le numéro distinguent leurs projets.
+  const titre = lu?.serie ? [lu.serie, lu.episode && `partie ${lu.episode}`].filter(Boolean).join(' · ') : lu?.concept;
   return {
     pistes,
     // Le Radar et la transcription nomment leurs langues avec les mêmes mots français.
     lang: Object.entries(langues).find(([, nom]) => nom === langue)?.[0] ?? (langue || undefined),
-    nom: concept ? [concept[0].toUpperCase() + concept.slice(1), code].filter(Boolean).join(' · ') : undefined,
+    nom: titre ? [titre[0].toUpperCase() + titre.slice(1), code].filter(Boolean).join(' · ') : undefined,
   };
 }
 

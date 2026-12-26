@@ -28,3 +28,11 @@ prédites et aucune fusion entre auteurs. Sinon revenir aux regroupements confir
 treize langues acceptées (roumain, russe, turc, arabe, ourdou, indonésien) et des formes comme « Partie II » ou « 2/5 ».
 ChatGPT le rend avec la lecture des légendes, champ `episode`, avec les mêmes refus : suite annoncée, année, durée, hashtag seul.
 Une vidéo pas encore lue n’a donc ni numéro ni suite. Une lecture plus ancienne que ce champ est refaite une fois.
+
+**Séries dans le Studio (27 décembre 2026).** `src/lib/radarSeries.ts` réunit les vidéos d’une chaîne que ChatGPT range sous le même nom (`serie`), à partir
+de la légende et d’un extrait des sous-titres (650 premiers signes, 300 derniers). Jamais deux chaînes ensemble. Une vidéo seule compte si elle porte un numéro.
+Une partie 1 seule reste à part. Écart avec la décision : un rapprochement par la seule histoire n’est pas confirmé à la main, l’écran demande de vérifier sur TikTok.
+Essai sur 80 vidéos réelles de 27 chaînes, un modèle, une lecture : 33 séries, dont des suites sans numéro ni titre. Relu à l’œil, sans corpus annoté : la précision
+de 95 % reste à mesurer. TikTok a rendu 78 textes sur 80 en 18 s, ChatGPT prend environ 70 s par lot de 40.
+La tenue compare la première et la dernière partie mesurées au même âge (48, 24, 12 ou 6 h). Le classement suit la médiane des vues par partie, sans le score de R08 :
+il exige cinq épisodes et vingt séries comparables.
