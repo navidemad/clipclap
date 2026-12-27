@@ -126,6 +126,7 @@ const studio = {
     preparer: appel('projets:preparer'),
     valider: appel('projets:valider'),
     lire: appel('projets:lire'),
+    medias: appel('projets:medias'),
     catalogue: appel('projets:catalogue'),
     cles: appel('projets:cles'),
     instantane: appel('projets:instantane'),
@@ -206,10 +207,10 @@ if (process.isMainFrame && location.href.split('#')[0] === 'studio://app/studio.
 }
 
 if (process.isMainFrame && location.href === 'studio://app/atelier.html') {
-  const { active, lire, ouvrir, bloc, terminer, valider } = studio.projets;
+  const { active, lire, medias, ouvrir, bloc, terminer, valider } = studio.projets;
   const { script: _, ...telechargements } = studio.telechargements;
   contextBridge.exposeInMainWorld('studio', {
-    projets: { active, lire, ouvrir, bloc, terminer, valider },
+    projets: { active, lire, medias, ouvrir, bloc, terminer, valider },
     liaison: studio.liaison,
     higgsfield: { creer: appel('higgsfield:creer'), suivre: appel('higgsfield:suivre'), lacher: appel('higgsfield:lacher') },
     telechargements,

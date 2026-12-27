@@ -146,7 +146,7 @@ test('rouvrir le film ne relance pas le contrôle visuel de la même prise enreg
   const key = p.full('scene:1');
   const media = { id: 'meme-prise' };
   const studio = window.studio;
-  window.studio = { ...studio, projets: { lire: vi.fn(async (_store, k) => (k === key ? media : undefined)) } };
+  window.studio = { ...studio, projets: { medias: vi.fn(async (cles) => cles.map((k) => (k === key ? media : undefined))) } };
   commit.mockImplementationOnce(async (writes) => {
     for (const [s, k, v] of writes) records.set(s + k, v);
     return new Map([[key, '/media/' + media.id]]);
@@ -158,6 +158,7 @@ test('rouvrir le film ne relance pas le contrôle visuel de la même prise enreg
     await p.open(id);
     expect(p.urls['scene:1']).toBe('/media/' + media.id);
     expect(avant).toBe(p.urls['scene:1']);
+    expect(window.studio.projets.medias).toHaveBeenCalledTimes(1);
   } finally {
     window.studio = studio;
   }

@@ -207,3 +207,14 @@ test('la liste ne transporte ni images clés ni scénario et ne change qu’apr�
   expect(b.catalogue(['a']).films).toEqual([]);
   expect(() => b.catalogue(['a:video'])).toThrow();
 });
+
+test('les médias en lot gardent la position des absents et refusent un original disparu avant le montage', () => {
+  b.preparer(lignes);
+  copier();
+  b.valider(lignes, 'migration');
+  expect(b.medias(['inconnue', 'a:video:1', 'ab:video:1'])).toEqual([undefined, media, media]);
+  expect(() => b.medias([''])).toThrow();
+  expect(() => b.medias(Array(501).fill('a:video:1'))).toThrow();
+  rmSync(join(dossier, 'originaux', media.id));
+  expect(() => b.medias(['a:video:1'])).toThrow(/manque/);
+});

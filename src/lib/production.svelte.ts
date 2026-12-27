@@ -425,14 +425,27 @@ class Production {
   }
   async refresh() {
     const ready: Record<string, boolean> = {};
+    const api = window.studio?.projets;
+    const refs = new Map<string, string>();
+    if (api) {
+      const actifs = this.jobs.filter((j) => !this.state.stale?.[j.out]);
+      for (let i = 0; i < actifs.length; i += 500) {
+        const lot = actifs.slice(i, i + 500);
+        const medias = await api.medias(lot.map((j) => this.full(j.out)));
+        medias.forEach((m, k) => {
+          if (m) refs.set(lot[k].out, m.id);
+        });
+      }
+    }
     for (const j of this.jobs) {
       if (this.state.stale?.[j.out]) {
         ready[j.out] = false;
         this.dropUrl(j.out);
-      } else if (window.studio?.projets) {
-        const m = await window.studio.projets.lire('media', this.full(j.out));
-        ready[j.out] = typeof m === 'object' && !!m;
-        if (m && typeof m === 'object' && !this.urls[j.out]) this.urls[j.out] = '/media/' + m.id;
+      } else if (api) {
+        const id = refs.get(j.out);
+        ready[j.out] = !!id;
+        if (id) this.urls[j.out] = '/media/' + id;
+        else this.dropUrl(j.out);
       } else {
         const b = await this.media(j.out);
         ready[j.out] = !!b;
