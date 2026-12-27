@@ -63,6 +63,10 @@ class RadarEtat {
       : [],
   );
   toutes = $derived([...this.lignes, ...this.sorties]);
+  sansFiche = $derived.by(() => {
+    const visibles = new Set(this.toutes.map((l) => l.video));
+    return [...this.suivies].filter((video) => !visibles.has(video));
+  });
   estSortie = $derived(new Set(this.sorties.map((l) => l.video)));
   /** Analyses ChatGPT par vidéo, gardées 30 jours dans radar.sqlite. Une seule à la fois. */
   analyses = $state<Record<string, EtatAnalyse>>({});
@@ -214,7 +218,7 @@ class RadarEtat {
     }
     await this.lireArchive();
     await this.lireTextesGardes();
-    await Promise.all([this.lireHistorique(), this.lireAnalyses(), this.lireLectures(), this.lireMemoire()]);
+    await Promise.all([this.lireHistorique(), this.lireLectures(), this.lireMemoire()]);
   }
   // Sans archive, le Radar se limite au relevé du moment : ni pépites ni tendances, mais le classement reste là.
   private async lireArchive() {
@@ -228,7 +232,13 @@ class RadarEtat {
   // Sans ces textes, le Radar garde ses chiffres : la recherche de séries les relira.
   private async lireTextesGardes() {
     try {
-      this.textes = { ...(await parLots(this.ids(), (lot) => window.studio.radar.textes(lot))), ...this.textes };
+      this.textes = {
+        ...(await parLots(
+          this.ids().filter((id) => !this.textes[id]),
+          (lot) => window.studio.radar.textes(lot),
+        )),
+        ...this.textes,
+      };
     } catch {}
   }
   private ids() {
@@ -238,10 +248,12 @@ class RadarEtat {
   private async lireHistorique() {
     try {
       this.series = await parLots(this.ids(), (lot) => window.studio.radar.historique(lot));
-      this.suivies = new Set(await window.studio.radar.suivies());
     } catch {
       this.series = {};
     }
+    try {
+      this.suivies = new Set(await window.studio.radar.suivies());
+    } catch {}
   }
   async suivre(video: string) {
     const oui = !this.suivies.has(video);
@@ -256,12 +268,11 @@ class RadarEtat {
     }
   }
   // Les analyses gardées s'ajoutent sans masquer celle en cours ou plus récente de cette session.
-  private async lireAnalyses() {
+  async lireAnalyse(video: string) {
+    if (this.analyses[video]) return;
     try {
-      const gardees = await parLots(this.ids(), (lot) => window.studio.radar.analyses(lot));
-      const analyses: Record<string, EtatAnalyse> = {};
-      for (const [video, g] of Object.entries(gardees)) analyses[video] = { resultat: g.analyse, date: g.date };
-      this.analyses = { ...analyses, ...this.analyses };
+      const g = (await window.studio.radar.analyses([video]))[video];
+      if (g && !this.analyses[video]) this.analyses[video] = { resultat: g.analyse, date: g.date };
     } catch {}
   }
   // Sans mémoire, le Radar reste consultable : il ne signale simplement aucune nouveauté.

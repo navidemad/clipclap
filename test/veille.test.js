@@ -13,6 +13,7 @@ beforeEach(() => {
   veille = new Veille(base);
 });
 afterEach(() => {
+  vi.useRealTimers();
   base.sql.close();
   rmSync(dossier, { recursive: true, force: true });
 });
@@ -104,6 +105,7 @@ test('une analyse de plus de 30 jours disparaît avec les mesures, et une ligne 
   base.sql.prepare('INSERT INTO analyse VALUES(?,?,?)').run('7700000000000000002', Date.now(), '{pas du json');
   expect(Object.keys(veille.analyses([id, '7700000000000000002']))).toEqual([id]);
   const dans31Jours = new Date(Date.now() + 31 * 86400000).toISOString();
+  vi.useFakeTimers({ now: Date.parse(dans31Jours) });
   veille.enregistrer(releve(dans31Jours, 300));
   expect(veille.analyses([id])).toEqual({});
 });
@@ -145,7 +147,8 @@ test('une lecture de plus de 30 jours disparaît avec les mesures, et une ligne 
   veille.garderLectures({ [id]: lecture });
   base.sql.prepare('INSERT INTO lecture VALUES(?,?,?)').run('7700000000000000002', Date.now(), '{pas du json');
   expect(Object.keys(veille.lectures([id, '7700000000000000002']))).toEqual([id]);
-  veille.enregistrer(releve(new Date(Date.now() + 31 * 86400000).toISOString(), 300));
+  vi.useFakeTimers({ now: Date.now() + 31 * 86400000 });
+  veille.enregistrer(releve(new Date().toISOString(), 300));
   expect(veille.lectures([id])).toEqual({});
 });
 
@@ -160,6 +163,7 @@ test('une vidéo garde l’heure de sa première réception, pour dire ce qui es
       [id]: Date.parse('2026-01-01T09:00:00.000Z'),
     });
     // Purgée avec les mesures au-delà de 30 jours.
+    vi.setSystemTime(new Date('2026-02-15T09:00:00.000Z'));
     veille.enregistrer({ ...releve('2026-02-15T08:00:00.000Z', 1), rows: [] });
     expect(veille.apparitions([id])).toEqual({});
     expect(() => veille.apparitions(['abc'])).toThrow(/invalides/);
@@ -241,6 +245,40 @@ test('un texte lu sur TikTok survit au redémarrage, borné : sinon chaque clic 
   // Quand la vidéo quitte l'historique, son texte aussi.
   const autre = releve(new Date(Date.now() + 40 * 86400000).toISOString(), 1);
   autre.rows[0].video = '7700000000000000003';
+  vi.useFakeTimers({ now: Date.parse(autre.date) });
   veille.enregistrer(autre);
   expect(veille.textes([id])).toEqual({});
+});
+
+test('un passage futur ne peut vider le Radar et une relecture tardive ne ressuscite pas une mesure expirée', () => {
+  const maintenant = Date.now();
+  const passage = (jours) => releve(new Date(maintenant + jours * 86400000).toISOString(), 1);
+  veille.enregistrer(passage(-31));
+  veille.enregistrer(passage(-30));
+  veille.enregistrer({ ...passage(0), rows: [] });
+  base.sql.close();
+  base = new Base(join(dossier, 'radar.sqlite'));
+  veille = new Veille(base);
+  veille.enregistrer(passage(-31));
+  expect(veille.historique([id])[id]).toEqual([[maintenant - 30 * 86400000, 1]]);
+  expect(() => veille.enregistrer(passage(60))).toThrow(/date/);
+  expect(veille.archive().rows).toHaveLength(1);
+});
+
+test('un retour à une ancienne application laisse intact le numéro du Radar plus récent', () => {
+  base.sql.exec('PRAGMA user_version=7');
+  expect(() => new Veille(base)).toThrow(/jour/);
+  expect(base.sql.prepare('PRAGMA user_version').get().user_version).toBe(7);
+});
+
+test('à la limite on peut confirmer un suivi, retirer une vidéo expirée et en suivre une autre', () => {
+  base.sql.exec(
+    'WITH RECURSIVE n(i) AS (VALUES(0) UNION ALL SELECT i+1 FROM n WHERE i<499) INSERT INTO suivi SELECT CAST(7700000000000000001+i AS TEXT), i FROM n',
+  );
+  const autre = '7700000000000000999';
+  veille.suivre(id, true);
+  expect(() => veille.suivre(autre, true)).toThrow(/500/);
+  veille.suivre(id, false);
+  veille.suivre(autre, true);
+  expect(veille.suivies()).toContain(autre);
 });

@@ -367,3 +367,31 @@ test('les pistes cochées pendant l’enregistrement de l’analyse partent avec
   bouton(/^Adapter cette vidéo$/).click();
   expect(actions.onadapter.mock.calls[0][1].pistes).toEqual({ actions: ['Ouvre sur la dispute.'] });
 });
+
+test('un suivi hors archive reste retirable même sans fiche', async () => {
+  const video = '7700000000000000999';
+  api.suivies = async () => [video];
+  api.suivre = vi.fn();
+  await ouvrir();
+  bouton(/^Suivies/).click();
+  await poser();
+  bouton(/^Ne plus suivre 7700000000000000999/).click();
+  await poser();
+  expect(api.suivre).toHaveBeenCalledWith(video, false);
+  expect(bouton(/^Suivies \(0\)/)).toBeTruthy();
+});
+
+test('les analyses sont lues à la fiche, avant de proposer une nouvelle demande', async () => {
+  radar.analyses = {};
+  const cache = Promise.withResolvers();
+  api.analyses = vi.fn(() => cache.promise);
+  await ouvrir();
+  expect(api.analyses).not.toHaveBeenCalled();
+  bouton(/^@aa$/).click();
+  await poser();
+  expect(api.analyses).toHaveBeenCalledWith([radar.fiche]);
+  expect(bouton(/^Analyser avec ChatGPT$/)).toBeUndefined();
+  cache.resolve({});
+  await poser();
+  expect(bouton(/^Analyser avec ChatGPT$/)).toBeTruthy();
+});

@@ -28,7 +28,9 @@ const id = (v: unknown): v is string => typeof v === 'string' && /^\d{15,22}$/.t
 
 export class Veille {
   constructor(private base: Base) {
-    base.transaction(() =>
+    const version = Number(base.sql.prepare('PRAGMA user_version').get()?.user_version);
+    if (version < 0 || version > 6) throw new Error('Mets à jour ClipClap pour ouvrir le Radar.');
+    base.transaction(() => {
       base.sql.exec(`
         CREATE TABLE IF NOT EXISTS mesure(video TEXT NOT NULL, releve INTEGER NOT NULL, vues INTEGER NOT NULL, PRIMARY KEY(video, releve)) STRICT, WITHOUT ROWID;
         CREATE TABLE IF NOT EXISTS suivi(video TEXT PRIMARY KEY, ajout INTEGER NOT NULL) STRICT;
@@ -38,14 +40,19 @@ export class Veille {
         CREATE TABLE IF NOT EXISTS visite(id INTEGER PRIMARY KEY CHECK(id = 1), date INTEGER NOT NULL) STRICT;
         CREATE TABLE IF NOT EXISTS fiche(video TEXT PRIMARY KEY, releve INTEGER NOT NULL, langue TEXT NOT NULL, contenu TEXT NOT NULL) STRICT;
         CREATE TABLE IF NOT EXISTS texte(video TEXT PRIMARY KEY, date INTEGER NOT NULL, contenu TEXT NOT NULL) STRICT;
-        PRAGMA user_version=6;
-      `),
-    );
+        CREATE TABLE IF NOT EXISTS passage(id INTEGER PRIMARY KEY CHECK(id=1), date INTEGER NOT NULL) STRICT;
+      `);
+      if (version < 6) base.sql.exec('PRAGMA user_version=6');
+    });
   }
 
   /** Garde le relevé et le point précédent qu'il cite, puis oublie les mesures de plus de 30 jours. */
   enregistrer(data: Radar) {
     verifierRadar(data);
+    const maintenant = Date.now();
+    const date = Date.parse(data.date);
+    // Tolérer un léger décalage des horloges sans laisser le collecteur effacer l'historique.
+    if (date > maintenant + 15 * 60000) throw new Error('Vérifie la date de ton ordinateur et du relevé.');
     const db = this.base.sql;
     this.base.transaction(() => {
       // Une mesure déjà connue reste telle quelle : deux sources ne s'additionnent pas.
@@ -58,23 +65,28 @@ export class Veille {
         `INSERT INTO fiche VALUES(?,?,?,?) ON CONFLICT(video) DO UPDATE
          SET releve=excluded.releve, langue=excluded.langue, contenu=excluded.contenu WHERE excluded.releve > fiche.releve`,
       );
-      const maintenant = Date.now();
+      // Un relevé vide avance aussi la fenêtre. À la première lecture, reprendre le dernier point de l'ancien profil.
+      const precedent =
+        db.prepare('SELECT date FROM passage WHERE id=1').get()?.date ??
+        db.prepare('SELECT max(releve) AS date FROM mesure WHERE releve<=?').get(maintenant)?.date;
+      const dernier = Math.max(Number(precedent ?? date), date);
+      db.prepare('INSERT INTO passage VALUES(1,?) ON CONFLICT(id) DO UPDATE SET date=excluded.date WHERE date<excluded.date').run(dernier);
+      const limite = dernier - CONSERVATION;
       for (const x of data.rows) {
+        if (Date.parse(x.releve) < limite) continue;
         ajouter.run(x.video, Date.parse(x.releve), x.vues);
         apparue.run(x.video, maintenant);
         decrire.run(x.video, Date.parse(x.releve), data.profiles[x.auteur], JSON.stringify(x));
         if (x.depuis && x.avant !== undefined) ajouter.run(x.video, Date.parse(x.depuis), x.avant);
       }
-      db.prepare('DELETE FROM mesure WHERE releve < ?').run(Date.parse(data.date) - CONSERVATION);
-      db.prepare('DELETE FROM fiche WHERE releve < ?').run(Date.parse(data.date) - CONSERVATION);
-      db.prepare('DELETE FROM analyse WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
-      db.prepare('DELETE FROM lecture WHERE date < ?').run(Date.parse(data.date) - CONSERVATION);
+      db.prepare('DELETE FROM mesure WHERE releve < ?').run(limite);
+      db.prepare('DELETE FROM fiche WHERE releve < ?').run(limite);
+      db.prepare('DELETE FROM analyse WHERE date < ?').run(maintenant - CONSERVATION);
+      db.prepare('DELETE FROM lecture WHERE date < ?').run(maintenant - CONSERVATION);
       // Une vidéo épinglée reste au relevé des mois : effacer son texte la ferait rouvrir sur TikTok tous les 30 jours.
-      db.prepare('DELETE FROM texte WHERE date < ? AND video NOT IN (SELECT video FROM mesure)').run(Date.parse(data.date) - CONSERVATION);
+      db.prepare('DELETE FROM texte WHERE date < ? AND video NOT IN (SELECT video FROM mesure)').run(maintenant - CONSERVATION);
       // Une vidéo épinglée reste au relevé des mois : effacer son arrivée la ferait passer pour nouvelle tous les 30 jours.
-      db.prepare('DELETE FROM apparition WHERE date < ? AND video NOT IN (SELECT video FROM mesure)').run(
-        Date.parse(data.date) - CONSERVATION,
-      );
+      db.prepare('DELETE FROM apparition WHERE date < ? AND video NOT IN (SELECT video FROM mesure)').run(maintenant - CONSERVATION);
     });
   }
 
@@ -121,6 +133,7 @@ export class Veille {
     const db = this.base.sql;
     this.base.transaction(() => {
       if (!oui) return db.prepare('DELETE FROM suivi WHERE video=?').run(video);
+      if (db.prepare('SELECT 1 FROM suivi WHERE video=?').get(video)) return;
       if (Number(db.prepare('SELECT count(*) AS n FROM suivi').get()?.n) >= MAX_SUIVIES)
         throw new Error('Tu suis déjà 500 vidéos. Retire celles qui ne t’intéressent plus.');
       db.prepare('INSERT OR IGNORE INTO suivi VALUES(?,?)').run(video, Date.now());
