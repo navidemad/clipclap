@@ -2,9 +2,9 @@ import { join } from 'node:path';
 import { type UtilityProcess, utilityProcess } from 'electron';
 import type { Operation } from './commandes.ts';
 import type { Commande, Travail } from './file.ts';
+import type { Message } from './service.ts';
 import type { OperationVeille } from './veille.ts';
 
-type Reponse = { numero: number; valeur?: unknown; erreur?: string } | { travail: Travail } | { annuler: string } | { pret: true };
 type Rappel = (valeur?: unknown, erreur?: string) => void;
 type Accomplir = (travail: Travail, signal: AbortSignal) => Promise<string | undefined>;
 
@@ -37,12 +37,13 @@ export class Moteur {
         if (detail) signaler(detail.trim());
       });
       let controle: AbortController | undefined;
-      enfant.on('message', (m: Reponse) => {
+      enfant.on('message', (m: Message) => {
         if (this.processus !== enfant || this.arret) return;
         if ('numero' in m) {
           this.rappels.get(m.numero)?.(m.valeur, m.erreur);
           this.rappels.delete(m.numero);
-        } else if ('annuler' in m) controle?.abort();
+        } else if ('journal' in m) signaler(m.journal);
+        else if ('annuler' in m) controle?.abort();
         else if ('travail' in m) {
           const { travail } = m;
           controle = new AbortController();

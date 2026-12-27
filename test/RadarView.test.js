@@ -338,3 +338,32 @@ test('une vidéo privée n’empêche pas de lire les autres, et n’est pas red
   await vi.waitFor(() => expect(Object.keys(radar.lectures)).toHaveLength(35));
   expect(radar.restantes).toEqual([]);
 });
+
+// Le moteur répond après l'affichage. Recréer la fiche à ce moment décochait les pistes, et l'adaptation partait sans elles.
+test('les pistes cochées pendant l’enregistrement de l’analyse partent avec l’adaptation', async () => {
+  const analyse = {
+    resume: 'Une trahison annoncée.',
+    leviers: [
+      { titre: 'Accroche', detail: 'Le conflit arrive tôt.' },
+      { titre: 'Rythme', detail: 'Une scène par réplique.' },
+    ],
+    reprendre: ['Ouvre sur la dispute.', 'Garde la révélation pour la fin.'],
+    prudence: '',
+  };
+  acp.mockImplementation(async () => ({ data: JSON.stringify(analyse), cut: false }));
+  const enregistrement = Promise.withResolvers();
+  api.garderAnalyse = vi.fn(() => enregistrement.promise);
+  await ouvrir();
+  bouton(/^@aa$/).click();
+  await poser();
+  bouton(/^Analyser avec ChatGPT$/).click();
+  await vi.waitFor(() => expect(api.garderAnalyse).toHaveBeenCalled());
+  await poser();
+  const piste = () => cible.querySelector('dialog section[aria-labelledby=radarAnalyse] [role=switch]');
+  piste().click();
+  await poser();
+  enregistrement.resolve({ date: T, analyse: { ...analyse, contenu: false } });
+  await poser();
+  bouton(/^Adapter cette vidéo$/).click();
+  expect(actions.onadapter.mock.calls[0][1].pistes).toEqual({ actions: ['Ouvre sur la dispute.'] });
+});
