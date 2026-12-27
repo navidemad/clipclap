@@ -1342,6 +1342,9 @@ class Production {
   blockedJob(j: Job) {
     const raison = this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
     if (raison || j.kind === 'image' || !estHiggsfield(this.prochainMoteur) || this.magiAJour(j.n ?? 0)) return raison;
+    // Le bouton du haut ne prépare que les vidéos manquantes : une scène déjà tournée se réécrit depuis sa fiche.
+    if (this.ready[j.out])
+      return `Dans la fiche de la scène, ouvre « Prompt Higgsfield » et clique sur « ${this.state.magi?.[j.n ?? 0] ? 'Réécrire' : 'Écrire le prompt'} ». Le bouton « Refaire » s’affichera ensuite.`;
     return 'Prépare la vidéo avec le bouton en haut, ou écris son prompt ci-dessous.';
   }
   report(e: unknown) {

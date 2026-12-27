@@ -73,6 +73,20 @@ test('sans prompt à jour, rien n’est proposé au paiement', async () => {
   expect(p.blockedJob(p.producer('video:2'))).toMatch(/écris son prompt/);
 });
 
+test('une scène déjà tournée renvoie à son propre prompt, que le bouton du haut ne prépare pas', () => {
+  // « Prépare la vidéo avec le bouton en haut » lançait les autres scènes, payantes, au lieu de celle qu’on corrige.
+  const j = p.producer('video:2');
+  p.ready[j.out] = true;
+  p.state.magi[2].source = 'texte d’avant la correction';
+  expect(p.promptsManquants).not.toContain(2);
+  expect(p.blockedJob(j)).toMatch(/« Prompt Higgsfield ».*« Réécrire ».*« Refaire »/);
+  expect(p.blockedJob(j)).not.toMatch(/en haut/);
+  // Une vidéo venue de Grok n’a pas encore de prompt : le bouton de sa fiche porte un autre nom.
+  delete p.state.magi[2];
+  expect(p.blockedJob(j)).toMatch(/« Écrire le prompt »/);
+  delete p.ready[j.out];
+});
+
 test('un ordre confirmé garde son moteur même si le réglage change avant son tour', async () => {
   settings.moteurVideo = 'magi';
   settings.definitionWan = '480p';
