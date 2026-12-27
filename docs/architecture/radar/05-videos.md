@@ -53,6 +53,10 @@ sur cinq jours et 120 observations seulement. Les poids restent ceux de R05.
 Un thème (idée lue par ChatGPT, hashtag, durée) exige trois chaînes et donne une voix à chacune. Le thème d’une pépite se juge
 sans sa propre chaîne. Le rythme compare la part des chaînes actives qui le reprennent sur deux périodes de 72 h, et n’annonce un changement
 qu’avec un rapport de 1,5 et cinq chaînes d’écart.
+**Hashtags de publication (27 décembre 2026).** L’écriture du texte TikTok reçoit jusqu’à 30 hashtags communs à deux chaînes au moins, une voix par chaîne
+(`hashtagsRepris`), lus dans l’archive locale sans appel réseau. L’IA garde ceux qui décrivent l’histoire. Le classement suit l’usage, pas les vues : sur un
+profil réel, 78 vidéos sur 232 ont une légende et 37 une habitude connue. Les légendes n’arrivent qu’avec « Chercher des séries » : sans elles, l’IA choisit seule.
+
 Aucune prédiction n’est validée : l’essai 1 de [R14](14-validation.md) reste à faire.
 
 **Preuve et repli.** Vérifier +65 k/h puis +150 k/h (hausse de 131 % arrondie), zéro initial, compteur absent,

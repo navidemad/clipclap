@@ -126,6 +126,6 @@ async function copier() {
           onclick={() => { if (texte && (publication?.modifie || !publication)) confirmer = true; else void ecrire(); }}>{texte ? 'Réécrire' : `Écrire avec ${ia}`}</Button>
       {/if}
     </div>
-    {#if !texte}<p class={hint}>{ia} reçoit le texte des scènes. Cette demande compte dans ton abonnement.</p>{/if}
+    {#if !texte}<p class={hint}>{ia} reçoit le texte des scènes et, si tu as cherché des séries dans le Radar, les hashtags communs à plusieurs chaînes. Cette demande compte dans ton abonnement.</p>{/if}
   {/if}
 </section>

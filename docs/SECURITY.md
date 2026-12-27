@@ -60,7 +60,7 @@ identifiants pour la récupération.
 
 | Destination | Données |
 |---|---|
-| Claude, ChatGPT, Grok | Textes et images nécessaires à la demande, par le compte du créateur |
+| Claude, ChatGPT, Grok | Textes et images nécessaires à la demande, par le compte du créateur. Le texte de publication joint les hashtags communs à plusieurs chaînes du Radar, sans légende ni nom de chaîne |
 | Higgsfield, si choisi | Prompt, images de la scène et planches des personnages. Avec la même clé, l’app lit le relevé de consommation du compte. Le film ouvert n’en reçoit que le coût de ses vidéos |
 | TikTok | Le lien demandé, sans compte ni cookie du navigateur. « Chercher des séries » ouvre jusqu’à 80 vidéos du Radar par clic, trois à la fois, en texte seul |
 | Hugging Face, GitHub | Téléchargement des modèles, des outils et des mises à jour. Aucun film |
