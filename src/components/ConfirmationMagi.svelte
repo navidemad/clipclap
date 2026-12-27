@@ -4,10 +4,9 @@ import { cause } from '@/lib/platform/electron';
 import type { PrixConfirmes } from '@/lib/platform/travaux';
 import { production } from '@/lib/production.svelte';
 import { siteName } from '@/lib/tabs';
-import { dialogActions } from './ui';
+import { dialogActions, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
-import Switch from './ui/Switch.svelte';
 
 // Dernier écran avant de payer : le prix vient d'Higgsfield au moment du clic, jamais d'un tarif recopié ici.
 const demande = $derived(production.aConfirmer);
@@ -15,6 +14,8 @@ const secondes = $derived(demande?.taches.reduce((t, j) => t + (j.duration ?? 0)
 const enAttente = $derived(demande?.taches.some((j) => production.st(j).pendingResult));
 const refaites = $derived(demande?.taches.some((j) => production.ready[j.out]));
 const nombre = $derived(demande?.taches.length ?? 0);
+const maximum = $derived(demande ? production.maxVideos(demande.moteur, demande.taches) : 1);
+const choix = [1, 2, 3] as const;
 let dialog = $state<HTMLDialogElement>();
 let prix = $state<PrixConfirmes>();
 let erreur = $state('');
@@ -70,10 +71,22 @@ function confirmer() {
       {#if !refaites}<p>Pour relire {nombre > 1 ? 'les prompts' : 'le prompt'} avant de payer, annule, puis ouvre « Prompt Higgsfield » dans la fiche de {nombre > 1 ? 'chaque' : 'la'} scène.</p>{/if}
       {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}
       {#if refaites}<p>La vidéo actuelle restera dans les prises. Il faudra refaire le montage et recaler les sous-titres de cette scène.</p>{/if}
-      {#if prix && demande && production.videosIndependantes(demande.taches)}
-        <Switch label="Générer deux vidéos à la fois"
-          description="ClipClap attend les vidéos nécessaires aux raccords. Si une scène échoue, l’autre peut déjà être facturée."
-          checked={!!prix.parDeux} onchange={(actif) => { if (prix) prix.parDeux = actif; }} />
+      {#if prix && maximum > 1}
+        <div class="grid gap-1">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-semibold">Vidéos à la fois</span>
+            <div class={segmentGroup} role="group" aria-label="Vidéos à la fois">
+              {#each choix.slice(0, maximum) as n (n)}
+                <button type="button" class={segment} aria-pressed={(prix?.simultanees ?? 1) === n} onclick={() => { if (prix) prix.simultanees = n; }}>{n}</button>
+              {/each}
+            </div>
+          </div>
+          <p class="text-xs text-fg-muted" aria-live="polite">
+            ClipClap attend les vidéos nécessaires aux raccords.
+            {#if prix.simultanees === 3}Si une scène échoue, deux autres vidéos peuvent déjà être facturées.
+            {:else if prix.simultanees === 2}Si une scène échoue, l’autre vidéo peut déjà être facturée.{/if}
+          </p>
+        </div>
       {/if}
       {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
     </div>

@@ -20,8 +20,10 @@ async function travailler(atelier: NonNullable<Window['atelier']>) {
   if (production.pkg?.id !== projet) throw new Error('Film indisponible');
   const nettoyer = $effect.root(() => {
     $effect(() => {
-      const { gpt, grok, autreVideo } = production.progress;
-      void atelier.progres($state.snapshot({ gpt, grok, autreVideo, recu: production.recu })).catch(() => {});
+      // Le menu du bureau affiche la première vidéo encore active. La fenêtre les suit toutes.
+      const { gpt, ...videos } = production.progress;
+      const [grok, ...autresVideos] = Object.values(videos);
+      void atelier.progres($state.snapshot({ gpt, grok, autresVideos, recu: production.recu })).catch(() => {});
     });
   });
   try {
