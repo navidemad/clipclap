@@ -62,7 +62,7 @@ onDestroy(fermer);
 
 {#if telephone}
   <Button onclick={ouvrir}><Smartphone size={16} aria-hidden="true" />Envoyer vers mon téléphone</Button>
-  <Dialog heading="Envoyer vers mon téléphone" width="compact" bind:element={dialog} aria-label="Envoyer vers mon téléphone" onclose={fermer}
+  <Dialog heading="Envoyer vers mon téléphone" width="short" bind:element={dialog} aria-label="Envoyer vers mon téléphone" onclose={fermer}
     onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
     <div class="grid gap-bloc" aria-live="polite">
       {#if erreur}

@@ -136,6 +136,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
     // Le rendu prend une dizaine de secondes, mais plus d’une minute quand la machine travaille déjà.
     await bouton('Recréer le MP4').waitFor({ timeout: 240000 });
     await photo('E04', 'Film exporté', 'FilmSummary');
+    await fenetre('Envoyer vers mon téléphone', 'E05', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
   }
 
   await clic(/^Activité/);

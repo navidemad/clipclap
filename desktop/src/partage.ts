@@ -56,14 +56,14 @@ document.querySelector('button').onclick = (e) => {
 export function page({ titre, texte, miniature }: Pick<Envoi, 'titre' | 'texte' | 'miniature'>, android: boolean, nonce: string) {
   const film = android
     ? 'La vidéo arrive dans tes téléchargements. TikTok la propose avec tes autres vidéos.'
-    : 'Une fois la vidéo téléchargée, ouvre-la depuis les téléchargements de Safari, touche Partager, puis « Enregistrer la vidéo ». Elle rejoint Photos.';
+    : 'Une fois la vidéo téléchargée, ouvre-la depuis les téléchargements de Safari, touche Partager, puis « Enregistrer la vidéo ». Elle rejoint Photos.';
   const image = android
     ? 'Dans TikTok, choisis-la en modifiant la couverture.'
-    : 'Garde le doigt sur l’image, puis touche « Enregistrer dans Photos ». Dans TikTok, choisis-la en modifiant la couverture.';
+    : 'Garde le doigt sur l’image, puis touche « Enregistrer dans Photos ». Dans TikTok, choisis-la en modifiant la couverture.';
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${echapper(titre)}</title><style nonce="${nonce}">${STYLE}</style></head><body><main>
 <h1>${echapper(titre)}</h1>
-<section><h2>1. Le film</h2><video controls playsinline preload="metadata" src="film"></video>
+<section><h2>1. Le film</h2><video controls playsinline preload="metadata" src="film#t=0.1"></video>
 <a href="film" download="film.mp4">Télécharger le film</a><p>${film}</p></section>
 ${
   miniature
