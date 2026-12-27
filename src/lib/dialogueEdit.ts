@@ -1,4 +1,4 @@
-import { dialoguePattern, parsePackage, repliques } from './parse';
+import { dialoguePattern, norm, type Package, parsePackage, repliques } from './parse';
 
 // Les indications de jeu entre parenthèses font partie de la consigne, mais pas des sous-titres.
 export const spoken = (vid: string) => Array.from(vid.matchAll(dialoguePattern), (m) => m[1]);
@@ -24,7 +24,20 @@ export function remplacerPrompt(html: string, n: number, champ: 'vid' | 'img', b
   const scene = expected.scenes.find((s) => s.n === n);
   if (!scene || scene[champ] !== before) return;
   scene[champ] = after;
-  // Même texte possible dans deux scènes. N’accepter que la copie dont seule la bonne scène change.
+  return remplacerBloc(html, expected, before, after);
+}
+
+/** `cle` : sortie de la planche, comme `char:INES`. */
+export function remplacerPlanche(html: string, cle: string, before: string, after: string) {
+  const expected = parsePackage(html);
+  const char = expected.chars.find((c) => `char:${norm(c.name)}` === cle);
+  if (!char || char.sheet !== before) return;
+  char.sheet = after;
+  return remplacerBloc(html, expected, before, after);
+}
+
+// Même texte possible dans deux scènes. N’accepter que la copie dont seul le bon bloc change.
+function remplacerBloc(html: string, expected: Package, before: string, after: string) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   for (const block of doc.querySelectorAll('pre')) {
     const text = block.textContent;
