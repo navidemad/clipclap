@@ -23,6 +23,10 @@ export class Bibliotheque {
   private base: Base;
   private temoin: string;
   readonly fichiers: Originaux;
+  private readonly lecture;
+  private readonly apercus;
+  private readonly profil;
+  private readonly ecrire;
   constructor(base: Base, dossier: string) {
     this.base = base;
     this.temoin = join(dossier, 'bibliotheque-active');
@@ -34,9 +38,18 @@ export class Bibliotheque {
    CREATE TABLE IF NOT EXISTS projets(magasin TEXT, cle TEXT, valeur TEXT NOT NULL, PRIMARY KEY(magasin,cle)) STRICT;
    CREATE TABLE IF NOT EXISTS migration(magasin TEXT, cle TEXT, valeur TEXT NOT NULL, PRIMARY KEY(magasin,cle)) STRICT;
    CREATE TABLE IF NOT EXISTS profil(id INTEGER PRIMARY KEY CHECK(id=1)) STRICT;
-   PRAGMA user_version=1;
+   CREATE INDEX IF NOT EXISTS projets_media_id ON projets(json_extract(valeur,'$.id'))
+     WHERE magasin='media' AND json_valid(valeur);
+   ${version === 0 ? 'PRAGMA user_version=1;' : ''}
   `),
     );
+    this.lecture = base.sql.prepare('SELECT valeur FROM projets WHERE magasin=? AND cle=?');
+    this.apercus = base.sql.prepare(
+      "SELECT valeur FROM projets WHERE magasin='media' AND json_valid(valeur) AND json_extract(valeur,'$.id')=? LIMIT 1",
+    );
+    this.profil = base.sql.prepare('SELECT id FROM profil');
+    this.ecrire = base.sql.prepare(`INSERT INTO projets VALUES(?,?,?) ON CONFLICT(magasin,cle) DO UPDATE SET valeur=excluded.valeur
+      WHERE projets.valeur<>excluded.valeur`);
     if (!this.active() && existsSync(this.temoin)) throw new Error(ABSENTE);
     if (this.active() && !existsSync(this.temoin)) this.marquer();
   }
@@ -44,7 +57,7 @@ export class Bibliotheque {
     writeFileSync(this.temoin, '1', { flush: true });
   }
   active() {
-    return !!this.base.sql.prepare('SELECT id FROM profil').get();
+    return !!this.profil.get();
   }
   private exigerActive() {
     if (!this.active()) throw new Error('Migration en cours.');
@@ -85,13 +98,13 @@ export class Bibliotheque {
         verifier('media', cle);
         retirer.run(cle);
       }
-      const inserer = db.prepare(mode === 'save' ? 'INSERT OR REPLACE INTO projets VALUES(?,?,?)' : 'INSERT INTO projets VALUES(?,?,?)');
-      const compare = db.prepare('SELECT valeur FROM migration WHERE magasin=? AND cle=?');
+      const inserer = mode === 'save' ? this.ecrire : db.prepare('INSERT INTO projets VALUES(?,?,?)');
+      const compare = mode === 'migration' ? db.prepare('SELECT valeur FROM migration WHERE magasin=? AND cle=?') : undefined;
       for (const ligne of lignes) {
         verifierLigne(ligne);
         const [magasin, cle, v] = ligne;
         const texte = JSON.stringify(v);
-        if (mode === 'migration' && compare.get(magasin, cle)?.valeur !== texte) throw new Error('Inventaire modifié. Recharge ClipClap.');
+        if (compare && compare.get(magasin, cle)?.valeur !== texte) throw new Error('Inventaire modifié. Recharge ClipClap.');
         if (magasin === 'media' && !this.fichiers.contient(v, mode === 'migration')) throw new Error('Copie manquante. Recharge ClipClap.');
         inserer.run(magasin, cle, texte);
       }
@@ -112,7 +125,7 @@ export class Bibliotheque {
 
   apercu(id: string): Media | undefined {
     this.exigerActive();
-    const row = this.base.sql.prepare("SELECT valeur FROM projets WHERE magasin='media' AND json_extract(valeur,'$.id')=? LIMIT 1").get(id);
+    const row = this.apercus.get(id);
     if (!row) return;
     const m = JSON.parse(String(row.valeur));
     if (this.fichiers.contient(m)) return m;
@@ -120,7 +133,7 @@ export class Bibliotheque {
   lire(m: Magasin, k: string) {
     verifier(m, k);
     this.exigerActive();
-    const row = this.base.sql.prepare('SELECT valeur FROM projets WHERE magasin=? AND cle=?').get(m, k);
+    const row = this.lecture.get(m, k);
     if (!row) return;
     const valeur = JSON.parse(String(row.valeur));
     if (m === 'media' && !this.fichiers.contient(valeur)) throw new Error('Un média manque. Vérifie le disque.');
@@ -155,7 +168,8 @@ export class Bibliotheque {
       } else {
         retirer.run('pkgs', id);
         retirer.run('state', id);
-        this.base.sql.prepare("DELETE FROM projets WHERE magasin='media' AND instr(cle,?)=1").run(id + ':');
+        // En ordre binaire, « ; » suit immédiatement « : », même pour des suffixes non ASCII.
+        this.base.sql.prepare("DELETE FROM projets WHERE magasin='media' AND cle>=? AND cle<?").run(id + ':', id + ';');
       }
     });
   }
