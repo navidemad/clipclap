@@ -63,6 +63,11 @@ paths:
   480p pour les essais. Elle est figée avec le prix confirmé. Le guide d’Alibaba cite les images par `@Image1`.
   Vérifié le 23 décembre 2026 sur `text-to-video` : `/estimate` rend `{type: 'description', pricing_description}`, le tarif en
   anglais, et non le `usd` de la doc. `tarifDecrit` en tire le prix et refuse tout montant ou pourcentage inconnu.
+- **Coût réel Higgsfield** (vérifié le 27 décembre 2026 avec une vraie clé) : `/estimate` ignore les promotions, le statut d'une demande n'a pas
+  de prix. `GET /models/usage` donne le débit, promotion déduite : 3,6450 $ pour 10 vidéos estimées à 8,10 $, comme l'historique du compte.
+  Il regroupe par heure UTC du début et par modèle, sans détail par vidéo. `coutsReels` (`desktop/src/couts.ts`) partage ce total selon le prix
+  accepté, seulement si le nombre de vidéos concorde. Dans le doute, le prix accepté reste, noté « au plus ». Ne jamais écrire une remise en dur.
+  La doc prévient d'un retard possible : le relevé se relit à l'ouverture du film et de l'activité, tant que la trace de 8 jours existe.
 - **Production Higgsfield (Happy Wan et Magi 2)** : la page `atelier` prépare la scène, la coquille envoie (`Higgsfield.creer`) et attend (`suivre`).
   La fenêtre n’a pas ces deux appels. Un ordre part avec les prix confirmés (`OrdreProduction.prix`) : leur présence
   choisit le modèle, pas le réglage lu plus tard. Le moteur SQLite inscrit la tentative avant l’envoi, comme pour l’ACP.

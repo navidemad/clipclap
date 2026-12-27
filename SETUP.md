@@ -137,6 +137,8 @@ Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre comp
 
 Les images de la scène, les planches des personnages et le prompt sont envoyés à Higgsfield. Par défaut, Higgsfield peut s’en servir pour entraîner ses modèles : active **Exclude data from training** dans les **Settings** de sa console pour refuser.
 
+Le prix affiché avant l’envoi est un maximum : il ne déduit pas les promotions d’Higgsfield. Dans **Activité**, le coût du film est noté « au plus » jusqu’à ce que ClipClap relève le montant réellement débité. Si tu fais aussi des vidéos avec ce compte en dehors de ClipClap, ce relevé peut rester impossible.
+
 Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si l’app se ferme, clique sur **Récupérer la vidéo** : ClipClap la retrouve sans la repayer. Higgsfield la garde 7 jours. ClipClap ne change jamais de moteur sans que tu changes ce réglage.
 
 </details>

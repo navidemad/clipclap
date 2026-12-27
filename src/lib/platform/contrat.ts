@@ -72,6 +72,8 @@ export type EnvoiMagi =
   | ({ etat: 'refusee' } & Echec)
   /** La réponse s'est perdue : la vidéo existe peut-être. */
   | ({ etat: 'incertaine' } & Echec);
+/** Vidéo Higgsfield du bilan dont le coût réel manque. `usd` est le prix accepté. `id` manque sur les anciens films. */
+export type LigneCout = { id?: string; sortie: string; moteur: MoteurHiggsfield; usd: number };
 export type SuiviMagi =
   | { etat: 'prete'; video: Uint8Array }
   /** `echec` est définitif et non facturé. `attente` et `erreur` laissent la demande récupérable. */
@@ -139,6 +141,8 @@ export interface Pont {
     oublier(): Promise<void>;
     /** Prix en dollars d'une vidéo de cette durée avec ce modèle, sans rien générer. */
     estimer(secondes: number, modele: MoteurHiggsfield, definition: DefinitionWan): Promise<PrixMagi>;
+    /** Coût réel de vidéos reçues, promotion déduite, dans l'ordre des lignes. `null` tant qu'il est inconnu. */
+    couts?(projet: string, lignes: LigneCout[]): Promise<(number | null)[]>;
     /** Réservé au contexte de production : la fenêtre ne peut pas lancer une vidéo payante. */
     creer?(demande: DemandeMagi): Promise<EnvoiMagi>;
     suivre?(id: string, delai: number): Promise<SuiviMagi>;

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { Base } from '../desktop/src/moteur/base';
 import { Bibliotheque } from '../desktop/src/moteur/bibliotheque';
+import { File } from '../desktop/src/moteur/file';
 import { BLOC } from '../desktop/src/moteur/originaux';
 
 let dossier, base, b;
@@ -206,7 +207,7 @@ test('la liste ne transporte ni images clés ni scénario et ne change qu’apr�
   // La liste donne le coût de chaque film sans envoyer le détail de ses demandes.
   const bilan = { demandes: [{ sortie: 'video:1', reprise: false, moteur: 'wan', usd: 0.6 }] };
   b.valider([['state', 'a', JSON.stringify({ bilan })]]);
-  expect(b.catalogue().films[0].cout).toMatch(/^0,60\s\$US$/);
+  expect(b.catalogue().films[0].cout).toMatch(/^0,60\s\$US au plus$/);
   expect(JSON.stringify(b.catalogue())).not.toContain('demandes');
   b.supprimer('pkg:a');
   expect(b.catalogue(['a']).films).toEqual([]);
@@ -271,4 +272,22 @@ test('le bilan compte un original partagé une fois et conserve les fichiers don
   b.supprimer('pkg:ab');
   expect(b.espace()).toEqual({ total: media.taille, horsProjets: media.taille });
   expect(readFileSync(join(autres, media.id)).equals(contenu)).toBe(true);
+});
+
+test('les vidéos Higgsfield d’un ancien film se retrouvent dans l’ordre des envois, sans celles d’un autre film ni de Grok', () => {
+  new File(base);
+  const ajouter = base.sql.prepare('INSERT INTO tentatives(id,projet,tache,revision,etat,courante) VALUES (?,?,?,?,?,?)');
+  for (const t of [
+    ['z', 'a', 'vid:1', 'magi:1', 'reussite', 0],
+    ['b', 'a', 'vid:1', 'magi:2', 'reussite', 1],
+    ['grok', 'a', 'vid:2', 'acp:3', 'reussite', 1],
+    // Jamais acceptée par Higgsfield : elle n'a pas de coût.
+    ['refus', 'a', 'vid:3', 'magi:4', 'echec', 1],
+    ['autre', 'ab', 'vid:1', 'magi:5', 'reussite', 1],
+  ])
+    ajouter.run(...t);
+  expect(b.videosHiggsfield('a').map((t) => [t.id, t.tache])).toEqual([
+    ['z', 'vid:1'],
+    ['b', 'vid:1'],
+  ]);
 });
