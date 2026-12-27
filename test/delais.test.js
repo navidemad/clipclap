@@ -1,42 +1,35 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { DEF, loadSettings, saveSettings, settings } from '../src/lib/settings.svelte';
+import { DEF, loadSettings, saveSettings, settings, tarifsSeconde } from '../src/lib/settings.svelte';
+import { read } from './load';
 
 afterEach(() => {
   Object.assign(settings, DEF);
   vi.unstubAllGlobals();
 });
 
-test.each([undefined, null, '', 0, -2, 2.5, Number.NaN, Infinity, 900000])(
-  'un ancien délai invalide (%s) ne revient ni au chargement ni dans la prochaine sauvegarde',
-  async (value) => {
-    const invalid = { imgTimeout: value, botTimeout: value };
-    const expected = { imgTimeout: 8, botTimeout: 15 };
-    const ecrire = vi.fn();
-    vi.stubGlobal('fetch', async () => new Response('consigne'));
-    vi.stubGlobal('studio', { stockage: { lire: async () => ({ settings: invalid }), ecrire } });
-    await loadSettings();
-    expect(settings).toMatchObject(expected);
-    Object.assign(settings, invalid);
-    await saveSettings('run');
-    expect(ecrire).toHaveBeenCalledWith({ settings: expect.objectContaining(expected) });
-  },
-);
-
-test('les bornes propres à chaque média restent utilisables', async () => {
-  const { delayMinutes } = await import('../src/lib/settings.svelte');
-  expect([1, 30, 31].map((v) => delayMinutes('imgTimeout', v))).toEqual([1, 30, 8]);
-  expect([1, 2, 60, 61].map((v) => delayMinutes('botTimeout', v))).toEqual([15, 2, 60, 15]);
+// Ces réglages n’ont plus d’écran. Un ancien « non » resterait actif sans que personne puisse le retrouver.
+test('les réglages retirés disparaissent au chargement et à la prochaine sauvegarde, sans toucher aux autres', async () => {
+  const retires = { botRefs: false, continuity: false, botTemplate: 'Plan {scene} : {prompt}', botTimeout: 2, imgTimeout: 1 };
+  const gardes = { folder: 'Mes fruits', moteurVideo: 'wan', definitionWan: '480p', profile: 'quality' };
+  const ecrire = vi.fn();
+  vi.stubGlobal('fetch', async () => new Response('consigne'));
+  vi.stubGlobal('studio', { stockage: { lire: async () => ({ settings: { ...retires, ...gardes } }), ecrire } });
+  await loadSettings();
+  await saveSettings('run');
+  const [{ settings: ecrits }] = ecrire.mock.lastCall;
+  expect(ecrits).toMatchObject(gardes);
+  for (const cle of Object.keys(retires)) {
+    expect(settings).not.toHaveProperty(cle);
+    expect(ecrits).not.toHaveProperty(cle);
+  }
 });
 
-test.each([
-  ['Scène {scene} — durée {duree} s\n\n{prompt}', '{prompt}'],
-  ['{prompt}', '{prompt}'],
-  ['Format libre {prompt}', 'Format libre {prompt}'],
-])('la mise à jour retire seulement les anciens ajouts automatiques de Grok (%s)', async (botTemplate, attendu) => {
-  vi.stubGlobal('fetch', async () => new Response('miniature'));
-  vi.stubGlobal('studio', { stockage: { lire: async () => ({ settings: { botTemplate } }) } });
-  await loadSettings();
-  expect(settings.botTemplate).toBe(attendu);
+// Deux prix différents pour le même moteur feraient douter du montant à payer.
+test('les tarifs des cartes sont ceux du guide', () => {
+  const guide = read('SETUP.md');
+  const prix = (n) => n.toFixed(2).replace('.', ',') + ' $';
+  expect(guide).toContain(`| ${prix(tarifsSeconde.wan['720p'])} par seconde en 720p, ${prix(tarifsSeconde.wan['480p'])} en 480p |`);
+  expect(guide).toContain(`| ${prix(tarifsSeconde.magi)} par seconde |`);
 });
 
 test('la définition des essais survit au redémarrage, et une valeur inconnue revient au 720p', async () => {

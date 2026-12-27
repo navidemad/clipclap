@@ -1,7 +1,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
-import { type Bilan, coutsAChercher, dureeHabituelle, tarifValide } from './bilan';
+import { type Bilan, coutsAChercher, delaiMinutes, dureeHabituelle, tarifValide } from './bilan';
 import { type Catalogue, ficheBrouillon, ficheFilm, type SourceCourte } from './catalogue';
 import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
@@ -69,7 +69,7 @@ import { ecrireTextePublication } from './publicationEcriture';
 import type { Mesure } from './quota';
 import { idVideo } from './radar';
 import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
-import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
+import { flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { decodeMono, recognize } from './speech';
 import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
@@ -612,7 +612,7 @@ class Production {
     return true;
   }
   private raccordVideo(j: Job) {
-    return settings.continuity && this.pkg && j.n != null ? continuitySource(this.pkg, j.n) : undefined;
+    return this.pkg && j.n != null ? continuitySource(this.pkg, j.n) : undefined;
   }
   // Chaque scène a au plus un parent. Les fins de chaîne donnent le nombre maximal
   // de vidéos indépendantes, même si certaines doivent d’abord attendre un raccord.
@@ -663,9 +663,9 @@ class Production {
         'dernière image de l’épisode précédent, pour le raccord uniquement. Respecte le nouveau décor et les personnages du plan demandé',
       );
     }
-    if (j.kind === 'video' && settings.botRefs)
+    if (j.kind === 'video')
       for (const r of j.charRefs || []) await add(r, `la planche de référence de ${r.slice(5)} (pour garder le personnage identique)`);
-    if (j.kind === 'video' && settings.continuity && this.pkg && j.n != null) {
+    if (j.kind === 'video' && this.pkg && j.n != null) {
       const source = continuitySource(this.pkg, j.n);
       if (source != null) {
         const key = `video:${source}`;
@@ -681,13 +681,8 @@ class Production {
   }
   messageFor(j: Job, names: string[]) {
     if (estHiggsfield(this.site(j))) return this.state.magi?.[j.n ?? 0]?.texte ?? '';
-    if (j.lane === 'grok') {
-      // La durée et les références voyagent séparément. Seul un modèle personnalisé modifie le texte.
-      const template = settings.botTemplate;
-      if (!template.trim() || template === '{prompt}') return j.prompt;
-      const message = template.replace(/\{duree\}/g, String(j.duration)).replace(/\{scene\}/g, String(j.n));
-      return message.includes('{prompt}') ? message.replace('{prompt}', () => j.prompt) : `${message}\n\n${j.prompt}`;
-    }
+    // La durée et les références voyagent séparément : Grok reçoit le texte de la scène tel quel.
+    if (j.lane === 'grok') return j.prompt;
     const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n) : '';
     const refs = j.group === 'char' ? [j.out] : (j.charRefs ?? j.refs);
     const univers = this.pkg?.chars
@@ -1330,7 +1325,7 @@ class Production {
     const { files, names } = await this.filesFor(j);
     progress.references = files.length;
     const prompt = this.messageFor(j, names);
-    const minutes = delayMinutes(j.lane === 'grok' ? 'botTimeout' : 'imgTimeout');
+    const minutes = delaiMinutes(this.state.bilan, this.site(j), (sortie) => !!this.ready[sortie]);
     try {
       if (this.stopFlag || (tour && (tour.annulation.aborted || this.pausing))) throw new Error('Arrêté');
       progress.stage = `Connexion à ${this.service(j)}`;

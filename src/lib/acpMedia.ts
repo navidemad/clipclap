@@ -20,7 +20,10 @@ function mediaAgent(agent: 'codex' | 'grok') {
       if (agent === 'grok' && command.cmd === 'run') {
         if (!command.duration || !Number.isInteger(command.duration) || command.duration < 1 || command.duration > 15)
           throw new Error('Choisis une durée de 1 à 15 secondes pour Grok Build.');
-        if (command.files.length > 15) throw new Error('Trop de références pour Grok Build. Désactive les planches dans Réglages.');
+        if (command.files.length > 15)
+          throw new Error(
+            'Trop de personnages dans cette scène pour Grok Build. Retires-en dans le scénario ou ajoute la vidéo à la main.',
+          );
       }
       const action =
         command.cmd === 'collect'
