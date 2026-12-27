@@ -172,8 +172,8 @@ class RadarEtat {
       this.analyses[video] = { resultat, date: Date.now() };
       // L'analyse reste affichée même si l'historique est indisponible : elle sera seulement perdue à la fermeture.
       try {
-        const gardee = await window.studio.radar.garderAnalyse(video, $state.snapshot(resultat));
-        this.analyses[video] = { resultat: gardee.analyse, date: gardee.date };
+        // Ne pas remplacer l'analyse affichée : la fiche se recréerait et perdrait les pistes cochées entre-temps.
+        await window.studio.radar.garderAnalyse(video, $state.snapshot(resultat));
       } catch {}
     } catch (e) {
       if (controle.signal.aborted) delete this.analyses[video];
