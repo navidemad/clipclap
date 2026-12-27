@@ -33,19 +33,26 @@ test('une génération en cours garde le libellé du badge, seules l’icône et
     { n: 1, dur: 6, img: 'todo', vid: 'todo' },
     { n: 2, dur: 6, img: 'run', vid: 'todo' },
     { n: 3, dur: 6, img: 'err', vid: 'todo' },
+    { n: 4, dur: 6, img: 'todo', vid: 'run' },
   ];
   const app = mount(FilmStrip, { target, props: { shots, selected: 1 } });
   try {
     await tick();
     const scenes = [...target.querySelectorAll('[aria-label="Scènes"] button')];
-    const [attente, cours, echec] = scenes.map((scene) => scene.querySelector('.badge'));
-    expect(cours.textContent.trim()).toBe(attente.textContent.trim());
-    expect(cours.querySelector('.animate-spin')).toBeTruthy();
-    expect(cours.className).toContain('text-info');
+    const [attente, image, echec, video] = scenes.map((scene) => scene.querySelectorAll('.badge'));
+    for (const [cours, repos] of [
+      [image[0], attente[0]],
+      [video[1], attente[1]],
+    ]) {
+      expect(cours.textContent.trim()).toBe(repos.textContent.trim());
+      expect(cours.querySelector('.animate-spin')).toBeTruthy();
+      expect(cours.className).toContain('text-info');
+    }
     // L’état reste dit en toutes lettres au lecteur d’écran et dans l’infobulle.
     expect(scenes[1].getAttribute('aria-label')).toContain('Image : en cours');
+    expect(scenes[3].getAttribute('aria-label')).toContain('vidéo : en cours');
     // Un échec demande une action : lui garde son mot.
-    expect(echec.textContent).toContain('échec');
+    expect(echec[0].textContent).toContain('échec');
   } finally {
     await unmount(app);
     target.remove();
