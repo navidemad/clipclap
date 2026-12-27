@@ -64,13 +64,16 @@ export function planMontage(options: Mix) {
     mix,
     // À 30 i/s, l’horloge MP4 par défaut (1 000 Hz) peut tronquer la dernière image au raccord.
     // 30 000 Hz donnent exactement 1 000 unités par image avant la concaténation sans réencodage.
-    image: (clip: string, coupe: Filtres, sortie: string) => [
+    // Après fps et la coupe, un tick vaut une image. Donner à libass l’instant dans le film,
+    // puis rendre au plan son horloge locale pour le concaténer sans décalage. Les scripts
+    // gardent des plans sans texte dans leur cache et incrustent après assemblage.
+    image: (clip: string, coupe: Filtres, sortie: string, imagesAvant?: number) => [
       ...entree(clip),
       '-map',
       '0:V:0',
       '-an',
       '-vf',
-      image(coupe),
+      image(coupe) + (imagesAvant === undefined ? '' : `,setpts=PTS+${imagesAvant},${SUBS},setpts=PTS-${imagesAvant}`),
       ...video,
       '-movie_timescale',
       '30000',
