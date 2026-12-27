@@ -49,10 +49,12 @@ Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas
 | Une mise à jour falsifiée ou plus ancienne | Index signé, empreintes, retour en arrière refusé | `desktop/src/index-signe.ts`, `mise-a-jour.ts` | `desktop-maj` |
 | L’app signée sert à lancer autre chose | Fusibles Electron | `desktop/package.json` | Voir [Distribution](../.agents/rules/distribution.md) |
 
-Pour un lot Higgsfield, le créateur peut autoriser deux vidéos en même temps dans la confirmation du prix.
-Le choix vaut pour ce lot seul. Chaque envoi attend l’acceptation du précédent et conserve son propre prix plafond
-et son identifiant de reprise. Un échec arrête les nouveaux envois. L’autre demande peut déjà être facturée,
-donc le Studio continue à la suivre. Un arrêt immédiat conserve les identifiants pour la récupération.
+La confirmation du prix propose une vidéo à la fois par défaut. Pour Happy Wan, le créateur peut autoriser
+deux ou trois vidéos indépendantes en parallèle pour ce lot seul. MAGI-2 reste en série. Le bureau refuse
+tout nombre incompatible avec le moteur confirmé. Chaque envoi attend l’acceptation du précédent et conserve
+son propre prix plafond et son identifiant de reprise. Un échec arrête les nouveaux envois. Jusqu’à deux autres
+demandes peuvent déjà être facturées, donc le Studio continue à les suivre. Un arrêt immédiat conserve les
+identifiants pour la récupération.
 
 ## Ce qui sort de l’ordinateur
 

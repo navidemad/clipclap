@@ -6,7 +6,8 @@ export type TourVideo = {
   annulation: AbortSignal;
 };
 
-export async function videosParDeux<T>(
+export async function videosEnParallele<T>(
+  limite: 2 | 3,
   scenes: T[],
   disponible: (scene: T) => boolean,
   arret: () => boolean,
@@ -53,7 +54,7 @@ export async function videosParDeux<T>(
   }
 
   while (!fini() && (reste.length || actives.size)) {
-    const i = actives.size < 2 ? reste.findIndex(disponible) : -1;
+    const i = actives.size < limite ? reste.findIndex(disponible) : -1;
     if (i >= 0) {
       const tache = produire(reste.splice(i, 1)[0]).finally(() => actives.delete(tache));
       actives.add(tache);

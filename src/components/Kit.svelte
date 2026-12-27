@@ -400,7 +400,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       ],
     }} />
     {@render motif('Prix Higgsfield')}
-    <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Deux vidéos', moteur: 'wan', definition: '720p', taches: [1, 2].map(n => ({ id: 'vid:'+n, group: 'scene', n, lane: 'grok', kind: 'video', label: 'Vidéo, scène '+n, prompt: '', refs: [], duration: 6, out: 'video:'+n, file: '' })), lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
+    <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Trois vidéos', moteur: 'wan', definition: '720p', taches: [1, 2, 3].map(n => ({ id: 'vid:'+n, group: 'scene', n, lane: 'grok', kind: 'video', label: 'Vidéo, scène '+n, prompt: '', refs: [], duration: 6, out: 'video:'+n, file: '' })), lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
     <ConfirmationMagi />
     {@render motif('Rail')}
     <p class={hint}>La barre latérale écrit le nom des commandes et l’état des films récents, les productions puis les adaptations. Réduite, elle garde le nom sous chaque icône.</p>

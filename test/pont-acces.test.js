@@ -126,6 +126,23 @@ async function canauxDonnes(page) {
   return appels.map(([canal]) => canal).sort();
 }
 
+test.each([
+  ['magi', 2, 0.48],
+  ['wan', 4, 0.48],
+  ['wan', '3', 0.48],
+  ['wan', 3, Infinity],
+])('le bureau refuse un accord de paiement invalide avant la mise en file (%s, %s vidéos, %s $)', async (moteur, simultanees, usd) => {
+  await expect(
+    atelier.lancer({
+      projet: 'autre',
+      revision: await atelier.revision('autre'),
+      action: { etape: 3 },
+      prix: { moteur, definition: '720p', usd: { 'vid:1': usd }, simultanees },
+    }),
+  ).rejects.toThrow('Prix non confirmé');
+  expect(atelier.occupe('autre')).toBe(false);
+});
+
 test('la fenêtre atteint tout ce que son preload expose, et rien d’autre : ni vidéo payante, ni rôle de la production', async () => {
   const acceptes = await canauxAcceptes(venuDe(studio));
   expect(acceptes).toEqual(await canauxDonnes('studio.html'));
