@@ -1145,6 +1145,49 @@ test('une vidéo déjà envoyée par la page Grok ne repart pas automatiquement 
   assert.deepEqual(await page.evaluate(() => window.attempts), []);
 });
 
+test('dans la galerie, le menu d’une image reste lisible en entier à côté du rail et au-dessus de la file', async (page) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  const galerie = page.getByRole('group', { name: 'Images du film' });
+  const resume = galerie.locator('summary').first();
+  await resume.click();
+  const bouton = galerie.getByRole('button', { name: /^Plus d’actions/ }).first();
+  // La première colonne touche le rail et le menu est plus large qu’elle : coupé, il cache le début de ses actions.
+  const coupees = () =>
+    page.getByRole('menuitem').evaluateAll((items) =>
+      items
+        .filter((el) => {
+          const { left, right, top, bottom } = el.getBoundingClientRect();
+          const x = (left + right) / 2;
+          const y = (top + bottom) / 2;
+          // Le milieu de chaque bord : les coins arrondis ne reçoivent pas le clic.
+          const bords = [
+            [left + 2, y],
+            [right - 2, y],
+            [x, top + 2],
+            [x, bottom - 2],
+          ];
+          return bords.some((bord) => !el.contains(document.elementFromPoint(...bord)));
+        })
+        .map((el) => el.textContent.trim()),
+    );
+  await bouton.click();
+  assert.ok((await page.getByRole('menuitem').count()) >= 2);
+  assert.deepEqual(await coupees(), []);
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-menu-rail.png' });
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getByRole('menuitem').count(), 0);
+  // Bouton amené juste au-dessus de la file, collée en bas : le menu s’ouvre là où il reste de la place.
+  await bouton.evaluate((el) => {
+    document.querySelector('main').style.paddingTop = '100vh';
+    const file = document.querySelector('section[aria-label="Avancement"]').getBoundingClientRect().top;
+    window.scrollBy(0, el.getBoundingClientRect().bottom - file + 8);
+  });
+  await bouton.click();
+  assert.deepEqual(await coupees(), []);
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-menu-file.png' });
+});
+
 test('les vidéos Grok attendent la validation des images et la voix reste testable', async (page) => {
   await importFilm(page, film);
   const generate = page.getByRole('button', { name: /^Générer (les \d+ vidéos( restantes)?|la dernière vidéo|la vidéo)$/ });
