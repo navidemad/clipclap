@@ -47,7 +47,11 @@ test.each(['Fermer', 'Échap', 'voile'])('fermer par %s abandonne la saisie sans
       ?.click();
   // Le dialogue natif reçoit cancel à la touche Échap. Chromium teste aussi la touche elle-même.
   if (method === 'Échap') dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
-  if (method === 'voile') dialog.click();
+  // Le navigateur ferme lui-même au clic à côté, si la fenêtre l’autorise. happy-dom ne le simule pas.
+  if (method === 'voile') {
+    expect(dialog.getAttribute('closedby')).toBe('any');
+    dialog.close();
+  }
   await tick();
   expect(dialog.open).toBe(false);
   expect(onimport).not.toHaveBeenCalled();

@@ -5,6 +5,7 @@ import { draft } from '../src/lib/draft.svelte';
 
 test('la relecture garde le texte original et ouvre la production seulement après un import réussi', async () => {
   const raw = 'Claude responded: 🎬 Résumé de la vidéo source\n≡\n**Hook :** <img src=x>\nFin : **surprise**\nTon : léger';
+  const save = vi.spyOn(draft, 'save').mockResolvedValue();
   draft.d.phase = 'chat';
   draft.d.turns = [
     { who: 'me', text: 'Adapte la vidéo' },
@@ -16,16 +17,12 @@ test('la relecture garde le texte original et ouvre la production seulement apr�
   const app = mount(CreateView, { target, props: { ondone } });
   const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
   try {
-    expect(target.querySelector('#cUrl,input[accept="video/*"]')).toBeNull();
-    button('Changer la source').click();
+    // Les choix de la demande restent à portée, et en revenir ramène à la proposition sans rien relancer.
+    expect(target.querySelector('#cTr')).toBeNull();
+    target.querySelector('[aria-label="Modifier · Source"]').click();
     await tick();
-    expect(target.querySelector('#cUrl')).toBeTruthy();
-    const edit = target.querySelector('[aria-label="Modifier · Transcription"]');
-    expect(edit.getAttribute('aria-expanded')).toBe('false');
-    edit.click();
-    await tick();
-    expect(edit.getAttribute('aria-expanded')).toBe('true');
-    edit.click();
+    expect(target.querySelector('#cTr')).toBeTruthy();
+    button('Revenir à la proposition').click();
     await tick();
     const proposal = target.querySelector('[aria-label="Échange avec Claude"]');
     expect(proposal.textContent).not.toMatch(/Claude responded|≡/);
@@ -46,6 +43,7 @@ test('la relecture garde le texte original et ouvre la production seulement apr�
     draft.d.phase = 'import';
     await tick();
     expect(button('Reprendre l’import du scénario')).toBeTruthy();
+    expect(save).toHaveBeenCalled();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
@@ -54,7 +52,7 @@ test('la relecture garde le texte original et ouvre la production seulement apr�
 
 test('la copie pour ChatGPT se confirme pendant deux secondes uniquement si le navigateur accepte le message', async () => {
   draft.reset();
-  draft.d.transcript = 'Une clé';
+  Object.assign(draft.d, { transcript: 'Une clé', ecran: 'personnages' });
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
   const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce().mockRejectedValueOnce(new Error('refus'));
   vi.useFakeTimers();
@@ -76,6 +74,8 @@ test('la copie pour ChatGPT se confirme pendant deux secondes uniquement si le n
     await tick();
     expect(save).toHaveBeenCalledOnce();
     expect(draft.d.ctype).toBe('parfum humanoïde');
+    draft.d.ecran = 'demande';
+    await tick();
     const copy = [...target.querySelectorAll('button')].find((b) => b.textContent.includes('Copier le message pour ChatGPT'));
     copy.click();
     await vi.advanceTimersByTimeAsync(0);
@@ -124,7 +124,7 @@ test('le suivi montre le texte en direct sans interpréter ses balises ni annonc
 
 test('la bibliothèque permet de comparer les styles avant de remplacer le type libre dans le message copié', async () => {
   draft.reset();
-  Object.assign(draft.d, { transcript: 'Une clé', ctype: 'parfum', changes: 'Au café' });
+  Object.assign(draft.d, { transcript: 'Une clé', ctype: 'parfum', changes: 'Au café', ecran: 'personnages' });
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
   const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   const target = document.createElement('div');
@@ -157,11 +157,15 @@ test('la bibliothèque permet de comparer les styles avant de remplacer le type 
     expect(save).not.toHaveBeenCalled();
     await click('Choisir ce style');
     expect(save).toHaveBeenCalledOnce();
+    draft.d.ecran = 'demande';
+    await tick();
     await click('Copier le message');
     expect(copy.mock.calls[0][0]).toContain(prompt);
     expect(copy.mock.calls[0][0]).toContain('Au café');
     expect(copy.mock.calls[0][0]).not.toContain('parfum');
-    await click('Revenir au type libre');
+    draft.d.ecran = 'personnages';
+    await tick();
+    await click('Revenir à ma description');
     expect(save).toHaveBeenCalledTimes(2);
     expect(draft.firstMessage()).toContain('parfum');
     expect(draft.firstMessage()).not.toContain(prompt);
@@ -232,39 +236,49 @@ test('reprendre un ancien brouillon ne réattribue pas les propositions déjà r
   }
 });
 
-test('un portrait et les réglages cochés suivent la copie sans effacer la consigne libre', async () => {
+test('de bout en bout, chaque écran ajoute son choix au message et revenir en arrière n’en perd aucun', async () => {
   draft.reset();
-  Object.assign(draft.d, { transcript: 'Une clé', changes: 'Au café' });
+  Object.assign(draft.d, { transcript: 'Une clé', changes: 'Au café', ecran: 'source' });
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
   const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   const click = async (label) => {
-    const button = [...target.querySelectorAll('button')].find((b) => !b.closest('dialog') && b.textContent.trim() === label);
+    const button = [...target.querySelectorAll('button')].find((b) => !b.closest('dialog') && b.textContent.includes(label));
     expect(button, label).toBeTruthy();
     button.click();
     await tick();
+    await tick();
   };
   try {
+    await click('Continuer');
     await click('Verre');
+    await click('Continuer');
+    // Le second choix s’ajoute au premier : la caméra ne remet pas l’ambiance en automatique.
+    await click('Suspense');
+    await click('Stable');
+    expect(draft.d.regie).toMatchObject({ ambiance: 'Suspense', camera: 'Stable' });
+    await click('Continuer');
     await click('Gros retournement final');
-    await click('Version courte · 18 s');
+    await click('18 s');
     expect(draft.d.options).toContain('courte');
-    await click('Version longue · 90 à 110 s');
-    expect(draft.d.options).not.toContain('courte');
+    await click('90 à 110 s');
+    expect(draft.d.options).toEqual(['twist', 'longue']);
+    await click('Retour');
+    await click('Retour');
+    await click('Continuer');
+    await click('Continuer');
+    await click('Continuer');
+    expect(target.querySelectorAll('#askAdaptation')).toHaveLength(1);
     await click('Copier le message pour ChatGPT');
     const text = copy.mock.calls[0][0];
     expect(text).toContain('verre soufflé');
+    expect(text).toContain('Suspense');
     expect(text).toContain('révélation finale');
     expect(text).toContain('90 à 110 secondes');
     expect(text).not.toContain('même cliffhanger');
     expect(text).toContain('Au café');
-    expect(save).toHaveBeenCalledTimes(4);
-    await click('Tout décocher');
-    expect(draft.firstMessage()).toContain('même cliffhanger');
-    expect(draft.firstMessage()).not.toContain('révélation finale');
-    expect(draft.firstMessage()).toContain('verre soufflé');
-    expect(draft.d.changes).toBe('Au café');
+    expect(save).toHaveBeenCalled();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
@@ -272,19 +286,63 @@ test('un portrait et les réglages cochés suivent la copie sans effacer la cons
   }
 });
 
+// Un créateur pressé ne règle rien : les choix par défaut doivent suffire à demander l’adaptation.
+test('sans aucun réglage, quatre clics mènent de la source à la demande', async () => {
+  draft.reset();
+  Object.assign(draft.d, { transcript: 'Une clé', ecran: 'source' });
+  vi.spyOn(draft, 'save').mockResolvedValue();
+  const demander = vi.spyOn(draft, 'startAdaptation').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  try {
+    for (let i = 0; i < 4; i++) {
+      [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Continuer').click();
+      await tick();
+    }
+    expect(demander).not.toHaveBeenCalled();
+    target.querySelector('#askAdaptation').click();
+    expect(demander).toHaveBeenCalledOnce();
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    draft.reset();
+  }
+});
+
+test('changer de point de départ garde l’idée et la transcription déjà saisies', async () => {
+  draft.reset();
+  vi.spyOn(draft, 'save').mockResolvedValue();
+  try {
+    draft.partirDe('idee');
+    draft.d.idea = 'Un match truqué';
+    draft.partirDe('texte');
+    draft.d.transcript = 'Une clé';
+    // L’idée mise de côté ne part pas avec une transcription.
+    expect(draft.firstMessage()).not.toContain('Un match truqué');
+    draft.partirDe('idee');
+    expect(draft.d.idea).toBe('Un match truqué');
+    draft.partirDe('texte');
+    expect(draft.d.transcript).toBe('Une clé');
+  } finally {
+    vi.restoreAllMocks();
+    draft.reset();
+  }
+});
+
 test('le choix du concept remplace la validation du scénario et disparaît après le découpage', async () => {
   draft.reset();
-  draft.d.transcript = 'Une clé';
+  Object.assign(draft.d, { transcript: 'Une clé', ecran: 'demande' });
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
-  const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+  const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text));
   try {
     expect(button('Adaptation fidèle').getAttribute('aria-pressed')).toBe('true');
     button('Réinventer le concept').click();
     await tick();
     expect(save).toHaveBeenCalled();
     expect(button('Demander trois concepts à ChatGPT')).toBeTruthy();
+    draft.d.ecran = 'proposition';
     draft.d.phase = 'concepts';
     draft.d.turns = [{ who: 'claude', text: '## Concept 1 — A\n## Concept 2 — B\n## Concept 3 — C' }];
     await tick();
@@ -333,22 +391,22 @@ test('un passage de Whisper reste près de la source même si son libellé ne co
   }
 });
 
-test('avant envoi le résumé rappelle la durée choisie et la présence d’une instruction libre', async () => {
+test('avant envoi la demande rappelle chaque choix et ramène à son écran', async () => {
   draft.reset();
-  draft.d.transcript = 'Une clé';
+  Object.assign(draft.d, { transcript: 'Une clé', options: ['longue'], changes: 'Au café', ecran: 'demande' });
+  const save = vi.spyOn(draft, 'save').mockResolvedValue();
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
-    const link = target.querySelector('a[href="#adaptOptions"]');
-    expect(link.textContent).toContain('Ton et durée');
-    draft.d.options = ['longue'];
-    draft.d.changes = 'Au café';
+    expect(target.querySelector('dl').textContent).toContain('90 à 110 s');
+    expect(target.querySelector('textarea').value).toBe('Au café');
+    target.querySelector('[aria-label="Modifier · Durée"]').click();
     await tick();
-    expect(link.textContent).toContain('90 à 110 s');
-    expect(link.nextElementSibling.textContent).toContain('Au café');
-    expect(target.querySelector('#adaptOptions')).toBeTruthy();
+    expect(target.querySelector('[aria-label="Durée du film"] [aria-pressed=true]').textContent).toContain('90 à 110 s');
+    expect(save).toHaveBeenCalled();
   } finally {
     await unmount(app);
+    vi.restoreAllMocks();
     draft.reset();
   }
 });
@@ -397,22 +455,27 @@ test('une liste incomplète ou une recommandation hors liste ne remplace jamais 
 
 test('partir d’une idée permet de demander une histoire sans passer par le lecteur vidéo', async () => {
   draft.reset();
+  vi.spyOn(draft, 'save').mockResolvedValue();
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
   try {
-    const click = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === text).click();
-    click('Partir d’une idée');
+    const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+    button('Partir d’une idée').click();
     await tick();
     expect(target.querySelector('#cUrl,#cTr')).toBeNull();
-    expect(target.querySelector('#askAdaptation').disabled).toBe(true);
+    expect(button('Continuer').disabled).toBe(true);
     const idea = target.querySelector('textarea#sourcePanel');
     idea.value = 'Un match truqué';
     idea.dispatchEvent(new Event('input'));
+    await tick();
+    expect(button('Continuer').disabled).toBe(false);
+    draft.d.ecran = 'demande';
     await tick();
     expect(target.querySelector('#askAdaptation').disabled).toBe(false);
     expect(draft.firstMessage()).toContain('Un match truqué');
   } finally {
     await unmount(app);
+    vi.restoreAllMocks();
     draft.reset();
   }
 });

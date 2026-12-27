@@ -1011,34 +1011,39 @@ test('une copie interrompue indique le fichier à reprendre et ne laisse pas le 
   }
 });
 
-test('sans sous-titres, Whisper ne démarre que sur demande et après sauvegarde de la nouvelle vidéo', async () => {
+// Le modèle pèse environ 2,55 Go : son premier téléchargement attend un clic. Une fois là, demander encore serait une étape pour rien.
+test('sans sous-titres, la transcription part seule dès que le modèle est sur l’ordinateur, après sauvegarde de la vidéo', async () => {
   const url = 'https://www.tiktok.com/@studio/video/2';
   const info = { desc: '', author: '', duration: 2 };
   const video = { index: 0, total: 1, blob: new Blob(['clip'], { type: 'video/mp4' }) };
   const frames = vi.spyOn(draft, 'makeFrames').mockResolvedValue();
   const transcribe = vi.spyOn(draft, 'transcribe').mockResolvedValue();
+  const lire = vi.spyOn(window.studio.stockage, 'lire').mockResolvedValue({});
   readTikTok.mockResolvedValue({ info, subs: [], video });
   try {
     await draft.fetchTikTok(url);
     expect(transcribe).not.toHaveBeenCalled();
+    lire.mockResolvedValue({ transcription: { modele: true } });
     const previous = draft.d.id;
     let saved;
     transcribe.mockImplementation(async () => {
       saved = [draft.busy, draft.d.id, await records.get(`media${draft.vkey()}`).text()];
     });
-    await draft.fetchTikTok(url, true);
+    await draft.fetchTikTok(url);
     expect(draft.d.id).not.toBe(previous);
     expect(saved).toEqual([false, draft.d.id, 'clip']);
     readTikTok.mockResolvedValue({ info, subs: [{ lang: 'fr', text: 'WEBVTT\n\n00:00.500 --> 00:01.500\nBonjour !' }], video });
-    await draft.fetchTikTok(url, true);
+    await draft.fetchTikTok(url);
     expect(draft.d.transcript).toBe('Bonjour !');
     expect(records.get(`statedraft:${draft.d.id}`).sourceCues[0].start).toBe(0.5);
     readTikTok.mockResolvedValue({ info, subs: [] });
-    await draft.fetchTikTok(url, true);
+    await draft.fetchTikTok(url);
     expect(transcribe).toHaveBeenCalledTimes(1);
   } finally {
     frames.mockRestore();
     transcribe.mockRestore();
+    lire.mockRestore();
+    draft.modelePret = false;
     draft.reset();
   }
 });

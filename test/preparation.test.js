@@ -213,22 +213,22 @@ test('hors de l’app de bureau, rien ne peut être relié : l’accueil ne le d
   expect(preparation.requise).toBe(false);
 });
 
-test('des comptes déjà connectés se vérifient sans clic et laissent la place au choix de la vidéo', async () => {
+test('des comptes déjà connectés se vérifient sans clic et laissent la place au point de départ', async () => {
   acp.mockResolvedValue({});
   const target = document.createElement('div');
   document.body.append(target);
   const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
   try {
-    await vi.waitFor(() => expect(target.querySelector('#cUrl')).toBeTruthy());
+    await vi.waitFor(() => expect(target.querySelector('#departs')).toBeTruthy());
     expect(acp).toHaveBeenCalledTimes(3);
-    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('#cUrl')));
+    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('#departs button')));
   } finally {
     await unmount(app);
     target.remove();
   }
 });
 
-test('la préparation précède le choix de la vidéo, et la reporter laisse un rappel sans bloquer', async () => {
+test('la préparation précède le point de départ, et la reporter laisse un rappel sans bloquer', async () => {
   const target = document.createElement('div');
   document.body.append(target);
   const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
@@ -236,12 +236,12 @@ test('la préparation précède le choix de la vidéo, et la reporter laisse un 
   try {
     await tick();
     expect(target.querySelector('#tPreparation')).toBeTruthy();
-    expect(target.querySelector('#cUrl')).toBeNull();
+    expect(target.querySelector('#departs')).toBeNull();
     // Restaurer un film sur un nouvel ordinateur ne demande aucun compte.
     expect(button('Importer un film ou un scénario IA')).toBeTruthy();
     button('Continuer sans tout connecter').click();
     await tick();
-    expect(target.querySelector('#cUrl')).toBeTruthy();
+    expect(target.querySelector('#departs')).toBeTruthy();
     expect(target.textContent).toContain('Claude, ChatGPT, Grok');
     await redemarrer();
     expect(preparation.plusTard).toBe(true);

@@ -79,7 +79,7 @@ test('ouvrir un autre brouillon pendant une tâche l’explique au lieu de montr
   );
   ouverture.promesse = Promise.resolve();
   app = mount(App, { target: document.body });
-  await vi.waitFor(() => expect(document.body.textContent).toContain('Quelle vidéo veux-tu adapter'));
+  await vi.waitFor(() => expect(document.body.textContent).toContain('D’où part ton film'));
   projects.list = [projet('a'), projet('b')];
   draft.d.id = 'a';
   draft.busy = true;
