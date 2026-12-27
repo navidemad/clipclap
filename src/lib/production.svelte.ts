@@ -1119,13 +1119,20 @@ class Production {
   async chooseTake(out: string, key: string) {
     return this.exclusive(async () => {
       const job = this.producer(out);
-      if (!job || takeSource(key) !== out || this.awaitingResult(job)) return;
+      if (!job || takeSource(key) !== out || this.awaitingResult(job) || this.retenuPar(job)) return;
       const blob = await this.takeFile(key);
       if (!blob) throw new Error('Prise introuvable. Choisis une autre prise.');
       await this.storeMedia(job, blob, true, key);
       toast('Prise retenue. Vérifie les raccords du film.');
       return true;
     });
+  }
+  /** Changer une image oublie les tâches faites d’après elle. Une demande déjà partie, peut-être payée, se récupère ou s’abandonne d’abord. */
+  private retenuPar(j: Job) {
+    if (!this.ready[j.out] && j.group !== 'char') return;
+    const attendue = dependants(j.out, this.jobs).find((d) => this.awaitingResult(d));
+    if (attendue) reportIssue(`Récupère d’abord le résultat de « ${attendue.label} », ou abandonne cette demande.`, this.pkg?.id);
+    return attendue;
   }
   private async storeMedia(j: Job, blob: Blob, manual = false, selected?: string) {
     if (!this.pkg) throw new Error('Film fermé');
@@ -1786,8 +1793,9 @@ class Production {
     return this.exclusive(async () => {
       if (!this.pkg || !source || source === this.pkg.id) return;
       let count = 0;
-      for (const j of this.jobs) {
-        if (j.group !== 'char' || this.ready[j.out]) continue;
+      const manquantes = this.jobs.filter((j) => j.group === 'char' && !this.ready[j.out]);
+      if (manquantes.some((j) => this.retenuPar(j))) return;
+      for (const j of manquantes) {
         const key = source === 'legacy' ? j.out : `${source}:${j.out}`;
         const blob = await get<Blob>('media', key);
         if (!blob) continue;
@@ -1802,7 +1810,7 @@ class Production {
     return this.exclusive(async () => {
       if (!f) return;
       const j = this.producer(k);
-      if (!j) return;
+      if (!j || this.retenuPar(j)) return;
       await this.storeMedia(j, f, true);
       toast('Fichier ajouté');
       this.logFilm(`Fichier ajouté à la main : ${j.label}`);
@@ -2306,12 +2314,14 @@ class Production {
     // Le moteur produit sans fenêtre. Ne pas réintroduire une ancienne erreur après vérification.
     for (const j of this.jobs) {
       const s = this.st(j);
+      // Ce code vient toujours d’une IA reliée, jamais d’Higgsfield : le moteur choisi depuis n’y est pour rien.
+      const site = j.kind === 'image' ? 'gpt' : 'grok';
       if (
         s.st === 'err' &&
         codeTache(s) === 'connexion' &&
-        (this.conn[this.site(j)] === 'unknown' || (s.accountFailureAt ?? 0) > (this.verifiedAt[this.site(j)] ?? 0))
+        (this.conn[site] === 'unknown' || (s.accountFailureAt ?? 0) > (this.verifiedAt[site] ?? 0))
       )
-        this.refuser(this.site(j), s.err ?? '');
+        this.refuser(site, s.err ?? '');
     }
     this.urls = next.urls;
     this.ready = next.ready;

@@ -241,3 +241,23 @@ test('un film d’avant garde l’origine de ses vidéos à l’ouverture', asyn
   await p.open(p.pkg.id);
   expect([1, 2, 3].map(origine)).toEqual(['Happy Wan', 'Grok', '']);
 });
+
+test('changer l’image d’une vidéo encore attendue ne fait pas oublier une demande peut-être payée', async () => {
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)', code: 'delai' });
+  await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
+  const { id } = p.state.jobs['vid:1'].request;
+  expect(await p.replaceMedia('scene:1', new Blob(['autre'], { type: 'image/png' }))).toBeUndefined();
+  expect(p.state.jobs['vid:1']).toMatchObject({ pendingResult: true, request: { id } });
+  // Abandonner reste possible : le remplacement passe ensuite.
+  await p.keepPrevious('vid:1');
+  expect(await p.replaceMedia('scene:1', new Blob(['autre'], { type: 'image/png' }))).toBe(true);
+});
+
+test('une panne de connexion Grok n’accuse pas la clé Higgsfield après le changement de moteur', async () => {
+  const cle = `state${p.pkg.id}`;
+  const panne = { st: 'err', err: 'Connexion requise', code: 'connexion', accountFailureAt: 1 };
+  records.set(cle, { ...records.get(cle), jobs: { 'vid:1': panne } });
+  p.conn.wan = p.conn.grok = 'unknown';
+  await p.open(p.pkg.id);
+  expect(p.conn).toMatchObject({ wan: 'unknown', grok: 'bad' });
+});
