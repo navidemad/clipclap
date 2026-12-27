@@ -59,3 +59,31 @@ test('un homophone de Whisper ne justifie pas une nouvelle vidéo, un mot manqua
   expect(d.results.a).toEqual({ heard: 'je suis fier', accepted: true });
   expect(d.results.b.warning).toBeTruthy();
 });
+
+test('une vidéo reçue pendant l’écoute ne l’arrête pas, une prise remplacée si', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('prise')),
+  );
+  const recues = [clip, { ...clip, n: 2, url: 'blob:2' }];
+  let attente = Promise.withResolvers();
+  const recognize = vi.spyOn(speech, 'recognize').mockImplementation(() => attente.promise);
+  const check = new Dialogues();
+  check.watch(recues);
+  const ecoute = check.check(recues);
+  await vi.waitFor(() => expect(recognize).toHaveBeenCalledOnce());
+  // Chaque fichier reçu rend une nouvelle liste : les scènes suivantes n’étaient jamais écoutées.
+  check.watch([...recues.map((c) => ({ ...c })), { ...clip, n: 3, url: 'blob:3' }]);
+  attente.resolve({ text: 'Arrête' });
+  await ecoute;
+  expect(Object.keys(check.results)).toEqual(['blob:1', 'blob:2']);
+
+  attente = Promise.withResolvers();
+  const reprise = check.check(recues);
+  await vi.waitFor(() => expect(recognize).toHaveBeenCalledTimes(3));
+  check.watch([{ ...clip, url: 'blob:1-bis' }, recues[1]]);
+  expect(recognize.mock.calls[2][2].signal.aborted).toBe(true);
+  attente.resolve({ text: 'Arrête' });
+  await reprise;
+  expect(check.results['blob:1']).toBeUndefined();
+});

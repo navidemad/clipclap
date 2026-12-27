@@ -134,7 +134,7 @@ export async function ouvrir() {
           {#if state.request}
             <div class="min-w-0 max-w-full"><Button fullWidth id="recover-{task.id}" variant="primary" title={task.label} onclick={() => production.collectOne(task.id)}><span class="truncate">{recoveryLabel(task.kind,failed)}{failed ? '' : video ? ' de la scène ' + task.n : ' · '+ task.label}</span></Button></div>
           {/if}
-          <FileButton accept={video ? 'video/*' : 'image/*'} onpick={(file) => production.replaceMedia(task.out, file)}>Ajouter le fichier à la main</FileButton>
+          <FileButton accept={video ? 'video/*' : 'image/*'} onpick={(file) => production.proposerFichier(task, file)}>Ajouter le fichier à la main</FileButton>
           <Button size="sm" variant="danger-ghost" aria-haspopup="dialog" onclick={()=>discard?.open()}>{discardLabel(task.kind)}</Button>
         </div>
         {#key task}
@@ -150,7 +150,7 @@ export async function ouvrir() {
                   <li>Prépare {video ? 'toutes les images du film' : 'les planches'} · {#each images as image,i (image.id)}{i ? ' · ' : ''}<b>{image.label}</b>{/each}.
                     <div class="mt-2 flex flex-wrap items-center gap-2">
                       <Button size="sm" variant="ghost" onclick={() => onshow(missing)}>Voir l’image à ajouter</Button>
-                      <FileButton size="sm" accept="image/*" onpick={file=>production.replaceMedia(missing.out,file)}>Ajouter · {missing.label}</FileButton>
+                      <FileButton size="sm" accept="image/*" onpick={file=>production.proposerFichier(missing,file)}>Ajouter · {missing.label}</FileButton>
                     </div>
                   </li>
                 {/if}

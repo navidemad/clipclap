@@ -1455,10 +1455,73 @@ test('un fichier qui retirerait des vidéos du film attend l’accord, un simple
   records.set(`media${p.full('video:1')}`, new Blob(['vidéo']));
   await p.refresh();
   await p.proposerFichier(job, new Blob(['autre'], { type: 'image/png' }));
-  expect(p.aRemplacer.job).toBe(job);
+  expect(p.aRemplacer.taches).toEqual([job]);
   expect(p.ready['video:1']).toBe(true);
   expect(await p.media('scene:1').then((file) => file.text())).toBe('img');
   p.aRemplacer = undefined;
+});
+
+test('copier des planches qui retireraient des images du film attend aussi l’accord', async () => {
+  const id = p.pkg.id;
+  await p.replaceMedia('char:MAELLE', png);
+  await p.importText(film.replace('La Robe Volée', 'Film B'));
+  await p.replaceMedia('scene:1', png);
+  await p.copySheets(id);
+  expect(p.ready['scene:1']).toBe(true);
+  expect(p.ready['char:MAELLE']).toBe(false);
+  expect(p.aRemplacer.taches.map((j) => j.out)).toEqual(['char:MAELLE']);
+  await p.aRemplacer.lancer();
+  expect(p.ready['char:MAELLE']).toBe(true);
+  expect(p.ready['scene:1']).toBe(false);
+  p.aRemplacer = undefined;
+});
+
+test('reprendre une ancienne image générée ne la présente pas comme ajoutée à la main', async () => {
+  const image = (texte) => ({ ok: true, results: [{ blob: new Blob([texte], { type: 'image/png' }) }] });
+  codex.mockReset().mockResolvedValueOnce(image('A')).mockResolvedValueOnce(image('B'));
+  await p.runOne('char:MAELLE');
+  await p.runOne('char:MAELLE');
+  expect(await p.chooseTake('char:MAELLE', p.takesFor('char:MAELLE')[0])).toBe(true);
+  expect(p.state.jobs['char:MAELLE'].manual).toBe(false);
+});
+
+test('une relecture ratée en fin de production rend la main, et la prochaine action relit avant d’enregistrer', async () => {
+  const { get } = await import('../src/lib/db');
+  const projet = p.pkg.id;
+  const old = window.studio.travaux;
+  let notify;
+  window.studio.travaux = {
+    ecouter: (fn) => {
+      notify = fn;
+      return () => {};
+    },
+    liste: async () => [],
+  };
+  const stop = p.suivre();
+  try {
+    notify({ projet, etat: 'actif' });
+    expect(p.running).toBe(true);
+    // Écrit par la production pendant que la fenêtre garde l’ancien état.
+    records.set(`state${projet}`, { ...records.get(`state${projet}`), bilan: { demandes: [], image: 3 } });
+    const lire = get.getMockImplementation();
+    get.mockImplementation(async (magasin, cle) => {
+      if (magasin === 'pkgs') throw new Error('disque occupé');
+      return lire(magasin, cle);
+    });
+    notify({ projet, etat: 'termine', message: 'Production terminée.' });
+    await vi.waitFor(() => expect(p.occupied).toBe(false));
+    expect(p.running).toBe(false);
+    // Tant que la lecture échoue, rien n’écrase l’état du disque.
+    expect(await p.replaceMedia('char:MAELLE', png)).toBeUndefined();
+    expect(p.operationError).toContain('disque occupé');
+    expect(records.get(`state${projet}`).bilan.image).toBe(3);
+    get.mockImplementation(lire);
+    expect(await p.replaceMedia('char:MAELLE', png)).toBe(true);
+    expect(records.get(`state${projet}`).bilan.image).toBe(3);
+  } finally {
+    stop();
+    window.studio.travaux = old;
+  }
 });
 
 test('un délai effacé ne doit pas faire expirer une demande dès son envoi', async () => {

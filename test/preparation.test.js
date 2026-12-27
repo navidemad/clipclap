@@ -41,6 +41,7 @@ beforeEach(async () => {
   Object.assign(settings, DEF, { writer: 'claude' });
   production.outDir = null;
   Object.assign(bureau, { disponible: true, prets: true, attentes: [] });
+  bureau.relie.mockClear();
   acp
     .mockReset()
     .mockRejectedValue(new ErreurService('Claude • Connexion requise • claude. Vérifie le compte et son quota dans Comptes.', 'connexion'));
@@ -188,6 +189,23 @@ test('revenir de la fenêtre de connexion vérifie ce compte, et lui seul', asyn
   await preparation.auRetour();
   expect(acp.mock.calls.map(([agent]) => agent)).toEqual(['codex-text', 'codex-text']);
   expect(bureau.relie).toHaveBeenCalledWith('codex');
+});
+
+test('un compte relié mais à sa limite n’est plus vérifié à chaque retour, sauf si on le reconnecte pour en changer', async () => {
+  const limite = new ErreurService(`Claude • claude • quota inclus indisponible jusqu’au 24/12/2026 18:00:00${SUITE}`, 'quota');
+  acp.mockRejectedValue(limite);
+  bureau.attentes = ['claude'];
+  await preparation.auRetour();
+  expect(production.conn.claude).toBe('limite');
+  // Sinon « Termine la connexion » reste affiché, alors qu’il n’y a plus qu’à attendre le renouvellement.
+  expect(bureau.relie).toHaveBeenCalledWith('claude');
+  bureau.relie.mockClear();
+  // Même limite au premier retour : l’ancien compte est encore là, la nouvelle connexion n’est pas finie.
+  await preparation.auRetour();
+  expect(bureau.relie).not.toHaveBeenCalled();
+  acp.mockResolvedValue({});
+  await preparation.auRetour();
+  expect(bureau.relie).toHaveBeenCalledWith('claude');
 });
 
 test('hors de l’app de bureau, rien ne peut être relié : l’accueil ne le demande pas', () => {

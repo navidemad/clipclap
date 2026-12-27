@@ -19,6 +19,8 @@ paths:
 - `{#each}` toujours avec une clé stable (`(j.id)`), jamais l'index si la liste bouge.
   Dans la galerie, la clé est la sortie (`job.out`) : deux scènes avec le même fichier ont la même URL `/media/…`
   dans Electron (vérifié en décembre 2026, le parcours de validation utilise quatre images identiques).
+- Jamais un texte écrit par une IA comme clé (titre, levier, réplique) sans dédoublonnage à la lecture : deux clés égales
+  arrêtent le rendu, aussi dans l'app installée (`each_key_duplicate`, vérifié le 27 décembre 2026). L'objet lui-même suffit.
 - Snippets (`{#snippet}` / `{@render}`) plutôt que des composants pour une répétition locale.
 - L'état partagé vit dans des classes `*.svelte.ts` de `src/lib/` (`production`, `draft`, `settings`) ; un composant lit,
   appelle des méthodes, ne réimplémente pas la logique.

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import RadarView from '../src/components/radar/RadarView.svelte';
 import { acp } from '../src/lib/acp';
 import { projects } from '../src/lib/production.svelte';
-import { FILTRES } from '../src/lib/radar';
+import { FILTRES, verifierAnalyse } from '../src/lib/radar';
 import { radar } from '../src/lib/radarEtat.svelte';
 
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
@@ -394,4 +394,16 @@ test('les analyses sont lues à la fiche, avant de proposer une nouvelle demande
   cache.resolve({});
   await poser();
   expect(bouton(/^Analyser avec ChatGPT$/)).toBeTruthy();
+});
+
+test('deux leviers au même titre s’affichent : l’analyse est enregistrée, la fiche aurait planté à chaque ouverture', async () => {
+  radar.analyses = {};
+  const levier = (detail) => ({ titre: 'Accroche visuelle', detail });
+  const analyse = verifierAnalyse({ resume: 'Elle va vite.', leviers: [levier('Un.'), levier('Deux.')], reprendre: ['A', 'B'] }, false);
+  api.analyses = vi.fn(async ([video]) => ({ [video]: { analyse, date: Date.now() } }));
+  await ouvrir();
+  bouton(/^@aa$/).click();
+  await poser();
+  expect(document.querySelectorAll('[aria-label="Ce qui la fait marcher"] li')).toHaveLength(2);
+  radar.analyses = {};
 });

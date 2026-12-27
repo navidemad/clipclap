@@ -27,6 +27,7 @@ export function clipReview() {
   );
   $effect(() => quality.watch(clips));
   $effect(() => dialogues.watch(clips));
+  $effect(() => () => dialogues.stop());
   const reviewed = $derived(
     clips.map((c) => {
       const report = c.url ? quality.reports[c.url] : undefined;

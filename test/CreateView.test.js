@@ -413,3 +413,28 @@ test('partir d’une idée permet de demander une histoire sans passer par le le
     draft.reset();
   }
 });
+
+test('pendant une transcription, joindre les images attend : l’enregistrer ferait refuser le texte transcrit', async () => {
+  draft.reset();
+  draft.d.frames = [{ t: 0, data: 'data:image/png;base64,AA==' }];
+  draft.videoUrl = '/media/source';
+  draft.busy = true;
+  const save = vi.spyOn(draft, 'save').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  try {
+    await tick();
+    const joindre = target.querySelector('#sourcePanel [role=switch][aria-label="Joindre les images à la demande"]');
+    joindre.click();
+    expect(save).not.toHaveBeenCalled();
+    draft.busy = false;
+    await tick();
+    joindre.click();
+    expect(save).toHaveBeenCalledOnce();
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    draft.busy = false;
+    draft.reset();
+  }
+});
