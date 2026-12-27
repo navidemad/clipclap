@@ -1,0 +1,65 @@
+/** Un seul accès au film, y compris pendant une écriture asynchrone. Seule l’attente
+ * d’une vidéo déjà acceptée par Higgsfield laisse la main à une autre scène. */
+export type TourVideo = {
+  acceptee(): void;
+  retour(ok: boolean): Promise<void>;
+  annulation: AbortSignal;
+};
+
+export async function videosParDeux<T>(
+  scenes: T[],
+  disponible: (scene: T) => boolean,
+  arret: () => boolean,
+  lancer: (scene: T, tour: TourVideo) => Promise<boolean>,
+) {
+  const reste = [...scenes];
+  const actives = new Set<Promise<void>>();
+  const suspendre = new AbortController();
+  // Un tour couvre la préparation jusqu’à l’acceptation, puis un autre couvre
+  // la réception jusqu’à la fin de la transaction. Un refus avant acceptation garde son tour.
+  let libre = Promise.resolve();
+  function entrer() {
+    const avant = libre;
+    const tour = Promise.withResolvers<void>();
+    libre = tour.promise;
+    return avant.then(() => tour.resolve);
+  }
+  let erreur: unknown;
+  const fini = () => arret() || suspendre.signal.aborted;
+  async function produire(scene: T) {
+    let sortir = await entrer();
+    let enAttente = false;
+    try {
+      if (fini()) return;
+      const ok = await lancer(scene, {
+        annulation: suspendre.signal,
+        acceptee() {
+          enAttente = true;
+          sortir();
+        },
+        async retour(ok) {
+          // Un refus arrête aussi l’autre préparation, jamais le suivi d’une demande acceptée.
+          if (!ok) suspendre.abort();
+          if (enAttente) sortir = await entrer();
+        },
+      });
+      if (!ok) suspendre.abort();
+    } catch (e) {
+      erreur ??= e;
+      suspendre.abort();
+    } finally {
+      sortir();
+    }
+  }
+
+  while (!fini() && (reste.length || actives.size)) {
+    const i = actives.size < 2 ? reste.findIndex(disponible) : -1;
+    if (i >= 0) {
+      const tache = produire(reste.splice(i, 1)[0]).finally(() => actives.delete(tache));
+      actives.add(tache);
+    } else if (actives.size) await Promise.race(actives);
+    else throw new Error('Raccord manquant. Vérifie les vidéos des scènes précédentes.');
+  }
+  await Promise.all(actives);
+  if (erreur) throw erreur;
+}

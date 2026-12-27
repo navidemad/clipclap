@@ -2,10 +2,10 @@ import type { DefinitionWan, MoteurHiggsfield } from './contrat.ts';
 
 export type ActionProduction = { etape: 1 | 2 | 3 } | { tache: string; recuperer: boolean };
 /** Modèle payant, définition et prix en dollars acceptés par tâche vidéo. Ils valent pour tout l'ordre, même si le réglage change ensuite. */
-export type PrixConfirmes = { moteur: MoteurHiggsfield; definition: DefinitionWan; usd: Record<string, number> };
+export type PrixConfirmes = { moteur: MoteurHiggsfield; definition: DefinitionWan; usd: Record<string, number>; parDeux?: boolean };
 export type OrdreProduction = { projet: string; revision: string; action: ActionProduction; prix?: PrixConfirmes };
 export type Suivi = { id: string; title: string; stage: string; since: number; references?: number; habituel?: number; limite?: number };
-export type Avancement = { recu?: string; gpt?: Suivi; grok?: Suivi };
+export type Avancement = { recu?: string; gpt?: Suivi; grok?: Suivi; autreVideo?: Suivi };
 export type TravailProduction = {
   projet: string;
   etat: 'attente' | 'actif' | 'pause' | 'arret' | 'termine';
