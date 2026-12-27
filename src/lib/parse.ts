@@ -373,6 +373,84 @@ function splitBloc(text: string): BlocItem[] {
   });
 }
 
+const erreurCompact = 'Scénario compact incomplet. Demande à l’IA de reprendre les planches et les images avec leurs consignes complètes.';
+const marqueur = /\[\[|\]\]|\[(?:IMAGE|FICHE)\]/i;
+
+// Lire uniquement les trois blocs fixes du guide livré, jamais le brief ou le texte de l’IA.
+function suffixes(guide: string) {
+  const lignes = guide.split(/\r?\n/);
+  const bloc = (titre: string) => {
+    const debut = (s: string) => s.startsWith(`**${titre}**`);
+    const i = lignes.findIndex(debut);
+    let j = i + 1;
+    while (j < lignes.length && (!lignes[j] || /^\(.*\)$/.test(lignes[j]))) j++;
+    const texte = lignes[j + 1];
+    if (
+      i < 0 ||
+      lignes.findLastIndex(debut) !== i ||
+      lignes[j] !== '```' ||
+      !texte?.trim() ||
+      marqueur.test(texte) ||
+      lignes[j + 2] !== '```'
+    )
+      throw new Error('Les consignes du scénario sont illisibles. Réinstalle ClipClap.');
+    return texte;
+  };
+  const cadre = bloc('VERROU DE CADRAGE');
+  const scene = bloc('DIRECTIVE DE STYLE DE SCÈNE');
+  const fiche = bloc('DIRECTIVE DE STYLE PLANCHE');
+  return { IMAGE: cadre + ' ' + scene, FICHE: fiche, fixes: [cadre, scene, fiche] };
+}
+
+/** Seulement à réception d’un tour de production. Ne jamais réinterpréter un ancien film avec le guide du jour. */
+export function developperPackage(md: string, guide: string, suiteCompacte = false): string {
+  if (!suiteCompacte && !marqueur.test(md)) return md;
+  const textes = suffixes(guide);
+  const lignes = md.split(/\r\n?|\n/);
+  let attendu: 'IMAGE' | 'FICHE' | undefined;
+  let cible: typeof attendu;
+  let debut = -1;
+  for (const [i, ligne] of lignes.entries()) {
+    if (debut >= 0) {
+      if (!/^\s*(```|~~~)\s*$/.test(ligne)) continue;
+      const contenu = lignes.slice(debut, i).join('\n').trimEnd();
+      if (cible) {
+        const fin = `[[${cible}]]`;
+        const corps = contenu.slice(0, -fin.length);
+        if (
+          !contenu.endsWith(fin) ||
+          !corps.trim() ||
+          !/\s$/.test(corps) ||
+          marqueur.test(corps) ||
+          textes.fixes.some((fixe) => corps.includes(fixe))
+        )
+          throw new Error(erreurCompact);
+      } else if (marqueur.test(contenu)) throw new Error(erreurCompact);
+      debut = -1;
+      attendu = undefined;
+      cible = undefined;
+      continue;
+    }
+    if (marqueur.test(ligne)) throw new Error(erreurCompact);
+    if (/^\s*(```|~~~)/.test(ligne)) {
+      if (attendu === 'IMAGE' && !cible) throw new Error(erreurCompact);
+      debut = i + 1;
+      continue;
+    }
+    if (!ligne.trim()) continue;
+    if (cible) throw new Error(erreurCompact);
+    if (/^\s*##\s/.test(ligne)) {
+      if (/SC[ÈE]NE\s+\d+\s*[—–-]/i.test(ligne)) attendu = 'IMAGE';
+      else attendu = /\s[—–]\s/.test(ligne) ? 'FICHE' : undefined;
+    }
+    if (attendu === 'IMAGE' && /^\s*###\s+[^\p{L}]*PROMPT IMAGE\b/iu.test(ligne)) cible = 'IMAGE';
+    if (attendu === 'FICHE' && /^[^\p{L}]*PLANCHE DE R[ÉE]F[ÉE]RENCE\b/iu.test(ligne)) cible = 'FICHE';
+  }
+  if (cible || (debut >= 0 && lignes.slice(debut).some((ligne) => marqueur.test(ligne)))) throw new Error(erreurCompact);
+  // Remplacer dans le texte original pour conserver même les espaces et les fins de ligne.
+  return md.replace(/\[\[(IMAGE|FICHE)\]\]/g, (_, nom: 'IMAGE' | 'FICHE') => textes[nom]);
+}
+
 /* Markdown (package .md) -> HTML minimal, pour le même lecteur */
 export function mdToHtml(md: string): string {
   const e = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -544,6 +622,7 @@ export function previewPackage(input: string): Preview {
       ok: false,
       error: 'Je ne trouve pas de scénario dans ce texte. Copie toute la page ou dépose le fichier du scénario.',
     };
+  if (/\[\[(?:IMAGE|FICHE)\]\]/i.test(src)) return { ok: false, error: erreurCompact };
   const pkg = parsePackage(src);
   if (!pkg.scenes.length)
     return { ok: false, error: 'Aucune scène trouvée. Vérifie que le texte contient les blocs « SCÈNE 1 », « SCÈNE 2 »…' };

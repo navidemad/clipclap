@@ -16,7 +16,7 @@ import { capture, type Frame, keyFrames } from './frames';
 import type { MediaProgress } from './mediaProgress';
 import { modifierMusiques, retenirSon } from './musiques';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
-import { ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
+import { developperPackage, ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
 import { cause } from './platform/electron';
 import { langueConnue, langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
@@ -95,6 +95,10 @@ const EMPTY = (): Draft => ({
 });
 export const LANGS: Record<string, string> = langues;
 const TT = /^https?:\/\/([a-z]+\.)?tiktok\.com\//i;
+interface Redaction {
+  guide: string;
+  compact: boolean;
+}
 const GEN_MSG =
   "C'est validé. Génère maintenant le package de production complet.\n" +
   "IMPORTANT pour mon outil d'automatisation : écris le package directement dans ta réponse, en Markdown, sans artifact, sans fichier, sans HTML. " +
@@ -806,13 +810,18 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     { writer, agent, writing }: WritingTask,
     text: string,
     profil: ProfilEcriture,
-    { fresh, longues, progress }: { fresh?: boolean; longues?: boolean; progress?: WritingProgress['package'] } = {},
+    {
+      fresh,
+      longues,
+      progress,
+      redaction,
+    }: { redaction?: Redaction; fresh?: boolean; longues?: boolean; progress?: WritingProgress['package'] } = {},
   ) {
     this.checkStop();
     this.live = { writer, since: this.live?.since ?? Date.now(), phase: 'connecting', text: '', package: progress };
     const live = this.live;
     const concepts = profil === 'concepts';
-    const mp = await metaprompt();
+    const guide = redaction?.guide ?? (await metaprompt()).text;
     this.checkStop();
     // Une session indépendante par tour permet aussi de reprendre les anciens brouillons web.
     const history = fresh ? [] : this.d.turns.map(({ who, text }) => ({ who, text }));
@@ -820,11 +829,12 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     // Le repérage décrit les pièces de ce tour uniquement et reste hors de l'historique.
     const frames = this.sourceFrames;
     const message = [
-      profilEcriture(mp.text, profil),
+      profilEcriture(guide, profil),
       history.length ? `Échange précédent, à poursuivre sans le répéter (me = utilisateur) :\n${JSON.stringify(history)}` : '',
       fresh ? '' : briefRegie(this.d.regie),
       this.sourceFrameGuide(frames),
       `Message actuel :\n${text}`,
+      redaction ? 'Applique le FORMAT COMPACT de la section TITRES DU PACKAGE.' : '',
       fresh ? '' : consigneDuree(this.d.cible, this.longues),
     ]
       .filter(Boolean)
@@ -851,7 +861,9 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     if (!fresh && !concepts && this.d.phase === 'concepts' && (cut || !data.trim() || parseConcepts(data).length)) {
       throw new Error('Adaptation incomplète. Choisis à nouveau ton concept pour obtenir les scènes.');
     }
-    const res = { text: data, html: mdToHtml(data), cut };
+    const reponse = redaction ? developperPackage(data, guide, redaction.compact) : data;
+    if (redaction && reponse !== data) redaction.compact = true;
+    const res = { text: reponse, html: mdToHtml(reponse), cut };
     if (fresh) {
       this.d.turns = [];
       this.d.longues = longues || undefined;
@@ -999,7 +1011,8 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
   }
   private async writePackage(task: WritingTask) {
     const { writer } = task;
-    let res = await this.send(task, GEN_MSG, 'package', { progress: { total: 0 } });
+    const redaction = { guide: (await metaprompt()).text, compact: false };
+    let res = await this.send(task, GEN_MSG, 'package', { redaction, progress: { total: 0 } });
     let html = res.html;
     let retried = false;
     let last: string | null = null;
@@ -1015,14 +1028,15 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       log(`Package · ${progress.retry}`);
       if (restart) {
         retried = true;
+        redaction.compact = false;
         this.status = 'ClipClap redemande le scénario entier…';
-        res = await this.send(task, RETRY_MSG, 'package', { progress });
+        res = await this.send(task, RETRY_MSG, 'package', { redaction, progress });
         html = res.html;
         continue;
       }
       last = progressKey(p);
       this.status = `${writerName(writer)} poursuit le scénario…`;
-      res = await this.send(task, SUITE_MSG, 'package', { progress });
+      res = await this.send(task, SUITE_MSG, 'package', { redaction, progress });
       html += `\n${res.html}`;
     }
     return html.replace(/<p>\s*\[SUITE\]\s*<\/p>/gi, '');
