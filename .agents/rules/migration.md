@@ -3,7 +3,7 @@ paths:
   - "src/lib/{db,indexed,backup,studioArchive,studioTransfer,settings.svelte}.ts"
   - "src/lib/platform/projets.ts"
   - "desktop/src/{donnees,dossiers,stockage}.ts"
-  - "desktop/src/moteur/{base,bibliotheque,originaux}.ts"
+  - "desktop/src/moteur/{base,bibliotheque,originaux,service}.ts"
   - "test/{backup,db,studioArchive}.test.js"
 ---
 
@@ -34,6 +34,9 @@ paths:
   `studio.sqlite` faisait échouer l’écriture suivante (`database is locked`) et le moteur s’arrêtait, relances comprises.
   Un profil passe en WAL à sa première ouverture. Une copie à la main prend aussi `studio.sqlite-wal`, qui contient les dernières écritures.
   L’erreur qui arrête le moteur est dans `journal.log`, ligne « Erreur du moteur ».
+- Vérifié le 27 décembre 2026 sur un volume plein, une écriture refusée n’arrête plus le moteur (`service.ts`). Une génération terminée
+  garde son résultat et réessaie toutes les 5 s. SQLite signale le manque de place par son code 13, jamais par `ENOSPC` : passer par `raison()`.
+  `fullfsync` coûte 4 ms par enregistrement sous Mac. Sans lui, une coupure de courant peut effacer la dernière tentative inscrite.
 - Dans les essais de migration, comparer les noms, dates et octets des fichiers. Pour vérifier le remplacement
   d’une image, comparer deux propriétés `img.src`. L’attribut relatif `/media/…` diffère de la propriété absolue dès le départ.
 
