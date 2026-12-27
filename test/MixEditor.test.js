@@ -49,3 +49,34 @@ test('la coupe des blancs est cochée pour un ancien film, et la décocher s’e
     target.remove();
   }
 });
+
+test('une vignette montre le vrai rendu de chaque choix, et un ancien réglage reste celui du film tant qu’on n’en change pas', async () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  // « Moyen » n’a plus de vignette pour les autres films : celui-ci la garde.
+  production.state.mix = { font: 11, marginV: 70, outline: 2, yellow: false, mots: true };
+  const setMix = vi.spyOn(production, 'setMix').mockResolvedValue(true);
+  const app = mount(MixEditor, { target });
+  try {
+    await tick();
+    const groupe = (nom) => [...target.querySelectorAll('fieldset')].find((f) => f.querySelector('legend')?.textContent === nom);
+    const choix = (nom, valeur) => [...groupe(nom).querySelectorAll('label')].find((l) => l.textContent.trim().endsWith(valeur));
+    expect(choix('Taille', 'Moyen').querySelector('input').checked).toBe(true);
+    expect(choix('Contour', 'Très fin')).toBeUndefined();
+    // La vignette passe par le même rendu que le film, pas par une image d’illustration.
+    const couleur = (valeur) => choix('Couleur', valeur).querySelector('figure .text-center').style.color;
+    expect([couleur('Blanc'), couleur('Jaune')]).toEqual(['white', 'yellow']);
+    expect(choix('Affichage', 'Mot par mot').querySelectorAll('figure span')).not.toHaveLength(0);
+    expect(choix('Affichage', 'Phrase entière').querySelectorAll('figure span')).toHaveLength(0);
+    choix('Couleur', 'Jaune').querySelector('input').click();
+    await tick();
+    target.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
+    await tick();
+    expect(setMix.mock.calls[0][0]).toMatchObject({ font: 11, outline: 2, yellow: true });
+  } finally {
+    setMix.mockRestore();
+    production.state.mix = undefined;
+    await unmount(app);
+    target.remove();
+  }
+});

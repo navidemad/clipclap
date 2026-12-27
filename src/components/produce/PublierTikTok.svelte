@@ -5,13 +5,19 @@ import { production } from '@/lib/production.svelte';
 import { ecrireHashtags, lireHashtags, textePublication } from '@/lib/publication';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
+import MusicLibrary from '../MusicLibrary.svelte';
 import { card, field, hint, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import EnvoiTelephone from './EnvoiTelephone.svelte';
 
-// Sous le MP4 : ce qu’il reste à régler et à coller dans TikTok. ClipClap ne publie rien.
+// À droite du MP4 : ce qu’il reste à régler et à coller dans TikTok. ClipClap ne publie rien.
+let {
+  principal = false,
+  onprofil,
+}: { /** Envoyer le film est l’action principale de l’écran */ principal?: boolean; onprofil?: () => void } = $props();
 const projet = $derived(production.pkg?.id);
+const miniature = $derived(production.ready.mini ? production.urls.mini : undefined);
 const publication = $derived(production.state.publication);
 const enCours = $derived(production.ecriturePublication?.projet === projet ? production.ecriturePublication : undefined);
 const erreur = $derived(production.erreurPublication?.projet === projet ? production.erreurPublication?.texte : '');
@@ -36,21 +42,6 @@ const occupe = $derived(
       ? 'Attends la fin de l’écriture en cours.'
       : undefined,
 );
-const reglages = $derived([
-  {
-    nom: 'Contenu généré par l’IA',
-    valeur: 'À activer',
-    aide: 'Dans « Plus d’options », avant de publier. Tes images et tes voix sont créées par IA. TikTok indique que ce réglage ne réduit pas la diffusion.',
-  },
-  {
-    nom: 'Couverture',
-    valeur: production.ready.mini ? 'Ta miniature' : 'À choisir',
-    aide: production.ready.mini
-      ? 'Elle est dans le dossier du film, avec les images.'
-      : 'Choisis une image du film où l’on voit le personnage principal.',
-  },
-  { nom: 'Musique', valeur: 'Facultative', aide: 'Si tu en ajoutes une, garde-la très basse pour ne pas couvrir les voix.' },
-]);
 $effect(() => {
   if (!enCours) return;
   const timer = setInterval(() => (now = Date.now()), 1000);
@@ -87,54 +78,64 @@ async function copier() {
 }
 </script>
 
-<section aria-labelledby="tPublier" class="{card} grid gap-3">
+<section aria-labelledby="tPublier" class="{card} grid gap-cartes">
   <div class="flex flex-wrap items-center gap-bloc">
-    <div class="min-w-0 flex-1">
-      <h2 id="tPublier" class="text-lg font-semibold">Publier sur TikTok</h2>
-      <p class={hint}>Ajoute le MP4 dans TikTok, puis reprends ces réglages et ce texte.</p>
-    </div>
-    {#if projet}<EnvoiTelephone {projet} avant={enregistrer} />{/if}
+    <h2 id="tPublier" class="min-w-0 flex-1 text-lg font-semibold">Publier sur TikTok</h2>
+    {#if projet}<EnvoiTelephone {projet} avant={enregistrer} {principal} />{/if}
   </div>
-  <dl class="grid gap-2 text-sm">
-    {#each reglages as { nom, valeur, aide } (nom)}
-      <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 rounded-control bg-input p-3">
-        <dt class="font-semibold">{nom}</dt>
-        <dd class="font-semibold">{valeur}</dd>
-        <dd class="col-span-2 text-xs text-fg-muted">{aide}</dd>
-      </div>
-    {/each}
-  </dl>
-  {#if enCours}
-    <Notice tone="info" title="{ia} écrit la description">
-      <p>Tu peux continuer dans ClipClap, le texte t’attendra ici.</p>
-      {#snippet aside()}<Button size="sm" onclick={() => production.arreterPublication()}>Arrêter</Button>{/snippet}
-      {#snippet extra()}<p class="text-xs tabular-nums">{elapsed(enCours.depuis, now)}</p>{/snippet}
-    </Notice>
-  {:else}
-    {#if erreur}<p role="alert" class="text-sm text-danger">{erreur}</p>{/if}
-    <label class={label}>Description
-      <textarea class={field} rows="4" maxlength="2000" readonly={production.running} placeholder="Écris-la ou demande-la à {ia}." value={saisie.description}
-        oninput={(e) => { description = e.currentTarget.value; }} onchange={enregistrer}></textarea>
-    </label>
-    <label class={label}>Hashtags, cinq au plus
-      <input class={field} readonly={production.running} placeholder="#histoire #animation" value={hashtags ?? ecrireHashtags(saisie.hashtags)}
-        oninput={(e) => { hashtags = e.currentTarget.value; }} onchange={enregistrer} />
-    </label>
-    {#if refus}<p role="alert" class="text-sm text-danger">{refus}</p>{/if}
-    {#if copieManuelle}
-      <p role="alert" class="text-xs text-danger">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</p>
-      <textarea bind:this={complet} class={field} rows="5" readonly aria-label="Description et hashtags à copier" value={texte}></textarea>
-    {/if}
-    <div class="flex flex-wrap items-center gap-2">
-      {#if confirmer}
-        <Button size="sm" variant="danger" onclick={ecrire}>Remplacer mon texte</Button>
-        <Button size="sm" variant="ghost" onclick={() => (confirmer = false)}>Garder mon texte</Button>
+  <div class="grid grid-cols-2 items-start gap-sections">
+    <div class="grid min-w-0 gap-3">
+      {#if enCours}
+        <Notice tone="info" title="{ia} écrit la description">
+          <p>Tu peux continuer dans ClipClap, le texte t’attendra ici.</p>
+          {#snippet aside()}<Button size="sm" onclick={() => production.arreterPublication()}>Arrêter</Button>{/snippet}
+          {#snippet extra()}<p class="text-xs tabular-nums">{elapsed(enCours.depuis, now)}</p>{/snippet}
+        </Notice>
       {:else}
-        {#if texte}<Button size="sm" onclick={copier}>Copier la description et les hashtags</Button>{/if}
-        <Button size="sm" variant={texte ? 'ghost' : 'secondary'} disabled={!!occupe} title={occupe}
-          onclick={() => { if (texte && (publication?.modifie || !publication)) confirmer = true; else void ecrire(); }}>{texte ? 'Réécrire' : `Écrire avec ${ia}`}</Button>
+        {#if erreur}<p role="alert" class="text-sm text-danger">{erreur}</p>{/if}
+        <label class={label}>Description
+          <textarea class={field} rows="4" maxlength="2000" readonly={production.running} placeholder="Écris-la ou demande-la à {ia}." value={saisie.description}
+            oninput={(e) => { description = e.currentTarget.value; }} onchange={enregistrer}></textarea>
+        </label>
+        <label class={label}>Hashtags, cinq au plus
+          <input class={field} readonly={production.running} placeholder="#histoire #animation" value={hashtags ?? ecrireHashtags(saisie.hashtags)}
+            oninput={(e) => { hashtags = e.currentTarget.value; }} onchange={enregistrer} />
+        </label>
+        {#if refus}<p role="alert" class="text-sm text-danger">{refus}</p>{/if}
+        {#if copieManuelle}
+          <p role="alert" class="text-xs text-danger">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</p>
+          <textarea bind:this={complet} class={field} rows="5" readonly aria-label="Description et hashtags à copier" value={texte}></textarea>
+        {/if}
+        <div class="flex flex-wrap items-center gap-2">
+          {#if confirmer}
+            <Button size="sm" variant="danger" onclick={ecrire}>Remplacer mon texte</Button>
+            <Button size="sm" variant="ghost" onclick={() => (confirmer = false)}>Garder mon texte</Button>
+          {:else}
+            {#if texte}<Button size="sm" onclick={copier}>Copier la description et les hashtags</Button>{/if}
+            <Button size="sm" variant={texte ? 'ghost' : 'secondary'} disabled={!!occupe} title={occupe}
+              onclick={() => { if (texte && (publication?.modifie || !publication)) confirmer = true; else void ecrire(); }}>{texte ? 'Réécrire' : `Écrire avec ${ia}`}</Button>
+          {/if}
+        </div>
+        {#if !texte}<p class={hint}>{ia} reçoit le texte des scènes et, si tu as cherché des séries dans le Radar, les hashtags communs à plusieurs chaînes. Cette demande compte dans ton abonnement.</p>{/if}
       {/if}
     </div>
-    {#if !texte}<p class={hint}>{ia} reçoit le texte des scènes et, si tu as cherché des séries dans le Radar, les hashtags communs à plusieurs chaînes. Cette demande compte dans ton abonnement.</p>{/if}
-  {/if}
+    <dl class="grid min-w-0 gap-cartes text-sm">
+      <div class="grid gap-1">
+        <dt class="font-semibold">Musique</dt>
+        <dd><MusicLibrary compact /></dd>
+      </div>
+      <div class="flex items-start gap-3 border-t border-border-subtle pt-3">
+        {#if miniature}<img src={miniature} alt="Miniature du film" class="aspect-[9/16] w-20 shrink-0 rounded-md object-cover" />{/if}
+        <div class="grid justify-items-start gap-1">
+          <dt class="font-semibold">Couverture</dt>
+          <dd class={hint}>{miniature ? 'Ta miniature part avec le film vers ton téléphone. Elle est aussi dans le dossier du film.' : 'Choisis dans TikTok une image où l’on voit le personnage principal.'}</dd>
+          {#if onprofil}<dd><Button size="sm" onclick={onprofil}>Voir sur ton profil</Button></dd>{/if}
+        </div>
+      </div>
+      <div class="grid gap-1 border-t border-border-subtle pt-3">
+        <dt class="font-semibold">Contenu généré par l’IA : à activer</dt>
+        <dd class={hint}>Dans « Plus d’options », avant de publier. TikTok indique que ce réglage ne réduit pas la diffusion.</dd>
+      </div>
+    </dl>
+  </div>
 </section>

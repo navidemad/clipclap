@@ -7,12 +7,12 @@ import { type NetworkInterfaceInfo, networkInterfaces } from 'node:os';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as FluxWeb } from 'node:stream/web';
-import type { LienTelephone } from '../../src/lib/platform/telephone.ts';
+import type { LienTelephone, MusiqueEnvoyee } from '../../src/lib/platform/telephone.ts';
 import { lireVideo } from './apercu.ts';
 
 export const DUREE = 15 * 60_000;
 type Fichier = { fichier: string; taille: number; type: string };
-export type Envoi = { titre: string; texte: string; film: Fichier; miniature?: Fichier };
+export type Envoi = { titre: string; texte: string; film: Fichier; miniature?: Fichier; musique?: MusiqueEnvoyee };
 
 const PRIVEE = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/;
 // VPN, machines virtuelles et conteneurs : le téléphone ne peut pas joindre ces réseaux.
@@ -53,27 +53,35 @@ document.querySelector('button').onclick = (e) => {
 };
 `;
 
-export function page({ titre, texte, miniature }: Pick<Envoi, 'titre' | 'texte' | 'miniature'>, android: boolean, nonce: string) {
+export function page({ titre, texte, miniature, musique }: Omit<Envoi, 'film'>, android: boolean, nonce: string) {
   const film = android
     ? 'La vidéo arrive dans tes téléchargements. TikTok la propose avec tes autres vidéos.'
     : 'Une fois la vidéo téléchargée, ouvre-la depuis les téléchargements de Safari, touche Partager, puis « Enregistrer la vidéo ». Elle rejoint Photos.';
   const image = android
     ? 'Dans TikTok, choisis-la en modifiant la couverture.'
     : 'Garde le doigt sur l’image, puis touche « Enregistrer dans Photos ». Dans TikTok, choisis-la en modifiant la couverture.';
+  let n = 1;
   return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${echapper(titre)}</title><style nonce="${nonce}">${STYLE}</style></head><body><main>
 <h1>${echapper(titre)}</h1>
-<section><h2>1. Le film</h2><video controls playsinline preload="metadata" src="film#t=0.1"></video>
+<section><h2>${n++}. Le film</h2><video controls playsinline preload="metadata" src="film#t=0.1"></video>
 <a href="film" download="film.mp4">Télécharger le film</a><p>${film}</p></section>
 ${
+  // Le titre vient d’une vidéo ou du catalogue : du texte. Le lien est refait par la coquille (`musiqueChoisie`).
+  musique
+    ? `<section><h2>${n++}. La musique</h2><p>${echapper(musique.titre)}</p>
+<a href="${echapper(musique.lien)}" target="_blank" rel="noopener noreferrer">Ouvrir la musique dans TikTok</a><p>Vérifie qu’elle est disponible pour ton compte, puis garde-la très basse sous les voix.</p></section>`
+    : ''
+}
+${
   miniature
-    ? `<section><h2>2. La miniature</h2><img src="miniature" alt="Miniature du film">
+    ? `<section><h2>${n++}. La miniature</h2><img src="miniature" alt="Miniature du film">
 ${android ? `<a href="miniature" download="miniature.${miniature.type.split('/')[1]}">Télécharger la miniature</a>` : ''}<p>${image}</p></section>`
     : ''
 }
 ${
   texte
-    ? `<section><h2>${miniature ? 3 : 2}. La description</h2><textarea readonly rows="7" aria-label="Description et hashtags">${echapper(texte)}</textarea>
+    ? `<section><h2>${n++}. La description</h2><textarea readonly rows="7" aria-label="Description et hashtags">${echapper(texte)}</textarea>
 <button type="button">Copier le texte</button></section><script nonce="${nonce}">${SCRIPT}</script>`
     : ''
 }
@@ -151,7 +159,13 @@ export class Partage {
     serveur.on('error', () => {});
     hote = `${ip}:${(serveur.address() as AddressInfo).port}`;
     this.courant = { serveur, minuterie: setTimeout(() => this.fermer(), this.duree) };
-    return { adresse: `http://${hote}/${secret}/`, expire: Date.now() + this.duree, miniature: !!envoi.miniature, texte: !!envoi.texte };
+    return {
+      adresse: `http://${hote}/${secret}/`,
+      expire: Date.now() + this.duree,
+      miniature: !!envoi.miniature,
+      texte: !!envoi.texte,
+      ...(envoi.musique && { musique: envoi.musique }),
+    };
   }
 
   fermer() {

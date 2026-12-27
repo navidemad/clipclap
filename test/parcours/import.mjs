@@ -1455,7 +1455,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.keyboard.press('Escape');
   await sons.waitFor({ state: 'hidden' });
   assert.ok(await mixage.isVisible());
-  await mixage.getByLabel('Couleur').selectOption({ label: 'Jaune' });
+  await mixage.getByRole('radio', { name: 'Jaune' }).press('Space');
   await page.getByText('Enregistrer les réglages').click();
   await page.getByText('Texte jaune', { exact: true }).waitFor();
   await page.getByText('Sauvegarder le projet (.studio)', { exact: true }).click();
@@ -3011,7 +3011,7 @@ test('un ancien film avec une musique s’ouvre sans la proposer et annuler ne c
   const editeur = page.getByRole('region', { name: 'Musique et sous-titres' });
   await editeur.getByText('Le MP4 garde le son des scènes.', { exact: false }).waitFor();
   assert.equal(await editeur.locator('audio, input[type=file], input[type=range]').count(), 0);
-  await editeur.getByLabel('Couleur').selectOption({ label: 'Blanc' });
+  await editeur.getByRole('radio', { name: 'Blanc' }).press('Space');
   await editeur.getByText('Annuler').click();
   assert.ok(await ouvrir.evaluate((el) => el === document.activeElement), 'Annuler rend le focus au bouton');
   await page.getByText('Texte jaune', { exact: true }).waitFor();

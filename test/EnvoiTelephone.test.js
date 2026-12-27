@@ -104,6 +104,24 @@ test('une description oubliée se voit avant de scanner, et seul ce qui part vra
   expect(await ouvrirAvec({ miniature: false, texte: false })).toContain('Le film t’attend sur');
 });
 
+test('la musique choisie se lit à côté du code, avec son lien : c’est là qu’on publie', async () => {
+  const musique = { titre: 'GLORY — Ogryzek', lien: 'https://www.tiktok.com/search?q=GLORY' };
+  telephone.ouvrir.mockResolvedValueOnce({
+    adresse: 'http://192.168.1.5:5000/s/',
+    expire: Date.now() + 60_000,
+    miniature: false,
+    texte: true,
+    musique,
+  });
+  bouton('Envoyer vers mon téléphone').click();
+  await reponse();
+  const lien = target.querySelector('dialog a');
+  expect([lien.textContent, lien.getAttribute('href')]).toEqual([musique.titre, musique.lien]);
+  expect(target.querySelector('dialog').textContent).toContain('Le film, le nom de la musique et la description');
+  // ClipClap ne sait pas si le compte y a droit : il ne la présente jamais comme sûre.
+  expect(target.querySelector('dialog').textContent).toContain('Vérifie qu’elle est disponible');
+});
+
 test('un clic juste après la saisie attend l’enregistrement : les hashtags partent aussi sur le téléphone', async () => {
   await unmount(app);
   target.replaceChildren();
@@ -127,7 +145,7 @@ test('un clic juste après la saisie attend l’enregistrement : les hashtags pa
     champ.dispatchEvent(new Event('change', { bubbles: true }));
   };
   saisir(target.querySelector('textarea'), 'Viré !');
-  saisir(target.querySelector('input'), '#garage');
+  saisir(target.querySelector('input[placeholder^="#"]'), '#garage');
   bouton('Envoyer vers mon téléphone').click();
   await vi.advanceTimersByTimeAsync(500);
   expect(envoyee).toEqual({ description: 'Viré !', hashtags: ['garage'] });
@@ -135,7 +153,7 @@ test('un clic juste après la saisie attend l’enregistrement : les hashtags pa
   bouton('Fermer').click();
   garder.mockResolvedValue('Texte non enregistré.');
   telephone.ouvrir.mockClear();
-  saisir(target.querySelector('input'), '#autre');
+  saisir(target.querySelector('input[placeholder^="#"]'), '#autre');
   bouton('Envoyer vers mon téléphone').click();
   await reponse();
   expect(target.querySelector('dialog [role=alert]').textContent).toContain('Texte non enregistré.');

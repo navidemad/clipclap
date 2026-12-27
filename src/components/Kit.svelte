@@ -28,6 +28,7 @@ let batch: GenerationDialog;
 import DialogueCheck from './DialogueCheck.svelte';
 import LigneControle from './LigneControle.svelte';
 import MixEditor from './MixEditor.svelte';
+import MusicLibrary from './MusicLibrary.svelte';
 import SuitesRemplacement from './SuitesRemplacement.svelte';
 import TakeStrip from './TakeStrip.svelte';
 import Button from './ui/Button.svelte';
@@ -766,9 +767,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Storyboard scene={{n:1,title:'La robe disparue',change:'Maëlle découvre le cintre vide.'}} />
       </PhonePreview>
       <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
-        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes dans le montage, sans l’interface TikTok. Le lecteur partage les sous-titres avec l’aperçu.</p>
+        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes au montage, dans l’habillage de TikTok, qu’un interrupteur masque. Un clic sur l’image lit ou arrête ({@render name('BoutonLecture.svelte')}). Après l’export, {@render name('FilmExporte.svelte')} lit le vrai MP4 au même endroit.</p>
         <p>{@render name('PhonePreview.svelte')} : écran de téléphone 9:16 avec la colonne d'actions, la légende et la barre de navigation. Les sous-titres reprennent la police, la taille, la marge et le mot coloré du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
-        <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil.</p>
+        <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil. Au montage et à l’export, il ne montre que la miniature.</p>
         <p>Icônes génériques, ni logo ni nom de marque. Les zones rouges sont approximatives.</p>
       </div>
     </div>
@@ -794,8 +795,10 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     </div>
     <div class="grid justify-items-start gap-3">
       {@render motif('Musique et sous-titres')}
-      <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p>
+      <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres. Chaque réglage montre le vrai rendu ({@render name('VignetteSousTitre.svelte')}).</p>
       <div class="w-[420px]"><MixEditor demo/></div>
+      {@render motif('Musique du film')}
+      <div class="w-[420px]"><MusicLibrary demo/></div>
       <Regie demo/>
       <BibleSerie demo locked bible={{nom:'La robe volée',episode:2,personnages:'Maëlle, voix grave',faits:'La robe a disparu.',fin:'La porte se ferme.',secrets:'Inès a la clé.',questions:'Qui a la robe ?',signature:'Lumière du soir'}}/>
       {@render motif('Calage à l’écoute')}

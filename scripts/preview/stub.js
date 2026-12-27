@@ -229,7 +229,7 @@ function historiqueDemo(ids) {
       };
     })(),
     notifier: async () => {},
-    // ?telephone=erreur montre l’échec, ?telephone=expire un code périmé, ?telephone=complet un film avec sa description. L’adresse ne mène nulle part.
+    // ?telephone=erreur montre l’échec, ?telephone=expire un code périmé, ?telephone=complet un film avec sa description et sa musique. L’adresse ne mène nulle part.
     telephone: {
       ouvrir: async () => {
         const etat = new URLSearchParams(location.search).get('telephone');
@@ -240,6 +240,9 @@ function historiqueDemo(ids) {
           expire: Date.now() + (etat === 'expire' ? 0 : 15 * 60000),
           miniature: true,
           texte: etat === 'complet',
+          ...(etat === 'complet' && {
+            musique: { titre: 'GLORY — Ogryzek', lien: 'https://www.tiktok.com/search?q=GLORY%20Ogryzek' },
+          }),
         };
       },
       fermer: async () => {},

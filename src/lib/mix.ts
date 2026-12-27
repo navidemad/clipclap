@@ -74,6 +74,13 @@ export const outlineChoices = [
   [2, 'Épais'],
 ] as const;
 
+/** Valeurs montrées en vignettes : assez éloignées pour se distinguer à l’œil. */
+export const taillesMontrees = [9, 10, 12, 14];
+export const contoursMontres = [1, 1.5, 2];
+/** Un film réglé sur une valeur qui n’est plus montrée la garde, et la voit parmi les autres : rien ne change sans un clic. */
+export const choixMontres = <T extends readonly (readonly [number, string])[]>(choix: T, montres: number[], actuel: number): T[number][] =>
+  choix.filter(([n]) => montres.includes(n) || n === actuel);
+
 /** « scène 2 », « scènes 2 et 5 » */
 export const scenesNommees = (n: string[]) =>
   n.length > 1 ? `scènes ${n.slice(0, -1).join(', ')} et ${n[n.length - 1]}` : `scène ${n[0]}`;

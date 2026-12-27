@@ -123,15 +123,11 @@ async function exportFilm(dir, ancien = false) {
     let titre;
     if (!ancien) {
       // La suggestion doit survivre au changement d’écran sans devenir un fichier du montage.
-      await page.getByRole('button', { name: 'Voir les suggestions TikTok' }).click();
-      const sons = page.getByRole('dialog', { name: 'Musiques TikTok', exact: true });
-      await sons.getByText('Suggestions pour ton histoire').waitFor();
-      const liste = sons.getByRole('region', { name: 'Liste des musiques' });
-      assert.equal(await liste.getByRole('link').count(), 3);
-      titre = await liste.getByRole('link').first().innerText();
-      await liste.getByText('Choisir', { exact: true }).first().click();
-      await sons.getByText(/Pour ce film/).waitFor();
-      await sons.getByText('Fermer').click();
+      const musique = page.getByRole('region', { name: 'Musique TikTok' });
+      assert.equal(await musique.getByRole('list', { name: 'Autres musiques proposées' }).getByRole('listitem').count(), 2);
+      titre = await musique.getByRole('group', { name: 'Musique proposée' }).getByRole('link').innerText();
+      await musique.getByRole('button', { name: 'Choisir cette musique' }).click();
+      await musique.getByRole('group', { name: 'Musique du film' }).waitFor();
     }
     if (ancien) {
       // Un film réglé avant décembre 2026 : une musique très audible, enregistrée avec lui.
@@ -149,15 +145,18 @@ async function exportFilm(dir, ancien = false) {
       await page.locator('nav[aria-label=Projets] [data-project]').click();
       await page.getByRole('button', { name: 'Modifier les sous-titres et la coupe' }).click();
       const editor = page.getByRole('region', { name: 'Sous-titres et coupe', exact: true }).filter({ has: page.locator('form') });
-      await editor.getByLabel('Couleur').selectOption({ label: 'Jaune' });
-      assert.equal(await editor.getByRole('figure').locator('p[aria-live]').innerText(), "C'était toi. Depuis le début.");
-      const size = editor.getByRole('combobox', { name: 'Taille' });
-      await size.focus();
+      const choix = (groupe, nom) => editor.getByRole('group', { name: groupe }).getByRole('radio', { name: nom });
+      await choix('Couleur', 'Jaune').press('Space');
+      // Le lecteur du film sert de témoin : il s’ouvre sur la réplique la plus longue, dans le style en cours de réglage.
+      const texte = page.getByRole('region', { name: 'Lecture du montage' }).locator('p[aria-live]');
+      assert.equal(await texte.textContent(), "C'était toi. Depuis le début.");
+      assert.equal(await texte.locator('..').evaluate((el) => getComputedStyle(el).color), 'rgb(255, 255, 0)');
+      // Au clavier, les flèches passent d’une vignette à l’autre et Tab au réglage suivant.
+      await choix('Taille', 'Standard').focus();
+      await page.keyboard.press('ArrowRight');
+      assert.ok(await choix('Taille', 'Grand').isChecked());
       await page.keyboard.press('Tab');
-      assert.ok(await editor.getByRole('combobox', { name: 'Position' }).evaluate((el) => el === document.activeElement));
-      await size.selectOption({ label: 'Très grand' });
-      assert.equal(await size.locator('option:checked').innerText(), 'Très grand');
-      assert.equal(await editor.getByLabel('Contour').locator('option:checked').innerText(), 'Épais');
+      assert.ok(await choix('Contour', 'Épais').evaluate((el) => el === document.activeElement && el.checked));
       await editor.getByText('Enregistrer les réglages').click();
       await editor.waitFor({ state: 'hidden' });
     }
@@ -170,7 +169,7 @@ async function exportFilm(dir, ancien = false) {
       // La musique choisie se retrouve au montage, où elle se change.
       await page.getByRole('button', { name: 'Retour au montage' }).click();
       const musique = page.getByRole('region', { name: 'Musique TikTok' });
-      await musique.getByText(/À ajouter dans TikTok/).waitFor();
+      await musique.getByText('Choisie pour ce film').waitFor();
       assert.equal(await musique.getByRole('link', { name: titre, exact: true }).innerText(), titre);
       assert.match(await musique.innerText(), /Temps fort · Scène/);
       await action.click();
