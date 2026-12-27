@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as patienter } from 'node:timers/promises';
 import { app, BrowserWindow, ipcMain } from 'electron';
 import { Moteur } from '../../desktop/src/moteur/supervision.ts';
@@ -33,6 +34,7 @@ void app
       throw new Error('Délai dépassé ' + JSON.stringify(appels));
     };
     let etape;
+    const journal = [];
     const moteur = new Moteur(
       dossier,
       async (t, signal) => {
@@ -48,6 +50,7 @@ void app
         return etat === 'preparation' ? 'prêt' : copies.get(id);
       },
       process.env.STUDIO_PROCESSUS,
+      (message) => journal.push(message),
     );
     const relire = (t) => moteur.appeler({ type: 'relire', id: t.id });
     ipcMain.handle('essai:relire', (_e, id) => relire({ id }));
@@ -82,6 +85,27 @@ void app
       const autre = await ouvrir();
       assert.equal(await autre.webContents.executeJavaScript(`window.relire('${a.id}').then(t=>t.resultat)`), 'prise-' + a.id);
       autre.destroy();
+
+      // Le fournisseur a répondu. Même sous verrou, on peut lire pendant que seule l'écriture du résultat attend.
+      const payee = demande('sous-verrou');
+      const reponse = await bloquer(payee, 'envoi');
+      const pid = moteur.pid;
+      const verrou = new DatabaseSync(join(dossier, 'studio.sqlite'));
+      try {
+        verrou.exec('BEGIN IMMEDIATE');
+        reponse.liberer();
+        await attendre(() => journal.some((message) => message.includes('autre programme')));
+        assert.equal((await relire(payee)).etat, 'envoi');
+        assert.equal(await moteur.projets({ nom: 'active', args: [] }), false);
+      } finally {
+        verrou.close();
+      }
+      await verifier(payee, 'reussite');
+      assert.equal(moteur.pid, pid);
+      assert.deepEqual(
+        appels.filter(([id]) => id === payee.id).map(([, etat]) => etat),
+        ['preparation', 'envoi'],
+      );
 
       const b = demande('image');
       const preparation = await bloquer(b, 'preparation');

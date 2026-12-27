@@ -25,6 +25,7 @@ export class Service {
   private courant?: Travail;
   private reprise?: NodeJS.Timeout;
   private panne = '';
+  private echecsCache = 0;
   private secours: Secours;
   /** Fichier abîmé ou disparu : seule une copie peut rouvrir les projets. */
   private perdue = false;
@@ -103,18 +104,25 @@ export class Service {
       else if ('operation' in o) this.emettre({ numero, valeur: this.operer(o.operation) });
       else this.commander(o.action, numero);
     } catch (e) {
+      if ('veille' in o && o.veille.nom.startsWith('garder')) {
+        // Aucun texte de vidéo, identifiant ni message du fournisseur dans le journal.
+        this.echecsCache++;
+        if (this.echecsCache === 1 || this.echecsCache % 10 === 0)
+          this.emettre({ journal: `Radar : ${this.echecsCache} échec(s) d’enregistrement du cache.` });
+      }
       this.emettre({ numero, erreur: raison(e, 'veille' in o ? 'Historique du Radar indisponible.' : undefined) });
     }
   }
 
   private commander(action: Commande, numero: number) {
     const { file } = this.projets();
-    this.emettre({ numero, valeur: file.commande(action) });
-    if (this.courant && file.lire(this.courant.id)?.etat === 'annulation') {
+    const { valeur, annuler } = file.commande(action, this.courant?.id);
+    this.emettre({ numero, valeur });
+    if (this.courant && annuler) {
       this.emettre({ annuler: this.courant.id });
       this.courant = undefined;
     }
-    if (!this.courant) this.avancer();
+    if (!this.courant && action.type !== 'relire') this.avancer();
   }
 
   private terminer(t: Travail, resultat?: string) {
@@ -149,8 +157,9 @@ export class Service {
 
   private reessayer(e: unknown, f: () => void) {
     // Une seule ligne par panne : les essais suivants ne remplissent pas le journal.
-    if (this.panne !== String(e)) this.emettre({ journal: e instanceof Error ? String(e.stack) : String(e) });
-    this.panne = String(e);
+    const message = raison(e);
+    if (this.panne !== message) this.emettre({ journal: message });
+    this.panne = message;
     clearTimeout(this.reprise);
     // Un fichier perdu ne revient pas tout seul : attendre le choix du créateur.
     if (this.perdue) return;

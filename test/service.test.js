@@ -204,3 +204,49 @@ test('des copies impossibles n’empêchent pas d’enregistrer un film', () => 
   expect(lu()).toBe('Tino');
   expect(messages.some((m) => m.journal?.startsWith('Copie de secours impossible'))).toBe(true);
 });
+
+test('un autre écrivain après l’envoi ne bloque ni la relecture ni le résultat payé', () => {
+  ajouter('a');
+  service.recevoir({ termine: messages.at(-1).travail, resultat: 'ok' });
+  const envoi = messages.at(-1).travail;
+  const verrou = new DatabaseSync(base());
+  try {
+    verrou.exec('BEGIN IMMEDIATE');
+    service.recevoir({ termine: envoi, resultat: 'reçu' });
+    expect(relire('a')?.etat).toBe('envoi');
+    expect(projets('active').valeur).toBe(true);
+    expect(messages.find((m) => m.journal)?.journal).toMatch(/autre programme/);
+  } finally {
+    verrou.close();
+  }
+  vi.advanceTimersByTime(5000);
+  expect(relire('a')).toMatchObject({ etat: 'reussite', resultat: 'reçu' });
+  expect(travaux()).toEqual([
+    ['a', 'preparation'],
+    ['a', 'envoi'],
+  ]);
+}, 15000);
+
+test('deux films ne peuvent pas revendiquer la même demande, même entre réservation et envoi', () => {
+  const inscrire = () => demander({ action: { type: 'inscrire', id: 'partage', agent: 'codex', revision: 'acp:test' } });
+  const creer = (k) =>
+    projets(
+      'valider',
+      [
+        ['pkgs', k, JSON.stringify({ id: k })],
+        ['state', k, JSON.stringify({ jobs: { mini: { st: 'run', sent: 123, request: { id: 'partage' } } } })],
+      ],
+      'save',
+      [],
+    );
+  creer('a');
+  creer('b');
+  expect(inscrire().erreur).toMatch(/scène active/);
+  projets('supprimer', 'pkg:b');
+  expect(inscrire().valeur.projet).toBe('a');
+  const preparation = messages.at(-1).travail;
+  creer('b');
+  service.recevoir({ termine: preparation, resultat: 'prêt' });
+  expect(relire('partage').etat).toBe('echec');
+  expect(travaux()).toEqual([['partage', 'preparation']]);
+});
