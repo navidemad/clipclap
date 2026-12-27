@@ -64,12 +64,45 @@ test('le texte écrit reste avec le film après réouverture, et une correction 
   // Les prompts des images et des vidéos n’ont rien à faire dans cette demande.
   expect(Object.keys(JSON.parse(text.slice(text.lastIndexOf('\n{') + 1)).scenes[0])).toEqual(['titre', 'change', 'repliques']);
   expect(images).toEqual([]);
+  // L’espèce suffit pour choisir #fruitstory. Le rôle qui la suit dans la fiche pourrait révéler la fin.
+  expect(JSON.parse(text.slice(text.lastIndexOf('\n{') + 1)).personnages).toEqual(['Framboise', 'Citron vert']);
   expect(text).not.toContain('Histoire cumulée');
   await p.open(p.pkg.id);
   expect(p.state.publication).toEqual(recu);
   expect(await p.modifierPublication({ ...recu, description: 'À moi' })).toBe('');
   await p.open(p.pkg.id);
   expect(p.state.publication).toEqual({ ...recu, description: 'À moi', modifie: true });
+});
+
+test('l’IA choisit parmi les hashtags vus dans le Radar, sans que le Radar puisse bloquer l’écriture', async () => {
+  const rows = ['aa', 'bb'].map((auteur, i) => ({ auteur, video: `770000000000000000${i}` }));
+  const lire = vi.fn();
+  const radar = {
+    lire,
+    archive: async () => ({ rows, profiles: { aa: 'FR', bb: 'ES' } }),
+    // Le relevé n’a que des compteurs : les légendes sont dans les textes lus sur TikTok.
+    textes: async (ids) => Object.fromEntries(ids.map((id) => [id, { legende: 'Secret de chaîne #fruitstory', accroche: '' }])),
+  };
+  const envoye = async () => {
+    acp.mockResolvedValueOnce({ data: JSON.stringify(recu), cut: false });
+    await p.ecrirePublication();
+    const { text } = acp.mock.calls.at(-1)[1];
+    return JSON.parse(text.slice(text.lastIndexOf('\n{') + 1));
+  };
+  const avant = window.studio;
+  try {
+    window.studio = { ...avant, radar };
+    const film = await envoye();
+    expect(film.hashtagsDuRadar).toEqual([{ hashtag: 'fruitstory', chaines: 2, langues: ['ES', 'FR'] }]);
+    expect(JSON.stringify(film)).not.toContain('Secret de chaîne');
+    // Lire le relevé passerait par le réseau et marquerait les nouveautés comme vues.
+    expect(lire).not.toHaveBeenCalled();
+    window.studio = { ...avant, radar: { ...radar, archive: () => Promise.reject(new Error('Historique indisponible')) } };
+    expect(await envoye()).not.toHaveProperty('hashtagsDuRadar');
+    expect(p.state.publication).toEqual(recu);
+  } finally {
+    window.studio = avant;
+  }
 });
 
 test('une écriture ratée ou arrêtée garde le texte précédent', async () => {

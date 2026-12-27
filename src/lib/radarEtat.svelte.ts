@@ -12,19 +12,13 @@ import {
   seriesConnues,
   type Texte,
 } from './radarLecture';
+import { parLots } from './radarLots';
 import { series as seriesDe } from './radarSeries';
 import { pepites, reperes, themes } from './radarTendances';
 
 /** Avancement d'une recherche de séries : textes ouverts sur TikTok, puis vidéos lues par ChatGPT, sur le total du clic. */
 export type EtatLecture = { etape: 'textes' | 'chatgpt'; lues: number; total: number } | { erreur: string; lues: number };
 export type EtatAnalyse = { etape: 'lecture' | 'ecriture' } | { resultat: Analyse; date: number } | { erreur: string };
-
-// Le pont borne chaque demande à 300 vidéos ; l'archive en compte davantage.
-async function parLots<T>(ids: string[], lire: (lot: string[]) => Promise<Record<string, T>>) {
-  const lots: Promise<Record<string, T>>[] = [];
-  for (let i = 0; i < ids.length; i += 300) lots.push(lire(ids.slice(i, i + 300)));
-  return Object.assign({}, ...(await Promise.all(lots))) as Record<string, T>;
-}
 
 export type OngletRadar = 'series' | 'videos' | 'pepites' | 'concepts' | 'suivies' | 'chaines';
 /** Le collecteur passe toutes les 4 h. C'est aussi l'absence à partir de laquelle revenir compte pour une nouvelle visite. */

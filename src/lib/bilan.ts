@@ -1,4 +1,4 @@
-import type { MoteurHiggsfield } from './platform/contrat.ts';
+import type { LigneCout, MoteurHiggsfield } from './platform/contrat.ts';
 import { estHiggsfield, type Site, siteName } from './tabs.ts';
 
 interface Demande {
@@ -6,9 +6,13 @@ interface Demande {
   reprise: boolean;
   // Une fermeture en cours d’envoi ne permet pas de mesurer l’attente.
   ms?: number;
-  /** Vidéo payée chez Higgsfield : prix réel en dollars, à part des tarifs saisis en euros. */
+  /** Vidéo payée chez Higgsfield : prix accepté en dollars, hors promotion, à part des tarifs saisis en euros. */
   moteur?: MoteurHiggsfield;
   usd?: number;
+  /** Coût réel relevé après coup chez Higgsfield, promotion déduite. */
+  reel?: number;
+  /** Demande envoyée, pour retrouver son coût. Elle ne sort pas de cet ordinateur : une sauvegarde l'oublie. */
+  id?: string;
 }
 export interface Bilan {
   demandes: Demande[];
@@ -32,10 +36,16 @@ export function lireBilan(value: unknown): Bilan {
         typeof d.reprise !== 'boolean' ||
         (d.ms !== undefined && (!Number.isSafeInteger(d.ms) || d.ms < 0)) ||
         (d.moteur !== undefined && !estHiggsfield(d.moteur)) ||
-        !tarifValide(d.usd)
+        !tarifValide(d.usd) ||
+        !tarifValide(d.reel)
       )
         throw invalide;
-      return { sortie: d.sortie, reprise: d.reprise, ms: d.ms, ...(d.moteur && { moteur: d.moteur, usd: d.usd }) };
+      return {
+        sortie: d.sortie,
+        reprise: d.reprise,
+        ms: d.ms,
+        ...(d.moteur && { moteur: d.moteur, usd: d.usd, ...(d.reel !== undefined && { reel: d.reel }) }),
+      };
     }),
   };
 }
@@ -53,6 +63,15 @@ export function dureeHabituelle(b: Bilan | undefined, service: Site, recu: (sort
   return durees[Math.floor(durees.length / 2)] ?? PREMIERES_MESURES[service];
 }
 
+/** Vidéos Higgsfield dont seul le prix accepté est connu. Une vidéo non facturée vaut déjà zéro. */
+const sansCoutReel = (d: Demande) => !!d.moteur && !!d.usd && d.reel === undefined;
+/** Ce qu'il faut demander à Higgsfield, avec la place de chaque ligne dans le bilan. */
+export function coutsAChercher(b?: Bilan) {
+  return (b?.demandes ?? []).flatMap((d, place) =>
+    sansCoutReel(d) ? [{ place, ligne: { ...(d.id && { id: d.id }), sortie: d.sortie, moteur: d.moteur, usd: d.usd } as LigneCout }] : [],
+  );
+}
+
 export function bilanFilm(b: Bilan = { demandes: [] }) {
   const groupes = new Map<string, Demande[]>();
   for (const d of b.demandes) {
@@ -65,7 +84,7 @@ export function bilanFilm(b: Bilan = { demandes: [] }) {
     const videos = liste.filter((d) => d.sortie.startsWith('video:')).length - payees.length;
     const images = liste.length - videos - payees.length;
     // Deux monnaies ne s'additionnent pas : le tarif estimé en euros et la facture Higgsfield restent séparés.
-    const usd = payees.length ? payees.reduce((t, d) => t + (d.usd ?? 0), 0) : undefined;
+    const usd = payees.length ? payees.reduce((t, d) => t + (d.reel ?? d.usd ?? 0), 0) : undefined;
     const cout =
       (images && b.image === undefined) || (videos && b.video === undefined) || !(images + videos)
         ? undefined
@@ -76,10 +95,13 @@ export function bilanFilm(b: Bilan = { demandes: [] }) {
       ms: liste.reduce((t, d) => t + (d.ms ?? 0), 0),
       cout,
       usd,
+      /** Le total contient un prix hors promotion : la dépense réelle peut être plus basse. */
+      auPlus: liste.some(sansCoutReel),
     };
   }
   return {
     ...resume(b.demandes),
+    remise: b.demandes.reduce((t, d) => t + (d.reel === undefined ? 0 : (d.usd ?? 0) - d.reel), 0),
     incompletes: b.demandes.filter((d) => d.ms === undefined).length,
     services: [
       { nom: 'Images ChatGPT', ...resume(b.demandes.filter((d) => !d.sortie.startsWith('video:'))) },
@@ -96,14 +118,11 @@ export function bilanFilm(b: Bilan = { demandes: [] }) {
 const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 4 });
 const dollars = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' });
 export const prixDollars = (usd: number) => dollars.format(usd);
-export const montant = (prix?: number, usd?: number) =>
-  usd === undefined
-    ? prix === undefined
-      ? 'Non estimé'
-      : euros.format(prix)
-    : prix === undefined
-      ? prixDollars(usd)
-      : `${euros.format(prix)} + ${prixDollars(usd)}`;
+export function montant({ cout, usd, auPlus }: { cout?: number; usd?: number; auPlus?: boolean }) {
+  if (usd === undefined) return cout === undefined ? 'Non estimé' : euros.format(cout);
+  const higgsfield = prixDollars(usd) + (auPlus ? ' au plus' : '');
+  return cout === undefined ? higgsfield : `${euros.format(cout)} + ${higgsfield}`;
+}
 
 /**
  * Coût d’un film en quelques mots, pour la liste des projets et la file de production. Une demande passée par un abonnement
@@ -111,8 +130,9 @@ export const montant = (prix?: number, usd?: number) =>
  */
 export function coutFilm(b?: Bilan) {
   if (!b?.demandes.length) return '';
-  const { cout, usd } = bilanFilm(b);
+  const total = bilanFilm(b);
+  const { cout, usd } = total;
   const abonnements = cout === undefined && b.demandes.some((d) => !d.moteur);
   if (usd === undefined && abonnements) return 'Abonnements';
-  return montant(cout, usd) + (abonnements ? ' + abonnements' : '');
+  return montant(total) + (abonnements ? ' + abonnements' : '');
 }

@@ -54,7 +54,9 @@ async function sauver(e: SubmitEvent) {
       <div class="flex justify-between"><span>Prix accepté pour l’envoi en cours</span><strong>{prixDollars(accepte)}</strong></div>
     {/if}
     {#if bilan.nombre}
-      <div class="flex justify-between"><span>Coût estimé</span><strong>{coutFilm(production.state.bilan)}</strong></div>
+      <div class="flex justify-between"><span>Coût du film</span><strong>{coutFilm(production.state.bilan)}</strong></div>
+      {#if bilan.remise > 0.005}<div class="flex justify-between"><span>Promotions Higgsfield déduites</span><strong>{prixDollars(bilan.remise)}</strong></div>{/if}
+      {#if bilan.auPlus}<p class={hint}>« Au plus » : une promotion Higgsfield a pu baisser ce montant. Pendant quelques jours, ClipClap cherche le coût réel quand tu ouvres le film ou son activité.</p>{/if}
       <div class="flex justify-between"><span>Attente cumulée</span><strong>{elapsed(0,bilan.ms)}</strong></div>
       <div class="flex justify-between"><span>Régénérations</span><strong>{bilan.reprises} sur {bilan.nombre} demande{bilan.nombre>1?'s':''}</strong></div>
       {#if bilan.incompletes}<p class="text-xs text-warning">Envois en cours ou interrompus inclus dans l’estimation, sans durée mesurée · {bilan.incompletes}</p>{/if}
@@ -68,14 +70,14 @@ async function sauver(e: SubmitEvent) {
       <div class="mt-2 grid gap-2 text-xs tabular-nums">
         {#each bilan.services as service (service.nom)}
           {#if service.nombre}
-            <p class="font-semibold">{service.nom} · {service.nombre} · {elapsed(0,service.ms)} · {montant(service.cout, service.usd)}</p>
+            <p class="font-semibold">{service.nom} · {service.nombre} · {elapsed(0,service.ms)} · {montant(service)}</p>
           {/if}
         {/each}
-        <p class={hint}>Temps d’attente des images et vidéos depuis le début du suivi, y compris les demandes sans résultat. Les récupérations et les imports sont exclus. Le coût dépend de tes tarifs. Celui des vidéos Happy Wan et Magi 2 est le prix annoncé par Higgsfield, en dollars.</p>
+        <p class={hint}>Temps d’attente des images et vidéos depuis le début du suivi, y compris les demandes sans résultat. Les récupérations et les imports sont exclus. Le coût dépend de tes tarifs. Celui des vidéos Happy Wan et Magi 2 est en dollars : le prix accepté, puis le coût réel relevé chez Higgsfield. Ce relevé regroupe les vidéos par heure, et ClipClap partage le total selon le prix de chacune.</p>
         {#each bilan.details as d (d.sortie)}
           <div class="grid gap-1 border-t border-border-subtle pt-2 wrap-anywhere">
             <span>{production.producer(d.sortie)?.label ?? d.sortie}</span>
-            <span class={hint}>{d.nombre} demande{d.nombre>1?'s':''} · {d.reprises} relance{d.reprises>1?'s':''} · {elapsed(0,d.ms)} · {montant(d.cout, d.usd)}</span>
+            <span class={hint}>{d.nombre} demande{d.nombre>1?'s':''} · {d.reprises} relance{d.reprises>1?'s':''} · {elapsed(0,d.ms)} · {montant(d)}</span>
           </div>
         {/each}
       </div>

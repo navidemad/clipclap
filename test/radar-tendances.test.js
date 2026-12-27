@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { analyser } from '../src/lib/radar.ts';
 import { suites } from '../src/lib/radarLecture.ts';
-import { hashtags, jauge, parlant, pepites, reperes, themes, vuesA } from '../src/lib/radarTendances.ts';
+import { hashtags, hashtagsRepris, jauge, parlant, pepites, reperes, themes, vuesA } from '../src/lib/radarTendances.ts';
 
 const H = 3600000;
 const T = Date.parse('2026-03-20T12:00:00.000Z');
@@ -102,6 +102,20 @@ test('un trou dans les relevés donne une valeur inconnue plutôt qu’inventée
 test('les hashtags de diffusion ne sont pas des thèmes, et accents ou majuscules ne séparent pas le même', () => {
   expect(hashtags('Guerre ! #FYP #pourtoi #Télénovela #telenovela #frutas #viralvideo')).toEqual(['telenovela', 'frutas']);
   expect(hashtags(undefined)).toEqual([]);
+});
+
+test('un hashtag conseillé est partagé par plusieurs chaînes : une chaîne prolifique n’impose pas le sien', () => {
+  const rows = [
+    ...Array.from({ length: 9 }, () => ({ auteur: 'aa', legende: '#maserie #fruitdrama #fyp' })),
+    { auteur: 'bb', legende: '#FruitDrama #fruitstory #fyp' },
+    { auteur: 'cc', legende: '#fruitstory #fruitstory' },
+    { auteur: 'dd', legende: '#fruitstory' },
+    { auteur: 'ee' },
+  ];
+  expect(hashtagsRepris(rows, { aa: 'FR', bb: 'ES-MX', cc: 'EN', dd: 'ES' })).toEqual([
+    { hashtag: 'fruitstory', chaines: 3, langues: ['EN', 'ES'] },
+    { hashtag: 'fruitdrama', chaines: 2, langues: ['ES', 'FR'] },
+  ]);
 });
 
 /** Une chaîne ordinaire et une vidéo récente à `fois` fois son habitude, portant `legende`. */

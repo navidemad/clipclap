@@ -9,6 +9,7 @@ import type { Choix } from '../../src/lib/platform/transcription.ts';
 import type { Avancement, OrdreProduction } from '../../src/lib/platform/travaux.ts';
 import type { Bureau } from './bureau.ts';
 import { montageCommand } from './commande.ts';
+import type { TentativeVideo } from './couts.ts';
 import type { Dossiers } from './dossiers.ts';
 import type { Generations } from './generations.ts';
 import type { Higgsfield } from './higgsfield.ts';
@@ -270,6 +271,9 @@ export function brancherPont({
   gerer('higgsfield:enregistrer', (cle) => higgsfield.enregistrer(cle));
   gerer('higgsfield:oublier', () => higgsfield.oublier());
   gerer('higgsfield:estimer', (secondes, modele, definition) => higgsfield.prix(secondes, modele, definition));
+  gerer('higgsfield:couts', (projet, lignes) =>
+    higgsfield.couts(lignes, () => moteur.projets({ nom: 'videosHiggsfield', args: [String(projet)] }) as Promise<TentativeVideo[]>),
+  );
   gerer('higgsfield:creer', (d, cible) => {
     const demande = d as DemandeMagi;
     const source = cible as Electron.WebContents;

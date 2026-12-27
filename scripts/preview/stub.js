@@ -223,6 +223,9 @@ function historiqueDemo(ids) {
           if (!cle) return { message: 'Ajoute ta clé Higgsfield dans Comptes.', code: 'cle_absente' };
           return { usd: secondes * (modele === 'magi' ? 0.08 : definition === '480p' ? 0.05 : 0.1) };
         },
+        // ?couts=reels joue le relevé avec une promotion de 55 %. Sinon, il n'est pas encore publié.
+        couts: async (_projet, lignes) =>
+          lignes.map((l) => (new URLSearchParams(location.search).get('couts') === 'reels' ? l.usd * 0.45 : null)),
       };
     })(),
     notifier: async () => {},

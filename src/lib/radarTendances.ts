@@ -3,6 +3,7 @@ import {
   cleConcept,
   foisTexte,
   type Ligne,
+  langueDe,
   type Mesure,
   mediane,
   nombre,
@@ -126,6 +127,27 @@ const GENERIQUES =
 export function hashtags(legende = '') {
   const tous = [...legende.matchAll(/#([\p{L}\p{M}\p{N}_]{2,40})/gu)].map((m) => sansAccents(m[1]));
   return [...new Set(tous)].filter((h) => !GENERIQUES.test(h));
+}
+/** Une seule chaîne met son nom ou ses personnages en hashtag : à partir de deux, le mot est partagé. */
+const MIN_REPRISES = 2;
+const MAX_REPRIS = 30;
+export type HashtagRepris = { hashtag: string; chaines: number; langues: string[] };
+/**
+ * Les hashtags que plusieurs chaînes du Radar partagent, une voix par chaîne. C'est un usage, pas une preuve que le hashtag
+ * fait monter les vues : trop peu de vidéos ont à la fois une légende lue et une habitude connue pour le dire.
+ */
+export function hashtagsRepris(rows: Pick<Mesure, 'auteur' | 'legende'>[], profiles: Readonly<Record<string, string>>): HashtagRepris[] {
+  const chaines = new Map<string, Set<string>>();
+  for (const x of rows) for (const h of hashtags(x.legende)) chaines.set(h, (chaines.get(h) ?? new Set()).add(x.auteur));
+  return [...chaines]
+    .filter(([, c]) => c.size >= MIN_REPRISES)
+    .sort((a, b) => b[1].size - a[1].size || a[0].localeCompare(b[0]))
+    .slice(0, MAX_REPRIS)
+    .map(([hashtag, c]) => ({
+      hashtag,
+      chaines: c.size,
+      langues: [...new Set([...c].map((a) => langueDe(profiles[a])).filter(Boolean))].sort(),
+    }));
 }
 const tranche = (s: number) => (s < 30 ? 'Moins de 30 s' : s < 60 ? 'De 30 s à 1 min' : s < 120 ? 'De 1 à 2 min' : '2 min et plus');
 

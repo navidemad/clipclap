@@ -176,6 +176,12 @@ export class Bibliotheque {
     const m = JSON.parse(String(row.valeur));
     if (this.fichiers.contient(m)) return m;
   }
+  /** Vidéos Higgsfield acceptées pour ce film, dans l'ordre des envois. Les anciens bilans n'ont pas gardé leur identifiant. */
+  videosHiggsfield(projet: string) {
+    return this.base.sql
+      .prepare("SELECT id,tache FROM tentatives WHERE projet=? AND revision LIKE 'magi:%' AND etat='reussite' ORDER BY rowid")
+      .all(projet) as { id: string; tache: string }[];
+  }
   lire(m: Magasin, k: string) {
     verifier(m, k);
     this.exigerActive();
