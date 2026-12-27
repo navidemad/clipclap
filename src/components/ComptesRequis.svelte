@@ -1,22 +1,26 @@
 <script lang="ts">
 import { untrack } from 'svelte';
-import { type Besoin, type Conn, etatCompte } from '@/lib/accounts';
+import { type Conn, type Etape, etapesDuFilm, etatCompte, servicesInutiles } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
 import { preparation } from '@/lib/preparation.svelte';
 import { production } from '@/lib/production.svelte';
-import { saveSettings, settings } from '@/lib/settings.svelte';
+import { type MoteurVideo, moteursVideo, saveSettings, settings, storyWriter, writerSite, writers } from '@/lib/settings.svelte';
 import { estHiggsfield, type Site } from '@/lib/tabs';
+import CarteService from './CarteService.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
-import CompteLigne from './CompteLigne.svelte';
-import { lienIcone } from './ui';
+import ConfidentialiteGrok from './ConfidentialiteGrok.svelte';
 import Notice from './ui/Notice.svelte';
 
-// Les mêmes lignes à l’accueil et dans Comptes : un compte relié d’un côté l’est de l’autre.
-let { principal = false, facultatifs = [] }: { principal?: boolean; facultatifs?: Besoin[] } = $props();
+// Les mêmes cartes avant le premier film et dans Comptes : un compte relié d’un côté l’est de l’autre.
+let { principal = false, inutiles = false }: { principal?: boolean; inutiles?: boolean } = $props();
+// Un réglage déplié n’étire pas les cartes voisines : leur bouton partirait loin de leur texte.
+const cartes = 'grid grid-cols-3 gap-cartes has-[details[open]]:items-start';
 const outils = $derived(desktop.outils);
 const cle = window.studio?.higgsfield;
 const etat = (site: Site): Conn => (production.conn[site] === 'unknown' && preparation.pret(site) ? 'ok' : production.conn[site]);
+const etapes = $derived(etapesDuFilm(storyWriter(), settings.moteurVideo));
 const besoins = $derived(preparation.besoins.map(({ site }) => site));
+const autres = $derived(inutiles ? servicesInutiles(storyWriter(), settings.moteurVideo) : []);
 const checking = $derived(besoins.some((s) => production.conn[s] === 'checking'));
 const resume = $derived.by(() => {
   if (checking) return 'Vérification de tes comptes, sans lancer de génération…';
@@ -33,15 +37,27 @@ const suivant = $derived(
 
 // Ouvrir l’écran suffit à vérifier. Une clé Higgsfield n’attend pas les outils IA. La liste en texte évite de recommencer
 // à chaque pour cent de leur installation.
-const verifiables = $derived(
-  [...besoins, ...facultatifs.map(({ site }) => site)].filter((s) => estHiggsfield(s) || desktop.prets).join(' '),
-);
+const verifiables = $derived([...besoins, ...autres.map(({ site }) => site)].filter((s) => estHiggsfield(s) || desktop.prets).join(' '));
 $effect(() => {
   if (!desktop.disponible || !verifiables) return;
   const sites = verifiables.split(' ') as Site[];
   untrack(() => void production.verifierSeul(sites));
 });
 
+const choix: Record<Etape['cle'], readonly Site[]> = {
+  ecrire: writers.map(writerSite),
+  dessiner: ['gpt'],
+  animer: moteursVideo,
+};
+function choisir(etape: Etape['cle'], site: Site) {
+  if (etape === 'ecrire') {
+    settings.writer = site === 'claude' ? 'claude' : 'chatgpt';
+    void saveSettings('writers');
+  } else if (etape === 'animer') {
+    settings.moteurVideo = site as MoteurVideo;
+    void saveSettings('run');
+  }
+}
 function verifier(site: Site) {
   const agent = compte(site);
   if (agent) desktop.relie(agent);
@@ -58,22 +74,17 @@ function cleChangee(site: Site) {
 }
 </script>
 
-{#snippet grok()}
-  <p>Si Grok ne peut pas conserver tes données, il ne peut pas créer la vidéo. Tu peux garder ce réglage et ajouter tes MP4 à la main.</p>
-  <p class="mt-2">Dans la fenêtre de connexion de Grok, saisis /privacy pour vérifier le mode zéro rétention. Si tu le désactives, Grok pourra conserver les données envoyées.</p>
-{/snippet}
-{#snippet ligne({ site, role, usage }: Besoin, facultatif: boolean)}
+{#snippet grok()}<ConfidentialiteGrok pret={['ok', 'limite'].includes(etat('grok'))} />{/snippet}
+{#snippet carte(site: Site, usage: string, etape?: Etape)}
   {#snippet higgsfield()}{#if cle}<CleHiggsfield service={cle} onchange={() => cleChangee(site)} />{/if}{/snippet}
-  {#snippet sansClaude()}
-    <button type="button" class="{lienIcone} w-fit text-sm text-link" onclick={() => { settings.writer = 'chatgpt'; void saveSettings('writers'); }}>Pas d’abonnement Claude ? Écrire avec ChatGPT</button>
-  {/snippet}
-  <CompteLigne {site} {role} {usage} {facultatif} etat={etat(site)} raison={production.raisons[site]} id="account-{compte(site) ?? site}"
+  {const partage = $derived(etape?.cle === 'dessiner' && etapes[0].site === site)}
+  <CarteService {etape} {site} {usage} {partage} etat={etat(site)} raison={production.raisons[site]} id={partage ? undefined : `account-${compte(site) ?? site}`}
     consigne={compte(site) && desktop.instructions[compte(site)!]} principal={site === suivant}
-    bloque={estHiggsfield(site) ? undefined : bloque}
-    note={site === 'claude' && !facultatif && !preparation.pret('claude') && etat('claude') !== 'checking' ? sansClaude : undefined}
-    quota={production.quotas[site]}
+    choix={etape && choix[etape.cle]} onchoisir={(s) => etape && choisir(etape.cle, s)}
+    bloque={estHiggsfield(site) ? undefined : bloque} quota={production.quotas[site]}
+    deplie={!!etape && site === 'grok' && etat(site) === 'bad' && production.raisons.grok?.code === 'confidentialite'}
     repli={estHiggsfield(site) && cle ? { id: 'tHiggsfield', titre: 'Clé Higgsfield', contenu: higgsfield }
-      : site === 'grok' && !principal ? { id: 'tGrok', titre: 'Confidentialité de Grok', contenu: grok } : undefined}
+      : site === 'grok' ? { id: 'tGrok', titre: 'Confidentialité de Grok', contenu: grok } : undefined}
     onconnecter={desktop.disponible ? () => connecter(site) : undefined} onverifier={desktop.disponible ? () => verifier(site) : undefined} />
 {/snippet}
 
@@ -92,13 +103,13 @@ function cleChangee(site: Site) {
 {:else if !desktop.prets}
   <p class="text-sm" role="status">Préparation des outils IA et de montage…</p>
 {/if}
-<ul class="grid gap-2" aria-label="Comptes nécessaires">
-  {#each preparation.besoins as besoin (besoin.site)}{@render ligne(besoin, false)}{/each}
+<ul class={cartes} aria-label="Comptes nécessaires">
+  {#each etapes as etape (etape.cle)}{@render carte(etape.site, etape.usage, etape)}{/each}
 </ul>
 {#if desktop.disponible}<p class="text-sm text-fg-muted" role="status">{resume}</p>{/if}
-{#if facultatifs.length}
-  <h3 class="mt-2 text-sm font-semibold text-fg-muted">Facultatif avec tes choix actuels</h3>
-  <ul class="grid gap-2" aria-label="Comptes facultatifs">
-    {#each facultatifs as besoin (besoin.site)}{@render ligne(besoin, true)}{/each}
+{#if autres.length}
+  <h3 class="mt-2 text-lg font-semibold">Pas nécessaire avec tes choix</h3>
+  <ul class={cartes} aria-label="Comptes pas nécessaires">
+    {#each autres as { site, usage } (site)}{@render carte(site, usage)}{/each}
   </ul>
 {/if}

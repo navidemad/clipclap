@@ -1,35 +1,28 @@
 <script lang="ts">
-import FileInput from '@lucide/svelte/icons/file-input';
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import { onDestroy, tick } from 'svelte';
 import { toast } from '@/lib/feedback.svelte';
 import { preparation } from '@/lib/preparation.svelte';
-import { production } from '@/lib/production.svelte';
+import { production, projects } from '@/lib/production.svelte';
 import ComptesRequis from './ComptesRequis.svelte';
-import { card, lienIcone } from './ui';
+import { card } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
-// Premier écran tant qu’un réglage indispensable manque : l’apprendre après l’écriture du film coûterait du temps.
-let { onimport }: { onimport: () => void } = $props();
+// Passage obligé avant un nouveau film tant qu’un service manque : l’apprendre après l’écriture coûterait du temps.
 // L’écran disparaît dès que tout est prêt, après un clic ou un contrôle automatique.
 onDestroy(async () => {
   // Svelte rend encore les anciennes valeurs pendant la destruction.
   await tick();
-  if (preparation.requise) return;
-  toast('Tout est prêt. Choisis ta vidéo.');
-  document.getElementById('cUrl')?.focus();
+  if (preparation.bloque) return;
+  toast('Tout est prêt. Choisis d’où part ton film.');
 });
-async function versSource() {
-  await tick();
-  document.getElementById('cUrl')?.focus();
-}
 </script>
 
 <section class="{card} grid w-full gap-4" aria-labelledby="tPreparation">
   <div class="grid gap-1">
     <h2 id="tPreparation" tabindex="-1" class="text-xl font-semibold">Prépare ClipClap avant de créer un film</h2>
-    <p class="text-fg-muted">Connecte les services qui manquent. ClipClap vérifie les autres tout seul, sans lancer de génération.</p>
+    <p class="text-fg-muted">Un film demande trois services : un pour écrire, un pour dessiner, un pour animer. Relie-les une fois, puis ClipClap les vérifie tout seul, sans lancer de génération.{#if projects.list.length} Tes films déjà commencés restent ouverts dans Projets.{/if}</p>
   </div>
   <ComptesRequis principal />
   {#if preparation.dossier}
@@ -43,8 +36,4 @@ async function versSource() {
       {/snippet}
     </Notice>
   {/if}
-  <div class="flex items-center justify-between gap-4 border-t border-border-subtle pt-4">
-    <button type="button" class="{lienIcone} text-sm font-semibold text-link" onclick={onimport}><FileInput size={16} aria-hidden="true" />Importer un film ou un scénario IA</button>
-    <Button onclick={() => { preparation.reporter(true); void versSource(); }}>Continuer sans tout connecter</Button>
-  </div>
 </section>

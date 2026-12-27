@@ -168,7 +168,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/^Comptes/);
   await photo('C01', 'Comptes', 'SettingsAccounts');
   await volet('Clé Higgsfield', 'C02', 'Clé Higgsfield', 'CleHiggsfield');
-  await volet('Confidentialité de Grok', 'C03', 'Confidentialité de Grok', 'CompteLigne');
+  await volet('Confidentialité de Grok', 'C03', 'Confidentialité de Grok', 'ConfidentialiteGrok');
   await clic(/^Radar/);
   await photo('C04', 'Radar sans accès', 'radar/RadarView');
   await clic('Debug');
@@ -176,21 +176,32 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   await clic('Nouveau projet');
   await photo('N01', 'Comptes à préparer', 'Preparation');
+  // Les agents IA sont absents : noter les comptes comme déjà vérifiés ouvre la suite, sans rien demander à un service.
+  await page.evaluate(() => window.studio.stockage.ecrire({ comptes: { verifies: ['claude', 'gpt', 'grok', 'wan'] } }));
+  await page.reload();
+  await bouton('Partir d’une transcription').waitFor();
+  await photo('N04', 'Choisir le point de départ', 'create/PointDepart');
   await clic('Importer un film ou un scénario IA');
   await photo('N02', 'Importer', 'ImportDialog');
   await volet('Voir un exemple de structure', 'N03', 'Exemple de scénario', 'ImportExample', dialogue);
   await fermer();
-  await clic('Continuer sans tout connecter');
-  await photo('N04', 'Choisir la source', 'CreateView');
   await fenetre('Atelier de miniatures', 'N12', 'Atelier de miniatures', 'ThumbnailEditor');
+
+  const ecran = (nom) => page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();
   await clic('Partir d’une transcription');
   await page.locator('#cTr').fill('T’es viré, Tino ! Tu répares trop bien, mes clients ne reviennent plus !');
-  await photo('N05', 'Transcription', 'create/Transcript');
+  await photo('N05', 'Transcription', 'create/EtapeSource');
+  await ecran('Personnages');
   await page.locator('[aria-label="Styles de personnages"] button').first().click();
   await photo('N06', 'Choix du personnage', 'CharacterLibrary');
   await fenetre('Voir le détail', 'N07', 'Planche de référence', 'CharacterLibrary');
-  await fenetre('Décrire mon personnage', 'N08', 'Description libre', 'Adaptation');
-  await fenetre('Direction artistique', 'N09', 'Direction artistique', 'create/Regie');
-  await fenetre('Durée personnalisée', 'N10', 'Durée du film', 'Adaptation');
-  await volet('Voir ma demande', 'N11', 'Demande envoyée à l’IA', 'Adaptation');
+  await fenetre('Décrire mon personnage', 'N08', 'Description libre', 'create/DecrirePersonnage');
+  await fenetre('Régler un rôle à part', 'N13', 'Rôles à part', 'create/Regie');
+  await ecran('Style');
+  await photo('N09', 'Ambiance et caméra', 'create/ChoixStyle');
+  await ecran('Durée et ton');
+  await photo('N10', 'Durée et ton', 'create/DureeTon');
+  await ecran('Demande');
+  await photo('N14', 'Vérifier la demande', 'create/EtapeDemande');
+  await volet('Voir ma demande', 'N11', 'Demande envoyée à l’IA', 'create/EtapeDemande');
 }

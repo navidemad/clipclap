@@ -10,7 +10,8 @@ import { acp } from './acp';
 import { type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
-import { attendreEcritures, commit, get, keys, projectNameKey, put, type StudioRow } from './db';
+import type { Depart, Ecran } from './creation';
+import { attendreEcritures, commit, get, projectNameKey, put, type StudioRow } from './db';
 import { log, reportIssue, toast } from './feedback.svelte';
 import { capture, type Frame, keyFrames } from './frames';
 import type { MediaProgress } from './mediaProgress';
@@ -53,6 +54,11 @@ export interface Draft {
   /** Rythme de l'adaptation en cours, figé à sa demande : changer de moteur ne redécoupe pas une proposition déjà lue. */
   longues?: true;
   idea?: string;
+  /** Idée mise de côté quand le créateur change de point de départ : la reprendre la retrouve. */
+  ideeGardee?: string;
+  /** Écran de création ouvert, pour rouvrir le brouillon au même endroit. Absent des anciens brouillons (`ecranDe`). */
+  ecran?: Ecran;
+  depart?: Depart;
   bible?: Bible;
   visuels?: Visuel[];
   regie?: Regie;
@@ -96,6 +102,8 @@ const EMPTY = (): Draft => ({
   pkgHtml: '',
 });
 export const LANGS: Record<string, string> = langues;
+/** Modèle de transcription déjà sur cet ordinateur. Hors de `settings` : une sauvegarde restaurée ailleurs ne le contient pas. */
+const CLE_MODELE = 'transcription';
 const TT = /^https?:\/\/([a-z]+\.)?tiktok\.com\//i;
 interface Redaction {
   guide: string;
@@ -145,6 +153,23 @@ class DraftStore {
   private tiktokRequest?: AbortController;
   asr = $state<(MediaProgress & { loadedMB?: number; saving?: boolean }) | null>(null);
   asrError = $state('');
+  /** Le premier téléchargement demande un clic. Ensuite, une vidéo sans sous-titres se transcrit seule. */
+  modelePret = $state(false);
+  async lireModele() {
+    const lu = (await window.studio?.stockage.lire(CLE_MODELE).catch(() => undefined)) as
+      | { [CLE_MODELE]?: { modele?: unknown } }
+      | undefined;
+    if (lu?.[CLE_MODELE]?.modele === true) this.modelePret = true;
+    return this.modelePret;
+  }
+  private retenirModele() {
+    if (this.modelePret) return;
+    this.modelePret = true;
+    // Sans cette trace, le clic est redemandé au prochain lancement : rien n’est perdu.
+    void window.studio?.stockage.ecrire({ [CLE_MODELE]: { modele: true } }).catch(() => {});
+  }
+  /** Lien saisi mais pas encore récupéré : changer d’écran ne l’efface pas. */
+  lien = $state<string>();
   /**
    * Vidéo choisie dans le Radar. Elle reste en mémoire et n’est jamais enregistrée : sans lecture réussie,
    * un brouillon enregistré serait un projet vide et la vidéo passerait pour déjà adaptée.
@@ -172,6 +197,25 @@ class DraftStore {
     if (project) project.status = draftStatus(saved.phase);
     else await loadProjects();
   }
+  /** Change d’écran. Pendant une tâche, l’écran reste en mémoire : enregistrer ferait refuser une transcription en cours. */
+  aller(ecran: Ecran) {
+    this.d.ecran = ecran;
+    if (!this.busy) void this.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+  }
+  /** Choisit un point de départ sans rien effacer : la vidéo et le texte restent au brouillon, l’idée attend de côté. */
+  partirDe(depart: Depart) {
+    if (this.busy) return;
+    const d = this.d;
+    if (depart === 'idee') {
+      d.idea ??= d.ideeGardee ?? '';
+      d.ideeGardee = undefined;
+    } else if (d.idea != null) {
+      d.ideeGardee = d.idea || undefined;
+      d.idea = undefined;
+    }
+    d.depart = depart;
+    this.aller('source');
+  }
   setVideo(blob: Blob | string | null) {
     this.asrError = '';
     if (this.videoUrl?.startsWith('blob:')) URL.revokeObjectURL(this.videoUrl);
@@ -190,6 +234,7 @@ class DraftStore {
       this.checkStop();
       this.d = Object.assign(EMPTY(), saved, { id });
       this.amorce = null;
+      this.lien = undefined;
       if (!this.d.ctype && saved?.species) this.d.ctype = saved.species;
       this.setVideo(video);
       active = suivi?.projet === id && !suivi.fin;
@@ -200,6 +245,7 @@ class DraftStore {
     if (this.busy) return;
     this.d = EMPTY();
     this.amorce = null;
+    this.lien = undefined;
     this.setVideo(null);
   }
   /** Les versions ≤ 0.3 gardaient un seul brouillon sous __draft : il devient un projet de la liste */
@@ -244,13 +290,17 @@ class DraftStore {
   }
 
   /* ---------- 1. TikTok ---------- */
-  async fetchTikTok(url: string, autoTranscribe = false, radar?: ContexteRadar) {
+  async fetchTikTok(url: string, transcrire = true, radar?: ContexteRadar) {
     if (!TT.test(url)) {
       reportIssue('Colle un lien TikTok (https://www.tiktok.com/@…/video/…)');
       return;
     }
     if (radar && !this.busy) this.amorce = { ...radar, url };
-    let needsSpeech = false;
+    if (!this.busy) {
+      this.d.depart = 'lien';
+      this.d.ecran = 'source';
+    }
+    let recue = false;
     await this.job('Récupération de la vidéo TikTok…', async () => {
       this.tiktokRequest = new AbortController();
       const { signal } = this.tiktokRequest;
@@ -285,7 +335,7 @@ class DraftStore {
                 toast('Vidéo importée. Son non enregistré. Vérifie l’espace disponible.');
               }
             }
-            needsSpeech = autoTranscribe && !sub;
+            recue = true;
             log(`TikTok récupéré ${sub ? 'avec' : 'sans'} sous-titres`);
             return;
           }
@@ -301,7 +351,12 @@ class DraftStore {
       }
     });
     // Le brouillon est enregistré et le verrou de l'import libéré avant de démarrer la transcription.
-    if (needsSpeech && !this.stop) await this.transcribe();
+    if (recue && transcrire) await this.transcrireSiBesoin();
+  }
+  /** Une vidéo sans sous-titres se transcrit seule, sauf si le modèle reste à télécharger : l’écran Source le demande alors. */
+  private async transcrireSiBesoin() {
+    if (this.stop || this.d.transcript.trim() || !langueConnue(this.d.lang)) return;
+    if (await this.lireModele()) await this.transcribe();
   }
   /** Langue de transcription pour ce lien : celle venue du Radar ne vaut que pour sa vidéo, celle choisie à la main reste. */
   langPour(url: string) {
@@ -320,6 +375,8 @@ class DraftStore {
         : undefined;
     return {
       ...EMPTY(),
+      ecran: 'source',
+      depart: this.d.depart,
       cible: this.d.cible,
       regie: $state.snapshot(this.d.regie),
       ctype,
@@ -347,8 +404,11 @@ class DraftStore {
   async saveRegie(regie: Regie) {
     const d = this.d;
     if (this.busy) throw new Error('Brouillon indisponible.');
-    if (d.id) await put('state', 'draft:' + d.id, { ...$state.snapshot(d), regie });
-    d.regie = regie;
+    // Avant la première demande, tout remettre en automatique revient à n’avoir rien réglé. Ensuite, l’IA doit l’apprendre.
+    const vide = !regie.roles.length && !regie.ambiance && !regie.camera && !d.turns.length;
+    const suite = vide ? undefined : $state.snapshot(regie);
+    if (d.id) await put('state', 'draft:' + d.id, { ...$state.snapshot(d), regie: suite });
+    d.regie = suite;
   }
   async saveBible(bible: Bible) {
     const d = this.d;
@@ -373,8 +433,9 @@ class DraftStore {
       const bible = episodeSuivant(pkg);
       const source = film.draftId ? await get<Draft>('state', 'draft:' + film.draftId) : null;
       const idea = 'Montre les conséquences de la dernière scène et fais avancer le conflit.';
-      const next = {
+      const next: Draft = {
         ...EMPTY(),
+        ecran: 'source',
         bible,
         idea,
         cible: source?.cible,
@@ -401,8 +462,11 @@ class DraftStore {
         };
       if (!idea?.trim() && !video && !url && !transcript && !frames.length)
         throw new Error('Source introuvable. Ajoute la vidéo dans un nouveau projet.');
-      const next = {
+      const next: Draft = {
         ...EMPTY(),
+        // Tout est déjà choisi : la variante s’ouvre sur sa demande, sauf s’il lui manque la vidéo d’origine.
+        ecran: tsource === FILM_SCRIPT ? 'source' : 'demande',
+        depart: source.depart,
         url,
         desc,
         author,
@@ -447,6 +511,7 @@ class DraftStore {
       throw error;
     }
     this.d = d;
+    this.lien = undefined;
     if (!memeVideo(d.url, this.amorce?.url)) this.amorce = null;
     this.setVideo(blob);
     await loadProjects();
@@ -460,6 +525,7 @@ class DraftStore {
   }
   async useVideo(input: Blob, complete: boolean, source?: Draft, nom?: string) {
     const d = source ?? (complete && !this.videoUrl && !this.d.turns.length ? this.sourceAffichee() : this.newSource());
+    d.ecran = 'source';
     const blob = /^video\//.test(input.type) ? input : new Blob([input], { type: 'video/mp4' });
     const url = URL.createObjectURL(blob);
     try {
@@ -489,10 +555,15 @@ class DraftStore {
       )
     )
       return;
-    return this.job('Lecture de la vidéo…', async () => {
+    return this.recevoirVideo(f, complete, amorce?.nom);
+  }
+  private async recevoirVideo(f: File, complete: boolean, nom?: string) {
+    let recue = false;
+    await this.job('Lecture de la vidéo…', async () => {
       // Un projet déjà enregistré garde le nom que le créateur lui a peut-être donné.
-      await this.useVideo(f, complete, undefined, this.d.id ? undefined : amorce?.nom);
+      recue = await this.useVideo(f, complete, undefined, this.d.id ? undefined : nom);
     });
+    if (recue) await this.transcrireSiBesoin();
   }
 
   /* ---------- 2. Images clés ---------- */
@@ -559,12 +630,16 @@ class DraftStore {
     this.asr = { id: 'source', title, since: Date.now(), stage: 'Ouverture de la vidéo…' };
     const resultat = Promise.withResolvers<SuiviVoix>();
     let dernier = '';
+    let charge = false;
     const suivre = (s: SuiviVoix) => {
       if (s.projet !== projet) return;
       if (s.fin) {
         resultat.resolve(s);
         return;
       }
+      // Les Mo lus disparaissent quand le modèle est prêt : il est désormais sur le disque, même si la suite échoue.
+      if (charge && s.loadedMB === undefined && !s.stage.startsWith('Chargement')) this.retenirModele();
+      charge ||= s.loadedMB !== undefined;
       if (dernier !== s.stage) log('Transcription · ' + s.stage);
       dernier = this.status = s.stage;
       this.asr = {
@@ -593,6 +668,7 @@ class DraftStore {
         toast(fin.stage);
         return;
       }
+      this.retenirModele();
       const saved = await get<Draft>('state', 'draft:' + projet);
       if (!saved || this.d.id !== projet) return;
       this.d.transcript = saved.transcript;
@@ -645,6 +721,7 @@ class DraftStore {
           },
         });
         signal.throwIfAborted();
+        this.retenirModele();
         if (!r.text?.trim()) throw new Error('Aucune voix reconnue. Vérifie la langue ou colle le texte.');
         live.saving = true;
         show('Enregistrement de la transcription…');
@@ -869,6 +946,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const res = { text: reponse, html: mdToHtml(reponse), cut };
     if (fresh) {
       this.d.turns = [];
+      this.d.ecran = 'proposition';
       this.d.longues = longues || undefined;
     }
     this.d.chatUrl = '';
@@ -893,6 +971,8 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const task = writingTask('adaptationWriter');
     const { writer } = task;
     const concepts = this.d.reinvent;
+    // En mémoire seulement : si la demande échoue, le brouillon se rouvre sur l’écran qui la prépare.
+    if (!this.busy) this.d.ecran = 'proposition';
     await this.job(`${writerName(writer)} prépare ${concepts ? 'trois concepts' : 'l’adaptation'}…`, async () => {
       const longues = scenesLongues();
       await this.send(task, this.firstMessage(longues), concepts ? 'concepts' : 'scenario', { fresh: true, longues });

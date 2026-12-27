@@ -1,23 +1,23 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
 import Library from '@lucide/svelte/icons/library';
-import PencilLine from '@lucide/svelte/icons/pencil-line';
 import Search from '@lucide/svelte/icons/search';
 import ZoomIn from '@lucide/svelte/icons/zoom-in';
 import { type CharacterStyle, families, matchingStyles, styles } from '@/lib/characterStyles';
-import { field, lienIcone, puce } from './ui';
+import { field, pastille, puce } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
 let {
   value,
+  conseille,
   onpick,
-  ondescribe,
   busy,
 }: {
   value?: string;
+  /** Style conseillé pour cette histoire : une étiquette, jamais un choix fait à sa place. */
+  conseille?: string;
   onpick: (id: string) => void;
-  ondescribe: () => void;
   busy?: string;
 } = $props();
 
@@ -107,11 +107,8 @@ function filter(name: string) {
   </div>
   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-strong pt-3 text-xs">
     <p class="text-fg-muted" aria-live="polite">{results.length} style{results.length > 1 ? 's' : ''}{results.length < styles.length ? ` sur ${styles.length}` : ''}{results.length ? ' · Flèches pour parcourir, Entrée pour choisir' : ''}</p>
-    <button type="button" class="{lienIcone} font-semibold text-link disabled:text-fg-muted" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={ondescribe}>
-      <PencilLine size={16} aria-hidden="true" />Décrire mon personnage
-    </button>
   </div>
-  <div bind:this={grid} class="-m-1 grid max-h-[clamp(300px,52vh,620px)] grid-flow-row-dense content-start gap-2 overflow-y-auto p-1 [scrollbar-width:thin]
+  <div bind:this={grid} class="-m-1 grid max-h-[max(300px,calc(100vh-410px))] grid-flow-row-dense content-start gap-2 overflow-y-auto p-1 [scrollbar-width:thin]
     {boardsOnly ? 'grid-cols-4' : 'grid-cols-4 @min-[460px]:grid-cols-6 @min-[1040px]:grid-cols-8'}" role="group" aria-label="Styles de personnages">
     {#each results as style (style.id)}
       {const selected = $derived(value === style.id)}
@@ -120,7 +117,7 @@ function filter(name: string) {
           class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-spark aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-spark"
           aria-pressed={selected} title={busy || style.text} disabled={!!busy} onclick={() => onpick(style.id)}>
           <img src={style.image} alt="" loading="lazy" class="w-full {boardsOnly ? 'h-[min(27cqw,20vh)]' : 'h-[26cqw] @min-[460px]:h-[min(19cqw,18vh)]'} {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
-          <span class="my-auto px-1 py-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}</span>
+          <span class="my-auto grid justify-items-start gap-1 px-2 py-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}{#if style.id === conseille}<span class="{pastille} border border-link text-link">Conseillé</span>{/if}</span>
           {#if selected}
             <span class="absolute top-2 left-2 grid size-6 place-items-center rounded-full bg-drama text-on-accent"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
           {/if}

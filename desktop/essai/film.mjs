@@ -64,8 +64,8 @@ let page = contexte.pages().find((p) => p.url().startsWith('studio://app/studio.
 const bouton = (name) => page.getByRole('button', { name, exact: true });
 try {
   await bouton('Nouveau projet').click();
-  // Un profil neuf commence par la préparation : elle vérifie les comptes seule, puis laisse la place au choix de la vidéo.
-  await page.locator('#cUrl').waitFor();
+  // Un profil neuf commence par la préparation : elle vérifie les comptes seule, puis laisse la place au point de départ.
+  await page.getByRole('button', { name: /^Adapter une vidéo MP4/ }).click();
   await page.locator('input[accept="video/*"]').first().setInputFiles(ici('source.mp4'));
   if (cache) copierPoids(cache, ici('qwen'));
   await bouton('Transcrire la vidéo').click();
@@ -76,6 +76,7 @@ try {
   assert.equal(suivi.model, 'Qwen3-ASR 1.7B');
   if (cache) copierPoids(ici('qwen'), cache);
   console.log('✔ MP4 importé et transcrit');
+  await page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: 'Demande', exact: true }).click();
   await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
   await page.getByRole('button', { name: /Valider l.adaptation/ }).click();
   await bouton('Générer les planches').click();

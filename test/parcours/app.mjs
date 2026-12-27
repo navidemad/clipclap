@@ -32,6 +32,9 @@ let rang = 0;
 
 const electron = createRequire(resolve('desktop/package.json'))('electron');
 
+/** Un nouveau film attend des comptes reliés. Les donner pour vérifiés évite de joindre un service. */
+export const comptes = { verifies: ['gpt', 'grok', 'claude', 'wan', 'magi'] };
+
 /** `video` : chemins de vrais FFmpeg et ffprobe, copiés parmi les outils inactifs. */
 export async function lancer(dir, lot, video = {}) {
   const downloads = resolve(dir, 'sortie');
@@ -46,6 +49,11 @@ export async function lancer(dir, lot, video = {}) {
     await copyFile(source, resolve(outils, chemins[outil]));
   }
   await writeFile(resolve(outils, 'outils.json'), JSON.stringify({ format: 1, empreinte: 'local', cible: 'local', chemins }));
+  // Un profil déjà écrit par le test reste intact.
+  await mkdir(resolve(dir, 'profil'), { recursive: true });
+  await writeFile(resolve(dir, 'profil', 'reglages.json'), JSON.stringify({ comptes }), { flag: 'wx' }).catch((e) => {
+    if (e.code !== 'EEXIST') throw e;
+  });
   const app = await lancerElectron({
     executablePath: electron,
     args: [
@@ -98,10 +106,7 @@ export function testStudio(name, run, reglages = {}) {
     // Les comptes sont déjà vérifiés : seul le test du premier lancement commence sur la préparation.
     // Sur Mac, Claude écrit par défaut. Fixer ChatGPT pour que les scénarios soient les mêmes sur tous les postes.
     await mkdir(resolve(dir, 'profil'), { recursive: true });
-    await writeFile(
-      resolve(dir, 'profil', 'reglages.json'),
-      JSON.stringify({ settings: { writer: 'chatgpt' }, comptes: { verifies: ['gpt', 'grok', 'claude', 'wan', 'magi'] }, ...reglages }),
-    );
+    await writeFile(resolve(dir, 'profil', 'reglages.json'), JSON.stringify({ settings: { writer: 'chatgpt' }, comptes, ...reglages }));
     const { app, downloads } = await lancer(dir);
     t.after(async () => {
       try {
@@ -122,7 +127,8 @@ export function testStudio(name, run, reglages = {}) {
       // Sur les machines Linux de CI, le premier clic attend parfois plus de 7,5 s
       // que la fenêtre soit stable. La limite globale du parcours reste de 60 s.
       page.setDefaultTimeout(process.env.CI ? 16000 : 7500);
-      await page.getByText('Importer un film ou un scénario IA', { exact: true }).first().waitFor();
+      // L’accueil, ou la préparation au premier lancement : elle ne propose aucun import.
+      await page.locator('#tHero, #tPreparation').waitFor();
       await installerSeed(page);
       await simulerAgents(app, page);
       await run(page, downloads, app);

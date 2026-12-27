@@ -1,7 +1,9 @@
 <script lang="ts">
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import BibleSerie from './create/BibleSerie.svelte';
+import DureeTon from './create/DureeTon.svelte';
 import Regie from './create/Regie.svelte';
+import SuiteEcrans from './create/SuiteEcrans.svelte';
 import VoiceTrack from './VoiceTrack.svelte';
 
 let sampleTimes = $state([
@@ -131,6 +133,7 @@ const cleDemo = {
 
 import Settings from '@lucide/svelte/icons/settings';
 import { COULEUR_HORS_CHAMP } from '@/lib/couleurs';
+import { type Ecran, parcoursDe } from '@/lib/creation';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
 import type { SerieStudio } from '@/lib/lignesProjets.svelte';
@@ -139,6 +142,7 @@ import { groupesMots } from '@/lib/motsSousTitres';
 import { production } from '@/lib/production.svelte';
 import { foisTexte, type Ligne, TENDANCES, type Tendance } from '@/lib/radar';
 import type { Serie } from '@/lib/radarSeries';
+import { conseiller } from '@/lib/recommandation';
 import { STATES, type StateKey } from '@/lib/states';
 import { type Suites, suites } from '@/lib/suites';
 import { siteName } from '@/lib/tabs';
@@ -150,9 +154,10 @@ import ARegler from './ARegler.svelte';
 import AvisImage from './AvisImage.svelte';
 import Brand from './Brand.svelte';
 import CarteChoix from './CarteChoix.svelte';
+import CarteService from './CarteService.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
-import CompteLigne from './CompteLigne.svelte';
+import ConfidentialiteGrok from './ConfidentialiteGrok.svelte';
 import ConfirmationMagi from './ConfirmationMagi.svelte';
 import RelectureHistoire from './create/RelectureHistoire.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
@@ -185,6 +190,7 @@ import Jauge from './radar/Jauge.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
 import Origine from './radar/Origine.svelte';
 import Pepite from './radar/Pepite.svelte';
+import RadarApercu from './radar/RadarApercu.svelte';
 import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
@@ -269,6 +275,11 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 ];
 let scene = $state(2);
 let demoTake = $state('b');
+let demoEcran = $state<Ecran>('style');
+const demoConseil = conseiller({
+  idee: 'Le téléphone de ma sœur affiche un message : elle a menti et trahi son mari. Un seul écran suffit.',
+  duree: 45,
+});
 let longScene = $state(2);
 let instant = $state(1.5);
 let passage = $state(0);
@@ -301,9 +312,13 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
   <section class="{card} grid gap-4" aria-labelledby="kAdapt">
     <div class="flex items-center gap-3">
       <h2 id="kAdapt" tabindex="-1" class="scroll-mt-6 mr-auto text-xl font-semibold">{sections.kAdapt}</h2>
-      {@render motif('Réglages de l’adaptation')}
+      {@render motif('Conseil')}
     </div>
-    <Adaptation />
+    <Adaptation conseil={demoConseil.personnage} />
+    {@render motif('Écrans de la création')}
+    <SuiteEcrans ecrans={parcoursDe({})} ecran={demoEcran} ouverts onaller={(e) => (demoEcran = e)} />
+    {@render motif('Vignette de choix')}
+    <DureeTon conseil={demoConseil} />
   </section>
 
   <section class="{card} grid gap-3" aria-labelledby="kCover">
@@ -400,20 +415,21 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Infobulle')}
     <p class={hint}>Survole « Comptes » dans le rail de ClipClap pour lire ce qu’il reste à relier.</p>
     {@render motif('Préparation')}
-    <p class={hint}>L’accueil de ClipClap tant qu’un compte utile manque. Après « Continuer sans tout connecter », ce rappel le remplace.</p>
-    <Notice tone="warning">
-      <p>À préparer avant la fin de ton film : Claude, Grok.</p>
-      {#snippet aside()}<Button size="sm" onclick={()=>toast('Exemple du kit : ClipClap rouvre la préparation')}>Terminer la préparation</Button>{/snippet}
-    </Notice>
+    <p class={hint}>L’accueil d’un nouveau projet tant qu’un service utile manque. Il montre les cartes des comptes ci-dessous, sans report possible.</p>
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
-    <ul class="grid gap-2">
-      {#each [['claude','Écriture','Adapte l’histoire et rédige les scènes.','ok'],['gpt','Images','Dessine les personnages, les images et la miniature.','checking'],['grok','Vidéos','Anime chaque scène. Compris dans ton abonnement.','bad'],['wan','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','panne'],['magi','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','bad']] as const as [site, role, usage, etat] (site)}
-        <CompteLigne {site} {role} {usage} {etat} quota={site === 'claude' ? [{ reste: 43, heures: 168, fin: Date.now() + 144e6 }, { reste: 6, heures: 5, fin: Date.now() + 72e5 }] : undefined} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
-      {/each}
+    <ul class="grid grid-cols-3 gap-cartes">
+      <CarteService etape={{ cle: 'ecrire', titre: 'Écrire' }} site="claude" choix={['claude', 'gpt']} usage="Adapte l’histoire, puis rédige les scènes et les répliques." etat="ok" quota={[{ reste: 43, heures: 168, fin: Date.now() + 144e6 }, { reste: 6, heures: 5, fin: Date.now() + 72e5 }]} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <CarteService etape={{ cle: 'dessiner', titre: 'Dessiner' }} site="gpt" usage="Dessine les personnages, les images et la miniature." etat="checking" />
+      <CarteService etape={{ cle: 'animer', titre: 'Animer' }} site="magi" choix={['grok', 'wan', 'magi']} usage="Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield." etat="panne" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <CarteService site="grok" usage="Tu animes avec Magi 2, donc Grok ne sert pas. Il servirait si tu le choisissais dans « Animer »." etat="bad" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </ul>
+    {@render motif('Confidentialité de Grok')}
+    <div class="max-w-md text-sm"><ConfidentialiteGrok /></div>
     {@render motif('Clé Higgsfield')}
     <CleHiggsfield service={cleDemo} />
+    {@render motif('Radar sans accès')}
+    <RadarApercu />
     {@render motif('Prompt Higgsfield')}
     <PromptMagi n={1} />
     {@render motif('Publier sur TikTok')}

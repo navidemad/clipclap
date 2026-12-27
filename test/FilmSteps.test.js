@@ -176,10 +176,7 @@ test('l’onglet Miniature s’ouvre dès les planches sans devenir l’onglet d
 // L’en-tête d’étape est la première chose lue en ouvrant un brouillon. Une consigne qui ne suit pas
 // l’état réel (demander une validation pendant que l’IA écrit, par exemple) enverrait cliquer dans le vide.
 test('l’en-tête de Créer suit ce que le brouillon attend, pas seulement le numéro de l’étape', () => {
-  const s = { video: true, chat: false, writing: false, concepts: false, resume: false, writer: 'ChatGPT' };
-  expect(createHead(0, s).title).toBe('Vérifie la source');
-  expect(createHead(0, { ...s, video: false }).title).toBe('Prépare la source');
-  expect(createHead(1, s).title).toBe('Choisis tes personnages');
+  const s = { chat: false, writing: false, concepts: false, resume: false, writer: 'ChatGPT' };
   expect(createHead(2, { ...s, writing: true }).title).toBe('ChatGPT prépare l’adaptation');
   expect(createHead(2, { ...s, chat: true, concepts: true }).title).toBe('Choisis un concept');
   expect(createHead(2, { ...s, chat: true }).title).toBe('Relis l’adaptation');
@@ -192,13 +189,8 @@ test('l’en-tête de Créer suit ce que le brouillon attend, pas seulement le n
 // Parti d’une idée, il n’y a ni vidéo ni transcription : une consigne qui parle d’adapter une source
 // enverrait le créateur chercher un fichier qu’il n’a pas.
 test('parti d’une idée, l’en-tête parle de l’histoire et jamais de la source', () => {
-  const s = { video: false, chat: false, writing: false, concepts: false, resume: false, writer: 'ChatGPT', idea: true };
-  expect(createHead(0, s)).toEqual({
-    title: 'Décris ton idée',
-    sub: 'Une phrase suffit. Choisis comment la développer, puis demande une histoire.',
-  });
-  expect(createHead(1, s).sub).toContain('demande une histoire');
+  const s = { chat: false, writing: false, concepts: false, resume: false, writer: 'ChatGPT', idea: true };
   expect(createHead(2, { ...s, writing: true }).title).toBe('ChatGPT prépare ton histoire');
   expect(createHead(2, { ...s, chat: true }).title).toBe('Relis ton histoire');
-  for (const step of [0, 1, 2]) expect(JSON.stringify(createHead(step, s))).not.toMatch(/source|adaptation|transcription/);
+  for (const step of [2, 3]) expect(JSON.stringify(createHead(step, s))).not.toMatch(/source|adaptation|transcription/);
 });

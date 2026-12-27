@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount, tick } from 'svelte';
+import { rangementCle } from '@/lib/accounts';
 import type { Pont } from '@/lib/platform/contrat';
 import { cause } from '@/lib/platform/electron';
 import { field, hint, label } from './ui';
@@ -60,25 +61,31 @@ const supprimer = () =>
 </script>
 
 <div class="grid gap-3" tabindex="-1" bind:this={racine}>
-  <p class="text-sm text-fg-muted">Happy Wan et Magi 2 créent des vidéos avec le son. Ils se paient à la seconde de vidéo sur ton compte Higgsfield, en plus de tes abonnements. Magi 2 demande en plus une offre Enterprise. Enregistrer ta clé ne lance aucune vidéo.</p>
+  <p class="text-sm text-fg-muted">La même clé ouvre Happy Wan et Magi 2. Ils se paient à la seconde de vidéo sur ton compte Higgsfield, en plus de tes abonnements. Magi 2 demande en plus une offre Enterprise. Enregistrer ta clé ne lance aucune vidéo.</p>
   {#if saisie}
     <form class="grid gap-3" onsubmit={(e) => { e.preventDefault(); if (complet && !occupe) void enregistrer(); }}>
-      <p class="text-sm">Crée une clé API dans la <a class="text-link underline" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer">console Higgsfield</a>, puis colle-la ici en entier.</p>
+      <ol class="grid list-decimal gap-1 pl-5 text-sm">
+        <li>Ouvre la <a class="text-link underline" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer">console Higgsfield</a> et connecte-toi. Tes vidéos utilisent le crédit de ce compte.</li>
+        <li>Crées-y une clé API. Copie tout de suite ses deux parties, l’identifiant et le secret.</li>
+        <li>Colle-les ici, réunies par deux-points, sans espace.</li>
+      </ol>
       <label class={label}>Clé API
         <input type="password" class="{field} font-mono font-normal" autocomplete="off" aria-describedby="formeCle" bind:value={valeur} />
       </label>
-      <p id="formeCle" class={hint}>Sous la forme identifiant:secret. Si la console te donne deux parties, réunis-les avec deux-points, sans espace.</p>
-      <div class="flex flex-wrap items-center gap-3">
+      <p id="formeCle" class={hint}>Sous la forme identifiant:secret. {rangementCle()}</p>
+      <div class="flex flex-wrap items-center gap-2">
         <Button size="sm" type="submit" loading={occupe === 'enregistrer'} disabled={!complet} title={complet ? undefined : 'Colle d’abord la clé'}>
           {occupe === 'enregistrer' ? 'Vérification…' : 'Vérifier et enregistrer la clé'}
         </Button>
         {#if modifier}<Button size="sm" variant="ghost" disabled={!!occupe} onclick={() => { modifier = false; valeur = ''; erreur = ''; }}>Garder l’ancienne clé</Button>{/if}
-        <span class={hint}>ClipClap la chiffre sur cet ordinateur. Elle ne rejoint pas tes sauvegardes.</span>
       </div>
     </form>
   {:else if cle}
+    <dl class="grid gap-2 text-sm">
+      <div><dt class="font-semibold">Où est ta clé ?</dt><dd>{rangementCle()}</dd></div>
+      <div><dt class="font-semibold">Pour la changer</dt><dd>Crée une nouvelle clé dans la <a class="text-link underline" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer">console Higgsfield</a>, puis colle-la avec le bouton Remplacer la clé. Désactive ensuite l’ancienne dans la console.</dd></div>
+    </dl>
     <div class="flex flex-wrap items-center gap-2">
-      <p class="grow text-sm">Une clé est enregistrée sur cet ordinateur.</p>
       {#if confirmer}
         <Button size="sm" variant="danger" loading={occupe === 'supprimer'} onclick={supprimer}>Confirmer la suppression</Button>
         <Button size="sm" variant="ghost" disabled={!!occupe} onclick={() => { confirmer = false; }}>Garder la clé</Button>
