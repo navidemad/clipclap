@@ -30,6 +30,10 @@ paths:
 - Sous Electron, `src/lib/db.ts` copie une seule fois les magasins `pkgs`, `media`, `state` depuis IndexedDB au démarrage.
   Après bascule, `studio.sqlite` fait foi. L’ancienne base reste intacte. L’aperçu web garde son stockage IndexedDB.
   La migration locale préserve les demandes à récupérer. Une restauration portable les retire.
+- Vérifié le 27 décembre 2026, les bases sont en mode WAL avec 5 s d’attente (`base.ts`). Sans lui, un script qui lisait
+  `studio.sqlite` faisait échouer l’écriture suivante (`database is locked`) et le moteur s’arrêtait, relances comprises.
+  Un profil passe en WAL à sa première ouverture. Une copie à la main prend aussi `studio.sqlite-wal`, qui contient les dernières écritures.
+  L’erreur qui arrête le moteur est dans `journal.log`, ligne « Erreur du moteur ».
 - Dans les essais de migration, comparer les noms, dates et octets des fichiers. Pour vérifier le remplacement
   d’une image, comparer deux propriétés `img.src`. L’attribut relatif `/media/…` diffère de la propriété absolue dès le départ.
 

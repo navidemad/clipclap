@@ -16,10 +16,26 @@ export class Moteur {
   private arret?: Promise<void>;
   private echecs: number[] = [];
   private lancer: () => void;
-  constructor(dossier: string, accomplir: Accomplir, module = join(import.meta.dirname, 'processus.js')) {
+  constructor(
+    dossier: string,
+    accomplir: Accomplir,
+    module = join(import.meta.dirname, 'processus.js'),
+    signaler: (detail: string) => void = () => {},
+  ) {
     this.lancer = () => {
-      const enfant = utilityProcess.fork(module, [dossier], { serviceName: 'ClipClap · Moteur', stdio: 'ignore' });
+      const enfant = utilityProcess.fork(module, [dossier], {
+        serviceName: 'ClipClap · Moteur',
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
       this.processus = enfant;
+      // La cause d'un arrêt n'existe que sur la sortie d'erreur, qui finit parfois après l'événement « exit ».
+      let detail = '';
+      enfant.stderr?.on('data', (d: Buffer) => {
+        detail = (detail + d).slice(-4000);
+      });
+      enfant.stderr?.once('end', () => {
+        if (detail) signaler(detail.trim());
+      });
       let controle: AbortController | undefined;
       enfant.on('message', (m: Reponse) => {
         if (this.processus !== enfant || this.arret) return;

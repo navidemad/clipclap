@@ -126,6 +126,18 @@ void app
       await verifier(nouveau, 'reussite');
       await moteur.fermer();
       assert.equal(moteur.pid, undefined);
+
+      // Un moteur qui tombe au démarrage doit laisser sa vraie erreur : sans elle, la panne reste introuvable.
+      const pannes = [];
+      const casse = new Moteur(
+        dossier,
+        async () => undefined,
+        join(dossier, 'panne.mjs'),
+        (detail) => pannes.push(detail),
+      );
+      await attendre(() => pannes.length === 4);
+      for (const detail of pannes) assert.match(detail, /database is locked/);
+      await casse.fermer();
       writeFileSync(join(dossier, 'resultat'), 'ok');
       app.exit(0);
     } catch (e) {

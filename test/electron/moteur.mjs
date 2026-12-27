@@ -19,6 +19,7 @@ test('la file survit à la fenêtre et à trois coupures sans commander deux foi
     `const {contextBridge,ipcRenderer}=require('electron');
     contextBridge.exposeInMainWorld('relire',id=>ipcRenderer.invoke('essai:relire',id));`,
   );
+  await writeFile(join(dossier, 'panne.mjs'), `throw new Error('database is locked');`);
   await promisify(execFile)(electron, [...(process.platform === 'linux' ? ['--no-sandbox'] : []), '--user-data-dir=' + dossier, essai], {
     timeout: 40000,
     killSignal: 'SIGKILL',
