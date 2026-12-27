@@ -52,7 +52,7 @@ export async function attendreStudio(app, profil) {
   try {
     page = await app.firstWindow();
     page.on('pageerror', (e) => erreurs.push(String(e)));
-    await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
+    await page.getByRole('heading', { name: /^(Nouveau projet|Préparation)$/ }).waitFor({ timeout: 30000 });
     return { app, page, erreurs };
   } catch (e) {
     const texte = await page

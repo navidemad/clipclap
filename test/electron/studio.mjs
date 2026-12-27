@@ -140,7 +140,7 @@ test('le pont refuse les commandes mal formées et un rechargement ne multiplie 
     });
     for (let i = 0; i < 10; i++) {
       await page.reload();
-      await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
+      await page.getByRole('heading', { name: /^(Nouveau projet|Préparation)$/ }).waitFor();
       await page.evaluate(() => {
         window.arreter = window.studio.outils.ecouter((etat) => window.studio.notifier(etat.etat));
       });
@@ -605,7 +605,7 @@ test('des projets abîmés se restaurent depuis la copie sans effacer l’origin
     await bouton.waitFor({ timeout: 30000 });
     await bouton.click();
     await page.getByText('Projets restaurés depuis la copie du').waitFor({ timeout: 30000 });
-    await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
+    await page.getByRole('heading', { name: /^(Nouveau projet|Préparation)$/ }).waitFor({ timeout: 30000 });
     assert.equal(
       await page.evaluate(async () => JSON.parse(await window.studio.projets.lire('state', '__name:draft:tino'))),
       'Le garage de Tino',

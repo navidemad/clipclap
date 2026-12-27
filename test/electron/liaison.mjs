@@ -347,7 +347,7 @@ test('une planche reste au bon film après destruction de la fenêtre, la pause 
     const retour = app.waitForEvent('window', { timeout: 12000 });
     await app.evaluate(({ app }) => app.emit('second-instance', {}, [], process.cwd(), {}));
     const suite = await retour;
-    await suite.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
+    await suite.getByRole('heading', { name: /^(Nouveau projet|Préparation)$/ }).waitFor();
     await suite.evaluate(
       () =>
         new Promise((ok, non) => {

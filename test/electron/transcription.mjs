@@ -31,7 +31,7 @@ async function ouvrir(dir, reseau) {
       };
     });
   const page = await app.firstWindow();
-  await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
+  await page.getByRole('heading', { name: /^(Nouveau projet|Préparation)$/ }).waitFor();
   return { app, page };
 }
 async function preparer(page) {
