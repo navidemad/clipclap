@@ -952,7 +952,7 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
   await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:9' || document.activeElement?.id === 'action-img:9');
   const shot = strip.getByRole('button', { pressed: true });
   assert.match(await shot.getAttribute('aria-label'), /^Scène 9,/);
-  assert.match(await shot.innerText(), /échec/i);
+  assert.match(await shot.getAttribute('aria-label'), /Image : échec/i);
   assert.ok(await shot.locator('.badge svg').count());
   await page.getByRole('button', { name: 'À régler (1)', exact: true }).press('Enter', { timeout: 3000 });
   assert.equal(await strip.getByRole('button').count(), 1);
@@ -1064,7 +1064,9 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await progress.getByRole('button', { name: /5 Montage/ }).click();
   await play.waitFor();
   await page.getByRole('button', { name: /terminée 4 Animation/ }).press('Enter');
-  await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
+  // Toutes les actions de la scène sont des boutons : rien ne se cache dans un menu à cette étape.
+  await page.locator('#detail').getByRole('button', { name: 'Comparer une variante' }).waitFor();
+  assert.equal(await page.locator('#detail [aria-haspopup=menu]').count(), 0);
   const top = await page.locator('header.sticky').first().boundingBox();
   const detail = await page.locator('#detail').boundingBox();
   assert.ok(
@@ -1389,7 +1391,7 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   assert.equal(await page.getByRole('button', { name: 'Galerie à valider' }).getAttribute('aria-pressed'), 'true');
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
-  const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
+  const pilot = page.getByRole('button', { name: 'Tester la scène 1' });
   assert.equal(await pilot.count(), 0);
   assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img:visible').count(), 4);
   await page.getByRole('group', { name: 'Images du film' }).locator('img:visible').first().click();
@@ -1403,7 +1405,7 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await generate.waitFor();
   // L’étape Animation montre d’abord le lot : l’essai de la voix, facultatif, attend dans son volet.
   assert.equal(await pilot.isVisible(), false);
-  await page.getByText('Essayer avant le lot', { exact: true }).click();
+  await page.getByText('Essayer une seule scène d’abord', { exact: true }).click();
   await pilot.waitFor();
   await generate.press('Enter');
   const batch = page.getByRole('dialog', { name: 'Confirmer le lot' });
@@ -1443,14 +1445,14 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
   // Le panneau ne se replie pas quand la réponse arrive : c’est le moment de la relire.
   const texte = panneau.getByRole('textbox', { name: 'Prompt Higgsfield de la scène 1' });
   await texte.waitFor();
-  await panneau.getByRole('button', { name: 'Copier le prompt' }).waitFor();
+  await panneau.getByRole('button', { name: 'Copier pour l’utiliser ailleurs' }).waitFor();
   const envois = await page.evaluate(() => window.envois);
   assert.equal(envois.length, 1);
   assert.equal(envois[0].images, 2);
   assert.notEqual(envois[0].agent, 'grok');
   await texte.fill((await texte.inputValue()).replace('Close-up', 'Slow close-up'));
-  await panneau.getByRole('button', { name: 'Enregistrer le prompt' }).click();
-  await panneau.getByRole('button', { name: 'Copier le prompt' }).waitFor();
+  await panneau.getByRole('button', { name: 'Enregistrer mes retouches' }).click();
+  await panneau.getByRole('button', { name: 'Copier pour l’utiliser ailleurs' }).waitFor();
   // Quitter le film avant de le rouvrir : ses écrans ne reviennent qu’une fois relus. Sans ce détour, l’ancien écran
   // reste cliquable pendant la relecture, et l’image remplacée plus bas serait refusée.
   await nouveauProjet(page);
@@ -1512,7 +1514,7 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
   // Sans prompt, l’essai d’une scène ne pourrait pas partir : il n’est pas proposé.
   const preparer = page.getByRole('button', { name: 'Préparer les 3 vidéos' });
   await preparer.waitFor();
-  assert.equal(await page.getByText('Générer uniquement la scène 1').count(), 0);
+  assert.equal(await page.getByText('Essayer une seule scène d’abord').count(), 0);
   // Un seul geste écrit les prompts puis demande l’accord sur le prix. Le deuxième bouton serait une étape technique de plus.
   await preparer.click();
   const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
@@ -2631,7 +2633,8 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const top = page.getByRole('region', { name: 'Avancement' });
   const current = page.getByRole('group', { name: 'Frise du film' }).getByRole('button', { pressed: true });
-  const badge = current.locator('.badge').filter({ hasText: 'introuvable' });
+  assert.match(await current.getAttribute('aria-label'), /introuvable/);
+  const badge = current.locator('.badge').filter({ hasText: 'Vidéo' });
   assert.equal(await badge.evaluate((el) => getComputedStyle(el).whiteSpace), 'nowrap');
   assert.ok(await badge.evaluate((el) => el.getBoundingClientRect().right <= el.closest('button').getBoundingClientRect().right));
   const missing = top.getByText('Image de départ, scène 3', { exact: true });

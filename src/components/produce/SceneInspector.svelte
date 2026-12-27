@@ -1,32 +1,27 @@
 <script lang="ts">
 import { tick } from 'svelte';
-import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
 import { durationLabel, sentenceStart } from '@/lib/text';
 import CompareImages from '../CompareImages.svelte';
 import JobActions from '../JobActions.svelte';
-import SubtitleEditor from '../SubtitleEditor.svelte';
 import TakeHistory from '../TakeHistory.svelte';
 import Thumb from '../Thumb.svelte';
 import { card, pastille } from '../ui';
-import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import PromptMagi from './PromptMagi.svelte';
 
-// Inspecteur de la scène choisie dans la frise : son image, sa vidéo, ses sous-titres. Les prises et la comparaison
-// d’une variante prennent la place de la fiche, sans dialogue : la frise reste visible.
+// Inspecteur de la scène choisie dans la frise pendant les visuels : son image, puis sa vidéo si elle existe déjà.
+// À l’étape Animation, `SceneAnimation` le remplace, en large. Les prises et la comparaison d’une variante prennent
+// la place de la fiche, sans dialogue : la frise reste visible.
 let {
   scene,
   alerts,
   late,
-  onmontage,
   onview,
 }: {
   scene: (typeof production.timeline)[number];
   alerts: string[];
   late: boolean;
-  /** Film fini : les sous-titres se règlent au montage, à côté du lecteur. */
-  onmontage?: () => void;
   onview: (src: string, video: boolean) => void;
 } = $props();
 let panneau = $state<{ vue: 'prises' | 'variante'; job: Job }>();
@@ -38,8 +33,6 @@ async function fermer() {
   if (ouvert) document.getElementById(`menu-${ouvert.job.id}`)?.focus();
 }
 const jobOf = (id: string) => production.jobs.find((j) => j.id === id);
-// Les temps se règlent sur la vidéo reçue, entière, même si le film en coupe les blancs.
-const prise = $derived(production.prises.find((s) => s.n === scene.n));
 const im = $derived(jobOf(`img:${scene.n}`));
 const vi = $derived(jobOf(`vid:${scene.n}`));
 </script>
@@ -78,14 +71,5 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
     {/if}
   {/each}
   {#key `${production.pkg?.id}:${scene.n}`}<PromptMagi n={scene.n} />{/key}
-  {#if vi && prise && production.ready[vi.out] && repliques(scene.vid).length}
-  {#if onmontage}
-    <Button variant="ghost" size="sm" class="justify-self-start" onclick={onmontage}>Régler les sous-titres au montage</Button>
-  {:else}
-  {#key production.pkg?.id+vi.out+production.st(vi).at}
-  <SubtitleEditor scene={prise}/>
-  {/key}
-  {/if}
-  {/if}
   {/if}
 </section>

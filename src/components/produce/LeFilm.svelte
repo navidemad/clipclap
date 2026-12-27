@@ -1,46 +1,31 @@
 <script lang="ts">
-import type { ComponentProps } from 'svelte';
+import type { ComponentProps, Snippet } from 'svelte';
 import { production } from '@/lib/production.svelte';
 import { sceneCount } from '@/lib/text';
-import FilmPlayer from '../FilmPlayer.svelte';
 import FilmStrip from '../FilmStrip.svelte';
 import { sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
-import ReglageMixage from './ReglageMixage.svelte';
 
-// Le film scène par scène, à gauche de l’inspecteur. Une fois toutes les vidéos reçues (`fini`), le lecteur suit la
-// scène choisie ; la musique et les sous-titres se règlent alors au montage.
+// Le film scène par scène : à gauche de l’inspecteur pendant les visuels, sous la scène choisie pendant l’animation.
 let {
   shots,
-  fini,
-  animation = false,
   selected = $bindable(),
-  mixage = $bindable(),
   onpreview,
+  children,
 }: {
   shots: ComponentProps<typeof FilmStrip>['shots'];
-  fini: boolean;
-  /** À l’étape Animation, la musique et les sous-titres se règlent au montage. */
-  animation?: boolean;
   selected: number;
-  mixage: boolean;
   onpreview: () => void;
+  children?: Snippet;
 } = $props();
 </script>
 
 <section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-bloc">
   <div class={sectionHead}>
     <h2 id="tFilm" tabindex="-1" class="scroll-mt-8 text-lg font-semibold">Le film</h2>
-    <span class="grow text-sm text-fg-muted">{sceneCount(shots.length)}{fini ? '' : ` · ${production.durationSummary}`}</span>
+    <span class="grow text-sm text-fg-muted">{sceneCount(shots.length)} · {production.durationSummary}</span>
     <Button variant="secondary" size="sm" onclick={onpreview}>Aperçu TikTok</Button>
   </div>
-  {#if fini}
-    <div class="grid grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] items-start gap-cartes">
-      <section aria-label="Lecture du film"><FilmPlayer inline bind:selected /></section>
-      <div class="grid min-w-0 grid-cols-1 gap-bloc"><FilmStrip {shots} bind:selected /></div>
-    </div>
-  {:else}
-    <FilmStrip {shots} bind:selected />
-    {#if !animation}<ReglageMixage bind:open={mixage} />{/if}
-  {/if}
+  <FilmStrip {shots} bind:selected />
+  {@render children?.()}
 </section>

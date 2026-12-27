@@ -33,7 +33,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
             {#if fix?.action === 'connect'}
               <span class="text-xs text-fg-muted">{desktop.instructions[agent] || 'Déjà reconnecté ? Vérifie ton compte avant de réessayer.'}</span>
             {/if}
-            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">{estHiggsfield(site) ? `Payant avec ${production.service(j)}. Le prix s’affiche avant l’envoi.` : `1 génération sur ${production.service(j)}`}</span>{/if}
+            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">{estHiggsfield(site) ? `Payant avec ${production.service(j)}` : `1 génération sur ${production.service(j)}`}</span>{/if}
             {#if inactive || wait}<span id="wait-{j.id}">{inactive?'Attends la fin de la production.':wait}</span>{/if}
             {#if waiting.length}
               <span class="text-xs text-fg-muted">En attente · {waiting.map((w) => w.label).join(', ')}</span>

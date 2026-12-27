@@ -217,7 +217,7 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
     {/each}
   </div>
 {/if}
-{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{forme === 'boutons' ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}. Le prix s’affiche avant l’envoi.` : `1 génération sur ${production.service(job)}`}</p>{/if}
+{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{forme === 'boutons' ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
 {#key job}
   <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready} suite={production.suites(job)}
     onconfirm={() => production.runOne(job.id)} />
