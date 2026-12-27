@@ -243,10 +243,17 @@ const POIDS = [
 ] as const;
 
 /** Signaux, score expliqué et raisons du rang, pour chaque vidéo du relevé. */
-export function analyser(rows: Mesure[], series: Series = {}, reperes: Readonly<Record<string, { fois: number }>> = {}): Ligne[] {
+export function analyser(
+  rows: Mesure[],
+  series: Series = {},
+  reperes: Readonly<Record<string, { fois: number }>> = {},
+  source: 'releve' | 'archive' = 'releve',
+): Ligne[] {
   const brutes = rows.map((x) => signaux(x, series[x.video], reperes[x.video]));
   const rythme = rythmeDuReleve(brutes);
   const lignes = brutes.map((l) => ({ ...l, tendance: tendanceDe(l, rythme) }));
+  // Les vidéos sorties du relevé gardent leurs signaux, sans classement entre des mesures de dates différentes.
+  if (source === 'archive') return lignes.map((l) => ({ ...l, score: null, raisons: [] }));
   // Un score n'a de sens que sur un corpus assez large : sinon, tri brut sans score.
   const comparable = lignes.length >= 30 && new Set(rows.map((x) => x.auteur)).size >= 5;
   const rangs = Object.fromEntries(POIDS.map(([cle]) => [cle, centiles(lignes.map((l) => (l.vitesse === null ? null : l[cle])))]));

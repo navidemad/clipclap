@@ -49,6 +49,25 @@ test('une vidéo se compare à sa chaîne au même âge, pas au total de vidéos
   expect(analyser([jeune.row], series, reperes(rows, series))[0].ecart).toBeCloseTo(2);
 });
 
+test('une vidéo de référence ne relit pas ses compteurs pour chaque autre vidéo de la chaîne', () => {
+  const videos = [...habitude('aa'), ...habitude('aa', 2000)];
+  const { rows, series } = corpus(videos);
+  let lectures = 0;
+  // Compter les accès plutôt que chronométrer le calcul sur la machine de test.
+  const points = videos[0].points;
+  for (const point of points) {
+    const vues = point[1];
+    Object.defineProperty(point, 1, {
+      get() {
+        lectures++;
+        return vues;
+      },
+    });
+  }
+  expect(reperes(rows, series)[rows[0].video]).toEqual({ age: 24, videos: 5, fois: 0.5 });
+  expect(lectures).toBe(points.length);
+});
+
 test('sous trois vidéos comparables, pas d’habitude : un seul raté ne fait pas passer la suivante pour une pépite', () => {
   const jeune = video('aa', 8, [[8, 4000]]);
   const { rows, series } = corpus([...habitude('aa').slice(1), jeune]);
