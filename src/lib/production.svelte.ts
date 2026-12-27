@@ -22,7 +22,7 @@ import { reprendreVisuels } from './visuelsSerie';
 
 import { type Conn, type Raison, verdict } from './accounts';
 import { buildAss, buildAssPhrases } from './ass';
-import { acousticTiming, envelope, passagesParles } from './audioCues';
+import { acousticTiming, dansPlans, envelope, passagesParles } from './audioCues';
 import { etatGarde, type FilmFiles, filmGarde, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import { copyFailure } from './delivery';
@@ -30,7 +30,7 @@ import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
 import { codeDe, codeTache, ErreurService } from './erreurs';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
-import { bordsMuets, erreurPrompt, IMAGES_MAX, type PromptMagi, type Reference } from './magi';
+import { bordsMuets, erreurPrompt, IMAGES_MAX, type PromptMagi, plansParles, type Reference } from './magi';
 import { ecrirePrompt } from './magiEcriture';
 import { magi } from './magiMedia';
 import { mediaResponse, validateMedia } from './media';
@@ -344,12 +344,16 @@ class Production {
       return couper(scene, this.state.moteurs?.[key] === 'grok' ? undefined : bordsMuets(this.state.magi?.[scene.n]?.texte));
     });
   }
+  /** Plans parlés du prompt qui a donné cette vidéo. Un fichier importé ou une vidéo Grok a son propre découpage. */
+  private plansParles(n: number) {
+    return estHiggsfield(this.state.moteurs?.[`video:${n}`]) ? plansParles(this.state.magi?.[n]?.texte) : [];
+  }
   private mesurees(seconds: PkgState['clipSeconds']): Scene[] {
     return (this.pkg?.scenes ?? []).map((scene) => {
       const key = `video:${scene.n}`;
       const dur = this.ready[key] && seconds?.[key];
       const voix = this.ready[key] ? this.voix[this.urls[key]] : undefined;
-      const son = voix?.length ? { voix } : {};
+      const son = voix?.length ? { voix: dansPlans(voix, this.plansParles(scene.n)) } : {};
       if (!dur)
         return this.ready[key] && (this.state.timings?.[key] || voix?.length)
           ? { ...scene, ...son, timing: this.state.timings?.[key] }
@@ -1698,7 +1702,7 @@ class Production {
       choice.signal.throwIfAborted();
       const phrases = splitCues(subtitleCues([{ ...scene, timing: undefined }])).map((c) => c.text);
       const spoken = alignSpeech(phrases, result, scene.dur);
-      const pauses = acousticTiming(phrases, result, scene.dur, !!review?.accepted);
+      const pauses = acousticTiming(phrases, result, scene.dur, !!review?.accepted, this.plansParles(n));
       const match =
         spoken && !spoken.approximate && (phrases.length > 1 || !pauses)
           ? spoken

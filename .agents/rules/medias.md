@@ -110,6 +110,11 @@ la laissait sous le second personnage. `passagesParles` mesure le son de chaque 
 n’est pas enregistrée et cède la place à `timings` (correction manuelle ou « Caler les sous-titres du film »).
 Un son continu, comme une musique, ramène au partage de toute la scène.
 
+Une vidéo Higgsfield n'est écoutée que dans les plans parlés de son prompt (`plansParles`, `dansPlans`, vérifié le 27 décembre 2026) :
+un trousseau de clés ou un marteau se mesure comme une voix. Sur huit vraies prises Happy Wan, l'avance des sous-titres passe de
+3,3 s au pire à 0,1 s. Si un plan prévu parlé est silencieux, tous les sons restent. Une vidéo Grok ou un fichier importé n'a pas ce repère.
+À distance voisine, `partagerVoix` change de réplique à la pause la plus longue.
+
 ## Sous-titres mot par mot (vérifié le 23 décembre 2026)
 
 `groupesMots` (`motsSousTitres.ts`) découpe chaque réplique et place les mots selon leurs syllabes dans les passages parlés, les

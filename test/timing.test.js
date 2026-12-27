@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { matchTiming } from '../src/lib/timing';
+import { matchTiming, partagerVoix } from '../src/lib/timing';
 import { fixture, parse } from './load.js';
 
 const scene = parse.parsePackage(parse.mdToHtml(fixture('replique-fr'))).scenes[0];
@@ -45,4 +45,18 @@ test('quand Whisper regroupe deux personnages, leurs répliques gardent des temp
     { start: 2, end: 5 },
   ]);
   expect(matchTiming(['Tu viens', 'Oui'], result, 6)).toBeUndefined();
+});
+
+test('entre deux pauses aussi proches, la réplique change à la plus longue', () => {
+  // Mesures d'une vraie prise : le souffle au milieu de « Je regarde votre moteur » passait pour le changement de personnage.
+  const sons = [
+    { start: 1.7, end: 3.76 },
+    { start: 4.1, end: 4.3 },
+    { start: 4.54, end: 5.86 },
+    { start: 7.78, end: 8.48 },
+    { start: 8.88, end: 9.88 },
+  ];
+  const [lulu, tino] = partagerVoix([9, 5, 8], sons, () => 0.5);
+  expect(lulu.end).toBeCloseTo(3.76);
+  expect(tino).toEqual({ start: 4.1, end: expect.closeTo(5.86) });
 });

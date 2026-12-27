@@ -1265,6 +1265,23 @@ test('le film garde la réaction muette qui suit la réplique d’une vidéo Hig
   expect(p.timeline[0].coupe).toEqual({ debut: 40, fin: 125 });
 });
 
+test('le sous-titre attend le plan parlé du prompt, sauf pour une vidéo qui ne l’a pas suivi', () => {
+  p.ready['video:1'] = true;
+  p.urls['video:1'] = 'blob:cles';
+  const bruit = { start: 0.8, end: 1.1 };
+  const parole = { start: 2.5, end: 4.8 };
+  p.voix['blob:cles'] = [bruit, parole];
+  p.state.clipSeconds = { 'video:1': 6 };
+  p.state.magi = { 1: { texte: 'TIMELINE:\n[0-2.2s] She unhooks a key.\n[2.2-6s] "Un seul retard."\nSOUND: keys.', source: '' } };
+  p.state.moteurs = { 'video:1': 'wan' };
+  expect(p.prises[0].voix).toEqual([parole]);
+  // Un montage importé garde le prompt de sa scène mais plus ses instants : s’y fier couperait une réplique.
+  for (const moteurs of [{}, { 'video:1': 'grok' }]) {
+    p.state.moteurs = moteurs;
+    expect(p.prises[0].voix).toEqual([bruit, parole]);
+  }
+});
+
 test('l’app et les scripts reçoivent les bornes qui ont calé les sous-titres, et rien si la case est décochée', async () => {
   // Des sous-titres calés sur une durée et un film monté sur une autre se décalent dès la deuxième scène.
   const speech = await import('../src/lib/speech');
