@@ -185,6 +185,8 @@ test('le nom venu du Radar reste au brouillon : le film prend le titre du scéna
   await loadProjects();
   expect(projects.list.find((p) => p.key.startsWith('pkg:')).title).toBe('La Robe Volée');
   expect(projects.list.find((p) => p.key === cle).title).toBe(contexte.nom);
+  // Avec deux titres différents, seul ce lien dit à la barre latérale qu’il s’agit du même projet.
+  expect(projects.list.find((p) => p.key.startsWith('pkg:')).brouillon).toBe(cle);
   await production.renameProject(cle, 'Mon titre');
   await loadProjects();
   expect(projects.list.find((p) => p.key === cle).title).toBe('Mon titre');

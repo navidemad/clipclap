@@ -637,7 +637,7 @@ test('la progression d’un film ne fait pas croire qu’un autre brouillon a d�
 test('le rail garde les films récents sur toutes les pages et ouvre un nouveau projet', async (page) => {
   // La file de production n’existe que dans son film : ailleurs, seul le rail dit où il en est et y ramène.
   const rail = page.getByRole('navigation', { name: 'Navigation principale' });
-  const films = rail.getByRole('list', { name: 'Films récents' });
+  const films = rail.getByRole('list', { name: 'Productions' });
   assert.equal(await films.count(), 0);
   await importFilm(page, film);
   const carte = films.getByRole('button', { name: /^Ouvrir La Robe Volée · Production · 0 vidéo sur/ });
