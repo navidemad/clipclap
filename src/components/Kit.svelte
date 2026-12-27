@@ -135,6 +135,7 @@ import SourceParoles from './produce/SourceParoles.svelte';
 import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import RailFilm from './RailFilm.svelte';
+import RailIntitule from './RailIntitule.svelte';
 import Accroche from './radar/Accroche.svelte';
 import Adapter from './radar/Adapter.svelte';
 import Avertissements from './radar/Avertissements.svelte';
@@ -336,7 +337,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', moteur: 'wan', definition: '720p', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
     <ConfirmationMagi />
     {@render motif('Rail')}
-    <p class={hint}>La barre latérale écrit le nom des commandes et l’état des films récents. Réduite, elle garde le nom sous chaque icône.</p>
+    <p class={hint}>La barre latérale écrit le nom des commandes et l’état des films récents, les productions puis les adaptations. Réduite, elle garde le nom sous chaque icône.</p>
     <div class="flex items-start gap-5">
       {#each [false, true] as reduit (reduit)}
         {@const taille = reduit ? 'rail' : 'ligne'}
@@ -344,12 +345,17 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <div class="flex flex-col border-r border-border-subtle bg-sunk py-3 {reduit ? 'w-24 items-center gap-2' : 'w-60 gap-0.5 px-3'}">
           <Button size={taille} variant={reduit ? 'ghost' : 'secondary'}><Plus size={icone} aria-hidden="true" />{reduit ? 'Nouveau' : 'Nouveau projet'}</Button>
           <Button size={taille} variant="ghost"><FolderOpen size={icone} aria-hidden="true" />Projets</Button>
-          <ul aria-label={reduit ? 'Films récents, barre réduite' : 'Films récents'} class="grid w-full border-t border-border-subtle {reduit ? 'justify-items-center' : 'grid-cols-1'}">
-            {#each [['run','En production','1/3'],['bad','À régler','2/5'],['ok','Montage préparé','']] as const as [tone, etat, count] (tone)}
-              <RailFilm project={{key:`draft:rail-${tone}`,title:'La Robe Volée',origin:'Vidéo',status:etat,at:0}} preview={null} {tone} {count} {etat} {reduit} active={tone === 'run'}
-                detail="La Robe Volée · {etat}" onopen={()=>toast('Exemple de film')} />
-            {/each}
-          </ul>
+          {#each [['Productions',[['run','En production','1/3'],['bad','À régler','2/5']]],['Adaptations',[['wait','Adaptation','']]]] as const as [section, films] (section)}
+            <div class="w-full">
+              <RailIntitule label={section} {reduit} />
+              <ul aria-label={reduit ? `${section}, barre réduite` : section} class="grid {reduit ? 'justify-items-center' : 'grid-cols-1'}">
+                {#each films as [tone, etat, count] (tone)}
+                  <RailFilm project={{key:`draft:rail-${tone}`,title:'La Robe Volée',origin:'Vidéo',status:etat,at:0}} preview={null} {tone} {count} {etat} {reduit} active={tone === 'run'}
+                    detail="La Robe Volée · {etat}" onopen={()=>toast('Exemple de film')} />
+                {/each}
+              </ul>
+            </div>
+          {/each}
           <Button size={taille} variant="ghost" aria-current="page"><Settings size={icone} aria-hidden="true" />Réglages</Button>
         </div>
       {/each}

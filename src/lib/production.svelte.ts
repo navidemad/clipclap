@@ -2184,6 +2184,8 @@ export interface Project {
   at: number;
   /** Identifiant de la vidéo TikTok adaptée, pour que le Radar la reconnaisse. */
   tiktok?: string;
+  /** Clé du brouillon dont ce film est issu. */
+  brouillon?: string;
 }
 const ORIGIN: Record<string, string> = {
   claude: 'Fait avec Claude',
@@ -2214,7 +2216,6 @@ export async function loadProjects() {
     sheets.set(owner, list);
   }
   const items: Project[] = [];
-  const brouillons = new Map<string, string>();
   for (const k of await keys('pkgs')) {
     const p = await get<StoredPkg>('pkgs', k);
     if (p) {
@@ -2239,8 +2240,8 @@ export async function loadProjects() {
           exported: !!state?.exported,
         }),
         at: p.added || 0,
+        ...(p.draftId && { brouillon: `draft:${p.draftId}` }),
       });
-      if (p.draftId) brouillons.set(`pkg:${p.id}`, `draft:${p.draftId}`);
     }
   }
   const states = new Set(await keys('state'));
@@ -2268,8 +2269,7 @@ export async function loadProjects() {
   }
   // Un film tiré d'un brouillon garde la vidéo d'origine de ce brouillon.
   for (const item of items) {
-    const brouillon = brouillons.get(item.key);
-    if (brouillon) item.tiktok = items.find((d) => d.key === brouillon)?.tiktok;
+    if (item.brouillon) item.tiktok = items.find((d) => d.key === item.brouillon)?.tiktok;
   }
   for (const item of items) {
     const nameKey = projectNameKey(item.key);
