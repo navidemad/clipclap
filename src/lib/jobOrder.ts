@@ -13,11 +13,13 @@ export function jobOrder<Job extends { out: string; refs: string[] }>(list: Job[
 
 // La file est déjà triée par dépendances. Remonter depuis ses feuilles donne la longueur
 // de la plus longue chaîne débloquée par chaque image. À égalité, garder l’ordre du film.
-export function prioriserImages<T extends { out: string; refs: string[] }>(queue: T[]) {
+export function prioriserImages<T extends { out: string; refs: string[] }>(queue: T[], anticiper = false) {
   const profondeur = new Map<string, number>();
   const rang = (cle: string) => profondeur.get(cle) ?? 0;
   for (const j of queue.toReversed()) for (const ref of j.refs) profondeur.set(ref, Math.max(rang(ref), rang(j.out) + 1));
-  return queue.toSorted((a, b) => rang(b.out) - rang(a.out));
+  // Donner à Claude les trois premières scènes au plus tôt, sans toucher aux dépendances.
+  const debut = new Set(anticiper ? queue.filter((j) => j.out.startsWith('scene:')).slice(0, 3) : []);
+  return queue.toSorted((a, b) => Number(debut.has(b)) - Number(debut.has(a)) || rang(b.out) - rang(a.out));
 }
 
 export function imagesIndependantes(lot: { out: string; refs: string[] }[]) {

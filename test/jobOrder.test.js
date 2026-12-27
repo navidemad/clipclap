@@ -43,3 +43,9 @@ test('proposer deux images pour deux planches qui convergent, jamais pour une ch
   expect(imagesIndependantes([c, b])).toBe(false);
   expect(imagesIndependantes([a, b, { out: 'c', refs: ['c'] }])).toBe(false);
 });
+
+test('avec Claude, les premières scènes alimentent la rédaction avant de poursuivre les chaînes longues', () => {
+  const jobs = [[], [], [], [3], [4], [3], [6], [], [7]].map((refs, i) => ({ out: `scene:${i + 1}`, refs: refs.map((n) => `scene:${n}`) }));
+  jobs.push({ out: 'mini', refs: [] });
+  expect(prioriserImages(jobs, true).map((j) => j.out)).toEqual([3, 1, 2, 6, 4, 7, 5, 8, 9].map((n) => `scene:${n}`).concat('mini'));
+});

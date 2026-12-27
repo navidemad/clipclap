@@ -11,7 +11,7 @@ import { editScript, remplacerPlanche, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
 import { imageReduite } from './imageReduite';
-import { jobOrder, prioriserImages } from './jobOrder';
+import { imagesIndependantes, jobOrder, prioriserImages } from './jobOrder';
 import { mediasEnParallele, type TourMedia } from './mediasEnParallele';
 import { checkedMix, defaultMix, enAss, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
@@ -69,7 +69,16 @@ import { ecrireTextePublication } from './publicationEcriture';
 import type { Mesure } from './quota';
 import { idVideo } from './radar';
 import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
-import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
+import {
+  delayMinutes,
+  flushSettings,
+  type MoteurVideo,
+  files as prompts,
+  settings,
+  storyWriter,
+  type WritingTask,
+  writingTask,
+} from './settings.svelte';
 import { decodeMono, recognize } from './speech';
 import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
@@ -135,6 +144,7 @@ export interface PkgState {
   moteurs?: MoteursVideo;
   /** Prompts Higgsfield par numéro de scène, écrits d’après les images du film. Communs à Happy Wan et à Magi 2. */
   magi?: Record<string, PromptMagi>;
+  brouillonEnAttente?: number;
   /** Description et hashtags à coller dans TikTok. */
   publication?: Publication;
   /** Avis de l’IA par image, gardé tant que la prise ne change pas. */
@@ -833,6 +843,19 @@ class Production {
   ecritureMagi = $state<{ projet: string; n: number; fait: number; total: number; depuis: number }>();
   erreurMagi = $state<{ projet: string; n: number; texte: string }>();
   private arretMagi?: AbortController;
+  brouillon = $state<number>();
+  private avantBrouillon?: AbortController;
+  get peutAnticiper() {
+    return (
+      storyWriter() === 'claude' &&
+      estHiggsfield(settings.moteurVideo) &&
+      !this.ecritureMagi &&
+      this.state.brouillonEnAttente == null &&
+      !this.jobs.some((j) => j.kind === 'video' && this.ready[j.out]) &&
+      this.pkg?.scenes.some(({ n }) => !this.state.magi?.[n]) === true
+    );
+  }
+
   /** Images jointes, dans l’ordre des @Image. Le choix des planches pour Grok ne s’applique pas ici. */
   referencesMagi(n: number): Reference[] {
     const j = this.producer(`video:${n}`);
@@ -874,7 +897,9 @@ class Production {
   }
   /** Ce qui manque avant d’écrire le prompt de cette scène, en une phrase à afficher. */
   attenteMagi(n: number) {
-    if (this.running) return 'Attends la fin de la production.';
+    return this.running ? 'Attends la fin de la production.' : this.manqueReference(n);
+  }
+  private manqueReference(n: number) {
     for (const { cle } of this.referencesMagi(n)) {
       const out = cle.replace('raccord:', 'scene:');
       if (this.ready[out] && !this.state.stale?.[out]) continue;
@@ -921,7 +946,7 @@ class Production {
             );
           const source = this.sourceMagi(n);
           const precedent = this.precedentMagi(n);
-          const texte = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal, precedent);
+          const { texte } = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal, precedent);
           await this.garderMagi(projet, n, { texte, source }, arret.signal);
           log(`Prompt Higgsfield écrit · Scène ${n}`, false, projet);
         } catch (e) {
@@ -988,14 +1013,18 @@ class Production {
     });
     if (!garde) throw new Error('Le film était occupé ou fermé à la réception du texte. Relance l’écriture.');
   }
+  private async enregistrerMagi(projet: string, n: number, prompt: PromptMagi) {
+    const next = $state.snapshot(this.state);
+    next.magi = { ...next.magi, [n]: prompt };
+    if (next.brouillonEnAttente === n) delete next.brouillonEnAttente;
+    await put('state', projet, next);
+    this.state = next;
+  }
   private async garderMagi(projet: string, n: number, prompt: PromptMagi, signal?: AbortSignal) {
     await this.attendreLibre(signal);
     const garde = await this.exclusive(async () => {
       if (this.pkg?.id !== projet || this.running || prompt.source !== this.sourceMagi(n)) return false;
-      const next = $state.snapshot(this.state);
-      next.magi = { ...next.magi, [n]: prompt };
-      await put('state', projet, next);
-      this.state = next;
+      await this.enregistrerMagi(projet, n, prompt);
       return true;
     });
     if (!garde) throw new Error('Le film a changé pendant l’écriture. Rouvre la scène, puis relance l’écriture.');
@@ -1511,15 +1540,20 @@ class Production {
           }
           this.stage(j, `Demande envoyée à ${this.service(j)}`);
           detacher();
-          if (!video && limiteImages !== 2) tour?.enSerie();
+          if (!video && limiteImages !== 2) {
+            this.avantBrouillon?.abort();
+            tour?.enSerie();
+          }
           tour?.acceptee();
         }
       });
       ok = reponse.ok;
       if (tour && !video && reponse.ok) {
         const limite = 'limiteImages' in reponse ? reponse.limiteImages : undefined;
-        if (limite === 1) tour.enSerie();
-        else if (limite !== 2) {
+        if (limite === 1) {
+          this.avantBrouillon?.abort();
+          tour.enSerie();
+        } else if (limite !== 2) {
           // Le PNG est acquis. Fermer uniquement les nouveaux départs, même si le contrôle a échoué.
           ok = false;
           if (this.lancement) this.lancement.quotaBloque = true;
@@ -1634,7 +1668,53 @@ class Production {
   get problemes() {
     return problemGroups(this.jobs, this.ready, (j) => this.st(j)).filter(({ job }) => !this.suivi(job));
   }
-  async lane(list: Job[]) {
+  // Un seul rédacteur suit le film, même si les images arrivent dans le désordre.
+  // Seule l'attente de Claude se fait hors du verrou commun aux écritures du film.
+  private async rediger(tour: TourMedia, writing: WritingTask['writing'], fin: AbortController) {
+    const pkg = this.pkg;
+    const fini = () => fin.signal.aborted || this.stopFlag || this.pausing || tour.annulation.aborted || this.stepDone(2);
+    if (!pkg || fini()) return;
+    while (!fini()) {
+      const demande = await tour.serialiser(async () => {
+        if (fini() || !this.peutAnticiper || this.pkg !== pkg) return;
+        const scene = pkg.scenes.find(({ n }) => !this.magiAJour(n));
+        if (!scene || this.state.magi?.[scene.n] || this.manqueReference(scene.n)) return;
+        const n = scene.n;
+        const source = this.sourceMagi(n);
+        const images = await this.imagesMagi(n);
+        if (fini() || source !== this.sourceMagi(n)) return;
+        // Même une fermeture brutale ne doit pas faire renvoyer le prompt au prochain lot.
+        this.state.brouillonEnAttente = n;
+        await this.saveState();
+        return { n, source, images, refs: this.referencesMagi(n), precedent: this.precedentMagi(n) };
+      });
+      if (!demande || fini()) return;
+      const { n, source, images, refs, precedent } = demande;
+      this.brouillon = n;
+      const arret = new AbortController();
+      this.arretMagi = arret;
+      const avant = AbortSignal.any([tour.annulation, fin.signal]);
+      const annuler = () => arret.abort();
+      avant.addEventListener('abort', annuler);
+      const envoye = () => avant.removeEventListener('abort', annuler);
+      try {
+        const { texte, suiteBrouillons } = await ecrirePrompt(pkg, n, refs, images, arret.signal, precedent, { writing, envoye });
+        await tour.serialiser(async () => {
+          if (this.stopFlag || this.pkg !== pkg || this.state.magi?.[n] || this.manqueReference(n) || source !== this.sourceMagi(n)) {
+            fin.abort();
+            return;
+          }
+          await this.enregistrerMagi(pkg.id, n, { texte, source });
+        });
+        if (suiteBrouillons !== true) fin.abort();
+      } finally {
+        envoye();
+        this.arretMagi = undefined;
+        this.brouillon = undefined;
+      }
+    }
+  }
+  async lane(list: Job[], writing?: WritingTask['writing']) {
     const { queue, pending } = jobOrder(list, this.ready);
     const prix = queue.every((j) => j.kind === 'video') ? this.lancement?.prix : undefined;
     if (prix) {
@@ -1651,18 +1731,37 @@ class Production {
         const source = this.raccordVideo(j);
         return source == null || !!this.ready[`video:${source}`];
       };
-      return mediasEnParallele(
-        limite,
-        images ? prioriserImages(queue) : queue,
-        disponibles,
-        () => this.stopFlag || this.pausing,
-        async (j, tour) => {
-          const r = await this.readyState(j);
-          if (!r.ok) throw new Error(r.blocked);
-          if (this.stopFlag || this.pausing || tour.annulation.aborted) return false;
-          return this.runJob(j, tour);
-        },
-      );
+      const fin = new AbortController();
+      if (writing) this.avantBrouillon = fin;
+      let redaction = Promise.resolve();
+      try {
+        await mediasEnParallele(
+          limite,
+          images ? prioriserImages(queue, !!writing) : queue,
+          disponibles,
+          () => this.stopFlag || this.pausing,
+          async (j, tour) => {
+            const r = await this.readyState(j);
+            if (!r.ok) throw new Error(r.blocked);
+            if (this.stopFlag || this.pausing || tour.annulation.aborted) return false;
+            const ok = await this.runJob(j, tour);
+            // Ne pas attendre le rédacteur ici : la réception de l'image tient encore le verrou.
+            if (ok && writing && !fin.signal.aborted)
+              redaction = redaction
+                .then(() => this.rediger(tour, writing, fin))
+                .catch(() => {
+                  fin.abort();
+                  this.logFilm('Écriture suspendue. Vérifie ton quota Claude avant de reprendre les prompts.');
+                });
+            return ok;
+          },
+        );
+      } finally {
+        fin.abort();
+        await redaction;
+        this.avantBrouillon = undefined;
+      }
+      return;
     }
     for (const j of queue) {
       if (this.stopFlag || this.pausing) return;
@@ -1766,6 +1865,7 @@ class Production {
     if (autreImage) progress[autreImage.id] = autreImage;
     if (grok) progress[grok.id] = grok;
     for (const video of autresVideos) progress[video.id] = video;
+    this.brouillon = suivi?.progres?.brouillon;
     this.progress = progress;
   }
   private relire() {
@@ -1902,7 +2002,7 @@ class Production {
       this.relire();
     }
   }
-  async runStep(n: number, prix?: PrixConfirmes, deuxImages = false) {
+  async runStep(n: number, prix?: PrixConfirmes, deuxImages = false, anticiper = false) {
     return this.exclusive(async () => {
       if (this.running || !this.steps[n]) return;
       const reason = this.blockedReason(n);
@@ -1919,11 +2019,14 @@ class Production {
           return;
       }
       const duo = deuxImages === true && !prix && (n === 1 || n === 2);
-      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3))
-        return this.confier({ etape: n, ...(duo && { deuxImages: true }) }, prix);
-      if (n === 3) await this.dirReady();
       const step = this.steps[n];
       const list = this.jobs.filter(step.f);
+      const avecClaude =
+        duo && n === 2 && anticiper === true && this.peutAnticiper && imagesIndependantes(list.filter((j) => !this.ready[j.out]));
+      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3))
+        return this.confier({ etape: n, ...(duo && { deuxImages: true }), ...(avecClaude && { anticiper: true }) }, prix);
+      const writing = avecClaude ? writingTask('packageWriter').writing : undefined;
+      if (n === 3) await this.dirReady();
       this.running = true;
       this.lancement = { prix, deuxImages: duo };
       this.stopFlag = false;
@@ -1932,7 +2035,7 @@ class Production {
       this.logFilm(`Étape ${n} : ClipClap génère ${step.name}`);
       try {
         await this.saveState();
-        await this.lane(list);
+        await this.lane(list, writing);
         const paused = this.pausing;
         await this.refresh();
         const pending = list.find((j) => this.awaitingResult(j));
@@ -2016,12 +2119,15 @@ class Production {
     if (!this.running || this.pausing) return;
     if (window.studio?.travaux && this.pkg) return window.studio.travaux.arreter(this.pkg.id, false).catch((e) => this.report(e));
     this.pausing = true;
+    this.avantBrouillon?.abort();
     this.preparation?.abort();
     this.logFilm('Arrêt demandé après les tâches en cours');
   }
   async stopAll() {
     if (window.studio?.travaux && this.pkg) return window.studio.travaux.arreter(this.pkg.id, true).catch((e) => this.report(e));
     this.stopFlag = true;
+    this.avantBrouillon?.abort();
+    this.arretMagi?.abort();
     for (const requete of this.requetes) requete.abort();
     this.logFilm('Arrêt demandé');
     toast('Arrêt en cours…');
