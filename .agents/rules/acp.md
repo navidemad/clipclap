@@ -4,7 +4,7 @@ paths:
   - "src/lib/{acp,acpMedia,accounts,erreurs,tiktok}.ts"
   - "desktop/src/{liaison,comptes,generations,higgsfield,outils,services}.ts"
   - "test/{accounts,acp,acp-port,desktop-liaison,grok-acp,tiktok-acp}.test.js"
-  - "test/electron/liaison.mjs"
+  - "test/electron/{liaison,faux-higgsfield,tino}.mjs"
 ---
 
 # Liaison locale et agents IA
@@ -43,6 +43,12 @@ paths:
   `POST /estimate/<modèle>` donne le prix sans générer et sert à vérifier la clé. Hors paquet, `STUDIO_HIGGSFIELD`
   désigne un faux serveur. Aucun test ne doit joindre la vraie API : chaque vidéo est facturée.
   Dans un essai Electron, remplacer aussi `safeStorage`, sinon macOS peut demander l’accès au trousseau.
+- **Faux Higgsfield** (vérifié le 27 décembre 2026) : `test/electron/faux-higgsfield.mjs` suit les étapes d’Happy Wan (tarif, dépôt, commande,
+  `queued`, `in_progress`, fin, MP4), refuse une demande mal formée et compte ce qui aurait été facturé. S’en servir pour tout nouvel
+  essai au lieu d’écrire un serveur. Il n’accepte que `CLE_ESSAI` et ne contient aucun appel vers l’extérieur : ne jamais lui ajouter
+  de relais vers la vraie API. `etapes` et `panne()` choisissent l’étape ou la coupure à jouer. `bun run app:simulee` ouvre l’app dessus
+  avec « Le garage de Tino » (`test/fixtures/garage-de-tino`), un vrai film à 9 scènes et ses prompts, pour cliquer chaque étape.
+  Il reproduit le contrat connu, pas un changement d’API ni la qualité des vidéos : une réponse réelle nouvelle se reporte ici.
 - **Accès à Magi 2** (vérifié le 23 décembre 2026) : un compte crédité sans offre Enterprise reçoit 403 `model_unavailable`,
   même pour une estimation. Une clé fausse donne 401. La page d’un modèle l’annonce par `availability_state` (`available` ou
   `contact_sales`) : la lire avant de choisir un modèle Higgsfield. La clé se vérifie donc avec Happy Wan, ouvert à tous.
