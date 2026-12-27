@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { imagesIndependantes, jobOrder, prioriserImages } from '../src/lib/jobOrder';
+import { imagesIndependantes, jobOrder, prioriserImages, prioriserWan } from '../src/lib/jobOrder';
 
 const ordre = (jobs, ready = {}) => jobOrder(jobs, ready).queue.map((j) => j.out);
 
@@ -48,4 +48,14 @@ test('avec Claude, les premières scènes alimentent la rédaction avant de pour
   const jobs = [[], [], [], [3], [4], [3], [6], [], [7]].map((refs, i) => ({ out: `scene:${i + 1}`, refs: refs.map((n) => `scene:${n}`) }));
   jobs.push({ out: 'mini', refs: [] });
   expect(prioriserImages(jobs, true).map((j) => j.out)).toEqual([3, 1, 2, 6, 4, 7, 5, 8, 9].map((n) => `scene:${n}`).concat('mini'));
+});
+
+test('Happy Wan donne la priorité aux secondes de la branche la plus longue, sans additionner les branches parallèles', () => {
+  // 3 débloque deux prises de 10 s. Sa chaîne de 16 s passe après les 21 s de 2, puis avant 1.
+  const films = [15, 6, 6, 15, 10, 10].map((duration, i) => ({ n: i + 1, duration }));
+  const ordre = (lot) => prioriserWan(lot, (j) => ({ 4: 2, 5: 3, 6: 3 })[j.n]).map((j) => j.n);
+  expect(ordre(films)).toEqual([2, 3, 1, 4, 5, 6]);
+  // Les reprises excluent les prises déjà livrées. Le tri ne modifie pas le montage.
+  expect(ordre(films.slice(0, 3))).toEqual([1, 2, 3]);
+  expect(films.map((j) => j.n)).toEqual([1, 2, 3, 4, 5, 6]);
 });

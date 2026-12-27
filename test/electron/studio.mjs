@@ -335,7 +335,8 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await payer('Générer les 6 vidéos restantes', /^Payer 5,70/, 3);
     await jusqua('trois vidéos acceptées ensemble', () => faux.demandes.filter((d) => !d.fin && d.suivis).length === 3);
     const numero = (d) => scenes.find((s) => s.prompt === d.prompt)?.n;
-    assert.deepEqual(faux.demandes.filter((d) => !d.fin).map(numero), [4, 6, 8]);
+    // La branche 6 → 7 → 9 est plus longue que 4 → 5. Les deux gardent le raccord de 3.
+    assert.deepEqual(faux.demandes.filter((d) => !d.fin).map(numero), [6, 4, 8]);
     const file = page.getByRole('region', { name: 'Détail de la file de production' });
     for (const n of [4, 6, 8]) await file.getByText(`Scène ${n} sur 9 · Vidéo`, { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Arrêter après ces vidéos' }).waitFor();
