@@ -1,5 +1,5 @@
-import type { MoteurHiggsfield } from './platform/contrat';
-import { estHiggsfield, type Site, siteName } from './tabs';
+import type { MoteurHiggsfield } from './platform/contrat.ts';
+import { estHiggsfield, type Site, siteName } from './tabs.ts';
 
 interface Demande {
   sortie: string;
@@ -104,3 +104,15 @@ export const montant = (prix?: number, usd?: number) =>
     : prix === undefined
       ? prixDollars(usd)
       : `${euros.format(prix)} + ${prixDollars(usd)}`;
+
+/**
+ * Coût d’un film en quelques mots, pour la liste des projets et la file de production. Une demande passée par un abonnement
+ * n’est pas gratuite : sans tarif saisi, elle se nomme au lieu de disparaître du montant. Vide avant la première demande suivie.
+ */
+export function coutFilm(b?: Bilan) {
+  if (!b?.demandes.length) return '';
+  const { cout, usd } = bilanFilm(b);
+  const abonnements = cout === undefined && b.demandes.some((d) => !d.moteur);
+  if (usd === undefined && abonnements) return 'Abonnements';
+  return montant(cout, usd) + (abonnements ? ' + abonnements' : '');
+}

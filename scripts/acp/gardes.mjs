@@ -59,6 +59,13 @@ function creditsEpuises(compte, pools) {
   return soldes.length === 1 && soldes[0].remaining === 0;
 }
 
+// La page ne reçoit que des pourcentages et des dates, jamais le compte ni les libellés du service.
+const heures = (duree) => {
+  const [, jours = 0, h = 0] = /^P(?:(\d+)D)?(?:T(\d+)H)?$/.exec(duree) ?? [];
+  return Number(jours) * 24 + Number(h) || undefined;
+};
+export const releve = (meters) => meters.map((m) => ({ utilise: m.usedPercent, heures: heures(m.window), fin: m.resetsAt }));
+
 export function verifierCompte(agent, auth, quota) {
   const actifs = auth.accounts?.filter((a) => a.active) ?? [];
   const claude = agent === 'claude';
@@ -81,7 +88,12 @@ export function verifierCompte(agent, auth, quota) {
     const fin = reset && new Date(reset).toLocaleString('fr-FR');
     throw new ErreurSure(`${agent} • quota inclus indisponible${fin ? ` jusqu’au ${fin}` : ''}`, 'quota');
   }
-  return { abonnement: claude ? 'Claude' : 'ChatGPT', supplement: extra.state, utilisation: plan.meters.map((m) => m.usedPercent) };
+  return {
+    abonnement: claude ? 'Claude' : 'ChatGPT',
+    supplement: extra.state,
+    utilisation: plan.meters.map((m) => m.usedPercent),
+    quota: releve(plan.meters),
+  };
 }
 
 export function verifierPNG(octets) {

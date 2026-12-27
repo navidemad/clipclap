@@ -74,7 +74,7 @@ async function travail() {
     if (!data?.trim()) throw new ErreurSure('Réponse vide');
     await flux.terminer(data);
   }
-  await envoyer({ done: true, cut: !!r.cut, catalog: r.catalog });
+  await envoyer({ done: true, cut: !!r.cut, catalog: r.catalog, quota: r.quota });
 }
 
 // La source TikTok passe par ici plutôt que par un onglet : le même module servira l’application de bureau.

@@ -7,7 +7,9 @@ import Plug from '@lucide/svelte/icons/plug';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { type Snippet, tick } from 'svelte';
 import { type Conn, etatCompte, type Raison } from '@/lib/accounts';
+import type { Mesure } from '@/lib/quota';
 import { estHiggsfield, type Site, siteName } from '@/lib/tabs';
+import QuotaCompte from './QuotaCompte.svelte';
 import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
@@ -27,6 +29,7 @@ let {
   onconnecter,
   onverifier,
   note,
+  quota,
   repli,
 }: {
   site: Site;
@@ -48,6 +51,8 @@ let {
   onconnecter?: () => void;
   onverifier?: () => void;
   note?: Snippet;
+  /** Quota restant, relevé par le dernier contrôle réussi. */
+  quota?: Mesure[];
   /** Réglage propre à ce service, replié sous la ligne. */
   repli?: { id: string; titre: string; contenu: Snippet };
 } = $props();
@@ -78,6 +83,8 @@ async function deplier() {
       <p class="text-sm text-fg-muted">{usage}</p>
       <p class="text-sm empty:hidden" role="status">{message}</p>
       {@render note?.()}
+      {#if quota}<QuotaCompte {nom} mesures={quota} />
+      {:else if estHiggsfield(site) && etat === 'ok'}<p class="text-sm">Higgsfield ne donne pas ton solde à ClipClap. <a class="text-link underline" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer">Voir mon solde chez Higgsfield</a></p>{/if}
     </div>
     {#if onconnecter && onverifier && etat !== 'checking'}
       {#if vu.geste === 'cle'}

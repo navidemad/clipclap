@@ -1,5 +1,5 @@
-import type { MoteurHiggsfield } from './platform/contrat';
-import { takeSource } from './takes';
+import type { MoteurHiggsfield } from './platform/contrat.ts';
+import { takeSource } from './takes.ts';
 
 export type Site = 'gpt' | 'grok' | 'claude' | MoteurHiggsfield;
 const noms: Record<Site, string> = { gpt: 'ChatGPT', claude: 'Claude', grok: 'Grok', wan: 'Happy Wan', magi: 'Magi 2' };

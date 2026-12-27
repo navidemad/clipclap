@@ -1,5 +1,6 @@
 <script lang="ts">
 import { tick } from 'svelte';
+import { coutFilm } from '@/lib/bilan';
 import { activity, markRead } from '@/lib/feedback.svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
@@ -37,6 +38,7 @@ let {
   onshow: (job: Job) => void;
 } = $props();
 const montage = window.studio?.montage;
+const cout = $derived(coutFilm(production.state.bilan));
 const active = $derived(Object.values(production.progress));
 const lot = $derived(production.lot?.ids.length ? production.lot : undefined);
 const running = $derived(production.running || !!rendu?.etape || !!production.progress.montage);
@@ -84,6 +86,7 @@ export async function ouvrir() {
     {#if !visible}<span class="text-sm text-fg-muted">Aucune tâche en cours</span>
     {:else if replie && active[0]}<span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{active[0].title} · {active[0].stage}</span>{/if}
     <span class="grow"></span>
+    {#if cout}<span class="text-sm text-fg-muted tabular-nums">Coût du film · {cout}</span>{/if}
     <ActivityDrawer {title} {entries} onread={markRead} />
     {#if visible}<Button variant="ghost" size="sm" aria-expanded={!replie} aria-controls="fileCorps" onclick={() => (replie = !replie)}>{replie ? 'Déplier la file' : 'Replier la file'}</Button>{/if}
   </div>

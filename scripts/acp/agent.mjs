@@ -177,7 +177,7 @@ export async function lancer(
             !prompt,
           )
         : undefined;
-      if (!prompt) return { avant, catalog };
+      if (!prompt) return { avant, catalog, quota: avant.quota };
       signal?.throwIfAborted();
       await avantEnvoi?.();
       const resultat = await ctx.request(methods.agent.session.prompt, { sessionId, prompt });

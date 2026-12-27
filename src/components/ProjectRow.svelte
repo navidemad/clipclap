@@ -42,7 +42,7 @@ function place(button: HTMLButtonElement) {
 
 <div class="group flex items-center rounded-control border {active ? 'bg-accent/12 border-accent/25 text-fg' : 'border-transparent hover:bg-card-hover'}">
   <button type="button" data-project onclick={onopen} aria-current={active ? 'page' : undefined}
-    title="{label} · {project.origin} · {displayStatus}" class="flex min-w-0 flex-1 items-center gap-2 rounded-control py-1 pl-1 text-left">
+    title="{label} · {project.origin} · {displayStatus}{project.cout ? ` · Coût : ${project.cout}` : ''}" class="flex min-w-0 flex-1 items-center gap-2 rounded-control py-1 pl-1 text-left">
     <ProjectThumb {project} {preview} />
     <span class="min-w-0 flex-1">
       <span class="flex gap-1 text-sm font-medium text-fg">
@@ -51,7 +51,10 @@ function place(button: HTMLButtonElement) {
       </span>
       <span class="flex items-center gap-1 text-xs text-fg-muted">
         <ProjectIcon tone={stage.tone} /><span class="truncate">{short}</span>
-        {#if stage.count}<span class="ml-auto shrink-0 pl-1 tabular-nums">{stage.count}</span>{/if}
+        <span class="ml-auto flex shrink-0 gap-2 pl-1 tabular-nums">
+          {#if project.cout}<span><span class="sr-only">Coût : </span>{project.cout}</span>{/if}
+          {#if stage.count}<span>{stage.count}</span>{/if}
+        </span>
       </span>
     </span>
   </button>

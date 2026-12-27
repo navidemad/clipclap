@@ -1,9 +1,10 @@
 import { codeConnu, ErreurService } from './erreurs';
 import type { Action, Agent, Catalog, CodeErreur, Evenement } from './platform/contrat';
+import { lireQuota, type Mesure } from './quota';
 
 export type { Catalog } from './platform/contrat';
 
-type Reponse = Record<string, unknown> & { error?: string; code?: unknown; catalog?: Catalog };
+type Reponse = Record<string, unknown> & { error?: string; code?: unknown; catalog?: Catalog; quota?: unknown };
 type Options = {
   signal?: AbortSignal;
   timeout?: number;
@@ -12,7 +13,7 @@ type Options = {
   /** Description envoyée avant les fragments (source TikTok). */
   info?: (message: Record<string, unknown>) => void;
 };
-type Result = { data: string; cut: boolean; catalog?: Catalog };
+type Result = { data: string; cut: boolean; catalog?: Catalog; quota?: Mesure[] };
 export const liaisonIndisponible = 'Liaison locale indisponible. Redémarre ClipClap, puis ouvre Aide si le problème continue.';
 
 // Garder les détails inconnus hors du journal partagé. Les trois derniers messages sont ceux de Chrome,
@@ -91,7 +92,9 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
         parts.push(msg.part);
         opts.part?.(msg.part);
       } else if (msg?.done && (parts.length || 'check' in action || described)) {
-        if (clore()) resolve({ data: parts.join(''), cut: msg.cut === true, ...(msg.catalog && { catalog: msg.catalog }) });
+        const quota = lireQuota(msg.quota);
+        if (clore())
+          resolve({ data: parts.join(''), cut: msg.cut === true, ...(msg.catalog && { catalog: msg.catalog }), ...(quota && { quota }) });
       } else echouer(`Réponse incomplète de ${title}. Vérifie la liaison dans Comptes.`);
     }
     try {

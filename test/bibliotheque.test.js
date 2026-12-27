@@ -203,6 +203,11 @@ test('la liste ne transporte ni images clés ni scénario et ne change qu’apr�
   expect(b.catalogue(['a'])).toMatchObject({ films: [{ title: 'Autre', videos: ['video:1'] }], brouillons: [] });
   b.valider([['state', 'a', JSON.stringify({ stale: { 'video:1': true } })]]);
   expect(b.catalogue().films[0].videos).toEqual([]);
+  // La liste donne le coût de chaque film sans envoyer le détail de ses demandes.
+  const bilan = { demandes: [{ sortie: 'video:1', reprise: false, moteur: 'wan', usd: 0.6 }] };
+  b.valider([['state', 'a', JSON.stringify({ bilan })]]);
+  expect(b.catalogue().films[0].cout).toMatch(/^0,60\s\$US$/);
+  expect(JSON.stringify(b.catalogue())).not.toContain('demandes');
   b.supprimer('pkg:a');
   expect(b.catalogue(['a']).films).toEqual([]);
   expect(() => b.catalogue(['a:video'])).toThrow();

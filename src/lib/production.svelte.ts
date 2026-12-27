@@ -64,6 +64,7 @@ import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/con
 import type { ActionProduction, PrixConfirmes, TravailProduction } from './platform/travaux';
 import { type Publication, publicationValide } from './publication';
 import { ecrireTextePublication } from './publicationEcriture';
+import type { Mesure } from './quota';
 import { idVideo } from './radar';
 import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
@@ -685,6 +686,8 @@ class Production {
   private verifiedAt: Partial<Record<Site, number>> = {};
   /** Dernière erreur de chaque compte, pour dire quoi faire. Elle ne vaut que si `conn` n’est pas `ok`. */
   raisons = $state<Partial<Record<Site, Raison>>>({});
+  /** Quota restant de chaque compte, relevé par son dernier contrôle réussi. */
+  quotas = $state<Partial<Record<Site, Mesure[]>>>({});
   /** Contrôle lancé par un écran, sans clic : il ne refait pas un contrôle réussi depuis moins de dix minutes. */
   async verifierSeul(sites: Site[]) {
     const recent = (s: Site) => this.conn[s] === 'ok' && Date.now() - (this.verifiedAt[s] ?? 0) < 600000;
@@ -707,12 +710,13 @@ class Production {
           if (estHiggsfield(site)) {
             const prix = await window.studio.higgsfield?.estimer(6, site, settings.definitionWan);
             if (prix && 'code' in prix) throw new ErreurService(prix.message, prix.code);
-          } else await acp(site === 'gpt' ? 'codex-text' : site, { check: true }, { timeout: 60000 });
+          } else this.quotas[site] = (await acp(site === 'gpt' ? 'codex-text' : site, { check: true }, { timeout: 60000 }))?.quota;
           this.conn[site] = 'ok';
           this.verifiedAt[site] = Date.now();
         } catch (e) {
           const err = cause(e).message;
           const code = codeDe(e);
+          delete this.quotas[site];
           this.raisons[site] = { texte: err, code };
           this.conn[site] = verdict(code);
           // Le journal compte comme une donnée : y écrire sans clic empêcherait de restaurer une sauvegarde sur un ordinateur neuf.
@@ -2460,6 +2464,8 @@ export interface Project {
   origin: string;
   /** Où il en est (« Production · 1 vidéo sur 3 ») : la ligne lue dans la liste */
   status: string;
+  /** Coût des images et des vidéos, vide avant la première demande suivie. */
+  cout?: string;
   at: number;
   /** Identifiant de la vidéo TikTok adaptée, pour que le Radar la reconnaisse. */
   tiktok?: string;
@@ -2542,6 +2548,7 @@ export async function loadProjects(changements?: string[]) {
           problems: p.problems,
           exported: p.exported,
         }),
+        cout: p.cout,
         at: p.added || 0,
         ...(p.draftId && { brouillon: 'draft:' + p.draftId, tiktok: sources.get('draft:' + p.draftId) }),
       });

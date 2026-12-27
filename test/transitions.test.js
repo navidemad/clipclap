@@ -335,6 +335,15 @@ test('les diagnostics vérifient les deux comptes via ACP sans ouvrir le moindre
   ]);
 });
 
+test('le quota affiché vient du dernier contrôle réussi : après un échec, l’ancien chiffre serait faux', async () => {
+  acp.mockResolvedValueOnce({ data: '', cut: false, quota: [{ reste: 43 }] });
+  await p.checkConnections('gpt');
+  expect(p.quotas.gpt).toEqual([{ reste: 43 }]);
+  acp.mockRejectedValueOnce(new ErreurService('Quota épuisé', 'quota'));
+  await p.checkConnections('gpt');
+  expect(p.quotas.gpt).toBeUndefined();
+});
+
 test('renommer un projet ne déplace pas les fichiers et ne modifie pas le package à reprendre', async () => {
   const { id } = p.pkg;
   const key = `pkg:${id}`;

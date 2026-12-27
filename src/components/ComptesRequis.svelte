@@ -71,6 +71,7 @@ function cleChangee(site: Site) {
     consigne={compte(site) && desktop.instructions[compte(site)!]} principal={site === suivant}
     bloque={estHiggsfield(site) ? undefined : bloque}
     note={site === 'claude' && !facultatif && !preparation.pret('claude') && etat('claude') !== 'checking' ? sansClaude : undefined}
+    quota={production.quotas[site]}
     repli={estHiggsfield(site) && cle ? { id: 'tHiggsfield', titre: 'Clé Higgsfield', contenu: higgsfield }
       : site === 'grok' && !principal ? { id: 'tGrok', titre: 'Confidentialité de Grok', contenu: grok } : undefined}
     onconnecter={desktop.disponible ? () => connecter(site) : undefined} onverifier={desktop.disponible ? () => verifier(site) : undefined} />

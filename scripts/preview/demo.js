@@ -134,6 +134,13 @@
     };
     st.jobs['img:3'] = { st: 'err', err: 'Compte ChatGPT déconnecté. Reconnecte-le pour créer l’image.', code: 'connexion' };
     st.jobs['vid:3'] = { st: 'blocked', err: '« Image de départ, scène 3 » est en échec ou bloquée. Corrige-la d’abord.' };
+    st.bilan = {
+      demandes: [
+        { sortie: 'scene:1', reprise: false, ms: 62000 },
+        { sortie: 'video:1', reprise: false, ms: 240000, moteur: 'wan', usd: 0.6 },
+        { sortie: 'video:1', reprise: true, ms: 235000, moteur: 'wan', usd: 0.6 },
+      ],
+    };
     await new Promise((r) => {
       const t = db.transaction('state', 'readwrite');
       t.objectStore('state').put(st, id);
