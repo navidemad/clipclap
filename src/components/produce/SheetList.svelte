@@ -1,11 +1,13 @@
 <script lang="ts">
 import { tick } from 'svelte';
 import { type Job, production, projects } from '@/lib/production.svelte';
+import AvisImage from '../AvisImage.svelte';
 import JobActions from '../JobActions.svelte';
 import TakeHistory from '../TakeHistory.svelte';
 import Thumb from '../Thumb.svelte';
 import { card, carteListe, fieldInline, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
+import Relecture from './Relecture.svelte';
 
 // Planches des personnages : en tête de Produire tant qu'il en manque, sous le film ensuite.
 let {
@@ -42,6 +44,7 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
       <h2 id="tChars" tabindex="-1" class="text-lg font-semibold">Personnages</h2>
       <p class="text-sm text-fg-muted">Chaque film garde ses propres planches.</p>
     </div>
+    <Relecture planches />
     {#if reuse && missing.size && !previous.length && !legacy}
       <p class="text-sm text-fg-muted">Tu pourras réutiliser ces planches dans tes prochains films si les personnages gardent le même nom.</p>
     {:else if reuse && missing.size}
@@ -73,6 +76,7 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
             {#if !production.ready[j.out] && j.description}
               <p class="line-clamp-2 text-xs text-fg-muted" title={j.description}>{j.description}</p>
             {/if}
+            <AvisImage job={j} />
             <JobActions awaitingResult={late} job={j} onpanneau={(_, job) => (prises = job)} />
           </div>
         </article>

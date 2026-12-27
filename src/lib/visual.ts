@@ -1,6 +1,7 @@
 import { acp } from './acp';
 import { continuitySource, raccordPrincipal } from './continuity';
 import { continuityFrame } from './frames';
+import { imageReduite } from './imageReduite';
 import type { Package } from './parse';
 import { chatgptTask } from './settings.svelte';
 
@@ -126,20 +127,9 @@ export async function reviewTake(take: Take, signal: AbortSignal, alerte?: Alert
   const references: string[] = [];
   const { image, instants } = await contactSheet(await (await fetch(take.url, { signal })).blob(), signal, alerte?.t);
   if (take.reference) {
-    const bitmap = await createImageBitmap(await (await fetch(take.reference, { signal })).blob());
-    try {
-      const canvas = document.createElement('canvas');
-      const scale = Math.min(1, 768 / Math.max(bitmap.width, bitmap.height));
-      canvas.width = bitmap.width * scale;
-      canvas.height = bitmap.height * scale;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) throw new Error();
-      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      images.push(canvas.toDataURL('image/jpeg', 0.9));
-      references.push('image de départ prévue');
-    } finally {
-      bitmap.close();
-    }
+    const { data } = await imageReduite(await (await fetch(take.reference, { signal })).blob(), 768);
+    images.push(data);
+    references.push('image de départ prévue');
   }
   if (take.previous) {
     const last = await continuityFrame(take.previous, 1);
