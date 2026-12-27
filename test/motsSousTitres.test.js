@@ -1,7 +1,18 @@
 /* Sous-titres mot par mot : découpage, calage, couleur du personnage et fichier incrusté dans le film. */
 import { describe, expect, test } from 'vitest';
 import { buildAss } from '../src/lib/ass';
-import { COULEUR_HORS_CHAMP, couleurLisible, couleursPersonnages, luminance, teintes } from '../src/lib/couleurs';
+import {
+  COULEUR_HORS_CHAMP,
+  couleurFiche,
+  couleurLisible,
+  couleursDuFilm,
+  couleursPersonnages,
+  ECART_PERCU,
+  ecartPercu,
+  luminance,
+  NUANCES,
+  teintes,
+} from '../src/lib/couleurs';
 import { checkedMix, defaultMix, fontChoices } from '../src/lib/mix';
 import { montage, SUB_STYLE } from '../src/lib/montage';
 import { decouperMots, groupeA, grouperMots, groupesMots, minuterMots } from '../src/lib/motsSousTitres';
@@ -110,6 +121,90 @@ describe('couleur du personnage', () => {
       expect(hex).not.toBe('#ffffff');
     }
     expect(COULEUR_HORS_CHAMP).toMatch(/^#[0-9a-f]{6}$/);
+  });
+  const fiche = (identite, couleur, genre, planche = []) => ({ identite, couleur, genre, planche });
+  const distinctes = (couleurs) => couleurs.every((a, i) => couleurs.slice(i + 1).every((b) => ecartPercu(a, b) >= ECART_PERCU));
+  test('l’écart perçu confond jaune et orange, corail et rouge, mais pas citron et fraise', () => {
+    // Couleurs relevées dans un vrai film où l'on ne savait plus qui parlait
+    expect(ecartPercu('#e8c55a', '#e08c35')).toBeLessThan(ECART_PERCU);
+    expect(ecartPercu('#d06a55', '#b8323f')).toBeLessThan(ECART_PERCU);
+    expect(ecartPercu('#f7e043', '#d62839')).toBeGreaterThan(ECART_PERCU);
+    expect(ecartPercu('#000000', '#ffffff')).toBeCloseTo(1, 2);
+  });
+  test('deux personnages bien distincts gardent la couleur donnée par l’IA, même s’ils ont le même genre', () => {
+    const couleurs = couleursDuFilm([fiche('CITRON', '#f7e043', 'homme'), fiche('BROCOLI', '#2f7d32', 'homme')]);
+    expect(couleurs).toEqual([couleurFiche('#f7e043'), couleurFiche('#2f7d32')]);
+  });
+  test('un homme et une femme trop proches passent au bleu et au rosé, les autres gardent leur couleur', () => {
+    const couleurs = couleursDuFilm([
+      fiche('TINO', '#e8c55a', 'homme'),
+      fiche('LULU', '#e08c35', 'femme'),
+      fiche('KIWI', '#2f7d32', 'homme'),
+    ]);
+    expect(couleurs).toEqual([NUANCES.homme[0], NUANCES.femme[0], couleurFiche('#2f7d32')]);
+  });
+  test('deux hommes puis deux femmes trop proches reçoivent des nuances distinctes de leur famille', () => {
+    const [tino, brando, lulu, flamba] = couleursDuFilm([
+      fiche('TINO', '#e8c55a', 'homme'),
+      fiche('BRANDO', '#e08c35', 'homme'),
+      fiche('LULU', '#d06a55', 'femme'),
+      fiche('FLAMBA', '#b8323f', 'femme'),
+    ]);
+    expect(NUANCES.homme).toEqual(expect.arrayContaining([tino, brando]));
+    expect(NUANCES.femme).toEqual(expect.arrayContaining([lulu, flamba]));
+    expect(distinctes([tino, brando, lulu, flamba])).toBe(true);
+  });
+  test('un personnage de genre inconnu reçoit une couleur neutre, ni bleue ni rosée', () => {
+    const [inconnu, femme] = couleursDuFilm([fiche('X', '#d06a55'), fiche('LULU', '#b8323f', 'femme')]);
+    expect(NUANCES.neutre).toContain(inconnu);
+    expect(NUANCES.femme).toContain(femme);
+  });
+  test('une nuance de remplacement évite les personnages qui gardent leur couleur', () => {
+    // La myrtille est déjà bleue : le premier bleu désignerait deux personnages
+    const couleurs = couleursDuFilm([
+      fiche('MYRTILLE', '#2f8fff', 'femme'),
+      fiche('TINO', '#e8c55a', 'homme'),
+      fiche('BRANDO', '#e08c35', 'homme'),
+    ]);
+    expect(couleurs[0]).toBe(couleurFiche('#2f8fff'));
+    expect(distinctes(couleurs)).toBe(true);
+  });
+  test('cinq hommes de la même couleur restent distincts, même quand les bleus sont épuisés', () => {
+    const couleurs = couleursDuFilm(['A', 'B', 'C', 'D', 'E'].map((n) => fiche(n, '#e08c35', 'homme')));
+    expect(couleurs.slice(0, 3)).toEqual(NUANCES.homme);
+    expect(distinctes(couleurs)).toBe(true);
+  });
+  test('un personnage garde sa couleur entre ses tenues AVANT et APRÈS : c’est la même voix', () => {
+    const couleurs = couleursDuFilm([
+      fiche('LINA', '#d62839', 'femme'),
+      fiche('LINA', '#d62839', 'femme'),
+      fiche('KIWI', '#2f7d32', 'homme'),
+    ]);
+    expect(couleurs.slice(0, 2)).toEqual([couleurFiche('#d62839'), couleurFiche('#d62839')]);
+  });
+  test('un personnage blanc ou gris prend la teinte de sa planche, sinon celle de sa famille', () => {
+    // Le mot prononcé ne se distinguerait plus des autres mots, blancs
+    expect(couleurFiche('#f2f0ea')).toBeUndefined();
+    const kiwi = fiche('KIWI', '#2f7d32', 'homme');
+    expect(couleursDuFilm([fiche('AIL', '#f2f0ea', 'homme', [25]), kiwi])[0]).toBe(couleurLisible(25));
+    expect(couleursDuFilm([fiche('AIL', '#f2f0ea', 'homme'), kiwi])[0]).toBe(NUANCES.homme[0]);
+  });
+  test('un film écrit avant les couleurs de l’IA garde exactement celles de ses planches', () => {
+    // Genre connu et teintes proches : le film déjà monté ne change pas de couleurs pour autant
+    const planches = [[48], [25, 210], []];
+    expect(couleursDuFilm(planches.map((p, i) => fiche(`P${i}`, undefined, 'homme', p)))).toEqual(couleursPersonnages(planches));
+  });
+  test('toute couleur donnée par l’IA et toute nuance se lisent sur le contour noir et se distinguent du blanc', () => {
+    const couleurs = Object.values(NUANCES).flat();
+    for (const a of ['00', '40', '80', 'c0', 'ff'])
+      for (const b of ['00', '40', '80', 'c0', 'ff'])
+        for (const c of ['00', '40', '80', 'c0', 'ff']) couleurs.push(couleurFiche(`#${a}${b}${c}`));
+    for (const hex of couleurs.filter(Boolean)) {
+      const l = luminance([1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255));
+      expect((l + 0.05) / 0.05, hex).toBeGreaterThanOrEqual(6);
+      expect(ecartPercu(hex, '#ffffff'), hex).toBeGreaterThan(0.12);
+    }
+    for (const famille of Object.values(NUANCES)) expect(distinctes(famille)).toBe(true);
   });
   test('l’étiquette de la réplique désigne le personnage par son nom ou son étiquette, jamais au hasard', () => {
     const chars = [

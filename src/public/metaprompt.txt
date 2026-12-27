@@ -511,7 +511,7 @@ L'outil de production lit le package à partir de ses titres : ces titres sont u
 
 ## 👤 PERSONNAGES DE RÉFÉRENCE
 ## [SURNOM] — [Espèce], [rôle], [âge], [genre]
-(Voix, Étiquette vidéo, Lien avec le héros, puis la ligne « 🎨 PLANCHE DE RÉFÉRENCE — [SURNOM] : » et la planche dans sa boîte de copie)
+(Voix, Étiquette vidéo, Couleur dominante, Lien avec le héros, puis la ligne « 🎨 PLANCHE DE RÉFÉRENCE — [SURNOM] : » et la planche dans sa boîte de copie)
 (un ## par personnage, ou par état AVANT / APRÈS)
 
 ## SCÈNE [N] — [EMOJI] [Titre] — [6 / 10 / 15] secondes
@@ -530,6 +530,7 @@ L'outil de production lit le package à partir de ses titres : ces titres sont u
 ```
 
 - **Le titre « PERSONNAGES DE RÉFÉRENCE » précède toujours les fiches** : sans lui, l'outil ne génère aucune planche.
+- **La ligne « Couleur dominante : #RRGGBB » colore les sous-titres du personnage** : un seul code, celui de sa peau, jamais celui de sa tenue ni du fond blanc.
 - **La ligne `[FIN DU PACKAGE]`, seule sur sa ligne, est la toute dernière ligne du package.** Elle n'apparaît jamais avant. Si la réponse est coupée, elle manque : c'est ainsi que l'outil sait qu'il doit écrire SUITE.
 - Après SUITE, reprends au prochain titre ou au début de la section interrompue.
 
@@ -656,6 +657,7 @@ Univers du personnage : [si le rôle a un univers spécifique, type, matière et
 🔒 Voix (VERROU) : voix adulte [femme / homme] : [timbre + accent + débit choisi ou rapide caractériel par défaut + marqueurs d'humanité : timbre réellement humain et naturel, diction jamais robotique ni synthétique, respiration/souffle] — recopié à l'identique dans chaque prompt vidéo.
 Interprétation : [uniquement si demandés, accent et/ou débit de ce personnage. Sinon omets cette ligne.]
 🏷️ Étiquette vidéo : [LA FEMME / L'HOMME + la pièce de tenue la plus visible et la plus distinctive, ex. "LA FEMME AU GILET GRIS"] — utilisée pour désigner ce personnage dans tous les prompts vidéo.
+Couleur dominante : #RRGGBB [la couleur de peau écrite dans sa planche, en code hexadécimal à six chiffres, identique pour ses états AVANT et APRÈS]
 Lien avec le héros : [dit à voix haute dans quelle scène]
 
 🎨 PLANCHE DE RÉFÉRENCE — [SURNOM] :
@@ -1196,7 +1198,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 
 **RULE 29 — QUALITÉ OBLIGATOIRE.** Aucune adaptation enfantine, bateau ou fruitière. Niveau exigé : épisode de série à gros budget.
 
-**RULE 30 — PAS DE DÉCOMPOSITION REDONDANTE.** Bloc personnage = Nom, Genre, Voix, Étiquette vidéo, Lien, Planche. Rien d'autre.
+**RULE 30 — PAS DE DÉCOMPOSITION REDONDANTE.** Bloc personnage = Nom, Genre, Voix, Étiquette vidéo, Couleur dominante, Lien, Planche. Rien d'autre.
 
 **RULE 31 — PROMPTS APPARIÉS.** Chaque scène : titre + emoji + durée, attache, inventaire de l'image de départ, ligne 🎭 Références à charger dans ChatGPT, ligne 🏞️ Continuité de décor, ligne ⏱️ Durée de la vidéo, "ce qui change", prompt image, version vidéo recommandée (titre + durée + ✅ + raison). Rien d'autre : jamais de bloc 📎 @image, jamais de ligne "Ma recommandation" séparée, jamais la deuxième version.
 

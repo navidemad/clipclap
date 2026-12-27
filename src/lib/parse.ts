@@ -1,4 +1,5 @@
 import { type Camera, lireCamera } from './camera';
+import type { Genre } from './couleurs';
 import type { Bornes } from './coupe';
 import { fits, repartirVoix, type Timing } from './timing';
 /* Lecture du package (repris du Studio de production).
@@ -15,6 +16,8 @@ export interface Char {
   jeu?: string;
   univers?: string;
   tag: string;
+  /** Couleur dominante donnée par l'IA, « #rrggbb ». Absente des films écrits avant elle. */
+  couleur?: string;
   note: string;
   lines: string[];
   sheet: string;
@@ -153,12 +156,14 @@ export function parsePackage(src: string): Package {
     return c;
   };
   const lireFiche = (c: Char, t: string) => {
+    const couleur = t.match(/^\W*Couleur dominante\s*:.*?(#[0-9a-f]{6})\b/i)?.[1];
     if (/^\W*\s*Voix/i.test(t)) c.voice = after(t);
     else if (/^Interprétation\s*:/i.test(t)) c.jeu = after(t);
     else if (/^Univers du personnage\s*:/i.test(t)) c.univers = after(t);
     // « Étiquette Grok » : packages écrits avant le choix du générateur vidéo.
     else if (/tiquette (?:vid[ée]o|Grok)/i.test(t)) c.tag = after(t);
     else if (/PLANCHE DE R/i.test(t)) c.note = after(t);
+    else if (couleur) c.couleur = couleur.toLowerCase();
     else c.lines.push(t);
   };
   // Fiche personnage sans le titre « PERSONNAGES DE RÉFÉRENCE » au-dessus : on la reconnaît à sa ligne PLANCHE DE RÉFÉRENCE
@@ -445,6 +450,16 @@ export const etiquette = (replique: string) =>
 export function parlant(qui: string, chars: Char[]) {
   const trouves = chars.filter((c) => qui && (norm(c.tag) === qui || norm(c.name) === qui));
   return trouves.length === 1 ? trouves[0] : undefined;
+}
+/** Genre écrit dans la fiche : la fin de son titre, sinon sa voix, sinon son étiquette. Un texte qui cite les deux ne dit rien. */
+export function genreDe({ desc, voice, tag }: Pick<Char, 'desc' | 'voice' | 'tag'>): Genre | undefined {
+  for (const texte of [desc.split(',').at(-1), voice, tag]) {
+    const mots = norm(texte).split(' ');
+    const femme = mots.some((m) => /^(FEMME|FILLE|FILLETTE|FEMININE?)$/.test(m));
+    const homme = mots.some((m) => /^(HOMME|GARCON|MASCULINE?)$/.test(m));
+    if (femme !== homme) return femme ? 'femme' : 'homme';
+  }
+  return undefined;
 }
 export function srtTime(s: number): string {
   const p2 = (n: number) => String(n).padStart(2, '0');

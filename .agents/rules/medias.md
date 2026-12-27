@@ -118,6 +118,16 @@ estimation : elle suppose que la voix dit bien le texte. `buildAss` (`ass.ts`) �
 - `sous-titres.srt` reste écrit pour la piste séparée et pour l’affichage en phrases entières (`mix.mots` à `false`).
 - `ass.ts` et `planMontage.ts` sont chargés par Node dans `test/electron/rendu.mjs` : importer avec l’extension `.ts` et sans `parse.ts`.
 
+## Couleur du mot prononcé (vérifié le 27 décembre 2026)
+
+`couleursDuFilm` (`couleurs.ts`) part de la ligne `Couleur dominante : #RRGGBB` de chaque fiche, écrite par l’IA avec le scénario : aucune
+demande de plus, et la couleur suit le film et ses sauvegardes. Sans elle, ou pour un blanc ou un gris, la teinte de la planche sert.
+Un film où aucune fiche ne la donne garde `couleursPersonnages`, sans contraste homme et femme.
+
+- L’écart se mesure dans OKLab, sous 0,15 deux personnages passent aux nuances de leur genre. Sur un vrai film, jaune et orange valent 0,14,
+  corail et rouge 0,12, orange et corail 0,10. L’écart de teinte en degrés ne suffit pas : il ignore la clarté.
+- Un choix manuel (`mix.couleurs`) remplace la couleur d’un seul personnage et ne déplace pas celles des autres.
+
 ## Police des sous-titres (vérifié le 23 décembre 2026)
 
 `src/public/polices/Poppins-ExtraBold.ttf` vient de Poppins 4.004 (licence SIL OFL, sans nom réservé). Seule la hauteur
