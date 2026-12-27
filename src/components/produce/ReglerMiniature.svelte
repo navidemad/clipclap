@@ -10,7 +10,8 @@ const mini = $derived(production.producer('mini'));
 {#key production.pkg?.id}
   <ThumbnailEditor initial={production.thumbnail} sheets={production.jobs.filter((j) => j.group === 'char')} onsave={(value) => production.setThumbnail(value)}
     scenes={production.jobs.filter((j) => j.group === 'scene' && j.kind === 'image' && production.ready[j.out]).map((j) => ({ key: production.full(j.out), label: j.label }))}
-    missing={!mini} ready={production.ready.mini}
+    missing={!mini} ready={production.ready.mini} actuelle={production.urls.mini}
+    serie={production.state.affiche ? { cle: production.full('affiche'), titre: production.state.affiche } : undefined}
     reason={production.running ? 'Attends la fin de la production.' : mini && production.awaitingResult(mini) ? 'Récupère d’abord la miniature.' : undefined} />
 {/key}
 {/if}

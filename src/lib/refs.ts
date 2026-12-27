@@ -6,6 +6,7 @@ import type { CodeErreur } from './platform/contrat';
     on reprend le nom de la planche qui la produit, et on ne retombe sur la clé que pour une
     planche d'une partie précédente, absente de ce package. */
 export function refLabel(r: string, jobs: { out: string; name?: string }[]) {
+  if (r === 'affiche') return 'Affiche de la série';
   if (!r.startsWith('char:')) return `décor scène ${r.slice(6)}`;
   return jobs.find((j) => j.out === r)?.name || cap(r.slice(5));
 }

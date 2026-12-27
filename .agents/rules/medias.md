@@ -181,3 +181,14 @@ vues et la consigne de vérifier le décompte, Codex a signalé le zéro vers 2,
 des indications pour la relecture. Ne pas déclencher de génération à partir d’une alerte.
 Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un bandeau sous l’image, au lieu d’une numérotation « mentale ».
 « Regarder de plus près » envoie 16 vues serrées autour de l’alerte : une demande de quota de plus, donc seulement sur clic.
+
+## Affiche de la miniature (vérifié le 27 décembre 2026)
+
+ChatGPT dessine l’affiche entière, titre et numéro compris (`prompt-miniature.txt`, deux parties séparées par `---` : nouvelle affiche, suite de série).
+Quatre essais réels avec Codex : titre en logo et numéro sans faute, personnages fidèles aux planches. Avec l’affiche de l’épisode 1 en première
+image jointe, seuls le numéro et la variation demandée changent.
+
+- `affiche` est le média repris du film précédent. Il vient toujours de la première affiche de la série : recopier une copie déformerait le logo.
+  `neuve` repart d’une nouvelle affiche, qui devient la référence des épisodes suivants.
+- Le texte peut quand même sortir faux : la relecture compare le titre et le numéro lettre pour lettre.
+- `renderThumbnail` ne sert plus qu’aux demandes en attente marquées `illustration`, et le calque local à l’export « Sans ChatGPT » et à l’atelier.

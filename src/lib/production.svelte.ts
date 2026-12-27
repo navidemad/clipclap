@@ -124,6 +124,8 @@ export interface PkgState {
   mixAt?: number;
   takes?: string[];
   thumbnail?: Thumbnail;
+  /** Titre écrit sur l’affiche de la série, reprise de l’épisode précédent (média `affiche`). */
+  affiche?: string;
   stale?: Record<string, boolean>;
   timings?: Record<string, Timing[]>;
   /** Service qui a créé chaque vidéo, prises écartées comprises. Absent : ajoutée à la main ou origine inconnue. */
@@ -227,7 +229,9 @@ class Production {
   }
   get thumbnail() {
     const job = this.producer('mini');
-    return job?.thumbnail ?? (this.pkg && thumbnailFields(this.pkg, job?.prompt ?? '', job?.refs ?? []).options);
+    if (job?.thumbnail || !this.pkg) return job?.thumbnail;
+    const { affiche } = this.state;
+    return { ...thumbnailFields(this.pkg, '', []).options, ...(affiche && { title: affiche }) };
   }
   async setThumbnail(options: Thumbnail) {
     return this.exclusive(async () => {
@@ -312,7 +316,9 @@ class Production {
     if (!prompt && !this.state.thumbnail) return;
     // Un ancien prompt complet peut déjà demander du texte. Garder ses références, jamais ses consignes de lettrage.
     const fields = thumbnailFields(P, prompt ?? '', refs);
-    const options = this.state.thumbnail ?? fields.options;
+    const { affiche } = this.state;
+    const options = this.state.thumbnail ?? { ...fields.options, ...(affiche && { title: affiche }) };
+    const serie = !!affiche && !options.neuve;
     const legacy = !this.state.thumbnail && !fields.useModel;
     if (legacy) {
       options.moment = P.scenes[0]?.title ?? '';
@@ -324,8 +330,9 @@ class Production {
       lane: 'gpt',
       kind: 'image',
       label: 'Miniature TikTok',
-      prompt: thumbnailPrompt(prompts.thumbnail, options),
-      refs: legacy && refs.length ? [...new Set(refs)] : options.refs,
+      prompt: thumbnailPrompt(prompts.thumbnail, options, serie),
+      // La consigne de série parle de « la première image jointe ».
+      refs: [...(serie ? ['affiche'] : []), ...(legacy && refs.length ? new Set(refs) : options.refs)],
       out: 'mini',
       file: '99-miniature.png',
     };
@@ -653,9 +660,11 @@ class Production {
     for (const r of j.refs)
       await add(
         r,
-        r.startsWith('char:')
-          ? `la planche de référence de ${r.slice(5)}`
-          : `l'image de départ de la scène ${r.slice(6)} (référence de décor uniquement, sans reprendre ses personnages)`,
+        r === 'affiche'
+          ? 'l’affiche de l’épisode précédent'
+          : r.startsWith('char:')
+            ? `la planche de référence de ${r.slice(5)}`
+            : `l'image de départ de la scène ${r.slice(6)} (référence de décor uniquement, sans reprendre ses personnages)`,
       );
     if (j.kind === 'image' && j.group === 'scene' && this.pkg?.scenes[0]?.n === j.n) {
       await add(
@@ -1339,7 +1348,7 @@ class Production {
       const moteur = estHiggsfield(site) ? site : undefined;
       const prix = moteur && this.lancement?.prix?.usd[j.id];
       if (moteur && !prix) throw new Error('Confirme le prix de cette vidéo avant de la lancer.');
-      const request = { id: crypto.randomUUID(), illustration: j.group === 'mini', ...(moteur && { moteur }) };
+      const request = { id: crypto.randomUUID(), ...(moteur && { moteur }) };
       const sent = Date.now();
       this.state.jobs[j.id] = { ...recu, st: 'run', sent, request };
       // Même transaction que la demande récupérable. Une reprise ou un import de fichier
@@ -1387,7 +1396,7 @@ class Production {
         throw new ErreurService(resp.error, resp.code);
       }
       if (this.stopFlag) throw new Error('Arrêté');
-      await this.receive(j, resp.results, request.illustration);
+      await this.receive(j, resp.results);
       return true;
     } catch (e) {
       const code = this.stopFlag ? 'panne' : codeDe(e);
@@ -1452,7 +1461,7 @@ class Production {
     if (!r?.url && !r?.blob) throw new Error('Résultat média manquant');
     this.stage(j, 'Lecture du fichier reçu');
     let blob = r.blob ?? (await mediaResponse(r.data || (r.url as string)));
-    // Les demandes antérieures à la composition locale rendaient une image déjà titrée.
+    // Du 16 au 27 décembre 2026, ChatGPT rendait une illustration sans titre. Une de ces demandes peut encore attendre.
     if (illustration && j.thumbnail && !this.stopFlag) {
       this.stage(j, 'Ajout du titre');
       blob = await renderThumbnail(blob, j.thumbnail);
@@ -2259,6 +2268,8 @@ class Production {
           if (!file) throw new Error('Prise manquante. Vérifie l’historique du film.');
           files.set(key, file);
         }
+        const affiche = this.state.affiche && (await this.media('affiche'));
+        if (affiche) files.set('affiche', affiche);
         const now = new Date();
         const date =
           new Intl.DateTimeFormat('sv-SE', {
@@ -2287,12 +2298,25 @@ class Production {
     const copy = new Production();
     copy.pkg = pkg;
     copy.state.thumbnail = files.thumbnail;
+    copy.state.affiche = files.has('affiche') ? files.affiche : undefined;
     copy.buildJobs();
     if (files.thumbnail?.refs.some((key) => !copy.producer(key))) throw new Error('Planche de miniature inconnue dans la sauvegarde.');
     const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, { ...stored, ...filmGarde(files) }]];
     // Le calage et le service de chaque vidéo se remettent plus bas, une fois son fichier contrôlé.
-    const state: PkgState = { ...etatGarde(files), timings: undefined, moteurs: undefined, jobs: {}, clipSeconds: {} };
+    const state: PkgState = {
+      ...etatGarde(files),
+      timings: undefined,
+      moteurs: undefined,
+      jobs: {},
+      clipSeconds: {},
+      affiche: copy.state.affiche,
+    };
     for (const [key, file] of files) {
+      if (key === 'affiche' && copy.state.affiche) {
+        await validateMedia(file, 'image');
+        writes.push(['media', copy.full(key), file]);
+        continue;
+      }
       const source = takeSource(key);
       const job = copy.producer(source ?? key);
       if (!job) throw new Error('Fichier inconnu dans cette sauvegarde. Vérifie le film.');
@@ -2528,18 +2552,16 @@ class Production {
       };
       // Une sauvegarde garde ses propres réglages.
       const style = files ? undefined : await this.styleDepart();
+      const visuels = (draft?.bible && draft.useFrames && draft.visuels) || [];
+      const affiche = visuels.find((v) => v.affiche !== undefined)?.affiche;
       const creation: Parameters<typeof commit>[0] = [
         ['pkgs', p.id, stored],
-        ...(style ? [['state', p.id, { jobs: {}, ...style }] as (typeof creation)[number]] : []),
+        ...(style || affiche ? [['state', p.id, { jobs: {}, ...style, ...(affiche && { affiche }) }] as (typeof creation)[number]] : []),
       ];
       // Ni doublon au prochain essai, ni brouillon terminé sans film.
       if (files) await this.restore(p, stored, files);
       else if (draft)
-        await commit([
-          ...creation,
-          ...(draft.bible && draft.useFrames && draft.visuels ? reprendreVisuels(p, draft.visuels) : []),
-          ['state', `draft:${draft.id}`, { ...draft, phase: 'done' }],
-        ]);
+        await commit([...creation, ...reprendreVisuels(p, visuels), ['state', `draft:${draft.id}`, { ...draft, phase: 'done' }]]);
       else await commit(creation);
       if (!activate) {
         const message = `« ${p.title} » est disponible dans Projets. Ouvre-le après la production en cours.`;

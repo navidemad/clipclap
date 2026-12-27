@@ -557,7 +557,7 @@ L'outil de production lit le package à partir de ses titres : ces titres sont u
 
 ## ✅ TEST DU PETIT COUSIN
 ## 🖼️ MINIATURE
-(la ligne 🎭 des planches à joindre, puis le bloc de code « Moment : … » de LA MINIATURE)
+(la ligne 🎭 des planches à joindre, puis le bloc de code « Titre : … », « Moment : … », « Affiche : … » de LA MINIATURE)
 
 [FIN DU PACKAGE]
 ```
@@ -1134,16 +1134,20 @@ Si tu ne peux pas remplir ce bloc en six lignes courtes, ton histoire est trop c
 
 ## 🖼️ LA MINIATURE (OBLIGATOIRE, APRÈS LE TEST DU PETIT COUSIN)
 
-Le Studio remplit le modèle TikTok à partir du titre de l'histoire et de la ligne « Parties » de l'en-tête. Le générateur d'image ne connaît pas la conversation. Donne-lui le moment le plus intrigant, sans révéler la fin.
+ChatGPT dessine une affiche complète : la scène, le titre en vrai logo et le numéro de l'épisode. Il ne connaît pas la conversation. Aucune limite de créativité : cherche l'image qu'on remarque au milieu de vingt vignettes, sans révéler la fin. Les épisodes suivants gardent la même affiche et le même titre.
 
-Sous le titre ## 🖼️ MINIATURE, écris la ligne 🎭 hors du bloc, puis une seule phrase dans un bloc de code Markdown, comme ceci :
+Sous le titre ## 🖼️ MINIATURE, écris la ligne 🎭 hors du bloc, puis trois lignes dans un bloc de code Markdown, comme ceci :
 
-🎭 Planches à joindre : [un ou deux surnoms exacts des fiches, séparés par une virgule]
+🎭 Planches à joindre : [un à quatre surnoms exacts des fiches, séparés par une virgule]
 ```
+Titre : [un à six mots, le nom de la série ou une accroche, encore juste à l'épisode 10]
 Moment : [action précise, expression forte de chaque personnage et objet clé s'il éclaire l'enjeu]
+Affiche : [une seule idée de mise en scène audacieuse, tirée du sujet, puis le lettrage du titre : forme, matière, couleurs et effets propres à cette histoire]
 ```
 
-Utilise les mêmes surnoms dans la phrase. Pas de réplique, de consigne de cadrage ni de texte à afficher. Le titre et le badge éventuel sont ajoutés par le Studio.
+Utilise les mêmes surnoms dans les phrases. Titre sans numéro d'épisode ni guillemets : le Studio ajoute le numéro. Pas de réplique. Pour l'idée, l'affiche n'a pas à montrer un plan du film : personnage géant, duel, foule qui réagit, objet démesuré, symbole, lumière surnaturelle. Pour le lettrage, jamais « gros et lisible » seulement : « tôle rouillée boulonnée, fendue par une clé à molette, étincelles orange ».
+
+À partir de l'épisode 2, Titre reprend celui de la série. Moment décrit une variation légère de l'affiche d'origine, visible sans tout redessiner : une expression, un objet, une lumière ou un personnage secondaire.
 
 Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES DU PACKAGE).
 
@@ -1158,7 +1162,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 - **caméra isolante scène [n]** — réécrire la vidéo d'une scène avec un gros plan isolé par réplique
 - **durée scène [n] [6 / 10 / 15]** — changer la durée d'une scène et recalibrer son dialogue et son action
 - **mode recommandé / mode double / mode normal / mode dynamique** — choisir les versions vidéo livrées pour tout le package (défaut : mode recommandé = une seule version par scène, la plus adaptée)
-- **miniature** — proposer un autre moment avec ses planches, au format LA MINIATURE. Le titre et le numéro de partie se règlent dans Produire.
+- **miniature** — proposer une autre idée d'affiche avec ses planches, au format LA MINIATURE. Le titre et le numéro de partie se règlent dans Produire.
 - **plus simple** — réécrire tous les dialogues en version encore plus directe
 - **plus de hook** — renforcer les scènes 1 à 3
 - **partie 2** — générer la suite depuis le cliffhanger : la vraie réponse dans les trois premières scènes, puis un problème plus grave
@@ -1413,7 +1417,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 
 **RULE 113 — CONTINUITÉ DE DÉCOR.** Avant chaque prompt image, tu compares le décor à toutes les scènes déjà écrites. Même lieu (même vu sous un autre angle, à une autre heure, par un autre temps) ou élément de décor majeur qui revient (véhicule, bâtiment, devanture, objet central) → ligne "🏞️ Continuité de décor : MÊME DÉCOR QUE SCÈNE [n]", image de départ de la scène [n] ajoutée à la ligne 🎭 (dans ChatGPT uniquement, 2 images de décor maximum), PHRASE DE CONTINUITÉ en tête du prompt image, description du décor reprise mot pour mot puis seulement ce qui change. Jamais les personnages de l'image jointe. Les images de départ se génèrent dans l'ordre des scènes. Décor jamais vu → "🏞️ Continuité de décor : NOUVEAU DÉCOR".
 
-**RULE 114 — MINIATURE.** Après le test du petit cousin, livre la ligne 🎭 et le bloc « Moment : … » de LA MINIATURE. Le Studio joint les planches et compose le prompt.
+**RULE 114 — MINIATURE.** Après le test du petit cousin, livre la ligne 🎭 et le bloc « Titre : … », « Moment : … », « Affiche : … » de LA MINIATURE. Le Studio joint les planches et compose le prompt.
 
 **RULE 115 — TITRES DU PACKAGE.** Le package reprend mot pour mot les titres de la section TITRES DU PACKAGE (HISTOIRE, PERSONNAGES DE RÉFÉRENCE, SCÈNE [N] — … — [n] secondes, PROMPT IMAGE, Version…, MINIATURE) et se termine par la ligne [FIN DU PACKAGE], absente de toute réponse coupée.
 

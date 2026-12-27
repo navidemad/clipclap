@@ -32,10 +32,14 @@ const REGLES_ETAT = {
   mix: { lire: (v: unknown) => checkedMix(v as Mix) },
   thumbnail: {
     lire(v: unknown) {
-      const { title, part, moment, refs, episode, style, badge, overlay } = controler<Thumbnail>(v, validThumbnail(v as Thumbnail));
-      return { title, part, moment, refs, episode, style, badge, overlay };
+      const { title, part, moment, refs, episode, style, badge, overlay, idee, neuve } = controler<Thumbnail>(
+        v,
+        validThumbnail(v as Thumbnail),
+      );
+      return { title, part, moment, refs, episode, style, badge, overlay, idee, neuve };
     },
   },
+  affiche: { lire: (v: unknown) => controler<string>(v, typeof v === 'string' && !!v.trim() && v.length <= 300) },
   magi: {
     lire: (v: unknown) =>
       Object.fromEntries(

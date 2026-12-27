@@ -288,8 +288,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
   <section class="{card} grid gap-3" aria-labelledby="kCover">
     <h2 id="kCover" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kCover}</h2>
     {@render motif('Miniature TikTok')}
+    {@render motif('Atelier de miniatures')}
     <p class={hint}>Dans l’atelier, compare les calques Cinéma, Pop et Mystère. La coche indique le calque que tu peux mémoriser pour ta série.</p>
-    <ThumbnailEditor initial={{title:'La robe volée', part:'12', episode:'2', style:'ice', badge:'short', moment:'Maëlle découvre le cintre vide.', refs:['char:MAELLE']}}
+    <ThumbnailEditor initial={{title:'La robe volée', part:'12', episode:'2', style:'ice', badge:'short', moment:'Maëlle découvre le cintre vide.', idee:'Cintre géant, lettres en soie déchirée.', refs:['char:MAELLE']}}
       sheets={[{out:'char:MAELLE',name:'Maëlle'},{out:'char:INES',name:'Inès'}]} onsave={async()=>true} />
   </section>
 

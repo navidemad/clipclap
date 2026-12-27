@@ -885,29 +885,34 @@ test('la miniature de série remet le moment et la bonne planche à Codex, qui n
   await p.runOne('mini');
   const { prompt, files } = codex.mock.calls.at(-1)[0];
   expect(prompt).toContain('Léandre découvre avec effroi la clé brisée.');
-  expect(prompt).not.toMatch(/CLÉ OUBLIÉE|PARTIE 2|\[TITRE/i);
-  expect(prompt).toContain('sans aucun texte');
+  // ChatGPT dessine le titre et le numéro : sans le texte exact, il les inventerait.
+  expect(prompt).toContain('Titre à écrire : « La clé oubliée »');
+  expect(prompt).toContain('Mention à écrire : « PARTIE 2 »');
   expect(prompt).toContain('9:16');
-  expect(prompt).toContain('entre 12 % et 48 %');
-  expect(renderThumbnail).toHaveBeenCalledOnce();
-  expect(renderThumbnail).toHaveBeenCalledWith(expect.any(Blob), expect.objectContaining({ title: 'La clé oubliée', part: '2' }));
-  expect(await (await p.media('mini')).text()).toBe('avec titre');
+  // Le profil TikTok rogne en 3:4 : le titre et les visages doivent rester dans la partie visible.
+  expect(prompt).toContain('entre 15 % et 82 %');
+  expect(prompt).not.toMatch(/\n---\n|affiche de l’épisode précédent/);
+  // Un second titre posé par le Studio recouvrirait celui de l’affiche.
+  expect(renderThumbnail).not.toHaveBeenCalled();
+  expect(await (await p.media('mini')).text()).toBe('A');
   expect(files.map((file) => file.name)).toEqual(['char-leandre.png']);
 });
 
-test('une reprise compose le titre une fois et garde la miniature précédente en cas d’échec local', async () => {
+test('une illustration demandée avant les affiches reçoit encore son titre à la reprise, sans perdre la miniature précédente', async () => {
   await p.importText(fixture('miniature').replace('Partie 2 sur 3', 'STANDALONE'));
   await p.replaceMedia('char:LEANDRE', png);
   await p.replaceMedia('char:LEA', png);
   await p.replaceMedia('mini', png);
   codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
+  p.state.jobs.mini = { st: 'err', pendingResult: true, request: { id: 'illustration', illustration: true } };
+  await p.saveState();
   renderThumbnail.mockRejectedValueOnce(new Error('Échec du dessin'));
-  await p.runOne('mini');
+  await p.collectOne('mini');
   expect(p.state.jobs.mini.pendingResult).toBe(true);
   expect(await (await p.media('mini')).text()).toBe(await png.text());
   await p.open(p.pkg.id);
   await p.collectOne('mini');
-  expect(codex.mock.calls.map(([c]) => c.cmd)).toEqual(['run', 'collect']);
+  expect(codex.mock.calls.map(([c]) => c.cmd)).toEqual(['collect', 'collect']);
   expect(renderThumbnail).toHaveBeenLastCalledWith(expect.any(Blob), expect.objectContaining({ part: '' }));
   expect(await (await p.media('mini')).text()).toBe('avec titre');
 });
@@ -920,7 +925,7 @@ test('la copie locale demandée avant la mise à jour contient déjà le titre',
   expect(await (await p.media('mini')).text()).toBe('A');
 });
 
-test('un ancien package passe au titre local sans envoyer son ancien prompt ni perdre son image', async () => {
+test('un ancien package passe à l’affiche sans envoyer son ancien prompt ni perdre son image', async () => {
   expect(p.producer('mini').prompt).not.toContain('PROMPT MINIATURE');
   await p.replaceMedia('mini', png);
   const id = p.pkg.id;
@@ -929,7 +934,8 @@ test('un ancien package passe au titre local sans envoyer son ancien prompt ni p
   await p.open(id);
   expect(p.ready.mini).toBe(true);
   expect(p.producer('mini').refs).toEqual(['char:INES']);
-  expect(p.producer('mini').prompt).not.toMatch(/OÙ EST|PARTIE/i);
+  expect(p.producer('mini').prompt).toContain('« Où est ma robe ? »');
+  expect(p.producer('mini').prompt).toContain('Aucune mention.');
   expect(p.thumbnail.title).toBe(options.title);
   expect(renderThumbnail).not.toHaveBeenCalled();
   expect(codex).not.toHaveBeenCalled();
@@ -949,6 +955,7 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
     style: 'fire',
     badge: 'short',
     moment: 'Le cintre vide',
+    idee: 'Un cintre géant, lettres en soie déchirée',
     refs: ['char:MAELLE'],
   };
   await p.setThumbnail(options);
@@ -962,7 +969,8 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
     expect(p.pkg.id).not.toBe(id);
     expect(p.thumbnail).toEqual(options);
     expect(p.ready.mini).toBe(true);
-    expect(p.producer('mini').prompt).not.toContain('P.13');
+    expect(p.producer('mini').prompt).toContain('« ÉP. 2 · P.13 »');
+    expect(p.producer('mini').prompt).toContain('Idée d’affiche : Un cintre géant');
     expect(renderThumbnail).not.toHaveBeenCalled();
   } finally {
     write.mockRestore();
