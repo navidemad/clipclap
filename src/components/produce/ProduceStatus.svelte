@@ -96,6 +96,8 @@ const next = $derived.by(() => {
   if (d3) return { label: 'Exporter les fichiers pour un montage manuel', run: () => production.exportMontage(), n: 0 };
   if (has1 && !d1) return { label: 'Générer les planches', run: (duo = false) => production.runStep(1, undefined, duo), n: 1 };
   if (!d2) return { label: imageBatchLabel(J, production.ready), run: (duo = false) => production.runStep(2, undefined, duo), n: 2 };
+  const [mini] = production.propositions;
+  if (needsApproval && mini) return { label: 'Choisir la miniature', run: () => onshow(mini), n: 2 };
   if (needsApproval && gallery) {
     const count = J.filter((j) => j.kind === 'image' && j.group !== 'char').length;
     return {

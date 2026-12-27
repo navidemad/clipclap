@@ -5,7 +5,7 @@ import type { PkgState, StoredPkg } from './production.svelte';
 import { type Publication, publicationValide } from './publication';
 import { type MoteursVideo, moteurValide } from './tabs';
 import { takeSource } from './takes';
-import { type Thumbnail, validThumbnail } from './thumbnail';
+import { PROPOSITIONS_MAX, type Thumbnail, validThumbnail } from './thumbnail';
 import { fits, type Timing } from './timing';
 
 type Regle<T> =
@@ -39,6 +39,7 @@ const REGLES_ETAT = {
       return { title, part, moment, refs, episode, style, badge, overlay, idee, neuve };
     },
   },
+  miniature: { lire: (v: unknown) => controler<number>(v, Number.isInteger(v) && Number(v) >= 1 && Number(v) <= PROPOSITIONS_MAX) },
   affiche: { lire: (v: unknown) => controler<string>(v, typeof v === 'string' && !!v.trim() && v.length <= 300) },
   magi: {
     lire: (v: unknown) =>

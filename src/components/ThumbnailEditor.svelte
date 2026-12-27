@@ -31,6 +31,7 @@ let {
   ready,
   actuelle,
   serie,
+  choix = false,
 }: {
   initial?: Thumbnail;
   scenes?: { key: string; label: string }[];
@@ -43,6 +44,8 @@ let {
   actuelle?: string;
   /** Affiche reprise de l’épisode précédent : son média et le titre qu’elle porte. */
   serie?: { cle: string; titre: string };
+  /** Plusieurs affiches restent à départager : l’idée réglée ici est celle de la première. */
+  choix?: boolean;
 } = $props();
 
 // L’atelier de la barre et l’éditeur du film sont dans la même page : chacun garde son nom.
@@ -218,7 +221,7 @@ async function save(action: 'model' | 'file' | 'film') {
           {/if}
         </div>
         {#if initial}
-          <ChampsAffiche {sheets} {suite} bind:moment bind:idee bind:refs />
+          <ChampsAffiche {sheets} {suite} {choix} bind:moment bind:idee bind:refs />
           <p class={hint}>Enregistrer prépare la prochaine affiche ChatGPT sans la lancer.{ready?' Tu gardes la miniature actuelle.':''}</p>
         {:else}
           <p class={hint}>Sans numéro de partie, seul l’épisode apparaît. Mémoriser actualise la série du même titre parmi les 20 dernières.</p>

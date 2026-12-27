@@ -155,11 +155,14 @@ export function verdict(running: boolean, current: string[], problems: number): 
   return `Production à l'arrêt : ${n}.`;
 }
 
+const miniatures = (n: number) => (n > 1 ? `${n} miniatures au choix` : n ? 'la miniature' : '');
+
 export function imageBatchLabel(jobs: { group: string; kind: string; out: string }[], ready: Record<string, boolean>) {
   const missing = jobs.filter((j) => j.kind === 'image' && j.group !== 'char' && !ready[j.out]);
   const count = missing.filter((j) => j.group === 'scene').length;
-  if (!count) return 'Générer la miniature';
-  return `Générer ${count} image${count > 1 ? 's' : ''}${missing.some((j) => j.group === 'mini') ? ' et la miniature' : ''}`;
+  const minis = miniatures(missing.length - count);
+  if (!count) return `Générer ${minis || 'la miniature'}`;
+  return `Générer ${count} image${count > 1 ? 's' : ''}${minis && ` et ${minis}`}`;
 }
 
 /** Le lot de vidéos, sans parler de « dernière » quand le film n'en a qu'une */
@@ -189,7 +192,7 @@ export function remaining(jobs: { group: string; kind: string; out: string }[], 
       'vidéo',
       'vidéos',
     ),
-    left((j) => j.group === 'mini') ? 'la miniature' : '',
+    miniatures(left((j) => j.group === 'mini')),
   ].filter(Boolean);
   if (!parts.length) return '';
   return `Il reste ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} et ${parts.at(-1)}` : parts[0]}`;

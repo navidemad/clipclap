@@ -557,7 +557,7 @@ L'outil de production lit le package à partir de ses titres : ces titres sont u
 
 ## ✅ TEST DU PETIT COUSIN
 ## 🖼️ MINIATURE
-(la ligne 🎭 des planches à joindre, puis le bloc de code « Moment : … », « Affiche : … » de LA MINIATURE)
+(la ligne 🎭 des planches à joindre, puis le bloc de code « Moment : … », puis « Affiche 1 : … » à « Affiche 3 : … » sans bible de série, au format de LA MINIATURE)
 
 [FIN DU PACKAGE]
 ```
@@ -1134,21 +1134,25 @@ Si tu ne peux pas remplir ce bloc en six lignes courtes, ton histoire est trop c
 
 ## 🖼️ LA MINIATURE (OBLIGATOIRE, APRÈS LE TEST DU PETIT COUSIN)
 
-ChatGPT dessine une affiche complète : la scène, le nom de la série en vrai logo et le numéro de l'épisode. Le Studio reprend ces deux textes dans les lignes « Série » et « Épisode » de l'en-tête. Il ne connaît pas la conversation. Aucune limite de créativité : cherche l'image qu'on remarque au milieu de vingt vignettes. Choisis seul le degré d'audace, sans jamais rien dévoiler : l'affiche pose le conflit ou le mystère, pas la fin, ni un secret, ni un retournement, ni le cliffhanger. Les épisodes suivants gardent la même affiche et le même logo.
+ChatGPT dessine une affiche complète : la scène, le nom de la série en vrai logo et le numéro de l'épisode. Le Studio reprend ces deux textes dans les lignes « Série » et « Épisode » de l'en-tête. Il ne connaît pas la conversation. Aucune limite de créativité : cherche l'image qu'on remarque au milieu de vingt vignettes. Choisis seul le degré d'audace, sans jamais rien dévoiler : l'affiche pose le conflit ou le mystère, pas la fin, ni un secret, ni un retournement, ni le cliffhanger. Au premier épisode, l'utilisateur choisit entre trois affiches. Celle qu'il garde sert de modèle à toute la série, avec le même logo.
 
-Sous le titre ## 🖼️ MINIATURE, écris la ligne 🎭 hors du bloc, puis deux lignes dans un bloc de code Markdown, comme ceci :
+Sous le titre ## 🖼️ MINIATURE, écris la ligne 🎭 hors du bloc, puis ces lignes dans un bloc de code Markdown, comme ceci :
 
 🎭 Planches à joindre : [un à quatre surnoms exacts des fiches, séparés par une virgule]
 ```
 Moment : [action précise, expression forte de chaque personnage et objet clé s'il éclaire l'enjeu]
-Affiche : [une seule idée de mise en scène audacieuse, tirée du sujet, puis la couleur dominante du décor et de la lumière, puis le lettrage du nom de la série : forme, matière, couleurs et effets propres à cette série]
+Affiche 1 : [une seule idée de mise en scène audacieuse, tirée du sujet, puis la couleur dominante du décor et de la lumière, puis le lettrage du nom de la série : forme, matière, couleurs et effets propres à cette série]
+Affiche 2 : [une autre idée, au même format]
+Affiche 3 : [une troisième idée, au même format]
 ```
+
+**Trois idées vraiment différentes.** Change la mise en scène, la couleur dominante et le lettrage d'une affiche à l'autre : un spectateur doit croire à trois séries distinctes. Jamais trois versions du même plan. Chaque idée se suffit et tient sur une ligne.
 
 Utilise les mêmes surnoms dans les phrases. Pas de réplique ni d'autre texte à afficher. Pour l'idée, l'affiche n'a pas à montrer un plan du film : personnage géant, duel, foule qui réagit, objet démesuré, symbole, lumière surnaturelle. Pour le lettrage, jamais « gros et lisible » seulement : « tôle rouillée boulonnée, fendue par une clé à molette, étincelles orange ».
 
 Des épisodes de séries différentes se mélangent sur le profil : chaque série se reconnaît à sa couleur dominante, son logo et sa composition. Choisis une couleur franche qui vient du sujet, plutôt que l'orange et le bleu nuit habituels.
 
-À partir de l'épisode 2, Moment décrit une variation légère de l'affiche d'origine, visible sans tout redessiner : une expression, un objet, un reflet ou un personnage secondaire. Elle montre la situation au début de l'épisode, jamais son issue.
+Quand une BIBLE DE SÉRIE est fournie, l'affiche existe déjà : n'écris aucune ligne Affiche. Moment décrit une variation légère de l'affiche d'origine, visible sans tout redessiner : une expression, un objet, un reflet ou un personnage secondaire. Elle montre la situation au début de l'épisode, jamais son issue.
 
 Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES DU PACKAGE).
 
@@ -1163,7 +1167,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 - **caméra isolante scène [n]** — réécrire la vidéo d'une scène avec un gros plan isolé par réplique
 - **durée scène [n] [6 / 10 / 15]** — changer la durée d'une scène et recalibrer son dialogue et son action
 - **mode recommandé / mode double / mode normal / mode dynamique** — choisir les versions vidéo livrées pour tout le package (défaut : mode recommandé = une seule version par scène, la plus adaptée)
-- **miniature** — proposer une autre idée d'affiche avec ses planches, au format LA MINIATURE. Le titre et le numéro de partie se règlent dans Produire.
+- **miniature** — proposer d'autres idées d'affiche avec leurs planches, au format LA MINIATURE. Le titre et le numéro de partie se règlent dans Produire.
 - **plus simple** — réécrire tous les dialogues en version encore plus directe
 - **plus de hook** — renforcer les scènes 1 à 3
 - **partie 2** — générer la suite depuis le cliffhanger : la vraie réponse dans les trois premières scènes, puis un problème plus grave
@@ -1418,7 +1422,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 
 **RULE 113 — CONTINUITÉ DE DÉCOR.** Avant chaque prompt image, tu compares le décor à toutes les scènes déjà écrites. Même lieu (même vu sous un autre angle, à une autre heure, par un autre temps) ou élément de décor majeur qui revient (véhicule, bâtiment, devanture, objet central) → ligne "🏞️ Continuité de décor : MÊME DÉCOR QUE SCÈNE [n]", image de départ de la scène [n] ajoutée à la ligne 🎭 (dans ChatGPT uniquement, 2 images de décor maximum), PHRASE DE CONTINUITÉ en tête du prompt image, description du décor reprise mot pour mot puis seulement ce qui change. Jamais les personnages de l'image jointe. Les images de départ se génèrent dans l'ordre des scènes. Décor jamais vu → "🏞️ Continuité de décor : NOUVEAU DÉCOR".
 
-**RULE 114 — MINIATURE.** Après le test du petit cousin, livre la ligne 🎭 et le bloc « Moment : … », « Affiche : … » de LA MINIATURE. Le Studio joint les planches et compose le prompt.
+**RULE 114 — MINIATURE.** Après le test du petit cousin, livre la ligne 🎭 et le bloc « Moment : … », puis « Affiche 1 : … » à « Affiche 3 : … » sans bible de série, au format de LA MINIATURE. Le Studio joint les planches et compose le prompt.
 
 **RULE 115 — TITRES DU PACKAGE.** Le package reprend mot pour mot les titres de la section TITRES DU PACKAGE (HISTOIRE, PERSONNAGES DE RÉFÉRENCE, SCÈNE [N] — … — [n] secondes, PROMPT IMAGE, Version…, MINIATURE) et se termine par la ligne [FIN DU PACKAGE], absente de toute réponse coupée.
 

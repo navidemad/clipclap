@@ -891,6 +891,115 @@ test('la miniature de série remet le moment et la bonne planche à Codex, qui n
   expect(files.map((file) => file.name)).toEqual(['char-leandre.png']);
 });
 
+describe('premier épisode d’une série : la miniature se choisit parmi trois affiches', () => {
+  const trois = () =>
+    fixture('miniature').replace(
+      'la clé brisée.\n',
+      'la clé brisée.\nAffiche 1 : Clé géante.\nAffiche 2 : Serrure en larmes.\nAffiche 3 : Pluie de clés.\n',
+    );
+  const affiche = (texte) => new Blob([texte], { type: 'image/png' });
+  const minis = () => p.jobs.filter((j) => j.group === 'mini').map((j) => j.out);
+  async function recevoir() {
+    await p.importText(trois());
+    for (const out of ['char:LEA', 'char:LEANDRE', 'scene:1']) if (p.producer(out)) await p.replaceMedia(out, png);
+    for (const [out, texte] of [
+      ['mini', 'un'],
+      ['mini:2', 'deux'],
+      ['mini:3', 'trois'],
+    ])
+      await p.replaceMedia(out, affiche(texte));
+  }
+
+  test('chaque affiche part avec sa seule idée : trois fois la même image ne laisserait rien à choisir', async () => {
+    await p.importText(trois());
+    codex.mockResolvedValue(pngCodex());
+    await p.runStep(1);
+    codex.mockClear();
+    await p.runStep(2);
+    const idees = codex.mock.calls.map(([cmd]) => cmd.prompt.match(/Idée d’affiche : (.*)/)?.[1]).filter(Boolean);
+    expect(idees).toEqual(['Clé géante.', 'Serrure en larmes.', 'Pluie de clés.']);
+    expect(p.state.bilan.demandes.filter((d) => d.sortie.startsWith('mini'))).toHaveLength(3);
+  });
+
+  test('l’affiche choisie devient la miniature que la suite reprend, et les deux autres restent dans ses prises', async () => {
+    await recevoir();
+    expect(await p.choisirMiniature(2)).toBe(true);
+    expect(minis()).toEqual(['mini']);
+    expect(await (await p.media('mini')).text()).toBe('deux');
+    expect(p.ready.mini).toBe(true);
+    const prises = await Promise.all(p.takesFor('mini').map(async (cle) => (await p.takeFile(cle)).text()));
+    expect(prises.sort()).toEqual(['trois', 'un']);
+    // Refaire la miniature doit repartir de l’idée choisie, pas de la première.
+    expect(p.producer('mini').prompt).toContain('Idée d’affiche : Serrure en larmes.');
+    await p.open(p.pkg.id);
+    expect(minis()).toEqual(['mini']);
+    expect(p.producer('mini').prompt).toContain('Serrure en larmes.');
+    expect(await p.media('mini:2')).toBeFalsy();
+  });
+
+  test('les vidéos attendent le choix, sinon la série partirait avec une affiche que personne n’a retenue', async () => {
+    await recevoir();
+    expect(p.imagesReady).toBe(true);
+    await p.approveImages();
+    expect(p.state.imagesApproved).toBeFalsy();
+    expect(p.blockedReason(3)).toContain('Choisis d’abord ta miniature');
+    await p.choisirMiniature(1);
+    await p.approveImages();
+    expect(p.state.imagesApproved).toBe(true);
+    expect(p.blockedReason(3)).toBeUndefined();
+  });
+
+  test('une affiche déjà demandée se récupère avant le choix : elle compte peut-être déjà dans le quota', async () => {
+    await recevoir();
+    p.state.jobs['mini:3'] = { st: 'err', pendingResult: true, request: { id: 'attente' } };
+    expect(await p.choisirMiniature(1)).toBe(false);
+    expect(minis()).toHaveLength(3);
+  });
+
+  test('un réglage du titre vaut pour les trois affiches et garde leurs idées', async () => {
+    await recevoir();
+    await p.setThumbnail({ ...p.thumbnail, title: 'La serrure' });
+    const consignes = p.propositions.map((j) => j.prompt);
+    expect(consignes.every((c) => c.includes('« La serrure »'))).toBe(true);
+    expect(consignes[2]).toContain('Pluie de clés.');
+    await p.choisirMiniature(3);
+    expect(p.thumbnail).toMatchObject({ title: 'La serrure', idee: 'Pluie de clés.' });
+  });
+
+  test('une suite reprend l’affiche de la série : une seule image, même si le scénario propose des idées', async () => {
+    await p.importText(trois());
+    records.set(`state${p.pkg.id}`, { jobs: {}, affiche: 'La clé oubliée' });
+    records.set(`media${p.pkg.id}:affiche`, png);
+    await p.open(p.pkg.id);
+    expect(minis()).toEqual(['mini']);
+    expect(p.producer('mini').refs[0]).toBe('affiche');
+  });
+
+  test('une sauvegarde rend les trois affiches avant le choix, et le choix ensuite', async () => {
+    const { unpackFilm } = await import('../src/lib/backup');
+    const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
+    const restaurer = async () => {
+      await p.backup();
+      const { html, files } = await unpackFilm(write.mock.calls.at(-1)[1]);
+      await p.importText(html, 'sauvegarde', undefined, files);
+    };
+    try {
+      await recevoir();
+      await restaurer();
+      expect(minis()).toEqual(['mini', 'mini:2', 'mini:3']);
+      expect(await (await p.media('mini:3')).text()).toBe('trois');
+      await p.choisirMiniature(3);
+      await restaurer();
+      expect(minis()).toEqual(['mini']);
+      expect(await (await p.media('mini')).text()).toBe('trois');
+      expect(p.producer('mini').prompt).toContain('Pluie de clés.');
+      expect(p.takesFor('mini')).toHaveLength(2);
+    } finally {
+      write.mockRestore();
+    }
+  });
+});
+
 test('un ancien package passe à l’affiche sans envoyer son ancien prompt ni perdre son image', async () => {
   expect(p.producer('mini').prompt).not.toContain('PROMPT MINIATURE');
   await p.replaceMedia('mini', png);

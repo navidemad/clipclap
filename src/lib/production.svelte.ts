@@ -92,6 +92,8 @@ export interface Job {
   prompt: string;
   refs: string[];
   thumbnail?: Thumbnail;
+  /** Rang de cette affiche parmi celles à départager, tant que la miniature du premier épisode n’est pas choisie. */
+  proposition?: number;
   charRefs?: string[];
   duration?: number;
   out: string;
@@ -125,6 +127,8 @@ export interface PkgState {
   thumbnail?: Thumbnail;
   /** Titre écrit sur l’affiche de la série, reprise de l’épisode précédent (média `affiche`). */
   affiche?: string;
+  /** Rang de l’affiche choisie parmi les propositions du premier épisode. Absent : le choix reste à faire. */
+  miniature?: number;
   stale?: Record<string, boolean>;
   timings?: Record<string, Timing[]>;
   /** Service qui a créé chaque vidéo, prises écartées comprises. Absent : ajoutée à la main ou origine inconnue. */
@@ -232,14 +236,14 @@ class Production {
   async setThumbnail(options: Thumbnail) {
     return this.exclusive(async () => {
       const job = this.producer('mini');
-      if (!this.pkg || this.running || (job && this.awaitingResult(job))) return false;
+      if (!this.pkg || this.running || (job && this.awaitingResult(job)) || this.propositions.some((j) => this.awaitingResult(j)))
+        return false;
       if (!validThumbnail(options) || options.refs.some((key) => !this.producer(key))) return false;
       const next = $state.snapshot(this.state);
       next.thumbnail = options;
       await put('state', this.pkg.id, next);
       this.state = next;
-      const updated = this.thumbnailJob(this.pkg);
-      if (updated) this.jobs = [...this.jobs.filter((j) => j.group !== 'mini'), updated];
+      this.jobs = [...this.jobs.filter((j) => j.group !== 'mini'), ...this.thumbnailJobs(this.pkg)];
       toast('Miniature réglée pour la prochaine génération.');
       return true;
     });
@@ -290,11 +294,10 @@ class Production {
         file: `${pad(s.n)}-scene.mp4`,
       });
     }
-    const thumbnail = this.thumbnailJob(P);
-    if (thumbnail) J.push(thumbnail);
+    J.push(...this.thumbnailJobs(P));
     this.jobs = J;
   }
-  private thumbnailJob(P: Package): Job | undefined {
+  private thumbnailJobs(P: Package): Job[] {
     // Miniature : section dédiée du scénario, sinon dernier prompt du bloc unique
     const mini = P.others.find((o) => /MINIATURE/i.test(o.title) && o.prompts.length);
     let prompt = mini?.prompts[0];
@@ -309,29 +312,101 @@ class Production {
           .filter((k): k is string => !!k && k !== 'mini');
       }
     }
-    if (!prompt && !this.state.thumbnail) return;
+    if (!prompt && !this.state.thumbnail) return [];
     // Un ancien prompt complet peut déjà demander du texte. Garder ses références, jamais ses consignes de lettrage.
     const fields = thumbnailFields(P, prompt ?? '', refs);
-    const { affiche } = this.state;
-    const options = this.state.thumbnail ?? { ...fields.options, ...(affiche && { title: affiche }) };
+    const { affiche, miniature } = this.state;
+    const choisie = miniature ? fields.idees[miniature - 1] : undefined;
+    const options = this.state.thumbnail ?? { ...fields.options, ...(choisie && { idee: choisie }), ...(affiche && { title: affiche }) };
     const serie = !!affiche && !options.neuve;
     const legacy = !this.state.thumbnail && !fields.useModel;
     if (legacy) {
       options.moment = P.scenes[0]?.title ?? '';
     }
-    return {
-      thumbnail: options,
+    const tache = (thumbnail: Thumbnail): Job => ({
+      thumbnail,
       id: 'mini',
       group: 'mini',
       lane: 'gpt',
       kind: 'image',
       label: 'Miniature TikTok',
-      prompt: thumbnailPrompt(prompts.thumbnail, options, serie),
+      prompt: thumbnailPrompt(prompts.thumbnail, thumbnail, serie),
       // La consigne de série parle de « la première image jointe ».
       refs: [...(serie ? ['affiche'] : []), ...(legacy && refs.length ? new Set(refs) : options.refs)],
       out: 'mini',
       file: '99-miniature.png',
-    };
+    });
+    if (serie || miniature || fields.idees.length < 2) return [tache(options)];
+    // La première garde la clé `mini` : aperçus, sauvegarde et épisode suivant ont une miniature même avant le choix.
+    return fields.idees.map((idee, i) => {
+      const rang = i + 1;
+      const cle = i ? `mini:${rang}` : 'mini';
+      return {
+        ...tache(i ? { ...options, idee } : options),
+        id: cle,
+        out: cle,
+        proposition: rang,
+        label: `Miniature, proposition ${rang}`,
+        file: `99-miniature-proposition-${rang}.png`,
+      };
+    });
+  }
+  /** Affiches à départager. Vide dès que le choix est fait, et pour une suite, qui reprend l’affiche de la série. */
+  get propositions() {
+    return this.jobs.filter((j) => j.proposition);
+  }
+  /** L’affiche choisie devient la miniature du film, donc le modèle des épisodes suivants. Les autres restent dans ses prises. */
+  async choisirMiniature(rang: number) {
+    return this.exclusive(async () => {
+      const lot = this.propositions;
+      const choisie = lot.find((j) => j.proposition === rang);
+      if (!this.pkg || this.running || !choisie || !this.ready[choisie.out]) return false;
+      const attendue = lot.find((j) => this.awaitingResult(j));
+      if (attendue) {
+        reportIssue(`Récupère d’abord le résultat de « ${attendue.label} », ou abandonne cette demande.`, this.pkg.id);
+        return false;
+      }
+      const image = await this.media(choisie.out);
+      if (!image) throw new Error('Image introuvable. Rouvre le film, puis choisis de nouveau.');
+      const next = $state.snapshot(this.state);
+      next.miniature = rang;
+      if (next.thumbnail) next.thumbnail.idee = choisie.thumbnail?.idee;
+      const archives: Parameters<typeof commit>[0] = [];
+      const prises: Prise[] = [];
+      for (const { out } of lot) if (out !== choisie.out && this.ready[out]) await this.archiver(out, next, archives, prises);
+      const recue = next.jobs[choisie.id];
+      for (const { id, out } of lot) {
+        delete next.jobs[id];
+        delete next.stale?.[out];
+      }
+      next.jobs.mini = recue ?? { st: 'done' };
+      if (choisie.out !== 'mini') archives.push(['media', this.full('mini'), image]);
+      const retires = lot.filter((j) => j.out !== 'mini').map((j) => this.full(j.out));
+      await commit([...archives, ['state', this.pkg.id, next]], 'save', retires, prises);
+      this.state = next;
+      for (const { out } of lot) this.dropUrl(out);
+      this.buildJobs();
+      await this.refresh();
+      toast('Miniature choisie. Les prochains épisodes la reprendront.');
+      return true;
+    });
+  }
+  /** Garde l’ancienne version d’un média dans les prises, dans la même transaction que ce qui la remplace. */
+  private async archiver(out: string, next: PkgState, archives: Parameters<typeof commit>[0], prises: Prise[]) {
+    const key = takeKey(out);
+    // Le moteur copie une prise depuis l’emplacement qu’elle nomme. Une proposition change d’emplacement : elle s’enregistre comme un média.
+    if (window.studio?.projets && takeSource(key) === out) {
+      const id = this.urls[out]?.match(/^\/media\/([a-f0-9]{64})$/)?.[1];
+      if (!id) throw new Error('La prise a changé. Rouvre le film.');
+      prises.push({ cle: this.full(key), id });
+    } else {
+      const previous = await this.media(out);
+      if (!previous) return;
+      archives.push(['media', this.full(key), previous]);
+    }
+    next.takes ??= [];
+    next.takes.unshift(key);
+    return key;
   }
 
   /* ---------- aperçus ---------- */
@@ -1191,18 +1266,8 @@ class Production {
     const remove: string[] = [];
     for (const out of changed) {
       if (!this.ready[out]) continue;
-      const key = takeKey(out);
-      if (window.studio?.projets) {
-        const id = this.urls[out]?.match(/^\/media\/([a-f0-9]{64})$/)?.[1];
-        if (!id) throw new Error('La prise a changé. Rouvre le film.');
-        prises.push({ cle: this.full(key), id });
-      } else {
-        const previous = await this.media(out);
-        if (!previous) continue;
-        archives.push(['media', this.full(key), previous]);
-      }
-      next.takes ??= [];
-      next.takes.unshift(key);
+      const key = await this.archiver(out, next, archives, prises);
+      if (!key) continue;
       if (next.timings?.[out]) next.timings[key] = next.timings[out];
       if (next.moteurs?.[out]) next.moteurs[key] = next.moteurs[out];
       if (out !== j.out) remove.push(this.full(out));
@@ -1626,6 +1691,7 @@ class Production {
   async approveImages() {
     return this.exclusive(async () => {
       if (!this.pkg || !this.imagesReady) return;
+      if (this.propositions.length) return reportIssue('Choisis d’abord ta miniature dans Visuels, onglet Miniature.', this.pkg.id);
       const next = $state.snapshot(this.state);
       next.imagesApproved = true;
       await put('state', this.pkg.id, next);
@@ -1640,6 +1706,7 @@ class Production {
     if (step > 1 && !this.stepDone(1)) return 'Termine d’abord les planches.';
     if (step === 3) {
       if (!this.imagesReady) return 'Termine d’abord les images du film.';
+      if (this.propositions.length) return 'Choisis d’abord ta miniature dans Visuels, onglet Miniature.';
       if (!this.state.imagesApproved) return 'Valide les images en haut de la page.';
     }
   }
@@ -2313,6 +2380,7 @@ class Production {
     copy.pkg = pkg;
     copy.state.thumbnail = files.thumbnail;
     copy.state.affiche = files.has('affiche') ? files.affiche : undefined;
+    copy.state.miniature = files.miniature;
     copy.buildJobs();
     if (files.thumbnail?.refs.some((key) => !copy.producer(key))) throw new Error('Planche de miniature inconnue dans la sauvegarde.');
     const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, { ...stored, ...filmGarde(files) }]];

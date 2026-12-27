@@ -289,6 +289,12 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <h2 id="kCover" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kCover}</h2>
     {@render motif('Miniature TikTok')}
     {@render motif('Atelier de miniatures')}
+    {@render motif('Choix de la miniature')}
+    <div class="grid max-w-xl grid-cols-3 gap-cartes">
+      {#each [1, 2, 3] as n (n)}
+        <div class="grid content-start gap-2 text-sm"><b>Proposition {n}</b><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><ExempleMiniature /></span><Button size="sm" onclick={()=>toast('Exemple du kit')}>Choisir celle-ci</Button></div>
+      {/each}
+    </div>
     <p class={hint}>Dans l’atelier, compare les calques Cinéma, Pop et Mystère. La coche indique le calque que tu peux mémoriser pour ta série.</p>
     <ThumbnailEditor initial={{title:'La robe volée', part:'12', episode:'2', style:'ice', badge:'short', moment:'Maëlle découvre le cintre vide.', idee:'Cintre géant, lettres en soie déchirée.', refs:['char:MAELLE']}}
       sheets={[{out:'char:MAELLE',name:'Maëlle'},{out:'char:INES',name:'Inès'}]} onsave={async()=>true} />

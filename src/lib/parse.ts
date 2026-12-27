@@ -1,7 +1,7 @@
 import { type Camera, lireCamera } from './camera';
 import type { Genre } from './couleurs';
 import type { Bornes } from './coupe';
-import { PLANCHES_MAX } from './thumbnail';
+import { PLANCHES_MAX, PROPOSITIONS_MAX } from './thumbnail';
 import { fits, repartirVoix, type Timing } from './timing';
 /* Lecture du package (repris du Studio de production).
    Contrat avec le metaprompt (section « TITRES DU PACKAGE ») :
@@ -553,15 +553,19 @@ export function previewPackage(input: string): Preview {
   return { ok: true, src, pkg, complete: packageComplete(pkg), missing };
 }
 
-/** Le bloc « Moment, Affiche » remplace le prompt complet. Un ancien bloc n’a que « Moment ».
+/** Le bloc « Moment, Affiche 1 à 3 » remplace le prompt complet. Un ancien bloc n’a que « Moment ».
     Les anciens prompts restent prioritaires jusqu’à une modification. */
 export function thumbnailFields(pkg: Package, prompt: string, refs: string[]) {
-  const champ = (nom: string) =>
-    /^\s*(?:Moment|Affiche)\s*:/i.test(prompt)
-      ? prompt.match(new RegExp(`(?:^|\\n)[ \\t]*${nom}\\s*:\\s*([\\s\\S]+?)(?=\\n[ \\t]*(?:Moment|Affiche)\\s*:|$)`, 'i'))?.[1].trim()
-      : undefined;
-  const moment = champ('Moment');
-  const idee = champ('Affiche');
+  const lignes = /^\s*(?:Moment|Affiche(?:[ \t]+\d)?)\s*:/i.test(prompt)
+    ? [
+        ...prompt.matchAll(
+          /(?:^|\n)[ \t]*(Moment|Affiche)(?:[ \t]+\d)?\s*:\s*([\s\S]+?)(?=\n[ \t]*(?:Moment|Affiche(?:[ \t]+\d)?)\s*:|$)/gi,
+        ),
+      ]
+    : [];
+  const champs = (nom: string) => lignes.flatMap(([, cle, texte]) => (cle.toLowerCase() === nom && texte.trim() ? [texte.trim()] : []));
+  const [moment] = champs('moment');
+  const idees = champs('affiche').slice(0, PROPOSITIONS_MAX);
   // Une affiche porte un seul numéro. Le scénario en donne parfois deux (« Partie 2 sur 3 », « Épisode : 1 ») : le plus avancé est le bon.
   const partie = pkg.meta.join('\n').match(/^Parties?\s*:\s*(?:Partie\s+)?([1-9]\d*)\b/im)?.[1];
   const numero = Math.max(Number(partie ?? 0), pkg.serie?.episode ?? 0);
@@ -577,11 +581,13 @@ export function thumbnailFields(pkg: Package, prompt: string, refs: string[]) {
   const matched = exact.length ? exact : refs.filter((key) => sheets.includes(key));
   return {
     useModel: !!moment,
+    /** Une affiche à dessiner par idée. Le premier épisode en propose plusieurs. */
+    idees,
     options: {
       title,
       part,
       moment: moment ?? '',
-      ...(idee && { idee }),
+      ...(idees[0] && { idee: idees[0] }),
       refs: matched.length ? [...new Set(matched)].slice(0, PLANCHES_MAX) : sheets.slice(0, 2),
     },
   };

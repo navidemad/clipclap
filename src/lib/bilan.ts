@@ -32,7 +32,7 @@ export function lireBilan(value: unknown): Bilan {
     demandes: b.demandes.map((d) => {
       if (
         typeof d?.sortie !== 'string' ||
-        !/^(?:mini|char:.*|(?:scene|video):\d+)$/.test(d.sortie) ||
+        !/^(?:mini(?::[23])?|char:.*|(?:scene|video):\d+)$/.test(d.sortie) ||
         typeof d.reprise !== 'boolean' ||
         (d.ms !== undefined && (!Number.isSafeInteger(d.ms) || d.ms < 0)) ||
         (d.moteur !== undefined && !estHiggsfield(d.moteur)) ||

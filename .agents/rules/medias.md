@@ -188,6 +188,8 @@ ChatGPT dessine l’affiche entière, titre et numéro compris (`prompt-miniatur
 Treize essais réels avec Codex : titre en logo et numéro sans faute, personnages fidèles aux planches. Avec l’affiche de l’épisode 1 en première
 image jointe, seuls le numéro et la variation demandée changent.
 
+- Premier épisode : le scénario écrit `Affiche 1` à `Affiche 3`, une génération chacune (`mini`, `mini:2`, `mini:3`). `choisirMiniature` place l’affiche retenue
+  dans `mini` et les autres dans ses prises. Les vidéos attendent ce choix. `mini` garde toujours une image : c’est elle que la suite reprend.
 - `affiche` est le média repris du film précédent. Il vient toujours de la première affiche de la série : recopier une copie déformerait le logo.
   `neuve` repart d’une nouvelle affiche, qui devient la référence des épisodes suivants.
 - Juger une affiche dans le recadrage 3:4 du profil, jamais seulement en 9:16. Avec « entre 15 % et 82 % » et l’écusson « près du titre »,

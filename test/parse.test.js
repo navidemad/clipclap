@@ -196,6 +196,19 @@ describe('le metaprompt et le Studio parlent le même format', () => {
     expect(lire('Moment : Léa recule.')).not.toHaveProperty('idee');
   });
 
+  // Chaque idée coûte une génération : une quatrième ne part pas, et deux idées collées donneraient une affiche confuse.
+  test('le premier épisode donne trois idées d’affiche séparées, jamais plus', () => {
+    const p = parseMd(read('test/fixtures/miniature.md'));
+    const { idees, options } = parse.thumbnailFields(
+      p,
+      'Moment : Léa recule.\nAffiche 1 : Main géante.\nAffiche 2 : Serrure\nqui pleure.\nAffiche 3 : Pluie de clés.\nAffiche 4 : De trop.',
+      [],
+    );
+    expect(idees).toEqual(['Main géante.', 'Serrure\nqui pleure.', 'Pluie de clés.']);
+    expect(options).toMatchObject({ moment: 'Léa recule.', idee: 'Main géante.' });
+    expect(parse.thumbnailFields(p, 'Moment : Léa recule.', []).idees).toEqual([]);
+  });
+
   // Le titre de l’histoire change à chaque épisode : écrit sur l’affiche, il empêcherait de reconnaître la série.
   test('l’affiche porte le nom de la série, et le titre de l’histoire seulement sans série', () => {
     const titre = (meta) =>

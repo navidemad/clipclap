@@ -55,7 +55,7 @@ export class Atelier {
         ? ![1, 2, 3].includes(action.etape)
         : typeof action.recuperer !== 'boolean' ||
           typeof action.tache !== 'string' ||
-          !/^(mini|char:.+|(?:vid|img):\d+)$/.test(action.tache))
+          !/^(mini(?::[23])?|char:.+|(?:vid|img):\d+)$/.test(action.tache))
     )
       throw new Error('Étape inconnue.');
     if ('deuxImages' in action && (action.deuxImages !== true || !('etape' in action) || action.etape === 3 || prix !== undefined))

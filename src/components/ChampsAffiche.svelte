@@ -6,20 +6,21 @@ import { field, hint, label } from './ui';
 let {
   sheets,
   suite,
+  choix,
   moment = $bindable(),
   idee = $bindable(),
   refs = $bindable(),
-}: { sheets: { out: string; name?: string }[]; suite: boolean; moment: string; idee: string; refs: string[] } = $props();
+}: { sheets: { out: string; name?: string }[]; suite: boolean; choix: boolean; moment: string; idee: string; refs: string[] } = $props();
 </script>
 
 <label class={label}>{suite ? 'Ce qui change sur l’affiche' : 'Moment à illustrer'}
   <textarea class="{field} text-sm font-normal" rows="3" placeholder={suite ? 'Un détail : une expression, un objet, une lumière. Laisse vide pour changer seulement le numéro.' : 'Décris l’action, l’émotion et l’objet qui intrigue.'} bind:value={moment}></textarea>
 </label>
 {#if !suite}
-<label class={label}>Idée d’affiche
+<label class={label}>{choix ? 'Idée d’affiche de la proposition 1' : 'Idée d’affiche'}
   <textarea class="{field} text-sm font-normal" rows="4" placeholder="Le patron, géant, se penche sur l’atelier comme un orage. Turquoise partout. Lettres en tôle rouillée boulonnée, étincelles orange." bind:value={idee}></textarea>
 </label>
-<p class={hint}>Lâche-toi, et décris aussi la couleur de la série et les lettres du titre. L’affiche n’a pas à montrer un plan du film. Laisse vide et ChatGPT invente.</p>
+<p class={hint}>Lâche-toi, et décris aussi la couleur de la série et les lettres du titre. L’affiche n’a pas à montrer un plan du film. Laisse vide et ChatGPT invente.{choix ? ' Les autres propositions gardent leur idée.' : ''}</p>
 {/if}
 {#if sheets.length}
   <fieldset class="grid gap-1">

@@ -12,6 +12,8 @@ export type Cover = {
 export type Thumbnail = Cover & { moment: string; refs: string[]; idee?: string; neuve?: boolean };
 /** Une affiche peut réunir un groupe. Au-delà, les visages se mélangent et deviennent illisibles en vignette. */
 export const PLANCHES_MAX = 4;
+/** Affiches dessinées au premier épisode, une génération chacune. Au-delà, le choix ne vaut plus le quota. */
+export const PROPOSITIONS_MAX = 3;
 
 const number = (n: unknown) => typeof n === 'string' && (!n || /^[1-9]\d*$/.test(n));
 export function validCover(v: Cover) {

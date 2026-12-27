@@ -2045,6 +2045,57 @@ test('ChatGPT reçoit le titre et le numéro réglés, et son affiche est gardé
   assert.equal(autres, 0);
 });
 
+// Un seul essai ici suit les trois demandes jusqu’au moteur : il refuse une tâche dont il ne connaît pas le nom.
+test('au premier épisode, trois affiches se génèrent et celle qu’on choisit devient la miniature du film', async (page) => {
+  const idees = ['Clé géante.', 'Serrure en larmes.', 'Pluie de clés.'];
+  const bloc = ['Moment : Inès retrouve la robe.', ...idees.map((idee, i) => `Affiche ${i + 1} : ${idee}`)].join('\n');
+  const debut = film.split('## 🖼️ MINIATURE')[0];
+  await importFilm(page, `${debut}## 🖼️ MINIATURE\n🎭 Planches à joindre : INÈS\n\`\`\`\n${bloc}\n\`\`\`\n[FIN DU PACKAGE]\n`);
+  await page.evaluate(async (idees) => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3']) await window.seed('media', id + ':' + key, blob);
+    window.demandes = [];
+    window.simuler = (question, reply) => {
+      const n = idees.findIndex((idee) => question.text.includes(idee));
+      window.demandes.push(n);
+      const canvas = document.createElement('canvas');
+      canvas.width = 90;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = ['#ff0000', '#00ff00', '#0000ff'][n];
+      ctx.fillRect(0, 0, 90, 160);
+      reply({ started: true });
+      reply({ part: canvas.toDataURL().split(',')[1] });
+      reply({ done: true });
+    };
+  }, idees);
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.locator('#nextStep').filter({ hasText: 'Générer 3 miniatures au choix' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmer les 3 générations' }).click();
+  await page.locator('#nextStep').filter({ hasText: 'Choisir la miniature' }).click();
+  assert.deepEqual((await page.evaluate(() => window.demandes)).sort(), [0, 1, 2]);
+  // Refaire une proposition la garde aussi dans les prises : après le choix, son propre emplacement disparaît.
+  await page.locator('#menu-mini\\:3').click();
+  await page.getByRole('menuitem', { name: /^Demander une nouvelle image/ }).click();
+  await page.getByRole('dialog', { name: 'Nouvelle génération' }).getByRole('button', { name: 'Confirmer la génération' }).click();
+  await page.waitForFunction(() => window.demandes.length === 4);
+  await page.locator('button:enabled', { hasText: 'Choisir celle-ci' }).nth(2).waitFor();
+  await page.getByRole('button', { name: 'Choisir la proposition 2', exact: true }).click();
+  await page.getByRole('heading', { name: 'Ta miniature est prête' }).waitFor();
+  const pixel = await page.locator('#job-mini button img').evaluate(async (img) => {
+    await img.decode();
+    const ctx = new OffscreenCanvas(90, 160).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return [...ctx.getImageData(45, 80, 1, 1).data];
+  });
+  assert.deepEqual(pixel, [0, 255, 0, 255]);
+  // Les trois affiches écartées ont coûté une génération : elles restent dans les prises.
+  await page.locator('#job-mini [aria-haspopup=menu]').click();
+  await page.getByRole('menuitem', { name: 'Voir les prises (4)' }).waitFor();
+});
+
 test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, avec Claude par défaut sur Mac seulement', async (page) => {
   await page.evaluate(() =>
     window.studio.stockage.ecrire({
