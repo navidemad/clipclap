@@ -118,7 +118,7 @@ export function brancherPont({
       if (canal === 'projets:supprimer' && atelier.occupe(String(args[0]).replace(/^pkg:/, '')))
         throw new Error('Arrête la production de ce film avant de le supprimer.');
       if (canal === 'projets:valider') {
-        const [lignes, mode, retraits] = args;
+        const [lignes, mode, retraits, prises] = args;
         const verifier = (magasin: string, cle: string) => {
           const id = magasin === 'media' ? cle.split(':')[0] : cle;
           if (interne ? id !== atelier.projet || magasin === 'pkgs' : atelier.occupe(id))
@@ -127,6 +127,7 @@ export function brancherPont({
         if (interne && mode !== 'save') throw new Error('Écriture refusée');
         for (const [m, c] of lignes) verifier(m, c);
         for (const c of retraits ?? []) verifier('media', c);
+        for (const p of prises ?? []) verifier('media', p.cle);
       }
       if (canal === 'projets:ouvrir') {
         const source = event.sender;

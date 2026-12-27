@@ -2,6 +2,7 @@
 export type Media = { id: string; taille: number; type: string; nom?: string; modifie?: number };
 export type Magasin = 'state' | 'media' | 'pkgs';
 export type Ligne = ['state' | 'pkgs', string, string] | ['media', string, Media];
+export type Prise = { cle: string; id: string };
 export type Mode = 'save' | 'restore' | 'migration';
 
 export interface Projets {
@@ -9,7 +10,7 @@ export interface Projets {
   catalogue(ids?: string[]): Promise<import('../catalogue.ts').Catalogue>;
   active(): Promise<boolean>;
   preparer(lignes: Ligne[]): Promise<string[]>;
-  valider(lignes: Ligne[], mode: Mode, retraits: string[]): Promise<void>;
+  valider(lignes: Ligne[], mode: Mode, retraits: string[], prises?: Prise[]): Promise<void>;
   lire(magasin: Magasin, cle: string): Promise<string | Media | undefined>;
   cles(magasin: Magasin): Promise<string[]>;
   instantane(): Promise<Ligne[]>;

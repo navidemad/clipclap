@@ -218,3 +218,37 @@ test('les médias en lot gardent la position des absents et refusent un original
   rmSync(join(dossier, 'originaux', media.id));
   expect(() => b.medias(['a:video:1'])).toThrow(/manque/);
 });
+
+test('archiver une prise vérifie le film et la version avant tout retrait du même lot', () => {
+  b.preparer(lignes);
+  copier();
+  b.valider(lignes, 'migration');
+  const cle = 'a:take:00000000-0000-0000-0000-000000000000:video:1';
+  const prise = { cle, id: media.id };
+  const source = 'a:video:1';
+  const archiver = (p) => b.valider([['state', 'a', '{}']], 'save', [source], [p]);
+  expect(() => archiver({ ...prise, id: '0'.repeat(64) })).toThrow();
+  expect(() => archiver({ ...prise, cle: 'a:mini' })).toThrow();
+  expect(b.lire('state', 'a')).toBe(etat[2]);
+  expect(b.lire('media', source)).toEqual(media);
+  archiver(prise);
+  expect(b.lire('media', source)).toBeUndefined();
+  expect(b.lire('media', cle)).toEqual(media);
+  expect(b.lire('media', 'ab:video:1')).toEqual(media);
+});
+
+test('la migration vérifie chaque fichier une fois par phase, hors verrou, même quand les films partagent les prises', () => {
+  copier();
+  const contient = b.fichiers.contient.bind(b.fichiers);
+  let lectures = 0;
+  b.fichiers.contient = (m, verifier) => {
+    if (verifier) {
+      expect(base.sql.isTransaction).toBe(false);
+      lectures++;
+    }
+    return contient(m, verifier);
+  };
+  b.preparer(lignes);
+  b.valider(lignes, 'migration');
+  expect(lectures).toBe(2);
+});
