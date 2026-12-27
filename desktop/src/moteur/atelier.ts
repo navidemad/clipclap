@@ -6,7 +6,7 @@ import type { Moteur } from './supervision.ts';
 const PAGE = 'studio://app/atelier.html';
 type Traitement = { ordre: OrdreProduction; suivi: TravailProduction; vue?: WebContentsView; alarme?: NodeJS.Timeout; demarre?: boolean };
 
-// Une autorisation explicite par film et révision. La file série limite aussi les services à un envoi simultané.
+// Une autorisation explicite par film et révision. L’atelier ne lance qu’un film à la fois.
 // Après un arrêt brutal, seules les tentatives du registre SQLite sont réconciliées. Ne pas rejouer les ordres.
 export class Atelier {
   private file: Traitement[] = [];
@@ -18,6 +18,11 @@ export class Atelier {
   ) {}
   get actif() {
     return this.file.length > 0;
+  }
+  get deuxImages() {
+    const t = this.file[0];
+    const action = t?.ordre.action;
+    return t?.suivi.etat === 'actif' && 'etape' in action && action.deuxImages === true;
   }
   get projet() {
     return this.file[0]?.ordre.projet;
@@ -53,6 +58,8 @@ export class Atelier {
           !/^(mini|char:.+|(?:vid|img):\d+)$/.test(action.tache))
     )
       throw new Error('Étape inconnue.');
+    if ('deuxImages' in action && (action.deuxImages !== true || !('etape' in action) || action.etape === 3 || prix !== undefined))
+      throw new Error('Lot d’images invalide.');
     if (
       prix !== undefined &&
       (!['wan', 'magi'].includes(prix?.moteur) ||

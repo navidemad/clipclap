@@ -357,7 +357,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Nouvelle génération')}
     <div><Button onclick={()=>generation.open()}>Refaire la vidéo</Button></div>
     <div><Button onclick={()=>batch.open()}>Générer les images et la miniature</Button> <span class={hint}>13 générations sur ChatGPT · Durée variable selon le service.</span></div>
-    <GenerationDialog bind:this={batch} count={13} label="Générer les images et la miniature" video={false} ready={false} pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
+    <GenerationDialog bind:this={batch} parallele count={13} label="Générer les images et la miniature" video={false} ready={false} pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     <GenerationDialog bind:this={generation} label="Vidéo, scène 2" video ready pending={false} onconfirm={()=>toast('Exemple, aucune demande envoyée.')} />
     {@render motif('Conséquences d’un remplacement')}
     <p class={hint}>Avant une génération, un fichier ajouté, une prise ou une variante, quand le film dépend de l’image.</p>

@@ -51,6 +51,11 @@ Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas
 | Une mise à jour falsifiée ou plus ancienne | Index signé, empreintes, retour en arrière refusé | `desktop/src/index-signe.ts`, `mise-a-jour.ts` | `desktop-maj` |
 | L’app signée sert à lancer autre chose | Fusibles Electron | `desktop/package.json` | Voir [Distribution](../.agents/rules/distribution.md) |
 
+Seul un lot de planches ou d’images explicitement autorisé peut occuper deux places Codex pour un même film.
+Chaque hôte vérifie l’abonnement et l’absence de dépassement payant avant d’envoyer sa consigne. À 10 % de quota
+restant ou moins, il refuse un deuxième envoi simultané. Après chaque résultat, il signale au Studio le nombre
+d’images permis pour la suite, sans transmettre le compte. Le fichier reçu reste récupérable même à quota épuisé.
+
 La confirmation du prix propose une vidéo à la fois par défaut. Pour Happy Wan, le créateur peut autoriser
 deux ou trois vidéos indépendantes en parallèle pour ce lot seul. MAGI-2 reste en série. Le bureau refuse
 tout nombre incompatible avec le moteur confirmé. Chaque envoi attend l’acceptation du précédent et conserve

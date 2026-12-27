@@ -862,14 +862,14 @@ test('la référence de raccord vient du clip du film et reste facultative si le
 test('le suivi distingue la connexion de l’envoi à Codex et disparaît même en cas d’échec', async () => {
   const stages = [];
   codex.mockImplementationOnce(async (_cmd, _signal, started) => {
-    stages.push(p.progress.gpt.stage);
+    stages.push(p.progress['char:MAELLE'].stage);
     started('sent');
-    stages.push(p.progress.gpt.stage);
+    stages.push(p.progress['char:MAELLE'].stage);
     return { ok: false, error: 'Interrompu' };
   });
   await p.runOne('char:MAELLE');
   expect(stages).toEqual(['Connexion à ChatGPT', expect.stringContaining('Demande envoyée à ChatGPT')]);
-  expect(p.progress.gpt).toBeUndefined();
+  expect(p.progress['char:MAELLE']).toBeUndefined();
 });
 
 test('la miniature de série remet le moment et la bonne planche à Codex, qui n’a pas lu le scénario', async () => {
@@ -1946,4 +1946,121 @@ describe('un nouveau film reprend les sous-titres du dernier film réglé', () =
     expect(await nouveau()).toBeTruthy();
     expect(p.mix).toEqual(defaultMix);
   });
+});
+
+const pngCodex = (limiteImages = 2) => ({ ok: true, limiteImages, results: [{ url: 'data:image/png;base64,QQ==' }] });
+function retenirImages(limite = 2) {
+  const attentes = [];
+  codex.mockImplementation((cmd, signal, suivi) => {
+    const { promise, resolve } = Promise.withResolvers();
+    attentes.push({ cmd, signal, resolve });
+    suivi('sent', limite);
+    return promise;
+  });
+  return attentes;
+}
+
+test('deux planches peuvent finir en ordre inverse sans perdre une image ni sa dépense', async () => {
+  const attentes = retenirImages();
+  const lot = p.runStep(1, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['char:MAELLE', 'char:INES']);
+  expect(new Set(attentes.map((a) => a.cmd.requestId)).size).toBe(2);
+  attentes[1].resolve(pngCodex());
+  await vi.waitFor(() => expect(p.ready['char:INES']).toBe(true));
+  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['char:MAELLE']);
+  attentes[0].resolve(pngCodex());
+  await lot;
+  expect(p.stepDone(1)).toBe(true);
+  expect(p.state.bilan.demandes).toHaveLength(2);
+  expect(p.progress).toEqual({});
+});
+
+test('à quota faible, même un lot double attend la fin de chaque image', async () => {
+  const attentes = retenirImages(1);
+  const lot = p.runStep(1, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(1));
+  attentes[0].resolve(pngCodex(1));
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  expect(p.ready['char:MAELLE']).toBe(true);
+  attentes[1].resolve(pngCodex(1));
+  await lot;
+  expect(p.stepDone(1)).toBe(true);
+});
+
+test('une dernière image sur quota épuisé reste acquise, le lot attend l’autre et ne commande rien de plus', async () => {
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1);
+  const attentes = retenirImages();
+  const lot = p.runStep(2, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['img:1', 'mini']);
+  attentes[0].resolve(pngCodex(0));
+  await vi.waitFor(() => expect(p.ready['scene:1']).toBe(true));
+  expect(attentes[1].signal.aborted).toBe(false);
+  attentes[1].resolve(pngCodex());
+  await lot;
+  expect(attentes).toHaveLength(2);
+  expect(p.ready.mini).toBe(true);
+  expect(p.stepDone(2)).toBe(false);
+});
+
+test('les deux scènes dépendantes reçoivent le décor enregistré et un quota devenu faible les espace jusqu’à la fin', async () => {
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1);
+  const attentes = retenirImages();
+  const lot = p.runStep(2, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  attentes[0].resolve(pngCodex(1));
+  await vi.waitFor(() => expect(p.ready['scene:1']).toBe(true));
+  expect(attentes).toHaveLength(2);
+  attentes[1].resolve(pngCodex());
+  for (const i of [2, 3]) {
+    await vi.waitFor(() => expect(attentes).toHaveLength(i + 1));
+    expect(attentes[i].cmd.files.map((f) => f.name)).toContain('scene-1.png');
+    attentes[i].resolve(pngCodex());
+  }
+  await lot;
+  expect(p.stepDone(2)).toBe(true);
+});
+
+test('après un arrêt immédiat les deux planches se récupèrent par leur identifiant, sans troisième génération', async () => {
+  const attentes = retenirImages();
+  const lot = p.runStep(1, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  await p.stopAll();
+  for (const a of attentes) {
+    expect(a.signal.aborted).toBe(true);
+    a.resolve({ ok: false, submitted: true, error: 'arrêt' });
+  }
+  await lot;
+  await p.open(p.pkg.id);
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1, undefined, true);
+  expect(codex).toHaveBeenCalledTimes(2);
+  for (const id of ['char:MAELLE', 'char:INES']) await p.collectOne(id);
+  expect(codex.mock.calls.slice(2).map(([cmd]) => cmd)).toEqual(attentes.map((a) => ({ cmd: 'collect', requestId: a.cmd.requestId })));
+  expect(p.stepDone(1)).toBe(true);
+  expect(p.state.bilan.demandes).toHaveLength(2);
+});
+
+test('un refus avant le second envoi laisse finir la première image sans compter ni relancer le refus', async () => {
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1);
+  const premiere = Promise.withResolvers();
+  codex
+    .mockClear()
+    .mockImplementationOnce((_, _signal, suivi) => {
+      suivi('sent', 2);
+      return premiere.promise;
+    })
+    .mockResolvedValueOnce({ ok: false, submitted: false, code: 'quota', error: 'Quota faible' });
+  const lot = p.runStep(2, undefined, true);
+  await vi.waitFor(() => expect(p.state.jobs.mini?.st).toBe('err'));
+  expect(codex.mock.calls[0][1].aborted).toBe(false);
+  premiere.resolve(pngCodex());
+  await lot;
+  expect(codex).toHaveBeenCalledTimes(2);
+  expect(p.ready['scene:1']).toBe(true);
+  expect(p.state.bilan.demandes.map((d) => d.sortie)).toEqual(['char:MAELLE', 'char:INES', 'scene:1']);
 });

@@ -179,7 +179,7 @@ export async function lancer(
         : undefined;
       if (!prompt) return { avant, catalog, quota: avant.quota };
       signal?.throwIfAborted();
-      await avantEnvoi?.();
+      await avantEnvoi?.(avant);
       const resultat = await ctx.request(methods.agent.session.prompt, { sessionId, prompt });
       if (resultat.stopReason !== 'end_turn' && !(modeTexte && resultat.stopReason === 'max_tokens' && texte))
         throw new Error(`Tour incomplet • ${resultat.stopReason}`);

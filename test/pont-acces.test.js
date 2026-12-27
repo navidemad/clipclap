@@ -193,3 +193,13 @@ test.each(['studio.html', 'atelier.html'])('dans %s, chaque fonction appelle le 
     expect(appels, chemin.join('.')).toEqual([[nom ? (groupes[groupe] ?? `${groupe}:`) + nom : groupe, [a, b]]]);
   }
 });
+
+test.each([
+  { etape: 3, deuxImages: true },
+  { etape: 1, deuxImages: 2 },
+  { tache: 'img:1', recuperer: true, deuxImages: true },
+])('le mode deux images ne peut pas autoriser une vidéo, un nombre libre ou une reprise (%j)', async (action) => {
+  await expect(atelier.lancer({ projet: 'autre', revision: await atelier.revision('autre'), action })).rejects.toThrow(
+    'Lot d’images invalide',
+  );
+});

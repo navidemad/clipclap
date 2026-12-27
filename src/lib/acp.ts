@@ -8,12 +8,12 @@ type Reponse = Record<string, unknown> & { error?: string; code?: unknown; catal
 type Options = {
   signal?: AbortSignal;
   timeout?: number;
-  started?: (stream: boolean) => void;
+  started?: (stream: boolean, limiteImages?: number) => void;
   part?: (text: string) => void;
   /** Description envoyée avant les fragments (source TikTok). */
   info?: (message: Record<string, unknown>) => void;
 };
-type Result = { data: string; cut: boolean; catalog?: Catalog; quota?: Mesure[] };
+type Result = { limiteImages?: number; data: string; cut: boolean; catalog?: Catalog; quota?: Mesure[] };
 export const liaisonIndisponible = 'Liaison locale indisponible. Redémarre ClipClap, puis ouvre Aide si le problème continue.';
 
 // Garder les détails inconnus hors du journal partagé. Les trois derniers messages sont ceux de Chrome,
@@ -87,14 +87,21 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
       } else if (msg?.error) echouer(`${title} • ${msg.error}. Vérifie le compte et son quota dans Comptes.`, code);
       else if (msg?.started) {
         started = true;
-        opts.started?.(msg.stream === true);
+        if (typeof msg.limiteImages === 'number') opts.started?.(msg.stream === true, msg.limiteImages);
+        else opts.started?.(msg.stream === true);
       } else if (typeof msg?.part === 'string') {
         parts.push(msg.part);
         opts.part?.(msg.part);
       } else if (msg?.done && (parts.length || 'check' in action || described)) {
         const quota = lireQuota(msg.quota);
         if (clore())
-          resolve({ data: parts.join(''), cut: msg.cut === true, ...(msg.catalog && { catalog: msg.catalog }), ...(quota && { quota }) });
+          resolve({
+            data: parts.join(''),
+            ...(typeof msg.limiteImages === 'number' && { limiteImages: msg.limiteImages }),
+            cut: msg.cut === true,
+            ...(msg.catalog && { catalog: msg.catalog }),
+            ...(quota && { quota }),
+          });
       } else echouer(`Réponse incomplète de ${title}. Vérifie la liaison dans Comptes.`);
     }
     try {

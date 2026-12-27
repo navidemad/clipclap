@@ -11,7 +11,8 @@ import { editScript, remplacerPlanche, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
 import { imageReduite } from './imageReduite';
-import { jobOrder } from './jobOrder';
+import { jobOrder, prioriserImages } from './jobOrder';
+import { mediasEnParallele, type TourMedia } from './mediasEnParallele';
 import { checkedMix, defaultMix, enAss, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
@@ -20,7 +21,6 @@ import type { Prise } from './platform/projets';
 import { type Avis, lots, type Piece } from './relecture';
 import { relireLot } from './relectureImages';
 import { takeKey, takeSource } from './takes';
-import { type TourVideo, videosEnParallele } from './videosEnParallele';
 import { reprendreVisuels } from './visuelsSerie';
 
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
@@ -176,16 +176,13 @@ class Production {
   pausing = $state(false);
   progress = $state<Record<string, MediaProgress>>({});
   montageError = $state('');
-  private cleSuivi(j: Job) {
-    return j.kind === 'video' ? j.id : j.lane;
-  }
   private begin(j: Job, stage: string) {
-    const cle = this.cleSuivi(j);
+    const cle = j.id;
     this.progress[cle] = { id: j.id, title: mediaTitle(j, this.jobs), stage, since: Date.now() };
     return this.progress[cle];
   }
   suivi(j: Job) {
-    const suivi = this.progress[this.cleSuivi(j)];
+    const suivi = this.progress[j.id];
     return suivi?.id === j.id ? suivi : undefined;
   }
   private stage(j: Job, stage: string) {
@@ -583,7 +580,7 @@ class Production {
 
   /* ---------- moteur vidéo ---------- */
   /** Prix acceptés pour la production en cours. Ils choisissent aussi le modèle, pas le réglage du moment. */
-  private lancement?: { prix?: PrixConfirmes };
+  private lancement?: { prix?: PrixConfirmes; deuxImages?: boolean; quotaBloque?: boolean };
   /** Vidéos payantes à lancer dès que leur prix est confirmé. */
   aConfirmer = $state<{
     titre: string;
@@ -1267,7 +1264,7 @@ class Production {
   }
   private requetes = new Set<AbortController>();
   private preparation?: AbortController;
-  async runJob(j: Job, tour?: TourVideo) {
+  async runJob(j: Job, tour?: TourMedia) {
     const previous = this.awaitingResult(j) ? this.st(j) : undefined;
     try {
       return await this.generateJob(j, previous, tour);
@@ -1277,7 +1274,7 @@ class Production {
         this.state.jobs[j.id] = previous ?? { ...this.fichierRecu(j), st: 'err', err: errText(error), code: codeDe(error) };
       throw error;
     } finally {
-      if (this.suivi(j)) delete this.progress[this.cleSuivi(j)];
+      if (this.suivi(j)) delete this.progress[j.id];
     }
   }
   async tarifer(image?: number, video?: number) {
@@ -1327,7 +1324,7 @@ class Production {
     const { at, manual } = this.st(j);
     return this.ready[j.out] ? { ...(at && { at }), ...(manual && { manual }) } : {};
   }
-  private async generateJob(j: Job, previous?: JobState, tour?: TourVideo) {
+  private async generateJob(j: Job, previous?: JobState, tour?: TourMedia) {
     const recu = this.fichierRecu(j);
     // Une relance peut échouer pendant la préparation. Garder la demande précédente jusque-là.
     this.state.jobs[j.id] = { ...recu, ...previous, st: 'run' };
@@ -1414,7 +1411,7 @@ class Production {
     await this.saveState();
     return false;
   }
-  private async requestMedia(j: Job, command: Parameters<typeof magi>[0], tour?: TourVideo) {
+  private async requestMedia(j: Job, command: Parameters<typeof magi>[0], tour?: TourMedia) {
     const requete = new AbortController();
     this.requetes.add(requete);
     const annuler = () => requete.abort();
@@ -1432,7 +1429,7 @@ class Production {
       const site = this.site(j);
       const send = estHiggsfield(site) ? magi : { gpt: codex, grok }[site];
       if (estHiggsfield(site) && command.cmd === 'run') this.stage(j, 'Envoi des images à Higgsfield');
-      const reponse = await send(command, requete.signal, (phase) => {
+      const reponse = await send(command, requete.signal, (phase, limiteImages?: number) => {
         const suivi = this.suivi(j);
         if (phase === 'receiving') {
           if (suivi) suivi.limite = undefined;
@@ -1444,10 +1441,20 @@ class Production {
           }
           this.stage(j, `Demande envoyée à ${this.service(j)}`);
           detacher();
+          if (!video && limiteImages !== 2) tour?.enSerie();
           tour?.acceptee();
         }
       });
       ok = reponse.ok;
+      if (tour && !video && reponse.ok) {
+        const limite = 'limiteImages' in reponse ? reponse.limiteImages : undefined;
+        if (limite === 1) tour.enSerie();
+        else if (limite !== 2) {
+          // Le PNG est acquis. Fermer uniquement les nouveaux départs, même si le contrôle a échoué.
+          ok = false;
+          if (this.lancement) this.lancement.quotaBloque = true;
+        }
+      }
       return reponse;
     } finally {
       detacher();
@@ -1516,7 +1523,7 @@ class Production {
             };
         await this.saveState();
       } finally {
-        delete this.progress[this.cleSuivi(j)];
+        delete this.progress[j.id];
         this.running = false;
         this.pausing = false;
         await this.refresh();
@@ -1564,15 +1571,18 @@ class Production {
       if (pending.size || queue.some((j) => !Number.isFinite(prix.usd[j.id]) || !(prix.usd[j.id] > 0) || !this.magiAJour(j.n ?? 0)))
         throw new Error('Vérifie les prompts et confirme le prix de chaque vidéo.');
     }
-    const limite = limiteVideos(prix);
+    const images = this.lancement?.deuxImages && queue.every((j) => j.kind === 'image');
+    if (images && pending.size) throw new Error('Des images dépendent les unes des autres. Ajoute une image avant de relancer.');
+    const limite = images ? 2 : limiteVideos(prix);
     if (limite !== 1) {
       const disponibles = (j: Job) => {
+        if (images) return j.refs.every((ref) => this.ready[ref] && !this.state.stale?.[ref]);
         const source = this.raccordVideo(j);
         return source == null || !!this.ready[`video:${source}`];
       };
-      return videosEnParallele(
+      return mediasEnParallele(
         limite,
-        queue,
+        images ? prioriserImages(queue) : queue,
         disponibles,
         () => this.stopFlag || this.pausing,
         async (j, tour) => {
@@ -1677,9 +1687,10 @@ class Production {
     const suivi = this.pkg && this.travaux[this.pkg.id];
     this.running = !!suivi;
     this.pausing = suivi?.etat === 'pause' || suivi?.etat === 'arret';
-    const { gpt, grok, autresVideos = [] } = suivi?.progres ?? {};
+    const { gpt, autreImage, grok, autresVideos = [] } = suivi?.progres ?? {};
     const progress: Record<string, MediaProgress> = {};
-    if (gpt) progress.gpt = gpt;
+    if (gpt) progress[gpt.id] = gpt;
+    if (autreImage) progress[autreImage.id] = autreImage;
     if (grok) progress[grok.id] = grok;
     for (const video of autresVideos) progress[video.id] = video;
     this.progress = progress;
@@ -1760,7 +1771,7 @@ class Production {
       retirerMp4?.();
     };
   }
-  private lots = $state<Record<string, { ids: string[]; since: number; usd?: number }>>({});
+  private lots = $state<Record<string, { ids: string[]; since: number; usd?: number; deuxImages?: boolean }>>({});
   get lot() {
     return this.running && this.pkg ? this.lots[this.pkg.id] : undefined;
   }
@@ -1775,7 +1786,7 @@ class Production {
       'etape' in action ? jobOrder(this.jobs.filter(this.steps[action.etape].f), this.ready).queue.map((j) => j.id) : [action.tache];
     await t.lancer({ projet, revision, action, ...(prix && { prix }) });
     const usd = prix && Object.values(prix.usd).reduce((t, p) => t + p, 0);
-    this.lots[projet] = { ids, since: Date.now(), usd };
+    this.lots[projet] = { ids, since: Date.now(), usd, deuxImages: 'etape' in action && action.deuxImages };
     this.logFilm('Production confiée à ClipClap.');
   }
   occupied = false;
@@ -1818,7 +1829,7 @@ class Production {
       this.relire();
     }
   }
-  async runStep(n: number, prix?: PrixConfirmes) {
+  async runStep(n: number, prix?: PrixConfirmes, deuxImages = false) {
     return this.exclusive(async () => {
       if (this.running || !this.steps[n]) return;
       const reason = this.blockedReason(n);
@@ -1834,12 +1845,14 @@ class Production {
         )
           return;
       }
-      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3)) return this.confier({ etape: n }, prix);
+      const duo = deuxImages === true && !prix && (n === 1 || n === 2);
+      if (window.studio?.travaux && (n === 1 || n === 2 || n === 3))
+        return this.confier({ etape: n, ...(duo && { deuxImages: true }) }, prix);
       if (n === 3) await this.dirReady();
       const step = this.steps[n];
       const list = this.jobs.filter(step.f);
       this.running = true;
-      this.lancement = { prix };
+      this.lancement = { prix, deuxImages: duo };
       this.stopFlag = false;
       this.pausing = false;
       for (const j of list) if (['err', 'blocked', 'run'].includes(this.st(j).st || '')) this.state.jobs[j.id] = this.fichierRecu(j);
@@ -1858,6 +1871,12 @@ class Production {
           return;
         }
         const left = list.filter((j) => !this.ready[j.out]).length;
+        if (left && this.lancement.quotaBloque && !this.stopFlag) {
+          return reportIssue(
+            'Quota ChatGPT épuisé ou impossible à vérifier. Les images reçues sont conservées. Vérifie ton compte avant de reprendre.',
+            this.pkg?.id,
+          );
+        }
         const halted = this.stopFlag
           ? 'Arrêté'
           : paused && left
