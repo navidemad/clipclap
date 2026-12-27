@@ -2,6 +2,7 @@ import { lireBilan } from './bilan';
 import { type PromptMagi, promptsValides } from './magi';
 import { checkedMix, type Mix } from './mix';
 import type { PkgState, StoredPkg } from './production.svelte';
+import { type Publication, publicationValide } from './publication';
 import { type MoteursVideo, moteurValide } from './tabs';
 import { takeSource } from './takes';
 import { type Thumbnail, validThumbnail } from './thumbnail';
@@ -43,6 +44,12 @@ const REGLES_ETAT = {
           { texte, source, ...(modifie === true && { modifie }) },
         ]),
       ),
+  },
+  publication: {
+    lire(v: unknown) {
+      const { description, hashtags, modifie } = controler<Publication>(v, publicationValide(v));
+      return { description, hashtags, ...(modifie === true && { modifie }) };
+    },
   },
   timings: {
     fichier: 'timing',

@@ -61,6 +61,7 @@ test('le fichier .studio garde les prompts Higgsfield, l’origine des vidéos e
       [prise, new Blob(['A'])],
     ]);
     files.magi = { 1: { texte: 'Mon plan', source: '[]', modifie: true, request: 'secret' } };
+    files.publication = { description: 'Viré !', hashtags: ['tino'], modifie: true, request: 'secret' };
     files.moteurs = { 'video:1': 'grok', [prise]: 'wan' };
     files.dates = { 'scene:1': 1700000000000 };
     return files;
@@ -68,11 +69,13 @@ test('le fichier .studio garde les prompts Higgsfield, l’origine des vidéos e
   const copie = (files) => unpackFilm(packFilm({ html: 'film', files }));
   const { files } = await copie(contenu());
   expect(files.magi).toEqual({ 1: { texte: 'Mon plan', source: '[]', modifie: true } });
+  expect(files.publication).toEqual({ description: 'Viré !', hashtags: ['tino'], modifie: true });
   expect(files.moteurs).toEqual({ 'video:1': 'grok', [prise]: 'wan' });
   expect(files.dates).toEqual({ 'scene:1': 1700000000000 });
   // Une valeur inconnue ferait afficher un service qui n'existe pas ou croire un prompt à jour.
   for (const [champ, valeur] of [
     ['magi', { 1: { texte: 3, source: '[]' } }],
+    ['publication', { description: 'Viré !', hashtags: ['#deux mots'] }],
     ['moteurs', { 'video:1': 'autre' }],
     ['moteurs', { 'scene:1': 'wan' }],
     ['dates', { 'scene:1': 'hier' }],
