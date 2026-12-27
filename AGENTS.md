@@ -73,6 +73,7 @@ bun run release preview  # notes proposées sans pousser
 bun run release patch    # sur demande, préparer la PR de release (minor pour une nouveauté)
 bun run release publish  # sur demande, lancer la publication Windows dans GitHub Actions
 bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
+bun run app:simulee  # l’app sur un vrai film avec un faux Happy Wan : chaque étape payante se clique sans dépense, profil jetable
 bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright)
 bun run --cwd=desktop paquet  # après build : paquets de la coquille dans desktop/paquets (zip et dmg sous Mac, NSIS sous Windows)
 ```

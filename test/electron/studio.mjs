@@ -10,7 +10,10 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
-import { attendreStudio, lancerElectron, ouvrirImport, ouvrirProjets, verifierDiscretion } from './lancement.mjs';
+import { ecrireFilmTino, scenes, videoDe } from '../fixtures/garage-de-tino/film-tino.mjs';
+import { fauxHiggsfield } from './faux-higgsfield.mjs';
+import { attendreStudio, lancerElectron, verifierDiscretion } from './lancement.mjs';
+import { ouvrirTino, restaurerTino, simulerCoffre } from './tino.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
 const contenu = join(racine, '.output', 'studio');
@@ -202,126 +205,98 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
   }
 });
 
-// Du bouton au MP4 rangé, avec un arrêt brutal au pire moment : la vidéo est déjà payée, mais pas encore reçue.
-test('une scène Happy Wan demande son prix, part une seule fois et se récupère après un arrêt brutal', { timeout: 90000 }, async () => {
-  const appels = [];
-  let video;
-  let prete = false;
-  const serveur = createServer(async (req, res) => {
-    for await (const _ of req);
-    appels.push(`${req.method} ${req.url}`);
-    const base = `http://${req.headers.host}`;
-    if (req.url === '/video.mp4') return res.end(video);
-    const reponse = {
-      '/estimate/alibaba/happy-wan/text-to-video': { usd: '0.60' },
-      '/estimate/alibaba/happy-wan/reference-to-video': { usd: '0.60' },
-      '/files/generate-upload-url': {
-        public_url: `${base}/image.png`,
-        upload_url: `${base}/depot`,
-        upload_headers: { 'Content-Type': 'image/png' },
-      },
-      '/alibaba/happy-wan/reference-to-video': { request_id: 'r1', status: 'queued', status_url: `${base}/requests/r1/status` },
-      '/requests/r1/status': prete ? { status: 'completed', video: { url: `${base}/video.mp4` } } : { status: 'in_progress' },
-    }[req.url];
-    res.setHeader('content-type', 'application/json').end(JSON.stringify(reponse ?? {}));
-  });
-  await new Promise((ok) => serveur.listen(0, '127.0.0.1', ok));
-  const generations = () => appels.filter((a) => a === 'POST /alibaba/happy-wan/reference-to-video').length;
-  const options = { profil: 'magi', env: { STUDIO_HIGGSFIELD: `http://127.0.0.1:${serveur.address().port}` } };
-  const simulerCoffre = (app) =>
-    app.evaluate(({ safeStorage }) => {
-      safeStorage.encryptStringAsync = async (texte) => Buffer.from(texte);
-      safeStorage.decryptStringAsync = async (octets) => ({ result: octets.toString() });
-    });
-  let { app, page } = await lancer(options);
+// Chaque étape d’un vrai film payant, sans payer : prix, dépôt, file d’attente, préparation, MP4 rangé. L’arrêt brutal arrive
+// au pire moment, quand la vidéo est déjà payée mais pas encore reçue.
+test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer une scène deux fois', { timeout: 180000 }, async () => {
+  const profil = 'tino';
+  const faux = await fauxHiggsfield({ video: videoDe });
+  const film = join(donnees, 'Tino.studio');
+  const [scene1, ...suite] = scenes;
+  // Le prompt de la scène 1 date d’une ancienne version de la scène.
+  ecrireFilmTino(film, { 1: { texte: 'Ancien prompt @Image1', source: '' } });
+  const env = { STUDIO_HIGGSFIELD: faux.adresse };
+  let { app, page } = await lancer({ profil, env, fichier: film });
+  // Le vrai délai entre deux questions atteint 10 s : attendre un fait côté serveur, jamais une durée.
+  const jusqua = async (quoi, condition) => {
+    for (const fin = Date.now() + 60000; !condition(); await new Promise((ok) => setTimeout(ok, 50)))
+      assert.ok(Date.now() < fin, `Rien après 60 s : ${quoi}. Refus : ${faux.refus.join(', ') || 'aucun'}`);
+  };
+  const suivis = () => faux.appels.filter((a) => a.endsWith('/status')).length;
   try {
-    await simulerCoffre(app);
-    page.setDefaultTimeout(10000);
-    await ouvrirImport(page);
-    const importer = page.getByRole('dialog', { name: 'Importer un film ou un scénario IA' });
-    await importer.locator('textarea').fill(readFileSync(join(racine, 'test/fixtures/conforme.md'), 'utf8'));
-    await importer.getByRole('button', { name: 'Analyser le texte' }).click();
-    await importer.getByRole('button', { name: /^Importer/ }).click();
-    await importer.waitFor({ state: 'hidden' });
-    const octets = await page.evaluate(async () => {
-      await window.studio.higgsfield.enregistrer('mon-id:mon-secret');
-      await window.studio.stockage.ecrire({ settings: { moteurVideo: 'wan' } });
-      const { projets } = window.studio;
-      const [id] = await projets.cles('pkgs');
-      const image = await new Promise((ok) => document.createElement('canvas').toBlob(ok));
-      const donnees = await image.arrayBuffer();
-      const somme = (v) => crypto.subtle.digest('SHA-256', v);
-      const media = { id: new Uint8Array(await somme(await somme(donnees))).toHex(), taille: image.size, type: image.type };
-      const copie = await projets.ouvrir(media);
-      await projets.bloc(copie, new Uint8Array(donnees));
-      await projets.terminer(copie, false);
-      const cles = ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'];
-      const etat = { jobs: {}, imagesApproved: true, magi: { 1: { texte: 'Ancien prompt @Image1', source: '' } } };
-      await projets.valider([['state', id, JSON.stringify(etat)], ...cles.map((cle) => ['media', `${id}:${cle}`, media])], 'save', []);
-      const toile = document.createElement('canvas');
-      const dessin = toile.getContext('2d');
-      const film = new MediaRecorder(toile.captureStream(30), { mimeType: 'video/mp4;codecs=vp9' });
-      const morceaux = [];
-      film.ondataavailable = (e) => morceaux.push(e.data);
-      film.start();
-      for (let i = 0; i < 20; i++) {
-        dessin.fillStyle = `rgb(${i * 12} 80 120)`;
-        dessin.fillRect(0, 0, toile.width, toile.height);
-        await new Promise((ok) => setTimeout(ok, 40));
-      }
-      const fini = new Promise((ok) => {
-        film.onstop = ok;
-      });
-      film.stop();
-      await fini;
-      return Array.from(new Uint8Array(await new Blob(morceaux).arrayBuffer()));
-    });
-    video = Buffer.from(octets);
-    await page.reload();
-    const ouvrir = async () => {
-      await ouvrirProjets(page);
-      await page.locator('nav[aria-label=Projets] [data-project]').click();
-      await page.locator('button[aria-label^="Scène 1,"]').click();
-    };
-    await ouvrir();
+    page.setDefaultTimeout(15000);
+    await restaurerTino(app, page);
+    await page.getByRole('button', { name: /^Valider ces/ }).click();
+
+    await page.locator('button[aria-label^="Scène 1,"]').click();
     const fiche = page.locator('#detail');
     const generer = fiche.getByRole('button', { name: 'Générer · Vidéo, scène 1' });
     const panneau = fiche.locator('details', { hasText: 'Prompt Higgsfield' });
+    await panneau.locator('summary').click();
     // Un prompt d’une ancienne version de la scène ne part pas.
     assert.equal(await generer.count(), 0);
-    await panneau.locator('summary').click();
-    await panneau.getByRole('textbox').fill('IMAGES: @Image1 and @Image2');
+    await panneau.getByRole('textbox').fill(scene1.prompt);
     await panneau.getByRole('button', { name: 'Enregistrer le prompt' }).click();
     await generer.click();
     const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
     await prix.getByRole('button', { name: /^Payer 0,60/ }).waitFor();
     await prix.getByRole('button', { name: 'Annuler' }).click();
-    assert.equal(generations(), 0);
+    assert.equal(faux.demandes.length, 0, 'annuler ne commande rien');
+
+    faux.etapes = ['queued'];
     await generer.click();
     await prix.getByRole('button', { name: /^Payer 0,60/ }).click();
-    while (!appels.includes('GET /requests/r1/status')) await new Promise((ok) => setTimeout(ok, 50));
+    await jusqua('la scène 1 en file d’attente', () => suivis() > 0);
+    faux.etapes = ['in_progress'];
+    const avant = suivis();
+    await jusqua('la scène 1 en préparation', () => suivis() > avant);
     // La fenêtre n’a aucun moyen de lancer elle-même une vidéo payante.
     assert.equal(await page.evaluate(() => typeof window.studio.higgsfield.creer), 'undefined');
-    await arretBrutal(app, join(donnees, options.profil));
-    prete = true;
-    ({ app, page } = await lancer(options));
-    page.setDefaultTimeout(10000);
+    await arretBrutal(app, join(donnees, profil));
+
+    faux.etapes = ['completed'];
+    ({ app, page } = await lancer({ profil, env }));
+    page.setDefaultTimeout(15000);
     await simulerCoffre(app);
-    await ouvrir();
+    await ouvrirTino(page);
+    await page.locator('button[aria-label^="Scène 1,"]').click();
     await page
       .getByRole('button', { name: /^Récupérer la vidéo/ })
       .first()
       .click();
     await page.locator('#detail').getByRole('heading', { name: 'Vidéo · Happy Wan' }).waitFor();
-    await page.locator('#detail video').first().waitFor({ state: 'attached', timeout: 20000 });
-    assert.equal(generations(), 1, 'une seule vidéo est payée');
+    await page.locator('#detail').locator('video').first().waitFor({ state: 'attached' });
+    assert.deepEqual(faux.facture, { videos: 1, usd: 0.6 }, 'la vidéo payée avant l’arrêt est retrouvée, pas recommandée');
+
+    // Le reste du film part d’un seul accord. Une scène refusée n’est pas facturée et se relance seule.
+    const refusee = suite[2];
+    faux.etapes = ({ prompt }) => (prompt === refusee.prompt ? ['nsfw'] : ['completed']);
+    const payer = async (libelle, montant) => {
+      await page.getByRole('button', { name: libelle, exact: true }).first().click();
+      await page.getByRole('dialog', { name: 'Confirmer le prix' }).getByRole('button', { name: montant }).click();
+    };
+    await payer('Générer les 8 vidéos restantes', /^Payer 6,90/);
+    await jusqua('le refus de la scène 4', () => faux.demandes.some((d) => d.fin === 'nsfw'));
+    // Le lot s’arrête là : les scènes suivantes ne partent pas derrière une vidéo manquante.
+    await page.getByRole('button', { name: 'Générer les 6 vidéos restantes', exact: true }).first().waitFor();
+    assert.deepEqual(faux.facture, { videos: 3, usd: 1.8 });
+
+    faux.etapes = ['completed'];
+    await payer('Générer les 6 vidéos restantes', /^Payer 5,70/);
+    await page.getByRole('button', { name: 'Passer à l’export' }).waitFor({ timeout: 90000 });
+    assert.deepEqual(faux.facture, { videos: 9, usd: 7.5 }, 'neuf scènes, neuf vidéos payées');
+    // Chaque scène a reçu son propre prompt, sa durée et son image de départ : une inversion se paierait au prix d’un film.
+    const recues = faux.demandes.filter((d) => d.fin === 'completed');
+    assert.deepEqual(
+      recues.map((d) => [d.prompt, d.duree, d.definition, d.images[0].equals(scenes.find((s) => s.prompt === d.prompt).image)]),
+      scenes.map((s) => [s.prompt, s.duree, '720p', true]),
+    );
+    assert.deepEqual(faux.refus, [], 'aucune demande mal formée');
   } catch (e) {
     if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE }).catch(() => {});
     throw e;
   } finally {
     await app.close().catch(() => {});
-    serveur.closeAllConnections();
-    serveur.close();
+    await faux.fermer();
   }
 });
 
