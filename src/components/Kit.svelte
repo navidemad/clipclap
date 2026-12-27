@@ -406,8 +406,8 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <p class={hint}>La barre latérale écrit le nom des commandes et l’état des films récents, les productions puis les adaptations. Réduite, elle garde le nom sous chaque icône.</p>
     <div class="flex items-start gap-5">
       {#each [false, true] as reduit (reduit)}
-        {@const taille = reduit ? 'rail' : 'ligne'}
-        {@const icone = reduit ? 22 : 18}
+        {const taille = $derived(reduit ? 'rail' : 'ligne')}
+        {const icone = $derived(reduit ? 22 : 18)}
         <div class="flex flex-col border-r border-border-subtle bg-sunk py-3 {reduit ? 'w-24 items-center gap-2' : 'w-60 gap-1 px-3'}">
           <Button size={taille} variant={reduit ? 'ghost' : 'secondary'}><Plus size={icone} aria-hidden="true" />{reduit ? 'Nouveau' : 'Nouveau projet'}</Button>
           <Button size={taille} variant="ghost"><FolderOpen size={icone} aria-hidden="true" />Projets</Button>

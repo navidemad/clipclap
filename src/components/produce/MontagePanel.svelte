@@ -67,7 +67,7 @@ const staleScenes = $derived(
   <section aria-label="Dernier montage" class="{card} grid gap-bloc">
     {#if rendu.erreur}<Notice tone="danger">{rendu.erreur} Tu peux relancer le montage ou préparer les fichiers pour le faire à la main.</Notice>{/if}
     {#if rendu.film}
-      {@const film=rendu.film}
+      {const film=$derived(rendu.film)}
       <div class="flex flex-wrap items-center gap-3">
         <div class="min-w-0 flex-1">
           <h2 class="text-lg font-semibold">Dernier MP4 vérifié</h2>

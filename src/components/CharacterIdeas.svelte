@@ -9,8 +9,8 @@ const ideas = ['fruit humanoïde', 'parfum humanoïde', 'légume humanoïde', 'o
 
 <div class="flex flex-wrap gap-controle" role="group" aria-label="Idées de personnages">
   {#each ideas as idea (idea)}
-    {@const active = value.trim().toLowerCase() === idea}
-    {@const Icon = active ? Sparkles : Plus}
+    {const active = $derived(value.trim().toLowerCase() === idea)}
+    {const Icon = $derived(active ? Sparkles : Plus)}
     <button type="button" aria-pressed={active} disabled={!!busy} title={busy} onclick={() => onpick(idea)}
       class={puce}>
       <Icon size={12} aria-hidden="true" />{idea}

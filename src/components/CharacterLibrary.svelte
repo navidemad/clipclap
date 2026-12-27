@@ -114,7 +114,7 @@ function filter(name: string) {
   <div bind:this={grid} class="-m-1 grid max-h-[clamp(300px,52vh,620px)] grid-flow-row-dense content-start gap-2 overflow-y-auto p-1 [scrollbar-width:thin]
     {boardsOnly ? 'grid-cols-4' : 'grid-cols-4 @min-[460px]:grid-cols-6 @min-[1040px]:grid-cols-8'}" role="group" aria-label="Styles de personnages">
     {#each results as style (style.id)}
-      {@const selected = value === style.id}
+      {const selected = $derived(value === style.id)}
       <div class="group/tile relative min-w-0 {style.portrait ? '' : 'col-span-2'}">
         <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} onkeydown={navigate}
           class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-spark aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-spark"
@@ -142,7 +142,7 @@ function filter(name: string) {
 <Dialog heading="{preview?.label} · {preview?.group}" width="gallery" bind:element={dialog} aria-label={preview?.label} onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
   <div class="grid gap-4">
     {#if preview}
-      {@const current = preview}
+      {const current = $derived(preview)}
       <img src={current.image} alt="Exemple de {current.label}" class="mx-auto max-h-[50vh] max-w-full rounded-control object-contain" />
       <p class="text-sm">{current.prompt}</p>
       <div class="flex items-center justify-between gap-3">

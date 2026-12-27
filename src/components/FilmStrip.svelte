@@ -1,5 +1,6 @@
 <script lang="ts">
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
+import { fromAction } from 'svelte/attachments';
 import { STATES, type StateKey } from '@/lib/states';
 import { durationLabel } from '@/lib/text';
 import { tooltip } from './tooltip';
@@ -86,11 +87,11 @@ function arrows(event: KeyboardEvent) {
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div bind:offsetWidth={content} style:min-width={`calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * 0.5rem)`} class="flex items-start gap-2" role="group" aria-label="Scènes" onkeydown={arrows}>
     {#each shots as shot (shot.n)}
-      {@const duration = durationLabel(shot.dur)}
-      {@const status = `Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`}
+      {const duration = $derived(durationLabel(shot.dur))}
+      {const status = $derived(`Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`)}
       <button type="button" tabindex={selected === shot.n ? 0 : -1} aria-pressed={selected === shot.n}
         aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
-        aria-describedby="{stripId}-{shot.n}" use:tooltip={`${shot.line || 'Pas de réplique'} · ${status}`}
+        aria-describedby="{stripId}-{shot.n}" {@attach fromAction(tooltip, () => `${shot.line || 'Pas de réplique'} · ${status}`)}
         class="grid grid-cols-1 gap-2 w-34 shrink-0 rounded-md text-left"
         onclick={()=>selected = shot.n}>
         <span class="relative flex w-full flex-col overflow-hidden rounded-md bg-sunk
@@ -111,7 +112,7 @@ function arrows(event: KeyboardEvent) {
           {/if}
           <span class="relative flex flex-wrap gap-1 items-end" aria-hidden="true">
             {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
-              {@const detail = ['late','unfound','err','blocked'].includes(key) ? STATES[key].word : undefined}
+              {const detail = $derived(['late','unfound','err','blocked'].includes(key) ? STATES[key].word : undefined)}
               <span class="inline-flex bg-sunk {detail?'rounded-md':'rounded-full'}"><StatusBadge status={STATES[key].status} size="strip" label={name} {detail}/></span>
             {/each}
           </span>

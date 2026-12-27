@@ -11,7 +11,7 @@ const ICONES = { ecart: Gauge, partage: Share2, theme: Users };
 
 <ul class="grid gap-1 text-xs" aria-label="Ce qui la distingue">
   {#each liste as preuve (preuve.type)}
-    {@const Icone = ICONES[preuve.type]}
+    {const Icone = $derived(ICONES[preuve.type])}
     <li class="flex items-start gap-1.5"><Icone size={14} aria-hidden="true" class="mt-px shrink-0 text-success" /><span class="min-w-0 [overflow-wrap:anywhere]">{preuve.texte}</span></li>
   {/each}
 </ul>

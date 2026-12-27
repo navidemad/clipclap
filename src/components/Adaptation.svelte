@@ -102,14 +102,14 @@ function choose(ids: Direction[]) {
         </p>
         <p class="line-clamp-2 font-semibold wrap-anywhere">{selectedStyle?.label || ctype.trim() || 'Fruit humanoïde'}</p>
         {#if selectedStyle}
-          {@const current = selectedStyle}
+          {const current = $derived(selectedStyle)}
           <button type="button" class="{lienIcone} text-xs text-link" aria-haspopup="dialog" onclick={() => library.show(current)}>Voir le détail</button>
         {:else if ctype.trim()}
           <button type="button" class="{lienIcone} text-xs text-link" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={describe}>Modifier ma description</button>
         {/if}
       </div>
       {#if selectedStyle || ctype.trim()}
-        {@const reset = selectedStyle && ctype.trim() ? 'Revenir au type libre' : 'Rétablir le personnage par défaut · Fruit humanoïde'}
+        {const reset = $derived(selectedStyle && ctype.trim() ? 'Revenir au type libre' : 'Rétablir le personnage par défaut · Fruit humanoïde')}
         <button type="button" class="p-1 text-link hover:text-fg" disabled={!!busy} title={busy || reset} onclick={() => pick(undefined, selectedStyle ? ctype : '')}>
           <RotateCcw size={17} aria-hidden="true" /><span class="sr-only">{reset}</span>
         </button>
@@ -158,8 +158,8 @@ function choose(ids: Direction[]) {
       </div>
       <div role="group" aria-label="Réglages de l’adaptation" class="flex flex-wrap gap-controle">
         {#each directions as option (option.id)}
-          {@const Icon = icons[option.id]}
-          {@const active = options.includes(option.id)}
+          {const Icon = $derived(icons[option.id])}
+          {const active = $derived(options.includes(option.id))}
           <button type="button" disabled={!!busy} title={busy || option.text} aria-pressed={active}
             class={puce}
             onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options.filter(id=>!(id==='courte'&&option.id==='longue'||id==='longue'&&option.id==='courte')), option.id])}>
