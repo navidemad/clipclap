@@ -82,7 +82,8 @@ function apply(c: Cover) {
   cover = coverSettings(c);
   error = message = '';
 }
-function open() {
+/** Sans film (`initial`), l’atelier n’a pas de bouton : la barre latérale l’ouvre. */
+export function open() {
   apply(initial ?? { title: '', part: '1', style: 'ice' });
   moment = initial?.moment ?? '';
   refs = [...(initial?.refs ?? [])];
@@ -150,9 +151,9 @@ async function save(action: 'model' | 'file' | 'film') {
 }
 </script>
 
-<Button id="edit-thumbnail" size={initial?'sm':'md'} class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
-  {initial ? missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature' : 'Atelier de miniatures'}
-</Button>
+{#if initial}<Button id="edit-thumbnail" size="sm" class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
+  {missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature'}
+</Button>{/if}
 <Dialog heading={initial?'Miniature TikTok':'Atelier de miniatures'} locked={designing?"Arrête la création pour fermer":writing?"Enregistrement en cours":undefined} width="gallery"
   bind:element={dialog} aria-labelledby="miniEditor" onclose={()=>{opened=false;image=undefined}} oncancel={e=>{if(saving)e.preventDefault()}}>
   {#if opened}

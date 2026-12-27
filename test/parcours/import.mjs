@@ -748,6 +748,7 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     ['Nouveau projet', 'Nouveau'],
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
+    ['Atelier de miniatures', 'Miniatures'],
     ['Comptes', 'Comptes'],
     ['Réglages', 'Réglages'],
     ['Aide et journal', 'Aide'],
@@ -761,6 +762,15 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     assert.equal(await header.getByRole('button', { name, exact: true }).count(), 0, name);
   }
   assert.equal(await header.getByRole('button', { name: /^Comptes/ }).count(), 0);
+  // L’atelier s’ouvre par-dessus le film sans le quitter, et rend le focus à sa commande.
+  const atelier = rail.getByRole('button', { name: 'Atelier de miniatures', exact: true });
+  await atelier.press('Enter');
+  const miniatures = page.getByRole('dialog', { name: 'Atelier de miniatures' });
+  await miniatures.getByLabel('Titre sur l’image').waitFor();
+  await page.keyboard.press('Escape');
+  await miniatures.waitFor({ state: 'hidden' });
+  assert.ok(await atelier.evaluate((el) => document.activeElement === el));
+  assert.match(await header.locator('h1').innerText(), /La Robe Volée/);
   const picker = rail.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await picker.evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À toi de jouer · 1');
   const titre = await header.locator('h1').boundingBox();
