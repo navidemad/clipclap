@@ -7,7 +7,8 @@ import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-let { job, onrefaire }: { job: Job; onrefaire: () => void } = $props();
+// `bouton` : faux quand un menu porte déjà la commande et ouvre la fenêtre lui-même.
+let { job, onrefaire, bouton = true }: { job: Job; onrefaire: () => void; bouton?: boolean } = $props();
 let dialog = $state<HTMLDialogElement>();
 const id = $props.id();
 const video = $derived(job.kind === 'video');
@@ -27,6 +28,12 @@ function stop() {
   controller = undefined;
 }
 onDestroy(stop);
+export function open() {
+  proposition = '';
+  erreur = '';
+  enregistree = false;
+  dialog?.showModal();
+}
 async function demander() {
   const request = new AbortController();
   controller = request;
@@ -50,7 +57,7 @@ async function appliquer() {
   else erreur = 'Consigne non enregistrée. Ferme cette fenêtre et vérifie la prise avant de réessayer.';
 }
 </script>
-<Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={()=>{proposition='';erreur='';enregistree=false;dialog?.showModal()}}>Corriger la consigne</Button>
+{#if bouton}<Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={open}>Corriger la consigne</Button>{/if}
 <Dialog width="edit" heading={'Corriger la consigne · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
   <div class="grid gap-3 text-sm">
     {#if enregistree}
