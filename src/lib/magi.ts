@@ -1,4 +1,5 @@
 import { raccords } from './continuity';
+import type { Bords } from './coupe';
 import { dialoguePattern, etiquette, norm, type Package, parlant, repliques, type Scene } from './parse';
 
 /** Prompts communs à Happy Wan et à Magi 2, dans les limites de Magi 2, les plus strictes (doc du 23 décembre 2026). */
@@ -62,6 +63,15 @@ export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, i
   if (!temps.length || !suivis || temps[temps.length - 1][1] !== scene.dur)
     throw refus(`les plans ne couvrent pas les ${scene.dur} secondes`);
   return texte;
+}
+
+/** Premier et dernier plans prévus sans parole : un geste demandé, que la coupe des blancs doit laisser au film. */
+export function bordsMuets(texte = ''): Bords {
+  const plans = timeline(texte)
+    .split(/(?=\[\s*\d+(?:\.\d+)?\s*s?\s*[-–—])/)
+    .filter((plan) => plan.startsWith('['));
+  const muet = (plan?: string) => plan !== undefined && !citations(plan).length;
+  return { debut: muet(plans[0]), fin: muet(plans.at(-1)) };
 }
 
 export function promptsValides(value: unknown) {

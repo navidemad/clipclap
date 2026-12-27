@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { donneesMagi, erreurPrompt, lirePrompt, promptsValides, TEXTE_MAX, voixParlees } from '../src/lib/magi';
+import { bordsMuets, donneesMagi, erreurPrompt, lirePrompt, promptsValides, TEXTE_MAX, voixParlees } from '../src/lib/magi';
 import { fixture, parse, read } from './load';
 
 const pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
@@ -126,6 +126,18 @@ test('la prononciation se précise à côté de la réplique, sans la changer ni
   expect(lirePrompt(guide, scene, 2)).toBe(guide);
   // Entre guillemets, l’indication compterait comme une réplique et ferait refuser tout le prompt.
   expect(() => lirePrompt(complet.replace('shocked: "Ma', 'shocked, pronounced "ré-PAR": "Ma'), scene, 2)).toThrow(/répliques/);
+});
+
+test('un premier ou un dernier plan sans réplique est un geste demandé, pas un blanc', () => {
+  const plans = (...lignes) => `VOICES:\nMAËLLE: "voix"\nTIMELINE:\n${lignes.join('\n')}\nSOUND: no "music".`;
+  const parle = (t) => `[${t}] MAËLLE (@Image2): "Ma robe ?!"`;
+  const geste = (t) => `[${t}] Close-up.\nThe plate falls on the crate.`;
+  expect(bordsMuets(plans(geste('0-1.5s'), parle('1.5-4.4s'), geste('4.4-6s')))).toEqual({ debut: true, fin: true });
+  expect(bordsMuets(plans(parle('0-3.8s'), geste('3.8-6s')))).toEqual({ debut: false, fin: true });
+  // Un plan muet au milieu est déjà gardé : seuls les bords se coupent.
+  expect(bordsMuets(plans(parle('0-2s'), geste('2-4s'), parle('4-6s')))).toEqual({ debut: false, fin: false });
+  // Un prompt réécrit à la main sans plans ne dit rien des gestes.
+  for (const texte of [undefined, '', 'Texte libre @Image1']) expect(bordsMuets(texte)).toEqual({ debut: false, fin: false });
 });
 
 test('une sauvegarde modifiée ne fait pas entrer un prompt illisible', () => {

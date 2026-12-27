@@ -83,6 +83,9 @@ repérée, sans durée mesurée, pour moins de 0,3 s gagnées ou moins de 2 s ga
   sous-titres, l'écoute et le calage travaillent dans la vidéo reçue. Un sous-titre calé hors de la voix élargit les bornes.
 - Les scènes `RÉALISATION : ACTION` et `ÉMOTION` restent entières : le metaprompt place leur réplique au moment de la décision ou après
   la figure. Couper avant la voix supprimerait le geste.
+- Le premier ou le dernier plan sans réplique dans la TIMELINE du prompt Higgsfield reste entier (`bordsMuets`, `magi.ts`). Vérifié le
+  27 décembre 2026 sur neuf vraies prises Happy Wan : la coupe retirait la réaction finale (1,8 s) et la remise d'une bourse (1,1 s), dans des
+  scènes de dialogue. Une vidéo Grok ignore ce prompt et suit la règle générale, un fichier importé le suit.
 - L'app, les scripts et l'aperçu reçoivent les bornes qui ont calé le SRT. Les clips exportés restent intacts. Le gain reste mesuré sur
   la prise entière.
 - Sans les 10 ms de fondu, un son continu fait au raccord une marche treize fois plus grande que son écart normal entre deux échantillons.

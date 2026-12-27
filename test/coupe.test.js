@@ -24,6 +24,12 @@ test('garde la prise entière quand rien ne permet de couper sans risque', () =>
   expect(bornes([{ start: 6.5, end: 7 }], [], 6)).toBeUndefined();
 });
 
+test('un geste muet prévu à un bord reste entier, l’autre bord se coupe toujours', () => {
+  expect(bornes(voix, [], 6, { debut: false, fin: true })).toEqual({ debut: 25, fin: 180 });
+  expect(bornes(voix, [], 6, { debut: true, fin: false })).toEqual({ debut: 0, fin: 131 });
+  expect(bornes(voix, [], 6, { debut: true, fin: true })).toBeUndefined();
+});
+
 test('un sous-titre calé à la main hors de la voix reste dans le film', () => {
   expect(bornes(voix, [{ start: 0.4, end: 5.5 }], 6)).toEqual({ debut: 12, fin: 165 });
   expect(bornes(voix, [{ start: 0, end: 6 }], 6)).toBeUndefined();
