@@ -21,6 +21,12 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
     await photo(id, titre, composant);
     await fermer();
   };
+  /** ClipClap pose le titre un instant après l’image : chaque affiche visible attend le sien. */
+  const titreDessine = () =>
+    page.waitForFunction(() => {
+      const affiches = [...document.querySelectorAll('main span.bg-sunk:has(> img)')].filter((e) => e.checkVisibility());
+      return affiches.length > 0 && affiches.every((e) => e.querySelector('img + img')?.complete);
+    });
   /** Déplie un volet et cadre dessus. */
   const volet = async (texte, id, titre, composant, dans = page) => {
     const resume = dans.locator('summary').filter({ hasText: texte }).first();
@@ -49,8 +55,10 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('V10', 'Réglages de la miniature', 'miniatures/ReglagesAffiche');
   await clic('Sans ChatGPT');
   await clic('Scène 1');
+  await titreDessine();
   await photo('V13', 'Miniature sans ChatGPT', 'miniatures/OutilTitre');
   await clic('Comparer');
+  await titreDessine();
   await photo('V14', 'Styles côte à côte', 'miniatures/Comparer');
 
   await clic(/1 Source/);
@@ -198,6 +206,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await volet('Voir un exemple de structure', 'N03', 'Exemple de scénario', 'ImportExample', dialogue);
   await fermer();
   await clic('Studio de miniatures');
+  await titreDessine();
   await photo('N12', 'Studio de miniatures', 'miniatures/StudioLibre');
   await clic('Nouveau projet');
 
