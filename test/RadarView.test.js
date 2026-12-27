@@ -252,6 +252,24 @@ test('un succès reste dans Vidéos quand sa chaîne publie, daté et sans passe
   radar.tri = 'vitesse';
 });
 
+test('le Radar garde les séries reçues intactes et recalcule les écarts dès que l’historique est remplacé', async () => {
+  const cible = rows[0];
+  const anciennes = [1, 2, 3].map((i) => sortie(i));
+  api.archive = async () => ({ profiles: { aa: 'ES' }, rows: anciennes });
+  // À 10 h, les trois anciennes vidéos avaient moitié moins de vues que la nouvelle.
+  const historique = (vues) => Object.fromEntries(anciennes.map((x) => [x.video, [[Date.parse(x.publication) + 10 * H, vues]]]));
+  let series = historique(cible.vues / 2);
+  api.historique = async () => series;
+  await ouvrir();
+  expect(radar.lignes[0].ecart).toBe(2);
+  // Un proxy par mesure ferait suivre à Svelte des milliers de compteurs qui ne changent jamais sur place.
+  expect(radar.series[anciennes[0].video]).toBe(series[anciennes[0].video]);
+  series = historique(cible.vues / 4);
+  await radar.lire();
+  await poser();
+  expect(radar.lignes[0].ecart).toBe(4);
+});
+
 test('un mois d’archive n’affiche pas deux mille lignes d’un coup', async () => {
   api.archive = async () => ({ profiles: { aa: 'ES' }, rows: Array.from({ length: 250 }, (_, i) => sortie(i)) });
   await ouvrir();

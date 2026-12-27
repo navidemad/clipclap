@@ -32,14 +32,14 @@ export const PASSAGE = 4 * 3600000;
 
 // Le relevé et les choix d'affichage survivent à un aller-retour vers un projet.
 class RadarEtat {
-  data = $state<Radar | null>(null);
+  data = $state.raw<Radar | null>(null);
   attente = $state(false);
   erreur = $state('');
   filtres = $state<Filtres>({ ...FILTRES });
   tri = $state<Tri>('vitesse');
   onglet = $state<OngletRadar>('series');
-  /** Relevés précédents gardés sur cet ordinateur, par vidéo. */
-  series = $state<Series>({});
+  // Comme le relevé, l’historique est remplacé en bloc. Suivre chaque compteur ralentit les comparaisons entre vidéos.
+  series = $state.raw<Series>({});
   suivies = $state<ReadonlySet<string>>(new Set());
   /** Vidéo dont la fiche est ouverte. */
   fiche = $state<string | null>(null);
@@ -57,11 +57,7 @@ class RadarEtat {
   reperes = $derived(reperes(this.rows, this.series));
   lignes = $derived(this.data ? analyser(this.rows.slice(0, this.data.rows.length), this.series, this.reperes) : []);
   /** Vidéos sorties du relevé : leur dernière mesure reste lisible, mais ne se classe plus avec celles d'aujourd'hui. */
-  sorties = $derived(
-    this.data
-      ? analyser(this.rows.slice(this.data.rows.length), this.series, this.reperes).map((l) => ({ ...l, score: null, raisons: [] }))
-      : [],
-  );
+  sorties = $derived(this.data ? analyser(this.rows.slice(this.data.rows.length), this.series, this.reperes, 'archive') : []);
   toutes = $derived([...this.lignes, ...this.sorties]);
   sansFiche = $derived.by(() => {
     const visibles = new Set(this.toutes.map((l) => l.video));
