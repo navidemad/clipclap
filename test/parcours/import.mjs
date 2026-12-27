@@ -580,9 +580,10 @@ test('la frise et le détail suivent le clip reçu après réouverture, les scè
   await page.locator('#detail video').first().waitFor({ state: 'attached' });
   assert.match(await page.locator('#tFilm + span').innerText(), /3 scènes · Durée prévue : 22 s · Estimée : 20,25 s/);
   // Le dossier d’un export précédent reste sur disque mais lancer son script assemblerait un film incomplet.
-  await page.locator('#tMontage').waitFor();
-  assert.equal(await page.locator('section[aria-labelledby=tMontage] ol').count(), 0);
-  assert.match(await page.locator('section[aria-labelledby=tMontage]').innerText(), /scène 2, scène 3/);
+  // Tant qu’une vidéo manque, l’export reste fermé et aucun écran ne propose ce script.
+  assert.equal(await page.getByText('Une autre façon de monter le film').count(), 0);
+  assert.equal(await page.getByRole('button', { name: /montage\.(sh|bat)|Copier la commande de montage/ }).count(), 0);
+  assert.equal(await page.getByRole('list', { name: 'Étapes du film' }).getByRole('button', { name: /Montage/ }).count(), 0);
   assert.equal(await page.locator('#tScene + span').innerText(), '4,25 s');
   assert.match(await page.locator('[aria-label="Scènes"] button').first().getAttribute('aria-label'), /Scène 1, 4,25 s/);
 });
