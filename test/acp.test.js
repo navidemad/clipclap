@@ -165,3 +165,11 @@ test('une sélection personnalisée ne doit jamais être ignorée par une ancien
   expect(demande({ agent: 'codex-write', check: true, writing })).toMatchObject({ agent: 'codex', check: true, writing });
   expect(() => demande({ ...msg, agent: 'codex' })).toThrow();
 });
+
+test('le compteur le plus bas limite les images, sans perdre une image reçue à épuisement du quota', async () => {
+  const { limiteImages } = await import('../scripts/acp/gardes.mjs');
+  expect(limiteImages({ utilisation: [89, 15] })).toBe(2);
+  expect(limiteImages({ utilisation: [30, 90] })).toBe(1);
+  expect(() => limiteImages({ utilisation: [99] }, true)).toThrow(/Quota faible/);
+  for (const utilisation of [[100], [], [NaN], undefined]) expect(limiteImages({ utilisation })).toBe(0);
+});

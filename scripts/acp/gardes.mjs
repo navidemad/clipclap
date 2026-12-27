@@ -75,7 +75,8 @@ export function verifierCompte(agent, auth, quota) {
   if (auth.state !== 'authenticated' || actifs.length !== 1 || !bonCompte)
     throw new ErreurSure(`${agent} • compte ACP incertain`, 'connexion');
 
-  const plan = quota.pools.find((p) => p.poolId === (claude ? 'plan' : 'codex'));
+  const plans = quota.pools.filter((p) => p.poolId === (claude ? 'plan' : 'codex'));
+  const plan = plans.length === 1 ? plans[0] : undefined;
   const extra = quota.pools.find((p) => p.poolId === (claude ? 'extra_usage' : 'credits'));
   const bloque = claude ? extra?.state === 'unavailable' : creditsEpuises(actifs[0], quota.pools);
   if (!bloque) throw new ErreurSure(`${agent} • dépassement payant possible ou inconnu`, 'frais');
@@ -94,6 +95,15 @@ export function verifierCompte(agent, auth, quota) {
     utilisation: plan.meters.map((m) => m.usedPercent),
     quota: releve(plan.meters),
   };
+}
+
+// Même marge que l’avertissement du Studio. Le pourcentage ne garantit pas un nombre d’images.
+export function limiteImages(bilan, autreImageEnCours = false) {
+  const taux = bilan?.utilisation;
+  if (!taux?.length || !taux.every((n) => Number.isFinite(n) && n >= 0 && n < 100)) return 0;
+  if (taux.every((n) => n < 90)) return 2;
+  if (autreImageEnCours) throw new ErreurSure('Quota faible. Attends la première image puis reprends le lot.', 'quota');
+  return 1;
 }
 
 export function verifierPNG(octets) {
