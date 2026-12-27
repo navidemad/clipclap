@@ -20,20 +20,22 @@ export const bornesValides = (coupes: unknown, scenes: number): coupes is (Borne
   coupes.every(
     (c) => c === undefined || (Number.isSafeInteger(c?.debut) && Number.isSafeInteger(c.fin) && c.debut >= 0 && c.fin - c.debut >= RESTE),
   );
+/** Bords à garder entiers : un geste muet y est prévu, ce n'est pas un blanc. */
+export type Bords = { debut: boolean; fin: boolean };
 /** Images à garder autour des voix et des répliques calées à la main, ou rien si la prise reste entière. */
-export function bornes(voix: Timing[], repliques: Timing[], duree: number): Bornes | undefined {
+export function bornes(voix: Timing[], repliques: Timing[], duree: number, garder?: Bords): Bornes | undefined {
   if (!voix.length || !(duree > 0)) return;
   const images = Math.round(duree * CADENCE);
   const premiere = Math.min(voix[0].start - AVANT, ...repliques.map((r) => r.start));
   const derniere = Math.max(voix[voix.length - 1].end + APRES, ...repliques.map((r) => r.end));
-  const debut = Math.max(0, Math.floor(premiere * CADENCE));
-  const fin = Math.min(images, Math.ceil(derniere * CADENCE));
+  const debut = garder?.debut ? 0 : Math.max(0, Math.floor(premiere * CADENCE));
+  const fin = garder?.fin ? images : Math.min(images, Math.ceil(derniere * CADENCE));
   if (images - (fin - debut) < GAIN || fin - debut < RESTE) return;
   return { debut, fin };
 }
 /** Scène telle que le film la montre : durée gardée, voix et répliques décalées d'autant. */
-export function couper<T extends { dur: number; voix?: Timing[]; timing?: Timing[] }>(scene: T): T & { coupe?: Bornes } {
-  const coupe = bornes(scene.voix ?? [], scene.timing ?? [], scene.dur);
+export function couper<T extends { dur: number; voix?: Timing[]; timing?: Timing[] }>(scene: T, garder?: Bords): T & { coupe?: Bornes } {
+  const coupe = bornes(scene.voix ?? [], scene.timing ?? [], scene.dur, garder);
   if (!coupe) return scene;
   const dur = (coupe.fin - coupe.debut) / CADENCE;
   const avant = coupe.debut / CADENCE;
