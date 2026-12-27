@@ -20,12 +20,16 @@ let {
 
 let saved = $state('');
 function montrer(url: string) {
-  if (saved) URL.revokeObjectURL(saved);
+  if (saved.startsWith('blob:')) URL.revokeObjectURL(saved);
   saved = url;
 }
 $effect(() => {
   // Le film chargé possède sa propre URL. Ne lire que les images des autres films.
   const image = preview === undefined ? imageDuFilm(project.mini, project.sheets) : undefined;
+  if (image && project.vignette) {
+    const url = '/media/' + project.vignette;
+    return untrack(() => montrer(url));
+  }
   if (!image) return untrack(() => montrer(''));
   let closed = false;
   // La liste est relue à chaque fichier reçu : garder l’ancienne image jusqu’à la nouvelle évite un clignotement.

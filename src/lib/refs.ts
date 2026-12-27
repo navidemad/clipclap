@@ -96,9 +96,7 @@ export function foldDone<T>(rows: T[], open: boolean, isCurrent: (row: T) => boo
 
 /** L'image qui représente un film : sa miniature, sinon une planche. L'ordre alphabétique donne la même planche
     que le film soit ouvert (ordre du scénario) ou lu dans la liste (ordre du stockage). */
-export function imageDuFilm(mini: boolean | undefined, planches: string[] = []): string | undefined {
-  return mini ? 'mini' : [...planches].sort()[0];
-}
+export { imageDuFilm } from './catalogue';
 
 /** Les films montrés dans le rail : ce qui tourne, ce qui est bloqué, puis les plus récents.
     Le film ouvert garde une place, même ancien. `limit` suit la hauteur disponible. */

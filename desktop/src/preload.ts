@@ -126,6 +126,7 @@ const studio = {
     preparer: appel('projets:preparer'),
     valider: appel('projets:valider'),
     lire: appel('projets:lire'),
+    catalogue: appel('projets:catalogue'),
     cles: appel('projets:cles'),
     instantane: appel('projets:instantane'),
     supprimer: appel('projets:supprimer'),

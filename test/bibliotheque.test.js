@@ -178,3 +178,32 @@ test('une ancienne référence illisible ne bloque ni la création de l’index 
   b.supprimer('pkg:ab');
   expect(b.apercu(media.id)).toBeUndefined();
 });
+
+test('la liste ne transporte ni images clés ni scénario et ne change qu’après validation', () => {
+  b.preparer([]);
+  b.valider([], 'migration');
+  const scenario = ['pkgs', 'a', JSON.stringify({ id: 'a', title: 'Film', html: 'très long', scenes: [1] })];
+  const source = ['state', 'draft:a', JSON.stringify({ id: 'a', frames: ['image volumineuse'], desc: 'Source' })];
+  b.valider([scenario, source, etat]);
+  const liste = b.catalogue();
+  expect(liste.brouillons[0].desc).toBe('Source');
+  expect(JSON.stringify(liste)).not.toMatch(/image volumineuse|très long|incertaine/);
+  expect(() =>
+    b.valider([
+      ['state', '__name:pkg:a', '"Erreur"'],
+      ['media', 'a:mini', media],
+    ]),
+  ).toThrow();
+  expect(b.catalogue().films[0].title).toBe('Film');
+  copier();
+  b.valider([
+    ['state', '__name:pkg:a', '"Autre"'],
+    ['media', 'a:video:1', media],
+  ]);
+  expect(b.catalogue(['a'])).toMatchObject({ films: [{ title: 'Autre', videos: ['video:1'] }], brouillons: [] });
+  b.valider([['state', 'a', JSON.stringify({ stale: { 'video:1': true } })]]);
+  expect(b.catalogue().films[0].videos).toEqual([]);
+  b.supprimer('pkg:a');
+  expect(b.catalogue(['a']).films).toEqual([]);
+  expect(() => b.catalogue(['a:video'])).toThrow();
+});
