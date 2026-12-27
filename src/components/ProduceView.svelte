@@ -23,6 +23,7 @@ import LeFilm from './produce/LeFilm.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
+import PublierTikTok from './produce/PublierTikTok.svelte';
 import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
@@ -194,6 +195,7 @@ function show(j: Job) {
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(460px,43%)] items-start gap-4">
       <section class="grid min-w-0 gap-3" aria-label="Export du film">
         {@render status()}
+        {#if rendu?.film}{#key P.id}<PublierTikTok/>{/key}{/if}
         <FilmSummary/>
         <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button>{#if rendu?.etape}<span class="ml-2 text-sm text-fg-muted">Le rendu continuera en arrière-plan.</span>{/if}</div>
       </section>

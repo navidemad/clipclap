@@ -59,6 +59,8 @@ import {
 import { os } from './platform';
 import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/contrat';
 import type { ActionProduction, PrixConfirmes, TravailProduction } from './platform/travaux';
+import { type Publication, publicationValide } from './publication';
+import { ecrireTextePublication } from './publicationEcriture';
 import { idVideo } from './radar';
 import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
@@ -122,6 +124,8 @@ export interface PkgState {
   moteurs?: MoteursVideo;
   /** Prompts Higgsfield par numéro de scène, écrits d’après les images du film. Communs à Happy Wan et à Magi 2. */
   magi?: Record<string, PromptMagi>;
+  /** Description et hashtags à coller dans TikTok. */
+  publication?: Publication;
   /** Durées mesurées des clips. Absent sur les anciens films. */
   clipSeconds?: Record<string, number>;
   jobs: Record<string, JobState>;
@@ -819,10 +823,58 @@ class Production {
   arreterMagi() {
     this.arretMagi?.abort();
   }
-  private async garderMagi(projet: string, n: number, prompt: PromptMagi, signal?: AbortSignal) {
-    // Un réglage peut être en cours d’enregistrement quand la réponse arrive. Ne pas la perdre pour autant.
+  /** Un réglage peut être en cours d’enregistrement quand une réponse arrive. Ne pas la perdre pour autant. */
+  private async attendreLibre(signal?: AbortSignal) {
     for (let i = 0; this.occupied && i < 100 && !signal?.aborted; i++) await new Promise((ok) => setTimeout(ok, 100));
     signal?.throwIfAborted();
+  }
+  ecriturePublication = $state<{ projet: string; depuis: number }>();
+  erreurPublication = $state<{ projet: string; texte: string }>();
+  private arretPublication?: AbortController;
+  /** Écrit la description et les hashtags, sur demande. Quitter la page n’arrête pas l’écriture. */
+  async ecrirePublication() {
+    const pkg = this.pkg;
+    if (!pkg || this.ecriturePublication) return;
+    const arret = new AbortController();
+    this.arretPublication = arret;
+    this.erreurPublication = undefined;
+    this.ecriturePublication = { projet: pkg.id, depuis: Date.now() };
+    try {
+      await this.garderPublication(pkg.id, await ecrireTextePublication(pkg, arret.signal), arret.signal);
+      log('Description TikTok écrite', false, pkg.id);
+    } catch (e) {
+      if (arret.signal.aborted) return;
+      this.erreurPublication = { projet: pkg.id, texte: errText(e) };
+      log(`Description TikTok : ${errText(e)}`, true, pkg.id);
+    } finally {
+      this.ecriturePublication = undefined;
+    }
+  }
+  arreterPublication() {
+    this.arretPublication?.abort();
+  }
+  async modifierPublication(publication: Omit<Publication, 'modifie'>) {
+    if (!this.pkg) return 'Film fermé.';
+    if (!publicationValide(publication)) return 'Description trop longue. Raccourcis-la.';
+    try {
+      await this.garderPublication(this.pkg.id, { ...publication, modifie: true });
+      return '';
+    } catch {
+      return 'Texte non enregistré. Attends la fin de l’opération en cours, puis réessaie.';
+    }
+  }
+  private async garderPublication(projet: string, publication: Publication, signal?: AbortSignal) {
+    await this.attendreLibre(signal);
+    const garde = await this.exclusive(async () => {
+      if (this.pkg?.id !== projet || this.running) return false;
+      await put('state', projet, { ...$state.snapshot(this.state), publication });
+      this.state.publication = publication;
+      return true;
+    });
+    if (!garde) throw new Error('Le film était occupé ou fermé à la réception du texte. Relance l’écriture.');
+  }
+  private async garderMagi(projet: string, n: number, prompt: PromptMagi, signal?: AbortSignal) {
+    await this.attendreLibre(signal);
     const garde = await this.exclusive(async () => {
       if (this.pkg?.id !== projet || this.running || prompt.source !== this.sourceMagi(n)) return false;
       const next = $state.snapshot(this.state);

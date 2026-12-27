@@ -9,6 +9,7 @@ import { needsMac } from './versions.mjs';
 const publicFiles = [
   'metaprompt.txt',
   'prompt-magi.txt',
+  'prompt-publication.txt',
   'prompt-miniature.txt',
   'lib/transformers.min.js',
   'lib/ort-wasm-simd-threaded.jsep.mjs',
