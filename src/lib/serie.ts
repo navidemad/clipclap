@@ -20,6 +20,13 @@ export function bibleValide(b: Bible) {
   );
 }
 
+// « Fils ouverts » est presque toujours rempli : lue seulement à sa place, la question du cliffhanger n'arrivait jamais à l'épisode suivant.
+function questionLaissee(p: Package) {
+  const ligne = p.meta.find((t) => /^Cliffhanger\s*:/i.test(t)) ?? '';
+  const texte = ligne.slice(ligne.indexOf(':') + 1).trim();
+  return /^(non|aucun)(?![\p{L}])/iu.test(texte) ? '' : texte.replace(/^oui(?![\p{L}])[\s,.:;+—–-]*/iu, '');
+}
+
 export function episodeSuivant(p: Package): Bible {
   const precedent = p.serie ?? {};
   const numero = precedent.episode ?? Number(p.meta.join('\n').match(/^Parties?\s*:\s*(?:Partie\s+)?([1-9]\d{0,7})\b/im)?.[1] ?? 1);
@@ -27,6 +34,7 @@ export function episodeSuivant(p: Package): Bible {
   for (const s of p.scenes) for (const r of s.raccords ?? []) objets.set(r.nom.toLowerCase(), r.fin);
   const plan = p.scenes.at(-1);
   const derniere = p.scenes.flatMap((s) => repliques(s.vid)).at(-1);
+  const question = questionLaissee(p);
   const etapes = p.scenes.map((s) => s.change || s.title).join(' → ');
   return {
     nom: precedent.nom || p.title || 'Ma série',
@@ -43,7 +51,7 @@ export function episodeSuivant(p: Package): Bible {
       .join('\n'),
     faits: precedent.faits || etapes,
     secrets: precedent.secrets || '',
-    questions: precedent.questions || p.meta.find((t) => /^Cliffhanger\s*:/i.test(t)) || '',
+    questions: precedent.questions || question,
     signature: precedent.signature || p.meta.find((t) => /^Univers\s*:/i.test(t)) || '',
     fin: [
       plan?.title,
@@ -58,6 +66,7 @@ export function episodeSuivant(p: Package): Bible {
             .join(' ')
             .slice(-700),
       plan?.img && 'Décor et départ du dernier plan : ' + plan.img,
+      question && `Question laissée au spectateur : ${question}`,
       derniere && `Dernière réplique : « ${derniere} »`,
       ...Array.from(objets, ([nom, fin]) => nom + ' : ' + fin),
     ]
