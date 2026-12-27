@@ -10,7 +10,7 @@ const complet = `IMAGES:
 CLIP: Maëlle finds the empty rack.
 VOICES:
 MAËLLE: voix adulte femme, timbre chaud, débit rapide.
-standard French from France.
+French from France, each speaker keeps exactly the accent of their own line.
 TIMELINE:
 [0-2.5s] Close-up, slow push-in: MAËLLE (@Image2), shocked: "Ma robe ?!"
 [2.5-6s] Medium shot. MAËLLE (@Image2), rising: “Qui a fait ça ?”
@@ -104,6 +104,14 @@ test('la consigne demande les rubriques que le Studio contrôle', () => {
   expect(consigne).toContain('@Image1');
   // Les champs cités par la consigne existent dans les données envoyées.
   for (const champ of ['plans_precedents', 'voix']) expect(consigne).toContain(`« ${champ} »`);
+});
+
+test('la consigne laisse à chaque personnage l’accent et la hauteur de sa fiche', () => {
+  // « standard French » et « never shrill », ajoutés à toutes les scènes, contredisaient une fiche à l'accent du Sud
+  // ou à la voix qui monte dans l'aigu : le personnage perdait ce qui le fait reconnaître.
+  const ajout = read('src/public/prompt-magi.txt').match(/^VOICES:.*?Ensuite : (.*? never robotic\.)/m)[1];
+  expect(ajout).toContain('keeps exactly the accent, pitch and pace of their own line');
+  expect(ajout).not.toMatch(/standard|shrill|high-pitched|parisian|neutral/i);
 });
 
 test('une sauvegarde modifiée ne fait pas entrer un prompt illisible', () => {
