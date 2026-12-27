@@ -87,7 +87,7 @@ const rail: [keyof typeof ICONS, string][] = [
         {#if groupe}
           <p class="m-0 flex items-baseline justify-center whitespace-nowrap" aria-hidden="true" style:font-size="{groupe.echelle}em"
             style:column-gap="{0.191 + ESPACE}em" style:--pointe="{REBOND.pointe / 100}em" style:--tenu="{REBOND.tenu / 100}em" style:--rebond="{REBOND.montee + REBOND.descente}ms">
-            {#each groupe.mots as mot (mot.start)}
+            {#each groupe.mots as mot,i (i+'-'+mot.start)}
               {const dit = $derived(temps >= mot.start && temps < mot.end)}
               <span class={{ dit }} style:color={dit ? groupe.couleur : undefined}>{mot.text}</span>
             {/each}

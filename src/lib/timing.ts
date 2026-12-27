@@ -82,17 +82,25 @@ export function partagerVoix(poids: number[], sons: Timing[], tolerance: (i: num
     return parle;
   });
   const total = poids.reduce((a, b) => a + b, 0);
+  // Même serré, chaque élément garde sa place : au bout du son, les derniers mots duraient zéro seconde et manquaient au film.
+  const pas = Math.min(0.1, parle / poids.length);
   const coupes = [0];
   let dits = 0;
   // À distance voisine, la pause la plus longue sépare mieux deux répliques qu'un souffle au milieu d'une phrase.
   const ecart = (i: number, cible: number) => Math.abs(pauses[i] - cible) - (sons[i + 1].start - sons[i].end) / 2;
   poids.slice(0, -1).forEach((nombre, i) => {
     dits += nombre;
-    const min = coupes[coupes.length - 1] + 0.1;
-    const cible = Math.max(min, (parle * dits) / total);
+    const min = coupes[coupes.length - 1] + pas;
+    const max = parle - pas * (poids.length - 1 - i);
+    const cible = Math.min(max, Math.max(min, (parle * dits) / total));
     let choix = -1;
     for (let k = 0; k < pauses.length - 1; k++)
-      if (pauses[k] >= min && Math.abs(pauses[k] - cible) <= tolerance(i) && (choix < 0 || ecart(k, cible) < ecart(choix, cible)))
+      if (
+        pauses[k] >= min &&
+        pauses[k] <= max &&
+        Math.abs(pauses[k] - cible) <= tolerance(i) &&
+        (choix < 0 || ecart(k, cible) < ecart(choix, cible))
+      )
         choix = k;
     coupes.push(choix < 0 ? cible : pauses[choix]);
   });

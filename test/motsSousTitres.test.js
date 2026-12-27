@@ -1,5 +1,7 @@
 /* Sous-titres mot par mot : découpage, calage, couleur du personnage et fichier incrusté dans le film. */
+import { flushSync, mount, unmount } from 'svelte';
 import { describe, expect, test } from 'vitest';
+import PhonePreview from '../src/components/PhonePreview.svelte';
 import { buildAss, buildAssPhrases } from '../src/lib/ass';
 import {
   COULEUR_HORS_CHAMP,
@@ -302,4 +304,27 @@ test('un film réglé avant les mots animés s’ouvre encore, et une couleur in
 test('grouperMots garde tous les mots, dans l’ordre', () => {
   const mots = Array.from({ length: 11 }, (_, i) => ({ text: `MOT${i}`, start: i, end: i + 1 }));
   expect(grouperMots(mots, 14).flat()).toEqual(mots);
+});
+
+describe('réplique dite très vite', () => {
+  const texte = 'et… non. la sais non. patineuse';
+  // Trois phrases pour trois passages courts : le partage repoussait des mots au bout du son.
+  const serres = [
+    { start: 0.3, end: 0.88 },
+    { start: 1.28, end: 1.72 },
+    { start: 2.58, end: 2.89 },
+  ];
+  test('chaque mot garde un instant à lui : sans durée, il ne s’affiche ni dans l’aperçu ni dans le film', () => {
+    const mots = minuterMots(decouperMots(texte), { start: 0.2, end: 3.1 }, serres);
+    expect(mots.map((m) => m.text)).toEqual(['ET…', 'NON.', 'LA', 'SAIS', 'NON.', 'PATINEUSE']);
+    for (const m of mots) expect(m.end - m.start).toBeGreaterThan(0.02);
+  });
+  test('deux mots au même instant ne font pas planter l’aperçu du film', () => {
+    const mot = (text) => ({ text, start: 1, end: 1 });
+    const groupe = { start: 1, end: 2, mots: [mot('LA'), mot('SAIS')], couleur: '#fff', scene: 0, echelle: 1 };
+    const app = mount(PhonePreview, { target: document.body, props: { groupe, temps: 1 } });
+    flushSync();
+    expect(document.body.textContent).toContain('SAIS');
+    unmount(app);
+  });
 });
