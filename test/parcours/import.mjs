@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { nouveauProjet, ouvrirImport, ouvrirProjets, repondreConfirmation, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
@@ -1017,6 +1017,37 @@ test('au clavier la source explique le bouton inactif et le film importé repren
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
   await page.keyboard.press('Tab');
   assert.ok(await page.locator('main').evaluate((el) => el.contains(document.activeElement)));
+});
+
+test('une vidéo qui arrive sans pouvoir être copiée ne déplace ni la frise ni la scène choisie', async (page, downloads) => {
+  // Une vidéo se reçoit pendant que le créateur vise une autre scène : le rappel de copie poussait la frise de 36 px sous sa souris.
+  await importFilm(page, film);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2'])
+      await window.seed('media', id + ':' + key, await window.studioDemo.image(key));
+  });
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('list', { name: 'Étapes du film' }).getByText('4/5', { exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Scène 1,/ }).click();
+  const video = page.locator('#detail').getByRole('button', { name: /^Ajouter la vidéo, scène 1/ });
+  await video.waitFor();
+  const hauteurs = () =>
+    page.evaluate(() =>
+      ['[aria-label="Frise du film"]', '#detail'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)),
+    );
+  const avant = await hauteurs();
+  // Un fichier à la place du dossier de sortie : la copie échoue comme sur un disque refusé.
+  await rm(downloads, { recursive: true });
+  await writeFile(downloads, '');
+  await video.evaluate(async (el) => {
+    window.studioDemo.drop(el, await window.studioDemo.video(undefined, undefined, 0.5));
+  });
+  const etape = page.getByRole('region', { name: 'Étape en cours' });
+  await etape.getByText('Copie à terminer', { exact: true }).waitFor();
+  assert.deepEqual(await hauteurs(), avant);
 });
 
 test('au montage le titre se retrouve en entier et refaire une vidéo exige un accord', async (page) => {

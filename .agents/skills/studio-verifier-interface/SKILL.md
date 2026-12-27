@@ -36,6 +36,7 @@ Dans la page (console, ou `eval` de ton outil de navigateur) :
 | Appel | Effet |
 |---|---|
 | `await studioDemo.importFixture('conforme')` | importe `test/fixtures/conforme.md` par la fenêtre d'import |
+| `await studioDemo.importFixture('pire-cas')` | importe un film plausible qui pousse l’interface : titre long, nom à particule, prénom de deux lettres, noms proches, longue réplique, douze scènes |
 | `await studioDemo.seedProduction()` | production à mi-chemin : planches et scène 1 prêtes, vidéo 2 en échec, image 3 bloquée |
 | `await studioDemo.image('Titre\|ligne 2', '#hex', '#hex')` | `File` PNG 9:16 en dégradé |
 | `await studioDemo.video('#hex', '#hex', 2)` | `File` WebM 9:16 de 2 s |

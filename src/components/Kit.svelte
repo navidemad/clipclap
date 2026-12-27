@@ -777,6 +777,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <div class="w-full">
           <StepHead path="Visuels · Images" title="Génère les images de départ" sub="Il reste 3 images de départ, 3 vidéos et la miniature.">
             <Button variant="primary" onclick={()=>toast('Exemple du kit')}>Générer 3 images et la miniature</Button>
+            {#snippet rappel()}<span class="font-semibold text-warning">Copie à terminer</span>{/snippet}
           </StepHead>
         </div>
         {@render motif('Sélecteur segmenté')}

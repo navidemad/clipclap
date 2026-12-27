@@ -114,10 +114,13 @@ const clean = (s: unknown) =>
   String(s)
     .replace(/^[^\p{L}\p{N}]+/u, '')
     .trim();
+/** Nom écrit en capitales dans le scénario, tel qu’on le lit : « Marie-Antoinette de La Rochefoucauld ». */
 export const cap = (s: unknown) =>
   String(s)
     .toLowerCase()
-    .replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase());
+    .replace(/(^|[\s'’-])\p{L}/gu, (m) => m.toUpperCase())
+    // En tête de nom, « De Funès » et « D’Artagnan » gardent leur majuscule.
+    .replace(/(?<=\S\s+)(?:(?:De|Du|Des)(?=\s)|D(?=['’]))/gu, (m) => m.toLowerCase());
 const after = (t: string) => (t.includes(':') ? t.slice(t.indexOf(':') + 1).trim() : t);
 
 const FIN_RE = /^\[?\s*FIN DU PACKAGE\s*\]?$/i;
