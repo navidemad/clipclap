@@ -39,7 +39,7 @@ const fond = $derived(active ? 'border-accent/25 bg-accent/12 text-fg' : 'border
 <li class={reduit ? 'pt-2' : 'pt-1'} use:tooltip={detail} data-tip-right>
   {#if reduit}
     <button type="button" data-film aria-label="Ouvrir {detail}" aria-current={active ? 'true' : undefined} onclick={onopen}
-      class="press grid h-31 w-20 content-center justify-items-center gap-0.5 rounded-control border px-1 text-xs {fond}">
+      class="press grid h-31 w-20 content-center justify-items-center rounded-control border px-1 text-xs {fond}">
       <ProjectThumb {project} {preview} size="lg" />
       <span class="w-full truncate text-center">{project.title}</span>
       <span class="flex items-center gap-1 tabular-nums"><ProjectIcon {tone} />{count}</span>
@@ -50,12 +50,12 @@ const fond = $derived(active ? 'border-accent/25 bg-accent/12 text-fg' : 'border
       <ProjectThumb {project} {preview} />
       <span class="min-w-0 flex-1">
         <span class="block truncate text-sm font-medium">{project.title}</span>
-        <span class="flex items-center gap-1.5 text-xs">
+        <span class="flex items-center gap-1 text-xs">
           <ProjectIcon {tone} /><span class="truncate {couleur}">{etat}</span>
           {#if count}<span class="ml-auto shrink-0 text-fg-muted tabular-nums">{count}</span>{/if}
         </span>
         {#if part !== undefined}
-          <span class="mt-0.5 block h-0.5 overflow-hidden rounded-full bg-border-strong" aria-hidden="true"><span class="block h-full bg-info" style:width="{part}%"></span></span>
+          <span class="mt-1 block h-0.5 overflow-hidden rounded-full bg-border-strong" aria-hidden="true"><span class="block h-full bg-info" style:width="{part}%"></span></span>
         {/if}
       </span>
     </button>

@@ -20,6 +20,8 @@
 
 /* La page ouverte, sur un bouton de navigation (`aria-current="page"`). */
 @custom-variant current (&[aria-current="page"]);
+/* Zone de texte sur plusieurs lignes : même classe `field` qu’un champ, avec plus d’air au-dessus de la première ligne. */
+@custom-variant zone (&:is(textarea));
 /* Onglet ouvert d’une étape du film (`onglet`, ui.ts). */
 @custom-variant onglet-ouvert (&[aria-current="step"]);
 
@@ -94,6 +96,14 @@
 
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
+  /* Espacements : une échelle, 4, 8, 12, 16, 20, 24, 32, 40, 48 (`gap-1` à `gap-12`), et cinq rôles nommés pour ce qui
+     structure un écran (DESIGN.md, section 5). test/design.test.js refuse les autres valeurs. */
+  --spacing-controle: 8px;
+  --spacing-bloc: 12px;
+  --spacing-cartes: 20px;
+  --spacing-sections: 24px;
+  --spacing-page: 20px;
+
   /* Rayons */
   --radius-card: 0.75rem;
   --radius-control: 0.5rem;
@@ -117,8 +127,20 @@
   --radius-lg: 14px;
 }
 
+/* `inline` : `--bandeau` est publié sur le contenu (App.svelte), pas à la racine où ce jeton serait sinon calculé. */
+@theme inline {
+  /* Bloc collant : 16 px sous le bandeau du haut. */
+  --spacing-sous-bandeau: calc(var(--bandeau, 0px) + 16px);
+}
+
 :root {
   color-scheme: dark;
+
+  /* Largeurs de panneau, les seules qu’une grille d’écran peut nommer (DESIGN.md, section 5). Le contenu prend le reste. */
+  --panneau-fixe: 240px;
+  --panneau-etroit: clamp(300px, 24vw, 420px);
+  --panneau-large: clamp(336px, 30vw, 520px);
+  --colonne-vignette: 72px;
 }
 
 /* Barres de défilement et contrôles natifs aux couleurs du thème : sous Windows, Chrome

@@ -13,8 +13,8 @@ let {
 }: { path: string; title: string; sub?: string; id?: string; children?: Snippet; extra?: Snippet } = $props();
 </script>
 
-<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle pb-3">
-  <div class="grid min-w-64 flex-1 gap-0.5">
+<div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border-subtle pb-bloc">
+  <div class="grid min-w-64 flex-1 gap-1">
     <p class="text-xs text-fg-muted">{path}</p>
     <h2 {id} tabindex="-1" class="text-xl font-semibold">{title}</h2>
     {#if sub}<p class="text-sm text-fg-muted">{sub}</p>{/if}
