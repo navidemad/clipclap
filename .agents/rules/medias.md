@@ -158,11 +158,14 @@ avant de relancer une vidéo. Le raccord principal décrit le départ pour l’i
 Si le départ écrit diffère de la fin connue de l’objet, `raccordPrompt` envoie les deux et le modèle tranche (24 décembre 2026) : comparés mot à mot,
 « posé sur le banc » et « sur le banc » passaient pour un écart.
 
-## Progression du montage (vérifié le 23 décembre 2026)
+## Incrustation et progression du montage (vérifié le 27 décembre 2026)
 
-Les encodages longs lisent `frame=` dans `-progress pipe:1`, avec un total connu en images. Dans `rendre`, les bornes
-50, 55 et 94 viennent de vrais rendus de 24 à 120 s avec le FFmpeg livré : l’incrustation prend environ 40 % du temps.
-Remesure-les si une étape longue s’ajoute. `commande()` ne rend pas sa sortie quand elle sert à la progression.
+Dans `rendre`, incruster pendant la préparation de chaque scène évite un second encodage du film.
+Après `fps=30` et la coupe, décaler les PTS pour libass du nombre **mesuré** d’images déjà gardées,
+puis retirer ce décalage. Les scripts gardent les plans sans texte pour pouvoir les réutiliser.
+Sur 9 scènes de 75 s au total avec le FFmpeg livré, l’assemblage commence vers 88 % du temps de rendu
+et le contrôle vers 94 %. Les encodages longs lisent `frame=` dans `-progress pipe:1`.
+`commande()` ne rend pas sa sortie quand elle sert à la progression.
 
 ## Changement de plan dans une prise (vérifié le 27 décembre 2026)
 

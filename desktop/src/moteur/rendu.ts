@@ -166,9 +166,16 @@ export async function rendre<T>(
     if (!codecs.includes(' libx264 ') || !codecs.includes(' aac '))
       throw new Error('Les outils de montage sont incomplets. Réinstalle-les.');
     const sousTitres: SousTitres = !srt.trim() ? 'aucun' : !sansIncrustation && filtres.includes(' subtitles ') ? 'incrustes' : 'separes';
-    // Fin de la préparation, de l'assemblage puis de l'ajout des sous-titres. Part du temps mesurée sur des films
-    // de 24 à 120 s (Mac, décembre 2026) : l'incrustation réencode tout le film, les autres modes le copient.
-    const [prepare, assemble, pose] = sousTitres === 'incrustes' ? [50, 55, 94] : [81, 89, 89];
+    const incruster = sousTitres === 'incrustes';
+    if (incruster) {
+      // libass charge tout le dossier de polices : il ne contient que la nôtre.
+      await mkdir(join(travail, 'polices'));
+      await copyFile(outils.police, join(travail, POLICE.fichier));
+      if (ass) await writeFile(join(travail, 'sous-titres.ass'), ass);
+    }
+    if (sousTitres === 'separes' || (incruster && !ass)) await writeFile(join(travail, 'sous-titres.srt'), '\uFEFF' + srt);
+    // Fin de la préparation puis de l’assemblage, en pourcentage du temps de rendu.
+    const [prepare, assemble] = incruster ? [88, 94] : [81, 89];
     let images = 0;
     const plan = planMontage(mix);
     for (const [i, chemin] of clips.entries()) {
@@ -182,7 +189,7 @@ export async function rendre<T>(
       const coupe = filtresCoupe(bornes);
       const attendues = bornes ? bornes.fin - bornes.debut : Number(flux.find((p) => p.codec_type === 'video')?.duration) * 30;
       // Le son de la scène prend le dernier quart.
-      await ffSuivi(attendues, (part) => preparer(0.75 * part), ...plan.image(original, coupe, i + '.mp4'));
+      await ffSuivi(attendues, (part) => preparer(0.75 * part), ...plan.image(original, coupe, i + '.mp4', incruster ? images : undefined));
       const video = (await pistes(i + '.mp4'))[0];
       const n = Number(video?.nb_frames);
       if (!Number.isSafeInteger(n) || n <= 0) throw new Error(`La scène ${i + 1} est illisible. Remplace la vidéo.`);
@@ -197,21 +204,13 @@ export async function rendre<T>(
     }
     annoncer('Assemblage des images et du son', prepare);
     for (const ext of ['mp4', 'wav']) await writeFile(join(travail, ext + '.txt'), clips.map((_, i) => `file '${i}.${ext}'\n`).join(''));
-    await ff(...plan.assembler('mp4.txt', 'wav.txt', 'brut.mp4'));
-    const film = sousTitres === 'aucun' ? 'brut.mp4' : 'film.mp4';
-    if (sousTitres !== 'aucun') {
-      const poser = (part: number) => annoncer('Ajout des sous-titres', assemble + (pose - assemble) * part);
-      poser(0);
-      await writeFile(join(travail, 'sous-titres.srt'), '\uFEFF' + srt);
-      if (sousTitres === 'incrustes') {
-        // libass charge tout le dossier de polices : il ne contient que la nôtre.
-        await mkdir(join(travail, 'polices'));
-        await copyFile(outils.police, join(travail, POLICE.fichier));
-        if (ass) await writeFile(join(travail, 'sous-titres.ass'), ass);
-        await ffSuivi(images, poser, ...plan.incruster('brut.mp4', film));
-      } else await ff(...plan.separer('brut.mp4', 'sous-titres.srt', film));
+    const film = 'film.mp4';
+    await ff(...plan.assembler('mp4.txt', 'wav.txt', sousTitres === 'separes' ? 'brut.mp4' : film));
+    if (sousTitres === 'separes') {
+      annoncer('Ajout des sous-titres', assemble);
+      await ff(...plan.separer('brut.mp4', 'sous-titres.srt', film));
     }
-    const controler = (part: number) => annoncer('Vérification des images et du son du film', pose + (99 - pose) * part);
+    const controler = (part: number) => annoncer('Vérification des images et du son du film', assemble + (99 - assemble) * part);
     controler(0);
     const flux = await pistes(film);
     const v = flux.find((p) => p.codec_type === 'video');
