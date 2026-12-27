@@ -45,7 +45,7 @@ const adapter = $derived({
   <ul class="grid gap-1 text-xs tabular-nums" aria-label="Parties vues de « {s.nom} »">
     {#each visibles as e (e.ligne.video)}
       <li class="grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)_auto] items-center gap-2">
-        <button type="button" class="cursor-pointer text-left font-semibold text-link hover:underline" title="Voir la fiche" onclick={() => (radar.fiche = e.ligne.video)}>{nomEpisode(e)}</button>
+        <button type="button" class="{lienIcone} font-semibold text-link" title="Voir la fiche" onclick={() => (radar.fiche = e.ligne.video)}>{nomEpisode(e)}</button>
         <span class="h-1.5 overflow-hidden rounded-full bg-sunk" aria-hidden="true"><span class="block h-full rounded-full bg-link" style:width="{Math.max(2, (e.ligne.vues / maximum) * 100)}%"></span></span>
         <span class="text-fg-muted">{vuesEn(e.ligne)}</span>
       </li>

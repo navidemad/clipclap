@@ -251,7 +251,7 @@ Cinq rôles nommés portent ce qui structure un écran ; ils s’écrivent comme
 
 - Les autres pas complètent un rôle : 4 px entre deux lignes d’un même texte ou dans une étiquette de 13 px, 16 px dans une carte aérée, 32 à 48 px autour d’un état vide.
 - 2 px ne sert qu’à l’œil : descendre une icône sur la première ligne de son texte (`mt-0.5` sur l’icône), serrer celle d’une étiquette de vignette.
-- Une étiquette et un lien avec icône font au moins 24 px de haut (`pastille`, `lienIcone`) : la cible minimale de WCAG 2.2.
+- Une étiquette et un lien avec icône font au moins 24 px de haut (`pastille`, `lienIcone`), le titre d’un volet aussi (`summary`, dans `theme.css`) : la cible minimale de WCAG 2.2.
 
 | Largeur | Valeur | Usage |
 |---|---|---|

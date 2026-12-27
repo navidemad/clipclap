@@ -39,6 +39,12 @@
   ):not(:disabled, [aria-disabled="true"], :has(input:disabled)) {
     cursor: pointer;
   }
+
+  /* Titre d’un volet : 24 px de haut au minimum, la plus petite cible cliquable (DESIGN.md, section 5). */
+  :where(summary) {
+    min-height: 24px;
+    align-content: center;
+  }
 }
 
 @theme {
