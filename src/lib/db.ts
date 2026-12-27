@@ -139,10 +139,12 @@ export function commit(lignes: StudioRow[], mode: 'save' | 'restore' = 'save', r
   const copie = lignes.map(([m, k, v]): StudioRow => [m, k, m === 'media' ? v : structuredClone(v)]);
   return serialiser(() => enregistrer(p, copie, mode, retraits, prises));
 }
-export async function snapshotStudio(): Promise<StudioRow[]> {
+// Les originaux immuables sont lus pendant l'écriture du fichier, pas pendant l'inventaire.
+export async function snapshotStudio(signal: AbortSignal): Promise<StudioRow[]> {
   if (!bureau) return historique.snapshotStudio();
   await suite;
-  const lignes: StudioRow[] = [];
-  for (const [s, k, v] of await bureau.instantane()) lignes.push([s, k, await decoder(v)]);
-  return lignes;
+  signal.throwIfAborted();
+  const lignes = await bureau.instantane();
+  signal.throwIfAborted();
+  return lignes.map(([s, k, v]) => [s, k, typeof v === 'string' ? JSON.parse(v) : v]);
 }

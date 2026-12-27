@@ -3,6 +3,7 @@ import { draft } from './draft.svelte';
 import { flushActivity } from './feedback.svelte';
 import { enregistrer } from './platform/fichiers';
 import { production } from './production.svelte';
+import { sauvegarder } from './sauvegarder';
 import { flushSettings } from './settings.svelte';
 import { BACKUP_EXT, packStudio, pendingSettings, preferences, type StudioCopy } from './studioArchive';
 
@@ -22,15 +23,24 @@ export async function exportStudio(progress: (message: string, percent?: number)
   await settledStudio();
   const local = await window.studio.stockage.lire(preferences);
   signal.throwIfAborted();
-  const rows = (await snapshotStudio()).filter(([store, key]) => store !== 'state' || (key !== '__outDir' && key !== pendingSettings));
+  const rows = (await snapshotStudio(signal)).filter(
+    ([store, key]) => store !== 'state' || (key !== '__outDir' && key !== pendingSettings),
+  );
   signal.throwIfAborted();
   const copy = { local, rows, folder: production.outDir?.name };
-  const data = await packStudio(copy, (p) => progress('Préparation de la sauvegarde…', p), signal);
-  progress('Enregistrement de la sauvegarde…');
-  const fichier = await enregistrer(data, `clipclap-${Date.now()}${BACKUP_EXT}`, 'uniquify', undefined, window.studio, {
-    signal,
-    finalize,
-  });
+  const chemin = `clipclap-${Date.now()}${BACKUP_EXT}`;
+  const fichier = window.studio.projets
+    ? await sauvegarder(copy, chemin, window.studio.telechargements, signal, finalize, (p) =>
+        progress('Enregistrement de la sauvegarde…', p),
+      )
+    : await enregistrer(
+        await packStudio(copy, (p) => progress('Préparation de la sauvegarde…', p), signal),
+        chemin,
+        'uniquify',
+        undefined,
+        window.studio,
+        { signal, finalize },
+      );
   return `Sauvegarde créée ✓ ${inventory(copy)}. Vérifie le fichier « ${fichier.nom} » avant de changer d’ordinateur.`;
 }
 

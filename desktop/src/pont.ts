@@ -313,7 +313,7 @@ export function brancherPont({
   gerer('dossier:verifier', (id) => typeof id === 'string' && Boolean(dossiers.chemin(id)));
   gerer('telechargements:ouvrir', (demande) => telechargements.ouvrir((demande ?? {}) as { chemin: unknown; taille: unknown }));
   gerer('telechargements:bloc', (id, donnees) => telechargements.bloc(id, donnees));
-  gerer('telechargements:terminer', (id) => telechargements.terminer(id));
+  gerer('telechargements:terminer', (id, empreinte) => telechargements.terminer(id, empreinte));
   gerer('telechargements:annuler', (id) => telechargements.annuler(id));
   gerer('telechargements:script', (id, relatif, copier) => {
     if (typeof relatif !== 'string' || !/\/montage\.(sh|bat)$/.test(relatif) || typeof copier !== 'boolean')
