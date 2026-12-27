@@ -17,6 +17,9 @@ le Studio envoie « SUITE » en boucle. Rien ne plante : le film est juste faux.
   `[FIN DU PACKAGE]`, absente d'une réponse coupée. `GEN_MSG` dans `draft.svelte.ts` les rappelle à l’IA.
 - Ligne d’en-tête `Musique : [ambiance], scène [n] — [raison]`, lue par `suggestions` (`src/lib/musiques.ts`). Les ambiances sont celles
   du catalogue. Un film sans cette ligne n’a pas de suggestion automatique.
+- Ligne d’en-tête `Cliffhanger : Oui, [question]` ou `Non`, lue par `episodeSuivant` (`src/lib/serie.ts`). La question passe
+  dans le dernier plan de la bible, à côté des « Fils ouverts », pour que l’épisode suivant y réponde. La méthode est dans
+  la section « LE CLIFFHANGER » du metaprompt, envoyée dès les concepts et le scénario (27 décembre 2026).
 - `parse.ts` : `parsePackage`, `mdToHtml` / `looksMd` (Markdown collé), `packageComplete` (scènes 1..N complètes,
   nombre annoncé atteint, fin visible), `previewPackage` (aperçu avant import), `repliques` et `buildSrt` (sous-titres).
 - `src/lib/profils.ts` sélectionne des extraits de ce même texte pour les concepts et le scénario.
