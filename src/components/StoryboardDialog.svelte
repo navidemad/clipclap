@@ -32,7 +32,7 @@ $effect(() => {
 {#if plan}
   <Button {size} aria-haspopup="dialog" onclick={()=>{aller(0);dialog?.showModal()}}>Voir le storyboard</Button>
   <Dialog heading="Storyboard" width="wide" aria-label="Storyboard" bind:element={dialog} onclose={()=>aller(0)}>
-    <div class="grid grid-cols-[32%_1fr] gap-5">
+    <div class="grid grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] gap-cartes">
 
       <div class="grid aspect-[9/16] place-items-center overflow-hidden rounded-md bg-sunk">
         {#if url}<img src={url} alt="Scène {plan.scene.n}" class="size-full object-contain" />{:else}<p class={hint}>Image manquante</p>{/if}

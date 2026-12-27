@@ -79,7 +79,7 @@ const image = 'h-[30vh] w-full rounded-md bg-sunk object-contain';
   <FileButton accept="image/png,image/jpeg,image/webp,image/avif" onpick={choose}>{preview?'Choisir une autre variante':'Choisir une variante'}</FileButton>
   {#if error}<p role="alert" class="text-sm text-danger">{error}</p>{/if}
   {#if ref}
-    <div class="grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)] items-center gap-2">
+    <div class="grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)] items-center gap-bloc">
       <img src={production.urls[ref]} alt="Référence choisie" class="aspect-[9/16] w-full rounded-md bg-sunk object-contain"/>
       <label class="grid gap-1 text-sm">Référence
         <select class="{fieldInline} min-w-0" bind:value={ref}>
@@ -90,7 +90,7 @@ const image = 'h-[30vh] w-full rounded-md bg-sunk object-contain';
   {/if}
   {#if suite}<div class="grid gap-1 text-sm"><SuitesRemplacement {suite} /></div>{/if}
   <p class="text-sm">Après un remplacement, tu valides à nouveau les images.</p>
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap items-center gap-bloc">
     <Button onclick={onclose}>Garder l’image actuelle</Button>
     {#if width}<Button variant="primary" class="ml-auto" disabled={!!busy} title={busy} onclick={use}>Utiliser la variante</Button>{/if}
   </div>

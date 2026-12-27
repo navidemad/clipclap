@@ -50,14 +50,14 @@ const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';
 
 {#snippet vignette(job: Job, nom: string, detail: string)}
   {@const key = etat(job)}
-  <button type="button" class="grid w-34 content-start gap-1.5 rounded-md text-left" aria-pressed={ouvert === job.out}
+  <button type="button" class="grid w-34 content-start gap-2 rounded-md text-left" aria-pressed={ouvert === job.out}
     aria-label="{nom}{detail ? ` : ${detail}` : ''}, {STATES[key].word}" onclick={() => (choisi = job.out)}>
     <span class="{cadre} {ouvert === job.out ? choix : ''}">
       {#if production.ready[job.out] && production.urls[job.out]}
         <!-- Entière : le visage d’une planche est tout en haut, un cadrage le couperait. -->
         <img src={production.urls[job.out]} alt="" class="size-full object-contain" />
       {/if}
-      {#if key !== 'ready'}<span class="absolute bottom-1.5 left-1.5 rounded-full bg-sunk"><StatusBadge status={STATES[key].status} label={stateWord(key)} /></span>{/if}
+      {#if key !== 'ready'}<span class="absolute bottom-1 left-1 rounded-full bg-sunk"><StatusBadge status={STATES[key].status} label={stateWord(key)} /></span>{/if}
     </span>
     <span class="grid text-xs">
       <span class="font-semibold">{nom}</span>
@@ -66,28 +66,28 @@ const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';
   </button>
 {/snippet}
 
-<div class="grid grid-cols-[minmax(0,1fr)_clamp(336px,29vw,520px)] items-start gap-x-4 gap-y-3">
-  <div class="grid min-w-0 gap-5">
+<div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
+  <div class="grid min-w-0 gap-cartes">
     <StepHead path="Visuels" title={production.imagesReady ? 'Tes visuels sont prêts' : 'Tes visuels'} sub="Choisis une image pour la refaire, la corriger ou reprendre une ancienne prise.">
       {#if !fini}<StoryboardDialog size="md" />{/if}
       <Button onclick={onretour}>{fini ? 'Retour au montage' : 'Retour aux vidéos'}</Button>
     </StepHead>
     <!-- Côte à côte : la miniature reste visible sans défiler, même sous une longue liste d’images. -->
-    <div class="flex items-start gap-6">
-    <section aria-labelledby="tChars" class="grid min-w-0 gap-3">
+    <div class="flex items-start gap-sections">
+    <section aria-labelledby="tChars" class="grid min-w-0 gap-bloc">
       <div class={sectionHead}><h3 id="tChars" tabindex="-1" class="text-base font-semibold">Personnages</h3></div>
-      <div class="flex flex-wrap gap-4 p-1">
+      <div class="-mx-1 flex flex-wrap gap-4 p-1">
         {#each visuels.personnages as job (job.id)}{@render vignette(job, job.name ?? job.label, '')}
         {:else}<p class="text-sm text-fg-muted">Ce film réutilise des personnages sans planche à créer.</p>{/each}
       </div>
     </section>
     {#if ordre.includes('mini')}
-      <section aria-labelledby="tMini" class="grid shrink-0 gap-3">
+      <section aria-labelledby="tMini" class="grid shrink-0 gap-bloc">
         <div class={sectionHead}><h3 id="tMini" class="text-base font-semibold">Miniature TikTok</h3></div>
-        <div class="flex flex-wrap gap-4 p-1">
+        <div class="-mx-1 flex flex-wrap gap-4 p-1">
           {#each visuels.miniature as job (job.id)}{@render vignette(job, 'Miniature', '')}
           {:else}
-            <button type="button" class="grid w-34 content-start gap-1.5 rounded-md text-left" aria-pressed={ouvert === 'mini'} onclick={() => (choisi = 'mini')}>
+            <button type="button" class="grid w-34 content-start gap-2 rounded-md text-left" aria-pressed={ouvert === 'mini'} onclick={() => (choisi = 'mini')}>
               <span class="{cadre} border-2 border-dashed border-border-strong {ouvert === 'mini' ? choix : ''}"><ExempleMiniature bind:titre={exemple} /></span>
               <span class="grid text-xs"><span class="font-semibold">Miniature</span><span class="text-fg-muted">Pas encore créée · exemple</span></span>
             </button>
@@ -96,9 +96,9 @@ const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';
       </section>
     {/if}
     </div>
-    <section aria-labelledby="tImages" class="grid gap-3">
+    <section aria-labelledby="tImages" class="grid gap-bloc">
       <div class={sectionHead}><h3 id="tImages" class="text-base font-semibold">Images de départ</h3></div>
-      <div class="flex flex-wrap gap-4 p-1">
+      <div class="-mx-1 flex flex-wrap gap-4 p-1">
         {#each visuels.images as job (job.id)}{@render vignette(job, `Scène ${job.n}`, titres.get(job.n ?? 0) ?? '')}{/each}
       </div>
     </section>
