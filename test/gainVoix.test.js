@@ -5,8 +5,11 @@ test('le gain amène chaque prise au même niveau sans faire saturer son pic ni 
   expect(gainFixe(-26, -14)).toBe(10);
   // Prise trop forte : elle descend au niveau des autres.
   expect(gainFixe(-10, -0.2)).toBe(-6);
-  // Un cri isolé limite la montée : au-delà, il saturerait.
-  expect(gainFixe(-26, -5)).toBe(3.5);
+  // Vraie scène : le claquement de la plaque qui casse laissait la voix 8 dB sous les autres scènes. Le limiteur le retient.
+  expect(gainFixe(-23.4, -5)).toBe(7.4);
+  // Au-delà de 12 dB retenus, l’écrasement s’entendrait : la montée s’arrête.
+  expect(gainFixe(-26, -1)).toBe(10);
+  expect(gainFixe(-30, -1)).toBe(11.5);
   expect(gainFixe(-60, -40)).toBe(24);
 });
 

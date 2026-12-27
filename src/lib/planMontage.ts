@@ -1,4 +1,5 @@
 import { type Bornes, CADENCE } from './coupe.ts';
+import { LIMITEUR } from './gainVoix.ts';
 import { checkedMix, defaultMix, enAss, type Mix } from './mix.ts';
 /** Police des sous-titres, livrée avec l'app et copiée à côté du montage : même rendu sur Mac et Windows.
     `ligne` : hauteur ascendante + descendante, en em, que libass prend pour FontSize.
@@ -52,7 +53,7 @@ export function planMontage(options: Mix) {
   // Dix millisecondes de fondu à chaque bord, prise entière ou coupée : une onde tranchée net claque au raccord.
   // Le son peut finir avant ou après l'image. Retourné, il se fond à sa vraie fin, sans calcul que cmd.exe ne sait pas faire.
   const niveau = (gain: number | string, coupe: Filtres, duree: string) =>
-    `${coupe.avant}volume=${gain}dB,aresample=48000,asetpts=N/SR/TB,atrim=end=${duree},` +
+    `${coupe.avant}volume=${gain}dB,aresample=48000,${LIMITEUR},asetpts=N/SR/TB,atrim=end=${duree},` +
     'afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad';
   const pcm = (source: string[], filtre: string, duree: string, sortie: string) => [
     ...source,

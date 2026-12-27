@@ -65,8 +65,12 @@ il part avec le film. Une sauvegarde `.studio` ou `.clipclap` qui en contient s�
 ## Niveau des voix (vérifié le 23 décembre 2026)
 
 `loudnorm` en une passe manquait sa cible de 0,6 à 1,8 dB sur les prises courtes et faisait varier le volume de 6,1 dB dans une
-prise de 12 s. `gainVoix.ts` calcule un gain constant par prise, `min(24, −16 − LUFS, −1,5 − pic)`, sur la prise entière.
+prise de 12 s. `gainVoix.ts` calcule un gain constant par prise, `min(24, −16 − LUFS, 10,5 − pic)`, sur la prise entière.
 
+- `alimiter` retient ensuite jusqu’à 12 dB des bruits brefs (vérifié le 27 décembre 2026). Avant, une plaque qui casse ou un marteau
+  bloquait le gain. Sur neuf vraies prises Happy Wan, l’écart entre scènes passe de 8,2 à 1,7 dB, avec un pic réel de −1,0 dB au plus.
+  Garder `latency=1` : les 5 ms d’avance du filtre décalaient le fondu d’entrée et le raccord claquait (`rendu.mjs`).
+  L’aperçu a son propre limiteur (`DynamicsCompressorNode`), qui ajoute environ 1 dB à toutes les scènes.
 - Mesurer après `aformat=sample_fmts=s16:channel_layouts=stereo`, comme le son entre dans le film : une piste 5.1 mesurée avant
   la réduction en stéréo s’écarte de plusieurs dB. `true_peaks_ch*` est linéaire, et seule la dernière valeur compte.
 - `montage.gains` donne ces gains à la page. Les scripts les reçoivent écrits en dur et ne mesurent rien. Sans outils, le gain vaut 0.

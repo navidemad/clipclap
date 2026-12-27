@@ -79,10 +79,10 @@ test('chaque scène reçoit le gain mesuré par l’app, le même sur Mac et Win
   expect(SH).toContain(
     '-af "$' +
       '{avant}volume=$' +
-      '{gain}dB,aresample=48000,asetpts=N/SR/TB,atrim=end=$duration,afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad" -t',
+      '{gain}dB,aresample=48000,alimiter=limit=0.8:level=0:latency=1,asetpts=N/SR/TB,atrim=end=$duration,afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad" -t',
   );
   expect(BAT).toContain(
-    '-af "%avant%volume=%3dB,aresample=48000,asetpts=N/SR/TB,atrim=end=%duration%,afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad" -t',
+    '-af "%avant%volume=%3dB,aresample=48000,alimiter=limit=0.8:level=0:latency=1,asetpts=N/SR/TB,atrim=end=%duration%,afade=t=in:d=0.01,areverse,afade=t=in:d=0.01,areverse,apad" -t',
   );
   // Le gain entre dans la signature du plan. Sinon un son préparé avec l’ancien niveau serait repris.
   expect(SH).toMatch(/echo "gain \$gain images \$bornes" >> "\$tmp\/source\.txt"/);
