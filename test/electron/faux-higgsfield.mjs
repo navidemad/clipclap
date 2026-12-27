@@ -14,7 +14,7 @@ const decrire = (tarifs) =>
     .join('; ')}. Price = (total measured input video seconds + output seconds) × rate. Output seconds equal the requested duration.`;
 
 /**
- * @param {{ video: (demande: { prompt: string, duree: number, definition: string, images: Buffer[] }) => Buffer, journal?: (ligne: string) => void }} options
+ * @param {{ video: (demande: { prompt: string, duree: number, definition: string, images: Buffer[] }) => Buffer, journal?: (ligne: string, facture: { videos: number, usd: number }) => void }} options
  */
 export async function fauxHiggsfield({ video, journal = () => {} }) {
   /** Images déposées, par adresse publique. */
@@ -155,7 +155,7 @@ export async function fauxHiggsfield({ video, journal = () => {} }) {
     };
     const i = pannes.findIndex((p) => p.route === route);
     const effet = i < 0 ? undefined : pannes.splice(i, 1)[0].effet;
-    const noter = (suite) => journal(`${req.method} ${req.url} → ${suite}`);
+    const noter = (suite) => journal(`${req.method} ${req.url} → ${suite}`, faux.facture);
     if (effet === 'couper') {
       noter('connexion coupée avant la demande');
       return req.socket.destroy();

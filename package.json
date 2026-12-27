@@ -27,7 +27,8 @@
     "test:film": "node scripts/ci/film.mjs",
     "test:electron": "node --test --test-concurrency=1 --test-timeout=120000 test/electron/studio.mjs test/electron/liaison.mjs test/electron/moteur.mjs test/electron/transcription.mjs",
     "app": "bun scripts/release/mac.mjs",
-    "app:simulee": "node scripts/essai/app-simulee.mjs"
+    "app:simulee": "node scripts/essai/app-simulee.mjs",
+    "visite": "node scripts/essai/visite.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

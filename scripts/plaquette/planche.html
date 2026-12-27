@@ -45,7 +45,7 @@ section button:hover img{outline:3px solid #d6371f}
 <p>Un créateur travaille seul, de la vidéo source au film monté. Pour chaque retour, indique la référence et l’action qui pose problème.</p>
 <p id="aide">Ouvre une capture pour la voir en entier. Utilise les flèches ← → pour naviguer, puis Échap pour revenir.</p>
 <main></main>
-<footer><span>CLIPCLAP &nbsp; / &nbsp; UX · UI · DX</span><span>Projets, médias et services simulés &nbsp; · &nbsp; Chromium</span></footer>
+<footer><span>CLIPCLAP &nbsp; / &nbsp; UX · UI · DX</span><span id="mention">Projets, médias et services simulés &nbsp; · &nbsp; Chromium</span></footer>
 <dialog aria-labelledby="titre">
 <nav>
 <div><strong id="titre"></strong><code></code></div>
@@ -59,9 +59,10 @@ section button:hover img{outline:3px solid #d6371f}
 <script type="application/json" id="donnees">"__STUDIO__"</script>
 <script>
 const $ = s => document.querySelector(s)
-const {edition, ecran, groupes, vues} = JSON.parse($('#donnees').textContent)
+const {edition, ecran, groupes, vues, mention} = JSON.parse($('#donnees').textContent)
 $('aside strong').textContent = `${vues.length} vues  /  ${ecran}`
 $('aside span').textContent = edition
+if (mention) $('#mention').textContent = mention
 const dlg = $('dialog'), image = $('dialog img')
 let index = 0
 function ouvrir(i) {
