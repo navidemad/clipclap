@@ -1340,8 +1340,8 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   assert.equal(await individual.count(), 0);
   const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
   assert.equal(await pilot.count(), 0);
-  assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img').count(), 4);
-  await page.getByRole('group', { name: 'Images du film' }).locator('img').first().click();
+  assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img:visible').count(), 4);
+  await page.getByRole('group', { name: 'Images du film' }).locator('img:visible').first().click();
   const zoom = page.getByRole('dialog');
   await zoom.getByRole('button', { name: 'Suivante' }).click();
   // Les quatre vignettes partagent le même média dédupliqué. Leur position doit rester distincte.
