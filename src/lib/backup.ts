@@ -41,6 +41,7 @@ const REGLES_ETAT = {
   },
   miniature: { lire: (v: unknown) => controler<number>(v, Number.isInteger(v) && Number(v) >= 1 && Number(v) <= PROPOSITIONS_MAX) },
   affiche: { lire: (v: unknown) => controler<string>(v, typeof v === 'string' && !!v.trim() && v.length <= 300) },
+  brouillonEnAttente: { exclu: 'Un nouvel import ne reprend aucune demande en cours.' },
   magi: {
     lire: (v: unknown) =>
       Object.fromEntries(

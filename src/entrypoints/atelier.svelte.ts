@@ -24,12 +24,14 @@ async function travailler(atelier: NonNullable<Window['atelier']>) {
       const actifs = Object.values(production.progress);
       const [gpt, autreImage] = actifs.filter((s) => !s.id.startsWith('vid:'));
       const [grok, ...autresVideos] = actifs.filter((s) => s.id.startsWith('vid:'));
-      void atelier.progres($state.snapshot({ gpt, autreImage, grok, autresVideos, recu: production.recu })).catch(() => {});
+      void atelier
+        .progres($state.snapshot({ gpt, autreImage, grok, autresVideos, recu: production.recu, brouillon: production.brouillon }))
+        .catch(() => {});
     });
   });
   try {
     if (!arret) {
-      if ('etape' in action) await production.runStep(action.etape, prix, action.deuxImages);
+      if ('etape' in action) await production.runStep(action.etape, prix, action.deuxImages, action.anticiper);
       else if (action.recuperer) await production.collectOne(action.tache);
       else await production.runOne(action.tache, prix);
     }

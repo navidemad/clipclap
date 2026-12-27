@@ -1,6 +1,7 @@
 /** Un seul accès au film, y compris pendant une écriture asynchrone. Seule l’attente
  * du résultat après envoi laisse la main à une autre tâche. */
 export type TourMedia = {
+  serialiser<R>(f: () => Promise<R>): Promise<R>;
   enSerie(): void;
   acceptee(): void;
   retour(ok: boolean): Promise<void>;
@@ -36,6 +37,14 @@ export async function mediasEnParallele<T>(
       if (fini()) return;
       const ok = await lancer(scene, {
         annulation: suspendre.signal,
+        async serialiser(f) {
+          const liberer = await entrer();
+          try {
+            return await f();
+          } finally {
+            liberer();
+          }
+        },
         enSerie() {
           places = 1;
         },

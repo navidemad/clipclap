@@ -441,6 +441,9 @@ les fichiers et les scripts de secours accessibles séparément.
 
 Afficher le nombre de demandes manquantes et le service. Confirmer dès trois demandes ou dès deux images indépendantes. Ne pas promettre de délai.
 Dans ce dernier cas, `GenerationDialog` propose « Générer deux images à la fois ». Le choix revient à une image à chaque ouverture.
+Pour les scènes Higgsfield avec Claude, activer deux images révèle un second choix, désactivé par défaut.
+Préciser que Claude reçoit les références avant validation et consomme du quota. La file affiche la scène en cours
+d’écriture. Le créateur valide toujours les images puis le prix.
 La file affiche les deux demandes en cours. Les scènes qui débloquent la plus longue chaîne de références passent en premier.
 À 10 % de quota restant ou moins, le lot repasse à une image à la fois.
 
