@@ -83,6 +83,15 @@ export class Originaux {
     return true;
   }
 
+  // Comparer l'identité et les dates avant et après le calcul hors transaction.
+  signature(m: Media) {
+    if (!mediaValide(m)) throw new Error('Référence de média invalide');
+    const s = lstatSync(join(this.dossier, m.id), { bigint: true, throwIfNoEntry: false });
+    if (!s) return;
+    if (!s.isFile() || s.size !== BigInt(m.taille)) throw new Error('Média endommagé. Vérifie le disque.');
+    return [s.dev, s.ino, s.size, s.mtimeNs, s.ctimeNs].join(':');
+  }
+
   ouvrir(media: Media) {
     if (this.contient(media, true)) return null;
     this.place(media.taille);

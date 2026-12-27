@@ -14,6 +14,7 @@ import { checkedMix, defaultMix, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
+import type { Prise } from './platform/projets';
 import { takeKey, takeSource } from './takes';
 import { reprendreVisuels } from './visuelsSerie';
 
@@ -963,17 +964,24 @@ class Production {
       }
     }
     const archives: Parameters<typeof commit>[0] = [];
+    const prises: Prise[] = [];
     const remove: string[] = [];
     for (const out of changed) {
       if (!this.ready[out]) continue;
-      const previous = await this.media(out);
-      if (!previous) continue;
       const key = takeKey(out);
+      if (window.studio?.projets) {
+        const id = this.urls[out]?.match(/^\/media\/([a-f0-9]{64})$/)?.[1];
+        if (!id) throw new Error('La prise a changé. Rouvre le film.');
+        prises.push({ cle: this.full(key), id });
+      } else {
+        const previous = await this.media(out);
+        if (!previous) continue;
+        archives.push(['media', this.full(key), previous]);
+      }
       next.takes ??= [];
       next.takes.unshift(key);
       if (next.timings?.[out]) next.timings[key] = next.timings[out];
       if (next.moteurs?.[out]) next.moteurs[key] = next.moteurs[out];
-      archives.push(['media', this.full(key), previous]);
       if (out !== j.out) remove.push(this.full(out));
     }
     for (const key of changed)
@@ -1010,7 +1018,7 @@ class Production {
     // Reprendre une prise générée n'en fait pas un fichier ajouté à la main.
     next.jobs[j.id] = { st: 'done', at: Date.now(), manual: manual && !next.moteurs?.[j.out] };
     const key = this.full(j.out);
-    const urls = await commit([...archives, ['media', key, blob], ['state', this.pkg.id, next]], 'save', remove);
+    const urls = await commit([...archives, ['media', key, blob], ['state', this.pkg.id, next]], 'save', remove, prises);
     this.state = next;
     for (const key of changed) {
       this.dropUrl(key);

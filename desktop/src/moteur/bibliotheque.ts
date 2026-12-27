@@ -1,7 +1,8 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Ligne, Magasin, Media, Mode } from '../../../src/lib/platform/projets.ts';
+import type { Ligne, Magasin, Media, Mode, Prise } from '../../../src/lib/platform/projets.ts';
 import type { Texte } from '../../../src/lib/platform/transcription.ts';
+import { takeSource } from '../../../src/lib/takes.ts';
 import { ABSENTE, type Base } from './base.ts';
 import { IndexProjets } from './catalogue.ts';
 import { mediaValide, Originaux } from './originaux.ts';
@@ -66,9 +67,30 @@ export class Bibliotheque {
     if (!this.active()) throw new Error('Migration en cours.');
   }
 
+  private inventaire(lignes: Ligne[]) {
+    const controles = new Map<string, { taille: number; signature?: string }>();
+    for (const [m, , v] of lignes) {
+      if (m !== 'media') continue;
+      if (!mediaValide(v)) throw new Error('Média invalide');
+      const deja = controles.get(v.id);
+      if (deja) {
+        if (deja.taille !== v.taille) throw new Error('Tailles de média différentes.');
+        continue;
+      }
+      const signature = this.fichiers.signature(v);
+      if (signature && !this.fichiers.contient(v, true)) throw new Error('Copie manquante. Recharge ClipClap.');
+      controles.set(v.id, { taille: v.taille, signature });
+    }
+    return (v: Media) => {
+      const signature = controles.get(v.id)?.signature;
+      if (signature !== this.fichiers.signature(v)) throw new Error('Un média a changé. Recharge ClipClap.');
+      return !!signature;
+    };
+  }
   // Réconcilier aussi les copies renommées juste avant une coupure, sans compter deux fois une prise partagée.
   preparer(lignes: Ligne[]) {
     if (this.active()) throw new Error('Studio déjà migré');
+    const present = this.inventaire(lignes);
     const manquants = new Map<string, number>();
     const db = this.base.sql;
     this.base.transaction(() => {
@@ -78,17 +100,35 @@ export class Bibliotheque {
         verifierLigne(ligne);
         const [magasin, cle, v] = ligne;
         inserer.run(magasin, cle, JSON.stringify(v));
-        if (magasin === 'media' && !this.fichiers.contient(v, true)) manquants.set(v.id, v.taille);
+        if (magasin === 'media' && !present(v)) manquants.set(v.id, v.taille);
       }
       this.fichiers.place([...manquants.values()].reduce((a, b) => a + b, 0));
     });
     return [...manquants.keys()];
   }
 
-  valider(lignes: Ligne[], mode: Mode = 'save', retraits: string[] = []) {
+  private archiver(prises: Prise[], lignes: Ligne[], retraits: string[]) {
+    if (!prises.length) return;
+    const inserer = this.base.sql.prepare("INSERT INTO projets VALUES('media',?,?)");
+    const films = new Set(lignes.filter(([m]) => m === 'state').map(([, k]) => k));
+    const reserves = new Set([...retraits, ...lignes.filter(([m]) => m === 'media').map(([, k]) => k)]);
+    for (const { cle, id } of prises) {
+      verifier('media', cle);
+      const film = cle.split(':')[0];
+      const out = takeSource(cle.slice(film.length + 1));
+      if (!film || !films.has(film) || !out || reserves.has(cle)) throw new Error('Prise invalide.');
+      const ancienne = this.valeur('media', `${film}:${out}`);
+      if (!ancienne || ancienne.id !== id) throw new Error('La prise a changé. Rouvre le film.');
+      inserer.run(cle, JSON.stringify(ancienne));
+    }
+  }
+
+  valider(lignes: Ligne[], mode: Mode = 'save', retraits: string[] = [], prises: Prise[] = []) {
     const db = this.base.sql;
     if (!['migration', 'save', 'restore'].includes(mode) || !Array.isArray(lignes) || !Array.isArray(retraits))
       throw new Error('Écriture invalide');
+    if (!Array.isArray(prises) || (mode !== 'save' && prises.length)) throw new Error('Prises invalides.');
+    const present = mode === 'migration' ? this.inventaire(lignes) : (v: Media) => this.fichiers.contient(v);
     this.base.transaction(() => {
       if (mode === 'migration') {
         if (this.active() || retraits.length || db.prepare('SELECT COUNT(*) AS n FROM migration').get()?.n !== lignes.length)
@@ -96,6 +136,7 @@ export class Bibliotheque {
       } else this.exigerActive();
       if (mode !== 'save' && (retraits.length || db.prepare('SELECT 1 FROM projets LIMIT 1').get()))
         throw new Error('ClipClap contient déjà des données.');
+      this.archiver(prises, lignes, retraits);
       const retirer = db.prepare("DELETE FROM projets WHERE magasin='media' AND cle=?");
       for (const cle of retraits) {
         verifier('media', cle);
@@ -108,7 +149,7 @@ export class Bibliotheque {
         const [magasin, cle, v] = ligne;
         const texte = JSON.stringify(v);
         if (compare && compare.get(magasin, cle)?.valeur !== texte) throw new Error('Inventaire modifié. Recharge ClipClap.');
-        if (magasin === 'media' && !this.fichiers.contient(v, mode === 'migration')) throw new Error('Copie manquante. Recharge ClipClap.');
+        if (magasin === 'media' && !present(v)) throw new Error('Copie manquante. Recharge ClipClap.');
         inserer.run(magasin, cle, texte);
       }
       if (mode === 'migration') db.exec('INSERT INTO profil VALUES(1); DELETE FROM migration');

@@ -2,7 +2,7 @@ import type { Store, StudioRow } from './indexed';
 import * as historique from './indexed';
 import { cause } from './platform/electron';
 import { BLOC } from './platform/fichiers';
-import type { Ligne, Media, Mode, Projets } from './platform/projets';
+import type { Ligne, Media, Mode, Prise, Projets } from './platform/projets';
 import { digest, pendingSettings } from './studioArchive';
 
 export { projectNameKey } from './indexed';
@@ -44,7 +44,7 @@ function instantane(lignes: StudioRow[]) {
   });
 }
 
-async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits: string[] = []) {
+async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits: string[] = [], prises: Prise[] = []) {
   const contenu = instantane(lignes);
   const plan: Ligne[] = [];
   const copies = new Map<string, [Media, Blob]>();
@@ -63,7 +63,7 @@ async function enregistrer(p: Projets, lignes: StudioRow[], mode: Mode, retraits
     if (!copie) throw new Error('Inventaire de médias incomplet. Redémarre ClipClap.');
     await copier(p, ...copie);
   }
-  await p.valider(plan, mode, retraits);
+  await p.valider(plan, mode, retraits, prises);
   return urls;
 }
 
@@ -132,11 +132,12 @@ function serialiser<T>(f: () => Promise<T>) {
   );
   return resultat;
 }
-export function commit(lignes: StudioRow[], mode: 'save' | 'restore' = 'save', retraits: string[] = []) {
+export function commit(lignes: StudioRow[], mode: 'save' | 'restore' = 'save', retraits: string[] = [], prises: Prise[] = []) {
   const p = bureau;
   if (!p) return historique.commit(lignes, mode, retraits);
-  const copie = structuredClone(lignes);
-  return serialiser(() => enregistrer(p, copie, mode, retraits));
+  // Les Blob sont immuables. Conserver leur identité permet à decrire de retrouver l'empreinte déjà calculée.
+  const copie = lignes.map(([m, k, v]): StudioRow => [m, k, m === 'media' ? v : structuredClone(v)]);
+  return serialiser(() => enregistrer(p, copie, mode, retraits, prises));
 }
 export async function snapshotStudio(): Promise<StudioRow[]> {
   if (!bureau) return historique.snapshotStudio();
