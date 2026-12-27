@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 
 import { rendre } from '../../desktop/src/moteur/rendu.ts';
 import { retirerAbandons } from '../../desktop/src/moteur/travail.ts';
-import { buildAss } from '../../src/lib/ass.ts';
+import { buildAss, buildAssPhrases } from '../../src/lib/ass.ts';
 import { defaultMix } from '../../src/lib/mix.ts';
 import { POLICE } from '../../src/lib/planMontage.ts';
 
@@ -110,6 +110,55 @@ test('le lot du Studio monte des voix séparées par un WebM muet, même sans in
     );
     assert.deepEqual(readFileSync(film), valide);
     assert.ok(!readdirSync(dossier).some((n) => n.startsWith('rendu-')));
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
+test('déplacer les sous-titres d’une scène les monte dans cette scène, sans rien changer aux autres', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true, maxBuffer: 1e8 });
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-position-'));
+  try {
+    const clip = join(dossier, 'noir.mp4');
+    ff('-f', 'lavfi', '-i', 'color=black:s=720x1280:r=30', '-t', '1', '-c:v', 'libx264', clip);
+    const film = join(dossier, 'film.mp4');
+    const texte = 'Bonjour toi, une phrase assez longue pour passer à la ligne';
+    const cues = [0, 1].map((scene) => ({ start: scene + 0.1, end: scene + 0.9, text: texte, scene }));
+    const srt = cues.map((c, i) => `${i + 1}\n00:00:0${i},100 --> 00:00:0${i},900\n${texte}\n\n`).join('');
+    const phrase = { ...defaultMix, mots: false };
+    const haute = { ...phrase, positions: { 5: 120 } };
+    const image = async (mix, ass) => {
+      await rendre(
+        dossier,
+        outils,
+        { clips: [clip, clip], mix, srt, ass },
+        new AbortController().signal,
+        () => {},
+        async (f) => {
+          copyFileSync(f, film);
+        },
+      );
+      return [0.5, 1.5].map((t) => ff('-ss', String(t), '-i', film, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'));
+    };
+    // Première et dernière ligne claires de l’image
+    const lignes = (gris) => [gris.findIndex((v) => v > 180), gris.findLastIndex((v) => v > 180)].map((i) => Math.floor(i / 720));
+    const avant = (await image(phrase)).map(lignes);
+    assert.ok(avant[0][1] - avant[0][0] > 70, 'la phrase doit tenir sur plusieurs lignes pour comparer aussi les retours');
+    const apres = (await image(haute, buildAssPhrases(cues, haute, [2, 5]))).map(lignes);
+    assert.deepEqual(apres[0], avant[0], 'la scène 2 garde sa place et ses lignes');
+    const ecart = ((120 - 70) * 1280) / 288;
+    for (const bord of [0, 1]) assert.ok(Math.abs(avant[1][bord] - apres[1][bord] - ecart) <= 2, `${avant[1]} puis ${apres[1]}`);
+    const mots = [0, 1].map((scene) => ({
+      start: scene + 0.1,
+      end: scene + 0.9,
+      mots: [{ text: 'BONJOUR', start: scene + 0.1, end: scene + 0.9 }],
+      couleur: '#ffffff',
+      scene,
+      echelle: 1,
+    }));
+    const [bas, haut] = (await image(defaultMix, buildAss(mots, { ...defaultMix, positions: { 5: 120 } }, [2, 5]))).map(lignes);
+    assert.ok(Math.abs(bas[1] - haut[1] - ecart) <= 2, `${bas} puis ${haut}`);
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }

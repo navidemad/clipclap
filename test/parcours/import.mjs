@@ -983,6 +983,22 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await save.click();
   await inspector.getByText('Sous-titres · temps enregistrés').waitFor();
   assert.equal(await inspector.getByRole('spinbutton').count(), 4);
+  // Le texte cache un visage dans cette scène : elle monte seule, tout de suite dans le lecteur, sans perdre les temps en cours.
+  const debut = inspector.getByRole('spinbutton').first();
+  await debut.fill('0.25');
+  const hauteur = () => player.locator('figure p[aria-live]').evaluate((el) => el.parentElement.style.bottom);
+  await player.locator('video').evaluate((v) => {
+    v.currentTime = 0.3;
+  });
+  await player.locator('figure p[aria-live]').waitFor({ state: 'attached' });
+  const duFilm = await hauteur();
+  const position = inspector.getByRole('combobox', { name: 'Position pour cette scène' });
+  assert.equal(await position.locator('option:checked').innerText(), 'Comme le film (Standard)');
+  await position.selectOption({ label: 'Centre' });
+  await page.getByText(/Position Standard, sauf scène 1/).waitFor();
+  assert.ok(Number.parseFloat(await hauteur()) > Number.parseFloat(duFilm) + 10);
+  assert.equal(await debut.inputValue(), '0.25', 'un temps pas encore enregistré reste');
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-position.png' });
   await save.scrollIntoViewIfNeeded();
   const scene = await player.locator('figure').boundingBox();
   const button = await save.boundingBox();

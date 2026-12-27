@@ -13,7 +13,7 @@ export interface Sources {
   coupes?: (Bornes | undefined)[];
   mix: Mix;
   srt: string;
-  /** Mêmes répliques, mot par mot. Absent si le film affiche des phrases entières. */
+  /** Mêmes répliques, mot par mot ou avec des scènes déplacées. Absent si le SRT suffit. */
   ass?: string;
 }
 type Outils = { ffmpeg: string; ffprobe: string; police: string };
@@ -108,7 +108,7 @@ export async function rendre<T>(
 ) {
   signal.throwIfAborted();
   const { clips, coupes = [], srt, ass = '' } = sources;
-  const mix = { ...sources.mix, mots: !!ass };
+  const mix = { ...sources.mix, mots: !!ass, positions: undefined };
   if (!clips.length || clips.length > 500 || typeof srt !== 'string' || srt.length > 1_000_000)
     throw new Error('Vérifie les scènes et les sous-titres du film.');
   const mesures: { taille: number; duree: number }[] = [];

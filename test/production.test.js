@@ -1149,6 +1149,20 @@ test('le film créé sans calage reçoit les sous-titres estimés sur les voix, 
     p.state.mix = { ...p.mix, mots: false };
     await p.creerFilm();
     expect(lancer.mock.calls.at(-1)[0].ass).toBeUndefined();
+    // Une scène déplacée doit l’être aussi en phrases entières, et elle seule.
+    p.state.mixAt = 5;
+    p.state.exported = 1;
+    expect(await p.setPosition(2, 120)).toBe(true);
+    await p.creerFilm();
+    const marges = [...lancer.mock.calls.at(-1)[0].ass.matchAll(/,Phrases,,0,0,(\d+),,/g)].map((m) => m[1]);
+    expect(marges.filter((m) => m === '120')).toHaveLength(1);
+    expect(marges.filter((m) => m !== '120').every((m) => m === '0')).toBe(true);
+    // Les fichiers déjà exportés ne correspondent plus, mais ce réglage d’une scène ne devient pas le style des prochains films.
+    expect(records.get(`state${p.pkg.id}`)).not.toHaveProperty('exported');
+    expect(records.get(`state${p.pkg.id}`)).toMatchObject({ mixAt: 5, mix: { positions: { 2: 120 } } });
+    await p.setPosition(2);
+    await p.creerFilm();
+    expect(lancer.mock.calls.at(-1)[0].ass).toBeUndefined();
     // Une durée illisible n'est pas inventée dans le film.
     expect(p.state.clipSeconds).toBeUndefined();
   } finally {

@@ -116,6 +116,9 @@ estimation : elle suppose que la voix dit bien le texte. `buildAss` (`ass.ts`) �
 - Incruster avec le filtre `ass`, jamais `subtitles` : le FFmpeg livré n’a ni démultiplexeur ni décodeur ASS et répond
   « Unable to open ». `ass` passe directement par libass.
 - `sous-titres.srt` reste écrit pour la piste séparée et pour l’affichage en phrases entières (`mix.mots` à `false`).
+- Une scène peut avoir sa position (`mix.positions`, par numéro de scène, vérifié le 27 décembre 2026). Un SRT n’en a qu’une pour tout le film :
+  dès qu’une scène est à part, `enAss` fait aussi passer les phrases entières par `sous-titres.ass`. `buildAssPhrases` reprend le cadre
+  384 × 288 que FFmpeg donne au SRT : place et retours à la ligne des autres scènes ne changent pas (`test/electron/rendu.mjs`).
 - `ass.ts` et `planMontage.ts` sont chargés par Node dans `test/electron/rendu.mjs` : importer avec l’extension `.ts` et sans `parse.ts`.
 
 ## Couleur du mot prononcé (vérifié le 27 décembre 2026)

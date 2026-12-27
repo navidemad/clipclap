@@ -2,6 +2,7 @@
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import { onDestroy } from 'svelte';
 import { CADENCE } from '@/lib/coupe';
+import { marginVChoices } from '@/lib/mix';
 import { type Scene, splitCues, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import { timeLabel } from '@/lib/text';
@@ -28,6 +29,12 @@ onDestroy(() => controller?.abort());
 const reason = $derived(
   controller ? 'Attends la fin de l’écoute ou arrête-la.' : production.running ? 'Attends la fin de la production.' : undefined,
 );
+const position = $derived(production.mix.positions?.[scene.n]);
+const positionFilm = $derived(marginVChoices.find(([n]) => n === production.mix.marginV)?.[1]);
+async function placer(select: HTMLSelectElement) {
+  // Un refus rend au menu la position enregistrée : il ne doit pas annoncer un réglage que le film n’a pas.
+  if (!(await production.setPosition(scene.n, Number(select.value) || undefined))) select.value = String(position ?? '');
+}
 async function align() {
   controller = new AbortController();
   try {
@@ -51,6 +58,12 @@ async function save(form: HTMLFormElement) {
     <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
   </summary>
   <div class="mt-2 grid gap-3">
+    <label class={label}>Position pour cette scène
+      <select class={fieldInline} value={String(position ?? '')} disabled={production.running} title={reason} onchange={e=>placer(e.currentTarget)}>
+        <option value="">Comme le film{positionFilm ? ` (${positionFilm})` : ''}</option>
+        {#each marginVChoices as [n,name] (n)}<option value={String(n)}>{name}</option>{/each}
+      </select>
+    </label>
     <p class="text-xs text-fg-muted">Ajuste les temps à la voix de cette scène. Ton texte reste intact.{#if coupe} Les temps suivent la vidéo entière. Le film garde la partie de {timeLabel(coupe.debut / CADENCE)} à {timeLabel(coupe.fin / CADENCE)} s.{/if}</p>
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>

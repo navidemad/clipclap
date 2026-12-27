@@ -10,7 +10,7 @@ import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
 import { jobOrder } from './jobOrder';
-import { checkedMix, defaultMix, type Mix, styleRepris } from './mix';
+import { checkedMix, defaultMix, enAss, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
@@ -21,7 +21,7 @@ import { reprendreVisuels } from './visuelsSerie';
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
 
 import { type Conn, type Raison, verdict } from './accounts';
-import { buildAss } from './ass';
+import { buildAss, buildAssPhrases } from './ass';
 import { acousticTiming, envelope, passagesParles } from './audioCues';
 import { etatGarde, type FilmFiles, filmGarde, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
@@ -384,6 +384,12 @@ class Production {
       return couleurs.find((x) => x.cle === norm(c?.name ?? ''))?.couleur ?? COULEUR_HORS_CHAMP;
     };
     return groupesMots(scenes, mix.font, parNom);
+  }
+  /** Sous-titres du film au format ASS, ou rien si le SRT suffit. */
+  private fichierAss(scenes: Scene[], mix: Mix) {
+    if (!enAss(mix)) return;
+    const numeros = scenes.map((s) => s.n);
+    return mix.mots ? buildAss(this.groupes(scenes, mix), mix, numeros) : buildAssPhrases(subtitleCues(scenes), mix, numeros);
   }
   /** D’où viennent les temps des sous-titres d’une scène : la voix ou la main, une écoute en cours, sinon le nombre de mots. */
   calage({ n, timing, voix }: Pick<Scene, 'n' | 'timing' | 'voix'>) {
@@ -1722,17 +1728,28 @@ class Production {
   get mix(): Mix {
     return { ...defaultMix, ...this.state.mix };
   }
-  async setMix(value: Mix) {
+  /** Position des sous-titres d’une seule scène. Sans `marge`, elle suit de nouveau le film. */
+  async setPosition(n: number, marge?: number) {
+    const { [n]: _, ...autres } = this.mix.positions ?? {};
+    // Placer le texte d’une scène ne fait pas de ce film le modèle de style des suivants.
+    return this.setMix({ ...this.mix, positions: marge ? { ...autres, [n]: marge } : autres }, false);
+  }
+  async setMix(value: Mix, modele = true) {
     return this.exclusive(async () => {
       if (!this.pkg) return;
       const next = $state.snapshot(this.state);
       next.mix = checkedMix(value);
-      next.mixAt = Date.now();
+      if (modele) next.mixAt = Date.now();
       delete next.exported;
       delete next.exportFolder;
       delete next.script;
       await put('state', this.pkg.id, next);
-      this.state = next;
+      // Seuls ces champs changent : remplacer tout l’état effacerait les temps en cours de saisie dans la fiche de la scène.
+      this.state.mix = next.mix;
+      this.state.mixAt = next.mixAt;
+      delete this.state.exported;
+      delete this.state.exportFolder;
+      delete this.state.script;
       toast('Réglages enregistrés. Ils seront appliqués au prochain MP4.');
       return true;
     });
@@ -1779,7 +1796,7 @@ class Production {
           scenes: this.pkg.scenes.map((s) => s.n),
           coupes: timeline.map((s) => s.coupe),
           srt: buildSrt(timeline),
-          ass: mix.mots ? buildAss(this.groupes(timeline, mix), mix) : undefined,
+          ass: this.fichierAss(timeline, mix),
           dossier: dir?.id,
           repertoire: dir ? folder : root + '/' + folder,
         });
@@ -1816,6 +1833,7 @@ class Production {
         const timeline = this.timedScenes(clipSeconds);
         const srt = buildSrt(timeline);
         const mix = checkedMix(this.mix);
+        const ass = this.fichierAss(timeline, mix);
         show('Mesure du niveau des voix');
         // Les scripts servent aussi quand les outils du Studio manquent : sans mesure, le son des prises reste tel quel.
         const gains = await Promise.resolve(
@@ -1834,14 +1852,14 @@ class Production {
         );
         let file = 0;
         const write = (name: string, blob: Blob) => {
-          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!srt.trim()) * (mix.mots ? 2 : 1)} · ${name}`);
+          show(`Copie du fichier ${++file} sur ${clips.length + 3 + Number(!!srt.trim()) * (ass ? 2 : 1)} · ${name}`);
           return this.writeOut(name, blob, target);
         };
         for (const clip of clips) await write(clip.name, clip.blob);
         const dl = (text: string, name: string) => write(name, new Blob([text], { type: 'application/octet-stream' }));
         await dl(`\uFEFF${srt}`, 'sous-titres.srt');
         if (srt.trim()) {
-          if (mix.mots) await dl(buildAss(this.groupes(timeline, mix), mix), 'sous-titres.ass');
+          if (ass) await dl(ass, 'sous-titres.ass');
           const police = await fetch(`/${POLICE.fichier}`);
           if (!police.ok) throw new Error('Police des sous-titres introuvable. Relance ClipClap.');
           await write(POLICE.fichier, await police.blob());
