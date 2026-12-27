@@ -185,11 +185,14 @@ Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un
 ## Affiche de la miniature (vérifié le 27 décembre 2026)
 
 ChatGPT dessine l’affiche entière, titre et numéro compris (`prompt-miniature.txt`, deux parties séparées par `---` : nouvelle affiche, suite de série).
-Quatre essais réels avec Codex : titre en logo et numéro sans faute, personnages fidèles aux planches. Avec l’affiche de l’épisode 1 en première
+Huit essais réels avec Codex : titre en logo et numéro sans faute, personnages fidèles aux planches. Avec l’affiche de l’épisode 1 en première
 image jointe, seuls le numéro et la variation demandée changent.
 
 - `affiche` est le média repris du film précédent. Il vient toujours de la première affiche de la série : recopier une copie déformerait le logo.
   `neuve` repart d’une nouvelle affiche, qui devient la référence des épisodes suivants.
+- Juger une affiche dans le recadrage 3:4 du profil, jamais seulement en 9:16. Avec « entre 15 % et 82 % » et l’écusson « près du titre »,
+  le numéro était coupé sur deux affiches sur trois. À 80 %, un titre sur deux était encore entamé. À 75 %, écusson au-dessus ou sur un côté,
+  tout tient (un seul essai).
 - Le texte peut quand même sortir faux : la relecture compare le titre et le numéro lettre pour lettre.
 - Le titre par défaut est le nom de la série (`Série :` dans l’en-tête), pas le titre de l’histoire : toute la chaîne est faite de séries.
 - `localCover` pose un titre simple sur une image, pour l’export « Sans ChatGPT » et l’atelier seulement.

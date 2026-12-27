@@ -884,7 +884,7 @@ test('la miniature de série remet le moment et la bonne planche à Codex, qui n
   expect(prompt).toContain('Mention à écrire : « PARTIE 2 »');
   expect(prompt).toContain('9:16');
   // Le profil TikTok rogne en 3:4 : le titre et les visages doivent rester dans la partie visible.
-  expect(prompt).toContain('entre 15 % et 82 %');
+  expect(prompt).toContain('entre 18 % et 75 %');
   expect(prompt).not.toMatch(/\n---\n|affiche de l’épisode précédent/);
   // Un titre posé par le Studio recouvrirait celui de l’affiche.
   expect(await (await p.media('mini')).text()).toBe('A');
