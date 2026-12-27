@@ -512,9 +512,10 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
     expect(read('src/components/produce/Deliverables.svelte')).not.toContain('ThumbnailEditor');
     expect(at('<SceneInspector')).toBeLessThan(body.indexOf('<Deliverables', at('<SceneInspector')));
   });
-  test('les planches prêtes passent sous le film : elles ne repoussent plus la frise', () => {
+  test('les planches prêtes passent sous le film, puis vivent dans Visuels dès l’étape Animation', () => {
     expect(at('{#if !d1}<SheetList')).toBeLessThan(at('<LeFilm'));
     expect(at('<details bind:open={sheetsOpen}')).toBeGreaterThan(at('<SceneInspector'));
+    expect(body).toContain("{#if d1 && chars.length && stage < stepOf('Vidéos')}");
   });
 });
 

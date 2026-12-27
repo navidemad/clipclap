@@ -1846,21 +1846,21 @@ test('le choix de caméra et les fiches guident la rédaction sans imposer un de
   }
 });
 
-test('les bruitages suivent uniquement leur scène et laissent intacts voix et sous-titres', async () => {
+test('les bruitages déjà réglés dans un film enregistré partent avec leur scène et laissent intacts voix et sous-titres', async () => {
   const { buildSrt } = await import('../src/lib/parse');
   const id = p.pkg.id;
   const srt = buildSrt(p.timeline);
   const before = p.pkg.scenes[1].vid;
-  const son = { lieu: 'Salle vide', effet: 'Clé sur le sol', pause: 'Après le choc' };
-  expect(await p.editSon(2, before, son)).toBe(true);
+  // Un ancien ClipClap laissait régler le son à la main : ce texte est déjà dans le scénario enregistré.
+  const after = `SON : Salle vide | Clé sur le sol | Après le choc\n${before}`;
+  const { remplacerPrompt } = await import('../src/lib/dialogueEdit');
+  const stored = records.get('pkgs' + id);
+  records.set('pkgs' + id, { ...stored, html: remplacerPrompt(stored.html, 2, 'vid', before, after).html });
   await p.open(null);
   await p.open(id);
   expect(buildSrt(p.timeline)).toBe(srt);
   expect(p.messageFor(p.producer('video:2'), [])).toContain('Clé sur le sol');
   expect(p.messageFor(p.producer('video:1'), [])).not.toContain('Clé sur le sol');
-  expect(await p.editSon(2, before, son)).toBeFalsy();
-  p.ready['video:2'] = true;
-  expect(await p.editSon(2, p.pkg.scenes[1].vid, { ...son, effet: 'Vent' })).toBeFalsy();
   expect(codex).not.toHaveBeenCalled();
 });
 
