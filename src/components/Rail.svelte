@@ -9,6 +9,7 @@ import Settings from '@lucide/svelte/icons/settings';
 import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import Users from '@lucide/svelte/icons/users';
 import type { Snippet } from 'svelte';
+import { fromAction } from 'svelte/attachments';
 import type { Besoin } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
 import { draft } from '@/lib/draft.svelte';
@@ -65,13 +66,13 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
     </Button>
   </div>
   {@render children()}
-  <div use:tooltip={'Radar TikTok'} data-tip-right>
+  <div {@attach fromAction(tooltip, () => 'Radar TikTok')} data-tip-right>
     <Button variant="ghost" size={taille} aria-label="Radar TikTok" aria-current={view === 'radar' ? 'page' : undefined} onclick={() => onnav('radar')}>
       <RadarIcon size={icone} aria-hidden="true" />Radar
     </Button>
   </div>
   <RailFilms {current} {onopen} />
-  <div use:tooltip={desktop.disponible ? etatComptes : 'Comptes'} data-tip-right class="relative {rail.reduit ? '' : 'mt-2 border-t border-border-subtle pt-2'}">
+  <div {@attach fromAction(tooltip, () => (desktop.disponible ? etatComptes : 'Comptes'))} data-tip-right class="relative {rail.reduit ? '' : 'mt-2 border-t border-border-subtle pt-2'}">
     <Button variant="ghost" size={taille} aria-current={view === 'accounts' ? 'page' : undefined}
       aria-describedby={desktop.disponible ? 'etatComptes' : undefined} onclick={() => onnav('accounts')}>
       <Users size={icone} aria-hidden="true" />Comptes

@@ -7,6 +7,8 @@ paths:
 # Svelte 5
 
 - Runes seulement : `$state`, `$derived`, `$props`, `$effect`. Jamais `export let`, `$:`, stores, `on:click`, `<slot>`.
+- Vérifié le 27 décembre 2026, Svelte 5.62 déprécie `{@const}`, `use:` et `class:`, et `bun run check` refuse tout avertissement.
+  Écrire `{const x = $derived(…)}`, `{@attach …}` (`fromAction` quand le paramètre change en cours de route) et `class={{ nom: condition }}`.
 - `$derived` (ou `$derived.by`) pour toute valeur calculée ; `$effect` en dernier recours, sans écrire d'état qu'un
   `$derived` pourrait donner. Un `$effect` qui pose un écouteur ou un minuteur rend sa fonction de nettoyage.
 - Événements en attributs (`onclick={…}`), écouteurs globaux par `<svelte:window>` ou un `$effect` avec nettoyage.

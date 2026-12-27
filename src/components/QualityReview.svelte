@@ -64,7 +64,7 @@ function go(n: number) {
   {:else}{text}{/if}
 {/snippet}
 {#if lignes}
-  {@const paroles = controleDialogues(clips)}
+  {const paroles = $derived(controleDialogues(clips))}
   {#if paroles}
     <LigneControle controle={dialogues?.progress ? { ton: 'cours', texte: dialogues.progress } : paroles}>
       {#snippet action(description)}<Button size="sm" aria-describedby={description} aria-haspopup="dialog" onclick={() => open('Dialogues')}>{paroles.ton === 'ok' ? 'Revoir les dialogues' : 'Écouter les dialogues'}</Button>{/snippet}
@@ -182,7 +182,7 @@ function go(n: number) {
         {#each clips.slice(1) as next,i (next.n)}
           <article class="grid grid-cols-2 gap-3 rounded-card bg-sunk p-3">
             {#each [clips[i],next] as clip,j (clip.n)}
-              {@const src=j?clip.report?.first:clip.report?.last}
+              {const src=$derived(j?clip.report?.first:clip.report?.last)}
               <button type="button" class="grid justify-items-center gap-2 rounded-md p-1 hover:bg-raised" onclick={()=>go(clip.n)}>
                 <span class="font-semibold">{j?'Début':'Fin'} · Scène {clip.n}</span>
                 {#if src}

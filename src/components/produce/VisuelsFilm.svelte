@@ -49,7 +49,7 @@ const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';
 </script>
 
 {#snippet vignette(job: Job, nom: string, detail: string)}
-  {@const key = etat(job)}
+  {const key = $derived(etat(job))}
   <button type="button" class="grid w-34 content-start gap-1.5 rounded-md text-left" aria-pressed={ouvert === job.out}
     aria-label="{nom}{detail ? ` : ${detail}` : ''}, {STATES[key].word}" onclick={() => (choisi = job.out)}>
     <span class="{cadre} {ouvert === job.out ? choix : ''}">
