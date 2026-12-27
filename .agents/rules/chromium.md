@@ -58,6 +58,10 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
 
 - Pendant le travail, fermer la fenêtre la masque si elle peut être rouverte. Quitter explicitement
   demande confirmation (`desktop/src/fermeture.ts`). La page enregistre ensuite son journal et ses réglages, 3 s au plus.
+- Vérifié le 28 décembre 2026, une saisie enregistrée après un délai se perd si l’app ferme avant. La déclarer avec
+  `desktop.avantFermeture` (`src/lib/bureau.svelte.ts`) : quitter le champ ne suffit que si l’écriture part à ce moment-là.
+- Vérifié le 28 décembre 2026, `page.reload()` coupe les écritures en cours, alors que la fermeture de l’app les attend.
+  Pour relire un travail juste après l’avoir modifié, utiliser `relancer` (`test/parcours/import.mjs`).
 - Le redémarrage proposé par la notification de mise à jour attend que plus rien ne soit en cours.
 - À la sortie, `will-quit` arrête les hôtes encore ouverts et force au bout de 3 s ceux qui ignorent SIGTERM :
   sinon un hôte et son agent survivent à l'app. L'installation d'une mise à jour passe après.

@@ -179,6 +179,31 @@ test('quitter pendant la frappe garde l’idée écrite, même sans sortir du ch
   }
 });
 
+// Le studio de miniatures attend la fin de la frappe avant d’écrire : quitter pendant cette attente perdait le dernier titre.
+test('quitter pendant la frappe garde le titre du studio de miniatures', async () => {
+  const titre = (page) => page.locator('#main').getByLabel('Titre sur l’image');
+  const ouvrir = (page) => page.getByRole('button', { name: 'Studio de miniatures' }).click();
+  let { app, page } = await lancer({ profil: 'miniature' });
+  try {
+    // Sans comptes vérifiés, le studio de miniatures mène à la préparation.
+    await page.evaluate(() => window.studio.stockage.ecrire({ comptes: { verifies: ['claude', 'gpt', 'grok'] } }));
+    await page.reload();
+    await ouvrir(page);
+    await titre(page).fill('La clé');
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer({ profil: 'miniature' }));
+  try {
+    await ouvrir(page);
+    // Les réglages restent inertes jusqu’à la relecture du brouillon.
+    await page.locator('#main [inert]').waitFor({ state: 'detached' });
+    assert.equal(await titre(page).inputValue(), 'La clé');
+  } finally {
+    await app.close();
+  }
+});
+
 // Les projets et réglages doivent survivre à la fermeture : c'est là que vivent les films en cours.
 test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisible depuis la page', async () => {
   const appels = [];
