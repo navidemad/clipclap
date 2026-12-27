@@ -161,7 +161,9 @@ test('quitter pendant la frappe garde l’idée écrite, même sans sortir du ch
   const idee = 'Une patineuse cache à sa sœur qu’elle a vendu leurs patins.';
   let { app, page } = await lancer({ profil: 'frappe' });
   try {
-    await page.getByRole('button', { name: 'Continuer sans tout connecter' }).click();
+    // Un nouveau film attend des comptes reliés : ceux-ci sont donnés pour vérifiés, sans joindre aucun service.
+    await page.evaluate(() => window.studio.stockage.ecrire({ comptes: { verifies: ['claude', 'gpt', 'grok'] } }));
+    await page.reload();
     await page.getByRole('button', { name: 'Partir d’une idée' }).click();
     await page.getByLabel('Ton idée de film').fill(idee);
   } finally {
@@ -200,8 +202,8 @@ test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisib
     });
     await page.getByRole('button', { name: 'Réglages', exact: true }).click();
     await page.getByRole('button', { name: 'Comptes', exact: true }).click();
-    // Avec Grok pour les vidéos, la clé est facultative : son réglage est replié sous la ligne de Happy Wan.
-    const carte = page.getByRole('listitem').filter({ hasText: 'Happy Wan' });
+    // Avec Grok pour les vidéos, la clé ne sert pas encore : sa carte est rangée à part.
+    const carte = page.getByRole('list', { name: 'Comptes pas nécessaires' }).getByRole('listitem').filter({ hasText: 'Happy Wan' });
     await carte.getByRole('button', { name: 'Ajouter ma clé' }).click();
     await carte.getByLabel('Clé API').fill('mon-id:mon-secret');
     await carte.getByRole('button', { name: 'Vérifier et enregistrer la clé' }).click();

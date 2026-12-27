@@ -1,7 +1,8 @@
+import { type OS, os } from './platform';
 import type { CodeErreur } from './platform/contrat';
 import type { MoteurVideo, Writer } from './settings.svelte';
 import type { Status } from './states';
-import { estHiggsfield, type Site, serviceMessage, siteName } from './tabs';
+import { estHiggsfield, type Site, siteName } from './tabs';
 
 /**
  * Verdict d’un contrôle. `bad` : quelque chose est à régler sur le compte. `limite` et `panne` : le compte est peut-être bien
@@ -9,29 +10,80 @@ import { estHiggsfield, type Site, serviceMessage, siteName } from './tabs';
  */
 export type Conn = 'unknown' | 'checking' | 'ok' | 'bad' | 'limite' | 'panne';
 
-export type Besoin = { site: Site; role: string; usage: string };
+export type Besoin = { site: Site };
+/** Une étape de la préparation, avec le service choisi pour elle. */
+export type Etape = Besoin & { cle: 'ecrire' | 'dessiner' | 'animer'; titre: string; usage: string };
 
-/** Ce qu'il faut relier pour aller du premier texte au dernier clip, selon l'IA d'écriture et le moteur vidéo choisis. */
-export function besoinsDuFilm(writer: Writer, moteur: MoteurVideo): Besoin[] {
-  const claude = writer === 'claude';
+const animer: Record<MoteurVideo, string> = {
+  grok: 'Anime chaque scène. Compris dans ton abonnement.',
+  wan: 'Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield.',
+  magi: 'Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield, réservé aux offres Enterprise.',
+};
+/** Les trois étapes d’un film, toujours dans cet ordre, selon l'IA d'écriture et le moteur vidéo choisis. */
+export function etapesDuFilm(writer: Writer, moteur: MoteurVideo): Etape[] {
   return [
-    ...(claude ? [{ site: 'claude' as const, role: 'Écriture', usage: 'Adapte l’histoire et rédige les scènes.' }] : []),
     {
-      site: 'gpt',
-      role: claude ? 'Images' : 'Écriture et images',
-      usage: claude
-        ? 'Dessine les personnages, les images et la miniature.'
-        : 'Adapte l’histoire, rédige les scènes et dessine les images.',
+      cle: 'ecrire',
+      titre: 'Écrire',
+      site: writer === 'claude' ? 'claude' : 'gpt',
+      usage: 'Adapte l’histoire, puis rédige les scènes et les répliques.',
     },
-    {
-      site: moteur,
-      role: 'Vidéos',
-      usage: estHiggsfield(moteur)
-        ? 'Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.'
-        : 'Anime chaque scène. Compris dans ton abonnement.',
-    },
+    { cle: 'dessiner', titre: 'Dessiner', site: 'gpt', usage: 'Dessine les personnages, les images et la miniature.' },
+    { cle: 'animer', titre: 'Animer', site: moteur, usage: animer[moteur] },
   ];
 }
+/** Ce qu'il faut relier pour aller du premier texte au dernier clip. ChatGPT peut écrire et dessiner avec un seul compte. */
+export const besoinsDuFilm = (writer: Writer, moteur: MoteurVideo): Besoin[] =>
+  [...new Set(etapesDuFilm(writer, moteur).map(({ site }) => site))].map((site) => ({ site }));
+
+/** Services dont aucun choix actuel n’a besoin, avec le cas où ils serviraient. */
+export function servicesInutiles(writer: Writer, moteur: MoteurVideo): (Besoin & { usage: string })[] {
+  return [
+    ...(writer === 'claude'
+      ? []
+      : [
+          {
+            site: 'claude' as const,
+            usage: 'Tu écris avec ChatGPT, donc Claude ne sert pas. Il servirait si tu le choisissais dans « Écrire ».',
+          },
+        ]),
+    ...(moteur === 'grok'
+      ? // Une seule clé ouvre Happy Wan et Magi 2 : une carte suffit pour les deux.
+        [
+          {
+            site: 'wan' as const,
+            usage:
+              'Tu animes avec Grok, donc ta clé Higgsfield ne sert pas. Elle servirait si tu choisissais Happy Wan ou Magi 2 dans « Animer ».',
+          },
+        ]
+      : [
+          {
+            site: 'grok' as const,
+            usage: `Tu animes avec ${siteName(moteur)}, donc Grok ne sert pas. Il servirait si tu le choisissais dans « Animer ».`,
+          },
+        ]),
+  ];
+}
+
+/** Où se trouve la clé Higgsfield une fois enregistrée (`desktop/src/higgsfield.ts`, chiffrée par `safeStorage`). */
+export function rangementCle(o: OS = os) {
+  const lieu =
+    o === 'mac'
+      ? 'ClipClap la garde chiffrée sur ce Mac. Le Trousseau d’accès protège le code qui permet de la lire.'
+      : o === 'windows'
+        ? 'ClipClap la garde chiffrée sur ce PC. Windows la protège avec ta session : un autre utilisateur du PC ne peut pas la lire.'
+        : 'ClipClap la garde chiffrée sur cet ordinateur.';
+  return `${lieu} Elle ne s’affiche plus jamais et ne rejoint pas tes sauvegardes.`;
+}
+
+/**
+ * Ouvre le Grok Build installé par ClipClap (`desktop/src/outils.ts` : outils/<empreinte>/grok dans le dossier de l’app).
+ * `grok login` rend la main après la connexion : seul l’écran de Grok Build accepte /privacy.
+ */
+export const commandeGrok = (o: OS = os) =>
+  o === 'windows'
+    ? '& (Get-Item "$env:LOCALAPPDATA\\ClipClap\\outils\\*\\grok.exe").FullName'
+    : '"$HOME/Library/Application Support/ClipClap/outils/"*/grok';
 
 /** Dernière erreur d’un compte : la phrase du service et sa cause. */
 export type Raison = { texte: string; code: CodeErreur };
@@ -47,6 +99,9 @@ const verdicts: Record<CodeErreur, Conn> = {
   panne: 'panne',
 };
 export const verdict = (code: CodeErreur) => verdicts[code];
+/** Un réglage à revoir ne veut pas dire que le compte manque : il ne remet pas en cause une préparation déjà faite. */
+export const compteAbsent = (conn: Conn, raison?: Raison) =>
+  conn === 'bad' && raison?.code !== 'frais' && raison?.code !== 'confidentialite';
 
 export type EtatCompte = {
   status: Status;
@@ -56,7 +111,7 @@ export type EtatCompte = {
   /** Le seul geste utile. Un compte prêt n’en a pas. */
   geste?: 'connecter' | 'reessayer' | 'cle';
 };
-/** Ce qu’une ligne de compte affiche. Un service facultatif ne passe jamais pour un problème. */
+/** Ce qu’une carte de service affiche. Un service facultatif ne passe jamais pour un problème. */
 export function etatCompte(site: Site, conn: Conn, raison?: Raison, facultatif = false): EtatCompte {
   const { texte: err, code } = raison ?? { texte: '', code: undefined };
   const nom = siteName(site);
@@ -74,9 +129,11 @@ export function etatCompte(site: Site, conn: Conn, raison?: Raison, facultatif =
       geste: 'reessayer',
     };
   }
+  // Un service qui ne sert pas n’a rien à faire réparer.
+  if (conn === 'panne' && facultatif) return { status: 'pending', label: 'Non vérifié', message: '', geste: 'reessayer' };
   if (conn === 'panne')
     return {
-      status: alerte('to_recover'),
+      status: 'to_recover',
       label: 'Vérification impossible',
       message: higgsfield && err ? err : `ClipClap n’a pas pu vérifier ${nom}. Vérifie ta connexion Internet, puis réessaie.`,
       geste: 'reessayer',
@@ -97,7 +154,7 @@ export function etatCompte(site: Site, conn: Conn, raison?: Raison, facultatif =
       message:
         code === 'frais'
           ? `Ton compte ${nom} peut entraîner des frais en plus de l’abonnement. Désactive-les sur le site de ${nom}, puis réessaie.`
-          : serviceMessage(err),
+          : 'Le réglage de confidentialité de Grok bloque les vidéos. Suis les étapes de « Confidentialité de Grok », dans Comptes.',
       geste: 'reessayer',
     };
   return { status: alerte('blocked'), label: facultatif ? 'Non connecté' : 'À connecter', message: '', geste: 'connecter' };

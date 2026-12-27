@@ -1,14 +1,18 @@
 <script lang="ts">
 import FileUp from '@lucide/svelte/icons/file-up';
+import Languages from '@lucide/svelte/icons/languages';
 import Trash2 from '@lucide/svelte/icons/trash-2';
+import TrendingUp from '@lucide/svelte/icons/trending-up';
+import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 import { PASSAGE, radar } from '@/lib/radarEtat.svelte';
-import { hint } from '../ui';
+import { card, hint } from '../ui';
 import ActionMenu from '../ui/ActionMenu.svelte';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
+import RadarApercu from './RadarApercu.svelte';
 
-// L'en-tête du Radar : la fraîcheur du relevé et l'accès privé, que l'on change rarement.
+// L'en-tête du Radar : la fraîcheur du relevé et l'accès privé, que l'on change rarement. Sans accès, il dit ce que l'on y gagne.
 const horodatage = (s: string) =>
   new Date(s).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const heure = (ms: number) => new Date(ms).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -18,6 +22,23 @@ const jeunes = $derived(radar.lignes.filter((l) => l.heures < 24).length);
 const ancien = $derived(!!data && Date.now() - Date.parse(data.date) > 5 * 3600000);
 const item =
   'flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-xs hover:bg-card-hover disabled:cursor-not-allowed disabled:text-disabled-fg';
+const promesses = [
+  {
+    Icone: TrendingUp,
+    titre: 'Les vidéos qui décollent',
+    texte: 'Celles qui gagnent des vues plus vite que les autres sur les chaînes suivies, relevées toutes les 4 heures.',
+  },
+  {
+    Icone: Languages,
+    titre: 'Les idées qui marchent ailleurs',
+    texte: 'Une même histoire qui réussit dans plusieurs langues, et les séries dont la suite est attendue.',
+  },
+  {
+    Icone: WandSparkles,
+    titre: 'Ton prochain film en un clic',
+    texte: '« Adapter » ouvre un projet avec la vidéo choisie, sans recopier son lien.',
+  },
+];
 let fichier = $state<HTMLInputElement>();
 // Sans le fichier .radar, l'accès ne se retrouve pas : on prévient avant.
 function oublier() {
@@ -25,32 +46,57 @@ function oublier() {
 }
 </script>
 
-<div class="flex flex-wrap items-end gap-3">
-  <div class="mr-auto grid gap-1" aria-live="polite">
-    <h2 class="text-xl font-semibold">Radar TikTok</h2>
-    {#if radar.attente && !data}
-      <p class={hint}>Lecture du Radar…</p>
-    {:else if data}
-      <p class="{hint} tabular-nums">
-        Relevé du {horodatage(data.date)}{ancien ? '' : ` · prochain vers ${heure(Date.parse(data.date) + PASSAGE)}`} · {data.rows.length} vidéos sur {Object.keys(data.profiles).length} chaînes, dont {jeunes} de moins de 24 h
-      </p>
-    {:else}
-      <p class={hint}>Repère les vidéos qui gagnent le plus de vues sur les chaînes que tu suis.</p>
-    {/if}
+{#snippet gerer()}
+  <Button size="sm" loading={radar.attente} onclick={() => radar.lire()}>Actualiser</Button>
+  <input bind:this={fichier} hidden type="file" accept=".radar" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void radar.lire(f); }} />
+  <ActionMenu label="accès au Radar">
+    {#if data}<button type="button" role="menuitem" tabindex="-1" class={item} disabled={radar.attente} title={radar.attente ? 'Attends la fin de la lecture du Radar.' : undefined} onclick={() => fichier?.click()}><FileUp size={16} aria-hidden="true" />Changer d’accès</button>{/if}
+    <button type="button" role="menuitem" tabindex="-1" class="{item} text-danger" disabled={radar.attente} title={radar.attente ? 'Attends la fin de la lecture du Radar.' : undefined} onclick={oublier}><Trash2 size={16} aria-hidden="true" />Oublier l’accès</button>
+  </ActionMenu>
+{/snippet}
+
+{#if data || (radar.attente && !radar.erreur)}
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="mr-auto grid gap-1" aria-live="polite">
+      <h2 class="text-xl font-semibold">Radar TikTok</h2>
+      {#if data}
+        <p class="{hint} tabular-nums">
+          Relevé du {horodatage(data.date)}{ancien ? '' : ` · prochain vers ${heure(Date.parse(data.date) + PASSAGE)}`} · {data.rows.length} vidéos sur {Object.keys(data.profiles).length} chaînes, dont {jeunes} de moins de 24 h
+        </p>
+      {:else}
+        <p class={hint}>Lecture du Radar…</p>
+      {/if}
+    </div>
+    {#if data}{@render gerer()}{/if}
   </div>
-  <!-- Un mauvais fichier laisse le bouton à sa place : c'est ce qu'il faut refaire. -->
-  {#if !data}<FileButton size="sm" accept=".radar" disabled={radar.attente} onpick={(f) => radar.lire(f)} variant="primary">Ouvrir mon accès</FileButton>{/if}
-  {#if data || radar.erreur}
-    <Button size="sm" loading={radar.attente} onclick={() => radar.lire()}>Actualiser</Button>
-    <input bind:this={fichier} hidden type="file" accept=".radar" onchange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void radar.lire(f); }} />
-    <ActionMenu label="accès au Radar">
-      {#if data}<button type="button" role="menuitem" tabindex="-1" class={item} disabled={radar.attente} title={radar.attente ? 'Attends la fin de la lecture du Radar.' : undefined} onclick={() => fichier?.click()}><FileUp size={16} aria-hidden="true" />Changer d’accès</button>{/if}
-      <button type="button" role="menuitem" tabindex="-1" class="{item} text-danger" disabled={radar.attente} title={radar.attente ? 'Attends la fin de la lecture du Radar.' : undefined} onclick={oublier}><Trash2 size={16} aria-hidden="true" />Oublier l’accès</button>
-    </ActionMenu>
-  {/if}
-</div>
-{#if radar.erreur}<Notice tone="danger" title="Radar indisponible">{radar.erreur}</Notice>{/if}
-{#if ancien}<Notice tone="warning" title="Relevé ancien">Les chiffres datent de plus de cinq heures. Actualise le Radar.</Notice>{/if}
-{#if !data && !radar.attente && !radar.erreur}
-  <p class={hint}>Ouvre ton fichier privé .radar une fois sur cet ordinateur. Garde-le confidentiel : il donne accès à tes relevés.</p>
+  {#if radar.erreur}<Notice tone="danger" title="Radar indisponible">{radar.erreur}</Notice>{/if}
+{:else}
+  <section class="{card} grid grid-cols-2 items-center gap-sections" aria-labelledby="tRadar">
+    <div class="grid gap-sections">
+      <div class="grid gap-2">
+        <h2 id="tRadar" class="text-xl font-semibold">Trouve la prochaine vidéo à adapter</h2>
+        <p class="text-fg-muted">Le Radar suit des chaînes TikTok et te montre ce qui marche en ce moment.</p>
+      </div>
+      <ul class="grid gap-4">
+        {#each promesses as { Icone, titre, texte } (titre)}
+          <li class="flex items-start gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-control bg-accent/12 text-link"><Icone size={20} aria-hidden="true" /></span>
+            <div><h3 class="font-semibold">{titre}</h3><p class="text-sm text-fg-muted">{texte}</p></div>
+          </li>
+        {/each}
+      </ul>
+      <div class="grid gap-3">
+        <p class="text-sm">Pour l’ouvrir, il te faut un fichier .radar. Demande-le à quelqu’un qui utilise déjà le Radar, puis ouvre-le une seule fois sur cet ordinateur.</p>
+        {#if radar.erreur}<Notice tone="danger" title="Radar indisponible">{radar.erreur}</Notice>{/if}
+        <!-- Un mauvais fichier laisse le bouton à sa place : c'est ce qu'il faut refaire. -->
+        <div class="flex items-center gap-3">
+          <FileButton accept=".radar" onpick={(f) => radar.lire(f)} variant="primary"><FileUp size={18} aria-hidden="true" />Ouvrir mon accès</FileButton>
+          {#if radar.erreur}{@render gerer()}{/if}
+        </div>
+        <p class={hint}>Ne publie jamais ce fichier : il donne accès aux relevés.</p>
+      </div>
+    </div>
+    <RadarApercu />
+  </section>
 {/if}
+{#if ancien}<Notice tone="warning" title="Relevé ancien">Les chiffres datent de plus de cinq heures. Actualise le Radar.</Notice>{/if}

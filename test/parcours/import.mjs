@@ -1599,7 +1599,7 @@ test('consulter les comptes conserve le filtre du journal et effacer les erreurs
   await button('Erreurs (1)').click();
   await button('Comptes').click();
   const comptes = page.locator('section[aria-labelledby="tAcp"]');
-  await comptes.getByText(/Connecte les comptes/).waitFor();
+  await comptes.getByText(/Choisis un service par étape/).waitFor();
   assert.equal(await comptes.getByRole('button', { name: /^Plus d’actions/ }).count(), 4);
   assert.equal(await comptes.locator('a:visible').count(), 0);
   assert.ok(await page.locator('#tGrok').isVisible());
@@ -3219,18 +3219,25 @@ test(
     });
     await button('Nouveau projet').click();
     const requis = page.getByRole('list', { name: 'Comptes nécessaires' }).getByRole('listitem');
-    await requis.filter({ hasText: 'Grok' }).getByText('À connecter').waitFor();
-    await requis.filter({ hasText: 'ChatGPT' }).getByText('Prêt').waitFor();
+    const etape = (titre) => requis.filter({ has: page.getByRole('heading', { name: titre, exact: true }) });
+    await etape('Animer').getByText('À connecter').waitFor();
+    await etape('Écrire').getByText('Prêt').waitFor();
+    // Le même compte dessine : il est prêt sans autre connexion, et ses commandes restent dans la première carte.
+    await etape('Dessiner').getByText('Prêt').waitFor();
+    assert.equal(await etape('Dessiner').getByRole('button').count(), 0);
     // Un compte prêt ne demande rien, celui qui manque porte le seul bouton.
-    assert.equal(await requis.filter({ hasText: 'ChatGPT' }).getByRole('button').count(), 1);
-    await requis.filter({ hasText: 'Grok' }).getByRole('button', { name: 'Connecter Grok' }).waitFor();
+    assert.equal(await requis.getByRole('button', { name: /^Connecter / }).count(), 1);
+    await etape('Animer').getByRole('button', { name: 'Connecter Grok' }).waitFor();
+    // Un passage obligé : ni report, ni import à cet endroit.
+    assert.equal(await button('Continuer sans tout connecter').count(), 0);
+    assert.equal(await button('Importer un film ou un scénario IA').count(), 0);
     // Le rail nomme le même manque, sur toutes les pages.
     await button('Radar TikTok').click();
     assert.equal(await button('Comptes').evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À relier : Grok');
     await button('Nouveau projet').click();
     // La connexion se finit dans le terminal : revenir dans la fenêtre vérifie le compte sans autre clic.
     await button('Connecter Grok').click();
-    await page.getByText(/reviens ici/).waitFor();
+    await page.getByText(/Termine la connexion dans la fenêtre/).waitFor();
     await page.evaluate(() => {
       window.relies.push('grok');
       window.dispatchEvent(new Event('focus'));
@@ -3240,7 +3247,6 @@ test(
     assert.ok(await page.locator('#cUrl').evaluate((el) => document.activeElement === el));
     await page.reload();
     await accueil.waitFor();
-    assert.equal(await button('Terminer la préparation').count(), 0);
   },
   { comptes: {} },
 );
