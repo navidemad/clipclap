@@ -1,11 +1,24 @@
 import { direction, repliques, rythmeParle, type Scene } from './parse';
 
+/** Débits du métaprompt, en mots par seconde au plus. */
+const DEBIT_MAX: Record<string, number> = { posé: 2, naturel: 2.5, vif: 3 };
+export const nombreMots = (texte: string) => texte.match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu)?.length ?? 0;
+
+/** Temps minimal de chaque réplique au débit de son personnage, vif sans choix. Un dialogue trop long se partage toute la scène. */
+export function tempsParole({ vid, dur }: Pick<Scene, 'vid' | 'dur'>) {
+  const lignes = repliques(vid);
+  const debits = rythmeParle(vid, lignes.length)?.debits ?? ['vif'];
+  const temps = lignes.map((ligne, i) => nombreMots(ligne) / DEBIT_MAX[debits[i] ?? debits[0]]);
+  const total = temps.reduce((a, b) => a + b, 0);
+  return total > dur ? temps.map((t) => (t * dur) / total) : temps;
+}
+
 // Plages du métaprompt par défaut. Un film importé peut avoir un autre rythme.
 const ranges: Record<number, number[]> = { 6: [18, 27, 1, 2], 10: [30, 45, 2, 4], 15: [45, 65, 3, 6] };
 export function dialogueCheck(scene: Pick<Scene, 'vid' | 'dur' | 'n' | 'realisation'>) {
   const { vid, dur, n } = scene;
   const lines = repliques(vid);
-  const sizes = lines.map((line) => line.match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu)?.length ?? 0);
+  const sizes = lines.map(nombreMots);
   const count = sizes.reduce((a, b) => a + b, 0);
   const issues: string[] = [];
   const { mode, silent, conflict } = direction(scene, lines);
@@ -20,8 +33,7 @@ export function dialogueCheck(scene: Pick<Scene, 'vid' | 'dur' | 'n' | 'realisat
       let rapide = 0,
         lent = 0;
       for (const [i, mots] of sizes.entries()) {
-        const debit = rythme.debits[i] ?? rythme.debits[0];
-        const max = debit === 'posé' ? 2 : debit === 'naturel' ? 2.5 : 3;
+        const max = DEBIT_MAX[rythme.debits[i] ?? rythme.debits[0]];
         rapide += mots / max;
         lent += mots / (max - 0.5);
       }
