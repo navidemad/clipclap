@@ -135,10 +135,10 @@
 
 /* `inline` : `--bandeau` est publié sur le contenu (App.svelte), pas à la racine où ce jeton serait sinon calculé. */
 @theme inline {
-  /* Bloc collant : 16 px sous le bandeau du haut. */
-  --spacing-sous-bandeau: calc(var(--bandeau, 0px) + 16px);
+  /* Bloc collant : 12 px sous le bandeau, là où commence la page (`mt-3`, App.svelte). */
+  --spacing-sous-bandeau: calc(var(--bandeau, 0px) + 12px);
   /* Hauteur qu’un bloc collant peut prendre sans passer sous la file de production, repliée ou non (`--file`, FileProduction). */
-  --spacing-fenetre-libre: calc(100dvh - var(--bandeau, 0px) - var(--file, 0px) - 32px);
+  --spacing-fenetre-libre: calc(100dvh - var(--bandeau, 0px) - var(--file, 0px) - 24px);
 }
 
 :root {

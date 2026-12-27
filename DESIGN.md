@@ -261,7 +261,7 @@ Cinq rôles nommés portent ce qui structure un écran ; ils s’écrivent comme
 | `panneau-large` | 336 à 520 px, 30 % de la fenêtre | inspecteur, réglages, fichiers |
 
 - Une grille d’écran s’écrit `grid-cols-[minmax(0,1fr)_var(--panneau-large)]` : le contenu prend le reste. Trois colonnes au plus.
-- Un bloc collant du contenu prend `top-sous-bandeau` (16 px sous le bandeau). S’il défile, `max-h-fenetre-libre` l’arrête au-dessus de la file de production, repliée ou non : un bouton au focus n’est jamais caché dessous.
+- Un bloc collant du contenu prend `top-sous-bandeau` (12 px sous le bandeau, comme le début de la page : le bloc et la carte voisine s’alignent). S’il défile, `max-h-fenetre-libre` l’arrête au-dessus de la file de production, repliée ou non : un bouton au focus n’est jamais caché dessous.
 - Les dialogues ont cinq largeurs, 440, 560, 680, 880 et 1 040 px, choisies par leur usage dans `Dialog.svelte`.
 - Le montage garde une largeur à part, `--lecteur`, calculée depuis la hauteur libre.
 

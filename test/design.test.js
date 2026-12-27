@@ -351,6 +351,14 @@ describe('bandeau du haut (DESIGN.md, section 5)', () => {
       );
     expect(found).toEqual([]);
   });
+
+  // Un bloc collant en haut de page descend dès l’ouverture si son écart dépasse celui de la page :
+  // le menu des Réglages était 4 px plus bas que la carte voisine.
+  test('un bloc collant commence à la même hauteur que la page', () => {
+    const [, colle] = read('src/styles/theme.css').match(/--spacing-sous-bandeau: calc\(var\(--bandeau, 0px\) \+ (\d+)px\)/);
+    const [, page] = read('src/components/App.svelte').match(/class="mt-(\d+) w-full gap-cartes px-page/);
+    expect(Number(colle)).toBe(Number(page) * 4);
+  });
 });
 
 describe('texte venu de l’extérieur (AGENTS.md)', () => {
