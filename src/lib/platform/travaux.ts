@@ -9,7 +9,7 @@ export function limiteVideos(prix?: PrixConfirmes) {
 }
 export type OrdreProduction = { projet: string; revision: string; action: ActionProduction; prix?: PrixConfirmes };
 export type Suivi = { id: string; title: string; stage: string; since: number; references?: number; habituel?: number; limite?: number };
-export type Avancement = { recu?: string; gpt?: Suivi; grok?: Suivi; autresVideos?: Suivi[] };
+export type Avancement = { recu?: string; gpt?: Suivi; autreImage?: Suivi; grok?: Suivi; autresVideos?: Suivi[] };
 export type TravailProduction = {
   projet: string;
   etat: 'attente' | 'actif' | 'pause' | 'arret' | 'termine';

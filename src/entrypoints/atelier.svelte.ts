@@ -21,14 +21,15 @@ async function travailler(atelier: NonNullable<Window['atelier']>) {
   const nettoyer = $effect.root(() => {
     $effect(() => {
       // Le menu du bureau affiche la première vidéo encore active. La fenêtre les suit toutes.
-      const { gpt, ...videos } = production.progress;
-      const [grok, ...autresVideos] = Object.values(videos);
-      void atelier.progres($state.snapshot({ gpt, grok, autresVideos, recu: production.recu })).catch(() => {});
+      const actifs = Object.values(production.progress);
+      const [gpt, autreImage] = actifs.filter((s) => !s.id.startsWith('vid:'));
+      const [grok, ...autresVideos] = actifs.filter((s) => s.id.startsWith('vid:'));
+      void atelier.progres($state.snapshot({ gpt, autreImage, grok, autresVideos, recu: production.recu })).catch(() => {});
     });
   });
   try {
     if (!arret) {
-      if ('etape' in action) await production.runStep(action.etape, prix);
+      if ('etape' in action) await production.runStep(action.etape, prix, action.deuxImages);
       else if (action.recuperer) await production.collectOne(action.tache);
       else await production.runOne(action.tache, prix);
     }
