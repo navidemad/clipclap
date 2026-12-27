@@ -33,9 +33,19 @@ const TOLERANCE = 1.5;
 const HEURE = 3600000;
 const JALONS = [48, 24, 12, 6];
 
+type MesureParAge = { age: number; vues: number };
+
+// Chaque vidéo sert de référence à toutes les autres de sa chaîne. Calculer les âges une fois par vidéo.
+function parAge(points: Point[], publication: number): MesureParAge[] {
+  return points.map(([t, v]) => ({ age: (t - publication) / HEURE, vues: v })).filter((x) => x.age > 0 && x.vues > 0);
+}
+
 /** Vues d'une vidéo à un âge donné, en heures : entre deux relevés proches, sinon au relevé voisin, sinon inconnu. */
 export function vuesA(points: Point[], publication: number, age: number): number | null {
-  const p = points.map(([t, v]) => ({ age: (t - publication) / HEURE, vues: v })).filter((x) => x.age > 0 && x.vues > 0);
+  return interpoler(parAge(points, publication), age);
+}
+
+function interpoler(p: MesureParAge[], age: number) {
   for (let i = 1; i < p.length; i++) {
     const [a, b] = [p[i - 1], p[i]];
     if (a.age > age || b.age < age || b.age / a.age > TOLERANCE ** 2) continue;
@@ -60,21 +70,23 @@ export type Repere = { fois: number; age: number; videos: number };
 
 /** L'écart de chaque vidéo à l'habitude de sa chaîne. Absent tant que la chaîne n'a pas trois vidéos comparables. */
 export function reperes(rows: Mesure[], series: Series): Record<string, Repere> {
-  const chaines = new Map<string, { video: string; publication: number; age: number; points: Point[] }[]>();
+  const chaines = new Map<string, { video: string; age: number; points: MesureParAge[] }[]>();
   for (const x of rows) {
     const releve = Date.parse(x.releve);
     const publication = Date.parse(x.publication);
-    const points = pointsDe(x, series);
-    chaines.set(x.auteur, [...(chaines.get(x.auteur) ?? []), { video: x.video, publication, age: (releve - publication) / HEURE, points }]);
+    const points = parAge(pointsDe(x, series), publication);
+    const liste = chaines.get(x.auteur) ?? [];
+    liste.push({ video: x.video, age: (releve - publication) / HEURE, points });
+    chaines.set(x.auteur, liste);
   }
   const sortie: Record<string, Repere> = {};
   for (const siennes of chaines.values())
     for (const x of siennes)
       for (const age of [x.age, ...JALONS.filter((j) => j < x.age)]) {
         if (age < 1) continue;
-        const vues = vuesA(x.points, x.publication, age);
+        const vues = interpoler(x.points, age);
         if (vues === null) continue;
-        const autres = siennes.flatMap((o) => (o === x ? [] : (vuesA(o.points, o.publication, age) ?? [])));
+        const autres = siennes.flatMap((o) => (o === x ? [] : (interpoler(o.points, age) ?? [])));
         const habitude = autres.length >= MIN_REFERENCES ? mediane(autres) : null;
         if (!habitude) continue;
         sortie[x.video] = { fois: vues / habitude, age, videos: autres.length };
