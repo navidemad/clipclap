@@ -37,7 +37,7 @@ let mixage = $state(false);
 </script>
 
 <!-- Le lecteur prend la hauteur que laissent l'en-tête, ses commandes, la frise et la file : tout tient sans défiler. -->
-<section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-4 [--lecteur:clamp(212px,calc((100dvh-508px)*9/16),520px)]">
+<section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(212px,calc((100dvh-526px)*9/16),520px)]">
   <StepHead id="tFilm" path={stepPath(etape)} title={stepTitles[etape]}>
     <!-- Pendant un réglage, « Enregistrer les réglages » est la seule action principale. -->
     {#if !mixage}
@@ -45,17 +45,17 @@ let mixage = $state(false);
       <Button id="nextStep" variant="primary" onclick={onexport}>Passer à l’export</Button>
     {/if}
   </StepHead>
-  <div class="grid grid-cols-[var(--lecteur)_minmax(0,1fr)] items-start gap-6">
-    <section class="sticky top-[calc(var(--bandeau,0px)+1rem)]" aria-label="Lecture du montage">
+  <div class="grid grid-cols-[var(--lecteur)_minmax(0,1fr)] items-start gap-sections">
+    <section class="sticky top-sous-bandeau" aria-label="Lecture du montage">
       <FilmPlayer bind:this={lecteur} inline frise bind:selected />
     </section>
     {#if mixage}<div class="min-w-0"><MixEditor montage onclose={() => (mixage = false)} /></div>
     {:else}
-      <div class="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-6">
-        <div class="grid min-w-0 grid-cols-1 gap-6">
+      <div class="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start gap-sections">
+        <div class="grid min-w-0 grid-cols-1 gap-sections">
           {@render verifier()}
           {#if scene}
-            <div id="detail" tabindex="-1" class="grid min-w-0 gap-3">
+            <div id="detail" tabindex="-1" class="grid min-w-0 gap-bloc">
               <h2 id="tScene" class="{sectionHead} text-lg font-semibold">Scène {scene.n} · {scene.title}</h2>
               {#if prise && repliques(scene.vid).length}
                 {#key scene.n}<SubtitleEditor scene={prise}/>{/key}
@@ -63,13 +63,13 @@ let mixage = $state(false);
             </div>
           {/if}
         </div>
-        <div class="grid min-w-0 grid-cols-1 gap-6">
-          <section class="grid min-w-0 gap-3 text-sm" aria-labelledby="tSousTitres">
+        <div class="grid min-w-0 grid-cols-1 gap-sections">
+          <section class="grid min-w-0 gap-bloc text-sm" aria-labelledby="tSousTitres">
             <div class={sectionHead}><h2 id="tSousTitres" class="grow text-lg font-semibold">Sous-titres et coupe</h2><MixButton montage bind:open={mixage} /></div>
             <p>{styleSousTitres(production.mix)}</p>
             <p class="text-xs text-fg-muted">{production.mix.couper ? 'Les blancs au début et à la fin des scènes sont coupés, sauf quand un geste sans parole y est prévu.' : 'Les scènes gardent leurs blancs au début et à la fin.'}</p>
           </section>
-          <section class="grid min-w-0 gap-3" aria-labelledby="tMusique">
+          <section class="grid min-w-0 gap-bloc" aria-labelledby="tMusique">
             <h2 id="tMusique" class="{sectionHead} text-lg font-semibold">Musique TikTok</h2>
             {#key production.pkg?.id}<MusicLibrary bilan/>{/key}
           </section>

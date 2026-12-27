@@ -105,6 +105,7 @@ Les éléments natifs liés à une valeur gardent leur balise et prennent une cl
 | `field` / `fieldInline` | champs et listes, 40 px comme un bouton, fond `input`, contour `border-field`, anneau de focus `accent` |
 | `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `fg-muted`) |
 | `card` | fond `card`, coins `rounded-card`, 20 px de marge intérieure, bordure `border-subtle` |
+| `carteListe` | la même carte avec 12 px de marge, pour un élément de liste avec sa vignette |
 | `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed`, 40 px comme un bouton |
 | `pastille` | étiquette d’une ligne en 13 px, 24 px de haut ; l’écran ajoute seulement son fond et sa couleur |
 | `lienIcone` | lien ou action discrète avec son icône, dans un texte, 24 px de haut au minimum |
@@ -165,6 +166,7 @@ Autres motifs du studio :
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, sept styles populaires puis une sélection de vingt donnent accès au catalogue complet. Une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
 - **Réglages de l’adaptation** — Des pastilles cumulables (`rounded-full`, 13 px) et une consigne libre. Une pastille choisie remplace son pictogramme par une coche et prend le contour `accent`. Sans vidéo, « Ton et durée » résume les choix au-dessus de l’envoi et mène aux réglages. Sur l’étape Personnages, les réglages restent à côté de la bibliothèque, sous « Ta demande ». Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le lilas `link` sur `bg-accent/15` pour rester lisible.
+- **Carte de liste** : `carteListe`, vignette de 72 px à gauche, titre et une ou deux lignes à droite.
 - **Lien avec icône** : `lienIcone`, icône de 14 ou 16 px à 4 px du texte.
 - **Pastille d'origine** : `pastille` sur `bg-success-soft text-success` (« Sous-titres TikTok », « Collée à la main »).
 - **Bloc d'avancement** — `<Notice tone="info">` : le titre et l’étape sont annoncés avec `role="status" aria-live="polite"`.
@@ -258,7 +260,7 @@ Cinq rôles nommés portent ce qui structure un écran ; ils s’écrivent comme
 | `panneau-large` | 336 à 520 px, 30 % de la fenêtre | inspecteur, réglages, fichiers |
 
 - Une grille d’écran s’écrit `grid-cols-[minmax(0,1fr)_var(--panneau-large)]` : le contenu prend le reste. Trois colonnes au plus.
-- Un bloc collant du contenu prend `top-sous-bandeau` (16 px sous le bandeau).
+- Un bloc collant du contenu prend `top-sous-bandeau` (16 px sous le bandeau). S’il défile, `max-h-fenetre-libre` l’arrête au-dessus de la file de production, repliée ou non : un bouton au focus n’est jamais caché dessous.
 - Les dialogues ont cinq largeurs, 440, 560, 680, 880 et 1 040 px, choisies par leur usage dans `Dialog.svelte`.
 - Le montage garde une largeur à part, `--lecteur`, calculée depuis la hauteur libre.
 
@@ -292,7 +294,7 @@ Un rôle ou une largeur qui change se change aux deux endroits : le test les com
 - La barre latérale (240 px, ou 96 px réduite) garde Nouveau projet, Projets et Radar en haut, les films récents au milieu, Comptes, Réglages et Aide en bas. Le bandeau garde le nom du film, qui ouvre le panneau Projets, les cinq étapes et le badge à régler sur une ligne.
   Le sélecteur propose « Nouveau projet » en tête, classe les projets par état et propose la recherche à partir de huit projets. Un clic sur une ligne ouvre le projet et ferme le sélecteur. Les actions secondaires restent dans le menu de la ligne.
   Les contrôles cliquables actifs utilisent le pointeur. Toutes les pages partent de la gauche et prennent la largeur disponible, avec 20 px de marge de chaque côté : aucun bloc de page n’est centré ni limité par une largeur maximale. Seuls un paragraphe à lire (`max-w-[70ch]`) et les dialogues gardent une limite. Le montage est pensé pour un écran d’au moins 1 800 × 1 000 : tout y tient sans défiler. Le lecteur collant à gauche prend la hauteur que laissent les autres blocs (212 à 520 px de large, la largeur de ses commandes au minimum), puis viennent « À vérifier » et la scène choisie, les sous-titres et la musique, et la frise en bas. L’export sépare les actions de rendu et les fichiers.
-- Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande), en deux pour choisir les personnages : la bibliothèque, puis une colonne collante de 360 à 520 px (personnage choisi, « Ta demande », réglages, retour à la source). Produire garde un inspecteur de 336 à 520 px (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
+- Grilles fixes, sauf les planches en une, deux ou trois colonnes (`md`, `xl`) : Créer en trois colonnes avec une vidéo (source, transcription, demande), en deux pour choisir les personnages : la bibliothèque, puis une colonne collante de 360 à 520 px (personnage choisi, « Ta demande », réglages, retour à la source). Produire garde un inspecteur `panneau-large` (le film à gauche, la scène choisie en inspecteur collant à droite avec défilement interne au-delà de la hauteur disponible ; miniature et fichiers sous le film), jusqu’à 4 compteurs,
   Réglages garde un menu de 240 px sous le bandeau et une rubrique visible à droite (Écriture, Images et vidéos, Fichiers et sauvegarde). Sous chaque rubrique, le menu écrit le choix en cours (« Claude · Équilibré »). Comptes et Aide occupent toute la largeur, sans ce menu.
 - La source d’un film a sa page (`SourceFilm`), jamais un dialogue. Elle suit ce que le projet a gardé, pas une liste de types : avec une vidéo ou des images clés, trois colonnes
   (lecteur collant et images clés, publication et répliques, demande et scénario) ; avec une idée ou un texte seul, deux colonnes, les personnages et les scènes du film sous le texte ;

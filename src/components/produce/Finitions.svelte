@@ -12,7 +12,7 @@ type Props = Omit<ComponentProps<typeof QualityReview>, 'lignes'> & { scenes: Sc
 let { scenes, rythme, controle, ...revue }: Props = $props();
 const pending = $derived(production.timeline.some((s) => production.ready[`video:${s.n}`] && !s.timing && repliques(s.vid).length > 0));
 </script>
-<section class="col-start-1 grid min-w-0 gap-3" aria-labelledby="tFinish">
+<section class="col-start-1 grid min-w-0 gap-bloc" aria-labelledby="tFinish">
   <h2 id="tFinish" class="{sectionHead} text-lg font-semibold">Finitions</h2>
   <DialogueCheck {scenes} showRhythm={rythme} {pending}/>
   {#if controle}

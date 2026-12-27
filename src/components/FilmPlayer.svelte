@@ -173,7 +173,7 @@ $effect(() => {
 </script>
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
-<div class={inline?'grid gap-3':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6'}>
+<div class={inline?'grid gap-bloc':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-sections'}>
   <PhonePreview mix={{...production.mix, marginV: margeScene(production.mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?'100%':340}>
     {#if vid}
       <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
@@ -237,7 +237,7 @@ $effect(() => {
           <button
             type="button"
             aria-current={i === idx ? 'true' : undefined}
-            class="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm {i === idx ? 'bg-accent-soft' : 'hover:bg-sunk'}"
+            class="flex w-full items-baseline gap-3 rounded-md px-2 py-1 text-left text-sm {i === idx ? 'bg-accent-soft' : 'hover:bg-sunk'}"
             onclick={() => go(i)}
           >
             <span class="w-16 shrink-0 text-fg-muted tabular-nums">{fmt(starts[i])}</span>
@@ -247,7 +247,7 @@ $effect(() => {
         </li>
       {/each}
     </ol>
-    <label class="flex min-h-11 items-center gap-2.5 text-sm"
+    <label class="flex min-h-11 items-center gap-2 text-sm"
       ><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
     >
     <p class="text-xs text-fg-muted">

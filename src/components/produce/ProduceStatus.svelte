@@ -129,7 +129,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 </script>
 
 {#if P}
-<section aria-label="Étape en cours" class="grid gap-2">
+<section aria-label="Étape en cours" class="grid gap-bloc">
   <StepHead path={head.path} title={heading} sub={heading === head.title ? head.sub : undefined}>{#if !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
   <p role="status" aria-live="polite" class="sr-only">
     {#if !production.progress.montage && (!active.length || problems.length)}

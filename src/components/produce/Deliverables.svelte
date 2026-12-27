@@ -1,6 +1,7 @@
 <script lang="ts">
 import { backupLabel, downloadMediaLabel } from '@/lib/delivery';
 import { production } from '@/lib/production.svelte';
+import { card } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import ProductionCounts from './ProductionCounts.svelte';
@@ -10,8 +11,8 @@ let { filmReady, montage = false, outLabel }: { montage?: boolean; filmReady: bo
 const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out]));
 </script>
 
-<aside class="{montage?'':'col-start-1'} grid grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] items-start gap-3 [overflow-wrap:anywhere]" aria-label="Fichiers du film">
-  <section aria-labelledby="tFiles" class="grid min-w-0 gap-2 rounded-card border border-border-subtle bg-card p-3">
+<aside class="{montage?'':'col-start-1'} grid grid-cols-[repeat(auto-fit,minmax(min(100%,440px),1fr))] items-start gap-cartes [overflow-wrap:anywhere]" aria-label="Fichiers du film">
+  <section aria-labelledby="tFiles" class="{card} grid min-w-0 gap-bloc">
     <h2 id="tFiles" tabindex="-1" class="text-lg font-semibold">Fichiers du film</h2>
     <dl class="grid grid-cols-2 gap-x-6 gap-y-2 rounded-control bg-input p-3 text-xs text-fg-muted">
       <div class="flex justify-between gap-2"><dt>Scénario</dt><dd class="text-fg">Disponible</dd></div>

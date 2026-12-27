@@ -8,7 +8,7 @@ import JobActions from '../JobActions.svelte';
 import SubtitleEditor from '../SubtitleEditor.svelte';
 import TakeHistory from '../TakeHistory.svelte';
 import Thumb from '../Thumb.svelte';
-import { card } from '../ui';
+import { card, pastille } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import PromptMagi from './PromptMagi.svelte';
@@ -47,11 +47,11 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
 <!-- Inspecteur de la scène : il suit la page tant que la frise est à l'écran, sans passer sous la file de production repliée -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier sur les petites hauteurs) -->
 <section id="detail" aria-label="Inspecteur de la scène {scene.n}" tabindex="0"
-  class="{card} sticky top-[calc(var(--bandeau,0px)+1rem)] col-start-2 row-span-4 row-start-1 grid max-h-[calc(100dvh-var(--bandeau,0px)-5rem)] scroll-pt-20 gap-2 overflow-y-auto">
+  class="{card} sticky top-sous-bandeau col-start-2 row-span-4 row-start-1 grid max-h-fenetre-libre scroll-pt-12 gap-bloc overflow-y-auto">
   <!-- Le titre reste en haut quand la fiche défile : on sait toujours quelle scène on règle. -->
   <header class="sticky -top-5 z-10 -mx-5 -mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 bg-card px-5 pt-5 pb-2">
     <h2 id="tScene" class="text-lg font-semibold">Scène {scene.n} : {scene.title}</h2>
-    <span class="rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold">{durationLabel(scene.dur)}</span>
+    <span class="{pastille} bg-sunk tabular-nums">{durationLabel(scene.dur)}</span>
   </header>
   {#if panneau?.vue === 'prises'}
     <TakeHistory job={panneau.job} onclose={fermer} />
@@ -67,7 +67,7 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
   {#each [[im, 'Image'], [vi, 'Vidéo']] as const as [j, titre] (titre)}
     {#if j}
       {const origine=$derived(production.origine(j))}
-      <div class="grid grid-cols-[72px_minmax(0,1fr)] items-start gap-2 rounded-md bg-app p-2 [overflow-wrap:anywhere]">
+      <div class="grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)] items-start gap-bloc rounded-md bg-app p-2 [overflow-wrap:anywhere]">
         <Thumb job={j} {onview} />
         <div class="grid gap-2">
           <h3 class="text-sm font-semibold">{titre}{origine ? ` · ${origine}` : ''}</h3>

@@ -193,8 +193,8 @@ function show(j: Job) {
   {:else if inMontage()}
     <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>tiktok=true}/>
   {:else if selected === output}
-    <div class="grid grid-cols-[minmax(0,1fr)_minmax(460px,43%)] items-start gap-4">
-      <section class="grid min-w-0 gap-3" aria-label="Export du film">
+    <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
+      <section class="grid min-w-0 gap-cartes" aria-label="Export du film">
         {@render status()}
         {#if rendu?.film}{#key P.id}<PublierTikTok/>{/key}{/if}
         <FilmSummary/>
@@ -215,7 +215,7 @@ function show(j: Job) {
     {/if}
     {#if !d1}<SheetList {chars} reuse={!d1} late={!!late} {onview} />{/if}
     {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
-    <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_clamp(336px,29vw,520px)] items-start gap-3">
+    <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
         <LeFilm {shots} fini={editing} bind:selected={sel} bind:mixage onpreview={()=>tiktok=true} />
 
@@ -232,7 +232,7 @@ function show(j: Job) {
     {#if d1 && chars.length && !editing}
       <details bind:open={sheetsOpen}>
         <summary class="cursor-pointer text-sm font-semibold">Planches des personnages ({chars.length})</summary>
-        <SheetList {chars} reuse={false} late={!!late} {onview} />
+        <div class="mt-bloc"><SheetList {chars} reuse={false} late={!!late} {onview} /></div>
       </details>
     {/if}
   {/if}

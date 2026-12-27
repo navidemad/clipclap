@@ -64,7 +64,7 @@ const staleScenes = $derived(
   </Notice>
 {/if}
 {#if rendu?.film || rendu?.erreur}
-  <section aria-label="Dernier montage" class="{card} grid gap-2">
+  <section aria-label="Dernier montage" class="{card} grid gap-bloc">
     {#if rendu.erreur}<Notice tone="danger">{rendu.erreur} Tu peux relancer le montage ou préparer les fichiers pour le faire à la main.</Notice>{/if}
     {#if rendu.film}
       {const film=$derived(rendu.film)}
@@ -90,7 +90,7 @@ const staleScenes = $derived(
 {:else if production.state.exported && !production.progress.montage && !rendu?.etape}
   <details open={!d3 || !!rendu?.erreur}>
   <summary class="text-sm font-semibold text-link">Montage manuel · SRT et scripts</summary>
-  <section aria-labelledby="tMontage" class="{card} grid gap-2">
+  <section aria-labelledby="tMontage" class="{card} grid gap-bloc">
     <!-- Le titre dit l'état réel : des fichiers de montage périmés ne sont pas « prêts » -->
     <h2 id="tMontage" class="text-lg font-semibold">{d3 ? 'Assemble ton film sur ton ordinateur' : 'Prépare à nouveau le montage'}</h2>
     {#if !d3}<p class="text-sm text-warning"><StatusBadge status="blocked" label="Montage bloqué" /> Vérifie les vidéos modifiées ou manquantes ({staleScenes}). Quand elles sont prêtes, clique sur « Exporter les fichiers pour un montage manuel ».</p>{/if}

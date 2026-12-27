@@ -1,6 +1,7 @@
 <script lang="ts">
 import UserRound from '@lucide/svelte/icons/user-round';
 import { type Job, production } from '@/lib/production.svelte';
+import { pastille } from './ui';
 
 let { job, onview }: { job: Job; onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
 let over = $state(false);
@@ -43,7 +44,7 @@ function ondrop(e: DragEvent) {
   {#if ready && src}
     {#if job.kind === 'video'}
       <video {src} muted preload="metadata" class="size-full object-cover"></video>
-      <span class="absolute bottom-2 left-2 rounded-full bg-sunk/85 px-2.5 py-0.5 text-xs font-semibold text-fg">Voir</span>
+      <span class="absolute bottom-2 left-2 {pastille} bg-sunk/85 text-fg">Voir</span>
     {:else}
       <!-- Une planche se montre entière : le visage est tout en haut. -->
       <img {src} alt="" class="size-full {job.group === 'char' ? 'object-contain' : 'object-cover'}" />

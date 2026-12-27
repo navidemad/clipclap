@@ -162,7 +162,7 @@ const copy = async () => {
     onconfirm={() => production.runOne(job.id)} />
 {/key}
 {#if manualCopy}
-  <div class="grid gap-1.5" role="alert">
+  <div class="grid gap-2" role="alert">
     <label class="text-xs text-danger" for="prompt-{job.id}">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</label>
     <textarea id="prompt-{job.id}" bind:this={promptBox} readonly rows="4" class="{field} text-sm" value={job.prompt}></textarea>
     <Button variant="ghost" size="sm" onclick={() => (manualCopy = false)}>Masquer le texte</Button>

@@ -23,7 +23,7 @@ const counts = $derived.by(() => {
       <div class="flex justify-between gap-2"><dt>{name}</dt><dd class="tabular-nums text-fg">{a} sur {b}</dd></div>
     {/each}
   {:else}
-  <div class="grid auto-cols-fr grid-flow-col gap-5 border-t border-border-subtle pt-4">
+  <div class="grid auto-cols-fr grid-flow-col gap-cartes border-t border-border-subtle pt-bloc">
     {#each counts as [name, [a, b]] (name)}
       <div>
         <div class="flex justify-between text-xs"><span class="text-fg-muted">{name}</span><b class="tabular-nums">{a} sur {b}</b></div>
