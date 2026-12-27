@@ -127,6 +127,10 @@ Dès que l’utilisateur demande un swarm ou des subagents, ou avant de lancer p
 ## Tests
 
 - Vitest dans `test/*.test.{js,ts}`, environnement happy-dom. Les fixtures de package sont dans `test/fixtures/`.
+  Un test sans DOM ni module Svelte commence par `// @vitest-environment node`. S’il ne vérifie que des fonctions pures,
+  ajoute-le plutôt à la liste `purs` de `vitest.config.ts`, qui partage les processus. Dans le doute, laisse-le isolé.
+- N’utilise pas `vitest --sinceLastRun` pour choisir les tests : vérifié le 27 décembre 2026, il ne voit pas les fichiers lus
+  à l’exécution (`metaprompt.txt` vidé, 15 échecs manqués).
 - Un test dit **pourquoi** le comportement compte (commentaire ou nom de test), et doit échouer si la règle métier change.
   Un correctif arrive avec un test qui échoue sans lui ; vérifie-le en remettant le bug un instant.
 - La logique testable va dans `src/lib/` en fonctions pures (ex. `cleanTitle`, `remaining`, `remedies`, `previewPackage`),

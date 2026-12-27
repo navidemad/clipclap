@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, test, vi } from 'vitest';
 import { acp } from '../src/lib/acp';
 import { pickCaptions, readTikTok } from '../src/lib/tiktok';
