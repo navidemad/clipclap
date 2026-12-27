@@ -57,7 +57,7 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
 </script>
 
 {#snippet actions(french: boolean)}
-  <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={french?'Traduction française':'Texte original'}>
+  <div class="flex flex-wrap items-center gap-controle" role="group" aria-label={french?'Traduction française':'Texte original'}>
     <Button size="sm" variant="ghost" onclick={()=>output(french,'copy')}>Copier</Button>
     <Button size="sm" onclick={()=>output(french,'txt')}>Exporter en TXT</Button>
     {#if timed}
@@ -67,8 +67,8 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
   </div>
 {/snippet}
 
-<div class="grid gap-3">
-  <div class="flex flex-wrap items-center gap-1.5">
+<div class="grid gap-bloc">
+  <div class="flex flex-wrap items-center gap-controle">
     {#if D.transcript.trim()}
       <Button size="sm" disabled={!!draft.translating} title={draft.translating ? draft.status : undefined}
         aria-expanded={expanded} aria-controls="transcriptTools" onclick={()=>expanded=!expanded}>
@@ -89,7 +89,7 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
     onchange={save}></textarea>
   <div id="transcriptTools" hidden={!expanded || !D.transcript.trim()}>
     {#if D.transcript.trim() && expanded}
-      <div class="grid gap-3">
+      <div class="grid gap-bloc">
         {@render actions(false)}
         {#if draft.translating}
           <MediaProgress live={draft.translating}/>
@@ -98,7 +98,7 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
           <label class={label} for="translated">Traduction française</label>
           <textarea id="translated" class="{field} resize-y" rows="3" readonly value={translation.lines.join('\n')}></textarea>
           {@render actions(true)}
-          <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-link" disabled={dis} checked={translation.use} onchange={(e)=>{if(translation) translation.use=e.currentTarget.checked; void save();}}/>Utiliser le français pour la prochaine adaptation</label>
+          <label class="flex min-h-8 items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-link" disabled={dis} checked={translation.use} onchange={(e)=>{if(translation) translation.use=e.currentTarget.checked; void save();}}/>Utiliser le français pour la prochaine adaptation</label>
         {:else}
           {#if failure && failure.id === D.id && failure.source === D.transcript}
             <Notice tone="danger"><p>{failure.message}</p></Notice>

@@ -13,6 +13,9 @@ export const sectionHead = 'flex flex-wrap items-center gap-3 border-b border-bo
 export const voletTitre = 'flex cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden';
 /** Pastille d’une ligne : 24 px de haut, sans marge verticale. Lui ajouter son fond et sa couleur, et une bordure si elle en a une. */
 export const pastille = 'inline-flex min-h-6 w-fit items-center gap-1 rounded-full px-2 text-xs font-semibold whitespace-nowrap';
+/** Choix à cocher en forme de puce (`aria-pressed`), dans une rangée `gap-controle` qui passe à la ligne */
+export const puce =
+  'inline-flex min-h-8 items-center gap-1 rounded-full border border-border-strong bg-card px-3 text-left text-xs font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft';
 /** Lien ou action discrète avec son icône, dans un texte */
 export const lienIcone = 'inline-flex min-h-6 items-center gap-1 underline-offset-4 hover:underline';
 export const dialogActions = 'flex flex-wrap items-center justify-end gap-3';

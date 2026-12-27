@@ -6,7 +6,7 @@ import { toast } from '@/lib/feedback.svelte';
 import { preparation } from '@/lib/preparation.svelte';
 import { production } from '@/lib/production.svelte';
 import ComptesRequis from './ComptesRequis.svelte';
-import { card } from './ui';
+import { card, lienIcone } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
@@ -44,7 +44,7 @@ async function versSource() {
     </Notice>
   {/if}
   <div class="flex items-center justify-between gap-4 border-t border-border-subtle pt-4">
-    <button type="button" class="inline-flex items-center gap-1.5 text-sm font-semibold text-link underline-offset-4 hover:underline" onclick={onimport}><FileInput size={16} aria-hidden="true" />Importer un film ou un scénario IA</button>
+    <button type="button" class="{lienIcone} text-sm font-semibold text-link" onclick={onimport}><FileInput size={16} aria-hidden="true" />Importer un film ou un scénario IA</button>
     <Button onclick={() => { preparation.reporter(true); void versSource(); }}>Continuer sans tout connecter</Button>
   </div>
 </section>

@@ -21,7 +21,7 @@ import Transcript from './create/Transcript.svelte';
 import Preparation from './Preparation.svelte';
 import StepHead from './StepHead.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
-import { card, field } from './ui';
+import { card, field, lienIcone, pastille } from './ui';
 import Button from './ui/Button.svelte';
 import EditSection from './ui/EditSection.svelte';
 import Notice from './ui/Notice.svelte';
@@ -143,8 +143,8 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       {#snippet aside()}<Button size="sm" onclick={() => preparation.reporter(false)}>Terminer la préparation</Button>{/snippet}
     </Notice>
   {/if}
-  <section class="grid grid-cols-[minmax(0,1fr)_36%] overflow-hidden rounded-card border border-border-subtle bg-card" aria-labelledby="tHero">
-    <div class="grid content-center gap-3 p-4">
+  <section class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] overflow-hidden rounded-card border border-border-subtle bg-card" aria-labelledby="tHero">
+    <div class="grid content-center gap-bloc p-cartes">
       <div class="grid gap-2">
         <h2 id="tHero" class="text-xl font-semibold">Quelle vidéo veux-tu adapter ?</h2>
         <p class="max-w-[52ch] text-fg-muted">Choisis une vidéo, puis imagine de nouveaux personnages avec {writer}. ClipClap garde les images clés pour guider l’adaptation.</p>
@@ -154,9 +154,9 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
         <p role="status" class="font-semibold text-info">{draft.status}</p>
       {:else}
         <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm font-semibold text-link">
-          <button type="button" class="inline-flex items-center gap-1.5 underline-offset-4 hover:underline" onclick={startIdea}><Lightbulb size={16} aria-hidden="true" />Partir d’une idée</button>
-          <button type="button" class="inline-flex items-center gap-1.5 underline-offset-4 hover:underline" onclick={startText}><FileText size={16} aria-hidden="true" />Partir d’une transcription</button>
-          <button type="button" class="inline-flex items-center gap-1.5 underline-offset-4 hover:underline" onclick={onimport}><FileInput size={16} aria-hidden="true" />Importer un film ou un scénario IA</button>
+          <button type="button" class="{lienIcone}" onclick={startIdea}><Lightbulb size={16} aria-hidden="true" />Partir d’une idée</button>
+          <button type="button" class="{lienIcone}" onclick={startText}><FileText size={16} aria-hidden="true" />Partir d’une transcription</button>
+          <button type="button" class="{lienIcone}" onclick={onimport}><FileInput size={16} aria-hidden="true" />Importer un film ou un scénario IA</button>
         </div>
       {/if}
     </div>
@@ -164,9 +164,9 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       <img class="absolute inset-0 size-full object-cover" src="/affiche.svg" alt="Exemple de personnage, une orange en lunettes de soleil sur la plage" />
     </div>
   </section>
-  {#if !dis}<div class="mt-1"><ThumbnailEditor /></div>{/if}
+  {#if !dis}<div><ThumbnailEditor /></div>{/if}
 {:else}
-<div class="grid gap-3">
+<div class="grid gap-cartes">
   <StepHead path={stepPath(selected)} title={head.title} sub={head.sub}>
     {#if asking}
       <AskButtons head {writer} {writingStatus} />
@@ -180,9 +180,9 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     {/if}
     {#snippet extra()}{#if asking && draft.canAsk() && !dis}<AccountGuide writing site={writerSite(storyWriter())} target="askAdaptation" />{/if}{/snippet}
   </StepHead>
-  <div class="grid items-start gap-3 {choosing ? 'grid-cols-1' : besideVideo ? 'grid-cols-[clamp(320px,23vw,440px)_minmax(0,1fr)_minmax(390px,33%)]' : 'grid-cols-[clamp(320px,25vw,480px)_minmax(0,1fr)]'}">
+  <div class="grid items-start gap-cartes {choosing ? 'grid-cols-1' : besideVideo ? 'grid-cols-[var(--panneau-etroit)_minmax(0,1fr)_var(--panneau-large)]' : 'grid-cols-[var(--panneau-etroit)_minmax(0,1fr)]'}">
     {#if original}
-      <section class="{card} grid gap-3">
+      <section class="{card} grid gap-bloc">
         {#if D.bible}<BibleSerie bible={D.bible} locked={chat || dis} />{/if}
         {#if D.visuels?.length}
           <Switch label="Reprendre les images de l’épisode précédent" description="{writer} reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom sont reprises dans le film." disabled={chat || dis} bind:checked={draft.d.useFrames} onchange={()=>void draft.save().catch(()=>reportIssue('Images non enregistrées. Réessaie.'))}/>
@@ -207,7 +207,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
     </div>
     {/if}
 
-    <div class="grid min-w-0 grid-cols-1 gap-3" hidden={choosing}>
+    <div class="grid min-w-0 grid-cols-1 gap-cartes" hidden={choosing}>
       {#if draft.live && !chat}
         <section class="{card} grid gap-2"><h2 class="font-semibold">{original ? 'Écriture de ton histoire' : 'Création de ton adaptation'}</h2><WritingProgress live={draft.live} label={draft.status} onstop={()=>draft.abort()}/></section>
       {:else if chat}
@@ -216,12 +216,12 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
         {#if !draft.live?.package}<Regie/>{/if}
         {#if !original}<EditSection title="Transcription" summary={D.transcript || 'Pas de transcription'}>{@render said()}</EditSection>{/if}
       {:else if original}
-        <section class="{card} grid gap-3">{@render adapt()}{#if writingStatus}<Notice tone="info" title={writingStatus} />{/if}</section>
+        <section class="{card} grid gap-bloc">{@render adapt()}{#if writingStatus}<Notice tone="info" title={writingStatus} />{/if}</section>
       {:else}
-        <section class="{card} grid gap-3">
+        <section class="{card} grid gap-bloc">
           <div class="flex items-baseline justify-between gap-2">
             <h2 class="text-lg font-semibold">Transcription</h2>
-            {#if transcriptSource}<span class="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">{transcriptSource}</span>{/if}
+            {#if transcriptSource}<span class="{pastille} bg-success-soft text-success">{transcriptSource}</span>{/if}
           </div>
           {#if transcriptSource}<p class="text-sm text-fg-muted">{portuguese?'Portugais → ':''}Adaptation en français</p>{/if}
           {@render said()}
@@ -235,7 +235,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   {#if chat && !draft.live?.package}
     <EditSection bind:open={choicesOpen} title={original ? 'Ton histoire' : 'Ton adaptation'} summary={draft.characterType+(D.changes ? '. '+D.changes : '')}>{@render adapt()}</EditSection>
   {:else if !original && !besideVideo && !chat && !draft.live}
-    <section class="{card} grid gap-3.5">
+    <section class="{card} grid gap-bloc">
       <h2 class="text-lg font-semibold">Ton adaptation</h2>
       {@render adapt()}
       {#if writingStatus}<Notice tone="info" title={writingStatus} />{/if}

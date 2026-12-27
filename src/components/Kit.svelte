@@ -185,6 +185,7 @@ import {
   lienIcone,
   onglet,
   pastille,
+  puce,
   sectionHead,
   segment,
   segmentGroup,
@@ -700,6 +701,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <h2 id="kPills" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kPills}</h2>
       {@render motif('Pastille de choix')}
       <CharacterIdeas value={pick} onpick={(idea) => pick = idea} />
+      <div class="flex gap-controle"><button type="button" class={puce} aria-pressed={!!pick} onclick={() => pick = pick ? '' : 'fruit humanoïde'}><ChevronDown size={14} aria-hidden="true" />Fruit choisi</button></div>
       <div class="flex items-start gap-8">
         <div class="grid gap-2">
           {@render motif("Pastille d'origine")}

@@ -108,6 +108,7 @@ Les éléments natifs liés à une valeur gardent leur balise et prennent une cl
 | `carteListe` | la même carte avec 12 px de marge, pour un élément de liste avec sa vignette |
 | `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed`, 40 px comme un bouton |
 | `pastille` | étiquette d’une ligne en 13 px, 24 px de haut ; l’écran ajoute seulement son fond et sa couleur |
+| `puce` | choix à cocher de 32 px avec `aria-pressed`, dans une rangée à 8 px d’écart |
 | `lienIcone` | lien ou action discrète avec son icône, dans un texte, 24 px de haut au minimum |
 
 Le fond de page utilise `app`. Les contrôles de `src/components/ui/` utilisent `card`, `input`, `fg` et leurs variantes.
@@ -165,7 +166,7 @@ Autres motifs du studio :
   et l’icône, précise les échecs et les reprises en toutes lettres, avec le mot complet dans le nom accessible de la scène. Une génération en cours garde le même libellé : la couleur et l’icône qui tourne suffisent, le badge ne bouge pas. La variante compacte sépare le type et le détail sur deux lignes fixes à coins arrondis. Les états viennent de `STATES`.
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, sept styles populaires puis une sélection de vingt donnent accès au catalogue complet. Une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
 - **Réglages de l’adaptation** — Des pastilles cumulables (`rounded-full`, 13 px) et une consigne libre. Une pastille choisie remplace son pictogramme par une coche et prend le contour `accent`. Sans vidéo, « Ton et durée » résume les choix au-dessus de l’envoi et mène aux réglages. Sur l’étape Personnages, les réglages restent à côté de la bibliothèque, sous « Ta demande ». Le Kit garde ses choix dans la page, indépendamment du brouillon.
-- **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le lilas `link` sur `bg-accent/15` pour rester lisible.
+- **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Même classe `puce` que les réglages de l’adaptation et les familles de la bibliothèque : contour `accent` et fond `accent-soft` au choix.
 - **Carte de liste** : `carteListe`, vignette de 72 px à gauche, titre et une ou deux lignes à droite.
 - **Lien avec icône** : `lienIcone`, icône de 14 ou 16 px à 4 px du texte.
 - **Pastille d'origine** : `pastille` sur `bg-success-soft text-success` (« Sous-titres TikTok », « Collée à la main »).
