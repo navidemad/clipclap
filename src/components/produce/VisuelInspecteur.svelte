@@ -41,12 +41,13 @@ const place = $derived(ordre.indexOf(cle));
 const nom = $derived(
   cle === 'mini' ? 'Miniature TikTok' : job?.group === 'char' ? (job.name ?? job.label) : `Scène ${job?.n}${titre ? ` : ${titre}` : ''}`,
 );
-const prises = $derived(production.takesFor(cle).length);
 const reglages = $derived(cle === 'mini' ? production.thumbnail : undefined);
+let actions = $state<HTMLElement>();
 async function fermer() {
   panneau = undefined;
   await tick();
-  document.getElementById(`prises-${cle}`)?.focus();
+  // Sans prise écartée, le bouton des prises n’existe pas : la première action reprend le focus.
+  (document.getElementById(`prises-${cle}`) ?? actions?.querySelector<HTMLElement>('button:enabled'))?.focus();
 }
 /** La fiche est recréée à chaque visuel : la même flèche reprend le focus pour continuer au clavier. */
 async function aller(sens: -1 | 1) {
@@ -88,14 +89,9 @@ async function aller(sens: -1 | 1) {
       <ReglerMiniature />
     {/if}
     {#if job}
-      <div class="grid gap-2">
+      <div bind:this={actions} class="grid gap-bloc">
         <AvisImage {job} />
-        <JobActions {job} awaitingResult={late} prisesVisibles onpanneau={(vue) => (panneau = vue)} />
-        {#if prises}
-          <Button size="sm" class="justify-self-start" id="prises-{cle}" disabled={production.running || late}
-            title={late ? 'Récupère la demande en attente pour voir les prises.' : production.running ? 'Attends la fin de la production.' : undefined}
-            onclick={() => (panneau = 'prises')}>Voir les prises ({prises + Number(!!src)})</Button>
-        {/if}
+        <JobActions {job} awaitingResult={late} forme="boutons" onpanneau={(vue) => (panneau = vue)} />
       </div>
       {#if job.refs.length}<p class="text-xs text-fg-muted">Avec : {job.refs.map(production.refLabel).join(', ')}</p>{/if}
     {/if}

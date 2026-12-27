@@ -1,4 +1,4 @@
-import { mount, unmount } from 'svelte';
+import { mount, tick, unmount } from 'svelte';
 import { expect, test } from 'vitest';
 import StoryboardDialog from '../src/components/StoryboardDialog.svelte';
 import { production } from '../src/lib/production.svelte';
@@ -18,6 +18,13 @@ test('le storyboard donne l’ambiance, les bruitages et le silence à lire, san
       'lame sur la glace',
       'avant la chute',
     ]);
+    // Qui parle, puis ce qu’il dit : la même forme que dans Histoire.
+    expect(target.querySelector('blockquote').textContent).toMatch(/«.+»/s);
+    // Une ligne « aucun » n’apprend rien au créateur.
+    production.pkg.scenes[0].vid = production.pkg.scenes[0].vid.replace('avant la chute', 'aucun');
+    production.pkg = { ...production.pkg, scenes: production.pkg.scenes.map((s) => ({ ...s })) };
+    await tick();
+    expect(target.querySelector('[aria-label="Son de la scène 1"]').textContent).not.toContain('Silence');
     expect(target.querySelector('form, input:not([type=range]), textarea')).toBeNull();
     expect(target.textContent).not.toContain('Régler le son');
   } finally {

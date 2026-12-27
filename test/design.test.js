@@ -271,13 +271,8 @@ describe('couleurs (DESIGN.md, section 2)', () => {
 });
 
 describe('mise en page (DESIGN.md, section 5)', () => {
-  test('seule la grille des personnages adapte le nombre de colonnes à la largeur', () => {
-    expect(
-      hits(
-        /(?<![\w-])(?:max-)?(?:sm|md|lg|xl|2xl):[\w[-]/g,
-        (name, line) => !(name === 'produce/SheetList.svelte' && line.includes('grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-cartes')),
-      ),
-    ).toEqual([]);
+  test('aucun point de rupture : l’app se juge agrandie, une rangée passe à la ligne d’elle-même', () => {
+    expect(hits(/(?<![\w-])(?:max-)?(?:sm|md|lg|xl|2xl):[\w[-]/g)).toEqual([]);
     expect(read('src/styles/theme.css')).not.toMatch(/@media[^{]*(?:min|max)-width/);
   });
 });
@@ -418,6 +413,7 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
       'CharacterLibrary.svelte',
       'FilmStrip.svelte',
       'FriseTemps.svelte',
+      'StoryboardDialog.svelte',
       'TakeStrip.svelte',
     ];
     const scrolling = markup.filter((t) => /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/.test(t.attrs));
@@ -567,11 +563,15 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     expect(file.match(/<Button[^>]*variant="primary"/g)).toHaveLength(1);
     expect(file.indexOf('{:else if late}')).toBeGreaterThan(-1);
     expect(file.indexOf('{:else if late}')).toBeLessThan(file.indexOf('variant="primary"'));
+    // Pendant la validation des images, l’action descend dans la barre du bas : l’en-tête la lui laisse.
+    expect(head).toMatch(/\{#if !validation && /);
+    expect(read('src/components/ProduceView.svelte')).toMatch(/validation=\{aValider\}[\s\S]*\{#if aValider\}<BarreValidation /);
     // Les autres blocs de l'écran n'ajoutent pas une seconde action principale
     const others = files.filter(
       (f) =>
         f.name === 'ProduceView.svelte' ||
-        (f.name.startsWith('produce/') && !['produce/ProduceStatus.svelte', 'produce/FileProduction.svelte'].includes(f.name)),
+        (f.name.startsWith('produce/') &&
+          !['produce/ProduceStatus.svelte', 'produce/FileProduction.svelte', 'produce/BarreValidation.svelte'].includes(f.name)),
     );
     expect(others.filter((f) => f.lines.join('\n').includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });

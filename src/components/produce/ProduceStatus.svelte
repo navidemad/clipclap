@@ -21,7 +21,7 @@ import Lot from './Lot.svelte';
 
 let {
   head,
-  gallery = false,
+  validation = false,
   animation = false,
   onmontage,
   rendu,
@@ -35,7 +35,8 @@ let {
   onselect,
 }: {
   head: { path: string; title: string; sub?: string };
-  gallery?: boolean;
+  /** Les images attendent leur accord : la barre du bas porte l’action, l’en-tête et les compteurs se taisent. */
+  validation?: boolean;
   /** Les compteurs du bandeau suffisent alors : seules les vidéos avancent encore. */
   animation?: boolean;
   onmontage?: () => void;
@@ -93,14 +94,6 @@ const next = $derived.by(() => {
   if (d3) return { label: 'Exporter les fichiers pour un montage manuel', run: () => production.exportMontage(), n: 0 };
   if (has1 && !d1) return { label: 'Générer les planches', run: () => production.runStep(1), n: 1 };
   if (!d2) return { label: imageBatchLabel(J, production.ready), run: () => production.runStep(2), n: 2 };
-  if (needsApproval && gallery) {
-    const count = J.filter((j) => j.kind === 'image' && j.group !== 'char').length;
-    return {
-      label: count === 1 ? 'Valider cette image' : count ? 'Valider ces ' + count + ' images' : 'Valider les références',
-      run: () => production.approveImages(),
-      n: 2,
-    };
-  }
   if (needsApproval) return { label: 'Valider les images', run: openReview, n: 2 };
   const count = clips.filter((j) => !production.ready[j.out]).length;
   if (prompts.length)
@@ -132,7 +125,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 
 {#if P}
 <section aria-label="Étape en cours" class="grid gap-bloc">
-  <StepHead path={head.path} title={heading} sub={heading === head.title ? head.sub : undefined}>{#if !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
+  <StepHead path={head.path} title={heading} sub={heading === head.title ? head.sub : undefined}>{#if !validation && !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
   <p role="status" aria-live="polite" class="sr-only">
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
@@ -141,7 +134,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {:else if !production.running && !problems.length}{verdict(false, [], 0)}{/if}
     {/if}
   </p>
-  <div class="flex flex-wrap items-center gap-3" hidden={!!onmontage && !pending && !flagged && !needsApproval}>
+  <div class="flex flex-wrap items-center gap-3" hidden={validation || (!!onmontage && !pending && !flagged && !needsApproval)}>
     {#if !rendu?.etape && !production.progress.montage && !production.running && !late}
       {#if next.n && !needsApproval && !problems.length}
         <div class="w-full"><AccountGuide {site} target="nextStep" /></div>
@@ -162,9 +155,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if production.erreurMagi?.projet === P.id && !ecriture}
         <p role="alert" class="w-full text-sm text-danger">Scène {production.erreurMagi.n} · {production.erreurMagi.texte}</p>
       {/if}
-      {#if needsApproval && !d3}
-        <span class="text-sm text-fg-muted">Cette validation ne lance aucune vidéo.</span>
-      {:else if d3 && !onmontage && rendu?.film && !rendu.erreur}
+      {#if d3 && !onmontage && rendu?.film && !rendu.erreur}
         <!-- Le titre annonce déjà le film prêt : ni contrôle ni montage à redemander. -->
       {:else if d3 && pending}
         <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
@@ -205,7 +196,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <a href="#tFiles" class="{lienIcone} text-link underline">Voir les fichiers du film</a>
     </p>
   {/if}
-  <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3 && !animation}/>
+  <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3 && !animation && !validation}/>
 </section>
 {#if needsApproval && !late}
   <ImageReview bind:this={review} {onview} />

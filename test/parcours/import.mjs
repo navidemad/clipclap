@@ -621,7 +621,9 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   assert.equal(await modal.count(), 0);
   const contenu = page.locator('#main');
   assert.match(await contenu.innerText(), /Maëlle veut sa robe/);
-  assert.equal(await contenu.getByRole('region', { name: 'Scènes' }).getByRole('listitem').count(), 3);
+  // Les scènes se lisent dans Histoire : la source dit d’où vient le film et qui y joue.
+  assert.equal(await contenu.getByRole('region', { name: 'Personnages' }).getByRole('listitem').count(), 2);
+  assert.equal(await contenu.getByRole('region', { name: 'Scènes' }).count(), 0);
   assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   await page.getByRole('button', { name: 'Reprendre la production' }).click();
@@ -636,6 +638,15 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   assert.equal(await page.getByRole('navigation', { name: /Onglets/ }).count(), 0);
   assert.equal(await histoire.getByRole('list', { name: 'Scènes de l’histoire' }).getByRole('article').count(), 3);
   assert.match(await histoire.innerText(), /Maëlle/);
+  // Choisir un personnage ne laisse que ce qu’il dit, « Tout le monde » rend le film.
+  const quiParle = histoire.getByRole('group', { name: 'Qui parle' });
+  const dites = histoire.locator('ol blockquote');
+  const toutes = await dites.count();
+  await quiParle.getByRole('button', { name: /^Maëlle/ }).click();
+  assert.ok((await dites.count()) < toutes);
+  for (const texte of await dites.allInnerTexts()) assert.match(texte, /^\s*Maëlle/);
+  await quiParle.getByRole('button', { name: /^Tout le monde/ }).click();
+  assert.equal(await dites.count(), toutes);
   await histoire.getByRole('button', { name: 'Reprendre la production' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   assert.equal(await page.locator('nav [data-project]').count(), 2);
@@ -1203,8 +1214,6 @@ test('dans la galerie, le menu d’une image reste lisible en entier à côté d
   await importFilm(page, film);
   await seedImages(page);
   const galerie = page.getByRole('group', { name: 'Images du film' });
-  const resume = galerie.locator('summary').first();
-  await resume.click();
   const bouton = galerie.getByRole('button', { name: /^Plus d’actions/ }).first();
   // La première colonne touche le rail et le menu est plus large qu’elle : coupé, il cache le début de ses actions.
   const coupees = () =>
@@ -1240,6 +1249,45 @@ test('dans la galerie, le menu d’une image reste lisible en entier à côté d
   await bouton.click();
   assert.deepEqual(await coupees(), []);
   if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-menu-file.png' });
+});
+
+test('les images à valider défilent sur une ligne, et l’accord reste visible en bas sans couvrir la file', async (page) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  const galerie = page.getByRole('group', { name: 'Images du film' });
+  const accord = page.getByRole('button', { name: 'Valider ces 4 images' });
+  // En haut puis en bas de la page : le créateur valide sans chercher le bouton, et lit toujours la file de production.
+  for (const y of [0, 1e6]) {
+    await page.evaluate((haut) => window.scrollTo(0, haut), y);
+    const [bouton, file, bas] = [
+      await accord.boundingBox(),
+      await page.locator('section[aria-label="Avancement"]').boundingBox(),
+      await page.evaluate(() => innerHeight),
+    ];
+    assert.ok(bouton.y >= 0 && bouton.y + bouton.height <= file.y, 'le bouton reste entre les images et la file');
+    assert.ok(file.y + file.height <= bas + 1);
+  }
+  // La fenêtre « Vérifie les images », fermée, porte la même galerie : seule celle de la page a des fiches.
+  const defile = (minimum) =>
+    page.waitForFunction((n) => document.querySelector('[aria-label="Images du film"]:has(article)').scrollLeft > n, minimum, {
+      timeout: 5000,
+    });
+  const remettre = () => galerie.evaluate((el) => (el.scrollLeft = 0));
+  // Une bande étroite assure que les quatre images dépassent, quel que soit l’écran de la machine.
+  await galerie.evaluate((el) => (el.style.width = '700px'));
+  const suivantes = page.getByRole('button', { name: 'Suivantes' });
+  await suivantes.waitFor();
+  assert.ok(await page.getByRole('button', { name: 'Précédentes' }).isDisabled());
+  await galerie.hover();
+  await page.mouse.wheel(0, 200);
+  await defile(100);
+  await remettre();
+  await suivantes.click();
+  await defile(300);
+  await remettre();
+  await galerie.focus();
+  await page.keyboard.press('ArrowRight');
+  await defile(0);
 });
 
 test('les vidéos Grok attendent la validation des images et la voix reste testable', async (page) => {
