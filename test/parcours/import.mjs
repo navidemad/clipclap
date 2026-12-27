@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { nouveauProjet, ouvrirImport, ouvrirProjets, repondreConfirmation, verifierDiscretion } from '../electron/lancement.mjs';
 import { filmLong } from '../fixtures/film-long.mjs';
-import { lancer, testStudio as test } from './app.mjs';
+import { comptes, lancer, testStudio as test } from './app.mjs';
 
 const film = await readFile('test/fixtures/conforme.md', 'utf8');
 
@@ -627,7 +627,7 @@ test('un brouillon rouvert revient à l’écran quitté, et revenir en arrière
   await bouton('Suspense').click();
   await bouton('Continuer').click();
   await bouton('45 s').click();
-  await page.locator('nav [data-project]').waitFor({ state: 'attached' });
+  await page.locator('nav [data-film]').waitFor();
   await page.reload();
   await ouvrirProjets(page);
   await page.locator('nav [data-project]').click();
@@ -1823,7 +1823,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     fresh.setDefaultTimeout(7500);
     assert.equal(fresh.url(), page.url());
     await fresh.getByRole('heading', { name: 'Nouveau projet' }).waitFor();
-    assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
+    assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: { comptes } });
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
     await fresh.getByRole('button', { name: 'Sauvegarde', exact: true }).click();
     const picker = fresh.locator('input[accept=".clipclap,.studio-local,.studio"]');
@@ -1844,7 +1844,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     );
     await restore.click();
     await fresh.getByText('Espace disque insuffisant. Libère de la place puis réessaie.', { exact: true }).waitFor();
-    assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: {} });
+    assert.deepEqual(await studioData(fresh), { pkgs: {}, state: {}, media: {}, local: { comptes } });
     // Le premier redémarrage ne peut pas écrire les réglages. Le suivant doit les reprendre sans l’archive.
 
     await win.evaluate((w) => {
@@ -1863,8 +1863,8 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     const expected = structuredClone(source);
     // Une sauvegarde antérieure reste lisible, mais le Studio ne pilote plus la page Grok.
     delete expected.local.cal_grok;
-    // Un compte vérifié sur l’ancien ordinateur n’est pas connecté sur le nouveau.
-    delete expected.local.comptes;
+    // Un compte vérifié sur l’ancien ordinateur n’est pas connecté sur le nouveau : chacun garde les siens.
+    expected.local.comptes = comptes;
     assert.deepEqual(await studioData(fresh), expected);
     assert.deepEqual(await studioData(page), source);
     await fresh.reload();
