@@ -130,7 +130,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
     await fenetre('Envoyer vers mon téléphone', 'E05', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
   }
 
-  await clic('Déplier la file');
+  // La file s’ouvre seule quand quelque chose attend, et son bouton peut porter le nombre d’erreurs non lues.
+  if (!(await bouton(/^Replier la file/).count())) await clic(/^Déplier la file/);
   await photo('P01', 'File de production dépliée', 'produce/FileProduction');
   await clic(/^Projets/);
   await photo('P03', 'Projets', 'ProjectsView');
