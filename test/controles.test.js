@@ -1,12 +1,23 @@
 import { expect, test } from 'vitest';
-import { bilanControles, controleDialogues, controleSousTitres, controleVideos } from '../src/lib/controles';
+import {
+  annonceVerification,
+  bilanVerification,
+  controleDialogues,
+  controleSousTitres,
+  controleVideos,
+  ecartCalage,
+  parUrgence,
+  propositionCalage,
+  propositionImage,
+  propositionsVideos,
+  resumeVerification,
+} from '../src/lib/controles';
 
 const clip = (n, reste = {}) => ({ n, title: '', expected: 6, line: 'Reviens !', url: `/media/${n}`, report: { warnings: [] }, ...reste });
 
-test('un dialogue jamais écouté compte comme un geste attendu : il était écrit en petit, sous un bilan tout vert', () => {
+test('un dialogue jamais écouté compte comme un geste attendu', () => {
   const dialogues = controleDialogues([clip(1)]);
   expect(dialogues).toEqual({ ton: 'attention', texte: '1 dialogue à écouter' });
-  expect(bilanControles([dialogues, controleVideos([clip(1)])]).texte).toBe('1 point à voir');
 });
 
 test('un écart entendu passe avant les dialogues restants, et les deux nombres restent lisibles', () => {
@@ -21,12 +32,75 @@ test('une vidéo sans piste sonore n’a rien à écouter : elle se signale dans
   expect(controleVideos([muette])).toEqual({ ton: 'attention', texte: '1 vidéo à vérifier' });
 });
 
-test('« Rien à vérifier » attend la fin des analyses, et un geste attendu passe avant une analyse en cours', () => {
-  const cours = controleVideos([clip(1, { report: undefined })]);
-  const calage = controleSousTitres([{ n: 1, calage: 'cale' }]);
-  expect(bilanControles([calage, cours]).ton).toBe('cours');
-  expect(bilanControles([controleSousTitres([{ n: 2, calage: 'estime' }]), cours]).ton).toBe('attention');
-  expect(bilanControles([calage, controleVideos([clip(1)])]).texte).toBe('Rien à vérifier');
+test('« Rien à vérifier » attend que tout ait été regardé : un contrôle jamais lancé ne vaut pas un feu vert', () => {
+  const vide = { videos: 0, images: 0, dialogues: 0 };
+  expect(bilanVerification(0, false, { ...vide, videos: 2 })).toBeUndefined();
+  expect(bilanVerification(0, true, vide).ton).toBe('cours');
+  expect(bilanVerification(0, false, vide).texte).toBe('Rien à vérifier');
+  expect(bilanVerification(2, false, vide)).toEqual({ ton: 'attention', texte: '2 points à voir' });
+  // Sans avis visuel, la vidéo n’a pas été regardée : elle ne figure pas dans ce qui va bien.
+  expect(resumeVerification([clip(1)], 0)).toBe('');
+  expect(resumeVerification([clip(1, { findings: [], dialogue: { heard: 'Reviens !' } })], 2)).toBe(
+    'Rien à signaler sur 1 vidéo, 1 dialogue et 2 images',
+  );
+});
+
+test('avant le clic, l’annonce compte les demandes d’abonnement et dit ce qui reste sur l’ordinateur', () => {
+  const tout = annonceVerification({ videos: 3, images: 5, dialogues: 2 }, 'Claude');
+  // 3 vidéos, une demande chacune, et 5 images par groupes de 4 : 5 demandes.
+  expect(tout).toContain('5 demandes sur ton abonnement');
+  expect(tout).toContain('jamais le son');
+  expect(tout).toContain('2 dialogues s’écoutent sur ton ordinateur');
+  // Ce qui est local ne doit pas laisser croire à une dépense.
+  expect(annonceVerification({ videos: 0, images: 0, dialogues: 1 }, 'Claude')).not.toMatch(/abonnement|demande/);
+});
+
+test('une vidéo signalée donne une seule proposition, avec la correction qui partira', () => {
+  const alerte = { t: 2, detail: 'Deux badges sur la veste.', correction: 'Un seul badge sur la veste.' };
+  const [p, ...autres] = propositionsVideos([
+    clip(1, { findings: [alerte], report: { warnings: ['Vers 2,0 s · Deux badges sur la veste.', 'Écran noir'], refaire: true } }),
+    clip(2),
+  ]);
+  expect(autres).toEqual([]);
+  expect(p).toMatchObject({ cle: 'video:1', correction: 'Un seul badge sur la veste.', sure: true });
+  expect(p.conseil).toContain('Un seul badge sur la veste.');
+  // Décrit tel quel dans la consigne, le défaut serait demandé une seconde fois.
+  const [brute] = propositionsVideos([clip(1, { findings: [{ ...alerte, correction: undefined }], report: { warnings: ['x'] } })]);
+  expect(brute.correction).toBe('Éviter ce défaut de la prise précédente : Deux badges sur la veste.');
+  // Une alerte écartée de près ne repart pas dans la consigne.
+  const [ecartee] = propositionsVideos([clip(1, { findings: [{ ...alerte, avis: 'ecartee' }], report: { warnings: ['Durée courte'] } })]);
+  expect(ecartee.correction).toBeUndefined();
+});
+
+test('un doute sur la voix demande une écoute : l’app ne conseille pas de payer une nouvelle vidéo', () => {
+  const [p] = propositionsVideos([
+    clip(1, { dialogue: { heard: 'Viens', warning: 'Dialogue différent.' }, report: { warnings: ['Dialogue différent.'] } }),
+  ]);
+  expect(p.sure).toBe(false);
+  expect(p.conseil).toMatch(/^Écoute la scène/);
+  const image = propositionImage(
+    { out: 'scene:2', label: 'Image 2', n: 2 },
+    { verdict: 'refaire', raison: 'Main en trop.', correction: 'Deux mains.' },
+  );
+  expect(parUrgence([p, image]).map((x) => x.cle)).toEqual(['scene:2', 'video:1']);
+  expect(propositionImage({ out: 'scene:2', label: 'Image 2' }, { verdict: 'garder', raison: 'Bien.' })).toBeUndefined();
+});
+
+test('un calage ne se propose que s’il se voit : sous un tiers de seconde, le créateur serait dérangé pour rien', () => {
+  const actuels = [
+    { start: 0, end: 1 },
+    { start: 2, end: 3 },
+  ];
+  expect(ecartCalage(actuels, [actuels[0], { start: 2.8, end: 3.5 }])).toBeCloseTo(0.8);
+  // Découpage différent : seuls le début et la fin de la scène se comparent.
+  expect(ecartCalage(actuels, [{ start: 0.1, end: 3.5 }])).toBeCloseTo(0.5);
+  expect(propositionCalage([{ n: 1, ecart: 0.2, approximate: false }])).toBeUndefined();
+  const p = propositionCalage([
+    { n: 1, ecart: 0.2, approximate: false },
+    { n: 3, ecart: 0.84, approximate: true },
+  ]);
+  expect(p.constats[0]).toContain('la scène 3, jusqu’à 0,8 s');
+  expect(p.conseil).toContain('Réécoute ensuite la scène 3');
 });
 
 test('douze scènes muettes ne s’énumèrent pas : la liste ne sert qu’à trouver les scènes en défaut', () => {

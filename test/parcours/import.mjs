@@ -1020,7 +1020,9 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
   const finish = page.getByRole('region', { name: 'À vérifier' });
-  assert.equal(await page.getByRole('button', { name: /^Contrôle qualité/ }).count(), 1);
+  // Un seul geste à l’écran : les contrôles détaillés attendent, repliés.
+  await finish.getByRole('button', { name: 'Demander à l’IA de vérifier' }).waitFor();
+  assert.equal(await finish.getByRole('button', { name: /^Contrôle qualité/ }).count(), 0);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
   const player = page.getByRole('region', { name: 'Lecture du montage' });
   const play = player.getByRole('button', { name: 'Lire le film' });
@@ -1056,6 +1058,8 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   );
   await page.getByRole('button', { name: 'Retour au montage' }).press('Enter');
   await play.waitFor();
+  const manuel = finish.getByText('Régler moi-même', { exact: true });
+  await manuel.click();
   for (const name of [/^Contrôle qualité/, 'Caler les sous-titres du film']) {
     const btn = finish.getByRole('button', { name, exact: true });
     const hint = await btn.getAttribute('aria-describedby');
@@ -1068,6 +1072,7 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   assert.equal(await page.locator('#job-mini').count(), 0);
   await onglets.getByRole('button', { name: /Montage/ }).click();
   const verify = finish.getByRole('button', { name: 'Contrôle qualité', exact: true });
+  await manuel.click();
   await finish.getByText('3 vidéos à vérifier', { exact: true }).waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
@@ -1096,9 +1101,9 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   });
   await player.locator('figure p[aria-live]').waitFor({ state: 'attached' });
   const duFilm = await hauteur();
-  const position = inspector.getByRole('combobox', { name: 'Position pour cette scène' });
-  assert.equal(await position.locator('option:checked').innerText(), 'Comme le film (Standard)');
-  await position.selectOption({ label: 'Centre' });
+  const position = inspector.getByRole('group', { name: 'Position pour cette scène' });
+  assert.equal(await position.getByRole('button', { pressed: true }).getAttribute('aria-label'), 'Comme le film (Standard)');
+  await position.getByRole('button', { name: 'Centre' }).click();
   await page.getByText(/Position Standard, sauf scène 1/).waitFor();
   assert.ok(Number.parseFloat(await hauteur()) > Number.parseFloat(duFilm) + 10);
   assert.equal(await debut.inputValue(), '0.25', 'un temps pas encore enregistré reste');
@@ -2655,20 +2660,59 @@ test('vérifier le compte avant l’adaptation conserve le brouillon sans rien e
   assert.equal(await page.locator('#cTr').inputValue(), 'La clé du jardin');
 });
 
-test('raccourcir une réplique depuis le bilan recalcule son rythme avant toute vidéo', async (page) => {
+test('avant de payer les vidéos, l’IA propose des répliques à la bonne longueur et rien ne change sans accord', async (page) => {
   await importFilm(page, film);
-  await page.getByText('Rythme des dialogues', { exact: false }).first().click();
-  await page.getByRole('button', { name: 'Pauses voulues', exact: true }).click();
-  await page.getByRole('button', { name: 'Corriger les répliques · Scène 2' }).press('Enter');
-  const input = page.getByRole('textbox', { name: 'Réplique 1', exact: true });
+  await page.evaluate(() => {
+    window.envois = [];
+    window.simuler = ({ text, images }, reply) => {
+      window.envois.push(images.length);
+      if (window.envois.length === 1) return reply({ error: 'Limite de ton abonnement atteinte.', code: 'quota' });
+      const { a_ajuster } = JSON.parse(text.slice(text.lastIndexOf('\n{') + 1));
+      const scenes = a_ajuster.map(({ n, mots, repliques }) => {
+        const vise = Math.ceil(Number(mots.split(' à ')[0]) / repliques.length);
+        return {
+          n,
+          repliques: repliques.map((r) => `${(r.match(/\([^)]*\)/g) ?? []).join(' ')} Écoute, ${'vraiment '.repeat(vise - 2)}voilà.`),
+        };
+      });
+      reply({ part: JSON.stringify({ scenes }) });
+      reply({ done: true });
+    };
+  });
+  const alerte = page.getByRole('group', { name: 'Rythme des répliques' });
+  assert.match(await alerte.innerText(), /trop (vite|lentement)\./);
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-rythme.png' });
+  await alerte.getByRole('button', { name: 'Voir la proposition' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Des répliques à la bonne longueur' });
+  // Une IA en panne laisse le réglage à la main, déjà ouvert.
+  await dialog.getByText(/Limite de ton abonnement/).waitFor();
+  await dialog.getByRole('region', { name: 'Rythme de chaque scène' }).waitFor();
+  await dialog.getByRole('button', { name: 'Réessayer' }).click();
+  const premiere = dialog.locator('article').first();
+  await premiere.getByText('Proposition', { exact: true }).waitFor();
+  const n = /Scène (\d+)/.exec(await premiere.innerText())[1];
+  assert.deepEqual(await page.evaluate(() => window.envois), [0, 0], 'aucune image ne part avec les répliques');
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-rythme-proposition.png' });
+  await premiere.getByRole('button', { name: `Appliquer · Scène ${n}` }).click();
+  await dialog
+    .locator('article')
+    .filter({ hasText: `Scène ${n} ·` })
+    .waitFor({ state: 'hidden' });
+  // Aucun texte de 30 mots ne tient en une seule réplique : la scène 3 reste au créateur, sans proposition douteuse.
+  assert.match(await dialog.locator('article').filter({ hasText: 'Scène 3 ·' }).innerText(), /Pas de proposition sûre/);
+  // Une réplique courte se corrige aussi à la main, depuis le détail.
+  await dialog.getByText('Régler moi-même', { exact: true }).click();
+  await dialog.getByRole('button', { name: 'Corriger les répliques · Scène 2' }).press('Enter');
+  const input = dialog.getByRole('textbox', { name: 'Réplique 1', exact: true });
   await input.fill('Jamais !');
-  await page.getByText('1 mot · 0,2 mot/s', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
+  await dialog.getByText('1 mot · 0,2 mot/s', { exact: true }).waitFor();
+  await dialog.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
+  await input.waitFor({ state: 'hidden' });
+  await page.keyboard.press('Escape');
   await ouvrirProjets(page);
   await page.locator('nav [data-project]').first().click();
   await page.getByRole('button', { name: 'Voir tout le film' }).click();
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
-  assert.match(await page.locator('summary').filter({ hasText: 'Rythme des dialogues' }).first().innerText(), /Pauses voulues/);
 });
 
 test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads) => {
@@ -3219,6 +3263,7 @@ test('le contrôle visuel attend ton accord et distingue trois scènes même ave
   });
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.getByRole('region', { name: 'À vérifier' }).getByText('Régler moi-même', { exact: true }).click();
   await page.getByRole('button', { name: /^Contrôle qualité/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Contrôle qualité' });
   await dialog.getByText('Visuel', { exact: true }).click();
@@ -3234,6 +3279,88 @@ test('le contrôle visuel attend ton accord et distingue trois scènes même ave
   await dialog.getByText(/Non confirmé de plus près · .*Deux badges/).waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Regarder de plus près' }).count(), 0);
   assert.equal(await page.evaluate(() => window.analyses.length), 4);
+});
+
+test('« Demander à l’IA de vérifier » passe les contrôles, garde les résultats et ne dépense rien sans accord', async (page) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  // `localiser` : le modèle d’écoute est injoignable, la réponse des deux IA est simulée.
+  const simuler = () => {
+    window.demandes = [];
+    window.simuler = ({ agent, text, images }, reply) => {
+      window.demandes.push(agent);
+      const json = text.slice(text.lastIndexOf('\n{') + 1);
+      if (json.includes('"a_relire"')) {
+        const { a_relire } = JSON.parse(json);
+        const avis = a_relire.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle.' }));
+        reply({ part: JSON.stringify({ avis }) });
+      } else {
+        window.vues = (window.vues ?? 0) + 1;
+        reply({
+          part: JSON.stringify({
+            alertes:
+              window.vues === 1 && images.length
+                ? [{ vue: 7, detail: 'Deux badges sur la veste.', correction: 'Un seul badge sur la veste.' }]
+                : [],
+          }),
+        });
+      }
+      reply({ done: true });
+    };
+  };
+  await page.evaluate(simuler);
+  await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const video = await window.studioDemo.video(undefined, undefined, 0.5);
+    for (const n of [1, 2, 3]) await window.seed('media', id + ':video:' + n, video);
+    await window.seed('state', id, { imagesApproved: true, jobs: {} });
+  });
+  const ouvrir = async () => {
+    await ouvrirProjets(page);
+    await page.locator('nav[aria-label=Projets] [data-project]').click();
+  };
+  await ouvrir();
+  const zone = page.getByRole('region', { name: 'À vérifier' });
+  const verifier = zone.getByRole('button', { name: 'Demander à l’IA de vérifier' });
+  // Le compte des demandes est lu avant le clic, qui en est l’accord.
+  const annonce = page.locator(`[id="${await verifier.getAttribute('aria-describedby')}"]`);
+  await annonce.getByText(/3 vidéos.*sur ton abonnement/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.demandes), []);
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-verifier.png' });
+  await verifier.click();
+  const liste = zone.getByRole('list', { name: 'Propositions' });
+  await liste.getByText(/Un seul badge sur la veste\.\s»/).waitFor();
+  await zone.getByText('L’IA vérifie ton film').waitFor({ state: 'hidden' });
+  const { length: demandes } = await page.evaluate(() => window.demandes);
+  // Les clips d’essai n’ont pas de son : rien à écouter. Trois vidéos, puis les images en un seul groupe.
+  assert.equal(demandes, 4);
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-propositions.png' });
+  await zone.getByRole('button', { name: /^Appliquer · Scène 1/ }).click();
+  const accord = page.getByRole('dialog', { name: 'Nouvelle génération' });
+  await accord.getByText(/Vidéo, scène 1/).waitFor();
+  await page.keyboard.press('Escape');
+  await accord.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.demandes.length), demandes, 'fermer la confirmation n’envoie rien');
+  await zone.getByRole('button', { name: /^Garder tel quel · Scène 1/ }).click();
+  await zone.getByRole('button', { name: /^Garder tel quel · Scène 1/ }).waitFor({ state: 'hidden' });
+  // Après un redémarrage, ce qui est vérifié ou gardé ne se redemande pas.
+  await page.reload();
+  await ouvrir();
+  await liste
+    .getByText(/Scène 2/)
+    .first()
+    .waitFor();
+  assert.equal(await verifier.count(), 0);
+  // Trois propositions d’abord : la liste reste courte, le reste attend un clic.
+  assert.equal(await liste.getByRole('listitem').count(), 3);
+  await zone.getByRole('button', { name: /^Voir les? .*autres?/ }).click();
+  // Les images d’essai sont horizontales : l’app le mesure elle-même, sans l’avis de l’IA.
+  await liste
+    .getByText(/Image verticale 9:16/)
+    .first()
+    .waitFor();
+  assert.equal(await zone.getByRole('button', { name: /^Garder tel quel · Scène 1/ }).count(), 0);
 });
 
 test(

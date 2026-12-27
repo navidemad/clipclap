@@ -15,7 +15,7 @@ export function compareDialogue(expected: string, heard: string): Dialogue {
   const actual = spokenWords(heard);
   if (!actual.length) return { warning: 'Aucune parole reconnue. Écoute la scène.' };
   const match = spokenWords(expected).join(' ') === actual.join(' ');
-  return { heard, warning: match ? undefined : 'Dialogue différent selon Whisper. Réécoute la scène.' };
+  return { heard, warning: match ? undefined : 'Dialogue différent du texte prévu. Réécoute la scène.' };
 }
 
 export class Dialogues {

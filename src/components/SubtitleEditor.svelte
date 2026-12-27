@@ -31,10 +31,11 @@ const reason = $derived(
 );
 const position = $derived(production.mix.positions?.[scene.n]);
 const positionFilm = $derived(marginVChoices.find(([n]) => n === production.mix.marginV)?.[1]);
-async function placer(select: HTMLSelectElement) {
-  // Un refus rend au menu la position enregistrée : il ne doit pas annoncer un réglage que le film n’a pas.
-  if (!(await production.setPosition(scene.n, Number(select.value) || undefined))) select.value = String(position ?? '');
-}
+// Le texte est placé dans un cadre de 288 lignes, comme dans le film.
+const places = $derived([
+  { marge: undefined, nom: 'Comme le film', haut: production.mix.marginV },
+  ...marginVChoices.map(([marge, nom]) => ({ marge, nom, haut: marge })),
+]);
 async function align() {
   controller = new AbortController();
   try {
@@ -55,15 +56,21 @@ async function save(form: HTMLFormElement) {
 <details bind:open class="group rounded-md bg-app p-2 text-sm">
   <summary class={voletTitre}>
     <span class="grow font-semibold">Sous-titres · {scene.timing?'temps enregistrés':scene.voix?.length?'calés sur la voix':'temps estimés'}</span>
+    <span class="text-xs text-fg-muted">Régler moi-même</span>
     <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
   </summary>
   <div class="mt-2 grid gap-3">
-    <label class={label}>Position pour cette scène
-      <select class={fieldInline} value={String(position ?? '')} disabled={production.running} title={reason} onchange={e=>placer(e.currentTarget)}>
-        <option value="">Comme le film{positionFilm ? ` (${positionFilm})` : ''}</option>
-        {#each marginVChoices as [n,name] (n)}<option value={String(n)}>{name}</option>{/each}
-      </select>
-    </label>
+    <div class={label}><span id="{hint}-place">Position pour cette scène</span>
+      <div class="grid grid-cols-6 gap-2" role="group" aria-labelledby="{hint}-place">
+        {#each places as {marge,nom,haut} (nom)}
+          <button type="button" class="grid content-start justify-items-center gap-1 rounded-md border border-border-strong bg-card p-1 text-center text-xs font-normal hover:border-accent disabled:text-disabled-fg aria-pressed:border-accent aria-pressed:bg-accent-soft"
+            aria-pressed={position===marge} aria-label="{nom}{marge===undefined&&positionFilm?` (${positionFilm})`:''}" disabled={production.running} title={reason} onclick={()=>production.setPosition(scene.n,marge)}>
+            <span class="relative block aspect-[9/16] w-full rounded-sm bg-sunk"><span class="absolute inset-x-1 h-1 rounded-full bg-fg" style:bottom="{haut/2.88}%"></span></span>
+            {nom}
+          </button>
+        {/each}
+      </div>
+    </div>
     <p class="text-xs text-fg-muted">Ajuste les temps à la voix de cette scène. Ton texte reste intact.{#if coupe} Les temps suivent la vidéo entière. Le film garde la partie de {timeLabel(coupe.debut / CADENCE)} à {timeLabel(coupe.fin / CADENCE)} s.{/if}</p>
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>

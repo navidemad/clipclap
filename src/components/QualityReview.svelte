@@ -3,7 +3,7 @@ import { tick } from 'svelte';
 import { controleDialogues, controleVideos } from '@/lib/controles';
 import { type Dialogues, differences } from '@/lib/dialogues.svelte';
 import { production } from '@/lib/production.svelte';
-import { qualitySummary, type Reviewed } from '@/lib/quality';
+import type { Reviewed } from '@/lib/quality';
 import { texteAlerte } from '@/lib/visual';
 import type { VisualReview } from '@/lib/visual.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
@@ -18,17 +18,13 @@ let {
   dialogues,
   visual,
   onretry,
-  lignes = false,
 }: {
-  /** Au montage : une ligne pour les dialogues, une pour les vidéos, dans « À vérifier ». */
-  lignes?: boolean;
   onretry?: (n: number) => void;
   dialogues?: Dialogues;
   visual?: VisualReview;
   clips: Reviewed[];
   onscene: (n: number) => void;
 } = $props();
-const hint = $props.id();
 let confirmation = $state<GenerationDialog>();
 let selected = $state<number>();
 async function retry(n: number) {
@@ -44,8 +40,8 @@ const pendingLines = $derived(playable.filter((c) => !c.dialogue));
 const visualClips = $derived(clips.filter((c) => c.url));
 const remaining = $derived(visualClips.filter((c) => !c.findings).length);
 const joins = $derived(tab === 'Raccords');
-const { pending, flagged } = $derived(qualitySummary(clips));
-export function open(onglet?: string) {
+// Une ligne pour les dialogues, une pour les vidéos, dans « Régler moi-même » (`Verifications`).
+function open(onglet?: string) {
   if (onglet) tab = onglet;
   else if (visual && !visualClips.length) tab = 'Visuel';
   dialog?.showModal();
@@ -63,29 +59,17 @@ function go(n: number) {
     {/each}
   {:else}{text}{/if}
 {/snippet}
-{#if lignes}
-  {const paroles = $derived(controleDialogues(clips))}
-  {#if paroles}
-    <LigneControle controle={dialogues?.progress ? { ton: 'cours', texte: dialogues.progress } : paroles}>
-      {#snippet action(description)}<Button size="sm" aria-describedby={description} aria-haspopup="dialog" onclick={() => open('Dialogues')}>{paroles.ton === 'ok' ? 'Revoir les dialogues' : 'Écouter les dialogues'}</Button>{/snippet}
-    </LigneControle>
-  {/if}
-  <LigneControle controle={controleVideos(clips)}>
-    {#snippet detail()}{#if visual?.error}<p class="text-warning">{visual.error}</p>
-      {:else if visual?.enabled}<p role="status">{visual.current ? `Codex vérifie la scène ${visual.current}…` : 'Contrôle visuel automatique actif'}</p>{/if}{/snippet}
-    {#snippet action(description)}<Button size="sm" aria-describedby={description} aria-haspopup="dialog" onclick={() => open()}>Contrôle qualité</Button>{/snippet}
+{const paroles = $derived(controleDialogues(clips))}
+{#if paroles}
+  <LigneControle controle={dialogues?.progress ? { ton: 'cours', texte: dialogues.progress } : paroles}>
+    {#snippet action(description)}<Button size="sm" aria-describedby={description} aria-haspopup="dialog" onclick={() => open('Dialogues')}>{paroles.ton === 'ok' ? 'Revoir les dialogues' : 'Écouter les dialogues'}</Button>{/snippet}
   </LigneControle>
-{:else}
-<div class="flex flex-wrap items-center gap-3 text-sm">
-  <Button size="sm" aria-describedby={hint} aria-haspopup="dialog" onclick={() => open()}>Contrôle qualité{flagged && !pending ? ` · ${flagged} vidéo${flagged > 1 ? 's' : ''} à vérifier` : ''}</Button>
-  <div class="min-w-36 flex-1 text-xs text-fg-muted">
-    <p id={hint}>Vérifie les vidéos, les raccords et les dialogues.</p>
-    <p role="status">{#if !visualClips.length}{visual?.enabled?'En attente des vidéos.':'Tu peux activer le contrôle visuel avant de recevoir les vidéos.'}{:else if pending}Analyse en cours…{:else if pendingLines.length}Contrôle technique terminé · {pendingLines.length} dialogue{pendingLines.length>1?"s":""} à écouter{:else if !flagged}Aucune alerte technique{/if}</p>
-    {#if visual?.error}<p class="text-warning">{visual.error}</p>
-    {:else if visual?.enabled}<p role="status">{visual.current ? `Codex vérifie la scène ${visual.current}…` : 'Contrôle visuel automatique actif'}</p>{/if}
-  </div>
-</div>
 {/if}
+<LigneControle controle={controleVideos(clips)}>
+  {#snippet detail()}{#if visual?.error}<p class="text-warning">{visual.error}</p>
+    {:else if visual?.enabled}<p role="status">{visual.current ? `Codex vérifie la scène ${visual.current}…` : 'Contrôle visuel automatique actif'}</p>{/if}{/snippet}
+  {#snippet action(description)}<Button size="sm" aria-describedby={description} aria-haspopup="dialog" onclick={() => open()}>Contrôle qualité</Button>{/snippet}
+</LigneControle>
 
 <Dialog heading="Contrôle qualité" width="wide" bind:element={dialog} onclose={()=>{dialogues?.stop();tab='Scènes'}} aria-labelledby="qualityTitle">
   <div class="grid gap-4 text-sm">
@@ -208,7 +192,10 @@ function go(n: number) {
               {:else}
                 {#each clip.report.warnings as warning (warning)}
                   <p class="text-warning">{warning}</p>
-                {:else}<p class="text-success">Aucune alerte</p>{/each}
+                {:else}
+                  {#each clip.gardees as gardee (gardee)}<p class="text-fg-muted">Gardée telle quelle · {gardee}</p>
+                  {:else}<p class="text-success">Aucune alerte</p>{/each}
+                {/each}
               {/if}
             </div>
             <div class="grid shrink-0 gap-2">

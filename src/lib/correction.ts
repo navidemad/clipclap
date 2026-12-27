@@ -1,14 +1,17 @@
 import { acp } from './acp';
 import { chatgptTask } from './settings.svelte';
 
+/** Défauts les plus fréquents. `image` : une paire `exemples/<image>-avant.webp` et `-apres.webp`, tirée du « Garage de Tino ». */
 export const defauts = [
-  'Visage ou tenue',
-  'Accessoire ou décor',
-  'Personnage absent ou en trop',
-  'Geste ou posture',
-  'Cadrage ou caméra',
-  'Voix ou lèvres',
+  { nom: 'Visage ou tenue', image: 'tenue', exemple: 'Son manteau vert est devenu marron.' },
+  { nom: 'Accessoire ou décor', image: 'objet', exemple: 'L’ardoise est écrite à l’envers.' },
+  { nom: 'Personnage absent ou en trop', image: 'personnage', exemple: 'Mamie Lulu manque dans la scène.' },
+  { nom: 'Geste ou posture', image: 'geste', exemple: 'Il attend debout au lieu de réparer.' },
+  { nom: 'Cadrage ou caméra', image: 'cadrage', exemple: 'Les visages sont coupés.' },
+  { nom: 'Voix ou lèvres', image: 'voix', exemple: 'Il parle la bouche fermée.' },
 ];
+/** Sans vignette choisie, la précision écrite par le créateur dit tout. */
+export const DEFAUT_LIBRE = 'Autre défaut, décrit dans la précision';
 const prefix = '\n\nCorrection ciblée : ';
 
 export function corrigerPrompt(before: string, ajout: string) {

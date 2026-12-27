@@ -1,4 +1,5 @@
 import { corrigerPrompt } from './correction';
+import { type Alerte, texteAlerte } from './visual';
 
 /** Avis de l’IA sur une image reçue. Il conseille, le créateur décide. */
 export interface Avis {
@@ -8,6 +9,30 @@ export interface Avis {
   raison: string;
   /** À ajouter à la consigne avant un nouvel essai. */
   correction?: string;
+  /** Vidéo seulement : moments signalés par le contrôle visuel. Une liste vide veut dire « vérifiée ». */
+  alertes?: Alerte[];
+  /** Le créateur garde l’élément tel quel : ne plus rien proposer tant que `source` ne change pas. */
+  gardee?: true;
+}
+type Garde = Record<string, Avis> | undefined;
+/** `source` : ce qui a été jugé, l’adresse d’un fichier ou le texte d’une réplique. */
+export const estGardee = (avis: Garde, cle: string, source?: string) => !!source && !!avis?.[cle]?.gardee && avis[cle].source === source;
+export const avisGarde = (source: string, avant?: Avis): Avis & { source: string } => ({
+  verdict: 'garder',
+  raison: 'Tu as choisi de la garder.',
+  source,
+  gardee: true,
+  ...(avant?.source === source && avant.alertes && { alertes: avant.alertes }),
+});
+/** Le contrôle visuel d’une vidéo, sous la forme gardée avec le film. */
+export function avisVideo(source: string, alertes: Alerte[]): Avis & { source: string } {
+  const nettes = alertes.filter((a) => a.avis !== 'ecartee');
+  return {
+    verdict: nettes.length ? 'refaire' : 'garder',
+    raison: nettes.length ? nettes.map(texteAlerte).join(' ').slice(0, 300) : 'Aucun écart repéré sur les 16 vues.',
+    source,
+    alertes,
+  };
 }
 export interface Piece {
   cle: string;
@@ -66,6 +91,22 @@ export function demandeRelecture(consigne: string, relire: Piece[], references: 
   return `${consigne}\n${JSON.stringify(donnees)}`;
 }
 
+const alertesValides = (value: unknown) =>
+  Array.isArray(value) &&
+  value.length <= 2 &&
+  value.every(
+    (a) =>
+      Number.isFinite(a?.t) &&
+      a.t >= 0 &&
+      typeof a.detail === 'string' &&
+      !!a.detail.trim() &&
+      a.detail.length <= 350 &&
+      (a.correction === undefined || (typeof a.correction === 'string' && !!corrigerPrompt('', a.correction))) &&
+      [undefined, 'confirmee', 'ecartee'].includes(a.avis),
+  ) &&
+  // Le texte sert de clé à l’affichage : deux alertes égales arrêteraient le rendu.
+  new Set(value.map(texteAlerte)).size === value.length;
+
 export function avisValides(value: unknown): value is Record<string, Avis> {
   const texte = (v: unknown, max: number) => typeof v === 'string' && !!v.trim() && v.length <= max;
   return (
@@ -77,6 +118,8 @@ export function avisValides(value: unknown): value is Record<string, Avis> {
         ['garder', 'refaire'].includes(a?.verdict) &&
         texte(a.raison, 300) &&
         texte(a.source, 500) &&
+        (a.gardee === undefined || a.gardee === true) &&
+        (a.alertes === undefined || alertesValides(a.alertes)) &&
         (a.correction === undefined || !!corrigerPrompt('', a.correction)),
     )
   );
