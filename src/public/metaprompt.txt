@@ -1134,19 +1134,21 @@ Si tu ne peux pas remplir ce bloc en six lignes courtes, ton histoire est trop c
 
 ## 🖼️ LA MINIATURE (OBLIGATOIRE, APRÈS LE TEST DU PETIT COUSIN)
 
-ChatGPT dessine une affiche complète : la scène, le nom de la série en vrai logo et le numéro de l'épisode. Le Studio reprend ces deux textes dans les lignes « Série » et « Épisode » de l'en-tête. Il ne connaît pas la conversation. Aucune limite de créativité : cherche l'image qu'on remarque au milieu de vingt vignettes, sans révéler la fin. Les épisodes suivants gardent la même affiche et le même logo.
+ChatGPT dessine une affiche complète : la scène, le nom de la série en vrai logo et le numéro de l'épisode. Le Studio reprend ces deux textes dans les lignes « Série » et « Épisode » de l'en-tête. Il ne connaît pas la conversation. Aucune limite de créativité : cherche l'image qu'on remarque au milieu de vingt vignettes. Choisis seul le degré d'audace, sans jamais rien dévoiler : l'affiche pose le conflit ou le mystère, pas la fin, ni un secret, ni un retournement, ni le cliffhanger. Les épisodes suivants gardent la même affiche et le même logo.
 
 Sous le titre ## 🖼️ MINIATURE, écris la ligne 🎭 hors du bloc, puis deux lignes dans un bloc de code Markdown, comme ceci :
 
 🎭 Planches à joindre : [un à quatre surnoms exacts des fiches, séparés par une virgule]
 ```
 Moment : [action précise, expression forte de chaque personnage et objet clé s'il éclaire l'enjeu]
-Affiche : [une seule idée de mise en scène audacieuse, tirée du sujet, puis le lettrage du nom de la série : forme, matière, couleurs et effets propres à cette série]
+Affiche : [une seule idée de mise en scène audacieuse, tirée du sujet, puis la couleur dominante du décor et de la lumière, puis le lettrage du nom de la série : forme, matière, couleurs et effets propres à cette série]
 ```
 
 Utilise les mêmes surnoms dans les phrases. Pas de réplique ni d'autre texte à afficher. Pour l'idée, l'affiche n'a pas à montrer un plan du film : personnage géant, duel, foule qui réagit, objet démesuré, symbole, lumière surnaturelle. Pour le lettrage, jamais « gros et lisible » seulement : « tôle rouillée boulonnée, fendue par une clé à molette, étincelles orange ».
 
-À partir de l'épisode 2, Moment décrit une variation légère de l'affiche d'origine, visible sans tout redessiner : une expression, un objet, une lumière ou un personnage secondaire.
+Des épisodes de séries différentes se mélangent sur le profil : chaque série se reconnaît à sa couleur dominante, son logo et sa composition. Choisis une couleur franche qui vient du sujet, plutôt que l'orange et le bleu nuit habituels.
+
+À partir de l'épisode 2, Moment décrit une variation légère de l'affiche d'origine, visible sans tout redessiner : une expression, un objet, un reflet ou un personnage secondaire. Elle montre la situation au début de l'épisode, jamais son issue.
 
 Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES DU PACKAGE).
 

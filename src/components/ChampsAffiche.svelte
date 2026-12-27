@@ -17,9 +17,9 @@ let {
 </label>
 {#if !suite}
 <label class={label}>Idée d’affiche
-  <textarea class="{field} text-sm font-normal" rows="4" placeholder="Le patron, géant, se penche sur l’atelier comme un orage. Lettres en tôle rouillée boulonnée, étincelles orange." bind:value={idee}></textarea>
+  <textarea class="{field} text-sm font-normal" rows="4" placeholder="Le patron, géant, se penche sur l’atelier comme un orage. Turquoise partout. Lettres en tôle rouillée boulonnée, étincelles orange." bind:value={idee}></textarea>
 </label>
-<p class={hint}>Lâche-toi, et décris aussi les lettres du titre. L’affiche n’a pas à montrer un plan du film. Laisse vide et ChatGPT invente.</p>
+<p class={hint}>Lâche-toi, et décris aussi la couleur de la série et les lettres du titre. L’affiche n’a pas à montrer un plan du film. Laisse vide et ChatGPT invente.</p>
 {/if}
 {#if sheets.length}
   <fieldset class="grid gap-1">
