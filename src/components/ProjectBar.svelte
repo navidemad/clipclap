@@ -1,8 +1,3 @@
-<script module lang="ts">
-/** Le bandeau ouvre ce même panneau depuis le titre du film. */
-export const PANNEAU_PROJETS = 'panneauProjets';
-</script>
-
 <script lang="ts">
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import Plus from '@lucide/svelte/icons/plus';
@@ -38,15 +33,14 @@ let {
 const searchable = $derived(projects.list.length >= 8);
 const todo = $derived(lignes.rows.filter((r) => projectStage(r.status).group === 'todo').length);
 let panel: HTMLElement;
-const panelId = PANNEAU_PROJETS;
+const panelId = $props.id();
 let declencheur: HTMLButtonElement | undefined;
-/** À droite de sa commande dans la barre latérale, dessous depuis le titre du bandeau. */
-export function place(trigger: HTMLButtonElement, dessous = false) {
+/** À droite de sa commande dans la barre latérale. */
+function place(trigger: HTMLButtonElement) {
   const box = trigger.getBoundingClientRect();
-  const top = dessous ? box.bottom + 8 : box.top;
-  panel.style.left = `${dessous ? box.left : box.right + 16}px`;
-  panel.style.top = `${top}px`;
-  panel.style.maxHeight = `calc(100dvh - ${top + 12}px)`;
+  panel.style.left = `${box.right + 16}px`;
+  panel.style.top = `${box.top}px`;
+  panel.style.maxHeight = `calc(100dvh - ${box.top + 12}px)`;
   declencheur = trigger;
   query = '';
 }
