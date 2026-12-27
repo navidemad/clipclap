@@ -35,8 +35,8 @@ const partie = (l: Ligne) => {
     <p class="{hint} tabular-nums">Vidéos françaises lues : {lues} sur {francaises.length} depuis 30 jours.{lues < francaises.length ? ' Lis les autres légendes pour savoir quelles idées manquent vraiment en français.' : ''}</p>
     <div class="grid grid-cols-2 gap-cartes">
       {#each liste as c (c.cle)}
-        {@const l = c.versions.find((v) => actions.projets.has(v.video)) ?? c.vedette}
-        {@const lecture = radar.lectures[l.video]}
+        {const l = $derived(c.versions.find((v) => actions.projets.has(v.video)) ?? c.vedette)}
+        {const lecture = $derived(radar.lectures[l.video])}
         <article class="{card} grid content-start gap-bloc">
           <div class="grid gap-1">
             <h3 class="font-semibold [overflow-wrap:anywhere]">{c.nom}</h3>

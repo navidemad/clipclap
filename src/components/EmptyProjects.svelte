@@ -13,7 +13,7 @@ const hints = {
 
 <div class="grid gap-4 text-xs text-fg-muted">
   {#each GROUPS as [id, label] (id)}
-    {@const Icon = hints[id].icon}
+    {const Icon = $derived(hints[id].icon)}
     <div class="grid gap-2">
       <h2 class="px-2 font-semibold">{label}</h2>
       <p class="flex items-center gap-2 rounded-control border border-dashed border-border-strong p-1 pr-3">

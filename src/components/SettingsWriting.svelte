@@ -66,7 +66,7 @@ $effect(() => {
   <div class="flex items-center justify-between gap-3">
     <div class={segmentGroup} role="group" aria-label="Profil d’écriture">
       {#each profileKeys as key (key)}
-        {@const Picto = pictos[key]}
+        {const Picto = $derived(pictos[key])}
         <button type="button" class="{segment} inline-flex items-center gap-1" aria-pressed={settings.profile === key} onclick={() => {
           settings.profile = key;
           changed('writers');
@@ -92,12 +92,12 @@ $effect(() => {
   {#if custom && !base?.error}
     <div class="grid grid-cols-3 items-start gap-4">
       {#each steps as [key, title] (key)}
-        {@const saved = choice(key)}
-        {@const models = base?.catalog?.models ?? []}
-        {@const entry = catalogs.get(saved.model)}
-        {@const efforts = entry?.catalog?.efforts ?? []}
-        {@const missing = base?.catalog && (saved.model ? !models.some(m => m.value === saved.model) : !base.catalog.model)}
-        {@const lost = entry?.catalog && saved.effort && !efforts.includes(saved.effort)}
+        {const saved = $derived(choice(key))}
+        {const models = $derived(base?.catalog?.models ?? [])}
+        {const entry = $derived(catalogs.get(saved.model))}
+        {const efforts = $derived(entry?.catalog?.efforts ?? [])}
+        {const missing = $derived(base?.catalog && (saved.model ? !models.some(m => m.value === saved.model) : !base.catalog.model))}
+        {const lost = $derived(entry?.catalog && saved.effort && !efforts.includes(saved.effort))}
         <div class="grid min-w-0 gap-3">
           <h3 class={label}>{title}</h3>
           <label class="{label} min-w-0">Modèle <span class="sr-only">pour {title}</span>

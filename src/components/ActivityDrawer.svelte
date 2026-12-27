@@ -25,10 +25,10 @@ let drawer: HTMLDialogElement;
     <span class="text-danger">· {warnings} <span class="sr-only">{warnings>1?'erreurs non lues':'erreur non lue'}</span></span>
   {/if}
 </Button>
-<dialog use:dialogFocus aria-modal="true" bind:this={drawer} aria-labelledby={titleId} class="activity fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-full w-[420px] max-w-full border-l border-border-subtle bg-surface p-0 text-fg backdrop:bg-black/60"
+<dialog {@attach dialogFocus} aria-modal="true" bind:this={drawer} aria-labelledby={titleId} class="activity fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-full w-[420px] max-w-full border-l border-border-subtle bg-surface p-0 text-fg backdrop:bg-black/60"
   onpointerdown={(e)=>{if(e.isPrimary && e.target === drawer) drawer.close()}}>
   <div class="flex h-full flex-col">
-    <div use:slideDrawer class="grid cursor-grab touch-pan-y select-none gap-1 active:cursor-grabbing border-b border-border-subtle p-5">
+    <div {@attach slideDrawer} class="grid cursor-grab touch-pan-y select-none gap-1 active:cursor-grabbing border-b border-border-subtle p-5">
       <div class="flex items-center justify-between">
         <h2 id={titleId} class="font-display text-lg font-bold">Activité du projet</h2>
         <Button size="sm" variant="ghost" aria-label="Fermer l’activité" onclick={()=>drawer.close()}><X size={18} aria-hidden="true" /></Button>
@@ -42,7 +42,7 @@ let drawer: HTMLDialogElement;
       {#each entries as e, i (i)}
         <li class="flex gap-3 py-4">
           <span class="shrink-0 text-fg-muted tabular-nums">{clock(e.at)}</span>
-          <div class="min-w-0 [overflow-wrap:anywhere] {e.error ? 'text-danger' : ''}">{#if e.error}<StatusBadge status="error" />{/if}<span class:ml-2={e.error}>{e.text}</span></div>
+          <div class="min-w-0 [overflow-wrap:anywhere] {e.error ? 'text-danger' : ''}">{#if e.error}<StatusBadge status="error" />{/if}<span class={{ 'ml-2': e.error }}>{e.text}</span></div>
         </li>
       {:else}
         <li class="grid justify-items-center gap-2 px-4 py-10 text-center font-sans text-sm text-fg-muted">

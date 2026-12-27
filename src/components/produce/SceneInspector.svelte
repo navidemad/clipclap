@@ -66,7 +66,7 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
   {#if scene.change}<p class="text-sm text-fg-muted">{sentenceStart(scene.change)}</p>{/if}
   {#each [[im, 'Image'], [vi, 'Vidéo']] as const as [j, titre] (titre)}
     {#if j}
-      {@const origine=production.origine(j)}
+      {const origine=$derived(production.origine(j))}
       <div class="grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)] items-start gap-bloc rounded-md bg-app p-2 [overflow-wrap:anywhere]">
         <Thumb job={j} {onview} />
         <div class="grid gap-2">

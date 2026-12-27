@@ -82,14 +82,14 @@ const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
         </thead>
         <tbody>
           {#each themes as t (t.cle)}
-            {@const exemple = parVideo.get(t.videos[0])}
-            {@const Type = THEMES[t.type]}
+            {const exemple = $derived(parVideo.get(t.videos[0]))}
+            {const Type = $derived(THEMES[t.type])}
             <tr class="border-t border-border-subtle hover:bg-card-hover">
               <th scope="row" class="p-3 text-left font-normal"><span class="flex items-center gap-2"><Type size={16} aria-hidden="true" class="shrink-0 text-fg-muted" /><span>{#if cherchable(t)}<button type="button" class="cursor-pointer text-sm font-semibold text-link [overflow-wrap:anywhere] hover:underline" title="Voir ses vidéos encore dans le relevé" onclick={() => chercher(t)}>{t.type === 'hashtag' ? t.nom.slice(1) : t.nom}</button>{:else}<span class="text-sm font-semibold [overflow-wrap:anywhere]">{t.type === 'hashtag' ? t.nom.slice(1) : t.nom}</span>{/if} <span class="text-fg-muted">{TYPES_THEME[t.type]}</span></span></span></th>
               <td class="p-3 text-sm font-semibold">{#if t.fois === null}—{:else}<span class="flex items-center justify-end gap-2"><Jauge fois={t.fois} /><span class="min-w-10">{foisTexte(t.fois)}</span></span>{/if}</td>
               <td class="p-3">{t.chaines}</td>
               <td class="p-3">{t.videos.length}</td>
-              <td class="p-3 text-left">{#if t.rythme}{@const Sens = SENS[t.rythme]}<span class="inline-flex items-center gap-1"><Sens size={14} aria-hidden="true" class={t.rythme === 'monte' ? 'text-success' : t.rythme === 'baisse' ? 'text-warning' : 'text-fg-muted'} />{RYTHMES[t.rythme]}</span>{:else}<span class="text-fg-muted">Pas assez de recul</span>{/if}</td>
+              <td class="p-3 text-left">{#if t.rythme}{const Sens = $derived(SENS[t.rythme])}<span class="inline-flex items-center gap-1"><Sens size={14} aria-hidden="true" class={t.rythme === 'monte' ? 'text-success' : t.rythme === 'baisse' ? 'text-warning' : 'text-fg-muted'} />{RYTHMES[t.rythme]}</span>{:else}<span class="text-fg-muted">Pas assez de recul</span>{/if}</td>
               <td class="p-3 text-left">
                 {#if exemple}
                   <button type="button" class="font-semibold text-link hover:underline" onclick={() => (radar.fiche = exemple.video)}>@{exemple.auteur}</button>

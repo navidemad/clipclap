@@ -56,5 +56,5 @@ export function slideDrawer(handle: HTMLElement) {
   handle.addEventListener('pointercancel', end, { signal });
   handle.addEventListener('lostpointercapture', end, { signal });
   panel.addEventListener('close', reset, { signal });
-  return { destroy: () => controller.abort() };
+  return () => controller.abort();
 }
