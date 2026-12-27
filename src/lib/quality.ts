@@ -12,11 +12,19 @@ export interface Clip {
 }
 export interface Report {
   warnings: string[];
+  /** Défaut mesuré qu’aucun choix de réalisation n’explique : son absent ou écran noir. Les autres alertes demandent un regard. */
+  refaire?: true;
   noAudioTrack?: boolean;
   first?: string;
   last?: string;
 }
-export type Reviewed = Clip & { report?: Report; dialogue?: Dialogue; findings?: Alerte[] };
+export type Reviewed = Clip & {
+  report?: Report;
+  dialogue?: Dialogue;
+  findings?: Alerte[];
+  /** Alertes d’une prise que le créateur garde telle quelle : elles ne sont plus dans `report`. */
+  gardees?: string[];
+};
 
 /** Les scènes sans vidéo ne font pas partie de l’analyse en cours. */
 export function qualitySummary(clips: Reviewed[]) {
@@ -33,6 +41,7 @@ export function durationWarning(seconds: number, expected: number) {
     return `Durée reçue : ${durationLabel(seconds)} au lieu de ${durationLabel(expected)}.`;
 }
 
+const NOIR = 'Écran noir pendant au moins 1 s.';
 // Deux prélèvements par seconde. Comparer à l'image de départ de la série
 // pour ne pas assimiler un déplacement lent à un arrêt sur image.
 export function visualWarnings(samples: Uint8ClampedArray[], seconds: number) {
@@ -50,7 +59,7 @@ export function visualWarnings(samples: Uint8ClampedArray[], seconds: number) {
     }
     const black = bright <= (pixels.length / 4) * 0.02;
     if (!black) dark = i + 1;
-    if (black && (i - dark) * step >= 1) warnings.add('Écran noir pendant au moins 1 s.');
+    if (black && (i - dark) * step >= 1) warnings.add(NOIR);
     if (black || delta > (pixels.length / 4) * 3 * 2) {
       anchor = pixels;
       since = i;
@@ -86,12 +95,14 @@ async function checkSound(input: Input, end: number, report: Report) {
   const track = await input.getPrimaryAudioTrack();
   if (!track) {
     report.noAudioTrack = true;
+    report.refaire = true;
     return 'Aucune piste sonore malgré le dialogue prévu.';
   }
   const { AudioBufferSink } = await import('mediabunny');
   for await (const { buffer } of new AudioBufferSink(track).buffers(0, end)) {
     for (let i = 0; i < buffer.numberOfChannels; i++) if (buffer.getChannelData(i).some((value) => Math.abs(value) > 0.003)) return;
   }
+  report.refaire = true;
   return 'Son absent ou très faible malgré le dialogue prévu.';
 }
 
@@ -141,7 +152,9 @@ async function inspect(input: Input, clip: Clip, report: Report) {
   if (!avant) throw new Error();
   report.last = vue();
   while (samples.length <= steps) samples.push(avant);
-  report.warnings.push(...visualWarnings(samples, seconds));
+  const vues = visualWarnings(samples, seconds);
+  if (vues.includes(NOIR)) report.refaire = true;
+  report.warnings.push(...vues);
   const saut = avisSauts(sauts(ecarts, instants));
   if (saut) report.warnings.push(saut);
 }

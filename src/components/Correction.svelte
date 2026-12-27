@@ -1,9 +1,9 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
-import { defauts } from '@/lib/correction';
+import { DEFAUT_LIBRE, defauts } from '@/lib/correction';
 import { type Job, production } from '@/lib/production.svelte';
 import { errText } from '@/lib/util';
-import { dialogActions, field } from './ui';
+import { dialogActions, field, hint, label, pastille } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -11,7 +11,7 @@ let { job, onrefaire }: { job: Job; onrefaire: () => void } = $props();
 let dialog = $state<HTMLDialogElement>();
 const id = $props.id();
 const video = $derived(job.kind === 'video');
-let defaut = $state(defauts[0]);
+let defaut = $state('');
 let precision = $state('');
 let proposition = $state('');
 let erreur = $state('');
@@ -34,7 +34,7 @@ async function demander() {
   before = job.prompt;
   url = production.urls[job.out];
   try {
-    const texte = await production.conseiller(job, defaut, precision, request.signal);
+    const texte = await production.conseiller(job, defaut || DEFAUT_LIBRE, precision, request.signal);
     if (!request.signal.aborted) proposition = texte;
   } catch (e) {
     if (!request.signal.aborted) erreur = errText(e);
@@ -51,7 +51,7 @@ async function appliquer() {
 }
 </script>
 <Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={()=>{proposition='';erreur='';enregistree=false;dialog?.showModal()}}>Corriger la consigne</Button>
-<Dialog width="edit" heading={'Corriger la consigne · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
+<Dialog width="wide" heading={'Corriger la consigne · '+job.label} bind:element={dialog} aria-labelledby={id} onclose={stop}>
   <div class="grid gap-3 text-sm">
     {#if enregistree}
       <p role="status">Consigne enregistrée. {video?'La vidéo':'L’image'} actuelle ne change pas tant que tu ne la refais pas.</p>
@@ -72,16 +72,29 @@ async function appliquer() {
       <p role="status">ChatGPT prépare la correction…</p>
       <Button onclick={stop}>Arrêter</Button>
     {:else}
-      <label>Que veux-tu corriger ?
-        <select class={field} bind:value={defaut}>
-          {#each (video?defauts:defauts.slice(0,-1)) as choix (choix)}<option>{choix}</option>{/each}
-        </select>
+      <p id="{id}-choix" class="font-semibold">Que veux-tu corriger ?</p>
+      <div class="grid grid-cols-3 gap-3" role="group" aria-labelledby="{id}-choix">
+        {#each (video?defauts:defauts.slice(0,-1)) as choix (choix.nom)}
+          <button type="button" class="grid content-start gap-2 rounded-card border border-border-strong bg-card p-3 text-left hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
+            aria-pressed={defaut===choix.nom} onclick={()=>defaut=defaut===choix.nom?'':choix.nom}>
+            <span class="grid grid-cols-2 gap-2">
+              {#each [['avant','Avant'],['apres','Après']] as [cote,mot] (cote)}
+                <span class="relative block aspect-[4/5] overflow-hidden rounded-md bg-sunk">
+                  <img src="/exemples/{choix.image}-{cote}.webp" alt="" loading="lazy" class="size-full object-cover" />
+                  <span class="{pastille} absolute bottom-1 left-1 bg-sunk">{cote==='avant'?'✕':'✓'} {mot}</span>
+                </span>
+              {/each}
+            </span>
+            <span class="font-semibold">{choix.nom}</span>
+            <span class={hint}>Ex. {choix.exemple}</span>
+          </button>
+        {/each}
+      </div>
+      <label class={label}>{defaut?'Précision facultative':'Ou décris le défaut avec tes mots'}
+        <textarea rows="2" maxlength="500" class="{field} text-sm font-normal" bind:value={precision} placeholder="Ex. La clé doit rester dans sa main droite."></textarea>
       </label>
-      <label>Précision facultative
-        <textarea rows="2" maxlength="500" class={field} bind:value={precision} placeholder="Ex. La clé doit rester dans sa main droite."></textarea>
-      </label>
-      <p class="text-fg-muted">ChatGPT recevra la consigne, les références de la scène et {video?'jusqu’à trois images extraites de la vidéo, sans le son':'l’image à corriger'}. Aucune prise ne sera relancée.</p>
-      <div class={dialogActions}><Button variant="primary" onclick={demander}>Demander une correction</Button></div>
+      <p class="text-fg-muted">ChatGPT recevra la consigne, les références de la scène et {video?'jusqu’à trois images extraites de la vidéo, sans le son':'l’image à corriger'}. Aucune prise ne sera relancée. Les exemples sont des images créées par IA.</p>
+      <div class={dialogActions}><Button variant="primary" disabled={!defaut&&!precision.trim()} title={defaut||precision.trim()?undefined:'Choisis un défaut ou décris-le.'} onclick={demander}>Demander une correction</Button></div>
     {/if}
     {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
   </div>

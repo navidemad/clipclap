@@ -27,6 +27,7 @@ const groupes = [
 const ecartes = {
   'Écouter les dialogues': 'télécharge le modèle de transcription',
   'Refaire la vidéo de la scène': 'même fenêtre de prix que A12',
+  'Refaire la vidéo': 'même fenêtre de prix que A12',
 };
 
 if (!process.argv.includes('--no-build')) construire();

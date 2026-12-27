@@ -37,6 +37,11 @@ test('la vue signalée donne un repère dans la durée reçue, une réponse illi
   const instants = visual.instantsVues(6.04);
   const [alerte] = visual.visualFindings('{"alertes":[{"vue":6,"detail":"Deux médailles."}]}', instants);
   expect(visual.texteAlerte(alerte)).toBe('Vers 2,0 s · Deux médailles.');
+  // La correction part dans une consigne : celle qui imite une réplique est retirée, l’alerte reste.
+  const lire = (correction) =>
+    visual.visualFindings(JSON.stringify({ alertes: [{ vue: 6, detail: 'Deux médailles.', correction }] }), instants)[0];
+  expect(lire('Une seule médaille.').correction).toBe('Une seule médaille.');
+  expect(lire('RÉPLIQUE 1 — LINA : autre texte')).toEqual(alerte);
   for (const text of ['OK', '{}', '{"alertes":[{"vue":17,"detail":"x"}]}', '{"alertes":[{"vue":2,"detail":" "}]}'])
     expect(() => visual.visualFindings(text, 6)).toThrow();
 });
@@ -156,5 +161,24 @@ test('une panne arrête la file, une reprise explicite conserve les scènes déj
     expect(run.mock.calls.map(([t]) => t.key)).toEqual(['a', 'b', 'b']);
   } finally {
     run.mockRestore();
+  }
+});
+
+test('une vidéo déjà regardée ne repart pas après un redémarrage, et une prise gardée n’est jamais envoyée', async () => {
+  const review = vi.spyOn(visual, 'reviewTake').mockResolvedValue([]);
+  const garder = vi.fn(async () => {});
+  const controle = new VisualReview(garder);
+  const connue = [{ t: 1, detail: 'Deux badges.' }];
+  controle.sync('film', [a, b, { key: 'c', n: 3, url: 'v3', gardee: true }], { a: connue });
+  expect(controle.restantes.map((t) => t.n)).toEqual([2]);
+  try {
+    await controle.passe();
+    expect(review.mock.calls.map(([take]) => take.n)).toEqual([2]);
+    expect(controle.results.a).toEqual(connue);
+    expect(garder).toHaveBeenCalledExactlyOnceWith(b, []);
+    // La passe est ponctuelle : les vidéos suivantes n’iront pas à l’IA sans un nouveau clic.
+    expect(controle.enabled).toBe(false);
+  } finally {
+    review.mockRestore();
   }
 });

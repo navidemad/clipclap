@@ -1,18 +1,17 @@
 <script lang="ts">
 import type { ComponentProps } from 'svelte';
 import { qualitySummary } from '@/lib/quality';
-import QualityReview from '../QualityReview.svelte';
-import { card } from '../ui';
+import Verifications from '../Verifications.svelte';
 
-// Étape Animation : on y vient générer les vidéos. Le contrôle qualité n’y paraît que si une vidéo reçue est signalée.
-let revue: Omit<ComponentProps<typeof QualityReview>, 'lignes'> = $props();
-// Valider la dernière alerte dans le dialogue ne doit pas le fermer : une fois paru, l’encart reste jusqu’à la sortie de l’étape.
+// Avant le montage, on vient générer les vidéos : « À vérifier » n’y paraît que si une vidéo reçue est signalée.
+let props: ComponentProps<typeof Verifications> = $props();
+// Régler la dernière alerte ne doit pas faire disparaître l’encart sous les yeux : une fois paru, il reste jusqu’à la sortie de l’étape.
 let paru = $state(false);
 $effect(() => {
-  if (qualitySummary(revue.clips).flagged) paru = true;
+  if (qualitySummary(props.clips).flagged) paru = true;
 });
 </script>
 
 {#if paru}
-  <section class="{card} col-start-1 min-w-0" aria-label="Vidéos signalées"><QualityReview {...revue} /></section>
+  <div class="col-start-1 min-w-0" role="group" aria-label="Vidéos signalées"><Verifications {...props} /></div>
 {/if}

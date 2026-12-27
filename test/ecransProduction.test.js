@@ -1,4 +1,4 @@
-import { createRawSnippet, mount, unmount } from 'svelte';
+import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import BilanFilm from '../src/components/BilanFilm.svelte';
 import Correction from '../src/components/Correction.svelte';
@@ -111,7 +111,14 @@ test('une consigne corrigée propose de refaire l’image, sans rien envoyer d�
   };
   try {
     await clic('Corriger la consigne');
+    // Sans vignette ni phrase, l’IA n’aurait rien à corriger : la demande consommerait l’abonnement pour rien.
+    await tick();
+    const demander = [...cible.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Demander une correction');
+    expect(demander.disabled).toBe(true);
+    [...cible.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent.includes('Geste ou posture')).click();
+    await tick();
     await clic('Demander une correction');
+    expect(conseil.mock.calls[0][1]).toBe('Geste ou posture');
     await clic('Enregistrer la consigne');
     await vi.waitFor(() => expect(cible.textContent).toContain('L’image actuelle ne change pas'));
     expect(onrefaire).not.toHaveBeenCalled();

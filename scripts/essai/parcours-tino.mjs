@@ -81,12 +81,15 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   faux.etapes = ({ id }) => [id === faux.demandes[0].id ? 'completed' : 'nsfw'];
   await bouton('Générer les 8 vidéos restantes').waitFor({ timeout: 30000 });
   await photo('A09', 'Scène refusée', 'produce/ProblemList');
+  await fenetre(/^Modifier la scène · Vidéo/, 'A13', 'Modifier la scène refusée', 'produce/ModifierScene');
   faux.etapes = ['completed'];
   await payer('Générer les 8 vidéos restantes');
   await bouton('Passer à l’export').waitFor({ timeout: 60000 });
 
   await photo('M01', 'Montage', 'MontageView');
-  await volet('Sous-titres', 'M02', 'Calage des sous-titres', 'SubtitleEditor');
+  await volet('Sous-titres ·', 'M02', 'Calage des sous-titres', 'SubtitleEditor');
+  await photo('M11', 'Vérifier avec l’IA', 'Verifications', { cible: page.getByRole('region', { name: 'À vérifier' }) });
+  await volet('Régler moi-même', 'M12', 'Régler moi-même', 'Verifications', page.getByRole('region', { name: 'À vérifier' }));
   await clic(/^Contrôle qualité/);
   for (const [id, onglet] of [
     ['M03', 'Scènes'],
