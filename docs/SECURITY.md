@@ -56,6 +56,12 @@ Chaque hôte vérifie l’abonnement et l’absence de dépassement payant avant
 restant ou moins, il refuse un deuxième envoi simultané. Après chaque résultat, il signale au Studio le nombre
 d’images permis pour la suite, sans transmettre le compte. Le fichier reçu reste récupérable même à quota épuisé.
 
+Sur accord distinct pour ce lot de deux images à la fois, l’atelier peut envoyer à Claude le texte et les
+références déjà enregistrées **avant** la validation des images. Une seule rédaction à la fois, sur abonnement
+vérifié, sans dépassement payant et avec plus de 10 % sur chaque compteur. Un envoi en attente est marqué
+dans le film avant la demande pour éviter toute reprise automatique. La validation des images et la confirmation
+du prix restent séparées. Le bureau refuse une création Higgsfield depuis un lot d’images.
+
 La confirmation du prix propose une vidéo à la fois par défaut. Pour Happy Wan, le créateur peut autoriser
 deux ou trois vidéos indépendantes en parallèle pour ce lot seul. MAGI-2 reste en série. Le bureau refuse
 tout nombre incompatible avec le moteur confirmé. Chaque envoi attend l’acceptation du précédent et conserve

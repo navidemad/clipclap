@@ -151,3 +151,7 @@ Pour changer le lot d’outils ou ses dépendances, lire [Distribution](distribu
   et `completed` après une génération réussie. La liaison n’a confirmé l’autorisation dans aucun des deux cas.
   Sans `allow-once` confirmé, conserver le refus de lecture du média. Après `completed` et `end_turn`, seule
   la présence d’un fichier régulier canonique permet de conseiller l’import manuel.
+
+- Vérifié le 27 décembre 2026 : pour les brouillons, exiger un seul `extra_usage` Claude indisponible
+  (un doublon peut donner deux états contradictoires). L’empreinte du prompt inclut les plans précédents
+  transmis, même quand les références visuelles n’ont pas changé.

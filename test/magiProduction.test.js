@@ -125,6 +125,8 @@ test('un prompt écrit d’après l’image, ou par une ancienne version, reste 
   const [, s2] = p.pkg.scenes;
   const source = JSON.stringify([s2.vid, s2.dur, [['scene:2', 1], ['char:MAELLE', 1], ['char:INES', 1], image(1)]]);
   p.state.magi = { 2: { texte: scene2, source } };
+  await p.saveState();
+  await p.open(p.pkg.id);
   expect(p.magiAJour(2)).toBe(true);
   recevoir(1, 'a');
   expect(p.magiAJour(2)).toBe(true);
@@ -191,4 +193,26 @@ test('la réponse d’un film quitté ne s’enregistre pas sur le film ouvert e
   await ecriture;
   expect(p.state.magi).toBeUndefined();
   expect(records.get('state' + ancien)?.magi).toBeUndefined();
+});
+
+test('modifier les plans précédents périme le prompt suivant, même après réouverture, sans effacer le texte', async () => {
+  acp.mockResolvedValueOnce({ data: scene1 }).mockResolvedValueOnce({ data: scene2 });
+  await p.ecrireMagi([1, 2]);
+  expect(p.magiAJour(2)).toBe(true);
+  await p.modifierMagi(1, scene1.replace('Close-up', 'Zoom'));
+  await p.open(p.pkg.id);
+  expect(p.magiAJour(2)).toBe(false);
+  expect(p.state.magi[2].texte).toBe(scene2);
+});
+
+test('une ancienne empreinte garde les plans du film ouvert, même après une retouche de la scène précédente', async () => {
+  acp.mockResolvedValueOnce({ data: scene1 }).mockResolvedValueOnce({ data: scene2 });
+  await p.ecrireMagi([1, 2]);
+  const s = p.state.magi[2];
+  s.source = JSON.stringify(JSON.parse(s.source).slice(0, 3));
+  await p.saveState();
+  await p.open(p.pkg.id);
+  expect(p.magiAJour(2)).toBe(true);
+  await p.modifierMagi(1, scene1.replace('Close-up', 'Zoom'));
+  expect(p.magiAJour(2)).toBe(false);
 });

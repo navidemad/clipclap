@@ -159,7 +159,12 @@ export function brancherPont({
       }
       if (canal === 'projets:terminer') copies.get(args[0])?.();
       if (canal === 'liaison:ouvrir' || canal === 'higgsfield:creer') args.push(event.sender);
-      if (canal === 'liaison:poster') return f(args[0], args[1], interne && atelier.deuxImages);
+      if (canal === 'higgsfield:creer' && !atelier.paiementConfirme) throw new Error('Prix non confirmé');
+      if (canal === 'liaison:poster') {
+        if ((args[1] as { agent?: unknown })?.agent === 'claude-brouillon' && (!interne || !atelier.anticiper))
+          throw new Error('Appel refusé');
+        return f(args[0], args[1], interne && atelier.deuxImages);
+      }
       return f(...args);
     });
   gerer('radar:lire', async (fichier) => {
