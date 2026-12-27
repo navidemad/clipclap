@@ -84,9 +84,9 @@ test('ouvrir un autre brouillon pendant une tâche l’explique au lieu de montr
   draft.d.id = 'a';
   draft.busy = true;
   const open = vi.spyOn(draft, 'open').mockResolvedValue();
-  // happy-dom ne connaît pas les popovers.
-  HTMLElement.prototype.hidePopover = () => {};
   try {
+    await tick();
+    [...document.querySelectorAll('nav button')].find((b) => b.textContent.trim().startsWith('Projets')).click();
     await tick();
     const ouvrir = (id) => [...document.querySelectorAll('[data-project]')].find((b) => b.textContent.includes(`Projet ${id}`)).click();
     ouvrir('b');
@@ -97,7 +97,6 @@ test('ouvrir un autre brouillon pendant une tâche l’explique au lieu de montr
     expect(open).toHaveBeenCalledWith('a');
   } finally {
     open.mockRestore();
-    delete HTMLElement.prototype.hidePopover;
     vi.unstubAllGlobals();
     draft.busy = false;
     draft.reset();

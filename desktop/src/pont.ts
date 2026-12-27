@@ -327,6 +327,15 @@ export function brancherPont({
   });
   gerer('dossier:oublier', () => dossiers.oublier());
   gerer('dossier:verifier', (id) => typeof id === 'string' && Boolean(dossiers.chemin(id)));
+  gerer('dossier:montrer', async (projet) => {
+    const film = JSON.parse(String((await moteur.projets({ nom: 'lire', args: ['pkgs', String(projet)] })) ?? 'null'));
+    if (typeof film?.id !== 'string' || typeof film.title !== 'string') throw new Error('Film inconnu.');
+    const { settings } = stockage.lire('settings') as { settings?: { folder?: unknown } };
+    const cible = dossiers.film(film.id, film.title, typeof settings?.folder === 'string' ? settings.folder : 'Studio');
+    if (!cible) return false;
+    if (await shell.openPath(cible)) throw new Error('Dossier impossible à ouvrir. Vérifie ses droits.');
+    return true;
+  });
   gerer('telechargements:ouvrir', (demande) => telechargements.ouvrir((demande ?? {}) as { chemin: unknown; taille: unknown }));
   gerer('telechargements:bloc', (id, donnees) => telechargements.bloc(id, donnees));
   gerer('telechargements:terminer', (id, empreinte) => telechargements.terminer(id, empreinte));

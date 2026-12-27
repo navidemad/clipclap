@@ -4,12 +4,12 @@ import { montageSteps } from '../src/lib/platform';
 import {
   aRegler,
   filmsDuRail,
-  foldDone,
   groupProjects,
   imageBatchLabel,
   imageDuFilm,
   matchesProject,
   problemGroups,
+  prochaineAction,
   projectStage,
   projectStatus,
   refLabel,
@@ -316,13 +316,6 @@ describe('projets rangés par ce qu’ils attendent', () => {
     expect(group(rows.slice(0, 1)).map((g) => g.id)).toEqual(['done']);
     expect(group([])).toEqual([]);
   });
-  // Replier « Terminés » ne doit jamais faire disparaître le film sur lequel on travaille.
-  test('« Terminés » replié garde les plus récents et le film ouvert', () => {
-    const done = ['a', 'b', 'c', 'd', 'e'];
-    expect(foldDone(done, false, (k) => k === 'e')).toEqual(['a', 'b', 'c', 'e']);
-    expect(foldDone(done, false, () => false)).toEqual(['a', 'b', 'c']);
-    expect(foldDone(done, true, () => false)).toEqual(done);
-  });
 });
 
 // Le film ouvert lit ses planches dans l'ordre du scénario, la liste dans celui du stockage. Une image qui change
@@ -389,6 +382,17 @@ describe('sections du rail', () => {
     sectionsDuRail([film, autre], '', (n) => vus.push(n) && 8);
     expect(vus).toEqual([1, 2]);
   });
+});
+
+// La carte dit quoi faire : une action promise pendant que ClipClap travaille ferait relancer une génération payée.
+test('chaque projet annonce son prochain geste, et rien quand il n’y en a plus', () => {
+  expect(prochaineAction('En production · 1 vidéo sur 3')).toMatch(/rien à faire/);
+  expect(prochaineAction('À régler · 1 vidéo sur 3')).toMatch(/débloquer/);
+  expect(prochaineAction('Adaptation · proposition à relire')).toBe('Relis la proposition');
+  expect(prochaineAction('Source · adaptation à demander')).toBe('Demande l’adaptation');
+  expect(prochaineAction('Film prêt')).toMatch(/publie/);
+  expect(prochaineAction('Film prêt', true)).toBe('');
+  expect(prochaineAction('Montage préparé', true)).toBe('');
 });
 
 // Les titres viennent de vidéos françaises : sans tolérance aux accents, « pasteque » ne retrouverait rien

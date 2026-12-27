@@ -6,6 +6,7 @@ import AlertesFilm from '../src/components/produce/AlertesFilm.svelte';
 import MontageManuel from '../src/components/produce/MontageManuel.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import QualityReview from '../src/components/QualityReview.svelte';
+import { activity } from '../src/lib/feedback.svelte';
 import { stepOf } from '../src/lib/filmSteps';
 import { production } from '../src/lib/production.svelte';
 import { filmLong } from './fixtures/film-long.mjs';
@@ -469,25 +470,44 @@ test('un essai attend les images validées et sa confirmation ne commande que la
   }
 });
 
-test('au repos, la file tient sur une ligne et garde l’accès à l’activité du film', async () => {
-  // L’activité a quitté le bandeau : la file doit rester affichée même quand rien ne tourne ni n’attend.
+test('au repos, la file tient sur une ligne et s’ouvre sur place : les erreurs non lues restent visibles même anciennes', async () => {
+  // Une erreur poussée hors des étapes récentes par une longue production passerait inaperçue.
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.state = { jobs: {} };
   production.buildJobs();
   production.ready = {};
   vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const filmId = production.pkg.id;
+  const recus = Array.from({ length: 12 }, (_, i) => ({ at: 100 - i, text: `Fichier ${i + 1} reçu`, filmId }));
+  activity.entries = [
+    ...recus,
+    { at: 1, text: 'Vidéo refusée', error: true, filmId },
+    { at: 0, text: 'Autre film', error: true, filmId: 'x' },
+  ];
   const target = document.createElement('div');
   const app = mount(ProduceView, { target, props: { onview: vi.fn(), title: 'La Robe Volée' } });
   try {
     await tick();
     const file = target.querySelector('[aria-label="Avancement"]');
     expect(file.textContent).toContain('Aucune tâche en cours');
-    // Seul le bouton d’activité reste à portée ; le tiroir fermé ne compte pas.
-    const visibles = [...file.querySelectorAll('button')].filter((b) => !b.closest('dialog'));
-    expect(visibles.map((b) => b.textContent.trim())).toEqual(['Activité']);
-    expect(file.querySelector('#fileCorps')).toBeNull();
+    const boutons = () => [...file.querySelectorAll('button')].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
+    const corps = file.querySelector('#fileCorps');
+    expect(corps.hidden).toBe(true);
+    expect(boutons()).toEqual(['Déplier la file · 1 erreur non lue']);
+    file.querySelector('button').click();
+    await tick();
+    expect(corps.hidden).toBe(false);
+    expect(boutons()).toEqual(['Replier la file']);
+    expect(corps.querySelectorAll('li')).toHaveLength(9);
+    expect(corps.textContent).toContain('Vidéo refusée');
+    expect(corps.textContent).not.toContain('Autre film');
+    file.querySelector('button').click();
+    await tick();
+    expect(boutons()).toEqual(['Déplier la file']);
+    expect(corps.textContent).not.toContain('Vidéo refusée');
   } finally {
     await unmount(app);
+    activity.entries = [];
     vi.restoreAllMocks();
   }
 });

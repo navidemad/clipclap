@@ -57,6 +57,7 @@ const REGLES_ETAT = {
       return { description, hashtags, ...(modifie === true && { modifie }) };
     },
   },
+  publie: { lire: (v: unknown) => controler<number>(v, Number.isSafeInteger(v) && (v as number) > 0) },
   avis: { exclu: 'Les images restaurées se valident et se relisent de nouveau.' },
   timings: {
     fichier: 'timing',

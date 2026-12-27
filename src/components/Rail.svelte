@@ -1,7 +1,15 @@
+<script module lang="ts">
+import type { SettingsSection } from './SettingsNav.svelte';
+
+/** Page affichée. `serie` montre les épisodes d’une série, ouverte depuis Projets. */
+export type View = 'create' | 'prod' | 'projects' | 'serie' | 'radar' | 'accounts' | 'help' | SettingsSection;
+</script>
+
 <script lang="ts">
+import Bug from '@lucide/svelte/icons/bug';
 import CircleCheck from '@lucide/svelte/icons/circle-check';
+import FolderOpen from '@lucide/svelte/icons/folder-open';
 import ImageIcon from '@lucide/svelte/icons/image';
-import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import PanelLeftClose from '@lucide/svelte/icons/panel-left-close';
 import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open';
 import Plus from '@lucide/svelte/icons/plus';
@@ -9,31 +17,32 @@ import RadarIcon from '@lucide/svelte/icons/radar';
 import Settings from '@lucide/svelte/icons/settings';
 import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 import Users from '@lucide/svelte/icons/users';
-import type { Snippet } from 'svelte';
 import { fromAction } from 'svelte/attachments';
 import type { Besoin } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
 import { draft } from '@/lib/draft.svelte';
+import { lignes } from '@/lib/lignesProjets.svelte';
+import { miseAJour } from '@/lib/miseAJour.svelte';
 import { preparation } from '@/lib/preparation.svelte';
 import { rail } from '@/lib/rail.svelte';
+import { projectStage } from '@/lib/refs';
 import { siteName } from '@/lib/tabs';
+import AppVersion from './AppVersion.svelte';
 import Brand from './Brand.svelte';
-import type { View } from './ProjectBar.svelte';
 import RailFilms from './RailFilms.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import { tooltip } from './tooltip';
+import { pastille } from './ui';
 import Button from './ui/Button.svelte';
 
-// Rail global (DESIGN.md, « Rail ») : ce qui ne dépend pas du film ouvert. Le bandeau ne parle plus que du film.
+// Rail global (DESIGN.md, « Rail ») : ce qui ne dépend pas du film ouvert. La page ouverte y est allumée : le bandeau ne parle que du film.
 let {
   view,
   current,
   onnav,
   onnew,
   onopen,
-  children,
 }: {
-  children: Snippet;
   view: View;
   /** Clé du projet affiché, vide hors d’un film */
   current: string;
@@ -50,7 +59,9 @@ const etatComptes = $derived(
       : 'Comptes prêts',
 );
 let atelier = $state<ThumbnailEditor>();
-const reglages = $derived(!['create', 'prod', 'radar', 'accounts', 'help'].includes(view));
+const reglages = $derived(!['create', 'prod', 'projects', 'serie', 'radar', 'accounts', 'help'].includes(view));
+const projets = $derived(view === 'projects' || view === 'serie');
+const todo = $derived(lignes.visibles.filter((r) => projectStage(r.status).group === 'todo').length);
 const taille = $derived(rail.reduit ? 'rail' : 'ligne');
 const icone = $derived(rail.reduit ? 22 : 18);
 const Bascule = $derived(rail.reduit ? PanelLeftOpen : PanelLeftClose);
@@ -68,7 +79,16 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
       <Plus size={icone} aria-hidden="true" />{rail.reduit ? 'Nouveau' : 'Nouveau projet'}
     </Button>
   </div>
-  {@render children()}
+  <div class="relative">
+    <Button size={taille} variant="ghost" aria-current={projets ? 'page' : undefined} aria-describedby={todo ? 'aFaire' : undefined}
+      title={todo ? `${todo} projet${todo > 1 ? 's attendent' : ' attend'} une action de ta part` : undefined} onclick={() => onnav('projects')}>
+      <FolderOpen size={icone} aria-hidden="true" />Projets
+    </Button>
+    {#if todo}
+      <span id="aFaire" class="sr-only">À toi de jouer · {todo}</span>
+      <span aria-hidden="true" class="pointer-events-none absolute {rail.reduit ? 'top-0 right-1' : 'top-2 right-3'} {pastille} bg-warning-soft text-warning tabular-nums">{todo > 99 ? '99+' : todo}</span>
+    {/if}
+  </div>
   <div {@attach fromAction(tooltip, () => 'Radar TikTok')} data-tip-right>
     <Button variant="ghost" size={taille} aria-label="Radar TikTok" aria-current={view === 'radar' ? 'page' : undefined} onclick={() => onnav('radar')}>
       <RadarIcon size={icone} aria-hidden="true" />Radar
@@ -102,8 +122,11 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
   <Button variant="ghost" size={taille} aria-current={reglages ? 'page' : undefined} onclick={() => onnav('writing')}>
     <Settings size={icone} aria-hidden="true" />Réglages
   </Button>
-  <Button variant="ghost" size={taille} aria-label="Aide et journal" aria-current={view === 'help' ? 'page' : undefined} onclick={() => onnav('help')}>
-    <LifeBuoy size={icone} aria-hidden="true" />Aide
+  <Button variant="ghost" size={taille} aria-current={view === 'help' ? 'page' : undefined} onclick={() => onnav('help')}>
+    <Bug size={icone} aria-hidden="true" />Debug
   </Button>
+  {#if miseAJour.etat}
+    <AppVersion etat={miseAJour.etat} echec={miseAJour.echec} reduit={rail.reduit} onverifier={() => miseAJour.verifier()} oninstaller={() => miseAJour.installer()} />
+  {/if}
 </nav>
 <ThumbnailEditor bind:this={atelier} />

@@ -162,6 +162,8 @@ export interface Pont {
     choisir(): Promise<Dossier | null>;
     oublier(): Promise<void>;
     verifier(id: string): Promise<boolean>;
+    /** Ouvre le dossier de ce film. Faux tant que rien n'y est écrit. */
+    montrer(projet: string): Promise<boolean>;
   };
   telechargements: {
     ouvrir(demande: { chemin: string; dossier?: string; conflit?: 'overwrite' | 'uniquify'; taille: number }): Promise<string>;

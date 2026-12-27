@@ -6,7 +6,7 @@ import type { Project } from '@/lib/production.svelte';
 import { imageDuFilm } from '@/lib/refs';
 
 // La vignette 9:16 d’un projet : sa miniature, sinon sa première planche, sinon un pictogramme.
-const tailles = { md: ['h-10', 14], lg: ['h-20', 20] } as const;
+const tailles = { md: ['h-10', 14], lg: ['h-20', 20], xl: ['h-40', 28] } as const;
 let {
   project,
   preview,

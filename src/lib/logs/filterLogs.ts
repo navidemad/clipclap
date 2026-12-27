@@ -6,7 +6,3 @@ export const clock = (at: number) => new Date(at).toLocaleTimeString('fr-FR', { 
 export function filterLogs(entries: Entry[], filter: LogFilter) {
   return filter === 'all' ? entries : entries.filter((entry) => entry.error);
 }
-
-export function formatLogs(entries: Entry[]) {
-  return entries.map((entry) => `[${clock(entry.at)}] [${entry.error ? 'ERROR' : 'INFO'}] ${entry.text}`).join('\n');
-}

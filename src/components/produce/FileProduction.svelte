@@ -1,13 +1,14 @@
 <script lang="ts">
+import History from '@lucide/svelte/icons/history';
 import { tick } from 'svelte';
 import { coutFilm } from '@/lib/bilan';
-import { activity, markRead } from '@/lib/feedback.svelte';
+import { activity, clock, type Entry, markRead } from '@/lib/feedback.svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { discardLabel, type problemGroups, recoveryLabel, verdict } from '@/lib/refs';
 import { stateWord } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
-import ActivityDrawer from '../ActivityDrawer.svelte';
+import BilanFilm from '../BilanFilm.svelte';
 import DiscardDialog from '../DiscardDialog.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
@@ -16,21 +17,22 @@ import RemplacementDialog from '../RemplacementDialog.svelte';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
+import StatusBadge from '../ui/StatusBadge.svelte';
 import ProblemList from './ProblemList.svelte';
 
 // File de production : collée en bas de Produire à toutes les étapes, montage compris (DESIGN.md, « File de production »).
 // Produire est en colonne (`App`) : `mt-auto` la cale aussi en bas de la fenêtre sous un film court.
-// Elle porte ce qui tourne, la demande à récupérer, les causes à régler et l’activité du film ; l’en-tête
-// d’étape garde la prochaine action. Au repos, elle tient sur une ligne.
+// Elle porte ce qui tourne, la demande à récupérer, les causes à régler, puis les étapes récentes et le coût du film ;
+// l’en-tête d’étape garde la prochaine action. Au repos, elle tient sur une ligne et s’ouvre sur place.
 let {
-  title,
   rendu,
   late,
   problems,
   onview,
   onshow,
 }: {
-  title: string;
+  /** Encore donné par ProduceView, qui montre déjà ce titre dans le bandeau. */
+  title?: string;
   rendu?: EtatMontage;
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
@@ -47,8 +49,20 @@ const visible = $derived(running || !!late || problems.length > 0 || active.leng
 const entries = $derived(activity.entries.filter((e) => e.filmId === production.pkg?.id));
 // La cause s’annonce avant le geste : « Production à l’arrêt : 1 tâche attend ton intervention. »
 const bilan = $derived(problems.length > 0 || (production.running && !active.length));
-// Repliée à la main, elle le reste jusqu’au prochain clic ; le badge du bandeau la rouvre.
-let replie = $state(false);
+// Sans choix, elle s’ouvre dès qu’il y a quelque chose à suivre. Un clic décide, et le badge du bandeau la rouvre.
+let choix = $state<boolean>();
+const ouverte = $derived(choix ?? visible);
+const nonLues = $derived(entries.filter((e) => e.error && !e.seen));
+const RECENTES = 8;
+/** Erreurs encore non lues à l’ouverture : même anciennes, elles restent dans la liste tant que la file est ouverte. */
+let signalees = $state.raw<Entry[]>([]);
+const etapes = $derived(entries.filter((e, i) => i < RECENTES || nonLues.includes(e) || signalees.includes(e)));
+function basculer() {
+  choix = !ouverte;
+  signalees = choix ? nonLues : [];
+  markRead(entries);
+  if (choix) void production.releverCouts();
+}
 let discard = $state<DiscardDialog>();
 let confirmation = $state<GenerationDialog>();
 let review = $state<ImageReview>();
@@ -72,7 +86,7 @@ $effect(() => {
 });
 /** Ouvre la file et place le focus sur le premier remède. */
 export async function ouvrir() {
-  replie = false;
+  choix = true;
   await tick();
   corps?.scrollTo({ top: 0 });
   corps?.querySelector<HTMLElement>('[id^="recover-"], [aria-label="À régler"] button, button')?.focus();
@@ -85,15 +99,17 @@ export async function ouvrir() {
     <h2 class="text-sm font-semibold">File de production</h2>
     <p role="status" aria-live="polite" class={bilan ? 'text-sm font-semibold' : 'sr-only'}>{#if bilan}{verdict(production.running, [], problems.length)}{/if}</p>
     {#if !visible}<span class="text-sm text-fg-muted">Aucune tâche en cours</span>
-    {:else if replie && active[0]}<span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{active[0].title} · {active[0].stage}</span>{/if}
+    {:else if !ouverte && active[0]}<span class="min-w-0 flex-1 truncate text-sm text-fg-muted">{active[0].title} · {active[0].stage}</span>{/if}
     <span class="grow"></span>
     {#if cout}<span class="text-sm text-fg-muted tabular-nums">Coût du film · {cout}</span>{/if}
-    <ActivityDrawer {title} {entries} onread={markRead} />
-    {#if visible}<Button variant="ghost" size="sm" aria-expanded={!replie} aria-controls="fileCorps" onclick={() => (replie = !replie)}>{replie ? 'Déplier la file' : 'Replier la file'}</Button>{/if}
+    <Button size="sm" aria-expanded={ouverte} aria-controls="fileCorps" onclick={basculer}>
+      {ouverte ? 'Replier la file' : 'Déplier la file'}
+      {#if nonLues.length}<span class="text-danger">· {nonLues.length} erreur{nonLues.length > 1 ? 's' : ''} non lue{nonLues.length > 1 ? 's' : ''}</span>{/if}
+    </Button>
   </div>
-  {#if visible}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <section bind:this={corps} id="fileCorps" hidden={replie} tabindex="0" aria-label="Détail de la file de production" class="grid max-h-[30vh] gap-3 overflow-y-auto pb-1">
+  <section bind:this={corps} id="fileCorps" hidden={!ouverte} tabindex="0" aria-label="Détail de la file de production" class="grid max-h-[30vh] gap-3 overflow-y-auto pb-1">
+  {#if visible}
   <div class="flex flex-wrap items-center gap-3">
     {#if rendu?.etape}
       <Notice tone="info" title="Montage · {rendu.progression} %" class="grow"><p>{rendu.etape}</p></Notice>
@@ -189,8 +205,25 @@ export async function ouvrir() {
     </div>
   {/if}
   <ProblemList {problems} late={production.running ? undefined : late} {onshow} />
-  </section>
   {/if}
+  <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-etroit)] items-start gap-cartes {visible ? 'border-t border-border-subtle pt-3' : ''}">
+    <section class="grid gap-1" aria-labelledby="tEtapes">
+      <h3 id="tEtapes" class="text-sm font-semibold">Étapes récentes</h3>
+      <ol class="grid gap-1 text-sm">
+        {#each etapes as e (e)}
+          <li class="flex items-center gap-3">
+            <span class="shrink-0 text-xs text-fg-muted tabular-nums">{clock(e.at)}</span>
+            {#if e.error}<StatusBadge status="error" />{/if}
+            <span class="min-w-0 [overflow-wrap:anywhere] {e.error ? 'text-danger' : ''}">{e.text}</span>
+          </li>
+        {:else}
+          <li class="flex items-center gap-2 text-fg-muted"><History size={16} aria-hidden="true" />Les générations, les modifications et les erreurs de ce film s’afficheront ici.</li>
+        {/each}
+      </ol>
+    </section>
+    <BilanFilm />
+  </div>
+  </section>
 </section>
 {/if}
 <RemplacementDialog />
