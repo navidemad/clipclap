@@ -102,7 +102,7 @@ const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
         </thead>
         <tbody>
           {#each montrees as l (l.video)}
-            {@const partie = radar.lectures[l.video]?.episode}
+            {const partie = $derived(radar.lectures[l.video]?.episode)}
             <tr class="group border-t border-border-subtle hover:bg-card-hover">
               <th scope="row" class="p-3 text-left font-normal">
                 <div class="flex max-w-[272px] flex-wrap items-center gap-x-2 gap-y-1">

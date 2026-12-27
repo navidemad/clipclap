@@ -8,7 +8,7 @@ const invalid = $state({ imgTimeout: false, botTimeout: false });
 
 <div class="grid grid-cols-2 gap-4">
   {#each delays as { key, kind, min, max } (key)}
-    {@const id = key === 'imgTimeout' ? 'delay-image' : 'delay-video'}
+    {const id = $derived(key === 'imgTimeout' ? 'delay-image' : 'delay-video')}
     <div class={label}>
       <label for={id}>Délai par {kind} <span class="sr-only">en minutes</span></label>
       <span class="relative">

@@ -1,6 +1,7 @@
 <script lang="ts">
 import CircleAlert from '@lucide/svelte/icons/circle-alert';
 import { onDestroy } from 'svelte';
+import { fromAction } from 'svelte/attachments';
 import { debuts, echelle, graduations, horloge } from '@/lib/frise';
 import type { Cue } from '@/lib/parse';
 import { STATES, type StateKey } from '@/lib/states';
@@ -114,11 +115,11 @@ function fleches(e: KeyboardEvent) {
       <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
       <div class="flex h-16" role="group" aria-label="Scènes" onkeydown={fleches}>
         {#each shots as shot (shot.n)}
-          {@const duree = durationLabel(shot.dur)}
+          {const duree = $derived(durationLabel(shot.dur))}
           <!-- À la souris, l’appui a déjà placé la lecture à cet instant ; au clavier, la scène part de son début. -->
           <button type="button" tabindex={selected === shot.n ? 0 : -1} aria-pressed={selected === shot.n}
             aria-label="Scène {shot.n}, {duree}, Image : {STATES[shot.img].word}, vidéo : {STATES[shot.vid].word}{shot.warning ? ', à vérifier' : ''}"
-            aria-describedby="{uid}-{shot.n}" use:tooltip={shot.line || 'Pas de réplique'}
+            aria-describedby="{uid}-{shot.n}" {@attach fromAction(tooltip, () => shot.line || 'Pas de réplique')}
             class="relative flex min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-md border p-1 text-left {selected === shot.n ? 'border-link bg-card-hover ring-1 ring-link ring-inset' : 'border-border-strong bg-card hover:bg-card-hover'}"
             style:width="{shot.dur * pixels}px" onclick={(e) => { if (!e.detail) selected = shot.n; }}>
             <span class="aspect-[9/16] h-full shrink-0 overflow-hidden rounded-sm bg-sunk">

@@ -12,5 +12,5 @@ export function dialogFocus(dialog: HTMLDialogElement) {
     }
   }
   dialog.addEventListener('keydown', wrap);
-  return { destroy: () => dialog.removeEventListener('keydown', wrap) };
+  return () => dialog.removeEventListener('keydown', wrap);
 }

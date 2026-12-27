@@ -25,7 +25,7 @@ function show(blob: Blob) {
 
 <div class="grid grid-cols-3 gap-1" role="group" aria-label="Propositions de calque">
   {#each choices as choice (choice.name)}
-    {@const active = selected === choice.overlay}
+    {const active = $derived(selected === choice.overlay)}
     <button class="{segment} grid min-w-0 justify-items-center pb-1" type="button" aria-pressed={active}
       {disabled} title={disabled?'Attends la fin de la création ou de l’enregistrement':undefined}
       onclick={()=>choose(choice.overlay)}>

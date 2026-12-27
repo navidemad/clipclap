@@ -162,8 +162,8 @@ function arreter() {
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
     <div role="region" aria-label="Liste des musiques" tabindex="0" class="h-80 overflow-y-auto">
       {#each visibles as son (son.id)}
-        {@const favori=liste.favoris.includes(son.id)}
-        {@const conseil=filtre==='Conseils'&&avis.find(a=>a.son.id===son.id)}
+        {const favori=$derived(liste.favoris.includes(son.id))}
+        {const conseil=$derived(filtre==='Conseils'&&avis.find(a=>a.son.id===son.id))}
         <div class="flex items-center gap-2 border-b border-border-subtle py-3">
           <div class="min-w-0 flex-1 break-words">
             <a href={lienSon(son)} target="_blank" rel="noopener noreferrer" class="text-link underline">{son.titre}</a>

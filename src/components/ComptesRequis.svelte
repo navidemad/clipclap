@@ -78,7 +78,7 @@ function cleChangee(site: Site) {
 {#if !desktop.disponible}
   <p class="text-sm text-fg-muted">Pour te connecter, ouvre l’application de bureau ClipClap.</p>
 {:else if outils?.etat === 'installation'}
-  {@const value = outils.progression}
+  {const value = $derived(outils.progression)}
   <Notice tone="info" title="Installation des outils IA et de montage à {value} %">
     Garde ClipClap ouvert. Tu pourras connecter tes comptes à la fin de l’installation.
     {#snippet extra()}
