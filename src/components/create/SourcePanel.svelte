@@ -81,7 +81,8 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
           {/if}
         {/each}
       </div>
-      <Switch label="Joindre les images à la demande" bind:checked={draft.d.useFrames} onchange={save} />
+      <!-- Enregistrer pendant une transcription ferait refuser son résultat : le moteur ne remplace pas un brouillon modifié. -->
+      <Switch label="Joindre les images à la demande" bind:checked={draft.d.useFrames} disabled={dis} onchange={save} />
     </div>
   {/if}
   {#if !chat && draft.videoUrl}

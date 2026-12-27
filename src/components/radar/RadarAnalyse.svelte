@@ -65,7 +65,7 @@ $effect(() => {
     {const a = $derived(etat.resultat)}
     <p class="font-semibold">{a.resume}</p>
     <ul class="grid gap-2" aria-label="Ce qui la fait marcher">
-      {#each a.leviers as levier (levier.titre)}
+      {#each a.leviers as levier (levier)}
         <li class="text-sm"><span class="font-semibold text-link">{levier.titre}.</span> {levier.detail}</li>
       {/each}
     </ul>

@@ -22,14 +22,16 @@ export class Dialogues {
   results = $state.raw<Record<string, Dialogue>>({});
   progress = $state('');
   private controller?: AbortController;
+  private ecoutees: Clip[] = [];
 
+  /** Un autre fichier reçu ne coupe pas l’écoute en cours. Une prise écoutée qui change ou disparaît l’arrête. */
   watch(clips: Clip[]) {
+    if (this.ecoutees.some((e) => !clips.some((c) => c.url === e.url && c.line === e.line))) this.stop();
     const previous = untrack(() => this.results);
     const keep: Record<string, Dialogue> = {};
     for (const { url, line } of clips)
       if (url && previous[url] && (!previous[url].expected || previous[url].expected === line)) keep[url] = previous[url];
     this.results = keep;
-    return () => this.stop();
   }
 
   accept(url: string) {
@@ -41,6 +43,7 @@ export class Dialogues {
   stop() {
     this.controller?.abort();
     this.controller = undefined;
+    this.ecoutees = [];
     this.progress = '';
   }
 
@@ -48,9 +51,10 @@ export class Dialogues {
     if (this.controller) return;
     this.controller = new AbortController();
     const { signal } = this.controller;
+    this.ecoutees = clips.filter(({ url, line }) => url && line);
     try {
-      for (const { url, n, line } of clips) {
-        if (!url || !line) continue;
+      for (const { url, n, line } of this.ecoutees) {
+        if (!url) continue;
         const progress = (message: string) => {
           if (!signal.aborted) this.progress = `Scène ${n} · ${message}`;
         };

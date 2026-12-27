@@ -57,6 +57,20 @@ test('une retouche décochée ne part pas à l’auteur', async () => {
   target.remove();
 });
 
+test('deux retouches au même titre s’affichent et se refusent séparément : la page plantait et perdait l’avis', async () => {
+  const target = document.body.appendChild(document.createElement('div'));
+  const onappliquer = vi.fn();
+  const points = ['Coupe le début.', 'Coupe la fin.'].map((demande) => ({ ...retouche('Allège le dialogue'), demande }));
+  const relecture = lire({ verdict: 'a_retoucher', avis: 'Presque.', points });
+  const app = mount(RelectureHistoire, { target, props: { relecture, auteur: 'Claude', disabled: false, onappliquer } });
+  target.querySelector('input').click();
+  await tick();
+  target.querySelector('button').click();
+  expect(onappliquer).toHaveBeenCalledWith([relecture.retouches[1]]);
+  await unmount(app);
+  target.remove();
+});
+
 test('l’avis ne vaut que pour la version relue, et une réponse coupée ne passe pas pour un avis', async () => {
   vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('Consigne'));
   draft.reset();

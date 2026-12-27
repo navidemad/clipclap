@@ -180,6 +180,9 @@ async function openProject(key: string) {
     await production.open(key.slice(4));
     view = 'prod';
   } else if (key.startsWith('draft:')) {
+    // `draft.open` ne remplace pas un brouillon au travail : sans message, l’écran montrerait l’autre projet.
+    if (draft.busy && key !== `draft:${draft.d.id}`)
+      return reportIssue('Termine l’opération en cours puis retrouve ton projet dans la liste des projets.');
     await draft.open(key.slice(6));
     view = 'create';
   }

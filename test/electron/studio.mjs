@@ -12,7 +12,7 @@ import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { ecrireFilmTino, scenes, videoDe } from '../fixtures/garage-de-tino/film-tino.mjs';
 import { fauxHiggsfield } from './faux-higgsfield.mjs';
-import { attendreStudio, lancerElectron, verifierDiscretion } from './lancement.mjs';
+import { attendreStudio, lancerElectron, ouvrirProjets, verifierDiscretion } from './lancement.mjs';
 import { ouvrirTino, restaurerTino, simulerCoffre } from './tino.mjs';
 
 const racine = resolve(import.meta.dirname, '..', '..');
@@ -152,6 +152,26 @@ test('le pont refuse les commandes mal formées et un rechargement ne multiplie 
     // Une commande aller-retour laisse passer les événements précédents.
     await page.evaluate(() => window.studio.version());
     assert.deepEqual(await win.evaluate((w) => w.alertes), ['erreur']);
+  } finally {
+    await app.close();
+  }
+});
+
+test('quitter pendant la frappe garde l’idée écrite, même sans sortir du champ', async () => {
+  const idee = 'Une patineuse cache à sa sœur qu’elle a vendu leurs patins.';
+  let { app, page } = await lancer({ profil: 'frappe' });
+  try {
+    await page.getByRole('button', { name: 'Continuer sans tout connecter' }).click();
+    await page.getByRole('button', { name: 'Partir d’une idée' }).click();
+    await page.getByLabel('Ton idée de film').fill(idee);
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer({ profil: 'frappe' }));
+  try {
+    const menu = await ouvrirProjets(page);
+    await menu.getByText('Une patineuse', { exact: false }).first().click();
+    await page.waitForFunction((texte) => document.querySelector('textarea#sourcePanel')?.value === texte, idee);
   } finally {
     await app.close();
   }

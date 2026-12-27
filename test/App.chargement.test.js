@@ -2,7 +2,12 @@ import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 
 const ouverture = vi.hoisted(() => ({ promesse: new Promise(() => {}) }));
-vi.mock('../src/lib/db', async (original) => ({ ...(await original()), openDB: () => ouverture.promesse }));
+vi.mock('../src/lib/db', async (original) => ({
+  ...(await original()),
+  openDB: () => ouverture.promesse,
+  get: async () => undefined,
+  keys: async () => [],
+}));
 
 const { default: App } = await import('../src/components/App.svelte');
 
@@ -59,5 +64,43 @@ test('un fichier de projets abîmé propose la copie datée, puis rouvre le stud
     expect(document.body.textContent).not.toContain('Tes projets ne s’ouvrent plus');
   } finally {
     delete window.studio.projets;
+  }
+});
+
+// L’écran montrait le brouillon au travail à la place de celui demandé, sans rien dire.
+test('ouvrir un autre brouillon pendant une tâche l’explique au lieu de montrer le mauvais projet', async () => {
+  const { draft } = await import('../src/lib/draft.svelte');
+  const { issue } = await import('../src/lib/feedback.svelte');
+  const { projects } = await import('../src/lib/production.svelte');
+  const projet = (id) => ({ key: `draft:${id}`, title: `Projet ${id}`, status: 'Source', at: 1 });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('')),
+  );
+  ouverture.promesse = Promise.resolve();
+  app = mount(App, { target: document.body });
+  await vi.waitFor(() => expect(document.body.textContent).toContain('Quelle vidéo veux-tu adapter'));
+  projects.list = [projet('a'), projet('b')];
+  draft.d.id = 'a';
+  draft.busy = true;
+  const open = vi.spyOn(draft, 'open').mockResolvedValue();
+  // happy-dom ne connaît pas les popovers.
+  HTMLElement.prototype.hidePopover = () => {};
+  try {
+    await tick();
+    const ouvrir = (id) => [...document.querySelectorAll('[data-project]')].find((b) => b.textContent.includes(`Projet ${id}`)).click();
+    ouvrir('b');
+    await tick();
+    expect(open).not.toHaveBeenCalled();
+    expect(issue.text).toContain('Termine l’opération en cours');
+    ouvrir('a');
+    expect(open).toHaveBeenCalledWith('a');
+  } finally {
+    open.mockRestore();
+    delete HTMLElement.prototype.hidePopover;
+    vi.unstubAllGlobals();
+    draft.busy = false;
+    draft.reset();
+    projects.list = [];
   }
 });

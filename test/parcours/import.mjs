@@ -320,6 +320,39 @@ test('consulter la structure ne remplit pas le scénario et la reprise exige une
   assert.equal(await reuse.count(), 0);
 });
 
+test('copier une planche qui retirerait une image du film demande l’accord', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  const premier = await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('media', id + ':char:MAELLE', await window.studioDemo.image('Maëlle'));
+    return id;
+  });
+  await importFilm(page, film);
+  await page.evaluate(async (premier) => {
+    const second = (await window.studio.projets.cles('pkgs')).find((id) => id !== premier);
+    await window.seed('media', second + ':scene:1', await window.studioDemo.image('Décor'));
+  }, premier);
+  const nav = await ouvrirProjets(page);
+  await nav.locator('[data-project][aria-current=page]').click();
+  await page.getByText('Réutiliser les planches d’un autre film').click();
+  await page.getByLabel('Copier les planches manquantes depuis').selectOption({ index: 1 });
+  const copier = page.getByRole('button', { name: 'Copier les planches de même nom' });
+  const accord = page.getByRole('dialog', { name: 'Ajouter la planche' });
+  const planche = () =>
+    page.evaluate(async () => (await window.studio.projets.cles('media')).filter((cle) => cle.endsWith(':char:MAELLE')).length);
+  await copier.click();
+  assert.match(await accord.innerText(), /perdra l’image de la scène 1, faite sans cette planche/);
+  assert.doesNotMatch(await accord.innerText(), /actuelle/);
+  await accord.getByRole('button', { name: 'Annuler' }).click();
+  await accord.waitFor({ state: 'hidden' });
+  assert.equal(await planche(), 1);
+  await copier.click();
+  await accord.getByRole('button', { name: 'Ajouter la planche' }).click();
+  await page.getByText('Tu pourras réutiliser ces planches', { exact: false }).waitFor();
+  assert.equal(await planche(), 2);
+});
+
 test('les repères de la liste vide expliquent le classement sans proposer de faux projets', async (page) => {
   const picker = page.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await page.locator('nav[aria-label=Projets]').isVisible(), false);
