@@ -22,8 +22,8 @@ export class Service {
   private dossier: string;
   private emettre: (m: Message) => void;
   private ouvert?: { base: Base; bibliotheque: Bibliotheque; file: File };
-  private courant?: Travail;
-  private reprise?: NodeJS.Timeout;
+  private courants = new Map<string, Travail>();
+  private reprises = new Map<string, NodeJS.Timeout>();
   private panne = '';
   private echecsCache = 0;
   private secours: Secours;
@@ -116,58 +116,67 @@ export class Service {
 
   private commander(action: Commande, numero: number) {
     const { file } = this.projets();
-    const { valeur, annuler } = file.commande(action, this.courant?.id);
+    const id = action.type === 'annuler' ? action.id : action.type === 'ajouter' ? action.remplacer : undefined;
+    const { valeur, annuler } = file.commande(action, id);
     this.emettre({ numero, valeur });
-    if (this.courant && annuler) {
-      this.emettre({ annuler: this.courant.id });
-      this.courant = undefined;
-    }
-    if (!this.courant && action.type !== 'relire') this.avancer();
+    if (annuler && id && this.courants.delete(id)) this.emettre({ annuler: id });
+    if (action.type !== 'relire') this.avancer();
   }
 
   private terminer(t: Travail, resultat?: string) {
-    const { courant } = this;
-    if (!courant || courant.id !== t.id || courant.etat !== t.etat) return;
+    const courant = this.courants.get(t.id);
+    if (!courant || courant.etat !== t.etat) return;
     let suivant: Travail | undefined;
     try {
       suivant = this.projets().file.suite(courant, resultat);
     } catch (e) {
-      // La génération est faite et a compté dans le quota : garder son résultat jusqu'à pouvoir l'inscrire.
-      return this.reessayer(e, () => this.terminer(t, resultat));
+      // Chaque résultat attend sa propre écriture, même quand les deux arrivent sur un disque plein.
+      return this.reessayer(e, () => this.terminer(t, resultat), t.id);
     }
     this.panne = '';
+    this.courants.delete(t.id);
     if (suivant?.etat === 'echec') this.emettre({ annuler: courant.id });
     this.avancer(suivant?.etat === 'envoi' ? suivant : undefined);
   }
 
   private avancer(suite?: Travail) {
-    this.courant = suite;
-    if (!suite) {
+    // Seule une image du même lot peut occuper la deuxième place. Les vérifications et les vidéos attendent.
+    let travail = suite;
+    if (!travail) {
+      const [autre] = this.courants.values();
+      if (autre && (this.courants.size >= 2 || autre.etat !== 'envoi' || !autre.revision.startsWith('acp:duo:'))) return;
       try {
-        this.courant = this.projets().file.reserver();
+        travail = this.projets().file.reserver(autre?.projet);
       } catch (e) {
-        return this.reessayer(e, () => {
-          if (!this.courant) this.avancer();
-        });
+        return this.reessayer(e, () => this.avancer());
       }
     }
     this.panne = '';
-    if (this.courant) this.emettre({ travail: this.courant });
+    if (travail) {
+      this.courants.set(travail.id, travail);
+      this.emettre({ travail });
+    }
   }
 
-  private reessayer(e: unknown, f: () => void) {
+  private reessayer(e: unknown, f: () => void, id = '') {
     // Une seule ligne par panne : les essais suivants ne remplissent pas le journal.
     const message = raison(e);
     if (this.panne !== message) this.emettre({ journal: message });
     this.panne = message;
-    clearTimeout(this.reprise);
+    clearTimeout(this.reprises.get(id));
     // Un fichier perdu ne revient pas tout seul : attendre le choix du créateur.
     if (this.perdue) return;
-    this.reprise = setTimeout(f, REPRISE);
+    this.reprises.set(
+      id,
+      setTimeout(() => {
+        this.reprises.delete(id);
+        f();
+      }, REPRISE),
+    );
   }
 
   fermer() {
-    clearTimeout(this.reprise);
+    for (const timer of this.reprises.values()) clearTimeout(timer);
     this.ouvert?.bibliotheque.fichiers.annulerTout();
     this.ouvert?.base.sql.close();
     this.radar?.sql.close();

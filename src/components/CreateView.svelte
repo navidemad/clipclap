@@ -183,10 +183,10 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       <section class="{card} grid gap-bloc">
         {#if D.bible}<BibleSerie bible={D.bible} locked={chat || dis} />{/if}
         {#if D.visuels?.length}
-          <Switch label="Reprendre les images de l’épisode précédent" description="{writer} reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom sont reprises dans le film." disabled={chat || dis} bind:checked={draft.d.useFrames} onchange={()=>void draft.save().catch(()=>reportIssue('Images non enregistrées. Réessaie.'))}/>
+          <Switch label="Reprendre les images de l’épisode précédent" description="{writer} reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom et l’affiche de la série sont reprises dans le film." disabled={chat || dis} bind:checked={draft.d.useFrames} onchange={()=>void draft.save().catch(()=>reportIssue('Images non enregistrées. Réessaie.'))}/>
           <div class="flex flex-wrap gap-2">
-            {#each D.visuels as v (v.nom)}
-              <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.nom??'Dernier plan'}</figcaption></figure>
+            {#each D.visuels as v (v)}
+              <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.affiche !== undefined ? 'Affiche de la série' : v.nom ?? 'Dernier plan'}</figcaption></figure>
             {/each}
           </div>
         {/if}

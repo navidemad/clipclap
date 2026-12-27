@@ -90,7 +90,7 @@ const copy = async () => {
     {#if collect && ready && job.kind === 'image'}
       <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.downloadImage(job.id);}}>Télécharger le fichier précédent</button>
     {/if}
-    {#if late && blocked && production.imagesReady && !production.state.imagesApproved}
+    {#if late && blocked && production.imagesReady && !production.state.imagesApproved && !production.propositions.length}
       <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { document.querySelector<HTMLDialogElement>('#imageReview')?.showModal();}}>Valider les images</button>
     {/if}
     {#if late && !s.collectionFailed && (ready || blocked)}

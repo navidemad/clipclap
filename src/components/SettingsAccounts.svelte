@@ -13,7 +13,7 @@ const autres = $derived<Besoin[]>([
   {
     site: 'grok',
     role: 'Vidéos',
-    usage: `Tu crées tes vidéos avec ${siteName(settings.moteurVideo)}. Change de moteur dans Réglages → Images et vidéos.`,
+    usage: `Tu crées tes vidéos avec ${siteName(settings.moteurVideo)}. Change de moteur dans Réglages → Vidéos.`,
   },
   // Une seule clé ouvre Happy Wan et Magi 2 : une ligne suffit quand aucun des deux ne sert.
   ...(window.studio?.higgsfield && !estHiggsfield(settings.moteurVideo)
@@ -21,7 +21,7 @@ const autres = $derived<Besoin[]>([
         {
           site: 'wan' as const,
           role: 'Vidéos',
-          usage: 'Payant à la seconde avec ta clé Higgsfield. Choisis ce moteur dans Réglages → Images et vidéos.',
+          usage: 'Payant à la seconde avec ta clé Higgsfield. Choisis ce moteur dans Réglages → Vidéos.',
         },
       ]
     : []),

@@ -43,12 +43,25 @@ const morceaux = [];
 for await (const m of process.stdin) { morceaux.push(m); const b = Buffer.concat(morceaux); if (b.length >= 4 && b.length >= 4 + b.readUInt32LE(0)) break; }
 const q = JSON.parse(Buffer.concat(morceaux).toString('utf8', 4));
 if(q.agent==='codex' && !q.check) appendFileSync(${JSON.stringify(join(donnees, 'envois.log'))},(q.collect?'collect':'envoi')+' '+(q.collect??q.id)+'\\n');
-if(q.agent==='codex'&&q.text?.length>45){
- process.stdout.write(t({started:true}));
- if (process.env.STUDIO_RETENIR) {
+if(q.agent==='claude-brouillon' && process.env.STUDIO_RETENIR){
+ process.stdout.write(t({started:true,stream:true}));
+ for(let i=0;i<600&&!existsSync(process.env.STUDIO_RETENIR);i++) await new Promise(ok=>setTimeout(ok,50));
+ const texte=${JSON.stringify(`IMAGES:
+@Image1 = reference
+@Image2 = reference
+VOICES: voix adulte femme, timbre chaud, débit rapide
+TIMELINE:
+[0-6s] Close-up: "Ma robe ?! Qui a fait ça ?"
+SOUND: room.
+QUALITY: stable.`)};
+ process.stdout.write(Buffer.concat([t({part:texte}),t({done:true,suiteBrouillons:false})]));
+}else if(q.agent==='codex'&&q.text?.length>45){
+ if (process.env.STUDIO_RETENIR && q.autreImageEnCours === true) writeFileSync(process.env.STUDIO_RETENIR+'.deuxieme',q.id);
+ process.stdout.write(t({started:true,limiteImages:2}));
+ if (process.env.STUDIO_RETENIR && (!existsSync(process.env.STUDIO_RETENIR+'.scenes') || q.autreImageEnCours)) {
    for(let i=0;i<600&&!existsSync(process.env.STUDIO_RETENIR);i++) await new Promise(ok=>setTimeout(ok,50));
  } else await new Promise(ok=>setTimeout(ok,1600));
- process.stdout.write(Buffer.concat([t({part:readFileSync(${JSON.stringify(join(racine, 'src/public/icon128.png'))}).toString('base64')}),t({done:true})]));
+ process.stdout.write(Buffer.concat([t({part:readFileSync(${JSON.stringify(join(racine, 'src/public/icon128.png'))}).toString('base64')}),t({done:true,limiteImages:2})]));
 }else if(q.text==='interrompre') {
   process.stdout.write(t({started:true}));
   process.exitCode=1;
@@ -318,7 +331,7 @@ test('une planche reste au bon film après destruction de la fenêtre, la pause 
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
     await page.getByText('Importer ce scénario').click();
-    await page.getByText('Générer les planches', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Générer les planches', exact: true }).waitFor();
     const ordre = await page.evaluate(async () => {
       const [projet] = await window.studio.projets.cles('pkgs');
       const t = window.studio.travaux;
@@ -391,7 +404,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
   );
   try {
     page.setDefaultTimeout(12000);
-    const generer = page.getByText('Générer les planches', { exact: true });
+    const generer = page.getByRole('button', { name: 'Générer les planches', exact: true });
     const lignes = page.locator('nav [data-project]');
     const source = readFileSync(join(racine, 'test/fixtures/conforme.md'), 'utf8');
     for (const titre of ['Le livre perdu', 'La plume bleue']) {
@@ -429,6 +442,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     const erreurs = [];
     page.on('pageerror', (e) => erreurs.push(e.message));
     await generer.click();
+    await page.getByRole('button', { name: 'Confirmer les 2 générations' }).click();
     await page
       .locator('[role=status]')
       .getByText(/Demande envoyée/)
@@ -481,6 +495,81 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     assert.equal(originaux.length, 1, 'Deux planches identiques ne s’enregistrent qu’une fois');
     assert.deepEqual(erreurs, []);
     if (natif) assert.equal(await app.evaluate(() => globalThis.barres.at(-1)), -1);
+  } finally {
+    await app.close();
+  }
+});
+
+test('le choix de deux images et de Claude vaut pour un seul lot et conserve la validation manuelle', async () => {
+  const signal = join(donnees, 'liberer-duo');
+  const { app, page } = await lancer({
+    STUDIO_OUTILS: fauxOutils(),
+    STUDIO_LIAISON: fauxHote(),
+    STUDIO_DONNEES: join(donnees, 'duo'),
+    STUDIO_RETENIR: signal,
+  });
+  try {
+    page.setDefaultTimeout(12000);
+    await page.evaluate(() => window.studio.stockage.ecrire({ settings: { writer: 'claude', moteurVideo: 'wan' } }));
+    await page.reload();
+    await ouvrirImport(page);
+    await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
+    await page.getByText('Importer ce scénario').click();
+    const bouton = (name) => page.getByRole('button', { name, exact: true });
+    const claude = page.getByRole('switch', { name: 'Écrire les prompts avec Claude pendant les images' });
+    const duo = page.getByRole('switch', { name: 'Générer deux images à la fois' });
+    await bouton('Générer les planches').click();
+    await duo.click();
+    assert.equal(await claude.count(), 0);
+    await bouton('Annuler').click();
+    await bouton('Générer les planches').click();
+    assert.equal(await duo.getAttribute('aria-checked'), 'false');
+    await duo.click();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-duo.png' });
+    await bouton('Confirmer les 2 générations').click();
+    const file = page.getByRole('region', { name: 'Détail de la file de production' });
+    await file
+      .getByText(/Demande envoyée à ChatGPT/)
+      .nth(1)
+      .waitFor();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-suivi.png' });
+    assert.ok(existsSync(signal + '.deuxieme'), 'le deuxième hôte doit recontrôler le quota en sachant que le premier travaille encore');
+    await bouton('Arrêter après ces images').click();
+    await page.getByText('Arrêt après ces images…', { exact: true }).waitFor();
+    writeFileSync(signal, 'ok');
+    await bouton('Générer 3 images et la miniature').click();
+    assert.equal(await duo.getAttribute('aria-checked'), 'false');
+    assert.equal(await page.evaluate(async () => (await window.studio.projets.cles('media')).length), 2);
+    await duo.click();
+    assert.equal(await claude.getAttribute('aria-checked'), 'false');
+    await claude.click();
+    await bouton('Annuler').click();
+    await bouton('Générer 3 images et la miniature').click();
+    await duo.click();
+    assert.equal(await claude.getAttribute('aria-checked'), 'false');
+    await claude.click();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-accord.png', animations: 'disabled' });
+    rmSync(signal);
+    writeFileSync(signal + '.scenes', 'ok');
+    await bouton('Confirmer les 4 générations').click();
+    await file.getByText('Claude écrit le prompt de la scène 1').waitFor();
+    await file
+      .getByText(/Demande envoyée à ChatGPT/)
+      .nth(1)
+      .waitFor();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-claude.png' });
+    writeFileSync(signal, 'ok');
+    await page
+      .getByRole('button', { name: /^Valider (ces|les) .*images/ })
+      .first()
+      .waitFor();
+    const etat = await page.evaluate(async () => {
+      const [id] = await window.studio.projets.cles('pkgs');
+      return JSON.parse(await window.studio.projets.lire('state', id));
+    });
+    assert.match(etat.magi[1].texte, /Ma robe/);
+    assert.ok(!etat.imagesApproved);
+    assert.equal(etat.bilan.demandes.length, 6);
   } finally {
     await app.close();
   }

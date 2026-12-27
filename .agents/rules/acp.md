@@ -76,6 +76,9 @@ paths:
   la dire refusée ferait payer deux fois. Seuls `failed`, `nsfw` et `canceled` libèrent la scène.
   Le dépôt d’une image reprend `upload_headers` sans doubler `Content-Type`, qui est signé (doc relue le 23 décembre 2026).
   Dans un essai, servir un vrai MP4 : Chromium refuse un WebM annoncé `video/mp4` (vérifié le 23 décembre 2026).
+- **Images Codex** (vérifié le 27 décembre 2026 avec des doubles) : le port ACP reste occupé jusqu’au PNG.
+  Seul l’atelier peut autoriser deux tentatives `acp:duo:` du même film. Garder les annulations et les reprises
+  d’écriture par identifiant. Le quota avant envoi ne réserve rien. Relire le quota après et garder le PNG même si la suite est bloquée.
 - **Vidéos Higgsfield** (vérifié le 27 décembre 2026 avec le faux serveur) : jusqu’à trois suivis Happy Wan
   par identifiant de tâche, sur accord pour le lot. MAGI-2 reste en série. Seul `sent` après acceptation
   libère la main pendant le suivi. `storeMedia` remplace tout l’état après écriture. Sérialiser préparation et réception,
@@ -148,3 +151,7 @@ Pour changer le lot d’outils ou ses dépendances, lire [Distribution](distribu
   et `completed` après une génération réussie. La liaison n’a confirmé l’autorisation dans aucun des deux cas.
   Sans `allow-once` confirmé, conserver le refus de lecture du média. Après `completed` et `end_turn`, seule
   la présence d’un fichier régulier canonique permet de conseiller l’import manuel.
+
+- Vérifié le 27 décembre 2026 : pour les brouillons, exiger un seul `extra_usage` Claude indisponible
+  (un doublon peut donner deux états contradictoires). L’empreinte du prompt inclut les plans précédents
+  transmis, même quand les références visuelles n’ont pas changé.

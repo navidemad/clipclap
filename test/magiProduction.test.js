@@ -122,6 +122,8 @@ test('un prompt écrit d’après l’image, ou par une ancienne version, reste 
   const [, s2] = p.pkg.scenes;
   const source = JSON.stringify([s2.vid, s2.dur, [['scene:2', 1], ['char:MAELLE', 1], ['char:INES', 1], image(1)]]);
   p.state.magi = { 2: { texte: scene2, source } };
+  await p.saveState();
+  await p.open(p.pkg.id);
   expect(p.magiAJour(2)).toBe(true);
   recevoir(1, 'a');
   expect(p.magiAJour(2)).toBe(true);
@@ -188,4 +190,170 @@ test('la réponse d’un film quitté ne s’enregistre pas sur le film ouvert e
   await ecriture;
   expect(p.state.magi).toBeUndefined();
   expect(records.get('state' + ancien)?.magi).toBeUndefined();
+});
+
+test('modifier les plans précédents périme le prompt suivant, même après réouverture, sans effacer le texte', async () => {
+  acp.mockResolvedValueOnce({ data: scene1 }).mockResolvedValueOnce({ data: scene2 });
+  await p.ecrireMagi([1, 2]);
+  expect(p.magiAJour(2)).toBe(true);
+  await p.modifierMagi(1, scene1.replace('Close-up', 'Zoom'));
+  await p.open(p.pkg.id);
+  expect(p.magiAJour(2)).toBe(false);
+  expect(p.state.magi[2].texte).toBe(scene2);
+});
+
+test('une ancienne empreinte garde les plans du film ouvert, même après une retouche de la scène précédente', async () => {
+  acp.mockResolvedValueOnce({ data: scene1 }).mockResolvedValueOnce({ data: scene2 });
+  await p.ecrireMagi([1, 2]);
+  const s = p.state.magi[2];
+  s.source = JSON.stringify(JSON.parse(s.source).slice(0, 3));
+  await p.saveState();
+  await p.open(p.pkg.id);
+  expect(p.magiAJour(2)).toBe(true);
+  await p.modifierMagi(1, scene1.replace('Close-up', 'Zoom'));
+  expect(p.magiAJour(2)).toBe(false);
+});
+
+vi.mock('../src/lib/media', () => ({
+  mediaResponse: async () => new Blob(['image'], { type: 'image/png' }),
+  validateMedia: async () => {},
+}));
+
+// Garder la miniature en vol permet de vérifier les chevauchements sans minuterie ni véritable liaison.
+function lotImages({ writer = 'claude', moteur = 'wan', anticiper = true, limite = 2 } = {}) {
+  settings.writer = writer;
+  settings.moteurVideo = moteur;
+  for (const j of p.jobs.filter(p.steps[2].f)) {
+    records.delete(`media${p.full(j.out)}`);
+    p.ready[j.out] = false;
+    delete p.state.jobs[j.id];
+  }
+  const images = [],
+    prompts = [];
+  acp.mockImplementation((agent, action, options) => {
+    const image = agent === 'codex';
+    const attente = Promise.withResolvers();
+    (image ? images : prompts).push({ ...attente, agent, action, signal: options.signal });
+    options.started?.(!image, image ? limite : undefined);
+    return attente.promise;
+  });
+  const lot = p.runStep(2, undefined, true, anticiper);
+  return { images, prompts, lot };
+}
+const png = { data: 'iVBORw0KGgo=', limiteImages: 2 };
+async function envoi(file, i) {
+  await vi.waitFor(() => expect(file.length).toBeGreaterThan(i));
+  return file[i];
+}
+
+test('deux images et un seul Claude avancent ensemble, sans perdre les raccords, les dépenses ni la validation', async () => {
+  const { images, prompts, lot } = lotImages();
+  await envoi(images, 1);
+  expect(prompts).toHaveLength(0);
+  images[0].resolve(png);
+  const premier = await envoi(prompts, 0);
+  expect(premier.agent).toBe('claude-brouillon');
+  expect(records.get(`state${p.pkg.id}`).brouillonEnAttente).toBe(1);
+  (await envoi(images, 2)).resolve(png);
+  await envoi(images, 3);
+  expect(prompts).toHaveLength(1);
+  premier.resolve({ data: scene1, suiteBrouillons: true });
+  const second = await envoi(prompts, 1);
+  expect(second.action.text).toContain('"plans_precedents"');
+  expect(second.action.images).toHaveLength(4);
+  expect(second.action.images.at(-1)).toEqual(premier.action.images[0]);
+  images[3].resolve(png);
+  second.resolve({ data: scene2, suiteBrouillons: false });
+  images[1].resolve(png);
+  await lot;
+  expect(prompts).toHaveLength(2);
+  await p.open(p.pkg.id);
+  expect(p.state.brouillonEnAttente).toBeUndefined();
+  expect(p.magiAJour(1) && p.magiAJour(2)).toBe(true);
+  expect(p.promptsManquants).toEqual([3]);
+  expect(p.state.bilan.demandes).toHaveLength(4);
+  expect(p.blockedReason(3)).toMatch(/Valide/);
+  expect(p.aConfirmer).toBeFalsy();
+});
+
+async function finirImages({ images, lot }, debut = 1) {
+  for (let i = debut; i < 4; i++) (await envoi(images, i)).resolve(png);
+  await lot;
+}
+
+test.each([{ writer: 'chatgpt' }, { moteur: 'grok' }, { anticiper: false }, { limite: 1 }])(
+  'aucune rédaction sans double accord et deux places Codex (%j)',
+  async (options) => {
+    const essai = lotImages(options);
+    await finirImages(essai, 0);
+    expect(essai.prompts).toHaveLength(0);
+  },
+);
+
+test('la baisse du quota Claude conserve la réponse reçue, mais ne lance pas la suivante', async () => {
+  const essai = lotImages({ moteur: 'magi' });
+  (await envoi(essai.images, 0)).resolve(png);
+  const premier = await envoi(essai.prompts, 0);
+  premier.resolve({ data: scene1 });
+  await vi.waitFor(() => expect(p.magiAJour(1)).toBe(true));
+  (await envoi(essai.images, 2)).resolve(png);
+  await envoi(essai.images, 3);
+  expect(essai.prompts).toHaveLength(1);
+  await finirImages(essai);
+});
+
+test.each(['quota', 'incomplet', 'raccord', 'arrêt', 'pause', 'quota Codex', 'image refusée'])(
+  'la rédaction s’arrête sans écraser les résultats déjà reçus (%s)',
+  async (raison) => {
+    const essai = lotImages();
+    const { images, prompts, lot } = essai;
+    (await envoi(images, 0)).resolve(png);
+    const premier = await envoi(prompts, 0);
+    await envoi(images, 2);
+    if (raison === 'raccord') p.state.jobs['char:MAELLE'].at++;
+    if (raison === 'arrêt') {
+      await p.stopAll();
+      expect(premier.signal.aborted).toBe(true);
+    }
+    if (raison === 'pause') p.pauseAfter();
+    if (raison === 'quota Codex') {
+      images[2].resolve({ ...png, limiteImages: 1 });
+      await vi.waitFor(() => expect(p.ready['scene:2']).toBe(true));
+    }
+    if (raison === 'image refusée') {
+      images[1].reject(new Error('refus'));
+      await vi.waitFor(() => expect(p.st(p.producer('mini')).st).toBe('err'));
+    }
+    if (raison === 'quota') premier.reject(new Error('quota'));
+    else premier.resolve({ data: scene1, cut: raison === 'incomplet', suiteBrouillons: true });
+    if (['arrêt', 'pause', 'image refusée'].includes(raison)) {
+      images[1].resolve(png);
+      images[2].resolve(png);
+      await lot;
+      expect(images).toHaveLength(3);
+    } else {
+      await finirImages(essai);
+      expect(p.stepDone(2)).toBe(true);
+    }
+    expect(prompts).toHaveLength(1);
+    await p.open(p.pkg.id);
+    expect(p.ready['scene:1']).toBe(true);
+    if (['pause', 'quota Codex', 'image refusée'].includes(raison)) expect(p.magiAJour(1)).toBe(true);
+    else {
+      expect(p.state.magi?.[1]).toBeUndefined();
+      expect(p.peutAnticiper).toBe(false);
+      expect(p.state.brouillonEnAttente).toBe(1);
+      await p.modifierMagi(1, 'Prompt relu');
+      expect(p.state.brouillonEnAttente).toBeUndefined();
+    }
+  },
+);
+
+test('un texte retouché ne sera ni remplacé ni utilisé comme raccord après régénération de son image', async () => {
+  await p.modifierMagi(1, 'Mon texte');
+  const essai = lotImages();
+  await finirImages(essai, 0);
+  expect(essai.prompts).toHaveLength(0);
+  expect(p.state.magi[1].texte).toBe('Mon texte');
+  expect(p.magiAJour(1)).toBe(false);
 });

@@ -13,7 +13,8 @@ const counts = $derived.by(() => {
     ['Images de départ', c((j) => j.group === 'scene' && j.kind === 'image')],
     ['Vidéos', c((j) => j.kind === 'video')],
   ];
-  if (J.some((j) => j.group === 'mini')) rows.push(['Miniature', c((j) => j.group === 'mini')]);
+  if (J.some((j) => j.group === 'mini'))
+    rows.push([production.propositions.length ? 'Miniatures au choix' : 'Miniature', c((j) => j.group === 'mini')]);
   return rows.filter(([, [, total]]) => total > 0);
 });
 </script>
