@@ -1,0 +1,86 @@
+import { mount, tick, unmount } from 'svelte';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import ConfirmationMagi from '../src/components/ConfirmationMagi.svelte';
+import { production } from '../src/lib/production.svelte';
+import { fixture, parse } from './load';
+
+let app;
+let target;
+const ancien = window.studio.higgsfield;
+beforeEach(() => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state = { jobs: {} };
+  production.buildJobs();
+  production.ready = {};
+  window.studio.higgsfield = { estimer: vi.fn(async () => ({ usd: 0.6 })) };
+});
+afterEach(async () => {
+  await unmount(app);
+  production.aConfirmer = undefined;
+  production.ready = {};
+  production.state = { jobs: {} };
+  window.studio.higgsfield = ancien;
+  vi.restoreAllMocks();
+});
+async function demander(nombre) {
+  const lancer = vi.fn();
+  const taches = production.jobs.filter((j) => j.kind === 'video').slice(0, nombre);
+  vi.spyOn(production, 'maxVideos').mockReturnValue(nombre);
+  production.aConfirmer = { titre: 'Essai', moteur: 'wan', definition: '720p', taches, lancer };
+  target = document.createElement('div');
+  app = mount(ConfirmationMagi, { target });
+  await vi.waitFor(() => expect(target.textContent).toMatch(/Payer|Redemander le prix/));
+  await tick();
+  return { lancer, taches };
+}
+const bouton = (texte) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(texte));
+/** Ce que le créateur voit : le texte réservé aux lecteurs d’écran ne compte pas. */
+const visible = () =>
+  [...target.querySelectorAll('p')]
+    .filter((p) => !p.classList.contains('sr-only'))
+    .map((p) => p.textContent)
+    .join('\n');
+
+test('pour une vidéo, le montant n’est écrit que dans le bouton et reste celui d’Higgsfield', async () => {
+  const { lancer, taches } = await demander(1);
+  expect(visible()).toMatch(/1 vidéo Happy Wan · \d+ s · 720p/);
+  expect(visible()).not.toMatch(/\$US|débitera|promotion/);
+  // Ce qui quitte l’ordinateur se dit toujours avant de payer (docs/SECURITY.md).
+  expect(visible()).toContain('partent chez Higgsfield');
+  expect(bouton('Payer').textContent).toMatch(/Payer 0,60\s\$US et générer/);
+  bouton('Payer').click();
+  expect(lancer).toHaveBeenCalledExactlyOnceWith({ moteur: 'wan', definition: '720p', usd: { [taches[0].id]: 0.6 } });
+});
+
+test('pour une vidéo, les avertissements qui changent la décision restent visibles', async () => {
+  const video = production.jobs.find((j) => j.kind === 'video');
+  production.ready[video.out] = true;
+  production.state.jobs[video.id] = { st: 'err', pendingResult: true, request: { id: 'demande' } };
+  await demander(1);
+  expect(visible()).toContain('Elle peut déjà être facturée');
+  expect(visible()).toContain('La vidéo actuelle reste dans les prises');
+});
+
+test('sans prix, une vidéo ne peut pas être payée', async () => {
+  window.studio.higgsfield.estimer.mockResolvedValue({ code: 'reseau', message: 'Higgsfield ne répond pas.' });
+  const { lancer } = await demander(1);
+  expect(target.querySelector('[role=alert]').textContent).toContain('Higgsfield ne répond pas.');
+  expect(bouton('Payer')).toBeUndefined();
+  expect(lancer).not.toHaveBeenCalled();
+});
+
+test('un lot garde le prix et ses conditions, et chaque nombre de vidéos dit ce qu’il risque de coûter', async () => {
+  const { lancer } = await demander(3);
+  expect(visible()).toMatch(/1,80\s\$US/);
+  expect(visible()).toContain('n’est pas facturée');
+  expect(visible()).toMatch(/plus long.*une seule autre vidéo/);
+  const choix = target.querySelector('[aria-label="Vidéos à la fois"]').querySelectorAll('button');
+  choix[1].click();
+  await tick();
+  expect(visible()).toMatch(/plus rapide.*deux autres vidéos.*payées/);
+  choix[2].click();
+  await tick();
+  expect(visible()).toMatch(/le plus rapide.*trois autres vidéos.*payées/);
+  bouton('Payer').click();
+  expect(lancer.mock.calls[0][0].simultanees).toBe(3);
+});

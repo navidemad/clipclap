@@ -27,6 +27,7 @@ let batch: GenerationDialog;
 
 import DialogueCheck from './DialogueCheck.svelte';
 import LigneControle from './LigneControle.svelte';
+import MarqueIA from './MarqueIA.svelte';
 import MixEditor from './MixEditor.svelte';
 import SuitesRemplacement from './SuitesRemplacement.svelte';
 import TakeStrip from './TakeStrip.svelte';
@@ -101,7 +102,8 @@ const serieRadar = {
   debut: false,
   active: true,
 } satisfies Serie;
-let joinBoards = $state(false);
+let keepImages = $state(false);
+let moteurChoisi = $state<'grok' | 'wan' | 'magi'>('grok');
 let attached = $state(true);
 const cleDemo = {
   etat: async () => ({ cle: false }),
@@ -121,6 +123,7 @@ import { foisTexte, type Ligne, TENDANCES, type Tendance } from '@/lib/radar';
 import type { Serie } from '@/lib/radarSeries';
 import { STATES, type StateKey } from '@/lib/states';
 import { type Suites, suites } from '@/lib/suites';
+import { siteName } from '@/lib/tabs';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
@@ -129,6 +132,7 @@ import AppVersion from './AppVersion.svelte';
 import ARegler from './ARegler.svelte';
 import AvisImage from './AvisImage.svelte';
 import Brand from './Brand.svelte';
+import CarteChoix from './CarteChoix.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
 import CompteLigne from './CompteLigne.svelte';
@@ -449,8 +453,18 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <Switch label="Joindre les images" bind:checked={attached} />
     </div>
     <div class="grid gap-3 border-t border-border-subtle pt-3">
-      {@render motif('Réglages')}
-      <Switch label="Joindre les planches des personnages à Grok" description="Garder les mêmes visages d’une scène à l’autre." bind:checked={joinBoards} />
+      {@render motif('Interrupteur avec une aide')}
+      <Switch label="Garder les images dans le dossier" description="Toute la ligne est cliquable." bind:checked={keepImages} />
+    </div>
+    <div class="grid gap-3 border-t border-border-subtle pt-3">
+      {@render motif('Carte de choix')}
+      <div class="grid grid-cols-3 gap-4" role="group" aria-label="Exemple de cartes de choix">
+        {#each ['grok', 'wan', 'magi'] as const as site (site)}
+          <CarteChoix titre={siteName(site)} conseil="Quand la prendre" resume="Ce que ce choix apporte au film." lignes={[['Compte nécessaire', 'Un abonnement'], ['Coût', 'Compris']]} choisi={moteurChoisi === site} onclick={() => (moteurChoisi = site)}>
+            {#snippet marque()}<MarqueIA {site} />{/snippet}
+          </CarteChoix>
+        {/each}
+      </div>
     </div>
   </section>
 

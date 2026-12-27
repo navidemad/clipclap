@@ -200,7 +200,7 @@ function choose(ids: Direction[]) {
 </div>
 </div>
 
-<Dialog heading="Décris ton personnage" width="short" bind:element={description} aria-labelledby="describeTitle" onclick={(e) => { if (e.target === description) description?.close(); }}>
+<Dialog heading="Décris ton personnage" width="short" bind:element={description} aria-labelledby="describeTitle">
   <div class="grid gap-4">
     {#if selectedStyle}<p class="text-sm text-fg-muted">Ta description remplacera le style « {selectedStyle.name} ».</p>{/if}
     <label class={label}>Type de personnage

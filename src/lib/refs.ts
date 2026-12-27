@@ -17,7 +17,6 @@ export type Remedy = { label: string; short?: string } & (
   | { action: 'collect' }
   | { action: 'retry' }
   | { action: 'connect' }
-  | { action: 'settings' }
 );
 export function recoveryLabel(kind: 'image' | 'video', failed?: boolean) {
   if (failed) return 'Chercher à nouveau';
@@ -40,7 +39,7 @@ export function remedies(code: CodeErreur, site: string, pending = false, verifi
     quota: [{ label: 'Comprendre la limite', action: 'help', target: 'limites' }],
     frais: [compte],
     confidentialite: [{ label: 'Voir les options de Grok', action: 'help', target: 'tGrok' }],
-    delai: [{ label: 'Allonger le délai', action: 'settings' }],
+    delai: relancer,
     liaison: [compte],
     panne: relancer,
   };

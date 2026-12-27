@@ -51,7 +51,7 @@ test('la cause détermine le premier geste et une demande en vol ne propose jama
   expect(remedies('connexion', 'Codex', false, true)[0].action).toBe('retry');
   expect(remedies('connexion', 'Codex', true, true).map((r) => r.action)).toEqual(['collect']);
   expect(remedies('quota', 'Codex', false, true)[0].target).toBe('limites');
-  expect(remedies('delai', 'Codex')[0].action).toBe('settings');
+  expect(remedies('delai', 'Codex')[0].action).toBe('retry');
   // Une panne de la liaison ou des frais possibles se règlent sur la ligne du compte.
   for (const code of ['liaison', 'frais']) expect(remedies(code, 'Codex')[0], code).toMatchObject({ action: 'help', target: 'account' });
   expect(remedies('panne', 'Codex')[0].action).toBe('retry');
@@ -125,9 +125,9 @@ describe('une demande partie sans résultat reçu', () => {
     expect(r[0]).toMatchObject({ label: 'Récupérer le résultat de Grok Build', action: 'collect' });
     // La ligne de « À régler » est étroite : le même geste s'y dit en trois mots
     expect(r[0].short).toBe('Récupérer');
-    expect(r.map((x) => x.action)).toEqual(['collect', 'settings']);
+    expect(r.map((x) => x.action)).toEqual(['collect']);
   });
-  test("après une fermeture du studio, allonger le délai ne sert à rien : il n'est pas proposé", () => {
+  test('après une fermeture du studio, seule la récupération est proposée', () => {
     const r = remedies('panne', 'Codex', true);
     expect(r.map((x) => x.action)).toEqual(['collect']);
   });

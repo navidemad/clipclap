@@ -291,14 +291,17 @@ export async function parcours(page, photo) {
   await clic(actions);
   await dialogue('Supprimer', 'F03', 'Confirmation de suppression', 'ProjectBar');
   await clic('Réglages');
-  await clic('Images et vidéos');
-  await page.locator('summary').filter({ hasText: 'Avancé' }).click();
-  await photo('R02', 'Images et vidéos', 'SettingsMedia', '#grokMessage');
+  await clic('Vidéos');
+  await photo('R02', 'Vidéos', 'SettingsMedia', '#tRun');
   await clic('Écriture');
   await photo('R01', 'Écriture', 'SettingsWriting', '#tWriters');
-  await clic('Personnalisé');
-  await photo('R03', 'Choix des modèles', 'SettingsWriting', page.getByText('Liste des modèles indisponible', { exact: true }));
-  await clic('Fichiers et sauvegarde');
+  await clic('Niveau d’écriture');
+  await photo('R05', 'Niveau d’écriture', 'SettingsLevel', '#tLevel');
+  await page.locator('summary').filter({ hasText: 'Choisir moi-même les modèles' }).click();
+  await photo('R03', 'Choix des modèles', 'ModelChoices', page.getByText('Liste des modèles indisponible', { exact: true }));
+  await clic('Dossier des films');
+  await photo('R06', 'Dossier des films', 'SettingsFiles', '#tOut');
+  await clic('Sauvegarde');
   await bouton('Vérifier ou restaurer une sauvegarde').focus();
   await page
     .locator('input[accept=".clipclap,.studio-local,.studio"]')

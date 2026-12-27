@@ -37,7 +37,6 @@ const scene2 = reponse('Je n’ai rien vu.', [1, 2, 3, 4], 'voix adulte femme, t
 beforeEach(async () => {
   records.clear();
   acp.mockReset();
-  settings.botRefs = settings.continuity = true;
   settings.moteurVideo = 'wan';
   vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response(read('src/public/prompt-magi.txt')));
   await p.importText(fixture('conforme'));
@@ -49,8 +48,6 @@ beforeEach(async () => {
 });
 
 test('l’image de scène, les planches puis le raccord partent dans l’ordre annoncé', async () => {
-  // Le réglage des planches concerne Grok : sans elles, Magi 2 perdrait les visages en changeant de plan.
-  settings.botRefs = false;
   expect(p.referencesMagi(2).map((r) => r.cle)).toEqual(['scene:2', 'char:MAELLE', 'char:INES', 'raccord:1']);
   acp.mockResolvedValueOnce({ data: scene2, cut: false });
   await p.ecrireMagi([2]);

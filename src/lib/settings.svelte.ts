@@ -24,8 +24,13 @@ export const profiles = {
 /** Moteur des prochaines vidéos. Une demande déjà partie garde le sien. */
 export const moteursVideo = ['grok', 'wan', 'magi'] as const;
 export type MoteurVideo = (typeof moteursVideo)[number];
-/** 480p coûte deux fois moins cher et sert aux essais. Le film se monte en 720p. */
-export const definitionsWan = ['480p', '720p'] as const satisfies readonly DefinitionWan[];
+/** Le film se monte en 720p. 480p coûte deux fois moins cher et sert aux essais. */
+export const definitionsWan = ['720p', '480p'] as const satisfies readonly DefinitionWan[];
+/**
+ * Dollars par seconde annoncés par Higgsfield le 23 décembre 2026, comme dans SETUP.md. Un ordre de grandeur pour choisir :
+ * le vrai prix est demandé à Higgsfield avant chaque lancement.
+ */
+export const tarifsSeconde = { wan: { '720p': 0.1, '480p': 0.05 }, magi: 0.08 };
 type Choice = { model: string; effort: string };
 /** Happy Wan enchaîne plusieurs plans dans une même vidéo : ses prochains scénarios ont moins de scènes, plus longues. */
 export const scenesLongues = () => settings.moteurVideo === 'wan';
@@ -35,43 +40,22 @@ export interface Settings {
   writer?: Writer;
   profile: keyof typeof profiles;
   writingChoices: Record<string, Choice>;
-  botTemplate: string;
-  botRefs: boolean;
-  continuity: boolean;
-  botTimeout: number;
   moteurVideo: MoteurVideo;
   definitionWan: DefinitionWan;
+  /** Sous-dossier de Téléchargements quand aucun dossier n’est choisi. Il ne se règle plus : un nom déjà personnalisé reste utilisé. */
   folder: string;
-  imgTimeout: number;
 }
-const OLD_TPL =
-  "Crée une vidéo à partir de l'image jointe, qui est la toute première image de la vidéo. Durée : {duree} secondes. Format vertical 9:16, 720p. Dialogues en français, prononciation naturelle. Suis exactement le prompt ci-dessous.\n\n{prompt}";
 export const DEF: Settings = {
   pausedFilms: [],
   writer: undefined,
   profile: 'balanced',
   writingChoices: {},
-  botTemplate: '{prompt}',
-  botRefs: true,
-  continuity: true,
-  botTimeout: 15,
   moteurVideo: 'grok',
   definitionWan: '720p',
   folder: 'Studio',
-  imgTimeout: 8,
 };
 
 export const settings = $state<Settings>({ ...DEF });
-export const delays = [
-  { key: 'imgTimeout', kind: 'image', min: 1, max: 30 },
-  { key: 'botTimeout', kind: 'vidéo', min: 2, max: 60 },
-] as const;
-type Delay = (typeof delays)[number]['key'];
-
-export function delayMinutes(key: Delay, value = settings[key]) {
-  const { min, max } = key === 'imgTimeout' ? delays[0] : delays[1];
-  return Number.isInteger(value) && value >= min && value <= max ? value : DEF[key];
-}
 export const storyWriter = (): Writer => settings.writer ?? defaultWriter();
 // Chaque IA a ses modèles : passer de l’une à l’autre retrouve les choix de chacune.
 const choiceKey = (step: Step, writer: Writer) => `${step}:${writer}`;
@@ -121,11 +105,16 @@ export async function loadSettings() {
     'botUrl',
     'grokNew',
     'newChat',
+    // Planches, raccord, message de Grok et délais : l’app s’en charge. Un ancien choix n’aurait plus d’écran pour le changer.
+    'botRefs',
+    'continuity',
+    'botTemplate',
+    'botTimeout',
+    'imgTimeout',
   ])
     delete s[k]; // theme : réglage retiré en 0.7 (sombre seul)
   Object.assign(settings, DEF, s);
   settings.pausedFilms = Array.isArray(s.pausedFilms) ? s.pausedFilms.filter((id: unknown) => typeof id === 'string') : [];
-  for (const { key } of delays) settings[key] = delayMinutes(key);
   if (!Object.hasOwn(profiles, settings.profile)) settings.profile = DEF.profile;
   if (!writers.some((w) => w === settings.writer)) settings.writer = undefined;
   if (!moteursVideo.includes(settings.moteurVideo)) settings.moteurVideo = DEF.moteurVideo;
@@ -140,14 +129,6 @@ export async function loadSettings() {
       }
     }
   }
-  const template = settings.botTemplate;
-  if (
-    typeof template !== 'string' ||
-    !template.trim() ||
-    template === OLD_TPL ||
-    template === 'Scène {scene} — durée {duree} s\n\n{prompt}'
-  )
-    settings.botTemplate = DEF.botTemplate;
 }
 
 // Les rubriques modifient une seule clé. Écrire les instantanés dans l'ordre,
@@ -161,7 +142,6 @@ export async function flushSettings() {
 let timer: ReturnType<typeof setTimeout>;
 export async function saveSettings(section: string) {
   const out = $state.snapshot(settings);
-  for (const { key } of delays) out[key] = delayMinutes(key);
   clearTimeout(timer);
   confirmation.saved = confirmation.failed = '';
   const writing = lastWrite.then(() => window.studio.stockage.ecrire({ settings: out }));

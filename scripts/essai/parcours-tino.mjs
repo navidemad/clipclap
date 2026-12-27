@@ -37,13 +37,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   // Visuels, avant de valider : c’est là que le film restauré s’ouvre.
   await photo('V01', 'Images à valider', 'ImageGallery');
-  await volet('Raccords du scénario', 'V02', 'Raccords du scénario', 'produce/Raccords');
   await volet('Modifier · Image de départ, scène 1', 'V03', 'Modifier une image', 'ImageGallery');
   await fenetre('Voir le storyboard', 'V04', 'Storyboard', 'StoryboardDialog');
-  await clic('Voir le storyboard');
-  await clic('Régler le son');
-  await photo('V05', 'Son d’une scène', 'SonScene');
-  await fermer();
   await clic(/Planches/);
   await photo('V06', 'Planches des personnages', 'produce/SheetList');
   await menu(/^Plus d’actions · Planche de Tino/, 'V07', 'Actions d’une planche', 'JobActions');
@@ -69,9 +64,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('A01', 'Vidéos à générer', 'ProduceView');
   await volet('Essayer avant le lot', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
   await volet('Prompt Higgsfield', 'A03', 'Prompt Happy Wan', 'produce/PromptMagi');
-  await volet('Dialogues, sous-titres et fichiers', 'A13', 'Outils du film', 'produce/OutilsFilm');
-  await volet('Rythme des dialogues', 'A04', 'Rythme des dialogues', 'DialogueCheck');
-  await volet('Planches des personnages', 'A05', 'Planches sous le film', 'produce/SheetList');
   await clic('Corriger la consigne');
   await photo('A06', 'Corriger une consigne', 'Correction');
   await page.keyboard.press('Escape');
@@ -128,8 +120,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/5 Montage/);
   await clic('Passer à l’export');
   await photo('E01', 'Avant l’export', 'FilmSummary');
-  await volet('Montage manuel', 'E02', 'Montage manuel', 'produce/MontagePanel');
-  await volet('Réglages du montage', 'E03', 'Réglages du montage', 'FilmSummary');
+  await volet('Une autre façon de monter le film', 'E02', 'Montage manuel', 'produce/MontageManuel');
   // Le vrai FFmpeg de l’app n’est assemblé que sur un Mac Apple Silicon.
   if (montage) {
     await clic('Créer le MP4');
@@ -158,28 +149,25 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   await clic('Réglages');
   await photo('R01', 'Écriture', 'SettingsWriting');
-  await clic('Personnalisé');
-  await photo('R02', 'Choix des modèles', 'SettingsWriting');
-  await clic('Images et vidéos');
+  await clic('Niveau d’écriture');
+  await photo('R05', 'Niveau d’écriture', 'SettingsLevel');
+  await volet('Choisir moi-même les modèles', 'R02', 'Choix des modèles', 'ModelChoices');
+  await clic('Vidéos');
   await photo('R03', 'Happy Wan', 'SettingsMedia');
-  for (const [id, moteur] of [
-    ['R04', 'Magi 2'],
-    ['R05', 'Grok'],
-  ]) {
-    await clic(moteur);
-    await photo(id, moteur, 'SettingsMedia');
-  }
-  await volet('Avancé', 'R06', 'Message envoyé à Grok', 'SettingsMedia');
+  await clic('Magi 2');
+  await photo('R04', 'Magi 2', 'SettingsMedia');
   await clic('Happy Wan');
-  await clic('Fichiers et sauvegarde');
-  await photo('R07', 'Fichiers et sauvegarde', 'SettingsFiles');
+  await clic('Dossier des films');
+  await photo('R07', 'Dossier des films', 'SettingsFiles');
+  await clic('Espace disque');
+  await photo('R06', 'Espace disque', 'SettingsSpace');
+  await clic('Sauvegarde');
   // Le bouton ouvrirait le sélecteur de fichiers du système : déposer directement un fichier abîmé.
   await page
     .locator('input[accept=".clipclap,.studio-local,.studio"]')
     .setInputFiles({ name: 'abimee.clipclap', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
   await dialogue.getByRole('alert').waitFor();
   await photo('R08', 'Sauvegarde illisible', 'StudioTransfer');
-  await volet('Quels fichiers puis-je ouvrir ?', 'R09', 'Fichiers acceptés', 'StudioTransfer', dialogue);
   await fermer();
 
   await clic(/^Comptes/);

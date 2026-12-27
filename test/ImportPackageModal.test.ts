@@ -37,7 +37,7 @@ test('éviter une analyse vide et compter le texte à vérifier avant import', a
   }
 });
 
-test.each(['Fermer', 'Échap', 'voile'])('fermer par %s abandonne la saisie sans importer', async (method) => {
+test.each(['Fermer', 'Échap'])('fermer par %s abandonne la saisie sans importer', async (method) => {
   const dialog = await openImport();
   dialog.querySelector('textarea')?.click();
   expect(dialog.open).toBe(true);
@@ -47,10 +47,14 @@ test.each(['Fermer', 'Échap', 'voile'])('fermer par %s abandonne la saisie sans
       ?.click();
   // Le dialogue natif reçoit cancel à la touche Échap. Chromium teste aussi la touche elle-même.
   if (method === 'Échap') dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
-  if (method === 'voile') dialog.click();
   await tick();
   expect(dialog.open).toBe(false);
   expect(onimport).not.toHaveBeenCalled();
+});
+
+// Le navigateur ferme lui-même la fenêtre au clic à côté, par le même `cancel` qu’Échap : le parcours Electron joue le vrai clic.
+test('toute fenêtre accepte le clic à côté, dont l’import', async () => {
+  expect((await openImport()).getAttribute('closedby')).toBe('any');
 });
 
 test('une sauvegarde complète déposée dans l’import rejoint la vérification du Studio sans créer de film', async () => {
