@@ -11,6 +11,7 @@ const publicFiles = [
   'prompt-magi.txt',
   'prompt-publication.txt',
   'prompt-relecture.txt',
+  'prompt-relecture-histoire.txt',
   'prompt-miniature.txt',
   'lib/transformers.min.js',
   'lib/ort-wasm-simd-threaded.jsep.mjs',
