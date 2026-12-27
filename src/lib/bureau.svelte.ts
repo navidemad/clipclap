@@ -19,6 +19,8 @@ class Bureau {
     });
     // Le journal attend 500 ms avant d'être enregistré : fermer l'app ne doit pas en perdre la fin.
     bureau.fermeture?.preparer(async () => {
+      // Les champs s'enregistrent quand on les quitte : fermer pendant la frappe perdait le texte.
+      (document.activeElement as HTMLElement | null)?.blur();
       await flushActivity().catch(() => {});
       await flushSettings().catch(() => {});
       await attendreEcritures();
