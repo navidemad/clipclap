@@ -3,9 +3,9 @@
 **Contexte.** `production.svelte.ts` décide de l’ordre des tâches et mémorise déjà un identifiant avant envoi.
 Une fermeture peut laisser une génération facturée dont le résultat est inconnu.
 
-**Décision.** Le processus principal supervise un [utilityProcess](https://github.com/electron/electron/blob/v46.0.0-beta.4/docs/api/utility-process.md).
+**Décision.** Le processus principal supervise un [utilityProcess](https://github.com/electron/electron/blob/v46.0.0-beta.7/docs/api/utility-process.md).
 Ce moteur sans DOM ni Svelte possède la file et le seul accès en écriture à sa base.
-Isoler [node:sqlite](https://github.com/nodejs/node/blob/v26.15.0/doc/api/sqlite.md) derrière un module dédié.
+Isoler [node:sqlite](https://github.com/nodejs/node/blob/v26.15.1/doc/api/sqlite.md) derrière un module dédié.
 Cette API synchrone, encore candidate à la stabilisation, reste ainsi hors du processus principal. Garder les agents ACP dans leurs propres processus.
 Commencer par une tâche de test de bout en bout avec un faux agent et un répertoire jetable.
 
