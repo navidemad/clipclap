@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bilanFilm, dureeHabituelle, lireBilan } from '../src/lib/bilan';
+import { bilanFilm, coutFilm, dureeHabituelle, lireBilan } from '../src/lib/bilan';
 
 const demandes = [
   { sortie: 'mini', ms: 4400, reprise: false },
@@ -52,4 +52,15 @@ test('l’attente annoncée suit les fichiers reçus dans ce film, pas les refus
   expect(dureeHabituelle(undefined, 'wan', recu)).toBe(240_000);
   // Aucune mesure réelle de Magi 2 : pas de durée inventée.
   expect(dureeHabituelle({ demandes }, 'magi', recu)).toBeUndefined();
+});
+
+test('le coût affiché ne fait jamais passer pour gratuit ce qui a consommé un abonnement', () => {
+  const wan = { sortie: 'video:2', reprise: false, moteur: 'wan', usd: 0.6 };
+  const lu = (b) => coutFilm(b).replace(/\s/g, ' ');
+  // Un film sans demande suivie n'a pas coûté zéro : on n'en sait rien, donc on n'écrit rien.
+  expect([lu(undefined), lu({ demandes: [] })]).toEqual(['', '']);
+  expect(lu({ demandes })).toBe('Abonnements');
+  expect(lu({ demandes: [...demandes, wan] })).toBe('0,60 $US + abonnements');
+  expect(lu({ demandes: [wan] })).toBe('0,60 $US');
+  expect(lu({ demandes: [...demandes, wan], image: 0.1, video: 0.5 })).toBe('1,10 € + 0,60 $US');
 });

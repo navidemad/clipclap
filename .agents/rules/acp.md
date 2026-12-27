@@ -49,6 +49,12 @@ paths:
   de relais vers la vraie API. `etapes` et `panne()` choisissent l’étape ou la coupure à jouer. `bun run app:simulee` ouvre l’app dessus
   avec « Le garage de Tino » (`test/fixtures/garage-de-tino`), un vrai film à 9 scènes et ses prompts, pour cliquer chaque étape.
   Il reproduit le contrat connu, pas un changement d’API ni la qualité des vidéos : une réponse réelle nouvelle se reporte ici.
+- **Quota restant** (vérifié le 27 décembre 2026 sur de vrais comptes) : un contrôle réussi rend `quota`, une mesure par limite
+  (`utilise` en %, `heures`, `fin`), et rien d’autre du compte. Claude donne 5 heures et la semaine, ChatGPT la semaine.
+  Grok donne la semaine, mais omet `creditUsagePercent` après le renouvellement, jusqu’à la première consommation. Son journal passe de 100
+  à l’absence et n’écrit jamais 0 : pendant `currentPeriod`, l’absence vaut donc 0 % utilisé, ailleurs elle reste inconnue et bloque l’envoi.
+  Aucune vidéo n’a encore été lancée dans cet état. L’API d’Higgsfield n’a pas de solde (doc lue le même jour) :
+  `GET /models/usage` ne donne que des dépenses estimées, en retard.
 - **Accès à Magi 2** (vérifié le 23 décembre 2026) : un compte crédité sans offre Enterprise reçoit 403 `model_unavailable`,
   même pour une estimation. Une clé fausse donne 401. La page d’un modèle l’annonce par `availability_state` (`available` ou
   `contact_sales`) : la lire avant de choisir un modèle Higgsfield. La clé se vérifie donc avec Happy Wan, ouvert à tous.

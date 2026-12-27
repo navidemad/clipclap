@@ -1,3 +1,4 @@
+import { type Bilan, coutFilm } from './bilan.ts';
 import type { Mix } from './mix.ts';
 
 type Scenario = { id: string; title: string; origin: string; added: number; draftId?: string; scenes?: number[]; html: string };
@@ -7,6 +8,7 @@ type Etat = {
   exported?: number;
   mix?: Mix;
   mixAt?: number;
+  bilan?: Bilan;
 };
 export type SourceCourte = { id?: string; idea?: string; desc?: string; url?: string; author?: string; at?: number; phase?: string };
 export type FicheFilm = ReturnType<typeof ficheFilm>;
@@ -47,6 +49,7 @@ export function ficheFilm(
     exported: !!etat?.exported,
     mix: etat?.mix,
     mixAt: etat?.mixAt,
+    cout: coutFilm(etat?.bilan),
   };
 }
 

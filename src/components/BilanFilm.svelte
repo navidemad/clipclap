@@ -1,5 +1,5 @@
 <script lang="ts">
-import { bilanFilm, montant, prixDollars } from '@/lib/bilan';
+import { bilanFilm, coutFilm, montant, prixDollars } from '@/lib/bilan';
 import { production } from '@/lib/production.svelte';
 import { elapsed } from '@/lib/text';
 import { field, hint, label } from './ui';
@@ -54,7 +54,7 @@ async function sauver(e: SubmitEvent) {
       <div class="flex justify-between"><span>Prix accepté pour l’envoi en cours</span><strong>{prixDollars(accepte)}</strong></div>
     {/if}
     {#if bilan.nombre}
-      <div class="flex justify-between"><span>Coût estimé</span><strong>{montant(bilan.cout, bilan.usd)}</strong></div>
+      <div class="flex justify-between"><span>Coût estimé</span><strong>{coutFilm(production.state.bilan)}</strong></div>
       <div class="flex justify-between"><span>Attente cumulée</span><strong>{elapsed(0,bilan.ms)}</strong></div>
       <div class="flex justify-between"><span>Régénérations</span><strong>{bilan.reprises} sur {bilan.nombre} demande{bilan.nombre>1?'s':''}</strong></div>
       {#if bilan.incompletes}<p class="text-xs text-warning">Envois en cours ou interrompus inclus dans l’estimation, sans durée mesurée · {bilan.incompletes}</p>{/if}

@@ -252,13 +252,25 @@ function historiqueDemo(ids) {
       if (!etat) return {};
       const relies = new Set();
       const agents = { 'codex-text': 'codex', 'codex-write': 'codex' };
+      const dans = (h) => new Date(Date.now() + h * 3600000).toISOString();
+      const quotas = {
+        claude: [
+          { utilise: 1.8, heures: 5, fin: dans(3) },
+          { utilise: 56.9, heures: 168, fin: dans(40) },
+        ],
+        'codex-text': [{ utilise: 5, heures: 168, fin: dans(120) }],
+        grok: [{ utilise: 94, heures: 168, fin: dans(20) }],
+      };
       return {
         outils: { etat: async () => ({ etat, progression: 57, message: 'Réseau absent' }), ecouter: () => {} },
         comptes: { connecter: async (agent) => void relies.add(agent) },
         liaison: {
           demander: ({ agent }, rappel) => {
             const relie = relies.has(agents[agent] ?? agent);
-            setTimeout(() => rappel({ message: relie ? { done: true } : { error: 'Connexion requise', code: 'connexion' } }), 400);
+            setTimeout(
+              () => rappel({ message: relie ? { done: true, quota: quotas[agent] } : { error: 'Connexion requise', code: 'connexion' } }),
+              400,
+            );
             return () => {};
           },
         },
