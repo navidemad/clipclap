@@ -1605,6 +1605,7 @@ class Production {
     const t = window.studio?.travaux;
     if (!t) return;
     let ferme = false;
+    const retirerMp4 = suivreMp4();
     const recus = new Set<string>();
     const appliquer = (s: TravailProduction) => {
       const cle = s.projet;
@@ -1646,6 +1647,7 @@ class Production {
     return () => {
       ferme = true;
       retirer();
+      retirerMp4?.();
     };
   }
   private lots = $state<Record<string, { ids: string[]; since: number; usd?: number }>>({});
@@ -2500,7 +2502,7 @@ async function lireMp4(films: { id: string; videos: string[] }[]) {
   );
 }
 /** Un MP4 terminé range aussitôt son film parmi les terminés, même depuis un autre écran. */
-export const suivreMp4 = () =>
+const suivreMp4 = () =>
   window.studio?.montage?.ecouter(({ projet, etape, film }) => {
     if (film && !etape && !projects.mp4.has(projet)) void loadProjects([projet]).catch((e) => production.report(e));
   });
