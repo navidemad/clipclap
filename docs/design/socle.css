@@ -191,6 +191,12 @@ textarea.champ {
   white-space: nowrap;
 }
 
+/* Titre d’un volet : cliquable, donc jamais plus bas que la plus petite cible. */
+summary {
+  min-height: var(--h-cible);
+  align-content: center;
+}
+
 /* États : le mot et le symbole sont dans le HTML, ces règles ne font que les accompagner. */
 :is(button, input, select, textarea):disabled,
 [aria-disabled="true"] {
