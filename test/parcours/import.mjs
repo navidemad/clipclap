@@ -713,26 +713,21 @@ test('la barre large écrit l’état des films, se réduit et garde ce choix au
   await rail.getByRole('button', { name: 'Agrandir la barre latérale' }).waitFor();
 });
 
-test('le titre du bandeau ouvre les projets et passe à un autre film', async (page) => {
+test('le titre du bandeau nomme le film sans être une commande : on en change dans la barre', async (page) => {
+  // Trois accès aux mêmes films faisaient hésiter : la barre et son panneau suffisent.
   await importFilm(page, film);
-  // Un nouveau projet vide n’est pas dans la liste : son titre reste un simple titre.
-  await nouveauProjet(page);
-  assert.equal(await page.locator('h1').getByRole('button').count(), 0);
   await importFilm(page, film.replace('La Robe Volée', 'Un autre film'));
-  const titre = page.locator('h1').getByRole('button', { name: 'Un autre film', exact: true });
-  const projets = page.getByRole('navigation', { name: 'Projets' });
-  await titre.click();
-  await projets.waitFor();
-  // Le panneau grandit à l’ouverture : mesuré trop tôt, il paraît décalé de quelques pixels.
-  await projets.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-  const box = await projets.boundingBox();
-  const bouton = await titre.boundingBox();
-  assert.ok(box.y >= bouton.y + bouton.height && Math.abs(box.x - bouton.x) < 2, 'le panneau s’ouvre sous le titre');
-  await titre.click();
-  await projets.waitFor({ state: 'hidden' });
-  await titre.press('Enter');
-  await projets.locator('[data-project]', { hasText: 'La Robe Volée' }).click();
-  await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).waitFor();
+  const titre = page.locator('h1');
+  assert.equal(await titre.innerText(), 'Un autre film');
+  assert.equal(await titre.getByRole('button').count(), 0);
+  await page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('button', { name: /^Ouvrir La Robe Volée/ })
+    .click();
+  await page.getByRole('heading', { level: 1, name: 'La Robe Volée', exact: true }).waitFor();
+  const projets = await ouvrirProjets(page);
+  await projets.locator('[data-project]', { hasText: 'Un autre film' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Un autre film', exact: true }).waitFor();
   await projets.waitFor({ state: 'hidden' });
 });
 

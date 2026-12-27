@@ -70,7 +70,6 @@ const project = $derived(projects.list.find((p) => p.key === current));
 const projectTitle = $derived(project?.title);
 let createView: CreateView | undefined = $state();
 let produceView = $state<ProduceView>();
-let projets = $state<ProjectBar>();
 function reviewStep(index: number) {
   if (view === 'create') return createView?.goToStep(index);
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
@@ -214,11 +213,11 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <div class="flex min-h-screen bg-app">
   {#if ready}
     <Rail {view} {current} onnav={(v) => (view = v)} onnew={newProject} onopen={openProject}>
-      <ProjectBar bind:this={projets} onremove={removeProject} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
+      <ProjectBar onremove={removeProject} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
     </Rail>
   {/if}
   <main id="main" tabindex="-1" class="flex min-w-0 flex-1 flex-col {view === 'prod' ? '' : 'pb-3'}" style:--bandeau="{bandeau}px">
-    <Bandeau title={ready ? title : 'ClipClap'} projet={ready ? project : undefined} onprojets={(bouton) => projets?.place(bouton, true)} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
+    <Bandeau title={ready ? title : 'ClipClap'} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
     <div class="mt-3 w-full gap-cartes px-page {view === 'prod' ? 'flex grow flex-col' : 'grid grid-cols-1'}">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if steps && (view !== 'prod' || produceView?.onglets() !== false)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
