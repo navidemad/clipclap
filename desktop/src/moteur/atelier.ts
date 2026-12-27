@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { type IpcMainInvokeEvent, WebContentsView } from 'electron';
-import type { Avancement, OrdreProduction, TravailProduction } from '../../../src/lib/platform/travaux.ts';
+import { type Avancement, limiteVideos, type OrdreProduction, type TravailProduction } from '../../../src/lib/platform/travaux.ts';
 import type { Moteur } from './supervision.ts';
 
 const PAGE = 'studio://app/atelier.html';
@@ -57,8 +57,9 @@ export class Atelier {
       prix !== undefined &&
       (!['wan', 'magi'].includes(prix?.moteur) ||
         !['480p', '720p'].includes(prix.definition) ||
+        (prix.simultanees !== undefined && prix.simultanees !== limiteVideos(prix)) ||
         !prix.usd ||
-        Object.entries(prix.usd).some(([t, usd]) => !/^vid:\d+$/.test(t) || !(usd > 0)))
+        Object.entries(prix.usd).some(([t, usd]) => !/^vid:\d+$/.test(t) || !Number.isFinite(usd) || !(usd > 0)))
     )
       throw new Error('Prix non confirmé.');
     if ((await this.revision(projet)) !== revision) throw new Error('Le film a changé. Rouvre-le avant de continuer.');

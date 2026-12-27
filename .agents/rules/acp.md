@@ -71,7 +71,8 @@ paths:
   la dire refusée ferait payer deux fois. Seuls `failed`, `nsfw` et `canceled` libèrent la scène.
   Le dépôt d’une image reprend `upload_headers` sans doubler `Content-Type`, qui est signé (doc relue le 23 décembre 2026).
   Dans un essai, servir un vrai MP4 : Chromium refuse un WebM annoncé `video/mp4` (vérifié le 23 décembre 2026).
-- **Deux vidéos Higgsfield** (vérifié le 27 décembre 2026 avec le faux serveur) : seul `sent` après acceptation
+- **Vidéos Higgsfield** (vérifié le 27 décembre 2026 avec le faux serveur) : jusqu’à trois suivis Happy Wan
+  par identifiant de tâche, sur accord pour le lot. MAGI-2 reste en série. Seul `sent` après acceptation
   libère la main pendant le suivi. `storeMedia` remplace tout l’état après écriture. Sérialiser préparation et réception,
   puis retrouver la dépense par sortie dans le bilan courant. Un refus peut avoir décalé les lignes.
 - **Relecture de l’histoire** (`src/public/prompt-relecture-histoire.txt`, `relectureHistoire.ts`) : l’IA d’écriture reçoit les versions

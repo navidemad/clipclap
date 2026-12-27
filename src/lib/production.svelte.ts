@@ -20,7 +20,7 @@ import type { Prise } from './platform/projets';
 import { type Avis, lots, type Piece } from './relecture';
 import { relireLot } from './relectureImages';
 import { takeKey, takeSource } from './takes';
-import { type TourVideo, videosParDeux } from './videosParDeux';
+import { type TourVideo, videosEnParallele } from './videosEnParallele';
 import { reprendreVisuels } from './visuelsSerie';
 
 /* Production d'un scénario : tâches (planches, images, vidéos, miniature), file d'exécution, fichiers de sortie. */
@@ -63,7 +63,7 @@ import {
 } from './parse';
 import { os } from './platform';
 import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/contrat';
-import type { ActionProduction, PrixConfirmes, TravailProduction } from './platform/travaux';
+import { type ActionProduction, limiteVideos, type PrixConfirmes, type TravailProduction } from './platform/travaux';
 import { type Publication, publicationValide } from './publication';
 import { ecrireTextePublication } from './publicationEcriture';
 import type { Mesure } from './quota';
@@ -173,15 +173,19 @@ class Production {
   stopFlag = false;
   /** Les demandes acceptées vont au bout, la suite ne part pas. */
   pausing = $state(false);
-  progress = $state<Partial<Record<Lane | 'autreVideo' | 'montage', MediaProgress>>>({});
+  progress = $state<Record<string, MediaProgress>>({});
   montageError = $state('');
+  private cleSuivi(j: Job) {
+    return j.kind === 'video' ? j.id : j.lane;
+  }
   private begin(j: Job, stage: string) {
-    const lane = j.lane === 'grok' && this.progress.grok ? 'autreVideo' : j.lane;
-    this.progress[lane] = { id: j.id, title: mediaTitle(j, this.jobs), stage, since: Date.now() };
-    return this.progress[lane];
+    const cle = this.cleSuivi(j);
+    this.progress[cle] = { id: j.id, title: mediaTitle(j, this.jobs), stage, since: Date.now() };
+    return this.progress[cle];
   }
   suivi(j: Job) {
-    return Object.values(this.progress).find((s) => s.id === j.id);
+    const suivi = this.progress[this.cleSuivi(j)];
+    return suivi?.id === j.id ? suivi : undefined;
   }
   private stage(j: Job, stage: string) {
     const current = this.suivi(j);
@@ -610,9 +614,12 @@ class Production {
   private raccordVideo(j: Job) {
     return settings.continuity && this.pkg && j.n != null ? continuitySource(this.pkg, j.n) : undefined;
   }
-  // Si chaque scène dépend de celle qui la précède dans le lot, il n’y a rien à accélérer.
-  videosIndependantes(lot: Job[]) {
-    return lot.some((j, i) => i > 0 && this.raccordVideo(j) !== lot[i - 1].n);
+  // Chaque scène a au plus un parent. Les fins de chaîne donnent le nombre maximal
+  // de vidéos indépendantes, même si certaines doivent d’abord attendre un raccord.
+  maxVideos(moteur: MoteurHiggsfield, lot: Job[]) {
+    if (moteur !== 'wan') return 1;
+    const parents = new Set(lot.map((j) => this.raccordVideo(j)));
+    return Math.min(3, lot.filter((j) => !parents.has(j.n)).length);
   }
   /** Vidéos à créer dont le prompt Higgsfield manque ou ne correspond plus à la scène. */
   get promptsManquants() {
@@ -797,7 +804,7 @@ class Production {
       const video = this.videoRaccord(cle);
       const clip = video && (await this.media(video));
       const vue = clip && (await continuityFrame(clip, this.vueRaccord(Number(cle.split(':')[1]))));
-      if (video && !vue && this.lancement?.prix?.parDeux)
+      if (cle.startsWith('raccord:') && !vue && limiteVideos(this.lancement?.prix) > 1)
         throw new Error('Impossible de lire la vidéo de raccord. Vérifie la scène précédente avant de relancer.');
       const image = vue ? undefined : await this.media(cle.replace('raccord:', 'scene:'));
       if (!vue && !image) throw new Error('Référence manquante. Ajoute l’image avant de relancer.');
@@ -1262,8 +1269,7 @@ class Production {
         this.state.jobs[j.id] = previous ?? { ...this.fichierRecu(j), st: 'err', err: errText(error), code: codeDe(error) };
       throw error;
     } finally {
-      if (this.progress.autreVideo?.id === j.id) delete this.progress.autreVideo;
-      else if (this.progress[j.lane]?.id === j.id) delete this.progress[j.lane];
+      if (this.suivi(j)) delete this.progress[this.cleSuivi(j)];
     }
   }
   async tarifer(image?: number, video?: number) {
@@ -1475,7 +1481,7 @@ class Production {
             };
         await this.saveState();
       } finally {
-        delete this.progress[j.lane];
+        delete this.progress[this.cleSuivi(j)];
         this.running = false;
         this.pausing = false;
         await this.refresh();
@@ -1518,15 +1524,19 @@ class Production {
   }
   async lane(list: Job[]) {
     const { queue, pending } = jobOrder(list, this.ready);
-    const prix = this.lancement?.prix;
-    if (prix?.parDeux === true && queue.length && queue.every((j) => j.kind === 'video') && estHiggsfield(prix.moteur)) {
+    const prix = queue.every((j) => j.kind === 'video') ? this.lancement?.prix : undefined;
+    if (prix) {
       if (pending.size || queue.some((j) => !Number.isFinite(prix.usd[j.id]) || !(prix.usd[j.id] > 0) || !this.magiAJour(j.n ?? 0)))
         throw new Error('Vérifie les prompts et confirme le prix de chaque vidéo.');
+    }
+    const limite = limiteVideos(prix);
+    if (limite !== 1) {
       const disponibles = (j: Job) => {
         const source = this.raccordVideo(j);
         return source == null || !!this.ready[`video:${source}`];
       };
-      return videosParDeux(
+      return videosEnParallele(
+        limite,
         queue,
         disponibles,
         () => this.stopFlag || this.pausing,
@@ -1632,8 +1642,12 @@ class Production {
     const suivi = this.pkg && this.travaux[this.pkg.id];
     this.running = !!suivi;
     this.pausing = suivi?.etat === 'pause' || suivi?.etat === 'arret';
-    const { gpt, grok, autreVideo } = suivi?.progres ?? {};
-    this.progress = { ...(gpt && { gpt }), ...(grok && { grok }), ...(autreVideo && { autreVideo }) };
+    const { gpt, grok, autresVideos = [] } = suivi?.progres ?? {};
+    const progress: Record<string, MediaProgress> = {};
+    if (gpt) progress.gpt = gpt;
+    if (grok) progress[grok.id] = grok;
+    for (const video of autresVideos) progress[video.id] = video;
+    this.progress = progress;
   }
   private relire() {
     if (this.occupied || !this.aRelire.size) return;
