@@ -203,8 +203,8 @@ $effect(() => {
   </PhonePreview>
   <div class="grid content-start gap-4">
     <div class="grid gap-1 empty:hidden">
-      {#if !frise}
-      <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as duree, i (duree)}{i ? ' · ' : ''}<span class="whitespace-nowrap">{duree}</span>{/each}</p>
+      {#if !frise}<!-- Dans la colonne étroite, une durée par ligne : un point médian y resterait seul en bout de ligne. -->
+      <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as duree, i (duree)}{#if i}<span class={inline ? 'sr-only' : ''}>{' · '}</span>{/if}<span class={inline ? 'block' : 'whitespace-nowrap'}>{duree}</span>{/each}</p>
       {/if}
       {#if inline && !frise}
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>

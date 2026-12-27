@@ -29,6 +29,7 @@ import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import VisuelsFilm from './produce/VisuelsFilm.svelte';
 import VueImages from './produce/VueImages.svelte';
+import StepHead from './StepHead.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
 import { sectionHead } from './ui';
 import Button from './ui/Button.svelte';
@@ -187,9 +188,11 @@ function show(j: Job) {
   {:else if selected === miniature}
     <OngletMiniature {mini} late={!!late} {onview} retour="Reprendre la production" onretour={()=>goToStep(stage)} />
   {:else if selected < stage && selected < stepOf('Vidéos')}
+    <StepHead path={stepPath(selected)} title={chars.length?'Tes planches sont prêtes':'Tes personnages'} sub={chars.length?'Refais une planche ou reprends une ancienne prise.':undefined}>
+      <Button onclick={()=>goToStep(stage)}>Reprendre la production</Button>
+    </StepHead>
     <SheetList {chars} reuse={false} late={!!late} {onview}/>
     {#if !chars.length}<p>Ce film réutilise des références sans planche à créer.</p>{/if}
-    <div><Button onclick={()=>goToStep(stage)}>Reprendre la production</Button></div>
   {:else if inMontage()}
     <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>tiktok=true}/>
   {:else if selected === output}
