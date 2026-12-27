@@ -54,7 +54,7 @@ const Bascule = $derived(rail.reduit ? PanelLeftOpen : PanelLeftClose);
 const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire la barre latérale');
 </script>
 
-<nav aria-label="Navigation principale" class="sticky top-0 z-40 flex h-dvh shrink-0 flex-col overflow-y-auto border-r border-border-subtle bg-sunk py-3 {rail.reduit ? 'w-24 items-center gap-2' : 'w-60 gap-0.5 px-3'}">
+<nav aria-label="Navigation principale" class="sticky top-0 z-40 flex h-dvh shrink-0 flex-col overflow-y-auto border-r border-border-subtle bg-sunk py-3 {rail.reduit ? 'w-24 items-center gap-2' : 'w-60 gap-1 px-3'}">
   <div class="flex items-center {rail.reduit ? 'flex-col gap-2' : 'mb-3 justify-between pl-2'}">
     <Brand size={rail.reduit ? 32 : 28} stacked={rail.reduit} />
     <Button variant="ghost" size="sm" aria-label={bascule} title={bascule} onclick={() => rail.basculer()}><Bascule size={18} aria-hidden="true" /></Button>
@@ -80,7 +80,7 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
     {#if desktop.disponible}
       <span id="etatComptes" class="sr-only">{etatComptes}</span>
       <!-- Un nombre resterait lu comme celui de Projets, qui compte des films à reprendre. -->
-      <span aria-hidden="true" class="pointer-events-none absolute flex items-center gap-1.5 text-xs {rail.reduit ? 'top-1 right-3' : 'right-3 bottom-3'}">
+      <span aria-hidden="true" class="pointer-events-none absolute flex items-center gap-1 text-xs {rail.reduit ? 'top-1 right-3' : 'right-3 bottom-3'}">
         {#if preparation.aRegler.length}
           <TriangleAlert size={rail.reduit ? 16 : 14} class="text-danger" />{#if !rail.reduit}<span class="text-danger">À relier</span>{/if}
         {:else if !preparation.comptes.length}

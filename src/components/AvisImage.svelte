@@ -15,7 +15,7 @@ let confirmation = $state<GenerationDialog>();
 </script>
 
 {#if avis}
-  <div class="grid gap-1.5 text-sm">
+  <div class="grid gap-1 text-sm">
     <StatusBadge status={avis.verdict === 'garder' ? 'ready' : 'to_recover'} label={avis.verdict === 'garder' ? 'À garder' : 'À refaire'} />
     <p class="[overflow-wrap:anywhere]">{avis.raison}</p>
     {#if dejaRefaite}<p class="text-xs text-fg-muted">Tu l’as déjà refaite. Si elle te plaît, garde-la.</p>{/if}

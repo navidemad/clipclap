@@ -4,16 +4,17 @@ import type { HTMLDialogAttributes } from 'svelte/elements';
 import { dialogFocus } from '../dialogFocus';
 import Button from './Button.svelte';
 
+// Cinq largeurs pour neuf usages : le nom dit l’usage, la valeur vient de la même liste (DESIGN.md, section 5).
 const widths = {
   compact: 'max-w-[440px]',
-  short: 'max-w-[500px]',
+  short: 'max-w-[560px]',
   edit: 'max-w-[560px]',
-  review: 'max-w-[640px]',
+  media: 'max-w-[560px]',
+  review: 'max-w-[680px]',
   archive: 'max-w-[680px]',
-  media: 'max-w-[520px]',
-  wide: 'max-w-[840px]',
-  comparison: 'max-w-[1040px]',
+  wide: 'max-w-[880px]',
   gallery: 'max-w-[880px]',
+  comparison: 'max-w-[1040px]',
 };
 let {
   element = $bindable(),
@@ -32,8 +33,8 @@ let {
 </script>
 
 <dialog {@attach dialogFocus} bind:this={element} aria-modal="true" {...attrs}
-  class="m-auto w-full {widths[width]} rounded-card border border-border-strong bg-raised p-6 text-fg backdrop:bg-black/60">
-  <div class="mb-4 flex items-center justify-between gap-3">
+  class="m-auto w-full {widths[width]} rounded-card border border-border-strong bg-raised p-sections text-fg backdrop:bg-black/60">
+  <div class="mb-4 flex items-center justify-between gap-bloc">
     <h2 id={attrs['aria-labelledby']} class="font-display text-lg font-bold">{heading}</h2>
     <Button size="sm" disabled={!!locked} title={locked} onclick={()=>element?.close()}>Fermer</Button>
   </div>

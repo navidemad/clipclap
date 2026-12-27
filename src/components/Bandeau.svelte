@@ -43,7 +43,7 @@ $effect(() => {
 });
 </script>
 
-<header bind:offsetHeight={height} class="@container sticky top-0 z-30 border-b border-border-subtle bg-app px-5 pt-2 pb-2">
+<header bind:offsetHeight={height} class="@container sticky top-0 z-30 border-b border-border-subtle bg-app px-page pt-2 pb-2">
   <!-- Une ligne : le titre, puis les cinq étapes du film et le badge à régler. -->
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
     {#if loading}<LoadingSkeleton part="header" />{/if}
