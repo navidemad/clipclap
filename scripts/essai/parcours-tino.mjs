@@ -105,12 +105,12 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Modifier les sous-titres et la coupe');
   await photo('M07', 'Style des sous-titres et coupe', 'MixEditor');
   await clic('Annuler');
-  await fenetre('Voir les suggestions TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
-  await clic('Aperçu TikTok');
-  await photo('M09', 'Aperçu TikTok', 'TikTokPreview');
-  await clic('La miniature');
-  await photo('M10', 'Miniature dans le profil', 'TikTokPreview');
-  await fermer();
+  await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
+  // Le film se lit déjà dans l’habillage de TikTok (M01) : ici, le cadre seul.
+  await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
+  await photo('M09', 'Lecteur sans habillage', 'FilmPlayer');
+  await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
+  await fenetre('Miniature sur ton profil', 'M10', 'Miniature dans le profil', 'TikTokPreview');
   await clic(/3 Visuels/);
   await photo('V11', 'Visuels du film terminé', 'produce/VisuelsFilm');
   await clic('Comparer une variante');
@@ -122,14 +122,15 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   await clic(/5 Montage/);
   await clic('Passer à l’export');
-  await photo('E01', 'Avant l’export', 'FilmSummary');
+  await photo('E01', 'Avant l’export', 'produce/ExportFilm');
   await volet('Une autre façon de monter le film', 'E02', 'Montage manuel', 'produce/MontageManuel');
   // Le vrai FFmpeg de l’app n’est assemblé que sur un Mac Apple Silicon.
   if (montage) {
     await clic('Créer le MP4');
     // Le rendu prend une dizaine de secondes, mais plus d’une minute quand la machine travaille déjà.
     await bouton('Recréer le MP4').waitFor({ timeout: 240000 });
-    await photo('E04', 'Film exporté', 'FilmSummary');
+    await photo('E04', 'Film exporté', 'produce/ExportFilm');
+    await clic('Choisir cette musique');
     await fenetre('Envoyer vers mon téléphone', 'E05', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
   }
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 import { clipReview } from '@/lib/clipReview.svelte';
-import { approvalTitle, etapeAtteinte, filmPret, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
+import { approvalTitle, etapeAtteinte, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
@@ -10,7 +10,6 @@ import { stateOf } from '@/lib/states';
 import { sceneCount } from '@/lib/text';
 import { safe } from '@/lib/util';
 import ConfirmationMagi from './ConfirmationMagi.svelte';
-import FilmSummary from './FilmSummary.svelte';
 import ImageGallery from './ImageGallery.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
@@ -18,16 +17,15 @@ import AlerteRythme from './produce/AlerteRythme.svelte';
 import AlertesFilm from './produce/AlertesFilm.svelte';
 import BarreValidation from './produce/BarreValidation.svelte';
 import Deliverables from './produce/Deliverables.svelte';
+import ExportFilm from './produce/ExportFilm.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
 import LectureFilm from './produce/LectureFilm.svelte';
 import LeFilm from './produce/LeFilm.svelte';
-import MontageManuel from './produce/MontageManuel.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import OngletPlanches from './produce/OngletPlanches.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
-import PublierTikTok from './produce/PublierTikTok.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import VisuelsFilm from './produce/VisuelsFilm.svelte';
@@ -69,6 +67,12 @@ const late = $derived(J.find((j) => production.awaitingResult(j)));
 let requestedScene = $state<number>();
 let sel = $derived(requestedScene ?? late?.n ?? P?.scenes[0]?.n ?? 1);
 let tiktok = $state(false);
+// Au montage et à l’export, le film se lit déjà dans son habillage : la fenêtre n’y montre que la miniature.
+let profil = $state(false);
+function apercu(vue: 'film' | 'mini') {
+  profil = vue === 'mini';
+  tiktok = true;
+}
 let mixage = $state(false);
 $effect(() => {
   if (P && !P.scenes.some((s) => s.n === sel)) sel = P.scenes[0]?.n ?? 1;
@@ -175,8 +179,8 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:mp4&&selected===output?filmPret:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
-    {#key P?.id}<MontagePanel {rendu} {d3} regarder={editing} {onview} />{/key}
+    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
+    {#key P?.id}<MontagePanel {rendu} {d3} {onview} />{/key}
   {/snippet}
   {#snippet verifier()}
     {#key P?.id}<Verifications verification={review.verification} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
@@ -194,18 +198,9 @@ function show(j: Job) {
   {:else if selected < stage && selected < stepOf('Vidéos')}
     <OngletPlanches {chars} late={!!late} {onview} onretour={()=>goToStep(stage)} />
   {:else if inMontage()}
-    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>tiktok=true}/>
+    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>apercu('mini')}/>
   {:else if selected === output}
-    <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
-      <section class="grid min-w-0 gap-cartes" aria-label="Export du film">
-        {@render status()}
-        {#if rendu?.film}{#key P.id}<PublierTikTok/>{/key}{/if}
-        <FilmSummary/>
-        <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button>{#if rendu?.etape}<span class="ml-2 text-sm text-fg-muted">Le rendu continuera en arrière-plan.</span>{/if}</div>
-        {#key P.id}<MontageManuel {rendu} {outLabel} />{/key}
-      </section>
-      <Deliverables filmReady={!!rendu?.film} {outLabel} montage />
-    </div>
+    {#key P.id}<ExportFilm {rendu} clips={reviewed} {outLabel} bind:selected={sel} onmontage={()=>goToStep(montage)} onprofil={()=>apercu('mini')} />{/key}
   {:else}
     {const sideBySide = $derived(d1 && !late && !problems.length && !absent.length)}
     {#if !sideBySide}{@render status()}{/if}
@@ -221,7 +216,7 @@ function show(j: Job) {
     {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
     <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
-        <LeFilm {shots} fini={editing} {animation} bind:selected={sel} bind:mixage onpreview={()=>tiktok=true} />
+        <LeFilm {shots} fini={editing} {animation} bind:selected={sel} bind:mixage onpreview={()=>apercu('film')} />
         {#if mixage && !editing && !animation}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
         {:else if scene}
           {#key scene.n}
@@ -247,6 +242,7 @@ function show(j: Job) {
 
 <TikTokPreview
   bind:open={tiktok}
+  {profil}
   onthumbnail={() => {
     selected = miniature;
     visuel = 'mini';

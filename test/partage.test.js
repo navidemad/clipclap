@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Montages } from '../desktop/src/moteur/montages.ts';
 import { adresseLocale, Partage } from '../desktop/src/partage.ts';
+import { musiqueChoisie } from '../src/lib/musiques.ts';
 
 const FILM = Buffer.from('un film assez long pour être lu par morceaux');
 const IMAGE = Buffer.from('miniature');
@@ -65,6 +66,22 @@ test('la réponse dit ce qui part avec le film : le studio prévient ainsi d’u
   const lien = await partage.ouvrir('film');
   expect(lien).toMatchObject({ miniature: false, texte: false });
   expect((await lire(lien.adresse)).corps.toString()).not.toMatch(/La miniature|La description/);
+});
+
+test('la musique choisie arrive en texte avec son lien, et un titre piégé reste du texte', async () => {
+  envoi.musique = musiqueChoisie(
+    { imports: [{ id: '123', titre: '<script>alert(1)</script>', artiste: 'x"' }], films: { film: 'tt:123', autre: 'inconnu' } },
+    'film',
+  );
+  const { adresse, musique } = await partage.ouvrir('film');
+  expect(musique).toEqual(envoi.musique);
+  const page = (await lire(adresse)).corps.toString();
+  expect(page).toContain('<p>&lt;script&gt;alert(1)&lt;/script&gt; — x&quot;</p>');
+  expect(page).toContain('href="https://www.tiktok.com/music/-123" target="_blank" rel="noopener noreferrer"');
+  expect(page).toMatch(/1\. Le film.*2\. La musique.*3\. La miniature.*4\. La description/s);
+  // Un film sans choix, ou un titre inconnu du catalogue, n’envoie rien.
+  expect(musiqueChoisie({ films: { film: 'inconnu' } }, 'film')).toBeUndefined();
+  expect(musiqueChoisie(undefined, 'film')).toBeUndefined();
 });
 
 test('sans le secret, un autre appareil du Wi-Fi n’obtient rien, pas même la confirmation qu’un film existe', async () => {

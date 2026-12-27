@@ -167,7 +167,16 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
   try {
     await vi.waitFor(() => expect(target.textContent).toContain('Dernier MP4 vérifié'));
     // L’export ne demande plus d’exporter un film déjà créé.
-    expect(target.querySelector('[aria-label="Étape en cours"] h2').textContent).toBe('Ton film est prêt');
+    const ecran = target.querySelector('[aria-label="Export du film"]');
+    expect(ecran.querySelector('h2').textContent).toBe('Ton film est prêt');
+    // Le MP4 se lit sur place, sans fenêtre, et jamais tout seul.
+    const film = ecran.querySelector('figure video');
+    expect(film.getAttribute('src')).toBe('/films/j');
+    expect(film.autoplay).toBe(false);
+    const lire = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    ecran.querySelector('figure button[aria-label="Lire le film"]').click();
+    expect(lire).toHaveBeenCalledOnce();
+    expect(onview).not.toHaveBeenCalled();
     app.goToStep(stepOf('Vidéos'));
     await tick();
     const etape = target.querySelector('[aria-label="Étape en cours"]');

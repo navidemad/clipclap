@@ -148,3 +148,38 @@ test('l’instant lu reste affiché une seule fois : par le lecteur, ou par la f
     }
   }
 });
+
+test('le lecteur montre le film dans l’habillage de TikTok, avec la description et le style en cours de réglage', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.jobs = [];
+  production.state = { jobs: {}, publication: { description: 'Qui a pris la robe ?', hashtags: [] } };
+  const jouer = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  const monter = async (props) => {
+    const target = document.createElement('div');
+    const app = mount(FilmPlayer, { target, props: { inline: true, selected: 1, ...props } });
+    await tick();
+    return { target, app, fermer: () => unmount(app) };
+  };
+  try {
+    const mix = { ...production.mix, yellow: true, mots: false };
+    const avec = await monter({ habillage: true, mix });
+    const cadre = avec.target.querySelector('figure');
+    expect(cadre.textContent).toContain('Pour toi');
+    expect(cadre.textContent).toContain('Qui a pris la robe ?');
+    avec.app.aller(production.timeline[0].dur / 2);
+    await tick();
+    expect(cadre.querySelector('.text-center').style.color).toBe('yellow');
+    // Un clic sur l’image lit le film. Rien ne démarre avant.
+    expect(avec.target.textContent).toContain('Lire le film');
+    cadre.querySelector('button').click();
+    await tick();
+    expect(avec.target.textContent).toContain('Pause');
+    await avec.fermer();
+    const sans = await monter({ habillage: false });
+    expect(sans.target.querySelector('figure').textContent).not.toContain('Pour toi');
+    await sans.fermer();
+  } finally {
+    jouer.mockRestore();
+    production.state = { jobs: {} };
+  }
+});

@@ -22,6 +22,7 @@ import {
 } from 'electron';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
+import { musiqueChoisie } from '../../src/lib/musiques.ts';
 import type { Media } from '../../src/lib/platform/projets.ts';
 import { apercu, lireVideo } from './apercu.ts';
 import { Bureau } from './bureau.ts';
@@ -530,7 +531,10 @@ void app.whenReady().then(() => {
     actualiser();
   });
   servir(racine, moteur, montages);
-  const partage = new Partage((projet) => montages.envoi(projet));
+  const partage = new Partage(async (projet) => {
+    const envoi = await montages.envoi(projet);
+    return { ...envoi, musique: musiqueChoisie(stockage.lire('musiques').musiques, projet) };
+  });
   const atelier = new Atelier(moteur, join(ici, 'preload.cjs'), (suivi) => {
     actualiser();
     if (!fermetureAutorisee) bureau.production(suivi);
