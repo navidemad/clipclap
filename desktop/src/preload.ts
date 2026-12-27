@@ -160,6 +160,7 @@ const studio = {
     enregistrer: appel('higgsfield:enregistrer'),
     oublier: appel('higgsfield:oublier'),
     estimer: appel('higgsfield:estimer'),
+    couts: appel('higgsfield:couts'),
   },
   fermeture: {
     preparer(f: () => unknown) {

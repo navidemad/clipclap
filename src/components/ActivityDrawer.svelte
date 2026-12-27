@@ -14,6 +14,7 @@ const titleId = $props.id();
 const warnings = $derived(entries.filter((e) => e.error && !e.seen).length);
 function readActivity() {
   drawer.showModal();
+  void production.releverCouts();
   onread?.(entries);
 }
 let drawer: HTMLDialogElement;

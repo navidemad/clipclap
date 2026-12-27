@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bilanFilm, coutFilm, dureeHabituelle, lireBilan } from '../src/lib/bilan';
+import { bilanFilm, coutFilm, coutsAChercher, dureeHabituelle, lireBilan } from '../src/lib/bilan';
 
 const demandes = [
   { sortie: 'mini', ms: 4400, reprise: false },
@@ -60,7 +60,26 @@ test('le coût affiché ne fait jamais passer pour gratuit ce qui a consommé un
   // Un film sans demande suivie n'a pas coûté zéro : on n'en sait rien, donc on n'écrit rien.
   expect([lu(undefined), lu({ demandes: [] })]).toEqual(['', '']);
   expect(lu({ demandes })).toBe('Abonnements');
-  expect(lu({ demandes: [...demandes, wan] })).toBe('0,60 $US + abonnements');
-  expect(lu({ demandes: [wan] })).toBe('0,60 $US');
-  expect(lu({ demandes: [...demandes, wan], image: 0.1, video: 0.5 })).toBe('1,10 € + 0,60 $US');
+  expect(lu({ demandes: [...demandes, wan] })).toBe('0,60 $US au plus + abonnements');
+  expect(lu({ demandes: [wan] })).toBe('0,60 $US au plus');
+  // Le coût relevé chez Higgsfield n'est plus un maximum.
+  expect(lu({ demandes: [{ ...wan, reel: 0.27 }] })).toBe('0,27 $US');
+  expect(lu({ demandes: [...demandes, wan], image: 0.1, video: 0.5 })).toBe('1,10 € + 0,60 $US au plus');
+});
+
+test('le coût relevé remplace le prix accepté, survit à une sauvegarde et n’est plus redemandé', () => {
+  const b = lireBilan({
+    demandes: [
+      { sortie: 'video:1', reprise: false, ms: 10, moteur: 'wan', usd: 0.6, reel: 0.27, id: 'secret' },
+      { sortie: 'video:2', reprise: false, ms: 10, moteur: 'wan', usd: 1 },
+      // Vidéo échouée, non facturée : il n'y a rien à chercher.
+      { sortie: 'video:3', reprise: false, ms: 10, moteur: 'wan', usd: 0 },
+      { sortie: 'video:4', reprise: false, ms: 10 },
+    ],
+  });
+  expect(JSON.stringify(b)).not.toContain('secret');
+  const { usd, remise, auPlus } = bilanFilm(b);
+  expect([usd, remise, auPlus]).toEqual([1.27, expect.closeTo(0.33), true]);
+  expect(coutsAChercher(b)).toEqual([{ place: 1, ligne: { sortie: 'video:2', moteur: 'wan', usd: 1 } }]);
+  expect(() => lireBilan({ demandes: [{ sortie: 'video:1', reprise: false, moteur: 'wan', usd: 1, reel: -1 }] })).toThrow(/invalide/);
 });
