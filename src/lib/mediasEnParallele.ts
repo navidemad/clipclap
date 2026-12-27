@@ -1,18 +1,21 @@
 /** Un seul accès au film, y compris pendant une écriture asynchrone. Seule l’attente
- * d’une vidéo déjà acceptée par Higgsfield laisse la main à une autre scène. */
-export type TourVideo = {
+ * du résultat après envoi laisse la main à une autre tâche. */
+export type TourMedia = {
+  serialiser<R>(f: () => Promise<R>): Promise<R>;
+  enSerie(): void;
   acceptee(): void;
   retour(ok: boolean): Promise<void>;
   annulation: AbortSignal;
 };
 
-export async function videosEnParallele<T>(
+export async function mediasEnParallele<T>(
   limite: 2 | 3,
   scenes: T[],
   disponible: (scene: T) => boolean,
   arret: () => boolean,
-  lancer: (scene: T, tour: TourVideo) => Promise<boolean>,
+  lancer: (scene: T, tour: TourMedia) => Promise<boolean>,
 ) {
+  let places: number = limite;
   const reste = [...scenes];
   const actives = new Set<Promise<void>>();
   const suspendre = new AbortController();
@@ -34,7 +37,19 @@ export async function videosEnParallele<T>(
       if (fini()) return;
       const ok = await lancer(scene, {
         annulation: suspendre.signal,
+        async serialiser(f) {
+          const liberer = await entrer();
+          try {
+            return await f();
+          } finally {
+            liberer();
+          }
+        },
+        enSerie() {
+          places = 1;
+        },
         acceptee() {
+          if (places === 1) return;
           enAttente = true;
           sortir();
         },
@@ -54,12 +69,12 @@ export async function videosEnParallele<T>(
   }
 
   while (!fini() && (reste.length || actives.size)) {
-    const i = actives.size < limite ? reste.findIndex(disponible) : -1;
+    const i = actives.size < places ? reste.findIndex(disponible) : -1;
     if (i >= 0) {
       const tache = produire(reste.splice(i, 1)[0]).finally(() => actives.delete(tache));
       actives.add(tache);
     } else if (actives.size) await Promise.race(actives);
-    else throw new Error('Raccord manquant. Vérifie les vidéos des scènes précédentes.');
+    else throw new Error('Référence manquante. Vérifie les scènes précédentes.');
   }
   await Promise.all(actives);
   if (erreur) throw erreur;

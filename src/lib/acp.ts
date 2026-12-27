@@ -8,12 +8,12 @@ type Reponse = Record<string, unknown> & { error?: string; code?: unknown; catal
 type Options = {
   signal?: AbortSignal;
   timeout?: number;
-  started?: (stream: boolean) => void;
+  started?: (stream: boolean, limiteImages?: number) => void;
   part?: (text: string) => void;
   /** Description envoyée avant les fragments (source TikTok). */
   info?: (message: Record<string, unknown>) => void;
 };
-type Result = { data: string; cut: boolean; catalog?: Catalog; quota?: Mesure[] };
+type Result = { suiteBrouillons?: boolean; limiteImages?: number; data: string; cut: boolean; catalog?: Catalog; quota?: Mesure[] };
 export const liaisonIndisponible = 'Liaison locale indisponible. Redémarre ClipClap, puis ouvre Aide si le problème continue.';
 
 // Garder les détails inconnus hors du journal partagé. Les trois derniers messages sont ceux de Chrome,
@@ -37,7 +37,13 @@ function rupture(message?: string): string {
 
 /** Un port natif par demande. Seule la fin explicite valide les fragments reçus. */
 export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<Result> {
-  const titles: Partial<Record<Agent, string>> = { tiktok: 'TikTok', grok: 'Grok Build', claude: 'Claude', codex: 'Codex' };
+  const titles: Partial<Record<Agent, string>> = {
+    tiktok: 'TikTok',
+    grok: 'Grok Build',
+    claude: 'Claude',
+    'claude-brouillon': 'Claude',
+    codex: 'Codex',
+  };
   const title = titles[agent] ?? 'ChatGPT (Codex)';
   return new Promise((resolve, reject) => {
     if (opts.signal?.aborted) return reject(new Error('Arrêté'));
@@ -78,7 +84,11 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
         opts.info?.(msg);
       } else if (msg?.error?.startsWith('Copie locale indisponible') || msg?.error?.startsWith('Modèle ou niveau'))
         echouer(msg.error, code);
-      else if ((agent === 'claude' || agent === 'codex-text' || agent.endsWith('-write')) && muette && !started)
+      else if (
+        (agent === 'claude' || agent === 'claude-brouillon' || agent === 'codex-text' || agent.endsWith('-write')) &&
+        muette &&
+        !started
+      )
         echouer(`${title} • Écriture indisponible. Vérifie le compte dans Comptes, puis réessaie.`);
       else if (agent === 'grok' && msg?.error) {
         if (!muette) echouer(`Grok Build • ${msg.error}`, code);
@@ -87,14 +97,22 @@ export function acp(agent: Agent, action: Action, opts: Options = {}): Promise<R
       } else if (msg?.error) echouer(`${title} • ${msg.error}. Vérifie le compte et son quota dans Comptes.`, code);
       else if (msg?.started) {
         started = true;
-        opts.started?.(msg.stream === true);
+        if (typeof msg.limiteImages === 'number') opts.started?.(msg.stream === true, msg.limiteImages);
+        else opts.started?.(msg.stream === true);
       } else if (typeof msg?.part === 'string') {
         parts.push(msg.part);
         opts.part?.(msg.part);
       } else if (msg?.done && (parts.length || 'check' in action || described)) {
         const quota = lireQuota(msg.quota);
         if (clore())
-          resolve({ data: parts.join(''), cut: msg.cut === true, ...(msg.catalog && { catalog: msg.catalog }), ...(quota && { quota }) });
+          resolve({
+            data: parts.join(''),
+            ...(agent === 'claude-brouillon' && { suiteBrouillons: msg.suiteBrouillons === true }),
+            ...(typeof msg.limiteImages === 'number' && { limiteImages: msg.limiteImages }),
+            cut: msg.cut === true,
+            ...(msg.catalog && { catalog: msg.catalog }),
+            ...(quota && { quota }),
+          });
       } else echouer(`Réponse incomplète de ${title}. Vérifie la liaison dans Comptes.`);
     }
     try {

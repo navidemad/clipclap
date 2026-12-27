@@ -26,7 +26,7 @@ export type EtatMiseAJour = { actuelle: string } & (
   | { etat: 'redemarrage'; version: string; raison: string | null }
   | { etat: 'bloquee'; version: string; message: string }
 );
-export type Agent = 'grok' | 'claude' | 'codex' | 'codex-text' | 'codex-write' | 'tiktok';
+export type Agent = 'grok' | 'claude' | 'claude-brouillon' | 'codex' | 'codex-text' | 'codex-write' | 'tiktok';
 export type Catalog = { plan: string; models: { value: string; name: string }[]; model: string; efforts: string[] };
 type Writing = { model?: string; effort?: string; target?: string };
 export type Action =

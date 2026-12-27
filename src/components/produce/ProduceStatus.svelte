@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type ComponentProps, onDestroy } from 'svelte';
+import { imagesIndependantes } from '@/lib/jobOrder';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { qualitySummary } from '@/lib/quality';
@@ -91,8 +92,16 @@ const next = $derived.by(() => {
   if (d3 && film && !rendu?.erreur) return { label: 'Regarder le film', run: () => onview('/films/' + film.jeton, true), n: 0 };
   if (d3 && montage) return { label: film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
   if (d3) return { label: 'Exporter les fichiers pour un montage manuel', run: () => production.exportMontage(), n: 0 };
-  if (has1 && !d1) return { label: 'Générer les planches', run: () => production.runStep(1), n: 1 };
-  if (!d2) return { label: imageBatchLabel(J, production.ready), run: () => production.runStep(2), n: 2 };
+  if (has1 && !d1) return { label: 'Générer les planches', run: (duo = false) => production.runStep(1, undefined, duo), n: 1 };
+  if (!d2)
+    return {
+      label: imageBatchLabel(J, production.ready),
+      run: (duo = false, avecClaude = false) =>
+        avecClaude ? production.runStep(2, undefined, duo, true) : production.runStep(2, undefined, duo),
+      n: 2,
+    };
+  const [mini] = production.propositions;
+  if (needsApproval && mini) return { label: 'Choisir la miniature', run: () => onshow(mini), n: 2 };
   if (needsApproval && gallery) {
     const count = J.filter((j) => j.kind === 'image' && j.group !== 'char').length;
     return {
@@ -120,7 +129,8 @@ const aEcrire = $derived(next.n === 3 && !needsApproval && prompts.length > 0);
 const batch = $derived(
   next.n && !aEcrire && !(next.n === 2 && d2) ? J.filter((j) => production.steps[next.n].f(j) && !production.ready[j.out]) : [],
 );
-const confirmBatch = $derived(batch.length >= 3 || (next.n === 3 && batch.length > 0));
+const parallele = $derived(next.n !== 3 && imagesIndependantes(batch));
+const confirmBatch = $derived(parallele || batch.length >= 3 || (next.n === 3 && batch.length > 0));
 const site = $derived(next.n === 3 ? production.prochainMoteur : 'gpt');
 const retries = $derived(batch.filter((j) => production.st(j).st === 'err'));
 let approval = $state<GenerationDialog>();
@@ -152,7 +162,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         </p>
         {#if confirmBatch}
           {#key batch.map(j=>j.id).join(',')}
-            <GenerationDialog bind:this={approval} kept={next.n===3?J.filter(j=>j.kind==='video'&&production.ready[j.out]).map(j=>j.n).join(', '):''} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
+            <GenerationDialog bind:this={approval} {parallele} anticiper={next.n===2 && production.peutAnticiper} kept={next.n===3?J.filter(j=>j.kind==='video'&&production.ready[j.out]).map(j=>j.n).join(', '):''} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
           {/key}
         {/if}
       {/if}
@@ -187,6 +197,11 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {/if}
     {/if}
   </div>
+  {#if !production.running && !ecriture && production.state.brouillonEnAttente != null}
+    <Notice tone="warning" title="Prompt non enregistré · Scène {production.state.brouillonEnAttente}">
+      Vérifie ton quota Claude avant de reprendre l’écriture après la validation des images. Une demande a pu être envoyée.
+    </Notice>
+  {/if}
   {#if ecriture}
     <Notice tone="info" title="{writerName(storyWriter())} écrit les prompts Higgsfield">
       <p aria-live="polite">Scène {ecriture.n} · {ecriture.fait + 1} sur {ecriture.total}. Aucune vidéo n’est demandée.</p>

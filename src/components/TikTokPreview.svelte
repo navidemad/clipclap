@@ -129,7 +129,7 @@ function close() {
             ><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
           >
            {#if !mini}
-            <p class="text-sm text-fg-muted">Aperçu provisoire · L’illustration remplacera le fond.</p>
+            <p class="text-sm text-fg-muted">Aperçu provisoire · ChatGPT dessinera l’affiche et son titre.</p>
             {#if reason}
               <p class="text-sm text-warning">{reason}</p>
             {:else if settings}

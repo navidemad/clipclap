@@ -159,6 +159,12 @@ export function brancherPont({
       }
       if (canal === 'projets:terminer') copies.get(args[0])?.();
       if (canal === 'liaison:ouvrir' || canal === 'higgsfield:creer') args.push(event.sender);
+      if (canal === 'higgsfield:creer' && !atelier.paiementConfirme) throw new Error('Prix non confirmé');
+      if (canal === 'liaison:poster') {
+        if ((args[1] as { agent?: unknown })?.agent === 'claude-brouillon' && (!interne || !atelier.anticiper))
+          throw new Error('Appel refusé');
+        return f(args[0], args[1], interne && atelier.deuxImages);
+      }
       return f(...args);
     });
   gerer('radar:lire', async (fichier) => {
@@ -231,7 +237,7 @@ export function brancherPont({
       if (destinataire && !destinataire.isDestroyed()) destinataire.send('studio:liaison', id, e);
     });
   });
-  gerer('liaison:poster', (id, message) => {
+  gerer('liaison:poster', (id, message, deuxImages) => {
     if (!message || typeof message !== 'object' || !('agent' in message) || typeof id !== 'string') throw new Error('Demande invalide');
     if (Buffer.byteLength(JSON.stringify(message)) > 48 * 1024 * 1024) throw new Error('Demande trop volumineuse');
     if (message.agent === 'tiktok') demandeTikTok(message);
@@ -239,7 +245,7 @@ export function brancherPont({
       const q = demande(message);
       if (!q.modeTexte && !q.check && !q.collect && (message.agent === 'codex' || message.agent === 'grok')) {
         if (!q.id) throw new Error('Tentative manquante');
-        return generations.inscrire(moteur, id, q.id, message.agent, message);
+        return generations.inscrire(moteur, id, q.id, message.agent, message, deuxImages === true);
       }
     }
     liaisons.poster(id, message);

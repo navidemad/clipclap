@@ -181,3 +181,23 @@ vues et la consigne de vérifier le décompte, Codex a signalé le zéro vers 2,
 des indications pour la relecture. Ne pas déclencher de génération à partir d’une alerte.
 Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un bandeau sous l’image, au lieu d’une numérotation « mentale ».
 « Regarder de plus près » envoie 16 vues serrées autour de l’alerte : une demande de quota de plus, donc seulement sur clic.
+
+## Affiche de la miniature (vérifié le 27 décembre 2026)
+
+ChatGPT dessine l’affiche entière, titre et numéro compris (`prompt-miniature.txt`, deux parties séparées par `---` : nouvelle affiche, suite de série).
+Treize essais réels avec Codex : titre en logo et numéro sans faute, personnages fidèles aux planches. Avec l’affiche de l’épisode 1 en première
+image jointe, seuls le numéro et la variation demandée changent.
+
+- Premier épisode : le scénario écrit `Affiche 1` à `Affiche 3`, une génération chacune (`mini`, `mini:2`, `mini:3`). `choisirMiniature` place l’affiche retenue
+  dans `mini` et les autres dans ses prises. Les vidéos attendent ce choix. `mini` garde toujours une image : c’est elle que la suite reprend.
+- `affiche` est le média repris du film précédent. Il vient toujours de la première affiche de la série : recopier une copie déformerait le logo.
+  `neuve` repart d’une nouvelle affiche, qui devient la référence des épisodes suivants.
+- Juger une affiche dans le recadrage 3:4 du profil, jamais seulement en 9:16. Avec « entre 15 % et 82 % » et l’écusson « près du titre »,
+  le numéro était coupé sur deux affiches sur trois. À 80 %, un titre sur deux était encore entamé. À 75 %, écusson au-dessus ou sur un côté,
+  tout tient (trois affiches neuves).
+- Des épisodes de séries différentes se mélangent sur le profil. Une seule couleur dominante par série, demandée dans l’idée d’affiche, suffit à les séparer
+  en vignette de 120 px. Le chiffre du numéro est aussi haut que les grandes lettres du titre.
+- « Aucun autre texte » dans la consigne de suite effaçait les prix gravés sur les fronts : elle garde les mots courts déjà présents.
+- Le texte peut quand même sortir faux : la relecture compare le titre et le numéro lettre pour lettre.
+- Le titre par défaut est le nom de la série (`Série :` dans l’en-tête), pas le titre de l’histoire : toute la chaîne est faite de séries.
+- `localCover` pose un titre simple sur une image, pour l’export « Sans ChatGPT » et l’atelier seulement.

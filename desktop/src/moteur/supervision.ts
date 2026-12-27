@@ -36,19 +36,21 @@ export class Moteur {
       enfant.stderr?.once('end', () => {
         if (detail) signaler(detail.trim());
       });
-      let controle: AbortController | undefined;
+      const controles = new Map<string, AbortController>();
       enfant.on('message', (m: Message) => {
         if (this.processus !== enfant || this.arret) return;
         if ('numero' in m) {
           this.rappels.get(m.numero)?.(m.valeur, m.erreur);
           this.rappels.delete(m.numero);
         } else if ('journal' in m) signaler(m.journal);
-        else if ('annuler' in m) controle?.abort();
+        else if ('annuler' in m) controles.get(m.annuler)?.abort();
         else if ('travail' in m) {
           const { travail } = m;
-          controle = new AbortController();
+          const controle = new AbortController();
+          controles.set(travail.id, controle);
           const signal = controle.signal;
           const terminer = (resultat?: string) => {
+            controles.delete(travail.id);
             if (signal.aborted || this.arret || this.processus !== enfant) return;
             enfant.postMessage({ termine: travail, resultat });
           };
@@ -59,7 +61,7 @@ export class Moteur {
       });
       enfant.once('exit', () => {
         this.processus = undefined;
-        controle?.abort();
+        for (const controle of controles.values()) controle.abort();
         for (const rappel of this.rappels.values()) rappel(undefined, 'Le moteur s’est arrêté. Vérifie le résultat avant de relancer.');
         this.rappels.clear();
         // Une base ou une installation défectueuse ne doit pas provoquer une boucle de redémarrages.

@@ -1,7 +1,25 @@
-Génère uniquement une illustration verticale 9:16 en plein cadre, sans aucun texte. Aucun mot, lettre, chiffre, badge, logo, filigrane ou panneau, même si les planches en contiennent. Ne dessine pas de cadre ni de bande vide.
+Dessine l’affiche verticale 9:16 d’une série TikTok : une image spectaculaire qu’on remarque au milieu de vingt autres vignettes, avec son titre et son numéro intégrés au dessin.
 
-Animation 3D semi-réaliste haut de gamme, couleurs saturées, éclairage dramatique, contraste élevé, décor simple légèrement flou. Personnages identiques aux références jointes (espèce, couleurs, vêtements, accessoires). Rends l’émotion intense et immédiatement lisible, même en petit.
+MISE EN SCÈNE. Sois audacieux. Tu n’as pas à recopier un plan du film : invente la composition la plus frappante pour cette histoire. Gros plan, contre-plongée, duel, personnage géant, foule qui réagit, objet démesuré, symbole, lumière surnaturelle, tout est permis. Choisis une seule idée et pousse-la à fond. Un personnage ou un objet domine, l’émotion se lit en une seconde, une question reste ouverte. Éclairage dramatique, fort contraste, personnages détachés du fond. Pose le conflit ou le mystère, jamais sa réponse : ni la fin, ni un secret, ni un retournement.
 
-Cadre assez large. Regroupe les personnages sur l’axe central, dans la moitié supérieure. Montre la tête entière, cheveux et accessoires compris. Laisse de l’air au-dessus. Place tous les visages et l’objet qui intrigue entre 12 % et 48 % de la hauteur, près les uns des autres, l’objet juste sous les visages. Le regard et l’action doivent se comprendre dans cette seule zone.
+COULEUR. Une seule couleur dominante, saturée, baigne le décor et la lumière. C’est elle qui fait repérer la série parmi d’autres sur un profil TikTok. Prends celle demandée dans l’idée d’affiche, sinon celle qui va au sujet.
 
-Les 10 % du haut et les 25 % du bas ne montrent que le décor. De 48 % à 74 % de la hauteur, prolonge naturellement le décor avec peu de détails, plutôt sombre, sans visage ni objet important. Garde une seule scène continue.
+PERSONNAGES. Identiques aux planches jointes : espèce, visage, couleurs, coiffure, tenue, accessoires et style de rendu. Les planches ne donnent ni la pose, ni le fond, ni du texte à recopier.
+
+TITRE. Crée un logo unique pour cette série, comme celui d’un film ou d’un jeu vidéo, jamais une police ordinaire posée sur l’image. La forme des lettres, la matière, le relief, les couleurs et les effets viennent du sujet de l’histoire. Très grand, sur une à trois lignes. Mets le mot fort en valeur par sa taille ou sa couleur. Contour épais et contraste net : lisible sur une vignette de trois centimètres. Place-le en haut ou en bas selon la composition, sans cacher un visage ni l’objet principal.
+
+NUMÉRO. S’il y a une mention, c’est le deuxième élément le plus visible après le titre. Dessine-la dans un grand écusson assorti, d’une couleur vive qui tranche avec le titre et le fond, accroché au-dessus ou sur un côté du titre, jamais en dessous. Le mot est petit, le chiffre est énorme : au moins aussi haut que les plus grandes lettres du titre, lisible d’un coup d’œil sur une vignette de trois centimètres.
+
+TEXTE. Écris uniquement le titre et la mention donnés, lettre pour lettre, accents compris. Un mot ou un nombre très court sur un objet est permis seulement si l’idée le demande. Aucun autre texte, vrai logo de marque ni filigrane.
+
+CADRE. L’image remplit tout le cadre, sans bordure ni bande floue. Le profil TikTok coupe le haut et le bas : tout ce qui sortirait serait perdu. Compose d’abord l’affiche dans la partie centrale, entre 18 % et 75 % de la hauteur : têtes entières avec les cheveux, objet principal, titre et mention en entier. Ensuite seulement, prolonge le décor au-dessus et au-dessous. Le quart du bas ne montre que du sol ou du décor, sans lettre ni écusson. Le haut ne montre que du ciel, un plafond ou du décor, sans visage.
+---
+La première image jointe est l’affiche de l’épisode précédent. Refais la même affiche pour le nouvel épisode : la série doit se reconnaître au premier coup d’œil.
+
+GARDE. Même cadrage, même décor, mêmes personnages, même style de rendu, mêmes couleurs. Garde surtout le titre à l’identique : mêmes lettres, même dessin, même matière, même taille, même place.
+
+CHANGE. Remplace la mention par celle donnée ci-dessus, dans le même écusson, à la même place, avec un chiffre aussi grand. Sans mention donnée, retire l’ancienne. Si une variation est décrite, applique-la légèrement : une expression, une pose, un objet, un reflet ou un personnage secondaire. Garde la même couleur dominante. Sans variation, ne change rien d’autre.
+
+TEXTE. Écris uniquement le titre et la mention donnés, lettre pour lettre, accents compris. Garde aussi un mot ou un nombre très court déjà présent sur un personnage ou un objet. N’ajoute aucun autre texte, vrai logo de marque ni filigrane.
+
+CADRE. Image verticale 9:16 qui remplit tout le cadre, sans bordure ni bande floue.

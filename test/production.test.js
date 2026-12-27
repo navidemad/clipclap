@@ -17,12 +17,7 @@ vi.mock('../src/lib/tiktok', async (original) => ({ ...(await original()), readT
 
 vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
 
-vi.mock('../src/lib/thumbnailRender', () => ({
-  renderThumbnail: vi.fn(async () => new Blob(['avec titre'], { type: 'image/png' })),
-}));
-
 import { codex } from '../src/lib/acpMedia';
-import { renderThumbnail } from '../src/lib/thumbnailRender';
 import { readTikTok } from '../src/lib/tiktok';
 
 vi.stubGlobal(
@@ -42,7 +37,6 @@ prompts.thumbnail = read('src/public/prompt-miniature.txt').trim();
 beforeEach(async () => {
   records.clear();
   codex.mockReset();
-  renderThumbnail.mockClear();
   await p.importText(film);
 });
 test('un résultat en vol ne peut ni changer de film ni écraser son remplaçant', async () => {
@@ -866,14 +860,14 @@ test('la référence de raccord vient du clip du film et reste facultative si le
 test('le suivi distingue la connexion de l’envoi à Codex et disparaît même en cas d’échec', async () => {
   const stages = [];
   codex.mockImplementationOnce(async (_cmd, _signal, started) => {
-    stages.push(p.progress.gpt.stage);
+    stages.push(p.progress['char:MAELLE'].stage);
     started('sent');
-    stages.push(p.progress.gpt.stage);
+    stages.push(p.progress['char:MAELLE'].stage);
     return { ok: false, error: 'Interrompu' };
   });
   await p.runOne('char:MAELLE');
   expect(stages).toEqual(['Connexion à ChatGPT', expect.stringContaining('Demande envoyée à ChatGPT')]);
-  expect(p.progress.gpt).toBeUndefined();
+  expect(p.progress['char:MAELLE']).toBeUndefined();
 });
 
 test('la miniature de série remet le moment et la bonne planche à Codex, qui n’a pas lu le scénario', async () => {
@@ -883,42 +877,128 @@ test('la miniature de série remet le moment et la bonne planche à Codex, qui n
   await p.runOne('mini');
   const { prompt, files } = codex.mock.calls.at(-1)[0];
   expect(prompt).toContain('Léandre découvre avec effroi la clé brisée.');
-  expect(prompt).not.toMatch(/CLÉ OUBLIÉE|PARTIE 2|\[TITRE/i);
-  expect(prompt).toContain('sans aucun texte');
+  // ChatGPT dessine le titre et le numéro : sans le texte exact, il les inventerait.
+  expect(prompt).toContain('Titre à écrire : « La clé oubliée »');
+  expect(prompt).toContain('Mention à écrire : « PARTIE 2 »');
   expect(prompt).toContain('9:16');
-  expect(prompt).toContain('entre 12 % et 48 %');
-  expect(renderThumbnail).toHaveBeenCalledOnce();
-  expect(renderThumbnail).toHaveBeenCalledWith(expect.any(Blob), expect.objectContaining({ title: 'La clé oubliée', part: '2' }));
-  expect(await (await p.media('mini')).text()).toBe('avec titre');
+  // Le profil TikTok rogne en 3:4 : le titre et les visages doivent rester dans la partie visible.
+  expect(prompt).toContain('entre 18 % et 75 %');
+  expect(prompt).not.toMatch(/\n---\n|affiche de l’épisode précédent/);
+  // Un titre posé par le Studio recouvrirait celui de l’affiche.
+  expect(await (await p.media('mini')).text()).toBe('A');
   expect(files.map((file) => file.name)).toEqual(['char-leandre.png']);
 });
 
-test('une reprise compose le titre une fois et garde la miniature précédente en cas d’échec local', async () => {
-  await p.importText(fixture('miniature').replace('Partie 2 sur 3', 'STANDALONE'));
-  await p.replaceMedia('char:LEANDRE', png);
-  await p.replaceMedia('char:LEA', png);
-  await p.replaceMedia('mini', png);
-  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
-  renderThumbnail.mockRejectedValueOnce(new Error('Échec du dessin'));
-  await p.runOne('mini');
-  expect(p.state.jobs.mini.pendingResult).toBe(true);
-  expect(await (await p.media('mini')).text()).toBe(await png.text());
-  await p.open(p.pkg.id);
-  await p.collectOne('mini');
-  expect(codex.mock.calls.map(([c]) => c.cmd)).toEqual(['run', 'collect']);
-  expect(renderThumbnail).toHaveBeenLastCalledWith(expect.any(Blob), expect.objectContaining({ part: '' }));
-  expect(await (await p.media('mini')).text()).toBe('avec titre');
+describe('premier épisode d’une série : la miniature se choisit parmi trois affiches', () => {
+  const trois = () =>
+    fixture('miniature').replace(
+      'la clé brisée.\n',
+      'la clé brisée.\nAffiche 1 : Clé géante.\nAffiche 2 : Serrure en larmes.\nAffiche 3 : Pluie de clés.\n',
+    );
+  const affiche = (texte) => new Blob([texte], { type: 'image/png' });
+  const minis = () => p.jobs.filter((j) => j.group === 'mini').map((j) => j.out);
+  async function recevoir() {
+    await p.importText(trois());
+    for (const out of ['char:LEA', 'char:LEANDRE', 'scene:1']) if (p.producer(out)) await p.replaceMedia(out, png);
+    for (const [out, texte] of [
+      ['mini', 'un'],
+      ['mini:2', 'deux'],
+      ['mini:3', 'trois'],
+    ])
+      await p.replaceMedia(out, affiche(texte));
+  }
+
+  test('chaque affiche part avec sa seule idée : trois fois la même image ne laisserait rien à choisir', async () => {
+    await p.importText(trois());
+    codex.mockResolvedValue(pngCodex());
+    await p.runStep(1);
+    codex.mockClear();
+    await p.runStep(2);
+    const idees = codex.mock.calls.map(([cmd]) => cmd.prompt.match(/Idée d’affiche : (.*)/)?.[1]).filter(Boolean);
+    expect(idees).toEqual(['Clé géante.', 'Serrure en larmes.', 'Pluie de clés.']);
+    expect(p.state.bilan.demandes.filter((d) => d.sortie.startsWith('mini'))).toHaveLength(3);
+  });
+
+  test('l’affiche choisie devient la miniature que la suite reprend, et les deux autres restent dans ses prises', async () => {
+    await recevoir();
+    expect(await p.choisirMiniature(2)).toBe(true);
+    expect(minis()).toEqual(['mini']);
+    expect(await (await p.media('mini')).text()).toBe('deux');
+    expect(p.ready.mini).toBe(true);
+    const prises = await Promise.all(p.takesFor('mini').map(async (cle) => (await p.takeFile(cle)).text()));
+    expect(prises.sort()).toEqual(['trois', 'un']);
+    // Refaire la miniature doit repartir de l’idée choisie, pas de la première.
+    expect(p.producer('mini').prompt).toContain('Idée d’affiche : Serrure en larmes.');
+    await p.open(p.pkg.id);
+    expect(minis()).toEqual(['mini']);
+    expect(p.producer('mini').prompt).toContain('Serrure en larmes.');
+    expect(await p.media('mini:2')).toBeFalsy();
+  });
+
+  test('les vidéos attendent le choix, sinon la série partirait avec une affiche que personne n’a retenue', async () => {
+    await recevoir();
+    expect(p.imagesReady).toBe(true);
+    await p.approveImages();
+    expect(p.state.imagesApproved).toBeFalsy();
+    expect(p.blockedReason(3)).toContain('Choisis d’abord ta miniature');
+    await p.choisirMiniature(1);
+    await p.approveImages();
+    expect(p.state.imagesApproved).toBe(true);
+    expect(p.blockedReason(3)).toBeUndefined();
+  });
+
+  test('une affiche déjà demandée se récupère avant le choix : elle compte peut-être déjà dans le quota', async () => {
+    await recevoir();
+    p.state.jobs['mini:3'] = { st: 'err', pendingResult: true, request: { id: 'attente' } };
+    expect(await p.choisirMiniature(1)).toBe(false);
+    expect(minis()).toHaveLength(3);
+  });
+
+  test('un réglage du titre vaut pour les trois affiches et garde leurs idées', async () => {
+    await recevoir();
+    await p.setThumbnail({ ...p.thumbnail, title: 'La serrure' });
+    const consignes = p.propositions.map((j) => j.prompt);
+    expect(consignes.every((c) => c.includes('« La serrure »'))).toBe(true);
+    expect(consignes[2]).toContain('Pluie de clés.');
+    await p.choisirMiniature(3);
+    expect(p.thumbnail).toMatchObject({ title: 'La serrure', idee: 'Pluie de clés.' });
+  });
+
+  test('une suite reprend l’affiche de la série : une seule image, même si le scénario propose des idées', async () => {
+    await p.importText(trois());
+    records.set(`state${p.pkg.id}`, { jobs: {}, affiche: 'La clé oubliée' });
+    records.set(`media${p.pkg.id}:affiche`, png);
+    await p.open(p.pkg.id);
+    expect(minis()).toEqual(['mini']);
+    expect(p.producer('mini').refs[0]).toBe('affiche');
+  });
+
+  test('une sauvegarde rend les trois affiches avant le choix, et le choix ensuite', async () => {
+    const { unpackFilm } = await import('../src/lib/backup');
+    const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
+    const restaurer = async () => {
+      await p.backup();
+      const { html, files } = await unpackFilm(write.mock.calls.at(-1)[1]);
+      await p.importText(html, 'sauvegarde', undefined, files);
+    };
+    try {
+      await recevoir();
+      await restaurer();
+      expect(minis()).toEqual(['mini', 'mini:2', 'mini:3']);
+      expect(await (await p.media('mini:3')).text()).toBe('trois');
+      await p.choisirMiniature(3);
+      await restaurer();
+      expect(minis()).toEqual(['mini']);
+      expect(await (await p.media('mini')).text()).toBe('trois');
+      expect(p.producer('mini').prompt).toContain('Pluie de clés.');
+      expect(p.takesFor('mini')).toHaveLength(2);
+    } finally {
+      write.mockRestore();
+    }
+  });
 });
 
-test('la copie locale demandée avant la mise à jour contient déjà le titre', async () => {
-  p.state.jobs.mini = { st: 'err', pendingResult: true, request: { id: 'ancienne' } };
-  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
-  await p.collectOne('mini');
-  expect(renderThumbnail).not.toHaveBeenCalled();
-  expect(await (await p.media('mini')).text()).toBe('A');
-});
-
-test('un ancien package passe au titre local sans envoyer son ancien prompt ni perdre son image', async () => {
+test('un ancien package passe à l’affiche sans envoyer son ancien prompt ni perdre son image', async () => {
   expect(p.producer('mini').prompt).not.toContain('PROMPT MINIATURE');
   await p.replaceMedia('mini', png);
   const id = p.pkg.id;
@@ -927,9 +1007,9 @@ test('un ancien package passe au titre local sans envoyer son ancien prompt ni p
   await p.open(id);
   expect(p.ready.mini).toBe(true);
   expect(p.producer('mini').refs).toEqual(['char:INES']);
-  expect(p.producer('mini').prompt).not.toMatch(/OÙ EST|PARTIE/i);
+  expect(p.producer('mini').prompt).toContain('« Où est ma robe ? »');
+  expect(p.producer('mini').prompt).toContain('Aucune mention.');
   expect(p.thumbnail.title).toBe(options.title);
-  expect(renderThumbnail).not.toHaveBeenCalled();
   expect(codex).not.toHaveBeenCalled();
   p.state.jobs.mini = { st: 'err', pendingResult: true, request: { id: 'attente' } };
   await p.setThumbnail({ ...options, part: '3' });
@@ -947,6 +1027,7 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
     style: 'fire',
     badge: 'short',
     moment: 'Le cintre vide',
+    idee: 'Un cintre géant, lettres en soie déchirée',
     refs: ['char:MAELLE'],
   };
   await p.setThumbnail(options);
@@ -960,8 +1041,8 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
     expect(p.pkg.id).not.toBe(id);
     expect(p.thumbnail).toEqual(options);
     expect(p.ready.mini).toBe(true);
-    expect(p.producer('mini').prompt).not.toContain('P.13');
-    expect(renderThumbnail).not.toHaveBeenCalled();
+    expect(p.producer('mini').prompt).toContain('« ÉP. 2 · P.13 »');
+    expect(p.producer('mini').prompt).toContain('Idée d’affiche : Un cintre géant');
   } finally {
     write.mockRestore();
   }
@@ -1972,4 +2053,135 @@ describe('un nouveau film reprend les sous-titres du dernier film réglé', () =
     expect(await nouveau()).toBeTruthy();
     expect(p.mix).toEqual(defaultMix);
   });
+});
+
+const pngCodex = (limiteImages = 2) => ({ ok: true, limiteImages, results: [{ url: 'data:image/png;base64,QQ==' }] });
+function retenirImages(limite = 2) {
+  const attentes = [];
+  codex.mockImplementation((cmd, signal, suivi) => {
+    const { promise, resolve } = Promise.withResolvers();
+    attentes.push({ cmd, signal, resolve });
+    suivi('sent', limite);
+    return promise;
+  });
+  return attentes;
+}
+
+test('deux planches peuvent finir en ordre inverse sans perdre une image ni sa dépense', async () => {
+  const attentes = retenirImages();
+  const lot = p.runStep(1, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['char:MAELLE', 'char:INES']);
+  expect(new Set(attentes.map((a) => a.cmd.requestId)).size).toBe(2);
+  attentes[1].resolve(pngCodex());
+  await vi.waitFor(() => expect(p.ready['char:INES']).toBe(true));
+  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['char:MAELLE']);
+  attentes[0].resolve(pngCodex());
+  await lot;
+  expect(p.stepDone(1)).toBe(true);
+  expect(p.state.bilan.demandes).toHaveLength(2);
+  expect(p.progress).toEqual({});
+});
+
+test('à quota faible, même un lot double attend la fin de chaque image', async () => {
+  const attentes = retenirImages(1);
+  const lot = p.runStep(1, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(1));
+  attentes[0].resolve(pngCodex(1));
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  expect(p.ready['char:MAELLE']).toBe(true);
+  attentes[1].resolve(pngCodex(1));
+  await lot;
+  expect(p.stepDone(1)).toBe(true);
+});
+
+test('une dernière image sur quota épuisé reste acquise, le lot attend l’autre et ne commande rien de plus', async () => {
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1);
+  const attentes = retenirImages();
+  const lot = p.runStep(2, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['img:1', 'mini']);
+  attentes[0].resolve(pngCodex(0));
+  await vi.waitFor(() => expect(p.ready['scene:1']).toBe(true));
+  expect(attentes[1].signal.aborted).toBe(false);
+  attentes[1].resolve(pngCodex());
+  await lot;
+  expect(attentes).toHaveLength(2);
+  expect(p.ready.mini).toBe(true);
+  expect(p.stepDone(2)).toBe(false);
+});
+
+test('les deux scènes dépendantes reçoivent le décor enregistré et un quota devenu faible les espace jusqu’à la fin', async () => {
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1);
+  const attentes = retenirImages();
+  const lot = p.runStep(2, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  attentes[0].resolve(pngCodex(1));
+  await vi.waitFor(() => expect(p.ready['scene:1']).toBe(true));
+  expect(attentes).toHaveLength(2);
+  attentes[1].resolve(pngCodex());
+  for (const i of [2, 3]) {
+    await vi.waitFor(() => expect(attentes).toHaveLength(i + 1));
+    expect(attentes[i].cmd.files.map((f) => f.name)).toContain('scene-1.png');
+    attentes[i].resolve(pngCodex());
+  }
+  await lot;
+  expect(p.stepDone(2)).toBe(true);
+});
+
+// Le film ne produit pas l’affiche de la série : l’attendre comme une image du lot bloquerait la miniature de chaque suite.
+test('deux images à la fois envoient aussi la miniature d’une suite, avec l’affiche de la série', async () => {
+  records.set(`state${p.pkg.id}`, { jobs: {}, affiche: 'La robe' });
+  records.set(`media${p.pkg.id}:affiche`, png);
+  await p.open(p.pkg.id);
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1);
+  codex.mockClear();
+  await p.runStep(2, undefined, true);
+  expect(p.stepDone(2)).toBe(true);
+  const mini = codex.mock.calls.map(([cmd]) => cmd).find((cmd) => cmd.prompt.includes('Titre à écrire'));
+  expect(mini.files[0].name).toMatch(/^affiche/);
+});
+
+test('après un arrêt immédiat les deux planches se récupèrent par leur identifiant, sans troisième génération', async () => {
+  const attentes = retenirImages();
+  const lot = p.runStep(1, undefined, true);
+  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  await p.stopAll();
+  for (const a of attentes) {
+    expect(a.signal.aborted).toBe(true);
+    a.resolve({ ok: false, submitted: true, error: 'arrêt' });
+  }
+  await lot;
+  await p.open(p.pkg.id);
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1, undefined, true);
+  expect(codex).toHaveBeenCalledTimes(2);
+  for (const id of ['char:MAELLE', 'char:INES']) await p.collectOne(id);
+  expect(codex.mock.calls.slice(2).map(([cmd]) => cmd)).toEqual(attentes.map((a) => ({ cmd: 'collect', requestId: a.cmd.requestId })));
+  expect(p.stepDone(1)).toBe(true);
+  expect(p.state.bilan.demandes).toHaveLength(2);
+});
+
+test('un refus avant le second envoi laisse finir la première image sans compter ni relancer le refus', async () => {
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1);
+  const premiere = Promise.withResolvers();
+  codex
+    .mockClear()
+    .mockImplementationOnce((_, _signal, suivi) => {
+      suivi('sent', 2);
+      return premiere.promise;
+    })
+    .mockResolvedValueOnce({ ok: false, submitted: false, code: 'quota', error: 'Quota faible' });
+  const lot = p.runStep(2, undefined, true);
+  await vi.waitFor(() => expect(p.state.jobs.mini?.st).toBe('err'));
+  expect(codex.mock.calls[0][1].aborted).toBe(false);
+  premiere.resolve(pngCodex());
+  await lot;
+  expect(codex).toHaveBeenCalledTimes(2);
+  expect(p.ready['scene:1']).toBe(true);
+  expect(p.state.bilan.demandes.map((d) => d.sortie)).toEqual(['char:MAELLE', 'char:INES', 'scene:1']);
 });

@@ -233,7 +233,9 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
   const film = join(donnees, 'Tino.studio');
   const [scene1, ...suite] = scenes;
   // Le prompt de la scène 1 date d’une ancienne version de la scène.
-  ecrireFilmTino(film, { 1: { texte: 'Ancien prompt @Image1', source: '' } });
+  // Le texte de la scène suivante a été corrigé à la main. Le relire après le changement de plans.
+  const { magi } = JSON.parse(readFileSync(join(racine, 'test/fixtures/garage-de-tino/film.json'), 'utf8'));
+  ecrireFilmTino(film, { 1: { texte: 'Ancien prompt @Image1', source: '' }, 2: { ...magi[2], modifie: true } });
   const env = { STUDIO_HIGGSFIELD: faux.adresse };
   let { app, page } = await lancer({ profil, env, fichier: film });
   // Le vrai délai entre deux questions atteint 10 s : attendre un fait côté serveur, jamais une durée.
@@ -288,6 +290,17 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await page.locator('#detail').getByRole('heading', { name: 'Vidéo · Happy Wan' }).waitFor();
     await page.locator('#detail').locator('video').first().waitFor({ state: 'attached' });
     assert.deepEqual(faux.facture, { videos: 1, usd: 0.6 }, 'la vidéo payée avant l’arrêt est retrouvée, pas recommandée');
+
+    // Après redémarrage, la scène 2 reste à relire avant de pouvoir acheter le lot.
+    await page.locator('button[aria-label^="Scène 2,"]').click();
+    const suivant = page.locator('#detail details', { hasText: 'Prompt Higgsfield' });
+    await suivant.locator('summary').click();
+    await suivant.getByText('Prompt à réécrire', { exact: true }).waitFor();
+    assert.equal(await suivant.getByRole('textbox').inputValue(), suite[0].prompt);
+    assert.equal(await page.getByRole('button', { name: 'Générer les 8 vidéos restantes', exact: true }).count(), 0);
+    await suivant.getByRole('button', { name: 'Réécrire', exact: true }).click();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-raccord.png', animations: 'disabled' });
+    await suivant.getByRole('button', { name: 'Garder mon texte' }).click();
 
     // Le reste du film part d’un seul accord. Une scène refusée n’est pas facturée et se relance seule.
     const refusee = suite[2];
