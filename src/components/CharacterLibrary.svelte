@@ -139,11 +139,11 @@ function filter(name: string) {
   </div>
 </section>
 
-<Dialog heading="{preview?.label} · {preview?.group}" width="gallery" bind:element={dialog} aria-label={preview?.label} onclick={(e) => { if (e.target === dialog) dialog?.close(); }}>
+<Dialog heading="{preview?.label} · {preview?.group}" width="image" bind:element={dialog} aria-label={preview?.label}>
   <div class="grid gap-4">
     {#if preview}
       {const current = $derived(preview)}
-      <img src={current.image} alt="Exemple de {current.label}" class="mx-auto max-h-[50vh] max-w-full rounded-control object-contain" />
+      <img src={current.image} alt="Exemple de {current.label}" class="mx-auto h-[66vh] max-w-[calc(90vw-var(--spacing-sections)*2)] rounded-control object-contain" />
       <p class="text-sm">{current.prompt}</p>
       <div class="flex items-center justify-between gap-3">
         <span class="text-xs text-fg-muted">Seule la description du style sera envoyée.</span>

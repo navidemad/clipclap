@@ -15,6 +15,8 @@ const widths = {
   wide: 'max-w-[880px]',
   gallery: 'max-w-[880px]',
   comparison: 'max-w-[1040px]',
+  // La fenêtre épouse son image : pas de bandes vides autour d’une planche étroite.
+  image: 'max-w-[90vw] min-w-[420px] w-min',
 };
 let {
   element = $bindable(),
@@ -32,8 +34,8 @@ let {
 } = $props();
 </script>
 
-<dialog {@attach dialogFocus} bind:this={element} aria-modal="true" {...attrs}
-  class="m-auto w-full {widths[width]} rounded-card border border-border-strong bg-raised p-sections text-fg backdrop:bg-black/60">
+<dialog {@attach dialogFocus} bind:this={element} aria-modal="true" closedby={locked ? 'closerequest' : 'any'} {...attrs}
+  class="m-auto {width === 'image' ? '' : 'w-full'} {widths[width]} rounded-card border border-border-strong bg-raised p-sections text-fg backdrop:bg-black/60">
   <div class="mb-4 flex items-center justify-between gap-bloc">
     <h2 id={attrs['aria-labelledby']} class="font-display text-lg font-bold">{heading}</h2>
     <Button size="sm" disabled={!!locked} title={locked} onclick={()=>element?.close()}>Fermer</Button>

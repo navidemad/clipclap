@@ -166,9 +166,6 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
 
 <Dialog heading="Importer un film ou un scénario IA" locked={busy} width="archive"
   oncancel={(e) => { e.preventDefault(); close(); }}
-  onclick={(e) => { if (e.target !== dlg || !dlg) return;
-    const rect = dlg.getBoundingClientRect();
-    if (!rect.width || e.clientX < rect.left || e.clientX >= rect.right || e.clientY < rect.top || e.clientY >= rect.bottom) close(); }}
   bind:element={dlg}
   onclose={() => {
     revision++;

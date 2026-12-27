@@ -1869,7 +1869,15 @@ test('les 48 styles restent illustrés hors ligne et agrandir la planche ne vali
   await library.getByRole('button', { name: 'Agrandir Dragons miniatures' }).click();
   const full = page.getByRole('dialog', { name: 'Dragons miniatures' });
   assert.match(await full.locator('img').getAttribute('src'), /28-dragons-miniatures\.jpg$/);
-  await page.keyboard.press('Escape');
+  // La fenêtre épouse la planche : une bande vide de chaque côté fait croire à une image manquante.
+  await page.waitForFunction(() => document.querySelector('dialog[open] img')?.naturalWidth > 0);
+  const marge = await full.evaluate((d) => d.clientWidth - d.querySelector('img').clientWidth);
+  assert.ok(marge <= 60, `marge de ${marge} px autour de la planche`);
+  // Un clic sur le contenu garde la fenêtre, un clic à côté la ferme : c’est le geste attendu partout.
+  await full.locator('p').first().click();
+  assert.ok(await full.isVisible());
+  await page.mouse.click(20, 30);
+  await full.waitFor({ state: 'hidden' });
   assert.match(await selected.innerText(), /Verre/);
   await library.getByRole('button', { name: 'Dragons miniatures', exact: true }).click();
   assert.match(await selected.innerText(), /Dragons miniatures/);
