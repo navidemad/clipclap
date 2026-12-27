@@ -83,7 +83,7 @@ async function reecrire() {
         {#snippet aside()}{#if ecriture}<Button size="sm" onclick={() => production.arreterMagi()}>Arrêter</Button>{:else}<Button size="sm" disabled={!!occupe} title={occupe || undefined} onclick={reecrire}>Réécrire le prompt</Button>{/if}{/snippet}
       </Notice>
     {/if}
-    <p class={hint}>{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}. Le prix s’affiche avant l’envoi.` : `Réessayer compte pour 1 génération sur ${production.service(job)}.`}</p>
+    <p class={hint}>{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}.` : `Réessayer compte pour 1 génération sur ${production.service(job)}.`}</p>
     <div class={dialogActions}>
       <Button disabled={!!attente} title={attente || undefined} onclick={enregistrer}>Enregistrer</Button>
       <Button variant="primary" disabled={!!attente} title={attente || undefined} onclick={reessayer}>Enregistrer et réessayer</Button>

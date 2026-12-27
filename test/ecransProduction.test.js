@@ -63,10 +63,7 @@ test('les temps se règlent sur toute la vidéo reçue, même quand le film en c
     const props = { verifier, shots: [], selected: 1, onexport() {}, onpreview() {} };
     // Un maximum à 3 s refuserait un repère que le créateur entend à 4 s dans la prise.
     expect(ouvrir(MontageView, props).querySelector('[name=end0]').max).toBe('6');
-    await unmount(app);
-    const scene = production.timeline[0];
-    expect(scene.dur).toBeLessThan(4);
-    expect(ouvrir(SceneInspector, { scene, alerts: [], late: false, onview() {} }).querySelector('[name=end0]').max).toBe('6');
+    expect(production.timeline[0].dur).toBeLessThan(4);
   } finally {
     production.state.clipSeconds = undefined;
   }

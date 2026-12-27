@@ -1,5 +1,6 @@
 <script lang="ts">
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
+import AlertTriangle from '@lucide/svelte/icons/triangle-alert';
 import { fromAction } from 'svelte/attachments';
 import { STATES, type StateKey } from '@/lib/states';
 import { durationLabel } from '@/lib/text';
@@ -90,7 +91,7 @@ function arrows(event: KeyboardEvent) {
       {const duration = $derived(durationLabel(shot.dur))}
       {const status = $derived(`Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`)}
       <button type="button" tabindex={selected === shot.n ? 0 : -1} aria-pressed={selected === shot.n}
-        aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à vérifier':''}"
+        aria-label="Scène {shot.n}, {duration}, {status}{shot.warning?', à regarder':''}"
         aria-describedby="{stripId}-{shot.n}" {@attach fromAction(tooltip, () => `${shot.line || 'Pas de réplique'} · ${status}`)}
         class="grid grid-cols-1 gap-2 w-34 shrink-0 rounded-md text-left"
         onclick={()=>selected = shot.n}>
@@ -112,12 +113,12 @@ function arrows(event: KeyboardEvent) {
           {/if}
           <span class="relative flex flex-wrap gap-1 items-end" aria-hidden="true">
             {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
-              {const detail = $derived(['late','unfound','err','blocked'].includes(key) ? STATES[key].word : undefined)}
-              <span class="inline-flex bg-sunk {detail?'rounded-md':'rounded-full'}"><StatusBadge status={STATES[key].status} size="strip" label={name} {detail}/></span>
+              <!-- Une seule ligne : l’icône et la couleur disent l’état ici, son mot est dans l’infobulle et le nom du bouton. -->
+              <span class="inline-flex rounded-full bg-sunk"><StatusBadge status={STATES[key].status} size="strip" label={name}/></span>
             {/each}
           </span>
         </span>
-        {#if shot.warning}<span class="rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning">Qualité à vérifier</span>{/if}
+        {#if shot.warning}<span class="flex items-center gap-1 rounded-md bg-warning-soft px-2 py-1 text-xs font-semibold text-warning"><AlertTriangle size={14} class="shrink-0" aria-hidden="true" />À regarder</span>{/if}
         <span id="{stripId}-{shot.n}" class="text-xs text-fg-muted line-clamp-3 [overflow-wrap:anywhere]">{shot.line || 'Pas de réplique'}</span>
       </button>
     {/each}

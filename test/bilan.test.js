@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bilanFilm, coutFilm, coutsAChercher, delaiMinutes, dureeHabituelle, lireBilan } from '../src/lib/bilan';
+import { bilanFilm, coutFilm, coutsAChercher, delaiMinutes, dureeHabituelle, dureeMesuree, lireBilan } from '../src/lib/bilan';
 
 const demandes = [
   { sortie: 'mini', ms: 4400, reprise: false },
@@ -39,6 +39,9 @@ test('l’attente annoncée suit les fichiers reçus dans ce film, pas les refus
   expect(dureeHabituelle(undefined, 'wan', recu)).toBe(240_000);
   // Aucune mesure réelle de Magi 2 : pas de durée inventée.
   expect(dureeHabituelle({ demandes }, 'magi', recu)).toBeUndefined();
+  // Le temps restant d’un lot ne part que des mesures de ce film : la première valeur vient d’un autre.
+  expect(dureeMesuree(undefined, 'wan', recu)).toBeUndefined();
+  expect(dureeMesuree({ demandes }, 'wan', recu)).toBe(300_000);
 });
 
 // Un délai trop court ferait passer une vidéo payée pour perdue, et pousserait à la repayer.

@@ -180,11 +180,14 @@ import Onglets from './Onglets.svelte';
 import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectCard from './ProjectCard.svelte';
+import AlerteScene from './produce/AlerteScene.svelte';
+import Essai from './produce/Essai.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
 import PropositionControle from './produce/PropositionControle.svelte';
 import PublierTikTok from './produce/PublierTikTok.svelte';
 import SourceParoles from './produce/SourceParoles.svelte';
+import TempsRestant from './produce/TempsRestant.svelte';
 import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import RailFilm from './RailFilm.svelte';
@@ -438,6 +441,14 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <CleHiggsfield service={cleDemo} />
     {@render motif('Radar sans accès')}
     <RadarApercu />
+    {@render motif('Scène en animation')}
+    <p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
+    <AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} onretry={()=>toast('Exemple du kit, sans génération')}
+      clip={{n:1,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:['L’image change d’un coup vers 1,6 s et 4,4 s. Vérifie les personnages, les objets et le décor.']}}} />
+    {@render motif('Essai d’une scène')}
+    <ul class="grid grid-cols-3 gap-controle">
+      <Essai essai={{n:1,titre:'La robe volée',duree:6,apprend:['si les voix te plaisent','si le début donne envie de rester'],conseille:true}} job={{ id: 'vid:1', group: 'scene', n: 1, lane: 'grok', kind: 'video', label: 'Vidéo, scène 1', prompt: '', refs: [], out: 'video:1', file: '' }} prix={0.6} onselect={()=>{}} />
+    </ul>
     {@render motif('Prompt Higgsfield')}
     <PromptMagi n={1} />
     {@render motif('Publier sur TikTok')}
@@ -586,7 +597,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <div class="flex flex-wrap items-center gap-2">
           <StatusBadge status="running" label="ChatGPT génère" size="md" />
           <StatusBadge status="ready" />
-          <StatusBadge status="unfound" size="strip" label="Vidéo" detail={STATES.unfound.word} />
+          <StatusBadge status="unfound" size="strip" label="Vidéo" />
           <span class="text-xs text-fg-muted">ajoutée à la main</span>
         </div>
         <p class={hint}>Symbole, mot et classes viennent de {@render name('STATES')} ({@render name('src/lib/states.ts')}) : la frise et les cartes disent la même chose.</p>
@@ -815,6 +826,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Qwen3-ASR 1.7B', stage: 'Chargement du modèle Qwen3-ASR', since: demoStart }} detail="42 Mo lus" />
       <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'Demande envoyée à Happy Wan', habituel: 240000, limite: 900000, references: 2, since: demoStart }} />
       <MediaProgress live={{ id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6 · 02-scene.webm', since: demoStart }} />
+      {@render motif('Temps restant')}
+      <TempsRestant recus={0} departs={[demoStart]} aVenir={8} video />
+      <TempsRestant recus={4} departs={[demoStart]} aVenir={4} mesure={240000} video />
     </section>
 
     <section class="{card} grid content-start gap-4" aria-labelledby="kMore">

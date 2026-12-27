@@ -51,8 +51,11 @@ test('une génération en cours garde le libellé du badge, seules l’icône et
     // L’état reste dit en toutes lettres au lecteur d’écran et dans l’infobulle.
     expect(scenes[1].getAttribute('aria-label')).toContain('Image : en cours');
     expect(scenes[3].getAttribute('aria-label')).toContain('vidéo : en cours');
-    // Un échec demande une action : lui garde son mot.
-    expect(echec[0].textContent).toContain('échec');
+    // Un échec se voit sans mot ajouté, qui passait sur deux lignes : une autre icône et le rouge. Le mot reste lu et dans l’infobulle.
+    expect(echec[0].textContent.trim()).toBe(attente[0].textContent.trim());
+    expect(echec[0].className).toContain('text-danger');
+    expect(echec[0].querySelector('svg').innerHTML).not.toBe(attente[0].querySelector('svg').innerHTML);
+    expect(scenes[2].getAttribute('aria-label')).toContain('Image : échec');
   } finally {
     await unmount(app);
     target.remove();

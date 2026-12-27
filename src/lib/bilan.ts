@@ -62,11 +62,14 @@ function dureesRecues(b: Bilan | undefined, service: Site, recu: (sortie: string
     .map((d) => d.ms ?? 0)
     .sort((x, y) => x - y);
 }
-/** Durée habituelle d’une demande, en ms : la médiane des fichiers reçus dans ce film pour ce service. */
-export function dureeHabituelle(b: Bilan | undefined, service: Site, recu: (sortie: string) => boolean) {
+/** Médiane des durées de ce service déjà mesurées dans ce film, en ms. Rien avant le premier fichier reçu. */
+export function dureeMesuree(b: Bilan | undefined, service: Site, recu: (sortie: string) => boolean): number | undefined {
   const durees = dureesRecues(b, service, recu);
-  return durees[Math.floor(durees.length / 2)] ?? PREMIERES_MESURES[service];
+  return durees[Math.floor(durees.length / 2)];
 }
+/** Durée habituelle d’une demande, en ms : celle de ce film, sinon une première mesure faite ailleurs. */
+export const dureeHabituelle = (b: Bilan | undefined, service: Site, recu: (sortie: string) => boolean) =>
+  dureeMesuree(b, service, recu) ?? PREMIERES_MESURES[service];
 
 /**
  * Temps laissé à une demande avant de la dire en retard, en minutes : trois fois la plus longue déjà reçue dans ce film.

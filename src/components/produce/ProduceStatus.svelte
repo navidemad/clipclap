@@ -1,5 +1,6 @@
 <script lang="ts">
 import { type ComponentProps, onDestroy } from 'svelte';
+import { nomScenes } from '@/lib/controles';
 import { imagesIndependantes } from '@/lib/jobOrder';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
@@ -150,7 +151,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <div class="w-full"><AccountGuide {site} target="nextStep" /></div>
       {/if}
       {#if batch.length}
-        <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · {estHiggsfield(site)?'Payant. Le prix s’affiche avant l’envoi.':'Durée variable selon le service.'}
+        <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · {estHiggsfield(site)?'Payant.':'Durée variable selon le service.'}
           {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
         </p>
         {#if confirmBatch}
@@ -170,11 +171,12 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {:else if d3 && pending}
         <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
       {:else if d3 && flagged}
-        <span class="text-sm text-fg-muted">Vérifie les dialogues et les raccords.</span>
+        <span class="text-sm">À regarder avant le montage : {nomScenes(reviewed.filter((c) => c.report?.warnings.length).map((c) => c.n))}.</span>
       {:else if d3 && left && !onmontage}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left && !d3}
-        <span class="text-sm text-fg-muted">{left}</span>
+        <!-- Le bouton d’Animation dit déjà combien de vidéos il reste. -->
+        {#if !animation}<span class="text-sm text-fg-muted">{left}</span>{/if}
       {:else}
         <!-- De retour sur les vidéos finies, le titre le dit déjà. -->
         {#if !onmontage}<span class="font-semibold text-success">Tout est prêt</span>{/if}

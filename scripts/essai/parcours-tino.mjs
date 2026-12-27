@@ -63,7 +63,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/^Valider ces/);
   await bouton('Générer les 9 vidéos').waitFor();
   await photo('A01', 'Vidéos à générer', 'ProduceView');
-  await volet('Essayer avant le lot', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
+  await volet('Essayer une seule scène d’abord', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
   await volet('Prompt Higgsfield', 'A03', 'Prompt Happy Wan', 'produce/PromptMagi');
   await clic('Corriger la consigne');
   await photo('A06', 'Corriger une consigne', 'Correction');
@@ -116,8 +116,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Comparer une variante');
   await photo('V12', 'Comparer une variante', 'CompareImages');
   await clic(/4 Animation/);
-  await photo('A10', 'Film animé', 'ProduceView');
-  await menu(/^Plus d’actions · Vidéo/, 'A11', 'Actions d’une vidéo', 'JobActions');
+  await photo('A10', 'Film animé', 'produce/SceneAnimation');
+  await photo('A11', 'Actions d’une vidéo', 'JobActions', { cible: page.getByRole('region', { name: 'Vidéo de la scène 1' }) });
   await fenetre(/^Refaire · Vidéo/, 'A12', 'Prix d’une vidéo à refaire', 'ConfirmationMagi');
 
   await clic(/5 Montage/);
