@@ -22,7 +22,7 @@ onDestroy(async () => {
 <section class="{card} grid w-full gap-4" aria-labelledby="tPreparation">
   <div class="grid gap-1">
     <h2 id="tPreparation" tabindex="-1" class="text-xl font-semibold">Prépare ClipClap avant de créer un film</h2>
-    <p class="text-fg-muted">Un film demande trois services : un pour écrire, un pour dessiner, un pour animer. Relie-les une fois, puis ClipClap les vérifie tout seul, sans lancer de génération.{#if projects.list.length} Tes films déjà commencés restent ouverts dans Projets.{/if}</p>
+    <p class="text-fg-muted">Un film demande trois services : un pour écrire, un pour dessiner, un pour animer. Relie-les une fois, puis ClipClap les vérifie tout seul, sans lancer de génération.{projects.list.length ? ' Tes films déjà commencés restent ouverts dans Projets.' : ''}</p>
   </div>
   <ComptesRequis principal />
   {#if preparation.dossier}

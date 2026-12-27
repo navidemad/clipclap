@@ -6,7 +6,7 @@ import { draft } from '@/lib/draft.svelte';
 import { loadActivity, reportIssue, toast } from '@/lib/feedback.svelte';
 import { stepCounts } from '@/lib/filmSteps';
 import { lignes, type SerieStudio } from '@/lib/lignesProjets.svelte';
-import { suivreBureau } from '@/lib/ouvertureBureau';
+import { suivreBureau, suivreNavigation } from '@/lib/ouvertureBureau';
 import { preparation } from '@/lib/preparation.svelte';
 import { loadProjects, NOM_FIXE, type Project, production, projects } from '@/lib/production.svelte';
 import { rail } from '@/lib/rail.svelte';
@@ -18,6 +18,7 @@ import Bandeau from './Bandeau.svelte';
 import CreateView from './CreateView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
+import StudioLibre from './miniatures/StudioLibre.svelte';
 import Onglets from './Onglets.svelte';
 import OuvertureImpossible from './OuvertureImpossible.svelte';
 import ProduceView from './ProduceView.svelte';
@@ -85,7 +86,7 @@ function reviewStep(index: number) {
   produceView?.goToStep(index);
 }
 const serie = $derived(lignes.series.find((s) => s.cle === cle));
-const pages: Partial<Record<View, string>> = { projects: 'Projets', help: 'Debug' };
+const pages: Partial<Record<View, string>> = { projects: 'Projets', help: 'Debug', miniatures: 'Studio de miniatures' };
 const pageTitle = $derived(
   view === 'create' && createView?.prepare()
     ? 'Préparation'
@@ -122,11 +123,7 @@ $effect(() => {
   }
 });
 let bandeau = $state(0);
-$effect(() => {
-  const go = (e: Event) => (view = (e as CustomEvent<View>).detail);
-  window.addEventListener('studio:nav', go);
-  return () => window.removeEventListener('studio:nav', go);
-});
+$effect(() => suivreNavigation<View>((v) => (view = v)));
 // Le sélecteur, le dépôt et l’ouverture depuis le bureau partagent la même vérification.
 async function openStudio(file: File) {
   view = 'files';
@@ -240,6 +237,8 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           <SerieView {serie} onback={() => (view = 'projects')} onopen={openProject} onrename={(s: SerieStudio) => edition?.renommerSerie(s)} onaction={agir} />
         {:else if view === 'radar'}
           <RadarView onadapter={adapter} onouvrir={openProject} />
+        {:else if view === 'miniatures'}
+          <StudioLibre />
         {:else}
           <SettingsPage {view} onselect={v => view = v}>
             <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />

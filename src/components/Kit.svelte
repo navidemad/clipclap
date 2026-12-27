@@ -136,6 +136,7 @@ const cleDemo = {
 };
 
 import Settings from '@lucide/svelte/icons/settings';
+import { AtelierFilm } from '@/lib/atelier.svelte';
 import { COULEUR_HORS_CHAMP } from '@/lib/couleurs';
 import { type Ecran, parcoursDe } from '@/lib/creation';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
@@ -176,6 +177,13 @@ import FriseTemps from './FriseTemps.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import MediaProgress from './MediaProgress.svelte';
+import ChoixVue from './miniatures/ChoixVue.svelte';
+import Comparer from './miniatures/Comparer.svelte';
+import IdeeAffiche from './miniatures/IdeeAffiche.svelte';
+import Numerotation from './miniatures/Numerotation.svelte';
+import Plateau from './miniatures/Plateau.svelte';
+import Versions from './miniatures/Versions.svelte';
+import type { Vue } from './miniatures/versions';
 import Onglets from './Onglets.svelte';
 import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
@@ -208,7 +216,6 @@ import SerieCard from './SerieCard.svelte';
 import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
 import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
-import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import {
@@ -287,6 +294,20 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 let scene = $state(2);
 let demoTake = $state('b');
 let demoEcran = $state<Ecran>('style');
+// Aucun film ne porte cette clé : les réglages d’exemple ne s’enregistrent nulle part.
+const demoAtelier = new AtelierFilm('kit');
+demoAtelier.lire({
+  title: 'La robe volée',
+  part: '12',
+  episode: '2',
+  style: 'ice',
+  badge: 'short',
+  moment: '',
+  idee: 'Cintre géant, lettres en soie déchirée.',
+  refs: [],
+});
+const demoVersions = $derived(demoAtelier.versions.map(({ cle, nom, cover }) => ({ cle, nom, titre: cover })));
+let demoVue = $state<Vue>('tiktok');
 const demoConseil = conseiller({
   idee: 'Le téléphone de ma sœur affiche un message : elle a menti et trahi son mari. Un seul écran suffit.',
   duree: 45,
@@ -335,16 +356,24 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
   <section class="{card} grid gap-3" aria-labelledby="kCover">
     <h2 id="kCover" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kCover}</h2>
     {@render motif('Miniature TikTok')}
-    {@render motif('Atelier de miniatures')}
+    {@render motif('Studio de miniatures')}
     {@render motif('Choix de la miniature')}
     <div class="grid max-w-xl grid-cols-3 gap-cartes">
       {#each [1, 2, 3] as n (n)}
         <div class="grid content-start gap-2 text-sm"><b>Proposition {n}</b><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><ExempleMiniature /></span><Button size="sm" onclick={()=>toast('Exemple du kit')}>Choisir celle-ci</Button></div>
       {/each}
     </div>
-    <p class={hint}>Dans l’atelier, compare les calques Cinéma, Pop et Mystère. La coche indique le calque que tu peux mémoriser pour ta série.</p>
-    <ThumbnailEditor initial={{title:'La robe volée', part:'12', episode:'2', style:'ice', badge:'short', moment:'Maëlle découvre le cintre vide.', idee:'Cintre géant, lettres en soie déchirée.', refs:['char:MAELLE']}}
-      sheets={[{out:'char:MAELLE',name:'Maëlle'},{out:'char:INES',name:'Inès'}]} onsave={async()=>true} />
+    <p class={hint}>L’affiche en grand au centre, ses versions à gauche, ses réglages à droite. La coche indique la version affichée.</p>
+    <div class="justify-self-start"><ChoixVue bind:vue={demoVue} /></div>
+    {#if demoVue === 'comparer'}
+      <Comparer versions={demoVersions} choisie={demoAtelier.choisie} action="Retenir" onchoisir={(cle) => demoAtelier.choisir(cle)} />
+    {:else}
+      <div class="grid h-[560px] grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-cartes">
+        <Versions versions={demoVersions} choisie={demoAtelier.choisie} onchoisir={(cle) => demoAtelier.choisir(cle)} />
+        <Plateau version={demoVersions.find((v) => v.cle === demoAtelier.choisie) ?? demoVersions[0]} vue={demoVue} legende="La robe volée"><p class={hint}>Ici, ce qu’on peut faire de cette version.</p></Plateau>
+      </div>
+    {/if}
+    <div class="grid grid-cols-2 items-start gap-sections"><Numerotation atelier={demoAtelier} suite /><IdeeAffiche atelier={demoAtelier} /></div>
   </section>
 
   <section class="{card} grid gap-4" aria-labelledby="kBrand">
@@ -867,7 +896,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
         <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes au montage, dans l’habillage de TikTok, qu’un interrupteur masque. Un clic sur l’image lit ou arrête ({@render name('BoutonLecture.svelte')}). Après l’export, {@render name('FilmExporte.svelte')} lit le vrai MP4 au même endroit.</p>
         <p>{@render name('PhonePreview.svelte')} : écran de téléphone 9:16 avec la colonne d'actions, la légende et la barre de navigation. Les sous-titres reprennent la police, la taille, la marge et le mot coloré du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
-        <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil. Au montage et à l’export, il ne montre que la miniature.</p>
+        <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène. La miniature a sa page, « Studio de miniatures ».</p>
         <p>Icônes génériques, ni logo ni nom de marque. Les zones rouges sont approximatives.</p>
       </div>
     </div>

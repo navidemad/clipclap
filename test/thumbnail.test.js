@@ -57,3 +57,57 @@ test('restaurer un film conserve le calque sans devoir le redemander à ChatGPT'
   const saved = await unpackFilm(packFilm({ html: 'film', files }));
   expect(saved.files.thumbnail.overlay).toEqual(overlay);
 });
+
+test('retoucher un style ou recevoir un nouveau lot ne fait jamais disparaître le dessin déjà choisi', async () => {
+  const { rendus, renduChoisi } = await import('../src/lib/thumbnail');
+  const { default: overlay } = await import('./fixtures/calque.json');
+  const choisi = { ...cover, title: 'La clé perdue', overlay };
+  const autre = { nom: 'Pop', overlay: { ...overlay, angle: overlay.angle + 1 } };
+  const liste = rendus(choisi, [autre]);
+  // Trois styles, le dessin gardé, puis le nouveau : le choix se retrouve, et ne se confond pas avec l’arrivée.
+  expect(liste).toHaveLength(5);
+  expect(liste.find((r) => r.cle === renduChoisi(choisi, liste))?.cover.overlay).toEqual(overlay);
+  // Le même dessin déjà présent dans le lot ne fait pas deux versions.
+  expect(rendus(choisi, [{ nom: 'Pop', overlay }])).toHaveLength(4);
+  expect(renduChoisi(cover, rendus(cover, []))).toBe('ice');
+});
+
+test('une idée d’affiche garde le texte du créateur et ne demande jamais deux couleurs dominantes', async () => {
+  const { basculerPhrase, COULEURS_AFFICHE: couleurs } = await import('../src/lib/thumbnail');
+  const [turquoise, bleu] = couleurs;
+  const avec = basculerPhrase('Une clé géante.', turquoise.phrase, couleurs);
+  expect(avec).toBe('Une clé géante. Couleur dominante : turquoise.');
+  expect(basculerPhrase(avec, bleu.phrase, couleurs)).toBe('Une clé géante. Couleur dominante : bleu.');
+  expect(basculerPhrase(avec, turquoise.phrase, couleurs)).toBe('Une clé géante.');
+});
+
+test('un brouillon abîmé du studio s’ouvre quand même, sans perdre ce qui se lit encore', async () => {
+  const { lireAtelier } = await import('../src/lib/thumbnail');
+  const { default: overlay } = await import('./fixtures/calque.json');
+  for (const rien of [undefined, null, 'x', 3, { cover: 'x', calques: 'x', ambiance: 4 }])
+    expect(lireAtelier(rien)).toEqual({ cover: undefined, ambiance: '', calques: [] });
+  // Un titre vide est un travail en cours, pas une erreur.
+  const lu = lireAtelier({
+    cover: { ...cover, title: '' },
+    ambiance: 'Pluie',
+    calques: [{ nom: 'Pop', overlay }, { nom: 'Pop' }, null, { nom: 'X', overlay }],
+  });
+  expect(lu.cover?.part).toBe('12');
+  expect(lu.ambiance).toBe('Pluie');
+  expect(lu.calques).toEqual([{ nom: 'Pop', overlay }]);
+  expect(lireAtelier({ cover: { ...cover, style: 'constructor' }, ambiance: 'Pluie' })).toMatchObject({
+    cover: undefined,
+    ambiance: 'Pluie',
+  });
+});
+
+test('la grille du profil montre les autres films, jamais celui qu’on règle ni un film sans miniature', async () => {
+  const { voisinsDuProfil } = await import('../src/lib/thumbnail');
+  const films = [
+    { key: 'pkg:a', mini: true, vignette: 'a.png' },
+    { key: 'pkg:b', mini: true, vignette: 'b.png' },
+    { key: 'pkg:c', mini: false, vignette: 'planche.png' },
+    { key: 'pkg:d', mini: true },
+  ];
+  expect(voisinsDuProfil(films, 'a')).toEqual(['/media/b.png']);
+});

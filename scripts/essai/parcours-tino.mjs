@@ -21,6 +21,12 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
     await photo(id, titre, composant);
     await fermer();
   };
+  /** ClipClap pose le titre un instant après l’image : chaque affiche visible attend le sien. */
+  const titreDessine = () =>
+    page.waitForFunction(() => {
+      const affiches = [...document.querySelectorAll('main span.bg-sunk:has(> img)')].filter((e) => e.checkVisibility());
+      return affiches.length > 0 && affiches.every((e) => e.querySelector('img + img')?.complete);
+    });
   /** Déplie un volet et cadre dessus. */
   const volet = async (texte, id, titre, composant, dans = page) => {
     const resume = dans.locator('summary').filter({ hasText: texte }).first();
@@ -44,8 +50,16 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await menu(/^Plus d’actions · Planche de Tino/, 'V07', 'Actions d’une planche', 'JobActions');
   await fenetre(/^Agrandir : Planche de Tino/, 'V08', 'Planche en grand', 'Viewer');
   await clic(/^Miniature/);
-  await photo('V09', 'Miniature', 'produce/OngletMiniature');
-  await fenetre('Régler la miniature', 'V10', 'Réglages de la miniature', 'ThumbnailEditor');
+  await photo('V09', 'Studio de la miniature', 'miniatures/StudioFilm');
+  await clic('Affiche seule');
+  await photo('V10', 'Réglages de la miniature', 'miniatures/ReglagesAffiche');
+  await clic('Sans ChatGPT');
+  await clic('Scène 1');
+  await titreDessine();
+  await photo('V13', 'Miniature sans ChatGPT', 'miniatures/OutilTitre');
+  await clic('Comparer');
+  await titreDessine();
+  await photo('V14', 'Styles côte à côte', 'miniatures/Comparer');
 
   await clic(/1 Source/);
   await photo('S01', 'Origine du film', 'produce/SourceFilm');
@@ -110,7 +124,9 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
   await photo('M09', 'Lecteur sans habillage', 'FilmPlayer');
   await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
-  await fenetre('Miniature sur ton profil', 'M10', 'Miniature dans le profil', 'TikTokPreview');
+  await clic('Miniature sur ton profil');
+  await photo('M10', 'Miniature dans le profil', 'miniatures/Plateau');
+  await clic('Retour au montage');
   await clic(/3 Visuels/);
   await photo('V11', 'Visuels du film terminé', 'produce/VisuelsFilm');
   await clic('Comparer une variante');
@@ -189,7 +205,10 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('N02', 'Importer', 'ImportDialog');
   await volet('Voir un exemple de structure', 'N03', 'Exemple de scénario', 'ImportExample', dialogue);
   await fermer();
-  await fenetre('Atelier de miniatures', 'N12', 'Atelier de miniatures', 'ThumbnailEditor');
+  await clic('Studio de miniatures');
+  await titreDessine();
+  await photo('N12', 'Studio de miniatures', 'miniatures/StudioLibre');
+  await clic('Nouveau projet');
 
   const ecran = (nom) => page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();
   await clic('Partir d’une transcription');

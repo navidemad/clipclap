@@ -2,7 +2,7 @@
 import type { SettingsSection } from './SettingsNav.svelte';
 
 /** Page affichée. `serie` montre les épisodes d’une série, ouverte depuis Projets. */
-export type View = 'create' | 'prod' | 'projects' | 'serie' | 'radar' | 'accounts' | 'help' | SettingsSection;
+export type View = 'create' | 'prod' | 'projects' | 'serie' | 'radar' | 'miniatures' | 'accounts' | 'help' | SettingsSection;
 </script>
 
 <script lang="ts">
@@ -30,7 +30,6 @@ import { siteName } from '@/lib/tabs';
 import AppVersion from './AppVersion.svelte';
 import Brand from './Brand.svelte';
 import RailFilms from './RailFilms.svelte';
-import ThumbnailEditor from './ThumbnailEditor.svelte';
 import { tooltip } from './tooltip';
 import { pastille } from './ui';
 import Button from './ui/Button.svelte';
@@ -58,8 +57,7 @@ const etatComptes = $derived(
       ? `À vérifier : ${liste(preparation.comptes)}`
       : 'Comptes prêts',
 );
-let atelier = $state<ThumbnailEditor>();
-const reglages = $derived(!['create', 'prod', 'projects', 'serie', 'radar', 'accounts', 'help'].includes(view));
+const reglages = $derived(!['create', 'prod', 'projects', 'serie', 'radar', 'miniatures', 'accounts', 'help'].includes(view));
 const projets = $derived(view === 'projects' || view === 'serie');
 const todo = $derived(lignes.visibles.filter((r) => projectStage(r.status).group === 'todo').length);
 const taille = $derived(rail.reduit ? 'rail' : 'ligne');
@@ -95,9 +93,10 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
     </Button>
   </div>
   <!-- Un outil à part : il sert aussi à un film monté ailleurs, sans projet ouvert. -->
-  <div {@attach fromAction(tooltip, () => 'Atelier de miniatures')} data-tip-right>
-    <Button variant="ghost" size={taille} disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours pour ouvrir l’atelier.' : undefined}
-      aria-label="Atelier de miniatures" aria-haspopup="dialog" onclick={() => (preparation.bloque ? onnew() : atelier?.open())}>
+  <div {@attach fromAction(tooltip, () => 'Studio de miniatures')} data-tip-right>
+    <Button variant="ghost" size={taille} aria-label="Studio de miniatures" aria-current={view === 'miniatures' ? 'page' : undefined}
+      disabled={preparation.bloque && draft.busy} title={preparation.bloque && draft.busy ? 'Attends la fin de la tâche en cours pour préparer tes comptes.' : undefined}
+      onclick={() => (preparation.bloque ? onnew() : onnav('miniatures'))}>
       <ImageIcon size={icone} aria-hidden="true" />Miniatures
     </Button>
   </div>
@@ -129,4 +128,3 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
     <AppVersion etat={miseAJour.etat} echec={miseAJour.echec} reduit={rail.reduit} onverifier={() => miseAJour.verifier()} oninstaller={() => miseAJour.installer()} />
   {/if}
 </nav>
-<ThumbnailEditor bind:this={atelier} />
