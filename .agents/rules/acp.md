@@ -60,7 +60,7 @@ paths:
   Le dépôt d’une image reprend `upload_headers` sans doubler `Content-Type`, qui est signé (doc relue le 23 décembre 2026).
   Dans un essai, servir un vrai MP4 : Chromium refuse un WebM annoncé `video/mp4` (vérifié le 23 décembre 2026).
 - **Prompt Higgsfield**, commun aux deux modèles : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
-  écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques mot pour mot,
+  écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques et voix mot pour mot,
   durée, images citées). Une rubrique renommée se change des deux côtés. Les repères `@Image1`… suivent l’ordre d’envoi
   des fichiers. Ils viennent de ComfyUI et d’autres intégrations, la doc du modèle chez Higgsfield ne les décrit pas.
   Vérifié le 23 décembre 2026, un prompt écrit d’après l’image de raccord reste à jour quand la vidéo arrive : un lot écrit et fait

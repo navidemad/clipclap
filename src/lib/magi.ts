@@ -1,5 +1,5 @@
 import { raccords } from './continuity';
-import { norm, type Package, repliques, type Scene } from './parse';
+import { dialoguePattern, etiquette, norm, type Package, parlant, repliques, type Scene } from './parse';
 
 /** Prompts communs à Happy Wan et à Magi 2, dans les limites de Magi 2, les plus strictes (doc du 23 décembre 2026). */
 export const IMAGES_MAX = 10;
@@ -18,6 +18,16 @@ export type Reference = { cle: string; nom: string };
 const citations = (texte: string) => [...texte.matchAll(/["“”«]\s*([^"“”«»]*?)\s*["“”»]/g)].map((m) => m[1]);
 const timeline = (texte: string) => texte.match(/^TIMELINE\s*:([\s\S]*?)(?=^SOUND\s*:|(?![\s\S]))/m)?.[1] ?? '';
 
+const voices = (texte: string) => texte.match(/^VOICES\s*:([\s\S]*?)(?=^(?:AUDIO|TIMELINE)\s*:)/m)?.[1] ?? '';
+// Des guillemets hors de la TIMELINE passeraient pour une parole.
+const sansGuillemets = (texte: string) => texte.replace(/["“”«»]/g, '').trim();
+
+/** Voix des personnages qui parlent dans la scène, à recopier telles quelles. */
+export function voixParlees(pkg: Pick<Package, 'chars'>, scene: Pick<Scene, 'vid'>) {
+  const chars = [...scene.vid.matchAll(dialoguePattern)].map((m) => parlant(etiquette(m[0]), pkg.chars));
+  return [...new Set(chars)].flatMap((c) => (norm(c?.voice ?? '') && c ? [{ nom: c.name, voix: sansGuillemets(c.voice) }] : []));
+}
+
 /** Ce qui empêche l'envoi, y compris après une retouche à la main. */
 export function erreurPrompt(texte: string, images: number) {
   if (!texte.trim()) return 'Écris le prompt de la scène.';
@@ -28,7 +38,7 @@ export function erreurPrompt(texte: string, images: number) {
 }
 
 /** Contrôle la réponse de l'IA : une réplique changée ou un plan trop court coûterait une vidéo payante. */
-export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, images: number) {
+export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, images: number, voix: ReturnType<typeof voixParlees> = []) {
   const texte = reponse
     .trim()
     .replace(/^```\w*\s*\n/, '')
@@ -43,6 +53,10 @@ export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, i
   // Une réplique peut couvrir deux plans : comparer la suite des paroles, pas leur découpage.
   if (norm(citations(plans).join(' ')) !== norm(repliques(scene.vid).join(' ')))
     throw refus('les répliques ne sont pas celles du scénario');
+  // Chaque scène est écrite à part : une voix reformulée changerait de timbre d'une vidéo à l'autre.
+  const lignes = ` ${norm(voices(texte))} `;
+  const perdue = voix.find((v) => !lignes.includes(` ${norm(v.voix)} `));
+  if (perdue) throw refus(`la voix de ${perdue.nom} n’est pas celle de sa fiche`);
   const temps = [...plans.matchAll(/\[\s*(\d+(?:\.\d+)?)\s*s?\s*[-–—]\s*(\d+(?:\.\d+)?)\s*s?\s*\]/g)].map((m) => [+m[1], +m[2]]);
   const suivis = temps.every(([debut, fin], i) => fin > debut && debut === (i ? temps[i - 1][1] : 0));
   if (!temps.length || !suivis || temps[temps.length - 1][1] !== scene.dur)
@@ -61,7 +75,9 @@ export function promptsValides(value: unknown) {
   );
 }
 
-export function donneesMagi(pkg: Package, n: number, images: Reference[]) {
+/** `precedent` : prompt déjà écrit pour la scène d'avant, pour ne pas refaire le même plan fort. */
+export function donneesMagi(pkg: Package, n: number, images: Reference[], precedent = '') {
+  const plans = sansGuillemets(timeline(precedent));
   const i = pkg.scenes.findIndex((s) => s.n === n);
   const scene = pkg.scenes[i];
   const avant = pkg.scenes[i - 1];
@@ -72,9 +88,10 @@ export function donneesMagi(pkg: Package, n: number, images: Reference[]) {
     images: images.map((r, k) => `@Image${k + 1} : ${r.nom}`),
     ...(scene.change && { ce_qui_change: scene.change }),
     scene_precedente: avant ? { titre: avant.title, ...(avant.change && { ce_qui_change: avant.change }) } : 'aucune, première scène',
+    ...(plans && { plans_precedents: plans }),
     personnages: pkg.chars
       .filter((c) => presents.has(`char:${norm(c.name)}`) || (c.tag && scene.vid.includes(c.tag)))
-      .map((c) => ({ nom: c.name, description: c.desc, etiquette: c.tag, voix: c.voice, jeu: c.jeu, univers: c.univers })),
+      .map((c) => ({ nom: c.name, description: c.desc, etiquette: c.tag, voix: sansGuillemets(c.voice), jeu: c.jeu, univers: c.univers })),
     raccords: raccords(pkg.scenes)
       .filter((r) => r.n === n)
       .map((r) => ({ objet: r.nom, ...(r.avant && { fin_precedente: r.avant.fin }), depart: r.debut, arrivee: r.fin })),

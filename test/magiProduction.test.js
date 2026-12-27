@@ -24,14 +24,15 @@ vi.stubGlobal(
   Object.assign((v) => v, { snapshot: structuredClone }),
 );
 const { production: p } = await import('../src/lib/production.svelte');
-const reponse = (replique, images) => `IMAGES:
+const reponse = (replique, images, voix = 'voix adulte femme, timbre chaud, débit rapide') => `IMAGES:
 ${images.map((i) => `@Image${i} = reference`).join('\n')}
+VOICES: ${voix}
 TIMELINE:
 [0-6s] Close-up: "${replique}"
 SOUND: room.
 QUALITY: stable.`;
 const scene1 = reponse('Ma robe ?! Qui a fait ça ?', [1, 2]);
-const scene2 = reponse('Je n’ai rien vu.', [1, 2, 3, 4]);
+const scene2 = reponse('Je n’ai rien vu.', [1, 2, 3, 4], 'voix adulte femme, timbre aigu');
 
 beforeEach(async () => {
   records.clear();
@@ -62,6 +63,15 @@ test('l’image de scène, les planches puis le raccord partent dans l’ordre a
   // Rouvrir le film garde le prompt.
   await p.open(p.pkg.id);
   expect(p.state.magi[2].texte).toBe(scene2);
+});
+
+test('la scène suivante connaît les plans déjà écrits, pour ne pas refaire le même plan fort', async () => {
+  acp.mockResolvedValueOnce({ data: scene1.replace('Close-up', 'Slow-motion low angle'), cut: false });
+  acp.mockResolvedValueOnce({ data: scene2, cut: false });
+  await p.ecrireMagi([1, 2]);
+  const [premier, second] = acp.mock.calls.map(([, { text }]) => JSON.parse(text.slice(text.lastIndexOf('\n{') + 1)));
+  expect(premier).not.toHaveProperty('plans_precedents');
+  expect(second.plans_precedents).toContain('Slow-motion low angle');
 });
 
 test('un prompt écrit avant un changement d’image ou de réplique reste lisible, mais périmé', async () => {

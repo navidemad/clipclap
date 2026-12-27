@@ -1214,7 +1214,7 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
       window.envois.push({ agent: q.agent, images: q.images?.length });
       reply({ started: true, stream: true });
       reply({
-        part: 'IMAGES:\n@Image1 = opening frame\n@Image2 = reference sheet\nTIMELINE:\n[0-6s] Close-up: "Ma robe ?! Qui a fait ça ?"\nSOUND: room.\nQUALITY: stable.',
+        part: 'IMAGES:\n@Image1 = opening frame\n@Image2 = reference sheet\nVOICES: MAËLLE: voix adulte femme, timbre chaud, débit rapide\nTIMELINE:\n[0-6s] Close-up: "Ma robe ?! Qui a fait ça ?"\nSOUND: room.\nQUALITY: stable.',
       });
       reply({ done: true });
     };
@@ -1287,7 +1287,7 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
       const images = q.images.map((_, i) => `@Image${i + 1} = reference`).join('\n');
       reply({ started: true, stream: true });
       reply({
-        part: `IMAGES:\n${images}\nTIMELINE:\n[0-${n === 2 ? 10 : 6}s] Close-up: "${repliques[n]}"\nSOUND: room.\nQUALITY: stable.`,
+        part: `IMAGES:\n${images}\nVOICES: ${n === 1 ? 'voix adulte femme, timbre aigu' : 'voix adulte femme, timbre chaud, débit rapide'}\nTIMELINE:\n[0-${n === 2 ? 10 : 6}s] Close-up: "${repliques[n]}"\nSOUND: room.\nQUALITY: stable.`,
       });
       reply({ done: true });
     };
