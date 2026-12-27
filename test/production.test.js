@@ -2024,6 +2024,20 @@ test('les deux scènes dépendantes reçoivent le décor enregistré et un quota
   expect(p.stepDone(2)).toBe(true);
 });
 
+// Le film ne produit pas l’affiche de la série : l’attendre comme une image du lot bloquerait la miniature de chaque suite.
+test('deux images à la fois envoient aussi la miniature d’une suite, avec l’affiche de la série', async () => {
+  records.set(`state${p.pkg.id}`, { jobs: {}, affiche: 'La robe' });
+  records.set(`media${p.pkg.id}:affiche`, png);
+  await p.open(p.pkg.id);
+  codex.mockResolvedValue(pngCodex());
+  await p.runStep(1);
+  codex.mockClear();
+  await p.runStep(2, undefined, true);
+  expect(p.stepDone(2)).toBe(true);
+  const mini = codex.mock.calls.map(([cmd]) => cmd).find((cmd) => cmd.prompt.includes('Titre à écrire'));
+  expect(mini.files[0].name).toMatch(/^affiche/);
+});
+
 test('après un arrêt immédiat les deux planches se récupèrent par leur identifiant, sans troisième génération', async () => {
   const attentes = retenirImages();
   const lot = p.runStep(1, undefined, true);

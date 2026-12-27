@@ -1576,7 +1576,8 @@ class Production {
     const limite = images ? 2 : limiteVideos(prix);
     if (limite !== 1) {
       const disponibles = (j: Job) => {
-        if (images) return j.refs.every((ref) => this.ready[ref] && !this.state.stale?.[ref]);
+        // Une image venue d’un autre film, comme l’affiche de la série, n’est pas produite ici : `readyState` vérifie sa présence.
+        if (images) return j.refs.every((ref) => !this.producer(ref) || (this.ready[ref] && !this.state.stale?.[ref]));
         const source = this.raccordVideo(j);
         return source == null || !!this.ready[`video:${source}`];
       };
