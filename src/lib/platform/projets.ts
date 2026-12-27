@@ -15,4 +15,7 @@ export interface Projets {
   ouvrir(media: Media): Promise<string | null>;
   bloc(cle: string, bloc: Uint8Array): Promise<void>;
   terminer(cle: string, annuler: boolean): Promise<void>;
+  /** Date de la copie qui peut remplacer un fichier de projets abîmé. `null` si les projets s'ouvrent ou sans copie. */
+  secours(): Promise<number | null>;
+  restaurer(): Promise<void>;
 }

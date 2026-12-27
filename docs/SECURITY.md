@@ -69,6 +69,8 @@ Ne propose pas de garde pour ces cas sans demande.
 
 - **Un attaquant qui contrôle déjà la session ou l’ordinateur.** Il peut lire les films comme n’importe quel fichier.
 - **Des projets et sauvegardes non chiffrés.** Le chiffrement du disque relève du système. Le guide prévient pour les sauvegardes.
+  Les textes d’un film supprimé restent dans les copies de `secours/` jusqu’à leur remplacement, cinq jours d’utilisation plus tard,
+  et sans limite dans un fichier abîmé mis de côté.
 - **Une source piégée qui dégrade le scénario.** Sans outil, l’IA ne peut que mal écrire. Le créateur relit avant de produire.
 - **Un service IA compromis ou qui conserve ses données.** Le créateur choisit ses fournisseurs.
 - **Une première installation qui repose sur GitHub.** Le script PowerShell vérifie la taille et l’empreinte, pas la signature.

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -26,7 +26,7 @@ const ajouter = (id) => demander({ action: { type: 'ajouter', demande: { id, pro
 const relire = (id) => demander({ action: { type: 'relire', id } }).valeur;
 
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   dossier = mkdtempSync(join(tmpdir(), 'studio-service-'));
   messages = [];
   numero = 0;
@@ -104,4 +104,103 @@ test('un Radar illisible ne ferme pas les projets', () => {
   ouvrir();
   expect(projets('active').valeur).toBe(true);
   expect(demander({ veille: { nom: 'suivies', args: [] } }).erreur).toMatch(/Radar indisponible/);
+});
+
+const JOUR = 86400000;
+const base = () => join(dossier, 'studio.sqlite');
+const copies = () => readdirSync(join(dossier, 'secours')).filter((n) => /^projets-\d+\.sqlite$/.test(n));
+const ecartees = () => readdirSync(join(dossier, 'secours')).filter((n) => n.startsWith('ecartee-'));
+const film = (titre) => projets('valider', [['pkgs', 'a', JSON.stringify({ id: 'a', titre })]], 'save', []);
+const lu = () => JSON.parse(projets('lire', 'pkgs', 'a').valeur).titre;
+/** Abîme l'intérieur du fichier : SQLite l'ouvre encore sans erreur. */
+function abimer() {
+  service.fermer();
+  const octets = readFileSync(base());
+  octets.fill(0xab, 4096 * 2);
+  writeFileSync(base(), octets);
+  messages = [];
+  ouvrir();
+}
+
+test('une seule copie par jour, cinq au plus : une base abîmée tard garde encore des copies d’avant', () => {
+  const debut = Date.now();
+  vi.setSystemTime(debut);
+  film('v0');
+  expect(copies()).toHaveLength(1);
+  for (let jour = 1; jour <= 7; jour++) {
+    vi.setSystemTime(debut + jour * JOUR);
+    film('v' + jour);
+    film('v' + jour + ' bis');
+  }
+  expect(copies()).toHaveLength(5);
+  vi.setSystemTime(debut);
+});
+
+test('une base abîmée ne rouvre pas comme un studio vide et la copie rend les films', () => {
+  // La copie du jour date de l'ouverture : la refaire avec le film.
+  vi.setSystemTime(Date.now() + JOUR);
+  film('Tino');
+  abimer();
+  // Répondre « faux » relancerait la copie des anciens projets d'avant la migration.
+  expect(projets('active')).toMatchObject({ erreur: expect.stringMatching(/abîmé/) });
+  expect(projets('secours').valeur).toBeGreaterThan(0);
+  expect(projets('restaurer').erreur).toBeUndefined();
+  expect(lu()).toBe('Tino');
+  // L'original reste récupérable par quelqu'un qui s'y connaît.
+  expect(ecartees()).toHaveLength(1);
+  expect(existsSync(join(dossier, 'secours', ecartees()[0], 'studio.sqlite'))).toBe(true);
+  expect(film('Suite').erreur).toBeUndefined();
+});
+
+test('une copie elle-même abîmée est passée au profit de la précédente', () => {
+  vi.setSystemTime(Date.now() + JOUR);
+  film('ancien');
+  vi.setSystemTime(Date.now() + JOUR);
+  film('récent');
+  writeFileSync(join(dossier, 'secours', copies().sort().at(-1)), 'illisible');
+  abimer();
+  projets('restaurer');
+  expect(lu()).toBe('ancien');
+});
+
+test('un fichier de projets disparu se restaure aussi', () => {
+  vi.setSystemTime(Date.now() + JOUR);
+  film('Tino');
+  service.fermer();
+  for (const suite of ['', '-wal', '-shm']) rmSync(base() + suite, { force: true });
+  ouvrir();
+  expect(projets('active').erreur).toMatch(/absente/);
+  projets('restaurer');
+  expect(lu()).toBe('Tino');
+});
+
+// Sans cette garde, un appel de trop remplacerait le travail du jour par la copie de la veille.
+test('des projets qui s’ouvrent ne peuvent pas être remplacés par une copie', () => {
+  film('Tino');
+  expect(projets('secours').valeur).toBeNull();
+  expect(projets('restaurer').erreur).toMatch(/s’ouvrent déjà/);
+  expect(lu()).toBe('Tino');
+});
+
+test('une demande payante notée dans la copie n’est jamais renvoyée après restauration', () => {
+  ajouter('a');
+  vi.setSystemTime(Date.now() + JOUR);
+  film('Tino');
+  service.recevoir({ termine: messages.findLast((m) => m.travail).travail, resultat: 'prêt' });
+  abimer();
+  projets('restaurer');
+  // Le moteur redemande l'état « preparation » : sans demande en mémoire, Generations la refuse et rien ne part.
+  const reprise = messages.findLast((m) => m.travail).travail;
+  expect(reprise.etat).toBe('preparation');
+  service.recevoir({ termine: reprise });
+  expect(relire('a').etat).toBe('echec');
+});
+
+test('des copies impossibles n’empêchent pas d’enregistrer un film', () => {
+  rmSync(join(dossier, 'secours'), { recursive: true });
+  writeFileSync(join(dossier, 'secours'), '');
+  vi.setSystemTime(Date.now() + JOUR);
+  expect(film('Tino').erreur).toBeUndefined();
+  expect(lu()).toBe('Tino');
+  expect(messages.some((m) => m.journal?.startsWith('Copie de secours impossible'))).toBe(true);
 });

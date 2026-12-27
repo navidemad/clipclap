@@ -16,6 +16,7 @@ import CreateView from './CreateView.svelte';
 import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import Onglets from './Onglets.svelte';
+import OuvertureImpossible from './OuvertureImpossible.svelte';
 import ProduceView from './ProduceView.svelte';
 import ProjectBar, { type View } from './ProjectBar.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
@@ -24,7 +25,6 @@ import RadarView from './radar/RadarView.svelte';
 import SettingsPage, { titreDePage } from './SettingsPage.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
-import Notice from './ui/Notice.svelte';
 import Viewer from './Viewer.svelte';
 
 let view = $state<View>('create');
@@ -38,10 +38,12 @@ let imageKey = $state<string>();
 let viewSrc = $state<string | null>(null);
 let viewVideo = $state(false);
 onMount(() => production.suivre());
-onMount(async () => {
+onMount(() => void demarrer());
+async function demarrer(confirmation = '') {
+  failure = '';
   try {
     await openDB();
-    restored = await finishRestore();
+    restored = (await finishRestore()) || confirmation;
     await loadSettings();
     await rail.charger();
     await production.loadOutDir();
@@ -55,7 +57,7 @@ onMount(async () => {
   } catch (e) {
     failure = String((e as Error).message || e);
   }
-});
+}
 
 $effect(() => {
   if (ready) preparation.retenir(production.conn);
@@ -218,7 +220,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       <ProjectStatus {ready} {failure} bind:restored />
       {#if steps && (view !== 'prod' || produceView?.onglets() !== false)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
-        <Notice tone="danger"><p>ClipClap n'arrive pas à ouvrir ses projets enregistrés ({failure}). Redémarre ClipClap.</p></Notice>
+        <OuvertureImpossible {failure} onrestore={demarrer} />
       {:else if ready}
         {#if view === 'create'}
           {#key draft.d}

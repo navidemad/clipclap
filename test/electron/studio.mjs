@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -543,6 +543,50 @@ test('une vidéo reste inaccessible avant validation, puis accepte la lecture pa
     assert.equal(await page.evaluate(async (id) => (await fetch('/media/' + id)).text(), id), 'abcdefgh');
     await page.evaluate(() => window.studio.projets.supprimer('pkg:a'));
     assert.equal(await page.evaluate(async (id) => (await fetch('/media/' + id)).status, id), 404);
+  } finally {
+    await app.close();
+  }
+});
+
+test('des projets abîmés se restaurent depuis la copie sans effacer l’original', async () => {
+  const profil = 'abime';
+  const base = join(donnees, profil, 'studio.sqlite');
+  let { app, page } = await lancer({ profil });
+  try {
+    // Une vraie clé de réglage du film suffit : la copie du jour se fait à cet enregistrement.
+    await page.evaluate(() =>
+      window.studio.projets.valider([['state', '__name:draft:tino', JSON.stringify('Le garage de Tino')]], 'save', []),
+    );
+  } finally {
+    await app.close();
+  }
+  // Le profil neuf a déjà sa copie du jour. La vieillir oblige l'ouverture suivante à en faire une avec le film.
+  const secours = join(donnees, profil, 'secours');
+  for (const nom of readdirSync(secours)) renameSync(join(secours, nom), join(secours, `projets-${Date.now() - 2 * 86400000}.sqlite`));
+  ({ app, page } = await lancer({ profil }));
+  await app.close();
+  const octets = readFileSync(base);
+  octets.fill(0xab, 8192);
+  writeFileSync(base, octets);
+
+  app = await lancerElectron({
+    executablePath: electron,
+    args: [join(racine, 'desktop'), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    env: { STUDIO_DONNEES: join(donnees, profil), STUDIO_CONTENU: contenu, STUDIO_TELECHARGEMENTS: telechargements },
+  });
+  try {
+    page = await app.firstWindow();
+    const bouton = page.getByRole('button', { name: 'Restaurer cette copie' });
+    await bouton.waitFor({ timeout: 30000 });
+    await bouton.click();
+    await page.getByText('Projets restaurés depuis la copie du').waitFor({ timeout: 30000 });
+    await page.getByRole('heading', { name: 'Nouveau projet' }).waitFor({ timeout: 30000 });
+    assert.equal(
+      await page.evaluate(async () => JSON.parse(await window.studio.projets.lire('state', '__name:draft:tino'))),
+      'Le garage de Tino',
+    );
+    const ecart = readdirSync(secours).find((n) => n.startsWith('ecartee-'));
+    assert.ok(readFileSync(join(secours, ecart, 'studio.sqlite')).equals(octets), 'Le fichier abîmé est gardé tel quel');
   } finally {
     await app.close();
   }

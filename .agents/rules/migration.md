@@ -3,7 +3,7 @@ paths:
   - "src/lib/{db,indexed,backup,studioArchive,studioTransfer,settings.svelte}.ts"
   - "src/lib/platform/projets.ts"
   - "desktop/src/{donnees,dossiers,stockage}.ts"
-  - "desktop/src/moteur/{base,bibliotheque,originaux,service}.ts"
+  - "desktop/src/moteur/{base,bibliotheque,originaux,secours,service}.ts"
   - "test/{backup,db,studioArchive}.test.js"
 ---
 
@@ -37,6 +37,11 @@ paths:
 - Vérifié le 27 décembre 2026 sur un volume plein, une écriture refusée n’arrête plus le moteur (`service.ts`). Une génération terminée
   garde son résultat et réessaie toutes les 5 s. SQLite signale le manque de place par son code 13, jamais par `ENOSPC` : passer par `raison()`.
   `fullfsync` coûte 4 ms par enregistrement sous Mac. Sans lui, une coupure de courant peut effacer la dernière tentative inscrite.
+- Depuis le 27 décembre 2026, `secours.ts` garde une copie de `studio.sqlite` par jour d’utilisation, cinq au plus, dans `secours/`.
+  La base est contrôlée (`quick_check`) à l’ouverture, car SQLite ouvre un fichier abîmé sans erreur. Une base abîmée ou absente
+  fait échouer `active` et ne répond jamais `false` : la page recopierait les anciens projets IndexedDB par-dessus.
+  La restauration demande un clic, écarte l’ancien fichier avec ses `-wal` et `-shm`, et refuse d’agir si les projets s’ouvrent.
+  Les copies s’appuient sur `originaux/`, que rien ne nettoie : tout futur nettoyage doit aussi lire leurs références.
 - Dans les essais de migration, comparer les noms, dates et octets des fichiers. Pour vérifier le remplacement
   d’une image, comparer deux propriétés `img.src`. L’attribut relatif `/media/…` diffère de la propriété absolue dès le départ.
 

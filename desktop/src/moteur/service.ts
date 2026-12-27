@@ -1,8 +1,9 @@
 import { join } from 'node:path';
-import { Base, raison } from './base.ts';
+import { ABIMEE, ABSENTE, Base, raison } from './base.ts';
 import { Bibliotheque } from './bibliotheque.ts';
 import { type Operation, traiter } from './commandes.ts';
 import { type Commande, File, type Travail } from './file.ts';
+import { controler, Secours } from './secours.ts';
 import { type OperationVeille, traiterVeille, Veille } from './veille.ts';
 
 export type Ordre =
@@ -24,6 +25,9 @@ export class Service {
   private courant?: Travail;
   private reprise?: NodeJS.Timeout;
   private panne = '';
+  private secours: Secours;
+  /** Fichier abîmé ou disparu : seule une copie peut rouvrir les projets. */
+  private perdue = false;
   // Sans historique, le Radar reste consultable : une base illisible ne bloque ni le moteur ni les films.
   private radar?: Base;
   private veille?: Veille;
@@ -31,6 +35,7 @@ export class Service {
   constructor(dossier: string, emettre: (m: Message) => void) {
     this.dossier = dossier;
     this.emettre = emettre;
+    this.secours = new Secours(dossier);
     try {
       this.radar = new Base(join(dossier, 'radar.sqlite'));
       this.veille = new Veille(this.radar);
@@ -43,14 +48,51 @@ export class Service {
 
   private projets() {
     if (this.ouvert) return this.ouvert;
-    const base = new Base(join(this.dossier, 'studio.sqlite'));
+    let base: Base | undefined;
     try {
+      base = new Base(join(this.dossier, 'studio.sqlite'));
+      controler(base);
       this.ouvert = { base, bibliotheque: new Bibliotheque(base, this.dossier), file: new File(base) };
-      return this.ouvert;
+      this.perdue = false;
     } catch (e) {
-      base.sql.close();
+      base?.sql.close();
+      this.perdue = [ABIMEE, ABSENTE].includes(raison(e));
       throw e;
     }
+    this.copier();
+    return this.ouvert;
+  }
+
+  // Une copie manquée ne doit empêcher ni d'ouvrir ni d'enregistrer un film.
+  private copier() {
+    if (!this.ouvert?.bibliotheque.active()) return;
+    try {
+      this.secours.tenir(this.ouvert.base);
+    } catch (e) {
+      this.emettre({ journal: `Copie de secours impossible. ${e}` });
+    }
+  }
+
+  private operer(operation: Operation) {
+    const { nom } = operation;
+    if (nom !== 'secours' && nom !== 'restaurer') {
+      const valeur = traiter(this.projets().bibliotheque, operation);
+      if (nom === 'valider') this.copier();
+      return valeur;
+    }
+    try {
+      this.projets();
+    } catch (e) {
+      if (!this.perdue) throw e;
+      if (nom === 'secours') return this.secours.disponible();
+      this.secours.restaurer();
+      this.avancer();
+      // Dire maintenant si la copie ne s'ouvre pas, plutôt que d'annoncer une restauration.
+      this.projets();
+      return;
+    }
+    if (nom === 'secours') return null;
+    throw new Error('Tes projets s’ouvrent déjà. Aucune copie n’a été restaurée.');
   }
 
   recevoir(o: Ordre) {
@@ -58,7 +100,7 @@ export class Service {
     const { numero } = o;
     try {
       if ('veille' in o) this.emettre({ numero, valeur: traiterVeille(this.veille, o.veille) });
-      else if ('operation' in o) this.emettre({ numero, valeur: traiter(this.projets().bibliotheque, o.operation) });
+      else if ('operation' in o) this.emettre({ numero, valeur: this.operer(o.operation) });
       else this.commander(o.action, numero);
     } catch (e) {
       this.emettre({ numero, erreur: raison(e, 'veille' in o ? 'Historique du Radar indisponible.' : undefined) });
@@ -110,6 +152,8 @@ export class Service {
     if (this.panne !== String(e)) this.emettre({ journal: e instanceof Error ? String(e.stack) : String(e) });
     this.panne = String(e);
     clearTimeout(this.reprise);
+    // Un fichier perdu ne revient pas tout seul : attendre le choix du créateur.
+    if (this.perdue) return;
     this.reprise = setTimeout(f, REPRISE);
   }
 
