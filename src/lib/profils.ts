@@ -26,7 +26,7 @@ const profils: Record<Exclude<ProfilEcriture, 'package'>, Extrait[]> = {
 };
 
 export function profilEcriture(guide: string, profil: ProfilEcriture): string {
-  // Inclut le contrat de lecture, les exemples Grok et les règles de reprise, même après une coupure.
+  // Inclut le contrat de lecture, les exemples de prompts vidéo et les règles de reprise, même après une coupure.
   if (profil === 'package') return guide;
   const lignes = guide.split('\n');
   const extraits: string[] = [];

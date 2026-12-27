@@ -286,7 +286,8 @@ export function parsePackage(src: string): Package {
       if (/^\W*\s*Voix/i.test(t)) cur.voice = after(t);
       else if (/^Interprétation\s*:/i.test(t)) cur.jeu = after(t);
       else if (/^Univers du personnage\s*:/i.test(t)) cur.univers = after(t);
-      else if (/tiquette Grok/i.test(t)) cur.tag = after(t);
+      // « Étiquette Grok » : packages écrits avant le choix du générateur vidéo.
+      else if (/tiquette (?:vid[ée]o|Grok)/i.test(t)) cur.tag = after(t);
       else if (/PLANCHE DE R/i.test(t)) cur.note = after(t);
       else cur.lines.push(t);
     } else cur.lines.push(t);

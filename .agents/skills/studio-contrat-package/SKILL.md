@@ -21,7 +21,7 @@ le Studio envoie « SUITE » en boucle. Rien ne plante : le film est juste faux.
   nombre annoncé atteint, fin visible), `previewPackage` (aperçu avant import), `repliques` et `buildSrt` (sous-titres).
 - `src/lib/profils.ts` sélectionne des extraits de ce même texte pour les concepts et le scénario.
   Vérifie les bornes et les règles numérotées après une retouche. Une borne absente ou ambiguë rétablit le guide
-  entier. Le package, sa reprise et ses suites reçoivent toujours le texte intégral, y compris les exemples Grok.
+  entier. Le package, sa reprise et ses suites reçoivent toujours le texte intégral, y compris les exemples de prompts vidéo.
 - `draft.svelte.ts` : le message de génération (`GEN_MSG`) et la boucle SUITE, qui s'arrête quand `packageComplete`
   est vrai ou quand une SUITE n'apporte rien.
 - Tests : `test/parse.test.js`, `test/metaprompt.test.js`, `test/srt.test.js`, `test/refs.test.js` ; fixtures dans

@@ -32,6 +32,16 @@ describe('package conforme au gabarit du metaprompt', () => {
   });
 });
 
+test('l’étiquette d’un personnage est lue sous son nom actuel et sous l’ancien nom « Étiquette Grok »', () => {
+  // Sans étiquette, les répliques et le prompt Higgsfield ne savent plus quel personnage parle.
+  // Les packages déjà écrits gardent l'ancien nom : les relire ne doit rien perdre.
+  const etiquettes = ['LA FEMME AU GILET NOIR', "LA FEMME À L'ÉCHARPE JAUNE"];
+  const actuel = fixture('conforme');
+  const ancien = actuel.replaceAll('Étiquette vidéo :', 'Étiquette Grok :');
+  expect(ancien).not.toBe(actuel);
+  for (const md of [actuel, ancien]) expect(parseMd(md).chars.map((c) => c.tag)).toEqual(etiquettes);
+});
+
 test('une fiche personnage sans le titre « PERSONNAGES DE RÉFÉRENCE » donne quand même sa planche', () => {
   // Claude oublie parfois le titre de section : la ligne PLANCHE DE RÉFÉRENCE suffit à reconnaître la fiche
   const p = parseMd(fixture('sans-titre-personnages'));

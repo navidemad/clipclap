@@ -13,7 +13,7 @@ Musique : Drame, scène 3 — l’aveu fait basculer l’amitié.
 ## MAËLLE — Framboise, la mariée trahie, adulte, femme
 
 🔒 Voix (VERROU) : voix adulte femme, timbre chaud, débit rapide
-🏷️ Étiquette Grok : LA FEMME AU GILET NOIR
+🏷️ Étiquette vidéo : LA FEMME AU GILET NOIR
 
 🎨 PLANCHE DE RÉFÉRENCE — MAËLLE :
 
@@ -24,7 +24,7 @@ Une planche de référence de personnage épurée, une framboise humanoïde au g
 ## INÈS — Citron vert, la témoin jalouse, adulte, femme
 
 🔒 Voix (VERROU) : voix adulte femme, timbre aigu
-🏷️ Étiquette Grok : LA FEMME À L'ÉCHARPE JAUNE
+🏷️ Étiquette vidéo : LA FEMME À L'ÉCHARPE JAUNE
 
 🎨 PLANCHE DE RÉFÉRENCE — INÈS :
 
