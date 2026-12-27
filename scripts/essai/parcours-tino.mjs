@@ -132,7 +132,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   // Le vrai FFmpeg de l’app n’est assemblé que sur un Mac Apple Silicon.
   if (montage) {
     await clic('Créer le MP4');
-    await bouton('Recréer le MP4').waitFor({ timeout: 60000 });
+    // Le rendu prend une dizaine de secondes, mais plus d’une minute quand la machine travaille déjà.
+    await bouton('Recréer le MP4').waitFor({ timeout: 240000 });
     await photo('E04', 'Film exporté', 'FilmSummary');
   }
 
