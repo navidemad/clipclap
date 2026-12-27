@@ -205,13 +205,15 @@ test('des prises de niveaux différents sortent au même volume, et une voix qui
   const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true, maxBuffer: 1e8 });
   const dossier = mkdtempSync(join(tmpdir(), 'studio-voix-'));
   try {
-    // Quatre prises courtes, de 34 dB d'écart, dont une mono. La dernière dure 12 s : quatre secondes à voix basse au milieu, 12 dB
+    // Cinq prises, de 34 dB d'écart, dont une mono. La quatrième dure 12 s : quatre secondes à voix basse au milieu, 12 dB
     // plus bas. La musique de TikTok a un volume constant : une scène plus faible passerait dessous.
     const prises = [
       ['volume=0.5', 2],
       ['volume=0.04', 2],
       ['volume=6dB,aformat=channel_layouts=mono', 3],
       ["volume='if(between(t,4,8),0.05,0.2)':eval=frame", 12],
+      // Une plaque qui casse, 20 dB au-dessus de la voix pendant 5 ms : elle ne doit pas laisser toute la scène trop faible.
+      ["asetnsamples=48,volume='if(between(t,1,1.005),1,0.1)':eval=frame", 3],
     ];
     const clips = prises.map(([filtre, duree], i) => {
       const chemin = join(dossier, i + '.mp4');
@@ -239,6 +241,9 @@ test('des prises de niveaux différents sortent au même volume, et une voix qui
     const courtes = [0.5, 2.5, 5].map(niveau);
     console.log('Niveaux des prises (dB)', courtes, 'voix qui baisse', [8, 12, 16].map(niveau));
     assert.ok(Math.max(...courtes) - Math.min(...courtes) < 1, 'Les scènes n’ont pas le même volume');
+    const casse = niveau(20.5);
+    console.log('Voix après un bruit bref (dB)', casse);
+    assert.ok(Math.abs(casse - courtes[0]) < 1.5, 'Un bruit bref a empêché de monter la voix de sa scène');
     const [forte, basse, retour] = [8, 12, 16].map(niveau);
     assert.ok(Math.abs(forte - basse - 20 * Math.log10(4)) < 0.3, 'Le murmure a été remonté pendant la prise');
     assert.ok(Math.abs(forte - retour) < 0.3);

@@ -87,7 +87,9 @@ $effect(() => {
   let volume = volumes.get(videoEl);
   if (!volume) {
     volume = contexte.createGain();
-    contexte.createMediaElementSource(videoEl).connect(volume).connect(contexte.destination);
+    // Comme dans le film, un bruit bref est retenu au lieu de saturer.
+    const limiteur = new DynamicsCompressorNode(contexte, { threshold: -2, knee: 0, ratio: 20, attack: 0.001, release: 0.05 });
+    contexte.createMediaElementSource(videoEl).connect(volume).connect(limiteur).connect(contexte.destination);
     volumes.set(videoEl, volume);
   }
   volume.gain.value = 10 ** (gain / 20);
