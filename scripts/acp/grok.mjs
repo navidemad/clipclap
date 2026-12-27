@@ -7,6 +7,18 @@ import { ErreurSure } from './gardes.mjs';
 
 export class ErreurGrok extends ErreurSure {}
 
+// Vérifié le 27 décembre 2026 : après le renouvellement, Grok omet ce champ jusqu’à la première consommation. Le journal du CLI
+// passe de 100 à l’absence au changement de période et n’écrit jamais 0. Hors d’une période en cours, l’absence reste inconnue.
+function utilisation({ creditUsagePercent, currentPeriod }) {
+  const maintenant = Date.now();
+  const enCours = Date.parse(currentPeriod?.start) <= maintenant && maintenant < Date.parse(currentPeriod?.end);
+  return creditUsagePercent === undefined && enCours ? 0 : creditUsagePercent;
+}
+export function quotaGrok({ config }) {
+  const { start, end } = config.currentPeriod ?? {};
+  return [{ utilise: utilisation(config), heures: Math.round((Date.parse(end) - Date.parse(start)) / 3600000) || undefined, fin: end }];
+}
+
 export function verifierGrok(auth, billing, topup) {
   if (
     !['cached_token', 'grok.com'].includes(auth?.methodId) ||
@@ -29,7 +41,7 @@ export function verifierGrok(auth, billing, topup) {
     !(Object.keys(topup).length === 0 || topup.rule?.enabled === false)
   )
     throw new ErreurGrok('Dépassement payant possible ou inconnu. Vérifie les crédits et la recharge automatique de Grok.', 'frais');
-  const used = config.creditUsagePercent;
+  const used = utilisation(config);
   if (!Number.isFinite(used) || used < 0 || used >= 100)
     throw new ErreurGrok('Quota inclus indisponible. Vérifie ton abonnement Grok.', 'quota');
 }
@@ -149,7 +161,7 @@ export async function videoGrok(ctx, { cwd, sessionId, prompt, avantEnvoi, signa
   const auth = await ctx.request('_x.ai/auth/info', {});
   const [billing, topup] = await Promise.all([ctx.request('_x.ai/billing', {}), ctx.request('_x.ai/auto-topup-rule', {})]);
   verifierGrok(auth, billing, topup);
-  if (!prompt) return {};
+  if (!prompt) return { quota: quotaGrok(billing) };
   // Ne jamais ouvrir un chemin donné par le modèle, même en cas d’échec.
   if (!/^[0-9a-f-]{36}$/.test(sessionId)) throw new ErreurGrok('Session Grok inconnue. Vérifie la liaison.', 'liaison');
   // Le CLI encode aussi les apostrophes et parenthèses du dossier temporaire.

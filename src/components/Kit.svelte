@@ -348,7 +348,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <h2 id="kProjects" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kProjects}</h2>
     {@render motif('Projet')}
     <div class="bg-surface">
-      <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Adaptation',at:0}} active status="Adaptation"
+      <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Production · 1 vidéo sur 3',cout:'1,20 $US + abonnements',at:0}} active status="Production · 1 vidéo sur 3"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     </div>
     {@render motif('Projets à venir')}
@@ -379,7 +379,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <AccountGuide site="gpt" writing demo />
     <ul class="grid gap-2">
       {#each [['claude','Écriture','Adapte l’histoire et rédige les scènes.','ok'],['gpt','Images','Dessine les personnages, les images et la miniature.','checking'],['grok','Vidéos','Anime chaque scène. Compris dans ton abonnement.','bad'],['wan','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','panne'],['magi','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','bad']] as const as [site, role, usage, etat] (site)}
-        <CompteLigne {site} {role} {usage} {etat} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+        <CompteLigne {site} {role} {usage} {etat} quota={site === 'claude' ? [{ reste: 43, heures: 168, fin: Date.now() + 144e6 }, { reste: 6, heures: 5, fin: Date.now() + 72e5 }] : undefined} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
       {/each}
     </ul>
     {@render motif('Clé Higgsfield')}
