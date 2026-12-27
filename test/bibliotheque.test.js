@@ -153,3 +153,28 @@ test('une transcription vide ou tardive ne remplace ni une correction ni la sour
   expect(() => b.transcrire(cle, avant, media.id, { ...resultat, transcript: 'Trop tard' })).toThrow(/changé/);
   expect(JSON.parse(b.lire('state', cle))).toEqual({ id: 'a', transcript: 'Bonjour', tsource: 'Whisper', desc: 'Montagne' });
 });
+
+test('une sauvegarde identique ne réécrit pas le brouillon et une vraie correction reste durable', () => {
+  b.preparer([etat]);
+  b.valider([etat], 'migration');
+  const total = () => base.sql.prepare('SELECT total_changes() AS n').get().n;
+  const avant = total();
+  b.valider([etat]);
+  expect(total()).toBe(avant);
+  b.valider([['state', 'a', '{}']]);
+  expect(b.lire('state', 'a')).toBe('{}');
+});
+
+test('une ancienne référence illisible ne bloque ni la création de l’index ni les aperçus partagés', () => {
+  b.preparer(lignes);
+  copier();
+  b.valider(lignes, 'migration');
+  base.sql.exec("DROP INDEX IF EXISTS projets_media_id; INSERT INTO projets VALUES('media','0','{')");
+  base.sql.close();
+  ouvrir();
+  expect(b.apercu(media.id)).toEqual(media);
+  b.supprimer('pkg:a');
+  expect(b.apercu(media.id)).toEqual(media);
+  b.supprimer('pkg:ab');
+  expect(b.apercu(media.id)).toBeUndefined();
+});
