@@ -251,8 +251,13 @@ test('reprendre un import ChatGPT garde son origine sans nouvel envoi', async ()
     put.mockImplementation(save);
     commit.mockClear();
   }
+  const { activity } = await import('../src/lib/feedback.svelte');
+  const mesures = () => activity.entries.filter((e) => e.text.startsWith('Écriture du scénario ·'));
+  const avant = mesures();
+  expect(avant[0].text).toMatch(/ · 1 demande$/);
   await draft.open('a');
   expect(await draft.generate()).toBe(true);
+  expect(mesures()).toEqual(avant);
   expect(records.get('statedraft:a').phase).toBe('done');
   expect(records.get(`pkgs${p.pkg.id}`).origin).toBe('chatgpt');
   expect(acp).toHaveBeenCalledTimes(1);
@@ -1180,5 +1185,105 @@ test('sans durée choisie, Happy Wan demande quand même des scènes longues', a
     expect(acp.mock.calls[0][1].text).toContain('SCÈNES LONGUES');
   } finally {
     settings.moteurVideo = 'grok';
+  }
+});
+
+test('le Studio développe chaque réponse avant l’historique, la suite et l’import du scénario', async () => {
+  chat();
+  const guide = read('src/public/metaprompt.txt');
+  fetch.mockImplementation(async () => new Response(guide));
+  const premiere = fixture('compact').replace('[FIN DU PACKAGE]', '[SUITE]');
+  const suite = fixture('compact').slice(premiere.indexOf('## SCÈNE')).replace('SCÈNE 1', 'SCÈNE 2');
+  acp.mockResolvedValueOnce({ data: premiere }).mockResolvedValueOnce({ data: suite });
+  expect(await draft.generate()).toBe(true);
+  expect(acp).toHaveBeenCalledTimes(2);
+  for (const [, request] of acp.mock.calls) expect(request.text.split('Message actuel :').at(-1)).toContain('FORMAT COMPACT');
+  const tour = draft.d.turns[2];
+  expect(tour.text).not.toContain('[[FICHE]]');
+  expect(acp.mock.calls[1][1].text.includes(JSON.stringify(tour.text))).toBe(true);
+  expect(JSON.stringify(records.get('statedraft:a'))).not.toContain('[[');
+  expect(p.pkg.chars[0].sheet.length).toBeGreaterThan(1300);
+  expect(p.pkg.scenes).toHaveLength(2);
+  expect(p.pkg.scenes[0].img.length).toBeGreaterThan(3000);
+  expect(p.pkg.scenes[1].img).toBe(p.pkg.scenes[0].img);
+  expect(p.pkg.scenes[0].vid).toBe('RÉPLIQUE 1 — LA VOISINE : "C\'est ouvert !"');
+});
+
+test('un marqueur cassé ne provoque ni relance automatique ni sauvegarde du tour ou du film', async () => {
+  chat();
+  fetch.mockImplementation(async () => new Response(read('src/public/metaprompt.txt')));
+  const id = p.pkg.id;
+  acp.mockResolvedValueOnce({ data: fixture('compact').replace('[[IMAGE]]', '[[IMAG'), cut: true });
+  expect(await draft.generate()).toBe(false);
+  expect(acp).toHaveBeenCalledTimes(1);
+  expect(draft.d.turns).toHaveLength(1);
+  expect(p.pkg.id).toBe(id);
+});
+
+test('une suite compacte sans suffixe ne livre pas une image incomplète à la production', async () => {
+  chat();
+  fetch.mockImplementation(async () => new Response(read('src/public/metaprompt.txt')));
+  const premiere = fixture('compact').replace('[FIN DU PACKAGE]', '[SUITE]');
+  const suite = fixture('compact').slice(premiere.indexOf('## SCÈNE')).replace('SCÈNE 1', 'SCÈNE 2').replace('[[IMAGE]]', '');
+  acp.mockResolvedValueOnce({ data: premiere }).mockResolvedValueOnce({ data: suite });
+  expect(await draft.generate()).toBe(false);
+  expect(acp).toHaveBeenCalledTimes(2);
+  expect(draft.d.turns).toHaveLength(3);
+  expect(draft.d.pkgHtml).toBe('');
+});
+
+test('le temps d’écriture cumule seulement les demandes du scénario, même après une réécriture et une suite', async () => {
+  chat();
+  const { activity } = await import('../src/lib/feedback.svelte');
+  let maintenant = 0;
+  const horloge = vi.spyOn(performance, 'now').mockImplementation(() => maintenant);
+  const enregistrer = draft.save.bind(draft);
+  const sauvegarde = vi.spyOn(draft, 'save').mockImplementation(async () => {
+    maintenant += 5000;
+    await enregistrer();
+  });
+  fetch.mockImplementation(async () => {
+    maintenant += 3000;
+    return new Response(read('src/public/metaprompt.txt'));
+  });
+  const texte = fixture('compact').replace('[FIN DU PACKAGE]', '[SUITE]');
+  acp
+    .mockImplementationOnce(async () => {
+      maintenant += 9000;
+      return { data: 'Nouvelle proposition' };
+    })
+    .mockImplementationOnce(async () => {
+      maintenant += 1000;
+      return { data: 'Voici un fichier.' };
+    })
+    .mockImplementationOnce(async (_, action, options) => {
+      options.started(true);
+      options.part('');
+      maintenant += 250;
+      options.part(texte.slice(0, 10));
+      maintenant += 1750;
+      options.part(texte.slice(10));
+      return { data: texte };
+    })
+    .mockImplementationOnce(async (_, action, options) => {
+      options.started(false);
+      maintenant += 60000;
+      options.part('[FIN DU PACKAGE]');
+      return { data: '[FIN DU PACKAGE]' };
+    });
+  try {
+    await draft.askChange('Une arrivée tardive');
+    maintenant += 120000;
+    expect(await draft.generate()).toBe(true);
+    const mesures = records.get('statedraft:a').turns.flatMap((t) => (t.ecriture ? [t.ecriture] : []));
+    expect(mesures.map((m) => m.dureeMs)).toEqual([1000, 2000, 60000]);
+    expect(mesures[1]).toMatchObject({ premierFragmentMs: 250, caracteresRecus: [...texte].length, compact: true });
+    expect(mesures[2]).not.toHaveProperty('premierFragmentMs');
+    expect(activity.entries.some((e) => e.text === 'Écriture du scénario · 1 min 03 s · 3 demandes')).toBe(true);
+    expect(acp.mock.calls.at(-1)[1].text).not.toContain('dureeMs');
+    expect(records.get(`pkgs${p.pkg.id}`).html).not.toContain('dureeMs');
+  } finally {
+    horloge.mockRestore();
+    sauvegarde.mockRestore();
   }
 });

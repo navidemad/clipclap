@@ -17,7 +17,7 @@ import { capture, type Frame, keyFrames } from './frames';
 import type { MediaProgress } from './mediaProgress';
 import { modifierMusiques, retenirSon } from './musiques';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
-import { ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
+import { developperPackage, ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
 import { cause } from './platform/electron';
 import { langueConnue, langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
@@ -39,6 +39,8 @@ export interface Turn {
   text: string;
   html?: string;
   cut?: boolean;
+  // Mesures locales des réponses au package. L’historique envoyé ne reprend que who et text.
+  ecriture?: { dureeMs: number; premierFragmentMs?: number; caracteresRecus: number; compact: boolean };
   characterType?: string;
 }
 export interface Draft {
@@ -103,6 +105,10 @@ export const LANGS: Record<string, string> = langues;
 /** Modèle de transcription déjà sur cet ordinateur. Hors de `settings` : une sauvegarde restaurée ailleurs ne le contient pas. */
 const CLE_MODELE = 'transcription';
 const TT = /^https?:\/\/([a-z]+\.)?tiktok\.com\//i;
+interface Redaction {
+  guide: string;
+  compact: boolean;
+}
 const GEN_MSG =
   "C'est validé. Génère maintenant le package de production complet.\n" +
   "IMPORTANT pour mon outil d'automatisation : écris le package directement dans ta réponse, en Markdown, sans artifact, sans fichier, sans HTML. " +
@@ -883,13 +889,18 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     { writer, agent, writing }: WritingTask,
     text: string,
     profil: ProfilEcriture,
-    { fresh, longues, progress }: { fresh?: boolean; longues?: boolean; progress?: WritingProgress['package'] } = {},
+    {
+      fresh,
+      longues,
+      progress,
+      redaction,
+    }: { redaction?: Redaction; fresh?: boolean; longues?: boolean; progress?: WritingProgress['package'] } = {},
   ) {
     this.checkStop();
     this.live = { writer, since: this.live?.since ?? Date.now(), phase: 'connecting', text: '', package: progress };
     const live = this.live;
     const concepts = profil === 'concepts';
-    const mp = await metaprompt();
+    const guide = redaction?.guide ?? (await metaprompt()).text;
     this.checkStop();
     // Une session indépendante par tour permet aussi de reprendre les anciens brouillons web.
     const history = fresh ? [] : this.d.turns.map(({ who, text }) => ({ who, text }));
@@ -897,38 +908,42 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     // Le repérage décrit les pièces de ce tour uniquement et reste hors de l'historique.
     const frames = this.sourceFrames;
     const message = [
-      profilEcriture(mp.text, profil),
+      profilEcriture(guide, profil),
       history.length ? `Échange précédent, à poursuivre sans le répéter (me = utilisateur) :\n${JSON.stringify(history)}` : '',
       fresh ? '' : briefRegie(this.d.regie),
       this.sourceFrameGuide(frames),
       `Message actuel :\n${text}`,
+      redaction ? 'Applique le FORMAT COMPACT de la section TITRES DU PACKAGE.' : '',
       fresh ? '' : consigneDuree(this.d.cible, this.longues),
     ]
       .filter(Boolean)
       .join('\n\n');
     this.writingRequest = new AbortController();
+    const images = frames?.map((f) => f.data) ?? this.refsSerie.map((v) => v.data);
+    let premierFragmentMs: number | undefined;
+    const debut = performance.now();
     const { data, cut } = await acp(
       agent,
-      {
-        writing,
-        text: message,
-        images: frames?.map((f) => f.data) ?? this.refsSerie.map((v) => v.data),
-      },
+      { writing, text: message, images },
       {
         signal: this.writingRequest.signal,
         started: (stream) => {
           live.phase = stream ? 'waiting' : 'legacy';
         },
         part: (part) => {
+          if (redaction && part && live.phase === 'waiting') premierFragmentMs ??= Math.round(performance.now() - debut);
           live.text += part;
         },
       },
     );
+    const dureeMs = Math.round(performance.now() - debut);
     this.checkStop();
     if (!fresh && !concepts && this.d.phase === 'concepts' && (cut || !data.trim() || parseConcepts(data).length)) {
       throw new Error('Adaptation incomplète. Choisis à nouveau ton concept pour obtenir les scènes.');
     }
-    const res = { text: data, html: mdToHtml(data), cut };
+    const reponse = redaction ? developperPackage(data, guide, redaction.compact) : data;
+    if (redaction && reponse !== data) redaction.compact = true;
+    const res = { text: reponse, html: mdToHtml(reponse), cut };
     if (fresh) {
       this.d.turns = [];
       this.d.ecran = 'proposition';
@@ -938,7 +953,12 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     this.d.phase = concepts ? 'concepts' : 'chat';
     this.d.pkgHtml = '';
     this.d.turns.push({ who: 'me', text, ...(fresh && { characterType: this.characterType }) });
-    this.d.turns.push({ who: writer, ...res });
+    const tour: Turn = { who: writer, ...res };
+    if (redaction) {
+      tour.ecriture = { dureeMs, caracteresRecus: [...data].length, compact: reponse !== data };
+      if (premierFragmentMs !== undefined) tour.ecriture.premierFragmentMs = premierFragmentMs;
+    }
+    this.d.turns.push(tour);
     await this.save();
     this.checkStop();
     return res;
@@ -1079,7 +1099,9 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
   }
   private async writePackage(task: WritingTask) {
     const { writer } = task;
-    let res = await this.send(task, GEN_MSG, 'package', { progress: { total: 0 } });
+    const premierTour = this.d.turns.length;
+    const redaction = { guide: (await metaprompt()).text, compact: false };
+    let res = await this.send(task, GEN_MSG, 'package', { redaction, progress: { total: 0 } });
     let html = res.html;
     let retried = false;
     let last: string | null = null;
@@ -1095,16 +1117,21 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       log(`Package · ${progress.retry}`);
       if (restart) {
         retried = true;
+        redaction.compact = false;
         this.status = 'ClipClap redemande le scénario entier…';
-        res = await this.send(task, RETRY_MSG, 'package', { progress });
+        res = await this.send(task, RETRY_MSG, 'package', { redaction, progress });
         html = res.html;
         continue;
       }
       last = progressKey(p);
       this.status = `${writerName(writer)} poursuit le scénario…`;
-      res = await this.send(task, SUITE_MSG, 'package', { progress });
+      res = await this.send(task, SUITE_MSG, 'package', { redaction, progress });
       html += `\n${res.html}`;
     }
+    // Compter aussi la réponse remplacée par une relance. La relecture et la reprise d’import sont hors de cette boucle.
+    const mesures = this.d.turns.slice(premierTour).flatMap((t) => (t.ecriture ? [t.ecriture] : []));
+    const total = mesures.reduce((ms, tour) => ms + tour.dureeMs, 0);
+    log(`Écriture du scénario · ${elapsed(0, total)} · ${mesures.length} demande${mesures.length > 1 ? 's' : ''}`);
     return html.replace(/<p>\s*\[SUITE\]\s*<\/p>/gi, '');
   }
   async copyBrief() {

@@ -536,6 +536,11 @@ Jamais une scène avant que toutes les planches de référence soient livrées.
 
 ## 🧩 TITRES DU PACKAGE — LUS PAR LE STUDIO (VERROUILLÉS)
 
+**FORMAT COMPACT** — Seulement si le message actuel le demande, y compris après SUITE. Cette consigne de sortie prime sur toutes les demandes de copier les blocs fixes. Le Studio les rétablit avant utilisation.
+- À la fin de chaque bloc de code PROMPT IMAGE, après la description complète et une espace, écris exactement `[[IMAGE]]` à la place du VERROU DE CADRAGE suivi de la Directive de Style de Scène.
+- À la fin de chaque bloc de code PLANCHE DE RÉFÉRENCE, après la description complète et une espace, écris exactement `[[FICHE]]` à la place de la Directive de Style Planche.
+- Un seul repère par bloc, juste avant le retour à la ligne et la fermeture du bloc. Aucun ailleurs. Ne recopie pas les passages remplacés, même si l’historique les montre en entier. Garde tout le reste, notamment proportions, voix, continuité de décor, vidéo et miniature. Termine une scène entière avant [SUITE].
+
 L'outil de production lit le package à partir de ses titres : ces titres sont un contrat, recopiés tels quels (en Markdown : # / ## / ###, même si le chat les affiche un niveau plus bas). Les emojis sont libres, les mots en capitales ne changent pas. Écris chaque champ de fiche sur sa propre ligne, en gardant les sauts de ligne visibles dans le chat.
 
 ```
