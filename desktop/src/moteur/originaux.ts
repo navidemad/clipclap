@@ -67,6 +67,21 @@ export class Originaux {
     for (const nom of readdirSync(this.dossier)) if (/^[a-f0-9-]{36}\.part$/.test(nom)) rmSync(join(this.dossier, nom));
   }
 
+  // Bilan à la demande. Les fichiers sans lien actuel peuvent encore servir aux copies de secours.
+  espace(utilises: Set<string>) {
+    if (!lstatSync(this.dossier).isDirectory()) throw new Error('Dossier des originaux invalide');
+    let total = 0;
+    let horsProjets = 0;
+    for (const id of readdirSync(this.dossier)) {
+      if (!identifiant.test(id)) continue;
+      const stat = lstatSync(join(this.dossier, id));
+      if (!stat.isFile()) continue;
+      total += stat.size;
+      if (!utilises.has(id)) horsProjets += stat.size;
+    }
+    return { total, horsProjets };
+  }
+
   place(octets: number) {
     const { bavail, bsize } = statfsSync(this.dossier);
     if (!Number.isSafeInteger(octets) || octets < 0 || bavail * bsize < octets + 1024 * 1024)

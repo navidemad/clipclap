@@ -23,6 +23,27 @@ function stop() {
   operation = undefined;
   progress = 'Arrêt en cours…';
 }
+let bilan = $state('');
+let calcul = $state(false);
+function taille(n: number) {
+  const i = n >= 1e9 ? 3 : n >= 1e6 ? 2 : n >= 1e3 ? 1 : 0;
+  return (n / 1000 ** i).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ' + ['o', 'ko', 'Mo', 'Go'][i];
+}
+async function mesurer() {
+  if (calcul) return;
+  calcul = true;
+  bilan = 'Calcul en cours…';
+  try {
+    const { total, horsProjets } = await window.studio.projets.espace();
+    bilan = `Tes médias occupent ${taille(total)} sur cet ordinateur.`;
+    if (horsProjets)
+      bilan += ` Les ${taille(horsProjets)} hors de tes projets actuels peuvent encore servir aux copies de secours. Garde-les.`;
+  } catch {
+    bilan = 'Impossible de mesurer tes médias. Vérifie le disque et réessaie.';
+  } finally {
+    calcul = false;
+  }
+}
 let message = $state('');
 let error = $state('');
 export async function start(file?: File) {
@@ -104,12 +125,16 @@ async function restore() {
   <div class="flex flex-wrap gap-3">
     <Button onclick={() => start()}>Tout sauvegarder</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
+    {#if window.studio?.projets}
+      <Button onclick={mesurer} disabled={calcul}>Mesurer l’espace des médias</Button>
+    {/if}
     <input hidden type="file" accept={`${BACKUP_ACCEPT},.studio`} bind:this={picker} onchange={() => {
       const file = picker.files?.[0];
       picker.value = '';
       if (file) void start(file);
     }} />
   </div>
+  {#if bilan}<p role="status" class="text-sm">{bilan}</p>{/if}
   <p class={hint}>Ce fichier n’est pas chiffré. Garde-le en lieu sûr et conserve à part tes fichiers de montage déjà exportés.</p>
 </section>
 <Dialog heading={error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'} locked={progress || undefined} width="archive" bind:element={dialog} aria-labelledby="tTransfer"
