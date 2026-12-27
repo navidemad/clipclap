@@ -48,6 +48,7 @@ test('Claude ne reçoit rien si son abonnement peut facturer un dépassement', (
   expect(() => verifier(plan)).toThrow(/dépassement/);
   expect(() => verifier(plan, { ...extra, state: 'available' })).toThrow(/dépassement/);
   expect(() => verifier({ ...plan, meters: [{ usedPercent: 100 }] }, extra)).toThrow(/quota/);
+  expect(() => verifier(plan, extra, { ...extra, state: 'available' })).toThrow(/dépassement/);
   const cle = { ...auth, accounts: [{ active: true, _meta: { claudeCode: { kind: 'api_key' } } }] };
   expect(() => verifierCompte('claude', cle, { pools: [plan, extra] })).toThrow(/compte/);
 });
@@ -172,4 +173,16 @@ test('le compteur le plus bas limite les images, sans perdre une image reçue à
   expect(limiteImages({ utilisation: [30, 90] })).toBe(1);
   expect(() => limiteImages({ utilisation: [99] }, true)).toThrow(/Quota faible/);
   for (const utilisation of [[100], [], [NaN], undefined]) expect(limiteImages({ utilisation })).toBe(0);
+});
+
+test('un brouillon reste du texte Claude et refuse une seule limite trop basse avant tout envoi', async () => {
+  const { demande } = await import('../scripts/acp/protocole.mjs');
+  const { verifierBrouillon, margeBrouillon } = await import('../scripts/acp/gardes.mjs');
+  expect(demande({ agent: 'claude-brouillon', text: 'film', images: [] })).toMatchObject({ agent: 'claude', modeTexte: true });
+  const ok = { abonnement: 'Claude', supplement: 'unavailable', utilisation: [89, 20] };
+  expect(margeBrouillon(ok)).toBe(true);
+  for (const risque of [undefined, { ...ok, utilisation: [5, 90] }, { ...ok, supplement: 'available' }, { ...ok, utilisation: [] }]) {
+    expect(() => verifierBrouillon(risque)).toThrow(/Quota Claude/);
+    expect(margeBrouillon(risque)).toBe(false);
+  }
 });

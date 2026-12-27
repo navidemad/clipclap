@@ -195,3 +195,14 @@ test('le dernier PNG reste utilisable quand le quota disparaît entre l’envoi 
   p.update({ done: true, limiteImages: 0 });
   expect(await r).toMatchObject({ ok: true, limiteImages: 0, results: [{ url: 'data:image/png;base64,iVBORw0KGgo=' }] });
 });
+
+test.each([true, false, undefined])(
+  'le dernier texte reste acquis et seul un accord explicite permet le suivant (%s)',
+  async (suiteBrouillons) => {
+    const p = liaison();
+    const r = acp('claude-brouillon', { text: 'film', images: [] });
+    p.update({ part: 'Texte' });
+    p.update({ done: true, suiteBrouillons });
+    expect(await r).toMatchObject({ data: 'Texte', suiteBrouillons: suiteBrouillons === true });
+  },
+);

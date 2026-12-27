@@ -35,7 +35,7 @@ import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
 import { codeDe, codeTache, ErreurService } from './erreurs';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
-import { bordsMuets, erreurPrompt, IMAGES_MAX, type PromptMagi, plansParles, type Reference } from './magi';
+import { bordsMuets, erreurPrompt, IMAGES_MAX, type PromptMagi, plansParles, plansPrecedents, type Reference } from './magi';
 import { ecrirePrompt } from './magiEcriture';
 import { magi } from './magiMedia';
 import { mediaResponse, validateMedia } from './media';
@@ -850,6 +850,11 @@ class Production {
     const video = cle.replace('raccord:', 'video:');
     return video !== cle && this.ready[video] && !this.state.stale?.[video] ? video : undefined;
   }
+  private precedentMagi(n: number) {
+    const scenes = this.pkg?.scenes ?? [];
+    const avant = scenes[scenes.findIndex((s) => s.n === n) - 1];
+    return avant && this.state.magi?.[avant.n]?.texte;
+  }
   // Une image ou une vidéo de raccord refaite, une réplique corrigée ou une planche en plus périme le prompt sans l’effacer.
   private sourceMagi(n: number, videos = true) {
     const image = (cle: string) => this.st(this.producer(cle.replace('raccord:', 'scene:')) ?? ({ id: '' } as Job)).at;
@@ -859,7 +864,8 @@ class Production {
       return video ? [video, this.urls[video]] : [cle, image(cle)];
     };
     const scene = this.pkg?.scenes.find((s) => s.n === n);
-    return JSON.stringify([scene?.vid, scene?.dur, this.referencesMagi(n).map(({ cle }) => reference(cle))]);
+    const plans = plansPrecedents(this.precedentMagi(n));
+    return JSON.stringify([scene?.vid, scene?.dur, this.referencesMagi(n).map(({ cle }) => reference(cle)), plans]);
   }
   magiAJour(n: number) {
     const source = this.state.magi?.[n]?.source;
@@ -914,8 +920,7 @@ class Production {
               'Tu as corrigé ce prompt à la main. Dans la scène, choisis « Réécrire » pour garder ton texte ou le remplacer.',
             );
           const source = this.sourceMagi(n);
-          const avant = pkg.scenes[pkg.scenes.findIndex((s) => s.n === n) - 1];
-          const precedent = avant && this.state.magi?.[avant.n]?.texte;
+          const precedent = this.precedentMagi(n);
           const texte = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal, precedent);
           await this.garderMagi(projet, n, { texte, source }, arret.signal);
           log(`Prompt Higgsfield écrit · Scène ${n}`, false, projet);
@@ -2512,6 +2517,19 @@ class Production {
       next.pkg = pkg;
       next.state = state;
       next.buildJobs();
+      // Les anciennes empreintes ne notaient pas les plans précédents. Les figer à l'ouverture,
+      // sans remettre en commande un film existant ni réhabiliter un ancien raccord.
+      for (const { n } of pkg.scenes) {
+        const prompt = state.magi?.[n];
+        if (!prompt) continue;
+        const plans = plansPrecedents(next.precedentMagi(n));
+        try {
+          const valeurs = JSON.parse(prompt.source);
+          if (Array.isArray(valeurs) && valeurs.length === 3) prompt.source = JSON.stringify([...valeurs, plans]);
+        } catch {
+          /* Une empreinte illisible reste périmée. */
+        }
+      }
       // Avant `moteurs`, l'origine tenait dans la tâche : une relance l'effaçait, une vidéo Grok n'était pas notée.
       for (const j of next.jobs) {
         const job = state.jobs[j.id];

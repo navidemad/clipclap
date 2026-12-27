@@ -77,7 +77,8 @@ export function verifierCompte(agent, auth, quota) {
 
   const plans = quota.pools.filter((p) => p.poolId === (claude ? 'plan' : 'codex'));
   const plan = plans.length === 1 ? plans[0] : undefined;
-  const extra = quota.pools.find((p) => p.poolId === (claude ? 'extra_usage' : 'credits'));
+  const extras = quota.pools.filter((p) => p.poolId === (claude ? 'extra_usage' : 'credits'));
+  const extra = extras.length === 1 ? extras[0] : undefined;
   const bloque = claude ? extra?.state === 'unavailable' : creditsEpuises(actifs[0], quota.pools);
   if (!bloque) throw new ErreurSure(`${agent} • dépassement payant possible ou inconnu`, 'frais');
   if (
@@ -95,6 +96,15 @@ export function verifierCompte(agent, auth, quota) {
     utilisation: plan.meters.map((m) => m.usedPercent),
     quota: releve(plan.meters),
   };
+}
+
+// Les brouillons sont facultatifs. Une seule limite faible ou incertaine les suspend.
+export function margeBrouillon(bilan) {
+  return bilan?.abonnement === 'Claude' && bilan.supplement === 'unavailable' && limiteImages(bilan) === 2;
+}
+
+export function verifierBrouillon(bilan) {
+  if (!margeBrouillon(bilan)) throw new ErreurSure('Quota Claude faible ou inconnu. Reprends les prompts après les images.', 'quota');
 }
 
 // Même marge que l’avertissement du Studio. Le pourcentage ne garantit pas un nombre d’images.

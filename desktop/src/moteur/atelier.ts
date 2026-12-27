@@ -24,6 +24,16 @@ export class Atelier {
     const action = t?.ordre.action;
     return t?.suivi.etat === 'actif' && 'etape' in action && action.deuxImages === true;
   }
+  get anticiper() {
+    const action = this.file[0]?.ordre.action;
+    return this.deuxImages && 'etape' in action && action.anticiper === true;
+  }
+  get paiementConfirme() {
+    const t = this.file[0];
+    if (!t?.ordre.prix || t.suivi.etat !== 'actif') return false;
+    const a = t.ordre.action;
+    return 'etape' in a ? a.etape === 3 : !a.recuperer && a.tache.startsWith('vid:');
+  }
   get projet() {
     return this.file[0]?.ordre.projet;
   }
@@ -58,6 +68,8 @@ export class Atelier {
           !/^(mini(?::[23])?|char:.+|(?:vid|img):\d+)$/.test(action.tache))
     )
       throw new Error('Étape inconnue.');
+    if ('anticiper' in action && (!('etape' in action) || action.etape !== 2 || action.deuxImages !== true || action.anticiper !== true))
+      throw new Error('Lot d’images invalide.');
     if ('deuxImages' in action && (action.deuxImages !== true || !('etape' in action) || action.etape === 3 || prix !== undefined))
       throw new Error('Lot d’images invalide.');
     if (
