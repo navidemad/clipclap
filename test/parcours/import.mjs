@@ -996,8 +996,11 @@ test('les actions restent dans leur carte et le menu de scène reste dans la fen
   await ouvrirMiniature(page);
   const mini = page.locator('#job-mini');
   const edge = await mini.boundingBox();
-  const more = await mini.locator('[aria-haspopup=menu]').boundingBox();
-  assert.ok(more.x + more.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
+  // Toutes ses actions sont des boutons visibles : aucune ne doit sortir de la carte.
+  for (const bouton of await mini.locator('button:visible').all()) {
+    const box = await bouton.boundingBox();
+    assert.ok(box.x + box.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
+  }
 });
 
 test('au clavier la source explique le bouton inactif et le film importé reprend le focus', async (page) => {
@@ -1388,8 +1391,8 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   assert.equal(await individual.count(), 0);
   const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
   assert.equal(await pilot.count(), 0);
-  assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img').count(), 4);
-  await page.getByRole('group', { name: 'Images du film' }).locator('img').first().click();
+  assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img:visible').count(), 4);
+  await page.getByRole('group', { name: 'Images du film' }).locator('img:visible').first().click();
   const zoom = page.getByRole('dialog');
   await zoom.getByRole('button', { name: 'Suivante' }).click();
   // Les quatre vignettes partagent le même média dédupliqué. Leur position doit rester distincte.
@@ -2163,8 +2166,7 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
   await page.locator('#nextStep').filter({ hasText: 'Choisir la miniature' }).click();
   assert.deepEqual((await page.evaluate(() => window.demandes)).sort(), [0, 1, 2]);
   // Refaire une proposition la garde aussi dans les prises : après le choix, son propre emplacement disparaît.
-  await page.locator('#menu-mini\\:3').click();
-  await page.getByRole('menuitem', { name: /^Demander une nouvelle image/ }).click();
+  await page.locator('#action-mini\\:3').click();
   await page.getByRole('dialog', { name: 'Nouvelle génération' }).getByRole('button', { name: 'Confirmer la génération' }).click();
   await page.waitForFunction(() => window.demandes.length === 4);
   await page.locator('button:enabled', { hasText: 'Choisir celle-ci' }).nth(2).waitFor();
@@ -2178,8 +2180,10 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
   });
   assert.deepEqual(pixel, [0, 255, 0, 255]);
   // Les trois affiches écartées ont coûté une génération : elles restent dans les prises.
-  await page.locator('#job-mini [aria-haspopup=menu]').click();
-  await page.getByRole('menuitem', { name: 'Voir les prises (4)' }).waitFor();
+  await page
+    .locator('#job-mini')
+    .getByRole('button', { name: /^Voir les prises \(4\)/ })
+    .waitFor();
 });
 
 test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, avec Claude par défaut sur Mac seulement', async (page) => {

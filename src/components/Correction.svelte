@@ -87,7 +87,7 @@ async function appliquer() {
             <span class="grid grid-cols-2 gap-2">
               {#each [['avant','Avant'],['apres','Après']] as [cote,mot] (cote)}
                 <span class="relative block aspect-[4/5] overflow-hidden rounded-md bg-sunk">
-                  <img src="/exemples/{choix.image}-{cote}.webp" alt="" class="size-full object-cover" />
+                  <img src="/exemples/{choix.image}-{cote}.webp" alt="" loading="lazy" class="size-full object-cover" />
                   <span class="{pastille} absolute bottom-1 left-1 bg-sunk">{cote==='avant'?'✕':'✓'} {mot}</span>
                 </span>
               {/each}
