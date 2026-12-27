@@ -12,6 +12,11 @@ test('aucune consigne des modes 1 et 2 ne reste dans le metaprompt du mode 3', (
   }
 });
 
+test('les consignes ne nomment aucun générateur vidéo : l’utilisateur choisit le sien dans les réglages', () => {
+  // Le même texte sert pour Grok, Happy Wan et Magi 2. Un nom écrit ici ressort dans le scénario de tous les autres
+  expect(metaprompt).not.toMatch(/grok|happy ?wan|magi ?2|higgsfield/i);
+});
+
 test('les images clés de la vidéo source ne servent jamais de modèle de personnage', () => {
   // L'extension joint 6 images de la vidéo d'origine : les personnages doivent pourtant être remplacés
   expect(metaprompt).toContain('jamais à recopier leur design');

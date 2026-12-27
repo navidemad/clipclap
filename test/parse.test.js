@@ -32,6 +32,36 @@ describe('package conforme au gabarit du metaprompt', () => {
   });
 });
 
+test('sans le titre de section, le premier personnage garde ses lignes écrites avant sa planche', () => {
+  // La fiche n'est reconnue qu'à sa planche : la voix et l'étiquette, écrites au-dessus, se perdaient pour le
+  // premier personnage. La vidéo ne savait plus qui parle ni avec quelle voix
+  const md = fixture('sans-titre-personnages').replace(
+    '🏷️ Étiquette Grok : LA FEMME AU GILET NOIR',
+    '$&\nInterprétation : retient ses larmes\nUnivers du personnage : un verger\n🔗 Lien avec le héros : héroïne',
+  );
+  const [avecTitre] = parseMd(md.replace('## MAËLLE', '## 👤 PERSONNAGES DE RÉFÉRENCE\n\n## MAËLLE')).chars;
+  const [sansTitre, suivant] = parseMd(md).chars;
+  expect(sansTitre).toEqual(avecTitre);
+  expect(sansTitre).toMatchObject({
+    voice: 'voix adulte femme, timbre chaud, débit rapide',
+    tag: 'LA FEMME AU GILET NOIR',
+    jeu: 'retient ses larmes',
+    univers: 'un verger',
+    lines: ['🔗 Lien avec le héros : héroïne'],
+  });
+  expect(suivant.tag).toBe("LA FEMME À L'ÉCHARPE JAUNE");
+});
+
+test('l’étiquette d’un personnage est lue sous son nom actuel et sous l’ancien nom « Étiquette Grok »', () => {
+  // Sans étiquette, les répliques et le prompt Higgsfield ne savent plus quel personnage parle.
+  // Les packages déjà écrits gardent l'ancien nom : les relire ne doit rien perdre.
+  const etiquettes = ['LA FEMME AU GILET NOIR', "LA FEMME À L'ÉCHARPE JAUNE"];
+  const actuel = fixture('conforme');
+  const ancien = actuel.replaceAll('Étiquette vidéo :', 'Étiquette Grok :');
+  expect(ancien).not.toBe(actuel);
+  for (const md of [actuel, ancien]) expect(parseMd(md).chars.map((c) => c.tag)).toEqual(etiquettes);
+});
+
 test('une fiche personnage sans le titre « PERSONNAGES DE RÉFÉRENCE » donne quand même sa planche', () => {
   // Claude oublie parfois le titre de section : la ligne PLANCHE DE RÉFÉRENCE suffit à reconnaître la fiche
   const p = parseMd(fixture('sans-titre-personnages'));
