@@ -14,6 +14,7 @@ import {
   refLabel,
   remaining,
   remedies,
+  sectionsDuRail,
   verdict,
 } from '../src/lib/refs';
 import { read } from './load.js';
@@ -348,6 +349,30 @@ describe('films du rail', () => {
   });
   test('une fenêtre trop basse ne montre aucun film plutôt qu’un film coupé', () => {
     expect(rail(0, 'e')).toBe('');
+  });
+});
+
+describe('sections du rail', () => {
+  const brouillon = { p: { key: 'draft:1' }, status: 'Package généré' };
+  const film = { p: { key: 'pkg:1', brouillon: 'draft:1' }, status: 'Production · 0 vidéo sur 3' };
+  const autre = { p: { key: 'draft:2' }, status: 'Adaptation · proposition à relire' };
+  const rail = (rows, current = '', places = () => 8) =>
+    sectionsDuRail(rows, current, places).map((s) => `${s.label} ${s.rows.map((r) => r.p.key)}`);
+  // Valider le scénario garde le brouillon : le créateur voyait son projet deux fois, sans savoir lequel continuer.
+  test('une adaptation validée laisse sa place au film qu’elle a créé', () => {
+    expect(rail([film, brouillon, autre])).toEqual(['Productions pkg:1', 'Adaptations draft:2']);
+  });
+  test('sans son film, l’adaptation reste visible : c’est la seule trace du projet', () => {
+    expect(rail([brouillon])).toEqual(['Adaptations draft:1']);
+  });
+  test('l’adaptation d’un film revient si elle est ouverte ou retravaillée', () => {
+    expect(rail([film, brouillon], 'draft:1')).toEqual(['Productions pkg:1', 'Adaptations draft:1']);
+    expect(rail([film, { ...brouillon, status: 'Claude écrit…' }])).toEqual(['Productions pkg:1', 'Adaptations draft:1']);
+  });
+  test('le second intitulé prend sa place sur les films, jamais sur les commandes du bas', () => {
+    const vus = [];
+    sectionsDuRail([film, autre], '', (n) => vus.push(n) && 8);
+    expect(vus).toEqual([1, 2]);
   });
 });
 

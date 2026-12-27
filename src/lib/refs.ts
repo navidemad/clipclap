@@ -110,6 +110,31 @@ export function filmsDuRail<T>(rows: T[], toneOf: (row: T) => ProjectStage['tone
   return ouvert ? [...tries.slice(0, limit - 1), ouvert] : tries.slice(0, limit);
 }
 
+type LigneRail = { p: { key: string; brouillon?: string }; status: string };
+/** Les films du rail en deux sections : le scénario validé a créé un film à produire, le reste s'adapte encore.
+    Valider le scénario garde le brouillon d'origine. Il quitte le rail tant que son film existe, sinon le même projet
+    s'y lirait deux fois ; il reste dans le panneau Projets, et revient ici s'il est ouvert ou retravaillé.
+    `places` donne le nombre de films qui tiennent sous un nombre d'intitulés. */
+export function sectionsDuRail<T extends LigneRail>(rows: T[], current: string, places: (sections: number) => number) {
+  const produits = new Set(rows.map((r) => r.p.brouillon));
+  const visibles = rows.filter((r) => r.p.key === current || !(r.status === 'Package généré' && produits.has(r.p.key)));
+  const ranger = (n: number) => {
+    const films = filmsDuRail(
+      visibles,
+      (r) => projectStage(r.status).tone,
+      (r) => r.p.key === current,
+      places(n),
+    );
+    const produit = (r: T) => r.p.key.startsWith('pkg:');
+    return [
+      { label: 'Productions', rows: films.filter(produit) },
+      { label: 'Adaptations', rows: films.filter((r) => !produit(r)) },
+    ].filter((s) => s.rows.length);
+  };
+  const sections = ranger(1);
+  return sections.length > 1 ? ranger(2) : sections;
+}
+
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** Recherche d'un projet par son titre : sans tenir compte des accents ni des majuscules,
