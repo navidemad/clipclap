@@ -22,6 +22,7 @@ import { langueConnue, langues, QWEN, type SuiviVoix, type Transcription } from 
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
 import { type ProfilEcriture, profilEcriture } from './profils';
 import { type ContexteRadar, memeVideo } from './radarProjet';
+import { demandeRelectureHistoire, lireRelectureHistoire, type RelectureHistoire } from './relectureHistoire';
 import { type Bible, episodeSuivant, inscrireSerie } from './serie';
 import { chatgptTask, scenesLongues, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { brouillonDuFilm, FILM_SCRIPT, videoDuBrouillon } from './sourceFilm';
@@ -30,7 +31,6 @@ import { elapsed } from './text';
 import { pickCaptions, readTikTok } from './tiktok';
 import { sourceLines, type Translation, translatedLines } from './traduction';
 import { errText, sleep } from './util';
-
 import { lireVariantes, type Variantes, variantesPrompt } from './variantes';
 
 export interface Turn {
@@ -921,6 +921,29 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       if (!options) throw new Error('Choix incomplets. Redemande des accroches et des fins.');
     });
     return options;
+  }
+  // Hors du brouillon enregistré : l’avis vaut pour la dernière proposition seulement.
+  private relue = $state.raw<{ texte: string; relecture: RelectureHistoire }>();
+  get relecture() {
+    return this.d.phase === 'chat' && this.relue?.texte === this.d.turns.at(-1)?.text ? this.relue?.relecture : undefined;
+  }
+  /** Avis de l’IA sur la proposition, sur demande. La proposition ne change pas. */
+  async relire() {
+    const last = this.d.turns.at(-1);
+    if (this.d.phase !== 'chat' || !last || last.who === 'me') return;
+    const { writer, agent, writing } = writingTask('changeWriter');
+    await this.job(`${writerName(writer)} relit ton histoire…`, async () => {
+      this.writingRequest = new AbortController();
+      const { signal } = this.writingRequest;
+      const consigne = await fetch('/prompt-relecture-histoire.txt', { signal });
+      if (!consigne.ok) throw new Error('Consigne de relecture introuvable. Redémarre ClipClap.');
+      const text = demandeRelectureHistoire(await consigne.text(), this.d.turns, this.d.transcript, this.d.changes);
+      const { data, cut } = await acp(agent, { writing, text, images: [] }, { signal });
+      this.checkStop();
+      const relecture = cut ? undefined : lireRelectureHistoire(data);
+      if (!relecture) throw new Error('Relecture incomplète. Relance-la.');
+      this.relue = { texte: last.text, relecture };
+    });
   }
   async askChange(t: string) {
     if (this.d.phase === 'concepts') return false;
