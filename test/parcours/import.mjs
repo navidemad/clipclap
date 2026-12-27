@@ -583,7 +583,13 @@ test('la frise et le détail suivent le clip reçu après réouverture, les scè
   // Tant qu’une vidéo manque, l’export reste fermé et aucun écran ne propose ce script.
   assert.equal(await page.getByText('Une autre façon de monter le film').count(), 0);
   assert.equal(await page.getByRole('button', { name: /montage\.(sh|bat)|Copier la commande de montage/ }).count(), 0);
-  assert.equal(await page.getByRole('list', { name: 'Étapes du film' }).getByRole('button', { name: /Montage/ }).count(), 0);
+  assert.equal(
+    await page
+      .getByRole('list', { name: 'Étapes du film' })
+      .getByRole('button', { name: /Montage/ })
+      .count(),
+    0,
+  );
   assert.equal(await page.locator('#tScene + span').innerText(), '4,25 s');
   assert.match(await page.locator('[aria-label="Scènes"] button').first().getAttribute('aria-label'), /Scène 1, 4,25 s/);
 });
