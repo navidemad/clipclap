@@ -93,7 +93,7 @@ test('l’import se ferme au clavier, avec Fermer et au clic extérieur sans con
     await modal.waitFor({ state: 'hidden' });
     assert.equal(await open.evaluate((el) => document.activeElement === el), true);
   }
-  assert.equal(await page.locator('nav [data-project]').count(), 0);
+  assert.equal(await page.locator('nav [data-film]').count(), 0);
 });
 
 test('un fichier déposé sur la page reste modifiable, même après un refus', async (page) => {
@@ -209,10 +209,9 @@ async function importFilm(page, text, expand = true) {
   await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).waitFor();
 }
 
-// Le Kit UI s'ouvre depuis Réglages, dans l'aide : un créateur n'en a pas l'usage dans la barre latérale.
+// Le Kit UI s'ouvre depuis Debug : un créateur n'en a pas l'usage dans la barre latérale.
 async function lienKit(page) {
-  await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-  await page.getByRole('button', { name: 'Aide et journal' }).click();
+  await page.getByRole('button', { name: 'Debug', exact: true }).click();
   return page.getByRole('link', { name: 'ouvrir le Kit UI' });
 }
 
@@ -362,11 +361,9 @@ test('les repères de la liste vide expliquent le classement sans proposer de fa
     'pointer',
   );
   const nav = await ouvrirProjets(page);
-  assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['Projets', 'À toi de jouer', 'En cours', 'Terminés']);
+  assert.deepEqual(await nav.getByRole('heading').allTextContents(), ['À toi de jouer', 'En cours', 'Terminés']);
   assert.deepEqual(await nav.getByRole('button').allInnerTexts(), ['Nouveau projet']);
   assert.equal(await nav.locator('[data-project]').count(), 0);
-  await page.keyboard.press('Escape');
-  await nav.waitFor({ state: 'hidden' });
   await importFilm(page, film);
   await ouvrirProjets(page);
   await nav.locator('[data-project]').waitFor();
@@ -378,13 +375,15 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   await importFilm(page, film);
   const nav = page.locator('nav[aria-label=Projets]');
   const rows = nav.locator('[data-project]');
-  const actions = nav.getByRole('button', { name: /Actions pour/ });
+  const actions = nav.getByRole('button', { name: /^Plus d’actions/ });
   await ouvrirProjets(page);
-  await actions.first().click();
-  await nav.getByRole('button', { name: 'Renommer', exact: true }).click();
+  await nav
+    .getByRole('button', { name: /^Renommer/ })
+    .first()
+    .click();
   await page.getByLabel('Nom du projet').fill('Ma version courte');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await page.locator('h1', { hasText: 'Ma version courte' }).waitFor();
+  await rows.filter({ hasText: 'Ma version courte' }).waitFor();
   await page.evaluate(async () => {
     for (const id of await window.studio.projets.cles('pkgs')) await window.seed('media', id + ':video:1', new Blob(['clip']));
   });
@@ -395,18 +394,17 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   for (const choice of ['Annuler', 'Supprimer']) {
     await ouvrirProjets(page);
     await actions.first().click();
-    await nav.getByRole('button', { name: 'Supprimer', exact: true }).click();
+    await nav.getByRole('menuitem', { name: 'Supprimer', exact: true }).click();
     await page.locator('dialog[open]').getByRole('button', { name: choice }).click();
     await page.locator('dialog[open]').waitFor({ state: 'hidden' });
     assert.equal(await rows.count(), choice === 'Annuler' ? 2 : 1);
   }
-  await page.locator('#cUrl').waitFor();
   await page.reload();
   await ouvrirProjets(page);
+  assert.equal(await rows.count(), 1);
+  assert.match(await rows.first().innerText(), /1\/3 vidéos/);
   await rows.first().click();
   await page.locator('#tFilm').waitFor();
-  assert.equal(await rows.count(), 1);
-  assert.match(await rows.first().getAttribute('title'), /1 vidéo sur 3/);
   const media = await page.evaluate(() => window.studio.projets.cles('media'));
   assert.equal(media.length, 1);
 });
@@ -420,7 +418,7 @@ test('un second studio ne peut écraser le film avec une copie périmée et repr
     void navigator.locks.request('clipclap', () => new Promise((ok) => setTimeout(ok, 500)));
   });
   await page.reload();
-  await page.locator('nav [data-project]').first().waitFor({ state: 'attached', timeout: 3000 });
+  await page.locator('nav [data-film]').first().waitFor({ state: 'attached', timeout: 3000 });
   // La seconde fenêtre partage la session sans recevoir le pont privilégié. Elle prend le verrou au rechargement.
   await other.evaluate(() => {
     void navigator.locks.request('clipclap', () => new Promise(() => {}));
@@ -596,7 +594,7 @@ test('dès l’ouverture, le créateur peut choisir sa source et repartir de zé
   await page.locator('#cTr').fill('Mais où est passée ma clé ?');
   await page.locator('#cTr').blur();
   const project = page.locator('nav[aria-label=Projets] [data-project]');
-  await project.waitFor({ state: 'attached' });
+  await page.locator('nav [data-film]').waitFor();
   await nouveauProjet(page);
   await page.getByRole('button', { name: 'Partir d’une transcription' }).waitFor();
   await page.reload();
@@ -611,7 +609,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   await page.getByRole('button', { name: 'Partir d’une transcription' }).click();
   await page.locator('#cTr').fill('Ce brouillon est différent');
   await page.locator('#cTr').blur();
-  await page.locator('nav [data-project]').waitFor({ state: 'attached' });
+  await page.locator('nav [data-film]').waitFor();
   await importFilm(page, film);
   const steps = page.getByRole('list', { name: 'Étapes du film' });
   const modal = page.locator('dialog[open]');
@@ -638,7 +636,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   assert.match(await histoire.innerText(), /Maëlle/);
   await histoire.getByRole('button', { name: 'Reprendre la production' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
-  assert.equal(await page.locator('nav [data-project]').count(), 2);
+  assert.equal(await page.locator('nav [data-film]').count(), 2);
 });
 
 test('le titre et les étapes restent visibles quand le film défile, sans masquer la scène choisie', async (page) => {
@@ -675,7 +673,7 @@ test('le rail garde les films récents sur toutes les pages et ouvre un nouveau 
   await importFilm(page, film);
   const carte = films.getByRole('button', { name: /^Ouvrir La Robe Volée · Production · 0 vidéo sur/ });
   await carte.waitFor();
-  assert.equal(await carte.getAttribute('aria-current'), 'true');
+  assert.equal(await carte.getAttribute('aria-current'), 'page');
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await carte.getAttribute('aria-current'), null);
   const bas = await rail.getByRole('button', { name: 'Comptes', exact: true }).boundingBox();
@@ -732,7 +730,7 @@ test('le titre du bandeau nomme le film sans être une commande : on en change d
 });
 
 test('le rail nomme les commandes et laisse une ligne au film', async (page) => {
-  // Le bandeau ne parle que du film : Radar, Comptes, Réglages et Aide vivent dans le rail, à toutes les pages.
+  // Le bandeau ne parle que du film : Radar, Comptes, Réglages et Debug vivent dans le rail, à toutes les pages.
   await importFilm(page, film);
   const rail = page.getByRole('navigation', { name: 'Navigation principale' });
   const header = page.locator('header');
@@ -746,7 +744,7 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     ['Atelier de miniatures', 'Miniatures'],
     ['Comptes', 'Comptes'],
     ['Réglages', 'Réglages'],
-    ['Aide et journal', 'Aide'],
+    ['Debug', 'Debug'],
   ]) {
     const button = rail.getByRole('button', { name, exact: true });
     assert.equal(await button.innerText(), label);
@@ -772,13 +770,11 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
   const etapes = await header.getByRole('list', { name: 'Étapes du film' }).boundingBox();
   assert.ok(Math.abs(etapes.y - titre.y) < titre.height, 'les étapes restent sur la ligne du titre');
   const projets = await ouvrirProjets(page);
-  const box = await projets.boundingBox();
-  assert.ok(
-    box.x >= 96 && box.y + box.height <= (await page.evaluate(() => innerHeight)),
-    'les projets restent accessibles sans masquer le rail',
-  );
-  await page.keyboard.press('Escape');
-  await projets.waitFor({ state: 'hidden' });
+  assert.ok((await projets.boundingBox()).x >= 96, 'les projets restent accessibles sans masquer le rail');
+  // La barre montre la page ouverte : le titre reste pour un lecteur d’écran, sans bandeau à l’écran.
+  assert.equal(await rail.locator('[aria-current=page]').innerText(), 'Projets');
+  assert.equal(await page.getByRole('heading', { level: 1 }).innerText(), 'Projets');
+  assert.equal((await header.boundingBox())?.height ?? 0, 0);
   await rail.getByRole('button', { name: 'Réglages', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Réglages', exact: true }).getAttribute('aria-current'), 'page');
   const sections = page.getByRole('navigation', { name: 'Rubriques des réglages' });
@@ -787,7 +783,7 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     ['Images et vidéos', 'tRun'],
     ['Écriture', 'tWriters'],
     ['Comptes', 'tAcp'],
-    ['Aide et journal', 'tLog'],
+    ['Debug', 'tLog'],
   ]) {
     const menu = id === 'tAcp' || id === 'tLog' ? rail : sections;
     await menu.getByRole('button', { name, exact: true }).press('Enter');
@@ -796,7 +792,7 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
       (await menu.locator('[aria-current=page]').getAttribute('aria-label')) ?? (await menu.locator('[aria-current=page]').innerText()),
       name,
     );
-    assert.equal(await rail.locator('[aria-current=page]').innerText(), { tAcp: 'Comptes', tLog: 'Aide' }[id] ?? 'Réglages');
+    assert.equal(await rail.locator('[aria-current=page]').innerText(), { tAcp: 'Comptes', tLog: 'Debug' }[id] ?? 'Réglages');
     // Seul un débordement en largeur est un défaut. Sans barre visible, le contenu est plus étroit de la place qu’elle réserve.
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(debord <= 0, `${name} déborde de ${debord} px`);
@@ -813,37 +809,62 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
   assert.equal(await rail.locator('[aria-current=page]').count(), 1);
 });
 
-test('le tiroir ne mélange pas deux films et rend le focus au projet à la fermeture', async (page) => {
+test('la file ouverte sur place ne montre que les étapes de son film', async (page) => {
   await importFilm(page, film);
   await importFilm(page, film.replace('La Robe Volée', 'Un autre film'));
-  const button = page.getByRole('button', { name: /Activité/ });
-  const drawer = page.getByRole('dialog', { name: 'Activité du projet' });
-  assert.equal(await drawer.count(), 0);
-  await button.click();
-  await drawer.getByText('Tarifs du film').click();
-  await drawer.getByLabel('Image ChatGPT (€)').fill('0.12');
-  await drawer.getByText('Enregistrer les tarifs').click();
-  await drawer.getByText('Tarifs du film').waitFor();
-  await drawer.getByText('Tarifs du film').click();
-  assert.equal(await drawer.getByLabel('Image ChatGPT (€)').inputValue(), '0.12');
-  const log = drawer.getByRole('list');
-  assert.match(await log.innerText(), /Scénario importé : Un autre film/);
-  assert.doesNotMatch(await log.innerText(), /La Robe Volée/);
-  await page.keyboard.press('Escape');
-  await drawer.waitFor({ state: 'hidden' });
-  assert.equal(await button.evaluate((el) => document.activeElement === el), true);
+  const file = page.getByRole('region', { name: 'Avancement' });
+  const deplier = file.getByRole('button', { name: 'Déplier la file' });
+  await deplier.press('Enter');
+  const etapes = file.getByRole('region', { name: 'Étapes récentes' });
+  assert.match(await etapes.innerText(), /Scénario importé : Un autre film/);
+  assert.doesNotMatch(await etapes.innerText(), /La Robe Volée/);
+  // La file s’ouvre en place : aucune fenêtre ne recouvre le film, et le même bouton la replie.
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  await page.keyboard.press('Enter');
+  await etapes.waitFor({ state: 'hidden' });
+  assert.equal(await deplier.evaluate((el) => document.activeElement === el), true);
   await ouvrirProjets(page);
-  await page.locator('nav [data-project]').last().click();
-  // Tant que l’autre film s’ouvre, l’écran montre encore le premier : le tiroir ouvert trop tôt se refermerait.
+  await page.locator('nav [data-project]').filter({ hasText: 'La Robe Volée' }).click();
   await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).waitFor();
-  await button.click();
-  await drawer.getByText('Tarifs du film').click();
-  assert.equal(await drawer.getByLabel('Image ChatGPT (€)').inputValue(), '');
-  assert.match(await log.innerText(), /Scénario importé : La Robe Volée/);
-  assert.doesNotMatch(await log.innerText(), /Un autre film/);
-  await page.mouse.click(15, 100);
-  await drawer.waitFor({ state: 'hidden' });
-  assert.match(await page.locator('h1').innerText(), /La Robe Volée/);
+  await deplier.click();
+  assert.match(await etapes.innerText(), /Scénario importé : La Robe Volée/);
+  assert.doesNotMatch(await etapes.innerText(), /Un autre film/);
+});
+
+test('un film publié garde son nom et le bandeau ouvre son dossier, sans chemin venu de la page', async (page, sortie, app) => {
+  await importFilm(page, film);
+  const ouvertures = () => app.evaluate(({ shell }) => shell.openPath.ouvertures);
+  const bouton = (name) => page.getByRole('button', { name, exact: true });
+  await page.getByRole('button', { name: /^Ouvrir le dossier du film/ }).click();
+  await page
+    .getByText(/pas encore de dossier/)
+    .first()
+    .waitFor();
+  assert.deepEqual(await ouvertures(), []);
+  const nom = await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    for (const n of [1, 2, 3]) await window.seed('media', `${id}:video:${n}`, new Blob(['clip']));
+    await window.seed('state', id, { jobs: {}, exported: 1 });
+    return `La Robe Volée - ${id.slice(2, 14)}`;
+  });
+  await mkdir(resolve(sortie, 'Studio', nom), { recursive: true });
+  await page.getByRole('button', { name: /^Ouvrir le dossier du film/ }).click();
+  await page.waitForTimeout(300);
+  assert.deepEqual(
+    (await ouvertures()).map((o) => o.split(/[\\/]/).slice(-2)),
+    [['Studio', nom]],
+  );
+  await page.reload();
+  await ouvrirProjets(page);
+  await bouton('Je l’ai publié sur TikTok').click();
+  await page.getByText(/Publié sur TikTok le/).waitFor();
+  assert.ok(await bouton('Renommer La Robe Volée').isDisabled());
+  assert.match(await bouton('Renommer La Robe Volée').getAttribute('title'), /publié/);
+  await page.reload();
+  await ouvrirProjets(page);
+  await bouton('Ce n’est pas publié').click();
+  await bouton('Je l’ai publié sur TikTok').waitFor();
+  assert.ok(await bouton('Renommer La Robe Volée').isEnabled());
 });
 
 test('la durée et les deux états restent lisibles même pour la scène la plus courte', async (page) => {
@@ -1477,9 +1498,9 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.getByRole('button', { name: 'Fichiers et sauvegarde' }).click();
   await page.locator('input[accept=".clipclap,.studio-local,.studio"]').setInputFiles(resolve(downloads, file));
   await page.getByText('Restaurer une copie', { exact: true }).waitFor();
-  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
+  assert.equal(await page.locator('nav [data-film]').count(), 1);
   await page.getByText('Restaurer une copie', { exact: true }).click();
-  await page.locator('nav[aria-label=Projets] [data-project]').nth(1).waitFor({ state: 'attached' });
+  await page.locator('nav [data-film]').nth(1).waitFor({ state: 'attached' });
   const restored = await page.evaluate(async () => {
     const all = (store) => window.studio.projets.cles(store);
     const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
@@ -1591,8 +1612,7 @@ test('consulter les comptes conserve le filtre du journal et effacer les erreurs
   const button = (name) => page.getByRole('button', { name, exact: true });
   const help = async () => {
     await page.reload();
-    await button('Réglages').click();
-    await button('Aide et journal').click();
+    await button('Debug').click();
     await page.locator('#tLog').waitFor();
   };
   await help();
@@ -1607,12 +1627,12 @@ test('consulter les comptes conserve le filtre du journal et effacer les erreurs
   assert.equal(await page.evaluate(async () => (await window.studio.stockage.lire('cal_grok')).cal_grok), undefined);
   assert.ok(await page.locator('#tAcp').isVisible());
   assert.equal(await button('Montrer une réponse sur Claude').count(), 0);
-  await button('Aide et journal').click();
+  await button('Debug').click();
   await page.getByText('Vidéo refusée').waitFor();
   assert.equal(await page.getByText('Image reçue').count(), 0);
   await repondreConfirmation(page, true, /^Effacer /, () => button('Effacer').click());
   await button('Erreurs (0)').waitFor();
-  assert.ok(await button('Copier').isDisabled());
+  assert.ok(await button('Effacer').isDisabled());
   await help();
   await page.getByText('Image reçue').waitFor();
   assert.equal(await page.getByText('Vidéo refusée').count(), 0);
@@ -1666,7 +1686,7 @@ test('la sauvegarde complète se vérifie dans le studio source sans dupliquer l
   assert.match(await page.getByRole('dialog').innerText(), /Importer un film ou un scénario IA/);
   assert.equal(await page.locator('dialog[open]').count(), 1);
   assert.equal(await page.getByRole('button', { name: 'Tout restaurer' }).count(), 0);
-  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
+  assert.equal(await page.locator('nav [data-film]').count(), 1);
 });
 
 async function studioData(page) {
@@ -1755,8 +1775,9 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await rm(archive);
     await fresh.reload();
     await fresh.getByText(/Sauvegarde restaurée ✓ 2 films · 1 brouillon · 3 médias/).waitFor();
-    assert.equal(await fresh.locator('nav[aria-label=Projets] [data-project]').count(), 3);
-    await fresh.locator('nav [data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor({ state: 'attached' });
+    const projets = await ouvrirProjets(fresh);
+    assert.equal(await projets.locator('[data-project]').count(), 3);
+    await projets.locator('[data-project]').filter({ hasText: 'Titre personnalisé' }).waitFor();
     const expected = structuredClone(source);
     // Une sauvegarde antérieure reste lisible, mais le Studio ne pilote plus la page Grok.
     delete expected.local.cal_grok;
@@ -1775,33 +1796,6 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
   } finally {
     await app.close();
   }
-});
-
-test('le tiroir suit la poignée, revient après une hésitation et se ferme après un glissement franc', async (page) => {
-  await importFilm(page, film);
-  const trigger = page.getByRole('button', { name: /Activité/ });
-  await trigger.click();
-  const drawer = page.locator('dialog[open]');
-  const heading = drawer.locator('h2');
-  await heading.hover();
-  const { x, y } = await heading.boundingBox();
-  for (const distance of [4, 200]) {
-    await page.mouse.move(x, y + 10);
-    await page.mouse.down();
-    await page.mouse.move(x + distance, y + 10);
-    // Electron peut livrer le dernier pointermove à la trame suivante, en particulier en CI parallèle.
-    await page.waitForFunction(
-      (expected) => Math.abs(document.querySelector('dialog[open] h2').getBoundingClientRect().x - expected) < 1,
-      x + distance,
-    );
-    await page.mouse.up();
-    if (distance === 4) {
-      await drawer.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-      assert.ok(Math.abs((await heading.boundingBox()).x - x) < 1);
-    }
-  }
-  await drawer.waitFor({ state: 'detached' });
-  assert.equal(await trigger.evaluate((el) => document.activeElement === el), true);
 });
 
 test('la touche Entrée ouvre directement l’import et le mouvement réduit conserve seulement le fondu', async (page) => {
@@ -2267,8 +2261,8 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await page.getByRole('region', { name: 'Transcription' }).getByText('Qui a caché la robe ?').waitFor();
   assert.match(await page.getByRole('region', { name: 'Ta demande' }).innerText(), /Verre/);
   await ouvrirProjets(page);
-  await button('Actions pour La Robe Volée').click();
-  await button('Créer une variante').click();
+  await button('Plus d’actions · La Robe Volée').click();
+  await page.getByRole('menuitem', { name: 'Créer une variante' }).click();
   await page.locator('h1', { hasText: 'Variante · La Robe Volée' }).waitFor();
   assert.equal(await page.locator('#cTr').inputValue(), 'Qui a caché la robe ?');
   assert.equal(await button('Réinventer le concept').getAttribute('aria-pressed'), 'true');
@@ -2390,9 +2384,9 @@ test('une copie vidéo absente laisse la relance payante au second plan sans ren
   await page.getByRole('dialog', { name: 'Nouvelle génération' }).waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'grok', collect: 'initiale' }]);
-  await page.getByRole('button', { name: /Activité.*erreur non lue/ }).click();
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Activité', exact: true }).waitFor();
+  // La file s’est ouverte seule sur la demande à récupérer : la replier marque ses erreurs comme lues.
+  await page.getByRole('button', { name: /^Replier la file.*erreurs? non lues?/ }).click();
+  await page.getByRole('button', { name: 'Déplier la file', exact: true }).click();
   await page
     .getByRole('region', { name: 'Avancement' })
     .getByRole('button', { name: /^Chercher à nouveau/ })
@@ -2601,7 +2595,7 @@ test('arrêter la vérification d’une archive laisse le film intact et permet 
   await page.evaluate(() => window.continuer());
   await dialog.getByText(/Opération arrêtée/).waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Tout restaurer' }).count(), 0);
-  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 1);
+  assert.equal(await page.locator('nav [data-film]').count(), 1);
   await picker.setInputFiles(archive);
   await dialog.getByText(/Sauvegarde vérifiée ✓ 1 film/).waitFor();
 });
@@ -2908,14 +2902,14 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   const recuperer = page.getByRole('button', { name: 'Récupérer', exact: true });
   await recuperer.and(page.locator(':enabled')).waitFor();
   assert.equal(await page.getByLabel('Lien TikTok').inputValue(), 'https://www.tiktok.com/@exemple/video/7700000000000000001');
-  assert.equal(await page.locator('nav[aria-label=Projets] [data-project]').count(), 0);
+  assert.equal(await page.locator('nav [data-film]').count(), 0);
   await page.evaluate(() => {
     window.simuler = window.lire;
   });
   // La reprise passe par le bouton habituel, avec les pistes cochées, la langue de la chaîne et l'idée lue en français.
   await recuperer.click();
   await page.getByText('Pistes du Radar', { exact: true }).waitFor();
-  await page.locator('nav[aria-label=Projets] [data-project]').filter({ hasText: 'Guerre des fruits · ES' }).waitFor({ state: 'attached' });
+  await page.locator('nav [data-film]').filter({ hasText: 'Guerre des fruits · ES' }).waitFor({ state: 'attached' });
   await page.getByText('Sur cet ordinateur, en espagnol.', { exact: false }).waitFor();
   await page.getByText('Annonce le conflit dans le titre.', { exact: true }).waitFor();
   assert.equal(await page.getByText('Découpe en épisodes.', { exact: true }).count(), 0);
@@ -2992,7 +2986,7 @@ test('une idée originale reste modifiable après réouverture sans vidéo', asy
   await idea.fill('Une patineuse vend ses patins');
   await idea.blur();
   const projet = page.locator('nav[aria-label=Projets] [data-project]').filter({ hasText: 'patineuse' });
-  await projet.waitFor({ state: 'attached' });
+  await page.locator('nav [data-film]').waitFor();
   await page.reload();
   await ouvrirProjets(page);
   await projet.click();
@@ -3082,8 +3076,8 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   });
   const bouton = (name) => page.getByRole('button', { name, exact: true });
   await ouvrirProjets(page);
-  await bouton('Actions pour La dernière place').click();
-  await bouton('Créer l’épisode suivant').click();
+  await bouton('Plus d’actions · La dernière place').click();
+  await page.getByRole('menuitem', { name: 'Créer l’épisode suivant' }).click();
   await page.getByText('Dernier plan', { exact: true }).waitFor();
   await page.getByText('LINA', { exact: true }).first().waitFor();
   await page.getByRole('switch', { name: 'Reprendre les images de l’épisode précédent' }).click();
@@ -3094,8 +3088,13 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   await bouton('Enregistrer la bible').click();
   await dialogue.waitFor({ state: 'hidden' });
   await page.reload();
-  await ouvrirProjets(page);
-  await page.locator('[data-project]').filter({ hasText: 'Épisode 2' }).click();
+  // Les deux épisodes se rangent sous leur série : elle garde l’ordre et mène à chacun.
+  const projets = await ouvrirProjets(page);
+  assert.equal(await projets.locator('[data-project]').count(), 0);
+  await projets.locator('[data-serie]').click();
+  const serie = page.getByRole('navigation', { name: 'Série La dernière place' });
+  assert.match((await serie.locator('[data-project]').allInnerTexts()).join('|'), /Épisode 1.*\|.*Épisode 2/s);
+  await bouton('Reprendre l’épisode 2').click();
   await page.getByRole('switch', { name: 'Reprendre les images de l’épisode précédent', checked: false }).waitFor();
   await bouton('Bible de série').click();
   assert.equal(await dialogue.getByLabel('Secrets').inputValue(), 'Ne pas dévoiler le billet.');
@@ -3105,7 +3104,8 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   assert.equal(await dialogue.getByLabel('Secrets').inputValue(), 'Ne pas dévoiler le billet.');
   await bouton('Annuler').click();
   await ouvrirProjets(page);
-  assert.equal(await page.locator('[data-project]').count(), 2);
+  await projets.locator('[data-serie]').click();
+  assert.equal(await serie.locator('[data-project]').count(), 2);
 });
 
 test('la direction artistique du brouillon retrouve le bon univers et la voix après réouverture', async (page) => {
@@ -3114,7 +3114,7 @@ test('la direction artistique du brouillon retrouve le bon univers et la voix ap
   await idea.fill('La patineuse et son juge');
   await idea.blur();
   const projet = page.locator('nav[aria-label=Projets] [data-project]').filter({ hasText: 'patineuse' });
-  await projet.waitFor({ state: 'attached' });
+  await page.locator('nav [data-film]').waitFor();
   const ouvrir = page.getByRole('button', { name: 'Direction artistique' });
   await ouvrir.click();
   const dialog = page.getByRole('dialog', { name: 'Direction artistique' });

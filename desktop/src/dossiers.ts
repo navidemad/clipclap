@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { realpathSync, statSync } from 'node:fs';
-import { basename } from 'node:path';
+import { existsSync, realpathSync, statSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import { dossierDuFilm, safe } from '../../src/lib/nomFichier.ts';
+import { dans, segments } from './chemins.ts';
 import { Stockage } from './stockage.ts';
 
 interface Choix {
@@ -48,5 +50,16 @@ export class Dossiers {
       } catch {}
     }
     throw new Error('Dossier inaccessible. Choisis-le à nouveau dans Réglages.');
+  }
+  /** Dossier d'un film dans la destination en cours, ou rien s'il n'est pas encore écrit. `parent` ne sert que dans Téléchargements. */
+  film(id: string, titre: string, parent: string) {
+    const choix = this.actuel();
+    const racine = this.chemin(choix?.id);
+    const relatif = dossierDuFilm(id, titre);
+    const cible = join(racine, ...segments(choix ? relatif : `${safe(parent)}/${relatif}`));
+    if (!existsSync(cible)) return;
+    // Un lien déposé là ne doit pas faire ouvrir un autre endroit du disque, ni un fichier.
+    if (!dans(realpathSync(racine), realpathSync(cible)) || !statSync(cible).isDirectory()) throw new Error('Dossier du film introuvable.');
+    return cible;
   }
 }

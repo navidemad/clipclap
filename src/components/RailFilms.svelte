@@ -7,7 +7,7 @@ import RailFilm from './RailFilm.svelte';
 import RailIntitule from './RailIntitule.svelte';
 
 // Les films récents du rail (DESIGN.md, « Films récents ») : une production se suit depuis le Radar ou les Réglages.
-// Le panneau Projets garde la liste complète et les actions.
+// La page Projets garde la liste complète et les actions.
 let { current, onopen }: { current: string; onopen: (key: string) => void } = $props();
 let libre = $state(0);
 const sections = $derived(

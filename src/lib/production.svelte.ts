@@ -42,6 +42,7 @@ import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage, POLICE } from './montage';
 import { groupesMots } from './motsSousTitres';
+import { dossierDuFilm } from './nomFichier';
 import {
   buildSrt,
   cap,
@@ -69,6 +70,7 @@ import { ecrireTextePublication } from './publicationEcriture';
 import type { Mesure } from './quota';
 import { idVideo } from './radar';
 import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
+import { nommerSerie } from './serie';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
 import { decodeMono, recognize } from './speech';
 import { dependants, suites } from './suites';
@@ -132,6 +134,8 @@ export interface PkgState {
   magi?: Record<string, PromptMagi>;
   /** Description et hashtags à coller dans TikTok. */
   publication?: Publication;
+  /** Heure à laquelle le créateur a dit avoir publié ce film. Son nom et celui de sa série ne changent plus. */
+  publie?: number;
   /** Avis de l’IA par image, gardé tant que la prise ne change pas. */
   avis?: Record<string, Avis>;
   /** Durées mesurées des clips. Absent sur les anciens films. */
@@ -197,8 +201,7 @@ class Production {
   outDir = $state<Dossier | null>(null);
 
   get folder() {
-    const p = this.pkg;
-    return p ? (p.id.startsWith('f-') ? `${safe(p.title)} - ${p.id.slice(2, 14)}` : safe(p.title)) : '';
+    return this.pkg ? dossierDuFilm(this.pkg.id, this.pkg.title) : '';
   }
   full = (k: string) => `${this.pkg?.id}:${k}`;
   private async media(k: string) {
@@ -1272,16 +1275,6 @@ class Production {
       if (this.suivi(j)) delete this.progress[this.cleSuivi(j)];
     }
   }
-  async tarifer(image?: number, video?: number) {
-    return this.exclusive(async () => {
-      if (!this.pkg || this.running || !tarifValide(image) || !tarifValide(video)) return false;
-      const next = $state.snapshot(this.state);
-      next.bilan = { image, video, demandes: next.bilan?.demandes ?? [] };
-      await put('state', this.pkg.id, next);
-      this.state = next;
-      return true;
-    });
-  }
   /**
    * Remplace le prix accepté des vidéos Higgsfield par leur coût réel, promotion déduite. Higgsfield le publie après coup :
    * l'app le cherche à l'ouverture du film et de son activité. Personne ne l'attend, donc un échec reste silencieux.
@@ -2350,11 +2343,77 @@ class Production {
     const title = name.trim();
     if (!title) return false;
     return this.exclusive(async () => {
-      await put('state', projectNameKey(key), title);
       const project = projects.list.find((p) => p.key === key);
+      if (project?.publie) {
+        reportIssue(NOM_FIXE.film);
+        return false;
+      }
+      await put('state', projectNameKey(key), title);
       if (project) project.title = title;
       return true;
     }, horsFilm);
+  }
+  /** Change le nom de la série dans chacun de ses scénarios : les épisodes suivants le reprennent. */
+  async renameSerie(keys: string[], name: string) {
+    const nom = name.trim();
+    if (!nom) return false;
+    return this.exclusive(async () => {
+      const episodes = projects.list.filter((p) => keys.includes(p.key));
+      if (episodes.some((p) => p.publie)) {
+        reportIssue(NOM_FIXE.serie);
+        return false;
+      }
+      if (episodes.some((p) => this.statutTravail(p.key))) {
+        reportIssue('Attends la fin de la production de cette série pour la renommer.');
+        return false;
+      }
+      const lignes: Parameters<typeof commit>[0] = [];
+      for (const { key, title, serie } of episodes) {
+        if (key.startsWith('pkg:')) {
+          const film = await get<StoredPkg>('pkgs', key.slice(4));
+          if (film) lignes.push(['pkgs', film.id, { ...film, html: nommerSerie(film.html, nom, serie?.episode ?? 1) }]);
+          continue;
+        }
+        const brouillon = await get<Draft>('state', key);
+        if (!brouillon?.bible) continue;
+        const { bible } = brouillon;
+        lignes.push(['state', key, { ...brouillon, bible: { ...bible, nom } }]);
+        if (title === `${bible.nom} · Épisode ${bible.episode}`)
+          lignes.push(['state', projectNameKey(key), `${nom} · Épisode ${bible.episode}`]);
+      }
+      await commit(lignes);
+      await loadProjects();
+      return true;
+    }, horsFilm);
+  }
+  /** Note que le créateur a publié ce film sur TikTok, ou revient en arrière. */
+  async marquerPublie(key: string, publie: boolean) {
+    const id = key.slice(4);
+    if (!key.startsWith('pkg:')) return false;
+    return this.exclusive(async () => {
+      // Le moteur refuse un état qui change pendant qu’il produit ou qu’il monte ce film.
+      if (this.statutTravail(key) || (await window.studio?.montage?.etat(id))?.etape) {
+        reportIssue('Attends la fin de la tâche en cours sur ce film, puis réessaie.', id);
+        return false;
+      }
+      const { publie: _, ...etat } = (await get<PkgState>('state', id)) ?? { jobs: {} };
+      const date = publie ? Date.now() : undefined;
+      await put('state', id, { ...etat, ...(date && { publie: date }) });
+      if (this.pkg?.id === id) this.state.publie = date;
+      const project = projects.list.find((p) => p.key === key);
+      if (project) project.publie = date;
+      return true;
+    }, horsFilm);
+  }
+  /** Ouvre le dossier du film. La coquille le retrouve elle-même : la page ne lui donne aucun chemin. */
+  async ouvrirDossier() {
+    if (!this.pkg) return;
+    try {
+      if (!(await window.studio.dossier.montrer(this.pkg.id)))
+        toast('Ce film n’a pas encore de dossier. Il se crée avec la première image ou vidéo enregistrée.');
+    } catch (e) {
+      reportIssue(cause(e).message, this.pkg?.id);
+    }
   }
   async removeProject(key: string) {
     return this.exclusive(async () => {
@@ -2584,7 +2643,16 @@ export interface Project {
   tiktok?: string;
   /** Clé du brouillon dont ce film est issu. */
   brouillon?: string;
+  /** Titre écrit dans le scénario, que `title` peut remplacer à l'écran. */
+  scenario?: string;
+  serie?: { nom?: string; episode?: number };
+  publie?: number;
 }
+/** Pourquoi un nom ne change plus. */
+export const NOM_FIXE = {
+  film: 'Ce film est publié sur TikTok : son nom ne change plus.',
+  serie: 'Un épisode est publié sur TikTok : le nom de la série ne change plus.',
+};
 const ORIGIN: Record<string, string> = {
   claude: 'Fait avec Claude',
   chatgpt: 'Fait avec ChatGPT',
@@ -2687,6 +2755,9 @@ export async function loadProjects(changements?: string[]) {
         }),
         cout: p.cout,
         at: p.added || 0,
+        scenario: p.scenario,
+        serie: p.serie,
+        publie: p.publie,
         ...(p.draftId && { brouillon: 'draft:' + p.draftId, tiktok: sources.get('draft:' + p.draftId) }),
       });
     }
@@ -2697,6 +2768,7 @@ export async function loadProjects(changements?: string[]) {
         origin: d.idea != null ? 'Idée originale, en création' : d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
         status: draftStatus(d.phase),
         at: d.at || 0,
+        serie: d.serie,
         tiktok: sources.get(d.key),
       });
     }

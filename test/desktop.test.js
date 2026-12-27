@@ -184,6 +184,23 @@ describe('téléchargements', () => {
     expect(dossiers.chemin()).toBe(sortie);
   });
 
+  // La page donne un identifiant de film, jamais un chemin : l’ouverture reste dans la destination autorisée.
+  test('le dossier d’un film s’ouvre seulement s’il existe dans la destination en cours', async () => {
+    const sortie = dossier();
+    const dossiers = new Dossiers(join(dossier(), 'sortie.json'), () => sortie);
+    const film = () => dossiers.film('f-0123456789abcdef', 'Tino : viré', 'Studio');
+    expect(film()).toBeUndefined();
+    const nom = 'Tino viré - 0123456789ab';
+    mkdirSync(join(sortie, 'Studio', nom), { recursive: true });
+    expect(film()).toBe(join(sortie, 'Studio', nom));
+    const choisi = dossier();
+    await dossiers.autoriser(choisi);
+    expect(film()).toBeUndefined();
+    // Un lien vers un autre endroit du disque ne s’ouvre pas.
+    symlinkSync(sortie, join(choisi, nom));
+    expect(film).toThrow('introuvable');
+  });
+
   test('un fichier incomplet n’est jamais publié', async () => {
     const { sortie, t } = installer();
     const id = await t.ouvrir({ chemin: 'Film/video.mp4', taille: 10 });

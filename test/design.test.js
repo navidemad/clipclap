@@ -312,8 +312,6 @@ describe('typographie (DESIGN.md, section 3)', () => {
 describe('profondeur (DESIGN.md, section 6)', () => {
   // Seuls flottent les dialogues, les menus et les messages éphémères. Les cartes restent sans ombre.
   const FLOATING = {
-    'ProjectRow.svelte': 'shadow-lg',
-    'ProjectBar.svelte': 'shadow-lg',
     'Button.svelte': 'shadow-halo',
     'Toast.svelte': 'shadow-lg',
     'Kit.svelte': 'shadow-2xl|shadow-lg',
@@ -336,7 +334,7 @@ describe('bandeau du haut (DESIGN.md, section 5)', () => {
   // sans compter le bandeau passerait dessous : l’inspecteur de scène ou une erreur deviendraient illisibles.
   test('un bloc collant du contenu se place sous le bandeau', () => {
     // Le rail est à côté du contenu, pas dessous : il colle au haut de la fenêtre.
-    const HORS_CONTENU = ['Bandeau.svelte', 'ProjectBar.svelte', 'Rail.svelte'];
+    const HORS_CONTENU = ['Bandeau.svelte', 'Rail.svelte'];
     // Le titre de l’inspecteur colle au haut de sa fiche, qui défile seule et se place déjà sous le bandeau.
     const DANS_LA_FICHE = '<header class="sticky -top-5 z-10 -mx-5 -mt-5 ';
     const found = files
@@ -412,14 +410,7 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
   });
   test('une zone qui défile a un nom, et le focus du clavier si elle ne contient pas que des boutons', () => {
     // Le sélecteur ne contient que des boutons : le focus la fait défiler, un arrêt de tabulation en plus gênerait
-    const BUTTONS_ONLY = [
-      'Rail.svelte',
-      'ProjectBar.svelte',
-      'CharacterLibrary.svelte',
-      'FilmStrip.svelte',
-      'FriseTemps.svelte',
-      'TakeStrip.svelte',
-    ];
+    const BUTTONS_ONLY = ['Rail.svelte', 'CharacterLibrary.svelte', 'FilmStrip.svelte', 'FriseTemps.svelte', 'TakeStrip.svelte'];
     const scrolling = markup.filter((t) => /(?<![\w-])overflow-(?:[xy]-)?(?:auto|scroll)(?![\w-])/.test(t.attrs));
     expect(scrolling.length).toBeGreaterThan(0);
     const bad = scrolling
@@ -447,7 +438,7 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
     expect(read(`${DIR}/JobActions.svelte`)).toMatch(/STATES\[/);
   });
   test("une erreur du journal porte le symbole d'échec, pas seulement du rouge", () => {
-    expect(read(`${DIR}/ActivityDrawer.svelte`)).toMatch(/e\.error[^\n]*<StatusBadge status="error"/);
+    expect(read(`${DIR}/produce/FileProduction.svelte`)).toMatch(/e\.error[^\n]*<StatusBadge status="error"/);
     const journal = read(`${DIR}/TroubleshootingLog.svelte`);
     expect(journal).toContain('<CircleX');
     expect(journal).toContain('<span class="sr-only">Échec</span>');
@@ -579,11 +570,11 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
 describe("Accueil : une seule porte d'entrée en bleu", () => {
   test("« Nouveau projet » s'efface quand la page porte déjà l'action principale", () => {
     // Deux boutons bleus qui font la même chose : l'utilisateur hésite dès le premier écran
-    expect(read('src/components/ProjectBar.svelte')).not.toContain('variant="primary"');
+    expect(read('src/components/ProjectsView.svelte')).not.toContain('variant="primary"');
   });
-  test('le bouton Nouveau projet du panneau Projets brille sans le dégradé, réservé à l’action de l’écran', () => {
+  test('le bouton Nouveau projet de la page Projets brille sans le dégradé, réservé à l’action de l’écran', () => {
     // Un « + » en dégradé ferait deux actions principales sur chaque écran
-    expect(read('src/components/ProjectBar.svelte')).toContain('variant="halo"');
+    expect(read('src/components/ProjectsView.svelte')).toContain('variant="halo"');
     expect(read('src/components/ui/Button.svelte').match(/halo: '([^']+)'/)[1]).not.toMatch(/bg-drama/);
   });
   test("l'accueil parle de la vidéo à adapter, pas du « package » que l'utilisateur ne connaît pas encore", () => {
@@ -613,9 +604,9 @@ test('les fenêtres de création et de reprise partagent le même cadre et le m�
   expect(read('src/components/ui/Dialog.svelte')).toContain('backdrop:bg-black/60');
 });
 
-test('les fenêtres gardent les mêmes marges et la même bordure, seul le tiroir coulisse sur le côté', () => {
-  expect(files.filter((f) => f.lines.some((line) => /<dialog\b/.test(line))).map((f) => f.name)).toEqual(['ActivityDrawer.svelte']);
-  for (const name of ['Adaptation', 'GenerationDialog', 'ImportDialog', 'ProjectBar', 'StudioTransfer', 'ThumbnailEditor']) {
+test('les fenêtres gardent les mêmes marges et la même bordure', () => {
+  expect(files.filter((f) => f.lines.some((line) => /<dialog\b/.test(line))).map((f) => f.name)).toEqual([]);
+  for (const name of ['Adaptation', 'GenerationDialog', 'ImportDialog', 'ProjectEdit', 'StudioTransfer', 'ThumbnailEditor']) {
     const source = read('src/components/' + name + '.svelte');
     const actions = [...source.matchAll(/<div class=\{dialogActions\}>([\s\S]*?)<\/div>/g)];
     expect(actions.length, name).toBeGreaterThan(0);

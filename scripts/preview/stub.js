@@ -244,7 +244,7 @@ function historiqueDemo(ids) {
       },
       fermer: async () => {},
     },
-    // ?maj=prete (ou a-jour, erreur, bloquee…) montre la carte Version et le bandeau dans cet état.
+    // ?maj=prete (ou a-jour, erreur, bloquee…) montre la version, en bas de la barre latérale, dans cet état.
     miseAJour: (() => {
       const etat = new URLSearchParams(location.search).get('maj');
       if (!etat) return undefined;
@@ -294,6 +294,14 @@ function historiqueDemo(ids) {
         },
       };
     })(),
+    // ?dossier=absent joue un film dont rien n’est encore enregistré.
+    dossier: {
+      actuel: async () => null,
+      choisir: async () => null,
+      oublier: async () => {},
+      verifier: async () => true,
+      montrer: async () => new URLSearchParams(location.search).get('dossier') !== 'absent',
+    },
     telechargements: {
       ouvrir: async () => {
         throw new Error('Ouvre ClipClap pour enregistrer ce fichier.');

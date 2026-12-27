@@ -370,6 +370,56 @@ test('renommer un projet ne déplace pas les fichiers et ne modifie pas le packa
   }
 });
 
+// Le nom d’un film publié sert à le retrouver sur TikTok : l’app ne le laisse plus changer, sauf retour en arrière.
+test('un film publié garde son nom, la marque revient après réouverture et se retire', async () => {
+  const { id } = p.pkg;
+  const key = `pkg:${id}`;
+  keys.mockImplementation(async (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length)));
+  try {
+    await loadProjects();
+    const publie = () => projects.list.find((x) => x.key === key).publie;
+    expect(await p.marquerPublie(key, true)).toBe(true);
+    await loadProjects();
+    expect(publie()).toEqual(expect.any(Number));
+    await p.open(id);
+    expect(p.state.publie).toBe(publie());
+    const titre = projects.list.find((x) => x.key === key).title;
+    expect(await p.renameProject(key, 'Autre nom')).toBe(false);
+    await loadProjects();
+    expect(projects.list.find((x) => x.key === key).title).toBe(titre);
+    expect(await p.marquerPublie(key, false)).toBe(true);
+    await loadProjects();
+    expect(publie()).toBeUndefined();
+    expect(await p.renameProject(key, 'Autre nom')).toBe(true);
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+
+test('renommer une série la renomme dans chaque épisode, sauf si l’un d’eux est publié', async () => {
+  keys.mockImplementation(async (s) => [...records.keys()].filter((k) => k.startsWith(s)).map((k) => k.slice(s.length)));
+  const { seriesDuStudio } = await import('../src/lib/serie');
+  try {
+    await loadProjects();
+    const premier = projects.list[0];
+    expect(await draft.nextEpisode(premier)).toBe(true);
+    await loadProjects();
+    const [serie] = seriesDuStudio(projects.list);
+    expect(serie.episodes.map((e) => e.key)).toEqual([premier.key, `draft:${draft.d.id}`]);
+    const cles = serie.episodes.map((e) => e.key);
+    expect(await p.renameSerie(cles, 'La saga de la robe')).toBe(true);
+    const [renommee] = seriesDuStudio(projects.list);
+    expect([renommee.nom, renommee.episodes.length]).toEqual(['La saga de la robe', 2]);
+    expect(records.get(`state${cles[1]}`).bible.nom).toBe('La saga de la robe');
+    expect(projects.list.find((x) => x.key === cles[1]).title).toBe('La saga de la robe · Épisode 2');
+    await p.marquerPublie(cles[0], true);
+    expect(await p.renameSerie(cles, 'Trop tard')).toBe(false);
+    expect(records.get(`state${cles[1]}`).bible.nom).toBe('La saga de la robe');
+  } finally {
+    keys.mockImplementation(async () => []);
+  }
+});
+
 test('pendant un ajustement, le texte en cours reste hors du brouillon même si on enregistre puis on arrête', async () => {
   chat();
   const started = Promise.withResolvers();

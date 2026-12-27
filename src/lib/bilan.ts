@@ -1,12 +1,12 @@
 import type { LigneCout, MoteurHiggsfield } from './platform/contrat.ts';
-import { estHiggsfield, type Site, siteName } from './tabs.ts';
+import { estHiggsfield, type Site } from './tabs.ts';
 
 interface Demande {
   sortie: string;
   reprise: boolean;
   // Une fermeture en cours d’envoi ne permet pas de mesurer l’attente.
   ms?: number;
-  /** Vidéo payée chez Higgsfield : prix accepté en dollars, hors promotion, à part des tarifs saisis en euros. */
+  /** Vidéo payée chez Higgsfield : prix accepté en dollars, hors promotion. */
   moteur?: MoteurHiggsfield;
   usd?: number;
   /** Coût réel relevé après coup chez Higgsfield, promotion déduite. */
@@ -16,6 +16,7 @@ interface Demande {
 }
 export interface Bilan {
   demandes: Demande[];
+  /** Anciens tarifs saisis en euros. Plus aucun écran ne les change : gardés avec le film, sans effet sur son coût. */
   image?: number;
   video?: number;
 }
@@ -72,67 +73,27 @@ export function coutsAChercher(b?: Bilan) {
   );
 }
 
+/** Dépense Higgsfield en dollars. Une image ChatGPT ou une vidéo Grok passe par un abonnement : elle n'a pas de prix. */
 export function bilanFilm(b: Bilan = { demandes: [] }) {
-  const groupes = new Map<string, Demande[]>();
-  for (const d of b.demandes) {
-    const groupe = groupes.get(d.sortie) ?? [];
-    groupe.push(d);
-    groupes.set(d.sortie, groupe);
-  }
-  function resume(liste: Demande[]) {
-    const payees = liste.filter((d) => d.moteur);
-    const videos = liste.filter((d) => d.sortie.startsWith('video:')).length - payees.length;
-    const images = liste.length - videos - payees.length;
-    // Deux monnaies ne s'additionnent pas : le tarif estimé en euros et la facture Higgsfield restent séparés.
-    const usd = payees.length ? payees.reduce((t, d) => t + (d.reel ?? d.usd ?? 0), 0) : undefined;
-    const cout =
-      (images && b.image === undefined) || (videos && b.video === undefined) || !(images + videos)
-        ? undefined
-        : images * (b.image ?? 0) + videos * (b.video ?? 0);
-    return {
-      nombre: liste.length,
-      reprises: liste.filter((d) => d.reprise).length,
-      ms: liste.reduce((t, d) => t + (d.ms ?? 0), 0),
-      cout,
-      usd,
-      /** Le total contient un prix hors promotion : la dépense réelle peut être plus basse. */
-      auPlus: liste.some(sansCoutReel),
-    };
-  }
+  const payees = b.demandes.filter((d) => d.moteur);
   return {
-    ...resume(b.demandes),
-    remise: b.demandes.reduce((t, d) => t + (d.reel === undefined ? 0 : (d.usd ?? 0) - d.reel), 0),
-    incompletes: b.demandes.filter((d) => d.ms === undefined).length,
-    services: [
-      { nom: 'Images ChatGPT', ...resume(b.demandes.filter((d) => !d.sortie.startsWith('video:'))) },
-      { nom: 'Vidéos Grok', ...resume(b.demandes.filter((d) => d.sortie.startsWith('video:') && !d.moteur)) },
-      ...(['wan', 'magi'] as const)
-        .map((m) => ({ nom: `Vidéos ${siteName(m)}`, ...resume(b.demandes.filter((d) => d.moteur === m)) }))
-        .filter((s) => s.nombre),
-    ],
-    details: Array.from(groupes, ([sortie, liste]) => ({ sortie, ...resume(liste) })).sort(
-      (a, b) => b.reprises - a.reprises || b.ms - a.ms,
-    ),
+    usd: payees.length ? payees.reduce((t, d) => t + (d.reel ?? d.usd ?? 0), 0) : undefined,
+    abonnements: payees.length < b.demandes.length,
+    /** Le total contient un prix hors promotion : la dépense réelle peut être plus basse. */
+    auPlus: payees.some(sansCoutReel),
+    remise: payees.reduce((t, d) => t + (d.reel === undefined ? 0 : (d.usd ?? 0) - d.reel), 0),
   };
 }
-const euros = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 4 });
 const dollars = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' });
 export const prixDollars = (usd: number) => dollars.format(usd);
-export function montant({ cout, usd, auPlus }: { cout?: number; usd?: number; auPlus?: boolean }) {
-  if (usd === undefined) return cout === undefined ? 'Non estimé' : euros.format(cout);
-  const higgsfield = prixDollars(usd) + (auPlus ? ' au plus' : '');
-  return cout === undefined ? higgsfield : `${euros.format(cout)} + ${higgsfield}`;
-}
 
 /**
  * Coût d’un film en quelques mots, pour la liste des projets et la file de production. Une demande passée par un abonnement
- * n’est pas gratuite : sans tarif saisi, elle se nomme au lieu de disparaître du montant. Vide avant la première demande suivie.
+ * n’est pas gratuite : elle se nomme au lieu de disparaître du montant. Vide avant la première demande suivie.
  */
 export function coutFilm(b?: Bilan) {
   if (!b?.demandes.length) return '';
-  const total = bilanFilm(b);
-  const { cout, usd } = total;
-  const abonnements = cout === undefined && b.demandes.some((d) => !d.moteur);
-  if (usd === undefined && abonnements) return 'Abonnements';
-  return montant(total) + (abonnements ? ' + abonnements' : '');
+  const { usd, abonnements, auPlus } = bilanFilm(b);
+  if (usd === undefined) return 'Abonnements';
+  return prixDollars(usd) + (auPlus ? ' au plus' : '') + (abonnements ? ' + abonnements' : '');
 }

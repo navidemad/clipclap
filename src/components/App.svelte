@@ -5,9 +5,12 @@ import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
 import { loadActivity, reportIssue, toast } from '@/lib/feedback.svelte';
 import { stepCounts } from '@/lib/filmSteps';
+import { lignes, type SerieStudio } from '@/lib/lignesProjets.svelte';
+import { suivreBureau } from '@/lib/ouvertureBureau';
 import { preparation } from '@/lib/preparation.svelte';
-import { loadProjects, production, projects } from '@/lib/production.svelte';
+import { loadProjects, NOM_FIXE, type Project, production, projects } from '@/lib/production.svelte';
 import { rail } from '@/lib/rail.svelte';
+import { cleSerie } from '@/lib/serie';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
 import { cleanTitle } from '@/lib/text';
@@ -18,10 +21,13 @@ import LoadingSkeleton from './LoadingSkeleton.svelte';
 import Onglets from './Onglets.svelte';
 import OuvertureImpossible from './OuvertureImpossible.svelte';
 import ProduceView from './ProduceView.svelte';
-import ProjectBar, { type View } from './ProjectBar.svelte';
+import type { ActionProjet } from './ProjectCard.svelte';
+import ProjectEdit from './ProjectEdit.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
-import Rail from './Rail.svelte';
+import ProjectsView from './ProjectsView.svelte';
+import Rail, { type View } from './Rail.svelte';
 import RadarView from './radar/RadarView.svelte';
+import SerieView from './SerieView.svelte';
 import SettingsPage, { titreDePage } from './SettingsPage.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
@@ -31,6 +37,9 @@ let view = $state<View>('create');
 let ready = $state(false);
 let restored = $state('');
 let failure = $state('');
+/** Série affichée, par sa clé */
+let cle = $state('');
+let edition = $state<ProjectEdit>();
 let importFilm = $state<ImportDialog>();
 let transfert = $state<StudioTransfer>();
 let importOpen = $state(false);
@@ -75,7 +84,12 @@ function reviewStep(index: number) {
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
   produceView?.goToStep(index);
 }
-const pageTitle = $derived(view === 'create' || view === 'prod' ? projectTitle : titreDePage(view));
+const serie = $derived(lignes.series.find((s) => s.cle === cle));
+const pages: Partial<Record<View, string>> = { projects: 'Projets', help: 'Debug' };
+const pageTitle = $derived(
+  view === 'create' || view === 'prod' ? projectTitle : view === 'serie' ? `Série ${serie?.nom ?? ''}` : (pages[view] ?? titreDePage(view)),
+);
+
 const title = $derived(
   pageTitle ||
     (view === 'prod'
@@ -115,56 +129,16 @@ async function openStudio(file: File) {
 }
 $effect(() => {
   const bureau = window.studio?.bureau;
-  if (!ready || !bureau) return;
-  let lecture = false;
-  let attente: File | undefined;
-  async function archives() {
-    if (lecture || !bureau || document.querySelector('dialog[open]')) return;
-    lecture = true;
-    try {
-      while (!document.querySelector('dialog[open]')) {
-        if (!attente) {
-          const entree = await bureau.archive();
-          if (!entree) return;
-          const reponse = await fetch('/import/' + entree.id);
-          if (!reponse.ok) {
-            reportIssue('Fichier introuvable. Vérifie la sauvegarde et réessaie.');
-            continue;
-          }
-          attente = new File([await reponse.blob()], entree.nom);
-          if (document.querySelector('dialog[open]')) return;
-        }
-        const fichier = attente;
-        attente = undefined;
-        await importFilm?.readFile(fichier);
-        await tick();
-      }
-    } finally {
-      lecture = false;
-    }
-  }
-  async function ouvrir() {
-    await archives();
-    const cle = await bureau?.destination();
-    if (!cle) return;
-    const libre = await production.libre();
-    if (document.querySelector('dialog[open]') || !libre || (cle.startsWith('draft:') && draft.busy && current !== cle)) {
-      reportIssue('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
-      return;
-    }
-    if (!projects.list.some((p) => p.key === cle)) await loadProjects();
-    if (!projects.list.some((p) => p.key === cle)) return reportIssue('Ce projet a été supprimé.');
-    if (cle !== current) await openProject(cle);
-  }
-  const signal = () => void ouvrir().catch(() => reportIssue('Ouvre ton projet dans la liste des projets.'));
-  const retirer = bureau.ecouter(signal);
-  signal();
-  document.addEventListener('close', signal, true);
-  return () => {
-    retirer();
-    document.removeEventListener('close', signal, true);
-  };
+  if (ready && bureau) return suivreBureau(bureau, { importer: (fichier) => importFilm?.readFile(fichier), retrouver });
 });
+async function retrouver(cle: string) {
+  const libre = await production.libre();
+  if (document.querySelector('dialog[open]') || !libre || (cle.startsWith('draft:') && draft.busy && current !== cle))
+    return reportIssue('Termine l’opération en cours puis retrouve ton film dans la liste des projets.');
+  if (!projects.list.some((p) => p.key === cle)) await loadProjects();
+  if (!projects.list.some((p) => p.key === cle)) return reportIssue('Ce projet a été supprimé.');
+  if (cle !== current) await openProject(cle);
+}
 
 async function removeProject(key: string) {
   const active = key === current;
@@ -172,6 +146,16 @@ async function removeProject(key: string) {
   if (key === `draft:${draft.d.id}`) draft.reset();
   if (active) view = 'create';
   return true;
+}
+async function agir(p: Project, action: ActionProjet) {
+  if (action === 'rename') return edition?.renommer(p);
+  if (action === 'delete') return edition?.supprimer(p);
+  if (action === 'publier' || action === 'depublier') {
+    await production.marquerPublie(p.key, action === 'publier');
+    return;
+  }
+  if (action === 'draft') return p.brouillon && openProject(p.brouillon);
+  if (action === 'episode' ? await draft.nextEpisode(p) : !production.running && (await draft.variant(p))) view = 'create';
 }
 async function openProject(key: string) {
   if (key.startsWith('pkg:')) {
@@ -212,15 +196,14 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 <a href="#main" class="absolute top-2 left-2 z-50 -translate-y-20 rounded-md bg-link px-3 py-2 text-on-accent focus:translate-y-0">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   {#if ready}
-    <Rail {view} {current} onnav={(v) => (view = v)} onnew={newProject} onopen={openProject}>
-      <ProjectBar onremove={removeProject} {current} onnew={newProject} onopen={openProject} onnav={(v) => (view = v)} />
-    </Rail>
+    <Rail {view} {current} onnav={(v) => (view = v)} onnew={newProject} onopen={openProject} />
   {/if}
   <main id="main" tabindex="-1" class="flex min-w-0 flex-1 flex-col {view === 'prod' ? '' : 'pb-3'}" style:--bandeau="{bandeau}px">
-    <Bandeau title={ready ? title : 'ClipClap'} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
+    <Bandeau title={ready ? title : 'ClipClap'} film={ready && !!current} onrename={ready && project ? () => edition?.renommer(project) : undefined} nomFixe={project?.publie ? NOM_FIXE.film : undefined}
+      ondossier={ready && view === 'prod' && production.pkg ? () => production.ouvrirDossier() : undefined} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
     <div class="mt-3 w-full gap-cartes px-page {view === 'prod' ? 'flex grow flex-col' : 'grid grid-cols-1'}">
       <ProjectStatus {ready} {failure} bind:restored />
-      {#if steps && (view !== 'prod' || produceView?.onglets() !== false)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
+      {#if steps && (view === 'prod' ? produceView?.onglets() !== false : reached >= 2)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
         <OuvertureImpossible {failure} onrestore={demarrer} />
       {:else if ready}
@@ -238,6 +221,10 @@ function onbeforeunload(e: BeforeUnloadEvent) {
             }}
           />
           {/key}
+        {:else if view === 'projects'}
+          <ProjectsView onnew={newProject} onopen={openProject} onserie={(nom) => { cle = cleSerie(nom); view = 'serie'; }} onaction={agir} />
+        {:else if view === 'serie'}
+          <SerieView {serie} onback={() => (view = 'projects')} onopen={openProject} onrename={(s: SerieStudio) => edition?.renommerSerie(s)} onaction={agir} />
         {:else if view === 'radar'}
           <RadarView onadapter={(url,contexte) => { newProject(); void draft.fetchTikTok(url,false,contexte); }} onouvrir={openProject} />
         {:else}
@@ -252,6 +239,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   </main>
 </div>
 {#if ready}
+  <ProjectEdit bind:this={edition} onremove={removeProject} onserie={(nom) => (cle = cleSerie(nom))} />
   <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
 {/if}
 <Viewer {imageKey} bind:src={viewSrc} video={viewVideo} />

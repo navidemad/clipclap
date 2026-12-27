@@ -333,12 +333,10 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
       recues.map((d) => [d.prompt, d.duree, d.definition, d.images[0].equals(scenes.find((s) => s.prompt === d.prompt).image)]),
       scenes.map((s) => [s.prompt, s.duree, '720p', true]),
     );
-    await page
-      .getByRole('button', { name: /^Activité/ })
-      .first()
-      .click();
-    const cout = page.getByRole('region', { name: 'Bilan du film' });
-    await cout.getByText(/^3,3[78]\s\$US$/).waitFor();
+    // La file repliée au repos s’ouvre sur place et relève alors le prix réel.
+    await page.getByRole('button', { name: /^Déplier la file/ }).click();
+    const cout = page.getByRole('region', { name: 'Coût du film' });
+    await cout.getByText(/^3,3[78]\s\$US/).waitFor();
     await cout.getByText('Promotions Higgsfield déduites').waitFor();
     assert.deepEqual(faux.refus, [], 'aucune demande mal formée');
   } catch (e) {

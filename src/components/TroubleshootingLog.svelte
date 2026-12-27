@@ -1,12 +1,11 @@
 <script lang="ts">
 import CircleCheck from '@lucide/svelte/icons/circle-check';
 import CircleX from '@lucide/svelte/icons/circle-x';
-import Copy from '@lucide/svelte/icons/copy';
 import History from '@lucide/svelte/icons/history';
 import ScrollText from '@lucide/svelte/icons/scroll-text';
 import Trash2 from '@lucide/svelte/icons/trash-2';
 import type { Entry } from '@/lib/feedback.svelte';
-import { clock, filterLogs, formatLogs, type LogFilter } from '@/lib/logs/filterLogs';
+import { clock, filterLogs, type LogFilter } from '@/lib/logs/filterLogs';
 import { card, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 
@@ -25,27 +24,10 @@ const visible = $derived(filter === 'all' ? entries : errors);
 const empty = $derived(filter === 'all' ? 'Aucune action enregistrée.' : 'Aucune erreur enregistrée.');
 let failure = $state('');
 let clearing = $state(false);
-let copied = $state(false);
-let timer: ReturnType<typeof setTimeout>;
-$effect(() => () => clearTimeout(timer));
 
 function select(next: LogFilter) {
   filter = next;
   failure = '';
-  copied = false;
-}
-
-async function copy() {
-  failure = '';
-  copied = false;
-  try {
-    await navigator.clipboard.writeText(formatLogs(visible));
-    copied = true;
-    clearTimeout(timer);
-    timer = setTimeout(() => (copied = false), 2000);
-  } catch {
-    failure = 'Copie refusée. Sélectionne les lignes du journal et copie-les manuellement.';
-  }
 }
 
 async function clear() {
@@ -53,7 +35,6 @@ async function clear() {
   if (!window.confirm(`Effacer ${scope} ? Ces lignes disparaîtront aussi de l’activité des films.`)) return;
   clearing = true;
   failure = '';
-  copied = false;
   try {
     await onclear(visible);
   } catch {
@@ -73,9 +54,6 @@ async function clear() {
         Erreurs <span class="tabular-nums {errors.length ? 'text-danger' : ''}">({errors.length})</span>
       </button>
     </div>
-    <Button size="sm" disabled={!visible.length} title={visible.length ? 'Copier les lignes affichées' : empty} onclick={copy}>
-      <Copy size={14} aria-hidden="true" /><span aria-live="polite">{copied ? 'Copié' : 'Copier'}</span>
-    </Button>
     <Button size="sm" variant="danger-ghost" loading={clearing} disabled={!visible.length}
       title={visible.length ? 'Effacer les lignes affichées' : empty} onclick={clear}>
       {#if !clearing}<Trash2 size={14} aria-hidden="true" />{/if}Effacer

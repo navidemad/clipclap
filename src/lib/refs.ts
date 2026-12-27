@@ -77,6 +77,26 @@ export function projectStage(status: string): ProjectStage {
   return { group: 'todo', tone: 'wait', ...count };
 }
 
+/** Le prochain geste du créateur, écrit sur la carte du projet. */
+export function prochaineAction(status: string, publie = false): string {
+  const [short, ...suite] = status.split(' · ');
+  const { group } = projectStage(status);
+  if (group === 'run') return 'ClipClap travaille, rien à faire';
+  // Monté ailleurs avec les scripts, un film publié n’a pas de MP4 dans ClipClap : lui en réclamer un n’aurait pas de sens.
+  if (publie && group === 'done') return '';
+  const gestes: Record<string, string> = {
+    'À régler': 'Ouvre le film pour débloquer la production',
+    'Vidéos prêtes': 'Prépare le montage',
+    'Montage préparé': 'Crée le MP4 du film',
+    'Film prêt': 'Regarde-le, puis publie-le sur TikTok',
+    'Package à importer': 'Importe le scénario',
+    'Package généré': '',
+    'Concept à choisir': 'Choisis un concept',
+    Production: 'Continue les images et les vidéos',
+  };
+  return gestes[short] ?? ({ 'proposition à relire': 'Relis la proposition' }[suite[0]] || 'Demande l’adaptation');
+}
+
 export const GROUPS = [
   ['todo', 'À toi de jouer'],
   ['run', 'En cours'],
@@ -87,11 +107,6 @@ export const GROUPS = [
     L'ordre d'origine (le plus récent d'abord) est gardé dans chaque groupe, et un groupe vide disparaît. */
 export function groupProjects<T>(rows: T[], groupOf: (row: T) => ProjectStage['group']) {
   return GROUPS.map(([id, label]) => ({ id, label, rows: rows.filter((r) => groupOf(r) === id) })).filter((g) => g.rows.length);
-}
-
-/** Les films terminés s'accumulent : n'en montrer que les plus récents, et toujours celui qui est ouvert. */
-export function foldDone<T>(rows: T[], open: boolean, isCurrent: (row: T) => boolean, limit = 3): T[] {
-  return open ? rows : rows.filter((r, i) => i < limit || isCurrent(r));
 }
 
 /** L'image qui représente un film : sa miniature, sinon une planche. L'ordre alphabétique donne la même planche
@@ -109,13 +124,16 @@ export function filmsDuRail<T>(rows: T[], toneOf: (row: T) => ProjectStage['tone
 }
 
 type LigneRail = { p: { key: string; brouillon?: string }; status: string };
+/** Valider le scénario garde le brouillon d'origine : tant que son film existe, le même projet se lirait deux fois.
+    Il revient s'il est ouvert, retravaillé ou si son film est supprimé. */
+export function sansDoublons<T extends LigneRail>(rows: T[], current = ''): T[] {
+  const produits = new Set(rows.map((r) => r.p.brouillon));
+  return rows.filter((r) => r.p.key === current || !(r.status === 'Package généré' && produits.has(r.p.key)));
+}
 /** Les films du rail en deux sections : le scénario validé a créé un film à produire, le reste s'adapte encore.
-    Valider le scénario garde le brouillon d'origine. Il quitte le rail tant que son film existe, sinon le même projet
-    s'y lirait deux fois ; il reste dans le panneau Projets, et revient ici s'il est ouvert ou retravaillé.
     `places` donne le nombre de films qui tiennent sous un nombre d'intitulés. */
 export function sectionsDuRail<T extends LigneRail>(rows: T[], current: string, places: (sections: number) => number) {
-  const produits = new Set(rows.map((r) => r.p.brouillon));
-  const visibles = rows.filter((r) => r.p.key === current || !(r.status === 'Package généré' && produits.has(r.p.key)));
+  const visibles = sansDoublons(rows, current);
   const ranger = (n: number) => {
     const films = filmsDuRail(
       visibles,

@@ -146,7 +146,9 @@
       t.objectStore('state').put(st, id);
       t.oncomplete = r;
     });
-    button('Projets').click();
+    // Le bouton porte aussi le compteur des projets qui attendent.
+    [...document.querySelectorAll('nav button')].find((b) => b.textContent.trim().startsWith('Projets')).click();
+    await wait(300);
     [...document.querySelectorAll('nav[aria-label=Projets] [data-project]')].find((b) => b.textContent.includes('Robe'))?.click();
     await wait(800);
     scene(2).click();

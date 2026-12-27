@@ -192,15 +192,6 @@ body {
   }
 }
 
-/* Sur un écran tactile le menu reste accessible sans survol. */
-@layer base {
-  @media (hover: hover) and (pointer: fine) {
-    .project-actions {
-      opacity: 0;
-    }
-  }
-}
-
 .studio-tip {
   transition: opacity 130ms var(--ease-out);
   @starting-style {
@@ -252,22 +243,6 @@ body {
       dialog[open],
       .floating-menu {
         transform: scale(0.97);
-      }
-    }
-
-    dialog.activity {
-      transition-property: transform, opacity, display, overlay;
-      transition-behavior: allow-discrete;
-
-      &:not([open]) {
-        transform: translateX(100%);
-        pointer-events: none;
-      }
-
-      @starting-style {
-        &[open] {
-          transform: translateX(100%);
-        }
       }
     }
   }

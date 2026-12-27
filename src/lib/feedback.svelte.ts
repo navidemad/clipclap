@@ -1,4 +1,4 @@
-/* Fil d'activité (par film dans le tiroir, complet dans Dépannage), message éphémère et notification
+/* Fil d'activité (par film dans la file de production, complet dans Debug), message éphémère et notification
    système quand l'onglet du studio n'est pas au premier plan. */
 
 import { get, put } from './db';
@@ -8,7 +8,7 @@ export interface Entry {
   text: string;
   error?: boolean;
   seen?: boolean;
-  /** Absent pour les événements généraux et les historiques antérieurs au tiroir. */
+  /** Absent pour les événements généraux et les historiques les plus anciens. */
   filmId?: string;
 }
 export const activity = $state<{ entries: Entry[] }>({ entries: [] });
@@ -42,7 +42,7 @@ function scheduleSave() {
   if (clearing) return;
   saveTimer = setTimeout(() => put('state', '__activity', $state.snapshot(activity.entries)).catch(() => {}), 500);
 }
-// Attendre la validation IndexedDB avant de retirer les lignes de tous les tiroirs.
+// Attendre la validation IndexedDB avant de retirer les lignes de chaque film.
 // Les actions reçues entre-temps, même à la même milliseconde, restent dans le journal.
 export async function clearActivity(entries: Entry[]) {
   if (clearing) throw new Error('Effacement en cours');

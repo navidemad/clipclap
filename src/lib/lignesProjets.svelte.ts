@@ -1,6 +1,8 @@
-/* L'état affiché de chaque projet, partagé par le panneau Projets et les films du rail. */
+/* L'état affiché de chaque projet, partagé par la page Projets et les films du rail. */
 import { draft } from './draft.svelte';
 import { production, projects } from './production.svelte';
+import { sansDoublons } from './refs';
+import { seriesDuStudio } from './serie';
 import { writerName } from './settings.svelte';
 
 class Lignes {
@@ -30,5 +32,20 @@ class Lignes {
       return { p, loaded, avancement, status: production.statutTravail(p.key) ?? avancement };
     }),
   );
+  /** Une tâche tourne sur ce projet, ou le brouillon ouvert travaille : ses actions attendent. */
+  occupe = (r: { p: { key: string }; loaded: boolean }) =>
+    draft.busy || !!production.statutTravail(r.p.key) || (r.loaded && production.running);
+  /** L’adaptation d’origine d’un film, masquée tant qu’il existe. */
+  adaptation = (p: { brouillon?: string }) => !!p.brouillon && projects.list.some((x) => x.key === p.brouillon);
+  /** Ce que montre la page Projets : un seul exemplaire de chaque projet. */
+  visibles = $derived(sansDoublons(this.rows));
+  series = $derived(
+    seriesDuStudio(this.visibles.map((r) => r.p)).map((s) => ({
+      ...s,
+      episodes: s.episodes.flatMap((p) => this.visibles.find((r) => r.p.key === p.key) ?? []),
+    })),
+  );
 }
+export type LigneProjet = Lignes['rows'][number];
+export type SerieStudio = Lignes['series'][number];
 export const lignes = new Lignes();
