@@ -73,6 +73,39 @@ test('des plans qui dépassent, se chevauchent ou s’arrêtent trop tôt sont r
     expect(() => lirePrompt(complet.replace(avant, apres), scene, 2)).toThrow(/ne couvrent pas les 6 secondes/);
 });
 
+test('une réplique pressée est refusée avant paiement : le modèle avale ou déforme les mots', () => {
+  // Sur « Le garage de Tino », douze mots prévus à 2,5 mots par seconde étaient tassés en 3 s entre deux plans muets.
+  const replique = "Quatre ans chez Brando, et il me jette. Demain, j'ouvre mon garage !";
+  const parlee = (debit, dur = 6) => ({ dur, vid: `RYTHME : ${debit} | geste 0 s | silence 0 s\nRÉPLIQUE 1 — TINO : "${replique}"` });
+  const prompt = (plans) => complet.replace(/TIMELINE:[\s\S]*?(?=SOUND:)/, `TIMELINE:\n${plans}\n`);
+  const presse = prompt(`[0-1.5s] He kneels.\n[1.5-4.5s] TINO (@Image2): "${replique}"\n[4.5-6s] He looks up.`);
+  expect(() => lirePrompt(presse, parlee('naturel'), 2)).toThrow(/réplique qui commence à 1.5 s manque de temps/);
+  const pose = prompt(`[0-4.8s] TINO (@Image2): "${replique}"\n[4.8-6s] He looks up.`);
+  expect(lirePrompt(pose, parlee('naturel'), 2)).toBe(pose);
+  // Le débit choisi pour le personnage décide : le même plan suffit à une voix vive, pas à une voix posée.
+  const quatre = prompt(`[0-4s] TINO (@Image2): "${replique}"\n[4-6s] He looks up.`);
+  expect(lirePrompt(quatre, parlee('vif'), 2)).toBe(quatre);
+  expect(() => lirePrompt(quatre, parlee('naturel'), 2)).toThrow(/manque de temps/);
+  // Partagée entre deux plans, chacun doit tenir ses propres mots.
+  const partage = (coupe) =>
+    prompt(`[0-${coupe}s] TINO (@Image2): "Quatre ans chez Brando, et il me jette."\n[${coupe}-6s] TINO: "Demain, j'ouvre mon garage !"`);
+  expect(lirePrompt(partage(3.5), parlee('naturel'), 2)).toBe(partage(3.5));
+  expect(() => lirePrompt(partage(2), parlee('naturel'), 2)).toThrow(/commence à 0 s/);
+  // Un scénario trop bavard reste possible s'il parle toute la scène : sinon aucune réponse ne passerait jamais.
+  const plein = prompt(`[0-4s] TINO (@Image2): "${replique}"`);
+  expect(lirePrompt(plein, parlee('posé', 4), 2)).toBe(plein);
+});
+
+test('l’IA reçoit le temps à laisser à chaque réplique, selon le débit de son personnage', () => {
+  const vid =
+    'RYTHME : posé, vif | geste 0 s | silence 0 s\nRÉPLIQUE 1 — INÈS : "Rends-moi cette robe."\nRÉPLIQUE 2 — MAËLLE : "Jamais de la vie !"';
+  const film = { ...pkg, scenes: [{ ...scene, vid }] };
+  expect(donneesMagi(film, scene.n, []).secondes_par_replique).toEqual([1.5, 1.4]);
+  // Sans débit noté, un ancien film suit le débit vif du scénario.
+  const ancien = { ...pkg, scenes: [{ ...scene, vid: vid.replace(/^RYTHME.*\n/, '') }] };
+  expect(donneesMagi(ancien, scene.n, []).secondes_par_replique).toEqual([1, 1.4]);
+});
+
 test('chaque image jointe est citée et aucun repère ne vise une image absente', () => {
   expect(() => lirePrompt(complet, scene, 3)).toThrow(/l’image 3 n’est pas utilisée/);
   expect(() => lirePrompt(complet, scene, 1)).toThrow(/@Image2 ne correspond à aucune image jointe/);
@@ -103,7 +136,7 @@ test('la consigne demande les rubriques que le Studio contrôle', () => {
     expect(consigne).toMatch(new RegExp(`^${rubrique}`, 'm'));
   expect(consigne).toContain('@Image1');
   // Les champs cités par la consigne existent dans les données envoyées.
-  for (const champ of ['plans_precedents', 'voix']) expect(consigne).toContain(`« ${champ} »`);
+  for (const champ of ['plans_precedents', 'voix', 'secondes_par_replique']) expect(consigne).toContain(`« ${champ} »`);
 });
 
 test('la consigne laisse à chaque personnage l’accent et la hauteur de sa fiche', () => {

@@ -1,5 +1,6 @@
 import { raccords } from './continuity';
 import type { Bords } from './coupe';
+import { nombreMots, tempsParole } from './dialogueCheck';
 import { dialoguePattern, etiquette, norm, type Package, parlant, repliques, type Scene } from './parse';
 
 /** Prompts communs à Happy Wan et à Magi 2, dans les limites de Magi 2, les plus strictes (doc du 23 décembre 2026). */
@@ -58,10 +59,21 @@ export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, i
   const lignes = ` ${norm(voices(texte))} `;
   const perdue = voix.find((v) => !lignes.includes(` ${norm(v.voix)} `));
   if (perdue) throw refus(`la voix de ${perdue.nom} n’est pas celle de sa fiche`);
-  const temps = [...plans.matchAll(/\[\s*(\d+(?:\.\d+)?)\s*s?\s*[-–—]\s*(\d+(?:\.\d+)?)\s*s?\s*\]/g)].map((m) => [+m[1], +m[2]]);
+  const reperes = [...plans.matchAll(/\[\s*(\d+(?:\.\d+)?)\s*s?\s*[-–—]\s*(\d+(?:\.\d+)?)\s*s?\s*\]/g)];
+  const temps = reperes.map((m) => [+m[1], +m[2]]);
   const suivis = temps.every(([debut, fin], i) => fin > debut && debut === (i ? temps[i - 1][1] : 0));
   if (!temps.length || !suivis || temps[temps.length - 1][1] !== scene.dur)
     throw refus(`les plans ne couvrent pas les ${scene.dur} secondes`);
+  // Une réplique pressée se dit mal, et seule une nouvelle vidéo payante la corrige.
+  const secondes = tempsParole(scene);
+  const parMot = repliques(scene.vid).flatMap((r, i) => Array<number>(nombreMots(r)).fill(secondes[i] / nombreMots(r)));
+  for (const [i, [debut, fin]] of temps.entries()) {
+    const plan = plans.slice(reperes[i].index, reperes[i + 1]?.index);
+    const mots = citations(plan).reduce((n, c) => n + nombreMots(c), 0);
+    const voulu = parMot.splice(0, mots).reduce((a, b) => a + b, 0);
+    // Dix pour cent de marge : les plans s'écrivent au dixième de seconde.
+    if (fin - debut < voulu * 0.9) throw refus(`la réplique qui commence à ${debut} s manque de temps`);
+  }
   return texte;
 }
 
@@ -106,6 +118,8 @@ export function donneesMagi(pkg: Package, n: number, images: Reference[], preced
       .filter((r) => r.n === n)
       .map((r) => ({ objet: r.nom, ...(r.avant && { fin_precedente: r.avant.fin }), depart: r.debut, arrivee: r.fin })),
     repliques: repliques(scene.vid),
+    // Arrondi vers le haut : la consigne demande au moins ce temps.
+    secondes_par_replique: tempsParole(scene).map((t) => Math.ceil(t * 10 - 1e-6) / 10),
     consigne: scene.vid,
   };
 }
