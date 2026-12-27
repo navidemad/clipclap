@@ -2023,22 +2023,21 @@ test('régler la miniature sans générer conserve le moment et les planches en 
   assert.ok(!(await dialog.getByLabel('Léandre').isChecked()));
 });
 
-test('les lettres, accents et contours restent dans la zone du titre, le badge sous le titre', async (page) => {
+test('ChatGPT reçoit le titre et le numéro réglés, et son affiche est gardée telle quelle', async (page) => {
   await importFilm(page, film);
   await seedImages(page);
   await page.getByRole('group', { name: 'Affichage des images' }).getByRole('button', { name: 'Par scène' }).click();
-  // Un fond transparent rend mesurable chaque pixel ajouté par le Studio, même le filet noir.
+  // Une couleur unie : tout titre posé par le Studio par-dessus l’affiche changerait un pixel.
   await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 90;
     canvas.height = 160;
-    // Deux repères simulent une tige trop haute et une clé au bas de la zone demandée.
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#00ff00';
-    ctx.fillRect(40, 7, 10, 4);
-    ctx.fillRect(40, 72, 10, 4);
+    ctx.fillRect(0, 0, 90, 160);
     const png = canvas.toDataURL().split(',')[1];
-    window.simuler = (_q, reply) => {
+    window.simuler = (question, reply) => {
+      window.demande = question.text;
       reply({ started: true });
       reply({ part: png });
       reply({ done: true });
@@ -2046,59 +2045,87 @@ test('les lettres, accents et contours restent dans la zone du titre, le badge s
   });
   await ouvrirMiniature(page);
   const image = page.locator('#job-mini button img');
-  for (const [title, part] of [
-    ['La clé dorée', ''],
-    ['Éléonore a-t-elle retrouvé son mystérieux trésor ?', '3'],
-  ]) {
-    await page.getByText('Régler la miniature', { exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
-    await dialog.getByLabel('Titre sur l’image').fill(title);
-    await dialog.getByLabel('Partie', { exact: true }).fill(part);
-    // Au second tour, l’app peut encore relire le film après la génération : l’enregistrement attend sans rien redemander.
-    await dialog.getByText('Enregistrer', { exact: true }).click();
-    await dialog.waitFor({ state: 'hidden' });
-    const before = await image.evaluate((img) => img.src);
-    const redo = page.getByRole('button', { name: 'Refaire · Miniature TikTok', exact: true });
-    await redo.click();
-    const confirmation = page.getByRole('dialog', { name: 'Nouvelle génération' });
-    await confirmation.getByRole('button', { name: 'Annuler' }).click();
-    assert.equal(await image.evaluate((img) => img.src), before, 'Annuler ne doit ni remplacer la miniature ni envoyer la demande.');
-    await redo.click();
-    await confirmation.getByRole('button', { name: 'Confirmer la génération' }).click();
-    await page.waitForFunction((url) => document.querySelector('#job-mini button img')?.src !== url, before);
-    const pixels = await image.evaluate(async (img) => {
-      await img.decode();
-      const w = img.naturalWidth,
-        h = img.naturalHeight;
-      const ctx = new OffscreenCanvas(w, h).getContext('2d');
-      ctx.drawImage(img, 0, 0);
-      const { data } = ctx.getImageData(0, 0, w, h);
-      const stats = { w, h, outside: 0, white: 0, black: 0, badge: 0, first: h, last: 0 };
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          const i = 4 * (y * w + x);
-          if (!data[i + 3]) continue;
-          if (data[i + 1] > data[i] && data[i + 1] > data[i + 2]) {
-            if (data[i + 1] === 255 && data[i + 3] === 255) {
-              stats.first = Math.min(stats.first, y);
-              stats.last = Math.max(stats.last, y);
-            }
-            continue;
-          }
-          if (x < w * 0.15 || x >= w * 0.85 || y < h * 0.48 || y >= h * 0.75) stats.outside++;
-          else if (y >= h * 0.64) stats.badge++;
-          else if (data[i] === 255) stats.white++;
-          else if (data[i] === 0) stats.black++;
-        }
-      return stats;
-    });
-    assert.equal(pixels.w * 16, pixels.h * 9);
-    assert.ok(pixels.first >= pixels.h * 0.12 && pixels.first < pixels.h * 0.2);
-    assert.ok(pixels.last > pixels.h * 0.4 && pixels.last < pixels.h * 0.48);
-    assert.equal(pixels.outside, 0);
-    assert.ok(pixels.white > 10000 && pixels.black > 10000);
-    assert.equal(pixels.badge > 0, !!part);
-  }
+  await page.getByText('Régler la miniature', { exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
+  await dialog.getByLabel('Titre sur l’image').fill('La clé dorée');
+  await dialog.getByLabel('Partie', { exact: true }).fill('3');
+  await dialog.getByLabel('Idée d’affiche').fill('Clé géante, lettres en or fondu.');
+  await dialog.getByText('Enregistrer', { exact: true }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  const before = await image.evaluate((img) => img.src);
+  const redo = page.getByRole('button', { name: 'Refaire · Miniature TikTok', exact: true });
+  await redo.click();
+  const confirmation = page.getByRole('dialog', { name: 'Nouvelle génération' });
+  await confirmation.getByRole('button', { name: 'Annuler' }).click();
+  assert.equal(await image.evaluate((img) => img.src), before, 'Annuler ne doit ni remplacer la miniature ni envoyer la demande.');
+  assert.equal(await page.evaluate(() => window.demande), undefined);
+  await redo.click();
+  await confirmation.getByRole('button', { name: 'Confirmer la génération' }).click();
+  await page.waitForFunction((url) => document.querySelector('#job-mini button img')?.src !== url, before);
+  const demande = await page.evaluate(() => window.demande);
+  for (const attendu of ['« La clé dorée »', '« PARTIE 3 »', 'Clé géante, lettres en or fondu.'])
+    assert.ok(demande.includes(attendu), attendu);
+  const autres = await image.evaluate(async (img) => {
+    await img.decode();
+    const ctx = new OffscreenCanvas(img.naturalWidth, img.naturalHeight).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const { data } = ctx.getImageData(0, 0, img.naturalWidth, img.naturalHeight);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] || data[i + 1] !== 255 || data[i + 2]) n++;
+    return n;
+  });
+  assert.equal(autres, 0);
+});
+
+// Un seul essai ici suit les trois demandes jusqu’au moteur : il refuse une tâche dont il ne connaît pas le nom.
+test('au premier épisode, trois affiches se génèrent et celle qu’on choisit devient la miniature du film', async (page) => {
+  const idees = ['Clé géante.', 'Serrure en larmes.', 'Pluie de clés.'];
+  const bloc = ['Moment : Inès retrouve la robe.', ...idees.map((idee, i) => `Affiche ${i + 1} : ${idee}`)].join('\n');
+  const debut = film.split('## 🖼️ MINIATURE')[0];
+  await importFilm(page, `${debut}## 🖼️ MINIATURE\n🎭 Planches à joindre : INÈS\n\`\`\`\n${bloc}\n\`\`\`\n[FIN DU PACKAGE]\n`);
+  await page.evaluate(async (idees) => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
+    for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3']) await window.seed('media', id + ':' + key, blob);
+    window.demandes = [];
+    window.simuler = (question, reply) => {
+      const n = idees.findIndex((idee) => question.text.includes(idee));
+      window.demandes.push(n);
+      const canvas = document.createElement('canvas');
+      canvas.width = 90;
+      canvas.height = 160;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = ['#ff0000', '#00ff00', '#0000ff'][n];
+      ctx.fillRect(0, 0, 90, 160);
+      reply({ started: true });
+      reply({ part: canvas.toDataURL().split(',')[1] });
+      reply({ done: true });
+    };
+  }, idees);
+  await ouvrirProjets(page);
+  await page.locator('nav[aria-label=Projets] [data-project]').click();
+  await page.locator('#nextStep').filter({ hasText: 'Générer 3 miniatures au choix' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirmer les 3 générations' }).click();
+  await page.locator('#nextStep').filter({ hasText: 'Choisir la miniature' }).click();
+  assert.deepEqual((await page.evaluate(() => window.demandes)).sort(), [0, 1, 2]);
+  // Refaire une proposition la garde aussi dans les prises : après le choix, son propre emplacement disparaît.
+  await page.locator('#menu-mini\\:3').click();
+  await page.getByRole('menuitem', { name: /^Demander une nouvelle image/ }).click();
+  await page.getByRole('dialog', { name: 'Nouvelle génération' }).getByRole('button', { name: 'Confirmer la génération' }).click();
+  await page.waitForFunction(() => window.demandes.length === 4);
+  await page.locator('button:enabled', { hasText: 'Choisir celle-ci' }).nth(2).waitFor();
+  await page.getByRole('button', { name: 'Choisir la proposition 2', exact: true }).click();
+  await page.getByRole('heading', { name: 'Ta miniature est prête' }).waitFor();
+  const pixel = await page.locator('#job-mini button img').evaluate(async (img) => {
+    await img.decode();
+    const ctx = new OffscreenCanvas(90, 160).getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    return [...ctx.getImageData(45, 80, 1, 1).data];
+  });
+  assert.deepEqual(pixel, [0, 255, 0, 255]);
+  // Les trois affiches écartées ont coûté une génération : elles restent dans les prises.
+  await page.locator('#job-mini [aria-haspopup=menu]').click();
+  await page.getByRole('menuitem', { name: 'Voir les prises (4)' }).waitFor();
 });
 
 test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, avec Claude par défaut sur Mac seulement', async (page) => {
@@ -2681,6 +2708,7 @@ test('une image de scène donne un épisode complet sans remplacer la miniature 
   const before = await mini.evaluate((img) => img.src);
   await page.getByText('Régler la miniature', { exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Miniature TikTok' });
+  await dialog.getByText('Sans ChatGPT : poser un titre simple sur une image').click();
   await dialog.getByLabel('Image du film').selectOption({ index: 1 });
   await dialog.getByLabel('Titre sur l’image').fill('Le lycée');
   await dialog.getByLabel('Style du titre').selectOption('ice');

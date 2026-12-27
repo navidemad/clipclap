@@ -15,8 +15,7 @@ onDestroy(async () => {
   // Svelte rend encore les anciennes valeurs pendant la destruction.
   await tick();
   if (preparation.bloque) return;
-  toast('Tout est prêt. Choisis ta vidéo.');
-  document.getElementById('cUrl')?.focus();
+  toast('Tout est prêt. Choisis d’où part ton film.');
 });
 </script>
 

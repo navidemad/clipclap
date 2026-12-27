@@ -87,7 +87,7 @@ async function copier() {
       {#if prompt}
         {#if !aJour}
           <Notice tone="warning" title="Prompt à réécrire">
-            <p>Les images, la vidéo de raccord ou le texte de la scène ont changé depuis son écriture.</p>
+            <p>Les références, le texte de la scène ou les plans précédents ont changé depuis son écriture.</p>
           </Notice>
         {/if}
         <textarea aria-label="Prompt Higgsfield de la scène {n}" bind:this={zone} rows="12" class="{field} font-mono text-xs" spellcheck="false"

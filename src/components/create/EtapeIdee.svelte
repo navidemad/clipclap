@@ -28,10 +28,10 @@ const exemples = [
     <section class="{card} grid gap-bloc" aria-label="Suite de la série">
       <BibleSerie bible={D.bible} locked={verrou} />
       {#if D.visuels?.length}
-        <Switch label="Reprendre les images de l’épisode précédent" description="{writer} reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom sont reprises dans le film." disabled={verrou} bind:checked={draft.d.useFrames} onchange={() => void save()} />
+        <Switch label="Reprendre les images de l’épisode précédent" description="{writer} reçoit les références qui tiennent dans la demande. Les planches des personnages de même nom et l’affiche de la série sont reprises dans le film." disabled={verrou} bind:checked={draft.d.useFrames} onchange={() => void save()} />
         <div class="flex flex-wrap gap-2">
-          {#each D.visuels as v (v.nom)}
-            <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.nom ?? 'Dernier plan'}</figcaption></figure>
+          {#each D.visuels as v (v)}
+            <figure class="w-20 text-xs wrap-anywhere"><img class="h-20 w-full object-contain" src={v.data} alt="" /><figcaption>{v.affiche !== undefined ? 'Affiche de la série' : (v.nom ?? 'Dernier plan')}</figcaption></figure>
           {/each}
         </div>
       {/if}

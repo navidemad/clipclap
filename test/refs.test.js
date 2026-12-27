@@ -5,6 +5,7 @@ import {
   aRegler,
   filmsDuRail,
   groupProjects,
+  imageBatchLabel,
   imageDuFilm,
   matchesProject,
   problemGroups,
@@ -74,6 +75,15 @@ describe('ce qu’il reste à produire', () => {
   test('compte ce qui manque vraiment, travail manuel compris', () => {
     expect(remaining(jobs, { 'char:A': true, 'scene:1': true, 'video:1': true })).toBe(
       'Il reste 1 image de départ, 1 vidéo et la miniature',
+    );
+  });
+  // Trois affiches coûtent trois générations : le bouton le dit avant le clic.
+  test('annonce le nombre de miniatures à départager', () => {
+    const lot = [...jobs, { group: 'mini', kind: 'image', out: 'mini:2' }, { group: 'mini', kind: 'image', out: 'mini:3' }];
+    expect(imageBatchLabel(lot, {})).toBe('Générer 2 images et 3 miniatures au choix');
+    expect(imageBatchLabel(lot, { 'scene:1': true, 'scene:2': true, mini: true, 'mini:2': true })).toBe('Générer la miniature');
+    expect(remaining(lot, { 'char:A': true, 'scene:1': true, 'scene:2': true, 'video:1': true, 'video:2': true })).toBe(
+      'Il reste 3 miniatures au choix',
     );
   });
   test('rien ne manque : chaîne vide', () => {

@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { consigne, lancer } from './agent.mjs';
-import { ErreurSure, verifierPNG } from './gardes.mjs';
+import { ErreurSure, limiteImages, margeBrouillon, verifierBrouillon, verifierPNG } from './gardes.mjs';
 import { verifierMP4 } from './grok.mjs';
 import { ChoixIndisponible } from './modeles.mjs';
 import { demande, demandeTikTok, diffusion, lire, trame } from './protocole.mjs';
@@ -45,6 +45,8 @@ async function travail() {
   const q = await lire(process.stdin);
   if (q?.agent === 'tiktok') return tiktok(demandeTikTok(q));
   const { agent, modeTexte, duration, writing, text, images, check, id, collect } = demande(q);
+  const brouillon = q.agent === 'claude-brouillon';
+  const imageCodex = agent === 'codex' && !modeTexte && !check && !collect;
   const extension = agent === 'grok' ? 'mp4' : 'png';
   const prompt =
     check || collect ? undefined : [{ type: 'text', text: agent === 'codex' && !modeTexte ? consigne + text : text }, ...images];
@@ -58,7 +60,14 @@ async function travail() {
         writing,
         signal: arret.signal,
         apercu: flux.apercu,
-        avantEnvoi: () => envoyer({ started: true, stream: modeTexte }),
+        avantEnvoi: (avant) => {
+          if (brouillon) verifierBrouillon(avant);
+          return envoyer({
+            started: true,
+            stream: modeTexte,
+            ...(imageCodex && { limiteImages: limiteImages(avant, q.autreImageEnCours === true) }),
+          });
+        },
       });
   if (!check) {
     const media = r.media ?? r.image;
@@ -74,7 +83,14 @@ async function travail() {
     if (!data?.trim()) throw new ErreurSure('Réponse vide');
     await flux.terminer(data);
   }
-  await envoyer({ done: true, cut: !!r.cut, catalog: r.catalog, quota: r.quota });
+  await envoyer({
+    done: true,
+    cut: !!r.cut,
+    catalog: r.catalog,
+    quota: r.quota,
+    ...(brouillon && { suiteBrouillons: margeBrouillon(r.apres) }),
+    ...(imageCodex && { limiteImages: limiteImages(r.apres) }),
+  });
 }
 
 // La source TikTok passe par ici plutôt que par un onglet : le même module servira l’application de bureau.

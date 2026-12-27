@@ -79,6 +79,7 @@ try {
   await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
   await page.getByRole('button', { name: /Valider l.adaptation/ }).click();
   await bouton('Générer les planches').click();
+  await bouton('Confirmer les 2 générations').click();
   for (let i = 0; i < 200 && !existsSync(ici('premiere')); i++) await attendre(100);
   const premier = readFileSync(ici('premiere'), 'utf8');
   await ouvrirFilm(page, 'La clé oubliée');

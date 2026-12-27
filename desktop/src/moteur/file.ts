@@ -69,7 +69,11 @@ export class File {
     const ligne = correspondances[0];
     if (correspondances.length !== 1 || typeof ligne?.projet !== 'string' || typeof ligne.tache !== 'string')
       throw new SceneInvalide('Demande sans scène active');
-    if (agent !== 'codex' ? !/^vid:\d+$/.test(ligne.tache) || ligne.validation !== 1 : !/^(?:mini|img:\d+|char:.+)$/.test(ligne.tache))
+    if (
+      agent !== 'codex'
+        ? !/^vid:\d+$/.test(ligne.tache) || ligne.validation !== 1
+        : !/^(?:mini(?::[23])?|img:\d+|char:.+)$/.test(ligne.tache)
+    )
       throw new SceneInvalide('Vérifie le service et la validation des images.');
     return { projet: ligne.projet, tache: ligne.tache };
   }
@@ -133,11 +137,13 @@ export class File {
     }
   }
 
-  reserver() {
+  reserver(avec?: string) {
     return this.transition(() => {
       const premier = this.base.sql
-        .prepare("SELECT id FROM tentatives WHERE courante=1 AND etat IN ('attente','verification') ORDER BY rowid LIMIT 1")
-        .get();
+        .prepare(`SELECT id FROM tentatives WHERE courante=1 AND etat IN ('attente','verification')
+          AND (? IS NULL OR (projet=? AND revision GLOB 'acp:duo:*' AND etat='attente'))
+          ORDER BY rowid LIMIT 1`)
+        .get(avec ?? null, avec ?? null);
       if (!premier) return;
       const id = String(premier.id);
       this.base.sql.prepare("UPDATE tentatives SET etat='preparation' WHERE id=? AND etat='attente'").run(id);

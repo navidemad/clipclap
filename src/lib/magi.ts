@@ -105,9 +105,11 @@ export function promptsValides(value: unknown) {
   );
 }
 
+export const plansPrecedents = (texte = '') => sansGuillemets(timeline(texte));
+
 /** `precedent` : prompt déjà écrit pour la scène d'avant, pour ne pas refaire le même plan fort. */
 export function donneesMagi(pkg: Package, n: number, images: Reference[], precedent = '') {
-  const plans = sansGuillemets(timeline(precedent));
+  const plans = plansPrecedents(precedent);
   const i = pkg.scenes.findIndex((s) => s.n === n);
   const scene = pkg.scenes[i];
   const avant = pkg.scenes[i - 1];

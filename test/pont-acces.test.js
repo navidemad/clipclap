@@ -193,3 +193,27 @@ test.each(['studio.html', 'atelier.html'])('dans %s, chaque fonction appelle le 
     expect(appels, chemin.join('.')).toEqual([[nom ? (groupes[groupe] ?? `${groupe}:`) + nom : groupe, [a, b]]]);
   }
 });
+
+test.each([
+  { etape: 2, anticiper: true },
+  { etape: 1, deuxImages: true, anticiper: true },
+  { etape: 2, deuxImages: true, anticiper: 1 },
+  { etape: 3, deuxImages: true },
+  { etape: 1, deuxImages: 2 },
+  { tache: 'img:1', recuperer: true, deuxImages: true },
+])('le mode deux images ne peut pas autoriser une vidéo, un nombre libre ou une reprise (%j)', async (action) => {
+  await expect(atelier.lancer({ projet: 'autre', revision: await atelier.revision('autre'), action })).rejects.toThrow(
+    'Lot d’images invalide',
+  );
+});
+
+test('un lot d’images, même avec Claude, ne peut jamais passer une commande payante', () => {
+  atelier.debut();
+  const poster = (page) =>
+    gestionnaires.get('studio:liaison:poster')(venuDe(page), 'port', { agent: 'claude-brouillon', text: 'film', images: [] });
+  expect(() => poster(production)).toThrow('Appel refusé');
+  atelier.file[0].ordre.action = { etape: 2, deuxImages: true, anticiper: true };
+  expect(() => poster(studio)).toThrow('Appel refusé');
+  expect(() => poster(production)).not.toThrow();
+  expect(() => gestionnaires.get('studio:higgsfield:creer')(venuDe(production))).toThrow('Prix non confirmé');
+});

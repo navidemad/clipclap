@@ -81,7 +81,7 @@ async function aller(sens: -1 | 1) {
       <p class="rounded-md bg-sunk p-6 text-center text-sm text-fg-muted">Image à créer.</p>
     {/if}
     {#if cle === 'mini' && !src}
-      <p class="text-sm">C’est l’image que l’on voit sur ton profil avant de lancer la vidéo. Voici un exemple avec le titre et la première image du film.</p>
+      <p class="text-sm">C’est l’image que l’on voit sur ton profil avant de lancer la vidéo. ChatGPT dessine une affiche complète, avec un titre au style unique. Ici, le titre est posé provisoirement sur la première image du film.</p>
     {/if}
     {#if reglages}
       <p class="text-sm text-fg-muted">{src ? 'Réglages de la prochaine prise' : 'Titre prévu'} · {reglages.title}{badgeText(reglages) ? ` · ${badgeText(reglages)}` : ''}</p>

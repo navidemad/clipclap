@@ -411,8 +411,9 @@ test('réparer la scène 9 ne lance pas les douze images et la miniature du lot'
     dialog.querySelector('button').click();
     expect(batch).not.toHaveBeenCalled();
     group.click();
-    head.querySelector('dialog[open]').querySelectorAll('button')[2].click();
-    expect(batch).toHaveBeenCalledExactlyOnceWith(2);
+    const confirmer = [...head.querySelectorAll('dialog[open] button')].find((b) => b.textContent.includes('Confirmer les 13 générations'));
+    confirmer.click();
+    expect(batch).toHaveBeenCalledExactlyOnceWith(2, undefined, false);
     expect(one).toHaveBeenCalledOnce();
     production.ready = { ...production.ready, mini: true, 'scene:2': true };
     await tick();
