@@ -43,16 +43,16 @@ async function copier() {
     {#if lignes.length}<Button size="sm" variant="ghost" onclick={copier}>Copier</Button>{/if}
   </div>
   {#if lignes.length}
-    <ol class="grid gap-0.5 text-sm wrap-anywhere">
+    <ol class="grid gap-1 text-sm wrap-anywhere">
       {#each lignes as { debut, texte }, i (i)}
         <li>
           {#if onaller && debut !== undefined}
-            <button type="button" class="flex w-full items-baseline gap-3 rounded-control px-2 py-1.5 text-left hover:bg-card-hover {i === courante ? 'bg-card-hover' : ''}"
+            <button type="button" class="flex w-full items-baseline gap-3 rounded-control px-2 py-1 text-left hover:bg-card-hover {i === courante ? 'bg-card-hover' : ''}"
               aria-current={i === courante ? 'true' : undefined} onclick={() => onaller(debut)}>
               <span class="w-10 shrink-0 text-xs tabular-nums text-link"><span class="sr-only">Aller à </span>{minute(debut)}</span><span>{texte}</span>
             </button>
           {:else}
-            <p class="flex items-baseline gap-3 py-1.5">{#if debut !== undefined}<span class="w-10 shrink-0 text-xs tabular-nums text-fg-muted">{minute(debut)}</span>{/if}<span>{texte}</span></p>
+            <p class="flex items-baseline gap-3 py-1">{#if debut !== undefined}<span class="w-10 shrink-0 text-xs tabular-nums text-fg-muted">{minute(debut)}</span>{/if}<span>{texte}</span></p>
           {/if}
         </li>
       {/each}

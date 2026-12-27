@@ -5,7 +5,7 @@ import type { Package } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import { durationLabel, sceneCount, sentenceStart } from '@/lib/text';
 import DialogueEditor from '../DialogueEditor.svelte';
-import { sectionHead } from '../ui';
+import { carteListe, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 
 // Page Histoire d’un film en production (DESIGN.md, « Histoire du film ») : personnages à gauche, scènes à droite,
@@ -43,15 +43,15 @@ let repere = $state('');
     <Button size="sm" onclick={onretour}>{retour}</Button>
   </div>
   {#if verrou}<p class="text-sm text-fg-muted">{verrou}</p>{/if}
-  <div class="grid grid-cols-[clamp(280px,24vw,400px)_minmax(0,1fr)] items-start gap-5">
+  <div class="grid grid-cols-[var(--panneau-etroit)_minmax(0,1fr)] items-start gap-cartes">
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier quand la distribution dépasse la fenêtre) -->
     <section aria-label="Personnages de l’histoire" tabindex="0"
-      class="sticky top-[calc(var(--bandeau,0px)+1rem)] grid max-h-[calc(100dvh-var(--bandeau,0px)-6rem)] gap-3 overflow-y-auto">
+      class="sticky top-sous-bandeau grid max-h-fenetre-libre gap-bloc overflow-y-auto">
       <h3 class="text-sm font-semibold">Personnages</h3>
       {#each personnages as { nom, char, out, repliques } (out)}
-        <article class="grid grid-cols-[72px_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-3 text-sm">
+        <article class="{carteListe} grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)] items-start gap-bloc text-sm">
           {@render vignette(out, `planche de ${nom}`, 'aspect-[3/4] w-full')}
-          <div class="grid justify-items-start gap-1.5">
+          <div class="grid justify-items-start gap-2">
             <h4 class="font-semibold">{nom}</h4>
             <p class="text-fg-muted">{char.desc}</p>
             {#if repliques}
@@ -64,19 +64,19 @@ let repere = $state('');
         </article>
       {:else}<p class="text-sm text-fg-muted">Ce scénario ne précise pas les personnages.</p>{/each}
     </section>
-    <ol class="@container grid min-w-0 gap-3" aria-label="Scènes de l’histoire">
+    <ol class="@container grid min-w-0 gap-bloc" aria-label="Scènes de l’histoire">
       {#each scenes as { scene, lines, notes } (scene.n)}
         <li>
-          <article class="grid grid-cols-[80px_minmax(0,1fr)] items-start gap-4 rounded-card border border-border-subtle bg-card p-3 text-sm">
+          <article class="{carteListe} grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)] items-start gap-bloc text-sm">
             {@render vignette(`scene:${scene.n}`, `image de départ, scène ${scene.n}`, 'aspect-[9/16] w-full')}
-            <div class="grid content-start gap-3 @min-[840px]:grid-cols-2 @min-[840px]:gap-x-6">
-              <div class="grid content-start gap-1.5">
+            <div class="grid content-start gap-bloc @min-[840px]:grid-cols-2 @min-[840px]:gap-x-sections">
+              <div class="grid content-start gap-2">
                 <h3 class="font-semibold">Scène {scene.n} · {scene.title} · <span class="text-fg-muted">{durationLabel(durees.get(scene.n) ?? scene.dur)}</span></h3>
                 {#if scene.change}<p class="text-fg-muted">{sentenceStart(scene.change)}</p>{/if}
               </div>
-              <div class="grid content-start gap-1.5">
+              <div class="grid content-start gap-2">
                 {#each lines as { name, text }, i (i)}
-                  <p class="-ml-2.5 border-l-2 pl-2 {repere && repere === name ? 'border-accent bg-card-hover' : 'border-transparent'}">{#if name}<strong>{name}</strong>{' · '}{/if}{text}</p>
+                  <p class="-ml-2 border-l-4 pl-1 {repere && repere === name ? 'border-accent bg-card-hover' : 'border-transparent'}">{#if name}<strong>{name}</strong>{' · '}{/if}{text}</p>
                 {:else}<p class="text-fg-muted">Aucune réplique reconnue.</p>{/each}
                 {#if lines.length && !verrou}<DialogueEditor {scene} demo={false} />{/if}
               </div>
