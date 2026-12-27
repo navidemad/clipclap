@@ -127,11 +127,13 @@ import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
 import AppVersion from './AppVersion.svelte';
 import ARegler from './ARegler.svelte';
+import AvisImage from './AvisImage.svelte';
 import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
 import CompteLigne from './CompteLigne.svelte';
 import ConfirmationMagi from './ConfirmationMagi.svelte';
+import RelectureHistoire from './create/RelectureHistoire.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
 /* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
    les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
@@ -384,6 +386,17 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <PromptMagi n={1} />
     {@render motif('Publier sur TikTok')}
     <PublierTikTok />
+    {@render motif('Relecture des images')}
+    <AvisImage job={{ id: 'img:1', group: 'scene', n: 1, lane: 'gpt', kind: 'image', label: 'Image de départ, scène 1', prompt: '', refs: [], out: 'scene:1', file: '' }}
+      demo={{ verdict: 'refaire', raison: 'La plaque est foncée, alors qu’elle est claire dans la scène suivante.', correction: 'La plaque est en bois clair, avec des lettres noires. Garde les poses.' }} />
+    {@render motif('Relecture de l’histoire')}
+    <RelectureHistoire auteur="Claude" disabled={false} onappliquer={(r) => toast(`Exemple du kit, ${r.length} retouches choisies`)} relecture={{
+      avis: 'La plaque cassée qui devient une pancarte marche très bien. Il reste deux scènes à retoucher.',
+      retouches: [
+        { titre: 'Scène 5 trop chargée', pourquoi: 'Trois gestes importants dans un seul plan : la vidéo risque de rater.', demande: 'Scène 5, 15 s. Garde seulement la réparation.' },
+        { titre: 'Scène 8 : Tino parle en dormant', pourquoi: 'L’image contredit la voix.', demande: 'Scène 8, 6 s. Tino murmure, puis s’endort.' },
+      ],
+    }} />
     {@render motif('Prix Higgsfield')}
     <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', moteur: 'wan', definition: '720p', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
     <ConfirmationMagi />
