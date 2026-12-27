@@ -20,7 +20,7 @@ let { onview, compact = false }: { onview: (src: string, video: boolean, imageKe
           {j.label}
         </button>
         <AvisImage job={j} />
-        {#if !compact}<details><summary class="cursor-pointer text-sm text-link">Modifier · {j.label}</summary>
+        {#if !compact}<details><summary class="cursor-pointer text-sm text-link">Modifier<span class="sr-only">{` · ${j.label}`}</span></summary>
           <JobActions job={j} awaitingResult={false}/>
         </details>{/if}</div>
       {:else}

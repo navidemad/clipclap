@@ -13,6 +13,7 @@ import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
 import QualityReview from '../QualityReview.svelte';
 import StepHead from '../StepHead.svelte';
+import { lienIcone } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -203,7 +204,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
   {#if production.state.copyMissing}
     <p class="flex flex-wrap items-center gap-2 text-sm">
       <span class="text-warning">Copie à terminer</span>
-      <a href="#tFiles" class="text-link underline">Voir les fichiers du film</a>
+      <a href="#tFiles" class="{lienIcone} text-link underline">Voir les fichiers du film</a>
     </p>
   {/if}
   <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3}/>

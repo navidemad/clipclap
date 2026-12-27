@@ -134,11 +134,16 @@ function fleches(e: KeyboardEvent) {
           </button>
         {/each}
       </div>
-      <!-- Le texte de chaque scène est déjà lu avec elle ; ici, il montre quand il s’affiche. -->
+      <!-- Le texte de chaque scène est déjà lu avec elle ; ici, le fond montre quand il s’affiche. Le texte peut le dépasser
+        jusqu’à la réplique suivante, et l’infobulle le donne en entier. -->
       <div class="relative h-6 overflow-hidden" aria-hidden="true">
         {#each cues as cue, i (i)}
-          <span class="absolute inset-y-0 truncate rounded-sm px-1 text-xs/6 {temps >= cue.start && temps < cue.end ? 'bg-accent-soft text-fg' : 'bg-raised text-fg-muted'}"
-            style:left="{cue.start * pixels}px" style:width="{Math.max(2, (cue.end - cue.start) * pixels - 1)}px">{cue.text}</span>
+          {const entendue = $derived(temps >= cue.start && temps < cue.end)}
+          <span class="absolute inset-y-0" style:left="{cue.start * pixels}px" style:width="{Math.max(2, ((cues[i + 1]?.start ?? total) - cue.start) * pixels - 4)}px"
+            {@attach fromAction(tooltip, () => cue.text)}>
+            <span class="absolute inset-y-0 left-0 max-w-full rounded-sm {entendue ? 'bg-accent-soft' : 'bg-raised'}" style:width="{Math.max(2, (cue.end - cue.start) * pixels - 1)}px"></span>
+            <span class="relative block truncate px-1 text-xs/6 {entendue ? 'text-fg' : 'text-fg-muted'}">{cue.text}</span>
+          </span>
         {/each}
       </div>
       <div class="pointer-events-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-fg" style:left="{temps * pixels}px" aria-hidden="true">

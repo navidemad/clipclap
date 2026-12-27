@@ -1797,7 +1797,8 @@ test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire'
   assert.equal(await preview.evaluate((el) => el.scrollTop), 0);
   await page.evaluate(() => window.reply({ done: true }));
   await page.getByText('La proposition de ChatGPT').waitFor();
-  assert.equal(await preview.count(), 0);
+  // La proposition s’affiche avant son enregistrement ; l’aperçu ne part qu’une fois celui-ci fini.
+  await preview.waitFor({ state: 'detached' });
   assert.match(await page.locator('#turns').innerText(), /Le bateau approche\.\s*La sirène retentit\./);
 });
 
