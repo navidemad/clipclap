@@ -500,9 +500,9 @@ describe('Produire : ce qui demande un geste passe avant le reste', () => {
     expect(detail).toMatch(/col-start-2/);
     expect(detail).toMatch(/row-start-1/);
     expect(detail).toMatch(/sticky/);
-    // Les fichiers ne s'intercalent pas entre la frise et la scène ; la miniature a son onglet dans Visuels.
-    expect(read('src/components/produce/OngletMiniature.svelte')).toContain('id="job-mini"');
-    expect(read('src/components/produce/Deliverables.svelte')).not.toContain('ThumbnailEditor');
+    // Les fichiers ne s'intercalent pas entre la frise et la scène ; la miniature a son studio.
+    expect(read('src/components/miniatures/StudioFilm.svelte')).toContain('id="job-mini"');
+    expect(read('src/components/produce/Deliverables.svelte')).not.toContain('miniatures/');
     expect(at('<SceneInspector')).toBeLessThan(body.indexOf('<Deliverables', at('<SceneInspector')));
   });
   test('les planches prêtes passent sous le film, puis vivent dans Visuels dès l’étape Animation', () => {
@@ -612,7 +612,7 @@ test('les fenêtres de création et de reprise partagent le même cadre et le m�
 
 test('les fenêtres gardent les mêmes marges et la même bordure', () => {
   expect(files.filter((f) => f.lines.some((line) => /<dialog\b/.test(line))).map((f) => f.name)).toEqual([]);
-  for (const name of ['create/DecrirePersonnage', 'GenerationDialog', 'ImportDialog', 'ProjectEdit', 'StudioTransfer', 'ThumbnailEditor']) {
+  for (const name of ['create/DecrirePersonnage', 'GenerationDialog', 'ImportDialog', 'ProjectEdit', 'StudioTransfer']) {
     const source = read('src/components/' + name + '.svelte');
     const actions = [...source.matchAll(/<div class=\{dialogActions\}>([\s\S]*?)<\/div>/g)];
     expect(actions.length, name).toBeGreaterThan(0);

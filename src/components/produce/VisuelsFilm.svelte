@@ -18,6 +18,7 @@ let {
   late,
   onview,
   onretour,
+  onstudio,
 }: {
   choisi: string;
   /** Toutes les vidéos sont reçues : le film se regarde, le storyboard n’apprend plus rien. */
@@ -25,6 +26,7 @@ let {
   late: boolean;
   onview: (src: string, video: boolean, imageKey?: string) => void;
   onretour: () => void;
+  onstudio: () => void;
 } = $props();
 let exemple = $state('');
 const visuels = $derived(rangees(production.jobs));
@@ -99,6 +101,6 @@ const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';
     </section>
   </div>
   {#key ouvert}
-    <VisuelInspecteur cle={ouvert} {ordre} {exemple} {late} titre={titres.get(production.producer(ouvert)?.n ?? 0)} {onview} onchoisir={(cle) => (choisi = cle)} />
+    <VisuelInspecteur cle={ouvert} {ordre} {exemple} {late} titre={titres.get(production.producer(ouvert)?.n ?? 0)} {onview} onchoisir={(cle) => (choisi = cle)} {onstudio} />
   {/key}
 </div>

@@ -11,7 +11,6 @@ import TakeHistory from '../TakeHistory.svelte';
 import { card } from '../ui';
 import Button from '../ui/Button.svelte';
 import ExempleMiniature from './ExempleMiniature.svelte';
-import ReglerMiniature from './ReglerMiniature.svelte';
 
 // Le visuel choisi en grand, à droite des vignettes, avec tout ce qu’on peut en faire. Comme l’inspecteur de scène,
 // les prises et la comparaison prennent la place de la fiche : la page reste visible.
@@ -23,6 +22,7 @@ let {
   late,
   onview,
   onchoisir,
+  onstudio,
 }: {
   cle: string;
   /** Clés des visuels dans l’ordre de la page, pour les flèches. */
@@ -33,6 +33,8 @@ let {
   late: boolean;
   onview: (src: string, video: boolean, imageKey?: string) => void;
   onchoisir: (cle: string) => void;
+  /** Ouvre le studio de miniatures : la seule place où la régler. */
+  onstudio: () => void;
 } = $props();
 let panneau = $state<'prises' | 'variante'>();
 const job = $derived<Job | undefined>(production.producer(cle));
@@ -86,7 +88,7 @@ async function aller(sens: -1 | 1) {
     {/if}
     {#if reglages}
       <p class="text-sm text-fg-muted">{src ? 'Réglages de la prochaine prise' : 'Titre prévu'} · {reglages.title}{badgeText(reglages) ? ` · ${badgeText(reglages)}` : ''}</p>
-      <ReglerMiniature />
+      <Button class="justify-self-start" onclick={onstudio}>{job ? 'Régler la miniature' : 'Ajouter une miniature TikTok'}</Button>
     {/if}
     {#if job}
       <div bind:this={actions} class="grid gap-bloc">

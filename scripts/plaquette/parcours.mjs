@@ -22,12 +22,6 @@ export async function parcours(page, photo) {
   };
   async function dialogue(action, id, titre, composant) {
     await clic(action);
-    // Attendre l’affiche décodée avant la capture.
-    if (composant === 'ThumbnailEditor') {
-      const preview = page.locator('dialog[open] img').first();
-      await preview.waitFor();
-      await preview.evaluate((image) => image.decode());
-    }
     await photo(id, titre, composant, 'dialog[open]');
     await fermer(action);
   }
@@ -139,10 +133,11 @@ export async function parcours(page, photo) {
   await photo('P05', 'Histoire du film', 'produce/HistoireFilm', '#tHistoire');
   await clic('Reprendre la production');
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
-  // La miniature a son onglet dans Visuels, ouvert dès les planches.
+  // La miniature a son studio dans Visuels, ouvert dès les planches.
   await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByRole('button', { name: 'Miniature', exact: true }).click();
-  await photo('P14', 'Onglet Miniature', 'produce/OngletMiniature', '#job-mini');
-  await dialogue('Régler la miniature', 'P07', 'Édition de la miniature', 'ThumbnailEditor');
+  await photo('P14', 'Studio de la miniature', 'miniatures/StudioFilm', '#job-mini');
+  await clic('Sans ChatGPT');
+  await photo('P07', 'Miniature sans ChatGPT', 'miniatures/OutilTitre', '#job-mini');
 
   await page.evaluate(
     (id) =>
@@ -279,8 +274,8 @@ export async function parcours(page, photo) {
   );
   await photo('M04', 'Lecture sur TikTok', 'FilmPlayer', '[aria-label="Lecture du montage"]');
   await clic('Miniature sur ton profil');
-  await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');
-  await fermer('Miniature sur ton profil');
+  await photo('M05', 'Grille du profil', 'miniatures/Plateau', '[aria-label="Grille du profil"]');
+  await clic('Retour au montage');
   const actions = /^Plus d’actions · La Robe/;
   await clic('Projets');
   await clic(actions);
