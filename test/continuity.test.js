@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { continuitySource, raccordPrincipal, raccordPrompt } from '../src/lib/continuity';
+import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from '../src/lib/continuity';
 import { fixture, parse } from './load';
 
 const chars = [{ name: 'Maëlle', tag: 'LA MARIÉE', voice: 'timbre chaud' }];
@@ -39,4 +39,19 @@ test('deux raccords annoncés principaux gardent les deux objets mais un seul mo
   expect(raccordPrompt(pkg, 3).match(/Action principale/g)).toHaveLength(1);
   expect(raccordPrompt(pkg, 3)).toContain('sac · départ = fermé');
   expect(raccordPrincipal(pkg, 1)).toBeUndefined();
+});
+
+// Une image de trop contredit la phrase de continuité, qui n’en annonce qu’une, et mélange deux cadrages.
+test('seules les scènes désignées comme décor sont jointes, pas celles citées en comparaison', () => {
+  const refs = 'MADAME FLAMBA, TINO + image de départ scène 3 (décor)\n';
+  const suite = " — joindre dans ChatGPT l'image de départ générée pour la scène 3 · Ce qui change : plus serré qu'en scène 4";
+  expect(scenesDecor(`${refs}MÊME DÉCOR QUE SCÈNE 3 (quai, plus visible qu'en scène 5)${suite}`)).toEqual([3]);
+  expect(scenesDecor(`${refs}MÊME DÉCOR QUE SCÈNE 3 — plus visible qu'en scène 5${suite}`)).toEqual([3]);
+  expect(scenesDecor('TINO\nNOUVEAU DÉCOR (rien à voir avec la scène 2)')).toEqual([]);
+});
+
+test('deux décors annoncés et une formulation libre restent joints', () => {
+  expect(scenesDecor('TINO\nMÊME DÉCOR QUE SCÈNE 2 (barque) ET SCÈNE 4 (hangar)')).toEqual([2, 4]);
+  expect(scenesDecor('TINO + image de départ scène 2 (barque) + image de départ scène 4 (hangar)\n')).toEqual([2, 4]);
+  expect(scenesDecor('TINO\nIdentique à la scène 2')).toEqual([2]);
 });

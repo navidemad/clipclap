@@ -1,7 +1,7 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { type Bilan, dureeHabituelle, tarifValide } from './bilan';
-import { continuitySource, raccordPrincipal, raccordPrompt } from './continuity';
+import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleurs';
 import { couper, vueRaccord } from './coupe';
@@ -200,7 +200,7 @@ class Production {
       const last = n.split(' ').pop() || '';
       if (r.includes(n) || (last.length > 3 && r.split(' ').includes(last))) out.push(`char:${n}`);
     }
-    for (const m of String(text || '').matchAll(/SC[ÈE]NE\s+(\d+)/gi)) if (+m[1] !== selfN) out.push(`scene:${m[1]}`);
+    for (const n of scenesDecor(text || '')) if (n !== selfN) out.push(`scene:${n}`);
     return [...new Set(out)];
   }
   get thumbnail() {
@@ -249,7 +249,7 @@ class Production {
         kind: 'image',
         label: `Image de départ, scène ${s.n}`,
         prompt: s.img,
-        refs: this.refsFrom(`${s.refs} ${s.cont}`, s.n),
+        refs: this.refsFrom(`${s.refs}\n${s.cont}`, s.n),
         out: `scene:${s.n}`,
         file: `${pad(s.n)}-scene-image.png`,
       });

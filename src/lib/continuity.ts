@@ -18,6 +18,16 @@ export function continuitySource(pkg: Package, n: number) {
     return last.n;
 }
 
+// Une scène citée pour comparer (« plus visible qu’en scène 5 ») n’est pas une image à joindre.
+// Seules comptent celles que la ligne désigne, hors parenthèses et avant « Ce qui change ».
+export function scenesDecor(text: string) {
+  const lu = text.replace(/\([^()]*\)/g, ' ').replace(/Ce qui change[^\n]*/gi, ' ');
+  const designe = lu.match(/(?:m[êe]me d[ée]cor|images?\b)[^—·+;\n]*/gi);
+  // Une formulation libre (« Identique à la scène 2 ») reste comprise, sauf si le décor est annoncé nouveau.
+  const source = designe?.join('\n') ?? (/nouveau d[ée]cor/i.test(lu) ? '' : lu);
+  return [...new Set([...source.matchAll(/SC[ÈE]NE\s+(\d+)/gi)].map((m) => Number(m[1])))];
+}
+
 // Chaque élément garde son dernier état connu, même hors champ pendant plusieurs scènes.
 export function raccords(scenes: Package['scenes']) {
   const etats = new Map<string, { n: number; fin: string }>();
