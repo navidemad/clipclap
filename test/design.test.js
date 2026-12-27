@@ -231,6 +231,28 @@ describe('espacements et largeurs (DESIGN.md, section 5)', () => {
   });
 });
 
+describe('socle réutilisable (docs/design)', () => {
+  // Le socle part dans d’autres projets : une marque, une couleur ou un outil resté dedans se recopierait avec lui.
+  // Il reste aussi la copie exacte des valeurs du thème, sinon les deux documents se contrediraient en silence.
+  const css = read('docs/design/socle.css');
+  const md = read('docs/design/socle.md');
+  const theme = read('src/styles/theme.css');
+  test('ni marque, ni couleur fixe, ni dépendance à un outil', () => {
+    expect(`${css}${md}`).not.toMatch(/clipclap|tiktok|tailwind|svelte|electron|unbounded|onest/i);
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch)\(|@import|@apply|@theme/i);
+  });
+  test('mêmes rôles et mêmes largeurs que le thème', () => {
+    const pas = Object.fromEntries([...css.matchAll(/--e-(\d+): ([\d.]+)rem/g)].map((m) => [m[1], Number(m[2]) * 16]));
+    for (const [px, valeur] of Object.entries(pas)) expect(valeur, px).toBe(Number(px));
+    const socle = Object.fromEntries([...css.matchAll(/--espace-([\w-]+): var\(--e-(\d+)\)/g)].map((m) => [m[1], Number(m[2])]));
+    expect(socle).toEqual(Object.fromEntries([...theme.matchAll(/--spacing-([\w-]+): (\d+)px/g)].map((m) => [m[1], Number(m[2])])));
+    const enPixels = (texte) => texte.replace(/([\d.]+)rem/g, (_, n) => `${Number(n) * 16}px`);
+    const largeurs = (texte) =>
+      Object.fromEntries([...texte.matchAll(/--((?:panneau|colonne)-[\w-]+): ([^;]+);/g)].map((m) => [m[1], enPixels(m[2])]));
+    expect(largeurs(css)).toEqual(largeurs(theme));
+  });
+});
+
 describe('« en cours » a une seule couleur (DESIGN.md, section 2)', () => {
   test('les blocs d’avancement sont bleus comme l’étiquette « en cours », jamais ambre', async () => {
     // L'étiquette d'une tâche en cours était bleue et le bloc d'avancement ambre : la même information en deux

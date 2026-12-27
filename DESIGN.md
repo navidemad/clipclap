@@ -267,6 +267,9 @@ la cible de 24 px de [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/targ
 
 `test/design.test.js` refuse une valeur hors de l’échelle et une colonne sans nom. Sa liste `A_MIGRER` compte les écarts des écrans pas encore repris : elle ne fait que raccourcir.
 
+La même base sans marque ni couleur, à copier dans un autre projet, est dans [docs/design/socle.md](docs/design/socle.md) et `socle.css`.
+Un rôle ou une largeur qui change se change aux deux endroits : le test les compare.
+
 ### Pages
 
 - Ordinateur seulement, dans l’app agrandie. Sous 1 180 px, la page défile de côté plutôt que de s'empiler : ce format n’est pas contrôlé.
