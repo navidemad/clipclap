@@ -1247,6 +1247,24 @@ test('le film coupe les blancs alors que l’écoute et les temps saisis restent
   expect(p.timeline[0].dur).toBe(6);
 });
 
+test('le film garde la réaction muette qui suit la réplique d’une vidéo Higgsfield', () => {
+  // Vrai cas : la dernière image du film, où le héros encaisse la menace, disparaissait avec les blancs.
+  p.ready['video:1'] = true;
+  p.urls['video:1'] = 'blob:reaction';
+  p.voix['blob:reaction'] = [{ start: 1.5, end: 3.8 }];
+  p.state.clipSeconds = { 'video:1': 6 };
+  const magi = { 1: { texte: 'TIMELINE:\n[0-3.8s] "Ton loyer double."\n[3.8-6s] He looks up, silent.\nSOUND: wind.', source: '' } };
+  p.state.magi = magi;
+  p.state.moteurs = { 'video:1': 'wan' };
+  expect(p.timeline[0].coupe).toEqual({ debut: 40, fin: 180 });
+  // Une prise Higgsfield retouchée puis importée n’a plus de moteur connu, mais garde ses gestes.
+  p.state.moteurs = {};
+  expect(p.timeline[0].coupe).toEqual({ debut: 40, fin: 180 });
+  // Grok n’a jamais reçu ce prompt : sa fin sans parole reste un blanc.
+  p.state.moteurs = { 'video:1': 'grok' };
+  expect(p.timeline[0].coupe).toEqual({ debut: 40, fin: 125 });
+});
+
 test('l’app et les scripts reçoivent les bornes qui ont calé les sous-titres, et rien si la case est décochée', async () => {
   // Des sous-titres calés sur une durée et un film monté sur une autre se décalent dès la deuxième scène.
   const speech = await import('../src/lib/speech');

@@ -67,7 +67,7 @@ let mixage = $state(false);
           <section class="grid min-w-0 gap-3 text-sm" aria-labelledby="tSousTitres">
             <div class={sectionHead}><h2 id="tSousTitres" class="grow text-lg font-semibold">Sous-titres et coupe</h2><MixButton montage bind:open={mixage} /></div>
             <p>{styleSousTitres(production.mix)}</p>
-            <p class="text-xs text-fg-muted">{production.mix.couper ? 'Les blancs au début et à la fin des scènes sont coupés.' : 'Les scènes gardent leurs blancs au début et à la fin.'}</p>
+            <p class="text-xs text-fg-muted">{production.mix.couper ? 'Les blancs au début et à la fin des scènes sont coupés, sauf quand un geste sans parole y est prévu.' : 'Les scènes gardent leurs blancs au début et à la fin.'}</p>
           </section>
           <section class="grid min-w-0 gap-3" aria-labelledby="tMusique">
             <h2 id="tMusique" class="{sectionHead} text-lg font-semibold">Musique TikTok</h2>

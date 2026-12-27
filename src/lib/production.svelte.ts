@@ -30,7 +30,7 @@ import { Dialogues } from './dialogues.svelte';
 import type { Draft } from './draft.svelte';
 import { codeDe, codeTache, ErreurService } from './erreurs';
 import { log, notify, reportIssue, toast } from './feedback.svelte';
-import { erreurPrompt, IMAGES_MAX, type PromptMagi, type Reference } from './magi';
+import { bordsMuets, erreurPrompt, IMAGES_MAX, type PromptMagi, type Reference } from './magi';
 import { ecrirePrompt } from './magiEcriture';
 import { magi } from './magiMedia';
 import { mediaResponse, validateMedia } from './media';
@@ -336,10 +336,13 @@ class Production {
   private timedScenes(seconds: PkgState['clipSeconds']): Scene[] {
     const scenes = this.mesurees(seconds);
     if (!this.mix.couper) return scenes;
-    return scenes.map((scene) =>
+    return scenes.map((scene) => {
+      const key = `video:${scene.n}`;
       // Sans durée mesurée, la fin est inconnue. En émotion et en action, le geste muet avant ou après la réplique est la scène.
-      seconds?.[`video:${scene.n}`] && direction(scene).mode === 'dialogue' ? couper(scene) : scene,
-    );
+      if (!seconds?.[key] || direction(scene).mode !== 'dialogue') return scene;
+      // Grok n'a pas reçu ce prompt. Un fichier importé peut venir d'une prise Higgsfield retouchée : dans le doute, le geste reste.
+      return couper(scene, this.state.moteurs?.[key] === 'grok' ? undefined : bordsMuets(this.state.magi?.[scene.n]?.texte));
+    });
   }
   private mesurees(seconds: PkgState['clipSeconds']): Scene[] {
     return (this.pkg?.scenes ?? []).map((scene) => {
