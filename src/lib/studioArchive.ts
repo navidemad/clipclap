@@ -3,6 +3,8 @@ import type { StudioRow } from './db';
 import { decoupage } from './decoupage';
 import { promptsValides } from './magi';
 import { checkedMix } from './mix';
+import { BLOC } from './platform/fichiers';
+import type { Media } from './platform/projets';
 import { regieValide } from './regie';
 import { bibleValide } from './serie';
 import { moteurValide } from './tabs';
@@ -29,7 +31,7 @@ type Progress = (percent: number) => void;
 // Empreinte de la suite ordonnée des empreintes de blocs. Même un gros MP4
 // ne demande que 8 Mio à la fois, sans conversion en texte.
 export async function digest(blob: Blob, progress?: Progress, signal?: AbortSignal) {
-  const block = 8 * 1024 * 1024;
+  const block = BLOC;
   const hashes = new Uint8Array(32 * Math.ceil(blob.size / block));
   for (let i = 0; i < blob.size; i += block) {
     signal?.throwIfAborted();
@@ -43,10 +45,17 @@ export async function digest(blob: Blob, progress?: Progress, signal?: AbortSign
   return new Uint8Array(result);
 }
 
-export async function packStudio(copy: StudioCopy, progress?: Progress, signal?: AbortSignal) {
-  const parts: Blob[] = [];
+export function preparerArchive(copy: StudioCopy, bureau: boolean) {
+  const parts: (Blob | Media)[] = [];
   const index = copy.rows.map(([store, key, value]) => {
     const data = store === 'media' ? value : new Blob([JSON.stringify(value)]);
+    if (bureau && store === 'media') {
+      const m = data as Media;
+      if (!m || !/^[a-f0-9]{64}$/.test(m.id) || !Number.isSafeInteger(m.taille) || m.taille < 0) throw new Error(invalid);
+      parts.push(m);
+      const file = m.nom === undefined ? undefined : { name: m.nom, lastModified: m.modifie };
+      return { store, key, size: m.taille, type: m.type, file };
+    }
     if (!(data instanceof Blob)) throw new Error('Média illisible. Vérifie les fichiers de ClipClap.');
     parts.push(data);
     const file = data instanceof File ? { name: data.name, lastModified: data.lastModified } : undefined;
@@ -56,7 +65,12 @@ export async function packStudio(copy: StudioCopy, progress?: Progress, signal?:
   if (header.size > 16 * 1024 * 1024) throw new Error('Liste des fichiers trop volumineuse. Garde ton ancienne installation.');
   const length = new DataView(new ArrayBuffer(4));
   length.setUint32(0, header.size);
-  const payload = new Blob([length, header, ...parts]);
+  return { parts: [new Blob([length, header]), ...parts], taille: 36 + header.size + index.reduce((n, x) => n + x.size, 0) };
+}
+
+export async function packStudio(copy: StudioCopy, progress?: Progress, signal?: AbortSignal) {
+  const { parts } = preparerArchive(copy, false);
+  const payload = new Blob(parts as Blob[]);
   return new Blob([await digest(payload, progress, signal), payload], { type: 'application/octet-stream' });
 }
 

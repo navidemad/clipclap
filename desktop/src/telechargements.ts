@@ -108,12 +108,22 @@ export class Telechargements {
     }
   }
 
-  async terminer(id: unknown) {
+  async terminer(id: unknown, empreinte?: unknown) {
     const t = this.transfert(id);
     if (t.occupe) throw new Error('Transfert occupé');
     t.occupe = true;
     try {
       if (t.ecrit !== t.taille) throw new Error('Fichier incomplet');
+      // L'empreinte précède les données dans clipclap/1. Seul l'en-tête du temporaire complet est modifiable.
+      if (empreinte !== undefined) {
+        if (!t.final.endsWith('.clipclap') || t.taille < 36 || !(empreinte instanceof Uint8Array) || empreinte.length !== 32)
+          throw new Error('Empreinte invalide');
+        for (let i = 0; i < 32; ) {
+          const { bytesWritten } = await t.poignee.write(empreinte, i, 32 - i, i);
+          if (!bytesWritten) throw new Error('Écriture incomplète');
+          i += bytesWritten;
+        }
+      }
       await t.poignee.sync();
       await t.poignee.close();
     } catch (e) {

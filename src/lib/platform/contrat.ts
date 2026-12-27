@@ -159,7 +159,7 @@ export interface Pont {
   telechargements: {
     ouvrir(demande: { chemin: string; dossier?: string; conflit?: 'overwrite' | 'uniquify'; taille: number }): Promise<string>;
     bloc(id: string, donnees: Uint8Array): Promise<void>;
-    terminer(id: string): Promise<Recu>;
+    terminer(id: string, empreinte?: Uint8Array): Promise<Recu>;
     annuler(id: string): Promise<void>;
     script(id: number, relatif: string, copier: boolean): Promise<string | undefined>;
   };
