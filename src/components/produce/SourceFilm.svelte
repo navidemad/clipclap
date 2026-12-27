@@ -1,21 +1,35 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
+import UserRound from '@lucide/svelte/icons/user-round';
 import { onMount } from 'svelte';
 import { directions } from '@/lib/adaptation';
 import { characterStyle } from '@/lib/characterStyles';
-import { norm, type Package, repliques } from '@/lib/parse';
+import { rangerFiche } from '@/lib/ficheFilm';
+import { cap, norm, type Package } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import { ficheScenario, lireSource, presenterSource, type SourceFilm } from '@/lib/sourceFilm';
 import { durationLabel } from '@/lib/text';
 import StepHead from '../StepHead.svelte';
-import { carteListe, lienIcone, sectionHead } from '../ui';
+import { card, carteListe, lienIcone, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
+import { iconeFiche } from './iconesFiche';
 import SourceParoles from './SourceParoles.svelte';
 
 // Étape Source d’un film : ce dont il part, en lecture seule. La page suit ce que le projet a gardé
 // (vidéo, images clés, texte, idée), pas un type unique ; sans rien de tout cela, le scénario prend la place.
-let { film, retour, onretour }: { film: Package; retour: string; onretour: () => void } = $props();
+// Les scènes se lisent dans Histoire, juste à côté : elles ne sont pas répétées ici.
+let {
+  film,
+  retour,
+  onretour,
+  onview,
+}: {
+  film: Package;
+  retour: string;
+  onretour: () => void;
+  onview: (src: string, video: boolean, imageKey?: string) => void;
+} = $props();
 let source = $state.raw<SourceFilm>();
 let video = $state<string>();
 let erreur = $state(false);
@@ -41,6 +55,7 @@ const d = $derived(source?.brouillon);
 const tete = $derived(source ? presenterSource(source) : { titre: 'Source du film', aide: '' });
 const media = $derived(!!video || !!d?.frames.length);
 const fiche = $derived(ficheScenario(film.meta));
+const { faits, recit } = $derived(rangerFiche(fiche.lignes));
 const style = $derived(characterStyle(d?.styleId));
 const reglages = $derived(d ? directions.filter(({ id }) => d.options.includes(id)).map(({ label }) => label) : []);
 function aller(secondes: number) {
@@ -48,54 +63,67 @@ function aller(secondes: number) {
   lecteur.currentTime = secondes;
   instant = secondes;
 }
-const colonnes = $derived(
-  media
-    ? 'grid-cols-[var(--panneau-etroit)_minmax(0,1fr)_var(--panneau-etroit)]'
-    : d
-      ? 'grid-cols-[minmax(0,1fr)_var(--panneau-large)]'
-      : 'grid-cols-[var(--panneau-large)_minmax(0,1fr)]',
-);
 </script>
 
 {#snippet ligne(nom: string, valeur: string)}
   <div class="grid gap-1"><dt class="text-xs text-fg-muted">{nom}</dt><dd>{valeur}</dd></div>
 {/snippet}
 
-{#snippet scenario()}
-  <section class="grid gap-bloc" aria-labelledby="tFiche">
-    <div class={sectionHead}><h3 id="tFiche" class="text-lg font-semibold">Le scénario</h3></div>
+{#snippet enBref()}
+  <section class="{card} grid gap-cartes" aria-labelledby="tFiche">
+    <h3 id="tFiche" class="text-lg font-semibold">Le scénario en bref</h3>
     {#if fiche.phrase}<p>{fiche.phrase}</p>{/if}
-    <dl class="grid gap-bloc text-sm">{#each fiche.lignes as { nom, valeur }, i (i)}{@render ligne(nom, valeur)}{/each}</dl>
+    <dl class="grid gap-bloc text-sm">
+      {#each faits as { nom, valeur }, i (i)}
+        {const Icone = $derived(iconeFiche(nom))}
+        <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-bloc">
+          <Icone size={20} class="row-span-2 mt-0.5 text-link" aria-hidden="true" />
+          <dt class="text-xs text-fg-muted">{nom}</dt>
+          <dd>{valeur}</dd>
+        </div>
+      {/each}
+    </dl>
     {#each fiche.notes as note, i (i)}<p class="text-sm text-fg-muted">{note}</p>{/each}
   </section>
 {/snippet}
 
-{#snippet vignette(cle: string, titre: string, detail: string, texte: string)}
-  <li class="{carteListe} flex min-w-0 gap-bloc">
-    {#if production.ready[cle] && production.urls[cle]}<img src={production.urls[cle]} alt="" class="{cle.startsWith('char:') ? 'aspect-[3/4]' : 'aspect-[9/16]'} w-(--colonne-vignette) shrink-0 self-start rounded-sm bg-sunk object-cover" />{/if}
-    <div class="grid min-w-0 content-start gap-1 text-sm">
-      <h4 class="font-semibold">{titre}</h4>
-      {#if detail}<p class="text-xs text-fg-muted">{detail}</p>{/if}
-      {#if texte}<p>{texte}</p>{/if}
-    </div>
-  </li>
-{/snippet}
-
-{#snippet contenu()}
+{#snippet personnages()}
   {#if film.chars.length}
     <section class="grid gap-bloc" aria-labelledby="tSourcePersos">
       <div class={sectionHead}><h3 id="tSourcePersos" class="text-lg font-semibold">Personnages</h3><span class="text-sm text-fg-muted">{film.chars.length}</span></div>
-      <ul class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-bloc">
-        {#each film.chars as c (c.name)}{@render vignette(`char:${norm(c.name)}`, c.name, '', c.desc)}{/each}
+      <!-- Trois à six en général : ils tiennent sur une ligne, en vignettes verticales. -->
+      <ul class="flex flex-wrap gap-bloc">
+        {#each film.chars as c (c.name)}
+          {const cle = $derived(`char:${norm(c.name)}`)}
+          <li class="{carteListe} grid max-w-80 min-w-0 grow basis-[150px] content-start gap-bloc">
+            {#if production.ready[cle] && production.urls[cle]}
+              <button type="button" class="aspect-[3/4] w-full overflow-hidden rounded-md bg-sunk" aria-label="Agrandir : planche de {cap(c.name)}" onclick={() => onview(production.urls[cle], false, cle)}><img src={production.urls[cle]} alt="" class="size-full object-cover object-top" /></button>
+            {:else}
+              <div class="grid aspect-[3/4] w-full place-items-center rounded-md border border-dashed border-border-strong bg-sunk text-fg-subtle"><UserRound size={32} strokeWidth={1.25} aria-hidden="true" /><span class="sr-only">Planche à venir</span></div>
+            {/if}
+            <div class="grid gap-1 text-sm"><h4 class="font-semibold">{cap(c.name)}</h4><p class="text-fg-muted">{c.desc}</p></div>
+          </li>
+        {/each}
       </ul>
     </section>
   {/if}
-  <section class="grid gap-bloc" aria-labelledby="tSourceScenes">
-    <div class={sectionHead}><h3 id="tSourceScenes" class="text-lg font-semibold">Scènes</h3><span class="text-sm text-fg-muted">{film.scenes.length}</span></div>
-    <ul class="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-bloc">
-      {#each film.scenes as s (s.n)}{@render vignette(`scene:${s.n}`, s.title, `Scène ${s.n} · ${durationLabel(s.dur)}`, s.change || repliques(s.vid).join(' '))}{/each}
-    </ul>
-  </section>
+{/snippet}
+
+{#snippet histoire()}
+  {#if recit.length}
+    <section class="grid gap-bloc" aria-labelledby="tRecit">
+      <div class={sectionHead}><h3 id="tRecit" class="text-lg font-semibold">L’histoire en détail</h3></div>
+      <dl class="grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-bloc text-sm">
+        {#each recit as { nom, valeur }, i (i)}
+          {const Icone = $derived(iconeFiche(nom))}
+          <div class="{carteListe} grid content-start gap-2">
+            <dt class="flex items-center gap-2 font-semibold"><Icone size={18} class="shrink-0 text-link" aria-hidden="true" />{nom}</dt>
+            <dd class="text-fg-muted">{valeur}</dd>
+          </div>
+        {/each}
+      </dl>
+    </section>
+  {/if}
 {/snippet}
 
 <div class="grid gap-cartes">
@@ -105,9 +133,8 @@ const colonnes = $derived(
   {:else if !source}
     <p role="status" class="text-sm text-fg-muted">Lecture de la source…</p>
   {:else}
-    <div class="grid items-start gap-cartes wrap-anywhere {colonnes}">
-      {#if d}
-        {#if media}
+    <div class="grid items-start gap-cartes wrap-anywhere {media ? 'grid-cols-[var(--panneau-etroit)_minmax(0,1fr)_var(--panneau-etroit)]' : 'grid-cols-[minmax(0,1fr)_var(--panneau-large)]'}">
+      {#if d && media}
           <section class="sticky top-sous-bandeau grid gap-bloc" aria-label="Vidéo source">
             {#if video}
               <!-- svelte-ignore a11y_media_has_caption -->
@@ -129,8 +156,9 @@ const colonnes = $derived(
               </div>
             {/if}
           </section>
-        {/if}
-        <div class="grid min-w-0 gap-sections">
+      {/if}
+      <div class="grid min-w-0 gap-sections">
+        {#if d}
           {#if d.url || d.desc}
             <section class="grid justify-items-start gap-2 text-sm" aria-label="Publication d’origine">
               {#if d.desc}<p class="whitespace-pre-line">{d.desc}</p>{/if}
@@ -146,9 +174,11 @@ const colonnes = $derived(
           {:else}
             <SourceParoles brouillon={d} {instant} onaller={video ? aller : undefined} />
           {/if}
-          {#if !media}{@render contenu()}{/if}
-        </div>
-        <div class="grid min-w-0 gap-sections">
+        {/if}
+        {#if !media}{@render personnages()}{@render histoire()}{/if}
+      </div>
+      <div class="grid min-w-0 gap-sections">
+        {#if d}
           <section class="grid gap-bloc" aria-labelledby="tDemande">
             <div class={sectionHead}><h3 id="tDemande" class="text-lg font-semibold">Ta demande</h3></div>
             <div class="flex gap-bloc">
@@ -163,12 +193,10 @@ const colonnes = $derived(
               </dl>
             </div>
           </section>
-          {@render scenario()}
-        </div>
-      {:else}
-        {@render scenario()}
-        <div class="grid min-w-0 gap-sections">{@render contenu()}</div>
-      {/if}
+        {/if}
+        {@render enBref()}
+      </div>
     </div>
+    {#if media}{@render personnages()}{@render histoire()}{/if}
   {/if}
 </div>

@@ -13,9 +13,16 @@ import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
 // onscene : quitter l'aperçu pour travailler sur la scène qu'on regarde
-let { open = $bindable(false), onthumbnail, onscene }: { open: boolean; onthumbnail: () => void; onscene?: (n: number) => void } = $props();
+// profil : au montage et à l'export, le film se lit déjà dans son habillage : il ne reste que la miniature à montrer.
+let {
+  open = $bindable(false),
+  profil = false,
+  onthumbnail,
+  onscene,
+}: { open: boolean; profil?: boolean; onthumbnail: () => void; onscene?: (n: number) => void } = $props();
 let dlg = $state<HTMLDialogElement>();
-let mode = $state<'film' | 'mini'>('film');
+let choix = $state<'film' | 'mini'>('film');
+const mode = $derived(profil ? 'mini' : choix);
 let safe = $state(false);
 let selected = $state<number>();
 $effect(() => {
@@ -78,26 +85,26 @@ function close() {
   {/if}
 {/snippet}
 
-<Dialog heading="Aperçu TikTok" width="gallery"
+<Dialog heading={profil ? 'Miniature sur ton profil' : 'Aperçu TikTok'} width="gallery"
   bind:element={dlg}
   onclose={close}
   aria-labelledby="tTik"
 >
   <div class="grid gap-cartes">
-    <div class="flex items-center gap-3">
-      <div class={segmentGroup} role="group" aria-label="Que montrer">
+    {#if !profil}
+      <div class="{segmentGroup} justify-self-start" role="group" aria-label="Que montrer">
         {#each [['film', 'Le film'], ['mini', 'La miniature']] as const as [m, name] (m)}
           <button
             type="button"
             aria-pressed={mode === m}
             class={segment}
             onclick={() => {
-              mode = m;
+              choix = m;
             }}>{name}</button
           >
         {/each}
       </div>
-    </div>
+    {/if}
 
     {#if !P}
       <p class="text-fg-muted">Importe ou génère d'abord un scénario.</p>
@@ -136,7 +143,7 @@ function close() {
               <Button size="sm" class="justify-self-start" onclick={editThumbnail}>Régler la miniature</Button>
             {/if}
           {/if}
-          <Button variant="ghost" size="sm" class="justify-self-start" onclick={() => (mode = 'film')}>Revenir au film</Button>
+          {#if !profil}<Button variant="ghost" size="sm" class="justify-self-start" onclick={() => (choix = 'film')}>Revenir au film</Button>{/if}
         </div>
       </div>
     {/if}

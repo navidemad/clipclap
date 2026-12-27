@@ -1,7 +1,7 @@
 <script lang="ts">
 import History from '@lucide/svelte/icons/history';
 import { tick } from 'svelte';
-import { coutFilm } from '@/lib/bilan';
+import { coutFilm, dureeMesuree } from '@/lib/bilan';
 import { activity, clock, type Entry, markRead } from '@/lib/feedback.svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
@@ -19,6 +19,7 @@ import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
 import StatusBadge from '../ui/StatusBadge.svelte';
 import ProblemList from './ProblemList.svelte';
+import TempsRestant from './TempsRestant.svelte';
 
 // File de production : collée en bas de Produire à toutes les étapes, montage compris (DESIGN.md, « File de production »).
 // Produire est en colonne (`App`) : `mt-auto` la cale aussi en bas de la fenêtre sous un film court.
@@ -43,6 +44,23 @@ const montage = window.studio?.montage;
 const cout = $derived(coutFilm(production.state.bilan));
 const active = $derived(Object.values(production.progress));
 const lot = $derived(production.lot?.ids.length ? production.lot : undefined);
+// Une prise refaite garde l’ancienne vidéo en place pendant sa génération : elle n’est pas encore reçue.
+const suite = $derived.by(() => {
+  if (!lot) return;
+  const taches = production.jobs.filter((j) => lot.ids.includes(j.id));
+  const [premiere] = taches;
+  if (!premiere) return;
+  const cours = active.filter((l) => lot.ids.includes(l.id));
+  const libres = taches.filter((j) => !cours.some((l) => l.id === j.id));
+  return {
+    recus: libres.filter((j) => production.ready[j.out]).length,
+    departs: cours.map((l) => l.since),
+    // Un arrêt demandé laisse finir ce qui est parti, rien d’autre. Une tâche en échec n’attend plus.
+    aVenir: production.pausing ? 0 : libres.filter((j) => !production.ready[j.out] && production.st(j).st !== 'err').length,
+    mesure: dureeMesuree(production.state.bilan, production.site(premiere), (sortie) => !!production.ready[sortie]),
+    video: premiere.kind === 'video',
+  };
+});
 const running = $derived(production.running || !!rendu?.etape || !!production.progress.montage);
 const groupe = $derived(production.brouillon ? 'ces tâches' : active[0]?.id.startsWith('vid:') ? 'ces vidéos' : 'ces images');
 const visible = $derived(running || !!late || problems.length > 0 || active.length > 0);
@@ -173,7 +191,7 @@ export async function ouvrir() {
                   </li>
                 {/if}
                 {#if video && !production.state.imagesApproved}
-                  <li>Une fois toutes les images prêtes, clique sur « Valider les images » en haut de la page avant de refaire la vidéo.</li>
+                  <li>Une fois toutes les images prêtes, clique sur « Valider les images », à l’étape Visuels, avant de refaire la vidéo.</li>
                 {/if}
               </ol>
               {#if !missing}
@@ -195,6 +213,7 @@ export async function ouvrir() {
   {#each active as live (live.id)}
     <MediaProgress {live} start={lot && lot.ids.length > 1 ? lot.since : undefined}/>
   {/each}
+  {#if suite}<TempsRestant {...suite} />{/if}
   {#if lot}
     <div class="flex flex-wrap gap-2 text-xs text-fg-muted">
       <strong aria-live="polite">{lot.ids.length===1?"Une seule tâche · ":""}Fichiers reçus · {lot.ids.filter(id=>production.ready[production.jobs.find(j=>j.id===id)?.out??'']).length}/{lot.ids.length}</strong>

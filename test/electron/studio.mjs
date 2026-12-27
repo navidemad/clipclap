@@ -261,7 +261,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     // Un prompt d’une ancienne version de la scène ne part pas.
     assert.equal(await generer.count(), 0);
     await panneau.getByRole('textbox').fill(scene1.prompt);
-    await panneau.getByRole('button', { name: 'Enregistrer le prompt' }).click();
+    await panneau.getByRole('button', { name: 'Enregistrer mes retouches' }).click();
     await generer.click();
     const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
     await prix.getByRole('button', { name: /^Payer 0,60/ }).waitFor();
@@ -300,7 +300,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await suivant.getByText('Prompt à réécrire', { exact: true }).waitFor();
     assert.equal(await suivant.getByRole('textbox').inputValue(), suite[0].prompt);
     assert.equal(await page.getByRole('button', { name: 'Générer les 8 vidéos restantes', exact: true }).count(), 0);
-    await suivant.getByRole('button', { name: 'Réécrire', exact: true }).click();
+    await suivant.getByRole('button', { name: /^Réécrire avec/ }).click();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-raccord.png', animations: 'disabled' });
     await suivant.getByRole('button', { name: 'Garder mon texte' }).click();
 

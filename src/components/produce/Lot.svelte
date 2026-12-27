@@ -1,7 +1,11 @@
 <script lang="ts">
-import { essais } from '@/lib/essais';
+import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import { type Essai as Choix, essais } from '@/lib/essais';
 import { type Job, production } from '@/lib/production.svelte';
-import { estHiggsfield, siteName } from '@/lib/tabs';
+import { settings } from '@/lib/settings.svelte';
+import { estHiggsfield } from '@/lib/tabs';
+import { durationLabel } from '@/lib/text';
+import { voletTitre } from '../ui';
 import Button from '../ui/Button.svelte';
 import Essai from './Essai.svelte';
 import ProductionCounts from './ProductionCounts.svelte';
@@ -14,6 +18,7 @@ let {
   onselect,
   counts,
 }: {
+  /** La scène qui dit le mieux si les voix conviennent. Son essai reste proposé tant que d’autres prompts manquent. */
   pilot?: Job;
   proposer: boolean;
   onview: (url: string, video: boolean) => void;
@@ -21,40 +26,64 @@ let {
   onselect: (n: number) => void;
   counts: boolean;
 } = $props();
-const tests = $derived(proposer && production.pkg && !production.running ? essais(production.pkg.scenes, production.ready) : []);
 const essaiVoix = $derived(production.running ? undefined : pilot);
 const clip = $derived(essaiVoix && production.urls[essaiVoix.out]);
+const tests = $derived.by(() => {
+  if (!production.pkg || production.running) return [];
+  const choix = essais(production.pkg.scenes, production.ready, essaiVoix?.n);
+  return (proposer ? choix : choix.filter((e) => e.n === essaiVoix?.n)).flatMap((essai: Choix) => {
+    const job = production.producer(`video:${essai.n}`);
+    return job ? [{ essai, job }] : [];
+  });
+});
+let ouvert = $state(false);
+// Le prix ne dépend que de la durée. Il se demande à l’ouverture des essais, sans rien commander.
+let prix = $state.raw<Record<number, number>>({});
+const moteur = $derived(production.prochainMoteur);
+const definition = $derived(settings.definitionWan);
+const durees = $derived([...new Set(tests.map(({ essai }) => essai.duree))].join(' '));
+$effect(() => {
+  const service = window.studio?.higgsfield;
+  if (!ouvert || !durees || !service || !estHiggsfield(moteur)) return;
+  const pour = moteur;
+  let actif = true;
+  prix = {};
+  // Sans réponse, la carte reste juste : « payant », puis le prix dans la confirmation.
+  for (const duree of durees.split(' ').map(Number))
+    service
+      .estimer(duree, pour, definition)
+      .then((p) => {
+        if (actif && 'usd' in p) prix = { ...prix, [duree]: p.usd };
+      })
+      .catch(() => {});
+  return () => {
+    actif = false;
+  };
+});
 </script>
-  {#if tests.length || (essaiVoix && !clip)}
-    <details class="rounded-control bg-input p-3 text-sm">
-      <summary class="cursor-pointer font-semibold">Essayer avant le lot</summary>
-      <p class="mt-2 text-fg-muted">Teste une scène à la fois. Chaque vidéo reçue sera conservée pour le film.</p>
-      {#if essaiVoix && !clip}
-        <div class="mt-2 flex flex-wrap items-center gap-2">
-          <span class="min-w-0 flex-1 wrap-anywhere">Voix · {essaiVoix.duration} s · {estHiggsfield(production.prochainMoteur) ? `Payant avec ${siteName(production.prochainMoteur)}` : '1 génération sur Grok'}</span>
-          <Button size="sm" onclick={() => { if (!essaiVoix) return; if (essaiVoix.n) onselect(essaiVoix.n); production.runOne(essaiVoix.id); }}>Tester la voix · Générer uniquement la scène {essaiVoix.n}</Button>
-        </div>
-      {/if}
-      {#each tests as essai (essai.n)}
-        {const job=$derived(production.producer('video:'+essai.n))}
-        {#if job}
-          {#key job}
-            <div class="mt-2 flex flex-wrap items-center gap-2">
-              <span class="min-w-0 flex-1 wrap-anywhere">{essai.raison} · {essai.titre} · {essai.duree} s</span>
-              <Essai {job} {onselect}/>
-            </div>
-          {/key}
-        {/if}
+
+{#if tests.length}
+  <details class="group rounded-control bg-input p-3 text-sm" bind:open={ouvert}>
+    <summary class={voletTitre}>
+      <span class="font-semibold">Essayer une seule scène d’abord</span>
+      <span class="grow text-fg-muted">Conseillé : la scène {tests[0].essai.n}, {durationLabel(tests[0].essai.duree)}</span>
+      <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
+    </summary>
+    <p class="mt-2">Tu paies une seule vidéo, tu la regardes, puis tu décides pour les autres. Elle est gardée dans le film : tu ne la paieras pas deux fois.</p>
+    <ul class="mt-3 grid grid-cols-3 gap-bloc" aria-label="Scènes à essayer">
+      {#each tests as { essai, job } (essai.n)}
+        {#key job}<Essai {essai} {job} prix={prix[essai.duree]} {onselect} />{/key}
       {/each}
-    </details>
-  {/if}
+    </ul>
+  </details>
+{/if}
 
-  {#if essaiVoix && clip}
-    <div class="flex flex-wrap items-center gap-3">
-      <Button onclick={() => clip && onview(clip, true)}>Écouter la scène {essaiVoix.n}</Button>
-      <Button variant="ghost" onclick={() => essaiVoix && onshow(essaiVoix)}>Voir la scène pour la refaire</Button>
-      <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
-    </div>
-  {/if}
+{#if essaiVoix && clip}
+  <div class="flex flex-wrap items-center gap-3">
+    <Button onclick={() => clip && onview(clip, true)}>Écouter la scène {essaiVoix.n}</Button>
+    <Button variant="ghost" onclick={() => essaiVoix && onshow(essaiVoix)}>Voir la scène pour la refaire</Button>
+    <span class="text-sm text-fg-muted">La suite gardera cette vidéo.</span>
+  </div>
+{/if}
 
-  {#if counts}<ProductionCounts />{/if}
+{#if counts}<ProductionCounts />{/if}

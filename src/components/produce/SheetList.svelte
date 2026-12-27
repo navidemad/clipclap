@@ -67,11 +67,12 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
       </details>
     {/if}
     {#if prises}<div class="{card}"><TakeHistory job={prises} onclose={fermer} /></div>{/if}
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-cartes">
+    <!-- La planche d’abord, en grand : trois à six personnages tiennent sur une ligne. -->
+    <div class="flex flex-wrap gap-cartes">
       {#each chars as j (j.id)}
-        <article id="job-{j.id}" class="{carteListe} flex items-start gap-bloc [&>button]:w-24 [&>button]:shrink-0">
+        <article id="job-{j.id}" class="{carteListe} flex max-w-80 min-w-0 grow basis-[230px] flex-col gap-bloc [&>button]:w-full">
           <Thumb job={j} {onview} />
-          <div class="min-w-0 flex-1 flex flex-col gap-2 [overflow-wrap:anywhere]">
+          <div class="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]">
             <h3 class="font-semibold">{j.name}</h3>
             {#if !production.ready[j.out] && j.description}
               <p class="line-clamp-2 text-xs text-fg-muted" title={j.description}>{j.description}</p>

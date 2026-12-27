@@ -8,7 +8,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   };
   const dialogue = page.locator('dialog[open]').last();
   const fermer = async () => {
-    // Une fenêtre peut en recouvrir une autre : le son d’une scène s’ouvre par-dessus le storyboard.
+    // Une fenêtre peut en recouvrir une autre.
     for (let n = await page.locator('dialog[open]').count(); n; n--) {
       await page.keyboard.press('Escape');
       await page.waitForFunction((reste) => document.querySelectorAll('dialog[open]').length < reste, n);
@@ -37,7 +37,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   // Visuels, avant de valider : c’est là que le film restauré s’ouvre.
   await photo('V01', 'Images à valider', 'ImageGallery');
-  await volet('Modifier · Image de départ, scène 1', 'V03', 'Modifier une image', 'ImageGallery');
+  await menu('Plus d’actions · Image de départ, scène 1', 'V03', 'Actions d’une image', 'ImageGallery');
   await fenetre('Voir le storyboard', 'V04', 'Storyboard', 'StoryboardDialog');
   await clic(/Planches/);
   await photo('V06', 'Planches des personnages', 'produce/SheetList');
@@ -51,10 +51,11 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('S01', 'Origine du film', 'produce/SourceFilm');
   await clic(/2 Histoire/);
   await photo('S02', 'Histoire', 'produce/HistoireFilm');
-  await volet('Voix', 'S03', 'Voix d’un personnage', 'produce/HistoireFilm');
   await volet('Consignes pour l’IA', 'S04', 'Consignes d’une scène', 'produce/HistoireFilm');
-  await clic(/^Repérer ses répliques/);
+  await clic(/^Tino/);
+  await photo('S03', 'Voix d’un personnage', 'produce/HistoireFilm', { cible: page.getByRole('article', { name: 'Personnage choisi' }) });
   await photo('S05', 'Répliques d’un personnage', 'produce/HistoireFilm');
+  await clic(/^Tout le monde/);
   await clic('Corriger les répliques · Scène 1');
   await photo('S06', 'Corriger les répliques', 'DialogueEditor', { cible: page.getByLabel('Réplique 1') });
   await clic(/^Reprendre/);
@@ -62,7 +63,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/^Valider ces/);
   await bouton('Générer les 9 vidéos').waitFor();
   await photo('A01', 'Vidéos à générer', 'ProduceView');
-  await volet('Essayer avant le lot', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
+  await volet('Essayer une seule scène d’abord', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
   await volet('Prompt Higgsfield', 'A03', 'Prompt Happy Wan', 'produce/PromptMagi');
   await clic('Corriger la consigne');
   await photo('A06', 'Corriger une consigne', 'Correction');
@@ -104,32 +105,32 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Modifier les sous-titres et la coupe');
   await photo('M07', 'Style des sous-titres et coupe', 'MixEditor');
   await clic('Annuler');
-  await fenetre('Voir les suggestions TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
-  await clic('Aperçu TikTok');
-  await photo('M09', 'Aperçu TikTok', 'TikTokPreview');
-  await clic('La miniature');
-  await photo('M10', 'Miniature dans le profil', 'TikTokPreview');
-  await fermer();
+  await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
+  // Le film se lit déjà dans l’habillage de TikTok (M01) : ici, le cadre seul.
+  await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
+  await photo('M09', 'Lecteur sans habillage', 'FilmPlayer');
+  await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
+  await fenetre('Miniature sur ton profil', 'M10', 'Miniature dans le profil', 'TikTokPreview');
   await clic(/3 Visuels/);
   await photo('V11', 'Visuels du film terminé', 'produce/VisuelsFilm');
-  await clic(/^Plus d’actions · Image/);
-  await page.getByRole('menuitem', { name: 'Comparer une variante' }).click();
+  await clic('Comparer une variante');
   await photo('V12', 'Comparer une variante', 'CompareImages');
   await clic(/4 Animation/);
-  await photo('A10', 'Film animé', 'ProduceView');
-  await menu(/^Plus d’actions · Vidéo/, 'A11', 'Actions d’une vidéo', 'JobActions');
+  await photo('A10', 'Film animé', 'produce/SceneAnimation');
+  await photo('A11', 'Actions d’une vidéo', 'JobActions', { cible: page.getByRole('region', { name: 'Vidéo de la scène 1' }) });
   await fenetre(/^Refaire · Vidéo/, 'A12', 'Prix d’une vidéo à refaire', 'ConfirmationMagi');
 
   await clic(/5 Montage/);
   await clic('Passer à l’export');
-  await photo('E01', 'Avant l’export', 'FilmSummary');
+  await photo('E01', 'Avant l’export', 'produce/ExportFilm');
   await volet('Une autre façon de monter le film', 'E02', 'Montage manuel', 'produce/MontageManuel');
   // Le vrai FFmpeg de l’app n’est assemblé que sur un Mac Apple Silicon.
   if (montage) {
     await clic('Créer le MP4');
     // Le rendu prend une dizaine de secondes, mais plus d’une minute quand la machine travaille déjà.
     await bouton('Recréer le MP4').waitFor({ timeout: 240000 });
-    await photo('E04', 'Film exporté', 'FilmSummary');
+    await photo('E04', 'Film exporté', 'produce/ExportFilm');
+    await clic('Choisir cette musique');
     await fenetre('Envoyer vers mon téléphone', 'E05', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
   }
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import BibleSerie from './create/BibleSerie.svelte';
 import DureeTon from './create/DureeTon.svelte';
@@ -27,10 +28,13 @@ const suitesDemo = suites(
 ) as Suites;
 let batch: GenerationDialog;
 
+import BandeImages from './BandeImages.svelte';
 import DialogueCheck from './DialogueCheck.svelte';
 import LigneControle from './LigneControle.svelte';
 import MarqueIA from './MarqueIA.svelte';
 import MixEditor from './MixEditor.svelte';
+import MusicLibrary from './MusicLibrary.svelte';
+import Replique from './Replique.svelte';
 import SuitesRemplacement from './SuitesRemplacement.svelte';
 import TakeStrip from './TakeStrip.svelte';
 import Button from './ui/Button.svelte';
@@ -176,11 +180,14 @@ import Onglets from './Onglets.svelte';
 import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectCard from './ProjectCard.svelte';
+import AlerteScene from './produce/AlerteScene.svelte';
+import Essai from './produce/Essai.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
 import PropositionControle from './produce/PropositionControle.svelte';
 import PublierTikTok from './produce/PublierTikTok.svelte';
 import SourceParoles from './produce/SourceParoles.svelte';
+import TempsRestant from './produce/TempsRestant.svelte';
 import VueImages from './produce/VueImages.svelte';
 import QualityReview from './QualityReview.svelte';
 import RailFilm from './RailFilm.svelte';
@@ -434,6 +441,14 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <CleHiggsfield service={cleDemo} />
     {@render motif('Radar sans accès')}
     <RadarApercu />
+    {@render motif('Scène en animation')}
+    <p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
+    <AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} onretry={()=>toast('Exemple du kit, sans génération')}
+      clip={{n:1,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:['L’image change d’un coup vers 1,6 s et 4,4 s. Vérifie les personnages, les objets et le décor.']}}} />
+    {@render motif('Essai d’une scène')}
+    <ul class="grid grid-cols-3 gap-controle">
+      <Essai essai={{n:1,titre:'La robe volée',duree:6,apprend:['si les voix te plaisent','si le début donne envie de rester'],conseille:true}} job={{ id: 'vid:1', group: 'scene', n: 1, lane: 'grok', kind: 'video', label: 'Vidéo, scène 1', prompt: '', refs: [], out: 'video:1', file: '' }} prix={0.6} onselect={()=>{}} />
+    </ul>
     {@render motif('Prompt Higgsfield')}
     <PromptMagi n={1} />
     {@render motif('Publier sur TikTok')}
@@ -582,7 +597,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <div class="flex flex-wrap items-center gap-2">
           <StatusBadge status="running" label="ChatGPT génère" size="md" />
           <StatusBadge status="ready" />
-          <StatusBadge status="unfound" size="strip" label="Vidéo" detail={STATES.unfound.word} />
+          <StatusBadge status="unfound" size="strip" label="Vidéo" />
           <span class="text-xs text-fg-muted">ajoutée à la main</span>
         </div>
         <p class={hint}>Symbole, mot et classes viennent de {@render name('STATES')} ({@render name('src/lib/states.ts')}) : la frise et les cartes disent la même chose.</p>
@@ -717,6 +732,16 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         {@render motif('Onglets d’étape')}
         <Onglets current={5} reached={5} counts={{4:'2/2',5:'1/3'}} onreview={(index)=>toast('Onglet '+(index+1))} />
         <div class="{segmentGroup} justify-self-start"><span class={onglet}>Personnages</span><span class={onglet} aria-current="step">Scénario</span></div>
+        {@render motif('Bande d’images')}
+        <BandeImages label="Exemple de bande">
+          {#snippet entete()}<span class={hint}>Molette, flèches du clavier ou boutons</span>{/snippet}
+          {#each [1, 2, 3, 4, 5, 6] as n (n)}<figure class="grid w-34 gap-1 text-xs"><img src="/affiche.svg" alt="" class="aspect-[9/16] w-full rounded-md bg-sunk object-contain" /><figcaption>Scène {n}</figcaption></figure>{/each}
+        </BandeImages>
+        {@render motif('Storyboard')}
+        <p class={hint}>{@render name('StoryboardDialog.svelte')} : image, répliques et bande des scènes, dans une grande fenêtre.</p>
+        {@render motif('Réplique')}
+        <Replique nom="Maëlle" texte="Qui a pris ma robe ?" couleur="var(--color-accent)" />
+        <Replique nom="" texte="Une voix que ClipClap n’a pas reconnue." />
         {@render motif('Répliques de la source')}
         <div class="w-full"><SourceParoles brouillon={{transcript:'Qui a pris ma robe ?\nPas moi.',tsource:'Sous-titres TikTok (fr)',sourceCues:[{start:0,end:3,text:'Qui a pris ma robe ?'},{start:65,end:67,text:'Pas moi.'}]}} instant={passage} onaller={(s)=>passage=s} /></div>
         {@render motif('En-tête d’étape')}
@@ -756,7 +781,11 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
             {/each}
           </ActionMenu>
         </div>
-        <p class={hint}>{@render name('JobActions.svelte')}</p>
+        {@render motif('Actions d’un visuel')}
+        <div class="grid w-64 gap-2">
+          {#each ['Refaire','Télécharger'] as action (action)}<Button size="sm" onclick={()=>toast('Exemple du kit')}>{action}</Button>{/each}
+        </div>
+        <p class={hint}>{@render name('JobActions.svelte')} : le menu sous une vignette, des boutons à côté d’un grand visuel.</p>
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Zone de dépôt')}
@@ -786,11 +815,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         </div>
       </div>
       {@render motif("Compteur d'avancement")}
-      <div>
-        <div class="flex justify-between text-xs"><span class="text-fg-muted">Vidéos</span><b class="tabular-nums">1 sur 3</b></div>
-        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1} aria-valuetext="1 sur 3">
-          <i class="block h-full origin-left bg-success move [transform:scaleX(0.33333)]"></i>
-        </div>
+      <div class="flex gap-cartes text-xs text-fg-muted">
+        <span class="inline-flex items-center gap-1" role="progressbar" aria-label="Planches" aria-valuemin={0} aria-valuemax={2} aria-valuenow={2} aria-valuetext="2 sur 2"><Check size={14} class="text-success" aria-hidden="true" />Planches<b class="tabular-nums text-fg">2/2</b></span>
+        <span class="inline-flex items-center gap-1" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1} aria-valuetext="1 sur 3">Vidéos<b class="tabular-nums text-fg">1/3</b></span>
       </div>
       <div class="flex items-center gap-3">
         <Notice tone="info" title="Montage · 70 %" class="grow"><p>Assemblage des images et du son</p></Notice>
@@ -799,6 +826,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <MediaProgress live={{ id: 'source', title: 'Transcription locale · français · Qwen3-ASR 1.7B', stage: 'Chargement du modèle Qwen3-ASR', since: demoStart }} detail="42 Mo lus" />
       <MediaProgress live={{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'Demande envoyée à Happy Wan', habituel: 240000, limite: 900000, references: 2, since: demoStart }} />
       <MediaProgress live={{ id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6 · 02-scene.webm', since: demoStart }} />
+      {@render motif('Temps restant')}
+      <TempsRestant recus={0} departs={[demoStart]} aVenir={8} video />
+      <TempsRestant recus={4} departs={[demoStart]} aVenir={4} mesure={240000} video />
     </section>
 
     <section class="{card} grid content-start gap-4" aria-labelledby="kMore">
@@ -835,9 +865,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Storyboard scene={{n:1,title:'La robe disparue',change:'Maëlle découvre le cintre vide.'}} />
       </PhonePreview>
       <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
-        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes dans le montage, sans l’interface TikTok. Le lecteur partage les sous-titres avec l’aperçu.</p>
+        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes au montage, dans l’habillage de TikTok, qu’un interrupteur masque. Un clic sur l’image lit ou arrête ({@render name('BoutonLecture.svelte')}). Après l’export, {@render name('FilmExporte.svelte')} lit le vrai MP4 au même endroit.</p>
         <p>{@render name('PhonePreview.svelte')} : écran de téléphone 9:16 avec la colonne d'actions, la légende et la barre de navigation. Les sous-titres reprennent la police, la taille, la marge et le mot coloré du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
-        <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil.</p>
+        <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène, ou la miniature dans la grille du profil. Au montage et à l’export, il ne montre que la miniature.</p>
         <p>Icônes génériques, ni logo ni nom de marque. Les zones rouges sont approximatives.</p>
       </div>
     </div>
@@ -863,8 +893,10 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     </div>
     <div class="grid justify-items-start gap-3">
       {@render motif('Musique et sous-titres')}
-      <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres.</p>
+      <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres. Chaque réglage montre le vrai rendu ({@render name('VignetteSousTitre.svelte')}).</p>
       <div class="w-[420px]"><MixEditor demo/></div>
+      {@render motif('Musique du film')}
+      <div class="w-[420px]"><MusicLibrary demo/></div>
       <Regie demo/>
       <BibleSerie demo locked bible={{nom:'La robe volée',episode:2,personnages:'Maëlle, voix grave',faits:'La robe a disparu.',fin:'La porte se ferme.',secrets:'Inès a la clé.',questions:'Qui a la robe ?',signature:'Lumière du soir'}}/>
       {@render motif('Calage à l’écoute')}

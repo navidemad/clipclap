@@ -115,7 +115,8 @@ try {
   await bouton('Passer à l’export').click({ timeout: 60000 });
   await bouton('Créer le MP4').waitFor({ timeout: 60000 });
   await bouton('Créer le MP4').click();
-  await bouton('Regarder le film').waitFor({ timeout: 90000 });
+  const film = page.getByRole('region', { name: 'Dernier montage' });
+  await film.waitFor({ timeout: 90000 });
   assert.deepEqual(
     commandes()
       .slice(0, 2)
@@ -127,13 +128,13 @@ try {
   assert.equal(envois.filter((c) => c.agent === 'grok').length, 3);
   assert.equal(envois.filter((c) => c.agent === 'codex').length, 6);
   console.log('✔ Après coupure, récupération sans nouvel envoi', JSON.stringify(commandes()));
-  await bouton('Regarder le film').click();
-  await page.waitForFunction(() => document.querySelector('dialog[open] video')?.readyState >= 2);
+  // Le MP4 se lit à sa place, d’un clic sur l’image.
+  await film.getByRole('button', { name: 'Lire le film' }).click();
+  await page.waitForFunction(() => document.querySelector('[aria-label="Dernier montage"] figure video')?.currentTime > 0);
   assert.deepEqual(
-    await page.locator('dialog[open] video').evaluate((v) => [v.videoWidth, v.videoHeight, Math.round(v.duration)]),
+    await film.locator('figure video').evaluate((v) => [v.videoWidth, v.videoHeight, Math.round(v.duration)]),
     [720, 1280, 6],
   );
-  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Réglages' }).click();
   await bouton('Sauvegarde').click();
   await bouton('Tout sauvegarder').click();

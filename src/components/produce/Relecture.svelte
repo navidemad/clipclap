@@ -20,9 +20,9 @@ const nombre = $derived(restantes.length);
 const bouton = $derived(
   nombre === 1
     ? relues.length
-      ? `Relire la nouvelle ${nom}`
-      : `Relire la ${nom}`.replace('la image', 'l’image')
-    : `Relire les ${nombre} ${nom}s`,
+      ? `Demander à ${ia} de relire la nouvelle ${nom}`
+      : `Demander à ${ia} de relire la ${nom}`.replace('la image', 'l’image')
+    : `Demander à ${ia} de relire les ${nombre} ${nom}s`,
 );
 const bilan = $derived(
   aRefaire.length
@@ -60,7 +60,7 @@ $effect(() => {
     </div>
     {#if erreur}<p role="alert" class="text-sm text-danger">{erreur}</p>{/if}
     {#if nombre && !relues.length}
-      <p class={hint}>{ia} dit lesquelles garder ou refaire, et pourquoi. Cette demande compte dans ton abonnement et ne refait aucune image.</p>
+      <p class={hint}>{ia} te répond sous chaque {nom} : à garder ou à refaire, et pourquoi. La demande compte dans ton abonnement {ia} et ne refait rien.</p>
     {/if}
   </div>
 {/if}

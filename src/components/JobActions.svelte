@@ -5,7 +5,9 @@ import Download from '@lucide/svelte/icons/download';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import FileUp from '@lucide/svelte/icons/file-up';
 import Images from '@lucide/svelte/icons/images';
+import Pencil from '@lucide/svelte/icons/pencil';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import type { Snippet } from 'svelte';
 import { codeTache } from '@/lib/erreurs';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
@@ -22,15 +24,27 @@ import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
-// `onpanneau` : dans l’inspecteur de la scène, « Refaire » et « Corriger » restent visibles pour l’image comme pour la vidéo.
-// Le menu regroupe le reste ; la comparaison et les prises s’ouvrent à la place de la fiche.
-// `prisesVisibles` : l’inspecteur des visuels a son propre bouton « Voir les prises », le menu ne le répète pas.
+// La règle des écrans (DESIGN.md, « Actions d’un visuel ») : petite vignette, tout dans « … » ; grand visuel, tout en boutons.
+// `fiche` : l’image et la vidéo de l’inspecteur de scène, ou une planche. « Refaire » et « Corriger » restent visibles, le menu regroupe le reste.
+// `menu` : sous une vignette de galerie, « … » porte tout, y compris la correction. `children` est alors sa légende.
+// `boutons` : à côté d’un grand visuel, chaque action est visible et rien n’est caché.
+// `onpanneau` ouvre la comparaison et les prises à la place de la fiche. `reperes` : faux quand le même visuel est déjà sur la page.
 let {
   job,
   awaitingResult,
-  prisesVisibles = false,
+  forme = 'fiche',
+  reperes = true,
   onpanneau,
-}: { job: Job; awaitingResult: boolean; prisesVisibles?: boolean; onpanneau?: (vue: 'prises' | 'variante', job: Job) => void } = $props();
+  children,
+}: {
+  job: Job;
+  awaitingResult: boolean;
+  forme?: 'fiche' | 'menu' | 'boutons';
+  reperes?: boolean;
+  onpanneau?: (vue: 'prises' | 'variante', job: Job) => void;
+  children?: Snippet;
+} = $props();
+const uid = $props.id();
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
@@ -51,8 +65,6 @@ const fixes = $derived(
   s.st === 'err' ? remedies(codeTache(s), production.service(job), s.pendingResult, production.conn[production.site(job)] === 'ok') : [],
 );
 const prises = $derived(production.takesFor(job.out).length);
-// Ailleurs, une image prête garde « Télécharger » et sa relance reste dans le menu.
-const telecharger = $derived(ready && job.kind === 'image' && !onpanneau);
 const actionLabel = $derived(ready ? 'Refaire' : s.st === 'err' ? 'Réessayer' : 'Générer');
 const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
 const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
@@ -67,6 +79,10 @@ $effect(() => {
 });
 let picker: HTMLInputElement;
 let confirmation = $state<GenerationDialog>();
+let correction = $state<Correction>();
+const corrigeable = $derived(ready && job.group === 'scene' && !!job.prompt && !busy && !awaitingResult && !late);
+// Une vignette de galerie n’a pas de bouton visible : sa relance est la dernière ligne du menu.
+const relance = $derived(forme !== 'menu' && !collect && !blocked && !late);
 const copy = async () => {
   try {
     await navigator.clipboard.writeText(job.prompt);
@@ -76,66 +92,110 @@ const copy = async () => {
     manualCopy = true;
   }
 };
+interface Action {
+  nom: string;
+  /** Seconde ligne : ce que le clic coûte. */
+  cout?: string;
+  icone?: typeof Copy;
+  danger?: boolean;
+  dialogue?: boolean;
+  id?: string;
+  /** Raison affichée quand l’action attend la fin d’un travail. */
+  attente?: boolean | string;
+  run: () => void;
+}
+// Un seul inventaire pour le menu et les boutons : une action ne peut pas manquer d’un côté.
+const actions = $derived.by(() => {
+  const liste: Action[] = others.map((r) => ({
+    nom: r.label,
+    icone: ExternalLink,
+    run: () => applyRemedy(job, r),
+  }));
+  const image = ready && job.kind === 'image';
+  if (collect && image) liste.push({ nom: 'Télécharger le fichier précédent', attente: true, run: () => production.downloadImage(job.id) });
+  if (late && blocked && production.imagesReady && !production.state.imagesApproved && !production.propositions.length)
+    liste.push({
+      nom: 'Valider les images',
+      attente: true,
+      run: () => document.querySelector<HTMLDialogElement>('#imageReview')?.showModal(),
+    });
+  if (late && !s.collectionFailed && (ready || blocked))
+    liste.push({ nom: discardLabel(job.kind), danger: true, dialogue: true, attente: true, run: () => discard?.open() });
+  if (image && !collect) {
+    liste.push({ nom: 'Télécharger', icone: Download, attente: true, run: () => production.downloadImage(job.id) });
+    if (onpanneau && job.group === 'scene')
+      liste.push({ nom: 'Comparer une variante', icone: Columns2, attente: true, run: () => onpanneau('variante', job) });
+  }
+  if (onpanneau && prises)
+    liste.push({
+      nom: `Voir les prises (${prises + Number(ready)})`,
+      icone: Images,
+      id: reperes ? `prises-${job.out}` : undefined,
+      attente: awaitingResult ? 'Récupère la demande en attente pour voir les prises.' : true,
+      run: () => onpanneau('prises', job),
+    });
+  if (forme === 'menu' && corrigeable)
+    liste.push({ nom: 'Corriger la consigne', icone: Pencil, dialogue: true, run: () => correction?.open() });
+  liste.push(
+    { nom: 'Copier la consigne', icone: Copy, run: copy },
+    { nom: 'Remplacer par un fichier', icone: FileUp, run: () => picker.click() },
+  );
+  // En dernier : le menu donne le focus à sa première ligne, qui ne doit pas être celle qui consomme une génération.
+  if (!blocked && (late || collect || (forme === 'menu' && ready)))
+    liste.push({
+      nom: `Demander une nouvelle ${what}`,
+      cout: 'Compte pour une génération de plus.',
+      icone: RefreshCw,
+      attente: true,
+      run: () => confirmation?.open(),
+    });
+  return liste;
+});
+const inactive = (a: Action) => typeof a.attente === 'string' || (!!a.attente && production.running);
+const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.attente ? busy : undefined);
 </script>
 
-<div class="flex flex-wrap items-center justify-between gap-1">
+{#snippet etat()}
   <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : key==='todo' && position>=0 ? 'En attente · '+(position+1) : stateWord(key)} />
-  <ActionMenu label={job.label} triggerId="menu-{job.id}">
-    {#each others as r (r.label)}
-      <button type="button" role="menuitem" tabindex="-1" class={item} onclick={() => { applyRemedy(job, r);}}>
-        <ExternalLink size={16} aria-hidden="true" />
-        {r.label}
-      </button>
-    {/each}
-    {#if collect && ready && job.kind === 'image'}
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { production.downloadImage(job.id);}}>Télécharger le fichier précédent</button>
-    {/if}
-    {#if late && blocked && production.imagesReady && !production.state.imagesApproved && !production.propositions.length}
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => { document.querySelector<HTMLDialogElement>('#imageReview')?.showModal();}}>Valider les images</button>
-    {/if}
-    {#if late && !s.collectionFailed && (ready || blocked)}
-      <button type="button" role="menuitem" tabindex="-1" class="{item} text-danger" aria-haspopup="dialog" disabled={production.running} title={busy} onclick={() => {discard?.open();}}>
-        {discardLabel(job.kind)}
-      </button>
-    {/if}
-    {#if onpanneau && ready && job.kind === 'image' && !collect}
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => production.downloadImage(job.id)}>
-        <Download size={16} aria-hidden="true" />Télécharger
-      </button>
-      {#if job.group === 'scene'}
-        <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running} title={busy} onclick={() => onpanneau('variante', job)}>
-          <Columns2 size={16} aria-hidden="true" />Comparer une variante
-        </button>
-      {/if}
-    {/if}
-    {#if onpanneau && prises && !prisesVisibles}
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running || awaitingResult}
-        title={awaitingResult ? 'Récupère la demande en attente pour voir les prises.' : busy} onclick={() => onpanneau('prises', job)}>
-        <Images size={16} aria-hidden="true" />Voir les prises ({prises + Number(ready)})
-      </button>
-    {/if}
-    <button type="button" role="menuitem" tabindex="-1" class={item} onclick={copy}><Copy size={16} aria-hidden="true" />Copier la consigne</button>
-    <button type="button" role="menuitem" tabindex="-1" class={item} onclick={()=>picker.click()}>
-      <FileUp size={16} aria-hidden="true" />Remplacer par un fichier
-    </button>
-    <!-- En dernier : le menu donne le focus à sa première ligne, qui ne doit pas être celle qui consomme une génération. -->
-    {#if !blocked && (late || collect || telecharger)}
-      <button type="button" role="menuitem" tabindex="-1" class={item} disabled={production.running}
-        title={busy}
-        onclick={() => { confirmation?.open();}}>
-        <RefreshCw size={16} aria-hidden="true" /><span>Demander une nouvelle {what}<br/>Compte pour une génération de plus.</span>
-      </button>
-    {/if}
-  </ActionMenu>
-  <input type="file" hidden bind:this={picker} id="media-{job.id}"
-    accept={job.kind === 'video' ? 'video/*' : 'image/*'}
-    onchange={(e) => {
-      const file = e.currentTarget.files?.[0];
-      e.currentTarget.value = '';
-      if (file) production.proposerFichier(job, file);
-    }}
-  />
-</div>
+{/snippet}
+{#snippet corps(a: Action)}
+  {const Icone = $derived(a.icone)}
+  {#if Icone}<Icone size={16} class="shrink-0" aria-hidden="true" />{/if}
+  <span>{a.nom}{#if a.cout && forme !== 'boutons'}<br/>{a.cout}{/if}</span>
+{/snippet}
+{#snippet principale()}
+  <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${uid}`:`cost-${uid}`} disabled={production.running} id={reperes ? `action-${job.id}` : undefined} aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
+{/snippet}
+{#snippet corriger()}
+  {#if corrigeable}
+    {#key job}
+      <Correction bind:this={correction} bouton={forme !== 'menu'} {job} onrefaire={() => confirmation?.open()} />
+    {/key}
+  {/if}
+{/snippet}
+
+{#if forme === 'boutons'}
+  {@render etat()}
+{:else}
+  <div class="flex flex-wrap items-center justify-between gap-1">
+    {#if forme === 'menu'}{@render children?.()}{/if}
+    {#if forme !== 'menu' || key !== 'ready'}{@render etat()}{/if}
+    <ActionMenu label={job.label} triggerId={reperes ? `menu-${job.id}` : undefined}>
+      {#each actions as a (a.nom)}
+        <button type="button" role="menuitem" tabindex="-1" class="{item} {a.danger ? 'text-danger' : ''}" aria-haspopup={a.dialogue ? 'dialog' : undefined}
+          disabled={inactive(a)} title={raison(a)} onclick={a.run}>{@render corps(a)}</button>
+      {/each}
+    </ActionMenu>
+  </div>
+{/if}
+<input type="file" hidden bind:this={picker} id={reperes ? `media-${job.id}` : undefined}
+  accept={job.kind === 'video' ? 'video/*' : 'image/*'}
+  onchange={(e) => {
+    const file = e.currentTarget.files?.[0];
+    e.currentTarget.value = '';
+    if (file) production.proposerFichier(job, file);
+  }}
+/>
 {#if late}<DiscardDialog bind:this={discard} {job}/>{/if}
 {#if key === 'ready' && s.manual}<span class="text-xs text-fg-muted">ajoutée à la main</span>{/if}
 {#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{codeTache(s) === 'connexion' && production.conn[production.site(job)] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : serviceMessage(s.err)}</p>{/if}
@@ -143,32 +203,30 @@ const copy = async () => {
 {#if late && s.request && !busy}
   <a class="{lienIcone} text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
 {/if}
-{#if !collect && (telecharger || (!blocked && !late))}
-{#if busy && !production.running}<p class="sr-only" id="busy-{job.id}">{busy}</p>{/if}
-<div class="flex">
-  {#if telecharger}
-    <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:undefined} aria-label="Télécharger · {job.label}" title={busy ?? job.label}
-      disabled={production.running} onclick={() => production.downloadImage(job.id)}>Télécharger</Button>
-  {:else}
-    <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${job.id}`:`cost-${job.id}`} disabled={production.running} id="action-{job.id}" aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
-  {/if}
-</div>
-{#if !production.running && !telecharger}<p class="text-xs text-fg-muted" id="cost-{job.id}">{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}. Le prix s’affiche avant l’envoi.` : `1 génération sur ${production.service(job)}`}</p>{/if}
+{#if relance}
+  {#if busy && !production.running}<p class="sr-only" id="busy-{uid}">{busy}</p>{/if}
+  {#if forme !== 'boutons'}<div class="flex">{@render principale()}</div>{/if}
 {/if}
+{#if forme === 'boutons'}
+  <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-controle [&>button]:w-full">
+    {#if relance}{@render principale()}{/if}
+    {@render corriger()}
+    {#each actions as a (a.nom)}
+      <Button size="sm" id={a.id} variant={a.danger ? 'danger-ghost' : 'secondary'} aria-label={a.nom === 'Télécharger' ? `Télécharger · ${job.label}` : undefined}
+        aria-haspopup={a.dialogue ? 'dialog' : undefined} disabled={inactive(a)} title={raison(a) ?? a.cout} onclick={a.run}>{@render corps(a)}</Button>
+    {/each}
+  </div>
+{/if}
+{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{forme === 'boutons' ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
 {#key job}
   <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready} suite={production.suites(job)}
     onconfirm={() => production.runOne(job.id)} />
 {/key}
 {#if manualCopy}
   <div class="grid gap-2" role="alert">
-    <label class="text-xs text-danger" for="prompt-{job.id}">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</label>
-    <textarea id="prompt-{job.id}" bind:this={promptBox} readonly rows="4" class="{field} text-sm" value={job.prompt}></textarea>
+    <label class="text-xs text-danger" for="prompt-{uid}">Copie automatique impossible. Copie le texte sélectionné avec {modKey()} + C.</label>
+    <textarea id="prompt-{uid}" bind:this={promptBox} readonly rows="4" class="{field} text-sm" value={job.prompt}></textarea>
     <Button variant="ghost" size="sm" onclick={() => (manualCopy = false)}>Masquer le texte</Button>
   </div>
 {/if}
-
-{#if ready && job.group==='scene' && job.prompt && !busy && !awaitingResult && !late}
-  {#key job}
-    <Correction {job} onrefaire={() => confirmation?.open()} />
-  {/key}
-{/if}
+{#if forme !== 'boutons'}{@render corriger()}{/if}

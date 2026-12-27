@@ -19,6 +19,7 @@ let {
   sound = 'son original',
   safe = false,
   chrome = true,
+  barre = chrome,
   width = 340,
   mix = SUB_STYLE,
 }: {
@@ -36,6 +37,8 @@ let {
   safe?: boolean;
   /** Masque l'interface pour voir le cadre seul */
   chrome?: boolean;
+  /** Barre de navigation sous le cadre : elle ne couvre rien, un lecteur s’en passe pour agrandir l’image */
+  barre?: boolean;
   /** En pixels, ou « 100% » pour remplir sa colonne */
   width?: number | '100%';
   mix?: Mix;
@@ -73,7 +76,7 @@ const rail: [keyof typeof ICONS, string][] = [
 
     {#if subtitle || groupe}
       <div
-        class="absolute text-center text-white"
+        class="pointer-events-none absolute text-center text-white"
         style:left="{(SUB_STYLE.marginL / SUB_STYLE.refWidth) * 100}%"
         style:right="{(SUB_STYLE.marginR / SUB_STYLE.refWidth) * 100}%"
         style:bottom="{mix.marginV * k}cqh"
@@ -114,7 +117,7 @@ const rail: [keyof typeof ICONS, string][] = [
         <div class="absolute bottom-[3%] left-[4%] right-[18%] grid gap-[0.8cqh] text-[2.4cqh]">
           <b class="text-[2.7cqh]">@{author}</b>
           {#if caption}<span class="line-clamp-2">{caption}</span>{/if}
-          <span class="flex items-center gap-1.5 opacity-90">♪ {sound}</span>
+          <span class="truncate opacity-90">♪ {sound}</span>
         </div>
       </div>
     {/if}
@@ -128,7 +131,7 @@ const rail: [keyof typeof ICONS, string][] = [
       </div>
     {/if}
   </div>
-  {#if chrome}
+  {#if barre}
     <nav class="flex h-11 items-center justify-around bg-black text-[11px] text-white/70" aria-hidden="true">
       <span class="text-white">Accueil</span><span>Explorer</span>
       <span class="grid h-6 w-9 place-items-center rounded-md bg-white text-base font-bold text-black">+</span>

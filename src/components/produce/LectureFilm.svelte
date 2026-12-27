@@ -19,4 +19,4 @@ let {
 } = $props();
 </script>
 
-{#if source}<SourceFilm {film} {retour} {onretour} />{:else}<HistoireFilm {film} {onview} {retour} {onretour} />{/if}
+{#if source}<SourceFilm {film} {onview} {retour} {onretour} />{:else}<HistoireFilm {film} {onview} {retour} {onretour} />{/if}

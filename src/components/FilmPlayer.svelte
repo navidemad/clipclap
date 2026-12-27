@@ -1,20 +1,25 @@
 <script lang="ts">
-import Check from '@lucide/svelte/icons/check';
 import { onDestroy } from 'svelte';
 import { CADENCE } from '@/lib/coupe';
 import { debuts, horloge as fmt, positionA } from '@/lib/frise';
-import { margeScene } from '@/lib/mix';
+import { type Mix, margeScene } from '@/lib/mix';
 import { groupeA } from '@/lib/motsSousTitres';
+import { musiques } from '@/lib/musiques.svelte';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { remplitCadre } from '@/lib/planMontage';
 import { production } from '@/lib/production.svelte';
+import BoutonLecture from './BoutonLecture.svelte';
 import PhonePreview from './PhonePreview.svelte';
+import ScenesFilm from './ScenesFilm.svelte';
 import Storyboard from './Storyboard.svelte';
 import Button from './ui/Button.svelte';
 
 let {
   inline = false,
   frise = false,
+  duree = !frise,
+  habillage = !inline,
+  mix = production.mix,
   selected = $bindable(),
   safe = $bindable(false),
   onscene,
@@ -22,6 +27,12 @@ let {
   inline?: boolean;
   /** Une frise affiche déjà la durée et l’instant : le lecteur garde la place pour l’image. */
   frise?: boolean;
+  /** Durées du film, sauf si l’écran les donne à côté */
+  duree?: boolean;
+  /** Montre l’interface de TikTok par-dessus le film */
+  habillage?: boolean;
+  /** Style des sous-titres à montrer, pendant qu’il se règle */
+  mix?: Mix;
   selected?: number;
   safe?: boolean;
   onscene?: (n: number) => void;
@@ -53,7 +64,7 @@ const debut = $derived((scene?.coupe?.debut ?? 0) / CADENCE);
 const fin = $derived(scene?.coupe ? scene.coupe.fin / CADENCE : Infinity);
 const t = $derived((starts[idx] ?? 0) + local);
 const subtitle = $derived(cueAt(cues, t));
-const groupes = $derived(production.mix.mots ? production.groupes(scenes) : []);
+const groupes = $derived(mix.mots ? production.groupes(scenes, mix) : []);
 const groupe = $derived(groupeA(groupes, t));
 const media = (key: string) => (production.ready[key] ? production.urls[key] : '');
 const jobOut = (id: string) => production.jobs.find((j) => j.id === id)?.out ?? '';
@@ -174,7 +185,7 @@ $effect(() => {
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
 <div class={inline?'grid gap-bloc':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-sections'}>
-  <PhonePreview mix={{...production.mix, marginV: margeScene(production.mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?'100%':340}>
+  <PhonePreview mix={{...mix, marginV: margeScene(mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre} chrome={habillage} barre={!inline} width={inline?'100%':340}>
     {#if vid}
       <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
       {#key `${scene?.n} ${vid}`}
@@ -200,11 +211,13 @@ $effect(() => {
     {:else}
       {#if scene}<Storyboard {scene} />{/if}
     {/if}
+    <!-- « Lire le film », juste dessous, porte déjà le nom et le clavier. -->
+    {#if inline}<BoutonLecture doublon {playing} onclick={() => (playing = !playing)} />{/if}
   </PhonePreview>
   <div class="grid content-start gap-4">
     <div class="grid gap-1 empty:hidden">
-      {#if !frise}<!-- Dans la colonne étroite, une durée par ligne : un point médian y resterait seul en bout de ligne. -->
-      <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as duree, i (duree)}{#if i}<span class={inline ? 'sr-only' : ''}>{' · '}</span>{/if}<span class={inline ? 'block' : 'whitespace-nowrap'}>{duree}</span>{/each}</p>
+      {#if duree}<!-- Dans la colonne étroite, une durée par ligne : un point médian y resterait seul en bout de ligne. -->
+      <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as morceau, i (morceau)}{#if i}<span class={inline ? 'sr-only' : ''}>{' · '}</span>{/if}<span class={inline ? 'block' : 'whitespace-nowrap'}>{morceau}</span>{/each}</p>
       {/if}
       {#if inline && !frise}
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>
@@ -231,22 +244,7 @@ $effect(() => {
         }}>Travailler sur la scène {scene.n}</Button>
     {/if}
     {#if !inline}
-    <ol class="grid gap-1" aria-label="Scènes du film">
-      {#each scenes as s, i (s.n)}
-        <li>
-          <button
-            type="button"
-            aria-current={i === idx ? 'true' : undefined}
-            class="flex w-full items-baseline gap-3 rounded-md px-2 py-1 text-left text-sm {i === idx ? 'bg-accent-soft' : 'hover:bg-sunk'}"
-            onclick={() => go(i)}
-          >
-            <span class="w-16 shrink-0 text-fg-muted tabular-nums">{fmt(starts[i])}</span>
-            <span class="min-w-0 grow truncate">Scène {s.n} : {s.title}</span>
-            <span class="text-xs text-fg-muted">{#if media(jobOut(`vid:${s.n}`))}vidéo <Check size={14} class="inline" aria-hidden="true" />{:else}{media(jobOut(`img:${s.n}`)) ? 'image seule' : 'storyboard'}{/if}</span>
-          </button>
-        </li>
-      {/each}
-    </ol>
+    <ScenesFilm courante={idx} onchoisir={go} scenes={scenes.map((s, i) => ({ n: s.n, title: s.title, debut: starts[i], video: !!media(jobOut(`vid:${s.n}`)), image: !!media(jobOut(`img:${s.n}`)) }))} />
     <label class="flex min-h-11 items-center gap-2 text-sm"
       ><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
     >

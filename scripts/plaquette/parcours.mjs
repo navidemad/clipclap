@@ -217,15 +217,15 @@ export async function parcours(page, photo) {
     assert.ok(rect.y >= 0 && rect.y + rect.height <= page.viewportSize().height);
   }
   await clic('Passer à l’export');
-  await photo('M07', 'Bilan avant le rendu', 'FilmSummary', '[aria-label="Export du film"]');
+  await photo('M07', 'Avant le MP4', 'produce/ExportFilm', '[aria-label="Export du film"]');
   await clic('Retour au montage');
   await clic(/terminée 3 Visuels/);
   await photo('P15', 'Page Visuels', 'produce/VisuelsFilm', '[aria-label="Visuel choisi"]');
   await clic(/terminée 4 Animation/);
   await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
-  const menu = bouton('Plus d’actions · Image de départ, scène 1');
-  await menu.click();
-  await page.getByRole('menuitem', { name: /^Voir les prises/ }).click();
+  const image = page.getByRole('region', { name: 'Image de la scène 1' });
+  const prises = image.getByRole('button', { name: /^Voir les prises/ });
+  await prises.click();
   const strip = page.getByRole('group', { name: 'Prises écartées' });
   await strip.locator('img').nth(1).waitFor();
   await photo('P08', 'Historique des prises', 'TakeHistory', '[aria-labelledby="takesTitle"]');
@@ -240,9 +240,8 @@ export async function parcours(page, photo) {
   await bouton('Supprimer la prise affichée').waitFor();
   assert.equal(await strip.getByRole('button').count(), 2);
   await clic('Retour à la scène');
-  assert.ok(await menu.evaluate((el) => document.activeElement === el));
-  await menu.click();
-  await page.getByRole('menuitem', { name: 'Comparer une variante' }).click();
+  assert.ok(await prises.evaluate((el) => document.activeElement === el));
+  await image.getByRole('button', { name: 'Comparer une variante' }).click();
   await page
     .getByRole('region', { name: 'Comparer une variante · image de départ' })
     .locator('input[type=file]')
@@ -254,7 +253,7 @@ export async function parcours(page, photo) {
     });
   await photo('Q01', 'Comparaison des images', 'CompareImages', bouton('Utiliser la variante'));
   await clic('Garder l’image actuelle');
-  assert.ok(await menu.evaluate((el) => document.activeElement === el));
+  assert.ok(await prises.evaluate((el) => document.activeElement === el));
   await clic('Retour au montage');
   await page.getByRole('region', { name: 'À vérifier' }).getByText('Régler moi-même', { exact: true }).click();
   await clic(/^Contrôle qualité/);
@@ -273,21 +272,14 @@ export async function parcours(page, photo) {
   await photo('M03', 'Style des sous-titres et coupe', 'MixEditor', 'section[aria-label="Sous-titres et coupe"]');
   await clic('Annuler');
   assert.ok(await bouton('Modifier les sous-titres et la coupe').evaluate((el) => document.activeElement === el));
-  await clic('Aperçu TikTok');
-  // Le titre apparaît avant la première image. Attendre le fond rose de la vidéo de démonstration.
-  await page.waitForFunction(() => {
-    const video = document.querySelector('dialog[open] video');
-    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
-    const ctx = new OffscreenCanvas(1, 1).getContext('2d');
-    ctx.drawImage(video, 0, 0, 1, 1, 0, 0, 1, 1);
-    const [red, green] = ctx.getImageData(0, 0, 1, 1).data;
-    return red > green;
-  });
-  await bouton(/^0:04 Scène 3/).waitFor();
-  await photo('M04', 'Lecture sur TikTok', 'TikTokPreview', '#tTik');
-  await clic('La miniature');
+  // Le film se lit déjà dans l’habillage de TikTok, sur l’image où le réglage l’a laissé.
+  await page.waitForFunction(
+    () => document.querySelector('[aria-label="Lecture du montage"] video')?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
+  );
+  await photo('M04', 'Lecture sur TikTok', 'FilmPlayer', '[aria-label="Lecture du montage"]');
+  await clic('Miniature sur ton profil');
   await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');
-  await fermer('Aperçu TikTok');
+  await fermer('Miniature sur ton profil');
   const actions = /^Plus d’actions · La Robe/;
   await clic('Projets');
   await clic(actions);

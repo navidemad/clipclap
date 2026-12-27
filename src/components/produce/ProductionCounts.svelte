@@ -1,4 +1,5 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
 import { production } from '@/lib/production.svelte';
 
 let { compact = false }: { compact?: boolean } = $props();
@@ -19,19 +20,17 @@ const counts = $derived.by(() => {
 });
 </script>
 
-  {#if compact}
+{#if compact}
+  {#each counts as [name, [a, b]] (name)}
+    <div class="flex justify-between gap-2"><dt>{name}</dt><dd class="tabular-nums text-fg">{a} sur {b}</dd></div>
+  {/each}
+{:else}
+  <!-- Une ligne de texte : l’avancement se lit sans barres qui tirent l’œil loin des images. -->
+  <div class="flex flex-wrap gap-x-cartes gap-y-1 text-xs text-fg-muted">
     {#each counts as [name, [a, b]] (name)}
-      <div class="flex justify-between gap-2"><dt>{name}</dt><dd class="tabular-nums text-fg">{a} sur {b}</dd></div>
-    {/each}
-  {:else}
-  <div class="grid auto-cols-fr grid-flow-col gap-cartes border-t border-border-subtle pt-bloc">
-    {#each counts as [name, [a, b]] (name)}
-      <div>
-        <div class="flex justify-between text-xs"><span class="text-fg-muted">{name}</span><b class="tabular-nums">{a} sur {b}</b></div>
-        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={b} aria-valuenow={a} aria-valuetext="{a} sur {b}">
-          <i class="block h-full origin-left bg-success move" style:transform={`scaleX(${b ? a / b : 0})`}></i>
-        </div>
-      </div>
+      <span class="inline-flex items-center gap-1" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={b} aria-valuenow={a} aria-valuetext="{a} sur {b}">
+        {#if a === b}<Check size={14} class="text-success" aria-hidden="true" />{/if}{name}<b class="tabular-nums text-fg">{a}/{b}</b>
+      </span>
     {/each}
   </div>
 {/if}

@@ -660,7 +660,9 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   assert.equal(await modal.count(), 0);
   const contenu = page.locator('#main');
   assert.match(await contenu.innerText(), /Maëlle veut sa robe/);
-  assert.equal(await contenu.getByRole('region', { name: 'Scènes' }).getByRole('listitem').count(), 3);
+  // Les scènes se lisent dans Histoire : la source dit d’où vient le film et qui y joue.
+  assert.equal(await contenu.getByRole('region', { name: 'Personnages' }).getByRole('listitem').count(), 2);
+  assert.equal(await contenu.getByRole('region', { name: 'Scènes' }).count(), 0);
   assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
   await page.getByRole('button', { name: 'Reprendre la production' }).click();
@@ -675,6 +677,15 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   assert.equal(await page.getByRole('navigation', { name: /Onglets/ }).count(), 0);
   assert.equal(await histoire.getByRole('list', { name: 'Scènes de l’histoire' }).getByRole('article').count(), 3);
   assert.match(await histoire.innerText(), /Maëlle/);
+  // Choisir un personnage ne laisse que ce qu’il dit, « Tout le monde » rend le film.
+  const quiParle = histoire.getByRole('group', { name: 'Qui parle' });
+  const dites = histoire.locator('ol blockquote');
+  const toutes = await dites.count();
+  await quiParle.getByRole('button', { name: /^Maëlle/ }).click();
+  assert.ok((await dites.count()) < toutes);
+  for (const texte of await dites.allInnerTexts()) assert.match(texte, /^\s*Maëlle/);
+  await quiParle.getByRole('button', { name: /^Tout le monde/ }).click();
+  assert.equal(await dites.count(), toutes);
   await histoire.getByRole('button', { name: 'Reprendre la production' }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   assert.equal(await page.locator('nav [data-film]').count(), 2);
@@ -941,7 +952,7 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
   await page.waitForFunction(() => document.activeElement?.id === 'thumb-img:9' || document.activeElement?.id === 'action-img:9');
   const shot = strip.getByRole('button', { pressed: true });
   assert.match(await shot.getAttribute('aria-label'), /^Scène 9,/);
-  assert.match(await shot.innerText(), /échec/i);
+  assert.match(await shot.getAttribute('aria-label'), /Image : échec/i);
   assert.ok(await shot.locator('.badge svg').count());
   await page.getByRole('button', { name: 'À régler (1)', exact: true }).press('Enter', { timeout: 3000 });
   assert.equal(await strip.getByRole('button').count(), 1);
@@ -985,8 +996,11 @@ test('les actions restent dans leur carte et le menu de scène reste dans la fen
   await ouvrirMiniature(page);
   const mini = page.locator('#job-mini');
   const edge = await mini.boundingBox();
-  const more = await mini.locator('[aria-haspopup=menu]').boundingBox();
-  assert.ok(more.x + more.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
+  // Toutes ses actions sont des boutons visibles : aucune ne doit sortir de la carte.
+  for (const bouton of await mini.locator('button:visible').all()) {
+    const box = await bouton.boundingBox();
+    assert.ok(box.x + box.width <= edge.x + edge.width, 'les actions de la miniature ne doivent pas déborder de la carte');
+  }
 });
 
 test('au clavier la source explique le bouton inactif et le film importé reprend le focus', async (page) => {
@@ -1050,7 +1064,9 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await progress.getByRole('button', { name: /5 Montage/ }).click();
   await play.waitFor();
   await page.getByRole('button', { name: /terminée 4 Animation/ }).press('Enter');
-  await page.locator('#detail [aria-haspopup=menu]').first().waitFor();
+  // Toutes les actions de la scène sont des boutons : rien ne se cache dans un menu à cette étape.
+  await page.locator('#detail').getByRole('button', { name: 'Comparer une variante' }).waitFor();
+  assert.equal(await page.locator('#detail [aria-haspopup=menu]').count(), 0);
   const top = await page.locator('header.sticky').first().boundingBox();
   const detail = await page.locator('#detail').boundingBox();
   assert.ok(
@@ -1275,8 +1291,6 @@ test('dans la galerie, le menu d’une image reste lisible en entier à côté d
   await importFilm(page, film);
   await seedImages(page);
   const galerie = page.getByRole('group', { name: 'Images du film' });
-  const resume = galerie.locator('summary').first();
-  await resume.click();
   const bouton = galerie.getByRole('button', { name: /^Plus d’actions/ }).first();
   // La première colonne touche le rail et le menu est plus large qu’elle : coupé, il cache le début de ses actions.
   const coupees = () =>
@@ -1314,6 +1328,45 @@ test('dans la galerie, le menu d’une image reste lisible en entier à côté d
   if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-menu-file.png' });
 });
 
+test('les images à valider défilent sur une ligne, et l’accord reste visible en bas sans couvrir la file', async (page) => {
+  await importFilm(page, film);
+  await seedImages(page);
+  const galerie = page.getByRole('group', { name: 'Images du film' });
+  const accord = page.getByRole('button', { name: 'Valider ces 4 images' });
+  // En haut puis en bas de la page : le créateur valide sans chercher le bouton, et lit toujours la file de production.
+  for (const y of [0, 1e6]) {
+    await page.evaluate((haut) => window.scrollTo(0, haut), y);
+    const [bouton, file, bas] = [
+      await accord.boundingBox(),
+      await page.locator('section[aria-label="Avancement"]').boundingBox(),
+      await page.evaluate(() => innerHeight),
+    ];
+    assert.ok(bouton.y >= 0 && bouton.y + bouton.height <= file.y, 'le bouton reste entre les images et la file');
+    assert.ok(file.y + file.height <= bas + 1);
+  }
+  // La fenêtre « Vérifie les images », fermée, porte la même galerie : seule celle de la page a des fiches.
+  const defile = (minimum) =>
+    page.waitForFunction((n) => document.querySelector('[aria-label="Images du film"]:has(article)').scrollLeft > n, minimum, {
+      timeout: 5000,
+    });
+  const remettre = () => galerie.evaluate((el) => (el.scrollLeft = 0));
+  // Une bande étroite assure que les quatre images dépassent, quel que soit l’écran de la machine.
+  await galerie.evaluate((el) => (el.style.width = '700px'));
+  const suivantes = page.getByRole('button', { name: 'Suivantes' });
+  await suivantes.waitFor();
+  assert.ok(await page.getByRole('button', { name: 'Précédentes' }).isDisabled());
+  await galerie.hover();
+  await page.mouse.wheel(0, 200);
+  await defile(100);
+  await remettre();
+  await suivantes.click();
+  await defile(300);
+  await remettre();
+  await galerie.focus();
+  await page.keyboard.press('ArrowRight');
+  await defile(0);
+});
+
 test('les vidéos Grok attendent la validation des images et la voix reste testable', async (page) => {
   await importFilm(page, film);
   const generate = page.getByRole('button', { name: /^Générer (les \d+ vidéos( restantes)?|la dernière vidéo|la vidéo)$/ });
@@ -1338,7 +1391,7 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   assert.equal(await page.getByRole('button', { name: 'Galerie à valider' }).getAttribute('aria-pressed'), 'true');
   assert.equal(await generate.count(), 0);
   assert.equal(await individual.count(), 0);
-  const pilot = page.getByText('Tester la voix · Générer uniquement la scène 1', { exact: true });
+  const pilot = page.getByRole('button', { name: 'Tester la scène 1' });
   assert.equal(await pilot.count(), 0);
   assert.equal(await page.getByRole('group', { name: 'Images du film' }).locator('img:visible').count(), 4);
   await page.getByRole('group', { name: 'Images du film' }).locator('img:visible').first().click();
@@ -1352,7 +1405,7 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await generate.waitFor();
   // L’étape Animation montre d’abord le lot : l’essai de la voix, facultatif, attend dans son volet.
   assert.equal(await pilot.isVisible(), false);
-  await page.getByText('Essayer avant le lot', { exact: true }).click();
+  await page.getByText('Essayer une seule scène d’abord', { exact: true }).click();
   await pilot.waitFor();
   await generate.press('Enter');
   const batch = page.getByRole('dialog', { name: 'Confirmer le lot' });
@@ -1392,14 +1445,14 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
   // Le panneau ne se replie pas quand la réponse arrive : c’est le moment de la relire.
   const texte = panneau.getByRole('textbox', { name: 'Prompt Higgsfield de la scène 1' });
   await texte.waitFor();
-  await panneau.getByRole('button', { name: 'Copier le prompt' }).waitFor();
+  await panneau.getByRole('button', { name: 'Copier pour l’utiliser ailleurs' }).waitFor();
   const envois = await page.evaluate(() => window.envois);
   assert.equal(envois.length, 1);
   assert.equal(envois[0].images, 2);
   assert.notEqual(envois[0].agent, 'grok');
   await texte.fill((await texte.inputValue()).replace('Close-up', 'Slow close-up'));
-  await panneau.getByRole('button', { name: 'Enregistrer le prompt' }).click();
-  await panneau.getByRole('button', { name: 'Copier le prompt' }).waitFor();
+  await panneau.getByRole('button', { name: 'Enregistrer mes retouches' }).click();
+  await panneau.getByRole('button', { name: 'Copier pour l’utiliser ailleurs' }).waitFor();
   // Quitter le film avant de le rouvrir : ses écrans ne reviennent qu’une fois relus. Sans ce détour, l’ancien écran
   // reste cliquable pendant la relecture, et l’image remplacée plus bas serait refusée.
   await nouveauProjet(page);
@@ -1461,7 +1514,7 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
   // Sans prompt, l’essai d’une scène ne pourrait pas partir : il n’est pas proposé.
   const preparer = page.getByRole('button', { name: 'Préparer les 3 vidéos' });
   await preparer.waitFor();
-  assert.equal(await page.getByText('Générer uniquement la scène 1').count(), 0);
+  assert.equal(await page.getByText('Essayer une seule scène d’abord').count(), 0);
   // Un seul geste écrit les prompts puis demande l’accord sur le prix. Le deuxième bouton serait une étape technique de plus.
   await preparer.click();
   const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
@@ -1527,7 +1580,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await page.keyboard.press('Escape');
   await sons.waitFor({ state: 'hidden' });
   assert.ok(await mixage.isVisible());
-  await mixage.getByLabel('Couleur').selectOption({ label: 'Jaune' });
+  await mixage.getByRole('radio', { name: 'Jaune' }).press('Space');
   await page.getByText('Enregistrer les réglages').click();
   await page.getByText('Texte jaune', { exact: true }).waitFor();
   await page.getByText('Sauvegarder le projet (.studio)', { exact: true }).click();
@@ -2115,8 +2168,7 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
   await page.locator('#nextStep').filter({ hasText: 'Choisir la miniature' }).click();
   assert.deepEqual((await page.evaluate(() => window.demandes)).sort(), [0, 1, 2]);
   // Refaire une proposition la garde aussi dans les prises : après le choix, son propre emplacement disparaît.
-  await page.locator('#menu-mini\\:3').click();
-  await page.getByRole('menuitem', { name: /^Demander une nouvelle image/ }).click();
+  await page.locator('#action-mini\\:3').click();
   await page.getByRole('dialog', { name: 'Nouvelle génération' }).getByRole('button', { name: 'Confirmer la génération' }).click();
   await page.waitForFunction(() => window.demandes.length === 4);
   await page.locator('button:enabled', { hasText: 'Choisir celle-ci' }).nth(2).waitFor();
@@ -2130,8 +2182,10 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
   });
   assert.deepEqual(pixel, [0, 255, 0, 255]);
   // Les trois affiches écartées ont coûté une génération : elles restent dans les prises.
-  await page.locator('#job-mini [aria-haspopup=menu]').click();
-  await page.getByRole('menuitem', { name: 'Voir les prises (4)' }).waitFor();
+  await page
+    .locator('#job-mini')
+    .getByRole('button', { name: /^Voir les prises \(4\)/ })
+    .waitFor();
 });
 
 test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, avec Claude par défaut sur Mac seulement', async (page) => {
@@ -2579,7 +2633,8 @@ test('une vidéo sans copie ne bloque plus les images après abandon explicite, 
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   const top = page.getByRole('region', { name: 'Avancement' });
   const current = page.getByRole('group', { name: 'Frise du film' }).getByRole('button', { pressed: true });
-  const badge = current.locator('.badge').filter({ hasText: 'introuvable' });
+  assert.match(await current.getAttribute('aria-label'), /introuvable/);
+  const badge = current.locator('.badge').filter({ hasText: 'Vidéo' });
   assert.equal(await badge.evaluate((el) => getComputedStyle(el).whiteSpace), 'nowrap');
   assert.ok(await badge.evaluate((el) => el.getBoundingClientRect().right <= el.closest('button').getBoundingClientRect().right));
   const missing = top.getByText('Image de départ, scène 3', { exact: true });
@@ -3095,7 +3150,7 @@ test('un ancien film avec une musique s’ouvre sans la proposer et annuler ne c
   const editeur = page.getByRole('region', { name: 'Musique et sous-titres' });
   await editeur.getByText('Le MP4 garde le son des scènes.', { exact: false }).waitFor();
   assert.equal(await editeur.locator('audio, input[type=file], input[type=range]').count(), 0);
-  await editeur.getByLabel('Couleur').selectOption({ label: 'Blanc' });
+  await editeur.getByRole('radio', { name: 'Blanc' }).press('Space');
   await editeur.getByText('Annuler').click();
   assert.ok(await ouvrir.evaluate((el) => el === document.activeElement), 'Annuler rend le focus au bouton');
   await page.getByText('Texte jaune', { exact: true }).waitFor();

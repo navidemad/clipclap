@@ -1,5 +1,17 @@
 import { expect, test } from 'vitest';
-import { bibliotheque, catalogue, conseils, lienSon, repere, retenirSon, sonImporte, suggestions } from '../src/lib/musiques';
+import {
+  bibliotheque,
+  catalogue,
+  conseils,
+  horsCatalogue,
+  ideesGardees,
+  lienSon,
+  repere,
+  retenirIdees,
+  retenirSon,
+  sonImporte,
+  suggestions,
+} from '../src/lib/musiques';
 
 test('une restauration garde les favoris et le choix de chaque film sans accepter un titre inconnu', () => {
   const [a, b] = catalogue;
@@ -74,8 +86,34 @@ test('le morceau gardé depuis le Radar reste proposé, avec ou sans ambiance é
   const avis = suggestions(drame, film, [favori.id], radar.id);
   expect(avis).toHaveLength(3);
   expect(avis[0].son).toBe(favori);
-  expect(avis[2]).toEqual({ son: radar, scene: 5, raison: expect.stringContaining('Radar') });
+  // Le Radar garde un titre, pas une raison : l’écran n’en invente pas.
+  expect(avis[2]).toEqual({ son: radar, scene: 5, raison: '' });
   expect(new Set(avis.map((a) => a.son.id)).size).toBe(3);
   expect(suggestions([], film, [], radar.id).map((a) => a.son)).toEqual([radar]);
   expect(suggestions(drame, film, [], 'inconnu')).toEqual(suggestions(drame, film));
+});
+
+test('les idées de ChatGPT restent avec le film : les perdre ferait payer une seconde demande', () => {
+  const liste = bibliotheque();
+  const recues = [0, 1, 2].map((i) => ({ son: catalogue[i], scene: 5, raison: `Raison ${i}` }));
+  retenirIdees(liste, 'a', recues);
+  // La liste passe par le disque : seul ce que `bibliotheque` relit survit.
+  const relue = bibliotheque(JSON.parse(JSON.stringify(liste)));
+  expect(ideesGardees(relue, 'a')).toEqual(recues);
+  expect(ideesGardees(relue, 'b')).toEqual([]);
+  // Une bibliothèque abîmée ou d’avant les idées s’ouvre toujours, sans titre inventé ni raison vide.
+  const [bon] = catalogue;
+  const abimee = {
+    idees: {
+      a: [{ id: 'inconnu', raison: 'x' }, { id: bon.id, raison: ' ' }, null],
+      b: 'non',
+      c: [{ id: bon.id, raison: 'Oui', scene: -1 }],
+    },
+  };
+  expect(bibliotheque(abimee).idees).toEqual({ c: [{ id: bon.id, raison: 'Oui' }] });
+});
+
+test('un son repris d’une vidéo se distingue du catalogue : il n’est jamais présenté comme sûr', () => {
+  expect(horsCatalogue(sonImporte({ id: '1', titre: 'Son original', artiste: 'Jean' }))).toBe(true);
+  expect(catalogue.some(horsCatalogue)).toBe(false);
 });

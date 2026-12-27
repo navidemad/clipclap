@@ -92,8 +92,13 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       window.departs = new Map();
       document.addEventListener('loadeddata', ({ target }) => window.departs.set(target, target.currentTime), true);
     });
-    await page.getByRole('button', { name: 'Aperçu TikTok', exact: true }).click();
-    const apercu = page.getByRole('dialog', { name: 'Aperçu TikTok' });
+    // Le lecteur est déjà ouvert : le rouvrir, pour que ses sorties passent par la mesure posée ci-dessus.
+    await page.getByRole('button', { name: 'Passer à l’export' }).click();
+    await page.getByRole('button', { name: 'Retour au montage' }).click();
+    // Au montage, le film se lit sur place dans l’habillage de TikTok, sans fenêtre.
+    const apercu = page.getByRole('region', { name: 'Lecture du montage' });
+    // La dernière scène ajoutée est restée choisie : reprendre le film à son début.
+    await page.getByRole('slider', { name: 'Instant du film' }).press('Home');
     await page.waitForFunction(() => window.volume?.gain.value > 1);
     await apercu.getByRole('button', { name: 'Lire le film' }).click();
     // Chaque scène a sa propre balise : la suivante doit démarrer seule, avec du son elle aussi.
@@ -101,7 +106,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       const sortie = await page.waitForFunction(() => {
         const son = new Float32Array(window.sortie.fftSize);
         window.sortie.getFloatTimeDomainData(son);
-        const video = document.querySelector('dialog[open] video');
+        const video = document.querySelector('[aria-label="Lecture du montage"] video');
         const pic = Math.max(...son);
         if (window.volume === window.precedent || !(video?.currentTime > 0.5) || pic < 0.01) return;
         window.precedent = window.volume;
@@ -115,12 +120,12 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     // La dernière scène commence sur sa première image gardée et la lecture s’arrête avant le blanc de la fin.
     await page.evaluate(() => {
       (function garder() {
-        const video = document.querySelector('dialog[open] video');
+        const video = document.querySelector('[aria-label="Lecture du montage"] video');
         if (video && !video.paused) window.lue = video;
         requestAnimationFrame(garder);
       })();
     });
-    await apercu.getByText('Scène 3 sur 3', { exact: false }).first().waitFor();
+    await page.getByText('Scène 3 sur 3', { exact: false }).first().waitFor();
     await apercu.getByRole('button', { name: 'Lire le film' }).waitFor();
     const lue = await page.evaluate(() => {
       const { played } = window.lue;
@@ -129,8 +134,6 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     assert.ok(lue.debut > 0.8 && lue.debut < 1.1, `La scène coupée commence à ${lue.debut} s`);
     // Une machine lente s’arrête un peu après 3,35 s, mais jamais au bout des 4 s de la vidéo.
     assert.ok(lue.fin > 3.2 && lue.fin < 3.7, `La scène coupée finit à ${lue.fin} s`);
-    await page.keyboard.press('Escape');
-    await apercu.waitFor({ state: 'hidden' });
     await page.getByRole('button', { name: 'Passer à l’export' }).click();
     await page.getByRole('button', { name: 'Créer le MP4', exact: true }).waitFor();
     await capture('pret');
@@ -154,15 +157,17 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await montage.getByText(/^6,5\d? s · 720 × 1 280/).waitFor();
     await verifierDiscretion(app, 1);
     await capture('resultat');
-    await page.getByText('Regarder le film', { exact: true }).click();
-    const video = page.getByRole('dialog', { name: 'Aperçu' }).locator('video');
-    await video.waitFor();
-    await page.waitForFunction(() => document.querySelector('dialog[open] video')?.readyState >= 2);
+    // Le MP4 attend un clic sur l’image, puis se lit à sa place, sans fenêtre.
+    const video = montage.locator('figure video');
+    assert.ok(await video.evaluate((v) => v.paused && !v.currentTime), 'la lecture ne démarre jamais seule');
+    await montage.getByRole('button', { name: 'Lire le film' }).click();
+    await page.waitForFunction((v) => v.currentTime > 0.3, await video.elementHandle());
+    await montage.getByRole('button', { name: 'Pause' }).click();
+    assert.equal(await page.locator('dialog[open]').count(), 0);
     // 60 + 60 images, puis 2 s de voix précédées de 0,15 s et suivies de 0,35 s : 2,5 s à une ou deux images près.
     const [largeur, hauteur, duree] = await video.evaluate((v) => [v.videoWidth, v.videoHeight, v.duration]);
     assert.deepEqual([largeur, hauteur], [720, 1280]);
     assert.ok(Math.abs(duree - 6.5) < 0.1, `Le film dure ${duree} s`);
-    await page.keyboard.press('Escape');
     await app.evaluate(({ shell }) => {
       globalThis.selection = new Promise((ok) => {
         shell.showItemInFolder = ok;
@@ -172,7 +177,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const fichier = await app.evaluate(() => globalThis.selection);
     assert.ok((await realpath(fichier)).startsWith(await realpath(downloads)) && fichier.endsWith('film.mp4'));
     const original = await readFile(fichier);
-    assert.equal(await page.locator('#nextStep').innerText(), 'Regarder le film');
+    assert.equal(await page.locator('#nextStep').innerText(), 'Envoyer vers mon téléphone');
     // Revenir sur les vidéos d’un film exporté : le montage est coché et le MP4 se regarde sans repasser par l’export.
     const etapes = page.getByRole('list', { name: 'Étapes du film' });
     await etapes.getByRole('button', { name: /4 Animation/ }).click();

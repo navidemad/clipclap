@@ -1,6 +1,6 @@
 <script lang="ts">
 import { clipReview } from '@/lib/clipReview.svelte';
-import { approvalTitle, etapeAtteinte, filmPret, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
+import { approvalTitle, etapeAtteinte, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
@@ -10,29 +10,29 @@ import { stateOf } from '@/lib/states';
 import { sceneCount } from '@/lib/text';
 import { safe } from '@/lib/util';
 import ConfirmationMagi from './ConfirmationMagi.svelte';
-import FilmSummary from './FilmSummary.svelte';
 import ImageGallery from './ImageGallery.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import AlerteRythme from './produce/AlerteRythme.svelte';
 import AlertesFilm from './produce/AlertesFilm.svelte';
+import BarreValidation from './produce/BarreValidation.svelte';
 import Deliverables from './produce/Deliverables.svelte';
+import EcranAnimation from './produce/EcranAnimation.svelte';
+import ExportFilm from './produce/ExportFilm.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
 import LectureFilm from './produce/LectureFilm.svelte';
 import LeFilm from './produce/LeFilm.svelte';
-import MontageManuel from './produce/MontageManuel.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import OngletPlanches from './produce/OngletPlanches.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
-import PublierTikTok from './produce/PublierTikTok.svelte';
+import ReglageMixage from './produce/ReglageMixage.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import VisuelsFilm from './produce/VisuelsFilm.svelte';
 import VueImages from './produce/VueImages.svelte';
 import TikTokPreview from './TikTokPreview.svelte';
-import { sectionHead } from './ui';
 import Button from './ui/Button.svelte';
 import Verifications from './Verifications.svelte';
 
@@ -68,6 +68,12 @@ const late = $derived(J.find((j) => production.awaitingResult(j)));
 let requestedScene = $state<number>();
 let sel = $derived(requestedScene ?? late?.n ?? P?.scenes[0]?.n ?? 1);
 let tiktok = $state(false);
+// Au montage et à l’export, le film se lit déjà dans son habillage : la fenêtre n’y montre que la miniature.
+let profil = $state(false);
+function apercu(vue: 'film' | 'mini') {
+  profil = vue === 'mini';
+  tiktok = true;
+}
 let mixage = $state(false);
 $effect(() => {
   if (P && !P.scenes.some((s) => s.n === sel)) sel = P.scenes[0]?.n ?? 1;
@@ -104,6 +110,8 @@ const mp4 = $derived(!!rendu?.film && !rendu.erreur && !rendu.etape);
 export const travail = () => etapeAtteinte(arrivee, mp4);
 let selected = $derived(arrivee);
 export const current = () => selected;
+// Trois miniatures au choix passent d’abord : l’en-tête y mène, la validation vient après.
+const aValider = $derived(selected === images && approval && !d3 && !late && !production.propositions.length);
 const editing = $derived(stage === montage && selected < montage);
 const animation = $derived(selected === stepOf('Vidéos') && !editing);
 // Images validées : Visuels devient une seule page, sans onglets. `visuel` est l’image ouverte dans son inspecteur.
@@ -118,7 +126,6 @@ function onscene(n: number) {
   const job = jobOf(`vid:${n}`);
   if (job) show(job);
 }
-const inMontage = () => selected === montage;
 // Source et Histoire se lisent chacune sur une seule page : leurs onglets ne servent qu’à l’écriture, dans Créer.
 const lecture = $derived(selected < stepOf('Planches'));
 export const onglets = () => !lecture && !visuels;
@@ -131,7 +138,6 @@ export function goToStep(index: number) {
   });
 }
 const review = clipReview();
-const dialogues = review.dialogues;
 const reviewed = $derived(review.clips);
 const alerts = $derived(reviewed.find((c) => c.n === sel)?.report?.warnings ?? []);
 const shots = $derived(
@@ -172,11 +178,11 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:mp4&&selected===output?filmPret:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} gallery={selected===images&&galerie&&!late} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
-    {#key P?.id}<MontagePanel {rendu} {d3} regarder={editing} {onview} />{/key}
+    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
+    {#key P?.id}<MontagePanel {rendu} {d3} {onview} />{/key}
   {/snippet}
   {#snippet verifier()}
-    {#key P?.id}<Verifications verification={review.verification} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
+    {#key P?.id}<Verifications verification={review.verification} visual={review.visual} dialogues={review.dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
     <ConfirmationMagi /><!-- Le montage n’a pas d’en-tête d’étape : le prix d’une vidéo à refaire se confirme ici. -->
   {/snippet}
   {#if lecture}
@@ -185,25 +191,19 @@ function show(j: Job) {
     <VisuelsFilm bind:choisi={visuel} fini={d3} late={!!late} {onview} onretour={()=>goToStep(stage)}/>
   {:else if selected === images && galerie && production.imagesReady && !late}
     {@render status()}
-    <VueImages bind:galerie attente={approval}/>
-    <ImageGallery {onview}/>
+    <ImageGallery {onview}><VueImages bind:galerie attente={approval}/></ImageGallery>
   {:else if selected === miniature}
     <OngletMiniature {mini} late={!!late} {onview} retour="Reprendre la production" onretour={()=>goToStep(stage)} />
   {:else if selected < stage && selected < stepOf('Vidéos')}
     <OngletPlanches {chars} late={!!late} {onview} onretour={()=>goToStep(stage)} />
-  {:else if inMontage()}
-    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>tiktok=true}/>
+  {:else if selected === montage}
+    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>apercu('mini')}/>
   {:else if selected === output}
-    <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
-      <section class="grid min-w-0 gap-cartes" aria-label="Export du film">
-        {@render status()}
-        {#if rendu?.film}{#key P.id}<PublierTikTok/>{/key}{/if}
-        <FilmSummary/>
-        <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button>{#if rendu?.etape}<span class="ml-2 text-sm text-fg-muted">Le rendu continuera en arrière-plan.</span>{/if}</div>
-        {#key P.id}<MontageManuel {rendu} {outLabel} />{/key}
-      </section>
-      <Deliverables filmReady={!!rendu?.film} {outLabel} montage />
-    </div>
+    {#key P.id}<ExportFilm {rendu} clips={reviewed} {outLabel} bind:selected={sel} onmontage={()=>goToStep(montage)} onprofil={()=>apercu('mini')} />{/key}
+  {:else if selected === stepOf('Vidéos')}
+    {@render status()}
+    {#key P.id}<EcranAnimation {absent} {shots} clips={reviewed} bind:selected={sel} rythme={animation && d1} {outLabel} filmReady={!!rendu?.film}
+      late={!!late} verification={review.verification} onretry={refaire} {onview} onpreview={()=>apercu('film')} />{/key}
   {:else}
     {const sideBySide = $derived(d1 && !late && !problems.length && !absent.length)}
     {#if !sideBySide}{@render status()}{/if}
@@ -219,18 +219,16 @@ function show(j: Job) {
     {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
     <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
-        <LeFilm {shots} fini={editing} {animation} bind:selected={sel} bind:mixage onpreview={()=>tiktok=true} />
-        {#if mixage && !editing && !animation}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
+        <LeFilm {shots} bind:selected={sel} onpreview={()=>apercu('film')}><ReglageMixage bind:open={mixage} /></LeFilm>
+        {#if mixage}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
         {:else if scene}
-          {#key scene.n}
-            <SceneInspector {scene} {alerts} late={!!late} onmontage={editing ? () => goToStep(montage) : undefined} {onview} />
-          {/key}
+          {#key scene.n}<SceneInspector {scene} {alerts} late={!!late} {onview} />{/key}
         {/if}
-      {#if !editing}{#key P?.id}
+      {#key P?.id}
         {#if d1}<AlerteRythme/>{/if}
-        <AlertesFilm verification={review.verification} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />
-      {/key}{/if}
-      {#if (!animation && !editing) || production.state.copyMissing}<Deliverables filmReady={!!rendu?.film} {outLabel} />{/if}
+        <AlertesFilm verification={review.verification} visual={review.visual} dialogues={review.dialogues} clips={reviewed} onretry={refaire} {onscene} />
+      {/key}
+      <Deliverables filmReady={!!rendu?.film} {outLabel} />
     </div>
     {#if d1 && chars.length && stage < stepOf('Vidéos')}
       <details bind:open={sheetsOpen}>
@@ -239,11 +237,13 @@ function show(j: Job) {
       </details>
     {/if}
   {/if}
+  {#if aValider}<BarreValidation {galerie} />{/if}
   <FileProduction bind:this={file} {title} {rendu} {late} {problems} {onview} onshow={show} />
 {/if}
 
 <TikTokPreview
   bind:open={tiktok}
+  {profil}
   onthumbnail={() => {
     selected = miniature;
     visuel = 'mini';

@@ -119,5 +119,5 @@ export function coutReprise(n: number, correction?: string) {
   if (!job) return '';
   if (!estHiggsfield(moteur)) return `1 génération sur ${production.service(job)}`;
   const ecrire = correction || !production.magiAJour(n);
-  return `${ecrire ? `${writerName(storyWriter())} réécrit d’abord le prompt avec ton abonnement. ` : ''}Payant avec ${production.service(job)}. Le prix s’affiche avant l’envoi.`;
+  return `${ecrire ? `${writerName(storyWriter())} réécrit d’abord le prompt avec ton abonnement. ` : ''}Payant avec ${production.service(job)}.`;
 }

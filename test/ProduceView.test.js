@@ -3,12 +3,15 @@ import { expect, test, vi } from 'vitest';
 import JobActions from '../src/components/JobActions.svelte';
 import ProduceView from '../src/components/ProduceView.svelte';
 import AlertesFilm from '../src/components/produce/AlertesFilm.svelte';
+import Lot from '../src/components/produce/Lot.svelte';
 import MontageManuel from '../src/components/produce/MontageManuel.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
+import SceneAnimation from '../src/components/produce/SceneAnimation.svelte';
 import QualityReview from '../src/components/QualityReview.svelte';
 import { activity } from '../src/lib/feedback.svelte';
 import { stepOf } from '../src/lib/filmSteps';
 import { production } from '../src/lib/production.svelte';
+import { settings } from '../src/lib/settings.svelte';
 import { Verification } from '../src/lib/verification.svelte';
 import { VisualReview } from '../src/lib/visual.svelte';
 import { filmLong } from './fixtures/film-long.mjs';
@@ -167,7 +170,16 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
   try {
     await vi.waitFor(() => expect(target.textContent).toContain('Dernier MP4 vérifié'));
     // L’export ne demande plus d’exporter un film déjà créé.
-    expect(target.querySelector('[aria-label="Étape en cours"] h2').textContent).toBe('Ton film est prêt');
+    const ecran = target.querySelector('[aria-label="Export du film"]');
+    expect(ecran.querySelector('h2').textContent).toBe('Ton film est prêt');
+    // Le MP4 se lit sur place, sans fenêtre, et jamais tout seul.
+    const film = ecran.querySelector('figure video');
+    expect(film.getAttribute('src')).toBe('/films/j');
+    expect(film.autoplay).toBe(false);
+    const lire = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+    ecran.querySelector('figure button[aria-label="Lire le film"]').click();
+    expect(lire).toHaveBeenCalledOnce();
+    expect(onview).not.toHaveBeenCalled();
     app.goToStep(stepOf('Vidéos'));
     await tick();
     const etape = target.querySelector('[aria-label="Étape en cours"]');
@@ -176,13 +188,13 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
     expect(target.querySelector('[role=progressbar]')).toBeNull();
     [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Regarder le film').click();
     expect(onview).toHaveBeenCalledWith('/films/j', true);
-    // Le lecteur suit la scène choisie dans la frise.
+    // La vidéo de la scène choisie dans la frise se lit sur place.
     target.querySelectorAll('[aria-label="Scènes"] button')[1].click();
     await tick();
-    expect(target.querySelector('[aria-label="Lecture du film"] video').getAttribute('src')).toBe('blob:deux');
+    expect(target.querySelector('#detail video').getAttribute('src')).toBe('blob:deux');
     // Les sous-titres et la musique ne se règlent qu’à un endroit, sur la même scène.
     expect(target.querySelector('#detail [name=start0], #ouvrirMixage')).toBeNull();
-    [...target.querySelectorAll('#detail button')].find((b) => b.textContent.includes('sous-titres au montage')).click();
+    target.querySelector('#nextStep').click();
     await tick();
     expect(target.querySelector('#tScene').textContent).toContain('Scène 2');
     expect(target.querySelector('#detail [name=start0]')).toBeTruthy();
@@ -561,6 +573,12 @@ test('l’étape Animation ne montre que les vidéos, sauf une copie de fichiers
     await tick();
     expect(app.current()).toBe(stepOf('Vidéos'));
     expect(target.querySelector('#nextStep').textContent).toMatch(/vidéos/);
+    // La scène choisie passe avant la frise, et ses actions sont des boutons : aucun menu à ouvrir pour les trouver.
+    const detail = target.querySelector('#detail');
+    expect(detail.compareDocumentPosition(target.querySelector('#tFilm')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(detail.querySelector('[role=menu]')).toBeNull();
+    const actions = [...detail.querySelectorAll('button')].map((b) => b.textContent.trim());
+    for (const action of ['Comparer une variante', 'Copier la consigne', 'Remplacer par un fichier']) expect(actions).toContain(action);
     expect(target.textContent).not.toMatch(/Raccords du scénario|Rythme des dialogues|Musique et sous-titres|Planches des personnages/);
     expect(target.querySelector('#tFiles, #tChars, [aria-label="Vidéos signalées"]')).toBeNull();
     production.state.copyMissing = true;
@@ -575,6 +593,72 @@ test('l’étape Animation ne montre que les vidéos, sauf une copie de fichiers
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
+// « Qualité à vérifier » ne disait pas quoi faire. L’alerte montre le passage et attend une réponse, sans rien payer d’elle-même.
+test('une vidéo signalée se revoit au bon moment, puis se garde ou se refait', async () => {
+  filmAnime();
+  production.ready['video:1'] = true;
+  production.urls = { 'video:1': 'blob:un' };
+  const noter = vi.spyOn(production, 'noterAvis').mockResolvedValue();
+  const lire = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  const onretry = vi.fn();
+  const clip = {
+    n: 1,
+    title: 'Essai',
+    url: 'blob:un',
+    line: '',
+    expected: 6,
+    report: { warnings: ['L’image change d’un coup vers 4,4 s. Vérifie le décor.'] },
+  };
+  const verification = new Verification(new VisualReview(), () => [clip]);
+  const target = document.createElement('div');
+  const props = { scene: production.timeline[0], clip, late: false, verification, onretry, onview: vi.fn() };
+  const app = mount(SceneAnimation, { target, props });
+  const bouton = (nom) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(nom));
+  try {
+    await tick();
+    bouton('Voir le passage à 4,4 s').click();
+    expect(lire).toHaveBeenCalledOnce();
+    expect(target.querySelector('video').currentTime).toBeCloseTo(3.4);
+    bouton('Refaire la vidéo').click();
+    expect(onretry).not.toHaveBeenCalled();
+    bouton('C’est bon').click();
+    expect(noter).toHaveBeenCalledExactlyOnceWith('video:1', expect.objectContaining({ source: 'blob:un', gardee: true }));
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.urls = {};
+    production.state = { jobs: {} };
+  }
+});
+
+test('le prix de chaque essai s’affiche à l’ouverture, sans rien commander', async () => {
+  filmAnime();
+  settings.moteurVideo = 'wan';
+  const ancien = window.studio.higgsfield;
+  window.studio.higgsfield = { estimer: vi.fn(async (duree) => ({ usd: duree / 10 })) };
+  const one = vi.spyOn(production, 'runOne').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(Lot, { target, props: { proposer: true, counts: false, onview: vi.fn(), onshow: vi.fn(), onselect: vi.fn() } });
+  try {
+    await tick();
+    expect(window.studio.higgsfield.estimer).not.toHaveBeenCalled();
+    const volet = target.querySelector('details');
+    volet.open = true;
+    volet.dispatchEvent(new Event('toggle'));
+    await vi.waitFor(() => expect(target.textContent).toMatch(/6 s · 0,60\s\$US avec Happy Wan/));
+    expect(target.textContent).toMatch(/10 s · 1,00\s\$US avec Happy Wan/);
+    expect(one).not.toHaveBeenCalled();
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    window.studio.higgsfield = ancien;
+    settings.moteurVideo = 'grok';
     production.ready = {};
     production.state = { jobs: {} };
   }
