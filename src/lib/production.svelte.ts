@@ -1,3 +1,4 @@
+import { SvelteSet } from 'svelte/reactivity';
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { type Bilan, dureeHabituelle, tarifValide } from './bilan';
@@ -1604,6 +1605,7 @@ class Production {
     const t = window.studio?.travaux;
     if (!t) return;
     let ferme = false;
+    const retirerMp4 = suivreMp4();
     const recus = new Set<string>();
     const appliquer = (s: TravailProduction) => {
       const cle = s.projet;
@@ -1645,6 +1647,7 @@ class Production {
     return () => {
       ferme = true;
       retirer();
+      retirerMp4?.();
     };
   }
   private lots = $state<Record<string, { ids: string[]; since: number; usd?: number }>>({});
@@ -2275,6 +2278,7 @@ class Production {
         return (state.st === 'err' && state.pendingResult) || (!this.ready[j.out] && (state.st === 'err' || state.st === 'blocked'));
       }).length,
       exported: !!this.state.exported,
+      film: !!this.pkg?.id && projects.mp4.has(this.pkg.id),
     });
   }
   private async loadPackage(id: string | null) {
@@ -2479,7 +2483,29 @@ const ORIGIN: Record<string, string> = {
   lien: 'Lien',
   video: 'Vidéo',
 };
-export const projects = $state<{ list: Project[]; sharedSheets: string[] }>({ list: [], sharedSheets: [] });
+export const projects = $state<{ list: Project[]; sharedSheets: string[]; mp4: SvelteSet<string> }>({
+  list: [],
+  sharedSheets: [],
+  /** Films dont le moteur a créé et vérifié le MP4 */
+  mp4: new SvelteSet(),
+});
+/** Le moteur garde le registre des MP4, hors du catalogue. Sans réponse, le film reste « Vidéos prêtes ». */
+async function lireMp4(films: { id: string; videos: string[] }[]) {
+  const montage = window.studio?.montage;
+  if (!montage) return;
+  await Promise.all(
+    films.map(async ({ id, videos }) => {
+      const etat = videos.length ? await montage.etat(id).catch(() => undefined) : undefined;
+      if (etat?.film) projects.mp4.add(id);
+      else projects.mp4.delete(id);
+    }),
+  );
+}
+/** Un MP4 terminé range aussitôt son film parmi les terminés, même depuis un autre écran. */
+const suivreMp4 = () =>
+  window.studio?.montage?.ecouter(({ projet, etape, film }) => {
+    if (film && !etape && !projects.mp4.has(projet)) void loadProjects([projet]).catch((e) => production.report(e));
+  });
 export function draftStatus(phase?: string) {
   if (phase === 'concepts') return 'Concept à choisir';
   if (phase === 'import') return 'Package à importer';
@@ -2527,6 +2553,7 @@ export async function loadProjects(changements?: string[]) {
   try {
     if (typeof api?.catalogue === 'function') await attendreEcritures();
     const catalogue = typeof api?.catalogue === 'function' ? await api.catalogue(partiel) : await catalogueWeb();
+    await lireMp4(catalogue.films);
     if (request !== revision) return;
     const remplacer = new Set(partiel?.map((id) => 'pkg:' + id));
     const items: Project[] = partiel ? projects.list.filter((p) => !remplacer.has(p.key)) : [];
@@ -2547,6 +2574,7 @@ export async function loadProjects(changements?: string[]) {
           ready: scenes.filter((n) => videos.has('video:' + n)).length,
           problems: p.problems,
           exported: p.exported,
+          film: projects.mp4.has(p.id),
         }),
         cout: p.cout,
         at: p.added || 0,

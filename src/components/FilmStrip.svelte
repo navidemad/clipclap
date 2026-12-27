@@ -69,11 +69,11 @@ function arrows(event: KeyboardEvent) {
 }
 </script>
 
- {#if all.length>6}
+<!-- Sans scène à régler, un filtre vide ne ferait que charger l’écran. -->
+{#if all.length>6 && issues.length}
   <div class="{segmentGroup} justify-self-start" role="group" aria-label="Filtrer les scènes">
     <button type="button" class={segment} aria-pressed={!onlyIssues} onclick={()=>filtered=false}>Toutes ({all.length})</button>
-    <button type="button" class={segment} aria-pressed={onlyIssues} disabled={!issues.length} title={!issues.length?'Aucune scène à régler':undefined}
-      onclick={()=>{if(!issues.some(s=>s.n===selected))selected=issues[0].n;filtered=true}}>À régler ({issues.length})</button>
+    <button type="button" class={segment} aria-pressed={onlyIssues} onclick={()=>{if(!issues.some(s=>s.n===selected))selected=issues[0].n;filtered=true}}>À régler ({issues.length})</button>
   </div>
 {/if}
 {#if available && content + 8 > available}

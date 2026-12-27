@@ -574,13 +574,21 @@ export function thumbnailFields(pkg: Package, prompt: string, refs: string[]) {
 }
 
 /** Le numéro renvoie à la dernière liste de l’IA. Ne jamais renuméroter une réponse partielle. */
+const titreConcept = /^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:concept|piste)[ \t]+(\d+)[ \t]*[—–:.-][ \t]*(.+)$/gim;
 export function parseConcepts(text: string) {
   if (/^\s*(?:#{1,3}[^\n]*?(?:HISTOIRE\s*:|SC[ÈE]NE\s+\d+\b)|\[FIN DU PACKAGE\])/im.test(text)) return [];
-  const choices = Array.from(
-    text.matchAll(/^[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:concept|piste)[ \t]+(\d+)[ \t]*[—–:.-][ \t]*(.+)$/gim),
-    ([, n, title]) => ({ n: Number(n), title: title.replace(/\*\*/g, '').trim() }),
-  );
+  const choices = Array.from(text.matchAll(titreConcept), ([, n, title]) => ({ n: Number(n), title: title.replace(/\*\*/g, '').trim() }));
   return choices.length === 3 && choices.every((c, i) => c.n === i + 1 && c.title) ? choices : [];
+}
+/** La réponse coupée à chaque titre de concept, pour poser son bouton à côté. La recommandation finale suit le dernier. */
+export function decouperConcepts(text: string) {
+  const choix = parseConcepts(text);
+  if (!choix.length) return;
+  const debuts = [...text.matchAll(titreConcept)].map((m) => m.index);
+  return {
+    avant: text.slice(0, debuts[0]).trim(),
+    concepts: choix.map((c, i) => ({ ...c, texte: text.slice(debuts[i], debuts[i + 1]).trim() })),
+  };
 }
 // Les anciens scénarios sans rythme conservent leurs seuils historiques.
 export function rythmeParle(vid: string, nombre: number) {

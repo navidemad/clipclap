@@ -632,6 +632,28 @@ test('un montage enregistré ne paraît pas prêt si un clip a disparu du disque
   }
 });
 
+test('un film dont le MP4 existe passe parmi les terminés, sans l’ouvrir', async () => {
+  const { keys } = await import('../src/lib/db');
+  const { projects, loadProjects } = await import('../src/lib/production.svelte');
+  const id = p.pkg.id;
+  const ancien = window.studio.montage;
+  records.set(`state${id}`, { jobs: {} });
+  keys.mockImplementation(async (store) => ({ pkgs: [id], state: [], media: [1, 2, 3].map((n) => `${id}:video:${n}`) })[store]);
+  try {
+    window.studio.montage = { etat: async (projet) => ({ projet, film: { jeton: 'j' } }) };
+    await loadProjects();
+    expect(projects.list[0].status).toBe('Film prêt');
+    // Un moteur qui ne répond pas ne doit ni bloquer la liste ni annoncer un film.
+    window.studio.montage = { etat: async () => Promise.reject(new Error('Moteur arrêté')) };
+    await loadProjects();
+    expect(projects.list[0].status).toBe('Vidéos prêtes · montage à préparer');
+  } finally {
+    window.studio.montage = ancien;
+    keys.mockImplementation(async () => []);
+    await loadProjects();
+  }
+});
+
 test('la liste suit une adaptation enregistrée sans redemander une proposition déjà écrite', async () => {
   const { keys } = await import('../src/lib/db');
   const { projects, loadProjects } = await import('../src/lib/production.svelte');

@@ -47,10 +47,10 @@ export function remedies(code: CodeErreur, site: string, pending = false, verifi
 }
 
 /** Où en est un film, en une ligne de la liste des projets : de quoi retrouver le bon le lendemain */
-export function projectStatus(p: { videos: number; ready: number; problems: number; exported: boolean }): string {
+export function projectStatus(p: { videos: number; ready: number; problems: number; exported: boolean; film?: boolean }): string {
   const count = `${p.ready} vidéo${p.ready > 1 ? 's' : ''} sur ${p.videos}`;
   if (p.problems) return `À régler · ${count}`;
-  if (p.videos && p.ready === p.videos) return p.exported ? 'Montage préparé' : 'Vidéos prêtes · montage à préparer';
+  if (p.videos && p.ready === p.videos) return p.film ? 'Film prêt' : p.exported ? 'Montage préparé' : 'Vidéos prêtes · montage à préparer';
   return `Production · ${count}`;
 }
 
@@ -73,7 +73,7 @@ export function projectStage(status: string): ProjectStage {
   if (short.endsWith('…') || WORKING.includes(short)) return { group: 'run', tone: 'run', ...count };
   if (short === 'Package à importer') return { group: 'todo', tone: 'warn' };
   if (short === 'Vidéos prêtes') return { group: 'todo', tone: 'ok' };
-  if (short === 'Montage préparé' || short === 'Package généré') return { group: 'done', tone: 'ok' };
+  if (short === 'Film prêt' || short === 'Montage préparé' || short === 'Package généré') return { group: 'done', tone: 'ok' };
   return { group: 'todo', tone: 'wait', ...count };
 }
 
