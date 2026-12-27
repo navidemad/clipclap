@@ -37,6 +37,8 @@ let {
   ready?: boolean;
 } = $props();
 
+// L’atelier de la barre et l’éditeur du film sont dans la même page : chacun garde son nom.
+const titre = $props.id();
 let dialog = $state<HTMLDialogElement>();
 let cover = $state<Cover>({ title: '', part: '' });
 let moment = $state('');
@@ -82,7 +84,8 @@ function apply(c: Cover) {
   cover = coverSettings(c);
   error = message = '';
 }
-function open() {
+/** Sans film (`initial`), l’atelier n’a pas de bouton : la barre latérale l’ouvre. */
+export function open() {
   apply(initial ?? { title: '', part: '1', style: 'ice' });
   moment = initial?.moment ?? '';
   refs = [...(initial?.refs ?? [])];
@@ -150,11 +153,11 @@ async function save(action: 'model' | 'file' | 'film') {
 }
 </script>
 
-<Button id="edit-thumbnail" size={initial?'sm':'md'} class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
-  {initial ? missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature' : 'Atelier de miniatures'}
-</Button>
+{#if initial}<Button id="edit-thumbnail" size="sm" class="justify-self-start" aria-haspopup="dialog" disabled={!!reason} title={reason} onclick={open}>
+  {missing ? 'Ajouter une miniature TikTok' : 'Régler la miniature'}
+</Button>{/if}
 <Dialog heading={initial?'Miniature TikTok':'Atelier de miniatures'} locked={designing?"Arrête la création pour fermer":writing?"Enregistrement en cours":undefined} width="gallery"
-  bind:element={dialog} aria-labelledby="miniEditor" onclose={()=>{opened=false;image=undefined}} oncancel={e=>{if(saving)e.preventDefault()}}>
+  bind:element={dialog} aria-labelledby={titre} onclose={()=>{opened=false;image=undefined}} oncancel={e=>{if(saving)e.preventDefault()}}>
   {#if opened}
   <form class="grid gap-4" oninput={()=>{error=message=''}} onsubmit={e=>{e.preventDefault();save(initial?'film':'file')}}>
     <div class="grid grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] items-start gap-sections">

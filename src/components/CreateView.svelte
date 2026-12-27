@@ -20,7 +20,6 @@ import SourcePanel from './create/SourcePanel.svelte';
 import Transcript from './create/Transcript.svelte';
 import Preparation from './Preparation.svelte';
 import StepHead from './StepHead.svelte';
-import ThumbnailEditor from './ThumbnailEditor.svelte';
 import { card, field, lienIcone, pastille } from './ui';
 import Button from './ui/Button.svelte';
 import EditSection from './ui/EditSection.svelte';
@@ -164,7 +163,6 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       <img class="absolute inset-0 size-full object-cover" src="/affiche.svg" alt="Exemple de personnage, une orange en lunettes de soleil sur la plage" />
     </div>
   </section>
-  {#if !dis}<div><ThumbnailEditor /></div>{/if}
 {:else}
 <div class="grid gap-cartes">
   <StepHead path={stepPath(selected)} title={head.title} sub={head.sub}>

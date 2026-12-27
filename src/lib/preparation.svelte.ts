@@ -35,11 +35,17 @@ class Preparation {
 
   /** La connexion se termine dans une autre fenêtre : revenir dans le Studio suffit à la vérifier. */
   async auRetour() {
-    const sites = desktop.attentes.map((agent): Site => (agent === 'codex' ? 'gpt' : agent));
-    if (!sites.length) return;
+    const site = (agent: (typeof desktop.attentes)[number]): Site => (agent === 'codex' ? 'gpt' : agent);
+    const attentes = [...desktop.attentes];
+    if (!attentes.length) return;
+    // Reconnecter un compte déjà à sa limite sert à en changer : la même limite dit que ce n’est pas encore fait.
+    const limites = attentes.filter((agent) => production.conn[site(agent)] === 'limite');
     // Une autre connexion remplace la précédente : le dernier contrôle réussi ne vaut plus.
-    await production.checkConnections(sites, true);
-    for (const agent of [...desktop.attentes]) if (production.conn[agent === 'codex' ? 'gpt' : agent] === 'ok') desktop.relie(agent);
+    await production.checkConnections(attentes.map(site), true);
+    for (const agent of attentes) {
+      const etat = production.conn[site(agent)];
+      if (etat === 'ok' || (etat === 'limite' && !limites.includes(agent))) desktop.relie(agent);
+    }
   }
 
   async charger() {

@@ -23,6 +23,7 @@ let {
   children,
   head,
   gallery = false,
+  animation = false,
   onmontage,
   rendu,
   d1,
@@ -37,6 +38,8 @@ let {
   children: Snippet;
   head: { path: string; title: string; sub?: string };
   gallery?: boolean;
+  /** Les compteurs du bandeau suffisent alors : seules les vidéos avancent encore. */
+  animation?: boolean;
   onmontage?: () => void;
   rendu?: EtatMontage;
   d1: boolean;
@@ -163,6 +166,8 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {/if}
       {#if needsApproval && !d3}
         <span class="text-sm text-fg-muted">Cette validation ne lance aucune vidéo.</span>
+      {:else if d3 && !onmontage && rendu?.film && !rendu.erreur}
+        <!-- Le titre annonce déjà le film prêt : ni contrôle ni montage à redemander. -->
       {:else if d3 && pending}
         <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
       {:else if d3 && flagged}
@@ -207,7 +212,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <a href="#tFiles" class="{lienIcone} text-link underline">Voir les fichiers du film</a>
     </p>
   {/if}
-  <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3}/>
+  <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3 && !animation}/>
 </section>
 {#if needsApproval && !late}
   <ImageReview bind:this={review} {onview} />

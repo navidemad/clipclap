@@ -2,6 +2,7 @@
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
+import { decouperConcepts } from '@/lib/parse';
 import { demandeRetouches, type Retouche } from '@/lib/relectureHistoire';
 import { writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
@@ -73,7 +74,16 @@ async function sendAsk() {
       {#if t.who !== 'me'}
         <li class="md min-w-0 scroll-mt-5 [&_h3]:text-lg">
           {#if mixed}<p class="mb-1 text-xs font-semibold text-fg-muted">{writerName(t.who)}</p>{/if}
-          {@html renderMd(sanitizeClaudeProposal(t.text))}
+          {const pistes = $derived(i === D.turns.length - 1 && draft.concepts.length ? decouperConcepts(sanitizeClaudeProposal(t.text)) : undefined)}
+          {#if pistes}
+            {@html renderMd(pistes.avant)}
+            {#each pistes.concepts as piste (piste.n)}
+              <div class="mt-4 flex items-start gap-cartes border-t border-border-subtle pt-4">
+                <div class="min-w-0 flex-1">{@html renderMd(piste.texte)}</div>
+                {#if !dis}<Button size="sm" title={piste.title} aria-label="Développer ce concept · {piste.n} — {piste.title}" onclick={() => concept(piste.n)}>Développer ce concept</Button>{/if}
+              </div>
+            {/each}
+          {:else}{@html renderMd(sanitizeClaudeProposal(t.text))}{/if}
         </li>
       {:else if i === 0}
         <li class="justify-self-end rounded-md bg-accent-soft px-3 py-2 text-sm">
@@ -102,12 +112,9 @@ async function sendAsk() {
         {#if !draft.concepts.length}
           <Notice tone="danger"><p>La liste est incomplète ou mal numérotée. Redemande trois concepts.</p></Notice>
         {:else}
-          <p class="text-sm text-fg-muted">Choisis une idée de la dernière liste. {writer} écrira les scènes avant ta validation.</p>
+          <p class="text-sm text-fg-muted">Aucune idée ne te plaît ? {writer} peut en proposer d’autres.</p>
         {/if}
         <div class="flex flex-wrap items-center gap-2">
-          {#each draft.concepts as choice (choice.n)}
-            <Button size="sm" title={choice.title} aria-label="Développer le concept {choice.n} — {choice.title}" onclick={() => concept(choice.n)}><span class="max-w-40 truncate">{choice.n} · {choice.title}</span></Button>
-          {/each}
           <Button size="sm" variant="ghost" onclick={() => concept()}>Demander trois autres concepts</Button>
         </div>
       {/if}

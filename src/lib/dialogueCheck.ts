@@ -13,6 +13,12 @@ export function tempsParole({ vid, dur }: Pick<Scene, 'vid' | 'dur'>) {
   return total > dur ? temps.map((t) => (t * dur) / total) : temps;
 }
 
+/** Le rythme de chaque scène. Avec des pauses voulues, un silence n’est plus un écart. */
+export const rythmeDuFilm = (scenes: Parameters<typeof dialogueCheck>[0][], pauses: boolean) =>
+  scenes
+    .map(dialogueCheck)
+    .map((row) => (pauses ? { ...row, issues: row.issues.filter((issue) => !issue.startsWith('Pause possible')) } : row));
+
 // Plages du métaprompt par défaut. Un film importé peut avoir un autre rythme.
 const ranges: Record<number, number[]> = { 6: [18, 27, 1, 2], 10: [30, 45, 2, 4], 15: [45, 65, 3, 6] };
 export function dialogueCheck(scene: Pick<Scene, 'vid' | 'dur' | 'n' | 'realisation'>) {

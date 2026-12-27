@@ -96,6 +96,12 @@ export const videosPretes = {
   sub: 'Choisis une scène pour la retoucher. La musique et les sous-titres se règlent au montage.',
 };
 
+/** Onglet Export une fois le MP4 créé : il ne reste qu’à le regarder et à le publier. */
+export const filmPret = {
+  title: 'Ton film est prêt',
+  sub: 'Regarde-le, puis publie-le sur TikTok avec les réglages et le texte ci-dessous.',
+};
+
 /** Ce que l’étape demande, à l’impératif : le titre de l’en-tête d’étape. */
 export const stepTitles = [
   'Prépare la source',

@@ -35,7 +35,7 @@ let {
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
-const key = $derived(cardState(ready, production.progress[job.lane]?.id === job.id ? 'run' : s.st, s.pendingResult, s.collectionFailed));
+const key = $derived(cardState(ready, production.suivi(job) ? 'run' : s.st, s.pendingResult, s.collectionFailed));
 const position = $derived(production.lot?.ids.indexOf(job.id) ?? -1);
 const generating = $derived(`${production.service(job)} génère`);
 const item =

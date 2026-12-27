@@ -10,8 +10,9 @@ let {
   disabled,
   onappliquer,
 }: { relecture: RelectureHistoire; auteur: string; disabled: boolean; onappliquer: (retouches: Retouche[]) => void } = $props();
-let refusees = $state<string[]>([]);
-const choisies = $derived(relecture.retouches.filter((r) => !refusees.includes(r.titre)));
+// L’IA peut donner le même titre à deux retouches : chacune se coche et s’affiche à part.
+let refusees = $state.raw<Retouche[]>([]);
+const choisies = $derived(relecture.retouches.filter((r) => !refusees.includes(r)));
 const n = $derived(choisies.length);
 </script>
 
@@ -22,11 +23,11 @@ const n = $derived(choisies.length);
   </div>
   {#if relecture.retouches.length}
     <ul class="grid grid-cols-2 gap-3">
-      {#each relecture.retouches as retouche (retouche.titre)}
+      {#each relecture.retouches as retouche (retouche)}
         <li class="grid content-start gap-1 rounded-control bg-input p-3">
           <label class="flex cursor-pointer items-start gap-2 font-semibold">
-            <input type="checkbox" class="mt-1 accent-accent" {disabled} checked={!refusees.includes(retouche.titre)}
-              onchange={(e) => { refusees = e.currentTarget.checked ? refusees.filter((t) => t !== retouche.titre) : [...refusees, retouche.titre]; }} />
+            <input type="checkbox" class="mt-1 accent-accent" {disabled} checked={!refusees.includes(retouche)}
+              onchange={(e) => { refusees = e.currentTarget.checked ? refusees.filter((r) => r !== retouche) : [...refusees, retouche]; }} />
             {retouche.titre}
           </label>
           <p>{retouche.pourquoi}</p>

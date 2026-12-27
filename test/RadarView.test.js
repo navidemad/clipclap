@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import RadarView from '../src/components/radar/RadarView.svelte';
 import { acp } from '../src/lib/acp';
 import { projects } from '../src/lib/production.svelte';
-import { FILTRES } from '../src/lib/radar';
+import { FILTRES, verifierAnalyse } from '../src/lib/radar';
 import { radar } from '../src/lib/radarEtat.svelte';
 
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
@@ -252,6 +252,24 @@ test('un succès reste dans Vidéos quand sa chaîne publie, daté et sans passe
   radar.tri = 'vitesse';
 });
 
+test('le Radar garde les séries reçues intactes et recalcule les écarts dès que l’historique est remplacé', async () => {
+  const cible = rows[0];
+  const anciennes = [1, 2, 3].map((i) => sortie(i));
+  api.archive = async () => ({ profiles: { aa: 'ES' }, rows: anciennes });
+  // À 10 h, les trois anciennes vidéos avaient moitié moins de vues que la nouvelle.
+  const historique = (vues) => Object.fromEntries(anciennes.map((x) => [x.video, [[Date.parse(x.publication) + 10 * H, vues]]]));
+  let series = historique(cible.vues / 2);
+  api.historique = async () => series;
+  await ouvrir();
+  expect(radar.lignes[0].ecart).toBe(2);
+  // Un proxy par mesure ferait suivre à Svelte des milliers de compteurs qui ne changent jamais sur place.
+  expect(radar.series[anciennes[0].video]).toBe(series[anciennes[0].video]);
+  series = historique(cible.vues / 4);
+  await radar.lire();
+  await poser();
+  expect(radar.lignes[0].ecart).toBe(4);
+});
+
 test('un mois d’archive n’affiche pas deux mille lignes d’un coup', async () => {
   api.archive = async () => ({ profiles: { aa: 'ES' }, rows: Array.from({ length: 250 }, (_, i) => sortie(i)) });
   await ouvrir();
@@ -394,4 +412,16 @@ test('les analyses sont lues à la fiche, avant de proposer une nouvelle demande
   cache.resolve({});
   await poser();
   expect(bouton(/^Analyser avec ChatGPT$/)).toBeTruthy();
+});
+
+test('deux leviers au même titre s’affichent : l’analyse est enregistrée, la fiche aurait planté à chaque ouverture', async () => {
+  radar.analyses = {};
+  const levier = (detail) => ({ titre: 'Accroche visuelle', detail });
+  const analyse = verifierAnalyse({ resume: 'Elle va vite.', leviers: [levier('Un.'), levier('Deux.')], reprendre: ['A', 'B'] }, false);
+  api.analyses = vi.fn(async ([video]) => ({ [video]: { analyse, date: Date.now() } }));
+  await ouvrir();
+  bouton(/^@aa$/).click();
+  await poser();
+  expect(document.querySelectorAll('[aria-label="Ce qui la fait marcher"] li')).toHaveLength(2);
+  radar.analyses = {};
 });

@@ -154,6 +154,12 @@ test('sans corpus comparable, aucun score : le tri brut ne prétend pas départa
   expect(centiles([1, 2, 2, 3])).toEqual([0, 50, 50, 100]);
 });
 
+test('même avec assez de vidéos pour un score, l’archive conserve les signaux sans classer des relevés différents', () => {
+  const lignes = analyser(corpus);
+  expect(lignes.some((l) => l.score !== null)).toBe(true);
+  expect(analyser(corpus, {}, {}, 'archive')).toEqual(lignes.map((l) => ({ ...l, score: null, raisons: [] })));
+});
+
 test('les trois choix du moment : une vidéo par chaîne, ni déjà adaptée ni en perte de vitesse', () => {
   const rows = corpus.map((x, i) => (i < 2 ? { ...x, vues: 80000 + i, avant: 20000 } : x));
   const lignes = analyser(rows);

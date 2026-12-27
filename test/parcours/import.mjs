@@ -320,6 +320,39 @@ test('consulter la structure ne remplit pas le scénario et la reprise exige une
   assert.equal(await reuse.count(), 0);
 });
 
+test('copier une planche qui retirerait une image du film demande l’accord', async (page) => {
+  await importFilm(page, film);
+  await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
+  const premier = await page.evaluate(async () => {
+    const [id] = await window.studio.projets.cles('pkgs');
+    await window.seed('media', id + ':char:MAELLE', await window.studioDemo.image('Maëlle'));
+    return id;
+  });
+  await importFilm(page, film);
+  await page.evaluate(async (premier) => {
+    const second = (await window.studio.projets.cles('pkgs')).find((id) => id !== premier);
+    await window.seed('media', second + ':scene:1', await window.studioDemo.image('Décor'));
+  }, premier);
+  const nav = await ouvrirProjets(page);
+  await nav.locator('[data-project][aria-current=page]').click();
+  await page.getByText('Réutiliser les planches d’un autre film').click();
+  await page.getByLabel('Copier les planches manquantes depuis').selectOption({ index: 1 });
+  const copier = page.getByRole('button', { name: 'Copier les planches de même nom' });
+  const accord = page.getByRole('dialog', { name: 'Ajouter la planche' });
+  const planche = () =>
+    page.evaluate(async () => (await window.studio.projets.cles('media')).filter((cle) => cle.endsWith(':char:MAELLE')).length);
+  await copier.click();
+  assert.match(await accord.innerText(), /perdra l’image de la scène 1, faite sans cette planche/);
+  assert.doesNotMatch(await accord.innerText(), /actuelle/);
+  await accord.getByRole('button', { name: 'Annuler' }).click();
+  await accord.waitFor({ state: 'hidden' });
+  assert.equal(await planche(), 1);
+  await copier.click();
+  await accord.getByRole('button', { name: 'Ajouter la planche' }).click();
+  await page.getByText('Tu pourras réutiliser ces planches', { exact: false }).waitFor();
+  assert.equal(await planche(), 2);
+});
+
 test('les repères de la liste vide expliquent le classement sans proposer de faux projets', async (page) => {
   const picker = page.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await page.locator('nav[aria-label=Projets]').isVisible(), false);
@@ -680,26 +713,21 @@ test('la barre large écrit l’état des films, se réduit et garde ce choix au
   await rail.getByRole('button', { name: 'Agrandir la barre latérale' }).waitFor();
 });
 
-test('le titre du bandeau ouvre les projets et passe à un autre film', async (page) => {
+test('le titre du bandeau nomme le film sans être une commande : on en change dans la barre', async (page) => {
+  // Trois accès aux mêmes films faisaient hésiter : la barre et son panneau suffisent.
   await importFilm(page, film);
-  // Un nouveau projet vide n’est pas dans la liste : son titre reste un simple titre.
-  await nouveauProjet(page);
-  assert.equal(await page.locator('h1').getByRole('button').count(), 0);
   await importFilm(page, film.replace('La Robe Volée', 'Un autre film'));
-  const titre = page.locator('h1').getByRole('button', { name: 'Un autre film', exact: true });
-  const projets = page.getByRole('navigation', { name: 'Projets' });
-  await titre.click();
-  await projets.waitFor();
-  // Le panneau grandit à l’ouverture : mesuré trop tôt, il paraît décalé de quelques pixels.
-  await projets.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-  const box = await projets.boundingBox();
-  const bouton = await titre.boundingBox();
-  assert.ok(box.y >= bouton.y + bouton.height && Math.abs(box.x - bouton.x) < 2, 'le panneau s’ouvre sous le titre');
-  await titre.click();
-  await projets.waitFor({ state: 'hidden' });
-  await titre.press('Enter');
-  await projets.locator('[data-project]', { hasText: 'La Robe Volée' }).click();
-  await page.getByRole('heading', { level: 1, name: 'La Robe Volée' }).waitFor();
+  const titre = page.locator('h1');
+  assert.equal(await titre.innerText(), 'Un autre film');
+  assert.equal(await titre.getByRole('button').count(), 0);
+  await page
+    .getByRole('navigation', { name: 'Navigation principale' })
+    .getByRole('button', { name: /^Ouvrir La Robe Volée/ })
+    .click();
+  await page.getByRole('heading', { level: 1, name: 'La Robe Volée', exact: true }).waitFor();
+  const projets = await ouvrirProjets(page);
+  await projets.locator('[data-project]', { hasText: 'Un autre film' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Un autre film', exact: true }).waitFor();
   await projets.waitFor({ state: 'hidden' });
 });
 
@@ -715,6 +743,7 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     ['Nouveau projet', 'Nouveau'],
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
+    ['Atelier de miniatures', 'Miniatures'],
     ['Comptes', 'Comptes'],
     ['Réglages', 'Réglages'],
     ['Aide et journal', 'Aide'],
@@ -728,6 +757,15 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     assert.equal(await header.getByRole('button', { name, exact: true }).count(), 0, name);
   }
   assert.equal(await header.getByRole('button', { name: /^Comptes/ }).count(), 0);
+  // L’atelier s’ouvre par-dessus le film sans le quitter, et rend le focus à sa commande.
+  const atelier = rail.getByRole('button', { name: 'Atelier de miniatures', exact: true });
+  await atelier.press('Enter');
+  const miniatures = page.getByRole('dialog', { name: 'Atelier de miniatures' });
+  await miniatures.getByLabel('Titre sur l’image').waitFor();
+  await page.keyboard.press('Escape');
+  await miniatures.waitFor({ state: 'hidden' });
+  assert.ok(await atelier.evaluate((el) => document.activeElement === el));
+  assert.match(await header.locator('h1').innerText(), /La Robe Volée/);
   const picker = rail.getByRole('button', { name: 'Projets', exact: true });
   assert.equal(await picker.evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À toi de jouer · 1');
   const titre = await header.locator('h1').boundingBox();
@@ -1246,8 +1284,11 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await page.keyboard.press('Escape');
   await validate.click();
   assert.equal(await page.getByRole('dialog', { name: 'Vérifie les images' }).count(), 0);
-  await pilot.waitFor();
   await generate.waitFor();
+  // L’étape Animation montre d’abord le lot : l’essai de la voix, facultatif, attend dans son volet.
+  assert.equal(await pilot.isVisible(), false);
+  await page.getByText('Essayer avant le lot', { exact: true }).click();
+  await pilot.waitFor();
   await generate.press('Enter');
   const batch = page.getByRole('dialog', { name: 'Confirmer le lot' });
   assert.match(await batch.innerText(), /3 générations sur Grok/);
@@ -2226,15 +2267,15 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   assert.match(await page.getByRole('region', { name: 'Personnage choisi' }).innerText(), /Verre/);
   await button('Avec de l’humour').click();
   await button(/Demander trois concepts à/).click();
-  await button(/Développer le concept 2/).waitFor();
+  await button(/Développer ce concept · 2/).waitFor();
   assert.doesNotMatch(await page.evaluate(() => window.lastRequest), /Le secret est révélé/);
   await page.reload();
   await simulate(['Le piano continue de jouer tout seul.']);
   await ouvrirProjets(page);
   await page.locator('nav [data-project]', { hasText: 'Variante · La Robe Volée' }).click();
-  await button(/Développer le concept 2/).waitFor();
+  await button(/Développer ce concept · 2/).waitFor();
   assert.equal(await button(/Valider l.adaptation/).count(), 0);
-  await button(/Développer le concept 2/).click();
+  await button(/Développer ce concept · 2/).click();
   await button(/Valider l.adaptation/).waitFor();
   assert.match(await page.evaluate(() => window.lastRequest), /Je choisis le concept 2.*Le piano fantôme/);
   await ouvrirProjets(page);

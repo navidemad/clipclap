@@ -19,7 +19,7 @@ vi.mock('../src/lib/magiMedia', () => ({ magi: vi.fn() }));
 vi.mock('../src/lib/frames', () => ({ continuityFrame: vi.fn(async () => 'data:image/jpeg;base64,cmFjY29yZA==') }));
 vi.mock('../src/lib/media', () => ({ validateMedia: vi.fn(async () => 6), mediaResponse: vi.fn(async () => new Blob(['grok'])) }));
 
-import { grok } from '../src/lib/acpMedia';
+import { codex, grok } from '../src/lib/acpMedia';
 import { unpackFilm } from '../src/lib/backup';
 import { magi } from '../src/lib/magiMedia';
 import { settings } from '../src/lib/settings.svelte';
@@ -33,6 +33,7 @@ const video = { ok: true, results: [{ blob: new Blob(['magi'], { type: 'video/mp
 
 beforeEach(async () => {
   records.clear();
+  codex.mockReset();
   grok.mockReset();
   magi.mockReset().mockResolvedValue(video);
   settings.moteurVideo = 'wan';
@@ -240,4 +241,184 @@ test('un film d’avant garde l’origine de ses vidéos à l’ouverture', asyn
   for (const n of [1, 2, 3]) records.set(`media${p.full(`video:${n}`)}`, new Blob(['clip'], { type: 'video/mp4' }));
   await p.open(p.pkg.id);
   expect([1, 2, 3].map(origine)).toEqual(['Happy Wan', 'Grok', '']);
+});
+
+test('changer l’image d’une vidéo encore attendue ne fait pas oublier une demande peut-être payée', async () => {
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)', code: 'delai' });
+  await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
+  const { id } = p.state.jobs['vid:1'].request;
+  expect(await p.replaceMedia('scene:1', new Blob(['autre'], { type: 'image/png' }))).toBeUndefined();
+  expect(p.state.jobs['vid:1']).toMatchObject({ pendingResult: true, request: { id } });
+  // Abandonner reste possible : le remplacement passe ensuite.
+  await p.keepPrevious('vid:1');
+  expect(await p.replaceMedia('scene:1', new Blob(['autre'], { type: 'image/png' }))).toBe(true);
+});
+
+test('une panne de connexion Grok n’accuse pas la clé Higgsfield après le changement de moteur', async () => {
+  const cle = `state${p.pkg.id}`;
+  const panne = { st: 'err', err: 'Connexion requise', code: 'connexion', accountFailureAt: 1 };
+  records.set(cle, { ...records.get(cle), jobs: { 'vid:1': panne } });
+  p.conn.wan = p.conn.grok = 'unknown';
+  await p.open(p.pkg.id);
+  expect(p.conn).toMatchObject({ wan: 'unknown', grok: 'bad' });
+});
+
+test('un « Refaire » refusé garde l’image, sa date, et les prompts Higgsfield écrits d’après elle', async () => {
+  codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Quota atteint', code: 'quota' });
+  expect(p.magiAJour(1)).toBe(true);
+  await p.runOne('img:1');
+  expect(codex).toHaveBeenCalledOnce();
+  expect(p.state.jobs['img:1']).toMatchObject({ st: 'err', code: 'quota' });
+  // Périmés à tort, ils devaient être réécrits, donc consommer l’abonnement.
+  expect(p.magiAJour(1)).toBe(true);
+  await p.open(p.pkg.id);
+  expect(p.magiAJour(1)).toBe(true);
+});
+
+test('abandonner un « Refaire » ne donne pas à Grok une vidéo ajoutée à la main', async () => {
+  await p.replaceMedia('video:1', new Blob(['tournée']));
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)', code: 'delai' });
+  await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
+  await p.open(p.pkg.id);
+  await p.keepPrevious('vid:1');
+  await p.open(p.pkg.id);
+  expect(p.state.jobs['vid:1'].manual).toBe(true);
+  expect(p.origine(p.producer('video:1'))).toBe('');
+});
+
+const prixDuo = { moteur: 'wan', definition: '720p', parDeux: true, usd: { 'vid:1': 0.48, 'vid:2': 0.48, 'vid:3': 0.8 } };
+function retenirVideos() {
+  const attentes = new Map();
+  magi.mockImplementation((c, signal, phase) => {
+    const { promise, resolve } = Promise.withResolvers();
+    attentes.set(c.prompt, { resolve, signal, id: c.requestId });
+    phase('sent');
+    return promise;
+  });
+  return attentes;
+}
+
+test('deux vidéos indépendantes avancent ensemble, le raccord attend la prise enregistrée et chaque prix suit sa scène', async () => {
+  // 2 dépend de 1. Seule 3 peut partir avant la fin de 1.
+  p.pkg.scenes[2].cont = 'NOUVEAU DÉCOR';
+  await p.modifierMagi(3, 'Prompt 3 @Image1');
+  const encours = retenirVideos();
+  const lot = p.runStep(3, prixDuo);
+  await vi.waitFor(() => expect(encours.size).toBe(2));
+  expect([...encours.keys()]).toEqual(['Prompt 1 @Image1', 'Prompt 3 @Image1']);
+  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['vid:1', 'vid:3']);
+  encours.get('Prompt 3 @Image1').resolve({ ...video, usd: 0.76 });
+  await vi.waitFor(() => expect(p.ready['video:3']).toBe(true));
+  expect(encours.size).toBe(2);
+  encours.get('Prompt 1 @Image1').resolve(video);
+  await vi.waitFor(() => expect(encours.size).toBe(3));
+  expect(magi.mock.calls[2][0].files.at(-1).data).toBe('data:image/jpeg;base64,cmFjY29yZA==');
+  encours.get('Prompt 2 @Image1').resolve(video);
+  await lot;
+  const saved = records.get('state' + p.pkg.id);
+  expect(saved.bilan.demandes.map((d) => [d.sortie, d.usd])).toEqual([
+    ['video:1', 0.48],
+    ['video:3', 0.76],
+    ['video:2', 0.48],
+  ]);
+  for (const id of Object.keys(prixDuo.usd)) expect(saved.jobs[id].st).toBe('done');
+  expect(p.progress).toEqual({});
+});
+
+async function troisIndependantes() {
+  for (const n of [2, 3]) {
+    p.pkg.scenes[n - 1].cont = 'NOUVEAU DÉCOR';
+    await p.modifierMagi(n, `Prompt ${n} @Image1`);
+  }
+}
+
+test('un prix absent bloque tout le lot, même si les premières scènes ont un prix', async () => {
+  await troisIndependantes();
+  await p.runStep(3, { ...prixDuo, usd: { 'vid:1': 0.48, 'vid:2': 0.48 } });
+  expect(magi).not.toHaveBeenCalled();
+  expect(p.operationError).toContain('prix');
+});
+
+test('un envoi incertain ne libère jamais de place pour la prochaine dépense', async () => {
+  await troisIndependantes();
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Réponse perdue' });
+  await p.runStep(3, prixDuo);
+  expect(magi).toHaveBeenCalledTimes(1);
+  expect(p.state.jobs['vid:1'].pendingResult).toBe(true);
+});
+
+test('un refus ne retire que sa facture et laisse l’autre vidéo déjà acceptée se terminer', async () => {
+  await troisIndependantes();
+  const attentes = retenirVideos();
+  const lot = p.runStep(3, prixDuo);
+  await vi.waitFor(() => expect(attentes.size).toBe(2));
+  const [un, deux] = attentes.values();
+  un.resolve({ ok: false, submitted: false, error: 'Refus' });
+  await vi.waitFor(() => expect(p.state.jobs['vid:1'].st).toBe('err'));
+  expect(deux.signal.aborted).toBe(false);
+  deux.resolve({ ...video, usd: 0.41 });
+  await lot;
+  expect(magi).toHaveBeenCalledTimes(2);
+  expect(p.ready['video:2']).toBe(true);
+  expect(p.state.bilan.demandes).toMatchObject([{ sortie: 'video:2', usd: 0.41 }]);
+});
+
+test('la pause garde les deux résultats, même simultanés, et ne paie pas une troisième vidéo', async () => {
+  await troisIndependantes();
+  const attentes = retenirVideos();
+  const lot = p.runStep(3, prixDuo);
+  await vi.waitFor(() => expect(attentes.size).toBe(2));
+  p.pauseAfter();
+  for (const { resolve } of attentes.values()) resolve(video);
+  await lot;
+  expect(magi).toHaveBeenCalledTimes(2);
+  expect(p.ready).toMatchObject({ 'video:1': true, 'video:2': true });
+  expect(records.get('state' + p.pkg.id).jobs).toMatchObject({ 'vid:1': { st: 'done' }, 'vid:2': { st: 'done' } });
+});
+
+test('arrêter tout de suite puis rouvrir permet de récupérer chaque identifiant sans payer de nouveau', async () => {
+  await troisIndependantes();
+  const attentes = retenirVideos();
+  const lot = p.runStep(3, prixDuo);
+  await vi.waitFor(() => expect(attentes.size).toBe(2));
+  await p.stopAll();
+  for (const { signal, resolve } of attentes.values()) {
+    expect(signal.aborted).toBe(true);
+    resolve({ ok: false, submitted: true, error: 'Arrêté' });
+  }
+  await lot;
+  await p.open(p.pkg.id);
+  magi.mockResolvedValue(video);
+  for (const n of [1, 2]) {
+    const id = 'vid:' + n;
+    expect(p.state.jobs[id].pendingResult).toBe(true);
+    await p.collectOne(id);
+    expect(magi.mock.calls.at(-1)[0]).toEqual({ cmd: 'collect', requestId: attentes.get(`Prompt ${n} @Image1`).id });
+  }
+  expect(p.state.bilan.demandes).toHaveLength(2);
+  expect(magi.mock.calls.map(([c]) => c.cmd)).toEqual(['run', 'run', 'collect', 'collect']);
+});
+
+test('un échec pendant le dépôt des images de la seconde vidéo interrompt ce dépôt avant le paiement', async () => {
+  await troisIndependantes();
+  const premiere = Promise.withResolvers();
+  magi
+    .mockImplementationOnce((_c, _signal, phase) => {
+      phase('sent');
+      return premiere.promise;
+    })
+    .mockImplementationOnce(
+      (_c, signal) =>
+        new Promise((resolve) => {
+          signal.addEventListener('abort', () => resolve({ ok: false, submitted: false, error: 'Arrêté' }));
+        }),
+    );
+  const lot = p.runStep(3, prixDuo);
+  await vi.waitFor(() => expect(magi).toHaveBeenCalledTimes(2));
+  premiere.resolve({ ok: false, submitted: true, error: 'Suivi interrompu' });
+  await lot;
+  expect(magi.mock.calls[1][1].aborted).toBe(true);
+  expect(p.state.bilan.demandes).toMatchObject([{ sortie: 'video:1' }]);
+  expect(p.state.jobs['vid:1'].pendingResult).toBe(true);
+  expect(magi).toHaveBeenCalledTimes(2);
 });

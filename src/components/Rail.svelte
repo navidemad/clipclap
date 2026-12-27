@@ -1,5 +1,6 @@
 <script lang="ts">
 import CircleCheck from '@lucide/svelte/icons/circle-check';
+import ImageIcon from '@lucide/svelte/icons/image';
 import LifeBuoy from '@lucide/svelte/icons/life-buoy';
 import PanelLeftClose from '@lucide/svelte/icons/panel-left-close';
 import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open';
@@ -19,6 +20,7 @@ import { siteName } from '@/lib/tabs';
 import Brand from './Brand.svelte';
 import type { View } from './ProjectBar.svelte';
 import RailFilms from './RailFilms.svelte';
+import ThumbnailEditor from './ThumbnailEditor.svelte';
 import { tooltip } from './tooltip';
 import Button from './ui/Button.svelte';
 
@@ -47,6 +49,7 @@ const etatComptes = $derived(
       ? `À vérifier : ${liste(preparation.comptes)}`
       : 'Comptes prêts',
 );
+let atelier = $state<ThumbnailEditor>();
 const reglages = $derived(view === 'writing' || view === 'media' || view === 'files');
 const taille = $derived(rail.reduit ? 'rail' : 'ligne');
 const icone = $derived(rail.reduit ? 22 : 18);
@@ -69,6 +72,13 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
   <div {@attach fromAction(tooltip, () => 'Radar TikTok')} data-tip-right>
     <Button variant="ghost" size={taille} aria-label="Radar TikTok" aria-current={view === 'radar' ? 'page' : undefined} onclick={() => onnav('radar')}>
       <RadarIcon size={icone} aria-hidden="true" />Radar
+    </Button>
+  </div>
+  <!-- Un outil à part : il sert aussi à un film monté ailleurs, sans projet ouvert. -->
+  <div {@attach fromAction(tooltip, () => 'Atelier de miniatures')} data-tip-right>
+    <Button variant="ghost" size={taille} disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours pour ouvrir l’atelier.' : undefined}
+      aria-label="Atelier de miniatures" aria-haspopup="dialog" onclick={() => atelier?.open()}>
+      <ImageIcon size={icone} aria-hidden="true" />Miniatures
     </Button>
   </div>
   <RailFilms {current} {onopen} />
@@ -96,3 +106,4 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
     <LifeBuoy size={icone} aria-hidden="true" />Aide
   </Button>
 </nav>
+<ThumbnailEditor bind:this={atelier} />

@@ -37,12 +37,7 @@ const ordre = $derived([
 const titres = $derived(new Map(production.pkg?.scenes.map((s) => [s.n, s.title])));
 const etat = (job: Job) => {
   const s = production.st(job);
-  return cardState(
-    !!production.ready[job.out],
-    production.progress[job.lane]?.id === job.id ? 'run' : s.st,
-    s.pendingResult,
-    s.collectionFailed,
-  );
+  return cardState(!!production.ready[job.out], production.suivi(job) ? 'run' : s.st, s.pendingResult, s.collectionFailed);
 };
 const cadre = 'relative block aspect-[9/16] w-full overflow-hidden rounded-md bg-sunk';
 const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';

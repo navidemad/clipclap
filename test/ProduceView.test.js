@@ -161,6 +161,8 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
   const app = mount(ProduceView, { target, props: { onview } });
   try {
     await vi.waitFor(() => expect(target.textContent).toContain('Dernier MP4 vérifié'));
+    // L’export ne demande plus d’exporter un film déjà créé.
+    expect(target.querySelector('[aria-label="Étape en cours"] h2').textContent).toBe('Ton film est prêt');
     app.goToStep(stepOf('Vidéos'));
     await tick();
     const etape = target.querySelector('[aria-label="Étape en cours"]');
@@ -515,6 +517,37 @@ test.each([
     await unmount(app);
     target.remove();
     vi.restoreAllMocks();
+    production.state = { jobs: {} };
+  }
+});
+
+test('l’étape Animation garde les outils repliés, mais leur titre prévient avant de payer', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state = { jobs: {}, imagesApproved: true };
+  production.buildJobs();
+  production.ready = Object.fromEntries(production.jobs.filter((j) => j.kind === 'image').map((j) => [j.out, true]));
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  const outils = () =>
+    [...target.querySelectorAll('details')].find((d) =>
+      d.querySelector('summary').textContent.startsWith('Dialogues, sous-titres et fichiers'),
+    );
+  try {
+    await tick();
+    expect(target.querySelector('#nextStep').textContent).toMatch(/vidéos/);
+    expect(outils().open).toBe(false);
+    // Une réplique trop longue se corrige avant sa vidéo : l’écart se lit sans ouvrir le volet.
+    expect(outils().querySelector('summary').textContent).toMatch(/\d+ scènes? hors du rythme conseillé/);
+    expect(outils().querySelector('[aria-labelledby="tFiles"]')).toBeTruthy();
+    // Le lien « Voir les fichiers du film » ne doit jamais mener à un volet fermé.
+    production.state.copyMissing = true;
+    await tick();
+    expect(outils().open).toBe(true);
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
     production.state = { jobs: {} };
   }
 });
