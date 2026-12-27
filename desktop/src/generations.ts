@@ -16,9 +16,10 @@ export class Generations {
     this.liaisons = liaisons;
   }
 
-  async inscrire(moteur: Moteur, port: string, id: string, agent: 'codex' | 'grok', message: unknown) {
+  async inscrire(moteur: Moteur, port: string, id: string, agent: 'codex' | 'grok', message: unknown, deuxImages = false) {
     if (this.demandes.has(id) || this.ports.has(port)) throw new Error('Demande déjà en cours.');
-    const revision = 'acp:' + createHash('sha256').update(JSON.stringify(message)).digest('hex');
+    const prefixe = agent === 'codex' && deuxImages ? 'acp:duo:' : 'acp:';
+    const revision = prefixe + createHash('sha256').update(JSON.stringify(message)).digest('hex');
     const envoi = { port, id, message, fragment: false };
     this.ports.set(port, envoi);
     this.demandes.set(id, envoi);
@@ -99,6 +100,9 @@ export class Generations {
         ok(id);
       };
       try {
+        // Le second hôte recontrôle la marge avant son propre prompt, même si le premier a donné son accord.
+        if (t.revision.startsWith('acp:duo:') && [...this.demandes.values()].some((d) => d !== envoi && d.fin))
+          envoi.message = { ...(envoi.message as object), autreImageEnCours: true };
         this.liaisons.poster(envoi.port, envoi.message);
         envoi.message = undefined;
       } catch {

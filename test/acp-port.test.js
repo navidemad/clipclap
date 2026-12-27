@@ -183,3 +183,15 @@ test('une source TikTok sans vidéo se termine après sa description, sans fragm
   q.update({ done: true });
   await expect(s).rejects.toThrow(/incomplète/);
 });
+
+test('le dernier PNG reste utilisable quand le quota disparaît entre l’envoi et le retour', async () => {
+  const { codex } = await import('../src/lib/acpMedia');
+  const p = liaison();
+  const suivi = vi.fn();
+  const r = codex({ cmd: 'run', prompt: 'planche', requestId: 'film', files: [], timeout: 5000 }, new AbortController().signal, suivi);
+  p.update({ started: true, limiteImages: 2 });
+  expect(suivi).toHaveBeenCalledWith('sent', 2);
+  p.update({ part: 'iVBORw0KGgo=' });
+  p.update({ done: true, limiteImages: 0 });
+  expect(await r).toMatchObject({ ok: true, limiteImages: 0, results: [{ url: 'data:image/png;base64,iVBORw0KGgo=' }] });
+});

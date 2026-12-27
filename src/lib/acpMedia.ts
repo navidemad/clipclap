@@ -13,7 +13,7 @@ export const codex = mediaAgent('codex');
 export const grok = mediaAgent('grok');
 
 function mediaAgent(agent: 'codex' | 'grok') {
-  return async (command: Command, signal: AbortSignal, progress?: (stage: 'sent' | 'receiving') => void) => {
+  return async (command: Command, signal: AbortSignal, progress?: (stage: 'sent' | 'receiving', limiteImages?: number) => void) => {
     let submitted = false;
     let receiving = false;
     try {
@@ -31,12 +31,13 @@ function mediaAgent(agent: 'codex' | 'grok') {
               text: command.prompt,
               images: command.files.map((f) => f.data),
             };
-      const { data } = await acp(agent, action, {
+      const { data, limiteImages } = await acp(agent, action, {
         signal,
         timeout: command.cmd === 'collect' ? 30000 : command.timeout,
-        started: () => {
+        started: (_, limite) => {
           submitted = true;
-          progress?.('sent');
+          if (limite === undefined) progress?.('sent');
+          else progress?.('sent', limite);
         },
         part: () => {
           if (!receiving) progress?.('receiving');
@@ -46,7 +47,11 @@ function mediaAgent(agent: 'codex' | 'grok') {
       if (agent === 'grok') return { ok: true as const, results: [{ url: `data:video/mp4;base64,${data}` }] };
       if (!data.startsWith('iVBORw0KGgo'))
         throw new Error('Image Codex illisible. Récupère le résultat ou ajoute le fichier manuellement.');
-      return { ok: true as const, results: [{ url: `data:image/png;base64,${data}` }] };
+      return {
+        ok: true as const,
+        ...(limiteImages !== undefined && { limiteImages }),
+        results: [{ url: `data:image/png;base64,${data}` }],
+      };
     } catch (e) {
       return { ok: false as const, submitted, error: errText(e), code: codeDe(e) };
     }

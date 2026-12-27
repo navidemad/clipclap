@@ -250,3 +250,59 @@ test('deux films ne peuvent pas revendiquer la même demande, même entre réser
   expect(relire('partage').etat).toBe('echec');
   expect(travaux()).toEqual([['partage', 'preparation']]);
 });
+
+test('deux images du même lot sortent ensemble, sans libérer une troisième place ni confondre les arrêts', () => {
+  const jobs = Object.fromEntries(['a', 'b', 'c'].map((id, i) => ['img:' + (i + 1), { st: 'run', sent: 123, request: { id } }]));
+  projets(
+    'valider',
+    [
+      ['pkgs', 'film', JSON.stringify({ id: 'film' })],
+      ['state', 'film', JSON.stringify({ jobs })],
+    ],
+    'save',
+    [],
+  );
+  const inscrire = (id) => demander({ action: { type: 'inscrire', id, agent: 'codex', revision: 'acp:duo:' + id } });
+  const finir = (id, resultat) => service.recevoir({ termine: messages.findLast((m) => m.travail?.id === id).travail, resultat });
+  inscrire('a');
+  finir('a', 'prêt');
+  inscrire('b');
+  expect(travaux().at(-1)).toEqual(['b', 'preparation']);
+  finir('b', 'prêt');
+  inscrire('c');
+  expect(relire('c').etat).toBe('attente');
+  demander({ action: { type: 'annuler', id: 'a' } });
+  expect(messages.filter((m) => m.annuler)).toEqual([{ annuler: 'a' }]);
+  expect(relire('b').etat).toBe('envoi');
+  expect(relire('c').etat).toBe('preparation');
+  finir('c', 'prêt');
+  finir('c', 'image-c');
+  finir('b', 'image-b');
+  expect(relire('a').etat).toBe('annulation');
+  expect(relire('c').resultat).toBe('image-c');
+  expect(relire('b').resultat).toBe('image-b');
+});
+
+test('les deux résultats reçus sur un disque plein survivent ensemble sans renvoyer les consignes', () => {
+  const jobs = { 'img:1': { st: 'run', sent: 123, request: { id: 'a' } }, 'img:2': { st: 'run', sent: 124, request: { id: 'b' } } };
+  projets(
+    'valider',
+    [
+      ['pkgs', 'film', JSON.stringify({ id: 'film' })],
+      ['state', 'film', JSON.stringify({ jobs })],
+    ],
+    'save',
+    [],
+  );
+  const envois = ['a', 'b'].map((id) => {
+    demander({ action: { type: 'inscrire', id, agent: 'codex', revision: 'acp:duo:' + id } });
+    service.recevoir({ termine: messages.at(-1).travail, resultat: 'prêt' });
+    return messages.at(-1).travail;
+  });
+  dehors("CREATE TRIGGER refus BEFORE UPDATE ON tentatives BEGIN SELECT RAISE(ABORT,'disque'); END");
+  for (const termine of envois) service.recevoir({ termine, resultat: termine.id });
+  dehors('DROP TRIGGER refus');
+  vi.advanceTimersByTime(5000);
+  for (const id of ['a', 'b']) expect(relire(id)).toMatchObject({ etat: 'reussite', resultat: id });
+  expect(travaux().filter(([, etat]) => etat === 'envoi')).toHaveLength(2);
+});
