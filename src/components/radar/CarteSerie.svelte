@@ -42,10 +42,10 @@ const adapter = $derived({
     <p class="text-xl font-semibold tabular-nums">{vuesCourtes(s.vues)} vues{s.episodes.length > 1 ? ' par partie' : ''}</p>
     {#if s.tenue}<p class="text-sm text-fg-muted tabular-nums">{tenueTexte(s.tenue)}</p>{/if}
   </div>
-  <ul class="grid gap-1 text-xs tabular-nums" aria-label="Parties vues de « {s.nom} »">
+  <ul class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 gap-y-1 text-xs tabular-nums" aria-label="Parties vues de « {s.nom} »">
     {#each visibles as e (e.ligne.video)}
-      <li class="grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)_auto] items-center gap-2">
-        <button type="button" class="{lienIcone} font-semibold text-link" title="Voir la fiche" onclick={() => (radar.fiche = e.ligne.video)}>{nomEpisode(e)}</button>
+      <li class="col-span-3 grid grid-cols-subgrid items-center">
+        <button type="button" class="{lienIcone} whitespace-nowrap font-semibold text-link" title="Voir la fiche" onclick={() => (radar.fiche = e.ligne.video)}>{nomEpisode(e)}</button>
         <span class="h-1.5 overflow-hidden rounded-full bg-sunk" aria-hidden="true"><span class="block h-full rounded-full bg-link" style:width="{Math.max(2, (e.ligne.vues / maximum) * 100)}%"></span></span>
         <span class="text-fg-muted">{vuesEn(e.ligne)}</span>
       </li>
