@@ -4,7 +4,7 @@ import { type Bilan, dureeHabituelle, tarifValide } from './bilan';
 import { type Catalogue, ficheBrouillon, ficheFilm, type SourceCourte } from './catalogue';
 import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
-import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleurs';
+import { COULEUR_HORS_CHAMP, couleursDuFilm, teintesImage } from './couleurs';
 import { couper, vueRaccord } from './coupe';
 import { editScript, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
@@ -41,6 +41,7 @@ import {
   buildSrt,
   cap,
   direction,
+  genreDe,
   norm,
   type Package,
   parlant,
@@ -359,13 +360,20 @@ class Production {
   private ecoutes = new Map<string, Promise<Timing[] | undefined>>();
   // Teintes de chaque planche, par adresse de média elles aussi.
   private teintes = $state<Record<string, number[]>>({});
-  /** Couleur de chaque personnage dans les sous-titres : le choix du créateur, sinon la teinte de sa planche. */
+  /** Couleur de chaque personnage dans les sous-titres : le choix du créateur, sinon celle de sa fiche ou de sa planche. */
   get couleurs() {
     return this.couleursAvec(this.mix);
   }
   couleursAvec(mix: Mix) {
     const chars = this.pkg?.chars ?? [];
-    const auto = couleursPersonnages(chars.map((c) => this.teintes[this.urls[`char:${norm(c.name)}`]] ?? []));
+    const auto = couleursDuFilm(
+      chars.map((c) => ({
+        identite: norm(c.name).replace(/ (AVANT|APRES)$/, ''),
+        couleur: c.couleur,
+        genre: genreDe(c),
+        planche: this.teintes[this.urls[`char:${norm(c.name)}`]] ?? [],
+      })),
+    );
     return chars.map((c, i) => ({ cle: norm(c.name), nom: cap(c.name), couleur: mix.couleurs?.[norm(c.name)] ?? auto[i] }));
   }
   /** Sous-titres mot par mot, pour l'aperçu comme pour le film */

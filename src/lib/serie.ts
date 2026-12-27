@@ -32,7 +32,11 @@ export function episodeSuivant(p: Package): Bible {
     nom: precedent.nom || p.title || 'Ma série',
     episode: numero + 1,
     personnages: [
-      ...p.chars.map((c) => [c.name, c.desc, c.tag, c.univers, c.voice, c.jeu, ...c.lines, c.sheet].filter(Boolean).join(' · ')),
+      ...p.chars.map((c) =>
+        [c.name, c.desc, c.tag, c.couleur && `Couleur dominante : ${c.couleur}`, c.univers, c.voice, c.jeu, ...c.lines, c.sheet]
+          .filter(Boolean)
+          .join(' · '),
+      ),
       precedent.archives === 'Aucun' ? '' : precedent.archives,
     ]
       .filter(Boolean)

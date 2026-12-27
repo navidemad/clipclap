@@ -1325,6 +1325,20 @@ test('chaque personnage parle dans la couleur de sa planche, sauf si le créateu
   }
 });
 
+test('la couleur choisie à la main passe avant le contraste automatique, et la retirer y revient', async () => {
+  // Fixture : jaune et orange, corail et rouge. Les couleurs de l'IA suffisent, avant même la première planche
+  await p.importText(fixture('couleurs'));
+  const { NUANCES } = await import('../src/lib/couleurs');
+  const auto = p.couleurs.map((c) => c.couleur);
+  expect(auto).toEqual([...NUANCES.homme.slice(0, 2), ...NUANCES.femme.slice(0, 2)]);
+  const scene = [{ ...p.pkg.scenes[0], dur: 6 }];
+  expect([...new Set(p.groupes(scene).map((g) => g.couleur))]).toEqual(NUANCES.homme.slice(0, 2));
+  // « Tes couleurs » : même trop proches, elles sont gardées telles quelles
+  const manuelles = { TINO: '#e8c55a', 'MONSIEUR BRANDO': '#e08c35' };
+  expect(p.couleursAvec({ ...p.mix, couleurs: manuelles }).map((c) => c.couleur)).toEqual([...Object.values(manuelles), ...auto.slice(2)]);
+  expect(p.couleursAvec({ ...p.mix, couleurs: undefined }).map((c) => c.couleur)).toEqual(auto);
+});
+
 test('retrouver une vidéo écartée et son calage après fermeture sans perdre la prise actuelle', async () => {
   const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue(6);
   const output = vi.spyOn(p, 'saveFile').mockResolvedValue();

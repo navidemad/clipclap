@@ -2,6 +2,7 @@
    Le Studio génère planches, images et vidéos à partir de ce que parse.js comprend du package :
    si le contrat casse, la production part sans planche, ou Claude reçoit des SUITE en boucle. */
 import { describe, expect, test } from 'vitest';
+import { episodeSuivant } from '../src/lib/serie';
 import { fixture, parse, read } from './load.js';
 
 const { parsePackage, mdToHtml, packageComplete, previewPackage } = parse;
@@ -60,6 +61,40 @@ test('l’étiquette d’un personnage est lue sous son nom actuel et sous l’a
   const ancien = actuel.replaceAll('Étiquette vidéo :', 'Étiquette Grok :');
   expect(ancien).not.toBe(actuel);
   for (const md of [actuel, ancien]) expect(parseMd(md).chars.map((c) => c.tag)).toEqual(etiquettes);
+});
+
+test('la couleur et le genre de chaque fiche sont lus : sans eux, les sous-titres ne distinguent plus deux personnages proches', () => {
+  const { chars } = parseMd(fixture('couleurs'));
+  expect(chars.map((c) => [c.name, c.couleur, parse.genreDe(c)])).toEqual([
+    ['TINO', '#e8c55a', 'homme'],
+    ['MONSIEUR BRANDO', '#e08c35', 'homme'],
+    ['MAMIE LULU', '#d06a55', 'femme'],
+    ['MADAME FLAMBA', '#b8323f', 'femme'],
+  ]);
+  // L'IA met parfois la ligne en gras ou nomme la couleur avant son code
+  const variante = fixture('couleurs').replace('Couleur dominante : #E8C55A', '**Couleur dominante :** jaune citron (`#E8C55A`)');
+  expect(parseMd(variante).chars[0].couleur).toBe('#e8c55a');
+  // L'épisode suivant la reçoit : un personnage qui revient garde sa couleur
+  expect(episodeSuivant(parseMd(fixture('couleurs'))).personnages).toContain('Couleur dominante : #e8c55a');
+  // Un film écrit avant cette ligne s'ouvre toujours, et un code illisible ne devient pas une couleur
+  expect(parseMd(fixture('conforme')).chars.map((c) => c.couleur)).toEqual([undefined, undefined]);
+  expect(parseMd(fixture('couleurs').replace('#E8C55A', 'jaune')).chars[0].couleur).toBeUndefined();
+});
+
+test('le genre vient de la fin du titre, puis de la voix, puis de l’étiquette, et reste inconnu dans le doute', () => {
+  const genre = (desc, voice = '', tag = '') => parse.genreDe({ desc, voice, tag });
+  // « femme de ménage » est un métier cité dans le rôle, pas le genre du personnage
+  expect(genre('Kiwi, le fils de la femme de ménage, adulte, homme')).toBe('homme');
+  expect(genre('Kiwi, le voisin', 'voix adulte homme, grave')).toBe('homme');
+  expect(genre('Fraise', '', 'LA FILLE AU BONNET')).toBe('femme');
+  expect(genre('Kiwi, le voisin', 'voix claire', 'LE VIGILE')).toBeUndefined();
+  expect(genre('Kiwi, homme ou femme')).toBeUndefined();
+});
+
+test('le metaprompt demande la couleur sous la forme que le Studio lit', () => {
+  const [ligne] = read('src/public/metaprompt.txt').match(/^Couleur dominante : #RRGGBB.*$/m);
+  const md = fixture('couleurs').replace('Couleur dominante : #E8C55A', ligne.replace('#RRGGBB', '#12AB3F'));
+  expect(parseMd(md).chars[0].couleur).toBe('#12ab3f');
 });
 
 test('une fiche personnage sans le titre « PERSONNAGES DE RÉFÉRENCE » donne quand même sa planche', () => {

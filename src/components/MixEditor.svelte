@@ -130,7 +130,7 @@ async function save() {
                 oninput={(e)=>{draft.couleurs={...draft.couleurs,[cle]:e.currentTarget.value}}}/>{nom}</label>
             {/each}
           </div>
-          <p class={hint}>{draft.couleurs ? 'Tes couleurs remplacent celles des planches.' : 'Le mot prononcé prend la couleur du personnage, tirée de sa planche.'}</p>
+          <p class={hint}>{draft.couleurs ? 'Tes couleurs remplacent celles des planches.' : 'Le mot prononcé prend la couleur du personnage. Si deux couleurs se ressemblent, ClipClap en choisit de bien distinctes.'}</p>
           {#if draft.couleurs}<Button variant="ghost" size="sm" class="justify-self-start" onclick={()=>{draft.couleurs=undefined}}>Reprendre les couleurs des planches</Button>{/if}
         </fieldset>
       {/if}
