@@ -508,7 +508,12 @@ void app.whenReady().then(() => {
     () => actualiser(),
   );
   const generations = new Generations(liaisons);
-  const moteur = new Moteur(donnees, (t, signal) => generations.executer(t, signal));
+  const moteur = new Moteur(
+    donnees,
+    (t, signal) => generations.executer(t, signal),
+    undefined,
+    (detail) => log.error('Erreur du moteur', detail),
+  );
   void moteur.projets({ nom: 'active', args: [] }).then(
     () => log.info(`Moteur ${app.getVersion()} disponible`),
     () => log.error('La bibliothèque ne répond pas.'),

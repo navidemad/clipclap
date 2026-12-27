@@ -106,6 +106,8 @@ dès le départ, si la branche touche l’app installée et demande `bun run ci:
 - **Mac et Windows** : raccourcis par `modKey()`, chemins et exemples par `src/lib/platform.ts`, montage en `.sh` et `.bat`.
 - **Données enregistrées** : SQLite dans le processus du moteur, médias sous `originaux/`, réglages via `window.studio.stockage`. Une clé renommée ou retirée continue d'être lue ou est nettoyée (voir `loadSettings`) : les utilisateurs
   mettent à jour sans perdre leurs projets.
+- **Base d'une app ouverte** : n'ouvre jamais `studio.sqlite` ni `radar.sqlite` d'un vrai profil, même en lecture seule.
+  Copie la base et son fichier `-wal` dans ton dossier temporaire, puis lis la copie.
 - Signale dans la PR tout accès supplémentaire au réseau, au disque ou aux fonctions du système,
   et mets à jour [Sécurité](docs/SECURITY.md) s’il change une protection ou une destination.
 

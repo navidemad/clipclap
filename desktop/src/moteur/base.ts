@@ -4,8 +4,10 @@ import { DatabaseSync } from 'node:sqlite';
 export class Base {
   readonly sql: DatabaseSync;
   constructor(fichier: string) {
-    this.sql = new DatabaseSync(fichier);
-    this.sql.exec('PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;');
+    // Un autre programme peut lire la base pendant que l'app écrit. Le mode WAL évite qu'une lecture bloque une écriture,
+    // et l'attente couvre un verrou bref, dont le passage d'un ancien profil en WAL.
+    this.sql = new DatabaseSync(fichier, { timeout: 5000 });
+    this.sql.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;');
   }
 
   transaction<T>(operation: () => T): T {
