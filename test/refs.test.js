@@ -250,6 +250,11 @@ describe('la liste des projets dit où en est chaque film', () => {
   test('toutes les vidéos prêtes : il reste le montage, puis plus rien', () => {
     expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: false })).toBe('Vidéos prêtes · montage à préparer');
     expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: true })).toBe('Montage préparé');
+    // Le MP4 créé par ClipClap finit le film : « Vidéos prêtes » demandait encore un montage déjà fait.
+    expect(projectStatus({ videos: 3, ready: 3, problems: 0, exported: false, film: true })).toBe('Film prêt');
+    // Une vidéo refaite depuis rouvre le travail, même si l’ancien MP4 existe toujours.
+    expect(projectStatus({ videos: 3, ready: 2, problems: 0, exported: false, film: true })).toBe('Production · 2 vidéos sur 3');
+    expect(projectStage('Film prêt')).toEqual({ group: 'done', tone: 'ok' });
   });
 });
 

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onDestroy } from 'svelte';
 import type { Controle } from '@/lib/controles';
-import { dialogueCheck } from '@/lib/dialogueCheck';
+import { rythmeDuFilm } from '@/lib/dialogueCheck';
 import type { Scene } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import DialogueEditor from './DialogueEditor.svelte';
@@ -38,11 +38,7 @@ function rhythm(value: boolean) {
   settings.pausedFilms = value ? [...settings.pausedFilms, film] : settings.pausedFilms.filter((id) => id !== film);
   void saveSettings('Rythme');
 }
-const rows = $derived(
-  scenes
-    .map(dialogueCheck)
-    .map((row) => (pauses ? { ...row, issues: row.issues.filter((issue) => !issue.startsWith('Pause possible')) } : row)),
-);
+const rows = $derived(rythmeDuFilm(scenes, pauses));
 const warnings = $derived(rows.filter((r) => r.issues.length).length);
 let controller = $state<AbortController>();
 let message = $state('');

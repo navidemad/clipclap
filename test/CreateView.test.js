@@ -288,11 +288,14 @@ test('le choix du concept remplace la validation du scénario et disparaît apr�
     draft.d.phase = 'concepts';
     draft.d.turns = [{ who: 'claude', text: '## Concept 1 — A\n## Concept 2 — B\n## Concept 3 — C' }];
     await tick();
-    expect(button('2 · B').getAttribute('aria-label')).toContain('B');
+    // Chaque idée porte son bouton : le choix se fait là où on la lit, sans la retrouver plus bas.
+    const choix = [...target.querySelectorAll('button')].filter((b) => b.textContent.trim() === 'Développer ce concept');
+    expect(choix.map((b) => b.getAttribute('aria-label'))).toEqual(['1 — A', '2 — B', '3 — C'].map((t) => `Développer ce concept · ${t}`));
+    expect(choix[1].parentElement.textContent).toContain('Concept 2 — B');
     expect(button('Valider l’adaptation et écrire le scénario')).toBeUndefined();
     draft.d.turns[0].cut = true;
     await tick();
-    expect(button('2 · B')).toBeUndefined();
+    expect(button('Développer ce concept')).toBeUndefined();
     expect(button('Demander trois autres concepts')).toBeTruthy();
     draft.d.phase = 'chat';
     await tick();

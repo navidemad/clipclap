@@ -4,21 +4,24 @@ import { production } from '@/lib/production.svelte';
 import { sceneCount } from '@/lib/text';
 import FilmPlayer from '../FilmPlayer.svelte';
 import FilmStrip from '../FilmStrip.svelte';
-import MixButton from '../MixButton.svelte';
 import { sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
+import ReglageMixage from './ReglageMixage.svelte';
 
 // Le film scène par scène, à gauche de l’inspecteur. Une fois toutes les vidéos reçues (`fini`), le lecteur suit la
 // scène choisie ; la musique et les sous-titres se règlent alors au montage.
 let {
   shots,
   fini,
+  animation = false,
   selected = $bindable(),
   mixage = $bindable(),
   onpreview,
 }: {
   shots: ComponentProps<typeof FilmStrip>['shots'];
   fini: boolean;
+  /** À l’étape Animation, la musique et les sous-titres attendent dans `OutilsFilm`. */
+  animation?: boolean;
   selected: number;
   mixage: boolean;
   onpreview: () => void;
@@ -38,9 +41,6 @@ let {
     </div>
   {:else}
     <FilmStrip {shots} bind:selected />
-    <div class="flex flex-wrap items-center gap-3">
-      <MixButton bind:open={mixage} />
-      <span class="text-xs text-fg-muted">{production.mix.yellow ? 'Texte jaune' : 'Texte blanc'}</span>
-    </div>
+    {#if !animation}<ReglageMixage bind:open={mixage} />{/if}
   {/if}
 </section>

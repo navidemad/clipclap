@@ -6,7 +6,7 @@ import { draft } from '@/lib/draft.svelte';
 import { loadActivity, reportIssue, toast } from '@/lib/feedback.svelte';
 import { stepCounts } from '@/lib/filmSteps';
 import { preparation } from '@/lib/preparation.svelte';
-import { loadProjects, production, projects } from '@/lib/production.svelte';
+import { loadProjects, production, projects, suivreMp4 } from '@/lib/production.svelte';
 import { rail } from '@/lib/rail.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
@@ -38,6 +38,7 @@ let imageKey = $state<string>();
 let viewSrc = $state<string | null>(null);
 let viewVideo = $state(false);
 onMount(() => production.suivre());
+onMount(() => suivreMp4());
 onMount(() => void demarrer());
 async function demarrer(confirmation = '') {
   failure = '';

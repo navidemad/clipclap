@@ -229,6 +229,22 @@ test('une liste de pistes suivie d’un package prématuré ne doit pas servir d
   expect(parse.parseConcepts(pistes + '\n' + fixture('conforme'))).toEqual([]);
 });
 
+test('chaque concept garde tout son texte à côté de son bouton, sans rien perdre de la réponse', () => {
+  const texte =
+    'Le héros cache un mensonge.\n\n## Concept 1 — A\nUn.\n## Concept 2 — B\nDeux.\n\nSuite.\n**Piste 3 : C**\nTrois.\n\nMon choix : B.';
+  const { avant, concepts } = parse.decouperConcepts(texte);
+  expect(avant).toBe('Le héros cache un mensonge.');
+  expect(concepts.map((c) => [c.n, c.title])).toEqual([
+    [1, 'A'],
+    [2, 'B'],
+    [3, 'C'],
+  ]);
+  expect(concepts[1].texte).toBe('## Concept 2 — B\nDeux.\n\nSuite.');
+  expect([avant, ...concepts.map((c) => c.texte)].join('').replace(/\s/g, '')).toBe(texte.replace(/\s/g, ''));
+  // Une liste incomplète n’offre aucun choix : on la redemande.
+  expect(parse.decouperConcepts('## Concept 1 — A\n## Concept 2 — B')).toBeUndefined();
+});
+
 test('la mémoire de série ne change ni le nombre de scènes attendu ni les prompts du film', () => {
   const p = parseMd(fixture('serie'));
   expect(p.serie).toMatchObject({ nom: 'Les patins', episode: 4, secrets: 'Zoé ignore qui a payé.' });

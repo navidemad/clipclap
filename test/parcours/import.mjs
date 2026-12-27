@@ -1246,8 +1246,11 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await page.keyboard.press('Escape');
   await validate.click();
   assert.equal(await page.getByRole('dialog', { name: 'Vérifie les images' }).count(), 0);
-  await pilot.waitFor();
   await generate.waitFor();
+  // L’étape Animation montre d’abord le lot : l’essai de la voix, facultatif, attend dans son volet.
+  assert.equal(await pilot.isVisible(), false);
+  await page.getByText('Essayer avant le lot', { exact: true }).click();
+  await pilot.waitFor();
   await generate.press('Enter');
   const batch = page.getByRole('dialog', { name: 'Confirmer le lot' });
   assert.match(await batch.innerText(), /3 générations sur Grok/);
@@ -2226,15 +2229,15 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   assert.match(await page.getByRole('region', { name: 'Personnage choisi' }).innerText(), /Verre/);
   await button('Avec de l’humour').click();
   await button(/Demander trois concepts à/).click();
-  await button(/Développer le concept 2/).waitFor();
+  await button(/Développer ce concept · 2/).waitFor();
   assert.doesNotMatch(await page.evaluate(() => window.lastRequest), /Le secret est révélé/);
   await page.reload();
   await simulate(['Le piano continue de jouer tout seul.']);
   await ouvrirProjets(page);
   await page.locator('nav [data-project]', { hasText: 'Variante · La Robe Volée' }).click();
-  await button(/Développer le concept 2/).waitFor();
+  await button(/Développer ce concept · 2/).waitFor();
   assert.equal(await button(/Valider l.adaptation/).count(), 0);
-  await button(/Développer le concept 2/).click();
+  await button(/Développer ce concept · 2/).click();
   await button(/Valider l.adaptation/).waitFor();
   assert.match(await page.evaluate(() => window.lastRequest), /Je choisis le concept 2.*Le piano fantôme/);
   await ouvrirProjets(page);

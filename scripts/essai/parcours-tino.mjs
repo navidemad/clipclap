@@ -67,8 +67,9 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/^Valider ces/);
   await bouton('Générer les 9 vidéos').waitFor();
   await photo('A01', 'Vidéos à générer', 'ProduceView');
-  await volet('Tester la réalisation avant le lot', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
+  await volet('Essayer avant le lot', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
   await volet('Prompt Higgsfield', 'A03', 'Prompt Happy Wan', 'produce/PromptMagi');
+  await volet('Dialogues, sous-titres et fichiers', 'A13', 'Outils du film', 'produce/OutilsFilm');
   await volet('Rythme des dialogues', 'A04', 'Rythme des dialogues', 'DialogueCheck');
   await volet('Planches des personnages', 'A05', 'Planches sous le film', 'produce/SheetList');
   await clic('Corriger la consigne');
