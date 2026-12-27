@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { expect, test, vi } from 'vitest';
 import { surPortLibre } from '../scripts/preview/port.ts';

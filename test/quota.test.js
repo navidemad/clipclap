@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { expect, test } from 'vitest';
 import { releve, verifierCompte } from '../scripts/acp/gardes.mjs';
 import { quotaGrok, verifierGrok } from '../scripts/acp/grok.mjs';
