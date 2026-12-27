@@ -1,0 +1,241 @@
+/* Socle de mise en page pour une application de bureau : espacements, rôles, texte, largeurs, états, focus.
+   CSS seul, sans marque ni couleur. Chaque projet définit les variables `--c-…` de la section « Couleurs à fournir ».
+   Le pourquoi et les sources sont dans socle.md. */
+
+:root {
+  /* 1. Échelle d’espacement, base 4. Le nombre est la valeur en pixels. */
+  --e-4: 0.25rem;
+  --e-8: 0.5rem;
+  --e-12: 0.75rem;
+  --e-16: 1rem;
+  --e-20: 1.25rem;
+  --e-24: 1.5rem;
+  --e-32: 2rem;
+  --e-40: 2.5rem;
+  --e-48: 3rem;
+  /* Ajustement à l’œil entre une icône et son texte, jamais entre deux blocs. */
+  --e-optique: 0.125rem;
+
+  /* 2. Rôles : un écran nomme la relation, pas la valeur. */
+  --espace-controle: var(--e-8);
+  --espace-bloc: var(--e-12);
+  --espace-cartes: var(--e-20);
+  --espace-sections: var(--e-24);
+  --espace-page: var(--e-20);
+
+  /* 3. Texte */
+  --t-aide: 0.8125rem; /* 13 px */
+  --t-corps: 0.9375rem; /* 15 px */
+  --t-section: 1.125rem; /* 18 px */
+  --t-ecran: 1.5rem; /* 24 px */
+  --t-titre: 2rem; /* 32 px */
+  --t-affiche: 2.75rem; /* 44 px */
+  --interligne: 1.5;
+  --mesure: 70ch;
+
+  /* 4. Contrôles */
+  --h-controle: 2.5rem; /* 40 px : champ, bouton et sélecteur d’une même rangée */
+  --h-compact: 2rem; /* 32 px : cartes et listes denses */
+  --h-cible: 1.5rem; /* 24 px : plus petite cible cliquable */
+  --rayon-controle: 0.5rem;
+  --rayon-carte: 0.75rem;
+
+  /* 5. Largeurs */
+  --colonne-vignette: 4.5rem; /* 72 px */
+  --panneau-fixe: 15rem; /* 240 px */
+  --panneau-etroit: clamp(18.75rem, 24vw, 26.25rem); /* 300 à 420 px */
+  --panneau-large: clamp(21rem, 30vw, 32.5rem); /* 336 à 520 px */
+
+  /* 6. Mouvement */
+  --duree-breve: 140ms;
+  --courbe: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* 7. Couleurs à fournir par le projet. Repli : les couleurs du système. */
+  --c-fond: Canvas;
+  --c-surface: Canvas;
+  --c-texte: CanvasText;
+  --c-texte-discret: CanvasText;
+  --c-trait: GrayText;
+  --c-champ: CanvasText;
+  --c-focus: Highlight;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--c-fond);
+  color: var(--c-texte);
+  font-size: var(--t-corps);
+  line-height: var(--interligne);
+}
+
+/* Mise en page */
+.page {
+  display: grid;
+  gap: var(--espace-cartes);
+  padding: var(--espace-bloc) var(--espace-page);
+}
+.pile {
+  display: grid;
+  gap: var(--espace-bloc);
+  min-width: 0;
+}
+.rangee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espace-controle);
+}
+.sections {
+  display: grid;
+  gap: var(--espace-sections);
+  min-width: 0;
+}
+/* Le contenu prend le reste, le panneau garde sa largeur. */
+.avec-panneau {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--panneau, var(--panneau-large));
+  align-items: start;
+  gap: var(--espace-cartes);
+}
+.avec-menu {
+  display: grid;
+  grid-template-columns: var(--panneau, var(--panneau-fixe)) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--espace-cartes);
+}
+.carte {
+  min-width: 0;
+  padding: var(--espace-cartes);
+  border: 1px solid var(--c-trait);
+  border-radius: var(--rayon-carte);
+  background: var(--c-surface);
+}
+.texte {
+  max-width: var(--mesure);
+}
+
+/* Titres */
+.titre-ecran {
+  margin: 0;
+  font-size: var(--t-ecran);
+  font-weight: 600;
+}
+.titre-section {
+  margin: 0;
+  padding-bottom: var(--espace-bloc);
+  border-bottom: 1px solid var(--c-trait);
+  font-size: var(--t-section);
+  font-weight: 600;
+}
+.aide {
+  color: var(--c-texte-discret);
+  font-size: var(--t-aide);
+}
+.chiffres {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Contrôles */
+.controle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espace-controle);
+  min-height: var(--h-controle);
+  padding: 0 var(--e-16);
+  border: 1px solid var(--c-champ);
+  border-radius: var(--rayon-controle);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.controle.compact {
+  min-height: var(--h-compact);
+  padding: 0 var(--e-12);
+  font-size: var(--t-aide);
+}
+.champ {
+  width: 100%;
+  min-height: var(--h-controle);
+  padding: var(--e-4) var(--e-12);
+  border: 1px solid var(--c-champ);
+  border-radius: var(--rayon-controle);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+textarea.champ {
+  padding-block: var(--e-8);
+}
+.libelle {
+  display: grid;
+  gap: var(--e-4);
+  font-size: var(--t-aide);
+  font-weight: 600;
+}
+.etiquette {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--e-4);
+  width: fit-content;
+  min-height: var(--h-cible);
+  padding: 0 var(--e-8);
+  border-radius: 999px;
+  font-size: var(--t-aide);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* États : le mot et le symbole sont dans le HTML, ces règles ne font que les accompagner. */
+:is(button, input, select, textarea):disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Focus : visible au clavier, jamais retiré, jamais caché par un bloc collant. */
+:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+html {
+  /* Hauteurs des blocs collants, à tenir à jour s’il y en a. */
+  scroll-padding-block: calc(var(--collant-haut, 0px) + var(--e-16)) calc(var(--collant-bas, 0px) + var(--e-16));
+}
+.evitement {
+  position: absolute;
+  inset: var(--e-8) auto auto var(--e-8);
+  z-index: 10;
+  padding: var(--e-8) var(--e-12);
+  background: var(--c-surface);
+  transform: translateY(-200%);
+}
+.evitement:focus {
+  transform: none;
+}
+.lecteur-seul {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Mouvement : l’opacité et les transformations seulement. */
+.fondu {
+  transition: opacity var(--duree-breve) var(--courbe);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glisse {
+    transition: transform var(--duree-breve) var(--courbe);
+  }
+}
