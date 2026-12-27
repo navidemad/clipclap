@@ -17,6 +17,7 @@ import {
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
 import { ampleur, GENRES } from '@/lib/radarLecture';
+import { scenesLongues } from '@/lib/settings.svelte';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
@@ -92,7 +93,7 @@ function adapter(url: string) {
     <div class="grid gap-4">
       <div class="grid gap-1.5">
         <p class="{hint} tabular-nums">
-          {etiquetteLangue(radar.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(age)}{ampleur(l, lecture) ? ` · ${ampleur(l, lecture)}` : ''}
+          {etiquetteLangue(radar.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(age)}{ampleur(l, lecture, scenesLongues()) ? ` · ${ampleur(l, lecture, scenesLongues())}` : ''}
         </p>
         {#if lecture?.resume}
           <div class="grid gap-1 rounded-card bg-card p-3">

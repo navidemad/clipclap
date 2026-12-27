@@ -12,7 +12,8 @@ import type { Snippet } from 'svelte';
 import { type Direction, directions, instructions } from '@/lib/adaptation';
 import { characterStyle } from '@/lib/characterStyles';
 import { decoupage } from '@/lib/decoupage';
-import { storyWriter, writerName } from '@/lib/settings.svelte';
+import { scenesLongues, settings, storyWriter, writerName } from '@/lib/settings.svelte';
+import { siteName } from '@/lib/tabs';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CharacterLibrary from './CharacterLibrary.svelte';
 import { card, dialogActions, field, label } from './ui';
@@ -75,7 +76,7 @@ function pick(id?: string, type = ctype) {
 }
 let duree = $state<HTMLDialogElement>();
 let secondes = $state<number>();
-const plan = $derived(secondes === undefined ? undefined : decoupage(secondes));
+const plan = $derived(secondes === undefined ? undefined : decoupage(secondes, scenesLongues()));
 function appliquer(total?: number) {
   cible = total;
   options = options.filter((id) => id !== 'courte' && id !== 'longue');
@@ -223,7 +224,7 @@ function choose(ids: Direction[]) {
       {#if plan}
         {#if secondes!==plan.total}<p class="text-warning">Avec des scènes de 6, 10 ou 15 s, la durée la plus proche est de {plan.total} s.</p>{/if}
         <p class="font-semibold">{plan.scenes.length} scène{plan.scenes.length>1?'s':''} · {plan.repartition}</p>
-        <p class="text-fg-muted">{writerName(storyWriter())} répartira ces durées selon l’histoire. La durée finale dépendra des clips reçus de Grok.</p>
+        <p class="text-fg-muted">{writerName(storyWriter())} répartira ces durées selon l’histoire. La durée finale dépendra des clips reçus de {siteName(settings.moteurVideo)}.</p>
       {:else}
         <p>Indique un nombre entier de 6 à 600 secondes.</p>
       {/if}

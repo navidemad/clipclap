@@ -4,7 +4,7 @@ import CircleDollarSign from '@lucide/svelte/icons/circle-dollar-sign';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import Timer from '@lucide/svelte/icons/timer';
-import { saveSettings as changed, definitionsWan, moteursVideo, settings } from '@/lib/settings.svelte';
+import { saveSettings as changed, definitionsWan, moteursVideo, scenesLongues, settings } from '@/lib/settings.svelte';
 import { estHiggsfield, siteName } from '@/lib/tabs';
 import DelayFields from './DelayFields.svelte';
 import Enregistre from './Enregistre.svelte';
@@ -28,6 +28,7 @@ import Switch from './ui/Switch.svelte';
   </div>
   <p class={hint} aria-live="polite">{#if settings.moteurVideo === 'grok'}Grok est compris dans ton abonnement. Happy Wan et Magi 2 sont payants à la seconde, avec un compte Higgsfield.
     {:else}{settings.moteurVideo === 'magi' ? '! Higgsfield réserve Magi 2 aux comptes Enterprise. ' : ''}{siteName(settings.moteurVideo)} est payant à la seconde sur ton compte Higgsfield. Le prix s’affiche avant chaque lancement. Ajoute ta clé dans Comptes, puis écris un prompt par scène dans ton film. Il reçoit toujours les planches. Une vidéo déjà demandée garde son moteur.{/if}</p>
+  {#if scenesLongues()}<p class={hint}>Tes prochains scénarios auront moins de scènes, plus longues. Ceux déjà commencés ne changent pas.</p>{/if}
   {#if settings.moteurVideo === 'wan'}
     <h3 id="tDefinition" class={label}>Définition d’Happy Wan</h3>
     <div class="{segmentGroup} justify-self-start" role="group" aria-labelledby="tDefinition">

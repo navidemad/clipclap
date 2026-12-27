@@ -234,8 +234,8 @@ export function lireLectures(reponse: string, videos: string[]): Record<string, 
 }
 
 /** « 1:25 · environ 10 scènes · partie 4 » : ce que l'adaptation demande, à longueur égale. Rien d'inventé si la durée manque. */
-export function ampleur(l: Pick<Ligne, 'duree'>, lecture?: Lecture) {
-  const scenes = l.duree && decoupage(l.duree)?.scenes.length;
+export function ampleur(l: Pick<Ligne, 'duree'>, lecture?: Lecture, longues = false) {
+  const scenes = l.duree && decoupage(l.duree, longues)?.scenes.length;
   const n = lecture?.episode;
   return [l.duree && chrono(l.duree), scenes && `environ ${scenes} scènes`, n && `partie ${n}`].filter(Boolean).join(' · ');
 }

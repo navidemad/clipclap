@@ -6,7 +6,15 @@ const guide = read('src/public/metaprompt.txt');
 
 test.each(['concepts', 'scenario'])('%s garde les deux points de départ et les durées, sans demander de produire les médias', (profil) => {
   const texte = profilEcriture(guide, profil);
-  for (const mot of ['DIRECTION ARTISTIQUE', 'TEST HUMAIN', 'LOI ZÉRO', 'Adaptation fidèle', 'IDÉE ORIGINALE', 'DURÉE CIBLE']) {
+  for (const mot of [
+    'DIRECTION ARTISTIQUE',
+    'TEST HUMAIN',
+    'LOI ZÉRO',
+    'Adaptation fidèle',
+    'IDÉE ORIGINALE',
+    'DURÉE CIBLE',
+    '**SCÈNES LONGUES —',
+  ]) {
     expect(texte).toContain(mot);
   }
   expect(texte).not.toMatch(/@image1|TITRES DU PACKAGE|PROMPT IMAGE|FIN DU PACKAGE|^SON :/m);

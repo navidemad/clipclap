@@ -118,3 +118,14 @@ test('la proposition finit par ses répliques, pour relire les dialogues sans qu
   const { profilEcriture } = await import('../src/lib/profils');
   expect(profilEcriture(metaprompt, 'scenario')).toContain('« ## Répliques »');
 });
+
+test('les répartitions en scènes longues tiennent leur durée : le Studio refuse un scénario dont le total est faux', () => {
+  const regle = metaprompt.split('**SCÈNES LONGUES —')[1].split('**Règles de durée :**')[0];
+  const lignes = [...regle.matchAll(/\| \**(\d+)\** \| \**([^|]*×[^|]*?)\** \| \**(\d+) s\** \|/g)];
+  expect(lignes).toHaveLength(3);
+  for (const [, scenes, repartition, total] of lignes) {
+    const parts = [...repartition.matchAll(/(\d+) × (\d+) s/g)].map((m) => [+m[1], +m[2]]);
+    expect(parts.reduce((a, [n]) => a + n, 0)).toBe(+scenes);
+    expect(parts.reduce((a, [n, s]) => a + n * s, 0)).toBe(+total);
+  }
+});
