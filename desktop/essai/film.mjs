@@ -11,7 +11,7 @@ import { inventaire } from './inventaire.mjs';
 const [profil, port] = process.argv.slice(3);
 const ici = (nom) => join(profil, nom);
 const racine = resolve(import.meta.dirname, '../..');
-// Les projets sont dans le menu « Projets » du rail, replié par défaut.
+// Les projets ont leur page, ouverte depuis la barre latérale.
 async function ouvrirFilm(page, titre) {
   const menu = page.getByRole('navigation', { name: 'Projets' });
   if (!(await menu.isVisible())) await page.getByRole('button', { name: 'Projets', exact: true }).click();
@@ -83,7 +83,7 @@ try {
   for (let i = 0; i < 200 && !existsSync(ici('premiere')); i++) await attendre(100);
   const premier = readFileSync(ici('premiere'), 'utf8');
   await ouvrirFilm(page, 'La clé oubliée');
-  await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
+  await page.locator('nav [data-film][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
   const ferme = page.waitForEvent('close');
   writeFileSync(ici('couper'), '1');
   await ferme;

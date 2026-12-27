@@ -74,7 +74,7 @@ test('du MP4 à la restauration, le film suit les mêmes gestes que dans l’app
     let page;
     ({ app, page } = await ouvrir(profil, film));
     await page.locator('dialog[open]').getByText('Restaurer une copie', { exact: true }).click();
-    await page.locator('nav [data-project][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
+    await page.locator('nav [data-film][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
     await verifierDiscretion(app, 1);
     await piloter('film.mjs', profil);
     await app.close();
