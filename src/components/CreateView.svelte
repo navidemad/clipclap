@@ -58,7 +58,7 @@ $effect(() => {
     document.getElementById('sourcePanel')?.focus({ preventScroll: true });
 });
 /** La préparation des comptes précède le film : ses étapes n’ont pas encore commencé. */
-const enPreparation = $derived(first && preparation.requise && !preparation.plusTard && !dis);
+const enPreparation = $derived(first && preparation.bloque && !dis);
 export function prepare() {
   return enPreparation;
 }
@@ -134,14 +134,8 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
 {/snippet}
 
 {#if enPreparation}
-  <Preparation {onimport} />
+  <Preparation />
 {:else if first}
-  {#if preparation.requise}
-    <Notice tone="warning">
-      <p>À préparer avant la fin de ton film : {preparation.reste.join(', ')}.</p>
-      {#snippet aside()}<Button size="sm" onclick={() => preparation.reporter(false)}>Terminer la préparation</Button>{/snippet}
-    </Notice>
-  {/if}
   <section class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] overflow-hidden rounded-card border border-border-subtle bg-card" aria-labelledby="tHero">
     <div class="grid content-center gap-bloc p-cartes">
       <div class="grid gap-2">

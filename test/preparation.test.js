@@ -15,15 +15,20 @@ vi.mock('../src/lib/acp', async (original) => ({ ...(await original()), acp }));
 vi.mock('../src/lib/bureau.svelte', () => ({ desktop: bureau }));
 
 const { ErreurService } = await import('../src/lib/erreurs');
-const { besoinsDuFilm, etatCompte, verdict } = await import('../src/lib/accounts');
+const { besoinsDuFilm, commandeGrok, etapesDuFilm, etatCompte, rangementCle, servicesInutiles, verdict } = await import(
+  '../src/lib/accounts'
+);
 const { preparation } = await import('../src/lib/preparation.svelte');
 const { activity } = await import('../src/lib/feedback.svelte');
 const { production } = await import('../src/lib/production.svelte');
 const { DEF, settings } = await import('../src/lib/settings.svelte');
+const { dossierDonnees } = await import('../desktop/src/donnees.ts');
+const { cheminsOutils } = await import('../desktop/src/outils-recette.ts');
 const { preferences } = await import('../src/lib/studioArchive');
 const { default: CreateView } = await import('../src/components/CreateView.svelte');
 
 let disque;
+const manquants = () => preparation.comptes.map(({ site }) => site);
 const inconnus = { gpt: 'unknown', grok: 'unknown', claude: 'unknown', wan: 'unknown', magi: 'unknown' };
 /** Rejoue un démarrage : la mémoire repart de zéro, seul le disque reste. */
 async function redemarrer() {
@@ -52,23 +57,51 @@ afterEach(() => vi.unstubAllGlobals());
 test('seuls les services utiles au film sont exigés : un compte inutile ne doit pas retenir le créateur', () => {
   const sites = (...choix) => besoinsDuFilm(...choix).map((b) => b.site);
   expect(sites('claude', 'grok')).toEqual(['claude', 'gpt', 'grok']);
-  // ChatGPT écrit et dessine : un seul compte à relier, pas deux lignes identiques.
+  // ChatGPT écrit et dessine : un seul compte à relier et à vérifier.
   expect(sites('chatgpt', 'grok')).toEqual(['gpt', 'grok']);
   expect(sites('chatgpt', 'wan')).toEqual(['gpt', 'wan']);
 });
 
+test('trois étapes restent affichées même avec un seul compte, et un service qui ne sert pas dit quand il servirait', () => {
+  expect(etapesDuFilm('chatgpt', 'wan').map(({ cle, site }) => [cle, site])).toEqual([
+    ['ecrire', 'gpt'],
+    ['dessiner', 'gpt'],
+    ['animer', 'wan'],
+  ]);
+  const inutiles = (...choix) => servicesInutiles(...choix).map(({ site }) => site);
+  expect(inutiles('claude', 'wan')).toEqual(['grok']);
+  expect(inutiles('chatgpt', 'grok')).toEqual(['claude', 'wan']);
+  // « Facultatif » ne disait pas pourquoi : la phrase nomme le moteur choisi.
+  expect(servicesInutiles('claude', 'wan')[0].usage).toMatch(/avec Happy Wan, donc Grok ne sert pas/);
+});
+
+test('la commande qui ouvre Grok suit le dossier où l’app installe ses outils', () => {
+  // `grok login` rend la main sans ouvrir Grok : sans le bon chemin, /privacy reste introuvable.
+  const mac = commandeGrok('mac').replaceAll('"', '');
+  const attendu = (base, cible, sep) => `${dossierDonnees(base)}/outils/*/${cheminsOutils(cible).grok}`.replaceAll('/', sep);
+  expect(mac).toBe(attendu('$HOME/Library/Application Support', 'darwin-arm64', '/'));
+  expect(commandeGrok('windows')).toContain(`"${attendu('$env:LOCALAPPDATA', 'win32-x64', '\\')}"`);
+});
+
+test('le lieu de la clé Higgsfield est celui du système : annoncer le Trousseau sous Windows ferait chercher pour rien', () => {
+  expect(rangementCle('mac')).toContain('Trousseau d’accès');
+  expect(rangementCle('windows')).not.toContain('Trousseau');
+  expect(rangementCle('windows')).toContain('Windows la protège');
+});
+
 test('un compte vérifié le reste au lancement suivant, un compte refusé redevient à relier', async () => {
-  expect(preparation.reste).toEqual(['Claude', 'ChatGPT', 'Grok']);
+  expect(manquants()).toEqual(['claude', 'gpt', 'grok']);
   Object.assign(production.conn, { claude: 'ok', gpt: 'ok', grok: 'ok' });
   preparation.retenir(production.conn);
-  expect(preparation.requise).toBe(false);
+  expect(preparation.bloque).toBe(false);
   await redemarrer();
-  expect(preparation.requise).toBe(false);
+  expect(preparation.bloque).toBe(false);
   // Grok se déconnecte pendant un film : le prochain démarrage doit le dire avant un nouveau projet.
   production.conn.grok = 'bad';
   preparation.retenir(production.conn);
   await redemarrer();
-  expect(preparation.reste).toEqual(['Grok']);
+  expect(manquants()).toEqual(['grok']);
+  expect(preparation.bloque).toBe(true);
 });
 
 test('les comptes vérifiés ne suivent pas une sauvegarde : sur un autre ordinateur, ils ne sont pas connectés', () => {
@@ -78,9 +111,10 @@ test('les comptes vérifiés ne suivent pas une sauvegarde : sur un autre ordina
 test('un dossier restauré sans autorisation bloque l’export : il se règle avant le premier film', () => {
   Object.assign(production.conn, { claude: 'ok', gpt: 'ok', grok: 'ok' });
   production.outDir = { name: 'Mes films', id: '' };
-  expect(preparation.reste).toEqual(['dossier des films']);
+  expect(manquants()).toEqual([]);
+  expect(preparation.bloque).toBe(true);
   production.outDir = { name: 'Mes films', id: 'a1' };
-  expect(preparation.requise).toBe(false);
+  expect(preparation.bloque).toBe(false);
 });
 
 test('effacer la clé Higgsfield remet Happy Wan parmi les réglages à compléter', async () => {
@@ -88,9 +122,9 @@ test('effacer la clé Higgsfield remet Happy Wan parmi les réglages à complét
   Object.assign(production.conn, { claude: 'ok', gpt: 'ok', wan: 'ok' });
   preparation.retenir(production.conn);
   preparation.oublier('wan', 'magi');
-  expect(preparation.reste).toEqual(['Happy Wan']);
+  expect(manquants()).toEqual(['wan']);
   await redemarrer();
-  expect(preparation.reste).toEqual(['Happy Wan']);
+  expect(manquants()).toEqual(['wan']);
 });
 
 const SUITE = '. Vérifie le compte et son quota dans Comptes.';
@@ -123,6 +157,7 @@ test('une limite atteinte dit quand revenir, et un compte prêt ne demande aucun
   expect(etatCompte('claude', 'ok').geste).toBeUndefined();
   // Grok inutile avec Happy Wan : son absence n’est pas un problème à signaler en rouge.
   expect(etatCompte('grok', 'bad', undefined, true)).toMatchObject({ status: 'pending', label: 'Non connecté' });
+  expect(etatCompte('grok', 'panne', undefined, true)).toMatchObject({ status: 'pending', label: 'Non vérifié', message: '' });
 });
 
 test('une coupure Internet ne fait pas repasser par la préparation un compte déjà vérifié', async () => {
@@ -133,12 +168,29 @@ test('une coupure Internet ne fait pas repasser par la préparation un compte d�
   await production.verifierSeul(['claude', 'gpt', 'grok']);
   preparation.retenir(production.conn);
   expect(production.conn.claude).toBe('panne');
-  expect(preparation.requise).toBe(false);
+  expect(preparation.bloque).toBe(false);
   await redemarrer();
-  expect(preparation.requise).toBe(false);
+  expect(preparation.bloque).toBe(false);
 });
 
-test('sans clé Higgsfield, la ligne propose de l’ajouter. Une panne du pont garde sa cause, sans préfixe technique', async () => {
+test('un réglage à revoir ne redemande pas la préparation : seul un compte absent la remet en cause', async () => {
+  Object.assign(production.conn, { claude: 'ok', gpt: 'ok', grok: 'ok' });
+  preparation.retenir(production.conn);
+  const refuser = async (code) => {
+    acp.mockRejectedValue(new ErreurService('Refus de Grok', code));
+    await production.checkConnections('grok');
+    preparation.retenir(production.conn);
+  };
+  await refuser('confidentialite');
+  expect(production.conn.grok).toBe('bad');
+  expect(preparation.bloque).toBe(false);
+  // Le problème reste signalé dans le rail.
+  expect(preparation.aRegler.map(({ site }) => site)).toEqual(['grok']);
+  await refuser('connexion');
+  expect(preparation.bloque).toBe(true);
+});
+
+test('sans clé Higgsfield, la carte propose de l’ajouter. Une panne du pont garde sa cause, sans préfixe technique', async () => {
   const estimer = vi.fn(async () => ({ message: 'Ajoute ta clé Higgsfield dans Comptes.', code: 'cle_absente' }));
   window.studio.higgsfield = { estimer };
   await production.verifierSeul(['wan']);
@@ -210,7 +262,7 @@ test('un compte relié mais à sa limite n’est plus vérifié à chaque retour
 
 test('hors de l’app de bureau, rien ne peut être relié : l’accueil ne le demande pas', () => {
   bureau.disponible = false;
-  expect(preparation.requise).toBe(false);
+  expect(preparation.bloque).toBe(false);
 });
 
 test('des comptes déjà connectés se vérifient sans clic et laissent la place au choix de la vidéo', async () => {
@@ -228,28 +280,68 @@ test('des comptes déjà connectés se vérifient sans clic et laissent la place
   }
 });
 
-test('la préparation précède le choix de la vidéo, et la reporter laisse un rappel sans bloquer', async () => {
+const monter = () => {
   const target = document.createElement('div');
   document.body.append(target);
   const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
-  const button = (texte) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === texte);
+  return {
+    target,
+    button: (texte) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === texte),
+    fermer: async () => {
+      await unmount(app);
+      target.remove();
+    },
+  };
+};
+
+test('la préparation est un passage obligé : ni report ni import, même si une ancienne version l’avait reportée', async () => {
+  disque.comptes = { verifies: [], plusTard: true };
+  await redemarrer();
+  const { target, button, fermer } = monter();
   try {
     await tick();
     expect(target.querySelector('#tPreparation')).toBeTruthy();
     expect(target.querySelector('#cUrl')).toBeNull();
-    // Restaurer un film sur un nouvel ordinateur ne demande aucun compte.
-    expect(button('Importer un film ou un scénario IA')).toBeTruthy();
-    button('Continuer sans tout connecter').click();
-    await tick();
-    expect(target.querySelector('#cUrl')).toBeTruthy();
-    expect(target.textContent).toContain('Claude, ChatGPT, Grok');
-    await redemarrer();
-    expect(preparation.plusTard).toBe(true);
-    button('Terminer la préparation').click();
-    await tick();
-    expect(target.querySelector('#tPreparation')).toBeTruthy();
+    expect(button('Continuer sans tout connecter')).toBeUndefined();
+    expect(button('Importer un film ou un scénario IA')).toBeUndefined();
+    expect([...target.querySelectorAll('ul[aria-label="Comptes nécessaires"] > li h3')].map((h) => h.textContent)).toEqual([
+      'Écrire',
+      'Dessiner',
+      'Animer',
+    ]);
   } finally {
-    await unmount(app);
-    target.remove();
+    await fermer();
+  }
+});
+
+test('changer de service se fait dans la carte, et ChatGPT ne se connecte qu’une fois pour écrire et dessiner', async () => {
+  const { target, button, fermer } = monter();
+  const cartes = () => [...target.querySelectorAll('ul[aria-label="Comptes nécessaires"] > li')];
+  const connexions = () => [...target.querySelectorAll('button')].map((b) => b.textContent.trim()).filter((t) => t.startsWith('Connecter'));
+  try {
+    await vi.waitFor(() => expect(connexions()).toEqual(['Connecter Claude', 'Connecter ChatGPT', 'Connecter Grok']));
+    button('ChatGPT').click();
+    await vi.waitFor(() => expect(connexions()).toEqual(['Connecter ChatGPT', 'Connecter Grok']));
+    expect(settings.writer).toBe('chatgpt');
+    expect(cartes()[1].textContent).toContain('Le même compte ChatGPT que pour écrire');
+    button('Happy Wan').click();
+    await vi.waitFor(() => expect(connexions()).toEqual(['Connecter ChatGPT']));
+    expect(settings.moteurVideo).toBe('wan');
+  } finally {
+    await fermer();
+  }
+});
+
+test('Grok bloqué par sa confidentialité ouvre d’office les étapes à suivre', async () => {
+  acp.mockImplementation(async (agent) => {
+    if (agent === 'grok') throw new ErreurService('Le mode confidentialité de Grok Build bloque la vidéo.', 'confidentialite');
+    return {};
+  });
+  const { target, fermer } = monter();
+  try {
+    await vi.waitFor(() => expect(target.querySelector('#tGrok').closest('details').open).toBe(true));
+    expect(target.querySelector('#tGrok').closest('details').textContent).toContain('/privacy');
+  } finally {
+    await fermer();
   }
 });

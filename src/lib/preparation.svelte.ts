@@ -1,36 +1,36 @@
 /* Ce qui doit être réglé avant le premier film : les comptes utiles et un dossier où écrire. */
-import { besoinsDuFilm } from './accounts';
+import { besoinsDuFilm, compteAbsent } from './accounts';
 import { desktop } from './bureau.svelte';
 import { production } from './production.svelte';
 import { settings, storyWriter } from './settings.svelte';
-import { type Site, siteName } from './tabs';
+import type { Site } from './tabs';
 
 const CLE = 'comptes';
 
 class Preparation {
   /** Comptes déjà vérifiés sur ce poste. Hors des sauvegardes : ailleurs, ils seraient à reconnecter. */
   private verifies = $state<Site[]>([]);
-  /** L'utilisateur a choisi de commencer sans tout relier. */
-  plusTard = $state(false);
 
   besoins = $derived(besoinsDuFilm(storyWriter(), settings.moteurVideo));
   comptes = $derived(this.besoins.filter(({ site }) => !this.pret(site)));
   /** Un dossier restauré d'une autre installation garde son nom, sans l'autorisation d'y écrire. */
   dossier = $derived(!!production.outDir && !production.outDir.id);
-  reste = $derived([...this.comptes.map(({ site }) => siteName(site)), ...(this.dossier ? ['dossier des films'] : [])]);
 
   /** Comptes dont un contrôle a montré qu’il faut agir. Un compte pas encore vérifié n’est pas un problème. */
-  aRegler = $derived(this.comptes.filter(({ site }) => production.conn[site] === 'bad'));
+  aRegler = $derived(this.besoins.filter(({ site }) => production.conn[site] === 'bad'));
 
-  /** Hors de l'app de bureau, aucun compte ne peut être relié : rien à demander. */
-  get requise() {
-    return desktop.disponible && this.reste.length > 0;
+  /**
+   * Un nouveau film attend la préparation. Les films commencés restent ouverts, quel que soit l’état des comptes.
+   * Hors de l'app de bureau, aucun compte ne peut être relié : rien à demander.
+   */
+  get bloque() {
+    return desktop.disponible && (this.comptes.length > 0 || this.dossier);
   }
 
   /** Une limite atteinte se règle en attendant : le compte est relié. Une panne ne dit rien, le dernier verdict vaut encore. */
   pret(site: Site) {
     const etat = production.conn[site];
-    return etat === 'ok' || etat === 'limite' || (etat !== 'bad' && this.verifies.includes(site));
+    return etat === 'ok' || etat === 'limite' || (this.verifies.includes(site) && !compteAbsent(etat, production.raisons[site]));
   }
 
   /** La connexion se termine dans une autre fenêtre : revenir dans le Studio suffit à la vérifier. */
@@ -49,16 +49,13 @@ class Preparation {
   }
 
   async charger() {
-    const { comptes } = (await window.studio.stockage.lire(CLE)) as { comptes?: { verifies?: unknown; plusTard?: unknown } };
+    const { comptes } = (await window.studio.stockage.lire(CLE)) as { comptes?: { verifies?: unknown } };
     this.verifies = Array.isArray(comptes?.verifies) ? comptes.verifies.filter((s) => Object.hasOwn(production.conn, s)) : [];
-    this.plusTard = comptes?.plusTard === true;
   }
 
   /** Retient le dernier verdict de chaque compte, pour ne pas redemander une vérification à chaque ouverture. */
   retenir(conn: typeof production.conn) {
-    const sites = (Object.keys(conn) as Site[]).filter(
-      (s) => conn[s] === 'ok' || conn[s] === 'limite' || (conn[s] !== 'bad' && this.verifies.includes(s)),
-    );
+    const sites = (Object.keys(conn) as Site[]).filter((s) => this.pret(s));
     if (sites.join() === this.verifies.join()) return;
     this.verifies = sites;
     this.enregistrer();
@@ -71,14 +68,9 @@ class Preparation {
     this.enregistrer();
   }
 
-  reporter(plusTard: boolean) {
-    this.plusTard = plusTard;
-    this.enregistrer();
-  }
-
   private enregistrer() {
     // Sans cette trace, le Studio redemande simplement la vérification au prochain lancement.
-    void window.studio.stockage.ecrire({ [CLE]: { verifies: [...this.verifies], plusTard: this.plusTard } }).catch(() => {});
+    void window.studio.stockage.ecrire({ [CLE]: { verifies: [...this.verifies] } }).catch(() => {});
   }
 }
 

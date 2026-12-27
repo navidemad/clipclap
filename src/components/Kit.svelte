@@ -150,9 +150,10 @@ import ARegler from './ARegler.svelte';
 import AvisImage from './AvisImage.svelte';
 import Brand from './Brand.svelte';
 import CarteChoix from './CarteChoix.svelte';
+import CarteService from './CarteService.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
-import CompteLigne from './CompteLigne.svelte';
+import ConfidentialiteGrok from './ConfidentialiteGrok.svelte';
 import ConfirmationMagi from './ConfirmationMagi.svelte';
 import RelectureHistoire from './create/RelectureHistoire.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
@@ -185,6 +186,7 @@ import Jauge from './radar/Jauge.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
 import Origine from './radar/Origine.svelte';
 import Pepite from './radar/Pepite.svelte';
+import RadarApercu from './radar/RadarApercu.svelte';
 import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
@@ -393,20 +395,21 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Infobulle')}
     <p class={hint}>Survole « Comptes » dans le rail de ClipClap pour lire ce qu’il reste à relier.</p>
     {@render motif('Préparation')}
-    <p class={hint}>L’accueil de ClipClap tant qu’un compte utile manque. Après « Continuer sans tout connecter », ce rappel le remplace.</p>
-    <Notice tone="warning">
-      <p>À préparer avant la fin de ton film : Claude, Grok.</p>
-      {#snippet aside()}<Button size="sm" onclick={()=>toast('Exemple du kit : ClipClap rouvre la préparation')}>Terminer la préparation</Button>{/snippet}
-    </Notice>
+    <p class={hint}>L’accueil d’un nouveau projet tant qu’un service utile manque. Il montre les cartes des comptes ci-dessous, sans report possible.</p>
     {@render motif('Comptes')}
     <AccountGuide site="gpt" writing demo />
-    <ul class="grid gap-2">
-      {#each [['claude','Écriture','Adapte l’histoire et rédige les scènes.','ok'],['gpt','Images','Dessine les personnages, les images et la miniature.','checking'],['grok','Vidéos','Anime chaque scène. Compris dans ton abonnement.','bad'],['wan','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','panne'],['magi','Vidéos','Anime chaque scène. Payant à la seconde avec ta clé Higgsfield.','bad']] as const as [site, role, usage, etat] (site)}
-        <CompteLigne {site} {role} {usage} {etat} quota={site === 'claude' ? [{ reste: 43, heures: 168, fin: Date.now() + 144e6 }, { reste: 6, heures: 5, fin: Date.now() + 72e5 }] : undefined} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
-      {/each}
+    <ul class="grid grid-cols-3 gap-cartes">
+      <CarteService etape={{ cle: 'ecrire', titre: 'Écrire' }} site="claude" choix={['claude', 'gpt']} usage="Adapte l’histoire, puis rédige les scènes et les répliques." etat="ok" quota={[{ reste: 43, heures: 168, fin: Date.now() + 144e6 }, { reste: 6, heures: 5, fin: Date.now() + 72e5 }]} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <CarteService etape={{ cle: 'dessiner', titre: 'Dessiner' }} site="gpt" usage="Dessine les personnages, les images et la miniature." etat="checking" />
+      <CarteService etape={{ cle: 'animer', titre: 'Animer' }} site="magi" choix={['grok', 'wan', 'magi']} usage="Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield." etat="panne" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <CarteService site="grok" usage="Tu animes avec Magi 2, donc Grok ne sert pas. Il servirait si tu le choisissais dans « Animer »." etat="bad" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </ul>
+    {@render motif('Confidentialité de Grok')}
+    <div class="max-w-md text-sm"><ConfidentialiteGrok /></div>
     {@render motif('Clé Higgsfield')}
     <CleHiggsfield service={cleDemo} />
+    {@render motif('Radar sans accès')}
+    <RadarApercu />
     {@render motif('Prompt Higgsfield')}
     <PromptMagi n={1} />
     {@render motif('Publier sur TikTok')}
