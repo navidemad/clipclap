@@ -80,7 +80,8 @@ const pill = (id: string) => {
   return stateOf(!!j, !!j && !!production.ready[j.out], status, s?.pendingResult, s?.collectionFailed);
 };
 let advanced = $derived(J.some((job) => job.group !== 'char' && production.ready[job.out]));
-let sheetsOpen = $state(false);
+// Les planches se relisent avant la première image : elles restent ouvertes jusque-là.
+let sheetsOpen = $derived(!J.some((job) => job.group !== 'char' && production.ready[job.out]));
 const stage = $derived(productionStage(d3 && !late, d1, production.imagesReady, !!production.state.imagesApproved));
 const montage = stepOf('Montage');
 const images = stepOf('Images');
