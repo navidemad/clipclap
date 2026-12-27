@@ -690,6 +690,8 @@ test('le titre du bandeau ouvre les projets et passe à un autre film', async (p
   const projets = page.getByRole('navigation', { name: 'Projets' });
   await titre.click();
   await projets.waitFor();
+  // Le panneau s’ouvre en grandissant : mesuré trop tôt, il paraît décalé du titre.
+  await projets.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const box = await projets.boundingBox();
   const bouton = await titre.boundingBox();
   assert.ok(box.y >= bouton.y + bouton.height && Math.abs(box.x - bouton.x) < 2, 'le panneau s’ouvre sous le titre');
