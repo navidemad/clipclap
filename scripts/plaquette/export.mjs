@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { chromium } from 'playwright';
 import { tailleEcran } from '../preview/ecran.mjs';
@@ -145,6 +145,7 @@ try {
     vues,
   };
   writeFileSync(`${dossier}/manifest.json`, JSON.stringify(manifeste, null, 2));
+  copyFileSync('scripts/plaquette/REVUE.md', `${dossier}/REVUE.md`);
   await publier(browser, dossier, manifeste);
   rmSync(destination, { force: true, recursive: true });
   renameSync(dossier, destination);

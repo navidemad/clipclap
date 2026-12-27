@@ -103,3 +103,17 @@ Les fenêtres du système, les états transitoires et les services réels resten
 Pour ajouter une vue, reproduis son état dans `scripts/plaquette/parcours.mjs`, donne à `photo` une référence
 inédite, le titre, le composant et un repère visible propre à cet état. Garde les anciennes références stables.
 Pour un nouveau préfixe, complète l’ordre du catalogue et les groupes dans `scripts/plaquette/planche.mjs`.
+
+## Visiter la vraie app avec un vrai film
+
+`bun run visite` (environ 1 min, `--no-build` pour garder le dernier build) ouvre l’app Electron masquée sur « Le garage de Tino »,
+avec un faux Happy Wan. Elle suit le film jusqu’au MP4 et ouvre les volets, menus, onglets et fenêtres de chaque écran.
+Résultat dans `.output/visite/` : `Studio.html`, `Studio.png` et `manifest.json`.
+
+- Choisis la visite pour juger l’app avec de vrais contenus et de vraies étapes de production. Garde la plaquette pour les
+  comptes reliés, les échanges avec l’IA, une source TikTok et le Radar rempli : la visite n’a aucun agent.
+- La fin de la visite nomme chaque réglage vu mais jamais ouvert. Ajoute-le dans `scripts/essai/parcours-tino.mjs`, ou dans
+  `ecartes` (`scripts/essai/visite.mjs`) avec la raison. La liste repère les `<summary>` et les éléments `aria-haspopup` : un autre
+  type de bouton n’y figure pas.
+- L’export en MP4 (`E04`) n’est capturé que sur un Mac Apple Silicon.
+- Les images et vidéos de ce film sont produites par IA. Garde la mention du pied de planche si tu la partages.

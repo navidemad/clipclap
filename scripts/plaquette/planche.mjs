@@ -1,7 +1,8 @@
-import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { extname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const groupes = [
+const plaquette = [
   { codes: 'S', nom: 'Source et personnages', question: 'Comment commencer avec un lien, un fichier ou seulement du texte ?' },
   { codes: 'A', nom: 'Adaptation', question: 'Que reçoit l’IA et que peut-on encore modifier ?' },
   { codes: 'I', nom: 'Import', question: 'Comment vérifier les scènes avant de lancer la production ?' },
@@ -12,10 +13,11 @@ const groupes = [
   { codes: 'D', nom: 'Dépannage et kit UI', question: 'Les états sont-ils cohérents et les erreurs compréhensibles ?' },
 ];
 
-export function planche({ version, revision, modifie, fenetre, vues }, image) {
+export function planche({ version, revision, modifie, fenetre, vues, mention }, image, groupes = plaquette) {
   const edition = `v${version}  /  ${revision}${modifie ? ' + modifications locales' : ''}`;
   const donnees = {
     edition,
+    mention,
     ecran: `${fenetre.width} × ${fenetre.height}`,
     groupes,
     vues: vues.map(({ id, titre, source, capture }) => {
@@ -27,13 +29,12 @@ export function planche({ version, revision, modifie, fenetre, vues }, image) {
   return modele.replace('"__STUDIO__"', () => JSON.stringify(donnees).replaceAll('<', '\\u003c'));
 }
 
-export async function publier(browser, dossier, manifeste) {
+export async function publier(browser, dossier, manifeste, groupes) {
   const page = await browser.newPage({ viewport: { width: 1800, height: 1000 }, deviceScaleFactor: 2 });
-  copyFileSync('scripts/plaquette/REVUE.md', `${dossier}/REVUE.md`);
   const html = `${dossier}/Studio.html`;
   writeFileSync(
     html,
-    planche(manifeste, (nom) => `data:image/png;base64,${readFileSync(`${dossier}/${nom}`, 'base64')}`),
+    planche(manifeste, (nom) => `data:image/${extname(nom).slice(1)};base64,${readFileSync(`${dossier}/${nom}`, 'base64')}`, groupes),
   );
   await page.goto(pathToFileURL(html).href);
   await page.locator('#aide').evaluate((el) => {
