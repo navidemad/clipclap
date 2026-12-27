@@ -32,6 +32,9 @@ paths:
   Jusqu’au 16 décembre 2026 (#104), le choix se faisait par étape et `adaptationWriter`, `changeWriter` et `packageWriter`
   enregistraient ce défaut même sans choix de l’utilisateur, Windows compris. Continuer de les effacer sans les convertir en `writer`.
   Une tâche commencée garde son IA et son modèle jusqu’à la dernière suite. Un échec ne passe jamais à l’autre service.
+- **Scénario compact** (vérifié le 28 décembre 2026) : le lecteur accepte un bloc non vide même avec un repère brut.
+  Développer chaque réponse avec le guide de la demande avant l’historique, le HTML et les relances. Ne jamais
+  appliquer le guide du jour à un film enregistré. Les 4 planches et 9 images de Tino fixent les suffixes attendus.
 - **Claude** (vérifié le 23 décembre 2026) : demander `opus` explicitement. Avec Claude Code 2.1.354, `default` annonçait
   Opus 5.5 sur un compte Team alors que `opus` donnait Opus 5.6. Les versions antérieures à la 2.1.354 ne le connaissent pas.
   L’adaptateur n’exporte que sa bibliothèque : `entree.mjs` importe son `dist/index.js` par chemin.

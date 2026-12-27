@@ -1132,3 +1132,47 @@ test('sans durée choisie, Happy Wan demande quand même des scènes longues', a
     settings.moteurVideo = 'grok';
   }
 });
+
+test('le Studio développe chaque réponse avant l’historique, la suite et l’import du scénario', async () => {
+  chat();
+  const guide = read('src/public/metaprompt.txt');
+  fetch.mockImplementation(async () => new Response(guide));
+  const premiere = fixture('compact').replace('[FIN DU PACKAGE]', '[SUITE]');
+  const suite = fixture('compact').slice(premiere.indexOf('## SCÈNE')).replace('SCÈNE 1', 'SCÈNE 2');
+  acp.mockResolvedValueOnce({ data: premiere }).mockResolvedValueOnce({ data: suite });
+  expect(await draft.generate()).toBe(true);
+  expect(acp).toHaveBeenCalledTimes(2);
+  for (const [, request] of acp.mock.calls) expect(request.text.split('Message actuel :').at(-1)).toContain('FORMAT COMPACT');
+  const tour = draft.d.turns[2];
+  expect(tour.text).not.toContain('[[FICHE]]');
+  expect(acp.mock.calls[1][1].text.includes(JSON.stringify(tour.text))).toBe(true);
+  expect(JSON.stringify(records.get('statedraft:a'))).not.toContain('[[');
+  expect(p.pkg.chars[0].sheet.length).toBeGreaterThan(1300);
+  expect(p.pkg.scenes).toHaveLength(2);
+  expect(p.pkg.scenes[0].img.length).toBeGreaterThan(3000);
+  expect(p.pkg.scenes[1].img).toBe(p.pkg.scenes[0].img);
+  expect(p.pkg.scenes[0].vid).toBe('RÉPLIQUE 1 — LA VOISINE : "C\'est ouvert !"');
+});
+
+test('un marqueur cassé ne provoque ni relance automatique ni sauvegarde du tour ou du film', async () => {
+  chat();
+  fetch.mockImplementation(async () => new Response(read('src/public/metaprompt.txt')));
+  const id = p.pkg.id;
+  acp.mockResolvedValueOnce({ data: fixture('compact').replace('[[IMAGE]]', '[[IMAG'), cut: true });
+  expect(await draft.generate()).toBe(false);
+  expect(acp).toHaveBeenCalledTimes(1);
+  expect(draft.d.turns).toHaveLength(1);
+  expect(p.pkg.id).toBe(id);
+});
+
+test('une suite compacte sans suffixe ne livre pas une image incomplète à la production', async () => {
+  chat();
+  fetch.mockImplementation(async () => new Response(read('src/public/metaprompt.txt')));
+  const premiere = fixture('compact').replace('[FIN DU PACKAGE]', '[SUITE]');
+  const suite = fixture('compact').slice(premiere.indexOf('## SCÈNE')).replace('SCÈNE 1', 'SCÈNE 2').replace('[[IMAGE]]', '');
+  acp.mockResolvedValueOnce({ data: premiere }).mockResolvedValueOnce({ data: suite });
+  expect(await draft.generate()).toBe(false);
+  expect(acp).toHaveBeenCalledTimes(2);
+  expect(draft.d.turns).toHaveLength(3);
+  expect(draft.d.pkgHtml).toBe('');
+});
