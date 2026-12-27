@@ -5,6 +5,7 @@ export type Ligne = ['state' | 'pkgs', string, string] | ['media', string, Media
 export type Mode = 'save' | 'restore' | 'migration';
 
 export interface Projets {
+  medias(cles: string[]): Promise<(Media | undefined)[]>;
   catalogue(ids?: string[]): Promise<import('../catalogue.ts').Catalogue>;
   active(): Promise<boolean>;
   preparer(lignes: Ligne[]): Promise<string[]>;

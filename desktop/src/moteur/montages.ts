@@ -74,23 +74,28 @@ export class Montages {
     if (!scenesValides(scenes)) throw new Error('Vérifie les scènes du montage.');
     const { ffmpeg } = this.outils();
     const gains: number[] = [];
-    for (const n of scenes) {
-      const chemin = await this.original(projet, 'video:' + n);
+    for (const chemin of await this.originaux(projet, scenes)) {
       const gain = this.niveaux.get(chemin) ?? (await mesurerGain(ffmpeg, chemin, this.donnees, this.arret.signal));
       this.niveaux.set(chemin, gain);
       gains.push(gain);
     }
     return gains;
   }
-  private lire(magasin: 'state' | 'media' | 'pkgs', cle: string) {
+  private lire(magasin: 'state' | 'pkgs', cle: string) {
     return this.moteur.projets({ nom: 'lire', args: [magasin, cle] });
   }
-  private async original(projet: string, cle: string) {
-    const m = (await this.lire('media', projet + ':' + cle)) as Media | undefined;
-    if (!m || !/^[a-f0-9]{64}$/.test(m.id)) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
-    const chemin = join(await realpath(this.donnees), 'originaux', m.id);
-    if ((await realpath(chemin)) !== chemin) throw new Error('Fichier déplacé. Vérifie les vidéos.');
-    return chemin;
+  private async originaux(projet: string, scenes: number[]) {
+    const cles = scenes.map((n) => `${projet}:video:${n}`);
+    const medias = (await this.moteur.projets({ nom: 'medias', args: [cles] })) as (Media | undefined)[];
+    const racine = await realpath(this.donnees);
+    return Promise.all(
+      medias.map(async (m) => {
+        if (!m || !/^[a-f0-9]{64}$/.test(m.id)) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
+        const chemin = join(racine, 'originaux', m.id);
+        if ((await realpath(chemin)) !== chemin) throw new Error('Fichier déplacé. Vérifie les vidéos.');
+        return chemin;
+      }),
+    );
   }
   lancer(d: DemandeMontage) {
     if (this.actif) throw new Error('Un montage est déjà en cours. Attends sa fin.');
@@ -140,12 +145,9 @@ export class Montages {
     const version = await this.lire('state', projet);
     const etat = JSON.parse(String(version ?? '{}'));
     const mix = checkedMix(etat.mix ?? defaultMix);
-    const original = (cle: string) => {
-      if (etat.stale?.[cle]) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
-      return this.original(projet, cle);
-    };
+    if (scenes.some((n) => etat.stale?.[`video:${n}`])) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
     const charger = async () => ({
-      clips: await Promise.all(scenes.map(async (n) => original('video:' + n))),
+      clips: await this.originaux(projet, scenes),
       coupes,
       mix,
       srt,

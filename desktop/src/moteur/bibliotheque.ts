@@ -138,6 +138,17 @@ export class Bibliotheque {
   lire(m: Magasin, k: string) {
     verifier(m, k);
     this.exigerActive();
+    return this.valeur(m, k);
+  }
+  medias(cles: string[]): (Media | undefined)[] {
+    this.exigerActive();
+    if (!Array.isArray(cles) || cles.length > 500) throw new Error('Liste de médias invalide');
+    return cles.map((cle) => {
+      verifier('media', cle);
+      return this.valeur('media', cle);
+    });
+  }
+  private valeur(m: Magasin, k: string) {
     const row = this.lecture.get(m, k);
     if (!row) return;
     const valeur = JSON.parse(String(row.valeur));

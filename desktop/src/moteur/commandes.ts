@@ -15,6 +15,8 @@ export function traiter(b: Bibliotheque, op: Operation) {
       return b.valider(...op.args);
     case 'lire':
       return b.lire(...op.args);
+    case 'medias':
+      return b.medias(...op.args);
     case 'catalogue':
       return b.catalogue(...op.args);
     case 'cles':

@@ -87,6 +87,7 @@ export function brancherPont({
   const commandes = new Set([
     'projets:active',
     'projets:lire',
+    'projets:medias',
     'projets:ouvrir',
     'projets:bloc',
     'projets:terminer',
@@ -199,6 +200,7 @@ export function brancherPont({
     'preparer',
     'valider',
     'lire',
+    'medias',
     'catalogue',
     'cles',
     'instantane',
