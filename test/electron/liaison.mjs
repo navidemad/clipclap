@@ -510,7 +510,13 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
   });
   try {
     page.setDefaultTimeout(12000);
-    await page.evaluate(() => window.studio.stockage.ecrire({ settings: { writer: 'claude', moteurVideo: 'wan' } }));
+    // Un nouveau film attend des comptes reliés : ceux-ci sont donnés pour vérifiés, sans joindre aucun service.
+    await page.evaluate(() =>
+      window.studio.stockage.ecrire({
+        settings: { writer: 'claude', moteurVideo: 'wan' },
+        comptes: { verifies: ['claude', 'gpt', 'wan'] },
+      }),
+    );
     await page.reload();
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
