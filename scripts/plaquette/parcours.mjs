@@ -116,7 +116,7 @@ export async function parcours(page, photo) {
   // P01 montre le véritable état à l’arrivée. P02 cadre le détail des autres causes.
   const panneau = page.locator('details[aria-label="À régler"][open]');
   await panneau.waitFor();
-  await bouton('Contrôle qualité · 1 vidéo à vérifier').waitFor();
+  await page.getByRole('region', { name: 'À vérifier' }).getByText('1 point à voir', { exact: true }).waitFor();
   assert.match(await page.locator('#tFilm + span').innerText(), /Durée prévue : 22 s · Estimée : 18 s/);
   await photo(
     'P01',
@@ -202,10 +202,10 @@ export async function parcours(page, photo) {
   await clic('Projets');
   await clic(/^La Robe Volée/);
   // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
-  await page.getByText('3 vidéos à vérifier', { exact: true }).waitFor();
+  await page.getByText('3 points à voir', { exact: true }).waitFor();
   assert.match(await page.locator('[aria-label="Séquence du film"]').innerText(), /Durée prévue : 22 s · Reçue : 6 s/);
   await photo('M01', 'Montage du film', 'MontageView', page.locator('li[aria-current=step]').filter({ hasText: 'Montage' }));
-  assert.equal(await bouton(/^Contrôle qualité/).count(), 1);
+  assert.equal(await bouton('Demander à l’IA de vérifier').count(), 1);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
   for (const action of [bouton('Lire le film'), page.locator('#nextStep')]) {
     const rect = await action.boundingBox();
@@ -251,6 +251,7 @@ export async function parcours(page, photo) {
   await clic('Garder l’image actuelle');
   assert.ok(await menu.evaluate((el) => document.activeElement === el));
   await clic('Retour au montage');
+  await page.getByRole('region', { name: 'À vérifier' }).getByText('Régler moi-même', { exact: true }).click();
   await clic(/^Contrôle qualité/);
   for (const [id, onglet] of [
     ['Q02', 'Scènes'],

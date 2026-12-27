@@ -8,6 +8,8 @@ import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import QualityReview from '../src/components/QualityReview.svelte';
 import { stepOf } from '../src/lib/filmSteps';
 import { production } from '../src/lib/production.svelte';
+import { Verification } from '../src/lib/verification.svelte';
+import { VisualReview } from '../src/lib/visual.svelte';
 import { filmLong } from './fixtures/film-long.mjs';
 import { fixture, parse } from './load';
 
@@ -344,7 +346,8 @@ test('une alerte de montage mène au contrôle sans lancer le montage', async ()
   try {
     await tick();
     const button = target.querySelector('[aria-haspopup="dialog"]');
-    expect(button.textContent).toContain('Contrôle qualité · 1 vidéo à vérifier');
+    expect(target.textContent).toContain('1 vidéo à vérifier');
+    expect(button.textContent).toContain('Contrôle qualité');
     button.click();
     expect(target.querySelector('dialog[open]')).toBeTruthy();
     expect(prepare).not.toHaveBeenCalled();
@@ -392,7 +395,7 @@ test('réparer la scène 9 ne lance pas les douze images et la miniature du lot'
   try {
     await tick();
     const top = target.querySelector('[aria-label="Avancement"]');
-    const retry = top.querySelector('[aria-label="À régler"] button');
+    const retry = [...top.querySelectorAll('[aria-label="À régler"] button')].find((b) => b.textContent.includes('Réessayer'));
     expect(retry.textContent).toContain('Réessayer l’image 9');
     retry.click();
     expect(one).toHaveBeenCalledExactlyOnceWith('img:9');
@@ -560,8 +563,12 @@ test('une vidéo signalée ouvre un encart qui ne disparaît pas sous les yeux u
   const clip = (warnings) => [{ n: 1, title: 'Essai', url: 'clip', report: { warnings } }];
   // `production.state` est réactif : il porte ici les clips, qu’un test ne peut pas rendre réactifs lui-même.
   production.state = { jobs: {}, essai: clip([]) };
+  const visual = new VisualReview();
   const props = {
     onscene: vi.fn(),
+    visual,
+    dialogues: production.dialogues,
+    verification: new Verification(visual, () => production.state.essai),
     get clips() {
       return production.state.essai;
     },
@@ -573,11 +580,11 @@ test('une vidéo signalée ouvre un encart qui ne disparaît pas sous les yeux u
     expect(target.querySelector('section')).toBeNull();
     production.state.essai = clip(['Écran noir']);
     await tick();
-    expect(target.textContent).toContain('1 vidéo à vérifier');
-    target.querySelector('[aria-haspopup="dialog"]').click();
+    expect(target.textContent).toContain('1 point à voir');
     production.state.essai = clip([]);
     await tick();
-    expect(target.querySelector('dialog[open]')).toBeTruthy();
+    expect(target.querySelector('section')).toBeTruthy();
+    expect(target.textContent).not.toContain('1 point à voir');
   } finally {
     await unmount(app);
     production.state = { jobs: {} };

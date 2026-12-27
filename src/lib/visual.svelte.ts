@@ -1,5 +1,7 @@
 import { type Alerte, reviewTake, type Take } from './visual';
 
+type Prise = Take & { gardee?: boolean };
+
 // Consentement limité à la production ouverte. Une seule demande à la fois, sans relance sur échec.
 export class VisualReview {
   enabled = $state(false);
@@ -7,10 +9,18 @@ export class VisualReview {
   error = $state('');
   results = $state.raw<Record<string, Alerte[]>>({});
   private film?: string;
-  private takes: Take[] = [];
+  private takes = $state.raw<Prise[]>([]);
   private controller?: AbortController;
+  private finir?: () => void;
+  /** `garder` : enregistre un résultat avec le film. Une prise déjà lue ne se redemande pas après un redémarrage. */
+  constructor(private garder?: (take: Take, alertes: Alerte[]) => Promise<unknown>) {}
 
-  sync(film: string | undefined, takes: Take[]) {
+  /** Prises sans résultat, hors celles que le créateur garde telles quelles. */
+  get restantes() {
+    return this.takes.filter((t) => !this.results[t.key] && !t.gardee);
+  }
+  /** `connus` : résultats enregistrés avec le film, par clé de prise. Deux scènes peuvent partager un même fichier. */
+  sync(film: string | undefined, takes: Prise[], connus: Record<string, Alerte[]> = {}) {
     if (film !== this.film) {
       this.stop();
       this.film = film;
@@ -30,13 +40,29 @@ export class VisualReview {
     }
     if (this.current != null && this.takes.some((t) => t.n === this.current && !keys.has(t.key))) this.cancel();
     this.takes = takes;
-    this.results = Object.fromEntries(Object.entries(this.results).filter(([key]) => keys.has(key)));
+    const gardes = Object.entries(this.results).filter(([key]) => keys.has(key));
+    const enregistres = takes.flatMap((t) => (connus[t.key] ? [[t.key, connus[t.key]] as const] : []));
+    this.results = Object.fromEntries([...enregistres, ...gardes]);
     void this.next();
   }
   start() {
     this.error = '';
     this.enabled = true;
     void this.next();
+  }
+  /** Une passe sur les vidéos déjà reçues. Le contrôle automatique garde l’état choisi avant elle, sauf après une panne. */
+  async passe() {
+    const automatique = this.enabled;
+    const fini = new Promise<void>((ok) => {
+      this.finir = ok;
+    });
+    this.start();
+    await fini;
+    if (!automatique) this.stop();
+  }
+  private terminer() {
+    this.finir?.();
+    this.finir = undefined;
   }
   private cancel() {
     this.controller?.abort();
@@ -46,6 +72,7 @@ export class VisualReview {
   stop() {
     this.enabled = false;
     this.cancel();
+    this.terminer();
   }
   /** Une demande de plus, seulement sur clic. L'alerte reste affichée, avec l'avis de la relecture. */
   async preciser(n: number, alerte: Alerte) {
@@ -54,14 +81,15 @@ export class VisualReview {
     this.error = '';
     await this.demander(take, async (signal) => {
       const [vue] = await reviewTake(take, signal, alerte);
-      const relue: Alerte = vue ? { ...vue, avis: 'confirmee' } : { ...alerte, avis: 'ecartee' };
+      const relue: Alerte = vue ? { ...alerte, ...vue, avis: 'confirmee' } : { ...alerte, avis: 'ecartee' };
       return this.results[take.key].map((a) => (a === alerte ? relue : a));
     });
   }
   private async next() {
     if (!this.enabled || this.controller) return;
-    const take = this.takes.find((t) => !this.results[t.key]);
-    if (take) await this.demander(take, (signal) => reviewTake(take, signal));
+    const [take] = this.restantes;
+    if (!take) return this.terminer();
+    await this.demander(take, (signal) => reviewTake(take, signal));
   }
   private async demander(take: Take, lire: (signal: AbortSignal) => Promise<Alerte[]>) {
     this.current = take.n;
@@ -71,6 +99,9 @@ export class VisualReview {
       const findings = await lire(controller.signal);
       if (controller.signal.aborted) return;
       this.results = { ...this.results, [take.key]: findings };
+      // Un enregistrement refusé laisse le résultat à l’écran : le contrôle continue.
+      await this.garder?.(take, findings).catch(() => {});
+      if (controller.signal.aborted) return;
     } catch {
       if (controller.signal.aborted) return;
       this.error = `Scène ${take.n} · Analyse interrompue. Vérifie la vidéo et ton quota Codex avant de reprendre.`;

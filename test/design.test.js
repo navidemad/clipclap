@@ -535,12 +535,10 @@ describe('Produire : une section regroupe, une carte se manipule (DESIGN.md, sec
     expect(open).not.toMatch(/\{card\}|rounded-card|bg-card/);
     expect(src.slice(src.indexOf(`<section ${needle}`))).toMatch(/sectionHead|<StepHead/);
   });
-  test('Finitions est une section, pas une carte', () => {
-    const view = read('src/components/produce/Finitions.svelte');
-    const open = view.slice(
-      view.lastIndexOf('<section', view.indexOf('aria-labelledby="tFinish"')),
-      view.indexOf('aria-labelledby="tFinish"'),
-    );
+  test('« À vérifier » est une section, pas une carte', () => {
+    const view = read('src/components/Verifications.svelte');
+    const open = view.slice(view.indexOf('<section'), view.indexOf('>', view.indexOf('<section')));
+    expect(open).toContain('aria-labelledby');
     expect(open).not.toMatch(/\{card\}/);
   });
 });
@@ -567,13 +565,14 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     expect(file.match(/<Button[^>]*variant="primary"/g)).toHaveLength(1);
     expect(file.indexOf('{:else if late}')).toBeGreaterThan(-1);
     expect(file.indexOf('{:else if late}')).toBeLessThan(file.indexOf('variant="primary"'));
-    // Les autres blocs de l'écran n'ajoutent pas une seconde action principale
+    // Les autres blocs de l'écran n'ajoutent pas une seconde action principale. Une fenêtre ouverte a la sienne.
+    const horsFenetre = (f) => f.lines.join('\n').replace(/<Dialog[\s\S]*?<\/Dialog>/g, '');
     const others = files.filter(
       (f) =>
         f.name === 'ProduceView.svelte' ||
         (f.name.startsWith('produce/') && !['produce/ProduceStatus.svelte', 'produce/FileProduction.svelte'].includes(f.name)),
     );
-    expect(others.filter((f) => f.lines.join('\n').includes('variant="primary"')).map((f) => f.name)).toEqual([]);
+    expect(others.filter((f) => horsFenetre(f).includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });
 });
 

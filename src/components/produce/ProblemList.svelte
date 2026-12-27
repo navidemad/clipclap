@@ -6,6 +6,7 @@ import { type problemGroups, recoveryLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { estHiggsfield, serviceMessage } from '@/lib/tabs';
 import Button from '../ui/Button.svelte';
+import ModifierScene from './ModifierScene.svelte';
 
 // Tâches en échec ou bloquées, une ligne par cause, avec le geste qui la règle.
 let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof problemGroups<Job>>; onshow: (job: Job) => void } = $props();
@@ -25,8 +26,8 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
         {const fix = $derived(!inHeader && s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(codeTache(s), production.service(j), s.pendingResult, verified)[0] : undefined)}
         {const wait = $derived(fix?.action === 'retry' ? production.blockedJob(j) : undefined)}
         {const inactive = $derived((fix?.action === 'collect' || fix?.action === 'retry') && production.running)}
-        <li class="flex flex-wrap items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">
-          <span class="grid min-w-0 basis-56 grow gap-1 [overflow-wrap:anywhere]">
+        <li class="grid gap-2 py-3 text-sm first:pt-0 last:pb-0">
+          <span class="grid min-w-0 gap-1 [overflow-wrap:anywhere]">
             <b>{j.label}{s.st === 'blocked' ? ' · Bloquée' : ''}</b>
             <span class="text-fg">{inHeader ? 'Résultat en attente' : fixed ? 'Compte vérifié. La tâche reste à reprendre.' : serviceMessage(s.err ?? '') || 'La tâche a échoué. Relance-la pour réessayer.'}</span>
             {#if fix?.action === 'connect'}
@@ -38,7 +39,12 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
               <span class="text-xs text-fg-muted">En attente · {waiting.map((w) => w.label).join(', ')}</span>
             {/if}
           </span>
-          <!-- Le geste qui règle la cause, sur la ligne : pas besoin d'ouvrir la scène pour le trouver -->
+          <!-- Le geste qui règle la cause suit le texte qui l’explique, sans traverser l’écran. -->
+          <div class="flex flex-wrap items-center gap-controle">
+          <!-- La miniature se corrige par ses réglages. Sans prompt écrit, il n’y a rien à modifier. -->
+          {#if fix?.action === 'retry' && !inactive && j.group !== 'mini' && (j.kind === 'image' || !estHiggsfield(site) || production.state.magi?.[j.n ?? 0])}
+            {#key j}<ModifierScene job={j} />{/key}
+          {/if}
           {#if fix?.action === 'connect'}
             {const checking = $derived(Object.values(production.conn).includes('checking'))}
             <Button size="sm" aria-label="{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)} · {j.label}" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(site); if (production.conn[site]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
@@ -56,6 +62,7 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
               onclick={() => applyRemedy(j, fix)}>{label}</Button>
           {/if}
           <Button variant="ghost" size="sm" class="shrink-0" aria-label="{j.n ? 'Voir la scène' : 'Voir'} · {j.label}" onclick={() => onshow(j)}>{j.n ? 'Voir la scène' : 'Voir'}</Button>
+          </div>
         </li>
       {/each}
     </ul>

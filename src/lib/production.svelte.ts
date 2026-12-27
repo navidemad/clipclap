@@ -4,10 +4,11 @@ import { codex, grok } from './acpMedia';
 import { type Bilan, coutsAChercher, dureeHabituelle, tarifValide } from './bilan';
 import { type Catalogue, ficheBrouillon, ficheFilm, type SourceCourte } from './catalogue';
 import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
+import { ecartCalage } from './controles';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { COULEUR_HORS_CHAMP, couleursDuFilm, teintesImage } from './couleurs';
 import { couper, vueRaccord } from './coupe';
-import { editScript, remplacerPlanche, remplacerPrompt } from './dialogueEdit';
+import { editScript, remplacerPlanche, remplacerPrompt, spoken } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
 import { imageReduite } from './imageReduite';
@@ -68,7 +69,7 @@ import type { Mesure } from './quota';
 import { idVideo } from './radar';
 import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { delayMinutes, flushSettings, type MoteurVideo, files as prompts, settings, storyWriter } from './settings.svelte';
-import { decodeMono, recognize } from './speech';
+import { decodeMono, type Recognition, recognize } from './speech';
 import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
@@ -965,6 +966,15 @@ class Production {
       return true;
     });
   }
+  /** Réécrit la consigne d’une tâche en échec. Une vidéo existe déjà : ses répliques restent celles que l’on entend. */
+  async modifierConsigne(j: Job, before: string, after: string) {
+    return this.exclusive(async () => {
+      if (j.prompt !== before || this.awaitingResult(j)) return false;
+      const fige = j.kind === 'video' && j.n != null && this.dialogueLock(j.n);
+      if (fige && spoken(before).join('\n') !== spoken(after).join('\n')) return false;
+      return this.ecrireConsigne(j, after.trim());
+    });
+  }
   /** À appeler sous `exclusive`. Change la consigne d’une planche, d’une image ou d’une vidéo dans le scénario. */
   private async ecrireConsigne(j: Job, after?: string) {
     const pkg = this.pkg;
@@ -1066,6 +1076,11 @@ class Production {
       return true;
     });
     if (!garde) throw new Error('Le film était occupé ou fermé à la réception de l’avis. Relance la relecture.');
+  }
+  /** Garde avec le film un contrôle ou une décision du créateur, tant que ce qui a été jugé ne change pas. */
+  async noterAvis(cle: string, avis: Avis & { source: string }) {
+    if (this.pkg)
+      await this.garderAvis(this.pkg.id, { [cle]: $state.snapshot(avis) }, { [cle]: avis.source }, new AbortController().signal);
   }
   /** Ajoute la correction de l’avis à la consigne, puis refait l’image. L’ancienne reste dans les prises. */
   async refaireSelonAvis(j: Job) {
@@ -1999,6 +2014,22 @@ class Production {
   async setTiming(n: number, choice: Timing[] | undefined | Listen) {
     return this.exclusive(async () => (await this.timeScene(n, choice))?.message);
   }
+  private calerSur(scene: Scene, ecoute: Recognition, accepte: boolean) {
+    const phrases = splitCues(subtitleCues([{ ...scene, timing: undefined }])).map((c) => c.text);
+    const entendu = alignSpeech(phrases, ecoute, scene.dur);
+    const pauses = acousticTiming(phrases, ecoute, scene.dur, accepte, this.plansParles(scene.n));
+    return entendu && !entendu.approximate && (phrases.length > 1 || !pauses)
+      ? entendu
+      : (pauses ?? alignSpeech(repliques(scene.vid), ecoute, scene.dur) ?? entendu);
+  }
+  /** Temps qu’un calage donnerait, d’après une voix déjà écoutée. N’enregistre rien, et laisse des temps déjà réglés. */
+  calagePropose(n: number) {
+    const scene = this.prises.find((s) => s.n === n);
+    const ecoute = this.dialogues.results[this.urls[`video:${n}`]];
+    if (!scene || scene.timing || !ecoute?.speech || ecoute.expected !== repliques(scene.vid).join(' ')) return;
+    const temps = this.calerSur(scene, ecoute.speech, !!ecoute.accepted);
+    return temps && { ...temps, ecart: ecartCalage(splitCues(subtitleCues([scene])), temps.times) };
+  }
   private async timeScene(n: number, choice: Timing[] | undefined | Listen) {
     const scene = this.prises.find((s) => s.n === n);
     const key = `video:${n}`;
@@ -2016,13 +2047,7 @@ class Production {
         result = await recognize(blob, choice.progress, { signal: choice.signal, timestamps: true });
       }
       choice.signal.throwIfAborted();
-      const phrases = splitCues(subtitleCues([{ ...scene, timing: undefined }])).map((c) => c.text);
-      const spoken = alignSpeech(phrases, result, scene.dur);
-      const pauses = acousticTiming(phrases, result, scene.dur, !!review?.accepted, this.plansParles(n));
-      const match =
-        spoken && !spoken.approximate && (phrases.length > 1 || !pauses)
-          ? spoken
-          : (pauses ?? alignSpeech(lines, result, scene.dur) ?? spoken);
+      const match = this.calerSur(scene, result, !!review?.accepted);
       if (!match)
         return {
           message:

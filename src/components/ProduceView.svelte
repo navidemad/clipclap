@@ -9,15 +9,15 @@ import { settings } from '@/lib/settings.svelte';
 import { stateOf } from '@/lib/states';
 import { sceneCount } from '@/lib/text';
 import { safe } from '@/lib/util';
-import DialogueCheck from './DialogueCheck.svelte';
+import ConfirmationMagi from './ConfirmationMagi.svelte';
 import FilmSummary from './FilmSummary.svelte';
 import ImageGallery from './ImageGallery.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
+import AlerteRythme from './produce/AlerteRythme.svelte';
 import AlertesFilm from './produce/AlertesFilm.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
-import Finitions from './produce/Finitions.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
 import LectureFilm from './produce/LectureFilm.svelte';
 import LeFilm from './produce/LeFilm.svelte';
@@ -176,7 +176,8 @@ function show(j: Job) {
     {#key P?.id}<MontagePanel {rendu} {d3} regarder={editing} {onview} />{/key}
   {/snippet}
   {#snippet verifier()}
-    {#key P?.id}<Verifications visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
+    {#key P?.id}<Verifications verification={review.verification} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
+    <ConfirmationMagi /><!-- Le montage n’a pas d’en-tête d’étape : le prix d’une vidéo à refaire se confirme ici. -->
   {/snippet}
   {#if lecture}
     <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
@@ -212,7 +213,7 @@ function show(j: Job) {
         <Button size="sm" onclick={()=>goToStep(stepOf('Scénario'))}>Relire l’histoire · {sceneCount(timeline.length)}</Button>
         <Button size="sm" variant="ghost" aria-expanded={advanced} onclick={()=>advanced=!advanced}>{advanced?'Masquer les outils du film':'Voir tout le film'}</Button>
       </div>
-      <DialogueCheck scenes={P.scenes}/>
+      {#key P.id}<AlerteRythme/>{/key}
     {/if}
     {#if !d1}<SheetList {chars} reuse={!d1} late={!!late} {onview} />{/if}
     {#if selected === images && production.imagesReady && !late}<VueImages bind:galerie attente={approval}/>{/if}
@@ -225,8 +226,10 @@ function show(j: Job) {
             <SceneInspector {scene} {alerts} late={!!late} onmontage={editing ? () => goToStep(montage) : undefined} {onview} />
           {/key}
         {/if}
-      {#if animation}{#key P?.id}<AlertesFilm visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
-      {:else if !editing}{#key P?.id}<Finitions scenes={P?.scenes ?? []} rythme={d1} controle={reviewed.some(c=>c.url)} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}{/if}
+      {#if !editing}{#key P?.id}
+        {#if d1}<AlerteRythme/>{/if}
+        <AlertesFilm verification={review.verification} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />
+      {/key}{/if}
       {#if (!animation && !editing) || production.state.copyMissing}<Deliverables filmReady={!!rendu?.film} {outLabel} />{/if}
     </div>
     {#if d1 && chars.length && stage < stepOf('Vidéos')}

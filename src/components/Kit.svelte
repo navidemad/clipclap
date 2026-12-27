@@ -122,6 +122,8 @@ import type { Serie } from '@/lib/radarSeries';
 import { STATES, type StateKey } from '@/lib/states';
 import { type Suites, suites } from '@/lib/suites';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
+import { Verification } from '@/lib/verification.svelte';
+import { VisualReview } from '@/lib/visual.svelte';
 import AccountGuide from './AccountGuide.svelte';
 import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
@@ -150,6 +152,7 @@ import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
+import PropositionControle from './produce/PropositionControle.svelte';
 import PublierTikTok from './produce/PublierTikTok.svelte';
 import SourceParoles from './produce/SourceParoles.svelte';
 import VueImages from './produce/VueImages.svelte';
@@ -236,6 +239,7 @@ const SIZES: [string, string][] = [
   ['text-xl', '24 px'],
   ['text-2xl', '32 px : titre d’écran'],
 ];
+const exempleVerification = new Verification(new VisualReview(), () => []);
 let pick = $state('parfum humanoïde');
 let safe = $state(true);
 let chromeOn = $state(true);
@@ -620,12 +624,16 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       </div>
       <div class="grid w-full min-w-0 grid-cols-1 content-start gap-2">
         {@render motif('Contrôle qualité')}
-        <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent selon Whisper. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
+        <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent du texte prévu. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
         {@render motif('À vérifier')}
         <div>
           {#each [{ton:'attention',texte:'1 dialogue à écouter'},{ton:'cours',texte:'Vidéos et raccords · analyse en cours'},{ton:'ok',texte:'Sous-titres calés sur les voix'}] as const as controle (controle.ton)}
             <LigneControle {controle}>{#snippet action(description)}<Button size="sm" aria-describedby={description} onclick={()=>toast('Exemple du kit')}>Voir</Button>{/snippet}</LigneControle>
           {/each}
+          <ul aria-label="Exemple de proposition">
+            <PropositionControle verification={exempleVerification} calages={[]} onscene={n=>scene=n} clip={{n:2,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:[],first:'/affiche.svg'}}}
+              proposition={{cle:'video:2',nature:'video',n:2,titre:'Scène 2 · La robe volée',constats:['Vers 2,0 s · Deux badges apparaissent.'],conseil:'Refaire la vidéo en ajoutant à la consigne : « Un seul badge sur la veste. »',correction:'Un seul badge sur la veste.',sure:true}}/>
+          </ul>
         </div>
         {@render motif('Section')}
         <div class="grid max-w-[720px] gap-3">
