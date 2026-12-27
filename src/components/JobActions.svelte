@@ -18,7 +18,7 @@ import { estHiggsfield, serviceMessage } from '@/lib/tabs';
 import Correction from './Correction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
-import { field } from './ui';
+import { field, lienIcone } from './ui';
 import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
@@ -143,7 +143,7 @@ const copy = async () => {
 {#if (key === 'err' || late || key === 'blocked') && s.err}<p class="text-xs {late?'text-warning':'text-danger'}">{codeTache(s) === 'connexion' && production.conn[production.site(job)] === 'ok' && !late ? 'Compte vérifié. Réessaie cette tâche.' : serviceMessage(s.err)}</p>{/if}
 {#if blocked && !production.running && !awaitingResult}<p class="text-xs text-fg-muted">{blocked}</p>{/if}
 {#if late && s.request && !busy}
-  <a class="text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
+  <a class="{lienIcone} text-xs text-link underline" href="#recover-{job.id}">Voir la demande en attente</a>
 {/if}
 {#if !collect && (telecharger || (!blocked && !late))}
 {#if busy && !production.running}<p class="sr-only" id="busy-{job.id}">{busy}</p>{/if}

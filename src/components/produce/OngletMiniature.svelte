@@ -1,8 +1,10 @@
 <script lang="ts">
 import { tick } from 'svelte';
+import { stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
 import { type Job, production } from '@/lib/production.svelte';
 import { badgeText } from '@/lib/thumbnail';
 import JobActions from '../JobActions.svelte';
+import StepHead from '../StepHead.svelte';
 import TakeHistory from '../TakeHistory.svelte';
 import Thumb from '../Thumb.svelte';
 import { card, carteListe } from '../ui';
@@ -19,6 +21,7 @@ let {
   onretour,
 }: { mini?: Job; late: boolean; onview: (src: string, video: boolean) => void; retour: string; onretour: () => void } = $props();
 let prises = $state(false);
+const etape = stepOf('Miniature');
 async function fermer() {
   prises = false;
   await tick();
@@ -26,11 +29,14 @@ async function fermer() {
 }
 </script>
 
+<StepHead path={stepPath(etape)} title={production.ready.mini ? 'Ta miniature est prête' : stepTitles[etape]}>
+  <Button onclick={onretour}>{retour}</Button>
+</StepHead>
 {#if prises && mini}
   <section class="{card}" aria-label="Prises de la miniature"><TakeHistory job={mini} onclose={fermer} /></section>
 {:else if production.thumbnail}
-  <section id="job-mini" aria-labelledby="tMini" class="{carteListe} flex items-start gap-bloc [overflow-wrap:anywhere]">
-    {#if mini}<div class="w-24 shrink-0"><Thumb job={mini} {onview} /></div>{/if}
+  <section id="job-mini" aria-labelledby="tMini" class="{carteListe} flex items-start gap-cartes [overflow-wrap:anywhere]">
+    {#if mini}<div class="w-(--panneau-fixe) shrink-0"><Thumb job={mini} {onview} /></div>{/if}
     <div class="grid min-w-0 grow gap-2">
       <h2 id="tMini" class="text-lg font-semibold">Miniature TikTok</h2>
       {#if mini?.thumbnail}
@@ -47,4 +53,3 @@ async function fermer() {
 {:else}
   <p class="text-fg-muted">Ce scénario ne prévoit pas de miniature.</p>
 {/if}
-<div><Button onclick={onretour}>{retour}</Button></div>

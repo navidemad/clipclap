@@ -56,6 +56,27 @@ test('au clavier, une seule scène est dans l’ordre de tabulation et les flèc
   await fermer();
 });
 
+test('une réplique courte se lit en entier quand la suite est vide, et son fond garde la durée de la voix', async () => {
+  const target = document.createElement('div');
+  const cues = [
+    { start: 0, end: 1, text: 'T’es viré, Tino !' },
+    { start: 6, end: 7, text: 'Merci.' },
+    { start: 7, end: 8, text: 'Au revoir.' },
+  ];
+  // Largeur nulle sous happy-dom : la scène la plus courte (2 s) impose 54 px par seconde.
+  const app = mount(FriseTemps, { target, props: { shots, cues, selected: 1, temps: 0, onaller: vi.fn() } });
+  await tick();
+  const [seule, serree] = [...target.querySelectorAll('[aria-hidden="true"] > span')].filter((e) =>
+    cues.some((c) => c.text === e.textContent.trim()),
+  );
+  // Coupée à la durée de la voix, elle se réduisait à « T’e… ».
+  expect(parseFloat(seule.style.width)).toBe(6 * 54 - 4);
+  expect(parseFloat(seule.firstElementChild.style.width)).toBe(54 - 1);
+  // Deux répliques qui s’enchaînent ne se recouvrent jamais.
+  expect(parseFloat(serree.style.left) + parseFloat(serree.style.width)).toBeLessThan(7 * 54);
+  await unmount(app);
+});
+
 test('la tête de lecture se déplace aussi au clavier, sans sortir du film', async () => {
   const { target, onaller, fermer } = await ouvrir(11.95);
   const regle = target.querySelector('[role=slider]');
