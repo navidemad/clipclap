@@ -49,7 +49,7 @@ beforeEach(async () => {
     return wc;
   });
   studio = contenu('studio.html');
-  const noms = ['generations', 'montages', 'bureau', 'ouvertures', 'transcription', 'stockage', 'telechargements', 'dossiers'];
+  const noms = ['generations', 'montages', 'bureau', 'ouvertures', 'transcription', 'stockage', 'telechargements', 'dossiers', 'partage'];
   brancherPont({
     ...Object.fromEntries([...noms, 'liaisons', 'outils', 'miseAJour', 'higgsfield'].map((nom) => [nom, service()])),
     moteur,

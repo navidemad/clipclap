@@ -8,6 +8,7 @@ import { elapsed } from '@/lib/text';
 import { card, field, hint, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
+import EnvoiTelephone from './EnvoiTelephone.svelte';
 
 // Sous le MP4 : ce qu’il reste à régler et à coller dans TikTok. ClipClap ne publie rien.
 const projet = $derived(production.pkg?.id);
@@ -61,13 +62,18 @@ async function ecrire() {
   description = hashtags = undefined;
   await production.ecrirePublication();
 }
-async function enregistrer() {
+// Les deux champs s’enregistrent l’un après l’autre. Rend le refus, ou un texte vide une fois tout enregistré.
+let attente = Promise.resolve('');
+const enregistrer = () => (attente = attente.then(garderSaisie));
+async function garderSaisie() {
+  if (description === undefined && hashtags === undefined) return '';
   const envoye = { description, hashtags };
   refus = await production.modifierPublication(saisie);
-  if (refus) return;
+  if (refus) return refus;
   // L’autre champ a pu être retouché pendant l’enregistrement.
   if (description === envoye.description) description = undefined;
   if (hashtags === envoye.hashtags) hashtags = undefined;
+  return '';
 }
 async function copier() {
   try {
@@ -82,9 +88,12 @@ async function copier() {
 </script>
 
 <section aria-labelledby="tPublier" class="{card} grid gap-3">
-  <div>
-    <h2 id="tPublier" class="text-lg font-semibold">Publier sur TikTok</h2>
-    <p class={hint}>Ajoute le MP4 dans TikTok, puis reprends ces réglages et ce texte.</p>
+  <div class="flex flex-wrap items-center gap-bloc">
+    <div class="min-w-0 flex-1">
+      <h2 id="tPublier" class="text-lg font-semibold">Publier sur TikTok</h2>
+      <p class={hint}>Ajoute le MP4 dans TikTok, puis reprends ces réglages et ce texte.</p>
+    </div>
+    {#if projet}<EnvoiTelephone {projet} avant={enregistrer} />{/if}
   </div>
   <dl class="grid gap-2 text-sm">
     {#each reglages as { nom, valeur, aide } (nom)}

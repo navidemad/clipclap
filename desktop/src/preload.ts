@@ -119,6 +119,7 @@ const studio = {
       return () => ecouteursMontage.delete(f);
     },
   },
+  telephone: { ouvrir: appel('telephone:ouvrir'), fermer: appel('telephone:fermer') },
   pont: 3,
   liaison: liaison(transport),
   projets: {
