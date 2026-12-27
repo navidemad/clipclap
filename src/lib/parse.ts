@@ -152,12 +152,24 @@ export function parsePackage(src: string): Package {
     P.chars.push(c);
     return c;
   };
+  const lireFiche = (c: Char, t: string) => {
+    if (/^\W*\s*Voix/i.test(t)) c.voice = after(t);
+    else if (/^Interprétation\s*:/i.test(t)) c.jeu = after(t);
+    else if (/^Univers du personnage\s*:/i.test(t)) c.univers = after(t);
+    // « Étiquette Grok » : packages écrits avant le choix du générateur vidéo.
+    else if (/tiquette (?:vid[ée]o|Grok)/i.test(t)) c.tag = after(t);
+    else if (/PLANCHE DE R/i.test(t)) c.note = after(t);
+    else c.lines.push(t);
+  };
   // Fiche personnage sans le titre « PERSONNAGES DE RÉFÉRENCE » au-dessus : on la reconnaît à sa ligne PLANCHE DE RÉFÉRENCE
   const promote = (o: Block | null): Block | null => {
     if (o?.kind !== 'other' || !isCharTitle(o.title) || o.prompts.length) return o;
     P.others = P.others.filter((x) => x !== o);
     mode = 'chars';
-    return addChar(o.title);
+    const c = addChar(o.title);
+    // Ses lignes déjà lues étaient rangées comme du texte libre.
+    for (const t of o.lines) lireFiche(c, t);
+    return c;
   };
   for (const e of doc.querySelectorAll('h1,h2,h3,h4,p,pre')) {
     const tag = shifted && /^H[234]$/.test(e.tagName) ? `H${Number(e.tagName[1]) - 1}` : e.tagName;
@@ -283,13 +295,7 @@ export function parsePackage(src: string): Package {
       else if (/Inventaire/i.test(t)) cur.inv = after(t);
       else if (/Attache/i.test(t)) cur.att = after(t);
     } else if (cur.kind === 'char') {
-      if (/^\W*\s*Voix/i.test(t)) cur.voice = after(t);
-      else if (/^Interprétation\s*:/i.test(t)) cur.jeu = after(t);
-      else if (/^Univers du personnage\s*:/i.test(t)) cur.univers = after(t);
-      // « Étiquette Grok » : packages écrits avant le choix du générateur vidéo.
-      else if (/tiquette (?:vid[ée]o|Grok)/i.test(t)) cur.tag = after(t);
-      else if (/PLANCHE DE R/i.test(t)) cur.note = after(t);
-      else cur.lines.push(t);
+      lireFiche(cur, t);
     } else cur.lines.push(t);
   }
   const camera = lireCamera(P.meta);
