@@ -8,7 +8,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   };
   const dialogue = page.locator('dialog[open]').last();
   const fermer = async () => {
-    // Une fenêtre peut en recouvrir une autre : le son d’une scène s’ouvre par-dessus le storyboard.
+    // Une fenêtre peut en recouvrir une autre.
     for (let n = await page.locator('dialog[open]').count(); n; n--) {
       await page.keyboard.press('Escape');
       await page.waitForFunction((reste) => document.querySelectorAll('dialog[open]').length < reste, n);
@@ -37,7 +37,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   // Visuels, avant de valider : c’est là que le film restauré s’ouvre.
   await photo('V01', 'Images à valider', 'ImageGallery');
-  await volet('Modifier · Image de départ, scène 1', 'V03', 'Modifier une image', 'ImageGallery');
+  await menu('Plus d’actions · Image de départ, scène 1', 'V03', 'Actions d’une image', 'ImageGallery');
   await fenetre('Voir le storyboard', 'V04', 'Storyboard', 'StoryboardDialog');
   await clic(/Planches/);
   await photo('V06', 'Planches des personnages', 'produce/SheetList');
@@ -51,10 +51,11 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('S01', 'Origine du film', 'produce/SourceFilm');
   await clic(/2 Histoire/);
   await photo('S02', 'Histoire', 'produce/HistoireFilm');
-  await volet('Voix', 'S03', 'Voix d’un personnage', 'produce/HistoireFilm');
   await volet('Consignes pour l’IA', 'S04', 'Consignes d’une scène', 'produce/HistoireFilm');
-  await clic(/^Repérer ses répliques/);
+  await clic(/^Tino/);
+  await photo('S03', 'Voix d’un personnage', 'produce/HistoireFilm', { cible: page.getByRole('article', { name: 'Personnage choisi' }) });
   await photo('S05', 'Répliques d’un personnage', 'produce/HistoireFilm');
+  await clic(/^Tout le monde/);
   await clic('Corriger les répliques · Scène 1');
   await photo('S06', 'Corriger les répliques', 'DialogueEditor', { cible: page.getByLabel('Réplique 1') });
   await clic(/^Reprendre/);
@@ -112,8 +113,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await fermer();
   await clic(/3 Visuels/);
   await photo('V11', 'Visuels du film terminé', 'produce/VisuelsFilm');
-  await clic(/^Plus d’actions · Image/);
-  await page.getByRole('menuitem', { name: 'Comparer une variante' }).click();
+  await clic('Comparer une variante');
   await photo('V12', 'Comparer une variante', 'CompareImages');
   await clic(/4 Animation/);
   await photo('A10', 'Film animé', 'ProduceView');

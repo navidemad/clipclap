@@ -31,10 +31,17 @@ test('l’histoire distingue les mots prononcés des indications et ne devine pa
   const film = lire();
   film.chars.push({ ...film.chars[1], name: 'Léa' });
   const [first, second] = ouvrir(film).querySelectorAll('ol article');
-  expect(first.querySelector('strong').parentElement.textContent).toBe('Maëlle · Ma robe ?! Qui a fait ça ?');
+  // Nom, puis texte entre guillemets : une réplique se reconnaît sans lire le reste de la carte.
+  expect(first.querySelector('blockquote').textContent.replace(/\s+/g, ' ').trim()).toBe('Maëlle « Ma robe ?! Qui a fait ça ? »');
+  expect(first.querySelector('blockquote strong').getAttribute('style')).toContain('color');
   // Le prompt envoyé à l’IA reste replié : ce n’est pas le texte à relire.
   expect(first.querySelector('details').open).toBe(false);
+  expect(first.querySelector('summary').textContent).toBe('Consignes pour l’IA, en anglais');
   expect(first.querySelector('details').textContent).toContain('question choquée');
+  // Ce qui se dit, en français, passe avant ce qui s’adresse à l’IA.
+  expect(
+    first.querySelector('blockquote').compareDocumentPosition(first.querySelector('details')) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   expect(second.querySelector('strong')).toBeNull();
   expect(second.textContent).toContain("Je n'ai rien vu.");
   expect(second.textContent).not.toContain('RÉPLIQUE 1');
@@ -46,25 +53,34 @@ test('résumé, répliques et personnages se lisent ensemble, sans onglet à ouv
   const cartes = target.querySelectorAll('ol article');
   expect(cartes).toHaveLength(film.scenes.length);
   expect(cartes[0].textContent).toContain('On découvre que la robe a disparu.');
-  expect(target.querySelectorAll('[aria-label="Personnages de l’histoire"] article')).toHaveLength(film.chars.length);
-  expect(target.querySelector('[role=group], nav')).toBeNull();
+  // Un bouton par personnage, plus « Tout le monde ».
+  expect(target.querySelectorAll('[aria-label="Qui parle"] button')).toHaveLength(film.chars.length + 1);
+  expect(target.querySelector('nav')).toBeNull();
 });
 
-test('repérer un personnage ne marque que ses répliques, et un second clic les rend toutes égales', async () => {
+test('choisir un personnage ne laisse que ses répliques et montre sa voix, « Tout le monde » rend le film entier', async () => {
   const film = lire();
   const target = ouvrir(film);
-  const { nom, repliques } = histoire(film).personnages.find((p) => p.repliques);
-  const marquees = () => [...target.querySelectorAll('ol p.border-accent')];
-  const repere = bouton(target, 'Repérer ses répliques');
-  expect(marquees()).toHaveLength(0);
-  repere.click();
+  const { nom, char, repliques } = histoire(film).personnages.find((p) => p.repliques);
+  const dites = () => [...target.querySelectorAll('ol blockquote')];
+  const scenes = () => target.querySelectorAll('ol article').length;
+  const total = dites().length;
+  const fiche = () => target.querySelector('[aria-label="Personnage choisi"]');
+  expect(total).toBeGreaterThan(repliques);
+  expect(fiche()).toBeNull();
+  bouton(target, nom).click();
   await tick();
-  expect(repere.textContent).toContain('Ne plus repérer');
-  expect(marquees()).toHaveLength(repliques);
-  expect(marquees().every((p) => p.querySelector('strong').textContent === nom)).toBe(true);
-  repere.click();
+  expect(bouton(target, nom).getAttribute('aria-pressed')).toBe('true');
+  expect(dites()).toHaveLength(repliques);
+  expect(dites().every((r) => r.querySelector('strong').textContent === nom)).toBe(true);
+  // Une scène où il se tait n’aide pas à relire son rôle.
+  expect(scenes()).toBeLessThan(film.scenes.length);
+  expect(fiche().textContent).toContain(char.voice);
+  bouton(target, 'Tout le monde').click();
   await tick();
-  expect(marquees()).toHaveLength(0);
+  expect(dites()).toHaveLength(total);
+  expect(scenes()).toBe(film.scenes.length);
+  expect(fiche()).toBeNull();
 });
 
 test('une réplique se corrige depuis l’histoire tant que sa scène n’a pas de vidéo', async () => {

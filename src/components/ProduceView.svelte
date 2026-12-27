@@ -16,6 +16,7 @@ import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
 import AlerteRythme from './produce/AlerteRythme.svelte';
 import AlertesFilm from './produce/AlertesFilm.svelte';
+import BarreValidation from './produce/BarreValidation.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
@@ -104,6 +105,8 @@ const mp4 = $derived(!!rendu?.film && !rendu.erreur && !rendu.etape);
 export const travail = () => etapeAtteinte(arrivee, mp4);
 let selected = $derived(arrivee);
 export const current = () => selected;
+// Trois miniatures au choix passent d’abord : l’en-tête y mène, la validation vient après.
+const aValider = $derived(selected === images && approval && !d3 && !late && !production.propositions.length);
 const editing = $derived(stage === montage && selected < montage);
 const animation = $derived(selected === stepOf('Vidéos') && !editing);
 // Images validées : Visuels devient une seule page, sans onglets. `visuel` est l’image ouverte dans son inspecteur.
@@ -172,7 +175,7 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:mp4&&selected===output?filmPret:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} gallery={selected===images&&galerie&&!late} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
+    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:mp4&&selected===output?filmPret:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
     {#key P?.id}<MontagePanel {rendu} {d3} regarder={editing} {onview} />{/key}
   {/snippet}
   {#snippet verifier()}
@@ -185,8 +188,7 @@ function show(j: Job) {
     <VisuelsFilm bind:choisi={visuel} fini={d3} late={!!late} {onview} onretour={()=>goToStep(stage)}/>
   {:else if selected === images && galerie && production.imagesReady && !late}
     {@render status()}
-    <VueImages bind:galerie attente={approval}/>
-    <ImageGallery {onview}/>
+    <ImageGallery {onview}><VueImages bind:galerie attente={approval}/></ImageGallery>
   {:else if selected === miniature}
     <OngletMiniature {mini} late={!!late} {onview} retour="Reprendre la production" onretour={()=>goToStep(stage)} />
   {:else if selected < stage && selected < stepOf('Vidéos')}
@@ -239,6 +241,7 @@ function show(j: Job) {
       </details>
     {/if}
   {/if}
+  {#if aValider}<BarreValidation {galerie} />{/if}
   <FileProduction bind:this={file} {title} {rendu} {late} {problems} {onview} onshow={show} />
 {/if}
 

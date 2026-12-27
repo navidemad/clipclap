@@ -173,7 +173,7 @@ export async function ouvrir() {
                   </li>
                 {/if}
                 {#if video && !production.state.imagesApproved}
-                  <li>Une fois toutes les images prêtes, clique sur « Valider les images » en haut de la page avant de refaire la vidéo.</li>
+                  <li>Une fois toutes les images prêtes, clique sur « Valider les images », à l’étape Visuels, avant de refaire la vidéo.</li>
                 {/if}
               </ol>
               {#if !missing}

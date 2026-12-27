@@ -1,4 +1,5 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import BibleSerie from './create/BibleSerie.svelte';
 import DureeTon from './create/DureeTon.svelte';
@@ -27,10 +28,12 @@ const suitesDemo = suites(
 ) as Suites;
 let batch: GenerationDialog;
 
+import BandeImages from './BandeImages.svelte';
 import DialogueCheck from './DialogueCheck.svelte';
 import LigneControle from './LigneControle.svelte';
 import MarqueIA from './MarqueIA.svelte';
 import MixEditor from './MixEditor.svelte';
+import Replique from './Replique.svelte';
 import SuitesRemplacement from './SuitesRemplacement.svelte';
 import TakeStrip from './TakeStrip.svelte';
 import Button from './ui/Button.svelte';
@@ -717,6 +720,16 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         {@render motif('Onglets d’étape')}
         <Onglets current={5} reached={5} counts={{4:'2/2',5:'1/3'}} onreview={(index)=>toast('Onglet '+(index+1))} />
         <div class="{segmentGroup} justify-self-start"><span class={onglet}>Personnages</span><span class={onglet} aria-current="step">Scénario</span></div>
+        {@render motif('Bande d’images')}
+        <BandeImages label="Exemple de bande">
+          {#snippet entete()}<span class={hint}>Molette, flèches du clavier ou boutons</span>{/snippet}
+          {#each [1, 2, 3, 4, 5, 6] as n (n)}<figure class="grid w-34 gap-1 text-xs"><img src="/affiche.svg" alt="" class="aspect-[9/16] w-full rounded-md bg-sunk object-contain" /><figcaption>Scène {n}</figcaption></figure>{/each}
+        </BandeImages>
+        {@render motif('Storyboard')}
+        <p class={hint}>{@render name('StoryboardDialog.svelte')} : image, répliques et bande des scènes, dans une grande fenêtre.</p>
+        {@render motif('Réplique')}
+        <Replique nom="Maëlle" texte="Qui a pris ma robe ?" couleur="var(--color-accent)" />
+        <Replique nom="" texte="Une voix que ClipClap n’a pas reconnue." />
         {@render motif('Répliques de la source')}
         <div class="w-full"><SourceParoles brouillon={{transcript:'Qui a pris ma robe ?\nPas moi.',tsource:'Sous-titres TikTok (fr)',sourceCues:[{start:0,end:3,text:'Qui a pris ma robe ?'},{start:65,end:67,text:'Pas moi.'}]}} instant={passage} onaller={(s)=>passage=s} /></div>
         {@render motif('En-tête d’étape')}
@@ -756,7 +769,11 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
             {/each}
           </ActionMenu>
         </div>
-        <p class={hint}>{@render name('JobActions.svelte')}</p>
+        {@render motif('Actions d’un visuel')}
+        <div class="grid w-64 gap-2">
+          {#each ['Refaire','Télécharger'] as action (action)}<Button size="sm" onclick={()=>toast('Exemple du kit')}>{action}</Button>{/each}
+        </div>
+        <p class={hint}>{@render name('JobActions.svelte')} : le menu sous une vignette, des boutons à côté d’un grand visuel.</p>
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Zone de dépôt')}
@@ -786,11 +803,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         </div>
       </div>
       {@render motif("Compteur d'avancement")}
-      <div>
-        <div class="flex justify-between text-xs"><span class="text-fg-muted">Vidéos</span><b class="tabular-nums">1 sur 3</b></div>
-        <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-sunk" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1} aria-valuetext="1 sur 3">
-          <i class="block h-full origin-left bg-success move [transform:scaleX(0.33333)]"></i>
-        </div>
+      <div class="flex gap-cartes text-xs text-fg-muted">
+        <span class="inline-flex items-center gap-1" role="progressbar" aria-label="Planches" aria-valuemin={0} aria-valuemax={2} aria-valuenow={2} aria-valuetext="2 sur 2"><Check size={14} class="text-success" aria-hidden="true" />Planches<b class="tabular-nums text-fg">2/2</b></span>
+        <span class="inline-flex items-center gap-1" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1} aria-valuetext="1 sur 3">Vidéos<b class="tabular-nums text-fg">1/3</b></span>
       </div>
       <div class="flex items-center gap-3">
         <Notice tone="info" title="Montage · 70 %" class="grow"><p>Assemblage des images et du son</p></Notice>

@@ -1,6 +1,8 @@
 import { mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import CompareImages from '../src/components/CompareImages.svelte';
 import ProduceView from '../src/components/ProduceView.svelte';
+import Viewer from '../src/components/Viewer.svelte';
 import { production } from '../src/lib/production.svelte';
 import { visuelOuvert } from '../src/lib/visuels';
 import { fixture, parse } from './load';
@@ -79,6 +81,67 @@ test('refaire une planche nomme les vidéos perdues avant d’envoyer quoi que c
   expect(envoi).not.toHaveBeenCalled();
 });
 
+// Remarque d’un créateur : avec de la place, un menu « … » coûte un clic pour rien.
+test('à côté d’un grand visuel, chaque action est un bouton visible et aucun menu ne la cache', async () => {
+  film();
+  await ouvrir(5);
+  const textes = [...fiche().querySelectorAll('button')].filter((b) => !b.closest('dialog')).map((b) => b.textContent.trim());
+  for (const action of [
+    'Refaire',
+    'Corriger la consigne',
+    'Télécharger',
+    'Comparer une variante',
+    'Copier la consigne',
+    'Remplacer par un fichier',
+  ])
+    expect(textes).toContain(action);
+  expect(fiche().querySelector('[role=menu]')).toBeNull();
+});
+
+test('images à valider : l’accord est en bas, une seule fois, et le menu d’une image porte toutes ses actions', async () => {
+  film({ videos: false });
+  production.state.imagesApproved = false;
+  await tick();
+  const barre = target.querySelector('[aria-label="Valider les images"]');
+  const galerie = [...target.querySelectorAll('[aria-label="Images du film"]')].find((g) => g.querySelector('article'));
+  // Après les images dans l’ordre de lecture, et sans second bouton principal en tête de page.
+  expect(galerie.compareDocumentPosition(barre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(target.querySelectorAll('#nextStep')).toHaveLength(1);
+  expect(barre.textContent).toContain('ne lance aucune vidéo');
+  // « Relire les 4 images » laissait croire que c’était au créateur de relire.
+  expect(target.textContent).toMatch(/Demander à (?:Claude|ChatGPT) de relire les 4 images/);
+  expect(target.textContent).toContain('compte dans ton abonnement');
+  const premiere = galerie.querySelector('article');
+  const visibles = [...premiere.querySelectorAll('button')]
+    .filter((b) => !b.closest('[role=menu], dialog'))
+    .map((b) => b.getAttribute('aria-label'));
+  expect(visibles).toEqual(['Agrandir : Image de départ, scène 1', 'Plus d’actions · Image de départ, scène 1']);
+  const menu = premiere.querySelector('[role=menu]').textContent;
+  for (const action of ['Télécharger', 'Corriger la consigne', 'Remplacer par un fichier', 'Compte pour une génération de plus'])
+    expect(menu).toContain(action);
+  const accord = vi.spyOn(production, 'approveImages').mockResolvedValue();
+  bouton('Valider ces 4 images').click();
+  expect(accord).toHaveBeenCalledOnce();
+});
+
+test('l’image ouverte en grand offre les mêmes actions que son menu, et les suit d’une image à l’autre', async () => {
+  film();
+  const boite = document.createElement('div');
+  document.body.append(boite);
+  const viewer = mount(Viewer, { target: boite, props: { src: '/media/char:MAELLE', imageKey: 'char:MAELLE' } });
+  try {
+    await tick();
+    const bouton = (texte) => [...boite.querySelectorAll('button')].find((b) => b.textContent.trim() === texte);
+    for (const action of ['Refaire', 'Télécharger', 'Copier la consigne', 'Remplacer par un fichier']) expect(bouton(action)).toBeTruthy();
+    bouton('Suivante').click();
+    await tick();
+    expect(bouton('Refaire').getAttribute('aria-label')).toContain('Inès');
+  } finally {
+    await unmount(viewer);
+    boite.remove();
+  }
+});
+
 test('une image retirée du film laisse la place à la première qui existe', () => {
   const jobs = [
     { group: 'char', kind: 'image', out: 'char:INES' },
@@ -89,4 +152,37 @@ test('une image retirée du film laisse la place à la première qui existe', ()
   expect(visuelOuvert('video:1', jobs)).toBe('scene:1');
   expect(visuelOuvert('', jobs.slice(0, 1))).toBe('char:INES');
   expect(visuelOuvert('mini', jobs)).toBe('mini');
+});
+
+test('avant une variante, aucune conséquence n’est annoncée ; avec elle, le choix passe avant les planches', async () => {
+  film();
+  const boite = document.createElement('div');
+  document.body.append(boite);
+  const job = production.jobs.find((j) => j.kind === 'image' && j.group === 'scene' && j.refs.some((r) => production.urls[r]));
+  const comparer = mount(CompareImages, { target: boite, props: { job, onclose: () => {} } });
+  try {
+    await tick();
+    const bouton = (texte) => [...boite.querySelectorAll('button')].find((b) => b.textContent.trim() === texte);
+    expect(bouton('Utiliser la variante')).toBeUndefined();
+    expect(boite.textContent).not.toContain('Si tu prends la variante');
+    const data = new DataTransfer();
+    data.items.add(new File(['x'], 'variante.png', { type: 'image/png' }));
+    const depot = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(depot, 'dataTransfer', { value: data });
+    boite.querySelector('[aria-label="Zone de dépôt de la variante"]').dispatchEvent(depot);
+    await tick();
+    const image = boite.querySelector('img[alt="Variante à comparer"]');
+    Object.defineProperty(image, 'naturalWidth', { value: 540 });
+    Object.defineProperty(image, 'naturalHeight', { value: 960 });
+    image.dispatchEvent(new Event('load'));
+    await tick();
+    expect(boite.textContent).toContain('Si tu prends la variante');
+    // Sous les planches, ce bouton sortait de l’écran.
+    expect(
+      bouton('Utiliser la variante').compareDocumentPosition(boite.querySelector('ul')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  } finally {
+    await unmount(comparer);
+    boite.remove();
+  }
 });

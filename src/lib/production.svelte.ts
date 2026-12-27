@@ -1798,7 +1798,7 @@ class Production {
     if (step === 3) {
       if (!this.imagesReady) return 'Termine d’abord les images du film.';
       if (this.propositions.length) return 'Choisis d’abord ta miniature dans Visuels, onglet Miniature.';
-      if (!this.state.imagesApproved) return 'Valide les images en haut de la page.';
+      if (!this.state.imagesApproved) return 'Valide d’abord les images, à l’étape Visuels.';
     }
   }
   // Une vidéo exige toutes les planches, les images de départ et la miniature.

@@ -80,7 +80,9 @@ test('un scénario importé prend toute la page, sans promettre une vidéo ni un
   expect(target.querySelector('h2').textContent).toBe('Scénario importé');
   expect(target.querySelector('video')).toBeNull();
   expect(target.textContent).not.toContain('Ta demande');
-  expect(target.querySelectorAll('section[aria-labelledby=tSourceScenes] li')).toHaveLength(3);
+  expect(target.querySelectorAll('section[aria-labelledby=tSourcePersos] li')).toHaveLength(2);
+  // Les scènes se lisent dans Histoire, l’étape voisine : les répéter ici noyait l’origine du film.
+  expect(target.textContent).not.toContain('La Robe Disparue');
 });
 
 test('une idée de film montre l’idée, jamais une transcription vide', async () => {
