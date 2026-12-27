@@ -27,6 +27,9 @@ export function filmDuration(planned: number, received: number, measured: number
 const precise = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** Repère de calage : toujours deux décimales, pour que le nombre ne saute pas quand on déplace le curseur. */
 export const timeLabel = (time: number) => precise.format(time);
+/** « 26 décembre 2026 à 14:05 » : le créateur doit savoir ce qu'il perd avant de restaurer. */
+export const dateCopie = (date: number | null) =>
+  date === null ? '' : new Date(date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
 export const sceneCount = (count: number) => `${count} scène${count > 1 ? 's' : ''}`;
 
 /* Texte affiché à partir de contenus extérieurs (description TikTok, réponses de l’IA). */

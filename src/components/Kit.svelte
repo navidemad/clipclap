@@ -127,6 +127,7 @@ import ImportDialog from './ImportDialog.svelte';
 import LoadingSkeleton from './LoadingSkeleton.svelte';
 import MediaProgress from './MediaProgress.svelte';
 import Onglets from './Onglets.svelte';
+import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
@@ -518,6 +519,8 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
           <p>Planche {deNom('Inès')}. Importe d'abord la partie précédente, ou ajoute l'image avec « Remplacer par un fichier ».</p>
         </Notice>
         <Notice tone="warning" title="À vérifier"><p>La réplique dépasse la durée de la scène.</p></Notice>
+        {@render motif('Ouverture impossible')}
+        <OuvertureImpossible failure="Le moteur ne répond pas." onrestore={async () => {}} projets={{ secours: async () => new Date(2026, 11, 26, 14, 5).getTime(), restaurer: async () => {} }} />
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Ligne de journal')}

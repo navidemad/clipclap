@@ -132,6 +132,8 @@ const studio = {
     ouvrir: appel('projets:ouvrir'),
     bloc: appel('projets:bloc'),
     terminer: appel('projets:terminer'),
+    secours: appel('projets:secours'),
+    restaurer: appel('projets:restaurer'),
   },
   outils: {
     etat: appel('outils:etat'),

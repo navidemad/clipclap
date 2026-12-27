@@ -205,6 +205,8 @@ export function brancherPont({
     'ouvrir',
     'bloc',
     'terminer',
+    'secours',
+    'restaurer',
   ] satisfies (keyof Projets)[];
   for (const nom of operations) gerer('projets:' + nom, (...args) => moteur.projets({ nom, args } as Operation));
   // Les messages de l'hôte ne partent que vers la page du studio qui a ouvert le port.

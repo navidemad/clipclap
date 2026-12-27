@@ -2,7 +2,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Ligne, Magasin, Media, Mode } from '../../../src/lib/platform/projets.ts';
 import type { Texte } from '../../../src/lib/platform/transcription.ts';
-import type { Base } from './base.ts';
+import { ABSENTE, type Base } from './base.ts';
 import { mediaValide, Originaux } from './originaux.ts';
 
 function verifier(magasin: Magasin, cle: string) {
@@ -37,7 +37,7 @@ export class Bibliotheque {
    PRAGMA user_version=1;
   `),
     );
-    if (!this.active() && existsSync(this.temoin)) throw new Error('Base de projets absente. Restaure ta sauvegarde dans un profil vide.');
+    if (!this.active() && existsSync(this.temoin)) throw new Error(ABSENTE);
     if (this.active() && !existsSync(this.temoin)) this.marquer();
   }
   private marquer() {
