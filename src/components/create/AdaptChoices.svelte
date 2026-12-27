@@ -50,7 +50,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
     ? 'Garde la trame et la chute. Choisis entre trois idées inédites.'
     : 'Garde l’histoire, l’accroche et la chute. Donne un nouveau look aux personnages.'}</p>
   {#if !chat && D.pistesRadar}
-    {@const son=catalogue.find(s=>s.id===D.pistesRadar?.musique)}
+    {const son=$derived(catalogue.find(s=>s.id===D.pistesRadar?.musique))}
     <div class="grid gap-1 text-sm wrap-anywhere">
       <p class="font-semibold">Pistes du Radar</p>
       {#each D.pistesRadar.actions as action (action)}<p>{action}</p>{/each}

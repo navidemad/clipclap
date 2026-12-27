@@ -28,7 +28,7 @@ const tests = $derived(proposer && production.pkg && !production.running ? essai
       <summary class="cursor-pointer font-semibold">Tester la réalisation avant le lot</summary>
       <p class="mt-2 text-fg-muted">Teste une scène à la fois. Chaque vidéo reçue sera conservée pour le film.</p>
       {#each tests as essai (essai.n)}
-        {@const job=production.producer('video:'+essai.n)}
+        {const job=$derived(production.producer('video:'+essai.n))}
         {#if job}
           {#key job}
             <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -42,7 +42,7 @@ const tests = $derived(proposer && production.pkg && !production.running ? essai
   {/if}
 
   {#if pilot && !production.running}
-    {@const clip = production.urls[pilot.out]}
+    {const clip = $derived(production.urls[pilot.out])}
     <div class="flex flex-wrap items-center gap-3">
       {#if clip}
         <Button onclick={() => onview(clip, true)}>Écouter la scène {pilot.n}</Button>

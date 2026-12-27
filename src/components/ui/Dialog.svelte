@@ -31,7 +31,7 @@ let {
 } = $props();
 </script>
 
-<dialog use:dialogFocus bind:this={element} aria-modal="true" {...attrs}
+<dialog {@attach dialogFocus} bind:this={element} aria-modal="true" {...attrs}
   class="m-auto w-full {widths[width]} rounded-card border border-border-strong bg-raised p-6 text-fg backdrop:bg-black/60">
   <div class="mb-4 flex items-center justify-between gap-3">
     <h2 id={attrs['aria-labelledby']} class="font-display text-lg font-bold">{heading}</h2>

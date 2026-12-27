@@ -202,7 +202,7 @@ function show(j: Job) {
       <Deliverables filmReady={!!rendu?.film} {outLabel} montage />
     </div>
   {:else}
-    {@const sideBySide = d1 && !late && !problems.length && !absent.length}
+    {const sideBySide = $derived(d1 && !late && !problems.length && !absent.length)}
     {#if !sideBySide}{@render status()}{/if}
     <ImagesAbsentes {absent} />
     {#if !d1}

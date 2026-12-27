@@ -139,7 +139,7 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
       >Transcrire la vidéo</Button>
   </div>
   {#if draft.asr}
-    {@const mb = draft.asr.loadedMB}
+    {const mb = $derived(draft.asr.loadedMB)}
     <div class="flex items-center gap-3">
       <div class="min-w-0 grow">
         <MediaProgress live={draft.asr} detail={mb ? `${mb} Mo lu${mb > 1 ? 's' : ''}` : undefined} />

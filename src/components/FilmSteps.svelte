@@ -30,7 +30,7 @@ const mark = 'grid size-5 shrink-0 place-items-center rounded-full tabular-nums'
 
 <ol aria-label="Étapes du film" class="flex items-center text-xs">
   {#each etapes as { name, from, to }, e (name)}
-    {@const done = to < reached}
+    {const done = $derived(to < reached)}
     <li aria-current={e === now ? 'step' : undefined} class="flex items-center">
       {#if e}<span class="mx-1 h-0.5 w-3 rounded-full {from <= reached ? 'bg-accent' : 'bg-border-strong'}" aria-hidden="true"></span>{/if}
       {#if e !== now && from <= reached}

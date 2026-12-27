@@ -24,7 +24,7 @@ let repere = $state('');
 </script>
 
 {#snippet vignette(out: string, nom: string, forme: string)}
-  {@const src = production.ready[out] ? production.urls[out] : undefined}
+  {const src = $derived(production.ready[out] ? production.urls[out] : undefined)}
   {#if src}
     <button type="button" class="{forme} overflow-hidden rounded-md bg-sunk" aria-label="Agrandir : {nom}" onclick={() => onview(src, false, out)}>
       <img {src} alt="" class="size-full object-cover" />

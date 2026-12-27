@@ -1,4 +1,5 @@
 <script lang="ts">
+import { fromAction } from 'svelte/attachments';
 import type { Project } from '@/lib/production.svelte';
 import type { ProjectStage } from '@/lib/refs';
 import ProjectIcon from './ProjectIcon.svelte';
@@ -36,7 +37,7 @@ const couleur = $derived({ bad: 'text-danger', warn: 'text-warning', run: 'text-
 const fond = $derived(active ? 'border-accent/25 bg-accent/12 text-fg' : 'border-transparent text-fg-muted hover:bg-fg/6 hover:text-fg');
 </script>
 
-<li class={reduit ? 'pt-2' : 'pt-1'} use:tooltip={detail} data-tip-right>
+<li class={reduit ? 'pt-2' : 'pt-1'} {@attach fromAction(tooltip, () => detail)} data-tip-right>
   {#if reduit}
     <button type="button" data-film aria-label="Ouvrir {detail}" aria-current={active ? 'true' : undefined} onclick={onopen}
       class="press grid h-31 w-20 content-center justify-items-center gap-0.5 rounded-control border px-1 text-xs {fond}">
