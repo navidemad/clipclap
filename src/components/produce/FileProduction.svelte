@@ -104,10 +104,10 @@ export async function ouvrir() {
       <span class="min-w-36 flex-1 text-sm text-fg-muted">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
       <Button
         disabled={production.pausing} aria-describedby={production.pausing ? 'pauseHint' : undefined}
-        title={production.pausing ? 'Déjà demandé : la tâche en cours se termine, puis la production s’arrête' : 'La tâche en cours va au bout et son fichier est gardé ; la suite ne démarre pas'}
-        onclick={() => production.pauseAfter()}>{production.pausing ? 'Arrêt après cette tâche…' : 'Arrêter après cette tâche'}</Button>
-      {#if production.pausing}<span id="pauseHint" class="text-sm text-fg-muted">Arrêt demandé. ClipClap termine la tâche en cours.</span>{/if}
-      <Button title="Abandonne aussi la tâche en cours" onclick={() => production.stopAll()}>Arrêter tout de suite</Button>
+        title={production.pausing ? 'Arrêt déjà demandé' : 'Garde les résultats des demandes déjà envoyées et arrête la suite'}
+        onclick={() => production.pauseAfter()}>{active.length > 1 ? (production.pausing ? 'Arrêt après ces vidéos…' : 'Arrêter après ces vidéos') : (production.pausing ? 'Arrêt après cette tâche…' : 'Arrêter après cette tâche')}</Button>
+      {#if production.pausing}<span id="pauseHint" class="text-sm text-fg-muted">ClipClap attend les résultats des demandes envoyées.</span>{/if}
+      <Button title="Interrompt aussi le suivi des demandes en cours" onclick={() => production.stopAll()}>Arrêter tout de suite</Button>
     {:else if late}
       {const task = $derived(late)}
       {const state = $derived(production.st(task))}

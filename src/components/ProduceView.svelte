@@ -78,7 +78,7 @@ const jobOf = (id: string) => J.find((j) => j.id === id);
 const pill = (id: string) => {
   const j = jobOf(id);
   const s = j ? production.st(j) : undefined;
-  const status = j && production.progress[j.lane]?.id === id ? 'run' : s?.st;
+  const status = j && production.suivi(j) ? 'run' : s?.st;
   return stateOf(!!j, !!j && !!production.ready[j.out], status, s?.pendingResult, s?.collectionFailed);
 };
 let advanced = $derived(J.some((job) => job.group !== 'char' && production.ready[job.out]));

@@ -1553,7 +1553,7 @@ test('un délai effacé ne doit pas faire expirer une demande dès son envoi', a
   try {
     settings.imgTimeout = undefined;
     await p.runOne('char:MAELLE');
-    expect(ask).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ timeout: 8 * 60000 }));
+    expect(ask.mock.calls[0][1].timeout).toBe(8 * 60000);
   } finally {
     ask.mockRestore();
     settings.imgTimeout = previous;

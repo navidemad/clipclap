@@ -7,6 +7,7 @@ import { siteName } from '@/lib/tabs';
 import { dialogActions } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
+import Switch from './ui/Switch.svelte';
 
 // Dernier écran avant de payer : le prix vient d'Higgsfield au moment du clic, jamais d'un tarif recopié ici.
 const demande = $derived(production.aConfirmer);
@@ -69,6 +70,11 @@ function confirmer() {
       {#if !refaites}<p>Pour relire {nombre > 1 ? 'les prompts' : 'le prompt'} avant de payer, annule, puis ouvre « Prompt Higgsfield » dans la fiche de {nombre > 1 ? 'chaque' : 'la'} scène.</p>{/if}
       {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}
       {#if refaites}<p>La vidéo actuelle restera dans les prises. Il faudra refaire le montage et recaler les sous-titres de cette scène.</p>{/if}
+      {#if prix && demande && production.videosIndependantes(demande.taches)}
+        <Switch label="Générer deux vidéos à la fois"
+          description="ClipClap attend les vidéos nécessaires aux raccords. Si une scène échoue, l’autre peut déjà être facturée."
+          checked={!!prix.parDeux} onchange={(actif) => { if (prix) prix.parDeux = actif; }} />
+      {/if}
       {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
     </div>
     <div class={dialogActions}>

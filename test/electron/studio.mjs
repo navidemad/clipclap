@@ -290,9 +290,14 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     // Le reste du film part d’un seul accord. Une scène refusée n’est pas facturée et se relance seule.
     const refusee = suite[2];
     faux.etapes = ({ prompt }) => (prompt === refusee.prompt ? ['nsfw'] : ['completed']);
-    const payer = async (libelle, montant) => {
+    const payer = async (libelle, montant, parDeux = false) => {
       await page.getByRole('button', { name: libelle, exact: true }).first().click();
-      await page.getByRole('dialog', { name: 'Confirmer le prix' }).getByRole('button', { name: montant }).click();
+      const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
+      const duo = prix.getByRole('switch', { name: 'Générer deux vidéos à la fois' });
+      await duo.waitFor();
+      assert.equal(await duo.getAttribute('aria-checked'), 'false');
+      if (parDeux) await duo.click();
+      await prix.getByRole('button', { name: montant }).click();
     };
     await payer('Générer les 8 vidéos restantes', /^Payer 6,90/);
     await jusqua('le refus de la scène 4', () => faux.demandes.some((d) => d.fin === 'nsfw'));
@@ -300,12 +305,18 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await page.getByRole('button', { name: 'Générer les 6 vidéos restantes', exact: true }).first().waitFor();
     assert.deepEqual(faux.facture, { videos: 3, usd: 1.8 });
 
+    // 5 attend la vidéo de 4. Pendant ce temps, 6 peut partir avec le raccord de 3.
+    faux.etapes = ['queued'];
+    await payer('Générer les 6 vidéos restantes', /^Payer 5,70/, true);
+    await jusqua('deux vidéos acceptées ensemble', () => faux.demandes.filter((d) => !d.fin && d.suivis).length === 2);
+    const numero = (d) => scenes.find((s) => s.prompt === d.prompt)?.n;
+    assert.deepEqual(faux.demandes.filter((d) => !d.fin).map(numero), [4, 6]);
+    await page.getByRole('button', { name: 'Arrêter après ces vidéos' }).waitFor();
     faux.etapes = ['completed'];
-    await payer('Générer les 6 vidéos restantes', /^Payer 5,70/);
     await page.getByRole('button', { name: 'Passer à l’export' }).waitFor({ timeout: 90000 });
     assert.deepEqual(faux.facture, { videos: 9, usd: 7.5 }, 'neuf scènes, neuf vidéos payées');
     // Chaque scène a reçu son propre prompt, sa durée et son image de départ : une inversion se paierait au prix d’un film.
-    const recues = faux.demandes.filter((d) => d.fin === 'completed');
+    const recues = faux.demandes.filter((d) => d.fin === 'completed').sort((a, b) => numero(a) - numero(b));
     assert.deepEqual(
       recues.map((d) => [d.prompt, d.duree, d.definition, d.images[0].equals(scenes.find((s) => s.prompt === d.prompt).image)]),
       scenes.map((s) => [s.prompt, s.duree, '720p', true]),
