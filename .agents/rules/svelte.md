@@ -9,8 +9,9 @@ paths:
 - Runes seulement : `$state`, `$derived`, `$props`, `$effect`. Jamais `export let`, `$:`, stores, `on:click`, `<slot>`.
 - Vérifié le 27 décembre 2026, Svelte 5.62 déprécie `{@const}`, `use:` et `class:`, et `bun run check` refuse tout avertissement.
   Écrire `{const x = $derived(…)}`, `{@attach …}` (`fromAction` quand le paramètre change en cours de route) et `class={{ nom: condition }}`.
-- Vérifié le 27 décembre 2026, TypeScript 7.1 ne lit les `.svelte` que par `contentMappers` dans `tsconfig.json`
-  (`@sveltejs/ts-content-mapper`). Ce mode de `svelte-check` est expérimental : monte les deux paquets ensemble, puis
+- Vérifié le 27 décembre 2026, TypeScript 7.1 ne lit les `.svelte` que par `contentMappers` (`@sveltejs/ts-content-mapper`),
+  déclaré dans `tsconfig.svelte.json`. Ne le mets pas dans `tsconfig.json` : `bun compile` lit ce fichier pour la liaison
+  et refuse d’y lancer du code externe (TS18068). Ce mode de `svelte-check` est expérimental : monte les deux paquets ensemble, puis
   sème une faute de type et une prop inconnue dans un composant pour confirmer que `bun run check` les refuse encore.
 - `$derived` (ou `$derived.by`) pour toute valeur calculée ; `$effect` en dernier recours, sans écrire d'état qu'un
   `$derived` pourrait donner. Un `$effect` qui pose un écouteur ou un minuteur rend sa fonction de nettoyage.

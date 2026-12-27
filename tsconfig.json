@@ -16,6 +16,5 @@
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true
   },
-  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper", "include": ["src/**/*", "test/**/*"] }],
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }
