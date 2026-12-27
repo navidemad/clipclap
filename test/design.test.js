@@ -107,6 +107,130 @@ describe('système de design : les lois valent partout, primitives comprises', (
   });
 });
 
+describe('espacements et largeurs (DESIGN.md, section 5)', () => {
+  // Quarante écrans avaient chacun leurs 6, 10 ou 14 px et huit largeurs de colonne : deux blocs jumeaux ne tombaient
+  // jamais au même endroit. L’échelle (4, 8, 12, 16, 20, 24, 32, 40, 48) et les largeurs nommées décident à leur place.
+  const ECHELLE = ['0', '1', '2', '3', '4', '5', '6', '8', '10', '12', 'auto', 'full'];
+  const ROLES = ['controle', 'bloc', 'cartes', 'sections', 'page'];
+  const ESPACE =
+    /(?<![\w-])(?:[\w[\]&>*:.-]+:)*-?(?:gap(?:-[xy])?|space-[xy]|p[xytblrse]?|m[xytblrse]?|scroll-[mp][xytblrse]?|inset(?:-[xy])?|top|right|bottom|left)-(\[[^\]]+\]|\(--[\w-]+\)|[a-z][a-z-]*|[\d./]+)(?![\w-])/g;
+  // Une position en proportion ou calée sur un bloc mesuré n’est pas un espacement
+  const position = (classe, valeur) =>
+    /^(?:[\w-]+:)*-?(?:inset|top|right|bottom|left)-/.test(classe) &&
+    (/^\[-?[\d.]+%\]$/.test(valeur) || /^(?:\d\/\d|\(--file\)|sous-bandeau)$/.test(valeur));
+  // 2 px : seulement pour descendre une icône sur la première ligne de son texte, ou la serrer contre lui dans une étiquette étroite
+  const optique = (classe, path, avant) =>
+    (classe === 'mt-0.5' && /<[A-Z]\w*\s[^<]*$/.test(avant)) || (classe === 'gap-0.5' && path === 'src/components/ui/StatusBadge.svelte');
+  const horsEchelle = ({ path, text }) =>
+    [...text.matchAll(ESPACE)].filter(
+      (m) =>
+        !ECHELLE.includes(m[1]) &&
+        !ROLES.includes(m[1]) &&
+        !position(m[0], m[1]) &&
+        !optique(m[0], path, text.slice(Math.max(0, m.index - 300), m.index)),
+    );
+  // Une colonne à largeur propre porte un nom. Restent libres : `auto`, les parts (`fr`) et les grilles de vignettes (`auto-fill`).
+  const sansNom = ({ text }) =>
+    [...text.matchAll(/(?<![\w-])grid-cols-\[([^\]]+)\]/g)].filter((m) =>
+      /\d(?:px|rem|%|vw)|clamp\(/.test(m[1].replace(/repeat\(auto-(?:fill|fit),.*\)$/, '')),
+    );
+  const ecarts = Object.fromEntries(
+    styled
+      .map((f) => [f.path.replace('src/components/', ''), [...horsEchelle(f), ...sansNom(f)].map((m) => m[0])])
+      .filter(([, l]) => l.length),
+  );
+
+  // Écrans pas encore migrés, avec leur nombre d’écarts. Cette liste ne fait que raccourcir : un écran corrigé en sort,
+  // un écart de plus fait échouer le test. N’y ajoute rien.
+  const A_MIGRER = {
+    'Adaptation.svelte': 5,
+    'CharacterIdeas.svelte': 2,
+    'CharacterLibrary.svelte': 8,
+    'CompareImages.svelte': 1,
+    'CompteLigne.svelte': 1,
+    'CreateView.svelte': 9,
+    'DialogueCheck.svelte': 1,
+    'EmptyProjects.svelte': 2,
+    'FilmPlayer.svelte': 2,
+    'FilmStrip.svelte': 1,
+    'FriseTemps.svelte': 2,
+    'JobActions.svelte': 1,
+    'LigneControle.svelte': 1,
+    'LoadingSkeleton.svelte': 1,
+    'MixEditor.svelte': 1,
+    'MontageView.svelte': 1,
+    'Preparation.svelte': 1,
+    'ProduceView.svelte': 2,
+    'ProjectBar.svelte': 2,
+    'ProjectRow.svelte': 4,
+    'SettingsMedia.svelte': 2,
+    'SettingsPage.svelte': 2,
+    'SettingsWriting.svelte': 1,
+    'StoryboardDialog.svelte': 1,
+    'Thumb.svelte': 2,
+    'ThumbnailEditor.svelte': 1,
+    'TikTokPreview.svelte': 1,
+    'TroubleshootingLog.svelte': 1,
+    'create/SourcePanel.svelte': 2,
+    'create/Transcript.svelte': 2,
+    'produce/HistoireFilm.svelte': 8,
+    'produce/LeFilm.svelte': 1,
+    'produce/OngletMiniature.svelte': 1,
+    'produce/SceneInspector.svelte': 5,
+    'produce/SheetList.svelte': 1,
+    'produce/SourceFilm.svelte': 12,
+    'produce/SourceParoles.svelte': 3,
+    'produce/VisuelInspecteur.svelte': 1,
+    'produce/VisuelsFilm.svelte': 5,
+    'radar/Accroche.svelte': 2,
+    'radar/Avertissements.svelte': 2,
+    'radar/CarteSerie.svelte': 4,
+    'radar/CarteVideo.svelte': 4,
+    'radar/Nouvelle.svelte': 1,
+    'radar/Pepite.svelte': 1,
+    'radar/Preuves.svelte': 2,
+    'radar/RadarAnalyse.svelte': 1,
+    'radar/RadarClassement.svelte': 2,
+    'radar/RadarConcepts.svelte': 2,
+    'radar/RadarFiche.svelte': 5,
+    'radar/RadarNouveautes.svelte': 1,
+    'radar/RadarPepites.svelte': 1,
+    'radar/RadarSuites.svelte': 1,
+    'radar/RadarView.svelte': 1,
+    'radar/Sortie.svelte': 1,
+    'radar/TendanceBadge.svelte': 1,
+  };
+  test('un espacement vient de l’échelle ou d’un rôle, une largeur de panneau porte un nom', () => {
+    const nouveaux = Object.entries(ecarts).filter(([name]) => !(name in A_MIGRER));
+    expect(nouveaux).toEqual([]);
+    expect(Object.fromEntries(Object.entries(ecarts).map(([name, l]) => [name, l.length]))).toEqual(A_MIGRER);
+  });
+  test('le contrôle voit bien un écart : une valeur de 6 px, une marge entre crochets, une colonne chiffrée', () => {
+    // Une expression trop étroite laisserait tout passer en silence
+    const vus = (text) => [...horsEchelle({ path: 'essai', text }), ...sansNom({ text })].map((m) => m[0]);
+    expect(vus('<p class="gap-1.5 pb-[7px] hover:-mt-px grid-cols-[minmax(0,1fr)_clamp(300px,24vw,420px)]">')).toHaveLength(4);
+    expect(vus('<p class="mt-0.5">')).toHaveLength(1);
+    expect(
+      vus('<Icone size={14} class="mt-0.5" /><p class="gap-2 p-cartes top-[15%] grid-cols-[minmax(0,1fr)_var(--panneau-large)]">'),
+    ).toEqual([]);
+  });
+  test('chaque rôle et chaque largeur nommée est décrit dans DESIGN.md et montré au Kit', () => {
+    const css = read('src/styles/theme.css');
+    const section = read('DESIGN.md')
+      .split(/^## /m)
+      .find((s) => s.startsWith('5. Mise en page'));
+    const kit = read(`${DIR}/Kit.svelte`);
+    const roles = [...css.matchAll(/--spacing-([\w-]+): \d+px/g)].map((m) => m[1]);
+    expect(roles).toEqual(ROLES);
+    const largeurs = [...css.matchAll(/--((?:panneau|colonne)-[\w-]+):/g)].map((m) => m[1]);
+    expect(largeurs.length).toBeGreaterThan(2);
+    for (const nom of [...roles, ...largeurs]) {
+      expect(section, nom).toContain(`| \`${nom}\` |`);
+      expect(kit, nom).toContain(`'${nom}'`);
+    }
+  });
+});
+
 describe('« en cours » a une seule couleur (DESIGN.md, section 2)', () => {
   test('les blocs d’avancement sont bleus comme l’étiquette « en cours », jamais ambre', async () => {
     // L'étiquette d'une tâche en cours était bleue et le bloc d'avancement ambre : la même information en deux
@@ -134,7 +258,7 @@ describe('un sens, une primitive (DESIGN.md, section 4)', () => {
     // l'ambre au bleu a demandé de retoucher six fichiers. Le ton (`info`, `warning`, `danger`) se dit à
     // Notice, qui choisit fond, contour et rôle annoncé. Seule une pastille (`text-xs`) garde son fond doux.
     const soft = /(?:class(?:Name)?\s*=\s*|['"`])[^\n]*?\bbg-(?:info|warning|danger|success)-soft\b[^\n]*/g;
-    expect(everywhere(soft, (m, path) => !path.includes('/ui/') && !/\btext-xs\b/.test(m[0]))).toEqual([]);
+    expect(everywhere(soft, (m, path) => !path.includes('/ui/') && !/\btext-xs\b|\{pastille\}/.test(m[0]))).toEqual([]);
   });
   test('champs, boutons et sélecteurs segmentés d’une même rangée ont la même hauteur', () => {
     // Un champ de 44 px à côté d'un bouton de 40 px : la rangée « lien TikTok + Récupérer » était en escalier.
@@ -255,7 +379,7 @@ describe('bandeau du haut (DESIGN.md, section 5)', () => {
       .filter(({ name }) => !HORS_CONTENU.includes(name))
       .flatMap(({ name, lines }) =>
         lines.flatMap((l, i) =>
-          /\bsticky\b/.test(l) && /\btop-/.test(l) && !l.includes('var(--bandeau') && !l.includes(DANS_LA_FICHE)
+          /\bsticky\b/.test(l) && /\btop-/.test(l) && !/var\(--bandeau|top-sous-bandeau/.test(l) && !l.includes(DANS_LA_FICHE)
             ? [`${name}:${i + 1}`]
             : [],
         ),

@@ -34,12 +34,28 @@ import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 import Switch from './ui/Switch.svelte';
 
+// Classes entières : Tailwind ne construit que ce qu’il lit dans le code.
+const ECHELLE = ['w-1', 'w-2', 'w-3', 'w-4', 'w-5', 'w-6', 'w-8', 'w-10', 'w-12'];
+const ROLES = [
+  ['w-controle', 'controle', '8 px', 'dans un contrôle : icône et texte, boutons d’une rangée'],
+  ['w-bloc', 'bloc', '12 px', 'dans une carte ou une section'],
+  ['w-cartes', 'cartes', '20 px', 'entre cartes et colonnes, marge intérieure d’une carte'],
+  ['w-sections', 'sections', '24 px', 'entre sections sans cadre'],
+  ['w-page', 'page', '20 px', 'marge de page'],
+];
+const PANNEAUX = [
+  ['w-(--colonne-vignette)', 'colonne-vignette', '72 px, vignette à côté de son texte'],
+  ['w-(--panneau-fixe)', 'panneau-fixe', '240 px, menu ou lecteur d’appoint'],
+  ['w-(--panneau-etroit)', 'panneau-etroit', '300 à 420 px, liste ou lecture'],
+  ['w-(--panneau-large)', 'panneau-large', '336 à 520 px, inspecteur ou réglages'],
+];
 const sections = {
   kAdapt: 'Adaptation',
   kCover: 'Illustration',
   kBrand: 'Marque',
   kColors: 'Couleurs',
   kType: 'Typographie',
+  kSpace: 'Espacements et largeurs',
   kProjects: 'Projets et comptes',
   kControls: 'Commandes',
   kBtn: 'Boutons',
@@ -156,7 +172,21 @@ import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
 import UpdateBanner from './UpdateBanner.svelte';
-import { card, dialogActions, field, fieldInline, hint, label, onglet, sectionHead, segment, segmentGroup, voletTitre } from './ui';
+import {
+  card,
+  dialogActions,
+  field,
+  fieldInline,
+  hint,
+  label,
+  lienIcone,
+  onglet,
+  pastille,
+  sectionHead,
+  segment,
+  segmentGroup,
+  voletTitre,
+} from './ui';
 import EditSection from './ui/EditSection.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 import VideoDrop from './VideoDrop.svelte';
@@ -222,19 +252,19 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
 </script>
 
 {#snippet name(text: string)}
-  <code class="rounded-sm bg-sunk px-1.5 py-0.5 text-xs text-fg-muted">{text}</code>
+  <code class="rounded-sm bg-sunk px-1 text-xs text-fg-muted">{text}</code>
 {/snippet}
 <!-- Nom du motif, tel que DESIGN.md (section 4) l'appelle : test/design.test.js vérifie qu'aucun ne manque ici -->
 {#snippet motif(title: string)}
   <h3 class="text-xs font-semibold text-fg-muted">{title}</h3>
 {/snippet}
 
-<div class="mx-auto grid max-w-[1400px] grid-cols-[184px_minmax(0,1fr)] items-start gap-6 px-6 pt-8 pb-20">
+<div class="mx-auto grid max-w-[1400px] grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] items-start gap-sections px-page pt-8 pb-12">
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-  <nav aria-label="Sommaire du Kit" tabindex="0" class="sticky top-[calc(var(--bandeau,0px)+1rem)] grid max-h-[calc(100dvh-2rem)] overflow-y-auto p-1 text-sm">
+  <nav aria-label="Sommaire du Kit" tabindex="0" class="sticky top-sous-bandeau grid max-h-[calc(100dvh-2rem)] overflow-y-auto p-1 text-sm">
     <p class="mb-2 px-2 font-semibold">Sommaire</p>
     {#each Object.entries(sections) as [id,title] (id)}
-      <a href="#{id}" class="rounded-control px-2 py-1.5 text-fg-muted hover:bg-card-hover hover:text-fg">{title}</a>
+      <a href="#{id}" class="rounded-control px-2 py-1 text-fg-muted hover:bg-card-hover hover:text-fg">{title}</a>
     {/each}
   </nav>
 <main class="grid min-w-0 grid-cols-1 gap-6">
@@ -293,6 +323,23 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {/each}
   </section>
 
+  <section class="{card} grid gap-4" aria-labelledby="kSpace">
+    <h2 id="kSpace" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kSpace}</h2>
+    <div class="flex items-end gap-sections">
+      {#each ECHELLE as w (w)}<span class="grid justify-items-center gap-1 text-xs text-fg-muted tabular-nums"><span class="h-8 rounded-xs bg-accent {w}"></span>{Number(w.slice(2)) * 4} px</span>{/each}
+    </div>
+    <dl class="grid gap-controle text-sm">
+      {#each ROLES as [w, nom, valeur, usage] (nom)}
+        <div class="flex items-center gap-bloc"><dt class="flex w-60 items-center gap-controle"><span class="h-4 rounded-xs bg-accent {w}"></span>{@render name(nom)} {valeur}</dt><dd class="text-fg-muted">{usage}</dd></div>
+      {/each}
+    </dl>
+    <div class="grid gap-controle text-xs">
+      {#each PANNEAUX as [w, nom, usage] (nom)}
+        <div class="flex items-center gap-bloc"><span class="h-8 shrink-0 rounded-md border border-border-strong bg-raised {w}"></span>{@render name(nom)}<span class="text-fg-muted">{usage}</span></div>
+      {/each}
+    </div>
+  </section>
+
   <section class="{card} grid gap-3" aria-labelledby="kProjects">
     <h2 id="kProjects" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kProjects}</h2>
     {@render motif('Projet')}
@@ -346,7 +393,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       {#each [false, true] as reduit (reduit)}
         {@const taille = reduit ? 'rail' : 'ligne'}
         {@const icone = reduit ? 22 : 18}
-        <div class="flex flex-col border-r border-border-subtle bg-sunk py-3 {reduit ? 'w-24 items-center gap-2' : 'w-60 gap-0.5 px-3'}">
+        <div class="flex flex-col border-r border-border-subtle bg-sunk py-3 {reduit ? 'w-24 items-center gap-2' : 'w-60 gap-1 px-3'}">
           <Button size={taille} variant={reduit ? 'ghost' : 'secondary'}><Plus size={icone} aria-hidden="true" />{reduit ? 'Nouveau' : 'Nouveau projet'}</Button>
           <Button size={taille} variant="ghost"><FolderOpen size={icone} aria-hidden="true" />Projets</Button>
           {#each [['Productions',[['run','En production','1/3'],['bad','À régler','2/5']]],['Adaptations',[['wait','Adaptation','']]]] as const as [section, films] (section)}
@@ -481,9 +528,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         {@render motif('Page Visuels')}
         <p class={hint}>Une vignette choisie, une vignette entière et la miniature pas encore créée. La fiche du visuel choisi s’ouvre à droite.</p>
         <div class="flex flex-wrap gap-4 p-1 text-xs">
-          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk ring-2 ring-link ring-offset-2 ring-offset-app"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span><b>Inès</b></div>
-          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span><b>Scène 1</b></div>
-          <div class="grid w-34 gap-1.5"><span class="block aspect-[9/16] overflow-hidden rounded-md border-2 border-dashed border-border-strong bg-sunk"><ExempleMiniature /></span><b>Miniature</b></div>
+          <div class="grid w-34 gap-2"><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk ring-2 ring-link ring-offset-2 ring-offset-app"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span><b>Inès</b></div>
+          <div class="grid w-34 gap-2"><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span><b>Scène 1</b></div>
+          <div class="grid w-34 gap-2"><span class="block aspect-[9/16] overflow-hidden rounded-md border-2 border-dashed border-border-strong bg-sunk"><ExempleMiniature /></span><b>Miniature</b></div>
         </div>
         {@render motif('File de production')}
         <section aria-label="Exemple de file de production" class="grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
@@ -605,14 +652,14 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <div class="flex gap-3">
           <div class="grid aspect-[9/16] w-24 place-items-center rounded-md border-2 border-dashed border-border-strong bg-sunk text-center text-xs text-fg-muted">Image<br />à venir</div>
           <div class="relative aspect-[9/16] w-24 overflow-hidden rounded-md bg-linear-to-b from-link to-sunk">
-            <span class="absolute bottom-2 left-2 rounded-full bg-sunk/85 px-2.5 py-0.5 text-xs font-semibold text-fg">Voir</span>
+            <span class="absolute bottom-2 left-2 {pastille} bg-sunk/85 text-fg">Voir</span>
           </div>
         </div>
         <p class={hint}>{@render name('Thumb.svelte')}</p>
       </div>
       <div class="grid content-start gap-2">
         {@render motif('Menu « ⋯ »')}
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-2">
           <Button size="sm">Générer</Button>
           <ActionMenu label="Image de départ, scène 1">
             {#each ['Télécharger','Comparer une variante','Copier la consigne','Remplacer par un fichier'] as action (action)}
@@ -637,11 +684,15 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="flex items-start gap-8">
         <div class="grid gap-2">
           {@render motif("Pastille d'origine")}
-          <span class="w-fit rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">Sous-titres TikTok</span>
+          <span class="{pastille} bg-success-soft text-success">Sous-titres TikTok</span>
         </div>
         <div class="grid gap-2">
           {@render motif('Pastille de durée')}
-          <span class="w-fit rounded-full bg-sunk px-2.5 py-0.5 text-xs font-bold tabular-nums">6 s</span>
+          <span class="{pastille} bg-sunk tabular-nums">6 s</span>
+        </div>
+        <div class="grid gap-2">
+          {@render motif('Lien avec icône')}
+          <button type="button" class="{lienIcone} text-xs text-link" onclick={()=>toast('Exemple du kit')}><ChevronDown size={14} aria-hidden="true" />Voir la suite</button>
         </div>
       </div>
       {@render motif("Compteur d'avancement")}

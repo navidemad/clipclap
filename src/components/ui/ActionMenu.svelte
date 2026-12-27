@@ -50,7 +50,7 @@ function navigate(e: KeyboardEvent) {
   </button>
   <div {id} bind:this={panel} popover="manual" role="menu" aria-label="Actions · {label}" tabindex="-1" hidden={!open}
     onkeydown={navigate} onclickcapture={e=>{if((e.target as Element).closest('[role=menuitem]'))close()}}
-    class="floating-menu origin-top-right fixed inset-auto m-0 mt-1 [position-area:bottom_span-left] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline] [position-visibility:anchors-visible] grid w-70 gap-0.5 rounded-control border border-border-strong bg-card p-1 text-fg shadow-lg">
+    class="floating-menu origin-top-right fixed inset-auto m-0 mt-1 [position-area:bottom_span-left] [position-try-fallbacks:flip-block,flip-inline,flip-block_flip-inline] [position-visibility:anchors-visible] grid w-70 gap-1 rounded-control border border-border-strong bg-card p-1 text-fg shadow-lg">
     {@render children()}
   </div>
 </div>

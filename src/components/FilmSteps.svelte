@@ -14,7 +14,7 @@ let {
 const now = $derived(etapeOf(current));
 const totals = $derived(etapeCounts(counts));
 // Le repère et la graisse sont les mêmes dans tous les états : changer d’étape ne décale pas ses voisines.
-const step = 'flex min-h-8 items-center gap-1.5 rounded-control border px-2 font-semibold whitespace-nowrap';
+const step = 'flex min-h-8 items-center gap-1 rounded-control border px-2 font-semibold whitespace-nowrap';
 const mark = 'grid size-5 shrink-0 place-items-center rounded-full tabular-nums';
 </script>
 

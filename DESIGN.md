@@ -106,6 +106,8 @@ Les éléments natifs liés à une valeur gardent leur balise et prennent une cl
 | `label`, `hint` | libellé de champ (13 px gras), aide sous un champ (13 px `fg-muted`) |
 | `card` | fond `card`, coins `rounded-card`, 20 px de marge intérieure, bordure `border-subtle` |
 | `segmentGroup`, `segment` | sélecteur segmenté avec `aria-pressed`, 40 px comme un bouton |
+| `pastille` | étiquette d’une ligne en 13 px, 24 px de haut ; l’écran ajoute seulement son fond et sa couleur |
+| `lienIcone` | lien ou action discrète avec son icône, dans un texte, 24 px de haut au minimum |
 
 Le fond de page utilise `app`. Les contrôles de `src/components/ui/` utilisent `card`, `input`, `fg` et leurs variantes.
 Les boutons principaux actifs utilisent `bg-drama` (de l’ultraviolet `accent` à la pêche `spark`, interpolé en oklch) avec le texte sombre `on-accent`. Les couleurs des commandes sont ajustées pour garder au moins 4,5:1, même au survol.
@@ -161,7 +163,8 @@ Autres motifs du studio :
 - **Bibliothèque de personnages** — Dans le Kit et dans Créer, sept styles populaires puis une sélection de vingt donnent accès au catalogue complet. Une seule grille mélange les planches et les portraits Drama. Les sept premières vignettes couvrent les six familles. La recherche et les filtres se combinent sans changer le personnage choisi, qui reste visible au-dessus des réglages. Un clic sur la vignette choisit le style. Les flèches parcourent les styles sans les appliquer. Tab mène à la loupe du style actif puis aux actions près du personnage choisi. Le lien d’évitement passe la bibliothèque. La loupe ouvre sa fiche sans l’appliquer. Seule la consigne textuelle est envoyée. La description libre reste disponible après un choix.
 - **Réglages de l’adaptation** — Des pastilles cumulables (`rounded-full`, 13 px) et une consigne libre. Une pastille choisie remplace son pictogramme par une coche et prend le contour `accent`. Sans vidéo, « Ton et durée » résume les choix au-dessus de l’envoi et mène aux réglages. Sur l’étape Personnages, les réglages restent à côté de la bibliothèque, sous « Ta demande ». Le Kit garde ses choix dans la page, indépendamment du brouillon.
 - **Pastille de choix** — `CharacterIdeas` associe `aria-pressed` et une étincelle au choix actif. Le texte utilise le lilas `link` sur `bg-accent/15` pour rester lisible.
-- **Pastille d'origine** : `rounded-full bg-success-soft text-success text-xs` (« Sous-titres TikTok », « Collée à la main »).
+- **Lien avec icône** : `lienIcone`, icône de 14 ou 16 px à 4 px du texte.
+- **Pastille d'origine** : `pastille` sur `bg-success-soft text-success` (« Sous-titres TikTok », « Collée à la main »).
 - **Bloc d'avancement** — `<Notice tone="info">` : le titre et l’étape sont annoncés avec `role="status" aria-live="polite"`.
   Dans `WritingProgress`, le temps écoulé et le texte provisoire restent hors des annonces. Le bouton « Arrêter » reste visible.
   Pendant le package, le titre suit la section en cours. Chaque relance rappelle le nombre de scènes
@@ -228,6 +231,44 @@ Le menu système permet de revenir au travail actif même si les notifications s
 
 ## 5. Mise en page
 
+### Espacements et largeurs
+
+Une seule échelle, base 4 : **4, 8, 12, 16, 20, 24, 32, 40, 48 px** (`gap-1` à `gap-12`). Plus deux blocs sont liés, plus ils sont proches.
+Cinq rôles nommés portent ce qui structure un écran ; ils s’écrivent comme une classe Tailwind (`gap-cartes`, `px-page`).
+
+| Rôle | Valeur | Usage |
+|---|---|---|
+| `controle` | 8 px | dans un contrôle ou une rangée : icône et texte, boutons voisins, filtres |
+| `bloc` | 12 px | dans une carte ou une section : titre, texte, commandes |
+| `cartes` | 20 px | entre cartes et entre colonnes, marge intérieure d’une carte |
+| `sections` | 24 px | entre sections sans cadre, marge intérieure d’un dialogue |
+| `page` | 20 px | marge de page à gauche et à droite |
+
+- Les autres pas complètent un rôle : 4 px entre deux lignes d’un même texte ou dans une étiquette de 13 px, 16 px dans une carte aérée, 32 à 48 px autour d’un état vide.
+- 2 px ne sert qu’à l’œil : descendre une icône sur la première ligne de son texte (`mt-0.5` sur l’icône), serrer celle d’une étiquette de vignette.
+- Une étiquette et un lien avec icône font au moins 24 px de haut (`pastille`, `lienIcone`) : la cible minimale de WCAG 2.2.
+
+| Largeur | Valeur | Usage |
+|---|---|---|
+| `colonne-vignette` | 72 px | vignette 9:16 à gauche de son texte |
+| `panneau-fixe` | 240 px | menu, lecteur d’appoint |
+| `panneau-etroit` | 300 à 420 px, 24 % de la fenêtre | liste, source, lecture |
+| `panneau-large` | 336 à 520 px, 30 % de la fenêtre | inspecteur, réglages, fichiers |
+
+- Une grille d’écran s’écrit `grid-cols-[minmax(0,1fr)_var(--panneau-large)]` : le contenu prend le reste. Trois colonnes au plus.
+- Un bloc collant du contenu prend `top-sous-bandeau` (16 px sous le bandeau).
+- Les dialogues ont cinq largeurs, 440, 560, 680, 880 et 1 040 px, choisies par leur usage dans `Dialog.svelte`.
+- Le montage garde une largeur à part, `--lecteur`, calculée depuis la hauteur libre.
+
+Sources, lues le 27 décembre 2026 : l’échelle vient de [Carbon](https://carbondesignsystem.com/elements/spacing/overview/) et de [Fluent 2](https://fluent2.microsoft.design/layout)
+(2 px réservé à l’alignement des icônes), le lien entre distance et relation d’[Atlassian](https://atlassian.design/foundations/spacing), les panneaux fixes à côté d’un contenu souple de
+[Carbon](https://carbondesignsystem.com/elements/2x-grid/overview/) et de [Material 3](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) (trois panneaux au plus),
+la cible de 24 px de [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). ClipClap garde 20 px de marge là où Material en propose 24.
+
+`test/design.test.js` refuse une valeur hors de l’échelle et une colonne sans nom. Sa liste `A_MIGRER` compte les écarts des écrans pas encore repris : elle ne fait que raccourcir.
+
+### Pages
+
 - Ordinateur seulement, dans l’app agrandie. Sous 1 180 px, la page défile de côté plutôt que de s'empiler : ce format n’est pas contrôlé.
 - Le lien « ouvrir le Kit UI », dans Aide, ouvre une fenêtre isolée pour préserver le projet en cours.
 - Le Radar est accessible depuis le rail, sur toute la largeur : fraîcheur du relevé, bandeau de visite, la recherche de séries
@@ -252,7 +293,6 @@ Le menu système permet de revenir au travail actif même si les notifications s
   (lecteur collant et images clés, publication et répliques, demande et scénario) ; avec une idée ou un texte seul, deux colonnes, les personnages et les scènes du film sous le texte ;
   pour un scénario importé ou une source supprimée, la fiche du scénario à gauche, personnages et scènes à droite. Une image clé ou une réplique mène à son moment de la vidéo.
   Le titre nomme l’origine (« Vidéo TikTok de @nom », « Idée originale », « Scénario importé »), l’aide dit ce qui manque.
-- Espacements : 6 (`gap-1.5`) dans une rangée serrée, 12 (`gap-3`) dans une carte ou une section, 20 (`gap-5`) entre cartes.
 - Sur le nouveau projet, le lien et le dépôt occupent la partie gauche. L’affiche originale de droite
   (`affiche.svg`, 36 %) montre un exemple de personnage. Elle disparaît dès qu’on travaille sur la source.
   « Récupérer » est l’action principale du lien. « Importer un film ou un scénario IA » se trouve sous le dépôt, à côté de « Partir d’une transcription ».
@@ -265,7 +305,7 @@ Le menu système permet de revenir au travail actif même si les notifications s
 - **Bandeau du haut** (`Bandeau.svelte`) : collé en haut du contenu (`sticky top-0 z-30 bg-app`), il garde le titre
   et, pour un projet, les étapes du film. Le titre d’un projet enregistré est un sélecteur : vignette de 24 px, nom et chevrons
   dans un bouton de 32 px, qui ouvre le panneau Projets dessous. Ailleurs, il reste un simple titre. Un trait `border-subtle` le borde. Sa hauteur, publiée
-  en `--bandeau`, règle `scroll-padding-top` : un bloc collant du contenu se place à `top-[calc(var(--bandeau,0px)+…)]`
+  en `--bandeau`, règle `scroll-padding-top` : un bloc collant du contenu se place à `top-sous-bandeau`
   pour ne jamais passer dessous (`test/design.test.js`).
 
 ## 6. Profondeur
@@ -328,6 +368,7 @@ une primitive (`src/components/ui/`), un état (`src/lib/states.ts`) ou un point
 | Une valeur entre crochets ne sert qu'à la mise en page (largeur, hauteur, grille, proportion) | couleur, texte, rayon, ombre et espacement se règlent dans le thème |
 | Une action est un `Button` ; aucun bouton recomposé à la main hors de `ui/` | deux boutons de 40 et 44 px ont coexisté |
 | Un encart d'état est un `Notice` ; hors de `ui/`, un fond d'état (`*-soft`) ne sert qu'à une pastille (`text-xs`) | quatorze encarts à la main, trois rayons, quatre marges ; changer la couleur d'« en cours » a touché six fichiers |
+| Un espacement vient de l’échelle ou d’un rôle, une colonne à largeur propre porte un nom (section 5) | des 6, 10 et 14 px et huit largeurs de colonne cohabitaient |
 | Champ, bouton et sélecteur segmenté ont la même hauteur (40 px) | un champ de 44 px à côté d'un bouton de 40 px met la rangée en escalier |
 | Un écran ne passe à une primitive que du placement (`ml-auto`, `shrink-0`, `justify-self-start`…) | un `class` libre recrée des variantes cachées |
 | Aucun composant au-delà de 260 lignes, hors Kit UI | un écran assemble des blocs (`produce/`, `create/`) ; il ne les contient pas |

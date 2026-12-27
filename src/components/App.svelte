@@ -207,7 +207,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
 </script>
 
 <svelte:window {onbeforeunload} onfocus={() => void preparation.auRetour()} ondragover={(e) => e.preventDefault()} ondrop={(e) => e.preventDefault()} />
-<a href="#main" class="absolute -left-[999px] top-2 z-50 rounded-md bg-link px-3 py-2 text-on-accent focus:left-2">Aller au contenu</a>
+<a href="#main" class="absolute top-2 left-2 z-50 -translate-y-20 rounded-md bg-link px-3 py-2 text-on-accent focus:translate-y-0">Aller au contenu</a>
 <div class="flex min-h-screen bg-app">
   {#if ready}
     <Rail {view} {current} onnav={(v) => (view = v)} onnew={newProject} onopen={openProject}>
@@ -216,7 +216,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   {/if}
   <main id="main" tabindex="-1" class="flex min-w-0 flex-1 flex-col {view === 'prod' ? '' : 'pb-3'}" style:--bandeau="{bandeau}px">
     <Bandeau title={ready ? title : 'ClipClap'} projet={ready ? project : undefined} onprojets={(bouton) => projets?.place(bouton, true)} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
-    <div class="mt-3 w-full gap-3 px-5 {view === 'prod' ? 'flex grow flex-col' : 'grid grid-cols-1'}">
+    <div class="mt-3 w-full gap-cartes px-page {view === 'prod' ? 'flex grow flex-col' : 'grid grid-cols-1'}">
       <ProjectStatus {ready} {failure} bind:restored />
       {#if steps && (view !== 'prod' || produceView?.onglets() !== false)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
