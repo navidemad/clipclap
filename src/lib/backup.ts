@@ -51,6 +51,7 @@ const REGLES_ETAT = {
       return { description, hashtags, ...(modifie === true && { modifie }) };
     },
   },
+  avis: { exclu: 'Les images restaurées se valident et se relisent de nouveau.' },
   timings: {
     fichier: 'timing',
     lire: (v, cle) =>

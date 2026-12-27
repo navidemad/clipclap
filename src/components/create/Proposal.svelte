@@ -2,6 +2,7 @@
 import { tick } from 'svelte';
 import { draft } from '@/lib/draft.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
+import { demandeRetouches, type Retouche } from '@/lib/relectureHistoire';
 import { writerName } from '@/lib/settings.svelte';
 import { renderMd } from '@/lib/text';
 import { choixNarratif, type Variantes } from '@/lib/variantes';
@@ -9,6 +10,7 @@ import { field } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import WritingProgress from '../WritingProgress.svelte';
+import RelectureHistoire from './RelectureHistoire.svelte';
 
 // La proposition de l'IA et les demandes de modification. La validation est dans l’en-tête d’étape :
 // elle lit l’accroche et la fin choisies, qu’une modification envoyée ou « Fermer sans modifier » efface.
@@ -34,6 +36,11 @@ function fermer() {
 async function concept(n?: number) {
   if (n) await draft.chooseConcept(n);
   else await draft.moreConcepts();
+  await tick();
+  document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
+}
+async function appliquer(retouches: Retouche[]) {
+  if (!(await draft.askChange(demandeRetouches(retouches)))) return;
   await tick();
   document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
 }
@@ -124,7 +131,13 @@ async function sendAsk() {
           </div>
           <div><Button size="sm" variant="ghost" disabled={dis} onclick={fermer}>Fermer sans modifier</Button></div>
         {:else}
-          <div><Button size="sm" disabled={dis} onclick={async()=>{conseiller=writer; options=await draft.variantes()}}>Demander 3 accroches et 3 fins à {writer}</Button></div>
+          {#if draft.relecture}
+            {#key draft.relecture}<RelectureHistoire relecture={draft.relecture} auteur={writer} disabled={dis} onappliquer={appliquer} />{/key}
+          {/if}
+          <div class="flex flex-wrap gap-2">
+            {#if !draft.relecture}<Button size="sm" disabled={dis} title={dis ? draft.status : undefined} onclick={() => draft.relire()}>Faire relire l’histoire par {writer}</Button>{/if}
+            <Button size="sm" variant={draft.relecture ? 'ghost' : 'secondary'} disabled={dis} onclick={async()=>{conseiller=writer; options=await draft.variantes()}}>Demander 3 accroches et 3 fins à {writer}</Button>
+          </div>
         {/if}
       {/if}
       <div class="flex items-center gap-2">
