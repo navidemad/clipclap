@@ -31,6 +31,10 @@ export async function fauxHiggsfield({ video, journal = () => {} }) {
      */
     etapes: ['queued', 'in_progress', 'completed'],
     tarifs: { ...TARIFS },
+    /** Part du prix retirée à la facture, comme la promotion de Noël 2026. Le tarif annoncé, lui, ne la mentionne pas. */
+    remise: 0,
+    /** Vidéos du même compte faites hors de l’app : `{ le, usd }`. Le relevé les mélange aux autres. */
+    ailleurs: [],
     appels: [],
     /** Demandes mal formées, avec leur raison. Un essai qui réussit n’en laisse aucune. */
     refus: [],
@@ -111,7 +115,7 @@ export async function fauxHiggsfield({ video, journal = () => {} }) {
         if (raison) return refuser(raison);
         const { prompt, duration: duree, resolution: definition } = corps;
         const images = corps.image_urls.map((adresse) => depots.get(adresse).octets);
-        demandes.set(id, { id, texte, prompt, duree, definition, images, usd: duree * faux.tarifs[definition], suivis: 0 });
+        demandes.set(id, { id, texte, prompt, duree, definition, images, usd: duree * faux.tarifs[definition], suivis: 0, le: Date.now() });
       }
       return [200, { request_id: id, status: 'queued', status_url: `${base}/requests/${id}/status` }];
     },
@@ -126,6 +130,33 @@ export async function fauxHiggsfield({ video, journal = () => {} }) {
         { request_id: demande.id, status, ...(status === 'completed' && { video: { url: `${base}/videos/${demande.id}.mp4` } }) },
       ];
     },
+    // Réponse réelle du 27 décembre 2026 : heures vides omises, dates sans fuseau, nombres en texte, aucun détail par vidéo.
+    releve(req) {
+      const { start, end, timeframe } = Object.fromEntries(new URL(req.url, base).searchParams);
+      if (timeframe !== 'hour' || !(Date.parse(end) > Date.parse(start))) return refuser('période du relevé');
+      const heures = new Map();
+      for (const { le, usd } of [...faux.demandes.filter((d) => d.fin === 'completed'), ...faux.ailleurs]) {
+        if (le < Date.parse(start) || le >= Date.parse(end)) continue;
+        const heure = `${new Date(le).toISOString().slice(0, 13)}:00:00`;
+        const { n, cout } = heures.get(heure) ?? { n: 0, cout: 0 };
+        heures.set(heure, { n: n + 1, cout: cout + usd * (1 - faux.remise) });
+      }
+      const time_series = [...heures].map(([bucket, { n, cout }]) => ({
+        bucket,
+        results: [
+          {
+            model: MODELE.slice(1),
+            unit: 'generation',
+            quantity: String(n),
+            unit_price: (cout / n).toFixed(4),
+            cost: cout.toFixed(4),
+            currency: 'USD',
+            auth_method: null,
+          },
+        ],
+      }));
+      return [200, { time_series, total: time_series.length, page: 1, limit: 100 }];
+    },
     video(req) {
       const demande = demandes.get(req.url.split('/')[2].replace('.mp4', ''));
       return demande?.fin === 'completed' ? [200, video(demande)] : refuser('vidéo pas encore prête', 404);
@@ -135,6 +166,7 @@ export async function fauxHiggsfield({ video, journal = () => {} }) {
     if (method === 'POST' && /^\/estimate\/alibaba\/happy-wan\/(text|reference)-to-video$/.test(url)) return 'tarif';
     if ((method === 'POST' && url === '/files/generate-upload-url') || (method === 'PUT' && /^\/depot\/\d+$/.test(url))) return 'depot';
     if (method === 'POST' && url === MODELE) return 'envoi';
+    if (method === 'GET' && url.startsWith('/models/usage?')) return 'releve';
     if (method === 'GET' && /^\/requests\/[\w-]+\/status$/.test(url)) return 'suivi';
     if (method === 'GET' && /^\/videos\/[\w-]+\.mp4$/.test(url)) return 'video';
   };

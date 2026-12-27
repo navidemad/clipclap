@@ -1,7 +1,7 @@
 // @vitest-environment node
 /* La coquille face au faux Higgsfield des essais. Il doit compter les dépenses comme le vrai : sinon un essai vert
    cacherait une vidéo payée deux fois. */
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Higgsfield } from '../desktop/src/higgsfield.ts';
 import { CLE_ESSAI, fauxHiggsfield } from './electron/faux-higgsfield.mjs';
 import { scenes, videoDe } from './fixtures/garage-de-tino/film-tino.mjs';
@@ -83,4 +83,44 @@ test('le faux service refuse ce que le vrai refuserait, au lieu de rendre une vi
   expect((await envoyer({ duration: 60 })).status).toBe(422);
   expect(faux.refus).toEqual(['@Image2 sans image', expect.stringMatching(/jamais déposée/), 'durée 60']);
   expect(faux.demandes).toEqual([]);
+});
+
+test('après une vraie commande, le coût relevé tient compte de la promotion que l’estimation ignore', async () => {
+  faux.remise = 0.55;
+  const s = service();
+  const lignes = [{ id: 'tentative-1', sortie: 'video:1', moteur: 'wan', usd: 0.6 }];
+  const jamais = () => Promise.reject(new Error('Identifiant déjà connu'));
+  expect(await s.creer(demande(), inscrire)).toEqual({ etat: 'acceptee', usd: 0.6 });
+  // La vidéo n'est pas arrivée : rien n'est encore certain.
+  expect(await s.couts(lignes, jamais)).toEqual([null]);
+  await s.suivre('tentative-1', 60000);
+  expect(await s.couts(lignes, jamais)).toEqual([0.27]);
+  // Le même compte a servi ailleurs : le partage serait faux.
+  faux.ailleurs.push({ le: Date.now(), usd: 1 });
+  expect(await s.couts(lignes, jamais)).toEqual([null]);
+  expect([faux.refus, faux.demandes.length]).toEqual([[], 1]);
+});
+
+test('une panne du relevé garde le prix accepté, une demande mal formée est refusée', async () => {
+  const s = service();
+  await s.creer(demande(), inscrire);
+  await s.suivre('tentative-1', 60000);
+  const lignes = [{ id: 'tentative-1', sortie: 'video:1', moteur: 'wan', usd: 0.6 }];
+  const erreurs = vi.spyOn(console, 'error').mockImplementation(() => {});
+  faux.panne('releve', 'couper');
+  expect(await s.couts(lignes)).toEqual([null]);
+  expect(erreurs.mock.calls.flat().map(String).join()).not.toContain('essai:essai');
+  erreurs.mockRestore();
+  await expect(s.couts([{ ...lignes[0], sortie: '../x' }])).rejects.toThrow(/invalide/);
+  await expect(s.couts([{ ...lignes[0], moteur: 'constructor' }])).rejects.toThrow(/invalide/);
+});
+
+test('trois vidéos acceptées ensemble gardent toutes leur adresse de récupération', async () => {
+  // Perdre une adresse, c'est perdre une vidéo payée.
+  const s = service();
+  const lent = { ...stockage, ecrire: async (o) => (await new Promise((ok) => setTimeout(ok, 5)), stockage.ecrire(o)) };
+  s.stockage = lent;
+  const ids = ['tentative-1', 'tentative-2', 'tentative-3'];
+  await Promise.all(ids.map((id) => s.creer(demande({ id }), inscrire)));
+  expect(Object.keys(donnees.demandesHiggsfield).sort()).toEqual(ids);
 });

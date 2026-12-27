@@ -5,10 +5,12 @@ import type {
   Echec,
   EnvoiMagi,
   EtatHiggsfield,
+  LigneCout,
   MoteurHiggsfield,
   PrixMagi,
   SuiviMagi,
 } from '../../src/lib/platform/contrat.ts';
+import { coutsReels, identifier, lireReleve, type Releve, type TentativeVideo, type TraceDemande } from './couts.ts';
 import type { Stockage } from './stockage.ts';
 
 export const API_HIGGSFIELD = 'https://api.higgsfield.ai';
@@ -30,7 +32,7 @@ function modeleConnu(m: unknown, definition: unknown) {
 // Higgsfield garde les vidéos 7 jours. Au-delà, l'adresse de suivi ne sert plus.
 const CONSERVATION = 8 * 24 * 3600 * 1000;
 const VIDEO_MAX = 512 * 1024 * 1024;
-type Demandes = Record<string, { suivi: string; le: number }>;
+type Demandes = Record<string, TraceDemande>;
 const injoignable = 'Higgsfield ne répond pas. Vérifie ta connexion Internet, puis réessaie.';
 const dollars = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' });
 
@@ -127,6 +129,7 @@ export class Higgsfield {
   private attentes = new Map<string, AbortController>();
   /** Les essais accélèrent les pauses sans changer leur ordre. */
   rythme = 1;
+  private carnet: Promise<void> = Promise.resolve();
   constructor(stockage: Stockage, coffre: Coffre, api = API_HIGGSFIELD) {
     this.stockage = stockage;
     this.coffre = coffre;
@@ -233,7 +236,7 @@ export class Higgsfield {
           return false;
         }
         this.attentes.delete(d.id);
-        envoi = this.envoyer(cle, chemin, d.id, corps, usd);
+        envoi = this.envoyer(cle, chemin, d, corps, usd);
         return (await envoi).etat === 'acceptee';
       });
     } catch (e) {
@@ -243,7 +246,7 @@ export class Higgsfield {
     return envoi ?? { etat: 'refusee', message: 'Demande non envoyée. Rouvre le film, puis réessaie.', code: 'panne' };
   }
 
-  private async envoyer(cle: string, chemin: string, id: string, corps: unknown, usd: number): Promise<EnvoiMagi> {
+  private async envoyer(cle: string, chemin: string, { id, modele }: DemandeMagi, corps: unknown, usd: number): Promise<EnvoiMagi> {
     const incertaine: EnvoiMagi = {
       etat: 'incertaine',
       message: 'Higgsfield n’a pas confirmé la vidéo. Cherche-la dans la console Higgsfield avant de relancer.',
@@ -255,9 +258,11 @@ export class Higgsfield {
       try {
         const { status_url } = (await this.appeler(cle, chemin, 'POST', corps, { 'idempotency-key': id })) as { status_url?: unknown };
         if (typeof status_url !== 'string' || !this.deHiggsfield(status_url)) return incertaine;
-        const limite = Date.now() - CONSERVATION;
-        const connues = Object.entries(this.demandes()).filter(([, x]) => x.le > limite);
-        await this.stockage.ecrire({ [DEMANDES]: { ...Object.fromEntries(connues), [id]: { suivi: status_url, le: Date.now() } } });
+        const le = Date.now();
+        await this.noter((connues) => ({
+          ...Object.fromEntries(Object.entries(connues).filter(([, x]) => x.le > le - CONSERVATION)),
+          [id]: { suivi: status_url, le, modele, usd },
+        }));
         return { etat: 'acceptee', usd };
       } catch (e) {
         // Un refus lisible arrive avant l'acceptation, sauf si un essai précédent est resté sans réponse.
@@ -290,6 +295,8 @@ export class Higgsfield {
         try {
           const r = (await this.appeler(cle, demande.suivi, 'GET')) as { status?: unknown; video?: { url?: unknown } };
           panne = undefined;
+          if (r.status === 'completed') await this.finir(id, 'prete');
+          else if (r.status === 'nsfw' || r.status === 'failed' || r.status === 'canceled') await this.finir(id, 'nulle');
           if (r.status === 'completed') return { etat: 'prete', video: await this.telecharger(r.video?.url, arret.signal) };
           if (r.status === 'nsfw')
             return {
@@ -329,8 +336,67 @@ export class Higgsfield {
     if (typeof id === 'string') this.attentes.get(id)?.abort();
   }
 
+  /**
+   * Coût réel de vidéos déjà reçues, promotion déduite, dans l'ordre des lignes. `null` : Higgsfield ne l'a pas encore publié
+   * ou le relevé ne permet pas de le savoir. L'estimation, elle, ignore les promotions. Cette lecture ne génère rien.
+   */
+  async couts(lignes: unknown, lireTentatives: () => Promise<TentativeVideo[]>): Promise<(number | null)[]> {
+    if (
+      !Array.isArray(lignes) ||
+      lignes.length > 1000 ||
+      !lignes.every(
+        (l: LigneCout) =>
+          l &&
+          (l.id === undefined || typeof l.id === 'string') &&
+          typeof l.sortie === 'string' &&
+          /^video:\d+$/.test(l.sortie) &&
+          Object.hasOwn(MODELES, l.moteur) &&
+          l.usd > 0,
+      )
+    )
+      throw new Error('Demande de coût invalide.');
+    const traces = this.demandes();
+    const ids = identifier(lignes, lignes.some((l: LigneCout) => !l.id) ? await lireTentatives() : []);
+    const dates = ids.flatMap((id) => (id && Object.hasOwn(traces, id) ? [traces[id].le] : []));
+    // Au-delà de quelques jours, la trace locale est effacée : inutile d'interroger Higgsfield.
+    if (!dates.length || !this.etat().cle) return lignes.map(() => null);
+    try {
+      const jour = 24 * 3600 * 1000;
+      const cle = await this.lireCle();
+      const releve: Releve[] = [];
+      for (let page = 1, reste = true; reste && page <= 5; page++) {
+        const demande = new URLSearchParams({
+          start: new Date(Math.floor(Math.min(...dates) / jour) * jour).toISOString(),
+          end: new Date((Math.floor(Math.max(...dates) / jour) + 1) * jour).toISOString(),
+          timeframe: 'hour',
+          expand: 'time_series',
+          limit: '100',
+          page: String(page),
+        });
+        const reponse = await this.appeler(cle, `/models/usage?${demande}`, 'GET');
+        releve.push(...lireReleve(reponse));
+        reste = Number((reponse as { total?: unknown }).total) > page * 100;
+      }
+      return coutsReels(lignes, ids, traces, releve, { wan: MODELES.wan.chemin, magi: MODELES.magi.chemin });
+    } catch (e) {
+      // Le prix accepté reste affiché, et la prochaine ouverture du film réessaie.
+      console.error(e);
+      return lignes.map(() => null);
+    }
+  }
+
   private demandes() {
     return (this.stockage.lire(DEMANDES)[DEMANDES] ?? {}) as Demandes;
+  }
+  // Trois vidéos peuvent avancer ensemble. Une écriture partie d'une lecture ancienne effacerait l'adresse d'une vidéo payée.
+  private noter(modifier: (connues: Demandes) => Demandes) {
+    const ecriture = this.carnet.then(() => this.stockage.ecrire({ [DEMANDES]: modifier(this.demandes()) }));
+    this.carnet = ecriture.catch(() => {});
+    return ecriture;
+  }
+  /** Retient l'issue pour le calcul du coût. Un disque plein ne doit pas faire perdre la vidéo. */
+  private finir(id: string, fin: TraceDemande['fin']) {
+    return this.noter((connues) => (connues[id] ? { ...connues, [id]: { ...connues[id], fin } } : connues)).catch(() => {});
   }
 
   // La clé accompagne le suivi : elle ne doit partir que chez Higgsfield.

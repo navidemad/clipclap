@@ -241,6 +241,8 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     for (const fin = Date.now() + 60000; !condition(); await new Promise((ok) => setTimeout(ok, 50)))
       assert.ok(Date.now() < fin, `Rien après 60 s : ${quoi}. Refus : ${faux.refus.join(', ') || 'aucun'}`);
   };
+  // L’estimation ignore les promotions, le relevé les déduit : le film doit finir au montant débité.
+  faux.remise = 0.55;
   const suivis = () => faux.appels.filter((a) => a.endsWith('/status')).length;
   try {
     page.setDefaultTimeout(15000);
@@ -331,6 +333,13 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
       recues.map((d) => [d.prompt, d.duree, d.definition, d.images[0].equals(scenes.find((s) => s.prompt === d.prompt).image)]),
       scenes.map((s) => [s.prompt, s.duree, '720p', true]),
     );
+    await page
+      .getByRole('button', { name: /^Activité/ })
+      .first()
+      .click();
+    const cout = page.getByRole('region', { name: 'Bilan du film' });
+    await cout.getByText(/^3,3[78]\s\$US$/).waitFor();
+    await cout.getByText('Promotions Higgsfield déduites').waitFor();
     assert.deepEqual(faux.refus, [], 'aucune demande mal formée');
   } catch (e) {
     if (process.env.CAPTURE) await page.screenshot({ path: process.env.CAPTURE }).catch(() => {});

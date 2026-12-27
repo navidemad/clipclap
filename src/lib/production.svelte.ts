@@ -1,7 +1,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
-import { type Bilan, dureeHabituelle, tarifValide } from './bilan';
+import { type Bilan, coutsAChercher, dureeHabituelle, tarifValide } from './bilan';
 import { type Catalogue, ficheBrouillon, ficheFilm, type SourceCourte } from './catalogue';
 import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
@@ -1282,6 +1282,38 @@ class Production {
       return true;
     });
   }
+  /**
+   * Remplace le prix accepté des vidéos Higgsfield par leur coût réel, promotion déduite. Higgsfield le publie après coup :
+   * l'app le cherche à l'ouverture du film et de son activité. Personne ne l'attend, donc un échec reste silencieux.
+   */
+  async releverCouts() {
+    const service = window.studio?.higgsfield;
+    const projet = this.pkg?.id;
+    const cherches = coutsAChercher(this.state.bilan);
+    if (!service?.couts || !projet || this.running || !cherches.length) return;
+    const lignes = $state.snapshot(cherches.map((c) => c.ligne));
+    const reels = await service.couts(projet, lignes).catch(() => []);
+    if (!reels.some((r) => typeof r === 'number' && tarifValide(r))) return;
+    // Le film a pu changer pendant la lecture : n'écrire que si le bilan pose encore la même question.
+    if (!(await this.libre()) || this.running || this.pkg?.id !== projet) return;
+    const memes = coutsAChercher(this.state.bilan);
+    if (JSON.stringify(memes) !== JSON.stringify(cherches)) return;
+    // Comme une relecture : une action lancée pendant cette écriture l'attend au lieu d'être refusée.
+    const ecriture = this.tenir(async () => {
+      const next = $state.snapshot(this.state);
+      cherches.forEach(({ place }, i) => {
+        const reel = reels[i];
+        if (typeof reel === 'number' && tarifValide(reel) && next.bilan) next.bilan.demandes[place].reel = reel;
+      });
+      await put('state', projet, next);
+      this.state = next;
+      void loadProjects([projet]).catch((e) => this.report(e));
+    }).finally(() => {
+      if (this.relecture === ecriture) this.relecture = undefined;
+    });
+    this.relecture = ecriture;
+    await ecriture;
+  }
   /** Date et origine du fichier en place. Une relance ratée ou abandonnée ne le change pas : elle les garde. */
   private fichierRecu(j: Job): JobState {
     const { at, manual } = this.st(j);
@@ -1318,7 +1350,7 @@ class Production {
       demandes.push({
         sortie: j.out,
         reprise: !!this.ready[j.out] || !!this.state.stale?.[j.out] || demandes.some((d) => d.sortie === j.out),
-        ...(moteur && { moteur, usd: prix }),
+        ...(moteur && { moteur, usd: prix, id: request.id }),
       });
       try {
         await this.saveState();
@@ -2451,6 +2483,7 @@ class Production {
     this.ready = next.ready;
     this.perime = '';
     this.synchroniser();
+    void this.releverCouts();
   }
   /** Réglages de départ d'un nouveau film. Un style illisible n'empêche jamais sa création. */
   private async styleDepart(): Promise<Pick<PkgState, 'mix' | 'mixAt'> | undefined> {

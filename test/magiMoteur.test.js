@@ -499,3 +499,36 @@ test('un échec pendant le dépôt des images de la seconde vidéo interrompt ce
   expect(p.state.jobs['vid:1'].pendingResult).toBe(true);
   expect(magi).toHaveBeenCalledTimes(2);
 });
+
+test('le coût réel remplace le prix accepté dans le film enregistré, sans toucher à un bilan qui a changé entre-temps', async () => {
+  const couts = vi.fn(async () => [0.27, null]);
+  vi.stubGlobal('window', Object.assign(window, { studio: { higgsfield: { couts } } }));
+  try {
+    const demandes = () => [
+      { sortie: 'scene:1', reprise: false, ms: 1 },
+      { sortie: 'video:1', reprise: false, ms: 1, moteur: 'wan', usd: 0.6, id: 'a' },
+      { sortie: 'video:2', reprise: false, ms: 1, moteur: 'wan', usd: 1, id: 'b' },
+    ];
+    p.state.bilan = { demandes: demandes() };
+    await p.releverCouts();
+    expect(couts.mock.calls[0]).toEqual([
+      p.pkg.id,
+      [
+        { id: 'a', sortie: 'video:1', moteur: 'wan', usd: 0.6 },
+        { id: 'b', sortie: 'video:2', moteur: 'wan', usd: 1 },
+      ],
+    ]);
+    expect(records.get(`state${p.pkg.id}`).bilan.demandes.map((d) => d.reel)).toEqual([undefined, 0.27, undefined]);
+    expect(p.occupied).toBe(false);
+    // Une vidéo a échoué pendant la lecture : écrire l'ancienne réponse poserait un coût sur la mauvaise ligne.
+    p.state.bilan = { demandes: demandes() };
+    couts.mockImplementationOnce(async () => {
+      p.state.bilan.demandes.splice(1, 1);
+      return [0.27, 0.45];
+    });
+    await p.releverCouts();
+    expect(p.state.bilan.demandes.some((d) => 'reel' in d)).toBe(false);
+  } finally {
+    delete window.studio;
+  }
+});
