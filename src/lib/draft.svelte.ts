@@ -38,6 +38,8 @@ export interface Turn {
   text: string;
   html?: string;
   cut?: boolean;
+  // Mesures locales des réponses au package. L’historique envoyé ne reprend que who et text.
+  ecriture?: { dureeMs: number; premierFragmentMs?: number; caracteresRecus: number; compact: boolean };
   characterType?: string;
 }
 export interface Draft {
@@ -840,23 +842,24 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       .filter(Boolean)
       .join('\n\n');
     this.writingRequest = new AbortController();
+    const images = frames?.map((f) => f.data) ?? this.refsSerie.map((v) => v.data);
+    let premierFragmentMs: number | undefined;
+    const debut = performance.now();
     const { data, cut } = await acp(
       agent,
-      {
-        writing,
-        text: message,
-        images: frames?.map((f) => f.data) ?? this.refsSerie.map((v) => v.data),
-      },
+      { writing, text: message, images },
       {
         signal: this.writingRequest.signal,
         started: (stream) => {
           live.phase = stream ? 'waiting' : 'legacy';
         },
         part: (part) => {
+          if (redaction && part && live.phase === 'waiting') premierFragmentMs ??= Math.round(performance.now() - debut);
           live.text += part;
         },
       },
     );
+    const dureeMs = Math.round(performance.now() - debut);
     this.checkStop();
     if (!fresh && !concepts && this.d.phase === 'concepts' && (cut || !data.trim() || parseConcepts(data).length)) {
       throw new Error('Adaptation incomplète. Choisis à nouveau ton concept pour obtenir les scènes.');
@@ -872,7 +875,12 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     this.d.phase = concepts ? 'concepts' : 'chat';
     this.d.pkgHtml = '';
     this.d.turns.push({ who: 'me', text, ...(fresh && { characterType: this.characterType }) });
-    this.d.turns.push({ who: writer, ...res });
+    const tour: Turn = { who: writer, ...res };
+    if (redaction) {
+      tour.ecriture = { dureeMs, caracteresRecus: [...data].length, compact: reponse !== data };
+      if (premierFragmentMs !== undefined) tour.ecriture.premierFragmentMs = premierFragmentMs;
+    }
+    this.d.turns.push(tour);
     await this.save();
     this.checkStop();
     return res;
@@ -1011,6 +1019,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
   }
   private async writePackage(task: WritingTask) {
     const { writer } = task;
+    const premierTour = this.d.turns.length;
     const redaction = { guide: (await metaprompt()).text, compact: false };
     let res = await this.send(task, GEN_MSG, 'package', { redaction, progress: { total: 0 } });
     let html = res.html;
@@ -1039,6 +1048,10 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       res = await this.send(task, SUITE_MSG, 'package', { redaction, progress });
       html += `\n${res.html}`;
     }
+    // Compter aussi la réponse remplacée par une relance. La relecture et la reprise d’import sont hors de cette boucle.
+    const mesures = this.d.turns.slice(premierTour).flatMap((t) => (t.ecriture ? [t.ecriture] : []));
+    const total = mesures.reduce((ms, tour) => ms + tour.dureeMs, 0);
+    log(`Écriture du scénario · ${elapsed(0, total)} · ${mesures.length} demande${mesures.length > 1 ? 's' : ''}`);
     return html.replace(/<p>\s*\[SUITE\]\s*<\/p>/gi, '');
   }
   async copyBrief() {

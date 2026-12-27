@@ -251,8 +251,13 @@ test('reprendre un import ChatGPT garde son origine sans nouvel envoi', async ()
     put.mockImplementation(save);
     commit.mockClear();
   }
+  const { activity } = await import('../src/lib/feedback.svelte');
+  const mesures = () => activity.entries.filter((e) => e.text.startsWith('Écriture du scénario ·'));
+  const avant = mesures();
+  expect(avant[0].text).toMatch(/ · 1 demande$/);
   await draft.open('a');
   expect(await draft.generate()).toBe(true);
+  expect(mesures()).toEqual(avant);
   expect(records.get('statedraft:a').phase).toBe('done');
   expect(records.get(`pkgs${p.pkg.id}`).origin).toBe('chatgpt');
   expect(acp).toHaveBeenCalledTimes(1);
@@ -1175,4 +1180,60 @@ test('une suite compacte sans suffixe ne livre pas une image incomplète à la p
   expect(acp).toHaveBeenCalledTimes(2);
   expect(draft.d.turns).toHaveLength(3);
   expect(draft.d.pkgHtml).toBe('');
+});
+
+test('le temps d’écriture cumule seulement les demandes du scénario, même après une réécriture et une suite', async () => {
+  chat();
+  const { activity } = await import('../src/lib/feedback.svelte');
+  let maintenant = 0;
+  const horloge = vi.spyOn(performance, 'now').mockImplementation(() => maintenant);
+  const enregistrer = draft.save.bind(draft);
+  const sauvegarde = vi.spyOn(draft, 'save').mockImplementation(async () => {
+    maintenant += 5000;
+    await enregistrer();
+  });
+  fetch.mockImplementation(async () => {
+    maintenant += 3000;
+    return new Response(read('src/public/metaprompt.txt'));
+  });
+  const texte = fixture('compact').replace('[FIN DU PACKAGE]', '[SUITE]');
+  acp
+    .mockImplementationOnce(async () => {
+      maintenant += 9000;
+      return { data: 'Nouvelle proposition' };
+    })
+    .mockImplementationOnce(async () => {
+      maintenant += 1000;
+      return { data: 'Voici un fichier.' };
+    })
+    .mockImplementationOnce(async (_, action, options) => {
+      options.started(true);
+      options.part('');
+      maintenant += 250;
+      options.part(texte.slice(0, 10));
+      maintenant += 1750;
+      options.part(texte.slice(10));
+      return { data: texte };
+    })
+    .mockImplementationOnce(async (_, action, options) => {
+      options.started(false);
+      maintenant += 60000;
+      options.part('[FIN DU PACKAGE]');
+      return { data: '[FIN DU PACKAGE]' };
+    });
+  try {
+    await draft.askChange('Une arrivée tardive');
+    maintenant += 120000;
+    expect(await draft.generate()).toBe(true);
+    const mesures = records.get('statedraft:a').turns.flatMap((t) => (t.ecriture ? [t.ecriture] : []));
+    expect(mesures.map((m) => m.dureeMs)).toEqual([1000, 2000, 60000]);
+    expect(mesures[1]).toMatchObject({ premierFragmentMs: 250, caracteresRecus: [...texte].length, compact: true });
+    expect(mesures[2]).not.toHaveProperty('premierFragmentMs');
+    expect(activity.entries.some((e) => e.text === 'Écriture du scénario · 1 min 03 s · 3 demandes')).toBe(true);
+    expect(acp.mock.calls.at(-1)[1].text).not.toContain('dureeMs');
+    expect(records.get(`pkgs${p.pkg.id}`).html).not.toContain('dureeMs');
+  } finally {
+    horloge.mockRestore();
+    sauvegarde.mockRestore();
+  }
 });
