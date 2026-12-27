@@ -7,6 +7,6 @@ let { section, texte = 'Enregistré' }: { section: string; texte?: string } = $p
 const visible = $derived(confirmation.saved === section);
 </script>
 
-<span class="text-sm font-semibold text-success fade {visible ? 'opacity-100' : 'opacity-0'}" aria-live="polite"
+<span class="self-center text-sm leading-none font-semibold text-success fade {visible ? 'opacity-100' : 'opacity-0'}" aria-live="polite"
   >{#if visible}{texte} <Check size={16} class="inline" aria-hidden="true" />{/if}</span
 >

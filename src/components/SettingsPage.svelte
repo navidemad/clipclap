@@ -10,8 +10,10 @@ import { confirmation, saveSettings } from '@/lib/settings.svelte';
 import HelpView from './HelpView.svelte';
 import SettingsAccounts from './SettingsAccounts.svelte';
 import SettingsFiles from './SettingsFiles.svelte';
+import SettingsLevel from './SettingsLevel.svelte';
 import SettingsMedia from './SettingsMedia.svelte';
 import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
+import SettingsSpace from './SettingsSpace.svelte';
 import SettingsWriting from './SettingsWriting.svelte';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
@@ -46,10 +48,15 @@ let filter = $state<LogFilter>('all');
       {@render echec()}
       {#if view === 'writing'}
         <SettingsWriting />
+      {:else if view === 'level'}
+        <SettingsLevel />
       {:else if view === 'media'}
         <SettingsMedia />
-      {:else}
+      {:else if view === 'folder'}
         <SettingsFiles />
+      {:else if view === 'space'}
+        <SettingsSpace />
+      {:else}
         {@render children()}
       {/if}
     </div>

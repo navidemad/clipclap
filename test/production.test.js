@@ -811,19 +811,16 @@ test('une référence supprimée entre la vérification et l’envoi ne doit pas
   await expect(p.filesFor(job)).rejects.toThrow(/Référence manquante/);
   expect(codex).not.toHaveBeenCalled();
 });
-test('un prompt importé sans balise reste intact avec ou sans planches, même avec des caractères de remplacement', async () => {
+// L’ancien modèle de message n’a plus d’écran : encore appliqué, il ajouterait à chaque vidéo un texte impossible à retirer.
+test('Grok reçoit le prompt de la scène tel quel, même si un ancien modèle de message traîne', async () => {
   const { settings } = await import('../src/lib/settings.svelte');
   const job = p.producer('video:1');
   const prompt = 'Slow  tracking shot. $& {scene}\nThe scarf catches the light.';
-  const before = settings.botTemplate;
   try {
-    expect(p.messageFor({ ...job, prompt }, [])).toBe(prompt);
     settings.botTemplate = 'Plan {scene} en {duree} s\n{prompt}';
-    expect(p.messageFor({ ...job, prompt }, ['image', 'planche'])).toBe(`Plan 1 en 6 s\n${prompt}`);
-    settings.botTemplate = '';
-    expect(p.messageFor({ ...job, prompt }, [])).toBe(prompt);
+    expect(p.messageFor({ ...job, prompt }, ['image', 'planche'])).toBe(prompt);
   } finally {
-    settings.botTemplate = before;
+    delete settings.botTemplate;
   }
 });
 
@@ -850,19 +847,20 @@ test('la référence de raccord vient du clip du film et reste facultative si le
     expect(files.map((f) => f.name)).toEqual(['scene-2.png', 'char-maelle.png', 'char-ines.png', 'raccord-1.jpg']);
     expect(p.messageFor(j, names)).toBe(p.pkg.scenes[1].vid);
     expect(p.messageFor(j, names)).not.toContain('Ma robe');
-    settings.continuity = false;
-    expect((await p.filesFor(j)).files).toHaveLength(3);
-    settings.continuity = true;
+    // Un ancien refus, sans écran pour revenir dessus, ferait changer les visages et les décors d’une scène à l’autre.
+    settings.botRefs = settings.continuity = false;
+    expect((await p.filesFor(j)).files).toHaveLength(4);
     p.state.stale = { 'video:1': true };
     expect((await p.filesFor(j)).files.at(-1).name).toBe('scene-1.png');
-    expect(frame).toHaveBeenCalledTimes(2);
+    expect(frame).toHaveBeenCalledTimes(3);
     p.pkg.scenes[1].cont = 'NOUVEAU DÉCOR';
     expect((await p.filesFor(j)).files).toHaveLength(3);
     records.delete(`media${p.full('scene:2')}`);
     await expect(p.filesFor(j)).rejects.toThrow(/Référence manquante/);
   } finally {
     frame.mockRestore();
-    settings.continuity = true;
+    delete settings.botRefs;
+    delete settings.continuity;
   }
 });
 test('le suivi distingue la connexion de l’envoi à Codex et disparaît même en cas d’échec', async () => {
@@ -1546,17 +1544,17 @@ test('une relecture ratée en fin de production rend la main, et la prochaine ac
   }
 });
 
-test('un délai effacé ne doit pas faire expirer une demande dès son envoi', async () => {
-  const { settings } = await import('../src/lib/settings.svelte');
+test('une demande attend huit minutes par défaut, puis plus longtemps si ce film a déjà reçu une image lente', async () => {
   const ask = vi.spyOn(p, 'requestMedia').mockResolvedValue({ ok: false, submitted: false, error: 'Hors ligne' });
-  const previous = settings.imgTimeout;
   try {
-    settings.imgTimeout = undefined;
     await p.runOne('char:MAELLE');
     expect(ask.mock.calls[0][1].timeout).toBe(8 * 60000);
+    p.ready['char:INES'] = true;
+    p.state.bilan = { demandes: [{ sortie: 'char:INES', reprise: false, ms: 5 * 60000 }] };
+    await p.runOne('char:MAELLE');
+    expect(ask.mock.calls[1][1].timeout).toBe(15 * 60000);
   } finally {
     ask.mockRestore();
-    settings.imgTimeout = previous;
   }
 });
 

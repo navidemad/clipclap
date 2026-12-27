@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bilanFilm, coutFilm, coutsAChercher, dureeHabituelle, lireBilan } from '../src/lib/bilan';
+import { bilanFilm, coutFilm, coutsAChercher, delaiMinutes, dureeHabituelle, lireBilan } from '../src/lib/bilan';
 
 const demandes = [
   { sortie: 'mini', ms: 4400, reprise: false },
@@ -52,6 +52,24 @@ test('l’attente annoncée suit les fichiers reçus dans ce film, pas les refus
   expect(dureeHabituelle(undefined, 'wan', recu)).toBe(240_000);
   // Aucune mesure réelle de Magi 2 : pas de durée inventée.
   expect(dureeHabituelle({ demandes }, 'magi', recu)).toBeUndefined();
+});
+
+// Un délai trop court ferait passer une vidéo payée pour perdue, et pousserait à la repayer.
+test('le délai s’allonge avec les demandes lentes de ce service et ne descend jamais sous sa valeur de départ', () => {
+  const min = 60_000;
+  const video = (n, ms, moteur) => ({ sortie: `video:${n}`, reprise: false, ms, ...(moteur && { moteur, usd: 0.3 }) });
+  const tout = () => true;
+  expect([delaiMinutes(undefined, 'gpt', tout), delaiMinutes(undefined, 'wan', tout)]).toEqual([8, 15]);
+  // Un service rapide aujourd’hui peut ralentir demain.
+  expect(delaiMinutes({ demandes: [video(1, min)] }, 'grok', tout)).toBe(15);
+  const demandes = [video(1, 2 * min, 'wan'), video(2, 9.5 * min, 'wan'), video(3, 3 * min, 'wan')];
+  expect(delaiMinutes({ demandes }, 'wan', tout)).toBe(29);
+  // Les vidéos d’un autre moteur et celles jamais reçues ne disent rien de cette attente.
+  expect(delaiMinutes({ demandes }, 'grok', tout)).toBe(15);
+  expect(delaiMinutes({ demandes }, 'wan', (sortie) => sortie !== 'video:2')).toBe(15);
+  // Un ordinateur en veille pendant la demande ne bloque pas la file des heures.
+  expect(delaiMinutes({ demandes: [video(1, 600 * min), { sortie: 'mini', reprise: false, ms: 600 * min }] }, 'grok', tout)).toBe(60);
+  expect(delaiMinutes({ demandes: [{ sortie: 'mini', reprise: false, ms: 600 * min }] }, 'gpt', tout)).toBe(30);
 });
 
 test('le coût affiché ne fait jamais passer pour gratuit ce qui a consommé un abonnement', () => {

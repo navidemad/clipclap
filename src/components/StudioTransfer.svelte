@@ -23,27 +23,6 @@ function stop() {
   operation = undefined;
   progress = 'Arrêt en cours…';
 }
-let bilan = $state('');
-let calcul = $state(false);
-function taille(n: number) {
-  const i = n >= 1e9 ? 3 : n >= 1e6 ? 2 : n >= 1e3 ? 1 : 0;
-  return (n / 1000 ** i).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' ' + ['o', 'ko', 'Mo', 'Go'][i];
-}
-async function mesurer() {
-  if (calcul) return;
-  calcul = true;
-  bilan = 'Calcul en cours…';
-  try {
-    const { total, horsProjets } = await window.studio.projets.espace();
-    bilan = `Tes médias occupent ${taille(total)} sur cet ordinateur.`;
-    if (horsProjets)
-      bilan += ` Les ${taille(horsProjets)} hors de tes projets actuels peuvent encore servir aux copies de secours. Garde-les.`;
-  } catch {
-    bilan = 'Impossible de mesurer tes médias. Vérifie le disque et réessaie.';
-  } finally {
-    calcul = false;
-  }
-}
 let message = $state('');
 let error = $state('');
 export async function start(file?: File) {
@@ -125,16 +104,12 @@ async function restore() {
   <div class="flex flex-wrap gap-controle">
     <Button onclick={() => start()}>Tout sauvegarder</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
-    {#if window.studio?.projets}
-      <Button onclick={mesurer} disabled={calcul}>Mesurer l’espace des médias</Button>
-    {/if}
     <input hidden type="file" accept={`${BACKUP_ACCEPT},.studio`} bind:this={picker} onchange={() => {
       const file = picker.files?.[0];
       picker.value = '';
       if (file) void start(file);
     }} />
   </div>
-  {#if bilan}<p role="status" class="text-sm">{bilan}</p>{/if}
   <p class={hint}>Ce fichier n’est pas chiffré. Garde-le en lieu sûr et conserve à part tes fichiers de montage déjà exportés.</p>
 </section>
 <Dialog heading={error ? copy ? 'Restauration interrompue' : reading ? 'Sauvegarde illisible' : 'Sauvegarde interrompue' : 'Sauvegarde complète'} locked={progress || undefined} width="archive" bind:element={dialog} aria-labelledby="tTransfer"
@@ -149,10 +124,10 @@ async function restore() {
     {#if error}<Notice tone="danger"><p>{error}</p></Notice>{/if}
     {#if error && reading && !copy}
       <p class="text-sm">Essaie une autre copie du fichier. Si tu n’en as pas, refais la sauvegarde sur l’ordinateur d’origine.</p>
-      <details class="text-sm text-fg-muted">
-        <summary class="cursor-pointer text-link">Quels fichiers puis-je ouvrir ?</summary>
-        <p>Sauvegarde complète · <b>.clipclap</b> ou <b>.studio-local</b><br />Un seul film · <b>.studio</b></p>
-      </details>
+      <div class="grid gap-1 text-sm">
+        <h3 class="font-semibold">Fichiers que tu peux ouvrir</h3>
+        <p class="text-fg-muted">Sauvegarde complète · <b>.clipclap</b> ou <b>.studio-local</b><br />Un seul film · <b>.studio</b></p>
+      </div>
     {/if}
     {#if !progress}
       {#if copy && !error}

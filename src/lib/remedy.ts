@@ -5,8 +5,8 @@ import { type Job, production } from './production.svelte';
 import type { Remedy } from './refs';
 import { estHiggsfield } from './tabs';
 
-async function allerAuxReglages(page: 'accounts' | 'media', id: string) {
-  window.dispatchEvent(new CustomEvent('studio:nav', { detail: page }));
+async function allerAuxComptes(id: string) {
+  window.dispatchEvent(new CustomEvent('studio:nav', { detail: 'accounts' }));
   await tick();
   const control = document.getElementById(id);
   const target = !control || control.matches(':disabled') ? document.getElementById('tAcp') : control;
@@ -15,7 +15,7 @@ async function allerAuxReglages(page: 'accounts' | 'media', id: string) {
   target?.focus({ preventScroll: true });
   target?.scrollIntoView({ block: 'center' });
 }
-export const cleHiggsfield = () => allerAuxReglages('accounts', 'tHiggsfield');
+export const cleHiggsfield = () => allerAuxComptes('tHiggsfield');
 
 export async function applyRemedy(job: Job, r: Remedy): Promise<void> {
   try {
@@ -27,10 +27,8 @@ export async function applyRemedy(job: Job, r: Remedy): Promise<void> {
     if (r.action === 'collect') await production.collectOne(job.id);
     else if (r.action === 'retry') {
       if (!production.awaitingResult(job) && production.st(job).st === 'err') await production.runOne(job.id);
-    } else {
-      const id =
-        r.action === 'settings' ? `delay-${job.kind}` : r.target === 'account' ? `account-${site === 'gpt' ? 'codex' : site}` : r.target;
-      await allerAuxReglages(r.action === 'help' ? 'accounts' : 'media', id);
+    } else if (r.action === 'help') {
+      await allerAuxComptes(r.target === 'account' ? `account-${site === 'gpt' ? 'codex' : site}` : r.target);
     }
   } catch (e) {
     production.report(e);

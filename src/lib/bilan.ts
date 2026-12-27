@@ -52,15 +52,30 @@ export function lireBilan(value: unknown): Bilan {
 
 // Mesures d’une vraie production (décembre 2026), en attendant celles du film.
 const PREMIERES_MESURES: Partial<Record<Site, number>> = { gpt: 60_000, wan: 240_000 };
-/** Durée habituelle d’une demande, en ms : la médiane des fichiers reçus dans ce film pour ce service. */
-export function dureeHabituelle(b: Bilan | undefined, service: Site, recu: (sortie: string) => boolean) {
+/** Durées des demandes de ce service dont le fichier est arrivé dans ce film, en ms, de la plus courte à la plus longue. */
+function dureesRecues(b: Bilan | undefined, service: Site, recu: (sortie: string) => boolean) {
   // Seule la dernière demande d’un fichier reçu a abouti : un refus immédiat raccourcirait l’estimation.
   const dernieres = new Map((b?.demandes ?? []).map((d) => [d.sortie, d]));
-  const durees = [...dernieres.values()]
+  return [...dernieres.values()]
     .filter((d) => d.ms && recu(d.sortie) && (d.sortie.startsWith('video:') ? (d.moteur ?? 'grok') : 'gpt') === service)
     .map((d) => d.ms ?? 0)
     .sort((x, y) => x - y);
+}
+/** Durée habituelle d’une demande, en ms : la médiane des fichiers reçus dans ce film pour ce service. */
+export function dureeHabituelle(b: Bilan | undefined, service: Site, recu: (sortie: string) => boolean) {
+  const durees = dureesRecues(b, service, recu);
   return durees[Math.floor(durees.length / 2)] ?? PREMIERES_MESURES[service];
+}
+
+/**
+ * Temps laissé à une demande avant de la dire en retard, en minutes : trois fois la plus longue déjà reçue dans ce film.
+ * Un délai trop court ferait croire à un échec et pousserait à repayer. Il ne descend donc jamais sous sa valeur de départ,
+ * même avec un service rapide. Une demande arrivée après le délai compte aussi : les suivantes attendent plus longtemps.
+ */
+export function delaiMinutes(b: Bilan | undefined, service: Site, recu: (sortie: string) => boolean) {
+  const [depart, plafond] = service === 'gpt' ? [8, 30] : [15, 60];
+  const plusLongue = dureesRecues(b, service, recu).at(-1) ?? 0;
+  return Math.min(plafond, Math.max(depart, Math.ceil((plusLongue * 3) / 60_000)));
 }
 
 /** Vidéos Higgsfield dont seul le prix accepté est connu. Une vidéo non facturée vaut déjà zéro. */

@@ -53,7 +53,7 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(card.textContent).toContain('À récupérer');
     expect(card.querySelector('a').getAttribute('href')).toBe('#recover-char:MAELLE');
     const menu = card.querySelector('[role=menu]');
-    for (const action of ['Allonger le délai', 'une génération de plus', 'Demander une nouvelle image']) {
+    for (const action of ['une génération de plus', 'Demander une nouvelle image']) {
       expect(menu.textContent).toContain(action);
     }
     const buttons = [...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'));
