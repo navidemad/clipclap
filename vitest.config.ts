@@ -16,7 +16,6 @@ const purs = [
     'design',
     'gainVoix',
     'jobOrder',
-    'motsSousTitres',
     'planche',
     'plaquette',
     'profils',
