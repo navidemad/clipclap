@@ -3,6 +3,7 @@ import Check from '@lucide/svelte/icons/check';
 import { onDestroy } from 'svelte';
 import { CADENCE } from '@/lib/coupe';
 import { debuts, horloge as fmt, positionA } from '@/lib/frise';
+import { margeScene } from '@/lib/mix';
 import { groupeA } from '@/lib/motsSousTitres';
 import { cueAt, subtitleCues } from '@/lib/parse';
 import { remplitCadre } from '@/lib/planMontage';
@@ -171,7 +172,7 @@ $effect(() => {
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
 <div class={inline?'grid gap-3':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6'}>
-  <PhonePreview mix={production.mix} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?'100%':340}>
+  <PhonePreview mix={{...production.mix, marginV: margeScene(production.mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={P.title} chrome={!inline} width={inline?'100%':340}>
     {#if vid}
       <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
       {#key `${scene?.n} ${vid}`}

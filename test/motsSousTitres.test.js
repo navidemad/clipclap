@@ -1,6 +1,6 @@
 /* Sous-titres mot par mot : découpage, calage, couleur du personnage et fichier incrusté dans le film. */
 import { describe, expect, test } from 'vitest';
-import { buildAss } from '../src/lib/ass';
+import { buildAss, buildAssPhrases } from '../src/lib/ass';
 import {
   COULEUR_HORS_CHAMP,
   couleurFiche,
@@ -13,10 +13,10 @@ import {
   NUANCES,
   teintes,
 } from '../src/lib/couleurs';
-import { checkedMix, defaultMix, fontChoices } from '../src/lib/mix';
+import { checkedMix, defaultMix, fontChoices, margeScene, styleRepris, styleSousTitres } from '../src/lib/mix';
 import { montage, SUB_STYLE } from '../src/lib/montage';
 import { decouperMots, groupeA, grouperMots, groupesMots, minuterMots } from '../src/lib/motsSousTitres';
-import { parlant } from '../src/lib/parse';
+import { parlant, subtitleCues } from '../src/lib/parse';
 
 const vid = `RÉPLIQUE 1 — JADITO (sec) : "Tu vaux vingt euros, tu travailles pas ici !"
 RÉPLIQUE 2 — MIELINO (calme) : "Appelle ton directeur, il m'attend."`;
@@ -249,6 +249,41 @@ describe('fichier incrusté', () => {
       expect(script).toContain('subtitles=sous-titres.srt');
       expect(script).not.toContain('sous-titres.ass');
     }
+  });
+});
+
+describe('position propre à une scène', () => {
+  // Scènes 3 et 7 du film : leur rang dans la liste (0 et 1) n'est pas leur numéro.
+  const scenes = [3, 7].map((n) => ({ n, vid: `RÉPLIQUE 1 — A : "Bonjour toi, scène ${n}"`, dur: 4 }));
+  const numeros = scenes.map((s) => s.n);
+  const marges = (ass) => [...ass.matchAll(/^Dialogue: .*?,(?:Mots|Phrases),,0,0,(\d+),,/gm)].map((m) => Number(m[1]));
+  const mix = checkedMix({ ...defaultMix, positions: { 7: 120 } });
+  test('mot par mot, seule la scène choisie monte ; l’autre garde la position du film', () => {
+    const mots = groupesMots(scenes, mix.font, () => '#ffffff');
+    const lues = marges(buildAss(mots, mix, numeros));
+    const attendues = mots.flatMap((g) => g.mots.map(() => (g.scene === 1 ? Math.round((120 * 1280) / 288) : 0)));
+    expect(lues).toEqual(attendues);
+    expect(new Set(lues).size).toBe(2);
+  });
+  test('en phrases entières aussi : un SRT ne sait pas déplacer une seule scène', () => {
+    expect(marges(buildAssPhrases(subtitleCues(scenes), mix, numeros))).toEqual([0, 120]);
+    for (const script of Object.values(montage(['01-scene.mp4'], true, { ...mix, mots: false }))) {
+      expect(script).toContain('ass=sous-titres.ass:fontsdir=polices');
+      expect(script).toMatch(/(test -s|if not exist) sous-titres\.ass/);
+    }
+  });
+  test('« Comme le film » suit la position du film quand elle change ensuite', () => {
+    expect([3, 7].map((n) => margeScene({ ...mix, marginV: 85 }, n))).toEqual([85, 120]);
+  });
+  test('le résumé nomme les scènes à part, et le film suivant ne reprend pas des positions liées à d’autres images', () => {
+    expect(styleSousTitres(mix)).toMatch(/Position Standard, sauf scène 7$/);
+    expect(styleSousTitres({ ...mix, positions: { 2: 60, 5: 60, 7: 120 } })).toMatch(/sauf scènes 2, 5 et 7$/);
+    expect(styleRepris(mix)).not.toHaveProperty('positions');
+  });
+  test('une position inconnue n’atteint pas le montage, et une liste vide ne change pas le format des sous-titres', () => {
+    for (const positions of [{ 7: 71 }, { 7: '120' }, { film: 120 }, [120], null])
+      expect(() => checkedMix({ ...defaultMix, positions })).toThrow('Réglages');
+    expect(checkedMix({ ...defaultMix, positions: {} })).not.toHaveProperty('positions');
   });
 });
 

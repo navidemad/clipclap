@@ -1,5 +1,5 @@
 import { type Bornes, bornesValides } from './coupe';
-import { defaultMix, type Mix } from './mix';
+import { defaultMix, enAss, type Mix } from './mix';
 /** Zones de l'écran que l'application recouvre sur le téléphone (en % du cadre 9:16, approximatives) :
     bandeau du haut, légende et barre du bas, colonne d'icônes à droite entre deux hauteurs. */
 export const PHONE_ZONES = { top: 9, bottom: 20, right: 15, rightFrom: 30, rightTo: 80 };
@@ -70,7 +70,7 @@ ffprobe -version >/dev/null
 filters=$(ffmpeg -hide_banner -filters 2>/dev/null)
 ${
   subtitles
-    ? `test -s sous-titres.srt${mix.mots ? ' && test -s sous-titres.ass' : ''} || { echo "Sous-titres manquants. Prépare le montage à nouveau."; exit 1; }
+    ? `test -s sous-titres.srt${enAss(mix) ? ' && test -s sous-titres.ass' : ''} || { echo "Sous-titres manquants. Prépare le montage à nouveau."; exit 1; }
 if ! echo "$filters" | grep -q " subtitles "; then echo "Sans libass, les sous-titres seront séparés."; fi`
     : ''
 }
@@ -196,7 +196,7 @@ ffmpeg -version >nul || goto installer
 ffprobe -version >nul || goto installer
 ${
   subtitles
-    ? `if not exist sous-titres.srt goto erreur${mix.mots ? '\nif not exist sous-titres.ass goto erreur' : ''}
+    ? `if not exist sous-titres.srt goto erreur${enAss(mix) ? '\nif not exist sous-titres.ass goto erreur' : ''}
 ffmpeg -hide_banner -filters 2>nul | findstr /c:" subtitles " >nul
 if errorlevel 1 echo Sans libass, les sous-titres seront separes.`
     : ''

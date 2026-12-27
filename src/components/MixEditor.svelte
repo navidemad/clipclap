@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount, tick } from 'svelte';
 import { COULEUR_HORS_CHAMP } from '@/lib/couleurs';
-import { defaultMix, fontChoices, type Mix, marginVChoices, outlineChoices } from '@/lib/mix';
+import { defaultMix, fontChoices, type Mix, margeScene, marginVChoices, outlineChoices, scenesNommees } from '@/lib/mix';
 import { groupeA, groupesMots } from '@/lib/motsSousTitres';
 import { norm, parlant, subtitleCues } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
@@ -30,6 +30,9 @@ const line = $derived.by(() => {
 });
 
 let draft = $state<Mix>({ ...defaultMix });
+const deplacees = $derived(Object.keys(draft.positions ?? {}));
+// Une scène choisie se montre à sa place dans le film. La réplique la plus longue montre la position du film, celle qu’on règle ici.
+const temoin = $derived({ ...draft, marginV: margeScene(draft, cues[example] && production.timeline[cues[example].scene].n) });
 // Le téléphone rejoue la réplique choisie, au rythme du film.
 const parlants = $derived.by(() => {
   const dits = new Set(
@@ -92,7 +95,7 @@ async function save() {
   onkeydown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('dialog')) { e.preventDefault(); fermer(); } }}>
   <h3 id="mixTitle" tabindex="-1" class="text-lg font-semibold">{titre}</h3>
   <form class="grid gap-4 {montage ? 'grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6' : ''}" onsubmit={e=>{e.preventDefault();save()}}>
-    <div class="justify-self-center"><PhonePreview width={200} mix={draft} subtitle={line.subtitle} groupe={groupeA(groupes, temps)} {temps}>
+    <div class="justify-self-center"><PhonePreview width={200} mix={temoin} subtitle={line.subtitle} groupe={groupeA(groupes, temps)} {temps}>
       {#if line.image}<img src={line.image} alt="Décor de la scène"/>
       {:else}<div class="size-full bg-linear-to-b from-link to-sunk"></div>{/if}
     </PhonePreview></div>
@@ -120,6 +123,7 @@ async function save() {
         <label class="grid gap-1">Couleur<select class={fieldInline} bind:value={draft.yellow}>
           <option value={false}>Blanc</option><option value={true}>Jaune</option>
         </select></label>
+        {#if deplacees.length}<p class="{hint} col-span-2">Position réglée à part : {scenesNommees(deplacees)}. Pour la changer, ouvre « Sous-titres » dans la fiche de la scène.</p>{/if}
       </fieldset>
       {#if draft.mots && parlants.length}
         <fieldset disabled={busy} class="grid gap-2">
