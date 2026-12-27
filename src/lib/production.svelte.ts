@@ -6,15 +6,18 @@ import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from '
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { COULEUR_HORS_CHAMP, couleursDuFilm, teintesImage } from './couleurs';
 import { couper, vueRaccord } from './coupe';
-import { editScript, remplacerPrompt } from './dialogueEdit';
+import { editScript, remplacerPlanche, remplacerPrompt } from './dialogueEdit';
 import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
+import { imageReduite } from './imageReduite';
 import { jobOrder } from './jobOrder';
 import { checkedMix, defaultMix, enAss, type Mix, styleRepris } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
 import { enregistrer } from './platform/fichiers';
 import type { Prise } from './platform/projets';
+import { type Avis, lots, type Piece } from './relecture';
+import { relireLot } from './relectureImages';
 import { takeKey, takeSource } from './takes';
 import { reprendreVisuels } from './visuelsSerie';
 
@@ -126,6 +129,8 @@ export interface PkgState {
   magi?: Record<string, PromptMagi>;
   /** Description et hashtags à coller dans TikTok. */
   publication?: Publication;
+  /** Avis de l’IA par image, gardé tant que la prise ne change pas. */
+  avis?: Record<string, Avis>;
   /** Durées mesurées des clips. Absent sur les anciens films. */
   clipSeconds?: Record<string, number>;
   jobs: Record<string, JobState>;
@@ -931,20 +936,126 @@ class Production {
   }
   async appliquerCorrection(j: Job, before: string, url: string, ajout: string) {
     return this.exclusive(async () => {
-      if (!this.pkg || !j.n || !this.priseDisponible(j)) return false;
-      const after = corrigerPrompt(before, ajout);
-      const scene = this.pkg.scenes.find((s) => s.n === j.n);
-      const stored = await get<StoredPkg>('pkgs', this.pkg.id);
-      if (!after || !scene || !stored || !this.priseDisponible(j) || j.prompt !== before || this.urls[j.out] !== url) return false;
-      const champ = j.kind === 'video' ? 'vid' : 'img';
-      const updated = remplacerPrompt(stored.html, j.n, champ, before, after);
-      if (!updated) return false;
-      await put('pkgs', stored.id, { ...stored, html: updated.html });
-      scene[champ] = after;
-      j.prompt = after;
+      if (!this.priseDisponible(j) || j.prompt !== before || this.urls[j.out] !== url) return false;
+      if (!(await this.ecrireConsigne(j, corrigerPrompt(before, ajout)))) return false;
       toast('Consigne corrigée. La prise actuelle reste en place.');
       return true;
     });
+  }
+  /** À appeler sous `exclusive`. Change la consigne d’une planche, d’une image ou d’une vidéo dans le scénario. */
+  private async ecrireConsigne(j: Job, after?: string) {
+    const pkg = this.pkg;
+    const stored = pkg && (await get<StoredPkg>('pkgs', pkg.id));
+    if (!after || !stored || this.pkg !== pkg || !this.jobs.includes(j) || this.running) return false;
+    const champ = j.kind === 'video' ? 'vid' : 'img';
+    const updated =
+      j.group === 'char'
+        ? remplacerPlanche(stored.html, j.out, j.prompt, after)
+        : j.n && remplacerPrompt(stored.html, j.n, champ, j.prompt, after);
+    if (!updated) return false;
+    await put('pkgs', stored.id, { ...stored, html: updated.html });
+    const char = pkg.chars.find((c) => `char:${norm(c.name)}` === j.out);
+    const scene = pkg.scenes.find((x) => x.n === j.n);
+    if (j.group === 'char' && char) char.sheet = after;
+    else if (scene) scene[champ] = after;
+    j.prompt = after;
+    return true;
+  }
+
+  /* ---------- relecture des images ---------- */
+  relectureImages = $state<{ projet: string; cles: string[]; fait: number; total: number; depuis: number }>();
+  erreurRelecture = $state<{ projet: string; texte: string }>();
+  private arretRelecture?: AbortController;
+  avisDe(j: Job) {
+    const avis = this.state.avis?.[j.out];
+    return avis && avis.source === this.urls[j.out] && !this.awaitingResult(j) ? avis : undefined;
+  }
+  /** Images reçues du groupe. Celles qui ont déjà un avis ne sont pas renvoyées : chaque demande compte dans l’abonnement. */
+  imagesARelire(planches: boolean) {
+    return this.jobs.filter(
+      (j) =>
+        j.kind === 'image' &&
+        (j.group === 'char') === planches &&
+        this.ready[j.out] &&
+        !this.state.stale?.[j.out] &&
+        !this.awaitingResult(j) &&
+        !this.avisDe(j),
+    );
+  }
+  /** Quitter la page n’arrête pas la relecture. Les avis reçus restent si l’on arrête ou si un envoi échoue. */
+  async relireImages(planches: boolean) {
+    const pkg = this.pkg;
+    const cles = this.imagesARelire(planches).map((j) => j.out);
+    if (!pkg || this.relectureImages || this.running || !cles.length) return;
+    const arret = new AbortController();
+    this.arretRelecture = arret;
+    this.erreurRelecture = undefined;
+    this.relectureImages = { projet: pkg.id, cles, fait: 0, total: cles.length, depuis: Date.now() };
+    try {
+      const images = this.jobs.filter((j) => j.kind === 'image');
+      const presentes = images.filter((j) => this.ready[j.out]).map((j) => j.out);
+      const refs = Object.fromEntries(images.map((j) => [j.out, j.refs.filter((r) => r.startsWith('char:') && this.ready[r])]));
+      let fait = 0;
+      for (const lot of lots(cles, presentes, refs)) {
+        this.relectureImages = { ...this.relectureImages, cles: lot.relire, fait };
+        const pieces = await Promise.all([...lot.references, ...lot.relire].map((cle) => this.pieceARelire(cle)));
+        arret.signal.throwIfAborted();
+        const avis = await relireLot(
+          pieces.slice(lot.references.length).map((p) => p.piece),
+          pieces.slice(0, lot.references.length).map((p) => p.piece),
+          pieces.map((p) => p.data),
+          arret.signal,
+        );
+        const sources = Object.fromEntries(pieces.map((p) => [p.piece.cle, p.source]));
+        await this.garderAvis(pkg.id, avis, sources, arret.signal);
+        fait += lot.relire.length;
+      }
+      log('Images relues', false, pkg.id);
+    } catch (e) {
+      if (arret.signal.aborted) return;
+      this.erreurRelecture = { projet: pkg.id, texte: errText(e) };
+      log(`Relecture des images : ${errText(e)}`, true, pkg.id);
+    } finally {
+      this.relectureImages = undefined;
+    }
+  }
+  arreterRelecture() {
+    this.arretRelecture?.abort();
+  }
+  private async pieceARelire(cle: string) {
+    const j = this.producer(cle);
+    const source = this.urls[cle];
+    const image = j && (await this.media(cle));
+    if (!image) throw new Error('Image introuvable. Rouvre le film, puis relance la relecture.');
+    const { data, largeur, hauteur } = await imageReduite(image, 1024);
+    const action = j.n != null ? this.pkg?.scenes.find((s) => s.n === j.n)?.vid : undefined;
+    const piece: Piece = { cle, titre: j.label, consigne: j.prompt, action, largeur, hauteur, essais: this.takesFor(cle).length };
+    return { piece, data, source };
+  }
+  private async garderAvis(projet: string, avis: Record<string, Avis>, sources: Record<string, string>, signal: AbortSignal) {
+    await this.attendreLibre(signal);
+    const garde = await this.exclusive(async () => {
+      if (this.pkg?.id !== projet || this.running) return false;
+      const recus = Object.entries(avis).map(([cle, a]) => [cle, { ...a, source: sources[cle] }]);
+      const next = { ...$state.snapshot(this.state).avis, ...Object.fromEntries(recus) };
+      await put('state', projet, { ...$state.snapshot(this.state), avis: next });
+      this.state.avis = next;
+      return true;
+    });
+    if (!garde) throw new Error('Le film était occupé ou fermé à la réception de l’avis. Relance la relecture.');
+  }
+  /** Ajoute la correction de l’avis à la consigne, puis refait l’image. L’ancienne reste dans les prises. */
+  async refaireSelonAvis(j: Job) {
+    const correction = this.avisDe(j)?.correction;
+    const pret = !correction || (await this.corrigerSelonAvis(j, correction));
+    if (pret) return this.runOne(j.id);
+    reportIssue('Consigne non corrigée, rien n’a été relancé. Réessaie, ou utilise « Refaire ».', this.pkg?.id);
+  }
+  private async corrigerSelonAvis(j: Job, correction: string) {
+    if (j.group !== 'mini') return this.exclusive(() => this.ecrireConsigne(j, corrigerPrompt(j.prompt, correction)));
+    const reglages = this.thumbnail;
+    const moment = reglages && corrigerPrompt(reglages.moment, correction);
+    return !!moment && this.setThumbnail({ ...$state.snapshot(reglages), moment });
   }
   dialogueLock(n: number) {
     const job = this.producer('video:' + n);
