@@ -545,7 +545,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="grid content-start gap-2">
         {@render motif('Frise du film')}
         <!-- Une frise assez longue pour montrer la navigation. -->
-        <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4}))]} bind:selected={longScene} />
+        <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4,img:i===0?'run' as const:FILM[0].img}))]} bind:selected={longScene} />
         {@render motif('Frise du montage')}
         <p class={hint}>Au montage, les scènes sont à l’échelle de leur durée. Clique ou glisse pour déplacer la lecture.</p>
         <FriseTemps demo shots={FILM.map((shot,i)=>({...shot,vid:'ready' as const,image:'/affiche.svg',warning:i===1}))} cues={[{start:0.5,end:4,text:FILM[0].line}]} bind:selected={scene} temps={instant} onaller={t=>instant=t}/>

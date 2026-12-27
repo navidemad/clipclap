@@ -111,7 +111,7 @@ function arrows(event: KeyboardEvent) {
           {/if}
           <span class="relative flex flex-wrap gap-1 items-end" aria-hidden="true">
             {#each [['Image', shot.img], ['Vidéo', shot.vid]] as const as [name, key] (name)}
-              {@const detail = ['late','unfound','err','blocked','run'].includes(key) ? STATES[key].word : undefined}
+              {@const detail = ['late','unfound','err','blocked'].includes(key) ? STATES[key].word : undefined}
               <span class="inline-flex bg-sunk {detail?'rounded-md':'rounded-full'}"><StatusBadge status={STATES[key].status} size="strip" label={name} {detail}/></span>
             {/each}
           </span>
