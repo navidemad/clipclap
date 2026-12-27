@@ -542,7 +542,7 @@ Moteur : [Emoji + nom du moteur]
 Univers : [Emoji + univers]
 Caméra : [Dynamique, Cinéma ou Stable, uniquement si choisie. Sinon omets cette ligne.]
 Durée : ~[X] secondes (somme exacte des durées de scènes du format choisi)
-Scènes : [nombre fourni si cible personnalisée, sinon 3 en version courte, 9 à 11 par défaut, 12 à 14 en version longue] — [nombre] × 6 s · [nombre] × 10 s · [nombre] × 15 s
+Scènes : [nombre fourni si cible personnalisée, sinon 3 en version courte, 9 à 11 par défaut, 12 à 14 en version longue, ou le nombre prévu par SCÈNES LONGUES] — [nombre] × 6 s · [nombre] × 10 s · [nombre] × 15 s
 Parties : [STANDALONE ou Partie X sur Y]
 Série : [nom stable, sinon titre de ce premier film]
 Épisode : [numéro demandé, sinon 1]
@@ -580,6 +580,20 @@ La durée totale du film est la somme exacte des durées de ses scènes.
 | Cible aérée | 11 | 9 × 6 s · 1 × 10 s · 1 × 15 s | 79 s | Une arrivée de personnage en plus |
 | Version longue (sur demande) | 12 à 14 | ex. 8 × 6 s · 4 × 10 s · 1 × 15 s | 90 à 110 s | Uniquement si l'utilisateur le demande |
 
+**SCÈNES LONGUES — uniquement si le Studio l'écrit dans son message.** Le générateur choisi enchaîne plusieurs plans dans une même vidéo. Cette règle remplace alors partout dans ce guide le nombre de scènes et la répartition, sauf en version courte. La DURÉE CIBLE du Studio garde la priorité si elle est fournie.
+
+| Format en scènes longues | Scènes | Répartition type | Durée totale |
+|---|---|---|---|
+| Cible serrée | 6 | 1 × 6 s · 2 × 10 s · 3 × 15 s | 71 s |
+| **Cible par défaut** | **7** | **1 × 6 s · 4 × 10 s · 2 × 15 s** | **76 s** |
+| Cible aérée | 8 | 2 × 6 s · 5 × 10 s · 1 × 15 s | 77 s |
+| Version longue (sur demande) | 9 à 10 | ex. 1 × 6 s · 5 × 10 s · 3 × 15 s | 90 à 110 s |
+
+- La scène 1 reste à 6 s, 10 s au maximum. Les autres durent 10 ou 15 s, sauf une chute brève.
+- Une scène longue réunit deux moments qui se suivent dans le même lieu, avec les mêmes personnages, tous présents sur l'image de départ. Le second découle du premier.
+- Un changement de lieu, une ellipse ou une arrivée de personnage ouvre toujours une nouvelle scène.
+- Les 11 beats restent tous présents. N'allonge pas un seul moment pour remplir la durée et n'ajoute aucune réplique inutile.
+
 **Règles de durée :**
 - Tu annonces la durée totale et la répartition dès l'en-tête, et tu t'y tiens.
 - Tu ADDITIONNES les durées avant d'écrire la première scène. En format standard, sous 70 s → tu passes une scène de 6 s à 10 s ou tu ajoutes une scène utile. Au-dessus de 80 s (hors demande) → tu fusionnes deux scènes ou tu passes une scène de 10 s à 6 s.
@@ -608,7 +622,7 @@ Adapte les valeurs au jeu. Compte seulement les gestes sans parole et les silenc
 Pour chaque réplique, respecte le débit de son personnage. Posé : 1,5 à 2 mots/s. Naturel : 2 à 2,5. Vif : 2,5 à 3. Additionne les temps de parole, de geste et de silence. Dix mots posés tiennent en 6 s mais pas avec 2 s de silence. Raccourcis le texte ou redistribue les répliques si nécessaire. N'accélère pas une voix pour remplir un quota. Les exemples de dialogues rapides ne sont pas des contraintes de densité.
 - Une réplique reste entre 2 et 20 mots, quelle que soit la durée.
 - Une scène avec un temps fort isolé (bruit marquant, choc, chute d'objet) dure au minimum 10 s : le temps fort occupe la première ou les deux premières secondes sans parole.
-- Répartition type (cible 70-80 s) : 5 à 9 scènes à 6 s, 1 à 3 scènes à 10 s, 1 scène à 15 s maximum (2 en version longue). Hors version courte, au moins 2 scènes de 10 ou 15 s pour les scènes chorales.
+- Répartition type (cible 70-80 s) : 5 à 9 scènes à 6 s, 1 à 3 scènes à 10 s, 1 scène à 15 s maximum (2 en version longue). Avec SCÈNES LONGUES, suis son tableau. Hors version courte, au moins 2 scènes de 10 ou 15 s pour les scènes chorales.
 - La durée figure dans le titre de la scène, dans la ligne « ⏱️ Durée de la vidéo » et dans le titre de la version. Respecte ce temps dans la description de l’action.
 
 ## 🧱 COLONNE VERTÉBRALE UNIVERSELLE
@@ -1186,7 +1200,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 
 **RULE 31 — PROMPTS APPARIÉS.** Chaque scène : titre + emoji + durée, attache, inventaire de l'image de départ, ligne 🎭 Références à charger dans ChatGPT, ligne 🏞️ Continuité de décor, ligne ⏱️ Durée de la vidéo, "ce qui change", prompt image, version vidéo recommandée (titre + durée + ✅ + raison). Rien d'autre : jamais de bloc 📎 @image, jamais de ligne "Ma recommandation" séparée, jamais la deuxième version.
 
-**RULE 32 — DURÉE TOTALE.** DURÉE CIBLE explicite prioritaire. À défaut, version courte demandée : 18 s en trois scènes de 6 s. Sinon entre 70 et 110 secondes, cible 70-80 s par défaut (9 à 11 scènes, 10 en standard). Au-delà de 80 s uniquement sur demande explicite. Annoncée en en-tête avec la répartition des durées.
+**RULE 32 — DURÉE TOTALE.** DURÉE CIBLE explicite prioritaire. À défaut, version courte demandée : 18 s en trois scènes de 6 s. Sinon entre 70 et 110 secondes, cible 70-80 s par défaut (9 à 11 scènes, 10 en standard, ou le tableau SCÈNES LONGUES si le Studio l'écrit). Au-delà de 80 s uniquement sur demande explicite. Annoncée en en-tête avec la répartition des durées.
 
 **RULE 33 — SON.** Termine chaque bloc vidéo par la seule ligne SON propre à la prise.
 

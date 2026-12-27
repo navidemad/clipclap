@@ -27,6 +27,8 @@ export type MoteurVideo = (typeof moteursVideo)[number];
 /** 480p coûte deux fois moins cher et sert aux essais. Le film se monte en 720p. */
 export const definitionsWan = ['480p', '720p'] as const satisfies readonly DefinitionWan[];
 type Choice = { model: string; effort: string };
+/** Happy Wan enchaîne plusieurs plans dans une même vidéo : ses prochains scénarios ont moins de scènes, plus longues. */
+export const scenesLongues = () => settings.moteurVideo === 'wan';
 export interface Settings {
   pausedFilms: string[];
   /** Absent tant que rien n’est choisi : une sauvegarde relue sur l’autre système y garde le choix par défaut. */

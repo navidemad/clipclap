@@ -162,3 +162,10 @@ test('une sauvegarde complète garde l’origine des vidéos et refuse un servic
   for (const invalide of [null, ['grok'], { 'video:1': 'autre' }, { 'scene:1': 'wan' }])
     await expect(copie(invalide)).rejects.toThrow(/incomplète/);
 });
+
+test('une adaptation restaurée garde son rythme de scènes, pour ne pas redécouper une proposition déjà lue', async () => {
+  const copie = async (longues) =>
+    unpackStudio(await packStudio({ rows: [['state', 'draft:x', { id: 'x', idea: 'Le pari', cible: 76, longues }]], local: {} }));
+  expect((await copie(true)).rows[0][2].longues).toBe(true);
+  await expect(copie('oui')).rejects.toThrow();
+});

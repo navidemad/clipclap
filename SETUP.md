@@ -131,7 +131,7 @@ Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre comp
 
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
 2. Dans **Comptes**, colle la clé complète, sous la forme `identifiant:secret`. ClipClap la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
-3. Dans **Réglages → Images et vidéos**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier.
+3. Dans **Réglages → Images et vidéos**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier. Choisis-le avant d’adapter ta vidéo : le scénario aura moins de scènes, plus longues. Un scénario déjà commencé ne change pas.
 4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. Claude ou ChatGPT écrit un prompt par scène, puis ClipClap affiche le prix en dollars et attend ton accord.
 5. Pour relire un prompt avant de payer, annule et ouvre **Prompt Higgsfield** dans la fiche de la scène. Tu peux ensuite lancer cette scène seule ou tout le lot.
 

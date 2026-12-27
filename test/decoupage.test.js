@@ -23,3 +23,16 @@ test('les titres de scène priment sur un total annoncé erroné', () => {
   p.scenes[0].dur = 7;
   expect(parse.ecartDuree(p, 23)).toContain('7 s');
 });
+
+test('en scènes longues, le film demande moins de vidéos sans changer de durée ni allonger l’accroche', () => {
+  for (let n = 6; n <= 600; n++) {
+    const long = decoupage(n, true);
+    // Un total différent rendrait invalide la cible déjà enregistrée d'un projet, sauvegarde comprise
+    expect(long.total).toBe(decoupage(n).total);
+    expect(long.scenes.length).toBeLessThanOrEqual(decoupage(n).scenes.length);
+    // Le metaprompt limite la première scène à 10 s
+    if (long.scenes.length > 1) expect(long.scenes[0]).toBeLessThanOrEqual(10);
+  }
+  expect(decoupage(76, true).scenes).toEqual([6, 10, 10, 10, 10, 15, 15]);
+  expect(decoupage(75, true).scenes).toHaveLength(6);
+});

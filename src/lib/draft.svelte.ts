@@ -23,7 +23,7 @@ import { draftStatus, loadProjects, type Project, production, projects, type Sto
 import { type ProfilEcriture, profilEcriture } from './profils';
 import { type ContexteRadar, memeVideo } from './radarProjet';
 import { type Bible, episodeSuivant, inscrireSerie } from './serie';
-import { chatgptTask, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
+import { chatgptTask, scenesLongues, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { brouillonDuFilm, FILM_SCRIPT, videoDuBrouillon } from './sourceFilm';
 import { BASE_MODEL, recognize } from './speech';
 import { elapsed } from './text';
@@ -48,6 +48,8 @@ export interface Draft {
   author: string;
   duration: number;
   cible?: number;
+  /** Rythme de l'adaptation en cours, figé à sa demande : changer de moteur ne redécoupe pas une proposition déjà lue. */
+  longues?: true;
   idea?: string;
   bible?: Bible;
   visuels?: Visuel[];
@@ -733,8 +735,12 @@ class DraftStore {
     return `Images de la vidéo source jointes à cette demande, dans l’ordre des pièces jointes. Repères : ${times}.
 Croise les indices visibles et la transcription avec ces instants pour respecter l’ordre des événements. Une image ne montre que son instant. Ne déduis pas des images seules ce qui se passe entre deux vues ou hors champ.`;
   }
-  firstMessage() {
-    return [this.baseMessage(), briefRegie(this.d.regie), consigneDuree(this.d.cible)].filter(Boolean).join('\n\n');
+  /** Une proposition commencée garde son rythme, y compris celles d'avant ce réglage. */
+  private get longues() {
+    return this.d.turns.length ? !!this.d.longues : scenesLongues();
+  }
+  firstMessage(longues = this.longues) {
+    return [this.baseMessage(), briefRegie(this.d.regie), consigneDuree(this.d.cible, longues)].filter(Boolean).join('\n\n');
   }
   private baseMessage() {
     const french = this.translation?.use ? this.translation.lines.join('\n') : '';
@@ -798,7 +804,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     { writer, agent, writing }: WritingTask,
     text: string,
     profil: ProfilEcriture,
-    { fresh, progress }: { fresh?: boolean; progress?: WritingProgress['package'] } = {},
+    { fresh, longues, progress }: { fresh?: boolean; longues?: boolean; progress?: WritingProgress['package'] } = {},
   ) {
     this.checkStop();
     this.live = { writer, since: this.live?.since ?? Date.now(), phase: 'connecting', text: '', package: progress };
@@ -817,7 +823,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       fresh ? '' : briefRegie(this.d.regie),
       this.sourceFrameGuide(frames),
       `Message actuel :\n${text}`,
-      fresh ? '' : consigneDuree(this.d.cible),
+      fresh ? '' : consigneDuree(this.d.cible, this.longues),
     ]
       .filter(Boolean)
       .join('\n\n');
@@ -844,7 +850,10 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       throw new Error('Adaptation incomplète. Choisis à nouveau ton concept pour obtenir les scènes.');
     }
     const res = { text: data, html: mdToHtml(data), cut };
-    if (fresh) this.d.turns = [];
+    if (fresh) {
+      this.d.turns = [];
+      this.d.longues = longues || undefined;
+    }
     this.d.chatUrl = '';
     this.d.phase = concepts ? 'concepts' : 'chat';
     this.d.pkgHtml = '';
@@ -863,7 +872,8 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const { writer } = task;
     const concepts = this.d.reinvent;
     await this.job(`${writerName(writer)} prépare ${concepts ? 'trois concepts' : 'l’adaptation'}…`, async () => {
-      await this.send(task, this.firstMessage(), concepts ? 'concepts' : 'scenario', { fresh: true });
+      const longues = scenesLongues();
+      await this.send(task, this.firstMessage(longues), concepts ? 'concepts' : 'scenario', { fresh: true, longues });
       log(`${writerName(writer)} a répondu à la demande ${concepts ? 'de concepts' : 'd’adaptation'}`);
     });
   }

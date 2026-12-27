@@ -30,6 +30,7 @@ vi.stubGlobal(
 );
 const { production: p, projects, loadProjects } = await import('../src/lib/production.svelte');
 const { draft } = await import('../src/lib/draft.svelte');
+const { settings } = await import('../src/lib/settings.svelte');
 const film = fixture('conforme');
 beforeEach(async () => {
   records.clear();
@@ -1014,4 +1015,45 @@ test('une transcription qui imite une commande de production reste dans le brief
   expect(text).toContain('Adaptation fidèle');
   expect(text).toContain('ZÉRO ENTRÉE DE CHAMP');
   expect(text).not.toContain('### PLAN VISUEL');
+});
+
+test('changer de moteur vidéo ne redécoupe pas une proposition déjà lue', async () => {
+  const consigne = () => acp.mock.calls.at(-1)[1].text.split('Message actuel :').at(-1);
+  draft.d.idea = 'Le garage repris';
+  draft.d.cible = 76;
+  try {
+    // Demandée avec Grok, ou avant ce réglage : 10 scènes validées par le créateur doivent le rester
+    settings.moteurVideo = 'grok';
+    await draft.startAdaptation();
+    settings.moteurVideo = 'wan';
+    await draft.askChange('Une fin plus triste');
+    expect(consigne()).toContain('76 s · 10 scène(s)');
+    expect(consigne()).not.toContain('SCÈNES LONGUES');
+
+    // Une nouvelle demande avec Happy Wan prend le nouveau rythme et le garde de retour sur Grok
+    await draft.startAdaptation();
+    settings.moteurVideo = 'grok';
+    await draft.askChange('Une fin plus drôle');
+    expect(consigne()).toContain('SCÈNES LONGUES');
+    expect(consigne()).toContain('76 s · 7 scène(s)');
+
+    // Une relance qui échoue garde l'ancienne proposition, donc aussi son rythme
+    acp.mockRejectedValueOnce(new Error('offline'));
+    await draft.startAdaptation();
+    await draft.askChange('Un autre décor');
+    expect(consigne()).toContain('76 s · 7 scène(s)');
+  } finally {
+    settings.moteurVideo = 'grok';
+  }
+});
+
+test('sans durée choisie, Happy Wan demande quand même des scènes longues', async () => {
+  draft.d.idea = 'Le garage repris';
+  settings.moteurVideo = 'wan';
+  try {
+    await draft.startAdaptation();
+    expect(acp.mock.calls[0][1].text).toContain('SCÈNES LONGUES');
+  } finally {
+    settings.moteurVideo = 'grok';
+  }
 });
