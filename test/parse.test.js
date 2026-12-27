@@ -184,19 +184,24 @@ describe('le metaprompt et le Studio parlent le même format', () => {
     expect(packageComplete(p)).toBe(true);
   });
 
-  // ChatGPT dessine le titre : le mauvais champ au mauvais endroit s’écrirait en énorme sur l’affiche.
-  test('le bloc de la miniature donne le titre court, le moment et l’idée d’affiche, et un ancien bloc reste lu', () => {
+  // Une idée d’affiche mêlée au moment serait renvoyée à chaque épisode et redessinerait toute la série.
+  test('le bloc de la miniature donne le moment et l’idée d’affiche, et un ancien bloc reste lu', () => {
     const p = parseMd(read('test/fixtures/miniature.md'));
     const lire = (prompt) => parse.thumbnailFields(p, prompt, []).options;
-    expect(
-      lire('Titre : La mèche miracle\nMoment : Léa recule,\nterrifiée.\nAffiche : Main géante. Lettres en cheveux tressés.'),
-    ).toMatchObject({
-      title: 'La mèche miracle',
+    expect(lire('Moment : Léa recule,\nterrifiée.\nAffiche : Main géante. Lettres en cheveux tressés.')).toMatchObject({
       moment: 'Léa recule,\nterrifiée.',
       idee: 'Main géante. Lettres en cheveux tressés.',
     });
     expect(lire('Moment : Léa recule.')).toMatchObject({ title: 'La clé oubliée', moment: 'Léa recule.' });
     expect(lire('Moment : Léa recule.')).not.toHaveProperty('idee');
+  });
+
+  // Le titre de l’histoire change à chaque épisode : écrit sur l’affiche, il empêcherait de reconnaître la série.
+  test('l’affiche porte le nom de la série, et le titre de l’histoire seulement sans série', () => {
+    const titre = (meta) =>
+      parse.thumbnailFields(parseMd(read('test/fixtures/miniature.md').replace('Parties : Partie 2 sur 3', meta)), '', []).options.title;
+    expect(titre('Parties : STANDALONE\nSérie : La mèche miracle\nÉpisode : 1')).toBe('La mèche miracle');
+    expect(titre('Parties : STANDALONE')).toBe('La clé oubliée');
   });
 
   test('l’affiche porte le numéro le plus avancé quand le scénario en donne deux', () => {

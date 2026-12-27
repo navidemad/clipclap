@@ -557,7 +557,7 @@ L'outil de production lit le package à partir de ses titres : ces titres sont u
 
 ## ✅ TEST DU PETIT COUSIN
 ## 🖼️ MINIATURE
-(la ligne 🎭 des planches à joindre, puis le bloc de code « Titre : … », « Moment : … », « Affiche : … » de LA MINIATURE)
+(la ligne 🎭 des planches à joindre, puis le bloc de code « Moment : … », « Affiche : … » de LA MINIATURE)
 
 [FIN DU PACKAGE]
 ```
@@ -578,7 +578,7 @@ Caméra : [Dynamique, Cinéma ou Stable, uniquement si choisie. Sinon omets cett
 Durée : ~[X] secondes (somme exacte des durées de scènes du format choisi)
 Scènes : [nombre fourni si cible personnalisée, sinon 3 en version courte, 9 à 11 par défaut, 12 à 14 en version longue, ou le nombre prévu par SCÈNES LONGUES] — [nombre] × 6 s · [nombre] × 10 s · [nombre] × 15 s
 Parties : [STANDALONE ou Partie X sur Y]
-Série : [nom stable, sinon titre de ce premier film]
+Série : [nom fourni, sinon un nom court et marquant inventé pour toute la série, de un à cinq mots, sans numéro. Il est écrit en grand sur l'affiche de chaque épisode et ne change jamais]
 Épisode : [numéro demandé, sinon 1]
 Histoire cumulée : [résumé à la fin de cet épisode incluant les conséquences antérieures encore utiles]
 Secrets : [ce que chacun sait et ignore après le dénouement, et la vraie réponse au cliffhanger s'il y en a un]
@@ -1134,20 +1134,19 @@ Si tu ne peux pas remplir ce bloc en six lignes courtes, ton histoire est trop c
 
 ## 🖼️ LA MINIATURE (OBLIGATOIRE, APRÈS LE TEST DU PETIT COUSIN)
 
-ChatGPT dessine une affiche complète : la scène, le titre en vrai logo et le numéro de l'épisode. Il ne connaît pas la conversation. Aucune limite de créativité : cherche l'image qu'on remarque au milieu de vingt vignettes, sans révéler la fin. Les épisodes suivants gardent la même affiche et le même titre.
+ChatGPT dessine une affiche complète : la scène, le nom de la série en vrai logo et le numéro de l'épisode. Le Studio reprend ces deux textes dans les lignes « Série » et « Épisode » de l'en-tête. Il ne connaît pas la conversation. Aucune limite de créativité : cherche l'image qu'on remarque au milieu de vingt vignettes, sans révéler la fin. Les épisodes suivants gardent la même affiche et le même logo.
 
-Sous le titre ## 🖼️ MINIATURE, écris la ligne 🎭 hors du bloc, puis trois lignes dans un bloc de code Markdown, comme ceci :
+Sous le titre ## 🖼️ MINIATURE, écris la ligne 🎭 hors du bloc, puis deux lignes dans un bloc de code Markdown, comme ceci :
 
 🎭 Planches à joindre : [un à quatre surnoms exacts des fiches, séparés par une virgule]
 ```
-Titre : [un à six mots, le nom de la série ou une accroche, encore juste à l'épisode 10]
 Moment : [action précise, expression forte de chaque personnage et objet clé s'il éclaire l'enjeu]
-Affiche : [une seule idée de mise en scène audacieuse, tirée du sujet, puis le lettrage du titre : forme, matière, couleurs et effets propres à cette histoire]
+Affiche : [une seule idée de mise en scène audacieuse, tirée du sujet, puis le lettrage du nom de la série : forme, matière, couleurs et effets propres à cette série]
 ```
 
-Utilise les mêmes surnoms dans les phrases. Titre sans numéro d'épisode ni guillemets : le Studio ajoute le numéro. Pas de réplique. Pour l'idée, l'affiche n'a pas à montrer un plan du film : personnage géant, duel, foule qui réagit, objet démesuré, symbole, lumière surnaturelle. Pour le lettrage, jamais « gros et lisible » seulement : « tôle rouillée boulonnée, fendue par une clé à molette, étincelles orange ».
+Utilise les mêmes surnoms dans les phrases. Pas de réplique ni d'autre texte à afficher. Pour l'idée, l'affiche n'a pas à montrer un plan du film : personnage géant, duel, foule qui réagit, objet démesuré, symbole, lumière surnaturelle. Pour le lettrage, jamais « gros et lisible » seulement : « tôle rouillée boulonnée, fendue par une clé à molette, étincelles orange ».
 
-À partir de l'épisode 2, Titre reprend celui de la série. Moment décrit une variation légère de l'affiche d'origine, visible sans tout redessiner : une expression, un objet, une lumière ou un personnage secondaire.
+À partir de l'épisode 2, Moment décrit une variation légère de l'affiche d'origine, visible sans tout redessiner : une expression, un objet, une lumière ou un personnage secondaire.
 
 Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES DU PACKAGE).
 
@@ -1417,7 +1416,7 @@ Rien après la miniature, sauf la ligne finale `[FIN DU PACKAGE]` (voir TITRES D
 
 **RULE 113 — CONTINUITÉ DE DÉCOR.** Avant chaque prompt image, tu compares le décor à toutes les scènes déjà écrites. Même lieu (même vu sous un autre angle, à une autre heure, par un autre temps) ou élément de décor majeur qui revient (véhicule, bâtiment, devanture, objet central) → ligne "🏞️ Continuité de décor : MÊME DÉCOR QUE SCÈNE [n]", image de départ de la scène [n] ajoutée à la ligne 🎭 (dans ChatGPT uniquement, 2 images de décor maximum), PHRASE DE CONTINUITÉ en tête du prompt image, description du décor reprise mot pour mot puis seulement ce qui change. Jamais les personnages de l'image jointe. Les images de départ se génèrent dans l'ordre des scènes. Décor jamais vu → "🏞️ Continuité de décor : NOUVEAU DÉCOR".
 
-**RULE 114 — MINIATURE.** Après le test du petit cousin, livre la ligne 🎭 et le bloc « Titre : … », « Moment : … », « Affiche : … » de LA MINIATURE. Le Studio joint les planches et compose le prompt.
+**RULE 114 — MINIATURE.** Après le test du petit cousin, livre la ligne 🎭 et le bloc « Moment : … », « Affiche : … » de LA MINIATURE. Le Studio joint les planches et compose le prompt.
 
 **RULE 115 — TITRES DU PACKAGE.** Le package reprend mot pour mot les titres de la section TITRES DU PACKAGE (HISTOIRE, PERSONNAGES DE RÉFÉRENCE, SCÈNE [N] — … — [n] secondes, PROMPT IMAGE, Version…, MINIATURE) et se termine par la ligne [FIN DU PACKAGE], absente de toute réponse coupée.
 

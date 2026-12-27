@@ -191,4 +191,5 @@ image jointe, seuls le numéro et la variation demandée changent.
 - `affiche` est le média repris du film précédent. Il vient toujours de la première affiche de la série : recopier une copie déformerait le logo.
   `neuve` repart d’une nouvelle affiche, qui devient la référence des épisodes suivants.
 - Le texte peut quand même sortir faux : la relecture compare le titre et le numéro lettre pour lettre.
-- `renderThumbnail` ne sert plus qu’aux demandes en attente marquées `illustration`, et le calque local à l’export « Sans ChatGPT » et à l’atelier.
+- Le titre par défaut est le nom de la série (`Série :` dans l’en-tête), pas le titre de l’histoire : toute la chaîne est faite de séries.
+- `localCover` pose un titre simple sur une image, pour l’export « Sans ChatGPT » et l’atelier seulement.

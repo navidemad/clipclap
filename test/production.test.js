@@ -17,12 +17,7 @@ vi.mock('../src/lib/tiktok', async (original) => ({ ...(await original()), readT
 
 vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
 
-vi.mock('../src/lib/thumbnailRender', () => ({
-  renderThumbnail: vi.fn(async () => new Blob(['avec titre'], { type: 'image/png' })),
-}));
-
 import { codex } from '../src/lib/acpMedia';
-import { renderThumbnail } from '../src/lib/thumbnailRender';
 import { readTikTok } from '../src/lib/tiktok';
 
 vi.stubGlobal(
@@ -42,7 +37,6 @@ prompts.thumbnail = read('src/public/prompt-miniature.txt').trim();
 beforeEach(async () => {
   records.clear();
   codex.mockReset();
-  renderThumbnail.mockClear();
   await p.importText(film);
 });
 test('un résultat en vol ne peut ni changer de film ni écraser son remplaçant', async () => {
@@ -892,37 +886,9 @@ test('la miniature de série remet le moment et la bonne planche à Codex, qui n
   // Le profil TikTok rogne en 3:4 : le titre et les visages doivent rester dans la partie visible.
   expect(prompt).toContain('entre 15 % et 82 %');
   expect(prompt).not.toMatch(/\n---\n|affiche de l’épisode précédent/);
-  // Un second titre posé par le Studio recouvrirait celui de l’affiche.
-  expect(renderThumbnail).not.toHaveBeenCalled();
+  // Un titre posé par le Studio recouvrirait celui de l’affiche.
   expect(await (await p.media('mini')).text()).toBe('A');
   expect(files.map((file) => file.name)).toEqual(['char-leandre.png']);
-});
-
-test('une illustration demandée avant les affiches reçoit encore son titre à la reprise, sans perdre la miniature précédente', async () => {
-  await p.importText(fixture('miniature').replace('Partie 2 sur 3', 'STANDALONE'));
-  await p.replaceMedia('char:LEANDRE', png);
-  await p.replaceMedia('char:LEA', png);
-  await p.replaceMedia('mini', png);
-  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
-  p.state.jobs.mini = { st: 'err', pendingResult: true, request: { id: 'illustration', illustration: true } };
-  await p.saveState();
-  renderThumbnail.mockRejectedValueOnce(new Error('Échec du dessin'));
-  await p.collectOne('mini');
-  expect(p.state.jobs.mini.pendingResult).toBe(true);
-  expect(await (await p.media('mini')).text()).toBe(await png.text());
-  await p.open(p.pkg.id);
-  await p.collectOne('mini');
-  expect(codex.mock.calls.map(([c]) => c.cmd)).toEqual(['collect', 'collect']);
-  expect(renderThumbnail).toHaveBeenLastCalledWith(expect.any(Blob), expect.objectContaining({ part: '' }));
-  expect(await (await p.media('mini')).text()).toBe('avec titre');
-});
-
-test('la copie locale demandée avant la mise à jour contient déjà le titre', async () => {
-  p.state.jobs.mini = { st: 'err', pendingResult: true, request: { id: 'ancienne' } };
-  codex.mockResolvedValue({ ok: true, results: [{ url: 'data:image/png;base64,QQ==' }] });
-  await p.collectOne('mini');
-  expect(renderThumbnail).not.toHaveBeenCalled();
-  expect(await (await p.media('mini')).text()).toBe('A');
 });
 
 test('un ancien package passe à l’affiche sans envoyer son ancien prompt ni perdre son image', async () => {
@@ -937,7 +903,6 @@ test('un ancien package passe à l’affiche sans envoyer son ancien prompt ni p
   expect(p.producer('mini').prompt).toContain('« Où est ma robe ? »');
   expect(p.producer('mini').prompt).toContain('Aucune mention.');
   expect(p.thumbnail.title).toBe(options.title);
-  expect(renderThumbnail).not.toHaveBeenCalled();
   expect(codex).not.toHaveBeenCalled();
   p.state.jobs.mini = { st: 'err', pendingResult: true, request: { id: 'attente' } };
   await p.setThumbnail({ ...options, part: '3' });
@@ -971,7 +936,6 @@ test('une miniature ajoutée à un film qui n’en avait pas reste modifiable ap
     expect(p.ready.mini).toBe(true);
     expect(p.producer('mini').prompt).toContain('« ÉP. 2 · P.13 »');
     expect(p.producer('mini').prompt).toContain('Idée d’affiche : Un cintre géant');
-    expect(renderThumbnail).not.toHaveBeenCalled();
   } finally {
     write.mockRestore();
   }

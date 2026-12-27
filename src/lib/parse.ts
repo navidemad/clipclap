@@ -553,14 +553,12 @@ export function previewPackage(input: string): Preview {
   return { ok: true, src, pkg, complete: packageComplete(pkg), missing };
 }
 
-/** Le bloc « Titre, Moment, Affiche » remplace le prompt complet. Un ancien bloc n’a que « Moment ».
+/** Le bloc « Moment, Affiche » remplace le prompt complet. Un ancien bloc n’a que « Moment ».
     Les anciens prompts restent prioritaires jusqu’à une modification. */
 export function thumbnailFields(pkg: Package, prompt: string, refs: string[]) {
   const champ = (nom: string) =>
-    /^\s*(?:Titre|Moment|Affiche)\s*:/i.test(prompt)
-      ? prompt
-          .match(new RegExp(`(?:^|\\n)[ \\t]*${nom}\\s*:\\s*([\\s\\S]+?)(?=\\n[ \\t]*(?:Titre|Moment|Affiche)\\s*:|$)`, 'i'))?.[1]
-          .trim()
+    /^\s*(?:Moment|Affiche)\s*:/i.test(prompt)
+      ? prompt.match(new RegExp(`(?:^|\\n)[ \\t]*${nom}\\s*:\\s*([\\s\\S]+?)(?=\\n[ \\t]*(?:Moment|Affiche)\\s*:|$)`, 'i'))?.[1].trim()
       : undefined;
   const moment = champ('Moment');
   const idee = champ('Affiche');
@@ -568,7 +566,8 @@ export function thumbnailFields(pkg: Package, prompt: string, refs: string[]) {
   const partie = pkg.meta.join('\n').match(/^Parties?\s*:\s*(?:Partie\s+)?([1-9]\d*)\b/im)?.[1];
   const numero = Math.max(Number(partie ?? 0), pkg.serie?.episode ?? 0);
   const part = prompt.match(/Badge de partie.*?PARTIE\s+([1-9]\d*)/i)?.[1] ?? (numero ? String(numero) : '');
-  const title = prompt.match(/^Titre\s*:\s*«\s*(.+?)\s*»/im)?.[1] || champ('Titre') || pkg.title;
+  // Les abonnés reconnaissent la série à son nom, le même sur chaque affiche. Le titre de l’histoire change à chaque épisode.
+  const title = pkg.serie?.nom || prompt.match(/^Titre\s*:\s*«\s*(.+?)\s*»/im)?.[1] || pkg.title;
   const sheets = pkg.chars.map((c) => `char:${norm(c.name)}`);
   const named = pkg.others.find((o) => /MINIATURE/i.test(o.title))?.lines.find((l) => /Planches à joindre/i.test(l));
   const exact = after(named ?? '')

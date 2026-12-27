@@ -20,8 +20,9 @@ le Studio envoie « SUITE » en boucle. Rien ne plante : le film est juste faux.
 - Ligne d’en-tête `Cliffhanger : Oui, [question]` ou `Non`, lue par `episodeSuivant` (`src/lib/serie.ts`). La question passe
   dans le dernier plan de la bible, à côté des « Fils ouverts », pour que l’épisode suivant y réponde. La méthode est dans
   la section « LE CLIFFHANGER » du metaprompt, envoyée dès les concepts et le scénario (27 décembre 2026).
-- Bloc de `## MINIATURE` : lignes `Titre :`, `Moment :`, `Affiche :`, lues par `thumbnailFields`, et une à quatre planches sur la ligne 🎭
-  (`PLANCHES_MAX`). Un ancien bloc avec `Moment :` seul reste lu, avec le titre de l’histoire. Le numéro affiché est le plus grand de
+- Bloc de `## MINIATURE` : lignes `Moment :`, `Affiche :`, lues par `thumbnailFields`, et une à quatre planches sur la ligne 🎭
+  (`PLANCHES_MAX`). Un ancien bloc avec `Moment :` seul reste lu. Le titre de l’affiche est
+  la ligne d’en-tête `Série :`, sinon le titre de l’histoire. Le numéro affiché est le plus grand de
   `Parties` et `Épisode` (27 décembre 2026).
 - `parse.ts` : `parsePackage`, `mdToHtml` / `looksMd` (Markdown collé), `packageComplete` (scènes 1..N complètes,
   nombre annoncé atteint, fin visible), `previewPackage` (aperçu avant import), `repliques` et `buildSrt` (sous-titres).

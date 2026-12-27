@@ -75,7 +75,6 @@ import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
-import { renderThumbnail } from './thumbnailRender';
 import { alignSpeech, fits, type Timing } from './timing';
 import { errText, pad, safe, slug, toData } from './util';
 
@@ -109,7 +108,7 @@ export interface JobState {
   at?: number;
   /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
   sent?: number;
-  request?: { id: string; tab?: number; illustration?: boolean; moteur?: MoteurHiggsfield };
+  request?: { id: string; tab?: number; moteur?: MoteurHiggsfield };
   pendingResult?: boolean;
   collectionFailed?: boolean;
   lastCollection?: number;
@@ -1456,16 +1455,11 @@ class Production {
       if (tour) await tour.retour(ok);
     }
   }
-  private async receive(j: Job, results: unknown[], illustration = false) {
+  private async receive(j: Job, results: unknown[]) {
     const r = results[results.length - 1] as { url?: string; data?: string | null; blob?: Blob } | undefined;
     if (!r?.url && !r?.blob) throw new Error('Résultat média manquant');
     this.stage(j, 'Lecture du fichier reçu');
-    let blob = r.blob ?? (await mediaResponse(r.data || (r.url as string)));
-    // Du 16 au 27 décembre 2026, ChatGPT rendait une illustration sans titre. Une de ces demandes peut encore attendre.
-    if (illustration && j.thumbnail && !this.stopFlag) {
-      this.stage(j, 'Ajout du titre');
-      blob = await renderThumbnail(blob, j.thumbnail);
-    }
+    const blob = r.blob ?? (await mediaResponse(r.data || (r.url as string)));
     if (this.stopFlag) throw new Error('Arrêté');
     await this.storeMedia(j, blob);
     this.logFilm(`Terminé : ${j.label}`);
@@ -1499,7 +1493,7 @@ class Production {
           perdue = !!before.request.moteur && resp.submitted === false;
           throw new ErreurService(resp.error, resp.code);
         }
-        await this.receive(j, resp.results, before.request.illustration);
+        await this.receive(j, resp.results);
         toast(`Récupéré : ${j.label}`);
       } catch (e) {
         const err = errText(e);
