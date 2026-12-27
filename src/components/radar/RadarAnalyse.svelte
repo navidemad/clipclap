@@ -1,5 +1,6 @@
 <script lang="ts">
 import Sparkles from '@lucide/svelte/icons/sparkles';
+import { untrack } from 'svelte';
 import { catalogue, lienSon } from '@/lib/musiques';
 import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
@@ -21,6 +22,17 @@ export function choix(): PistesRadar | undefined {
   const son = musique && morceau;
   if (actions.length || son) return { actions, ...(son && { musique: son.id }) };
 }
+let verifiee = $state('');
+$effect(() => {
+  const id = video;
+  let active = true;
+  void untrack(() => radar.lireAnalyse(id)).then(() => {
+    if (active) verifiee = id;
+  });
+  return () => {
+    active = false;
+  };
+});
 </script>
 
 <section aria-labelledby="radarAnalyse" class="grid gap-2.5 rounded-card bg-card p-4">
@@ -30,7 +42,9 @@ export function choix(): PistesRadar | undefined {
       <Button size="sm" variant="ghost" disabled={enCours} onclick={() => radar.analyser(video)}>Refaire l’analyse</Button>
     {/if}
   </div>
-  {#if !etat}
+  {#if !etat && verifiee!==video}
+    <p class={hint} role="status">Recherche de l’analyse enregistrée…</p>
+  {:else if !etat}
     <p class={hint}>ChatGPT lit la description et les sous-titres de la vidéo sur TikTok, puis les compare aux chiffres du Radar. Compte environ une minute.</p>
     <div>
       <Button size="sm" disabled={enCours} title={enCours ? 'Une autre analyse est en cours.' : undefined} onclick={() => radar.analyser(video)}>

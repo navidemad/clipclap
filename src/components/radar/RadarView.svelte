@@ -7,7 +7,8 @@ import type { PistesRadar } from '@/lib/radarAnalyse';
 import { type OngletRadar, radar } from '@/lib/radarEtat.svelte';
 import { concepts, GENRES, suites } from '@/lib/radarLecture';
 import { type ContexteRadar, contexteRadar } from '@/lib/radarProjet';
-import { fieldInline, segment, segmentGroup } from '../ui';
+import { card, fieldInline, hint, segment, segmentGroup } from '../ui';
+import Button from '../ui/Button.svelte';
 import RadarAcces from './RadarAcces.svelte';
 import RadarChaines from './RadarChaines.svelte';
 import RadarClassement from './RadarClassement.svelte';
@@ -109,7 +110,7 @@ const ONGLETS = $derived<[OngletRadar, string, number][]>([
   ['videos', 'Vidéos', visibles.length],
   ['pepites', 'Pépites', listePepites.length],
   ['concepts', 'Plusieurs langues', listeConcepts.length],
-  ['suivies', 'Suivies', suivies.length],
+  ['suivies', 'Suivies', suivies.length + radar.sansFiche.length],
   ['chaines', 'Chaînes', listeChaines.length],
 ]);
 // Une idée se compare entre langues : un filtre sans effet n'y est pas montré.
@@ -172,7 +173,24 @@ $effect(() => {
     {:else if onglet === 'concepts'}
       <RadarConcepts liste={listeConcepts} {actions} />
     {:else if onglet === 'suivies'}
-      <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {actions} />
+      {#if radar.sansFiche.length}
+        <section class="{card} grid gap-3">
+          <h2 class="text-lg font-semibold">Vidéos hors de l’historique ({radar.sansFiche.length})</h2>
+          <p class={hint}>Le Radar n’a plus leurs fiches. Tu peux garder ces vidéos pour les retrouver si elles reviennent dans un relevé.</p>
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (liste défilante au clavier) -->
+          <ul class="grid max-h-60 gap-1.5 overflow-y-auto" tabindex="0" aria-label="Vidéos sans fiche">
+            {#each radar.sansFiche as video (video)}
+              <li class="flex items-center gap-3">
+                <span class="tabular-nums">{video}</span>
+                <Button size="sm" variant="ghost" aria-label="Ne plus suivre {video}" onclick={() => radar.suivre(video)}>Ne plus suivre</Button>
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {/if}
+      {#if suivies.length || !radar.sansFiche.length}
+        <RadarClassement titre="Vidéos suivies" filtres={false} lignes={suivies} {actions} />
+      {/if}
     {:else}
       <RadarChaines liste={listeChaines} />
     {/if}
