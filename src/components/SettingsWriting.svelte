@@ -48,7 +48,7 @@ $effect(() => {
 });
 </script>
 
-<section class="{card} grid gap-3" aria-labelledby="tWriters">
+<section class="{card} grid gap-bloc" aria-labelledby="tWriters">
   <div class="flex items-baseline gap-3">
     <h2 id="tWriters" class="flex items-center gap-2 text-lg font-semibold"><Pencil size={20} class="shrink-0 text-link" aria-hidden="true" />IA pour l’écriture</h2>
     <Enregistre section="writers" texte="Réglages enregistrés" />
@@ -67,7 +67,7 @@ $effect(() => {
     <div class={segmentGroup} role="group" aria-label="Profil d’écriture">
       {#each profileKeys as key (key)}
         {const Picto = $derived(pictos[key])}
-        <button type="button" class="{segment} inline-flex items-center gap-1.5" aria-pressed={settings.profile === key} onclick={() => {
+        <button type="button" class="{segment} inline-flex items-center gap-1" aria-pressed={settings.profile === key} onclick={() => {
           settings.profile = key;
           changed('writers');
         }}><Picto size={14} aria-hidden="true" />{profiles[key]}</button>

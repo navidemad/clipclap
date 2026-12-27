@@ -8,6 +8,7 @@ import { saveSettings, settings } from '@/lib/settings.svelte';
 import { estHiggsfield, type Site } from '@/lib/tabs';
 import CleHiggsfield from './CleHiggsfield.svelte';
 import CompteLigne from './CompteLigne.svelte';
+import { lienIcone } from './ui';
 import Notice from './ui/Notice.svelte';
 
 // Les mêmes lignes à l’accueil et dans Comptes : un compte relié d’un côté l’est de l’autre.
@@ -64,7 +65,7 @@ function cleChangee(site: Site) {
 {#snippet ligne({ site, role, usage }: Besoin, facultatif: boolean)}
   {#snippet higgsfield()}{#if cle}<CleHiggsfield service={cle} onchange={() => cleChangee(site)} />{/if}{/snippet}
   {#snippet sansClaude()}
-    <button type="button" class="w-fit cursor-pointer text-sm text-link underline-offset-4 hover:underline" onclick={() => { settings.writer = 'chatgpt'; void saveSettings('writers'); }}>Pas d’abonnement Claude ? Écrire avec ChatGPT</button>
+    <button type="button" class="{lienIcone} w-fit text-sm text-link" onclick={() => { settings.writer = 'chatgpt'; void saveSettings('writers'); }}>Pas d’abonnement Claude ? Écrire avec ChatGPT</button>
   {/snippet}
   <CompteLigne {site} {role} {usage} {facultatif} etat={etat(site)} raison={production.raisons[site]} id="account-{compte(site) ?? site}"
     consigne={compte(site) && desktop.instructions[compte(site)!]} principal={site === suivant}

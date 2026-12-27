@@ -35,7 +35,7 @@ $effect(() => {
 });
 </script>
 
-<section aria-labelledby="radarAnalyse" class="grid gap-2.5 rounded-card bg-card p-4">
+<section aria-labelledby="radarAnalyse" class="grid gap-bloc rounded-card bg-card p-4">
   <div class="flex flex-wrap items-center gap-2">
     <h3 id="radarAnalyse" class="mr-auto font-semibold">Pourquoi elle marche</h3>
     {#if etat && 'resultat' in etat}

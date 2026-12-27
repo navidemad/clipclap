@@ -21,7 +21,7 @@ const parties = $derived(
 </script>
 
 {#if radar.visite !== null}
-  <section aria-label="Depuis ta dernière visite" class="flex flex-wrap items-center gap-3 rounded-card border border-border-subtle bg-card px-4 py-2.5">
+  <section aria-label="Depuis ta dernière visite" class="flex flex-wrap items-center gap-3 rounded-card border border-border-subtle bg-card px-cartes py-bloc">
     <p class="mr-auto text-sm">
       <span class="font-semibold">Depuis ta visite de {date(radar.visite)}</span>
       <span class="text-fg-muted"> · {parties.length ? parties.join(' · ') : 'rien de nouveau dans le Radar'}</span>

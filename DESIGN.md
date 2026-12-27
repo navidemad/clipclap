@@ -251,7 +251,7 @@ Cinq rôles nommés portent ce qui structure un écran ; ils s’écrivent comme
 
 - Les autres pas complètent un rôle : 4 px entre deux lignes d’un même texte ou dans une étiquette de 13 px, 16 px dans une carte aérée, 32 à 48 px autour d’un état vide.
 - 2 px ne sert qu’à l’œil : descendre une icône sur la première ligne de son texte (`mt-0.5` sur l’icône), serrer celle d’une étiquette de vignette.
-- Une étiquette et un lien avec icône font au moins 24 px de haut (`pastille`, `lienIcone`) : la cible minimale de WCAG 2.2.
+- Une étiquette et un lien avec icône font au moins 24 px de haut (`pastille`, `lienIcone`), le titre d’un volet aussi (`summary`, dans `theme.css`) : la cible minimale de WCAG 2.2.
 
 | Largeur | Valeur | Usage |
 |---|---|---|
@@ -261,7 +261,7 @@ Cinq rôles nommés portent ce qui structure un écran ; ils s’écrivent comme
 | `panneau-large` | 336 à 520 px, 30 % de la fenêtre | inspecteur, réglages, fichiers |
 
 - Une grille d’écran s’écrit `grid-cols-[minmax(0,1fr)_var(--panneau-large)]` : le contenu prend le reste. Trois colonnes au plus.
-- Un bloc collant du contenu prend `top-sous-bandeau` (16 px sous le bandeau). S’il défile, `max-h-fenetre-libre` l’arrête au-dessus de la file de production, repliée ou non : un bouton au focus n’est jamais caché dessous.
+- Un bloc collant du contenu prend `top-sous-bandeau` (12 px sous le bandeau, comme le début de la page : le bloc et la carte voisine s’alignent). S’il défile, `max-h-fenetre-libre` l’arrête au-dessus de la file de production, repliée ou non : un bouton au focus n’est jamais caché dessous.
 - Les dialogues ont cinq largeurs, 440, 560, 680, 880 et 1 040 px, choisies par leur usage dans `Dialog.svelte`.
 - Le montage garde une largeur à part, `--lecteur`, calculée depuis la hauteur libre.
 
@@ -270,7 +270,7 @@ Sources, lues le 27 décembre 2026 : l’échelle vient de [Carbon](https://carb
 [Carbon](https://carbondesignsystem.com/elements/2x-grid/overview/) et de [Material 3](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) (trois panneaux au plus),
 la cible de 24 px de [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). ClipClap garde 20 px de marge là où Material en propose 24.
 
-`test/design.test.js` refuse une valeur hors de l’échelle et une colonne sans nom. Sa liste `A_MIGRER` compte les écarts des écrans pas encore repris : elle ne fait que raccourcir.
+`test/design.test.js` refuse une valeur hors de l’échelle et une colonne sans nom. Sa liste d’exceptions, `A_MIGRER`, est vide depuis le 27 décembre 2026 : elle le reste.
 
 La même base sans marque ni couleur, à copier dans un autre projet, est dans [docs/design/socle.md](docs/design/socle.md) et `socle.css`.
 Un rôle ou une largeur qui change se change aux deux endroits : le test les compare.

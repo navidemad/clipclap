@@ -23,7 +23,7 @@ const detail = $derived(detailMiseAJour(etat));
 const nouvelle = $derived(etat.etat === 'prete' || etat.etat === 'redemarrage' || etat.etat === 'bloquee' ? etat.version : '');
 </script>
 
-<section id="version" class="{card} grid gap-3 scroll-mt-6" aria-labelledby="tVersion">
+<section id="version" class="{card} grid gap-bloc scroll-mt-6" aria-labelledby="tVersion">
   <div class="flex items-center justify-between gap-3">
     <div class="grid gap-1">
       <h2 id="tVersion" class="flex items-center gap-2 text-lg font-semibold"><Package size={20} class="shrink-0 text-link" aria-hidden="true" />Version</h2>

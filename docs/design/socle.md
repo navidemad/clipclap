@@ -75,7 +75,7 @@ Sources : [Carbon, grille](https://carbondesignsystem.com/elements/2x-grid/overv
 |---|---|---|
 | Texte sur son fond | 4,5:1, ou 3:1 à partir de 24 px (18,66 px en gras) | [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) |
 | Bord d’un champ, icône utile, focus | 3:1 avec ce qui les touche | [WCAG 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) |
-| Cible cliquable | 24 × 24 px au minimum, ou assez d’espace autour | [WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) |
+| Cible cliquable | 24 × 24 px au minimum, ou assez d’espace autour. Vaut aussi pour un titre de volet et un lien seul sur sa ligne | [WCAG 2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) |
 | Élément au focus | jamais entièrement caché par un bloc collant | [WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) |
 | Couleur, mouvement, clavier | jamais la couleur seule, fondus en mouvement réduit, tout au clavier | [Apple, accessibilité](https://developer.apple.com/tutorials/data/design/human-interface-guidelines/accessibility.json) |
 

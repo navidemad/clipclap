@@ -18,7 +18,7 @@ import type { PistesRadar } from '@/lib/radarAnalyse';
 import { radar } from '@/lib/radarEtat.svelte';
 import { ampleur, GENRES } from '@/lib/radarLecture';
 import { scenesLongues } from '@/lib/settings.svelte';
-import { hint } from '../ui';
+import { hint, lienIcone, pastille } from '../ui';
 import Button from '../ui/Button.svelte';
 import Dialog from '../ui/Dialog.svelte';
 import Accroche from './Accroche.svelte';
@@ -91,7 +91,7 @@ function adapter(url: string) {
 <Dialog width="wide" heading={l ? `@${l.auteur}` : 'Vidéo du Radar'} aria-labelledby="ficheRadar" bind:element={dialog} onclose={() => (radar.fiche = null)}>
   {#if l}
     <div class="grid gap-4">
-      <div class="grid gap-1.5">
+      <div class="grid gap-2">
         <p class="{hint} tabular-nums">
           {etiquetteLangue(radar.profiles[l.auteur])} · publiée le {date(l.publication)}, il y a {ageTexte(age)}{ampleur(l, lecture, scenesLongues()) ? ` · ${ampleur(l, lecture, scenesLongues())}` : ''}
         </p>
@@ -107,7 +107,7 @@ function adapter(url: string) {
         <div class="flex flex-wrap items-center gap-2">
           <Sortie ligne={l} />
           {#if !radar.estSortie.has(l.video)}<TendanceBadge tendance={l.tendance} />{/if}
-          {#if !pepite}{#each l.raisons as r (r)}<span class="rounded-full bg-accent/15 px-2 py-0.5 text-xs text-link">{r}</span>{/each}{/if}
+          {#if !pepite}{#each l.raisons as r (r)}<span class="{pastille} bg-accent/15 text-link">{r}</span>{/each}{/if}
         </div>
         {#if pepite}<Preuves liste={pepite.preuves} />{/if}
         {#if proche}
@@ -116,12 +116,12 @@ function adapter(url: string) {
       </div>
       <dl class="grid grid-cols-4 gap-3">
         {#each mesures as [nom, valeur] (nom)}
-          <div class="grid gap-0.5 rounded-card bg-card p-3"><dt class={hint}>{nom}</dt><dd class="text-lg font-semibold tabular-nums">{valeur}</dd></div>
+          <div class="grid gap-1 rounded-card bg-card p-3"><dt class={hint}>{nom}</dt><dd class="text-lg font-semibold tabular-nums">{valeur}</dd></div>
         {/each}
       </dl>
       <details class="text-sm">
         <summary class="cursor-pointer text-link">Voir tous les chiffres</summary>
-        <dl class="mt-2 grid gap-1.5">
+        <dl class="mt-2 grid gap-2">
           {#each details as [nom, valeur, sens] (nom)}
             <div class="flex flex-wrap items-baseline gap-x-2"><dt class="font-semibold">{nom}</dt><dd class="tabular-nums">{valeur} <span class={hint}>{sens}</span></dd></div>
           {/each}
@@ -151,7 +151,7 @@ function adapter(url: string) {
           <Button variant="primary" disabled={actions.occupe} title={actions.occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => adapter(lienVideo(l))}>Adapter cette vidéo</Button>
         {/if}
         <Suivre ligne={l} />
-        <a class="inline-flex items-center gap-1.5 text-sm text-link hover:underline" target="_blank" rel="noopener noreferrer" href={lienVideo(l)}>Voir sur TikTok<ExternalLink size={14} aria-hidden="true" /></a>
+        <a class="{lienIcone} text-sm text-link" target="_blank" rel="noopener noreferrer" href={lienVideo(l)}>Voir sur TikTok<ExternalLink size={14} aria-hidden="true" /></a>
       </div>
     </div>
   {/if}

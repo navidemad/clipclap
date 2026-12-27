@@ -11,7 +11,7 @@ import Button from './ui/Button.svelte';
 const path = $derived(`${production.outDir?.name ?? `Téléchargements/${safe(settings.folder)}`}/${production.folder || '<titre du film>'}`);
 </script>
 
-<section class="{card} grid gap-4" aria-labelledby="tOut">
+<section class="{card} grid gap-bloc" aria-labelledby="tOut">
   <h2 id="tOut" class="flex items-center gap-2 text-lg font-semibold"><FolderOpen size={20} class="shrink-0 text-link" aria-hidden="true" />Dossier des films</h2>
   <label class={label} for="projectPath">{production.folder?'Chemin du film ouvert':'Exemple de chemin pour un film'}</label>
   <div class="flex items-center gap-3">

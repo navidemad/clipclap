@@ -15,7 +15,7 @@ import { foldDone, groupProjects, matchesProject, projectStage } from '@/lib/ref
 import EmptyProjects from './EmptyProjects.svelte';
 import ProjectRow from './ProjectRow.svelte';
 import type { SettingsSection } from './SettingsNav.svelte';
-import { dialogActions, field } from './ui';
+import { dialogActions, field, pastille } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -112,7 +112,7 @@ async function submit(e: SubmitEvent) {
   </Button>
   {#if todo}
     <span id={panelId+"-count"} class="sr-only">À toi de jouer · {todo}</span>
-    <span aria-hidden="true" class="pointer-events-none absolute {rail.reduit ? 'top-0 right-1' : 'top-2.5 right-3'} rounded-full bg-warning-soft px-1.5 text-xs font-semibold text-warning tabular-nums">{todo > 99 ? '99+' : todo}</span>
+    <span aria-hidden="true" class="pointer-events-none absolute {rail.reduit ? 'top-0 right-1' : 'top-2 right-3'} {pastille} bg-warning-soft text-warning tabular-nums">{todo > 99 ? '99+' : todo}</span>
   {/if}
   <nav id={panelId} bind:this={panel} popover="auto" aria-label="Projets" class="floating-menu fixed inset-auto m-0 w-96 overflow-y-auto rounded-card border border-border-strong bg-raised p-3 text-fg shadow-lg">
     <div class="grid gap-1">

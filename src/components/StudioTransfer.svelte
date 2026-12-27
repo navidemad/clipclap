@@ -118,11 +118,11 @@ async function restore() {
 </script>
 
 <svelte:window onbeforeunload={(e) => { if (progress) e.preventDefault(); }} />
-<section class="{card} grid gap-3" aria-labelledby="tStudioCopy">
+<section class="{card} grid gap-bloc" aria-labelledby="tStudioCopy">
   <h2 class="flex items-center gap-2 text-lg font-semibold" id="tStudioCopy"><Archive size={20} class="shrink-0 text-link" aria-hidden="true" />Sauvegarde complète</h2>
   <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète demande que ClipClap soit encore vide, sans projets ni réglages.</p>
   <p class="text-sm text-fg-muted">Pour reprendre un seul film ici, utilise « {backupLabel} » dans « Fichiers du film », puis importe le fichier obtenu.</p>
-  <div class="flex flex-wrap gap-3">
+  <div class="flex flex-wrap gap-controle">
     <Button onclick={() => start()}>Tout sauvegarder</Button>
     <Button onclick={() => picker.click()}>Vérifier ou restaurer une sauvegarde</Button>
     {#if window.studio?.projets}

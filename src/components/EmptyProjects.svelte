@@ -16,7 +16,7 @@ const hints = {
     {const Icon = $derived(hints[id].icon)}
     <div class="grid gap-2">
       <h2 class="px-2 font-semibold">{label}</h2>
-      <p class="flex items-center gap-2.5 rounded-control border border-dashed border-border-strong p-1.5 pr-3">
+      <p class="flex items-center gap-2 rounded-control border border-dashed border-border-strong p-1 pr-3">
         <span class="grid aspect-[9/16] h-10 shrink-0 place-items-center rounded-xs bg-input">
           <Icon size={14} aria-hidden="true" />
         </span>

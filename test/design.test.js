@@ -142,33 +142,7 @@ describe('espacements et largeurs (DESIGN.md, section 5)', () => {
 
   // Écrans pas encore migrés, avec leur nombre d’écarts. Cette liste ne fait que raccourcir : un écran corrigé en sort,
   // un écart de plus fait échouer le test. N’y ajoute rien.
-  const A_MIGRER = {
-    'CompteLigne.svelte': 1,
-    'EmptyProjects.svelte': 2,
-    'ProjectBar.svelte': 2,
-    'ProjectRow.svelte': 4,
-    'SettingsMedia.svelte': 2,
-    'SettingsPage.svelte': 2,
-    'SettingsWriting.svelte': 1,
-    'TroubleshootingLog.svelte': 1,
-    'radar/Accroche.svelte': 2,
-    'radar/Avertissements.svelte': 2,
-    'radar/CarteSerie.svelte': 4,
-    'radar/CarteVideo.svelte': 4,
-    'radar/Nouvelle.svelte': 1,
-    'radar/Pepite.svelte': 1,
-    'radar/Preuves.svelte': 2,
-    'radar/RadarAnalyse.svelte': 1,
-    'radar/RadarClassement.svelte': 2,
-    'radar/RadarConcepts.svelte': 2,
-    'radar/RadarFiche.svelte': 5,
-    'radar/RadarNouveautes.svelte': 1,
-    'radar/RadarPepites.svelte': 1,
-    'radar/RadarSuites.svelte': 1,
-    'radar/RadarView.svelte': 1,
-    'radar/Sortie.svelte': 1,
-    'radar/TendanceBadge.svelte': 1,
-  };
+  const A_MIGRER = {};
   test('un espacement vient de l’échelle ou d’un rôle, une largeur de panneau porte un nom', () => {
     const nouveaux = Object.entries(ecarts).filter(([name]) => !(name in A_MIGRER));
     expect(nouveaux).toEqual([]);
@@ -376,6 +350,14 @@ describe('bandeau du haut (DESIGN.md, section 5)', () => {
         ),
       );
     expect(found).toEqual([]);
+  });
+
+  // Un bloc collant en haut de page descend dès l’ouverture si son écart dépasse celui de la page :
+  // le menu des Réglages était 4 px plus bas que la carte voisine.
+  test('un bloc collant commence à la même hauteur que la page', () => {
+    const [, colle] = read('src/styles/theme.css').match(/--spacing-sous-bandeau: calc\(var\(--bandeau, 0px\) \+ (\d+)px\)/);
+    const [, page] = read('src/components/App.svelte').match(/class="mt-(\d+) w-full gap-cartes px-page/);
+    expect(Number(colle)).toBe(Number(page) * 4);
   });
 });
 
