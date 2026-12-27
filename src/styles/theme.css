@@ -100,6 +100,13 @@
   --color-danger-soft: #3b1717;
   --color-danger-fg: #fecaca;
 
+  /* Initiales des services d'IA (MarqueIA) : la couleur de chaque marque, et rien d'autre dans l'interface. */
+  --color-marque-claude: #d97757;
+  --color-marque-gpt: #10a37f;
+  --color-marque-grok: #ffffff;
+  --color-marque-wan: #654cea;
+  --color-marque-magi: #7a6852;
+
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   /* Espacements : une échelle, 4, 8, 12, 16, 20, 24, 32, 40, 48 (`gap-1` à `gap-12`), et cinq rôles nommés pour ce qui
