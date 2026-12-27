@@ -19,7 +19,7 @@ vi.mock('../src/lib/magiMedia', () => ({ magi: vi.fn() }));
 vi.mock('../src/lib/frames', () => ({ continuityFrame: vi.fn(async () => 'data:image/jpeg;base64,cmFjY29yZA==') }));
 vi.mock('../src/lib/media', () => ({ validateMedia: vi.fn(async () => 6), mediaResponse: vi.fn(async () => new Blob(['grok'])) }));
 
-import { grok } from '../src/lib/acpMedia';
+import { codex, grok } from '../src/lib/acpMedia';
 import { unpackFilm } from '../src/lib/backup';
 import { magi } from '../src/lib/magiMedia';
 import { settings } from '../src/lib/settings.svelte';
@@ -33,6 +33,7 @@ const video = { ok: true, results: [{ blob: new Blob(['magi'], { type: 'video/mp
 
 beforeEach(async () => {
   records.clear();
+  codex.mockReset();
   grok.mockReset();
   magi.mockReset().mockResolvedValue(video);
   settings.moteurVideo = 'wan';
@@ -260,4 +261,27 @@ test('une panne de connexion Grok n’accuse pas la clé Higgsfield après le ch
   p.conn.wan = p.conn.grok = 'unknown';
   await p.open(p.pkg.id);
   expect(p.conn).toMatchObject({ wan: 'unknown', grok: 'bad' });
+});
+
+test('un « Refaire » refusé garde l’image, sa date, et les prompts Higgsfield écrits d’après elle', async () => {
+  codex.mockResolvedValueOnce({ ok: false, submitted: false, error: 'Quota atteint', code: 'quota' });
+  expect(p.magiAJour(1)).toBe(true);
+  await p.runOne('img:1');
+  expect(codex).toHaveBeenCalledOnce();
+  expect(p.state.jobs['img:1']).toMatchObject({ st: 'err', code: 'quota' });
+  // Périmés à tort, ils devaient être réécrits, donc consommer l’abonnement.
+  expect(p.magiAJour(1)).toBe(true);
+  await p.open(p.pkg.id);
+  expect(p.magiAJour(1)).toBe(true);
+});
+
+test('abandonner un « Refaire » ne donne pas à Grok une vidéo ajoutée à la main', async () => {
+  await p.replaceMedia('video:1', new Blob(['tournée']));
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai dépassé sans résultat (15 min)', code: 'delai' });
+  await p.runOne('vid:1', { moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.48 } });
+  await p.open(p.pkg.id);
+  await p.keepPrevious('vid:1');
+  await p.open(p.pkg.id);
+  expect(p.state.jobs['vid:1'].manual).toBe(true);
+  expect(p.origine(p.producer('video:1'))).toBe('');
 });
