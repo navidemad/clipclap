@@ -33,7 +33,7 @@ let rang = 0;
 const electron = createRequire(resolve('desktop/package.json'))('electron');
 
 /** Un nouveau film attend des comptes reliés. Les donner pour vérifiés évite de joindre un service. */
-const comptes = { verifies: ['gpt', 'grok', 'claude', 'wan', 'magi'] };
+export const comptes = { verifies: ['gpt', 'grok', 'claude', 'wan', 'magi'] };
 
 /** `video` : chemins de vrais FFmpeg et ffprobe, copiés parmi les outils inactifs. */
 export async function lancer(dir, lot, video = {}) {
