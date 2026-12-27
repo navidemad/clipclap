@@ -14,19 +14,19 @@ import FilmSummary from './FilmSummary.svelte';
 import ImageGallery from './ImageGallery.svelte';
 import MixEditor from './MixEditor.svelte';
 import MontageView from './MontageView.svelte';
+import AlertesFilm from './produce/AlertesFilm.svelte';
 import Deliverables from './produce/Deliverables.svelte';
 import FileProduction from './produce/FileProduction.svelte';
 import Finitions from './produce/Finitions.svelte';
 import ImagesAbsentes from './produce/ImagesAbsentes.svelte';
 import LectureFilm from './produce/LectureFilm.svelte';
 import LeFilm from './produce/LeFilm.svelte';
+import MontageManuel from './produce/MontageManuel.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletMiniature from './produce/OngletMiniature.svelte';
 import OngletPlanches from './produce/OngletPlanches.svelte';
-import OutilsFilm from './produce/OutilsFilm.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
 import PublierTikTok from './produce/PublierTikTok.svelte';
-import Raccords from './produce/Raccords.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
 import VisuelsFilm from './produce/VisuelsFilm.svelte';
@@ -82,7 +82,7 @@ const pill = (id: string) => {
   return stateOf(!!j, !!j && !!production.ready[j.out], status, s?.pendingResult, s?.collectionFailed);
 };
 let advanced = $derived(J.some((job) => job.group !== 'char' && production.ready[job.out]));
-// Les planches se relisent avant la première image : elles restent ouvertes jusque-là.
+// Les planches se relisent avant la première image : elles restent ouvertes jusque-là. À partir d’Animation, elles vivent dans Visuels.
 let sheetsOpen = $derived(!J.some((job) => job.group !== 'char' && production.ready[job.out]));
 const stage = $derived(productionStage(d3 && !late, d1, production.imagesReady, !!production.state.imagesApproved));
 const montage = stepOf('Montage');
@@ -172,10 +172,8 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:mp4&&selected===output?filmPret:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} gallery={selected===images&&galerie&&!late} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)}>
-      {#if !d3 && !animation}<Raccords scenes={timeline}/>{/if}
-    </ProduceStatus>
-    {#key P?.id}<MontagePanel {rendu} {d3} regarder={editing} {outLabel} {onview} />{/key}
+    <ProduceStatus head={{path:stepPath(selected),...(editing?videosPretes:mp4&&selected===output?filmPret:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} gallery={selected===images&&galerie&&!late} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
+    {#key P?.id}<MontagePanel {rendu} {d3} regarder={editing} {onview} />{/key}
   {/snippet}
   {#snippet verifier()}
     {#key P?.id}<Verifications visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
@@ -201,6 +199,7 @@ function show(j: Job) {
         {#if rendu?.film}{#key P.id}<PublierTikTok/>{/key}{/if}
         <FilmSummary/>
         <div><Button onclick={()=>goToStep(montage)}>Retour au montage</Button>{#if rendu?.etape}<span class="ml-2 text-sm text-fg-muted">Le rendu continuera en arrière-plan.</span>{/if}</div>
+        {#key P.id}<MontageManuel {rendu} {outLabel} />{/key}
       </section>
       <Deliverables filmReady={!!rendu?.film} {outLabel} montage />
     </div>
@@ -220,19 +219,17 @@ function show(j: Job) {
     <div hidden={!d1&&!advanced&&!late&&!problems.length&&!absent.length&&!production.state.copyMissing} class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
         {#if sideBySide}<div class="grid min-w-0 gap-2">{@render status()}</div>{/if}
         <LeFilm {shots} fini={editing} {animation} bind:selected={sel} bind:mixage onpreview={()=>tiktok=true} />
-        {#if mixage && !editing}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
+        {#if mixage && !editing && !animation}{#key P?.id}<MixEditor inspecteur onclose={() => (mixage = false)} />{/key}
         {:else if scene}
           {#key scene.n}
             <SceneInspector {scene} {alerts} late={!!late} onmontage={editing ? () => goToStep(montage) : undefined} {onview} />
           {/key}
         {/if}
-      {#snippet suite()}
-      {#if !editing}{#key P?.id}<Finitions scenes={P?.scenes ?? []} rythme={d1} controle={stage===stepOf('Vidéos') || reviewed.some(c=>c.url)} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}{/if}
-      {#if !editing || production.state.copyMissing}<Deliverables filmReady={!!rendu?.film} {outLabel} />{/if}
-      {/snippet}
-      {#if animation}{#key P.id}<OutilsFilm clips={reviewed} bind:mixage>{@render suite()}</OutilsFilm>{/key}{:else}{@render suite()}{/if}
+      {#if animation}{#key P?.id}<AlertesFilm visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
+      {:else if !editing}{#key P?.id}<Finitions scenes={P?.scenes ?? []} rythme={d1} controle={reviewed.some(c=>c.url)} visual={review.visual} {dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}{/if}
+      {#if (!animation && !editing) || production.state.copyMissing}<Deliverables filmReady={!!rendu?.film} {outLabel} />{/if}
     </div>
-    {#if d1 && chars.length && !editing}
+    {#if d1 && chars.length && stage < stepOf('Vidéos')}
       <details bind:open={sheetsOpen}>
         <summary class="cursor-pointer text-sm font-semibold">Planches des personnages ({chars.length})</summary>
         <div class="mt-bloc"><SheetList {chars} reuse={false} late={!!late} {onview} /></div>

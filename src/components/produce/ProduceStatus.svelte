@@ -1,5 +1,5 @@
 <script lang="ts">
-import { type ComponentProps, onDestroy, type Snippet } from 'svelte';
+import { type ComponentProps, onDestroy } from 'svelte';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
 import { qualitySummary } from '@/lib/quality';
@@ -20,7 +20,6 @@ import Notice from '../ui/Notice.svelte';
 import Lot from './Lot.svelte';
 
 let {
-  children,
   head,
   gallery = false,
   animation = false,
@@ -35,7 +34,6 @@ let {
   onshow,
   onselect,
 }: {
-  children: Snippet;
   head: { path: string; title: string; sub?: string };
   gallery?: boolean;
   /** Les compteurs du bandeau suffisent alors : seules les vidéos avancent encore. */
@@ -186,10 +184,6 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#if d3 && montage && !onmontage}
         <span class="grow"></span>
         {#if rendu?.film && !rendu.erreur}<Button onclick={()=>production.creerFilm()}>Recréer le MP4</Button>{/if}
-        {#if !production.state.exported || production.montageError}<details class="text-sm">
-          <summary class="cursor-pointer text-link">Montage manuel · SRT et scripts</summary>
-          <Button variant="ghost" size="sm" onclick={() => production.exportMontage()}>Exporter les fichiers pour un montage manuel</Button>
-        </details>{/if}
       {/if}
     {/if}
   </div>
@@ -200,7 +194,6 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     </Notice>
   {/if}
   {#snippet primary()}<Button id="nextStep" variant="primary" disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des prompts.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>confirmBatch?approval?.open():next.run()}>{next.label}</Button>{/snippet}
-  {@render children()}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
       {#snippet aside()}<Button size="sm" onclick={()=>production.operationError=''}>Fermer</Button>{/snippet}

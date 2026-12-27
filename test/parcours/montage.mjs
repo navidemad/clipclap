@@ -163,22 +163,23 @@ async function exportFilm(dir, ancien = false) {
     }
     await action.click();
     assert.equal((await action.innerText()).trim(), 'Créer le MP4');
-    const recap = page.getByRole('region', { name: 'Bilan du montage' });
-    await page.getByText('Réglages du montage', { exact: true }).click();
     // La vidéo 2 n’a pas de voix : c’est la seule scène à nommer.
-    assert.match(await recap.innerText(), /voix non repérée dans la scène 2\n/);
-    assert.match(await recap.innerText(), /Le MP4 garde le son des scènes/);
+    const alerte = page.getByRole('group', { name: 'À corriger au montage' });
+    assert.match(await alerte.innerText(), /voix non repérée dans la scène 2$/m);
     if (!ancien) {
-      await recap.getByText(/À ajouter dans TikTok/).waitFor();
-      assert.equal(await recap.getByRole('link', { name: titre, exact: true }).innerText(), titre);
-      assert.match(await recap.innerText(), /Temps fort · Scène/);
+      // La musique choisie se retrouve au montage, où elle se change.
+      await page.getByRole('button', { name: 'Retour au montage' }).click();
+      const musique = page.getByRole('region', { name: 'Musique TikTok' });
+      await musique.getByText(/À ajouter dans TikTok/).waitFor();
+      assert.equal(await musique.getByRole('link', { name: titre, exact: true }).innerText(), titre);
+      assert.match(await musique.innerText(), /Temps fort · Scène/);
+      await action.click();
     }
-    await page.getByText('Montage manuel · SRT et scripts').click();
-    await page.getByText('Exporter les fichiers pour un montage manuel', { exact: true }).click();
-    const manual = page.getByText('Montage manuel · SRT et scripts', { exact: true });
-    await page.locator('#tMontage').waitFor({ state: 'attached' });
-    assert.equal(await manual.count(), 1);
-    await manual.click();
+    const exporter = page.getByText('Exporter les fichiers pour un montage manuel', { exact: true });
+    assert.equal(await exporter.isVisible(), false, 'la voie manuelle attend derrière sa ligne');
+    await page.getByText('Une autre façon de monter le film', { exact: true }).click();
+    await exporter.click();
+    // Le volet reste ouvert pendant la préparation : les étapes arrivent là où le créateur a cliqué.
     await page.getByRole('button', { name: 'Afficher sous-titres.srt' }).click();
     assert.match(await page.locator('#tMontage ~ pre').innerText(), /-->/);
     await page.locator('#tMontage').waitFor();
@@ -204,7 +205,7 @@ async function exportFilm(dir, ancien = false) {
       assert.equal(await page.evaluate(() => window.command), `bash '${selected}'`);
     }
     assert.equal(
-      await page.locator('section[aria-labelledby=tMontage] ol li').count(),
+      await page.locator('section[aria-label="Montage manuel"] ol li').count(),
       3,
       'les consignes sont visibles une fois les fichiers prêts',
     );

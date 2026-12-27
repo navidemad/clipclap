@@ -1,7 +1,9 @@
-import { createRawSnippet, mount, tick, unmount } from 'svelte';
+import { mount, tick, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import JobActions from '../src/components/JobActions.svelte';
 import ProduceView from '../src/components/ProduceView.svelte';
+import AlertesFilm from '../src/components/produce/AlertesFilm.svelte';
+import MontageManuel from '../src/components/produce/MontageManuel.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import QualityReview from '../src/components/QualityReview.svelte';
 import { stepOf } from '../src/lib/filmSteps';
@@ -317,7 +319,6 @@ test('la première alerte ne doit pas faire passer une analyse en cours pour le 
         { n: 2, url: 'suite' },
         { n: 3, url: 'fin' },
       ],
-      children: createRawSnippet(() => ({ render: () => '<span></span>' })),
     },
   });
   try {
@@ -359,10 +360,9 @@ test('le titre de la première section dit si un geste est attendu, s’il faut 
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.state = { jobs: {} };
   production.buildJobs();
-  const children = createRawSnippet(() => ({ render: () => '<span></span>' }));
   const title = async (problems) => {
     const target = document.createElement('div');
-    const app = mount(ProduceStatus, { target, props: { head, d1: false, d3: false, problems, reviewed: [], children } });
+    const app = mount(ProduceStatus, { target, props: { head, d1: false, d3: false, problems, reviewed: [] } });
     const text = target.querySelector('[aria-label="Étape en cours"] h2').textContent;
     await unmount(app);
     return text;
@@ -437,7 +437,6 @@ test('un essai attend les images validées et sa confirmation ne commande que la
     target,
     props: {
       head,
-      children: createRawSnippet(() => ({ render: () => '<div></div>' })),
       d1: true,
       d3: false,
       problems: [],
@@ -521,33 +520,130 @@ test.each([
   }
 });
 
-test('l’étape Animation garde les outils repliés, mais leur titre prévient avant de payer', async () => {
+function filmAnime() {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.state = { jobs: {}, imagesApproved: true };
   production.buildJobs();
   production.ready = Object.fromEntries(production.jobs.filter((j) => j.kind === 'image').map((j) => [j.out, true]));
   vi.spyOn(production, 'absent').mockResolvedValue([]);
+}
+
+// L’IA règle le son, les raccords et les sous-titres : le créateur vient ici générer et regarder ses vidéos.
+test('l’étape Animation ne montre que les vidéos, sauf une copie de fichiers à terminer, réparable sur place', async () => {
+  filmAnime();
   const target = document.createElement('div');
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
-  const outils = () =>
-    [...target.querySelectorAll('details')].find((d) =>
-      d.querySelector('summary').textContent.startsWith('Dialogues, sous-titres et fichiers'),
-    );
   try {
     await tick();
+    expect(app.current()).toBe(stepOf('Vidéos'));
     expect(target.querySelector('#nextStep').textContent).toMatch(/vidéos/);
-    expect(outils().open).toBe(false);
-    // Une réplique trop longue se corrige avant sa vidéo : l’écart se lit sans ouvrir le volet.
-    expect(outils().querySelector('summary').textContent).toMatch(/\d+ scènes? hors du rythme conseillé/);
-    expect(outils().querySelector('[aria-labelledby="tFiles"]')).toBeTruthy();
-    // Le lien « Voir les fichiers du film » ne doit jamais mener à un volet fermé.
+    expect(target.textContent).not.toMatch(/Raccords du scénario|Rythme des dialogues|Musique et sous-titres|Planches des personnages/);
+    expect(target.querySelector('#tFiles, #tChars, [aria-label="Vidéos signalées"]')).toBeNull();
     production.state.copyMissing = true;
     await tick();
-    expect(outils().open).toBe(true);
+    // Le lien de l’en-tête doit mener à un encart présent, avec de quoi terminer la copie.
+    expect(target.querySelector('a[href="#tFiles"]')).toBeTruthy();
+    const fichiers = target.querySelector('[aria-labelledby="tFiles"]');
+    expect(fichiers.textContent).toMatch(/Choisir un dossier de destination.*Copier les images et vidéos/s);
+    production.state.copyMissing = false;
+    await tick();
+    expect(target.querySelector('#tFiles')).toBeNull();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
     production.ready = {};
     production.state = { jobs: {} };
+  }
+});
+
+test('une vidéo signalée ouvre un encart qui ne disparaît pas sous les yeux une fois l’alerte levée', async () => {
+  const clip = (warnings) => [{ n: 1, title: 'Essai', url: 'clip', report: { warnings } }];
+  // `production.state` est réactif : il porte ici les clips, qu’un test ne peut pas rendre réactifs lui-même.
+  production.state = { jobs: {}, essai: clip([]) };
+  const props = {
+    onscene: vi.fn(),
+    get clips() {
+      return production.state.essai;
+    },
+  };
+  const target = document.createElement('div');
+  const app = mount(AlertesFilm, { target, props });
+  try {
+    await tick();
+    expect(target.querySelector('section')).toBeNull();
+    production.state.essai = clip(['Écran noir']);
+    await tick();
+    expect(target.textContent).toContain('1 vidéo à vérifier');
+    target.querySelector('[aria-haspopup="dialog"]').click();
+    production.state.essai = clip([]);
+    await tick();
+    expect(target.querySelector('dialog[open]')).toBeTruthy();
+  } finally {
+    await unmount(app);
+    production.state = { jobs: {} };
+  }
+});
+
+// Les planches ne sont plus sous le film : Visuels est le seul endroit où en refaire une.
+test('à partir d’Animation, une planche se refait depuis Visuels, et une planche à récupérer y ramène', async () => {
+  filmAnime();
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  try {
+    await tick();
+    app.goToStep(stepOf('Planches'));
+    await tick();
+    [...target.querySelectorAll('[aria-labelledby="tChars"] button')].find((b) => b.textContent.includes('Inès')).click();
+    await tick();
+    expect(target.querySelector('#job-char\\:INES #action-char\\:INES').textContent.trim()).toBe('Refaire');
+    app.goToStep(stepOf('Vidéos'));
+    production.state.jobs = { 'char:INES': { st: 'err', pendingResult: true, request: { id: 'demande' } } };
+    await tick();
+    // Sans planche sûre, aucune vidéo ne part : l’écran revient aux visuels, où la planche se récupère.
+    expect(app.current()).toBe(stepOf('Images'));
+    expect(target.querySelector('#job-char\\:INES').textContent).toContain('À récupérer');
+  } finally {
+    await unmount(app);
+    target.remove();
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
+// La sortie de secours reste possible, mais elle ne doit concurrencer « Créer le MP4 » que lorsqu’il a échoué.
+test('le montage manuel attend derrière une ligne et ne s’ouvre seul qu’après un échec', async () => {
+  const ancien = window.studio.montage;
+  window.studio.montage = {};
+  production.montageError = '';
+  production.state = { jobs: {} };
+  const exporter = vi.spyOn(production, 'exportMontage').mockResolvedValue();
+  const props = {
+    outLabel: 'Studio/Film',
+    get rendu() {
+      return production.state.essai;
+    },
+  };
+  const target = document.createElement('div');
+  const app = mount(MontageManuel, { target, props });
+  try {
+    await tick();
+    const volet = target.querySelector('details');
+    expect(volet.open).toBe(false);
+    expect(volet.querySelector('summary').textContent).toBe('Une autre façon de monter le film');
+    production.state.essai = { projet: 'p', progression: 0, erreur: 'FFmpeg s’est arrêté.' };
+    await tick();
+    expect(volet.open).toBe(true);
+    [...volet.querySelectorAll('button')].find((b) => b.textContent.includes('montage manuel')).click();
+    expect(exporter).toHaveBeenCalledOnce();
+    // Relancer le rendu efface l’erreur, sans refermer les étapes en cours de lecture.
+    production.state.essai = { projet: 'p', progression: 0 };
+    await tick();
+    expect(volet.open).toBe(true);
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    window.studio.montage = ancien;
   }
 });

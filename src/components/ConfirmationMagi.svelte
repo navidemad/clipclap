@@ -16,6 +16,13 @@ const refaites = $derived(demande?.taches.some((j) => production.ready[j.out]));
 const nombre = $derived(demande?.taches.length ?? 0);
 const maximum = $derived(demande ? production.maxVideos(demande.moteur, demande.taches) : 1);
 const choix = [1, 2, 3] as const;
+// Ce qu’on gagne, puis ce qu’on risque. La vidéo suivante part dès qu’une place se libère : quand le créateur voit la scène
+// qui déçoit, autant de vidéos que le nombre choisi sont déjà parties.
+const risques = {
+  1: 'Une par une : c’est le plus long, mais si une scène te déçoit et que tu arrêtes, une seule autre vidéo est déjà partie et payée.',
+  2: 'Deux ensemble au plus : c’est plus rapide, mais si une scène te déçoit et que tu arrêtes, deux autres vidéos peuvent déjà être parties et payées.',
+  3: 'Trois ensemble au plus : c’est le plus rapide, mais si une scène te déçoit et que tu arrêtes, trois autres vidéos peuvent déjà être parties et payées.',
+} as const;
 let dialog = $state<HTMLDialogElement>();
 let prix = $state<PrixConfirmes>();
 let erreur = $state('');
@@ -65,12 +72,18 @@ function confirmer() {
     <div class="grid gap-2">
       <p class="font-semibold">{demande?.titre}</p>
       <p>{nombre} vidéo{nombre > 1 ? 's' : ''} {demande && siteName(demande.moteur)} · {secondes} s{demande?.moteur === 'wan' ? ` · ${demande.definition}` : ''}</p>
-      <p aria-live="polite" class="text-lg font-semibold tabular-nums">{prix ? prixDollars(total) : erreur ? 'Prix indisponible' : 'Calcul du prix…'}</p>
-      <p>Higgsfield débitera ton compte de ce montant au plus : une promotion en cours n’est pas déduite ici. Une vidéo en échec ou refusée n’est pas facturée. Si le prix augmente avant l’envoi, ClipClap s’arrête.</p>
-      <p>Les images de {nombre > 1 ? 'ces scènes' : 'la scène'}, les planches et le prompt partiront chez Higgsfield.</p>
-      {#if !refaites}<p>Pour relire {nombre > 1 ? 'les prompts' : 'le prompt'} avant de payer, annule, puis ouvre « Prompt Higgsfield » dans la fiche de {nombre > 1 ? 'chaque' : 'la'} scène.</p>{/if}
+      {#if nombre > 1}
+        <p aria-live="polite" class="text-lg font-semibold tabular-nums">{prix ? prixDollars(total) : erreur ? 'Prix indisponible' : 'Calcul du prix…'}</p>
+        <p>Higgsfield débitera ton compte de ce montant au plus : une promotion en cours n’est pas déduite ici. Une vidéo en échec ou refusée n’est pas facturée. Si le prix augmente avant l’envoi, ClipClap s’arrête.</p>
+        <p>Les images de ces scènes, les planches et le prompt partiront chez Higgsfield.</p>
+        {#if !refaites}<p>Pour relire les prompts avant de payer, annule, puis ouvre « Prompt Higgsfield » dans la fiche de chaque scène.</p>{/if}
+      {:else}
+        <!-- Le bouton porte déjà le montant : seul un lecteur d’écran a besoin de l’entendre arriver. -->
+        <p aria-live="polite" class="sr-only">{prix ? prixDollars(total) : erreur ? '' : 'Calcul du prix…'}</p>
+        <p class="text-fg-muted">L’image, les planches et le prompt partent chez Higgsfield.</p>
+      {/if}
       {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}
-      {#if refaites}<p>La vidéo actuelle restera dans les prises. Il faudra refaire le montage et recaler les sous-titres de cette scène.</p>{/if}
+      {#if refaites}<p>{nombre > 1 ? 'Les vidéos actuelles restent' : 'La vidéo actuelle reste'} dans les prises. Le montage sera à refaire.</p>{/if}
       {#if prix && maximum > 1}
         <div class="grid gap-1">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -82,9 +95,7 @@ function confirmer() {
             </div>
           </div>
           <p class="text-xs text-fg-muted" aria-live="polite">
-            ClipClap attend les vidéos nécessaires aux raccords.
-            {#if prix.simultanees === 3}Si une scène échoue, deux autres vidéos peuvent déjà être facturées.
-            {:else if prix.simultanees === 2}Si une scène échoue, l’autre vidéo peut déjà être facturée.{/if}
+            {risques[prix.simultanees ?? 1]}
           </p>
         </div>
       {/if}

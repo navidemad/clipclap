@@ -1,8 +1,8 @@
 <script lang="ts">
+import { lireSon } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import { storyboard } from '@/lib/storyboard';
 import { sentenceStart } from '@/lib/text';
-import SonScene from './SonScene.svelte';
 import { hint } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -14,6 +14,8 @@ let lecture = $state(false);
 const film = $derived(storyboard(production.pkg?.scenes ?? []));
 const plan = $derived(film.position(temps));
 const url = $derived(plan && production.urls['scene:' + plan.scene.n]);
+// Écrit par l’IA avec le scénario : le créateur le lit, il ne le règle pas.
+const son = $derived(plan && lireSon(plan.scene.vid));
 const index = $derived(plan ? film.plans.indexOf(plan) : 0);
 function aller(t: number) {
   lecture = false;
@@ -46,7 +48,13 @@ $effect(() => {
           {#if plan.scene.change}<p class="text-sm">{sentenceStart(plan.scene.change)}</p>{/if}
           {#each plan.lignes as ligne,i (i)}<p>« {ligne} »</p>{/each}
         </div>
-        <SonScene scene={plan.scene} pause={()=>lecture=false}/>
+        {#if son}
+          <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm break-words" aria-label="Son de la scène {plan.scene.n}">
+            <dt class="text-fg-muted">Ambiance</dt><dd>{son.lieu}</dd>
+            <dt class="text-fg-muted">Bruitages</dt><dd>{son.effet}</dd>
+            <dt class="text-fg-muted">Silence</dt><dd>{son.pause}</dd>
+          </dl>
+        {/if}
         </div>
         <div class="flex gap-3 text-sm tabular-nums">
           <input type="range" class="min-w-0 grow accent-link" aria-label="Position dans le storyboard" min="0" max={film.total} value={temps} oninput={e=>aller(e.currentTarget.valueAsNumber)}/>

@@ -1255,15 +1255,8 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   await board.getByText('Plan suivant').click();
   assert.match(await board.innerText(), /Je n.ai rien vu/);
   assert.equal(await board.getByRole('slider').inputValue(), '6');
-  await board.getByText('Régler le son').click();
-  const audio = page.getByRole('dialog', { name: 'Son de la scène 2' });
-  await audio.getByLabel('Bruitages et gestes').fill('Porte | clé');
-  await audio.getByText('Enregistrer le son').click();
-  await audio.getByRole('alert').waitFor();
-  await audio.getByLabel('Bruitages et gestes').fill('Clé dans la serrure');
-  await audio.getByText('Enregistrer le son').click();
-  await audio.waitFor({ state: 'hidden' });
-  assert.match(await board.innerText(), /Clé dans la serrure/);
+  // Le son vient du scénario : il se lit, sans formulaire à remplir.
+  assert.equal(await board.locator('input:not([type=range]), textarea').count(), 0);
   await board.getByText('Lire', { exact: true }).click();
   await page.waitForFunction(() => Number(document.querySelector('dialog[open] input[type=range]')?.value) > 6);
   await page.keyboard.press('Escape');

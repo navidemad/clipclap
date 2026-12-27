@@ -52,10 +52,8 @@ import {
   parlant,
   parsePackage,
   previewPackage,
-  reglerSon,
   repliques,
   type Scene,
-  type SonScene,
   splitCues,
   subtitleCues,
   subtitleLines,
@@ -1091,11 +1089,6 @@ class Production {
   }
   async editDialogue(n: number, before: string, lines: string[]) {
     return this.editVideo(n, before, (html) => editScript(html, n, before, lines));
-  }
-  async editSon(n: number, before: string, son: SonScene) {
-    const after = reglerSon(before, son);
-    if (!after) return false;
-    return this.editVideo(n, before, (html) => remplacerPrompt(html, n, 'vid', before, after));
   }
   private async editVideo(n: number, before: string, modifier: (html: string) => ReturnType<typeof editScript>) {
     return this.exclusive(async () => {

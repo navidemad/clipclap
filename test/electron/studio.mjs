@@ -299,7 +299,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
       await choix.getByRole('button', { name: '1', pressed: true }).waitFor();
       if (simultanees === 3) {
         await choix.getByRole('button', { name: '3' }).click();
-        await prix.getByText(/deux autres vidéos peuvent déjà être facturées/).waitFor();
+        await prix.getByText(/trois autres vidéos peuvent déjà être parties et payées/).waitFor();
       }
       await prix.getByRole('button', { name: montant }).click();
     };

@@ -33,22 +33,25 @@ function film() {
   }
 }
 
-test('le bilan du montage n’alerte que si une voix manque, pas quand le calage automatique a réussi', () => {
+test('l’export ne dit rien des sous-titres quand le calage automatique a réussi ou tourne encore', async () => {
   film();
-  const cale = ouvrir(FilmSummary);
-  expect(cale.textContent).toContain('Sous-titres calés sur les voix');
-  expect(cale.querySelector('.text-warning')).toBeNull();
+  expect(ouvrir(FilmSummary).textContent.trim()).toBe('');
+  await unmount(app);
+  delete production.voix['/media/2'];
+  expect(ouvrir(FilmSummary).textContent.trim()).toBe('');
 });
 
-test('une scène sans voix repérée est nommée, une écoute en cours n’est pas un défaut', async () => {
+test('avant de créer le MP4, la scène sans voix repérée et le dialogue à réécouter restent signalés', () => {
   film();
-  delete production.voix['/media/2'];
-  const ecoute = ouvrir(FilmSummary);
-  expect(ecoute.textContent).toContain('écoute des voix en cours');
-  expect(ecoute.querySelector('.text-warning')).toBeNull();
-  await unmount(app);
   production.voix['/media/2'] = [];
-  expect(ouvrir(FilmSummary).querySelector('.text-warning').textContent).toMatch(/la scène 2$/);
+  production.dialogues.results['/media/1'] = { heard: 'Autre chose', warning: 'Dialogue différent.' };
+  try {
+    const alerte = ouvrir(FilmSummary).querySelector('[aria-label="À corriger au montage"]');
+    expect(alerte.textContent).toMatch(/voix non repérée dans la scène 2/);
+    expect(alerte.textContent).toContain('1 dialogue à réécouter');
+  } finally {
+    delete production.dialogues.results['/media/1'];
+  }
 });
 
 test('les temps se règlent sur toute la vidéo reçue, même quand le film en coupe les blancs', async () => {
