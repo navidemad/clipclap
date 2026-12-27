@@ -81,7 +81,7 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
   </div>
   <div class="relative">
     <Button size={taille} variant="ghost" aria-current={projets ? 'page' : undefined} aria-describedby={todo ? 'aFaire' : undefined}
-      title={todo ? `${todo} projet${todo > 1 ? 's attendent' : ' attend'} une action de ta part` : undefined} onclick={() => onnav('projects')}>
+      title={todo ? `${todo} projet${todo > 1 ? 's attendent' : ' attend'} une action de ta part` : undefined} onclick={() => (preparation.bloque && !lignes.visibles.length ? onnew() : onnav('projects'))}>
       <FolderOpen size={icone} aria-hidden="true" />Projets
     </Button>
     {#if todo}
@@ -97,7 +97,7 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
   <!-- Un outil à part : il sert aussi à un film monté ailleurs, sans projet ouvert. -->
   <div {@attach fromAction(tooltip, () => 'Atelier de miniatures')} data-tip-right>
     <Button variant="ghost" size={taille} disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours pour ouvrir l’atelier.' : undefined}
-      aria-label="Atelier de miniatures" aria-haspopup="dialog" onclick={() => atelier?.open()}>
+      aria-label="Atelier de miniatures" aria-haspopup="dialog" onclick={() => (preparation.bloque ? onnew() : atelier?.open())}>
       <ImageIcon size={icone} aria-hidden="true" />Miniatures
     </Button>
   </div>

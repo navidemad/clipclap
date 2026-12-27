@@ -265,15 +265,15 @@ test('hors de l’app de bureau, rien ne peut être relié : l’accueil ne le d
   expect(preparation.bloque).toBe(false);
 });
 
-test('des comptes déjà connectés se vérifient sans clic et laissent la place au choix de la vidéo', async () => {
+test('des comptes déjà connectés se vérifient sans clic et laissent la place au point de départ', async () => {
   acp.mockResolvedValue({});
   const target = document.createElement('div');
   document.body.append(target);
   const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
   try {
-    await vi.waitFor(() => expect(target.querySelector('#cUrl')).toBeTruthy());
+    await vi.waitFor(() => expect(target.querySelector('#departs')).toBeTruthy());
     expect(acp).toHaveBeenCalledTimes(3);
-    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('#cUrl')));
+    await vi.waitFor(() => expect(document.activeElement).toBe(target.querySelector('#departs button')));
   } finally {
     await unmount(app);
     target.remove();
@@ -301,7 +301,7 @@ test('la préparation est un passage obligé : ni report ni import, même si une
   try {
     await tick();
     expect(target.querySelector('#tPreparation')).toBeTruthy();
-    expect(target.querySelector('#cUrl')).toBeNull();
+    expect(target.querySelector('#departs')).toBeNull();
     expect(button('Continuer sans tout connecter')).toBeUndefined();
     expect(button('Importer un film ou un scénario IA')).toBeUndefined();
     expect([...target.querySelectorAll('ul[aria-label="Comptes nécessaires"] > li h3')].map((h) => h.textContent)).toEqual([

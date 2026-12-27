@@ -35,6 +35,9 @@ paths:
 - **Claude** (vérifié le 23 décembre 2026) : demander `opus` explicitement. Avec Claude Code 2.1.354, `default` annonçait
   Opus 5.5 sur un compte Team alors que `opus` donnait Opus 5.6. Les versions antérieures à la 2.1.354 ne le connaissent pas.
   L’adaptateur n’exporte que sa bibliothèque : `entree.mjs` importe son `dist/index.js` par chemin.
+- **Confidentialité de Grok** (documentation lue le 27 décembre 2026, parcours réel non essayé) : `grok login` connecte
+  sans ouvrir Grok Build. Il faut ensuite lancer `grok`, taper `/privacy` et choisir « Opt in » pour que les vidéos marchent.
+  Les étapes vivent dans `ConfidentialiteGrok.svelte`, avec ce que Grok peut alors conserver.
 - **Vidéo Grok** (vérifié le 15 décembre 2026) : la génération passe uniquement par ACP.
   Grok Build 1.0.112 ajoute `variant: ImageToVideo` lors de la mise à jour et de la demande de permission
   pour `image_to_video` (vérifié le 18 décembre 2026). Garder le JSON initial sans ce champ.

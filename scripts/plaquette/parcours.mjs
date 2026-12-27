@@ -39,10 +39,11 @@ export async function parcours(page, photo) {
   await clic('Partir d’une transcription');
   await page.locator('#cTr').fill('Tu as vraiment joué tout ça ? Mais… tes mains ne touchent plus le piano !');
   await photo('S02', 'Transcription manuelle', 'create/Transcript', '#cTr');
+  await clic('Continuer');
   await page.locator('[aria-label="Styles de personnages"] button').first().click();
   await photo('S03', 'Choix du personnage', 'CharacterLibrary', '[aria-label="Personnage choisi"]', 'section');
   await dialogue('Voir le détail', 'S04', 'Planche de référence', 'CharacterLibrary');
-  await dialogue('Décrire mon personnage', 'A01', 'Description libre', 'Adaptation');
+  await dialogue('Décrire mon personnage', 'A01', 'Description libre', 'create/DecrirePersonnage');
 
   await page.evaluate(async (concepts) => {
     const video = await studioDemo.video();
@@ -90,9 +91,11 @@ export async function parcours(page, photo) {
   await accueil();
   await clic('Projets');
   await clic(/^Le concert/);
-  await photo('A02', 'Vidéo et images clés', 'create/SourcePanel', 'main video');
-  await clic('Choisir mes personnages');
-  await photo('A05', 'Personnages et consigne', 'Adaptation', '#adaptOptions');
+  await photo('A02', 'Vidéo et images clés', 'create/EtapeSource', 'main video');
+  await clic('Continuer');
+  await clic('Continuer');
+  await clic('Continuer');
+  await photo('A05', 'Durée et ton', 'create/DureeTon', '#tDuree');
   await clic('Projets');
   await clic(/^Trois idées/);
   await photo('A03', 'Choix du concept', 'create/Proposal', '#turns');

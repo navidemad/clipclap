@@ -30,10 +30,10 @@ Au premier lancement, ClipClap télécharge ses outils et te montre les comptes 
 1. Clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée, puis reviens dans ClipClap. Il vérifie ton compte tout seul.
 3. Recommence avec **Connecter Grok** pour les vidéos.
-4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou sur **Pas d’abonnement Claude ? Écrire avec ChatGPT**. Sous Windows, ChatGPT écrit par défaut.
+4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou choisis **ChatGPT** dans la carte **Écrire**. Sous Windows, ChatGPT écrit par défaut. Dans la carte **Animer**, tu peux remplacer Grok par Happy Wan.
 5. Chaque compte connecté doit afficher **Prêt**. ClipClap s’en souvient aux prochains lancements. Si la vérification échoue, clique sur **Réessayer**.
 
-Pour importer un film ou ajouter tes vidéos à la main, clique sur **Continuer sans tout connecter**. ClipClap rappelle ce qui manque sur l’écran **Nouveau projet**.
+Un nouveau projet demande ces trois comptes. Un film déjà commencé s’ouvre toujours, même si un compte se déconnecte. Pour reprendre un film enregistré, double-clique sur son fichier `.studio`.
 
 Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit dix étapes. Prépare la **Source**, les **Personnages** et l’**Adaptation**, puis relis le **Scénario**. Vérifie les **Planches** et les **Images** avant la **Validation**. Une fois les **Vidéos** prêtes, règle le **Montage**, puis clique sur **Passer à l’export** pour ouvrir **Export**. Clique sur une étape déjà atteinte pour la revoir. Une fois le scénario créé, les quatre premières étapes permettent de relire les informations du film. Revenir sur une étape ne relance aucune génération.
 
@@ -41,7 +41,7 @@ Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et 
 
 ## Dépannage
 
-Dans **Aide**, en bas de la colonne de gauche, vérifie la version de ClipClap et les erreurs récentes. Vérifie aussi l’espace libre dans les réglages de ton ordinateur.
+Dans **Debug**, en bas de la colonne de gauche, vérifie la version de ClipClap et les erreurs récentes. Vérifie aussi l’espace libre dans les réglages de ton ordinateur.
 
 | Ce que tu vois | Que faire |
 | --- | --- |
@@ -112,7 +112,7 @@ Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’
 
 ### Choisir le moteur vidéo
 
-Par défaut, les vidéos du film passent par **Grok Imagine**. Le mode zéro rétention de Grok Build bloque les vidéos. Vérifie `/privacy` dans Grok Build. Si tu désactives ce mode, Grok pourra conserver les données envoyées. ClipClap ne modifie jamais ce réglage. Tu peux conserver ce mode et importer des MP4 à la main.
+Par défaut, les vidéos du film passent par **Grok Imagine**. Le mode zéro rétention de Grok Build bloque les vidéos. Dans **Comptes**, ouvre **Confidentialité de Grok** et suis les étapes. Si tu désactives ce mode, Grok pourra conserver les données envoyées et s’en servir pour s’entraîner. ClipClap ne modifie jamais ce réglage. Tu peux conserver ce mode et importer des MP4 à la main.
 
 Valide les images, puis teste la voix sur une scène ou clique sur **Générer les vidéos**. Grok anime chaque image avec les voix françaises et garde les scènes sans dialogue muettes. Surveille ton quota inclus. ClipClap ne commande aucun crédit supplémentaire.
 

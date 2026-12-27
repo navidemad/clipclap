@@ -87,7 +87,13 @@ function reviewStep(index: number) {
 const serie = $derived(lignes.series.find((s) => s.cle === cle));
 const pages: Partial<Record<View, string>> = { projects: 'Projets', help: 'Debug' };
 const pageTitle = $derived(
-  view === 'create' || view === 'prod' ? projectTitle : view === 'serie' ? `Série ${serie?.nom ?? ''}` : (pages[view] ?? titreDePage(view)),
+  view === 'create' && createView?.prepare()
+    ? 'Préparation'
+    : view === 'create' || view === 'prod'
+      ? projectTitle
+      : view === 'serie'
+        ? `Série ${serie?.nom ?? ''}`
+        : (pages[view] ?? titreDePage(view)),
 );
 
 const title = $derived(
@@ -185,7 +191,14 @@ async function importText(text: string, files?: FilmFiles) {
 function newProject() {
   draft.reset();
   view = 'create';
-  void tick().then(() => (document.getElementById('cUrl') ?? document.getElementById('tPreparation'))?.focus());
+  // Sans préparation à faire, la première façon de commencer prend elle-même le focus.
+  void tick().then(() => document.getElementById('tPreparation')?.focus());
+}
+function adapter(url: string, contexte: Parameters<typeof draft.fetchTikTok>[2]) {
+  newProject();
+  // Une vidéo récupérée ouvrirait un film que les comptes ne peuvent pas encore produire.
+  if (preparation.bloque) return toast('Prépare d’abord tes comptes. La vidéo reste dans le Radar.');
+  void draft.fetchTikTok(url, true, contexte);
 }
 function onbeforeunload(e: BeforeUnloadEvent) {
   if (production.running && (!window.studio?.travaux || production.progress.montage)) e.preventDefault();
@@ -226,7 +239,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
         {:else if view === 'serie'}
           <SerieView {serie} onback={() => (view = 'projects')} onopen={openProject} onrename={(s: SerieStudio) => edition?.renommerSerie(s)} onaction={agir} />
         {:else if view === 'radar'}
-          <RadarView onadapter={(url,contexte) => { newProject(); void draft.fetchTikTok(url,false,contexte); }} onouvrir={openProject} />
+          <RadarView onadapter={adapter} onouvrir={openProject} />
         {:else}
           <SettingsPage {view} onselect={v => view = v}>
             <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />

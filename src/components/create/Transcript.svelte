@@ -1,26 +1,28 @@
 <script lang="ts">
+import { onMount } from 'svelte';
 import { draft, LANGS } from '@/lib/draft.svelte';
 import { reportIssue, toast } from '@/lib/feedback.svelte';
 import { enregistrer } from '@/lib/platform/fichiers';
 import { langueConnue } from '@/lib/platform/transcription';
+import { nombreDeMots, tempsDeParole } from '@/lib/recommandation';
 import { captionsFile, sourceLines } from '@/lib/traduction';
 import MediaProgress from '../MediaProgress.svelte';
-import { field, fieldInline, label } from '../ui';
+import { field, fieldInline, label, pastille } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
 
 // Ce qui se dit dans la vidéo : collé, importé en sous-titres, ou transcrit sur l'ordinateur.
-let {
-  video,
-  modelSize,
-  onedit,
-}: { /** Vidéo source affichée, pour y retrouver une réplique */ video?: HTMLVideoElement; modelSize: string; onedit: () => void } =
+let { video, modelSize }: { /** Vidéo source affichée, pour y retrouver une réplique */ video?: HTMLVideoElement; modelSize: string } =
   $props();
+onMount(() => void draft.lireModele());
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const connue = $derived(langueConnue(D.lang));
-// Réglages de la transcription locale : montrés quand ils servent (pas de texte encore, ou demande explicite)
+const mots = $derived(nombreDeMots(D.transcript));
+const origine = $derived(D.tsource || (D.transcript.trim() ? 'Collée à la main' : ''));
+const portugais = $derived(/\b(?:por|pt)(?:-|\b)/i.test(origine));
+// Refaire une transcription ne sert qu’à la demande : le bouton n’apparaît alors qu’avec sa langue.
 let expanded = $state(false);
 let asrOpen = $state(false);
 const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
@@ -67,24 +69,64 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
   </div>
 {/snippet}
 
-<div class="grid gap-bloc">
-  <div class="flex flex-wrap items-center gap-controle">
-    {#if D.transcript.trim()}
-      <Button size="sm" disabled={!!draft.translating} title={draft.translating ? draft.status : undefined}
-        aria-expanded={expanded} aria-controls="transcriptTools" onclick={()=>expanded=!expanded}>
-        {expanded?'Replier':translation?'Voir la traduction et exporter':'Traduire ou exporter'}
-      </Button>
-    {/if}
-    <FileButton variant="ghost" size="sm" class="justify-self-start" accept=".srt,.vtt" disabled={dis} title={dis ? draft.status : undefined} onpick={(f) => draft.importCaptions(f)}>
-      Importer des sous-titres SRT ou VTT
-    </FileButton>
+{#snippet lancer()}
+  <div class="flex flex-wrap items-end gap-3 text-sm">
+    <label class={label}>Langue de la vidéo
+      <select class={fieldInline} disabled={dis} bind:value={draft.d.lang} onchange={save}>
+        {#if !connue}<option value={D.lang} disabled>{D.lang}, non prise en charge</option>{/if}
+        {#each Object.entries(LANGS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
+      </select>
+    </label>
+    <Button disabled={dis || !connue} title={dis ? draft.status : undefined} aria-describedby={connue ? undefined : 'langueInconnue'} onclick={() => { asrOpen = false; void draft.transcribe(); }}
+      >Transcrire la vidéo</Button>
   </div>
+  {#if !connue}
+    <p id="langueInconnue" class="text-sm">
+      Vidéo en {D.lang}. La transcription sur cet ordinateur ne connaît pas cette langue. Colle le texte ou importe des sous-titres.
+    </p>
+  {:else if !draft.modelePret}
+    <p class="text-sm text-fg-muted">La première fois, ClipClap télécharge automatiquement {modelSize}. Ensuite, chaque vidéo sans sous-titres se transcrit toute seule. Le son reste sur ton ordinateur.</p>
+  {/if}
+{/snippet}
+
+<div class="grid gap-bloc">
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+    <h3 class="text-lg font-semibold">Ce qui se dit</h3>
+    {#if origine}<span class="{pastille} bg-success-soft text-success">{origine}</span>{/if}
+    {#if mots}<p class="text-sm text-fg-muted tabular-nums">{mots} mot{mots > 1 ? 's' : ''} · environ {tempsDeParole(D.transcript)} s à voix haute</p>{/if}
+    <div class="ml-auto flex flex-wrap items-center gap-controle">
+      {#if D.transcript.trim()}
+        <Button size="sm" disabled={!!draft.translating} title={draft.translating ? draft.status : undefined}
+          aria-expanded={expanded} aria-controls="transcriptTools" onclick={()=>expanded=!expanded}>
+          {expanded?'Replier':translation?'Voir la traduction et exporter':'Traduire ou exporter'}
+        </Button>
+      {/if}
+      <FileButton size="sm" accept=".srt,.vtt" disabled={dis} title={dis ? draft.status : undefined} onpick={(f) => draft.importCaptions(f)}>
+        Importer des sous-titres SRT ou VTT
+      </FileButton>
+    </div>
+  </div>
+  {#if portugais}<p class="text-sm text-fg-muted">Source en portugais, adaptation en français.</p>{/if}
+  {#if draft.asr}
+    {const mb = $derived(draft.asr.loadedMB)}
+    <div class="flex items-center gap-3">
+      <div class="min-w-0 grow">
+        <MediaProgress live={draft.asr} detail={mb ? `${mb} Mo lu${mb > 1 ? 's' : ''}` : undefined} />
+      </div>
+      {#if !draft.asr.saving}<Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>{/if}
+    </div>
+  {:else if draft.videoUrl && !D.transcript.trim()}
+    <div class="grid gap-bloc rounded-control border border-border-strong bg-raised p-4" role="group" aria-label="Transcription automatique">
+      <p class="font-semibold">Pas de sous-titres dans cette vidéo. ClipClap peut l’écouter et écrire les dialogues.</p>
+      {@render lancer()}
+    </div>
+  {/if}
   <label for="cTr" class="sr-only">Transcription</label>
   <textarea
     id="cTr"
-    rows="3"
-    class="{field} resize-y {draft.videoUrl ? 'h-[clamp(120px,calc(100vh-530px),68vh)]' : ''}"
-    placeholder="Colle ici les dialogues de la vidéo." oninput={() => {onedit();draft.d.translation=undefined;draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
+    rows={draft.videoUrl ? 8 : 16}
+    class="{field} resize-y"
+    placeholder={'Ma robe ?! Qui a fait ça ?\nDemande à Inès…\nMoi ? Jamais de la vie !'} oninput={() => {draft.d.translation=undefined;draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
     disabled={dis} bind:value={draft.d.transcript}
     onchange={save}></textarea>
   <div id="transcriptTools" hidden={!expanded || !D.transcript.trim()}>
@@ -122,38 +164,8 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
   {#if draft.asrError}
     <Notice tone="danger"><p>{draft.asrError}</p></Notice>
   {/if}
-  {#if !draft.videoUrl}
-    {#if !D.transcript.trim()}<p class="text-xs text-fg-muted">Tu peux aussi ajouter un MP4 pour transcrire les dialogues sur ton ordinateur.</p>{/if}
-  {:else if D.transcript.trim() && !asrOpen && !draft.asr}
-    <Button variant="ghost" class="justify-self-start" disabled={dis} title={dis?draft.status:undefined} onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</Button>
-  {:else}
-  <div class="flex flex-wrap items-end gap-3 text-sm">
-    <label class="{label}"
-      >Langue
-      <select class={fieldInline} disabled={dis} bind:value={draft.d.lang} onchange={save}>
-        {#if !connue}<option value={D.lang} disabled>{D.lang}, non prise en charge</option>{/if}
-        {#each Object.entries(LANGS) as [v, n] (v)}<option value={v}>{n}</option>{/each}
-      </select>
-    </label>
-    <Button disabled={dis || !draft.videoUrl || !connue} title={draft.videoUrl ? '' : "Il faut d'abord la vidéo"} aria-describedby={connue ? undefined : 'langueInconnue'} onclick={() => draft.transcribe()}
-      >Transcrire la vidéo</Button>
-  </div>
-  {#if draft.asr}
-    {const mb = $derived(draft.asr.loadedMB)}
-    <div class="flex items-center gap-3">
-      <div class="min-w-0 grow">
-        <MediaProgress live={draft.asr} detail={mb ? `${mb} Mo lu${mb > 1 ? 's' : ''}` : undefined} />
-      </div>
-      {#if !draft.asr.saving}<Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>{/if}
-    </div>
-  {:else if !connue}
-    <p id="langueInconnue" class="text-sm">
-      Vidéo en {D.lang}. La transcription sur cet ordinateur ne connaît pas cette langue. Colle le texte ou importe des sous-titres.
-    </p>
-  {:else}
-    <p class="text-xs text-fg-muted">
-      Le son reste sur ton ordinateur. Au premier usage, ClipClap télécharge automatiquement {modelSize}.
-    </p>
-  {/if}
+  {#if draft.videoUrl && D.transcript.trim() && !draft.asr}
+    {#if asrOpen}{@render lancer()}
+    {:else}<Button variant="ghost" size="sm" class="justify-self-start" disabled={dis} title={dis?draft.status:undefined} onclick={() => (asrOpen = true)}>Transcrire à nouveau sur cet ordinateur</Button>{/if}
   {/if}
 </div>

@@ -1,7 +1,9 @@
 <script lang="ts">
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import BibleSerie from './create/BibleSerie.svelte';
+import DureeTon from './create/DureeTon.svelte';
 import Regie from './create/Regie.svelte';
+import SuiteEcrans from './create/SuiteEcrans.svelte';
 import VoiceTrack from './VoiceTrack.svelte';
 
 let sampleTimes = $state([
@@ -131,6 +133,7 @@ const cleDemo = {
 
 import Settings from '@lucide/svelte/icons/settings';
 import { COULEUR_HORS_CHAMP } from '@/lib/couleurs';
+import { type Ecran, parcoursDe } from '@/lib/creation';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
 import type { SerieStudio } from '@/lib/lignesProjets.svelte';
@@ -139,6 +142,7 @@ import { groupesMots } from '@/lib/motsSousTitres';
 import { production } from '@/lib/production.svelte';
 import { foisTexte, type Ligne, TENDANCES, type Tendance } from '@/lib/radar';
 import type { Serie } from '@/lib/radarSeries';
+import { conseiller } from '@/lib/recommandation';
 import { STATES, type StateKey } from '@/lib/states';
 import { type Suites, suites } from '@/lib/suites';
 import { siteName } from '@/lib/tabs';
@@ -271,6 +275,11 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 ];
 let scene = $state(2);
 let demoTake = $state('b');
+let demoEcran = $state<Ecran>('style');
+const demoConseil = conseiller({
+  idee: 'Le téléphone de ma sœur affiche un message : elle a menti et trahi son mari. Un seul écran suffit.',
+  duree: 45,
+});
 let longScene = $state(2);
 let instant = $state(1.5);
 let passage = $state(0);
@@ -303,9 +312,13 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
   <section class="{card} grid gap-4" aria-labelledby="kAdapt">
     <div class="flex items-center gap-3">
       <h2 id="kAdapt" tabindex="-1" class="scroll-mt-6 mr-auto text-xl font-semibold">{sections.kAdapt}</h2>
-      {@render motif('Réglages de l’adaptation')}
+      {@render motif('Conseil')}
     </div>
-    <Adaptation />
+    <Adaptation conseil={demoConseil.personnage} />
+    {@render motif('Écrans de la création')}
+    <SuiteEcrans ecrans={parcoursDe({})} ecran={demoEcran} ouverts onaller={(e) => (demoEcran = e)} />
+    {@render motif('Vignette de choix')}
+    <DureeTon conseil={demoConseil} />
   </section>
 
   <section class="{card} grid gap-3" aria-labelledby="kCover">

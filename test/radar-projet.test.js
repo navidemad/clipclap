@@ -157,7 +157,7 @@ test('une langue que la transcription locale ignore se dit à l’écran et rien
   expect(recognize).not.toHaveBeenCalled();
   expect(titres()).toEqual(['Guerre des fruits · RO']);
   const target = document.createElement('div');
-  const app = mount(Transcript, { target, props: { modelSize: '80 Mo', onedit: () => {} } });
+  const app = mount(Transcript, { target, props: { modelSize: '80 Mo' } });
   const bouton = () => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Transcrire la vidéo');
   try {
     await tick();
@@ -171,10 +171,14 @@ test('une langue que la transcription locale ignore se dit à l’écran et rien
     draft.d.lang = 'french';
     await tick();
     expect(bouton().disabled).toBe(false);
+    const ecrire = vi.spyOn(window.studio.stockage, 'ecrire');
     await draft.transcribe();
     expect(recognize).toHaveBeenCalledOnce();
+    // Le modèle est là : l’app s’en souvient au prochain lancement et ne redemande plus de clic.
+    expect(ecrire).toHaveBeenCalledWith({ transcription: { modele: true } });
   } finally {
     await unmount(app);
+    draft.modelePret = false;
   }
 });
 
