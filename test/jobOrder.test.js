@@ -1,15 +1,28 @@
 import { expect, test } from 'vitest';
 import { jobOrder } from '../src/lib/jobOrder';
 
-test('la miniature déjà disponible pour le moteur précède la scène qui attend son décor', () => {
+const ordre = (jobs, ready = {}) => jobOrder(jobs, ready).queue.map((j) => j.out);
+
+// Le créateur suit son film dans la file : une scène au décor nouveau ne double pas celles qui la précèdent.
+test('les images suivent l’ordre du film et la miniature vient en dernier', () => {
   const jobs = [
     { out: '1', refs: [] },
     { out: '2', refs: ['1'] },
+    { out: '3', refs: [] },
     { out: 'mini', refs: [] },
-    { out: 'cycle', refs: ['cycle'] },
   ];
-  const { queue, pending } = jobOrder(jobs, {});
-  expect(queue.map((j) => j.out)).toEqual(['1', 'mini', '2']);
-  expect([...pending.keys()]).toEqual(['cycle']);
-  expect(jobOrder(jobs, { 1: true }).queue.map((j) => j.out)).toEqual(['2', 'mini']);
+  expect(ordre(jobs)).toEqual(['1', '2', '3', 'mini']);
+  expect(ordre(jobs, { 1: true })).toEqual(['2', '3', 'mini']);
+});
+
+test('une image attend toujours celle dont elle reprend le décor, et un cycle ne bloque pas le reste', () => {
+  const jobs = [
+    { out: '1', refs: ['3'] },
+    { out: '2', refs: [] },
+    { out: '3', refs: [] },
+    { out: 'cycle', refs: ['cycle'] },
+    { out: 'mini', refs: [] },
+  ];
+  expect(ordre(jobs)).toEqual(['2', '3', '1', 'mini']);
+  expect([...jobOrder(jobs, {}).pending.keys()]).toEqual(['cycle']);
 });
