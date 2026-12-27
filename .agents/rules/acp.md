@@ -66,6 +66,9 @@ paths:
   Vérifié le 23 décembre 2026, un prompt écrit d’après l’image de raccord reste à jour quand la vidéo arrive : un lot écrit et fait
   payer tous ses prompts avant la première vidéo, et le périmer en route l’arrête à la scène 2. Écrit d’après une vidéo,
   il est périmé dès qu’elle est remplacée. L’empreinte prend l’adresse du média, car une relance échouée efface `at`.
+  Vérifié le 27 décembre 2026 sur une vraie prise Happy Wan, « répares » a été dit « repères » malgré « clearly articulated ».
+  La consigne demande donc d’écrire le son des mots à risque dans l’indication de jeu, hors guillemets : entre guillemets,
+  `lirePrompt` y verrait une réplique changée. L’effet sur une nouvelle prise payante n’est pas encore mesuré.
 - **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
   (`scripts/acp/tiktok.mjs`), sans ouvrir d’onglet ni injecter de script dans la page. Le serveur vidéo exige
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module est compilé avec l’hôte.

@@ -114,6 +114,20 @@ test('la consigne laisse à chaque personnage l’accent et la hauteur de sa fic
   expect(ajout).not.toMatch(/standard|shrill|high-pitched|parisian|neutral/i);
 });
 
+test('la prononciation se précise à côté de la réplique, sans la changer ni passer pour une parole', () => {
+  // Happy Wan a dit « Tu repères trop bien » au lieu de « répares » : la blague tombait et la scène était à repayer.
+  const consigne = read('src/public/prompt-magi.txt');
+  const exemple = consigne.match(/par exemple : (the word répare pronounced [^.]+)\./)[1];
+  // Le mot redouté, une fois écrit dans le prompt, peut être dit à la place du bon.
+  expect(exemple).not.toMatch(/repère/);
+  expect(consigne).toMatch(/Ne cite jamais le mot à éviter/);
+  const guide = complet.replace('shocked: "Ma', `shocked, ${exemple}: "Ma`);
+  expect(guide).not.toBe(complet);
+  expect(lirePrompt(guide, scene, 2)).toBe(guide);
+  // Entre guillemets, l’indication compterait comme une réplique et ferait refuser tout le prompt.
+  expect(() => lirePrompt(complet.replace('shocked: "Ma', 'shocked, pronounced "ré-PAR": "Ma'), scene, 2)).toThrow(/répliques/);
+});
+
 test('une sauvegarde modifiée ne fait pas entrer un prompt illisible', () => {
   expect(promptsValides({ 1: { texte: 'a', source: 'b' } })).toBe(true);
   for (const v of [null, [], { x: { texte: 'a', source: 'b' } }, { 1: {} }, { 1: { texte: 'x'.repeat(TEXTE_MAX + 1), source: '' } }])
