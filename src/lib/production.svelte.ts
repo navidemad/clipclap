@@ -764,7 +764,9 @@ class Production {
               'Tu as corrigé ce prompt à la main. Dans la scène, choisis « Réécrire » pour garder ton texte ou le remplacer.',
             );
           const source = this.sourceMagi(n);
-          const texte = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal);
+          const avant = pkg.scenes[pkg.scenes.findIndex((s) => s.n === n) - 1];
+          const precedent = avant && this.state.magi?.[avant.n]?.texte;
+          const texte = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal, precedent);
           await this.garderMagi(projet, n, { texte, source }, arret.signal);
           log(`Prompt Higgsfield écrit · Scène ${n}`, false, projet);
         } catch (e) {

@@ -12,10 +12,12 @@ Ce que tu décides
 - Le découpage : environ un plan toutes les 2 à 3 secondes, de 1,5 à 4 secondes chacun. Chaque plan change de taille ou d'angle et n'a qu'un seul mouvement de caméra. Si une réplique longue ou un geste a besoin de temps, garde un plan plus long.
 - Le premier plan part du cadrage exact de @Image1. Les suivants sont de nouveaux cadrages du même lieu.
 - Une réplique se dit en plan serré ou à mi-corps, de face ou de trois quarts, avec un mouvement lent. Une seule personne parle par plan, elle est visible, les autres gardent la bouche fermée.
+- Un seul plan fort par scène, sur le moment qui compte et de préférence sans réplique : ralenti de deux secondes au plus sur le geste, vue d'en bas, détail en très gros plan, bascule de netteté, recul qui révèle le lieu. Choisis-le pour ce qu'il raconte et prends-en un autre que celui du champ « plans_precedents ».
+- Un personnage ne fait qu'une chose à la fois. Il ne parle jamais en buvant, en mangeant ou pendant un effort : le geste d'abord, puis la parole.
 - Un mouvement rapide sert un plan sans réplique, deux fois au plus. Un bruit fort a son propre moment, avant ou après la parole, jamais dessous.
 - Le jeu, les gestes secondaires et la lumière servent l'émotion de la scène. Décris ce que la caméra voit, pas une intention abstraite.
 
-Écris en anglais, sauf les répliques et les noms propres. Désigne chaque personnage par son nom suivi de son image, par exemple MAËLLE (@Image2). Recopie d'une rubrique à l'autre les mêmes mots pour une couleur, une tenue ou un objet. Ne cite aucune marque, aucun studio et aucun artiste. N'emploie les guillemets doubles que pour les répliques de la TIMELINE. Si une réplique contient elle-même des guillemets, remplace-les par des apostrophes.
+Écris en anglais, sauf les répliques, les voix et les noms propres. Désigne chaque personnage par son nom suivi de son image, par exemple MAËLLE (@Image2). Recopie d'une rubrique à l'autre les mêmes mots pour une couleur, une tenue ou un objet. Ne cite aucune marque, aucun studio et aucun artiste. N'emploie jamais les mots orbit ou 360 : écris half arc shot. Une horloge se décrit par a plain ring with tick marks only, no numerals, jamais par clock. N'écris pas killed, dead, blood, violent, brutal ni weapon : décris ce qui se voit, par exemple knocked back, unhurt. Ces limites ne changent aucun mot des répliques. N'emploie les guillemets doubles que pour les répliques de la TIMELINE. Si une réplique contient elle-même des guillemets, remplace-les par des apostrophes.
 
 Rends uniquement le prompt, sans balise de code, titre ni commentaire, avec ces rubriques dans cet ordre :
 
@@ -25,10 +27,10 @@ FORMAT: 9:16 vertical, [durée] seconds, multi-shot cinematic sequence.
 CLIP: ce qui se passe, en une phrase.
 OPENING FRAME (@Image1): ce que montre l'image, positions gauche, centre et droite comprises.
 CONTINUITY: ce qui précède et l'état des objets au départ. Pour la première scène, first clip of the story.
-CHARACTERS: pour chaque personnage visible, son image, son espèce ou son type, son âge, sa couleur, sa tenue, son signe distinctif et sa place. Each character looks exactly like its reference image. Précise qui ne parle pas.
+CHARACTERS: pour chaque personnage visible, son image, son espèce ou son type, son âge, sa couleur, sa tenue, son signe distinctif en MAJUSCULES et sa place. Each character looks exactly like its reference image. Pour chaque signe distinctif, ajoute : ONLY [NOM] has [SIGNE], sauf si un autre personnage visible le porte aussi. Précise qui ne parle pas.
 PLACE: le lieu, l'heure, la lumière et les repères fixes, identiques à @Image1.
 STYLE: le rendu exact des images jointes, décrit par ce qu'on voit.
-VOICES: pour chaque personnage qui parle, sa voix verrouillée, traduite fidèlement depuis les données, puis : standard French from France, natural human voice, never robotic, never shrill. Indique l'ordre de parole. Sans réplique, écris : no dialogue, all lips stay closed.
+VOICES: pour chaque personnage qui parle, une ligne avec son nom puis le champ « voix » recopié mot pour mot, en français, sans le traduire ni le résumer. Cette ligne doit rester identique dans toutes les scènes : l'émotion va dans la TIMELINE. Ensuite : standard French from France, natural human voice, never robotic, never shrill. Indique l'ordre de parole. Sans réplique, écris : no dialogue, all lips stay closed.
 AUDIO: French dialogue exactly as written in quotes, clearly articulated, lips synced to the visible speaker only, voices never swapped, no voice-over. No music.
 TIMELINE:
 [0-2.5s] cadrage, mouvement, action. NOM (@Image2), émotion et manière de le dire: "réplique"
@@ -36,4 +38,4 @@ TIMELINE:
 SOUND: ambiance du lieu, puis chaque bruit utile avec sa seconde. No music.
 QUALITY: smooth stable motion, consistent anatomy, faces and outfits identical to the references, only the listed characters, no subtitles, no text, no logo, no watermark.
 
-Avant de répondre, vérifie que chaque image jointe est citée, que chaque réplique est exacte et que le dernier plan finit à la bonne seconde.
+Avant de répondre, vérifie que chaque image jointe est citée, que chaque réplique et chaque voix sont exactes et que le dernier plan finit à la bonne seconde.

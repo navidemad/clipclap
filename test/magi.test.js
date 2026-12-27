@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { donneesMagi, erreurPrompt, lirePrompt, promptsValides, TEXTE_MAX } from '../src/lib/magi';
+import { donneesMagi, erreurPrompt, lirePrompt, promptsValides, TEXTE_MAX, voixParlees } from '../src/lib/magi';
 import { fixture, parse, read } from './load';
 
 const pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
@@ -8,7 +8,9 @@ const complet = `IMAGES:
 @Image1 = opening frame of this clip, first shot only
 @Image2 = reference sheet of MAËLLE
 CLIP: Maëlle finds the empty rack.
-VOICES: MAËLLE: warm adult female voice.
+VOICES:
+MAËLLE: voix adulte femme, timbre chaud, débit rapide.
+standard French from France.
 TIMELINE:
 [0-2.5s] Close-up, slow push-in: MAËLLE (@Image2), shocked: "Ma robe ?!"
 [2.5-6s] Medium shot. MAËLLE (@Image2), rising: “Qui a fait ça ?”
@@ -24,6 +26,33 @@ test('une réplique peut couvrir deux plans, mais aucun mot ne change : la vidé
     [' “Qui a fait ça ?”', ' no dialogue'],
   ])
     expect(() => lirePrompt(complet.replace(avant, apres), scene, 2)).toThrow(/répliques ne sont pas celles du scénario/);
+});
+
+test('la voix de la fiche est recopiée telle quelle : reformulée à chaque scène, elle changerait d’une vidéo à l’autre', () => {
+  const voix = voixParlees(pkg, scene);
+  expect(voix).toEqual([{ nom: 'MAËLLE', voix: 'voix adulte femme, timbre chaud, débit rapide' }]);
+  expect(lirePrompt(complet, scene, 2, voix)).toBe(complet);
+  const traduite = complet.replace('voix adulte femme, timbre chaud, débit rapide', 'warm adult female voice, fast pace');
+  expect(() => lirePrompt(traduite, scene, 2, voix)).toThrow(/la voix de MAËLLE n’est pas celle de sa fiche/);
+  // Citée ailleurs que dans sa rubrique, elle ne verrouille rien.
+  const ailleurs = traduite.replace('CLIP: ', 'CLIP: voix adulte femme, timbre chaud, débit rapide. ');
+  expect(() => lirePrompt(ailleurs, scene, 2, voix)).toThrow(/la voix de MAËLLE/);
+  // Un personnage muet ou inconnu n'a pas de voix à recopier, et n'empêche pas l'écriture.
+  expect(voixParlees(pkg, { vid: 'She turns silently.' })).toEqual([]);
+  expect(voixParlees(pkg, { vid: 'RÉPLIQUE 1 — UN PASSANT : "Bonjour."' })).toEqual([]);
+});
+
+test('des guillemets dans une fiche de voix ne deviennent pas une réplique', () => {
+  const chars = [{ ...pkg.chars[0], voice: 'voix chaude, traîne sur "robe"' }];
+  expect(voixParlees({ chars }, scene)).toEqual([{ nom: 'MAËLLE', voix: 'voix chaude, traîne sur robe' }]);
+  expect(donneesMagi({ ...pkg, chars }, 1, [{ cle: 'char:MAELLE', nom: 'Maëlle' }]).personnages[0].voix).not.toContain('"');
+});
+
+test('les plans de la scène d’avant sont transmis pour varier le plan fort, sans ses paroles', () => {
+  const { plans_precedents } = donneesMagi(pkg, 2, [], complet);
+  expect(plans_precedents).toContain('slow push-in');
+  expect(plans_precedents).not.toMatch(/["“”]|IMAGES|SOUND/);
+  expect(donneesMagi(pkg, 1, [])).not.toHaveProperty('plans_precedents');
 });
 
 test('une scène muette refuse toute parole inventée', () => {
@@ -70,8 +99,11 @@ test('l’IA reçoit les voix, les répliques exactes et l’ordre des images, s
 test('la consigne demande les rubriques que le Studio contrôle', () => {
   // Une rubrique renommée d'un seul côté ferait refuser toutes les réponses.
   const consigne = read('src/public/prompt-magi.txt');
-  for (const rubrique of ['IMAGES:', 'TIMELINE:', 'SOUND:', 'QUALITY:']) expect(consigne).toMatch(new RegExp(`^${rubrique}`, 'm'));
+  for (const rubrique of ['IMAGES:', 'VOICES:', 'AUDIO:', 'TIMELINE:', 'SOUND:', 'QUALITY:'])
+    expect(consigne).toMatch(new RegExp(`^${rubrique}`, 'm'));
   expect(consigne).toContain('@Image1');
+  // Les champs cités par la consigne existent dans les données envoyées.
+  for (const champ of ['plans_precedents', 'voix']) expect(consigne).toContain(`« ${champ} »`);
 });
 
 test('une sauvegarde modifiée ne fait pas entrer un prompt illisible', () => {
