@@ -111,6 +111,7 @@ import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
 import AppVersion from './AppVersion.svelte';
 import ARegler from './ARegler.svelte';
+import AvisImage from './AvisImage.svelte';
 import Brand from './Brand.svelte';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
@@ -337,6 +338,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <PromptMagi n={1} />
     {@render motif('Publier sur TikTok')}
     <PublierTikTok />
+    {@render motif('Relecture des images')}
+    <AvisImage job={{ id: 'img:1', group: 'scene', n: 1, lane: 'gpt', kind: 'image', label: 'Image de départ, scène 1', prompt: '', refs: [], out: 'scene:1', file: '' }}
+      demo={{ verdict: 'refaire', raison: 'La plaque est foncée, alors qu’elle est claire dans la scène suivante.', correction: 'La plaque est en bois clair, avec des lettres noires. Garde les poses.' }} />
     {@render motif('Prix Higgsfield')}
     <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Vidéo, scène 2', moteur: 'wan', definition: '720p', taches: [{ id: 'vid:2', group: 'scene', n: 2, lane: 'grok', kind: 'video', label: 'Vidéo, scène 2', prompt: '', refs: [], duration: 6, out: 'video:2', file: '' }], lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
     <ConfirmationMagi />

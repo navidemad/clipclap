@@ -7,6 +7,7 @@ import { BLOC } from './platform/fichiers';
 import type { Media } from './platform/projets';
 import { publicationValide } from './publication';
 import { regieValide } from './regie';
+import { avisValides } from './relecture';
 import { bibleValide } from './serie';
 import { moteurValide } from './tabs';
 import { validCover, validThumbnail } from './thumbnail';
@@ -144,6 +145,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
       if (value.thumbnail?.overlay !== undefined && !validThumbnail(value.thumbnail)) throw new Error(invalid);
       if (value.bilan !== undefined) value.bilan = lireBilan(value.bilan);
       if (value.magi !== undefined && !promptsValides(value.magi)) throw new Error(invalid);
+      if (value.avis !== undefined && !avisValides(value.avis)) throw new Error(invalid);
       if (value.publication !== undefined && !publicationValide(value.publication)) throw new Error(invalid);
       if (
         value.moteurs !== undefined &&

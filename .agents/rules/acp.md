@@ -65,6 +65,11 @@ paths:
   la dire refusée ferait payer deux fois. Seuls `failed`, `nsfw` et `canceled` libèrent la scène.
   Le dépôt d’une image reprend `upload_headers` sans doubler `Content-Type`, qui est signé (doc relue le 23 décembre 2026).
   Dans un essai, servir un vrai MP4 : Chromium refuse un WebM annoncé `video/mp4` (vérifié le 23 décembre 2026).
+- **Relecture des images** (`src/public/prompt-relecture.txt`, `relectureImages.ts`) : l’IA d’écriture reçoit au plus quatre images
+  à juger, avec leurs planches et la scène voisine, réduites à 1024 px. Le format 9:16 se mesure sans IA. L’avis est lié à
+  l’adresse du fichier : une autre prise n’en a pas. Essayé sur l’épisode 1 de Tino avec Claude Opus, effort bas (décembre 2026) :
+  il retrouve la scène 1 au mauvais format et la première planche ratée, garde les autres images, mais hésite d’un essai à l’autre
+  sur une planche limite. D’où `essais_precedents` et le rappel affiché sur une image déjà refaite.
 - **Prompt Higgsfield**, commun aux deux modèles : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
   écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques et voix mot pour mot,
   durée, images citées). Une rubrique renommée se change des deux côtés. Les repères `@Image1`… suivent l’ordre d’envoi

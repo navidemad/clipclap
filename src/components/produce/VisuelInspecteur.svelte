@@ -4,6 +4,7 @@ import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import { tick } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
 import { badgeText } from '@/lib/thumbnail';
+import AvisImage from '../AvisImage.svelte';
 import CompareImages from '../CompareImages.svelte';
 import JobActions from '../JobActions.svelte';
 import TakeHistory from '../TakeHistory.svelte';
@@ -88,6 +89,7 @@ async function aller(sens: -1 | 1) {
     {/if}
     {#if job}
       <div class="grid gap-2">
+        <AvisImage {job} />
         <JobActions {job} awaitingResult={late} prisesVisibles onpanneau={(vue) => (panneau = vue)} />
         {#if prises}
           <Button size="sm" class="justify-self-start" id="prises-{cle}" disabled={production.running || late}
