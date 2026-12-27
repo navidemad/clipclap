@@ -199,6 +199,7 @@ export function brancherPont({
     'preparer',
     'valider',
     'lire',
+    'catalogue',
     'cles',
     'instantane',
     'supprimer',

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import type { Ligne, Magasin, Media, Mode } from '../../../src/lib/platform/projets.ts';
 import type { Texte } from '../../../src/lib/platform/transcription.ts';
 import { ABSENTE, type Base } from './base.ts';
+import { IndexProjets } from './catalogue.ts';
 import { mediaValide, Originaux } from './originaux.ts';
 
 function verifier(magasin: Magasin, cle: string) {
@@ -25,6 +26,7 @@ export class Bibliotheque {
   readonly fichiers: Originaux;
   private readonly lecture;
   private readonly apercus;
+  private readonly index: IndexProjets;
   private readonly profil;
   private readonly ecrire;
   constructor(base: Base, dossier: string) {
@@ -43,6 +45,7 @@ export class Bibliotheque {
    ${version === 0 ? 'PRAGMA user_version=1;' : ''}
   `),
     );
+    this.index = new IndexProjets(base);
     this.lecture = base.sql.prepare('SELECT valeur FROM projets WHERE magasin=? AND cle=?');
     this.apercus = base.sql.prepare(
       "SELECT valeur FROM projets WHERE magasin='media' AND json_valid(valeur) AND json_extract(valeur,'$.id')=? LIMIT 1",
@@ -110,6 +113,8 @@ export class Bibliotheque {
       }
       if (mode === 'migration') db.exec('INSERT INTO profil VALUES(1); DELETE FROM migration');
     });
+    for (const [m, k] of lignes) this.index.invalider(m, k);
+    for (const k of retraits) this.index.invalider('media', k);
     if (mode === 'migration') this.marquer();
   }
 
@@ -138,6 +143,10 @@ export class Bibliotheque {
     const valeur = JSON.parse(String(row.valeur));
     if (m === 'media' && !this.fichiers.contient(valeur)) throw new Error('Un média manque. Vérifie le disque.');
     return valeur;
+  }
+  catalogue(ids?: string[]) {
+    this.exigerActive();
+    return this.index.catalogue(ids);
   }
   cles(m: Magasin) {
     verifier(m, '_');
@@ -172,5 +181,6 @@ export class Bibliotheque {
         this.base.sql.prepare("DELETE FROM projets WHERE magasin='media' AND cle>=? AND cle<?").run(id + ':', id + ';');
       }
     });
+    this.index.invalider('state', cle);
   }
 }

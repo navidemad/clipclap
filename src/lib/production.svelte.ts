@@ -1,6 +1,7 @@
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
 import { type Bilan, dureeHabituelle, tarifValide } from './bilan';
+import { type Catalogue, ficheBrouillon, ficheFilm, type SourceCourte } from './catalogue';
 import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
 import { corrigerPrompt, proposerCorrection } from './correction';
 import { COULEUR_HORS_CHAMP, couleursPersonnages, teintesImage } from './couleurs';
@@ -1343,6 +1344,7 @@ class Production {
     if (this.occupied || !this.aRelire.size) return;
     const actif = this.pkg?.id;
     const recharger = actif && this.aRelire.has(actif);
+    const changements = [...this.aRelire];
     this.aRelire.clear();
     // Une ouverture de B pendant la fin de A a priorité. Ne recharger que le film encore affiché.
     if (recharger) {
@@ -1353,7 +1355,7 @@ class Production {
       });
       this.relecture = lecture;
     }
-    void loadProjects().catch((e) => this.report(e));
+    void loadProjects(changements).catch((e) => this.report(e));
   }
   suivre() {
     const t = window.studio?.travaux;
@@ -2071,6 +2073,7 @@ class Production {
       previous.status = this.currentStatus();
       previous.mini = !!this.ready.mini;
       previous.sheets = this.planches;
+      previous.vignette = this.vignette?.match(/^\/media\/([a-f0-9]{64})$/)?.[1];
     }
     // Publier ensemble les tâches et leurs aperçus, une fois toutes les lectures réussies.
     for (const k of Object.keys(this.urls)) this.dropUrl(k);
@@ -2098,10 +2101,14 @@ class Production {
   private async styleDepart(): Promise<Pick<PkgState, 'mix' | 'mixAt'> | undefined> {
     try {
       let dernier: { mix: Mix; mixAt?: number; added: number } | undefined;
-      for (const id of await keys('pkgs')) {
-        const { mix, mixAt } = (await get<PkgState>('state', id)) ?? {};
+      const api = window.studio?.projets;
+      if (typeof api?.catalogue === 'function') await attendreEcritures();
+      const films = typeof api?.catalogue === 'function' ? (await api.catalogue()).films : undefined;
+      const candidats = films ?? (await keys('pkgs'));
+      for (const film of candidats) {
+        const { mix, mixAt } = typeof film === 'string' ? ((await get<PkgState>('state', film)) ?? {}) : film;
         if (!mix) continue;
-        const added = (await get<StoredPkg>('pkgs', id))?.added ?? 0;
+        const added = (typeof film === 'string' ? (await get<StoredPkg>('pkgs', film))?.added : film.added) ?? 0;
         // Les films réglés avant cette version n'ont pas d'heure de réglage : le plus récent fait foi.
         if (!dernier || ((mixAt ?? 0) - (dernier.mixAt ?? 0) || added - dernier.added) > 0) dernier = { mix, mixAt, added };
       }
@@ -2176,6 +2183,7 @@ export interface Project {
   key: string;
   title: string;
   mini?: boolean;
+  vignette?: string;
   sheets?: string[];
   /** D'où vient le projet (« Fichier importé · 92c90ff0 ») : sert à distinguer deux films de même titre */
   origin: string;
@@ -2201,83 +2209,85 @@ export function draftStatus(phase?: string) {
   if (phase === 'done') return 'Package généré';
   return phase === 'chat' ? 'Adaptation · proposition à relire' : 'Source · adaptation à demander';
 }
-let revision = 0;
-export async function loadProjects() {
-  const request = ++revision;
-  const media = new Set(await keys('media'));
-  // Réutiliser l’index déjà lu, y compris les planches partagées avant la séparation par film.
-  const sheets = new Map<string, string[]>();
-  for (const key of media) {
-    const match = /^(?:(.+):)?(char:[^:]+)$/.exec(key);
-    if (!match) continue;
-    const owner = match[1] ?? '';
-    const list = sheets.get(owner) ?? [];
-    list.push(match[2]);
-    sheets.set(owner, list);
+// L'aperçu garde IndexedDB et produit les mêmes fiches que le moteur.
+async function catalogueWeb(): Promise<Catalogue> {
+  const resultat: Catalogue = { films: [], brouillons: [], partagees: [] };
+  const media = new Map<string, string[]>();
+  for (const key of await keys('media')) {
+    if (/^char:[^:]+$/.test(key)) resultat.partagees.push(key);
+    const i = key.indexOf(':');
+    if (i < 0) continue;
+    const owner = key.slice(0, i);
+    const liste = media.get(owner) ?? [];
+    liste.push(key.slice(i + 1));
+    media.set(owner, liste);
   }
-  const items: Project[] = [];
-  for (const k of await keys('pkgs')) {
-    const p = await get<StoredPkg>('pkgs', k);
-    if (p) {
-      const state = await get<PkgState>('state', p.id);
-      const jobs = Object.entries(state?.jobs ?? {});
-      const scenes = p.scenes ?? parsePackage(p.html).scenes.map((s) => s.n);
+  const states = new Set(await keys('state'));
+  const nom = (key: string) => (states.has(projectNameKey(key)) ? get<string>('state', projectNameKey(key)) : undefined);
+  for (const id of await keys('pkgs')) {
+    const p = await get<StoredPkg>('pkgs', id);
+    if (p) resultat.films.push(ficheFilm(p, await get<PkgState>('state', p.id), media.get(p.id) ?? [], await nom('pkg:' + p.id)));
+  }
+  for (const key of states) {
+    if (!key.startsWith('draft:') || key.endsWith(':video')) continue;
+    const d = await get<SourceCourte>('state', key);
+    if (d?.id) resultat.brouillons.push(ficheBrouillon(key, d, await nom(key)));
+  }
+  return resultat;
+}
+
+let revision = 0;
+let enLecture = 0;
+export async function loadProjects(changements?: string[]) {
+  const request = ++revision;
+  const api = window.studio?.projets;
+  // Deux relectures qui se croisent imposent une vue complète pour ne perdre aucun des films.
+  const partiel =
+    typeof api?.catalogue === 'function' && !enLecture && projects.list.length && changements?.length && changements.length <= 500
+      ? changements
+      : undefined;
+  enLecture++;
+  try {
+    if (typeof api?.catalogue === 'function') await attendreEcritures();
+    const catalogue = typeof api?.catalogue === 'function' ? await api.catalogue(partiel) : await catalogueWeb();
+    if (request !== revision) return;
+    const remplacer = new Set(partiel?.map((id) => 'pkg:' + id));
+    const items: Project[] = partiel ? projects.list.filter((p) => !remplacer.has(p.key)) : [];
+    const sources = new Map(items.filter((p) => p.key.startsWith('draft:')).map((p) => [p.key, p.tiktok]));
+    for (const d of catalogue.brouillons) sources.set(d.key, idVideo(d.url || ''));
+    for (const p of catalogue.films) {
+      const scenes = p.scenes ?? parsePackage(p.html ?? '').scenes.map((s) => s.n);
+      const videos = new Set(p.videos);
       items.push({
         key: `pkg:${p.id}`,
         title: p.title,
-        sheets: sheets.get(p.id)?.filter((out) => !state?.stale?.[out]),
-        mini: media.has(`${p.id}:mini`) && !state?.stale?.mini,
+        sheets: p.sheets,
+        mini: p.mini,
+        vignette: p.vignette,
         origin: (ORIGIN[p.origin] || 'Fichier importé') + (p.id.startsWith('f-') ? ` · ${p.id.slice(2, 10)}` : ''),
         status: projectStatus({
           videos: scenes.length,
-          ready: scenes.filter((n) => !state?.stale?.[`video:${n}`] && media.has(`${p.id}:video:${n}`)).length,
-          problems: jobs.filter(([id, s]) => {
-            if ((s.st === 'run' && s.sent) || (s.st === 'err' && s.pendingResult)) return true;
-            if (s.st !== 'err' && s.st !== 'blocked') return false;
-            const out = id.replace(/^img:/, 'scene:').replace(/^vid:/, 'video:');
-            return state?.stale?.[out] || !media.has(`${p.id}:${out}`);
-          }).length,
-          exported: !!state?.exported,
+          ready: scenes.filter((n) => videos.has('video:' + n)).length,
+          problems: p.problems,
+          exported: p.exported,
         }),
         at: p.added || 0,
-        ...(p.draftId && { brouillon: `draft:${p.draftId}` }),
+        ...(p.draftId && { brouillon: 'draft:' + p.draftId, tiktok: sources.get('draft:' + p.draftId) }),
       });
     }
-  }
-  const states = new Set(await keys('state'));
-  for (const k of states) {
-    if (!k.startsWith('draft:') || k.endsWith(':video')) continue;
-    const d = await get<{
-      id?: string;
-      idea?: string;
-      url?: string;
-      desc?: string;
-      author?: string;
-      at?: number;
-      ctype?: string;
-      phase?: string;
-    }>('state', k);
-    if (d?.id)
+    for (const d of catalogue.brouillons) {
       items.push({
-        key: k,
-        title: cleanTitle(d.idea || d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
+        key: d.key,
+        title: d.nom || cleanTitle(d.idea || d.desc || '', d.url || '', d.author || '') || 'Vidéo importée',
         origin: d.idea != null ? 'Idée originale, en création' : d.url ? 'Lien TikTok, en création' : 'Vidéo, en création',
         status: draftStatus(d.phase),
         at: d.at || 0,
-        tiktok: idVideo(d.url || ''),
+        tiktok: sources.get(d.key),
       });
-  }
-  // Un film tiré d'un brouillon garde la vidéo d'origine de ce brouillon.
-  for (const item of items) {
-    if (item.brouillon) item.tiktok = items.find((d) => d.key === item.brouillon)?.tiktok;
-  }
-  for (const item of items) {
-    const nameKey = projectNameKey(item.key);
-    if (states.has(nameKey)) item.title = (await get<string>('state', nameKey)) || item.title;
-  }
-  items.sort((a, b) => b.at - a.at);
-  if (request === revision) {
-    projects.list = items;
-    projects.sharedSheets = sheets.get('') ?? [];
+    }
+    projects.list = items.sort((a, b) => b.at - a.at);
+    if (!partiel) projects.sharedSheets = catalogue.partagees;
+  } finally {
+    enLecture--;
   }
 }
