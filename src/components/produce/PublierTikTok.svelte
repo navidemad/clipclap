@@ -62,13 +62,18 @@ async function ecrire() {
   description = hashtags = undefined;
   await production.ecrirePublication();
 }
-async function enregistrer() {
+// Les deux champs s’enregistrent l’un après l’autre. Rend le refus, ou un texte vide une fois tout enregistré.
+let attente = Promise.resolve('');
+const enregistrer = () => (attente = attente.then(garderSaisie));
+async function garderSaisie() {
+  if (description === undefined && hashtags === undefined) return '';
   const envoye = { description, hashtags };
   refus = await production.modifierPublication(saisie);
-  if (refus) return;
+  if (refus) return refus;
   // L’autre champ a pu être retouché pendant l’enregistrement.
   if (description === envoye.description) description = undefined;
   if (hashtags === envoye.hashtags) hashtags = undefined;
+  return '';
 }
 async function copier() {
   try {
@@ -88,7 +93,7 @@ async function copier() {
       <h2 id="tPublier" class="text-lg font-semibold">Publier sur TikTok</h2>
       <p class={hint}>Ajoute le MP4 dans TikTok, puis reprends ces réglages et ce texte.</p>
     </div>
-    {#if projet}<EnvoiTelephone {projet} />{/if}
+    {#if projet}<EnvoiTelephone {projet} avant={enregistrer} />{/if}
   </div>
   <dl class="grid gap-2 text-sm">
     {#each reglages as { nom, valeur, aide } (nom)}

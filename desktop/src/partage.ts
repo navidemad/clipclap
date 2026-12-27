@@ -151,7 +151,7 @@ export class Partage {
     serveur.on('error', () => {});
     hote = `${ip}:${(serveur.address() as AddressInfo).port}`;
     this.courant = { serveur, minuterie: setTimeout(() => this.fermer(), this.duree) };
-    return { adresse: `http://${hote}/${secret}/`, expire: Date.now() + this.duree };
+    return { adresse: `http://${hote}/${secret}/`, expire: Date.now() + this.duree, miniature: !!envoi.miniature, texte: !!envoi.texte };
   }
 
   fermer() {

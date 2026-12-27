@@ -229,13 +229,18 @@ function historiqueDemo(ids) {
       };
     })(),
     notifier: async () => {},
-    // ?telephone=erreur montre l’échec, ?telephone=expire un code périmé. L’adresse ne mène nulle part.
+    // ?telephone=erreur montre l’échec, ?telephone=expire un code périmé, ?telephone=complet un film avec sa description. L’adresse ne mène nulle part.
     telephone: {
       ouvrir: async () => {
         const etat = new URLSearchParams(location.search).get('telephone');
         if (etat === 'erreur')
           return { erreur: 'Aucun réseau local trouvé. Connecte cet ordinateur au même Wi-Fi que ton téléphone, puis réessaie.' };
-        return { adresse: 'http://192.168.1.24:52011/exemple-sans-serveur/', expire: Date.now() + (etat === 'expire' ? 0 : 15 * 60000) };
+        return {
+          adresse: 'http://192.168.1.24:52011/exemple-sans-serveur/',
+          expire: Date.now() + (etat === 'expire' ? 0 : 15 * 60000),
+          miniature: true,
+          texte: etat === 'complet',
+        };
       },
       fermer: async () => {},
     },

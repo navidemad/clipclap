@@ -1,12 +1,14 @@
 import { mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import EnvoiTelephone from '../src/components/produce/EnvoiTelephone.svelte';
+import PublierTikTok from '../src/components/produce/PublierTikTok.svelte';
+import { production } from '../src/lib/production.svelte';
 
 let app, target, telephone;
 beforeEach(() => {
   vi.useFakeTimers();
   telephone = {
-    ouvrir: vi.fn(async () => ({ adresse: 'http://192.168.1.5:5000/secret/', expire: Date.now() + 60_000 })),
+    ouvrir: vi.fn(async () => ({ adresse: 'http://192.168.1.5:5000/secret/', expire: Date.now() + 60_000, miniature: true, texte: true })),
     fermer: vi.fn(async () => {}),
   };
   window.studio.telephone = telephone;
@@ -73,12 +75,72 @@ test('fermer puis rouvrir vite garde le nouveau code, même si l’ancienne rép
   let ancienne;
   telephone.ouvrir.mockReturnValueOnce(new Promise((ok) => (ancienne = ok)));
   bouton('Envoyer vers mon téléphone').click();
-  bouton('Fermer').click();
   await reponse();
+  expect(telephone.ouvrir).toHaveBeenCalledOnce();
+  bouton('Fermer').click();
   bouton('Envoyer vers mon téléphone').click();
   await reponse();
   ancienne({ erreur: 'Envoi fermé.' });
   await reponse();
   expect(target.querySelector('[role=alert]')).toBeNull();
   expect(target.querySelector('svg[role=img]')).toBeTruthy();
+});
+
+test('une description oubliée se voit avant de scanner, et seul ce qui part vraiment est annoncé', async () => {
+  const ouvrirAvec = async (contenu) => {
+    telephone.ouvrir.mockResolvedValueOnce({ adresse: 'http://192.168.1.5:5000/secret/', expire: Date.now() + 60_000, ...contenu });
+    bouton('Envoyer vers mon téléphone').click();
+    await reponse();
+    const texte = target.querySelector('dialog').textContent;
+    bouton('Fermer').click();
+    return texte;
+  };
+  const complet = await ouvrirAvec({ miniature: true, texte: true });
+  expect(complet).toContain('Le film, la miniature et la description t’attendent sur le téléphone.');
+  expect(complet).not.toContain('pas encore de description');
+  const sansTexte = await ouvrirAvec({ miniature: true, texte: false });
+  expect(sansTexte).toContain('Le film et la miniature t’attendent');
+  expect(sansTexte).toContain('Ce film n’a pas encore de description.');
+  expect(await ouvrirAvec({ miniature: false, texte: false })).toContain('Le film t’attend sur');
+});
+
+test('un clic juste après la saisie attend l’enregistrement : les hashtags partent aussi sur le téléphone', async () => {
+  await unmount(app);
+  target.replaceChildren();
+  production.pkg = { id: 'film', scenes: [] };
+  production.state = { jobs: {} };
+  const garder = vi.spyOn(production, 'modifierPublication').mockImplementation(async (publication) => {
+    await new Promise((ok) => setTimeout(ok, 100));
+    production.state.publication = publication;
+    return '';
+  });
+  let envoyee;
+  telephone.ouvrir.mockImplementation(async () => {
+    envoyee = JSON.parse(JSON.stringify(production.state.publication));
+    return { erreur: 'Fin' };
+  });
+  app = mount(PublierTikTok, { target });
+  await tick();
+  const saisir = (champ, valeur) => {
+    champ.value = valeur;
+    champ.dispatchEvent(new Event('input', { bubbles: true }));
+    champ.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  saisir(target.querySelector('textarea'), 'Viré !');
+  saisir(target.querySelector('input'), '#garage');
+  bouton('Envoyer vers mon téléphone').click();
+  await vi.advanceTimersByTimeAsync(500);
+  expect(envoyee).toEqual({ description: 'Viré !', hashtags: ['garage'] });
+  // Un texte refusé ne part pas dans son ancienne version sans le dire.
+  bouton('Fermer').click();
+  garder.mockResolvedValue('Texte non enregistré.');
+  telephone.ouvrir.mockClear();
+  saisir(target.querySelector('input'), '#autre');
+  bouton('Envoyer vers mon téléphone').click();
+  await reponse();
+  expect(target.querySelector('dialog [role=alert]').textContent).toContain('Texte non enregistré.');
+  expect(telephone.ouvrir).not.toHaveBeenCalled();
+  garder.mockRestore();
+  production.pkg = null;
+  production.state = { jobs: {} };
 });

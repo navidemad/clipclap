@@ -10,7 +10,8 @@ import Dialog from '../ui/Dialog.svelte';
 import Notice from '../ui/Notice.svelte';
 
 // Le lien n’existe que tant que ce dialogue est ouvert : le fermer coupe l’accès au film.
-let { projet }: { projet: string } = $props();
+// `avant` finit d’enregistrer le texte et rend son refus : sans lui, un clic juste après la saisie enverrait l’ancien texte.
+let { projet, avant }: { projet: string; avant?: () => Promise<string> } = $props();
 const telephone = window.studio?.telephone;
 let dialog = $state<HTMLDialogElement>();
 let lien = $state<LienTelephone>();
@@ -21,6 +22,12 @@ let minuterie: ReturnType<typeof setTimeout> | undefined;
 let demande = 0;
 let numero = 0;
 const qr = $derived(lien && traceQr(lien.adresse));
+// Ce que la coquille envoie vraiment, pas ce que l’écran affiche derrière.
+const contenu = $derived.by(() => {
+  const noms = ['Le film', ...(lien?.miniature ? ['la miniature'] : []), ...(lien?.texte ? ['la description'] : [])];
+  const liste = noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0];
+  return `${liste} ${noms.length > 1 ? 't’attendent' : 't’attend'} sur le téléphone.`;
+});
 
 function oublier() {
   clearTimeout(minuterie);
@@ -34,6 +41,12 @@ async function creer() {
   numero += 1;
   demande = numero;
   const mienne = demande;
+  const refus = await avant?.();
+  if (mienne !== demande) return;
+  if (refus) {
+    erreur = refus;
+    return;
+  }
   const recu = await telephone.ouvrir(projet).catch(() => ({ erreur: 'Envoi impossible. Relance ClipClap, puis réessaie.' }));
   if (mienne !== demande) return;
   if ('erreur' in recu) {
@@ -75,7 +88,10 @@ onDestroy(fermer);
           {#snippet aside()}<Button size="sm" onclick={creer}>Créer un nouveau code</Button>{/snippet}
         </Notice>
       {:else if qr}
-        <p>Scanne ce code avec l’appareil photo de ton téléphone. Tu y trouveras le film, avec sa miniature et sa description si tu les as créées.</p>
+        <p>Scanne ce code avec l’appareil photo de ton téléphone. {contenu}</p>
+        {#if !lien?.texte}
+          <Notice tone="warning">Ce film n’a pas encore de description. Ferme cette fenêtre et écris-la avant de scanner, pour la copier depuis ton téléphone.</Notice>
+        {/if}
         <svg viewBox="0 0 {qr.taille} {qr.taille}" class="mx-auto w-full max-w-72 rounded-control" shape-rendering="crispEdges" role="img" aria-label="QR code vers ton film">
           <rect width="100%" height="100%" class="fill-fg" />
           <path d={qr.trace} class="fill-app" />

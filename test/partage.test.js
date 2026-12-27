@@ -58,6 +58,15 @@ test('le téléphone reçoit le film, la miniature et le texte à partir du seul
   expect([morceau.statut, morceau.corps.toString()]).toEqual([206, 'film']);
 });
 
+test('la réponse dit ce qui part avec le film : le studio prévient ainsi d’une description oubliée avant le scan', async () => {
+  expect(await partage.ouvrir('film')).toMatchObject({ miniature: true, texte: true });
+  delete envoi.miniature;
+  envoi.texte = '';
+  const lien = await partage.ouvrir('film');
+  expect(lien).toMatchObject({ miniature: false, texte: false });
+  expect((await lire(lien.adresse)).corps.toString()).not.toMatch(/La miniature|La description/);
+});
+
 test('sans le secret, un autre appareil du Wi-Fi n’obtient rien, pas même la confirmation qu’un film existe', async () => {
   const { adresse } = await partage.ouvrir('film');
   const { pathname, host } = new URL(adresse);
