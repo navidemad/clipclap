@@ -3,7 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as patienter } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
@@ -377,6 +377,51 @@ test('le montage sans incrustation conserve 30 i/s quand les plans durent une fr
   }
 });
 
+test('les sous-titres suivent les images réellement gardées, sans réencoder le film après assemblage', { skip: !lot }, async () => {
+  const outils = outilsDuLot();
+  const ff = (...args) => execFileSync(outils.ffmpeg, ['-v', 'error', ...args], { windowsHide: true });
+  const dossier = mkdtempSync(join(tmpdir(), 'studio-incrustation-'));
+  try {
+    const plan = join(dossier, 'noir.mp4');
+    ff('-f', 'lavfi', '-i', 'color=black:s=144x256:r=24', '-frames:v', '73', '-c:v', 'libx264', plan);
+    // 73 images à 24 i/s donnent 91 images à 30 i/s. La deuxième scène en garde 61.
+    // La phrase traverse le raccord à l’image 152, puis disparaît deux images plus tard.
+    const srt = '1\n00:00:05,020 --> 00:00:05,120\nBONJOUR\n';
+    const sources = { clips: [plan, plan, plan], coupes: [undefined, { debut: 15, fin: 76 }, undefined], mix: defaultMix, srt };
+    await rendre(
+      dossier,
+      outils,
+      sources,
+      new AbortController().signal,
+      () => {},
+      async (film) => {
+        const presence = (fichier, debut, nombre) => {
+          const gris = ff(
+            '-i',
+            fichier,
+            '-vf',
+            `trim=start_frame=${debut}:end_frame=${debut + nombre},setpts=PTS-STARTPTS,scale=180:320`,
+            '-pix_fmt',
+            'gray',
+            '-f',
+            'rawvideo',
+            '-',
+          );
+          const taille = 180 * 320;
+          assert.equal(gris.length, taille * nombre);
+          return Array.from({ length: nombre }, (_, i) => gris.subarray(i * taille, (i + 1) * taille).some((v) => v > 100));
+        };
+        assert.deepEqual(presence(film, 150, 5), [false, true, true, true, false]);
+        // Les plans sont déjà sous-titrés quand l’assemblage les copie.
+        assert.deepEqual(presence(join(dirname(film), '1.mp4'), 59, 2), [false, true]);
+        assert.deepEqual(presence(join(dirname(film), '2.mp4'), 0, 3), [true, true, false]);
+      },
+    );
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
+
 test('la progression avance pendant l’incrustation, sans reculer ni annoncer la fin avant la livraison', { skip: !lot }, async () => {
   const outils = outilsDuLot();
   const dossier = mkdtempSync(join(tmpdir(), 'studio-progression-'));
@@ -400,8 +445,9 @@ test('la progression avance pendant l’incrustation, sans reculer ni annoncer l
       [...valeurs].sort((a, b) => a - b),
     );
     assert.equal(valeurs.at(-1), 99);
-    // L'incrustation réencode tout le film : figée, elle fait croire que le montage est bloqué.
-    for (const nom of ['Préparation de la scène 1', 'Ajout des sous-titres']) {
+    // L’incrustation avance pendant chaque scène. L’assemblage ne doit plus réencoder le film.
+    assert.ok(!etapes.some(([texte]) => texte === 'Ajout des sous-titres'));
+    for (const nom of ['Préparation de la scène 1', 'Préparation de la scène 2']) {
       const vues = etapes.filter(([texte]) => texte.startsWith(nom)).map(([, p]) => p);
       assert.ok(vues.length >= 3, `${nom} : ${vues.join(', ')}`);
     }
