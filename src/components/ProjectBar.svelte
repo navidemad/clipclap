@@ -127,7 +127,7 @@ async function submit(e: SubmitEvent) {
       <input type="search" class="{field} shrink-0" placeholder="Chercher un projet" aria-label="Chercher un projet" bind:value={query} />
     {/if}
     {#each groups as g (g.id)}
-      {@const shown = g.id === 'done' ? foldDone(g.rows, allDone || !!q, (r) => r.p.key === current) : g.rows}
+      {const shown = $derived(g.id === 'done' ? foldDone(g.rows, allDone || !!q, (r) => r.p.key === current) : g.rows)}
       <p class="mt-2 mb-1 flex items-baseline justify-between px-2 text-xs font-semibold text-fg-muted first:mt-0">
         {g.label}<span class="font-normal tabular-nums">{g.rows.length}</span>
       </p>

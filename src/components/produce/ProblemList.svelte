@@ -17,14 +17,14 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
     <summary class="cursor-pointer text-sm font-semibold text-danger">À régler ({problems.length})</summary>
     <ul class="mt-3 divide-y divide-border-strong">
       {#each problems as { job: j, state: s, waiting } (j.id)}
-        {@const site = production.site(j)}
-        {@const agent = site === 'gpt' ? 'codex' : 'grok'}
-        {@const verified = production.conn[site] === 'ok'}
-        {@const fixed = verified && codeTache(s) === 'connexion' && !s.pendingResult}
-        {@const inHeader = j.id === late?.id}
-        {@const fix = !inHeader && s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(codeTache(s), production.service(j), s.pendingResult, verified)[0] : undefined}
-        {@const wait = fix?.action === 'retry' ? production.blockedJob(j) : undefined}
-        {@const inactive = (fix?.action === 'collect' || fix?.action === 'retry') && production.running}
+        {const site = $derived(production.site(j))}
+        {const agent = $derived(site === 'gpt' ? 'codex' : 'grok')}
+        {const verified = $derived(production.conn[site] === 'ok')}
+        {const fixed = $derived(verified && codeTache(s) === 'connexion' && !s.pendingResult)}
+        {const inHeader = $derived(j.id === late?.id)}
+        {const fix = $derived(!inHeader && s.st === 'err' && (!s.pendingResult || production.st(j).request) ? remedies(codeTache(s), production.service(j), s.pendingResult, verified)[0] : undefined)}
+        {const wait = $derived(fix?.action === 'retry' ? production.blockedJob(j) : undefined)}
+        {const inactive = $derived((fix?.action === 'collect' || fix?.action === 'retry') && production.running)}
         <li class="flex flex-wrap items-center gap-3 py-3 text-sm first:pt-0 last:pb-0">
           <span class="grid min-w-0 basis-56 grow gap-1 [overflow-wrap:anywhere]">
             <b>{j.label}{s.st === 'blocked' ? ' · Bloquée' : ''}</b>
@@ -40,15 +40,15 @@ let { problems, late, onshow }: { late?: Job; problems: ReturnType<typeof proble
           </span>
           <!-- Le geste qui règle la cause, sur la ligne : pas besoin d'ouvrir la scène pour le trouver -->
           {#if fix?.action === 'connect'}
-            {@const checking = Object.values(production.conn).includes('checking')}
+            {const checking = $derived(Object.values(production.conn).includes('checking'))}
             <Button size="sm" aria-label="{checking ? 'Vérification…' : 'Vérifier ' + production.service(j)} · {j.label}" disabled={checking} title={checking ? 'Vérification en cours' : undefined} onclick={async () => { delete desktop.instructions[agent]; await production.checkConnections(site); if (production.conn[site]==='bad') desktop.instructions[agent]='Vérification impossible. Consulte le journal ou reconnecte ton compte.'; }}>
               {checking ? 'Vérification…' : 'Vérifier ' + production.service(j)}
             </Button>
           {/if}
           {#if fix}
-            {@const retryScene = fix.action === 'retry' && j.n}
-            {@const label = retryScene ? (j.kind === 'image' ? 'Réessayer l’image ' : 'Réessayer la vidéo ') + j.n
-              : fix.action === 'collect' ? recoveryLabel(j.kind,production.st(j).collectionFailed) : fix.short ?? fix.label}
+            {const retryScene = $derived(fix.action === 'retry' && j.n)}
+            {const label = $derived(retryScene ? (j.kind === 'image' ? 'Réessayer l’image ' : 'Réessayer la vidéo ') + j.n
+              : fix.action === 'collect' ? recoveryLabel(j.kind,production.st(j).collectionFailed) : fix.short ?? fix.label)}
             <Button
               id={fix.action === 'collect' ? `recover-${j.id}` : undefined} size="sm" class="shrink-0"
               disabled={inactive || !!wait} aria-describedby={inactive || wait ? `wait-${j.id}` : fix.action==="retry"?`retryCost-${j.id}`:undefined} aria-label={retryScene ? undefined : `${label} · ${j.label}`}
