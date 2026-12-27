@@ -5,6 +5,8 @@ export const field = `w-full ${fieldBase}`;
 /** Champ à sa largeur naturelle (listes courtes dans une rangée) */
 export const fieldInline = fieldBase;
 export const card = 'rounded-card border border-border-subtle bg-card p-cartes';
+/** Carte d’une liste, avec sa vignette ou deux lignes de texte : même cadre, 12 px de marge */
+export const carteListe = 'rounded-card border border-border-subtle bg-card p-bloc';
 /** Titre de section posé sur un trait : une section regroupe, seule une carte se manipule (DESIGN.md, section 4) */
 export const sectionHead = 'flex flex-wrap items-center gap-3 border-b border-border-subtle pb-3';
 /** Ligne d’un volet de l’inspecteur (`<details class="group">`) : le titre, puis un chevron qui pivote à l’ouverture */

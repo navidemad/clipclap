@@ -174,6 +174,7 @@ import TroubleshootingLog from './TroubleshootingLog.svelte';
 import UpdateBanner from './UpdateBanner.svelte';
 import {
   card,
+  carteListe,
   dialogActions,
   field,
   fieldInline,
@@ -617,6 +618,11 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
           <div class={sectionHead}><span class="text-lg font-semibold">Le film</span><span class="grow text-sm text-fg-muted">3 scènes · {filmDuration(22,18,1,3)}</span><Button size="sm" onclick={()=>toast('Aperçu TikTok')}>Aperçu TikTok</Button></div>
           <p class="text-sm text-fg-muted">Le contenu suit sans cadre. Les cartes restent pour ce qui se manipule.</p>
         </div>
+        {@render motif('Carte de liste')}
+        <article class="{carteListe} flex gap-bloc text-sm">
+          <span class="block aspect-[9/16] w-(--colonne-vignette) shrink-0 overflow-hidden rounded-md bg-sunk"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span>
+          <span class="grid content-start gap-1"><b>Inès</b><span class="text-fg-muted">Citron vert, la témoin jalouse</span></span>
+        </article>
         {@render motif('Fichiers du film')}
         <div class="flex flex-wrap gap-2">
           <Button size="sm" onclick={()=>toast(copyFailure(''))}>{downloadMediaLabel}</Button>

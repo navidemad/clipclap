@@ -8,7 +8,7 @@ let { controle, detail, action }: { controle: Controle; detail?: Snippet; action
 const id = $props.id();
 </script>
 <div class="flex min-h-12 items-center gap-3 border-b border-border-subtle py-2 text-sm">
-  <div {id} class="grid min-w-0 flex-1 gap-0.5 wrap-anywhere">
+  <div {id} class="grid min-w-0 flex-1 gap-1 wrap-anywhere">
     <div role="status"><EtatControle {controle} /></div>
     {#if detail}<div class="pl-6 text-xs text-fg-muted empty:hidden">{@render detail()}</div>{/if}
   </div>

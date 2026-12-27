@@ -96,7 +96,7 @@ function fleches(e: KeyboardEvent) {
 </script>
 
 <svelte:window onpointermove={(e) => glisse && viser(e)} onpointerup={() => (glisse = false)} onpointercancel={() => (glisse = false)} />
-<section bind:offsetHeight={hauteur} aria-label="Séquence du film" class="grid min-w-0 grid-cols-1 gap-1 {demo ? '' : 'sticky bottom-(--file) z-10 -mx-5 border-t border-border-strong bg-app px-5 py-2'}">
+<section bind:offsetHeight={hauteur} aria-label="Séquence du film" class="grid min-w-0 grid-cols-1 gap-1 {demo ? '' : 'sticky bottom-(--file) z-10 -mx-page border-t border-border-strong bg-app px-page py-2'}">
   <div class="flex items-baseline gap-3 text-xs text-fg-muted tabular-nums">
     <p class="font-semibold text-fg">{horloge(temps)} / {horloge(total)}</p>
     <p class="min-w-0 grow truncate">Scène {courant + 1} sur {shots.length}{shots[courant]?.title ? ` · ${shots[courant].title}` : ''}</p>
@@ -119,7 +119,7 @@ function fleches(e: KeyboardEvent) {
           <button type="button" tabindex={selected === shot.n ? 0 : -1} aria-pressed={selected === shot.n}
             aria-label="Scène {shot.n}, {duree}, Image : {STATES[shot.img].word}, vidéo : {STATES[shot.vid].word}{shot.warning ? ', à vérifier' : ''}"
             aria-describedby="{uid}-{shot.n}" use:tooltip={shot.line || 'Pas de réplique'}
-            class="relative flex min-w-0 shrink-0 items-center gap-1.5 overflow-hidden rounded-md border p-1 text-left {selected === shot.n ? 'border-link bg-card-hover ring-1 ring-link ring-inset' : 'border-border-strong bg-card hover:bg-card-hover'}"
+            class="relative flex min-w-0 shrink-0 items-center gap-1 overflow-hidden rounded-md border p-1 text-left {selected === shot.n ? 'border-link bg-card-hover ring-1 ring-link ring-inset' : 'border-border-strong bg-card hover:bg-card-hover'}"
             style:width="{shot.dur * pixels}px" onclick={(e) => { if (!e.detail) selected = shot.n; }}>
             <span class="aspect-[9/16] h-full shrink-0 overflow-hidden rounded-sm bg-sunk">
               {#if shot.image}<img src={shot.image} alt="" draggable="false" class="size-full object-cover object-top" />
@@ -136,7 +136,7 @@ function fleches(e: KeyboardEvent) {
       <!-- Le texte de chaque scène est déjà lu avec elle ; ici, il montre quand il s’affiche. -->
       <div class="relative h-6 overflow-hidden" aria-hidden="true">
         {#each cues as cue, i (i)}
-          <span class="absolute inset-y-0 truncate rounded-sm px-1.5 text-xs/6 {temps >= cue.start && temps < cue.end ? 'bg-accent-soft text-fg' : 'bg-raised text-fg-muted'}"
+          <span class="absolute inset-y-0 truncate rounded-sm px-1 text-xs/6 {temps >= cue.start && temps < cue.end ? 'bg-accent-soft text-fg' : 'bg-raised text-fg-muted'}"
             style:left="{cue.start * pixels}px" style:width="{Math.max(2, (cue.end - cue.start) * pixels - 1)}px">{cue.text}</span>
         {/each}
       </div>

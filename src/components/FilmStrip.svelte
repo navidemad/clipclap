@@ -82,9 +82,9 @@ function arrows(event: KeyboardEvent) {
     <Button size="sm" disabled={current === shots.length - 1} title={current === shots.length - 1 ? 'Fin du film' : undefined} onclick={() => move(1)}>Suivante →</Button>
   </div>
 {/if}
-<div bind:this={strip} bind:clientWidth={available} class="relative overflow-x-auto p-1 pb-2" role="group" aria-label="Frise du film">
+<div bind:this={strip} bind:clientWidth={available} class="relative -mx-1 overflow-x-auto p-1 pb-2" role="group" aria-label="Frise du film">
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-  <div bind:offsetWidth={content} style:min-width={`calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * 0.375rem)`} class="flex items-start gap-1.5" role="group" aria-label="Scènes" onkeydown={arrows}>
+  <div bind:offsetWidth={content} style:min-width={`calc(${shots.length} * 8.5rem + ${Math.max(0,shots.length-1)} * 0.5rem)`} class="flex items-start gap-2" role="group" aria-label="Scènes" onkeydown={arrows}>
     {#each shots as shot (shot.n)}
       {@const duration = durationLabel(shot.dur)}
       {@const status = `Image : ${STATES[shot.img].word}, vidéo : ${STATES[shot.vid].word}`}

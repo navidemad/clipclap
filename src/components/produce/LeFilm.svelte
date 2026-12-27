@@ -25,16 +25,16 @@ let {
 } = $props();
 </script>
 
-<section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-3">
+<section aria-labelledby="tFilm" class="grid min-w-0 grid-cols-1 gap-bloc">
   <div class={sectionHead}>
     <h2 id="tFilm" tabindex="-1" class="scroll-mt-8 text-lg font-semibold">Le film</h2>
     <span class="grow text-sm text-fg-muted">{sceneCount(shots.length)}{fini ? '' : ` · ${production.durationSummary}`}</span>
     <Button variant="secondary" size="sm" onclick={onpreview}>Aperçu TikTok</Button>
   </div>
   {#if fini}
-    <div class="grid grid-cols-[232px_minmax(0,1fr)] items-start gap-4">
+    <div class="grid grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] items-start gap-cartes">
       <section aria-label="Lecture du film"><FilmPlayer inline bind:selected /></section>
-      <div class="grid min-w-0 grid-cols-1 gap-3"><FilmStrip {shots} bind:selected /></div>
+      <div class="grid min-w-0 grid-cols-1 gap-bloc"><FilmStrip {shots} bind:selected /></div>
     </div>
   {:else}
     <FilmStrip {shots} bind:selected />

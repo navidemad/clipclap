@@ -91,10 +91,10 @@ async function save() {
 </script>
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions (Échap annule, sauf dans la bibliothèque de musiques) -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier dans l’inspecteur) -->
-<section bind:this={panel} aria-label={titre} tabindex="0" class="grid gap-3 {inspecteur ? `${card} sticky top-[calc(var(--bandeau,0px)+1rem)] col-start-2 row-span-4 row-start-1 max-h-[calc(100dvh-var(--bandeau,0px)-2rem)] overflow-y-auto` : ''}"
+<section bind:this={panel} aria-label={titre} tabindex="0" class="grid gap-bloc {inspecteur ? `${card} sticky top-sous-bandeau col-start-2 row-span-4 row-start-1 max-h-fenetre-libre overflow-y-auto` : ''}"
   onkeydown={(e) => { if (e.key === 'Escape' && !(e.target as Element).closest('dialog')) { e.preventDefault(); fermer(); } }}>
   <h3 id="mixTitle" tabindex="-1" class="text-lg font-semibold">{titre}</h3>
-  <form class="grid gap-4 {montage ? 'grid-cols-[auto_minmax(0,1fr)] items-start gap-x-6' : ''}" onsubmit={e=>{e.preventDefault();save()}}>
+  <form class="grid gap-4 {montage ? 'grid-cols-[auto_minmax(0,1fr)] items-start gap-x-sections' : ''}" onsubmit={e=>{e.preventDefault();save()}}>
     <div class="justify-self-center"><PhonePreview width={200} mix={temoin} subtitle={line.subtitle} groupe={groupeA(groupes, temps)} {temps}>
       {#if line.image}<img src={line.image} alt="Décor de la scène"/>
       {:else}<div class="size-full bg-linear-to-b from-link to-sunk"></div>{/if}

@@ -77,7 +77,7 @@ export async function ouvrir() {
 </script>
 
 {#if production.pkg}
-<section aria-label="Avancement" bind:offsetHeight={hauteur} class="sticky bottom-0 z-20 -mx-5 mt-auto grid gap-2 border-t border-border-strong bg-surface px-5 py-2">
+<section aria-label="Avancement" bind:offsetHeight={hauteur} class="sticky bottom-0 z-20 -mx-page mt-auto grid gap-2 border-t border-border-strong bg-surface px-page py-2">
   <div class="flex flex-wrap items-center gap-3">
     <h2 class="text-sm font-semibold">File de production</h2>
     <p role="status" aria-live="polite" class={bilan ? 'text-sm font-semibold' : 'sr-only'}>{#if bilan}{verdict(production.running, [], problems.length)}{/if}</p>

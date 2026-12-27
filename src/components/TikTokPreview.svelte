@@ -103,7 +103,7 @@ function close() {
     {:else if mode === 'film'}
       {#if open}<FilmPlayer bind:safe bind:selected onscene={onscene?n=>{close();onscene?.(n)}:undefined}/>{/if}
     {:else}
-      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-6">
+      <div class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-sections">
         <PhonePreview {safe} caption={P.title} chrome>
           {@render cover(false)}
         </PhonePreview>
@@ -124,7 +124,7 @@ function close() {
               </div>
             {/each}
           </div>
-          <label class="flex min-h-11 items-center gap-2.5 text-sm"
+          <label class="flex min-h-11 items-center gap-2 text-sm"
             ><input type="checkbox" class="size-5 accent-link" bind:checked={safe} /> Montrer les zones que l'application recouvre</label
           >
            {#if !mini}

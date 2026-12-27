@@ -69,8 +69,8 @@ async function align() {
   <p class="mt-2 text-xs text-fg-muted">{pauses?'Les silences sont acceptés. Les répliques trop longues restent signalées.':'Repères pour un dialogue rapide. Tu peux corriger chaque réplique avant de demander sa vidéo.'}</p>
   {#if confirmation.failed==='Rythme'}<p role="alert">Rythme non enregistré. <Button size="sm" onclick={()=>saveSettings('Rythme')}>Réessayer</Button></p>{/if}
   {#each rows as row (row.n)}
-    <div class="mt-3 grid grid-cols-[150px_1fr] gap-3">
-      <strong>Scène {row.n} · {row.dur} s<br/>{row.silent ? 'Sans parole' : row.count+' mots'}</strong>
+    <div class="mt-3 flex gap-bloc">
+      <strong class="w-36 shrink-0">Scène {row.n} · {row.dur} s<br/>{row.silent ? 'Sans parole' : row.count+' mots'}</strong>
       <div class="min-w-0 [overflow-wrap:anywhere]">
         {#each row.issues as issue (issue)}<p class="text-warning">{issue}</p>{/each}
         <p class="text-fg-muted">{row.lines.join(' / ')}</p>

@@ -79,7 +79,7 @@ const image = 'h-[30vh] w-full rounded-md bg-sunk object-contain';
   <FileButton accept="image/png,image/jpeg,image/webp,image/avif" onpick={choose}>{preview?'Choisir une autre variante':'Choisir une variante'}</FileButton>
   {#if error}<p role="alert" class="text-sm text-danger">{error}</p>{/if}
   {#if ref}
-    <div class="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2">
+    <div class="grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)] items-center gap-2">
       <img src={production.urls[ref]} alt="Référence choisie" class="aspect-[9/16] w-full rounded-md bg-sunk object-contain"/>
       <label class="grid gap-1 text-sm">Référence
         <select class="{fieldInline} min-w-0" bind:value={ref}>

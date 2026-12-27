@@ -131,6 +131,8 @@
 @theme inline {
   /* Bloc collant : 16 px sous le bandeau du haut. */
   --spacing-sous-bandeau: calc(var(--bandeau, 0px) + 16px);
+  /* Hauteur qu’un bloc collant peut prendre sans passer sous la file de production, repliée ou non (`--file`, FileProduction). */
+  --spacing-fenetre-libre: calc(100dvh - var(--bandeau, 0px) - var(--file, 0px) - 32px);
 }
 
 :root {
