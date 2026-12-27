@@ -38,7 +38,8 @@ $effect(() => {
   <div class="grid gap-4">
     {#if src}
       {#if video}
-        <!-- svelte-ignore a11y_media_has_caption -->
+        <!-- La personne vient d’ouvrir cette vidéo pour la voir et l’entendre : elle démarre avec le son. -->
+        <!-- svelte-ignore a11y_media_has_caption, a11y_autoplay -->
         <video {src} controls autoplay onended={e=>{duration=e.currentTarget.duration;ended=true}} onplay={()=>ended=false} class="mx-auto max-h-[75vh] rounded-md"></video>
         <p role="status" class="text-center text-sm text-fg-muted">{#if ended}Fin de la vidéo · {duration.toLocaleString('fr-FR',{maximumFractionDigits:2})} s{/if}</p>
       {:else}

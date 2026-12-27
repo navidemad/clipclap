@@ -17,7 +17,7 @@ const nom = (mot: string) => `${mot}, @${ligne.auteur}, ${vuesEn(ligne)}`;
 </script>
 
 {#if projet}
-  {@const mot = projet.startsWith('pkg:') ? 'Ouvrir le projet' : 'Reprendre'}
+  {const mot = $derived(projet.startsWith('pkg:') ? 'Ouvrir le projet' : 'Reprendre')}
   <Button size="sm" variant="secondary" aria-label={nom(mot)} title={mot === 'Reprendre' ? 'Tu as commencé cette vidéo sans finir le scénario.' : undefined} onclick={() => actions.onouvrir(projet)}>{mot}</Button>
 {:else}
   <Button size="sm" {variant} aria-label={nom(libelle)} disabled={actions.occupe} title={actions.occupe ? 'Attends la fin de l’opération en cours.' : undefined} onclick={() => actions.onadapter(lienVideo(ligne))}>{libelle}</Button>

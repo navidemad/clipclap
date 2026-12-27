@@ -106,13 +106,13 @@ export async function ouvrir() {
       {#if production.pausing}<span id="pauseHint" class="text-sm text-fg-muted">Arrêt demandé. ClipClap termine la tâche en cours.</span>{/if}
       <Button title="Abandonne aussi la tâche en cours" onclick={() => production.stopAll()}>Arrêter tout de suite</Button>
     {:else if late}
-      {@const task = late}
-      {@const state = production.st(task)}
-      {@const failed = state.collectionFailed}
-      {@const images = production.missingImages(task)}
-      {@const missing = images[0]}
-      {@const reason = production.blockedJob(task)}
-      {@const video = task.kind === 'video'}
+      {const task = $derived(late)}
+      {const state = $derived(production.st(task))}
+      {const failed = $derived(state.collectionFailed)}
+      {const images = $derived(production.missingImages(task))}
+      {const missing = $derived(images[0])}
+      {const reason = $derived(production.blockedJob(task))}
+      {const video = $derived(task.kind === 'video')}
       <div class="grid w-full gap-3">
         {#if failed}
           <Notice tone="warning" title="{task.label} · Résultat introuvable">
@@ -178,7 +178,7 @@ export async function ouvrir() {
     <div class="flex flex-wrap gap-2 text-xs text-fg-muted">
       <strong aria-live="polite">{lot.ids.length===1?"Une seule tâche · ":""}Fichiers reçus · {lot.ids.filter(id=>production.ready[production.jobs.find(j=>j.id===id)?.out??'']).length}/{lot.ids.length}</strong>
       {#each lot.ids as id,i (id)}
-        {@const j=production.jobs.find(j=>j.id===id)}
+        {const j=$derived(production.jobs.find(j=>j.id===id))}
         {#if j}<span>{j.label} · {active.some(l=>l.id===id)?stateWord('run'):production.ready[j.out]?'Reçu':production.st(j).st==='err'?stateWord('err'):'À venir · '+(i+1)+' sur '+lot.ids.length}</span>{/if}
       {/each}
     </div>

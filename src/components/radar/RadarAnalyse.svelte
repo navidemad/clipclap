@@ -62,7 +62,7 @@ $effect(() => {
       {#snippet aside()}<Button size="sm" onclick={() => radar.analyser(video)}>Réessayer</Button>{/snippet}
     </Notice>
   {:else}
-    {@const a = etat.resultat}
+    {const a = $derived(etat.resultat)}
     <p class="font-semibold">{a.resume}</p>
     <ul class="grid gap-2" aria-label="Ce qui la fait marcher">
       {#each a.leviers as levier (levier.titre)}
