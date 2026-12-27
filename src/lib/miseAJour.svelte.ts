@@ -1,17 +1,10 @@
-// Mise à jour de l'app : version installée, recherche à la demande et redémarrage depuis Réglages.
+// Mise à jour de l'app : version installée, recherche à la demande et redémarrage depuis la barre latérale.
 // Hors de l'app de bureau (aperçu sans pont, tests Chromium), `etat` reste vide et rien ne s'affiche.
 import { clock } from './logs/filterLogs';
 import type { EtatMiseAJour } from './platform/contrat';
 import { cause } from './platform/electron';
 
-/** Phrase du bandeau en haut de l'app, ou `null` quand il n'y a rien à annoncer. */
-export function annonceMiseAJour(etat: EtatMiseAJour | undefined): string | null {
-  if (etat?.etat === 'prete' || etat?.etat === 'bloquee') return `ClipClap ${etat.version} est disponible.`;
-  if (etat?.etat === 'redemarrage') return etat.raison ? `${etat.raison} ClipClap redémarrera dès qu’elle sera finie.` : null;
-  return null;
-}
-
-/** Ligne d'état sous le numéro de version, dans Réglages. */
+/** Ligne d'état sous le numéro de version, au bas de la barre latérale. */
 export function detailMiseAJour(etat: EtatMiseAJour): string {
   switch (etat.etat) {
     case 'inactive':

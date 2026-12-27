@@ -71,6 +71,23 @@ const sections = {
 };
 const demoStart = Date.now() - 15000;
 let exampleSite = $state('ChatGPT');
+const serieDemo: SerieStudio = {
+  cle: 'kit',
+  nom: 'Le garage de Tino',
+  episodes: [1, 2, 3].map((episode) => {
+    const status = episode === 3 ? 'Adaptation · proposition à relire' : 'Film prêt';
+    const p = {
+      key: `draft:serie-${episode}`,
+      title: `Épisode ${episode}`,
+      origin: 'Vidéo',
+      status,
+      at: episode,
+      serie: { episode },
+      publie: episode === 1 ? 1 : undefined,
+    };
+    return { p, loaded: false, avancement: status, status };
+  }),
+};
 let exampleLog = $state<Entry[]>([
   { at: new Date().setHours(13, 31), text: 'Vidéo, scène 2. Grok n’a pas rendu la vidéo en 15 min.', error: true },
   { at: new Date().setHours(13, 14), text: 'Scénario importé · La Robe Volée' },
@@ -116,6 +133,7 @@ import Settings from '@lucide/svelte/icons/settings';
 import { COULEUR_HORS_CHAMP } from '@/lib/couleurs';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { type Entry, toast } from '@/lib/feedback.svelte';
+import type { SerieStudio } from '@/lib/lignesProjets.svelte';
 import { defaultMix } from '@/lib/mix';
 import { groupesMots } from '@/lib/motsSousTitres';
 import { production } from '@/lib/production.svelte';
@@ -126,7 +144,6 @@ import { type Suites, suites } from '@/lib/suites';
 import { siteName } from '@/lib/tabs';
 import { deNom, filmDuration, sentenceStart } from '@/lib/text';
 import AccountGuide from './AccountGuide.svelte';
-import ActivityDrawer from './ActivityDrawer.svelte';
 import Adaptation from './Adaptation.svelte';
 import AppVersion from './AppVersion.svelte';
 import ARegler from './ARegler.svelte';
@@ -151,7 +168,7 @@ import MediaProgress from './MediaProgress.svelte';
 import Onglets from './Onglets.svelte';
 import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
-import ProjectRow from './ProjectRow.svelte';
+import ProjectCard from './ProjectCard.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
 import PublierTikTok from './produce/PublierTikTok.svelte';
@@ -171,13 +188,13 @@ import Pepite from './radar/Pepite.svelte';
 import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
+import SerieCard from './SerieCard.svelte';
 import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
 import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
 import ThumbnailEditor from './ThumbnailEditor.svelte';
 import Toast from './Toast.svelte';
 import TroubleshootingLog from './TroubleshootingLog.svelte';
-import UpdateBanner from './UpdateBanner.svelte';
 import {
   card,
   carteListe,
@@ -351,10 +368,16 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
   <section class="{card} grid gap-3" aria-labelledby="kProjects">
     <h2 id="kProjects" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kProjects}</h2>
     {@render motif('Projet')}
-    <div class="bg-surface">
-      <ProjectRow project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Production · 1 vidéo sur 3',cout:'1,20 $US + abonnements',at:0}} active status="Production · 1 vidéo sur 3"
+    <ul class="grid grid-cols-2 gap-cartes">
+      <ProjectCard project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Production · 1 vidéo sur 3',cout:'1,20 $US + abonnements',at:0}} status="Production · 1 vidéo sur 3"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
-    </div>
+      <ProjectCard project={{key:'draft:kit-publie',title:'Le garage de Tino',origin:'Vidéo',status:'Film prêt',publie:new Date(2026, 11, 27).getTime(),at:0}} status="Film prêt"
+        onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
+    </ul>
+    {@render motif('Série')}
+    <ul class="grid grid-cols-2 gap-cartes">
+      <SerieCard serie={serieDemo} onopen={()=>toast('Exemple de série')} />
+    </ul>
     {@render motif('Projets à venir')}
     <div class="w-64 bg-surface p-3"><EmptyProjects /></div>
     {@render motif('Nouvelle génération')}
@@ -365,10 +388,6 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Conséquences d’un remplacement')}
     <p class={hint}>Avant une génération, un fichier ajouté, une prise ou une variante, quand le film dépend de l’image.</p>
     <div class="grid max-w-md gap-2 text-sm"><SuitesRemplacement suite={suitesDemo} /></div>
-    {@render motif('Activité du projet')}
-    <p class={hint}>Pour fermer le volet, fais glisser son en-tête vers la droite ou appuie sur Échap.</p>
-    <div class="flex items-center gap-3"><ActivityDrawer title="Premier film" entries={[]} /><span class={hint}>Avant la première action</span></div>
-    <div><ActivityDrawer title="La Robe Volée" entries={[{at:0, text:'Vidéo reçue'},{at:0, text:'Délai dépassé',error:true}]} /></div>
     {@render motif('Badge à régler')}
     <div class="flex"><ARegler count={2} onopen={()=>toast('Exemple du kit : ClipClap ouvre la première tâche à régler')} /></div>
     {@render motif('Infobulle')}
@@ -607,8 +626,13 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       </div>
       <div class="col-span-2 grid content-start gap-2">
         {@render motif('Mise à jour')}
-        <UpdateBanner message="ClipClap 0.7.0 est disponible." />
-        <AppVersion etat={{ actuelle: '0.6.2', etat: 'prete', version: '0.7.0' }} onverifier={() => {}} oninstaller={() => toast('Exemple : ClipClap redémarrerait.')} />
+        <p class={hint}>Tout en bas de la barre latérale, large puis réduite.</p>
+        <div class="flex items-start gap-sections">
+          {#each [{ actuelle: '0.6.2', etat: 'a-jour', verifiee: 0 }, { actuelle: '0.6.2', etat: 'prete', version: '0.7.0' }] as const as etat (etat.etat)}
+            <div class="w-60 bg-sunk py-3"><AppVersion {etat} onverifier={() => {}} oninstaller={() => toast('Exemple : ClipClap redémarrerait.')} /></div>
+          {/each}
+          <div class="w-24 bg-sunk py-3"><AppVersion reduit etat={{ actuelle: '0.6.2', etat: 'prete', version: '0.7.0' }} onverifier={() => {}} oninstaller={() => toast('Exemple : ClipClap redémarrerait.')} /></div>
+        </div>
       </div>
     </div>
   </section>

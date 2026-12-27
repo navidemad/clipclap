@@ -130,21 +130,15 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
     await fenetre('Envoyer vers mon téléphone', 'E05', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
   }
 
-  await clic(/^Activité/);
-  await photo('P01', 'Activité du film', 'ActivityDrawer');
-  await volet('Détail des demandes', 'P02', 'Bilan des demandes', 'BilanFilm', dialogue);
-  await fermer();
+  await clic('Déplier la file');
+  await photo('P01', 'File de production dépliée', 'produce/FileProduction');
   await clic(/^Projets/);
-  await photo('P03', 'Liste des projets', 'RailFilms');
-  await clic(/^Actions pour/);
-  await photo('P04', 'Actions d’un projet', 'ProjectRow');
-  await clic('Renommer');
-  await photo('P05', 'Renommer', 'ProjectBar');
-  await fermer();
-  await clic(/^Projets/);
-  await clic(/^Actions pour/);
-  await clic('Supprimer');
-  await photo('P06', 'Confirmer la suppression', 'ProjectBar');
+  await photo('P03', 'Projets', 'ProjectsView');
+  await menu(/^Plus d’actions · /, 'P04', 'Actions d’un projet', 'ProjectCard');
+  await fenetre(/^Renommer /, 'P05', 'Renommer', 'ProjectEdit');
+  await clic(/^Plus d’actions · /);
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await photo('P06', 'Confirmer la suppression', 'ProjectEdit');
   await fermer();
 
   await clic('Réglages');
@@ -176,8 +170,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await volet('Confidentialité de Grok', 'C03', 'Confidentialité de Grok', 'CompteLigne');
   await clic(/^Radar/);
   await photo('C04', 'Radar sans accès', 'radar/RadarView');
-  await clic(/^Aide/);
-  await photo('C05', 'Aide et journal', 'HelpView');
+  await clic('Debug');
+  await photo('C05', 'Debug', 'HelpView');
 
   await clic('Nouveau projet');
   await photo('N01', 'Comptes à préparer', 'Preparation');

@@ -75,6 +75,57 @@ export function episodeSuivant(p: Package): Bible {
   };
 }
 
+/** Identité d'une série : son nom, sans tenir compte de la casse ni des espaces. */
+export const cleSerie = (nom: string) => nom.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+type Lie = { key: string; at: number; scenario?: string; serie?: { nom?: string; episode?: number } };
+/**
+ * Séries de deux épisodes ou plus, chacune dans l'ordre. Le lien vient du nom de série écrit dans le scénario ou la bible.
+ * Le film qui a lancé la série ne le porte pas : `episodeSuivant` a repris son titre et compté à partir de son numéro.
+ * Il la rejoint si ces deux valeurs concordent et qu'aucun autre film ne peut prétendre à cette place.
+ */
+export function seriesDuStudio<T extends Lie>(projets: T[]) {
+  const groupes = new Map<string, { cle: string; nom: string; episodes: T[] }>();
+  for (const p of projets) {
+    const nom = p.serie?.nom?.trim();
+    if (!nom) continue;
+    const cle = cleSerie(nom);
+    const groupe = groupes.get(cle) ?? { cle, nom, episodes: [] };
+    groupe.episodes.push(p);
+    groupes.set(cle, groupe);
+  }
+  const numero = (p: T) => p.serie?.episode ?? 1;
+  for (const { cle, episodes } of groupes.values()) {
+    const origines = projets.filter((p) => p.key.startsWith('pkg:') && !p.serie?.nom && cleSerie(p.scenario ?? '') === cle);
+    const [origine] = origines;
+    if (origines.length !== 1 || episodes.some((e) => numero(e) === numero(origine))) continue;
+    if (episodes.some((e) => numero(e) === numero(origine) + 1)) episodes.push(origine);
+  }
+  return [...groupes.values()]
+    .filter((g) => g.episodes.length > 1)
+    .map((g) => ({ ...g, episodes: g.episodes.sort((a, b) => numero(a) - numero(b) || a.at - b.at) }));
+}
+
+/** Écrit le nom de la série sous le titre d'un scénario, avec le numéro d'un premier épisode qui ne le portait pas. */
+export function nommerSerie(html: string, nom: string, episode: number) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const titre = doc.querySelector('h1') ?? doc.querySelector('h2');
+  if (!titre) return html;
+  const ecrire = (label: string, valeur: string, remplacer: boolean) => {
+    let ligne = titre.nextElementSibling;
+    while (ligne?.tagName === 'P' && ligne.textContent.split(':', 1)[0].trim() !== label) ligne = ligne.nextElementSibling;
+    if (ligne?.tagName === 'P') {
+      if (remplacer) ligne.textContent = `${label} : ${valeur}`;
+      return;
+    }
+    const champ = doc.createElement('p');
+    champ.textContent = `${label} : ${valeur}`;
+    titre.after(champ);
+  };
+  ecrire(champs.episode, String(episode), false);
+  ecrire(champs.nom, nom, true);
+  return doc.body.innerHTML;
+}
+
 // Conserver le numéro choisi même si le modèle oublie l’en-tête. Le HTML est
 // aussi la source des sauvegardes .studio, sans dépendance au film précédent.
 export function inscrireSerie(html: string, b: Bible) {

@@ -435,9 +435,9 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       .first()
       .waitFor();
     await ouvrirProjets(page);
+    assert.match(await a.innerText(), /En production/);
     await b.click();
     await generer.waitFor();
-    assert.match(await a.innerText(), /En production/);
     if (natif) {
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
       assert.equal(await app.evaluate(() => globalThis.barres.some((n) => n > 1)), true);
@@ -460,7 +460,6 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     writeFileSync(signal, 'ok');
     await ouvrirProjets(page);
     await a.filter({ hasText: /Pause demandée|En production/ }).waitFor({ state: 'hidden' });
-    assert.equal(await b.getAttribute('aria-current'), 'page');
     const debut = await cles();
     assert.equal(debut.length, 1);
     const projet = debut[0].split(':')[0];

@@ -15,6 +15,13 @@ test('une sauvegarde conserve les pauses corrigées du clip sans réinjecter de 
   files.timings = { 'video:1': [{ start: 1, end: 3, extra: 'inconnu' }] };
   expect((await unpackFilm(packFilm({ html: 'essai', files }))).files.timings).toEqual({ 'video:1': [{ start: 1, end: 3 }] });
 });
+test('un film publié le reste après restauration, et une date invalide est refusée', async () => {
+  const files = new Map();
+  files.publie = 1798000000000;
+  expect((await unpackFilm(packFilm({ html: 'essai', files }))).files.publie).toBe(1798000000000);
+  files.publie = 'hier';
+  await expect(unpackFilm(packFilm({ html: 'essai', files }))).rejects.toThrow('Sauvegarde');
+});
 test('une ancienne prise emporte ses propres sous-titres sans écraser la vidéo retenue', async () => {
   const key = `take:${crypto.randomUUID()}:video:1`;
   const files = new Map([

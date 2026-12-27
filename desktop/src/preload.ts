@@ -195,6 +195,7 @@ const studio = {
     choisir: appel('dossier:choisir'),
     oublier: appel('dossier:oublier'),
     verifier: appel('dossier:verifier'),
+    montrer: appel('dossier:montrer'),
   },
   telechargements: {
     ouvrir: appel('telechargements:ouvrir'),

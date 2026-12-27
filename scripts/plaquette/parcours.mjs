@@ -29,7 +29,7 @@ export async function parcours(page, photo) {
       await preview.evaluate((image) => image.decode());
     }
     await photo(id, titre, composant, 'dialog[open]');
-    await fermer(id === 'F02' || id === 'F03' ? 'Projets' : action);
+    await fermer(action);
   }
   const accueil = () => page.goto('http://127.0.0.1/studio.html');
   await page.goto('http://127.0.0.1/studio.html?premier');
@@ -126,7 +126,9 @@ export async function parcours(page, photo) {
   );
   await photo('P02', 'Blocages et reprises', 'produce/ProblemList', panneau, 'section');
   await dialogue('Abandonner la demande de vidéo', 'P10', 'Confirmation d’abandon', 'DiscardDialog');
-  await dialogue(/^Activité/, 'P03', 'Activité du projet', 'ActivityDrawer');
+  // Ouverte d’office sur un blocage : ses étapes récentes et le coût suivent les remèdes.
+  await page.getByRole('region', { name: 'Coût du film' }).scrollIntoViewIfNeeded();
+  await photo('P03', 'Étapes récentes et coût', 'produce/FileProduction', '[aria-label="Coût du film"]');
   await clic(/terminée 1 Source/);
   await photo('P04', 'Origine du film', 'produce/SourceFilm', '#tFiche');
   await clic('Reprendre la production');
@@ -282,14 +284,16 @@ export async function parcours(page, photo) {
   await clic('La miniature');
   await photo('M05', 'Grille du profil', 'TikTokPreview', '[aria-label="Grille du profil"]');
   await fermer('Aperçu TikTok');
-  const actions = /^Actions pour La Robe/;
+  const actions = /^Plus d’actions · La Robe/;
   await clic('Projets');
   await clic(actions);
-  await photo('F01', 'Actions du projet', 'ProjectRow', 'nav[aria-label=Projets] :popover-open');
-  await dialogue('Renommer', 'F02', 'Renommer le projet', 'ProjectBar');
-  await clic('Projets');
+  await photo('F01', 'Actions du projet', 'ProjectCard', 'nav[aria-label=Projets] :popover-open');
+  await page.keyboard.press('Escape');
+  await dialogue(/^Renommer La Robe/, 'F02', 'Renommer le projet', 'ProjectEdit');
   await clic(actions);
-  await dialogue('Supprimer', 'F03', 'Confirmation de suppression', 'ProjectBar');
+  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await photo('F03', 'Confirmation de suppression', 'ProjectEdit', 'dialog[open]');
+  await fermer();
   await clic('Réglages');
   await clic('Vidéos');
   await photo('R02', 'Vidéos', 'SettingsMedia', '#tRun');
@@ -308,12 +312,12 @@ export async function parcours(page, photo) {
     .setInputFiles({ name: 'exemple.clipclap', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
   await photo('R04', 'Sauvegarde illisible', 'StudioTransfer', 'dialog[open] [role=alert]');
   await fermer('Vérifier ou restaurer une sauvegarde');
-  await clic('Aide et journal');
-  await photo('D01', 'Aide et journal', 'HelpView', '#tLog');
+  await clic('Debug');
+  await photo('D01', 'Rapport et journal', 'HelpView', '#tLog');
   await clic('Comptes');
   await page.evaluate(() => window.etatOutils({ etat: 'installation', progression: 57 }));
   await photo('D02', 'Installation des outils', 'SettingsAccounts', page.getByText(/installation des outils IA et de montage à 57/i));
-  await clic('Aide et journal');
+  await clic('Debug');
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
   await clic('Nouveau projet');

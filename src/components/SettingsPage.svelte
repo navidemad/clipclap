@@ -1,5 +1,5 @@
 <script module lang="ts">
-const pages: Record<string, string> = { radar: 'Radar TikTok', accounts: 'Comptes', help: 'Aide et journal' };
+const pages: Record<string, string> = { radar: 'Radar TikTok', accounts: 'Comptes', help: 'Debug' };
 export const titreDePage = (view: string) => pages[view] ?? 'Réglages';
 </script>
 
@@ -18,7 +18,7 @@ import SettingsWriting from './SettingsWriting.svelte';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
-// Comptes et Aide s’ouvrent depuis le rail, sur toute la largeur. Le menu ne range que les préférences.
+// Comptes et Debug s’ouvrent depuis le rail, sur toute la largeur. Le menu ne range que les préférences.
 type Props = { view: 'accounts' | 'help' | SettingsSection; onselect: (section: SettingsSection) => void; children: Snippet };
 let { view, onselect, children }: Props = $props();
 // Le filtre du journal survit à un détour par une autre page.

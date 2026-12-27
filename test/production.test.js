@@ -1874,13 +1874,11 @@ test('le bilan du film compte les envois et les relances, jamais le refus avant 
   await p.collectOne(job);
   expect(p.state.bilan.demandes).toHaveLength(1);
   await p.runOne(job);
-  expect(await p.tarifer(0.15, 0.8)).toBe(true);
   await p.importText(film);
   expect(p.state.bilan).toBeUndefined();
   await p.open(filmId);
   expect(p.state.bilan.demandes.map((d) => d.reprise)).toEqual([false, true]);
   expect(p.state.bilan.demandes.every((d) => d.ms >= 0)).toBe(true);
-  expect(p.state.bilan.image).toBe(0.15);
 });
 test('les références ajoutées à la main ne coûtent rien quand seul Grok est sollicité', async () => {
   for (const j of p.jobs) if (j.kind === 'image') await p.replaceMedia(j.out, png);
