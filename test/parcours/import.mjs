@@ -2796,6 +2796,12 @@ test('une série reprend son style après redémarrage et exporte deux parties s
   await studio.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
   await studio.getByText('PNG · 1 080 × 1 920').waitFor();
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+  // Recharger coupe la page sans attendre, au contraire d’une vraie fermeture : laisser l’enregistrement finir.
+  await page.waitForFunction(async () => {
+    const { lire } = window.studio.projets;
+    const [fond, travail] = await Promise.all([lire('media', '__atelier:fond'), lire('state', '__atelier')]);
+    return fond && travail && JSON.parse(travail).cover.style === 'ice';
+  });
   await page.reload();
   await open.click();
   // Le brouillon et son image sont retrouvés : quitter la page puis l’app n’a rien perdu.

@@ -179,6 +179,30 @@ test('quitter pendant la frappe garde l’idée écrite, même sans sortir du ch
   }
 });
 
+// Un réglage de miniature attend 500 ms avant d’être enregistré : fermer aussitôt perdait le dernier.
+test('quitter juste après un réglage de miniature garde ce réglage', async () => {
+  let { app, page } = await lancer({ profil: 'miniature' });
+  try {
+    await page.evaluate(() => window.studio.stockage.ecrire({ comptes: { verifies: ['claude', 'gpt', 'grok'] } }));
+    await page.reload();
+    await page.getByRole('button', { name: 'Studio de miniatures' }).click();
+    await page.getByLabel('Titre sur l’image').fill('La clé');
+    await page.getByRole('button', { name: /Braise/ }).click();
+  } finally {
+    await app.close();
+  }
+  ({ app, page } = await lancer({ profil: 'miniature' }));
+  try {
+    await page.getByRole('button', { name: 'Studio de miniatures' }).click();
+    // La page est inerte tant que le travail précédent n’est pas relu.
+    await page.locator('#main [inert]').waitFor({ state: 'detached' });
+    assert.equal(await page.getByLabel('Titre sur l’image').inputValue(), 'La clé');
+    assert.equal(await page.getByRole('button', { name: /Braise/ }).getAttribute('aria-pressed'), 'true');
+  } finally {
+    await app.close();
+  }
+});
+
 // Les projets et réglages doivent survivre à la fermeture : c'est là que vivent les films en cours.
 test('la clé Higgsfield est vérifiée par la coquille, chiffrée, puis illisible depuis la page', async () => {
   const appels = [];

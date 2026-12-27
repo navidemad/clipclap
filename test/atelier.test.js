@@ -16,7 +16,7 @@ vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
 vi.stubGlobal('createImageBitmap', async () => ({ close() {} }));
 
 const { production: p } = await import('../src/lib/production.svelte');
-const { AtelierFilm, atelierLibre } = await import('../src/lib/atelier.svelte');
+const { AtelierFilm, atelierDuFilm, atelierLibre, garderMiniatures } = await import('../src/lib/atelier.svelte');
 const film = fixture('conforme');
 const enregistres = () => records.get(`state${p.pkg.id}`)?.thumbnail;
 beforeEach(async () => {
@@ -70,4 +70,16 @@ test('le brouillon du studio libre ne s’écrit pas avant d’être relu, puis 
   atelierLibre.regler({ part: '5' });
   await atelierLibre.garder();
   expect(records.get('state__atelier')).toMatchObject({ cover: { title: 'La clé perdue', part: '5' }, ambiance: 'Pluie' });
+});
+
+test('fermer l’app enregistre le réglage qui attendait la fin de la frappe, dans le film comme dans le studio', async () => {
+  const a = atelierDuFilm(p.pkg.id);
+  a.lire(p.thumbnail);
+  a.refs = [p.jobs.find((j) => j.group === 'char').out];
+  a.regler({ title: 'Dernier titre' });
+  await atelierLibre.charger();
+  atelierLibre.regler({ title: 'Titre libre' });
+  await garderMiniatures();
+  expect(enregistres()).toMatchObject({ title: 'Dernier titre' });
+  expect(records.get('state__atelier').cover.title).toBe('Titre libre');
 });
