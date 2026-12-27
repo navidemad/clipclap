@@ -332,8 +332,9 @@ test('copier une planche qui retirerait une image du film demande l’accord', a
     const second = (await window.studio.projets.cles('pkgs')).find((id) => id !== premier);
     await window.seed('media', second + ':scene:1', await window.studioDemo.image('Décor'));
   }, premier);
-  const nav = await ouvrirProjets(page);
-  await nav.locator('[data-project][aria-current=page]').click();
+  // Changer de page puis rouvrir le film le plus récent relit ses médias. La page Projets, elle, n’a aucun film ouvert.
+  await ouvrirProjets(page);
+  await page.locator('nav [data-film]').first().click();
   await page.getByText('Réutiliser les planches d’un autre film').click();
   await page.getByLabel('Copier les planches manquantes depuis').selectOption({ index: 1 });
   const copier = page.getByRole('button', { name: 'Copier les planches de même nom' });
