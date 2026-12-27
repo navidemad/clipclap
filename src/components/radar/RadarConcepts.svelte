@@ -26,25 +26,25 @@ const partie = (l: Ligne) => {
 };
 </script>
 
-<section aria-labelledby="radarConcepts" class="grid gap-3">
+<section aria-labelledby="radarConcepts" class="grid gap-bloc">
   <div class={sectionHead}>
     <h2 id="radarConcepts" class="text-lg font-semibold">Dans plusieurs langues</h2>
     <p class={hint}>Même idée racontée par des chaînes de langues différentes, d’après les légendes lues par ChatGPT. Un signal à vérifier, pas une promesse de succès en France.</p>
   </div>
   {#if liste.length}
     <p class="{hint} tabular-nums">Vidéos françaises lues : {lues} sur {francaises.length} depuis 30 jours.{lues < francaises.length ? ' Lis les autres légendes pour savoir quelles idées manquent vraiment en français.' : ''}</p>
-    <div class="grid grid-cols-2 gap-5">
+    <div class="grid grid-cols-2 gap-cartes">
       {#each liste as c (c.cle)}
         {@const l = c.versions.find((v) => actions.projets.has(v.video)) ?? c.vedette}
         {@const lecture = radar.lectures[l.video]}
-        <article class="{card} grid content-start gap-2.5">
+        <article class="{card} grid content-start gap-bloc">
           <div class="grid gap-1">
             <h3 class="font-semibold [overflow-wrap:anywhere]">{c.nom}</h3>
             <p class="{hint} tabular-nums">
               Vu en {c.langues.join(', ')} · {c.auteurs} {c.auteurs > 1 ? 'chaînes' : 'chaîne'} · {c.versions.length} vidéos{c.langues.includes('FR') ? '' : ' · aucune version française repérée'}
             </p>
           </div>
-          <div class="grid gap-1.5 rounded-card bg-sunk p-3">
+          <div class="grid gap-2 rounded-card bg-sunk p-3">
             <Origine ligne={l} />
             <p class="text-sm font-semibold tabular-nums">{vuesEn(l)}</p>
             <Sortie ligne={l} />

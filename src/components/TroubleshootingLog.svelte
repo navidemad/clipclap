@@ -64,7 +64,7 @@ async function clear() {
 }
 </script>
 
-<section class="{card} grid min-w-0 gap-4" aria-labelledby="tLog">
+<section class="{card} grid min-w-0 gap-bloc" aria-labelledby="tLog">
   <header class="flex flex-wrap items-center gap-3">
     <h2 id="tLog" class="flex items-center gap-2 mr-auto text-lg font-semibold"><ScrollText size={20} class="shrink-0 text-link" aria-hidden="true" />Journal</h2>
     <div role="group" aria-label="Filtrer le journal" class={segmentGroup}>
@@ -86,7 +86,7 @@ async function clear() {
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <ol class="grid max-h-[480px] min-w-0 gap-1 overflow-auto font-mono text-xs leading-relaxed" tabindex="0" aria-label="Journal des actions, les plus récentes en premier">
     {#each visible as entry (entry)}
-      <li class="flex items-start gap-3 rounded-r border-l-2 px-3 py-1.5 {entry.error ? 'border-danger bg-danger/8 text-danger-fg' : 'border-transparent'}">
+      <li class="flex items-start gap-3 rounded-r border-l-2 px-3 py-1 {entry.error ? 'border-danger bg-danger/8 text-danger-fg' : 'border-transparent'}">
         <span class="shrink-0 text-fg-subtle tabular-nums">{clock(entry.at)}</span>
         {#if entry.error}
           <CircleX size={14} class="mt-1 shrink-0 text-danger" aria-hidden="true" />

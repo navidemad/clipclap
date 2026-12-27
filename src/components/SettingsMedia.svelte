@@ -12,7 +12,7 @@ import { card, field, hint, label, segment, segmentGroup } from './ui';
 import Switch from './ui/Switch.svelte';
 </script>
 
-<section class="{card} grid gap-4" aria-labelledby="tRun">
+<section class="{card} grid gap-bloc" aria-labelledby="tRun">
   <div class="flex items-baseline gap-3">
     <h2 id="tRun" class="flex items-center gap-2 text-lg font-semibold"><Clapperboard size={20} class="shrink-0 text-link" aria-hidden="true" />Création des vidéos</h2>
     <Enregistre section="run" />
@@ -20,7 +20,7 @@ import Switch from './ui/Switch.svelte';
   <h3 id="tMoteur" class={label}>Moteur des prochaines vidéos</h3>
   <div class="{segmentGroup} justify-self-start" role="group" aria-labelledby="tMoteur">
     {#each moteursVideo as key (key)}
-      <button type="button" class="{segment} inline-flex items-center gap-1.5" aria-pressed={settings.moteurVideo === key} onclick={() => {
+      <button type="button" class="{segment} inline-flex items-center gap-1" aria-pressed={settings.moteurVideo === key} onclick={() => {
         settings.moteurVideo = key;
         changed('run');
       }}>{siteName(key)}{#if estHiggsfield(key)}<CircleDollarSign size={14} aria-hidden="true" />{/if}</button>
@@ -54,7 +54,7 @@ import Switch from './ui/Switch.svelte';
   </div>
 </section>
 
-<section class="{card} grid gap-4" aria-labelledby="tDelais">
+<section class="{card} grid gap-bloc" aria-labelledby="tDelais">
   <div class="flex items-baseline gap-3">
     <h2 id="tDelais" class="flex items-center gap-2 text-lg font-semibold"><Timer size={20} class="shrink-0 text-link" aria-hidden="true" />Délais d’attente</h2>
     <Enregistre section="delais" />
@@ -71,7 +71,7 @@ import Switch from './ui/Switch.svelte';
     <Enregistre section="grok" />
     <ChevronDown size={18} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
   </summary>
-  <div class="mt-4 grid gap-1.5">
+  <div class="mt-bloc grid gap-1">
     <label class={label} for="grokMessage">Message envoyé à Grok pour chaque scène</label>
     <textarea id="grokMessage" aria-describedby="grokHelp" rows="3" class="{field} text-xs" bind:value={settings.botTemplate} onchange={() => changed('grok')}></textarea>
     <span id="grokHelp" class={hint}

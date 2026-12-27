@@ -18,7 +18,7 @@ let { liste, actions }: { liste: Suite[]; actions: ActionsRadar } = $props();
 const titre = (video: string, legende?: string) => radar.lectures[video]?.resume || legende || 'sans légende';
 </script>
 
-<section aria-labelledby="radarSuites" class="grid gap-3">
+<section aria-labelledby="radarSuites" class="grid gap-bloc">
   <div class={sectionHead}>
     <h2 id="radarSuites" class="text-lg font-semibold">Suites à faire</h2>
     <p class={hint}>Parties suivantes d’une histoire dont tu as adapté ou suivi un épisode, repérées par le numéro que ChatGPT lit dans la légende.</p>
@@ -30,7 +30,7 @@ const titre = (video: string, legende?: string) => radar.lectures[video]?.resume
         {@const projet = actions.projets.get(s.reference.video)}
         {@const avant = projet?.startsWith('pkg:') ? projet : undefined}
         <li class="{card} grid grid-cols-[1fr_auto] items-start gap-4">
-          <div class="grid gap-1.5">
+          <div class="grid gap-2">
             <Nouvelle video={l.video} />
             <Origine ligne={l} />
             <p class="text-sm font-semibold tabular-nums">{vuesEn(l)}</p>

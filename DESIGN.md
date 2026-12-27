@@ -268,7 +268,7 @@ Sources, lues le 27 décembre 2026 : l’échelle vient de [Carbon](https://carb
 [Carbon](https://carbondesignsystem.com/elements/2x-grid/overview/) et de [Material 3](https://m3.material.io/foundations/layout/breakpoints/large-extra-large) (trois panneaux au plus),
 la cible de 24 px de [WCAG 2.2](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html). ClipClap garde 20 px de marge là où Material en propose 24.
 
-`test/design.test.js` refuse une valeur hors de l’échelle et une colonne sans nom. Sa liste `A_MIGRER` compte les écarts des écrans pas encore repris : elle ne fait que raccourcir.
+`test/design.test.js` refuse une valeur hors de l’échelle et une colonne sans nom. Sa liste d’exceptions, `A_MIGRER`, est vide depuis le 27 décembre 2026 : elle le reste.
 
 La même base sans marque ni couleur, à copier dans un autre projet, est dans [docs/design/socle.md](docs/design/socle.md) et `socle.css`.
 Un rôle ou une largeur qui change se change aux deux endroits : le test les compare.

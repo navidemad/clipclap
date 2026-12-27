@@ -39,7 +39,7 @@ const comparables = $derived(new Set(radar.toutes.filter((l) => radar.reperes[l.
 const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
 </script>
 
-<section aria-labelledby="radarPepites" class="grid gap-3">
+<section aria-labelledby="radarPepites" class="grid gap-bloc">
   <div class={sectionHead}>
     <h2 id="radarPepites" class="flex items-center gap-2 text-lg font-semibold"><Gem size={20} aria-hidden="true" class="text-success" />Pépites du moment</h2>
     <p class={hint}>Au moins trois fois les vues habituelles de leur chaîne au même âge, publiées depuis moins de trois jours</p>
@@ -48,7 +48,7 @@ const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
     {radar.toutes.length} vidéos gardées depuis 30 jours. {comparables} {comparables > 1 ? 'chaînes' : 'chaîne'} sur {chaines} {comparables > 1 ? 'ont' : 'a'} assez de vidéos pour être {comparables > 1 ? 'comparées' : 'comparée'} à {comparables > 1 ? 'leur' : 'son'} habitude. Ouvre le Radar chaque jour pour en couvrir plus.
   </p>
   {#if liste.length}
-    <div class="grid grid-cols-3 gap-5">
+    <div class="grid grid-cols-3 gap-cartes">
       {#each toutes ? liste : liste.slice(0, PEPITES) as p (p.ligne.video)}
         <CarteVideo ligne={p.ligne} {actions} />
       {/each}
@@ -61,7 +61,7 @@ const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
   {/if}
 </section>
 
-<section aria-labelledby="radarThemes" class="grid gap-3">
+<section aria-labelledby="radarThemes" class="grid gap-bloc">
   <div class={sectionHead}>
     <h2 id="radarThemes" class="text-lg font-semibold">Ce que les bonnes vidéos ont en commun</h2>
     <p class={hint}>Idées, hashtags et durées repris par au moins trois chaînes depuis 30 jours, toutes langues confondues</p>
@@ -89,7 +89,7 @@ const chaines = $derived(Object.keys(radar.data?.profiles ?? {}).length);
               <td class="p-3 text-sm font-semibold">{#if t.fois === null}—{:else}<span class="flex items-center justify-end gap-2"><Jauge fois={t.fois} /><span class="min-w-10">{foisTexte(t.fois)}</span></span>{/if}</td>
               <td class="p-3">{t.chaines}</td>
               <td class="p-3">{t.videos.length}</td>
-              <td class="p-3 text-left">{#if t.rythme}{@const Sens = SENS[t.rythme]}<span class="inline-flex items-center gap-1.5"><Sens size={14} aria-hidden="true" class={t.rythme === 'monte' ? 'text-success' : t.rythme === 'baisse' ? 'text-warning' : 'text-fg-muted'} />{RYTHMES[t.rythme]}</span>{:else}<span class="text-fg-muted">Pas assez de recul</span>{/if}</td>
+              <td class="p-3 text-left">{#if t.rythme}{@const Sens = SENS[t.rythme]}<span class="inline-flex items-center gap-1"><Sens size={14} aria-hidden="true" class={t.rythme === 'monte' ? 'text-success' : t.rythme === 'baisse' ? 'text-warning' : 'text-fg-muted'} />{RYTHMES[t.rythme]}</span>{:else}<span class="text-fg-muted">Pas assez de recul</span>{/if}</td>
               <td class="p-3 text-left">
                 {#if exemple}
                   <button type="button" class="font-semibold text-link hover:underline" onclick={() => (radar.fiche = exemple.video)}>@{exemple.auteur}</button>

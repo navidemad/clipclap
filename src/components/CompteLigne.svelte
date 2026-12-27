@@ -100,7 +100,7 @@ async function deplier() {
     {/if}
   </div>
   {#if repli}
-    <details bind:open={ouvert} class="pl-13 text-sm">
+    <details bind:open={ouvert} class="ml-10 pl-bloc text-sm">
       <summary id={repli.id} class="w-fit cursor-pointer text-link">{repli.titre}</summary>
       <div class="mt-2">{@render repli.contenu()}</div>
     </details>

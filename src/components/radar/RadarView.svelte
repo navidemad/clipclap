@@ -132,7 +132,7 @@ $effect(() => {
 });
 </script>
 
-<div class="grid gap-5 pt-2">
+<div class="grid gap-cartes">
   <RadarAcces />
   {#if radar.data}
     <RadarNouveautes suites={suitesNouvelles} concepts={conceptsNouveaux} onvoir={voirNouvelles} />
@@ -174,11 +174,11 @@ $effect(() => {
       <RadarConcepts liste={listeConcepts} {actions} />
     {:else if onglet === 'suivies'}
       {#if radar.sansFiche.length}
-        <section class="{card} grid gap-3">
+        <section class="{card} grid gap-bloc">
           <h2 class="text-lg font-semibold">Vidéos hors de l’historique ({radar.sansFiche.length})</h2>
           <p class={hint}>Le Radar n’a plus leurs fiches. Tu peux garder ces vidéos pour les retrouver si elles reviennent dans un relevé.</p>
           <!-- svelte-ignore a11y_no_noninteractive_tabindex (liste défilante au clavier) -->
-          <ul class="grid max-h-60 gap-1.5 overflow-y-auto" tabindex="0" aria-label="Vidéos sans fiche">
+          <ul class="grid max-h-60 gap-2 overflow-y-auto" tabindex="0" aria-label="Vidéos sans fiche">
             {#each radar.sansFiche as video (video)}
               <li class="flex items-center gap-3">
                 <span class="tabular-nums">{video}</span>

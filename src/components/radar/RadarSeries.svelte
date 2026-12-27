@@ -19,13 +19,13 @@ const debuts = $derived(liste.filter((s) => s.debut));
 const cherche = $derived(!!radar.lecture && 'total' in radar.lecture);
 </script>
 
-<section aria-labelledby="radarSeries" class="grid gap-3">
+<section aria-labelledby="radarSeries" class="grid gap-bloc">
   <div class={sectionHead}>
     <h2 id="radarSeries" class="flex items-center gap-2 text-lg font-semibold"><Clapperboard size={20} aria-hidden="true" class="text-link" />Séries à reprendre</h2>
     <p class={hint}>Histoires en plusieurs parties, les plus vues par partie d’abord. ChatGPT les réunit d’après les textes : vérifie sur TikTok avant de te lancer.</p>
   </div>
   {#if suivies.length}
-    <div class="grid grid-cols-3 gap-5">
+    <div class="grid grid-cols-3 gap-cartes">
       {#each suivies.slice(0, limite) as s (s.cle)}<CarteSerie serie={s} {actions} />{/each}
     </div>
     {#if suivies.length > limite}<Button size="sm" class="justify-self-start" onclick={() => (limite += PAGE)}>Voir plus de séries ({suivies.length - limite} {suivies.length - limite > 1 ? 'restantes' : 'restante'})</Button>{/if}
@@ -40,12 +40,12 @@ const cherche = $derived(!!radar.lecture && 'total' in radar.lecture);
 </section>
 
 {#if debuts.length}
-  <section aria-labelledby="radarDebuts" class="grid gap-3">
+  <section aria-labelledby="radarDebuts" class="grid gap-bloc">
     <div class={sectionHead}>
       <h2 id="radarDebuts" class="text-lg font-semibold">Une seule partie pour l’instant</h2>
       <p class={hint}>Une partie 1 dont le Radar n’a pas encore vu la suite. Pour prendre de l’avance, sans preuve que le public revient.</p>
     </div>
-    <div class="grid grid-cols-3 gap-5">
+    <div class="grid grid-cols-3 gap-cartes">
       {#each tousDebuts ? debuts : debuts.slice(0, DEBUTS) as s (s.cle)}<CarteSerie serie={s} {actions} />{/each}
     </div>
     {#if debuts.length > DEBUTS}<Button size="sm" class="justify-self-start" onclick={() => (tousDebuts = !tousDebuts)}>{tousDebuts ? 'Montrer les six premières' : `Voir les ${debuts.length} parties 1`}</Button>{/if}

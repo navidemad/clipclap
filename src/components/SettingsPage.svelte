@@ -33,16 +33,16 @@ let filter = $state<LogFilter>('all');
 {/snippet}
 
 {#if view === 'accounts' || view === 'help'}
-  <div class="grid min-w-0 gap-5">
+  <div class="grid min-w-0 gap-cartes">
     {@render echec()}
     {#if view === 'accounts'}<SettingsAccounts />{:else}<HelpView bind:filter />{/if}
   </div>
 {:else}
-  <div class="grid grid-cols-[15rem_minmax(0,1fr)] items-start gap-5">
-    <div class="sticky top-[calc(var(--bandeau,0px)+12px)]">
+  <div class="grid grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] items-start gap-cartes">
+    <div class="sticky top-sous-bandeau">
       <SettingsNav current={view} {onselect} />
     </div>
-    <div class="grid min-w-0 gap-5">
+    <div class="grid min-w-0 gap-cartes">
       {@render echec()}
       {#if view === 'writing'}
         <SettingsWriting />

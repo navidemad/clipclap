@@ -11,7 +11,7 @@ const langue = $derived(LANGUES[langueDe(radar.profiles[ligne.auteur])] ?? '');
 </script>
 
 {#if originale}
-  <figure class="grid gap-0.5 border-l-2 border-accent pl-2.5">
+  <figure class="grid gap-1 border-l-2 border-accent pl-bloc">
     <blockquote class="text-sm italic [overflow-wrap:anywhere]" title={traduite ? originale : undefined}>« {traduite || originale} »</blockquote>
     <figcaption class="text-xs text-fg-muted">
       {traduite ? 'Accroche traduite par ChatGPT' : `Accroche en ${langue || 'langue d’origine'}`}{detail && traduite ? ` · original : « ${originale} »` : ''}

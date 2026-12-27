@@ -13,14 +13,14 @@ const comparables = $derived(radar.lignes.some((l) => l.score !== null));
 const recentes = $derived(visibles.some((l) => l.heures <= RECENTE));
 </script>
 
-<section aria-labelledby="radarUne" class="grid gap-3">
+<section aria-labelledby="radarUne" class="grid gap-bloc">
   <div class={sectionHead}>
     <h2 id="radarUne" class="text-lg font-semibold">À adapter maintenant</h2>
     <p class="{hint} mr-auto">Une vidéo par chaîne, publiée depuis moins de trois jours : les pépites d’abord, puis les mieux placées du relevé</p>
     {#if pepites}<Button size="sm" variant="ghost" onclick={() => (radar.onglet = 'pepites')}>{pepites > 1 ? `Voir les ${pepites} pépites` : 'Voir la pépite'}</Button>{/if}
   </div>
   {#if choix.length}
-    <div class="grid grid-cols-3 gap-5">
+    <div class="grid grid-cols-3 gap-cartes">
       {#each choix as l (l.video)}<CarteVideo ligne={l} {actions} />{/each}
     </div>
   {:else if !comparables}

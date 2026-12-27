@@ -3,7 +3,7 @@ import ExternalLink from '@lucide/svelte/icons/external-link';
 import { etiquetteLangue, vuesCourtes, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { nomEpisode, partiesTexte, pisteSerie, type Serie, tenueTexte } from '@/lib/radarSeries';
-import { card, hint } from '../ui';
+import { card, hint, lienIcone } from '../ui';
 import Accroche from './Accroche.svelte';
 import Adapter from './Adapter.svelte';
 import Avertissements from './Avertissements.svelte';
@@ -28,7 +28,7 @@ const adapter = $derived({
 });
 </script>
 
-<article class="{card} flex flex-col gap-2.5">
+<article class="{card} flex flex-col gap-bloc">
   <p class="{hint} tabular-nums">{[etiquetteLangue(radar.profiles[s.auteur]), `@${s.auteur}`, partiesTexte(s)].filter(Boolean).join(' · ')}</p>
   <div class="flex flex-wrap items-center gap-2">
     <h3 class="text-lg font-semibold [overflow-wrap:anywhere]">{s.nom}</h3>
@@ -38,13 +38,13 @@ const adapter = $derived({
   {#if lecture?.resume}<p class="[overflow-wrap:anywhere]" title={depart.ligne.legende}>{lecture.resume}</p>{/if}
   <Accroche ligne={depart.ligne} />
   {#if lecture}<Avertissements liste={lecture.avertissements} />{/if}
-  <div class="grid gap-0.5">
+  <div class="grid gap-1">
     <p class="text-xl font-semibold tabular-nums">{vuesCourtes(s.vues)} vues{s.episodes.length > 1 ? ' par partie' : ''}</p>
     {#if s.tenue}<p class="text-sm text-fg-muted tabular-nums">{tenueTexte(s.tenue)}</p>{/if}
   </div>
   <ul class="grid gap-1 text-xs tabular-nums" aria-label="Parties vues de « {s.nom} »">
     {#each visibles as e (e.ligne.video)}
-      <li class="grid grid-cols-[88px_1fr_auto] items-center gap-2">
+      <li class="grid grid-cols-[var(--colonne-vignette)_minmax(0,1fr)_auto] items-center gap-2">
         <button type="button" class="cursor-pointer text-left font-semibold text-link hover:underline" title="Voir la fiche" onclick={() => (radar.fiche = e.ligne.video)}>{nomEpisode(e)}</button>
         <span class="h-1.5 overflow-hidden rounded-full bg-sunk" aria-hidden="true"><span class="block h-full rounded-full bg-link" style:width="{Math.max(2, (e.ligne.vues / maximum) * 100)}%"></span></span>
         <span class="text-fg-muted">{vuesEn(e.ligne)}</span>
@@ -56,7 +56,7 @@ const adapter = $derived({
   <!-- Les actions restent alignées en bas, quelle que soit la longueur de l'histoire. -->
   <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
     <Adapter ligne={depart.ligne} actions={adapter} libelle={depart.numero === null ? 'Adapter la première vidéo' : `Adapter la partie ${depart.numero}`} />
-    <a class="inline-flex items-center gap-1.5 text-xs text-link hover:underline" target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@{s.auteur}">Voir la chaîne<ExternalLink size={14} aria-hidden="true" /></a>
+    <a class="{lienIcone} text-xs text-link" target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@{s.auteur}">Voir la chaîne<ExternalLink size={14} aria-hidden="true" /></a>
     <Suivre ligne={depart.ligne} seule />
   </div>
 </article>

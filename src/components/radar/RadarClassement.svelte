@@ -70,7 +70,7 @@ const f = $derived(radar.filtres);
 const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
 </script>
 
-<section aria-labelledby="radarClassement" class="grid gap-3">
+<section aria-labelledby="radarClassement" class="grid gap-bloc">
   <div class={sectionHead}>
     <h2 id="radarClassement" class="mr-auto text-lg font-semibold">{titre}</h2>
     {#if filtres}
@@ -115,8 +115,8 @@ const filtree = $derived(filtres || !!(f.recherche || f.langue || f.genre));
                   {#if l.duree}<span class="rounded-full bg-sunk px-2 text-xs font-bold">{chrono(l.duree)}</span>{/if}
                   {#if partie}<span class="text-fg-muted">Partie {partie}</span>{/if}
                 </div>
-                {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-0.5 max-w-[272px] truncate text-fg" title={[l.legende, l.accroche && `« ${radar.lectures[l.video]?.accroche || l.accroche} »`].filter(Boolean).join('\n')}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
-                {#if radar.lectures[l.video]?.avertissements.length}<p class="mt-0.5 text-warning">{radar.lectures[l.video].avertissements.map((a) => `! ${AVERTISSEMENTS[a]}`).join(' · ')}</p>{/if}
+                {#if radar.lectures[l.video]?.resume || l.legende}<p class="mt-1 max-w-[272px] truncate text-fg" title={[l.legende, l.accroche && `« ${radar.lectures[l.video]?.accroche || l.accroche} »`].filter(Boolean).join('\n')}>{radar.lectures[l.video]?.resume || l.legende}</p>{/if}
+                {#if radar.lectures[l.video]?.avertissements.length}<p class="mt-1 text-warning">{radar.lectures[l.video].avertissements.map((a) => `! ${AVERTISSEMENTS[a]}`).join(' · ')}</p>{/if}
               </th>
               <td class="px-2 py-3 whitespace-nowrap">{ageTexte(radar.data ? ageAu(l, radar.data.date) : l.heures)}</td>
               <td class="px-2 py-3 whitespace-nowrap">{vuesTexte(l.vues)}</td>

@@ -42,14 +42,14 @@ function place(button: HTMLButtonElement) {
 
 <div class="group flex items-center rounded-control border {active ? 'bg-accent/12 border-accent/25 text-fg' : 'border-transparent hover:bg-card-hover'}">
   <button type="button" data-project onclick={onopen} aria-current={active ? 'page' : undefined}
-    title="{label} · {project.origin} · {displayStatus}" class="flex min-w-0 flex-1 items-center gap-2.5 rounded-control py-1.5 pl-1.5 text-left">
+    title="{label} · {project.origin} · {displayStatus}" class="flex min-w-0 flex-1 items-center gap-2 rounded-control py-1 pl-1 text-left">
     <ProjectThumb {project} {preview} />
     <span class="min-w-0 flex-1">
       <span class="flex gap-1 text-sm font-medium text-fg">
         <span class="truncate">{project.title}</span>
         {#if number}<span class="shrink-0 tabular-nums">· {number}</span>{/if}
       </span>
-      <span class="flex items-center gap-1.5 text-xs text-fg-muted">
+      <span class="flex items-center gap-1 text-xs text-fg-muted">
         <ProjectIcon tone={stage.tone} /><span class="truncate">{short}</span>
         {#if stage.count}<span class="ml-auto shrink-0 pl-1 tabular-nums">{stage.count}</span>{/if}
       </span>
