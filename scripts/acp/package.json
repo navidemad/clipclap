@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@agentclientprotocol/claude-agent-acp": "0.119.2",
-    "@agentclientprotocol/codex-acp": "2.15.0",
-    "@agentclientprotocol/sdk": "2.14.0"
+    "@agentclientprotocol/claude-agent-acp": "0.120.1",
+    "@agentclientprotocol/codex-acp": "2.18.0",
+    "@agentclientprotocol/sdk": "2.16.1"
   },
   "optionalDependencies": {
     "@xai-official/grok-darwin-arm64": "1.0.112",
