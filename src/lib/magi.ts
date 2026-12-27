@@ -2,6 +2,7 @@ import { raccords } from './continuity';
 import type { Bords } from './coupe';
 import { nombreMots, tempsParole } from './dialogueCheck';
 import { dialoguePattern, etiquette, norm, type Package, parlant, repliques, type Scene } from './parse';
+import type { Timing } from './timing';
 
 /** Prompts communs à Happy Wan et à Magi 2, dans les limites de Magi 2, les plus strictes (doc du 23 décembre 2026). */
 export const IMAGES_MAX = 10;
@@ -77,14 +78,21 @@ export function lirePrompt(reponse: string, scene: Pick<Scene, 'dur' | 'vid'>, i
   return texte;
 }
 
+const plansPrevus = (texte: string) =>
+  timeline(texte)
+    .split(/(?=\[\s*\d+(?:\.\d+)?\s*s?\s*[-–—])/)
+    .flatMap((plan) => {
+      const temps = plan.match(/^\[\s*(\d+(?:\.\d+)?)\s*s?\s*[-–—]\s*(\d+(?:\.\d+)?)/);
+      return temps ? [{ start: +temps[1], end: +temps[2], parle: citations(plan).length > 0 }] : [];
+    });
+
 /** Premier et dernier plans prévus sans parole : un geste demandé, que la coupe des blancs doit laisser au film. */
 export function bordsMuets(texte = ''): Bords {
-  const plans = timeline(texte)
-    .split(/(?=\[\s*\d+(?:\.\d+)?\s*s?\s*[-–—])/)
-    .filter((plan) => plan.startsWith('['));
-  const muet = (plan?: string) => plan !== undefined && !citations(plan).length;
-  return { debut: muet(plans[0]), fin: muet(plans.at(-1)) };
+  const plans = plansPrevus(texte);
+  return { debut: plans[0]?.parle === false, fin: plans.at(-1)?.parle === false };
 }
+/** Moments où le prompt prévoit une réplique, en secondes. */
+export const plansParles = (texte = ''): Timing[] => plansPrevus(texte).flatMap(({ parle, start, end }) => (parle ? [{ start, end }] : []));
 
 export function promptsValides(value: unknown) {
   return (

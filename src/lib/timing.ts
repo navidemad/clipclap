@@ -84,12 +84,17 @@ export function partagerVoix(poids: number[], sons: Timing[], tolerance: (i: num
   const total = poids.reduce((a, b) => a + b, 0);
   const coupes = [0];
   let dits = 0;
+  // À distance voisine, la pause la plus longue sépare mieux deux répliques qu'un souffle au milieu d'une phrase.
+  const ecart = (i: number, cible: number) => Math.abs(pauses[i] - cible) - (sons[i + 1].start - sons[i].end) / 2;
   poids.slice(0, -1).forEach((nombre, i) => {
     dits += nombre;
     const min = coupes[coupes.length - 1] + 0.1;
     const cible = Math.max(min, (parle * dits) / total);
-    const proche = pauses.slice(0, -1).reduce((a, b) => (b >= min && Math.abs(b - cible) < Math.abs(a - cible) ? b : a), Infinity);
-    coupes.push(Math.abs(proche - cible) <= tolerance(i) ? proche : cible);
+    let choix = -1;
+    for (let k = 0; k < pauses.length - 1; k++)
+      if (pauses[k] >= min && Math.abs(pauses[k] - cible) <= tolerance(i) && (choix < 0 || ecart(k, cible) < ecart(choix, cible)))
+        choix = k;
+    coupes.push(choix < 0 ? cible : pauses[choix]);
   });
   coupes.push(parle);
   const fin = sons[sons.length - 1].end;

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { acousticTiming, envelope, passagesParles, pauseChoices } from '../src/lib/audioCues';
+import { acousticTiming, dansPlans, envelope, passagesParles, pauseChoices } from '../src/lib/audioCues';
 import { differences } from '../src/lib/dialogues.svelte';
 import { buildSrt, subtitleCues } from '../src/lib/parse';
 
@@ -69,4 +69,38 @@ test('deux répliques enchaînées sans pause se partagent le temps de parole, p
   expect(a.end).toBeCloseTo(b.start);
   expect(b.start).toBeCloseTo(3.42);
   expect(b.end).toBeCloseTo(4.18);
+});
+
+test('un trousseau de clés dans un plan muet ne lance pas le sous-titre avant la voix', () => {
+  // Mesures d'une vraie prise Happy Wan : « Un seul retard… » s'affichait 3 s trop tôt, pendant le geste de la clé.
+  const sons = [
+    { start: 0.86, end: 1.04 },
+    { start: 2.56, end: 4.84 },
+    { start: 5.96, end: 7.24 },
+    { start: 7.84, end: 8 },
+    { start: 9.94, end: 10.1 },
+    { start: 11.16, end: 13.24 },
+  ];
+  const plans = [
+    { start: 2.2, end: 4.9 },
+    { start: 4.9, end: 7.3 },
+    { start: 10.9, end: 13.2 },
+  ];
+  expect(dansPlans(sons, plans)).toEqual([sons[1], sons[2], sons[5]]);
+  // Le reste d'un bruit qui déborde sur le plan parlé n'est pas un début de phrase.
+  expect(dansPlans([{ start: 1.04, end: 1.52 }, sons[1]], [{ start: 1.5, end: 4.9 }])).toEqual([sons[1]]);
+  // La vidéo n'a pas suivi le découpage : mieux vaut un sous-titre en avance qu'une réplique sans voix.
+  expect(dansPlans(sons, [...plans, { start: 13.8, end: 15 }])).toEqual(sons);
+  expect(dansPlans(sons, [])).toEqual(sons);
+});
+
+test('« Caler les sous-titres » ne prend pas l’outil qui grince juste avant la réplique pour son début', () => {
+  // Vraie scène : 0,28 s séparaient le grincement de la voix, le calage enregistrait un départ à 0 s.
+  const levels = Array(300).fill(0).fill(0.1, 1, 74).fill(0.1, 88, 173);
+  const speech = { text: 'Si je m’arrête, je perds le garage.', levels };
+  const lines = ['Si je m’arrête, je perds le garage.'];
+  expect(acousticTiming(lines, speech, 6, false).times[0].start).toBe(0);
+  const [cale] = acousticTiming(lines, speech, 6, false, [{ start: 1.5, end: 3.7 }]).times;
+  expect(cale.start).toBeCloseTo(1.68);
+  expect(cale.end).toBeCloseTo(3.64);
 });
