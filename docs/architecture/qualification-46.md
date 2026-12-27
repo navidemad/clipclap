@@ -1,6 +1,7 @@
 # Qualification du Studio sous Electron 46 bêta
 
-Révision du 16 décembre 2026. Le Studio utilise Electron 46.0.0-beta.4, Node 26.15.0 et Chromium 160.0.8195.20.
+Révision du 27 décembre 2026. Le Studio utilise Electron 46.0.0-beta.7, Node 26.15.1 et Chromium 160.0.8195.45.
+Les contrôles antérieurs à cette date ont été faits avec la bêta 4 (Node 26.15.0, Chromium 160.0.8195.20).
 La qualification est indépendante de la publication. Les versions 0.1.0 et 0.1.1 des essais emploient un dépôt
 local et une clé jetable. Les utilisateurs ne reçoivent aucun de ces paquets.
 
