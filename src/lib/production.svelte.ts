@@ -75,7 +75,6 @@ import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
-import { renderThumbnail } from './thumbnailRender';
 import { alignSpeech, fits, type Timing } from './timing';
 import { errText, pad, safe, slug, toData } from './util';
 
@@ -93,6 +92,8 @@ export interface Job {
   prompt: string;
   refs: string[];
   thumbnail?: Thumbnail;
+  /** Rang de cette affiche parmi celles à départager, tant que la miniature du premier épisode n’est pas choisie. */
+  proposition?: number;
   charRefs?: string[];
   duration?: number;
   out: string;
@@ -109,7 +110,7 @@ export interface JobState {
   at?: number;
   /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
   sent?: number;
-  request?: { id: string; tab?: number; illustration?: boolean; moteur?: MoteurHiggsfield };
+  request?: { id: string; tab?: number; moteur?: MoteurHiggsfield };
   pendingResult?: boolean;
   collectionFailed?: boolean;
   lastCollection?: number;
@@ -124,6 +125,10 @@ export interface PkgState {
   mixAt?: number;
   takes?: string[];
   thumbnail?: Thumbnail;
+  /** Titre écrit sur l’affiche de la série, reprise de l’épisode précédent (média `affiche`). */
+  affiche?: string;
+  /** Rang de l’affiche choisie parmi les propositions du premier épisode. Absent : le choix reste à faire. */
+  miniature?: number;
   stale?: Record<string, boolean>;
   timings?: Record<string, Timing[]>;
   /** Service qui a créé chaque vidéo, prises écartées comprises. Absent : ajoutée à la main ou origine inconnue. */
@@ -224,19 +229,21 @@ class Production {
   }
   get thumbnail() {
     const job = this.producer('mini');
-    return job?.thumbnail ?? (this.pkg && thumbnailFields(this.pkg, job?.prompt ?? '', job?.refs ?? []).options);
+    if (job?.thumbnail || !this.pkg) return job?.thumbnail;
+    const { affiche } = this.state;
+    return { ...thumbnailFields(this.pkg, '', []).options, ...(affiche && { title: affiche }) };
   }
   async setThumbnail(options: Thumbnail) {
     return this.exclusive(async () => {
       const job = this.producer('mini');
-      if (!this.pkg || this.running || (job && this.awaitingResult(job))) return false;
+      if (!this.pkg || this.running || (job && this.awaitingResult(job)) || this.propositions.some((j) => this.awaitingResult(j)))
+        return false;
       if (!validThumbnail(options) || options.refs.some((key) => !this.producer(key))) return false;
       const next = $state.snapshot(this.state);
       next.thumbnail = options;
       await put('state', this.pkg.id, next);
       this.state = next;
-      const updated = this.thumbnailJob(this.pkg);
-      if (updated) this.jobs = [...this.jobs.filter((j) => j.group !== 'mini'), updated];
+      this.jobs = [...this.jobs.filter((j) => j.group !== 'mini'), ...this.thumbnailJobs(this.pkg)];
       toast('Miniature réglée pour la prochaine génération.');
       return true;
     });
@@ -287,11 +294,10 @@ class Production {
         file: `${pad(s.n)}-scene.mp4`,
       });
     }
-    const thumbnail = this.thumbnailJob(P);
-    if (thumbnail) J.push(thumbnail);
+    J.push(...this.thumbnailJobs(P));
     this.jobs = J;
   }
-  private thumbnailJob(P: Package): Job | undefined {
+  private thumbnailJobs(P: Package): Job[] {
     // Miniature : section dédiée du scénario, sinon dernier prompt du bloc unique
     const mini = P.others.find((o) => /MINIATURE/i.test(o.title) && o.prompts.length);
     let prompt = mini?.prompts[0];
@@ -306,26 +312,101 @@ class Production {
           .filter((k): k is string => !!k && k !== 'mini');
       }
     }
-    if (!prompt && !this.state.thumbnail) return;
+    if (!prompt && !this.state.thumbnail) return [];
     // Un ancien prompt complet peut déjà demander du texte. Garder ses références, jamais ses consignes de lettrage.
     const fields = thumbnailFields(P, prompt ?? '', refs);
-    const options = this.state.thumbnail ?? fields.options;
+    const { affiche, miniature } = this.state;
+    const choisie = miniature ? fields.idees[miniature - 1] : undefined;
+    const options = this.state.thumbnail ?? { ...fields.options, ...(choisie && { idee: choisie }), ...(affiche && { title: affiche }) };
+    const serie = !!affiche && !options.neuve;
     const legacy = !this.state.thumbnail && !fields.useModel;
     if (legacy) {
       options.moment = P.scenes[0]?.title ?? '';
     }
-    return {
-      thumbnail: options,
+    const tache = (thumbnail: Thumbnail): Job => ({
+      thumbnail,
       id: 'mini',
       group: 'mini',
       lane: 'gpt',
       kind: 'image',
       label: 'Miniature TikTok',
-      prompt: thumbnailPrompt(prompts.thumbnail, options),
-      refs: legacy && refs.length ? [...new Set(refs)] : options.refs,
+      prompt: thumbnailPrompt(prompts.thumbnail, thumbnail, serie),
+      // La consigne de série parle de « la première image jointe ».
+      refs: [...(serie ? ['affiche'] : []), ...(legacy && refs.length ? new Set(refs) : options.refs)],
       out: 'mini',
       file: '99-miniature.png',
-    };
+    });
+    if (serie || miniature || fields.idees.length < 2) return [tache(options)];
+    // La première garde la clé `mini` : aperçus, sauvegarde et épisode suivant ont une miniature même avant le choix.
+    return fields.idees.map((idee, i) => {
+      const rang = i + 1;
+      const cle = i ? `mini:${rang}` : 'mini';
+      return {
+        ...tache(i ? { ...options, idee } : options),
+        id: cle,
+        out: cle,
+        proposition: rang,
+        label: `Miniature, proposition ${rang}`,
+        file: `99-miniature-proposition-${rang}.png`,
+      };
+    });
+  }
+  /** Affiches à départager. Vide dès que le choix est fait, et pour une suite, qui reprend l’affiche de la série. */
+  get propositions() {
+    return this.jobs.filter((j) => j.proposition);
+  }
+  /** L’affiche choisie devient la miniature du film, donc le modèle des épisodes suivants. Les autres restent dans ses prises. */
+  async choisirMiniature(rang: number) {
+    return this.exclusive(async () => {
+      const lot = this.propositions;
+      const choisie = lot.find((j) => j.proposition === rang);
+      if (!this.pkg || this.running || !choisie || !this.ready[choisie.out]) return false;
+      const attendue = lot.find((j) => this.awaitingResult(j));
+      if (attendue) {
+        reportIssue(`Récupère d’abord le résultat de « ${attendue.label} », ou abandonne cette demande.`, this.pkg.id);
+        return false;
+      }
+      const image = await this.media(choisie.out);
+      if (!image) throw new Error('Image introuvable. Rouvre le film, puis choisis de nouveau.');
+      const next = $state.snapshot(this.state);
+      next.miniature = rang;
+      if (next.thumbnail) next.thumbnail.idee = choisie.thumbnail?.idee;
+      const archives: Parameters<typeof commit>[0] = [];
+      const prises: Prise[] = [];
+      for (const { out } of lot) if (out !== choisie.out && this.ready[out]) await this.archiver(out, next, archives, prises);
+      const recue = next.jobs[choisie.id];
+      for (const { id, out } of lot) {
+        delete next.jobs[id];
+        delete next.stale?.[out];
+      }
+      next.jobs.mini = recue ?? { st: 'done' };
+      if (choisie.out !== 'mini') archives.push(['media', this.full('mini'), image]);
+      const retires = lot.filter((j) => j.out !== 'mini').map((j) => this.full(j.out));
+      await commit([...archives, ['state', this.pkg.id, next]], 'save', retires, prises);
+      this.state = next;
+      for (const { out } of lot) this.dropUrl(out);
+      this.buildJobs();
+      await this.refresh();
+      toast('Miniature choisie. Les prochains épisodes la reprendront.');
+      return true;
+    });
+  }
+  /** Garde l’ancienne version d’un média dans les prises, dans la même transaction que ce qui la remplace. */
+  private async archiver(out: string, next: PkgState, archives: Parameters<typeof commit>[0], prises: Prise[]) {
+    const key = takeKey(out);
+    // Le moteur copie une prise depuis l’emplacement qu’elle nomme. Une proposition change d’emplacement : elle s’enregistre comme un média.
+    if (window.studio?.projets && takeSource(key) === out) {
+      const id = this.urls[out]?.match(/^\/media\/([a-f0-9]{64})$/)?.[1];
+      if (!id) throw new Error('La prise a changé. Rouvre le film.');
+      prises.push({ cle: this.full(key), id });
+    } else {
+      const previous = await this.media(out);
+      if (!previous) return;
+      archives.push(['media', this.full(key), previous]);
+    }
+    next.takes ??= [];
+    next.takes.unshift(key);
+    return key;
   }
 
   /* ---------- aperçus ---------- */
@@ -650,9 +731,11 @@ class Production {
     for (const r of j.refs)
       await add(
         r,
-        r.startsWith('char:')
-          ? `la planche de référence de ${r.slice(5)}`
-          : `l'image de départ de la scène ${r.slice(6)} (référence de décor uniquement, sans reprendre ses personnages)`,
+        r === 'affiche'
+          ? 'l’affiche de l’épisode précédent'
+          : r.startsWith('char:')
+            ? `la planche de référence de ${r.slice(5)}`
+            : `l'image de départ de la scène ${r.slice(6)} (référence de décor uniquement, sans reprendre ses personnages)`,
       );
     if (j.kind === 'image' && j.group === 'scene' && this.pkg?.scenes[0]?.n === j.n) {
       await add(
@@ -1183,18 +1266,8 @@ class Production {
     const remove: string[] = [];
     for (const out of changed) {
       if (!this.ready[out]) continue;
-      const key = takeKey(out);
-      if (window.studio?.projets) {
-        const id = this.urls[out]?.match(/^\/media\/([a-f0-9]{64})$/)?.[1];
-        if (!id) throw new Error('La prise a changé. Rouvre le film.');
-        prises.push({ cle: this.full(key), id });
-      } else {
-        const previous = await this.media(out);
-        if (!previous) continue;
-        archives.push(['media', this.full(key), previous]);
-      }
-      next.takes ??= [];
-      next.takes.unshift(key);
+      const key = await this.archiver(out, next, archives, prises);
+      if (!key) continue;
       if (next.timings?.[out]) next.timings[key] = next.timings[out];
       if (next.moteurs?.[out]) next.moteurs[key] = next.moteurs[out];
       if (out !== j.out) remove.push(this.full(out));
@@ -1336,7 +1409,7 @@ class Production {
       const moteur = estHiggsfield(site) ? site : undefined;
       const prix = moteur && this.lancement?.prix?.usd[j.id];
       if (moteur && !prix) throw new Error('Confirme le prix de cette vidéo avant de la lancer.');
-      const request = { id: crypto.randomUUID(), illustration: j.group === 'mini', ...(moteur && { moteur }) };
+      const request = { id: crypto.randomUUID(), ...(moteur && { moteur }) };
       const sent = Date.now();
       this.state.jobs[j.id] = { ...recu, st: 'run', sent, request };
       // Même transaction que la demande récupérable. Une reprise ou un import de fichier
@@ -1384,7 +1457,7 @@ class Production {
         throw new ErreurService(resp.error, resp.code);
       }
       if (this.stopFlag) throw new Error('Arrêté');
-      await this.receive(j, resp.results, request.illustration);
+      await this.receive(j, resp.results);
       return true;
     } catch (e) {
       const code = this.stopFlag ? 'panne' : codeDe(e);
@@ -1454,16 +1527,11 @@ class Production {
       if (tour) await tour.retour(ok);
     }
   }
-  private async receive(j: Job, results: unknown[], illustration = false) {
+  private async receive(j: Job, results: unknown[]) {
     const r = results[results.length - 1] as { url?: string; data?: string | null; blob?: Blob } | undefined;
     if (!r?.url && !r?.blob) throw new Error('Résultat média manquant');
     this.stage(j, 'Lecture du fichier reçu');
-    let blob = r.blob ?? (await mediaResponse(r.data || (r.url as string)));
-    // Les demandes antérieures à la composition locale rendaient une image déjà titrée.
-    if (illustration && j.thumbnail && !this.stopFlag) {
-      this.stage(j, 'Ajout du titre');
-      blob = await renderThumbnail(blob, j.thumbnail);
-    }
+    const blob = r.blob ?? (await mediaResponse(r.data || (r.url as string)));
     if (this.stopFlag) throw new Error('Arrêté');
     await this.storeMedia(j, blob);
     this.logFilm(`Terminé : ${j.label}`);
@@ -1497,7 +1565,7 @@ class Production {
           perdue = !!before.request.moteur && resp.submitted === false;
           throw new ErreurService(resp.error, resp.code);
         }
-        await this.receive(j, resp.results, before.request.illustration);
+        await this.receive(j, resp.results);
         toast(`Récupéré : ${j.label}`);
       } catch (e) {
         const err = errText(e);
@@ -1573,7 +1641,8 @@ class Production {
     const limite = images ? 2 : limiteVideos(prix);
     if (limite !== 1) {
       const disponibles = (j: Job) => {
-        if (images) return j.refs.every((ref) => this.ready[ref] && !this.state.stale?.[ref]);
+        // Une image venue d’un autre film, comme l’affiche de la série, n’est pas produite ici : `readyState` vérifie sa présence.
+        if (images) return j.refs.every((ref) => !this.producer(ref) || (this.ready[ref] && !this.state.stale?.[ref]));
         const source = this.raccordVideo(j);
         return source == null || !!this.ready[`video:${source}`];
       };
@@ -1622,6 +1691,7 @@ class Production {
   async approveImages() {
     return this.exclusive(async () => {
       if (!this.pkg || !this.imagesReady) return;
+      if (this.propositions.length) return reportIssue('Choisis d’abord ta miniature dans Visuels, onglet Miniature.', this.pkg.id);
       const next = $state.snapshot(this.state);
       next.imagesApproved = true;
       await put('state', this.pkg.id, next);
@@ -1636,6 +1706,7 @@ class Production {
     if (step > 1 && !this.stepDone(1)) return 'Termine d’abord les planches.';
     if (step === 3) {
       if (!this.imagesReady) return 'Termine d’abord les images du film.';
+      if (this.propositions.length) return 'Choisis d’abord ta miniature dans Visuels, onglet Miniature.';
       if (!this.state.imagesApproved) return 'Valide les images en haut de la page.';
     }
   }
@@ -2278,6 +2349,8 @@ class Production {
           if (!file) throw new Error('Prise manquante. Vérifie l’historique du film.');
           files.set(key, file);
         }
+        const affiche = this.state.affiche && (await this.media('affiche'));
+        if (affiche) files.set('affiche', affiche);
         const now = new Date();
         const date =
           new Intl.DateTimeFormat('sv-SE', {
@@ -2306,12 +2379,26 @@ class Production {
     const copy = new Production();
     copy.pkg = pkg;
     copy.state.thumbnail = files.thumbnail;
+    copy.state.affiche = files.has('affiche') ? files.affiche : undefined;
+    copy.state.miniature = files.miniature;
     copy.buildJobs();
     if (files.thumbnail?.refs.some((key) => !copy.producer(key))) throw new Error('Planche de miniature inconnue dans la sauvegarde.');
     const writes: Parameters<typeof commit>[0] = [['pkgs', pkg.id, { ...stored, ...filmGarde(files) }]];
     // Le calage et le service de chaque vidéo se remettent plus bas, une fois son fichier contrôlé.
-    const state: PkgState = { ...etatGarde(files), timings: undefined, moteurs: undefined, jobs: {}, clipSeconds: {} };
+    const state: PkgState = {
+      ...etatGarde(files),
+      timings: undefined,
+      moteurs: undefined,
+      jobs: {},
+      clipSeconds: {},
+      affiche: copy.state.affiche,
+    };
     for (const [key, file] of files) {
+      if (key === 'affiche' && copy.state.affiche) {
+        await validateMedia(file, 'image');
+        writes.push(['media', copy.full(key), file]);
+        continue;
+      }
       const source = takeSource(key);
       const job = copy.producer(source ?? key);
       if (!job) throw new Error('Fichier inconnu dans cette sauvegarde. Vérifie le film.');
@@ -2547,18 +2634,16 @@ class Production {
       };
       // Une sauvegarde garde ses propres réglages.
       const style = files ? undefined : await this.styleDepart();
+      const visuels = (draft?.bible && draft.useFrames && draft.visuels) || [];
+      const affiche = visuels.find((v) => v.affiche !== undefined)?.affiche;
       const creation: Parameters<typeof commit>[0] = [
         ['pkgs', p.id, stored],
-        ...(style ? [['state', p.id, { jobs: {}, ...style }] as (typeof creation)[number]] : []),
+        ...(style || affiche ? [['state', p.id, { jobs: {}, ...style, ...(affiche && { affiche }) }] as (typeof creation)[number]] : []),
       ];
       // Ni doublon au prochain essai, ni brouillon terminé sans film.
       if (files) await this.restore(p, stored, files);
       else if (draft)
-        await commit([
-          ...creation,
-          ...(draft.bible && draft.useFrames && draft.visuels ? reprendreVisuels(p, draft.visuels) : []),
-          ['state', `draft:${draft.id}`, { ...draft, phase: 'done' }],
-        ]);
+        await commit([...creation, ...reprendreVisuels(p, visuels), ['state', `draft:${draft.id}`, { ...draft, phase: 'done' }]]);
       else await commit(creation);
       if (!activate) {
         const message = `« ${p.title} » est disponible dans Projets. Ouvre-le après la production en cours.`;

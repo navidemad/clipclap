@@ -1,5 +1,5 @@
 import { drawOverlay, validOverlay } from './overlay';
-import { badgeText, type Cover, type Thumbnail } from './thumbnail';
+import { badgeText, type Cover } from './thumbnail';
 
 const width = 1080;
 const height = 1920;
@@ -44,76 +44,27 @@ function layout(ctx: OffscreenCanvasRenderingContext2D, title: string, count: nu
   return { lines, total, scale };
 }
 
-function drawIllustration(ctx: OffscreenCanvasRenderingContext2D, bitmap: ImageBitmap) {
-  // 10 % + 79 % × 48 % = 47,92 %. Même au bas de la zone demandée à Codex,
-  // les visages et les objets restent au-dessus de la première lettre.
-  const zoom = Math.min(width / bitmap.width, height / bitmap.height) * 0.79;
-  const w = bitmap.width * zoom;
-  const h = bitmap.height * zoom;
-  const x = (width - w) / 2;
-  const y = height * 0.1 + (height * 0.79 - h) * 0.4;
-  ctx.save();
-  ctx.drawImage(bitmap, x, y, w, h);
-  ctx.globalCompositeOperation = 'destination-in';
-  const vertical = ctx.createLinearGradient(0, y, 0, y + h);
-  vertical.addColorStop(0, 'transparent');
-  vertical.addColorStop(0.04, 'black');
-  vertical.addColorStop(0.5, 'black');
-  vertical.addColorStop(0.69, 'transparent');
-  ctx.fillStyle = vertical;
-  ctx.fillRect(0, 0, width, height);
-  const horizontal = ctx.createLinearGradient(x, 0, x + w, 0);
-  horizontal.addColorStop(0, 'transparent');
-  horizontal.addColorStop(0.1, 'black');
-  horizontal.addColorStop(0.9, 'black');
-  horizontal.addColorStop(1, 'transparent');
-  ctx.fillStyle = horizontal;
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalCompositeOperation = 'destination-over';
-  // Étendre les couleurs du bord, sans dupliquer les visages derrière les commandes TikTok.
-  const bg = new OffscreenCanvas(width, height);
-  const back = bg.getContext('2d');
-  if (!back) throw new Error('Dessin du fond indisponible. Redémarre ClipClap puis récupère le résultat.');
-  back.drawImage(bitmap, x, y, w, h);
-  back.drawImage(bitmap, 0, 0, 1, bitmap.height, 0, y, x + 1, h);
-  back.drawImage(bitmap, bitmap.width - 1, 0, 1, bitmap.height, x + w - 1, y, x + 1, h);
-  back.drawImage(bg, 0, y + 1, width, 1, 0, 0, width, y + 1);
-  const floor = y + h * 0.56;
-  back.drawImage(bitmap, 0, bitmap.height * 0.91, bitmap.width, bitmap.height * 0.09, 0, floor, width, height - floor);
-  ctx.filter = 'blur(28px) brightness(72%)';
-  ctx.drawImage(bg, -12, -12, width + 24, height + 24);
-  ctx.filter = 'brightness(72%)';
-  ctx.drawImage(bg, 0, 0);
-  ctx.restore();
-}
-
-export async function renderThumbnail(image: Blob, options: Thumbnail) {
-  return compose(options, image);
-}
-
 /** Calque transparent du titre et du badge, sans illustration ni écriture dans le projet. */
 export function previewTitle(options: Cover) {
   return compose(options);
 }
 
-// Une photo choisie pour l’export local remplit le cadre sans les marges du dessin IA.
+// Une photo choisie pour l’export local remplit le cadre.
 export function localCover(options: Cover, image?: Blob) {
-  return compose(options, image, true);
+  return compose(options, image);
 }
 
-async function compose(options: Cover, image?: Blob, fullBleed = false) {
+async function compose(options: Cover, image?: Blob) {
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Dessin du titre indisponible. Redémarre ClipClap puis récupère le résultat.');
   if (image) {
     const bitmap = await createImageBitmap(image);
     try {
-      if (fullBleed) {
-        const zoom = Math.max(width / bitmap.width, height / bitmap.height);
-        const w = bitmap.width * zoom,
-          h = bitmap.height * zoom;
-        ctx.drawImage(bitmap, (width - w) / 2, (height - h) / 2, w, h);
-      } else drawIllustration(ctx, bitmap);
+      const zoom = Math.max(width / bitmap.width, height / bitmap.height);
+      const w = bitmap.width * zoom;
+      const h = bitmap.height * zoom;
+      ctx.drawImage(bitmap, (width - w) / 2, (height - h) / 2, w, h);
     } finally {
       bitmap.close();
     }

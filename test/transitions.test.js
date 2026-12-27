@@ -948,6 +948,72 @@ test('une suite garde la planche validée et le dernier photogramme même après
   capture.mockRestore();
 });
 
+// Sur TikTok, les épisodes d’une série se reconnaissent à la même affiche : seul le numéro change.
+test('une suite reprend l’affiche et le titre de la série, puis repart toujours de la première', async () => {
+  (await import('../src/lib/settings.svelte')).files.thumbnail = read('src/public/prompt-miniature.txt').trim();
+  const affiche = new Blob(['A'], { type: 'image/png' });
+  const redessinee = new Blob(['B'], { type: 'image/png' });
+  const suivant = async (id) => {
+    await draft.nextEpisode({ key: 'pkg:' + id, title: 'La robe' });
+    await draft.startAdaptation();
+    // L’affiche ne sert pas à écrire : la joindre prendrait la place d’une planche.
+    expect(acp.mock.calls.at(-1)[1].images ?? []).toEqual([]);
+    acp.mockResolvedValueOnce({ data: film, cut: false });
+    expect(await draft.generate()).toBe(true);
+    return p.pkg.id;
+  };
+  const premier = p.pkg.id;
+  records.set('state' + premier, { jobs: {}, thumbnail: { title: 'LA ROBE MAUDITE', part: '1', moment: '', refs: [] } });
+  records.set('media' + premier + ':mini', affiche);
+  const second = await suivant(premier);
+  const mini = p.producer('mini');
+  expect(mini.refs[0]).toBe('affiche');
+  expect(mini.prompt).toContain('« LA ROBE MAUDITE »');
+  expect(mini.prompt).toContain('« PARTIE 2 »');
+  expect(mini.prompt).toContain('Refais la même affiche');
+  const { files, names } = await p.filesFor({ ...mini, refs: ['affiche'] });
+  expect(names).toEqual(['l’affiche de l’épisode précédent']);
+  expect(files[0].data).toBe('data:image/png;base64,QQ==');
+
+  records.set('media' + second + ':mini', redessinee);
+  const troisieme = await suivant(second);
+  // Copier une copie déformerait peu à peu le logo de la série.
+  expect(await records.get('media' + troisieme + ':affiche').text()).toBe('A');
+  expect(p.producer('mini').prompt).toContain('« PARTIE 3 »');
+
+  expect(await p.setThumbnail({ title: 'Nouveau départ', part: '3', moment: '', refs: [], neuve: true })).toBe(true);
+  expect(p.producer('mini').refs).not.toContain('affiche');
+  expect(p.producer('mini').prompt).not.toContain('Refais la même affiche');
+  records.set('media' + troisieme + ':mini', redessinee);
+  const quatrieme = await suivant(troisieme);
+  expect(await records.get('media' + quatrieme + ':affiche').text()).toBe('B');
+  expect(p.thumbnail.title).toBe('Nouveau départ');
+});
+
+test('une sauvegarde garde l’affiche de la série : sans elle, l’épisode restauré changerait de visuel', async () => {
+  const { unpackFilm } = await import('../src/lib/backup');
+  const id = p.pkg.id;
+  records.set('state' + id, { jobs: {}, affiche: 'LA ROBE MAUDITE' });
+  records.set('media' + id + ':affiche', new Blob(['A'], { type: 'image/png' }));
+  await p.open(id);
+  const validate = vi.spyOn(await import('../src/lib/media'), 'validateMedia').mockResolvedValue();
+  const write = vi.spyOn(p, 'writeOut').mockResolvedValue();
+  try {
+    await p.backup();
+    const { html, files } = await unpackFilm(write.mock.calls[0][1]);
+    await p.importText(html, 'sauvegarde', undefined, files);
+    expect(p.pkg.id).not.toBe(id);
+    expect(p.producer('mini').refs[0]).toBe('affiche');
+    expect(await records.get('media' + p.pkg.id + ':affiche').text()).toBe('A');
+    files.delete('affiche');
+    await p.importText(html, 'sauvegarde', undefined, files);
+    expect(p.producer('mini').refs).not.toContain('affiche');
+  } finally {
+    validate.mockRestore();
+    write.mockRestore();
+  }
+});
+
 test('une cible personnalisée prime sur la source et une erreur de durée reste récupérable sans repayer', async () => {
   draft.d.idea = 'Le billet';
   draft.d.cible = 60;

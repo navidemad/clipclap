@@ -9,6 +9,7 @@ import TakeHistory from '../TakeHistory.svelte';
 import Thumb from '../Thumb.svelte';
 import { card, carteListe } from '../ui';
 import Button from '../ui/Button.svelte';
+import ChoixMiniature from './ChoixMiniature.svelte';
 import ReglerMiniature from './ReglerMiniature.svelte';
 
 // Onglet Miniature de Visuels (DESIGN.md, « Miniature TikTok ») : la seule place où régler, générer et refaire
@@ -22,6 +23,7 @@ let {
 }: { mini?: Job; late: boolean; onview: (src: string, video: boolean) => void; retour: string; onretour: () => void } = $props();
 let prises = $state(false);
 const etape = stepOf('Miniature');
+const choix = $derived(production.propositions.length > 0);
 async function fermer() {
   prises = false;
   await tick();
@@ -29,11 +31,15 @@ async function fermer() {
 }
 </script>
 
-<StepHead path={stepPath(etape)} title={production.ready.mini ? 'Ta miniature est prête' : stepTitles[etape]}>
+<StepHead path={stepPath(etape)} title={choix ? 'Choisis ta miniature' : production.ready.mini ? 'Ta miniature est prête' : stepTitles[etape]}
+  sub={choix ? 'Elle servira de modèle à tous les épisodes de la série.' : undefined}>
+  {#if choix}<ReglerMiniature />{/if}
   <Button onclick={onretour}>{retour}</Button>
 </StepHead>
 {#if prises && mini}
   <section class="{card}" aria-label="Prises de la miniature"><TakeHistory job={mini} onclose={fermer} /></section>
+{:else if choix}
+  <ChoixMiniature {late} {onview} />
 {:else if production.thumbnail}
   <section id="job-mini" aria-labelledby="tMini" class="{carteListe} flex items-start gap-cartes [overflow-wrap:anywhere]">
     {#if mini}<div class="w-(--panneau-fixe) shrink-0"><Thumb job={mini} {onview} /></div>{/if}

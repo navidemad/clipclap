@@ -721,6 +721,8 @@ class DraftStore {
     // Réserver de la place à l'historique sous la limite ACP de 48 Mio. Toutes les planches restent disponibles en production.
     let budget = 32 * 1024 * 1024;
     return (this.d.visuels ?? []).filter((v) => {
+      // L’affiche sert à dessiner la prochaine miniature, pas à écrire l’histoire.
+      if (v.affiche !== undefined) return false;
       if (v.data.length > budget) return false;
       budget -= v.data.length;
       return true;

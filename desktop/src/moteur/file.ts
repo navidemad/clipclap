@@ -69,7 +69,11 @@ export class File {
     const ligne = correspondances[0];
     if (correspondances.length !== 1 || typeof ligne?.projet !== 'string' || typeof ligne.tache !== 'string')
       throw new SceneInvalide('Demande sans scène active');
-    if (agent !== 'codex' ? !/^vid:\d+$/.test(ligne.tache) || ligne.validation !== 1 : !/^(?:mini|img:\d+|char:.+)$/.test(ligne.tache))
+    if (
+      agent !== 'codex'
+        ? !/^vid:\d+$/.test(ligne.tache) || ligne.validation !== 1
+        : !/^(?:mini(?::[23])?|img:\d+|char:.+)$/.test(ligne.tache)
+    )
       throw new SceneInvalide('Vérifie le service et la validation des images.');
     return { projet: ligne.projet, tache: ligne.tache };
   }

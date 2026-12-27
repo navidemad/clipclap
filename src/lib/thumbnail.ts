@@ -8,7 +8,12 @@ export type Cover = {
   style?: keyof typeof styles;
   badge?: 'long' | 'short' | 'full';
 };
-export type Thumbnail = Cover & { moment: string; refs: string[] };
+/** `idee` : mise en scène et lettrage voulus. `neuve` : ne pas repartir de l’affiche de la série. */
+export type Thumbnail = Cover & { moment: string; refs: string[]; idee?: string; neuve?: boolean };
+/** Une affiche peut réunir un groupe. Au-delà, les visages se mélangent et deviennent illisibles en vignette. */
+export const PLANCHES_MAX = 4;
+/** Affiches dessinées au premier épisode, une génération chacune. Au-delà, le choix ne vaut plus le quota. */
+export const PROPOSITIONS_MAX = 3;
 
 const number = (n: unknown) => typeof n === 'string' && (!n || /^[1-9]\d*$/.test(n));
 export function validCover(v: Cover) {
@@ -29,7 +34,9 @@ export function validThumbnail(value: Thumbnail) {
     validCover(value) &&
     typeof value.moment === 'string' &&
     Array.isArray(value.refs) &&
-    value.refs.length <= 2 &&
+    (value.idee === undefined || typeof value.idee === 'string') &&
+    (value.neuve === undefined || typeof value.neuve === 'boolean') &&
+    value.refs.length <= PLANCHES_MAX &&
     new Set(value.refs).size === value.refs.length &&
     value.refs.every((ref) => typeof ref === 'string' && ref.startsWith('char:'))
   );
@@ -48,8 +55,23 @@ export function nextCover(c: Cover, step: 'episode' | 'part'): Cover {
     : { ...c, part: next(c.part), badge: c.badge === 'full' ? 'long' : c.badge };
 }
 
-export function thumbnailPrompt(template: string, { moment }: Thumbnail) {
-  return moment.trim() ? `Moment à illustrer : ${moment.trim()}\n\n${template}` : template;
+/** Le modèle contient deux consignes : une affiche à inventer, puis la même affiche pour l’épisode suivant (`serie`). */
+export function thumbnailPrompt(template: string, options: Thumbnail, serie = false) {
+  const [affiche, suite = affiche] = template.split(/\r?\n---\r?\n/);
+  const mention = badgeText(options);
+  const moment = options.moment.trim();
+  const idee = options.idee?.trim();
+  return [
+    [
+      `Titre à écrire : « ${options.title.trim()} »`,
+      mention ? `Mention à écrire : « ${mention} »` : 'Aucune mention.',
+      moment && `${serie ? 'Variation' : 'Moment'} : ${moment}`,
+      !serie && idee && `Idée d’affiche : ${idee}`,
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    serie ? suite : affiche,
+  ].join('\n\n');
 }
 
 export function coverError(cover: Cover) {

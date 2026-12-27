@@ -160,7 +160,7 @@ export async function ouvrir() {
                 {/if}
               </ol>
               {#if !missing}
-                {#if video && production.imagesReady && !production.state.imagesApproved}
+                {#if video && needsApproval && !production.propositions.length}
                   <Button size="sm" onclick={openReview}>Valider les images</Button>
                 {/if}
                 {#if reason}<p id="retryReason" class="text-sm">{reason}</p>{/if}
