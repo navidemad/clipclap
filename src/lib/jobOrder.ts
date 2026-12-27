@@ -10,3 +10,18 @@ export function jobOrder<Job extends { out: string; refs: string[] }>(list: Job[
   }
   return { queue, pending };
 }
+
+// La file est déjà triée par dépendances. Remonter depuis ses feuilles donne la longueur
+// de la plus longue chaîne débloquée par chaque image. À égalité, garder l’ordre du film.
+export function prioriserImages<T extends { out: string; refs: string[] }>(queue: T[]) {
+  const profondeur = new Map<string, number>();
+  const rang = (cle: string) => profondeur.get(cle) ?? 0;
+  for (const j of queue.toReversed()) for (const ref of j.refs) profondeur.set(ref, Math.max(rang(ref), rang(j.out) + 1));
+  return queue.toSorted((a, b) => rang(b.out) - rang(a.out));
+}
+
+export function imagesIndependantes(lot: { out: string; refs: string[] }[]) {
+  const { queue, pending } = jobOrder(lot, {});
+  // Dans un ordre topologique, deux voisines sans lien direct peuvent avancer ensemble.
+  return !pending.size && queue.some((j, i) => i > 0 && !j.refs.includes(queue[i - 1].out));
+}

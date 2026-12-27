@@ -437,7 +437,10 @@ les fichiers et les scripts de secours accessibles séparément.
 
 ### Confirmer une nouvelle génération
 
-Afficher le nombre de demandes manquantes et le service. Dès trois demandes, confirmer le lot. Ne pas promettre de délai.
+Afficher le nombre de demandes manquantes et le service. Confirmer dès trois demandes ou dès deux images indépendantes. Ne pas promettre de délai.
+Dans ce dernier cas, `GenerationDialog` propose « Générer deux images à la fois ». Le choix revient à une image à chaque ouverture.
+La file affiche les deux demandes en cours. Les scènes qui débloquent la plus longue chaîne de références passent en premier.
+À 10 % de quota restant ou moins, le lot repasse à une image à la fois.
 
 Sur une prise prête ou une demande en attente, `GenerationDialog` annonce le coût avant tout nouvel envoi.
 Toute image ou vidéo remplacée reste dans les prises, planches et miniature comprises.
