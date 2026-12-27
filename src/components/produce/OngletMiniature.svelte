@@ -5,7 +5,7 @@ import { badgeText } from '@/lib/thumbnail';
 import JobActions from '../JobActions.svelte';
 import TakeHistory from '../TakeHistory.svelte';
 import Thumb from '../Thumb.svelte';
-import { card } from '../ui';
+import { card, carteListe } from '../ui';
 import Button from '../ui/Button.svelte';
 import ReglerMiniature from './ReglerMiniature.svelte';
 
@@ -29,9 +29,9 @@ async function fermer() {
 {#if prises && mini}
   <section class="{card}" aria-label="Prises de la miniature"><TakeHistory job={mini} onclose={fermer} /></section>
 {:else if production.thumbnail}
-  <section id="job-mini" aria-labelledby="tMini" class="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3 rounded-card border border-border-subtle bg-card p-3 [overflow-wrap:anywhere]">
-    {#if mini}<Thumb job={mini} {onview} />{/if}
-    <div class="grid min-w-0 gap-2 {mini ? '' : 'col-span-2'}">
+  <section id="job-mini" aria-labelledby="tMini" class="{carteListe} flex items-start gap-bloc [overflow-wrap:anywhere]">
+    {#if mini}<div class="w-24 shrink-0"><Thumb job={mini} {onview} /></div>{/if}
+    <div class="grid min-w-0 grow gap-2">
       <h2 id="tMini" class="text-lg font-semibold">Miniature TikTok</h2>
       {#if mini?.thumbnail}
         <p class="text-sm text-fg-muted">{production.ready.mini?'Réglages de la prochaine prise':'Prochaine image'} · {mini.thumbnail.title}{badgeText(mini.thumbnail) ? ` · ${badgeText(mini.thumbnail)}` : ''}</p>

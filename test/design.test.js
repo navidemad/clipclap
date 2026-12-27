@@ -156,18 +156,12 @@ describe('espacements et largeurs (DESIGN.md, section 5)', () => {
     'SettingsMedia.svelte': 2,
     'SettingsPage.svelte': 2,
     'SettingsWriting.svelte': 1,
-    'StoryboardDialog.svelte': 1,
-    'ThumbnailEditor.svelte': 1,
     'TroubleshootingLog.svelte': 1,
     'create/SourcePanel.svelte': 2,
     'create/Transcript.svelte': 2,
     'produce/HistoireFilm.svelte': 8,
-    'produce/OngletMiniature.svelte': 1,
-    'produce/SheetList.svelte': 1,
     'produce/SourceFilm.svelte': 12,
     'produce/SourceParoles.svelte': 3,
-    'produce/VisuelInspecteur.svelte': 1,
-    'produce/VisuelsFilm.svelte': 5,
     'radar/Accroche.svelte': 2,
     'radar/Avertissements.svelte': 2,
     'radar/CarteSerie.svelte': 4,
@@ -318,7 +312,7 @@ describe('mise en page (DESIGN.md, section 5)', () => {
     expect(
       hits(
         /(?<![\w-])(?:max-)?(?:sm|md|lg|xl|2xl):[\w[-]/g,
-        (name, line) => !(name === 'produce/SheetList.svelte' && line.includes('grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4')),
+        (name, line) => !(name === 'produce/SheetList.svelte' && line.includes('grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-cartes')),
       ),
     ).toEqual([]);
     expect(read('src/styles/theme.css')).not.toMatch(/@media[^{]*(?:min|max)-width/);

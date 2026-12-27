@@ -8,6 +8,7 @@ import FilmPlayer from './FilmPlayer.svelte';
 
 import { production } from '@/lib/production.svelte';
 import PhonePreview from './PhonePreview.svelte';
+import { segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -82,14 +83,14 @@ function close() {
   onclose={close}
   aria-labelledby="tTik"
 >
-  <div class="grid gap-5">
+  <div class="grid gap-cartes">
     <div class="flex items-center gap-3">
-      <div class="flex rounded-md bg-sunk p-1" role="group" aria-label="Que montrer">
+      <div class={segmentGroup} role="group" aria-label="Que montrer">
         {#each [['film', 'Le film'], ['mini', 'La miniature']] as const as [m, name] (m)}
           <button
             type="button"
             aria-pressed={mode === m}
-            class="min-h-9 rounded-sm px-3 text-sm font-semibold {mode === m ? 'bg-raised text-fg' : 'text-fg-muted'}"
+            class={segment}
             onclick={() => {
               mode = m;
             }}>{name}</button

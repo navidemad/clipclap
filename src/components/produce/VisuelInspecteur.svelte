@@ -59,7 +59,7 @@ async function aller(sens: -1 | 1) {
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier sur les petites hauteurs) -->
 <section id="job-{job?.id ?? cle}" aria-label="Visuel choisi" tabindex="0"
-  class="{card} sticky top-[calc(var(--bandeau,0px)+1rem)] grid max-h-[calc(100dvh-var(--bandeau,0px)-5rem)] gap-3 overflow-y-auto [overflow-wrap:anywhere]">
+  class="{card} sticky top-sous-bandeau grid max-h-fenetre-libre gap-bloc overflow-y-auto [overflow-wrap:anywhere]">
   <header class="flex items-center gap-2">
     <h3 class="min-w-0 grow text-lg font-semibold">{nom}</h3>
     <Button size="sm" variant="ghost" data-fleche aria-label="Visuel précédent" disabled={place <= 0} title={place <= 0 ? 'Premier visuel' : undefined} onclick={() => aller(-1)}><ChevronLeft size={18} aria-hidden="true" /></Button>

@@ -157,7 +157,7 @@ async function save(action: 'model' | 'file' | 'film') {
   bind:element={dialog} aria-labelledby="miniEditor" onclose={()=>{opened=false;image=undefined}} oncancel={e=>{if(saving)e.preventDefault()}}>
   {#if opened}
   <form class="grid gap-4" oninput={()=>{error=message=''}} onsubmit={e=>{e.preventDefault();save(initial?'film':'file')}}>
-    <div class="grid grid-cols-[260px_minmax(0,1fr)] items-start gap-6">
+    <div class="grid grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] items-start gap-sections">
       <div class="grid justify-items-center gap-3">
         <div class="relative aspect-[9/16] w-full overflow-hidden rounded-card bg-sunk">
           <div class="absolute inset-0" style:clip-path={profile?'inset(12.5% 0)':'none'}>
@@ -165,7 +165,7 @@ async function save(action: 'model' | 'file' | 'film') {
               {#if preview}<img src={preview} alt="Aperçu de la miniature" class="absolute inset-0 size-full object-cover"/>{/if}
           </div>
         </div>
-        <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="accent-link" bind:checked={profile} />Cadrage du profil · 3:4</label>
+        <label class="flex min-h-8 items-center gap-2 text-sm"><input type="checkbox" class="size-5 accent-link" bind:checked={profile} />Cadrage du profil · 3:4</label>
         <p class={hint}>{image?'PNG · 1 080 × 1 920':'Fond d’exemple · 9:16'}</p>
         {#if scenes.length}
           <select class="{field} text-sm" aria-label="Image du film" value={selected} disabled={saving} onchange={e=>chooseScene(e.currentTarget.value)}>
@@ -228,8 +228,8 @@ async function save(action: 'model' | 'file' | 'film') {
               <legend class="text-xs font-semibold">Personnages à montrer</legend>
               <div class="flex flex-wrap gap-x-4">
                 {#each sheets as sheet (sheet.out)}
-                  <label class="flex min-h-9 items-center gap-2 text-sm">
-                    <input type="checkbox" class="size-4 accent-link" bind:group={refs} value={sheet.out} disabled={refs.length>=2&&!refs.includes(sheet.out)} />
+                  <label class="flex min-h-8 items-center gap-2 text-sm">
+                    <input type="checkbox" class="size-5 accent-link" bind:group={refs} value={sheet.out} disabled={refs.length>=2&&!refs.includes(sheet.out)} />
                     {sheet.name}
                   </label>
                 {/each}
