@@ -252,3 +252,18 @@ test('la migration vérifie chaque fichier une fois par phase, hors verrou, mêm
   b.valider(lignes, 'migration');
   expect(lectures).toBe(2);
 });
+
+test('le bilan compte un original partagé une fois et conserve les fichiers dont une copie de secours peut dépendre', () => {
+  b.preparer(lignes);
+  copier();
+  expect(() => b.espace()).toThrow(/Migration/);
+  b.valider(lignes, 'migration');
+  const autres = join(dossier, 'originaux');
+  writeFileSync(join(autres, 'inconnu'), 'x');
+  writeFileSync(join(autres, 'copie.part'), 'partiel');
+  b.supprimer('pkg:a');
+  expect(b.espace()).toEqual({ total: media.taille, horsProjets: 0 });
+  b.supprimer('pkg:ab');
+  expect(b.espace()).toEqual({ total: media.taille, horsProjets: media.taille });
+  expect(readFileSync(join(autres, media.id)).equals(contenu)).toBe(true);
+});
