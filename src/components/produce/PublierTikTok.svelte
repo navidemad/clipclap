@@ -8,6 +8,7 @@ import { elapsed } from '@/lib/text';
 import { card, field, hint, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
+import EnvoiTelephone from './EnvoiTelephone.svelte';
 
 // Sous le MP4 : ce qu’il reste à régler et à coller dans TikTok. ClipClap ne publie rien.
 const projet = $derived(production.pkg?.id);
@@ -82,9 +83,12 @@ async function copier() {
 </script>
 
 <section aria-labelledby="tPublier" class="{card} grid gap-3">
-  <div>
-    <h2 id="tPublier" class="text-lg font-semibold">Publier sur TikTok</h2>
-    <p class={hint}>Ajoute le MP4 dans TikTok, puis reprends ces réglages et ce texte.</p>
+  <div class="flex flex-wrap items-center gap-bloc">
+    <div class="min-w-0 flex-1">
+      <h2 id="tPublier" class="text-lg font-semibold">Publier sur TikTok</h2>
+      <p class={hint}>Ajoute le MP4 dans TikTok, puis reprends ces réglages et ce texte.</p>
+    </div>
+    {#if projet}<EnvoiTelephone {projet} />{/if}
   </div>
   <dl class="grid gap-2 text-sm">
     {#each reglages as { nom, valeur, aide } (nom)}

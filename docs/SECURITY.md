@@ -9,6 +9,7 @@ Ce fichier est public. N’y décris jamais une faille encore ouverte.
 ## Contexte
 
 ClipClap est une app de bureau locale, pour une seule personne, sans serveur ni compte. Personne ne s’y connecte à distance.
+Seule exception, demandée par un clic : le téléphone du créateur lit un film sur le réseau local, le temps d’un QR code.
 Le danger vient de ce qu’elle **lit** (TikTok, réponses des IA, fichiers reçus) et de ce qu’elle **installe** (mises à jour, outils).
 
 ## Ce qu’on protège, par ordre d’importance
@@ -45,6 +46,7 @@ Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas
 | Une clé d’API de la machine est utilisée à l’insu du créateur | Environnement filtré, connexion par abonnement exigée | `scripts/acp/gardes.mjs` | `acp` |
 | Une dépense non voulue | Quota et dépassement contrôlés avant envoi, prix confirmé, tentative inscrite avant l’appel | `gardes.mjs`, `grok.mjs`, `desktop/src/higgsfield.ts` | `acp`, `grok-acp`, `higgsfield` |
 | La clé Higgsfield ou le lien du Radar fuit | Chiffrés par `safeStorage`, jamais rendus à la page, absents du journal et des sauvegardes | `higgsfield.ts`, `radar.ts` | `higgsfield`, `radar` |
+| Quelqu’un du même Wi-Fi lit ou modifie un film pendant l’envoi vers le téléphone | Serveur ouvert au clic, sur la seule adresse locale. Secret de 128 bits dans le lien, hôte exact, lecture seule, trois adresses fixes. Fermé avec la fenêtre du QR code, au plus tard après 15 minutes | `desktop/src/partage.ts` | `partage` |
 | Une archive piégée | Clés, liens et réglages filtrés, jeton de lecture à usage unique | `src/lib/studioArchive.ts`, `backup.ts`, `desktop/src/ouvertures.ts` | `studioArchive`, `backup`, `ouvertures` |
 | Une mise à jour falsifiée ou plus ancienne | Index signé, empreintes, retour en arrière refusé | `desktop/src/index-signe.ts`, `mise-a-jour.ts` | `desktop-maj` |
 | L’app signée sert à lancer autre chose | Fusibles Electron | `desktop/package.json` | Voir [Distribution](../.agents/rules/distribution.md) |
@@ -62,6 +64,7 @@ donc le Studio continue à la suivre. Un arrêt immédiat conserve les identifia
 | Higgsfield, si choisi | Prompt, images de la scène et planches des personnages |
 | TikTok | Le lien demandé, sans compte ni cookie du navigateur. « Chercher des séries » ouvre jusqu’à 80 vidéos du Radar par clic, trois à la fois, en texte seul |
 | Hugging Face, GitHub | Téléchargement des modèles, des outils et des mises à jour. Aucun film |
+| Téléphone sur le même réseau local, au clic sur « Envoyer vers mon téléphone » | Dernier MP4, miniature, titre, description et hashtags de ce film. Rien ne passe par Internet |
 | Apify, si le Radar est activé | Lecture d’un relevé par un lien signé |
 
 Aucune télémétrie. Toute destination ou donnée supplémentaire se signale dans la PR et s’ajoute ici.
@@ -81,6 +84,8 @@ Ne propose pas de garde pour ces cas sans demande.
   Aucune suppression ne découle de ce bilan.
 - **Une source piégée qui dégrade le scénario.** Sans outil, l’IA ne peut que mal écrire. Le créateur relit avant de produire.
 - **Un service IA compromis ou qui conserve ses données.** Le créateur choisit ses fournisseurs.
+- **Un envoi vers le téléphone sans chiffrement.** Un certificat valable n’existe pas pour une adresse locale. Quelqu’un qui capte le trafic
+  du même Wi-Fi pendant l’envoi peut voir le lien et le film, que le créateur s’apprête à publier.
 - **Une première installation qui repose sur GitHub.** Le script PowerShell vérifie la taille et l’empreinte, pas la signature.
   L’app contrôle ensuite la signature à chaque mise à jour.
 - **Un usage abusif par le créateur lui-même.** Il est seul sur sa machine : pas de rôles, de limites de débit ni de journal d’audit.

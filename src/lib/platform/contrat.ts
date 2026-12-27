@@ -2,6 +2,7 @@
 
 import type { Montage } from './montage.ts';
 import type { Projets } from './projets.ts';
+import type { Telephone } from './telephone.ts';
 import type { Transcription } from './transcription.ts';
 import type { Travaux } from './travaux.ts';
 
@@ -117,6 +118,8 @@ export interface Pont {
     ecouter(f: () => void): () => void;
   };
   montage: Montage;
+  /** Envoi du dernier MP4 vers le téléphone, par le réseau local. */
+  telephone?: Telephone;
   pont: 3;
   version(): Promise<{ coquille: string; pont: 3; plateforme: string }>;
   liaison: {

@@ -7,8 +7,10 @@ import { checkedMix, defaultMix } from '../../../src/lib/mix.ts';
 import { POLICE } from '../../../src/lib/planMontage.ts';
 import type { DemandeMontage, EtatMontage, Film } from '../../../src/lib/platform/montage.ts';
 import type { Media } from '../../../src/lib/platform/projets.ts';
+import { publicationValide, textePublication } from '../../../src/lib/publication.ts';
 import { segments } from '../chemins.ts';
 import type { Outil } from '../outils-recette.ts';
+import type { Envoi } from '../partage.ts';
 import { Stockage } from '../stockage.ts';
 import type { Telechargements } from '../telechargements.ts';
 import { mesurerGain, rendre, type SousTitres } from './rendu.ts';
@@ -87,15 +89,30 @@ export class Montages {
   private async originaux(projet: string, scenes: number[]) {
     const cles = scenes.map((n) => `${projet}:video:${n}`);
     const medias = (await this.moteur.projets({ nom: 'medias', args: [cles] })) as (Media | undefined)[];
-    const racine = await realpath(this.donnees);
-    return Promise.all(
-      medias.map(async (m) => {
-        if (!m || !/^[a-f0-9]{64}$/.test(m.id)) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
-        const chemin = join(racine, 'originaux', m.id);
-        if ((await realpath(chemin)) !== chemin) throw new Error('Fichier déplacé. Vérifie les vidéos.');
-        return chemin;
-      }),
-    );
+    return Promise.all(medias.map((m) => this.original(m)));
+  }
+  private async original(m?: Media) {
+    if (!m || !/^[a-f0-9]{64}$/.test(m.id)) throw new Error('Une vidéo manque. Vérifie les fichiers du film.');
+    const chemin = join(await realpath(this.donnees), 'originaux', m.id);
+    if ((await realpath(chemin)) !== chemin) throw new Error('Fichier déplacé. Vérifie les vidéos.');
+    return chemin;
+  }
+  /** Ce que le téléphone peut lire d'un film : le dernier MP4, la miniature et le texte à publier. */
+  async envoi(projet: string): Promise<Envoi> {
+    const fichier = this.chemin(projet);
+    const { taille } = this.etat(projet).film as Film;
+    const { title } = JSON.parse(String((await this.lire('pkgs', projet)) ?? '{}'));
+    const { publication, stale } = JSON.parse(String((await this.lire('state', projet)) ?? '{}'));
+    const [mini] = (await this.moteur.projets({ nom: 'medias', args: [[`${projet}:mini`]] })) as (Media | undefined)[];
+    // Une miniature à refaire, déplacée ou d'un format inattendu ne part pas : le film s'envoie quand même.
+    const image =
+      mini && !stale?.mini && /^image\/(png|jpeg|webp)$/.test(mini.type) ? await this.original(mini).catch(() => undefined) : undefined;
+    return {
+      titre: typeof title === 'string' && title ? title : 'Ton film',
+      texte: publicationValide(publication) ? textePublication(publication) : '',
+      film: { fichier, taille, type: 'video/mp4' },
+      ...(mini && image && { miniature: { fichier: image, taille: mini.taille, type: mini.type } }),
+    };
   }
   lancer(d: DemandeMontage) {
     if (this.actif) throw new Error('Un montage est déjà en cours. Attends sa fin.');

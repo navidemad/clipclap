@@ -20,6 +20,7 @@ import type { Moteur } from './moteur/supervision.ts';
 import type { Transcriptions } from './moteur/transcription.ts';
 import type { Outils } from './outils.ts';
 import type { Ouvertures } from './ouvertures.ts';
+import type { Partage } from './partage.ts';
 import { lireRadar } from './radar.ts';
 import { releveAot } from './services.ts';
 import type { Stockage } from './stockage.ts';
@@ -64,6 +65,7 @@ export function brancherPont({
   miseAJour,
   connecter,
   higgsfield,
+  partage,
 }: {
   fenetre: () => BrowserWindow | null;
   moteur: Moteur;
@@ -83,6 +85,7 @@ export function brancherPont({
   miseAJour: SuiviMiseAJour;
   connecter: (agent: unknown) => Promise<void>;
   higgsfield: Higgsfield;
+  partage: Partage;
 }) {
   const commandes = new Set([
     'projets:active',
@@ -194,6 +197,8 @@ export function brancherPont({
   gerer('montage:etat', (p) => montages.etat(String(p)));
   gerer('montage:gains', (p, scenes) => montages.gains(String(p), scenes as number[]));
   gerer('montage:montrer', (p) => shell.showItemInFolder(montages.chemin(String(p))));
+  gerer('telephone:ouvrir', (p) => partage.ouvrir(String(p)));
+  gerer('telephone:fermer', () => partage.fermer());
   gerer('version', () => ({ coquille: version, pont: 3, plateforme: process.platform }));
   // Seules ces opérations sont appelables depuis la page. Le moteur valide chaque valeur avant écriture.
   const operations = [

@@ -42,6 +42,7 @@ import { Moteur } from './moteur/supervision.ts';
 import { Transcriptions } from './moteur/transcription.ts';
 import { Outils } from './outils.ts';
 import { Ouvertures } from './ouvertures.ts';
+import { Partage } from './partage.ts';
 import { brancherPont, ORIGINE, viderPage } from './pont.ts';
 import { executableAot } from './services.ts';
 import { Stockage } from './stockage.ts';
@@ -529,6 +530,7 @@ void app.whenReady().then(() => {
     actualiser();
   });
   servir(racine, moteur, montages);
+  const partage = new Partage((projet) => montages.envoi(projet));
   const atelier = new Atelier(moteur, join(ici, 'preload.cjs'), (suivi) => {
     actualiser();
     if (!fermetureAutorisee) bureau.production(suivi);
@@ -545,6 +547,7 @@ void app.whenReady().then(() => {
   const higgsfield = new Higgsfield(stockage, safeStorage, (!app.isPackaged && process.env.STUDIO_HIGGSFIELD) || undefined);
   brancherPont({
     higgsfield,
+    partage,
     miseAJour,
     ouvertures,
     bureau,
@@ -639,6 +642,7 @@ void app.whenReady().then(() => {
     arretEnCours = true;
     actualiser = () => {};
     veille.liberer();
+    partage.fermer();
     atelier.fermer();
     transcription.annuler(transcription.etat()?.projet ?? '');
     icone?.destroy();
