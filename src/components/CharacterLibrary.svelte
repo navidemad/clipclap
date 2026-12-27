@@ -5,7 +5,7 @@ import PencilLine from '@lucide/svelte/icons/pencil-line';
 import Search from '@lucide/svelte/icons/search';
 import ZoomIn from '@lucide/svelte/icons/zoom-in';
 import { type CharacterStyle, families, matchingStyles, styles } from '@/lib/characterStyles';
-import { field } from './ui';
+import { field, lienIcone, puce } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -89,17 +89,17 @@ function filter(name: string) {
 }
 </script>
 
-<section class="@container grid min-w-0 content-start gap-3" aria-label="Bibliothèque de personnages">
+<section class="@container grid min-w-0 content-start gap-bloc" aria-label="Bibliothèque de personnages">
   <div class="flex flex-wrap items-center justify-between gap-2">
     <h3 class="flex items-center gap-2 text-lg font-semibold"><Library size={21} class="text-accent" aria-hidden="true" />Bibliothèque de personnages</h3>
     <label class="relative min-w-44 flex-1 max-w-64">
       <Search size={16} aria-hidden="true" class="absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" />
-      <input type="search" bind:value={query} oninput={() => {if(family==='popular'||family==='selection')family='';cursor=undefined;grid.scrollTop = 0}} class="{field} pl-9 text-xs" aria-label="Rechercher un style" placeholder="Rechercher un style…" />
+      <input type="search" bind:value={query} oninput={() => {if(family==='popular'||family==='selection')family='';cursor=undefined;grid.scrollTop = 0}} class="{field} pl-10 text-xs" aria-label="Rechercher un style" placeholder="Rechercher un style…" />
     </label>
   </div>
-  <div class="flex flex-wrap gap-1.5" role="group" aria-label="Filtrer par famille">
+  <div class="flex flex-wrap gap-controle" role="group" aria-label="Filtrer par famille">
     {#each [{name:'popular', label:'Populaires'},{name:'selection',label:'Sélection'},{name: '', label: 'Tous'}, ...families] as group (group.name)}
-      <button type="button" class="flex min-h-8 items-center gap-1 rounded-full border border-border-strong bg-input px-2 text-xs font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent-hover"
+      <button type="button" class="{puce} aria-pressed:text-accent-hover"
         aria-pressed={family === group.name} onclick={() => filter(group.name)}>
         {#if family === group.name}<Check size={14} aria-hidden="true" />{/if}{group.label}
       </button>
@@ -107,11 +107,11 @@ function filter(name: string) {
   </div>
   <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-strong pt-3 text-xs">
     <p class="text-fg-muted" aria-live="polite">{results.length} style{results.length > 1 ? 's' : ''}{results.length < styles.length ? ` sur ${styles.length}` : ''}{results.length ? ' · Flèches pour parcourir, Entrée pour choisir' : ''}</p>
-    <button type="button" class="flex items-center gap-1.5 font-semibold text-link hover:underline disabled:text-fg-muted" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={ondescribe}>
+    <button type="button" class="{lienIcone} font-semibold text-link disabled:text-fg-muted" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={ondescribe}>
       <PencilLine size={16} aria-hidden="true" />Décrire mon personnage
     </button>
   </div>
-  <div bind:this={grid} class="-m-1 grid max-h-[clamp(300px,52vh,620px)] grid-flow-row-dense content-start gap-2.5 overflow-y-auto p-1 [scrollbar-width:thin]
+  <div bind:this={grid} class="-m-1 grid max-h-[clamp(300px,52vh,620px)] grid-flow-row-dense content-start gap-2 overflow-y-auto p-1 [scrollbar-width:thin]
     {boardsOnly ? 'grid-cols-4' : 'grid-cols-4 @min-[460px]:grid-cols-6 @min-[1040px]:grid-cols-8'}" role="group" aria-label="Styles de personnages">
     {#each results as style (style.id)}
       {@const selected = value === style.id}
@@ -122,11 +122,11 @@ function filter(name: string) {
           <img src={style.image} alt="" loading="lazy" class="w-full {boardsOnly ? 'h-[min(27cqw,20vh)]' : 'h-[26cqw] @min-[460px]:h-[min(19cqw,18vh)]'} {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
           <span class="my-auto px-1 py-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}</span>
           {#if selected}
-            <span class="absolute top-1.5 left-1.5 grid size-6 place-items-center rounded-full bg-drama text-on-accent"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
+            <span class="absolute top-2 left-2 grid size-6 place-items-center rounded-full bg-drama text-on-accent"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
           {/if}
         </button>
         <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} aria-label="Agrandir {style.label}" aria-haspopup="dialog" onclick={() => show(style)}
-          class="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-sunk/85 text-fg opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:text-link">
+          class="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-sunk/85 text-fg opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:text-link">
           <ZoomIn size={17} aria-hidden="true" />
         </button>
       </div>

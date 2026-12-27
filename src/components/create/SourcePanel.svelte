@@ -24,7 +24,7 @@ const dis = $derived(draft.busy);
 const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
 </script>
 
-<section id="sourcePanel" tabindex="-1" aria-label="Aperçu de la source" class="grid min-w-0 gap-2">
+<section id="sourcePanel" tabindex="-1" aria-label="Aperçu de la source" class="grid min-w-0 gap-bloc">
   {#if chat}
     <header class="flex flex-wrap items-center justify-between gap-1">
       <h2 class="font-semibold">{draft.videoUrl ? 'Vidéo source' : 'Source'}</h2>
@@ -32,7 +32,7 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
         onclick={() => (changing = !changing)}>{changing ? 'Fermer' : 'Changer la source'}</Button>
     </header>
     {#if changing}
-      <div class="grid min-w-0 gap-2">
+      <div class="grid min-w-0 gap-bloc">
         <SourceAcquire {modelSize} />
       </div>
     {:else if !draft.videoUrl}
@@ -63,11 +63,11 @@ const save = () => draft.save().catch(() => reportIssue('Brouillon non enregistr
       {:else}
         <p class="text-xs text-fg-muted">Mets la vidéo en pause, puis clique sur l’image à remplacer par ce moment.</p>
       {/if}
-      <div class="grid grid-cols-6 gap-1.5">
+      <div class="grid grid-cols-6 gap-2">
         {#each D.frames as f, i (i)}
           {#snippet frame()}
             <img src={f.data} alt="Image clé {i + 1} à {durationLabel(f.t)}" class="aspect-[9/16] w-full rounded-sm object-cover {D.useFrames ? '' : 'opacity-40'}" />
-            <span class="mt-0.5 block text-center text-xs text-fg-muted tabular-nums">{durationLabel(f.t)}</span>
+            <span class="mt-1 block text-center text-xs text-fg-muted tabular-nums">{durationLabel(f.t)}</span>
           {/snippet}
           {#if chat || !draft.videoUrl}
             <div class="min-w-0">{@render frame()}</div>

@@ -16,7 +16,7 @@ import { scenesLongues, settings, storyWriter, writerName } from '@/lib/settings
 import { siteName } from '@/lib/tabs';
 import CharacterIdeas from './CharacterIdeas.svelte';
 import CharacterLibrary from './CharacterLibrary.svelte';
-import { card, dialogActions, field, label } from './ui';
+import { card, dialogActions, field, label, lienIcone, puce } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
@@ -103,9 +103,9 @@ function choose(ids: Direction[]) {
         <p class="line-clamp-2 font-semibold wrap-anywhere">{selectedStyle?.label || ctype.trim() || 'Fruit humanoïde'}</p>
         {#if selectedStyle}
           {@const current = selectedStyle}
-          <button type="button" class="text-xs text-link hover:underline" aria-haspopup="dialog" onclick={() => library.show(current)}>Voir le détail</button>
+          <button type="button" class="{lienIcone} text-xs text-link" aria-haspopup="dialog" onclick={() => library.show(current)}>Voir le détail</button>
         {:else if ctype.trim()}
-          <button type="button" class="text-xs text-link hover:underline" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={describe}>Modifier ma description</button>
+          <button type="button" class="{lienIcone} text-xs text-link" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={describe}>Modifier ma description</button>
         {/if}
       </div>
       {#if selectedStyle || ctype.trim()}
@@ -136,11 +136,11 @@ function choose(ids: Direction[]) {
   </section>
 {/if}
 <div id="styleChoices" tabindex="-1" class={besideVideo ? choosing ? 'min-w-0' : 'hidden' : 'contents'}>
-<button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
+<button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={skipLibrary}>Passer la bibliothèque de personnages</button>
 <!-- Deux colonnes : la bibliothèque, puis la demande qui reste sous les yeux pendant le choix. -->
-<div class="grid grid-cols-[minmax(0,1fr)_clamp(360px,32vw,520px)] items-start gap-3">
+<div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
   <CharacterLibrary bind:this={library} value={styleId} {busy} onpick={pick} ondescribe={describe} />
-  <div class="sticky top-[calc(var(--bandeau,0px)+0.75rem)] grid min-w-0 grid-cols-1 gap-3">
+  <div class="sticky top-sous-bandeau grid min-w-0 grid-cols-1 gap-bloc">
     {#if !besideVideo || choosing}{@render choice()}{/if}
     <div bind:this={optionsPanel} class="grid grid-cols-1 gap-2 rounded-card border border-border-strong bg-surface p-3">
       {#if !besideVideo}{@render request()}{/if}
@@ -156,12 +156,12 @@ function choose(ids: Direction[]) {
           </button>
         {/if}
       </div>
-      <div role="group" aria-label="Réglages de l’adaptation" class="flex flex-wrap gap-1.5">
+      <div role="group" aria-label="Réglages de l’adaptation" class="flex flex-wrap gap-controle">
         {#each directions as option (option.id)}
           {@const Icon = icons[option.id]}
           {@const active = options.includes(option.id)}
           <button type="button" disabled={!!busy} title={busy || option.text} aria-pressed={active}
-            class="flex min-h-8 items-center gap-1.5 rounded-full border border-border-strong bg-card px-2.5 py-1 text-left text-xs font-medium hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent-soft"
+            class={puce}
             onclick={() => choose(active ? options.filter(id => id !== option.id) : [...options.filter(id=>!(id==='courte'&&option.id==='longue'||id==='longue'&&option.id==='courte')), option.id])}>
             <!-- La coche remplace le pictogramme : le choix ne se lit pas à la couleur seule. -->
             {#if active}<Check size={16} strokeWidth={3} class="shrink-0 text-accent" aria-hidden="true" />

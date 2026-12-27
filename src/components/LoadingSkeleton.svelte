@@ -17,8 +17,8 @@ let { part }: { part: 'header' | 'main' } = $props();
     {@render bar('size-8 rounded-control')}
   </div>
 {:else}
-  <div aria-hidden="true" class="grid gap-5">
-    <div class="grid grid-cols-[minmax(0,1fr)_36%] overflow-hidden rounded-card border border-border-subtle bg-card">
+  <div aria-hidden="true" class="grid gap-cartes">
+    <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] overflow-hidden rounded-card border border-border-subtle bg-card">
       <div class="grid content-start gap-4 p-8">
         {@render bar('h-7 w-2/3')}
         {@render bar('h-3.5 w-5/6')}
@@ -28,9 +28,9 @@ let { part }: { part: 'header' | 'main' } = $props();
       </div>
       {@render bar('h-full min-h-80 rounded-none')}
     </div>
-    <div class="grid grid-cols-2 gap-5">
+    <div class="grid grid-cols-2 gap-cartes">
       {#each [0, 1] as i (i)}
-        <div class="grid gap-3 rounded-card border border-border-subtle bg-card p-5">
+        <div class="grid gap-3 rounded-card border border-border-subtle bg-card p-cartes">
           {@render bar('h-4 w-1/3')}
           {@render bar('h-3 w-5/6')}
           {@render bar('h-3 w-2/3')}
