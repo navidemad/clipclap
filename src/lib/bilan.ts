@@ -1,4 +1,4 @@
-import type { LigneCout, MoteurHiggsfield } from './platform/contrat.ts';
+import type { LigneCout, MoteurHiggsfield, SuiviWan } from './platform/contrat.ts';
 import { estHiggsfield, type Site } from './tabs.ts';
 
 interface Demande {
@@ -6,6 +6,15 @@ interface Demande {
   reprise: boolean;
   // Une fermeture en cours d’envoi ne permet pas de mesurer l’attente.
   ms?: number;
+  /** Diagnostic local par tentative. lireBilan l’écarte des sauvegardes comme l’identifiant. */
+  tempsWan?: {
+    preparationMs?: number;
+    acceptationMs?: number;
+    suivi?: SuiviWan;
+    recuperation?: SuiviWan;
+    enregistrementMs?: number;
+    totalMs?: number;
+  };
   /** Vidéo payée chez Higgsfield : prix accepté en dollars, hors promotion. */
   moteur?: MoteurHiggsfield;
   usd?: number;

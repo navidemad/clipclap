@@ -414,6 +414,7 @@ test('MAGI-2 reste en série même si le réglage courant est Happy Wan et que l
     attentes.get(`Prompt ${n} @Image1`).resolve(video);
   }
   await lot;
+  expect(p.state.bilan.demandes.every((d) => !d.tempsWan)).toBe(true);
   expect(p.stepDone(3)).toBe(true);
 });
 
@@ -554,4 +555,109 @@ test('Happy Wan à deux places commence par le raccord qui débloque la fin du f
     ['Prompt 3 @Image1', 10, 0.8],
   ]);
   expect(magi.mock.calls[2][0].files.at(-1).data).toBe('data:image/jpeg;base64,cmFjY29yZA==');
+});
+
+test('après des retours dans le désordre, chaque vidéo garde ses propres durées sans les transmettre au calcul du prix', async () => {
+  await troisIndependantes();
+  const attentes = retenirVideos();
+  const lot = p.runStep(3, prixTrio);
+  await vi.waitFor(() => expect(attentes.size).toBe(3));
+  for (const n of [2, 1, 3]) {
+    attentes.get(`Prompt ${n} @Image1`).resolve({ ...video, acceptationMs: n * 100, suiviWan: { lectures: n, finObserveeMs: n * 5000 } });
+    await vi.waitFor(() => expect(p.ready[`video:${n}`]).toBe(true));
+  }
+  await lot;
+  await p.open(p.pkg.id);
+  const { coutsAChercher, lireBilan } = await import('../src/lib/bilan');
+  const bilan = p.state.bilan;
+  for (const n of [1, 2, 3]) {
+    const id = attentes.get(`Prompt ${n} @Image1`).id;
+    expect(bilan.demandes.find((d) => d.id === id)).toMatchObject({
+      sortie: `video:${n}`,
+      tempsWan: {
+        preparationMs: expect.any(Number),
+        acceptationMs: n * 100,
+        suivi: { lectures: n, finObserveeMs: n * 5000 },
+        enregistrementMs: expect.any(Number),
+        totalMs: expect.any(Number),
+      },
+    });
+  }
+  expect(JSON.stringify(coutsAChercher(bilan))).not.toContain('tempsWan');
+  expect(JSON.stringify(lireBilan(bilan))).not.toContain('tempsWan');
+});
+
+test('récupérer une vidéo complète les mesures de sa tentative sans changer son délai initial ni repayer', async () => {
+  magi.mockResolvedValueOnce({
+    ok: false,
+    submitted: true,
+    error: 'Attente',
+    code: 'delai',
+    acceptationMs: 19,
+    suiviWan: { lectures: 2, fileObserveeMs: 3 },
+  });
+  await p.runOne('vid:1', prixWan);
+  const avant = structuredClone(records.get('state' + p.pkg.id).bilan.demandes[0]);
+  await p.open(p.pkg.id);
+  magi.mockResolvedValueOnce({ ...video, suiviWan: { lectures: 1, finObserveeMs: 25, telechargementMs: 40 } });
+  await p.collectOne('vid:1');
+  const bilan = records.get('state' + p.pkg.id).bilan.demandes;
+  expect(bilan).toHaveLength(1);
+  expect(bilan[0]).toMatchObject({
+    id: avant.id,
+    ms: avant.ms,
+    tempsWan: {
+      acceptationMs: 19,
+      suivi: { lectures: 2, fileObserveeMs: 3 },
+      recuperation: { lectures: 1, finObserveeMs: 25, telechargementMs: 40 },
+      enregistrementMs: expect.any(Number),
+    },
+  });
+  expect(bilan[0].tempsWan.totalMs).toBeUndefined();
+  expect(magi.mock.calls.map(([c]) => c.cmd)).toEqual(['run', 'collect']);
+});
+
+test('le temps total comprend la copie locale sans la facturer au temps de réponse de Happy Wan', async () => {
+  let ms = 100;
+  const horloge = vi.spyOn(performance, 'now').mockImplementation(() => ms);
+  try {
+    magi.mockImplementationOnce(async () => {
+      ms += 5200;
+      return video;
+    });
+    p.saveFile = async () => {
+      ms += 225;
+    };
+    await p.runOne('vid:1', prixWan);
+    expect(records.get('state' + p.pkg.id).bilan.demandes[0]).toMatchObject({
+      ms: 5200,
+      tempsWan: { preparationMs: 0, enregistrementMs: 225, totalMs: 5425 },
+    });
+  } finally {
+    horloge.mockRestore();
+  }
+});
+
+test('la perte du chronométrage final ne remet jamais la prise payée en attente', async () => {
+  const enregistrer = p.saveState.bind(p);
+  let refuse = false;
+  const spy = vi.spyOn(p, 'saveState').mockImplementation(() => {
+    if (p.state.bilan?.demandes.at(-1)?.tempsWan?.totalMs != null) {
+      refuse = true;
+      throw new Error('Disque plein');
+    }
+    return enregistrer();
+  });
+  try {
+    await p.runOne('vid:1', prixWan);
+    expect(refuse).toBe(true);
+    expect(p.state.jobs['vid:1'].st).toBe('done');
+    await p.open(p.pkg.id);
+    expect(p.state.jobs['vid:1'].st).toBe('done');
+    expect(p.ready['video:1']).toBe(true);
+    expect(magi).toHaveBeenCalledTimes(1);
+    expect(p.state.bilan.demandes).toHaveLength(1);
+  } finally {
+    spy.mockRestore();
+  }
 });

@@ -75,10 +75,20 @@ export type EnvoiMagi =
   | ({ etat: 'incertaine' } & Echec);
 /** Vidéo Higgsfield du bilan dont le coût réel manque. `usd` est le prix accepté. `id` manque sur les anciens films. */
 export type LigneCout = { id?: string; sortie: string; moteur: MoteurHiggsfield; usd: number };
-export type SuiviMagi =
+// Premières observations depuis le début de ce suivi, en ms. Un état peut passer entre deux lectures.
+// Le téléchargement a sa propre durée. Une récupération ouvre une autre fenêtre d’observation.
+export type SuiviWan = {
+  lectures: number;
+  fileObserveeMs?: number;
+  traitementObserveMs?: number;
+  finObserveeMs?: number;
+  telechargementMs?: number;
+};
+export type SuiviMagi = (
   | { etat: 'prete'; video: Uint8Array }
   /** `echec` est définitif et non facturé. `attente` et `erreur` laissent la demande récupérable. */
-  | ({ etat: 'attente' | 'echec' | 'erreur' } & Echec);
+  | ({ etat: 'attente' | 'echec' | 'erreur' } & Echec)
+) & { suiviWan?: SuiviWan };
 
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
