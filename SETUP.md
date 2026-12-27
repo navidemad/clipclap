@@ -54,9 +54,9 @@ Dans **Aide**, en bas de la colonne de gauche, vérifie la version de ClipClap e
 Tes films de l’extension restent dans le navigateur : l’application démarre vide. Pour les reprendre :
 
 1. Dans l’extension, termine les générations en cours. Ouvre **Réglages → Sauvegarde complète** et clique sur **Sauvegarder tout le studio**. Note les nombres de films, de brouillons et de médias.
-2. Dans l’application, **avant de créer un projet ou de changer un réglage**, ouvre **Réglages → Fichiers et sauvegarde → Vérifier ou restaurer une sauvegarde** et choisis le fichier `.studio-local`.
+2. Dans l’application, **avant de créer un projet ou de changer un réglage**, ouvre **Réglages → Sauvegarde → Vérifier ou restaurer une sauvegarde** et choisis le fichier `.studio-local`.
 3. Compare les trois nombres, puis clique sur **Tout restaurer**. Laisse l’app ouverte jusqu’à la réouverture de ClipClap.
-4. Ouvre un film et un brouillon pour vérifier images, vidéos et réglages. Si tu avais choisi un dossier de films, choisis-le à nouveau dans **Réglages → Fichiers et sauvegarde**.
+4. Ouvre un film et un brouillon pour vérifier images, vidéos et réglages. Si tu avais choisi un dossier de films, choisis-le à nouveau dans **Réglages → Dossier des films**.
 
 Garde l’extension et ta sauvegarde tant que tout n’est pas vérifié. Le fichier `.studio-local` contient tes données privées et n’est pas chiffré.
 
@@ -64,12 +64,12 @@ Garde l’extension et ta sauvegarde tant que tout n’est pas vérifié. Le fic
 
 Si tu utilises déjà l’application, sauvegarde tes projets avant de changer de version. À la première ouverture, laisse ClipClap copier tes médias et tes projets sur le même ordinateur. Prévois assez de place pour une deuxième copie des originaux. Si ClipClap signale un manque de place, libère de l’espace et rouvre-le. Garde tes données d’origine.
 
-Dans **Réglages → Fichiers et sauvegarde**, vérifie le dossier des films. Si tu avais choisi un dossier, sélectionne-le de nouveau ou clique sur **Revenir à Téléchargements**. ClipClap attend ton choix avant de pouvoir y créer le MP4.
+Dans **Réglages → Dossier des films**, vérifie le dossier des films. Si tu avais choisi un dossier, sélectionne-le de nouveau ou clique sur **Revenir à Téléchargements**. ClipClap attend ton choix avant de pouvoir y créer le MP4.
 
 Pour ouvrir une sauvegarde, double-clique sur le fichier ou choisis **Ouvrir avec → ClipClap**. Vérifie l’aperçu avant de confirmer.
 
 - Un fichier `.studio` crée une copie du film. Pour le choisir depuis l’app, ouvre un nouveau projet avec le bouton **+**, puis clique sur **Importer un film ou un scénario IA**.
-- Un fichier `.clipclap` (ou `.studio-local`, son ancien nom) restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages → Fichiers et sauvegarde**. Conserve les MP4 de montage exportés à part.
+- Un fichier `.clipclap` (ou `.studio-local`, son ancien nom) restaure tous les projets et les réglages dans un studio vide. Tu peux aussi l’ouvrir dans **Réglages → Sauvegarde**. Conserve les MP4 de montage exportés à part.
 
 ## Mises à jour
 
@@ -86,11 +86,11 @@ ClipClap vérifie la signature de la liste des mises à jour, la taille et l’e
 
 Dans **Réglages → Écriture**, choisis **Claude** ou **ChatGPT** pour adapter la vidéo, retravailler la proposition et rédiger le scénario. ChatGPT crée toujours les images et garde les traductions, les corrections de prises, la musique et le Radar.
 
-Choisis ensuite ton profil de réflexion.
+Choisis ensuite un niveau dans **Réglages → Niveau d’écriture**.
 
 **Équilibré** réduit la réflexion pour les modifications. **Économique** vise une réflexion faible partout et **Approfondi** vise une réflexion élevée. ClipClap ajuste ces niveaux selon les options disponibles. Il utilise le dernier Opus avec Claude et le modèle par défaut de Codex avec ChatGPT. Ces réglages ne changent ni le prix de ton abonnement ni la création des images.
 
-Avec **Personnalisé**, choisis un modèle puis un niveau de réflexion par étape. ClipClap interroge le compte de l’IA choisie sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. ClipClap vérifie à nouveau les choix avant chaque envoi.
+Sous **Choisir moi-même les modèles**, choisis un modèle puis un niveau de réflexion par étape. ClipClap interroge le compte de l’IA choisie sans envoyer ton film. Après un changement de forfait, clique sur **Actualiser les modèles**. Si un choix manque, sélectionne une autre option ou repasse en automatique. ClipClap vérifie à nouveau les choix avant chaque envoi.
 
 L’IA choisie reçoit les échanges précédents et les images cochées. Si tu modifies les réglages pendant la rédaction du scénario, les changements s’appliqueront à ta prochaine demande.
 
@@ -116,7 +116,7 @@ Par défaut, les vidéos du film passent par **Grok Imagine**. Le mode zéro ré
 
 Valide les images, puis teste la voix sur une scène ou clique sur **Générer les vidéos**. Grok anime chaque image avec les voix françaises et garde les scènes sans dialogue muettes. Surveille ton quota inclus. ClipClap ne commande aucun crédit supplémentaire.
 
-Dans **Réglages → Images et vidéos**, les planches et l’image de raccord sont activées par défaut pour les nouvelles installations. ClipClap conserve ton choix pour les planches si tu l’avais déjà enregistré. La première image jointe reste celle à animer. Pour un décor déjà vu, ClipClap joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. ClipClap rappelle les voix du scénario même si tu désactives les deux options. Vérifie les visages, les accessoires et les voix avant le montage.
+ClipClap joint toujours les planches et l’image de raccord. La première image jointe reste celle à animer. Pour un décor déjà vu, ClipClap joint une image extraite vers la fin du clip indiqué, ou son image de départ si le clip manque. Sans indication de décor, il utilise le plan précédent si un personnage revient. Un nouveau décor explicite coupe ce raccord. ClipClap rappelle les voix du scénario. Vérifie les visages, les accessoires et les voix avant le montage.
 
 ClipClap transmet chaque scène à Grok Build sans ouvrir d’onglet. Si la vidéo tarde, recherche la copie locale depuis la carte avant de la redemander. Une ancienne demande envoyée dans le navigateur ne peut plus être récupérée automatiquement. Dépose le MP4 sur la scène ou clique sur **Oublier l’ancienne demande** pour débloquer la file. Cette action ne lance aucune génération.
 
@@ -131,7 +131,7 @@ Ces deux modèles sont **payants**, à la seconde de vidéo, sur ton propre comp
 
 1. Crée une clé API dans la [console Higgsfield](https://console.higgsfield.ai) et ajoute du crédit à ton compte.
 2. Dans **Comptes**, colle la clé complète, sous la forme `identifiant:secret`. ClipClap la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
-3. Dans **Réglages → Images et vidéos**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier. Choisis-le avant d’adapter ta vidéo : le scénario aura moins de scènes, plus longues. Un scénario déjà commencé ne change pas.
+3. Dans **Réglages → Vidéos**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier. Choisis-le avant d’adapter ta vidéo : le scénario aura moins de scènes, plus longues. Un scénario déjà commencé ne change pas.
 4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. Claude ou ChatGPT écrit un prompt par scène, puis ClipClap affiche le prix en dollars et attend ton accord.
 5. Pour relire un prompt avant de payer, annule et ouvre **Prompt Higgsfield** dans la fiche de la scène. Tu peux ensuite lancer cette scène seule ou tout le lot.
 

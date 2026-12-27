@@ -16,7 +16,6 @@ export type Remedy = { label: string; short?: string } & (
   | { action: 'collect' }
   | { action: 'retry' }
   | { action: 'connect' }
-  | { action: 'settings' }
 );
 export function recoveryLabel(kind: 'image' | 'video', failed?: boolean) {
   if (failed) return 'Chercher à nouveau';

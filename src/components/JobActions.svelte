@@ -1,5 +1,4 @@
 <script lang="ts">
-import Clock from '@lucide/svelte/icons/clock';
 import Columns2 from '@lucide/svelte/icons/columns-2';
 import Copy from '@lucide/svelte/icons/copy';
 import Download from '@lucide/svelte/icons/download';
@@ -84,8 +83,7 @@ const copy = async () => {
   <ActionMenu label={job.label} triggerId="menu-{job.id}">
     {#each others as r (r.label)}
       <button type="button" role="menuitem" tabindex="-1" class={item} onclick={() => { applyRemedy(job, r);}}>
-        {#if r.action === 'settings'}<Clock size={16} aria-hidden="true" />
-        {:else}<ExternalLink size={16} aria-hidden="true" />{/if}
+        <ExternalLink size={16} aria-hidden="true" />
         {r.label}
       </button>
     {/each}

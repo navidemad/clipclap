@@ -50,7 +50,7 @@ const etatComptes = $derived(
       : 'Comptes prêts',
 );
 let atelier = $state<ThumbnailEditor>();
-const reglages = $derived(view === 'writing' || view === 'media' || view === 'files');
+const reglages = $derived(!['create', 'prod', 'radar', 'accounts', 'help'].includes(view));
 const taille = $derived(rail.reduit ? 'rail' : 'ligne');
 const icone = $derived(rail.reduit ? 22 : 18);
 const Bascule = $derived(rail.reduit ? PanelLeftOpen : PanelLeftClose);

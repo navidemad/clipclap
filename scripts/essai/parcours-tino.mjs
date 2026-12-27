@@ -149,28 +149,25 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   await clic('Réglages');
   await photo('R01', 'Écriture', 'SettingsWriting');
-  await clic('Personnalisé');
-  await photo('R02', 'Choix des modèles', 'SettingsWriting');
-  await clic('Images et vidéos');
+  await clic('Niveau d’écriture');
+  await photo('R05', 'Niveau d’écriture', 'SettingsLevel');
+  await volet('Choisir moi-même les modèles', 'R02', 'Choix des modèles', 'ModelChoices');
+  await clic('Vidéos');
   await photo('R03', 'Happy Wan', 'SettingsMedia');
-  for (const [id, moteur] of [
-    ['R04', 'Magi 2'],
-    ['R05', 'Grok'],
-  ]) {
-    await clic(moteur);
-    await photo(id, moteur, 'SettingsMedia');
-  }
-  await volet('Avancé', 'R06', 'Message envoyé à Grok', 'SettingsMedia');
+  await clic('Magi 2');
+  await photo('R04', 'Magi 2', 'SettingsMedia');
   await clic('Happy Wan');
-  await clic('Fichiers et sauvegarde');
-  await photo('R07', 'Fichiers et sauvegarde', 'SettingsFiles');
+  await clic('Dossier des films');
+  await photo('R07', 'Dossier des films', 'SettingsFiles');
+  await clic('Espace disque');
+  await photo('R06', 'Espace disque', 'SettingsSpace');
+  await clic('Sauvegarde');
   // Le bouton ouvrirait le sélecteur de fichiers du système : déposer directement un fichier abîmé.
   await page
     .locator('input[accept=".clipclap,.studio-local,.studio"]')
     .setInputFiles({ name: 'abimee.clipclap', mimeType: 'application/octet-stream', buffer: Buffer.from('incomplet') });
   await dialogue.getByRole('alert').waitFor();
   await photo('R08', 'Sauvegarde illisible', 'StudioTransfer');
-  await volet('Quels fichiers puis-je ouvrir ?', 'R09', 'Fichiers acceptés', 'StudioTransfer', dialogue);
   await fermer();
 
   await clic(/^Comptes/);
