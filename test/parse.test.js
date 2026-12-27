@@ -81,6 +81,19 @@ test('la couleur et le genre de chaque fiche sont lus : sans eux, les sous-titre
   expect(parseMd(fixture('couleurs').replace('#E8C55A', 'jaune')).chars[0].couleur).toBeUndefined();
 });
 
+test('l’épisode suivant reçoit la question du cliffhanger, même quand les fils ouverts sont remplis', () => {
+  // Le public revient pour cette réponse : sans la question dans la bible, l'IA écrit une suite qui l'ignore
+  const film = (ligne) => episodeSuivant(parseMd(fixture('serie').replace('Signature :', `Cliffhanger : ${ligne}\nSignature :`)));
+  const suite = film('Oui, Zoé va-t-elle ouvrir la lettre devant sa sœur ?');
+  expect(suite.fin).toContain('Question laissée au spectateur : Zoé va-t-elle ouvrir la lettre devant sa sœur ?');
+  expect(suite.questions).toBe('Qui a signé la lettre ?');
+  // Une fin fermée ne doit pas faire répondre l'IA à une question qui n'existe pas
+  expect(film('Non').fin).not.toContain('Question laissée');
+  // « Nono » n'est pas « Non » et « Ouissem » n'est pas « Oui »
+  expect(film('Nono part-il ?').fin).toContain('spectateur : Nono part-il ?');
+  expect(film('Ouissem part-il ?').fin).toContain('spectateur : Ouissem part-il ?');
+});
+
 test('le genre vient de la fin du titre, puis de la voix, puis de l’étiquette, et reste inconnu dans le doute', () => {
   const genre = (desc, voice = '', tag = '') => parse.genreDe({ desc, voice, tag });
   // « femme de ménage » est un métier cité dans le rôle, pas le genre du personnage

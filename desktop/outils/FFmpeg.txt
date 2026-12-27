@@ -1,7 +1,7 @@
 ClipClap utilise FFmpeg pour la lecture et le montage, sans garantie.
 FFmpeg est une marque de Fabrice Bellard. https://ffmpeg.org
 
-Lecture avec Electron 46.0.0-beta.4, Chromium 160.0.8195.20
+Lecture avec Electron 46.0.0-beta.7, Chromium 160.0.8195.45
 Copyright (c) the FFmpeg developers et auteurs cités dans CREDITS.chromium.
 La bibliothèque dynamique libffmpeg.dylib (Mac) ou ffmpeg.dll (Windows) est
 sous GNU LGPL version 2.1 ou ultérieure. Voir COPYING.LGPLv2.1, CREDITS.chromium
@@ -9,7 +9,7 @@ et LICENSES.chromium.txt dans ce dossier. Le Studio ne limite ni les modificatio
 pour ton usage ni l’ingénierie inverse nécessaire au débogage de ces modifications.
 
 Les sources correspondantes sont proposées sans frais au même endroit que le
-programme, dans le fichier sources-ffmpeg-electron-46.0.0-beta.4.tar.gz de la
+programme, dans le fichier sources-ffmpeg-electron-46.0.0-beta.7.tar.gz de la
 version téléchargée sur https://github.com/navidemad/clipclap/releases.
 Révision Chromium FFmpeg 69fcec9338cdd9f1c48ee80851c2edbb337328b7.
 L’archive contient l’arbre d’origine, les configurations et le correctif Electron
@@ -19,7 +19,7 @@ correctif sur l’arbre seul, exécuter dans ffmpeg la commande suivante.
 
 Pour reconstruire dans l’environnement Electron, suivre
 https://www.electronjs.org/docs/latest/development/build-instructions-gn
-avec la révision v46.0.0-beta.4. La synchronisation applique déjà le correctif.
+avec la révision v46.0.0-beta.7. La synchronisation applique déjà le correctif.
 Le dossier src/third_party/ffmpeg correspond aux sources ci-dessus.
 Conserver ffmpeg_branding="Chrome" et is_component_ffmpeg=true.
 La bibliothèque peut être remplacée par une version compatible dans une copie

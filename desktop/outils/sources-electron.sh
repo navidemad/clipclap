@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # FFmpeg de lecture, chargé dynamiquement par Electron. Les exécutables de montage ont leur propre recette.
 set -euo pipefail
-version=46.0.0-beta.4
-chromium=160.0.8195.20
+version=46.0.0-beta.7
+chromium=160.0.8195.45
 revision=69fcec9338cdd9f1c48ee80851c2edbb337328b7
 arbre=7514fc3ba211f15e34a79b1782a165150b5266b8
 test "$(node -p "require('./desktop/package.json').devDependencies.electron")" = "$version"
