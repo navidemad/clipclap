@@ -621,13 +621,3 @@ export function lireSon(vid: string): SonScene | undefined {
   if (parties.length !== 3 || parties.some((s) => !s)) return;
   return { lieu: parties[0], effet: parties[1], pause: parties[2] };
 }
-const audioGenerique = /^[ \t]*AUDIO[ \t]*:[^\n]*/gim;
-export function reglerSon(vid: string, son: SonScene) {
-  const champs = [son.lieu, son.effet, son.pause].map((s) => s.trim());
-  if (champs.some((s) => !s || /[|\r\n]/.test(s))) return;
-  const ligne = 'SON : ' + champs.join(' | ');
-  const suite = vid.replace(ligneSon, '').replace(audioGenerique, '').trim();
-  const apres = ligne + '\n' + suite;
-  if (JSON.stringify(repliques(apres)) !== JSON.stringify(repliques(vid))) return;
-  return apres;
-}

@@ -20,7 +20,7 @@ let {
 }: {
   shots: ComponentProps<typeof FilmStrip>['shots'];
   fini: boolean;
-  /** À l’étape Animation, la musique et les sous-titres attendent dans `OutilsFilm`. */
+  /** À l’étape Animation, la musique et les sous-titres se règlent au montage. */
   animation?: boolean;
   selected: number;
   mixage: boolean;

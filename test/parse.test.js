@@ -252,12 +252,9 @@ test('la mémoire de série ne change ni le nombre de scènes attendu ni les pro
   expect(packageComplete(p)).toBe(true);
   expect(p.scenes[0].vid).not.toContain('Zoé ignore');
 });
-test('le bruitage remplace le bloc audio générique sans faire parler une scène muette', () => {
+test('le storyboard retrouve l’ambiance, le bruitage et le silence écrits par l’IA', () => {
   const vid = parseMd(fixture('realisation')).scenes[1].vid;
   expect(parse.lireSon(vid)).toEqual({ lieu: 'patinoire vide', effet: 'lame à la réception', pause: 'avant la rotation' });
-  const edited = parse.reglerSon(vid + '\nAUDIO: NO sound effects.', parse.lireSon(vid));
-  expect(edited).not.toContain('NO sound effects');
-  expect(edited).toContain('lame à la réception');
 });
 
 test('la réalisation reste lisible pour le montage hors du prompt, y compris dans un ancien scénario', () => {

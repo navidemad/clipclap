@@ -2201,7 +2201,7 @@ class Production {
         next.exportFolder = `${target.dir?.name ?? `Téléchargements/${target.root}`}/${target.folder}`;
         await put('state', this.pkg.id, next);
         this.state = next;
-        toast('Fichiers de montage prêts : la marche à suivre est affichée en haut de la page');
+        toast('Fichiers de montage prêts : la marche à suivre est affichée en bas de la page');
         this.logFilm('Montage préparé : sous-titres, montage.bat (Windows) et montage.sh (Mac)');
       } catch (error) {
         this.montageError = `${live.stage} · ${errText(error)}`;
