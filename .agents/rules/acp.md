@@ -72,6 +72,10 @@ paths:
   Vérifié le 23 décembre 2026, un prompt écrit d’après l’image de raccord reste à jour quand la vidéo arrive : un lot écrit et fait
   payer tous ses prompts avant la première vidéo, et le périmer en route l’arrête à la scène 2. Écrit d’après une vidéo,
   il est périmé dès qu’elle est remplacée. L’empreinte prend l’adresse du média, car une relance échouée efface `at`.
+  Le débit se contrôle aussi (27 décembre 2026) : sans consigne, 8 des 9 prompts du « Garage de Tino » pressaient une réplique au-delà
+  du débit choisi, jusqu’à 4 mots par seconde. `secondes_par_replique` donne le temps voulu (`tempsParole`, mêmes plafonds que le
+  metaprompt) et `lirePrompt` refuse un plan parlé trop court, à 10 % près. Les guides tiers conseillent 2 à 3 mots par seconde, en anglais.
+  Aucune prise payante n’a encore mesuré l’effet.
   Vérifié le 27 décembre 2026 sur une vraie prise Happy Wan, « répares » a été dit « repères » malgré « clearly articulated ».
   La consigne demande donc d’écrire le son des mots à risque dans l’indication de jeu, hors guillemets : entre guillemets,
   `lirePrompt` y verrait une réplique changée. L’effet sur une nouvelle prise payante n’est pas encore mesuré.
