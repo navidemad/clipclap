@@ -44,9 +44,10 @@ function layout(ctx: OffscreenCanvasRenderingContext2D, title: string, count: nu
   return { lines, total, scale };
 }
 
-/** Calque transparent du titre et du badge, sans illustration ni écriture dans le projet. */
-export function previewTitle(options: Cover) {
-  return compose(options);
+/** Calque transparent du titre et du badge, sans illustration ni écriture dans le projet.
+    `echelle` : une petite vignette se dessine en petit, sinon six rendus à la fois figent la frappe. */
+export function previewTitle(options: Cover, echelle = 1) {
+  return compose(options, undefined, echelle);
 }
 
 // Une photo choisie pour l’export local remplit le cadre.
@@ -54,10 +55,11 @@ export function localCover(options: Cover, image?: Blob) {
   return compose(options, image);
 }
 
-async function compose(options: Cover, image?: Blob) {
-  const canvas = new OffscreenCanvas(width, height);
+async function compose(options: Cover, image?: Blob, echelle = 1) {
+  const canvas = new OffscreenCanvas(width * echelle, height * echelle);
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Dessin du titre indisponible. Redémarre ClipClap puis récupère le résultat.');
+  ctx.scale(echelle, echelle);
   if (image) {
     const bitmap = await createImageBitmap(image);
     try {
@@ -92,8 +94,9 @@ async function compose(options: Cover, image?: Blob) {
   ctx.scale(scale, scale);
   if (styled) {
     ctx.shadowColor = '#080819';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 10;
+    // Le canevas ne met pas l’ombre à l’échelle.
+    ctx.shadowBlur = 18 * echelle;
+    ctx.shadowOffsetY = 10 * echelle;
   }
   for (const line of lines) {
     const y = line.ascent + outline / 2;
@@ -140,24 +143,43 @@ async function compose(options: Cover, image?: Blob) {
 
 // Les frappes rapprochées ne doivent pas lancer plusieurs encodages PNG ni laisser
 // une ancienne composition remplacer celle de la dernière frappe.
-export function watchOverlay(options: Cover, show: (url: string, failure: string) => void) {
+export function watchOverlay(options: Cover, show: (url: string, failure: string) => void, echelle = 1) {
   let active = true;
   let url = '';
   const timer = setTimeout(async () => {
     try {
-      const blob = await previewTitle(options);
+      const blob = await previewTitle(options, echelle);
       if (active) {
         url = URL.createObjectURL(blob);
         show(url, '');
       }
     } catch {
-      if (active) show('', 'Titre indisponible. Ferme et rouvre l’atelier.');
+      if (active) show('', 'Titre indisponible. Quitte cette page puis reviens.');
     }
   }, 120);
   return () => {
     active = false;
     clearTimeout(timer);
-    if (url) URL.revokeObjectURL(url);
-    show('', '');
+    // L’ancien titre reste affiché pendant le dessin du suivant : l’effacer ferait clignoter l’affiche à chaque lettre.
+    if (url) setTimeout(() => URL.revokeObjectURL(url), 3000);
   };
+}
+
+/** Copie 9:16 réduite de l’image, jointe aux demandes de calque pour dégager les visages. */
+export async function reduire(blob: Blob) {
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 432;
+    canvas.height = 768;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Image illisible. Choisis une autre image.');
+    const zoom = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height);
+    const w = bitmap.width * zoom;
+    const h = bitmap.height * zoom;
+    ctx.drawImage(bitmap, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    return canvas.toDataURL('image/jpeg', 0.82);
+  } finally {
+    bitmap.close();
+  }
 }

@@ -51,3 +51,10 @@ export function suivreBureau(
     document.removeEventListener('close', signal, true);
   };
 }
+
+/** Un bloc enfoui demande une autre page (« Ouvrir Comptes ») sans connaître l’écran qui le contient. */
+export function suivreNavigation<V>(aller: (vue: V) => void) {
+  const go = (e: Event) => aller((e as CustomEvent<V>).detail);
+  window.addEventListener('studio:nav', go);
+  return () => window.removeEventListener('studio:nav', go);
+}

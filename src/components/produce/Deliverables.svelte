@@ -6,7 +6,7 @@ import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import ProductionCounts from './ProductionCounts.svelte';
 
-// Sous le film : les fichiers à garder. La miniature a son onglet dans Visuels (`OngletMiniature`).
+// Sous le film : les fichiers à garder. La miniature a son studio (`StudioFilm`).
 let { filmReady, montage = false, outLabel }: { montage?: boolean; filmReady: boolean; outLabel: string } = $props();
 const hasMedia = $derived(production.jobs.some((job) => production.ready[job.out]));
 </script>

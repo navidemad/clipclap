@@ -28,12 +28,14 @@ import StatusBadge from './ui/StatusBadge.svelte';
 // `fiche` : l’image et la vidéo de l’inspecteur de scène, ou une planche. « Refaire » et « Corriger » restent visibles, le menu regroupe le reste.
 // `menu` : sous une vignette de galerie, « … » porte tout, y compris la correction. `children` est alors sa légende.
 // `boutons` : à côté d’un grand visuel, chaque action est visible et rien n’est caché.
+// `relancer` : faux quand l’écran porte lui-même la commande qui lance la génération (studio de miniatures).
 // `onpanneau` ouvre la comparaison et les prises à la place de la fiche. `reperes` : faux quand le même visuel est déjà sur la page.
 let {
   job,
   awaitingResult,
   forme = 'fiche',
   reperes = true,
+  relancer = true,
   onpanneau,
   children,
 }: {
@@ -41,6 +43,7 @@ let {
   awaitingResult: boolean;
   forme?: 'fiche' | 'menu' | 'boutons';
   reperes?: boolean;
+  relancer?: boolean;
   onpanneau?: (vue: 'prises' | 'variante', job: Job) => void;
   children?: Snippet;
 } = $props();
@@ -82,7 +85,7 @@ let confirmation = $state<GenerationDialog>();
 let correction = $state<Correction>();
 const corrigeable = $derived(ready && job.group === 'scene' && !!job.prompt && !busy && !awaitingResult && !late);
 // Une vignette de galerie n’a pas de bouton visible : sa relance est la dernière ligne du menu.
-const relance = $derived(forme !== 'menu' && !collect && !blocked && !late);
+const relance = $derived(relancer && forme !== 'menu' && !collect && !blocked && !late);
 const copy = async () => {
   try {
     await navigator.clipboard.writeText(job.prompt);

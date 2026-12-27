@@ -94,6 +94,18 @@ test('les séries suivent la sauvegarde du Studio sans accepter de modèles ambi
   await expect(restore([{ ...series, part: '-1' }])).rejects.toThrow();
 });
 
+test('la miniature préparée sans film suit la sauvegarde, avec son image', async () => {
+  const travail = { cover: { title: 'La clé', part: '4', style: 'fire' }, ambiance: 'Pluie', calques: [] };
+  const rows = [
+    ['state', '__atelier', travail],
+    ['media', '__atelier:fond', new Blob(['fond'], { type: 'image/png' })],
+  ];
+  const copie = await unpackStudio(await packStudio({ rows, local: {} }));
+  expect(copie.rows[0]).toEqual(rows[0]);
+  expect(copie.rows[1].slice(0, 2)).toEqual(['media', '__atelier:fond']);
+  expect(await copie.rows[1][2].text()).toBe('fond');
+});
+
 test('restaurer une suite garde la bible de son brouillon et refuse des champs illisibles', async () => {
   const bible = {
     nom: 'La lettre',

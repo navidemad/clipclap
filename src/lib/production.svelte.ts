@@ -236,7 +236,8 @@ class Production {
     const { affiche } = this.state;
     return { ...thumbnailFields(this.pkg, '', []).options, ...(affiche && { title: affiche }) };
   }
-  async setThumbnail(options: Thumbnail) {
+  /** `annonce` : faux pour le studio de miniatures, qui enregistre à chaque réglage et le dit sur place. */
+  async setThumbnail(options: Thumbnail, annonce = true) {
     return this.exclusive(async () => {
       const job = this.producer('mini');
       if (!this.pkg || this.running || (job && this.awaitingResult(job)) || this.propositions.some((j) => this.awaitingResult(j)))
@@ -247,7 +248,7 @@ class Production {
       await put('state', this.pkg.id, next);
       this.state = next;
       this.jobs = [...this.jobs.filter((j) => j.group !== 'mini'), ...this.thumbnailJobs(this.pkg)];
-      toast('Miniature réglée pour la prochaine génération.');
+      if (annonce) toast('Miniature réglée pour la prochaine génération.');
       return true;
     });
   }
@@ -1259,7 +1260,7 @@ class Production {
       const blob = await this.takeFile(key);
       if (!blob) throw new Error('Prise introuvable. Choisis une autre prise.');
       await this.storeMedia(job, blob, true, key);
-      toast('Prise retenue. Vérifie les raccords du film.');
+      toast(job.group === 'mini' ? 'Version retenue pour ce film.' : 'Prise retenue. Vérifie les raccords du film.');
       return true;
     });
   }
