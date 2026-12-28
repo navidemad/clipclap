@@ -42,7 +42,11 @@ const SYNONYMES: Record<string, string> = {
 /** Le texte de TikTok ne remonte jamais à la page : seul son code choisit la phrase. */
 class RefusTikTok extends Error {
   readonly code: string;
-  constructor(recu: string) {
+  constructor(
+    recu: string,
+    /** Explication de TikTok, pour le terminal seulement. */
+    readonly detail = '',
+  ) {
     const code = SYNONYMES[recu] ?? recu;
     super(PHRASES[code] ?? 'TikTok a refusé la demande. Réessaie, puis mets ClipClap à jour.');
     this.code = code;
@@ -278,11 +282,15 @@ export class CompteTikTok {
   }
 
   private async demanderJetons(acces: Acces, champs: Record<string, string>) {
-    const r = await this.joindre('/v2/oauth/token/', {
-      method: 'POST',
-      body: new URLSearchParams({ client_key: acces.cle, client_secret: acces.secret, ...champs }),
-    });
-    if (typeof r.error === 'string' && r.error) throw new RefusTikTok(r.error);
+    const r = await this.envoyer('/v2/oauth/token/', acces, champs);
+    // Le détail reste dans le terminal, sans le secret : plusieurs causes partagent le même code.
+    if (typeof r.error === 'string' && r.error)
+      throw new RefusTikTok(
+        r.error,
+        String(r.error_description ?? '')
+          .replaceAll(acces.secret, '…')
+          .slice(0, 200),
+      );
     const { access_token, refresh_token, expires_in, open_id, scope } = r;
     if (![access_token, refresh_token, open_id, scope].every((v) => typeof v === 'string' && v) || !(Number(expires_in) > 0))
       throw new RefusTikTok('illisible');
@@ -300,14 +308,19 @@ export class CompteTikTok {
 
   private async revoquer(acces: Acces, token: string) {
     try {
-      const r = await this.joindre('/v2/oauth/revoke/', {
-        method: 'POST',
-        body: new URLSearchParams({ client_key: acces.cle, client_secret: acces.secret, token }),
-      });
-      return !r.error;
+      return !(await this.envoyer('/v2/oauth/revoke/', acces, { token })).error;
     } catch {
       return false;
     }
+  }
+
+  private envoyer(chemin: string, acces: Acces, champs: Record<string, string>) {
+    return this.joindre(chemin, {
+      method: 'POST',
+      // `fetch` ajouterait « ;charset=UTF-8 », et TikTok refuse alors toute la demande (« parameters are malformed »).
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ client_key: acces.cle, client_secret: acces.secret, ...champs }).toString(),
+    });
   }
 
   private async joindre(chemin: string, options: RequestInit): Promise<Record<string, unknown>> {

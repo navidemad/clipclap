@@ -63,11 +63,14 @@ beforeEach(async () => {
     tiktok.appels.push({ chemin: pathname, champs, corps });
     const repondre = (statut, objet) => res.writeHead(statut, { 'content-type': 'application/json' }).end(JSON.stringify(objet));
     if (tiktok.panne) return repondre(503, {});
+    // Constaté sur le vrai serveur : « ;charset=UTF-8 », que `fetch` ajoute seul, fait refuser la demande. Ses refus arrivent en 200.
+    if (pathname.startsWith('/v2/oauth/') && req.headers['content-type'] !== 'application/x-www-form-urlencoded')
+      return repondre(200, { error: 'invalid_request', error_description: 'The request parameters are malformed.' });
     if (pathname === '/v2/oauth/revoke/') return repondre(200, {});
     if (pathname === '/v2/oauth/token/') {
-      if (champs.client_secret !== SECRET) return repondre(401, { error: 'invalid_client', error_description: 'texte interne' });
+      if (champs.client_secret !== SECRET) return repondre(200, { error: 'invalid_client', error_description: 'texte interne' });
       if (champs.grant_type === 'refresh_token' && champs.refresh_token !== tiktok.renouvellement)
-        return repondre(400, { error: 'invalid_grant', error_description: 'texte interne' });
+        return repondre(200, { error: 'invalid_grant', error_description: 'texte interne' });
       tiktok.numero++;
       tiktok.valide = `act.${tiktok.numero}`;
       tiktok.renouvellement = `rft.${tiktok.numero}`;
