@@ -3,6 +3,7 @@ import AudioLines from '@lucide/svelte/icons/audio-lines';
 import Languages from '@lucide/svelte/icons/languages';
 import Upload from '@lucide/svelte/icons/upload';
 import { onMount } from 'svelte';
+import { texteCourt } from '@/lib/creation';
 import { draft, LANGS } from '@/lib/draft.svelte';
 import { reportIssue, toast } from '@/lib/feedback.svelte';
 import { enregistrer } from '@/lib/platform/fichiers';
@@ -14,6 +15,7 @@ import { field, fieldInline, label, pastille } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
+import TexteCourt from './TexteCourt.svelte';
 
 // Ce qui se dit dans la vidéo : collé, importé en sous-titres, ou transcrit sur l'ordinateur.
 let {
@@ -138,8 +140,9 @@ async function output(french: boolean, format: 'copy' | 'txt' | 'srt' | 'vtt') {
     rows={draft.videoUrl ? 8 : 16}
     class="{field} resize-y"
     placeholder={'Ma robe ?! Qui a fait ça ?\nDemande à Inès…\nMoi ? Jamais de la vie !'} oninput={() => {draft.d.translation=undefined;draft.asrError='';draft.d.sourceCues=undefined;draft.d.tsource='';}}
-    disabled={dis} bind:value={draft.d.transcript}
+    disabled={dis} bind:value={draft.d.transcript} aria-describedby={seul ? 'texteCourt' : undefined}
     onchange={save}></textarea>
+  {#if seul}<TexteCourt id="texteCourt" ecart={texteCourt(D)} conseil="Ajoute des répliques pour décider toi-même de la suite." />{/if}
   <div id="transcriptTools" hidden={!expanded || !D.transcript.trim()}>
     {#if D.transcript.trim() && expanded}
       <div class="grid gap-bloc">

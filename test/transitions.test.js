@@ -195,6 +195,22 @@ test('les ajustements reprennent les images et le brief complet même après ré
   for (const mot of ['règles du studio', 'indice final', 'proposition', 'raccourcis']) expect(action.text).toContain(mot);
   expect(action.images).toEqual(['data:image/jpeg;base64,QQ==']);
 });
+// Chaque tour ouvre une session neuve : l’historique est la seule histoire que l’IA connaît. L’ancien prénom y ferait foi.
+test('après une correction à la main, seul le texte corrigé part pour la suite, même après réouverture', async () => {
+  chat();
+  await draft.save();
+  await draft.corriger('Léa vend la robe');
+  await draft.open('a');
+  expect(draft.d.turns[0]).toMatchObject({ text: 'Léa vend la robe', origine: 'proposition' });
+  await draft.askChange('rends-la drôle');
+  const envoye = acp.mock.calls[0][1].text;
+  expect(envoye).toContain('Léa vend la robe');
+  expect(envoye).not.toContain('"proposition"');
+  // Le scénario lit le même historique.
+  acp.mockResolvedValue(result);
+  await draft.generate();
+  expect(acp.mock.calls[1][1].text).toContain('Léa vend la robe');
+});
 test('un arrêt demandé avant la réponse empêche la publication du package', async () => {
   chat();
   acp.mockImplementationOnce(async (_agent, _action, options) => {

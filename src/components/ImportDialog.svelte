@@ -1,12 +1,17 @@
 <script lang="ts">
 import FileUp from '@lucide/svelte/icons/file-up';
+import Import from '@lucide/svelte/icons/import';
+import Pencil from '@lucide/svelte/icons/pencil';
+import ScanText from '@lucide/svelte/icons/scan-text';
 import Upload from '@lucide/svelte/icons/upload';
+import X from '@lucide/svelte/icons/x';
 import type { FilmFiles } from '@/lib/backup';
 import { unpackFilm } from '@/lib/backup';
 import { type Preview, previewPackage } from '@/lib/parse';
 import { modKey } from '@/lib/platform';
 import { BACKUP_ACCEPT, isBackup } from '@/lib/studioArchive';
 import { durationLabel, sceneCount } from '@/lib/text';
+import TypesImport from './create/TypesImport.svelte';
 import ImportExample from './ImportExample.svelte';
 import { dialogActions, field } from './ui';
 import Button from './ui/Button.svelte';
@@ -207,15 +212,15 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
         {/if}
       </section>
       <div class={dialogActions}>
-        {#if !files}<Button variant="ghost" disabled={saving} title={busy} onclick={() => { revision++; pv = null; error = ''; }}>Modifier le texte</Button>{/if}
-        <Button disabled={saving} title={busy} onclick={close}>Annuler</Button>
-        <Button variant="primary" disabled={saving} title={busy} onclick={confirm}>{files ? 'Restaurer une copie' : 'Importer ce scénario'}</Button>
+        {#if !files}<Button variant="ghost" disabled={saving} title={busy} onclick={() => { revision++; pv = null; error = ''; }}><Pencil size={16} aria-hidden="true" />Modifier le texte</Button>{/if}
+        <Button disabled={saving} title={busy} onclick={close}><X size={16} aria-hidden="true" />Annuler</Button>
+        <Button variant="primary" disabled={saving} title={busy} onclick={confirm}><Import size={16} aria-hidden="true" />{files ? 'Restaurer une copie' : 'Importer ce scénario'}</Button>
       </div>
     {:else}
-      <p class="max-w-[90ch] text-sm">Tu avais sauvegardé un projet, par exemple sur un Drive ? Télécharge son fichier <b>.studio</b>, puis dépose-le ici : ClipClap en ajoute une copie à tes projets, avec ses images et ses vidéos. Tes autres projets ne changent pas.</p>
-      <label for="importText" class="font-semibold">Scénario IA</label>
-      <p id="importHelp" class="text-fg-muted">
-        Colle la réponse complète de l’IA ({modKey()} + V) ou dépose ton scénario, ton film ou ta sauvegarde complète. Tu vérifieras le contenu avant de confirmer.
+      <TypesImport />
+      <label for="importText" class="font-semibold">Colle un scénario, ou dépose un fichier</label>
+      <p id="importHelp" class="text-sm text-fg-muted">
+        Pour un scénario, colle la réponse complète de l’IA ({modKey()} + V). Tu vérifieras le contenu avant de confirmer.
       </p>
       {#if open && !text}
         <ImportExample />
@@ -238,7 +243,6 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
           : pv && !pv.ok
             ? 'ring-2 ring-danger'
             : ''}"></textarea>
-      <p class="text-xs text-fg-muted">Scénario (.txt, .md, .markdown, .html, .htm) · Film (.studio) · Sauvegarde (.clipclap, .studio-local)</p>
       <p id="importCount" class="-mt-2 text-right font-mono text-xs text-fg-subtle tabular-nums">
         {text.length.toLocaleString('fr-FR')} caractère{text.length === 1 ? '' : 's'}
       </p>
@@ -248,7 +252,7 @@ const totalDur = $derived(pv?.ok ? pv.pkg.scenes.reduce((a, s) => a + (s.dur || 
       <div class={dialogActions}>
         <input bind:this={picker} type="file" accept={`.html,.htm,.md,.markdown,.txt,.studio,${BACKUP_ACCEPT}`} hidden onchange={onfile} />
         <Button variant="secondary" onclick={() => picker?.click()}><Upload size={16} aria-hidden="true" />Choisir un fichier</Button>
-        <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du scénario"} onclick={() => take(raw || text, text)}>Analyser le texte</Button>
+        <Button variant="primary" disabled={!text.trim()} title={text.trim() ? undefined : "Colle d'abord le texte du scénario"} onclick={() => take(raw || text, text)}><ScanText size={16} aria-hidden="true" />Analyser le texte</Button>
       </div>
     {/if}
   </div>

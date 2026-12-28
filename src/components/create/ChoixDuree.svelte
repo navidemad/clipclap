@@ -1,11 +1,14 @@
 <script lang="ts">
 import { untrack } from 'svelte';
 import type { Direction } from '@/lib/adaptation';
+import type { texteCourt } from '@/lib/creation';
 import { decoupage } from '@/lib/decoupage';
 import { DUREE_MIN, formatChoisi, formats, insecable } from '@/lib/durees';
+import { prixEnviron } from '@/lib/estimation';
 import type { Conseil } from '@/lib/recommandation';
 import { sceneCount } from '@/lib/text';
 import { field, label } from '../ui';
+import TexteCourt from './TexteCourt.svelte';
 import Vignette from './Vignette.svelte';
 
 // La durée, avec les scènes qu’elle donne pour le moteur vidéo choisi et la minute à dépasser.
@@ -15,6 +18,7 @@ let {
   longues = false,
   moteur = 'Grok Build',
   conseil,
+  court,
   busy,
   onchange,
 }: {
@@ -23,6 +27,8 @@ let {
   longues?: boolean;
   moteur?: string;
   conseil?: Conseil['duree'];
+  /** Texte de départ bien plus court que la durée choisie. */
+  court?: ReturnType<typeof texteCourt>;
   busy?: string;
   onchange?: () => void;
 } = $props();
@@ -65,12 +71,17 @@ function mesurer() {
   </span>
 {/snippet}
 
+{#snippet prix(scenes: number[])}
+  {const environ = $derived(prixEnviron(duree(scenes)))}
+  {#if environ}<span class="block text-sm font-semibold">{environ.replace('environ', 'Environ')}</span>{/if}
+{/snippet}
+
 <div class="grid gap-bloc">
   <div class="grid {liste.length > 3 ? 'grid-cols-5' : 'grid-cols-4'} gap-bloc" role="group" aria-label="Durée du film">
     {#each liste as f (f.id)}
       <Vignette titre={f.titre} detail={f.detail} choisi={choisi === f.id} conseil={estConseille(f) ? conseillee.pourquoi : undefined} {busy} onclick={() => prendre(f)}>
         {#snippet visuel()}{@render frise(f.scenes)}{/snippet}
-        {#snippet extra()}<span class="text-sm">{f.id === 'longue' || f.id === 'auto' ? 'Environ ' : ''}{sceneCount(f.scenes.length)} · {insecable(f.repartition)}</span>{/snippet}
+        {#snippet extra()}<span class="text-sm">{f.id === 'longue' || f.id === 'auto' ? 'Environ ' : ''}{sceneCount(f.scenes.length)} · {insecable(f.repartition)}</span>{@render prix(f.scenes)}{/snippet}
       </Vignette>
     {/each}
     <div class="overflow-hidden rounded-card border bg-raised {choisi === 'mesure' ? 'border-spark ring-2 ring-spark' : 'border-border-strong'}">
@@ -80,7 +91,7 @@ function mesurer() {
           <input class={field} type="number" min={DUREE_MIN} max="600" step="1" placeholder="{DUREE_MIN} à 600" disabled={!!busy} title={busy} bind:value={saisie} oninput={mesurer} />
         </label>
         <div aria-live="polite" class="text-sm">
-          {#if mesure}<p>{sceneCount(mesure.scenes.length)} · {insecable(mesure.repartition)}</p>
+          {#if mesure}<p>{sceneCount(mesure.scenes.length)} · {insecable(mesure.repartition)}</p>{@render prix(mesure.scenes)}
           {:else if saisie}<p class="text-warning">Indique un nombre entier de {DUREE_MIN} à 600 secondes.</p>{/if}
         </div>
       </div>
@@ -89,5 +100,7 @@ function mesurer() {
   <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-muted">
     {#each [['bg-link', 'Scène de 6 s'], ['bg-accent', '10 s'], ['bg-spark', '15 s']] as [couleur, nom] (nom)}<span class="flex items-center gap-1"><span class="size-3 rounded-xs {couleur}" aria-hidden="true"></span>{nom}</span>{/each}
     <p>{longues ? `Avec ${moteur}, une scène peut enchaîner plusieurs plans : moins de vidéos, plus longues.` : `Avec ${moteur}, chaque scène est une vidéo.`}</p>
+    <p>{prixEnviron(1) ? 'Prix en dollars pour une seule prise par scène. Le montant exact s’affiche avant chaque paiement.' : 'Compris dans ton abonnement.'}</p>
   </div>
+  {#if court}<TexteCourt ecart={court} />{/if}
 </div>

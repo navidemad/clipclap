@@ -138,6 +138,7 @@ export function conseiller({
 }
 
 type Reglages = { options: Direction[]; cible?: number };
+type Avances = Reglages & { styleId?: string; ctype: string; styleDetail?: string; bible?: unknown; regles?: string[] };
 /** Réglages une fois le conseil suivi, ou rien s’il n’y a rien à suivre : un choix déjà fait par le créateur l’emporte toujours. */
 export function suivreConseil(ecran: string, conseil: Conseil, { options, cible }: Reglages): Reglages | undefined {
   if (ecran === 'duree') {
@@ -147,4 +148,17 @@ export function suivreConseil(ecran: string, conseil: Conseil, { options, cible 
   }
   if (ecran === 'ton' && conseil.tons.length && !options.some(estTon))
     return { options: [...options, ...conseil.tons.map((t) => t.id)], cible };
+}
+
+/**
+ * Tous les conseils gardés d’un coup, pour aller droit au récapitulatif. Un écran réglé, ou passé avec « Continuer »
+ * (`regles`), garde sa réponse, même quand elle est « Automatique ».
+ */
+export function garderConseils(conseil: Conseil, d: Avances): Reglages & { styleId?: string } {
+  const attend = (ecran: string) => !d.regles?.includes(ecran);
+  let suite: Reglages = { options: d.options, cible: d.cible };
+  for (const ecran of ['duree', 'ton']) if (attend(ecran)) suite = suivreConseil(ecran, conseil, suite) ?? suite;
+  const sansStyle = !d.bible && !d.styleId && !d.ctype.trim() && !d.styleDetail?.trim();
+  const styleId = attend('personnages') && sansStyle ? conseil.personnage?.styleId : undefined;
+  return { ...suite, ...(styleId && { styleId }) };
 }

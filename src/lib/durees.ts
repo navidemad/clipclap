@@ -18,6 +18,13 @@ export interface Format {
 /** Total du format par défaut du metaprompt (« Cible par défaut »), selon que le moteur accepte les scènes longues. */
 export const totalAuto = (longues: boolean) => (longues ? 76 : 77);
 
+/** Durée demandée à l’IA, telle qu’elle se lit à l’écran, et ses secondes pour comparer. */
+export function dureeVisee({ options, cible }: { options: Direction[]; cible?: number }) {
+  if (cible) return { nom: `${cible} s`, secondes: cible };
+  if (options.includes('courte')) return { nom: '18 s', secondes: 18 };
+  return options.includes('longue') ? { nom: '90 à 110 s', secondes: 100 } : { nom: '70 à 80 s', secondes: totalAuto(false) };
+}
+
 /** Durée d’un brouillon d’avant le minimum d’une minute. Elle reste choisie tant que le créateur n’en prend pas une autre. */
 function ancienFormat(options: Direction[], cible?: number): Pick<Format, 'id' | 'titre' | 'cible' | 'option'> | undefined {
   if (cible) return cible < DUREE_MIN ? { id: 'ancienne', titre: `${cible} s`, cible } : undefined;

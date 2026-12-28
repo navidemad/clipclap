@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import CreateView from '../src/components/CreateView.svelte';
 import { consigneFin } from '../src/lib/adaptation';
 import { draft } from '../src/lib/draft.svelte';
+import { DEF, settings } from '../src/lib/settings.svelte';
 
 let target;
 let app;
@@ -33,8 +35,10 @@ afterEach(async () => {
   await unmount(app);
   target.remove();
   vi.restoreAllMocks();
+  Object.assign(settings, DEF);
   draft.reset();
 });
+const bouton = (texte) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === texte);
 
 test('le point de départ se choisit au clavier dès l’ouverture, et la carte vidéo accepte un MP4 déposé', async () => {
   const depot = vi.spyOn(draft, 'dropVideo').mockResolvedValue();
@@ -99,7 +103,7 @@ test('le style conseillé dit pourquoi dans la bibliothèque, sans être choisi'
 
 test('chaque exemple de description montre une image et remplit le champ', async () => {
   await ouvrir({ transcript: 'Le robot du garage appelle un autre robot.', ecran: 'personnages' });
-  await cliquer('Décrire mon personnage');
+  await cliquer('Décrire mon style');
   const exemples = [...target.querySelectorAll('[aria-label="Exemples complets"] button')];
   expect(exemples).toHaveLength(6);
   const images = exemples.map((e) => e.querySelector('img').getAttribute('src'));
@@ -164,4 +168,118 @@ test('le retournement d’un ancien brouillon part encore et se retire, sans êt
   draft.d.ecran = 'ton';
   await tick();
   expect(carte('Gros retournement final')).toBeUndefined();
+});
+
+// Ce choix change toute l’histoire : posé après six écrans, il obligeait à tout relire.
+test('la façon de faire se choisit dès que la source est là, et la demande la garde', async () => {
+  await ouvrir({ transcript: '', depart: 'texte', ecran: 'source' });
+  expect(carte('Adaptation fidèle')).toBeUndefined();
+  draft.d.transcript = 'Qui a pris ma robe ?';
+  await tick();
+  expect(carte('Adaptation fidèle').getAttribute('aria-pressed')).toBe('true');
+  await cliquer('Réinventer le concept');
+  expect(draft.d.reinvent).toBe(true);
+  expect(draft.save).toHaveBeenCalled();
+  draft.d.ecran = 'demande';
+  await tick();
+  expect(bouton('Réinventer le concept').getAttribute('aria-pressed')).toBe('true');
+  Object.assign(draft.d, { idea: 'Un match', ecran: 'source' });
+  await tick();
+  expect(carte('Explorer trois pistes').getAttribute('aria-pressed')).toBe('true');
+});
+
+// Happy Wan se paie à la seconde : le coût du film se décide ici. Un abonnement n’a pas de prix à la vidéo.
+test('chaque durée annonce son prix avec Happy Wan, dans la définition choisie, et aucun avec Grok', async () => {
+  settings.moteurVideo = 'wan';
+  await ouvrir({ ecran: 'duree' });
+  expect(carte('90 à 110 s').textContent).toMatch(/Environ 10,00\s\$US/);
+  const champ = target.querySelector('input[type=number]');
+  champ.value = '300';
+  champ.dispatchEvent(new Event('input', { bubbles: true }));
+  await tick();
+  expect(champ.closest('div').textContent).toMatch(/Environ 30,00\s\$US/);
+  settings.definitionWan = '480p';
+  await tick();
+  expect(carte('90 à 110 s').textContent).toMatch(/Environ 5,00\s\$US/);
+  settings.moteurVideo = 'grok';
+  await tick();
+  expect(target.textContent).not.toContain('$US');
+  expect(target.textContent).toContain('Compris dans ton abonnement');
+});
+
+test('« Garder les réglages conseillés » mène à la demande sans refaire un choix, ni revenir sur un refus', async () => {
+  await ouvrir({ ecran: 'personnages', transcript: 'Le robot du garage appelle un autre robot.', duration: 95 });
+  const raccourci = () => bouton('Garder les réglages conseillés');
+  draft.d.styleId = 'drama-verre';
+  draft.d.ecran = 'duree';
+  await tick();
+  // L’automatique choisi exprès est une réponse, même si rien ne le distingue d’un écran jamais ouvert.
+  await cliquer('Automatique');
+  draft.d.ecran = 'ambiance';
+  await tick();
+  raccourci().click();
+  await tick();
+  expect(draft.d).toMatchObject({ ecran: 'demande', styleId: 'drama-verre', options: [] });
+  expect(raccourci()).toBeUndefined();
+  // Sans réponse du créateur, les conseils s’appliquent.
+  Object.assign(draft.d, { ecran: 'camera', styleId: undefined, regles: undefined });
+  await tick();
+  raccourci().click();
+  await tick();
+  expect(draft.d).toMatchObject({ ecran: 'demande', styleId: 'robots', options: ['longue'] });
+});
+
+test('le conseil de l’IA porte son nom sur le bon concept, jamais « Mon choix » sous le dernier', async () => {
+  const concepts = readFileSync('test/fixtures/concepts.md', 'utf8');
+  await ouvrir({
+    phase: 'concepts',
+    turns: [
+      { who: 'me', text: 'demande' },
+      { who: 'claude', text: concepts },
+    ],
+  });
+  const [un, deux, trois] = [...target.querySelectorAll('[aria-label^="Développer ce concept"]')].map((b) => b.parentElement.textContent);
+  expect(deux).toContain('Conseillé par Claude');
+  expect(deux).toContain('triche en un seul plan');
+  expect(un + trois).not.toMatch(/Conseillé|triche/);
+  expect(target.textContent).not.toContain('Mon choix');
+});
+
+// Changer un prénom par l’IA pouvait changer le reste. Ce que le créateur écrit doit rester, et l’ancienne version aussi.
+test('corriger la proposition soi-même l’enregistre sans IA, et les deux versions se reprennent', async () => {
+  await ouvrir({
+    phase: 'chat',
+    turns: [
+      { who: 'me', text: 'demande' },
+      { who: 'claude', text: '## Histoire\nMaëlle ment.' },
+    ],
+  });
+  const demander = vi.spyOn(draft, 'askChange');
+  bouton('Modifier moi-même').click();
+  await tick();
+  const champ = target.querySelector('#corriger');
+  expect(champ.value).toBe('## Histoire\nMaëlle ment.');
+  const ecrire = (texte) => {
+    champ.value = texte;
+    champ.dispatchEvent(new Event('input', { bubbles: true }));
+    champ.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  // Un champ vidé par erreur ne vide pas l’histoire.
+  ecrire(' ');
+  expect(draft.d.turns[1].text).toContain('Maëlle');
+  ecrire('## Histoire\nLéa ment. <img src=x>');
+  await tick();
+  expect(draft.d.turns[1]).toMatchObject({ text: '## Histoire\nLéa ment. <img src=x>', origine: '## Histoire\nMaëlle ment.' });
+  expect(draft.save).toHaveBeenCalled();
+  bouton('Terminer ma correction').click();
+  await tick();
+  expect(target.querySelector('#turns').textContent).toMatch(/Corrigé par toi.*Léa ment/s);
+  expect(target.querySelector('#turns img')).toBeNull();
+  bouton('Reprendre la version de Claude').click();
+  await tick();
+  expect(draft.d.turns[1].text).toContain('Maëlle');
+  bouton('Reprendre ma correction').click();
+  await tick();
+  expect(draft.d.turns[1].text).toContain('Léa');
+  expect(demander).not.toHaveBeenCalled();
 });

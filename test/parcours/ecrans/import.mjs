@@ -48,6 +48,15 @@ test('l’import se ferme au clavier, avec Fermer et au clic extérieur sans con
   assert.equal(await page.locator('nav [data-film]').count(), 0);
 });
 
+test('la fenêtre d’import dit ce que chaque fichier ajoute, et accepte chacun de ceux qu’elle annonce', async (page) => {
+  await ouvrirImport(page);
+  const types = page.getByRole('list', { name: 'Ce que fait chaque fichier' });
+  assert.equal(await types.getByRole('listitem').count(), 3);
+  const annonces = (await types.innerText()).match(/\.[a-z-]+(?=,|\s|$)/g).filter((x) => /^\.[a-z]/.test(x));
+  const acceptes = (await page.locator('dialog input[type=file]').getAttribute('accept')).split(',').map((x) => x.trim());
+  assert.deepEqual(annonces.sort(), acceptes.sort());
+});
+
 test('un fichier déposé sur la page reste modifiable, même après un refus', async (page) => {
   const overlay = page.getByText('Dépose ton scénario ou ta sauvegarde', { exact: true });
   const drag = (event, name, type) =>
