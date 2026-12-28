@@ -6,7 +6,15 @@ embarqué par electron-builder. Supprimer le manifeste seul laisserait ces dépe
 **Décision.** Conserver Svelte 5, Tailwind, Vite 8 en dépendance directe et `Bun.build` pour main et preload.
 Reprendre la séparation des processus de [vite-electron-builder](https://github.com/cawa-93/vite-electron-builder).
 Garder notre sandbox et notre distribution. Le [modèle Svelte d’electron-vite](https://github.com/alex8088/quick-start/blob/master/packages/create-electron/template/svelte-ts/src/main/index.ts)
-désactive la sandbox dans sa configuration de départ. Réévaluer [electron-vite](https://electron-vite.org/guide/) si le rechargement à chaud justifie un nouvel outil.
+désactive la sandbox dans sa configuration de départ. Le rechargement à chaud n’a pas demandé [electron-vite](https://electron-vite.org/guide/), voir ci-dessous.
+
+**Rechargement à chaud (28 décembre 2026).** `bun run app:dev` ouvre la vraie app sur les sources, sans build de l’interface.
+`scripts/release/vite.mjs` démarre Vite sur un port libre de `127.0.0.1` et la coquille relaie ses fichiers sous `studio://app`,
+donc la page garde son origine, son profil, son verrou et le vrai pont. Un composant modifié se remplace sur place. Un module partagé
+de `src/lib/` recharge la page. L’atelier et la transcription ne reçoivent aucune retouche : une production finit avec le code
+de son départ, et la suivante prend le nouveau. Une retouche de `desktop/src/` demande de relancer la commande.
+electron-vite n’apporterait que la relance du processus principal, au prix d’un second système de construction.
+Le réévaluer si cette relance devient le frein. `bun run app`, les tests et le paquet utilisent toujours le build.
 
 **Transition.** Porter d’abord les scénarios de `test/chromium` vers Playwright Electron et documenter la correspondance,
 y compris montage, verrou et incidents d’import. Remplacer `WxtVitest` par un double explicite.
