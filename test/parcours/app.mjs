@@ -127,6 +127,9 @@ export function testStudio(name, run, reglages = {}) {
       // Sur les machines Linux de CI, le premier clic attend parfois plus de 7,5 s
       // que la fenêtre soit stable. La limite globale du parcours reste de 60 s.
       page.setDefaultTimeout(process.env.CI ? 16000 : 7500);
+      // Un menu « ⋯ » s’agrandit en s’ouvrant. Sur une machine lente, Playwright le juge trois fois instable, fait défiler
+      // la page de force et clique où le menu n’est déjà plus. En mouvement réduit, il s’ouvre à sa place définitive.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       // L’accueil, ou la préparation au premier lancement : elle ne propose aucun import.
       await page.locator('#tHero, #tPreparation').waitFor();
       await installerSeed(page);
