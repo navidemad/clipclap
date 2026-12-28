@@ -129,6 +129,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
             (value.pistesRadar.musique !== undefined && typeof value.pistesRadar.musique !== 'string'))) ||
         (value.cible !== undefined && decoupage(value.cible)?.total !== value.cible) ||
         (value.longues !== undefined && value.longues !== true) ||
+        (value.sansRetours !== undefined && value.sansRetours !== true) ||
         (value.visuels !== undefined && !visuelsValides(value.visuels)) ||
         (value.regie !== undefined && !regieValide(value.regie)) ||
         (value.bible !== undefined && !bibleValide(value.bible)) ||

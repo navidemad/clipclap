@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { expect, test } from 'vitest';
 import { choixDe, departDe, ecranDe, ecrans, enTete, parcoursDe, precedent, stadeDe, suivant } from '../src/lib/creation';
+import { ENTETE_RETOURS } from '../src/lib/retoursTikTok';
 
 const vide = {
   url: '',
@@ -110,4 +111,16 @@ test('un ancien réglage sans écran se lit dans la demande et peut s’y retire
   expect(roles.detail).toMatch(/comédie.*Québécois.*débit posé/);
   expect(precision).toMatchObject({ retrait: 'precision', valeur: 'Au café' });
   expect(radar).toMatchObject({ retrait: 'radar', valeur: 'Ouvre sur la dispute.' });
+});
+
+test('les chiffres TikTok se lisent avant l’envoi, puis la demande dit seulement s’ils sont partis', () => {
+  const retour = { episode: 2, comparees: 5, mesures: [], garder: ['Garde ce ton.'], essayer: ['Ouvre plus vite.'] };
+  const ligne = (d) => choixDe({ ...vide, idea: 'La suite', ...d }, 'Claude', [retour]).find((c) => c.nom === 'Chiffres TikTok');
+  expect(ligne({})).toMatchObject({ valeur: 'Épisode 2', detail: 'Garde ce ton. Ouvre plus vite.', ecran: 'source' });
+  expect(ligne({ sansRetours: true })).toBeUndefined();
+  // Un relevé reçu après l’envoi change les pistes : les afficher ferait croire que l’IA les a reçues.
+  expect(ligne({ turns: [{ who: 'me', text: 'La suite' }] })).toBeUndefined();
+  const partie = ligne({ turns: [{ who: 'me', text: ENTETE_RETOURS }] });
+  expect(partie.valeur).toBe('Envoyés avec ta demande');
+  expect(partie.detail).toBeUndefined();
 });

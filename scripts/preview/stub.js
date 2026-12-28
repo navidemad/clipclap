@@ -250,12 +250,37 @@ function historiqueDemo(ids) {
         partages: i === 2 ? null : (i * 47) % 260,
       }));
       const releve = { le: Date.now() - 12 * 60000, nom: 'Le garage de Tino', abonnes: 3482, videos };
+      // Des écarts posés à la main : l'aperçu montre chaque verdict sans refaire le calcul du bureau.
+      const face = (valeur, habitude, ecart = 'normal') => ({ valeur, habitude, ecart });
+      const exemples = [
+        { jours: 1, comparees: 30, mesures: {}, attente: 'age' },
+        {
+          jours: 2,
+          comparees: 30,
+          mesures: { vues: face(2100, 6400, 'bas'), likes: face(92.4, 61, 'haut'), partages: face(4.2, 4.6) },
+        },
+        {
+          jours: 3,
+          comparees: 30,
+          mesures: { vues: face(18400, 7200, 'haut'), likes: face(64, 61), commentaires: face(9.1, 4.8, 'haut'), partages: face(5, 4.6) },
+        },
+        { jours: 5, comparees: 30, mesures: { vues: face(6100, 7900), likes: face(33, 61, 'bas'), partages: face(1.2, 4.6, 'bas') } },
+        { jours: 7, comparees: 30, mesures: { vues: face(8600, 8300), likes: face(58, 61), commentaires: face(4.4, 4.8) } },
+      ];
+      const analyses = Object.fromEntries(
+        videos.map(({ id }, i) => [
+          id,
+          choix === 'debut'
+            ? { jours: 2, comparees: 2, mesures: {}, attente: i ? 'videos' : 'age' }
+            : exemples[i ? 1 + ((i - 1) % (exemples.length - 1)) : 0],
+        ]),
+      );
       const suivi = {
         releve,
         bilan:
           choix === 'debut'
-            ? { vues30: { vues: 41250, complet: false }, taux: null }
-            : { vues30: { vues: 128400, complet: true }, taux: { valeur: 6.4, depuis: Date.now() - 30 * jour } },
+            ? { analyses, vues30: { vues: 41250, complet: false }, taux: null }
+            : { analyses, vues30: { vues: 128400, complet: true }, taux: { valeur: 6.4, depuis: Date.now() - 30 * jour } },
       };
       let etat = { cle: !!choix, connecte: !!choix && choix !== 'coupe', ...(choix && suivi) };
       let refuser;

@@ -1,5 +1,6 @@
 import { type Bilan, coutFilm } from './bilan.ts';
 import type { Mix } from './mix.ts';
+import type { Publication } from './publication.ts';
 
 type Scenario = { id: string; title: string; origin: string; added: number; draftId?: string; scenes?: number[]; html: string };
 type Etat = {
@@ -10,6 +11,8 @@ type Etat = {
   mixAt?: number;
   bilan?: Bilan;
   publie?: number;
+  publication?: Publication;
+  clipSeconds?: Record<string, number>;
 };
 export type SourceCourte = {
   id?: string;
@@ -40,6 +43,12 @@ export function enteteSerie(html = ''): { nom?: string; episode?: number } {
   const nom = lire(/^Série\s*:\s*(.+)$/);
   const episode = lire(/^Épisode\s*:\s*([1-9]\d{0,7})$/) ?? lire(/^Parties?\s*:\s*(?:Partie\s+)?([1-9]\d{0,7})\b/i);
   return { ...(nom && { nom }), ...(episode && { episode: Number(episode) }) };
+}
+
+/** Scènes bout à bout, avant la coupe des blancs. Une scène pas encore mesurée laisse la durée inconnue. */
+function dureeDesScenes(scenes: number[] = [], secondes: Record<string, number> = {}) {
+  const durees = scenes.map((n) => secondes[`video:${n}`]);
+  return durees.length && durees.every((d) => d > 0) ? durees.reduce((t, d) => t + d, 0) : undefined;
 }
 
 // Même calcul pour l'aperçu IndexedDB et la bibliothèque du moteur. Seuls les anciens
@@ -81,6 +90,8 @@ export function ficheFilm(
     scenario: title,
     serie: enteteSerie(p.html),
     publie: etat?.publie,
+    texte: etat?.publication?.description,
+    duree: dureeDesScenes(scenes, etat?.clipSeconds),
   };
 }
 

@@ -3039,6 +3039,9 @@ export interface Project {
   scenario?: string;
   serie?: { nom?: string; episode?: number };
   publie?: number;
+  /** Description préparée pour TikTok, puis durée des scènes : de quoi reconnaître sa vidéo sur le compte. */
+  texte?: string;
+  duree?: number;
 }
 /** Pourquoi un nom ne change plus. */
 export const NOM_FIXE = {
@@ -3150,6 +3153,8 @@ export async function loadProjects(changements?: string[]) {
         scenario: p.scenario,
         serie: p.serie,
         publie: p.publie,
+        texte: p.texte,
+        duree: p.duree,
         ...(p.draftId && { brouillon: 'draft:' + p.draftId, tiktok: sources.get('draft:' + p.draftId) }),
       });
     }

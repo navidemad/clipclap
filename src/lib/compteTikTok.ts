@@ -1,4 +1,5 @@
 // Lecture des réponses de TikTok et calculs du suivi. Aucun accès au réseau ni au disque.
+import { analyses } from './analyseTikTok.ts';
 import type { BilanTikTok, EtatTikTok, ReleveTikTok, VideoTikTok } from './platform/tiktok.ts';
 
 /** Seuils du Programme de récompenses pour les créateurs, lus dans l'aide de TikTok le 28 décembre 2026. */
@@ -93,6 +94,7 @@ export function bilan(r: ReleveTikTok, points: PointTikTok[]): BilanTikTok {
   const complet = !r.partiel && r.videos.every((v) => v.vues !== null) && (couvre || recent);
   const vues = depart ? gagnees(r, depart.le, depart) : 0;
   return {
+    analyses: analyses(r, points),
     vues30: { vues: gagnees(r, debut, depart), complet },
     taux: depart && vues >= VUES_POUR_UN_TAUX ? { valeur: ((r.abonnes - depart.abonnes) * 1000) / vues, depuis: depart.le } : null,
   };

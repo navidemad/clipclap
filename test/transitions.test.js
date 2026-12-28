@@ -1112,6 +1112,49 @@ test('une suite garde la planche validée et le dernier photogramme même après
   capture.mockRestore();
 });
 
+// Le créateur ne recopie rien : ce que l’épisode publié apprend part avec la demande du suivant, sauf s’il l’écarte.
+test('la suite reçoit les chiffres TikTok de l’épisode publié, et s’écrit quand même sans eux', async () => {
+  const cle = 'pkg:' + p.pkg.id;
+  const creee = Date.now() - 5 * 24 * 3600_000;
+  const video = { id: '7', titre: 'Peu importe', creee, duree: 70, vues: 5000, likes: 1, commentaires: 1, partages: 1 };
+  const mesures = { partages: { valeur: 1.2, habitude: 3.4, ecart: 'bas' } };
+  const etat = vi.fn(async () => ({
+    cle: true,
+    connecte: true,
+    releve: { le: Date.now(), nom: 'Tino', abonnes: 10, videos: [video] },
+    bilan: { analyses: { 7: { jours: 5, comparees: 6, mesures } }, vues30: { vues: 0, complet: false }, taux: null },
+  }));
+  vi.stubGlobal('studio', { ...window.studio, compteTikTok: { etat }, stockage: { lire: async () => ({ videosTikTok: { 7: cle } }) } });
+  try {
+    await draft.nextEpisode({ key: cle, title: 'La robe' });
+    const { nom, episode } = draft.d.bible;
+    projects.list = [
+      { key: cle, title: nom, scenario: nom, at: 1 },
+      { key: 'draft:' + draft.d.id, title: 'Suite', at: 2, serie: { nom, episode } },
+    ];
+    await draft.startAdaptation();
+    const envoye = () => acp.mock.calls.at(-1)[1].text;
+    expect(envoye()).toContain('RETOURS TIKTOK SUR LES ÉPISODES PUBLIÉS');
+    expect(envoye()).toContain('qu’on a envie d’envoyer');
+    // Le texte de la vidéo vient de TikTok : il ne doit jamais atteindre l’IA.
+    expect(envoye()).not.toContain('Peu importe');
+
+    draft.d.sansRetours = true;
+    await draft.startAdaptation();
+    expect(envoye()).not.toContain('RETOURS TIKTOK');
+
+    delete draft.d.sansRetours;
+    etat.mockRejectedValue(new Error('bureau occupé'));
+    const appels = acp.mock.calls.length;
+    await draft.startAdaptation();
+    expect(acp.mock.calls.length).toBe(appels + 1);
+  } finally {
+    const { compteTikTok } = await import('../src/lib/compteTikTokEtat.svelte');
+    compteTikTok.etat = undefined;
+    vi.unstubAllGlobals();
+  }
+});
+
 // Sur TikTok, les épisodes d’une série se reconnaissent à la même affiche : seul le numéro change.
 test('une suite reprend l’affiche et le titre de la série, puis repart toujours de la première', async () => {
   (await import('../src/lib/settings.svelte')).files.thumbnail = read('src/public/prompt-miniature.txt').trim();

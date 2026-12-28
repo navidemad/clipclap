@@ -23,7 +23,22 @@ export type ReleveTikTok = {
   /** Le compte a plus de vidéos que ce que ClipClap lit. */
   partiel?: true;
 };
+export type MesureTikTok = 'vues' | 'likes' | 'commentaires' | 'partages';
+export type EcartTikTok = 'haut' | 'bas' | 'normal';
+/** Une vidéo face aux autres vidéos récentes du compte. */
+export type AnalyseTikTok = {
+  /** Âge auquel les vues se comparent, sept jours au plus. */
+  jours: number;
+  /** Nombre d'autres vidéos qui font l'habitude. */
+  comparees: number;
+  /** Vues au même âge, réactions pour 1 000 vues. Une mesure absente ne se compare pas encore. */
+  mesures: Partial<Record<MesureTikTok, { valeur: number; habitude: number; ecart: EcartTikTok }>>;
+  /** Ce qui manque avant toute comparaison : un jour de recul, d'autres vidéos ou des vues. */
+  attente?: 'age' | 'videos' | 'vues';
+};
 export type BilanTikTok = {
+  /** Vidéos récentes, par identifiant. */
+  analyses: Record<string, AnalyseTikTok>;
   /** Vues des 30 derniers jours. `complet` est faux tant que les relevés ne couvrent pas 30 jours : c'est alors un minimum. */
   vues30: { vues: number; complet: boolean };
   /** Abonnés gagnés pour 1 000 vues, sur tout le compte. `null` : pas encore assez de vues entre deux relevés. */

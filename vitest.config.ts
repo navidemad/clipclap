@@ -7,6 +7,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 const purs = [
   'src/lib/formatters/claudeProposal.test.ts',
   ...[
+    'analyseTikTok',
     'backup',
     'bilan',
     'captions',
@@ -16,6 +17,7 @@ const purs = [
     'design',
     'gainVoix',
     'jobOrder',
+    'liensTikTok',
     'planche',
     'plaquette',
     'profils',

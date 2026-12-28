@@ -209,6 +209,12 @@ test('la liste ne transporte ni images clés ni scénario et ne change qu’apr�
   b.valider([['state', 'a', JSON.stringify({ bilan })]]);
   expect(b.catalogue().films[0].cout).toMatch(/^0,60\s\$US au plus$/);
   expect(JSON.stringify(b.catalogue())).not.toContain('demandes');
+  // « Mon TikTok » reconnaît le film derrière une vidéo avec sa description et sa durée. Une scène pas encore mesurée la fausserait.
+  const publication = { description: 'Tino perd sa clé', hashtags: ['drama'] };
+  b.valider([['state', 'a', JSON.stringify({ publication, clipSeconds: { 'video:1': 6.5 } })]]);
+  expect(b.catalogue().films[0]).toMatchObject({ texte: 'Tino perd sa clé', duree: 6.5 });
+  b.valider([['state', 'a', JSON.stringify({ clipSeconds: {} })]]);
+  expect(b.catalogue().films[0].duree).toBeUndefined();
   b.supprimer('pkg:a');
   expect(b.catalogue(['a']).films).toEqual([]);
   expect(() => b.catalogue(['a:video'])).toThrow();
