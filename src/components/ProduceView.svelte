@@ -1,5 +1,6 @@
 <script lang="ts">
 import { clipReview } from '@/lib/clipReview.svelte';
+import { dossierFilms } from '@/lib/dossierFilms';
 import { allerEnTete, allerScene } from '@/lib/enTete';
 import { approvalTitle, etapeAtteinte, libelleRetour, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
@@ -8,9 +9,7 @@ import { plansFilm } from '@/lib/plansFilm';
 import { type Job, production } from '@/lib/production.svelte';
 import { renderStatus } from '@/lib/renderStatus.svelte';
 import { allerProbleme, allerTache } from '@/lib/reperes';
-import { settings } from '@/lib/settings.svelte';
 import { sceneCount } from '@/lib/text';
-import { safe } from '@/lib/util';
 import ImageGallery from './ImageGallery.svelte';
 import MixButton from './MixButton.svelte';
 import MixEditor from './MixEditor.svelte';
@@ -45,9 +44,7 @@ const statusOfFilm = renderStatus();
 const rendu = $derived(statusOfFilm());
 const chars = $derived(J.filter((j) => j.group === 'char'));
 const timeline = $derived(production.timeline);
-const outLabel = $derived(
-  `${production.outDir ? production.outDir.name : `Téléchargements/${safe(settings.folder)}`}/${production.folder}`,
-);
+const outLabel = $derived(`${dossierFilms()}/${production.folder}`);
 const d1 = $derived(production.stepDone(1));
 const d3 = $derived(production.hasStep(3) && production.stepDone(3));
 let absent = $state<string[]>([]);

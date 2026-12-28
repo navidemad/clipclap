@@ -21,7 +21,7 @@
 
 - Réglages garde un menu de 240 px sous le bandeau et une rubrique visible à droite, avec un seul sujet par rubrique (Écriture, Niveau d’écriture, Vidéos, Dossier des films, Sauvegarde). Sous chaque rubrique, le menu écrit le choix en cours (« Happy Wan · 720p »). Comptes et Debug occupent toute la largeur, sans ce menu.
 
-- Dossier des films : `dossierFilms` (`src/lib/dossierFilms.ts`) écrit le même chemin dans le menu, la page et la sauvegarde. La page dit que les anciens films restent où ils sont. Depuis un dossier choisi, elle prévient aussi qu’un MP4 déjà créé ne se lira plus dans ClipClap après un changement : la coquille n’autorise qu’un dossier à la fois (`desktop/src/dossiers.ts`).
+- Dossier des films : `dossierFilms` (`src/lib/dossierFilms.ts`) écrit le même chemin dans le menu, la page et la sauvegarde. « Ouvrir le dossier » ouvre la destination en cours. La page dit que les anciens films restent où ils sont. Depuis un dossier choisi, elle prévient aussi qu’un MP4 déjà créé ne se lira plus dans ClipClap après un changement : la coquille n’autorise qu’un dossier à la fois (`desktop/src/dossiers.ts`).
 
 - Page de réglages : le titre d’une carte porte un pictogramme `link` de 20 px qui dit son sujet. Un volet facultatif (« Choisir moi-même les modèles ») reste replié
   tant qu’il ne sert pas, son chevron pivote à l’ouverture. Ce que l’app sait décider seule n’y figure pas : planches et image de raccord toujours jointes,

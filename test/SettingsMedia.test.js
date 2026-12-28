@@ -112,6 +112,21 @@ test('un sous-dossier personnalisé avant sa disparition de l’écran reste cel
   expect(target.textContent).not.toContain('Mes fruits');
 });
 
+// Sans ce bouton, il fallait chercher soi-même le dossier dans le Finder. S’il a disparu, l’écran dit quoi faire.
+test('« Ouvrir le dossier » ouvre la destination en cours et dit quoi faire s’il a disparu', async () => {
+  const ouvrirDossier = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('studio', { ...window.studio, dossier: { ...window.studio?.dossier, ouvrir: ouvrirDossier } });
+  const target = await ouvrir(SettingsFiles);
+  const bouton = [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Ouvrir le dossier');
+  bouton.click();
+  await vi.waitFor(() => expect(ouvrirDossier).toHaveBeenCalledWith());
+  expect(target.querySelector('[role=alert]')).toBeNull();
+  ouvrirDossier.mockRejectedValue(new Error('Dossier inaccessible'));
+  bouton.click();
+  await vi.waitFor(() => expect(target.querySelector('[role=alert]')?.textContent).toContain('Changer de dossier'));
+  vi.unstubAllGlobals();
+});
+
 // Le menu disait « Téléchargements », la page « Téléchargements/Studio » : deux dossiers pour qui cherche ses films.
 test.each([
   ['Téléchargements/Mes fruits', null],

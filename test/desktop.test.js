@@ -201,6 +201,20 @@ describe('téléchargements', () => {
     expect(film).toThrow('introuvable');
   });
 
+  // « Ouvrir le dossier », dans Réglages : la page n’envoie aucun chemin, et un lien posé là ne mène pas ailleurs.
+  test('le dossier des films s’ouvre sur la destination en cours, jamais ailleurs', async () => {
+    const sortie = dossier();
+    const dossiers = new Dossiers(join(dossier(), 'sortie.json'), () => sortie);
+    expect(dossiers.courant('Studio')).toBe(sortie);
+    symlinkSync(dossier(), join(sortie, 'Studio'));
+    expect(dossiers.courant('Studio')).toBe(sortie);
+    mkdirSync(join(sortie, 'Mes films'));
+    expect(dossiers.courant('Mes films')).toBe(join(sortie, 'Mes films'));
+    const choisi = dossier();
+    await dossiers.autoriser(choisi);
+    expect(dossiers.courant('Mes films')).toBe(choisi);
+  });
+
   test('un fichier incomplet n’est jamais publié', async () => {
     const { sortie, t } = installer();
     const id = await t.ouvrir({ chemin: 'Film/video.mp4', taille: 10 });

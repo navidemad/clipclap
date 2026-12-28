@@ -74,9 +74,7 @@ test('la sauvegarde proposée ouvre le bon film et ne se dit faite qu’une fois
   await vi.waitFor(() => expect(target.querySelector('[role=alert]')?.textContent).toContain('Sauvegarde impossible'));
   expect(production.open).toHaveBeenCalledWith('f1');
   expect(texte()).not.toContain('Projet sauvegardé');
-  copie.mockImplementation(async () => {
-    toastState.text = 'Sauvegarde créée dans le dossier du film · Film - La Robe Volée.studio';
-  });
+  copie.mockResolvedValue('Film - La Robe Volée.studio');
   bouton('Sauvegarder le projet').click();
   await vi.waitFor(() => expect(texte()).toContain('Projet sauvegardé dans le dossier du film'));
   expect(target.querySelector('[role=alert]')).toBeNull();

@@ -51,6 +51,16 @@ export class Dossiers {
     }
     throw new Error('Dossier inaccessible. Choisis-le à nouveau dans Réglages.');
   }
+  /** Destination en cours, pour l'ouvrir : le dossier choisi, sinon celui de ClipClap dans Téléchargements, ou Téléchargements tant qu'il n'existe pas. */
+  courant(parent: string) {
+    const choix = this.actuel();
+    const racine = this.chemin(choix?.id);
+    if (choix) return racine;
+    const cible = join(racine, ...segments(safe(parent)));
+    if (!existsSync(cible)) return racine;
+    // Un lien déposé là ne doit pas faire ouvrir un autre endroit du disque, ni un fichier.
+    return dans(realpathSync(racine), realpathSync(cible)) && statSync(cible).isDirectory() ? cible : racine;
+  }
   /** Dossier d'un film dans la destination en cours, ou rien s'il n'est pas encore écrit. `parent` ne sert que dans Téléchargements. */
   film(id: string, titre: string, parent: string) {
     const choix = this.actuel();

@@ -1,7 +1,6 @@
 /* Ce que « Supprimer » efface et ce qui reste, dit avant la seule action sans retour. Le moteur efface le projet et ses médias
    (`Bibliotheque.supprimer`), jamais un fichier du dossier des films. */
 import { get } from './db';
-import { toastState } from './feedback.svelte';
 import { type PkgState, type Project, production } from './production.svelte';
 
 export type Suppression = {
@@ -51,8 +50,5 @@ export async function decrireSuppression(projet: Project, adaptation: boolean): 
 export async function sauvegarderFilm(id: string) {
   if (production.pkg?.id !== id) await production.open(id);
   if (production.pkg?.id !== id) return false;
-  const avant = toastState.text;
-  await production.backup();
-  // `backup` ne rend rien, même refusé : sa confirmation, au nom unique, est la seule preuve qu’un fichier existe.
-  return toastState.text !== avant && toastState.text.startsWith('Sauvegarde créée');
+  return !!(await production.backup());
 }

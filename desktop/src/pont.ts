@@ -353,11 +353,18 @@ export function brancherPont({
   });
   gerer('dossier:oublier', () => dossiers.oublier());
   gerer('dossier:verifier', (id) => typeof id === 'string' && Boolean(dossiers.chemin(id)));
+  const sousDossier = () => {
+    const { settings } = stockage.lire('settings') as { settings?: { folder?: unknown } };
+    return typeof settings?.folder === 'string' ? settings.folder : 'Studio';
+  };
+  // La page ne donne aucun chemin : seule la destination en cours s'ouvre.
+  gerer('dossier:ouvrir', async () => {
+    if (await shell.openPath(dossiers.courant(sousDossier()))) throw new Error('Dossier impossible à ouvrir. Vérifie ses droits.');
+  });
   gerer('dossier:montrer', async (projet) => {
     const film = JSON.parse(String((await moteur.projets({ nom: 'lire', args: ['pkgs', String(projet)] })) ?? 'null'));
     if (typeof film?.id !== 'string' || typeof film.title !== 'string') throw new Error('Film inconnu.');
-    const { settings } = stockage.lire('settings') as { settings?: { folder?: unknown } };
-    const cible = dossiers.film(film.id, film.title, typeof settings?.folder === 'string' ? settings.folder : 'Studio');
+    const cible = dossiers.film(film.id, film.title, sousDossier());
     if (!cible) return false;
     if (await shell.openPath(cible)) throw new Error('Dossier impossible à ouvrir. Vérifie ses droits.');
     return true;
