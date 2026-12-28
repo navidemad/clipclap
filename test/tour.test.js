@@ -24,9 +24,12 @@ async function portLibre() {
 const suite = (dossier, pid) => ({ commande: 'bun run ci', dossier, pid, depuis: Date.now() });
 
 // Lance le vrai script. La suite qui exécute ces tests tient elle-même le tour : ne pas en hériter.
+// STUDIO_BATTERIE : sur un Mac débranché, ces suites attendraient le secteur (test/batterie.test.js le vérifie).
 function lancer(port, code, env = {}) {
   const { CI: _ci, STUDIO_TOUR: _tour, ...reste } = process.env;
-  const p = spawn('node', ['scripts/ci/tour.mjs', 'node', '-e', code], { env: { ...reste, STUDIO_TOUR_PORT: String(port), ...env } });
+  const p = spawn('node', ['scripts/ci/tour.mjs', 'node', '-e', code], {
+    env: { ...reste, STUDIO_BATTERIE: '1', STUDIO_TOUR_PORT: String(port), ...env },
+  });
   let sortie = '';
   for (const flux of [p.stdout, p.stderr]) flux.on('data', (d) => (sortie += d));
   fermer.push(() => p.kill('SIGKILL'));

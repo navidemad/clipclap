@@ -25,6 +25,11 @@ paths:
   passent dans leur ordre d’arrivée. Le système libère le port même après un arrêt brutal : aucun verrou à effacer.
   `STUDIO_TOUR` évite que la suite imbriquée dans `ci:mac` s’attende elle-même. Appeler `scripts/ci/local.mjs` directement
   saute la file, comme une branche qui n’a pas encore récupéré ce script.
+- Sur un Mac débranché, la suite attend le secteur avant de prendre sa place dans la file (`scripts/ci/batterie.mjs`), et
+  `bun run test` passe par `taskpolicy -c utility` (`scripts/ci/vitest.mjs`). Mesuré le 28 décembre 2026 sur M5 Pro, sur secteur,
+  pour tout Vitest : 163 à 206 J de processeur en 8 à 13 s en temps normal, 103 à 129 J en 20 à 30 s en `utility`. Réduire à
+  4 processus ne change pas l’énergie (188 à 199 J en 18 s). `background` descend à 70 J, mais deux tests ont dépassé 5 s quand il utilisait tous les cœurs.
+  `utility` ne change presque rien pour un test Electron (8 J contre 7 J) : seule l’attente du secteur l’épargne.
 - Vérifié le 24 décembre 2026, arrêter le seul `ci:mac` laissait tourner ses tests et abandonnait sa copie de travail (jusqu’à 3 Go).
   `tour.mjs` arrête tout l’arbre de processus avant de rendre la place. S’il est tué net, la suite suivante attend la fin
   de la commande restée seule. Un dossier temporaire volumineux se crée avec `dossierJetable` (`scripts/ci/jetable.mjs`) :
