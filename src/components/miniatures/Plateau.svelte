@@ -58,7 +58,7 @@ function deposer(e: DragEvent) {
     <div class="aspect-[9/16] h-full min-h-0 shrink-0 {survol ? 'rounded-card ring-2 ring-link' : ''}" role="group" aria-label="Miniature en grand"
       ondragover={(e) => { if (!onfichier) return; e.preventDefault(); survol = true; }} ondragleave={() => (survol = false)} ondrop={deposer}>
       {#if vue === 'tiktok'}
-        <PhonePreview width="100%" barre={false} caption={legende} safe={zones}><Affiche fond={version.fond} titre={version.titre} alt={version.nom} grand {onerreur} /></PhonePreview>
+        <PhonePreview width="100%" caption={legende} safe={zones}><Affiche fond={version.fond} titre={version.titre} alt={version.nom} grand {onerreur} /></PhonePreview>
       {:else}
         <span class="block size-full overflow-hidden rounded-card"><Affiche fond={version.fond} titre={version.titre} alt={version.nom} grand {onerreur} /></span>
       {/if}

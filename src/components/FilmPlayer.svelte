@@ -185,7 +185,7 @@ $effect(() => {
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
 <div class={inline?'grid gap-bloc':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-sections'}>
-  <PhonePreview mix={{...mix, marginV: margeScene(mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre} chrome={habillage} barre={!inline} width={inline?'100%':340}>
+  <PhonePreview mix={{...mix, marginV: margeScene(mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre} chrome={habillage} width={inline?'100%':365}>
     {#if vid}
       <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
       {#key `${scene?.n} ${vid}`}
