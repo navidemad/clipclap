@@ -39,6 +39,17 @@ Ouvre **Projets** en haut de la fenêtre pour retrouver un film. Le bandeau suit
 
 Tes projets restent sur cet ordinateur. Chaque service IA garde ta connexion et reçoit les éléments que tu lui envoies.
 
+## Suivre ton compte TikTok
+
+**Mon TikTok**, dans la colonne de gauche, montre tes abonnés, tes vues sur 30 jours et les chiffres de tes vidéos publiques. C’est facultatif. ClipClap lit ton compte et n’y publie rien.
+
+TikTok demande une clé, que tu crées toi-même. La page **Mon TikTok** donne les étapes et l’adresse à copier. Colle ensuite la **Client key** et le **Client secret**, clique sur **Connecter mon compte TikTok** et accepte l’accès dans ton navigateur.
+
+- La clé reste chiffrée sur ton ordinateur. Elle ne rejoint pas tes sauvegardes. Ne la partage pas.
+- TikTok ne donne que le total de chaque vidéo. Tant que ClipClap n’a pas 30 jours de relevés, il affiche « Au moins ». Ouvre-le régulièrement.
+- Si la page de TikTok montre une erreur, vérifie l’adresse de redirection et la présence de ton compte dans « Target users ». TikTok peut mettre jusqu’à une heure à l’ajouter.
+- Pour tout effacer, ouvre le menu **⋯** de la page, puis choisis **Déconnecter mon compte**.
+
 ## Dépannage
 
 Dans **Debug**, en bas de la colonne de gauche, vérifie la version de ClipClap et les erreurs récentes. Vérifie aussi l’espace libre dans les réglages de ton ordinateur.

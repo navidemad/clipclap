@@ -51,7 +51,7 @@ beforeEach(async () => {
   studio = contenu('studio.html');
   const noms = ['generations', 'montages', 'bureau', 'ouvertures', 'transcription', 'stockage', 'telechargements', 'dossiers', 'partage'];
   brancherPont({
-    ...Object.fromEntries([...noms, 'liaisons', 'outils', 'miseAJour', 'higgsfield'].map((nom) => [nom, service()])),
+    ...Object.fromEntries([...noms, 'liaisons', 'outils', 'miseAJour', 'higgsfield', 'compteTikTok'].map((nom) => [nom, service()])),
     moteur,
     atelier,
     fenetre: () => ({ webContents: studio, isDestroyed: () => false }),

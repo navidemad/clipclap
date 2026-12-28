@@ -22,11 +22,13 @@ import {
 } from 'electron';
 import contextMenu from 'electron-context-menu';
 import log from 'electron-log/main.js';
+import { aRelever } from '../../src/lib/compteTikTok.ts';
 import { musiqueChoisie } from '../../src/lib/musiques.ts';
 import type { Media } from '../../src/lib/platform/projets.ts';
 import { apercu, lireVideo } from './apercu.ts';
 import { Bureau } from './bureau.ts';
 import { CSP, dans, estStudio, fichierServi, typeMime } from './chemins.ts';
+import { CompteTikTok } from './compte-tiktok.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { dossierLancement } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
@@ -549,8 +551,23 @@ void app.whenReady().then(() => {
   const stockage = new Stockage(join(donnees, 'reglages.json'));
   // Hors paquet, les essais remplacent Higgsfield par un serveur local : aucun ne doit pouvoir payer une vidéo.
   const higgsfield = new Higgsfield(stockage, safeStorage, (!app.isPackaged && process.env.STUDIO_HIGGSFIELD) || undefined);
+  const compteTikTok = new CompteTikTok(
+    new Stockage(join(donnees, 'compte-tiktok.json')),
+    safeStorage,
+    (url) => shell.openExternal(url),
+    () => auPremierPlan(),
+    // Comme pour Higgsfield, les essais hors paquet répondent à la place de TikTok.
+    (!app.isPackaged && process.env.STUDIO_TIKTOK) || undefined,
+  );
+  // TikTok ne donne que des totaux : sans relevé régulier, les vues sur 30 jours ne se calculent pas.
+  const releverTikTok = () => {
+    if (aRelever(compteTikTok.etat())) void compteTikTok.relever().catch((e) => log.warn('Relevé TikTok impossible', (e as Error).message));
+  };
+  releverTikTok();
+  setInterval(releverTikTok, 6 * 3600_000);
   brancherPont({
     higgsfield,
+    compteTikTok,
     partage,
     miseAJour,
     ouvertures,

@@ -117,6 +117,15 @@ paths:
 - **Source TikTok** (vérifié le 16 décembre 2026) : la liaison locale lit la page, les sous-titres et la vidéo
   (`scripts/acp/tiktok.mjs`), sans ouvrir d’onglet ni injecter de script dans la page. Le serveur vidéo exige
   les témoins posés par la page (`tt_chain_token`) et le `referer` TikTok. Ce module est compilé avec l’hôte.
+- **Compte TikTok du créateur** (doc lue et connexion réussie avec un vrai compte sans vidéo le 28 décembre 2026) : `desktop/src/compte-tiktok.ts`, sans rapport avec la source.
+  Le Login Kit exige un secret que ClipClap ne peut pas livrer : chacun crée sa clé en mode Sandbox (sans validation, 10 comptes au plus).
+  Le portail refuse un nom d’app déjà pris (« ClipClap » l’est) et exige des adresses de conditions et de confidentialité, sans les contrôler en Sandbox.
+  `code_challenge` est le SHA-256 en **hexadécimal**, pas en base64url comme la norme. L’adresse enregistrée est `http://127.0.0.1:*/callback/`, barre finale comprise.
+  Constaté le 28 décembre 2026 sur le vrai serveur : `/v2/oauth/` refuse `;charset=UTF-8`, que `fetch` ajoute seul à un `URLSearchParams`
+  (`invalid_request`, « parameters are malformed »). Écrire l’en-tête soi-même. Ses refus arrivent en HTTP 200, ceux de `/v2/user/` et `/v2/video/` en 401.
+  Le jeton dure 2 h. Celui de renouvellement dure 180 jours et change à chaque usage : l’enregistrer avant tout autre appel, une opération à la fois.
+  L’API ne donne que des totaux publics : ni durée moyenne de lecture, ni abonnés par vidéo. Les vues sur 30 jours se déduisent d’un relevé par jour
+  gardé 35 jours (`bilan`). Hors paquet, `STUDIO_TIKTOK` désigne un faux serveur. Aucun test ne doit joindre TikTok.
 
 Dans `scripts/acp/gardes.mjs`, conserver la distinction entre compte incertain,
 dépassement payant possible et quota inclus indisponible. Un contrôle incomplet ne permet
