@@ -143,6 +143,23 @@ test.each([
   expect(atelier.occupe('autre')).toBe(false);
 });
 
+test.each([
+  ['magi', { etape: 3 }, { 'vid:1': 'a'.repeat(64) }],
+  ['wan', { etape: 3 }, { 'vid:2': 'a'.repeat(64) }],
+  ['wan', { etape: 3 }, { 'vid:1': true }],
+  ['wan', { tache: 'vid:1', recuperer: false }, { 'vid:1': 'a'.repeat(64) }],
+])('un accord de décor ne vaut que pour la scène chiffrée dans un lot Happy Wan (%s, %j, %j)', async (moteur, action, decors) => {
+  await expect(
+    atelier.lancer({
+      projet: 'autre',
+      revision: await atelier.revision('autre'),
+      action,
+      prix: { moteur, definition: '720p', usd: { 'vid:1': 0.48 }, decors },
+    }),
+  ).rejects.toThrow('Prix non confirmé');
+  expect(atelier.occupe('autre')).toBe(false);
+});
+
 test('la fenêtre atteint tout ce que son preload expose, et rien d’autre : ni vidéo payante, ni rôle de la production', async () => {
   const acceptes = await canauxAcceptes(venuDe(studio));
   expect(acceptes).toEqual(await canauxDonnes('studio.html'));

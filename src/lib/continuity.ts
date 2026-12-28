@@ -1,4 +1,4 @@
-import { norm, type Package } from './parse';
+import { direction, norm, type Package } from './parse';
 
 // L’ordre du montage peut différer des numéros, notamment dans les reprises.
 export function continuitySource(pkg: Package, n: number) {
@@ -57,4 +57,44 @@ export function raccordPrompt(pkg: Package, n: number) {
 export function raccordPrincipal(pkg: Package, n: number) {
   const r = raccords(pkg.scenes).find((r) => r.n === n && r.principal);
   if (r) return { nom: r.nom, ...(r.avant && { fin_precedente: r.avant.fin }), debut: r.debut, fin: r.fin };
+}
+
+/** Proposer seulement un retour explicite dans un lieu resté identique.
+ * Deux plans consécutifs peuvent poursuivre un geste même sans objet suivi. */
+export function decorStable(pkg: Package, n: number, texte: string, rang: number) {
+  const parent = continuitySource(pkg, n);
+  const a = pkg.scenes.findIndex((s) => s.n === parent);
+  const b = pkg.scenes.findIndex((s) => s.n === n);
+  if (a < 0 || b <= a + 1) return;
+  const avant = pkg.scenes[a],
+    scene = pkg.scenes[b];
+  const lieux = scenesDecor(scene.cont);
+  if (
+    !norm(scene.cont).startsWith('MEME DECOR ') ||
+    lieux.length !== 1 ||
+    lieux[0] !== parent ||
+    direction(avant).mode === 'action' ||
+    direction(scene).mode === 'action'
+  )
+    return;
+  // Le dernier fichier doit servir uniquement au décor, jamais dans les plans eux-mêmes.
+  const refs = [...texte.matchAll(/@Image(\d+)\b/gi)].filter((m) => Number(m[1]) === rang);
+  if (
+    refs.length !== 1 ||
+    !new RegExp(`^@Image${rang}\\s*=\\s*previous state of the place, continuity only, never a shot to reproduce\\.`, 'im').test(texte)
+  )
+    return;
+  const suivis = avant.raccords;
+  if (!suivis?.length || suivis.some((r) => r.principal || !norm(r.nom) || !r.debut || r.debut !== r.fin)) return;
+  let repere: string | undefined;
+  for (const r of suivis) {
+    for (const plan of pkg.scenes.slice(a + 1, b + 1)) {
+      for (const objet of plan.raccords ?? []) {
+        if (norm(objet.nom) !== norm(r.nom)) continue;
+        if (objet.principal || objet.debut !== r.fin || objet.fin !== r.fin) return;
+        if (plan === scene) repere = r.nom;
+      }
+    }
+  }
+  return repere;
 }

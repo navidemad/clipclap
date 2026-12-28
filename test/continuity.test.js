@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from '../src/lib/continuity';
-import { fixture, parse } from './load';
+import { continuitySource, decorStable, raccordPrincipal, raccordPrompt, scenesDecor } from '../src/lib/continuity';
+import { fixture, parse, read } from './load';
 
 const chars = [{ name: 'Maëlle', tag: 'LA MARIÉE', voice: 'timbre chaud' }];
 test('le plan précédent est celui du montage, sauf indication de décor plus précise', () => {
@@ -54,4 +54,31 @@ test('deux décors annoncés et une formulation libre restent joints', () => {
   expect(scenesDecor('TINO\nMÊME DÉCOR QUE SCÈNE 2 (barque) ET SCÈNE 4 (hangar)')).toEqual([2, 4]);
   expect(scenesDecor('TINO + image de départ scène 2 (barque) + image de départ scène 4 (hangar)\n')).toEqual([2, 4]);
   expect(scenesDecor('TINO\nIdentique à la scène 2')).toEqual([2]);
+});
+
+test('chez Tino, seule l’enseigne reste identique entre deux visites, jamais la remise de la clé', () => {
+  const pkg = parse.parsePackage(read('test/fixtures/garage-de-tino/scenario.html'));
+  const { magi } = JSON.parse(read('test/fixtures/garage-de-tino/film.json'));
+  const options = () =>
+    pkg.scenes.filter(({ n }) => decorStable(pkg, n, magi[n].texte, JSON.parse(magi[n].source)[2].length)).map((s) => s.n);
+  expect(options()).toEqual([9]);
+  const source = pkg.scenes[6],
+    retour = pkg.scenes[8];
+  expect(decorStable(pkg, 9, magi[9].texte + '\nContinue the gesture from @Image4', 4)).toBeUndefined();
+  expect(decorStable(pkg, 9, '@Image4 = pose to continue', 4)).toBeUndefined();
+  for (const delta of [
+    { realisation: 'RÉALISATION : ACTION PARLÉE' },
+    { raccords: undefined },
+    { cont: 'MÊME DÉCOR QUE SCÈNE 7 et scène 6' },
+  ]) {
+    const ancien = { ...retour };
+    Object.assign(retour, delta);
+    expect(options()).toEqual([]);
+    Object.assign(retour, ancien);
+  }
+  pkg.scenes[7].raccords = [{ ...source.raccords[0], fin: 'effacée' }];
+  expect(options()).toEqual([]);
+  delete pkg.scenes[7].raccords;
+  source.raccords.push({ nom: 'clé', debut: 'chez Flamba', fin: 'chez Tino' });
+  expect(options()).toEqual([]);
 });

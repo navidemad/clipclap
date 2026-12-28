@@ -77,6 +77,11 @@ son propre prix plafond et son identifiant de reprise. Un échec arrête les nou
 demandes peuvent déjà être facturées, donc le Studio continue à les suivre. Un arrêt immédiat conserve les
 identifiants pour la récupération.
 
+Pour un retour dans un décor stable, le créateur peut choisir dans le devis Happy Wan l’image de départ
+de la scène de référence à la place d’une vue de sa vidéo. L’accord ne vaut que pour cette scène et ce lot.
+La scène peut alors être facturée avant la fin de la vidéo de référence. L’atelier vérifie le choix avant le lot
+et à l’envoi. La reprise conserve cette même référence et vérifie toujours la demande exacte, sans nouvel achat.
+
 Au démarrage et après une production interrompue, l’atelier peut retrouver les résultats déjà demandés.
 Il croise le registre local et le film puis vérifie l’empreinte de la consigne et des références dans leur ordre.
 Le pont limite la récupération aux identifiants concernés. Codex et Grok lisent leur cache local. Pour une

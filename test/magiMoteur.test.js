@@ -796,3 +796,92 @@ test('le raccord est attendu dans le lot, annoncé sur image fixe en solo et vé
     vi.unstubAllGlobals();
   }
 });
+
+async function retourAuGarage() {
+  const repere = { nom: 'enseigne', debut: 'au-dessus de la porte', fin: 'au-dessus de la porte' };
+  for (const i of [0, 2]) p.pkg.scenes[i].raccords = [{ ...repere }];
+  const rang = p.referencesMagi(3).length;
+  const texte = `@Image${rang} = previous state of the place, continuity only, never a shot to reproduce.`;
+  await p.modifierMagi(3, texte);
+  const lot = p.jobs.filter((j) => j.kind === 'video');
+  const choix = await p.decorsDuLot(lot);
+  expect(choix).toMatchObject([{ id: 'vid:3', parent: 1, repere: 'enseigne' }]);
+  return { texte, prix: { ...prixDuo, decors: { 'vid:3': choix[0].accord } } };
+}
+
+test('la scène de retour peut partir pendant la première, la scène qui poursuit le geste attend toujours la vidéo', async () => {
+  const { texte, prix } = await retourAuGarage();
+  const attentes = retenirVideos();
+  const lot = p.runStep(3, prix);
+  await vi.waitFor(() => expect(attentes.size).toBe(2));
+  expect(attentes.has('Prompt 1 @Image1')).toBe(true);
+  expect(attentes.has(texte)).toBe(true);
+  const image = magi.mock.calls.find(([c]) => c.prompt === texte)[0].files.at(-1);
+  expect(image.data).toBe('data:image/png;base64,' + btoa('scene:1'));
+  attentes.get(texte).resolve(video);
+  await vi.waitFor(() => expect(p.ready['video:3']).toBe(true));
+  expect(magi).toHaveBeenCalledTimes(2);
+  attentes.get('Prompt 1 @Image1').resolve(video);
+  await vi.waitFor(() => expect(attentes.size).toBe(3));
+  expect(magi.mock.calls[2][0].files.at(-1).data).toBe('data:image/jpeg;base64,cmFjY29yZA==');
+  attentes.get('Prompt 2 @Image1').resolve(video);
+  await lot;
+  expect(p.stepDone(3)).toBe(true);
+});
+
+test('un accord de décor ne se déplace pas et ne survit ni à une image remplacée ni à une retouche', async () => {
+  const { prix } = await retourAuGarage();
+  const accord = prix.decors['vid:3'];
+  await p.runStep(3, { ...prix, decors: { 'vid:2': accord } });
+  await p.runStep(3, { ...prix, moteur: 'magi' });
+  const key = 'media' + p.full('scene:1');
+  const original = records.get(key);
+  records.set(key, new Blob(['remplacement'], { type: 'image/png' }));
+  await p.runStep(3, prix);
+  records.set(key, original);
+  p.state.magi[3].texte += ' Nouveau geste';
+  await p.runStep(3, prix);
+  expect(magi).not.toHaveBeenCalled();
+  expect(p.state.bilan?.demandes ?? []).toHaveLength(0);
+});
+
+test('la reprise de la scène sur image fixe garde les mêmes octets après arrivée de la vidéo, sans racheter', async () => {
+  const { texte, prix } = await retourAuGarage();
+  magi.mockImplementation(async (c) => (c.prompt === texte ? { ok: false, submitted: true, error: 'Délai' } : video));
+  await p.runStep(3, prix);
+  expect(p.ready['video:1']).toBe(true);
+  const {
+    requestId: id,
+    modele,
+    definition,
+    prompt,
+    duration: duree,
+    files,
+    prix: usd,
+  } = magi.mock.calls.find(([c]) => c.prompt === texte)[0];
+  expect(files.at(-1).data).toBe('data:image/png;base64,' + btoa('scene:1'));
+  const revision = 'magi:' + empreinte({ id, modele, definition, prompt, duree, images: files.map((f) => f.data), prix: usd });
+  const r = { projet: p.pkg.id, tache: 'vid:3', id, revision };
+  expect(records.get('state' + p.pkg.id).jobs[r.tache].request.decor).toBe(prix.decors[r.tache]);
+  magi.mockClear();
+  await p.collectOne(r.tache, { ...r, revision: revision + '0' });
+  expect(magi).not.toHaveBeenCalled();
+  await p.collectOne(r.tache, r);
+  expect(magi.mock.calls.map(([c]) => c)).toEqual([{ cmd: 'collect', requestId: id }]);
+  expect(p.ready['video:3']).toBe(true);
+});
+
+test('sans accord, le retour pourtant éligible reçoit la vue de la vidéo', async () => {
+  const { texte } = await retourAuGarage();
+  await p.runStep(3, prixTrio);
+  const recu = magi.mock.calls.find(([c]) => c.prompt === texte)[0];
+  expect(recu.files.at(-1).data).toBe('data:image/jpeg;base64,cmFjY29yZA==');
+});
+
+test('même en série le choix du décor pour la troisième scène ne remplace jamais une vidéo illisible pour la deuxième', async () => {
+  const { prix } = await retourAuGarage();
+  continuityFrame.mockResolvedValueOnce(undefined);
+  await p.runStep(3, { ...prix, simultanees: 1 });
+  expect(magi.mock.calls.map(([c]) => c.prompt)).toEqual(['Prompt 1 @Image1']);
+  expect(p.state.jobs['vid:2'].err).toContain('vidéo de raccord');
+});

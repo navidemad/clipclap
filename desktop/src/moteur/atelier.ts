@@ -95,6 +95,16 @@ export class Atelier {
         !['480p', '720p'].includes(prix.definition) ||
         (prix.simultanees !== undefined && prix.simultanees !== limiteVideos(prix)) ||
         !prix.usd ||
+        (prix.decors !== undefined &&
+          (prix.moteur !== 'wan' ||
+            !('etape' in action) ||
+            action.etape !== 3 ||
+            !prix.decors ||
+            typeof prix.decors !== 'object' ||
+            Array.isArray(prix.decors) ||
+            Object.entries(prix.decors).some(
+              ([id, accord]) => !Object.hasOwn(prix.usd, id) || typeof accord !== 'string' || !/^[a-f0-9]{64}$/.test(accord),
+            ))) ||
         Object.entries(prix.usd).some(([t, usd]) => !/^vid:\d+$/.test(t) || !Number.isFinite(usd) || !(usd > 0)))
     )
       throw new Error('Prix non confirmé.');

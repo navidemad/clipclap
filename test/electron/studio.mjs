@@ -414,6 +414,11 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
       const choix = prix.getByRole('group', { name: 'Vidéos à la fois' });
       await choix.getByRole('button', { name: '1', pressed: true }).waitFor();
       if (simultanees === 3) {
+        await prix.locator('summary').filter({ hasText: 'Raccords de décor' }).click();
+        const decor = prix.getByRole('checkbox', { name: /Pour la scène 9, .*scène 7/ });
+        assert.equal(await decor.isChecked(), false, 'le choix annulé ne vaut pas pour le prochain lot');
+        await decor.check();
+        assert.ok(await prix.getByRole('button', { name: montant }).isDisabled(), 'choisir le décor ne vaut pas relecture');
         await choix.getByRole('button', { name: '3' }).click();
         await prix.getByText(/trois autres vidéos peuvent déjà être payées/).waitFor();
       }
@@ -423,6 +428,8 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     // Un choix abandonné ne vaut pas accord pour la prochaine ouverture.
     await page.getByRole('button', { name: 'Générer les 8 vidéos restantes', exact: true }).first().click();
     const accord = page.getByRole('dialog', { name: 'Confirmer le prix' });
+    await accord.locator('summary').filter({ hasText: 'Raccords de décor' }).click();
+    await accord.getByRole('checkbox', { name: /Pour la scène 9/ }).check();
     await accord.getByRole('button', { name: '3', exact: true }).click();
     await accord.getByRole('button', { name: 'Annuler' }).click();
     assert.equal(faux.demandes.length, 1);
@@ -437,7 +444,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await payer('Générer les 6 vidéos restantes', /^Payer 5,70/, 3);
     await jusqua('trois vidéos acceptées ensemble', () => faux.demandes.filter((d) => !d.fin && d.suivis).length === 3);
     const numero = (d) => scenes.find((s) => s.prompt === d.prompt)?.n;
-    // La branche 6 → 7 → 9 est plus longue que 4 → 5. Les deux gardent le raccord de 3.
+    // La branche 6 → 7 reste plus longue que 4 → 5. Les deux gardent le raccord de 3.
     assert.deepEqual(faux.demandes.filter((d) => !d.fin).map(numero), [6, 4, 8]);
     const file = page.getByRole('region', { name: 'Détail de la file de production' });
     for (const n of [4, 6, 8]) await file.getByText(`Scène ${n} sur 9 · Vidéo`, { exact: true }).waitFor();
@@ -451,6 +458,8 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
       recues.map((d) => [d.prompt, d.duree, d.definition, d.images[0].equals(scenes.find((s) => s.prompt === d.prompt).image)]),
       scenes.map((s) => [s.prompt, s.duree, '720p', true]),
     );
+    assert.ok(recues[8].images[3].equals(scenes[6].image), 'la scène 9 reçoit le décor approuvé, même si la vidéo 7 est prête');
+    assert.ok(!recues[6].images[4].equals(scenes[5].image), 'la remise de la clé garde la vidéo de la scène 6');
     // La file repliée au repos s’ouvre sur place et relève alors le prix réel.
     await page.getByRole('button', { name: /^Déplier la file/ }).click();
     const cout = page.getByRole('region', { name: 'Coût du film' });

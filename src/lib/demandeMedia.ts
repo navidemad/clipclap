@@ -13,7 +13,7 @@ export function demandeHiggsfield(c: Payant) {
   if (!prix || !modele || !definition) throw new Error('Confirme le prix avant de lancer la vidéo.');
   return { id: c.requestId, modele, definition, prompt: c.prompt, duree: c.duration ?? 0, images: c.files.map((f) => f.data), prix };
 }
-async function empreinte(message: unknown) {
+export async function empreinte(message: unknown) {
   const bytes = new TextEncoder().encode(JSON.stringify(message));
   const hash = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(hash), (n) => n.toString(16).padStart(2, '0')).join('');
