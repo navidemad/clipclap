@@ -18,7 +18,15 @@ for await (const m of process.stdin) {
 const q = JSON.parse(b.toString('utf8', 4));
 if (!q.check) {
   const ecrire = (donnees) => appendFileSync(join(profil, 'commandes'), JSON.stringify(donnees) + '\n');
-  if (['claude', 'codex-text', 'codex-write'].includes(q.agent)) {
+  // Les relectures partent sans clic : elles ne comptent ni comme adaptation ni comme scénario.
+  const relire = q.text?.startsWith('Tu relis une histoire');
+  const images = q.text?.includes('"a_relire"') && JSON.parse(q.text.slice(q.text.lastIndexOf('\n{') + 1)).a_relire;
+  if (relire || images) {
+    ecrire({ phase: 'relecture' });
+    envoyer({ started: true, stream: true });
+    const avis = images && images.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle.' }));
+    envoyer({ part: JSON.stringify(images ? { avis } : { verdict: 'prete', avis: 'Tout tient.', points: [] }) });
+  } else if (['claude', 'codex-text', 'codex-write'].includes(q.agent)) {
     envoyer({ started: true, stream: true });
     const premiere = !existsSync(join(profil, 'adaptation'));
     writeFileSync(join(profil, 'adaptation'), 'ok');

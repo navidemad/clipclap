@@ -7,7 +7,7 @@ import { film, importFilm, seedImages } from '../commun.mjs';
 test('au montage le titre se retrouve en entier et refaire une vidéo exige un accord', async (page) => {
   const title = 'La robe volée et le mystère des trois témoins qui avaient tout vu depuis leur fenêtre';
   await importFilm(page, film.replace('La Robe Volée', title));
-  await seedImages(page);
+  await seedImages(page, { validees: true });
   // Les deux IA ne trouvent rien : seules les mesures de l’app signalent des vidéos trop courtes et sans son.
   await page.evaluate(() => {
     window.simuler = ({ text }, reply) => {
@@ -163,7 +163,7 @@ test('un ancien film avec une musique s’ouvre sans la proposer et annuler ne c
 
 test('au montage, l’IA vérifie seule, une fois par fichier, et ne refait rien sans accord', async (page) => {
   await importFilm(page, film);
-  await seedImages(page);
+  await seedImages(page, { validees: true });
   await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
   // `localiser` : le modèle d’écoute est injoignable, la réponse des deux IA est simulée.
   const simuler = () => {

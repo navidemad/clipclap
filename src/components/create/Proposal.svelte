@@ -13,7 +13,6 @@ import { conceptsConseilles } from '@/lib/conseilConcept';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
-import { demandeRetouches } from '@/lib/relectureHistoire';
 import { writerName } from '@/lib/settings.svelte';
 import { elapsed, renderMd } from '@/lib/text';
 import { choixNarratif, type Variantes } from '@/lib/variantes';
@@ -25,9 +24,9 @@ import ChoixVariantes from './ChoixVariantes.svelte';
 import CorrigerTexte from './CorrigerTexte.svelte';
 import EcritureScenario from './EcritureScenario.svelte';
 import ListeConcepts from './ListeConcepts.svelte';
-import RelectureHistoire from './RelectureHistoire.svelte';
 import RepliquesModifiees from './RepliquesModifiees.svelte';
 import ScenesTropPleines from './ScenesTropPleines.svelte';
+import SuiviRelecture from './SuiviRelecture.svelte';
 
 // La proposition de l'IA et les demandes de modification. La validation est dans l’en-tête d’étape :
 // elle lit l’accroche et la fin choisies, qu’une modification envoyée ou « Fermer sans modifier » efface.
@@ -180,16 +179,13 @@ async function sendAsk() {
         {#if options}
           <ChoixVariantes {options} auteur={conseiller} bind:accroche bind:fin disabled={dis} onfermer={fermer} />
         {:else}
-          {#if draft.relecture}
-            {#key draft.relecture}<RelectureHistoire relecture={draft.relecture} auteur={writer} disabled={dis} onappliquer={(r) => demander(demandeRetouches(r, draft.tropPleines))} />{/key}
-          {/if}
           <div class="flex flex-wrap gap-2">
             {#if draft.corrigeable}
               {const Icone = $derived(enMain ? Check : PencilLine)}
               <Button size="sm" disabled={dis} title={dis ? draft.status : undefined} onclick={ouvrirTexte}><Icone size={14} aria-hidden="true" />{enMain ? 'Terminer ma correction' : 'Modifier moi-même'}</Button>
             {/if}
-            {#if !draft.relecture}<Button size="sm" disabled={dis} title={dis ? draft.status : undefined} onclick={() => draft.relire()}><MessageSquareText size={14} aria-hidden="true" />Faire relire l’histoire par {writer}</Button>{/if}
             <Button size="sm" variant={draft.relecture ? 'ghost' : 'secondary'} disabled={dis} onclick={async()=>{conseiller=writer; options=await draft.variantes()}}><Shuffle size={14} aria-hidden="true" />Demander 3 accroches et 3 fins à {writer}</Button>
+            {#if !draft.relecture && !draft.relectureSeule}<Button size="sm" disabled={dis} title={dis ? draft.status : undefined} onclick={() => draft.relire()}><MessageSquareText size={14} aria-hidden="true" />Faire relire l’histoire par {writer}</Button>{/if}
             <!-- En dernier : il apparaît quand on quitte le champ, sans décaler les autres. -->
             {#if autreVersion}<Button size="sm" variant="ghost" disabled={dis} title={dis ? draft.status : undefined} onclick={echanger}><History size={14} aria-hidden="true" />{autreVersion}</Button>{/if}
           </div>
@@ -207,6 +203,7 @@ async function sendAsk() {
           </p>
         {/if}
       </div>
+      {#if D.phase === 'chat' && !options}<SuiviRelecture auteur={writer} disabled={dis} ondemander={demander} />{/if}
     {/if}
   </footer>
   {/if}

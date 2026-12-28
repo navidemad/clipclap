@@ -10,6 +10,7 @@ import { suivreBureau, suivreNavigation } from '@/lib/ouvertureBureau';
 import { preparation } from '@/lib/preparation.svelte';
 import { loadProjects, NOM_FIXE, type Project, production, projects } from '@/lib/production.svelte';
 import { rail } from '@/lib/rail.svelte';
+import { relireSansClic } from '@/lib/relectureSeule.svelte';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
 import { cleanTitle } from '@/lib/text';
@@ -70,6 +71,7 @@ async function demarrer(confirmation = '') {
 $effect(() => {
   if (ready) preparation.retenir(production.conn);
 });
+relireSansClic();
 
 const current = $derived(
   view === 'prod' && production.pkg ? `pkg:${production.pkg.id}` : view === 'create' && draft.d.id ? `draft:${draft.d.id}` : '',

@@ -34,6 +34,40 @@ test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire'
   assert.match(await page.locator('#turns').innerText(), /Le bateau approche\.\s*La sirène retentit\./);
 });
 
+test('la relecture arrive sans clic, s’annonce en haut et ne déplace aucun bouton sous la souris', async (page) => {
+  await page.evaluate(() => {
+    window.simuler = ({ check }, reply) => {
+      if (!check) reply({ part: 'Un quai désert.\n\n'.repeat(5) });
+      reply({ done: true });
+    };
+    window.relireHistoire = (_, reply) => {
+      window.relectures = (window.relectures ?? 0) + 1;
+      window.finir = () => {
+        const points = [{ titre: 'Scène 2 trop chargée', pourquoi: 'Trois gestes.', demande: 'Garde un seul geste.' }];
+        reply({ part: JSON.stringify({ verdict: 'a_retoucher', avis: 'Presque.', points }) });
+        reply({ done: true });
+      };
+    };
+  });
+  await page.getByText('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('Au bord de la mer');
+  await allerEcran(page, 'Demande');
+  await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
+  await page.getByText(/relit ton histoire…/).waitFor();
+  // Rien n’attend la relecture : on peut déjà valider ou modifier.
+  const boutons = [page.locator('#writeFilm'), page.getByRole('button', { name: /3 accroches/ }), page.locator('#cAsk')];
+  for (const b of boutons) assert.ok(await b.isEnabled());
+  const places = () => Promise.all(boutons.map((b) => b.evaluate((el) => Math.round(el.getBoundingClientRect().top + scrollY))));
+  const avant = await places();
+  await page.evaluate(() => window.finir());
+  await page.getByText(/propose une retouche/).waitFor();
+  assert.deepEqual(await places(), avant);
+  await page.getByRole('link', { name: 'Voir la relecture' }).click();
+  await page.getByRole('button', { name: 'Appliquer cette retouche' }).waitFor();
+  if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-relecture.png' });
+  assert.equal(await page.evaluate(() => window.relectures), 1);
+});
+
 test('remonter dans une scène la garde ouverte quand l’IA passe à la suivante, sans faire défiler la page', async (page) => {
   await page.evaluate(() => {
     window.simuler = ({ check }, reply) => {

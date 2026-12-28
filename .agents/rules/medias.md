@@ -203,6 +203,9 @@ Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un
 
 - L’analyse locale finit d’abord : elle dit quelles vidéos ont du son. Rien ne part pendant une production, une confirmation de prix, un montage,
   ni chez un compte non relié. L’écoute locale n’a besoin d’aucun compte.
+- Depuis le 28 décembre 2026, l’histoire, les planches et les images se relisent aussi sans clic, avant le montage (`relireSansClic`, posé dans `App.svelte`).
+  Une image déjà envoyée (`imagesJamaisEnvoyees`) ne repart pas au montage. Une passe coupée par une production repart, un arrêt du créateur attend son clic.
+  L’histoire ne se relit seule qu’à sa première version : relire chaque modification pousserait à retoucher sans fin.
 - Une seule tentative automatique par fichier et par étape, gardée en mémoire par film (`sessions`). Une panne ou une limite attend « Réessayer ».
 - Whisper Base écrit « T’éviraient » pour « T’es viré » sur une vraie prise Happy Wan juste. `compareDialogue` compare donc les longues répliques
   par leurs sons, à moins d’un sur douze, et garde l’égalité stricte pour une réplique courte ou un nombre. Réglé sur cette seule prise : à revoir

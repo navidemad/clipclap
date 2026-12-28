@@ -163,12 +163,16 @@ async function simulerAgents(app, page) {
   await app.evaluate(
     ({ app, webContents }, idPage) => {
       const principale = webContents.fromId(idPage);
+      // La relecture de l’histoire part sans clic. Un parcours qui n’en parle pas ne la compte pas parmi ses demandes.
+      const prete = `((_, r) => { r({ part: '{"verdict":"prete","avis":"Tout tient.","points":[]}' }); r({ done: true }); })`;
       function brancher(cible) {
         const ipc = cible.ipc;
         ipc.handle('studio:liaison:ouvrir', () => {});
         ipc.handle('studio:liaison:fermer', () => {});
         ipc.handle('studio:liaison:poster', (_e, id, q) =>
-          principale.executeJavaScript(`window.simuler(${JSON.stringify(q)}, m=>window.repondre(${cible.id},${JSON.stringify(id)},m))`),
+          principale.executeJavaScript(
+            `(${JSON.stringify(q.text ?? '')}.startsWith('Tu relis une histoire') ? (window.relireHistoire ?? ${prete}) : window.simuler)(${JSON.stringify(q)}, m=>window.repondre(${cible.id},${JSON.stringify(id)},m))`,
+          ),
         );
       }
       brancher(principale);
