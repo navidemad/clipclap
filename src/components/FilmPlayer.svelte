@@ -185,7 +185,7 @@ $effect(() => {
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
 <div class={inline?'grid gap-bloc':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-sections'}>
-  <PhonePreview mix={{...mix, marginV: margeScene(mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre} chrome={habillage} barre={!inline} width={inline?'100%':340}>
+  <PhonePreview mix={{...mix, marginV: margeScene(mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre} chrome={habillage} width={inline?'100%':365}>
     {#if vid}
       <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
       {#key `${scene?.n} ${vid}`}
@@ -214,7 +214,7 @@ $effect(() => {
     <!-- « Lire le film », juste dessous, porte déjà le nom et le clavier. -->
     {#if inline}<BoutonLecture doublon {playing} onclick={() => (playing = !playing)} />{/if}
   </PhonePreview>
-  <div class="grid content-start gap-4">
+  <div class="grid grid-cols-1 content-start gap-4">
     <div class="grid gap-1 empty:hidden">
       {#if duree}<!-- Dans la colonne étroite, une durée par ligne : un point médian y resterait seul en bout de ligne. -->
       <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as morceau, i (morceau)}{#if i}<span class={inline ? 'sr-only' : ''}>{' · '}</span>{/if}<span class={inline ? 'block' : 'whitespace-nowrap'}>{morceau}</span>{/each}</p>
