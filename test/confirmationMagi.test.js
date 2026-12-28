@@ -74,7 +74,7 @@ test('sans prix, une vidéo ne peut pas être payée', async () => {
 test('un lot n’écrit le montant que dans le bouton, et garde ce qui protège dans une aide repliée', async () => {
   const { lancer } = await demander(3);
   expect(visible()).not.toMatch(/\$US|débitera|promotion/);
-  expect(visible()).toContain('Pour relire les prompts avant de payer');
+  expect(visible()).toContain('Pour relire les consignes avant de payer');
   expect(bouton('Payer').textContent).toMatch(/Payer 1,80\s\$US et générer/);
   const aide = target.querySelector('details');
   expect(aide.open).toBe(false);

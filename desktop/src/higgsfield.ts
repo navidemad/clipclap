@@ -112,7 +112,7 @@ function verifier(d: DemandeMagi) {
   if (!d || typeof d.id !== 'string' || !/^[\w-]{8,64}$/.test(d.id)) throw new Error('Demande Higgsfield invalide.');
   const { nom } = modeleConnu(d.modele, d.definition);
   if (typeof d.prompt !== 'string' || !d.prompt.trim() || d.prompt.length > 15000)
-    throw new Error('Écris le prompt Higgsfield de la scène, en 15 000 caractères au maximum.');
+    throw new Error('Écris la consigne vidéo de la scène, en 15 000 caractères au maximum.');
   if (!Number.isInteger(d.duree) || d.duree < 4 || d.duree > 30) throw new Error(`Choisis une durée de 4 à 30 secondes pour ${nom}.`);
   if (!Array.isArray(d.images) || !d.images.length || d.images.length > 10) throw new Error(`${nom} accepte de 1 à 10 images par scène.`);
   for (const image of d.images)
@@ -322,7 +322,7 @@ export class Higgsfield {
             return {
               etat: 'echec',
               message:
-                'Higgsfield a refusé le contenu de cette scène, sans la facturer. Adoucis le prompt Higgsfield ou l’image, puis réessaie.',
+                'Higgsfield a refusé le contenu de cette scène, sans la facturer. Adoucis la consigne vidéo ou l’image, puis réessaie.',
               code: 'panne',
             };
           if (r.status === 'failed' || r.status === 'canceled')

@@ -33,8 +33,8 @@ export function voixParlees(pkg: Pick<Package, 'chars'>, scene: Pick<Scene, 'vid
 
 /** Ce qui empêche l'envoi, y compris après une retouche à la main. */
 export function erreurPrompt(texte: string, images: number) {
-  if (!texte.trim()) return 'Écris le prompt de la scène.';
-  if (texte.length > TEXTE_MAX) return `Raccourcis le prompt : ${texte.length} caractères pour ${TEXTE_MAX} au maximum.`;
+  if (!texte.trim()) return 'Écris la consigne vidéo de la scène.';
+  if (texte.length > TEXTE_MAX) return `Raccourcis la consigne vidéo : ${texte.length} caractères pour ${TEXTE_MAX} au maximum.`;
   const absente = [...texte.matchAll(/@Image(\d+)/gi)].find((m) => +m[1] < 1 || +m[1] > images);
   if (absente) return `${absente[0]} ne correspond à aucune image jointe. Utilise @Image1 à @Image${images}.`;
   return '';
@@ -44,7 +44,7 @@ export function erreurPrompt(texte: string, images: number) {
 export class DefautPrompt extends Error {
   readonly raison: string;
   constructor(raison: string, conseil = raison) {
-    super(`Prompt reçu incomplet : ${raison}. Relance l’écriture.`);
+    super(`Consigne vidéo incomplète : ${raison}. Relance l’écriture.`);
     this.raison = conseil;
   }
 }

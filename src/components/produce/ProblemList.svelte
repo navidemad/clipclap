@@ -4,6 +4,7 @@ import Eye from '@lucide/svelte/icons/eye';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { desktop } from '@/lib/bureau.svelte';
 import { codeTache } from '@/lib/erreurs';
+import { prixEnviron } from '@/lib/estimation';
 import { type Job, production } from '@/lib/production.svelte';
 import { type problemGroups, recoveryLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
@@ -12,6 +13,7 @@ import Button from '../ui/Button.svelte';
 import ModifierScene from './ModifierScene.svelte';
 
 // Tâches en échec ou bloquées, une ligne par cause, avec le geste qui la règle.
+// Une seule cause à corriger : son bouton est l’action principale, avant de relancer et de payer le reste.
 // `suite` : à l’étape Animation, relancer le reste du film se propose ici, une fois la cause lue, et nulle part ailleurs.
 let {
   problems,
@@ -24,6 +26,16 @@ let {
   suite?: { label: string; detail: string; run: () => void };
   onshow: (job: Job) => void;
 } = $props();
+/** Ce qui se corrige dans « Modifier ». La miniature a ses réglages, et sans consigne écrite il n’y a rien à modifier. */
+const modifiable = (j: Job) =>
+  j.group !== 'mini' && (j.kind === 'image' || !estHiggsfield(production.site(j)) || !!production.state.magi?.[j.n ?? 0]);
+const aCorriger = $derived.by(() => {
+  if (problems.length !== 1 || production.running) return false;
+  const [{ job: j, state: s }] = problems;
+  const [fix] =
+    s.st === 'err' ? remedies(codeTache(s), production.service(j), s.pendingResult, production.conn[production.site(j)] === 'ok') : [];
+  return fix?.action === 'retry' && modifiable(j);
+});
 </script>
 
 
@@ -47,7 +59,7 @@ let {
             {#if fix?.action === 'connect'}
               <span class="text-xs text-fg-muted">{desktop.instructions[agent] || 'Déjà reconnecté ? Vérifie ton compte avant de réessayer.'}</span>
             {/if}
-            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">{estHiggsfield(site) ? `Payant avec ${production.service(j)}` : `1 génération sur ${production.service(j)}`}</span>{/if}
+            {#if fix?.action==='retry'}<span class="text-xs text-fg-muted" id="retryCost-{j.id}">Réessayer · {estHiggsfield(site) ? `${prixEnviron(j.duration ?? 0) || 'payant'} avec ${production.service(j)}` : `1 génération sur ${production.service(j)}`}</span>{/if}
             {#if inactive || wait}<span id="wait-{j.id}">{inactive?'Attends la fin de la production.':wait}</span>{/if}
             {#if waiting.length}
               <span class="text-xs text-fg-muted">En attente · {waiting.map((w) => w.label).join(', ')}</span>
@@ -55,9 +67,8 @@ let {
           </span>
           <!-- Le geste qui règle la cause suit le texte qui l’explique, sans traverser l’écran. -->
           <div class="flex flex-wrap items-center gap-controle">
-          <!-- La miniature se corrige par ses réglages. Sans prompt écrit, il n’y a rien à modifier. -->
-          {#if fix?.action === 'retry' && !inactive && j.group !== 'mini' && (j.kind === 'image' || !estHiggsfield(site) || production.state.magi?.[j.n ?? 0])}
-            {#key j}<ModifierScene job={j} />{/key}
+          {#if fix?.action === 'retry' && !inactive && modifiable(j)}
+            {#key j}<ModifierScene job={j} principale={problems.length === 1} />{/key}
           {/if}
           {#if fix?.action === 'connect'}
             {const checking = $derived(Object.values(production.conn).includes('checking'))}
@@ -83,7 +94,7 @@ let {
     {#if suite}
       <div class="mt-3 flex flex-wrap items-center gap-bloc border-t border-border-strong pt-3">
         <p id="stepRetry" class="min-w-0 flex-1 text-sm text-fg-muted">{suite.detail}</p>
-        <Button id="nextStep" variant="primary" aria-haspopup="dialog" aria-describedby="stepRetry" onclick={suite.run}><Clapperboard size={16} aria-hidden="true" />{suite.label}</Button>
+        <Button id="nextStep" variant={aCorriger ? 'secondary' : 'primary'} aria-haspopup="dialog" aria-describedby="stepRetry" onclick={suite.run}><Clapperboard size={16} aria-hidden="true" />{suite.label}</Button>
       </div>
     {/if}
   </details>

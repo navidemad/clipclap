@@ -590,7 +590,7 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
     await page.locator('dialog input[type=file]').setInputFiles(join(racine, 'test/fixtures/conforme.md'));
     await page.getByText('Importer ce scénario').click();
     const bouton = (name) => page.getByRole('button', { name, exact: true });
-    const claude = page.getByRole('switch', { name: 'Écrire les prompts avec Claude pendant les images' });
+    const claude = page.getByRole('switch', { name: 'Écrire les consignes vidéo avec Claude pendant les images' });
     const duo = page.getByRole('switch', { name: 'Générer deux images à la fois' });
     await bouton('Générer les planches').click();
     await duo.click();
@@ -626,7 +626,7 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
     rmSync(signal);
     writeFileSync(signal + '.scenes', 'ok');
     await bouton('Confirmer les 4 générations').click();
-    await file.getByText('Claude écrit le prompt de la scène 1').waitFor();
+    await file.getByText('Claude écrit la consigne vidéo de la scène 1').waitFor();
     await file
       .getByText(/Demande envoyée à ChatGPT/)
       .nth(1)

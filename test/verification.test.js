@@ -302,7 +302,7 @@ test('refaire une vidéo demande d’abord un accord, et un prompt retouché à 
 
   vi.spyOn(p, 'prochainMoteur', 'get').mockReturnValue('wan');
   p.state.magi = { 1: { texte: 'Mon texte', source: 'x', modifie: true } };
-  expect(await verification.preparer(1, 'Un seul badge.')).toContain('Tu as retouché le prompt');
+  expect(await verification.preparer(1, 'Un seul badge.')).toContain('Tu as retouché la consigne vidéo');
   expect(appliquer).not.toHaveBeenCalled();
   p.state.magi = undefined;
   // Réponse incomplète de l’IA : réessayer réécrit le prompt sans empiler deux fois la même correction.
@@ -319,7 +319,7 @@ test('après un refus, la scène se corrige avant de réessayer : renvoyer le m�
   const job = p.producer('scene:1');
   const essai = vi.spyOn(p, 'runOne').mockResolvedValue();
   const cible = ouvrir(ModifierScene, { job });
-  bouton(cible, 'Modifier la scène').click();
+  bouton(cible, 'Modifier la scène 1').click();
   await tick();
   const envoyer = () => bouton(cible, 'Enregistrer et réessayer');
   expect(envoyer().disabled).toBe(true);
@@ -342,7 +342,7 @@ test('l’IA propose une correction du texte refusé, que le créateur compare a
     .spyOn(p, 'proposerRetouche')
     .mockImplementation(async (_job, texte) => ({ changements: 'Le personnage est habillé.', texte: `${texte} Personnage habillé.` }));
   const cible = ouvrir(ModifierScene, { job });
-  bouton(cible, 'Modifier la scène').click();
+  bouton(cible, 'Modifier la scène 1').click();
   await tick();
   // Une demande vide compterait dans l’abonnement sans rien dire : seule « Propose une correction » s’en passe.
   expect(bouton(cible, `Demander à ${writerName(storyWriter())}`).disabled).toBe(true);

@@ -10,6 +10,7 @@ import Sparkles from '@lucide/svelte/icons/sparkles';
 import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 import type { Snippet } from 'svelte';
 import { codeTache } from '@/lib/erreurs';
+import { prixEnviron } from '@/lib/estimation';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
@@ -17,6 +18,7 @@ import { discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { estHiggsfield, serviceMessage } from '@/lib/tabs';
+import { sentenceStart } from '@/lib/text';
 import Correction from './Correction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
@@ -31,6 +33,7 @@ import StatusBadge from './ui/StatusBadge.svelte';
 // `boutons` : à côté d’un grand visuel, chaque action est visible et rien n’est caché. `children` est son titre, sur la ligne de l’état.
 // `carte` : la même chose sous une planche, en mots courts pour tenir sur deux colonnes.
 // `relancer` : faux quand l’écran porte lui-même la commande qui lance la génération (studio de miniatures).
+// `onrefaire` : l’écran demande d’abord ce qui doit changer. « Corriger avec l’IA » est alors l’un de ces choix.
 // `onpanneau` ouvre la comparaison et les prises à la place de la fiche. `reperes` : faux quand le même visuel est déjà sur la page.
 let {
   job,
@@ -38,6 +41,7 @@ let {
   forme = 'fiche',
   reperes = true,
   relancer = true,
+  onrefaire,
   onpanneau,
   children,
 }: {
@@ -46,6 +50,7 @@ let {
   forme?: 'fiche' | 'menu' | 'boutons' | 'carte';
   reperes?: boolean;
   relancer?: boolean;
+  onrefaire?: () => void;
   onpanneau?: (vue: 'prises' | 'variante', job: Job) => void;
   children?: Snippet;
 } = $props();
@@ -71,7 +76,9 @@ const fixes = $derived(
   s.st === 'err' ? remedies(codeTache(s), production.service(job), s.pendingResult, production.conn[production.site(job)] === 'ok') : [],
 );
 const prises = $derived(production.takesFor(job.out).length);
-const actionLabel = $derived(ready ? 'Refaire' : s.st === 'err' ? 'Réessayer' : 'Générer');
+const actionLabel = $derived(
+  ready ? (onrefaire ? `Refaire la ${job.kind === 'video' ? 'vidéo' : 'image'}` : 'Refaire') : s.st === 'err' ? 'Réessayer' : 'Générer',
+);
 const collect = $derived(s.request && fixes.find((r) => r.action === 'collect'));
 const others = $derived(fixes.filter((r) => r.action !== 'collect' && r.action !== 'retry'));
 // Une demande déjà partie : en refaire une coûte une génération de plus, le bouton le dit
@@ -145,7 +152,7 @@ const actions = $derived.by(() => {
     });
   if (forme === 'menu' && corrigeable)
     liste.push({ nom: 'Corriger avec l’IA', icone: Sparkles, dialogue: true, run: () => correction?.open() });
-  // Une vidéo Happy Wan suit le « Prompt Higgsfield », qui a son propre bouton de copie. La consigne du scénario tromperait.
+  // Une vidéo Happy Wan suit sa « Consigne vidéo », qui a son propre bouton de copie. La consigne du scénario tromperait.
   if (!production.suitPromptMagi(job)) liste.push({ nom: 'Copier la consigne', court: 'Copier', icone: Copy, run: copy });
   liste.push({
     nom: ready ? 'Remplacer par un fichier' : 'Ajouter un fichier',
@@ -178,10 +185,10 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
   <span>{(forme === 'carte' && a.court) || a.nom}{#if a.cout && !visibles}<br/>{a.cout}{/if}</span>
 {/snippet}
 {#snippet principale()}
-  <Button size="sm" align={visibles ? 'start' : 'center'} aria-describedby={production.running?undefined:busy?`busy-${uid}`:`cost-${uid}`} disabled={production.running} id={reperes ? `action-${job.id}` : undefined} aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{#if actionLabel === 'Générer'}<WandSparkles size={16} class="shrink-0" aria-hidden="true" />{:else}<RefreshCw size={16} class="shrink-0" aria-hidden="true" />{/if}{actionLabel}</Button>
+  <Button size="sm" align={visibles ? 'start' : 'center'} aria-describedby={production.running?undefined:busy?`busy-${uid}`:`cost-${uid}`} disabled={production.running} id={reperes ? `action-${job.id}` : undefined} aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? (onrefaire ? onrefaire() : confirmation?.open()) : production.runOne(job.id)}>{#if actionLabel === 'Générer'}<WandSparkles size={16} class="shrink-0" aria-hidden="true" />{:else}<RefreshCw size={16} class="shrink-0" aria-hidden="true" />{/if}{actionLabel}</Button>
 {/snippet}
 {#snippet corriger()}
-  {#if corrigeable}
+  {#if corrigeable && !onrefaire}
     {#key job}
       <Correction bind:this={correction} bouton={forme !== 'menu'} {job} onrefaire={() => confirmation?.open()} />
     {/key}
@@ -237,7 +244,7 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
   </div>
   {#each actions.filter((a) => a.cout) as a (a.nom)}<p class="text-xs text-fg-muted">{a.nom} compte pour une génération de plus.</p>{/each}
 {/if}
-{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{visibles ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
+{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{visibles ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `${sentenceStart(prixEnviron(job.duration ?? 0)) || 'Payant'} avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
 {#key job}
   <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready} suite={production.suites(job)}
     onconfirm={() => production.runOne(job.id)} />

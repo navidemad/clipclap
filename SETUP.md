@@ -141,9 +141,9 @@ Prix annoncé le 23/12/2026 : 0,10 $ par seconde en 720p, 0,05 $ en 480p. Tout c
 2. Dans **Comptes**, colle la clé complète, sous la forme `identifiant:secret`. ClipClap la vérifie sans lancer de vidéo et la chiffre sur ton ordinateur.
 3. Dans **Réglages → Vidéos**, choisis **Happy Wan** comme moteur des prochaines vidéos. Prends **480p** pour tes essais et **720p** pour les vidéos à publier. Choisis-le avant d’adapter ta vidéo : le scénario aura moins de scènes, plus longues. Un scénario déjà commencé ne change pas.
 4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. Claude ou ChatGPT écrit un prompt par scène, puis ClipClap affiche le prix en dollars et attend ton accord.
-5. Pour relire un prompt avant de payer, annule et ouvre **Prompt Higgsfield** dans la fiche de la scène. Tu peux ensuite lancer cette scène seule ou tout le lot.
+5. Pour relire une consigne avant de payer, annule et ouvre **Consigne vidéo** dans la fiche de la scène. Tu peux ensuite lancer cette scène seule ou tout le lot.
 
-Les images de la scène, les planches des personnages et le prompt sont envoyés à Higgsfield. Par défaut, Higgsfield peut s’en servir pour entraîner ses modèles : active **Exclude data from training** dans les **Settings** de sa console pour refuser.
+Les images de la scène, les planches des personnages et la consigne vidéo sont envoyés à Higgsfield. Par défaut, Higgsfield peut s’en servir pour entraîner ses modèles : active **Exclude data from training** dans les **Settings** de sa console pour refuser.
 
 Le prix affiché avant l’envoi est un maximum : il ne déduit pas les promotions d’Higgsfield. Dans **Activité**, le coût du film est noté « au plus » jusqu’à ce que ClipClap relève le montant réellement débité. Si tu fais aussi des vidéos avec ce compte en dehors de ClipClap, ce relevé peut rester impossible.
 

@@ -86,10 +86,10 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
 test('le prompt Higgsfield s’écrit d’après les images, reste affiché et survit à la réouverture sans lancer de vidéo', async (page) => {
   await importFilm(page, film);
   await page.locator('button[aria-label^="Scène 1,"]').click();
-  const panneau = page.locator('#detail details', { hasText: 'Prompt Higgsfield' });
+  const panneau = page.locator('#detail details', { hasText: 'Consigne vidéo' });
   await panneau.locator('summary').click();
   // Sans planche ni image, écrire consommerait l’abonnement pour un prompt aveugle.
-  assert.ok(await panneau.getByRole('button', { name: 'Écrire le prompt' }).isDisabled());
+  assert.ok(await panneau.getByRole('button', { name: 'Écrire la consigne' }).isDisabled());
   await seedImages(page);
   await page.evaluate(() => {
     window.envois = [];
@@ -106,9 +106,9 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
   await page.getByRole('button', { name: 'Par scène' }).click();
   await page.locator('button[aria-label^="Scène 1,"]').click();
   if (!(await panneau.evaluate((el) => el.open))) await panneau.locator('summary').click();
-  await panneau.getByRole('button', { name: 'Écrire le prompt' }).click();
+  await panneau.getByRole('button', { name: 'Écrire la consigne' }).click();
   // Le panneau ne se replie pas quand la réponse arrive : c’est le moment de la relire.
-  const texte = panneau.getByRole('textbox', { name: 'Prompt Higgsfield de la scène 1' });
+  const texte = panneau.getByRole('textbox', { name: 'Consigne vidéo de la scène 1' });
   await texte.waitFor();
   await panneau.getByRole('button', { name: 'Copier pour l’utiliser ailleurs' }).waitFor();
   const envois = await page.evaluate(() => window.envois);
@@ -138,7 +138,7 @@ test('le prompt Higgsfield s’écrit d’après les images, reste affiché et s
   await panneau.getByText('! À réécrire').waitFor();
   await panneau.getByRole('button', { name: 'Réécrire' }).click();
   await panneau.getByRole('button', { name: 'Garder mon texte' }).click();
-  await panneau.getByText('✓ Prêt').waitFor();
+  await panneau.getByText('✓ Prête').waitFor();
   assert.match(await texte.inputValue(), /Slow close-up/);
   assert.equal((await page.evaluate(() => window.envois)).length, 1);
 });
@@ -190,7 +190,7 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
   await prix.getByRole('button', { name: /^Payer 1,10/ }).waitFor();
   await page.keyboard.press('Escape');
   assert.deepEqual(await win.evaluate((w) => w.ordres), []);
-  await page.getByRole('button', { name: 'Générer les 3 vidéos', exact: true }).click();
+  await page.getByRole('button', { name: 'Voir le prix des 3 vidéos', exact: true }).click();
   // Les images de seedImages sont des canevas horizontaux. Le contrôle ne rappelle pas le rédacteur.
   await prix.getByText(/Scène 1 · l’image .*9:16/).waitFor();
   assert.ok(await prix.getByRole('button', { name: /^Payer/ }).isDisabled());

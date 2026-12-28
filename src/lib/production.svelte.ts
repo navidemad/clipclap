@@ -725,7 +725,7 @@ class Production {
       const texte = this.state.magi?.[n]?.texte;
       const refs = this.referencesMagi(n);
       if (!scene || !texte || !this.magiAJour(n) || !refs.length)
-        throw new Error(`Scène ${n} · Vérifie le prompt Higgsfield avant de continuer.`);
+        throw new Error(`Scène ${n} · Vérifie la consigne vidéo avant de continuer.`);
       const erreur = erreurPrompt(texte, refs.length);
       if (erreur) throw new Error(`Scène ${n} · ${erreur}`);
       try {
@@ -1047,17 +1047,17 @@ class Production {
           if (attente) throw new Error(attente);
           if (this.state.magi?.[n]?.modifie && !remplacer)
             throw new Error(
-              'Tu as corrigé ce prompt à la main. Dans la scène, choisis « Réécrire » pour garder ton texte ou le remplacer.',
+              'Tu as corrigé cette consigne vidéo à la main. Dans la scène, choisis « Réécrire » pour garder ton texte ou le remplacer.',
             );
           const source = this.sourceMagi(n);
           const precedent = this.precedentMagi(n);
           const { texte } = await ecrirePrompt(pkg, n, this.referencesMagi(n), await this.imagesMagi(n), arret.signal, precedent);
           await this.garderMagi(projet, n, { texte, source }, arret.signal);
-          log(`Prompt Higgsfield écrit · Scène ${n}`, false, projet);
+          log(`Consigne vidéo écrite · Scène ${n}`, false, projet);
         } catch (e) {
           if (arret.signal.aborted) return;
           this.erreurMagi = { projet, n, texte: errText(e) };
-          log(`Prompt Higgsfield, scène ${n} : ${errText(e)}`, true, projet);
+          log(`Consigne vidéo, scène ${n} : ${errText(e)}`, true, projet);
           return;
         }
       }
@@ -1185,7 +1185,7 @@ class Production {
     if (source === undefined)
       return (await this.modifierConsigne(j, avant, texte)) ? '' : 'Texte non enregistré. La scène a changé : redemande une proposition.';
     if (!this.pkg || j.n == null || this.state.magi?.[j.n]?.texte !== avant)
-      return 'Le prompt a changé entre-temps. Redemande une proposition.';
+      return 'La consigne a changé entre-temps. Redemande une proposition.';
     try {
       await this.garderMagi(this.pkg.id, j.n, { texte, source, modifie: true });
       return '';
@@ -1860,7 +1860,7 @@ class Production {
   async readyState(j: Job) {
     if (!j.prompt && j.kind === 'video') return { blocked: 'Pas de prompt vidéo. Ajoute la vidéo à la main.' };
     if (!j.prompt && j.group === 'scene') return { blocked: 'Pas de prompt image. Ajoute cette image à la main.' };
-    if (estHiggsfield(this.site(j)) && !this.magiAJour(j.n ?? 0)) return { blocked: 'Écris d’abord le prompt Higgsfield de cette scène.' };
+    if (estHiggsfield(this.site(j)) && !this.magiAJour(j.n ?? 0)) return { blocked: 'Écris d’abord la consigne vidéo de cette scène.' };
     if (!j.prompt) return { blocked: 'Pas de prompt pour cette planche. Copie-la depuis un autre film ou ajoute un fichier.' };
     for (const r of j.refs) {
       if (await this.has(r)) continue;
@@ -1942,7 +1942,7 @@ class Production {
     const prix = queue.every((j) => j.kind === 'video') ? this.lancement?.prix : undefined;
     if (prix) {
       if (pending.size || queue.some((j) => !Number.isFinite(prix.usd[j.id]) || !(prix.usd[j.id] > 0) || !this.magiAJour(j.n ?? 0)))
-        throw new Error('Vérifie les prompts et confirme le prix de chaque vidéo.');
+        throw new Error('Vérifie les consignes vidéo et confirme le prix de chaque vidéo.');
     }
     if (prix?.decors) {
       const possibles = await this.decorsDuLot(queue);
@@ -1991,7 +1991,7 @@ class Production {
                 .then(() => this.rediger(tour, writing, fin))
                 .catch(() => {
                   fin.abort();
-                  this.logFilm('Écriture suspendue. Vérifie ton quota Claude avant de reprendre les prompts.');
+                  this.logFilm('Écriture suspendue. Vérifie ton quota Claude avant de reprendre les consignes vidéo.');
                 });
             return ok;
           },
@@ -2066,8 +2066,8 @@ class Production {
     if (raison || j.kind === 'image' || !estHiggsfield(this.prochainMoteur) || this.magiAJour(j.n ?? 0)) return raison;
     // Le bouton du haut ne prépare que les vidéos manquantes : une scène déjà tournée se réécrit depuis sa fiche.
     if (this.ready[j.out])
-      return `Dans la fiche de la scène, ouvre « Prompt Higgsfield » et clique sur « ${this.state.magi?.[j.n ?? 0] ? 'Réécrire' : 'Écrire le prompt'} ». Le bouton « Refaire » s’affichera ensuite.`;
-    return 'Prépare la vidéo avec le bouton en haut, ou écris son prompt ci-dessous.';
+      return `Dans la fiche de la scène, ouvre « Consigne vidéo » et clique sur « ${this.state.magi?.[j.n ?? 0] ? 'Réécrire' : 'Écrire la consigne'} ». Le bouton « Refaire » s’affichera ensuite.`;
+    return 'Prépare la vidéo avec le bouton en haut, ou écris sa consigne ci-dessous.';
   }
   report(e: unknown) {
     const text = `Opération interrompue (${errText(e)}). Vérifie les fichiers et réessaie.`;
@@ -2250,7 +2250,7 @@ class Production {
       if (n === 3) {
         const taches = this.jobs.filter((j) => this.steps[3].f(j) && !this.ready[j.out]);
         if (!window.atelier && this.promptsManquants.length)
-          return reportIssue('Écris d’abord les prompts Higgsfield manquants.', this.pkg?.id);
+          return reportIssue('Écris d’abord les consignes vidéo manquantes.', this.pkg?.id);
         if (
           this.demanderPrix(videoBatchLabel(taches.length, this.jobs.filter(this.steps[3].f).length), taches, prix, (p) =>
             this.runStep(3, p),

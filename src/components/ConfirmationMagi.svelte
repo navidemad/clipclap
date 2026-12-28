@@ -1,12 +1,16 @@
 <script lang="ts">
 import CreditCard from '@lucide/svelte/icons/credit-card';
+import Pencil from '@lucide/svelte/icons/pencil';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import Sparkles from '@lucide/svelte/icons/sparkles';
 import { untrack } from 'svelte';
 import { prixDollars, tarifValide } from '@/lib/bilan';
 import { cause } from '@/lib/platform/electron';
 import { type PrixConfirmes, prixMinimum } from '@/lib/platform/travaux';
 import { production } from '@/lib/production.svelte';
+import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { siteName } from '@/lib/tabs';
+import DialogueEditor from './DialogueEditor.svelte';
 import { dialogActions, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
@@ -33,6 +37,19 @@ let decors = $state<Awaited<ReturnType<typeof production.decorsDuLot>>>([]);
 let erreur = $state('');
 let alertes = $state<string[]>([]);
 let relu = $state(false);
+// Une réplique signalée se corrige ici, sans perdre la demande. La consigne vidéo la cite mot pour mot : elle se réécrit
+// ensuite, puis le contrôle et le prix repartent.
+let corrigee = $state<number>();
+const sceneCorrigee = $derived(production.pkg?.scenes.find((s) => s.n === corrigee));
+const aReecrire = $derived(corrigee !== undefined && !production.magiAJour(corrigee));
+const ecriture = $derived(corrigee !== undefined && production.ecritureMagi?.n === corrigee);
+const erreurEcriture = $derived(production.erreurMagi?.n === corrigee ? production.erreurMagi?.texte : undefined);
+const auteur = $derived(writerName(storyWriter()));
+/** Scène dont la réplique peut encore changer : une vidéo déjà reçue garde son texte. */
+function replique(alerte: string) {
+  const n = Number(/^Scène (\d+) · /.exec(alerte)?.[1]);
+  return n && /réplique/i.test(alerte) && !production.dialogueLock(n) ? n : undefined;
+}
 let controle = 0;
 const autorise = $derived(!!prix && (!alertes.length || relu));
 const total = $derived(prix ? Object.values(prix.usd).reduce((t, usd) => t + usd, 0) : 0);
@@ -44,6 +61,7 @@ const version = $derived(
     return [
       prompt?.texte,
       prompt?.source,
+      production.magiAJour(n),
       production.state.imagesApproved,
       production.ready[`video:${n}`],
       production.pkg?.scenes.find((s) => s.n === n)?.cont,
@@ -63,6 +81,8 @@ async function chiffrer() {
   erreur = '';
   relu = false;
   alertes = [];
+  if (untrack(() => aReecrire)) return;
+  corrigee = undefined;
   try {
     const avis = await untrack(() => production.verifierAvantPrix(pour.taches));
     if (!actuel()) return;
@@ -122,7 +142,7 @@ function confirmer() {
 }
 </script>
 
-<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width={decors.length ? 'review' : 'short'} bind:element={dialog} onclose={() => { production.aConfirmer = undefined; }}>
+<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width={decors.length ? 'review' : 'short'} bind:element={dialog} onclose={() => { if (ecriture) production.arreterMagi(); corrigee = undefined; production.aConfirmer = undefined; }}>
   <div class="grid gap-4 text-sm">
     <div class="grid gap-2">
       <p class="font-semibold">{demande?.titre}</p>
@@ -130,21 +150,21 @@ function confirmer() {
       <!-- Le bouton porte déjà le montant : seul un lecteur d’écran a besoin de l’entendre arriver. -->
       <p aria-live="polite" class="sr-only">{prix ? prixDollars(total) : erreur ? '' : 'Calcul du prix…'}</p>
       {#if nombre > 1}
-        {#if !refaites}<p>Pour relire les prompts avant de payer, annule, puis ouvre « Prompt Higgsfield » dans la fiche de chaque scène.</p>{/if}
+        {#if !refaites}<p>Pour relire les consignes avant de payer, annule, puis ouvre « Consigne vidéo » dans la fiche de chaque scène.</p>{/if}
         <details class="text-xs text-fg-muted">
           <summary class="w-fit cursor-pointer text-link">Ce qui est facturé et envoyé</summary>
           <ul class="mt-1 grid list-disc gap-1 pl-5">
             <li>Le montant est un maximum : une promotion en cours n’est pas déduite.</li>
             <li>Une vidéo en échec ou refusée n’est pas facturée.</li>
             <li>Si le prix augmente avant l’envoi, ClipClap s’arrête.</li>
-            <li>Les images de ces scènes, les planches et les prompts partent chez Higgsfield.</li>
+            <li>Les images de ces scènes, les planches et les consignes partent chez Higgsfield.</li>
           </ul>
         </details>
       {:else}
-        <p class="text-fg-muted">L’image, les planches et le prompt partent chez Higgsfield.</p>
+        <p class="text-fg-muted">L’image, les planches et la consigne partent chez Higgsfield.</p>
       {/if}
       {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}
-      {#if refaites}<p>{nombre > 1 ? 'Les vidéos actuelles restent' : 'La vidéo actuelle reste'} dans les prises. Le montage sera à refaire.</p>{/if}
+      {#if refaites}<p>{nombre > 1 ? 'Les vidéos actuelles restent' : 'La vidéo actuelle reste'} dans les prises. Il faudra recaler {nombre > 1 ? 'ces scènes' : 'cette scène'} et recréer le MP4.</p>{/if}
       {#if prix && decors.length}
         <details class="rounded-control bg-input p-3">
           <summary class="cursor-pointer font-semibold">Raccords de décor · {prix.decors ? `${Object.keys(prix.decors).length} sur image fixe` : 'vidéo par défaut'}</summary>
@@ -193,21 +213,39 @@ function confirmer() {
           <p class="font-semibold text-warning">À vérifier avant de payer · {alertes.length} {alertes.length > 1 ? 'points' : 'point'}</p>
           <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier des alertes du lot) -->
           <ul aria-label="Points à vérifier avant de payer" tabindex="0" class="grid {decors.length ? 'max-h-48' : 'max-h-60'} gap-1 overflow-y-auto text-sm wrap-anywhere">
-            {#each alertes as alerte (alerte)}<li>{alerte}</li>{/each}
+            {#each alertes as alerte (alerte)}
+              {const n = $derived(replique(alerte))}
+              <li class="flex flex-wrap items-center justify-between gap-2">
+                <span class="min-w-0 flex-1">{alerte}</span>
+                {#if n}<Button size="sm" aria-label="Corriger la réplique · Scène {n}" onclick={() => (corrigee = n)}><Pencil size={16} aria-hidden="true" />Corriger la réplique</Button>{/if}
+              </li>
+            {/each}
           </ul>
-          <p class="text-fg-muted">Pour corriger, annule et ouvre la scène. Ce contrôle est gratuit et ne modifie rien.</p>
+          <p class="text-fg-muted">Pour corriger autre chose, annule et ouvre la scène. Ce contrôle est gratuit et ne modifie rien.</p>
           <label class="flex min-h-8 items-center gap-2">
             <input type="checkbox" class="size-5 shrink-0 accent-link" bind:checked={relu} />
             J’ai vérifié ces points et je garde mes choix
           </label>
         </div>
       {/if}
+      {#if sceneCorrigee}
+        <section aria-label="Réplique à corriger" class="grid gap-2 rounded-control bg-input p-3">
+          {#if aReecrire}
+            <p class="font-semibold">Réplique corrigée · Scène {corrigee}</p>
+            <p>{auteur} doit réécrire la consigne vidéo avec ces mots, avec ton abonnement. Le prix s’affichera ensuite, sans rien envoyer.</p>
+            {#if erreurEcriture}<p role="alert" class="text-danger">{erreurEcriture}</p>{/if}
+            <Button class="justify-self-start" disabled={ecriture} title={ecriture ? 'Attends la fin de l’écriture.' : undefined} onclick={() => corrigee !== undefined && production.ecrireMagi([corrigee], true)}><Sparkles size={16} aria-hidden="true" />{ecriture ? 'Écriture en cours…' : 'Réécrire la consigne'}</Button>
+          {:else}
+            {#key corrigee}<DialogueEditor scene={sceneCorrigee} demo={false} />{/key}
+          {/if}
+        </section>
+      {/if}
       {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
     </div>
     <div class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>
       {#if erreur}<Button variant="primary" onclick={chiffrer}><RefreshCw size={16} aria-hidden="true" />Redemander le prix</Button>
-      {:else}<Button variant="primary" disabled={!autorise} title={!prix ? 'Attends le prix' : !autorise ? 'Vérifie les points signalés' : undefined} onclick={confirmer}>{#if prix}<CreditCard size={16} aria-hidden="true" />{/if}{prix ? `Payer ${prixDollars(total)} et générer` : 'Calcul du prix…'}</Button>{/if}
+      {:else}<Button variant="primary" disabled={!autorise} title={aReecrire ? 'Réécris d’abord la consigne de la scène corrigée' : !prix ? 'Attends le prix' : !autorise ? 'Vérifie les points signalés' : undefined} onclick={confirmer}>{#if prix}<CreditCard size={16} aria-hidden="true" />{/if}{prix ? `Payer ${prixDollars(total)} et générer` : 'Calcul du prix…'}</Button>{/if}
     </div>
   </div>
 </Dialog>

@@ -1,6 +1,7 @@
 <script lang="ts">
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { toast } from '@/lib/feedback.svelte';
-import { production } from '@/lib/production.svelte';
+import { type Job, production } from '@/lib/production.svelte';
 import type { Verification } from '@/lib/verification.svelte';
 import AvisImage from '../AvisImage.svelte';
 import ConfirmationMagi from '../ConfirmationMagi.svelte';
@@ -12,17 +13,36 @@ import EnvoiTelephone from '../produce/EnvoiTelephone.svelte';
 import Essai from '../produce/Essai.svelte';
 import PromptMagi from '../produce/PromptMagi.svelte';
 import PublierTikTok from '../produce/PublierTikTok.svelte';
+import RefaireVideo from '../produce/RefaireVideo.svelte';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import { motif, name } from './Legendes.svelte';
 
 let { exempleVerification }: { exempleVerification: Verification } = $props();
+let refaire = $state<RefaireVideo>();
+const videoExemple: Job = {
+  id: 'vid:1',
+  group: 'scene',
+  n: 1,
+  lane: 'grok',
+  kind: 'video',
+  label: 'Vidéo, scène 1',
+  prompt: '',
+  refs: [],
+  out: 'video:1',
+  file: '',
+  duration: 6,
+};
 </script>
 
 {@render motif('Scène en animation')}
 <p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
-<AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} onretry={()=>toast('Exemple du kit, sans génération')}
+<AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} suivante={2} onrefaire={()=>toast('Exemple du kit, sans génération')}
   clip={{n:1,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:['L’image change d’un coup vers 1,6 s et 4,4 s. Vérifie les personnages, les objets et le décor.']}}} />
+{@render motif('Refaire une vidéo')}
+<p class={hint}>{@render name('RefaireVideo.svelte')} est le seul endroit où une vidéo se refait. Chaque choix dit ce qu’il change et quand on paie.</p>
+<div class="flex"><Button aria-haspopup="dialog" onclick={() => refaire?.open()}><RefreshCw size={16} aria-hidden="true" />Refaire la vidéo</Button></div>
+<RefaireVideo bind:this={refaire} job={videoExemple} verification={exempleVerification} />
 {@render motif('Retouche par l’IA')}
 <p class={hint}>L’IA ne remplace jamais un texte : le créateur compare, puis accepte ou garde le sien.</p>
 <AttenteIA titre="Claude prépare une proposition" depuis={Date.now()} onarreter={()=>toast('Exemple du kit, rien à arrêter')} />
@@ -32,7 +52,7 @@ let { exempleVerification }: { exempleVerification: Verification } = $props();
 <ul class="grid grid-cols-3 gap-controle">
   <Essai essai={{n:1,titre:'La robe volée',duree:6,apprend:['si les voix te plaisent','si le début donne envie de rester'],conseille:true}} job={{ id: 'vid:1', group: 'scene', n: 1, lane: 'grok', kind: 'video', label: 'Vidéo, scène 1', prompt: '', refs: [], out: 'video:1', file: '' }} prix={0.6} onselect={()=>{}} />
 </ul>
-{@render motif('Prompt Higgsfield')}
+{@render motif('Consigne vidéo')}
 <PromptMagi n={1} />
 {@render motif('Publier sur TikTok')}
 <PublierTikTok />

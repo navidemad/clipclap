@@ -554,7 +554,10 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     const head = read('src/components/produce/ProduceStatus.svelte');
     const file = read('src/components/produce/FileProduction.svelte');
     // L’en-tête d’étape cède sa place dès qu’une demande attend : le bouton de la file devient la seule action principale.
-    expect(head.match(/<Button[^>]*variant="primary"/g)).toHaveLength(1);
+    // À la première dépense, l’essai d’une seule scène est l’action principale : le lot lui laisse sa place.
+    expect(head.match(/<Button[^>]*variant=\{premier \? 'secondary' : 'primary'\}/g)).toHaveLength(1);
+    expect(head).not.toContain('variant="primary"');
+    expect(head).toMatch(/<Lot [^>]*\{premier\}/);
     expect(head).toMatch(/\{#if [^}]*!late\}\{@render primary\(\)\}/);
     expect(file.match(/<Button[^>]*variant="primary"/g)).toHaveLength(1);
     expect(file.indexOf('{:else if late}')).toBeGreaterThan(-1);
@@ -580,7 +583,10 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     );
     // Une vidéo refusée : la suite du lot se propose sous sa cause (`suite`), et l’en-tête la lui laisse.
     expect(head).toMatch(/\{#if [^}]*!enBas[^}]*\}\{@render primary\(\)\}/);
-    expect(read('src/components/produce/ProblemList.svelte').match(/variant="primary"/g)).toHaveLength(1);
+    // Une seule cause à corriger : « Modifier la scène » passe devant la relance, qui serait payée pour rien.
+    const problemes = read('src/components/produce/ProblemList.svelte');
+    expect(problemes.match(/variant=\{aCorriger \? 'secondary' : 'primary'\}/g)).toHaveLength(1);
+    expect(problemes).not.toContain('variant="primary"');
     expect(others.filter((f) => horsFenetre(f).includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });
 });

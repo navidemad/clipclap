@@ -7,11 +7,12 @@ const bilan = $derived(bilanFilm(production.state.bilan));
 const cout = $derived(coutFilm(production.state.bilan));
 // Le film n’est relu qu’à la réception d’un fichier : jusque-là, le prix accepté vient de l’ordre lancé.
 const accepte = $derived(production.lot?.usd);
+const envoi = $derived(production.lot?.ids.length ?? 0);
 </script>
 
 <section aria-label="Coût du film" class="grid content-start gap-1 text-sm tabular-nums" aria-live="polite">
   {#if accepte !== undefined}
-    <div class="flex justify-between gap-3"><span>Prix accepté pour l’envoi en cours</span><strong>{prixDollars(accepte)}</strong></div>
+    <div class="flex justify-between gap-3"><span>Prix accepté pour {envoi > 1 ? `ces ${envoi} vidéos` : 'cette vidéo'}</span><strong>{prixDollars(accepte)}</strong></div>
   {/if}
   {#if cout}
     <div class="flex justify-between gap-3"><span>Coût du film</span><strong>{cout}</strong></div>

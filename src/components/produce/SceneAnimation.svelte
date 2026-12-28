@@ -1,6 +1,7 @@
 <script lang="ts">
 import Loader2 from '@lucide/svelte/icons/loader-circle';
 import { tick } from 'svelte';
+import { propositionsVideos } from '@/lib/controles';
 import { type Job, production } from '@/lib/production.svelte';
 import type { Reviewed } from '@/lib/quality';
 import { sceneReview } from '@/lib/sceneReview';
@@ -14,6 +15,7 @@ import Thumb from '../Thumb.svelte';
 import { card, pastille } from '../ui';
 import AlerteScene from './AlerteScene.svelte';
 import PromptMagi from './PromptMagi.svelte';
+import RefaireVideo from './RefaireVideo.svelte';
 
 // La scène choisie à l’étape Animation, en large au-dessus du film : l’image et la vidéo côte à côte, ce qui s’y dit,
 // et toutes les actions en boutons. Les prises et la comparaison prennent sa place, la frise reste visible dessous.
@@ -22,19 +24,27 @@ let {
   clip,
   late,
   verification,
+  suivante,
   onretry,
+  onsuivante,
   onview,
 }: {
   scene: (typeof production.timeline)[number];
   clip?: Reviewed;
   late: boolean;
   verification: Verification;
+  /** Prochaine scène à regarder, après celle-ci. */
+  suivante?: number;
   onretry?: (n: number) => void;
+  onsuivante?: (n: number) => void;
   onview: (src: string, video: boolean) => void;
 } = $props();
 let panneau = $state<{ vue: 'prises' | 'variante'; job: Job }>();
 let lecteur = $state<HTMLVideoElement>();
 let titre = $state<HTMLElement>();
+let refaire = $state<RefaireVideo>();
+// Signalée, la vidéo porte « Refaire » dans son alerte, à côté de « Garder ». Un seul bouton à la fois pour le même geste.
+const signalee = $derived(!!clip && propositionsVideos([clip]).length > 0);
 const jobOf = (id: string) => production.jobs.find((j) => j.id === id);
 const im = $derived(jobOf(`img:${scene.n}`));
 const vi = $derived(jobOf(`vid:${scene.n}`));
@@ -58,7 +68,8 @@ function lire(temps: number) {
 {#snippet actions(job: Job, nom: string)}
   {const origine = $derived(production.origine(job))}
   <section class="grid content-start gap-bloc rounded-md bg-app p-3" aria-label="{nom} de la scène {scene.n}">
-    <JobActions {job} awaitingResult={late} forme="boutons" onpanneau={(vue, choisi) => (panneau = { vue, job: choisi })}>
+    <JobActions {job} awaitingResult={late} forme="boutons" relancer={job !== vi || !signalee}
+      onrefaire={job === vi && video ? () => refaire?.open() : undefined} onpanneau={(vue, choisi) => (panneau = { vue, job: choisi })}>
       <h3 class="text-sm font-semibold">{nom}{origine ? ` · ${origine}` : ''}</h3>
     </JobActions>
   </section>
@@ -93,7 +104,7 @@ function lire(temps: number) {
         </figure>
       {/if}
       <div class="col-start-3 grid min-w-0 content-start gap-bloc">
-        {#if clip}<AlerteScene {clip} {verification} {onretry} onlire={lire} ongarde={() => titre?.focus()} />{/if}
+        {#if clip}<AlerteScene {clip} {verification} {suivante} onrefaire={() => refaire?.open()} onlire={lire} ongarde={() => (suivante ? onsuivante?.(suivante) : titre?.focus())} />{/if}
         <div class="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-controle" role="group" aria-label="Répliques de la scène">
           {#each lignes as { name, text }, i (i)}<Replique nom={name} texte={text} />{:else}<p class="text-sm text-fg-muted">Pas de réplique dans cette scène.</p>{/each}
         </div>
@@ -106,4 +117,5 @@ function lire(temps: number) {
       </div>
     </div>
   {/if}
+  {#if vi && video}<RefaireVideo bind:this={refaire} job={vi} {clip} {verification} {onretry} />{/if}
 </section>

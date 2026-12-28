@@ -356,7 +356,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await page.locator('button[aria-label^="Scène 1,"]').click();
     const fiche = page.locator('#detail');
     const generer = fiche.getByRole('button', { name: 'Générer · Vidéo, scène 1' });
-    const panneau = fiche.locator('details', { hasText: 'Prompt Higgsfield' });
+    const panneau = fiche.locator('details', { hasText: 'Consigne vidéo' });
     await panneau.locator('summary').click();
     // Un prompt d’une ancienne version de la scène ne part pas.
     assert.equal(await generer.count(), 0);
@@ -400,9 +400,9 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
 
     // Après redémarrage, la scène 2 reste à relire avant de pouvoir acheter le lot.
     await page.locator('button[aria-label^="Scène 2,"]').click();
-    const suivant = page.locator('#detail details', { hasText: 'Prompt Higgsfield' });
+    const suivant = page.locator('#detail details', { hasText: 'Consigne vidéo' });
     await suivant.locator('summary').click();
-    await suivant.getByText('Prompt à réécrire', { exact: true }).waitFor();
+    await suivant.getByText('Consigne à réécrire', { exact: true }).waitFor();
     assert.equal(await suivant.getByRole('textbox').inputValue(), suite[0].prompt);
     assert.equal(await page.getByRole('button', { name: 'Générer les 8 vidéos restantes', exact: true }).count(), 0);
     await suivant.getByRole('button', { name: /^Réécrire avec/ }).click();
