@@ -7,6 +7,7 @@ import Scissors from '@lucide/svelte/icons/scissors';
 import { onDestroy } from 'svelte';
 import { nomScenes } from '@/lib/controles';
 import { prixEnviron } from '@/lib/estimation';
+import { passerMiniature } from '@/lib/filmSteps';
 import { imagesIndependantes } from '@/lib/jobOrder';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
@@ -73,7 +74,7 @@ const J = $derived(production.jobs);
 const montage = window.studio?.montage;
 const active = $derived(Object.values(production.progress));
 const left = $derived(remaining(J, production.ready));
-// Étapes : 1 planches, 2 scènes + miniature, 3 vidéos ; chacune ne s'ouvre qu'une fois la précédente prête
+// Étapes : 1 planches, 2 images des scènes, puis la miniature dans son studio, 3 vidéos ; chacune attend la précédente
 const has1 = $derived(production.hasStep(1));
 const d2 = $derived(production.stepDone(2));
 let review = $state<ImageReview>();
@@ -104,14 +105,16 @@ const next = $derived.by(() => {
     return { label: 'Générer les planches', icone: ImageIcon, run: (duo = false) => production.runStep(1, undefined, duo), n: 1 };
   if (!d2)
     return {
-      label: imageBatchLabel(J, production.ready),
+      label: imageBatchLabel(J.filter(production.steps[2].f), production.ready),
       icone: ImageIcon,
       run: (duo = false, avecClaude = false) =>
         avecClaude ? production.runStep(2, undefined, duo, true) : production.runStep(2, undefined, duo),
       n: 2,
     };
-  const [mini] = production.propositions;
-  if (needsApproval && mini) return { label: 'Choisir la miniature', icone: ImageIcon, run: () => onshow(mini), n: 2 };
+  // La miniature se demande et se choisit dans son studio, jamais avec le lot des images.
+  const [mini] = J.filter(production.steps[4].f);
+  if (production.miniatureAFaire && mini)
+    return { label: passerMiniature(production.propositions.length), icone: ImageIcon, run: () => onshow(mini), n: 2 };
   if (needsApproval) return { label: 'Valider les images', icone: Check, run: openReview, n: 2 };
   const count = clips.filter((j) => !production.ready[j.out]).length;
   if (prompts.length)

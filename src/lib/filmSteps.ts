@@ -150,6 +150,10 @@ export function libelleRetour(step: number, aValider = false) {
 
 /** Titre de l’étape Images tant que ses images attendent la validation. */
 export const approvalTitle = 'Valide les images';
+/** Titre de l’étape Images quand il ne manque plus que la miniature. */
+export const imagesPretes = 'Tes images sont prêtes';
+/** Bouton qui ouvre l’étape suivante, sans rien générer. `propositions` : affiches à départager. */
+export const passerMiniature = (propositions: number) => (propositions ? 'Passer aux miniatures' : 'Passer à la miniature');
 
 /** Étape Animation une fois toutes les vidéos reçues : on y revient pour regarder et retoucher, plus pour générer. */
 export const videosPretes = {

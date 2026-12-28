@@ -22,12 +22,14 @@ let {
   atelier,
   vue = $bindable(),
   late,
+  aValider,
   legende,
   onview,
 }: {
   atelier: AtelierFilm;
   vue: Vue;
   late: boolean;
+  aValider: boolean;
   legende: string;
   onview: (src: string, video: boolean, imageKey?: string) => void;
 } = $props();
@@ -160,5 +162,5 @@ const attendues = $derived.by<Attendue[]>(() => {
       </Plateau>
     </div>
   {/if}
-  <ReglagesAffiche {atelier} {verrou} />
+  <ReglagesAffiche {atelier} {verrou} {aValider} />
 </div>

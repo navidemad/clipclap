@@ -2,8 +2,11 @@
 import Plus from '@lucide/svelte/icons/plus';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import type { AtelierFilm } from '@/lib/atelier.svelte';
+import { imagesIndependantes } from '@/lib/jobOrder';
 import { production } from '@/lib/production.svelte';
+import { imageBatchLabel } from '@/lib/refs';
 import { texteEcrit } from '@/lib/thumbnail';
+import GenerationDialog from '../GenerationDialog.svelte';
 import { card, field, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
@@ -12,7 +15,7 @@ import Numerotation from './Numerotation.svelte';
 import Personnages from './Personnages.svelte';
 
 // Ce que ChatGPT dessinera à la prochaine version. Chaque réglage s’enregistre seul, rien ne part sans un clic.
-let { atelier, verrou }: { atelier: AtelierFilm; verrou?: string } = $props();
+let { atelier, verrou, aValider }: { atelier: AtelierFilm; verrou?: string; aValider: boolean } = $props();
 const mini = $derived(production.producer('mini'));
 const choix = $derived(production.propositions.length > 0);
 const serie = $derived(production.state.affiche);
@@ -30,6 +33,14 @@ const bloque = $derived(verrou ?? (mini && production.blockedJob(mini)));
 // La version actuelle reste parmi les autres et le bouton dit ce qu’il compte : un seul clic suffit.
 async function dessiner() {
   if (await atelier.garder()) void production.runOne('mini');
+}
+// Les propositions partent ensemble, celles qui manquent seulement. Plusieurs demandes d’un coup se confirment.
+const manquantes = $derived(production.propositions.filter((j) => !production.ready[j.out]));
+const lot = $derived(imageBatchLabel(manquantes, production.ready));
+const lotBloque = $derived(verrou ?? production.blockedReason(4));
+let confirmation = $state<GenerationDialog>();
+async function demander() {
+  if (await atelier.garder()) confirmation?.open();
 }
 async function ajouter() {
   if (await atelier.garder(true)) atelier.message = 'Miniature ajoutée au film. Rien n’est encore dessiné.';
@@ -67,9 +78,14 @@ async function ajouter() {
       <Button id="action-mini" variant="primary" class="w-full" disabled={!!verrou} title={verrou} onclick={ajouter}><Plus size={16} aria-hidden="true" />Ajouter la miniature au film</Button>
       <p class="text-xs text-fg-muted">Rien ne part chez ChatGPT avant que tu demandes l’affiche.</p>
     {:else if choix}
+      {#if manquantes.length}
+        <Button id="action-mini" variant="primary" class="w-full" aria-haspopup="dialog" disabled={!!lotBloque} title={lotBloque} onclick={demander}><Sparkles size={16} aria-hidden="true" />{lot}</Button>
+        <p class="text-xs text-fg-muted">{lotBloque ?? `${manquantes.length} demande${manquantes.length > 1 ? 's' : ''} ChatGPT, comptée${manquantes.length > 1 ? 's' : ''} dans ton abonnement.`}</p>
+        <GenerationDialog bind:this={confirmation} parallele={imagesIndependantes(manquantes)} count={manquantes.length} label={lot} video={false} pending={false} ready={false} onconfirm={(duo) => void production.runStep(4, undefined, duo)} />
+      {/if}
       <p class="text-xs text-fg-muted">Tes réglages valent pour la prochaine version de chaque proposition.</p>
     {:else}
-      {#if !verrou}<Button id="action-mini" variant="primary" class="w-full" disabled={!!bloque} title={bloque || undefined} onclick={dessiner}><Sparkles size={16} aria-hidden="true" />{pret ? 'Dessiner une nouvelle version' : 'Dessiner l’affiche'}</Button>{/if}
+      {#if !verrou}<Button id="action-mini" variant={aValider ? 'secondary' : 'primary'} class="w-full" disabled={!!bloque} title={bloque || undefined} onclick={dessiner}><Sparkles size={16} aria-hidden="true" />{pret ? 'Dessiner une nouvelle version' : 'Dessiner l’affiche'}</Button>{/if}
       <p class="text-xs text-fg-muted">{bloque || `1 demande ChatGPT, comptée dans ton abonnement.${pret ? ' La version actuelle est gardée.' : ''}`}</p>
     {/if}
   </div>

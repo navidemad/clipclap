@@ -566,7 +566,9 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     const horsFenetre = (f) => f.lines.join('\n').replace(/<Dialog[\s\S]*?<\/Dialog>/g, '');
     // Pendant la validation des images, l’action descend dans la barre du bas : l’en-tête la lui laisse.
     expect(head).toMatch(/\{#if [^}]*!validation[^}]*\}\{@render primary\(\)\}/);
-    expect(read('src/components/ProduceView.svelte')).toMatch(/validation=\{aValider\}[\s\S]*\{#if aValider\}<BarreValidation /);
+    expect(read('src/components/ProduceView.svelte')).toMatch(
+      /validation=\{aValider\|\|versMiniature\}[\s\S]*\{#if versMiniature\}<BarreMiniature [\s\S]*?\/>\s*\{:else if aValider\}\s*<BarreValidation /,
+    );
     // L’export et la publication sont des onglets à part, sans en-tête de production : chacun a la sienne.
     const onglets = ['produce/ExportFilm.svelte', 'produce/EnvoiTelephone.svelte'];
     const others = files.filter(
@@ -577,6 +579,8 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
             'produce/ProduceStatus.svelte',
             'produce/FileProduction.svelte',
             'produce/BarreValidation.svelte',
+            // Avant la validation, à la même place : les deux barres ne s’affichent jamais ensemble.
+            'produce/BarreMiniature.svelte',
             // Les planches prêtes : pas d’en-tête de production, et l’action s’efface devant une planche à récupérer (`late`).
             'produce/OngletPlanches.svelte',
             'produce/ProblemList.svelte',

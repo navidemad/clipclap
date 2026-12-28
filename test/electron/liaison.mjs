@@ -613,21 +613,21 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
     writeFileSync(signal, 'ok');
     // Les planches reçues restent à l’écran : le créateur ouvre lui-même l’étape suivante.
     await bouton('Passer aux images').click();
-    await bouton('Générer 3 images et la miniature').click();
+    await bouton('Générer 3 images').click();
     assert.equal(await duo.getAttribute('aria-checked'), 'false');
     assert.equal(await page.evaluate(async () => (await window.studio.projets.cles('media')).length), 2);
     await duo.click();
     assert.equal(await claude.getAttribute('aria-checked'), 'false');
     await claude.click();
     await bouton('Annuler').click();
-    await bouton('Générer 3 images et la miniature').click();
+    await bouton('Générer 3 images').click();
     await duo.click();
     assert.equal(await claude.getAttribute('aria-checked'), 'false');
     await claude.click();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-accord.png', animations: 'disabled' });
     rmSync(signal);
     writeFileSync(signal + '.scenes', 'ok');
-    await bouton('Confirmer les 4 générations').click();
+    await bouton('Confirmer les 3 générations').click();
     await file.getByText('Claude écrit la consigne vidéo de la scène 1').waitFor();
     await file
       .getByText(/Demande envoyée à ChatGPT/)
@@ -635,17 +635,15 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
       .waitFor();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-claude.png' });
     writeFileSync(signal, 'ok');
-    await page
-      .getByRole('button', { name: /^Valider (ces|les) .*images/ })
-      .first()
-      .waitFor();
+    // La miniature attend son propre clic.
+    await bouton('Passer à la miniature').waitFor();
     const etat = await page.evaluate(async () => {
       const [id] = await window.studio.projets.cles('pkgs');
       return JSON.parse(await window.studio.projets.lire('state', id));
     });
     assert.match(etat.magi[1].texte, /Ma robe/);
     assert.ok(!etat.imagesApproved);
-    assert.equal(etat.bilan.demandes.length, 6);
+    assert.equal(etat.bilan.demandes.length, 5);
   } finally {
     await app.close();
   }

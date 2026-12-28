@@ -35,13 +35,15 @@ function relie(site?: Site) {
 }
 
 /**
- * Planches ou images que l’IA doit relire sans clic, chaque fichier une seule fois : les planches avant la première image, les images avant
- * leur validation. Le groupe part complet, en une fois. Au montage, `Verification` relit celles qui n’ont jamais été envoyées.
+ * Planches ou images que l’IA doit relire sans clic, chaque fichier une seule fois : les planches avant la première image, les images des
+ * scènes avant la miniature, puis la miniature avant la validation. Chaque groupe part complet, en une fois. Au montage, `Verification` relit celles qui n’ont jamais été envoyées.
  */
 export function relectureAttendue(planches: boolean) {
   const p = production;
   if (!p.pkg || p.running || p.relectureImages || p.ecritureMagi || p.aConfirmer || filmArrete()) return false;
-  const aVoir = planches ? p.stepDone(1) && !imagesCommencees(p.jobs, p.ready, p.state.jobs) : p.imagesReady && !p.state.imagesApproved;
+  // Une miniature sur trois reçue : attendre les autres plutôt que d’envoyer une demande par affiche.
+  const completes = p.imagesReady || (p.scenesReady && !p.jobs.some((j) => j.group === 'mini' && p.ready[j.out]));
+  const aVoir = planches ? p.stepDone(1) && !imagesCommencees(p.jobs, p.ready, p.state.jobs) : completes && !p.state.imagesApproved;
   return aVoir && relie(compteDe('images')) && !!p.imagesJamaisEnvoyees(planches).length;
 }
 const filmArrete = () => estGardee(production.state.avis, avisArret.cle, avisArret.source);

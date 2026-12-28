@@ -260,7 +260,7 @@ de 3 px (`outline-link`) ou anneau et bordure pour les champs.
 
 - Français, tutoiement, phrases courtes, mots de l'utilisateur (« planche », « image de départ », « Grok »),
   pas ceux du code (« job », « lane », « calibrage » sauf dans Debug).
-- Un bouton nomme l'action : « Générer les scènes et la miniature », « Importer ce scénario ».
+- Un bouton nomme l'action : « Générer 9 images », « Importer ce scénario ».
   Le message qui suit reprend le même verbe (« Importé : 3 scènes, 2 personnages »).
 - Une erreur dit ce qui s'est passé et quoi faire : « Vidéo non reçue après 15 min. Récupère le résultat sans nouvelle génération. »
 - « Récupérer » retrouve le résultat d’une demande envoyée. « Enregistrer les médias dans le dossier » écrit les fichiers sur le disque. Réserver « Copie à terminer » à cet enregistrement. Le bandeau renvoie au détail unique dans « Fichiers du film ».

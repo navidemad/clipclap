@@ -96,7 +96,7 @@ let passage = $state(0);
       {@render motif('En-tête d’étape')}
       <div class="w-full">
         <StepHead title="Génère les images de départ" sub="4 générations sur ChatGPT · Durée variable selon le service.">
-          <Button size="sm" variant="primary" onclick={()=>toast('Exemple du kit')}>Générer 3 images et la miniature</Button>
+          <Button size="sm" variant="primary" onclick={()=>toast('Exemple du kit')}>Générer 3 images</Button>
           {#snippet rappel()}<span class="font-semibold text-warning">Copie à terminer</span>{/snippet}
         </StepHead>
       </div>

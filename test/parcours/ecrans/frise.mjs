@@ -83,7 +83,7 @@ test('sur un film long le choix depuis une tâche rend la scène visible dans la
   const retry = 'Réessayer l’image 9';
   assert.equal(await page.locator('[aria-label="À régler"]').getByRole('button', { name: retry }).count(), 1);
   assert.equal(await page.locator('#detail').getByRole('button', { name: 'Réessayer · Image de départ, scène 9' }).count(), 1);
-  const group = page.getByRole('button', { name: 'Générer 12 images et la miniature' });
+  const group = page.getByRole('button', { name: 'Générer 12 images', exact: true });
   const hint = await group.getAttribute('aria-describedby');
   assert.ok(hint);
   assert.match(await page.locator('#' + hint).innerText(), /scène 9/);

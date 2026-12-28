@@ -716,6 +716,14 @@ test('Codex reçoit les références du film rouvert pour les planches, scènes 
   await p.open(id);
   await p.runStep(2);
   expect(p.stepDone(2)).toBe(true);
+  // Le créateur juge ses images avant de payer une affiche : le lot des images ne la demande jamais.
+  expect(codex.mock.calls).toHaveLength(5);
+  expect(p.ready.mini).toBe(false);
+  expect(p.scenesReady && p.miniatureAFaire).toBe(true);
+  expect(p.imagesReady).toBe(false);
+  expect(p.blockedReason(3)).toContain('ta miniature');
+  await p.runStep(4);
+  expect(p.imagesReady).toBe(true);
   expect(codex.mock.calls).toHaveLength(6);
   for (const [command] of codex.mock.calls) {
     expect(command.cmd).toBe('run');
@@ -917,8 +925,9 @@ describe('premier épisode d’une série : la miniature se choisit parmi trois 
     await p.importText(trois());
     codex.mockResolvedValue(pngCodex());
     await p.runStep(1);
-    codex.mockClear();
     await p.runStep(2);
+    codex.mockClear();
+    await p.runStep(4);
     const idees = codex.mock.calls.map(([cmd]) => cmd.prompt.match(/Idée d’affiche : (.*)/)?.[1]).filter(Boolean);
     expect(idees).toEqual(['Clé géante.', 'Serrure en larmes.', 'Pluie de clés.']);
     expect(p.state.bilan.demandes.filter((d) => d.sortie.startsWith('mini'))).toHaveLength(3);
@@ -2070,6 +2079,8 @@ describe('un nouveau film reprend les sous-titres du dernier film réglé', () =
 });
 
 const pngCodex = (limiteImages = 2) => ({ ok: true, limiteImages, results: [{ url: 'data:image/png;base64,QQ==' }] });
+// Sans décor repris de la scène 1, la scène 3 part en même temps qu’elle.
+const scene3Libre = () => (p.producer('scene:3').refs = ['char:MAELLE', 'char:INES']);
 function retenirImages(limite = 2) {
   const attentes = [];
   codex.mockImplementation((cmd, signal, suivi) => {
@@ -2112,17 +2123,18 @@ test('à quota faible, même un lot double attend la fin de chaque image', async
 test('une dernière image sur quota épuisé reste acquise, le lot attend l’autre et ne commande rien de plus', async () => {
   codex.mockResolvedValue(pngCodex());
   await p.runStep(1);
+  scene3Libre();
   const attentes = retenirImages();
   const lot = p.runStep(2, undefined, true);
   await vi.waitFor(() => expect(attentes).toHaveLength(2));
-  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['img:1', 'mini']);
+  expect(Object.values(p.progress).map((s) => s.id)).toEqual(['img:1', 'img:3']);
   attentes[0].resolve(pngCodex(0));
   await vi.waitFor(() => expect(p.ready['scene:1']).toBe(true));
   expect(attentes[1].signal.aborted).toBe(false);
   attentes[1].resolve(pngCodex());
   await lot;
   expect(attentes).toHaveLength(2);
-  expect(p.ready.mini).toBe(true);
+  expect(p.ready['scene:3']).toBe(true);
   expect(p.stepDone(2)).toBe(false);
 });
 
@@ -2131,12 +2143,9 @@ test('les deux scènes dépendantes reçoivent le décor enregistré et un quota
   await p.runStep(1);
   const attentes = retenirImages();
   const lot = p.runStep(2, undefined, true);
-  await vi.waitFor(() => expect(attentes).toHaveLength(2));
+  await vi.waitFor(() => expect(attentes).toHaveLength(1));
   attentes[0].resolve(pngCodex(1));
-  await vi.waitFor(() => expect(p.ready['scene:1']).toBe(true));
-  expect(attentes).toHaveLength(2);
-  attentes[1].resolve(pngCodex());
-  for (const i of [2, 3]) {
+  for (const i of [1, 2]) {
     await vi.waitFor(() => expect(attentes).toHaveLength(i + 1));
     expect(attentes[i].cmd.files.map((f) => f.name)).toContain('scene-1.png');
     attentes[i].resolve(pngCodex());
@@ -2153,8 +2162,8 @@ test('deux images à la fois envoient aussi la miniature d’une suite, avec l�
   codex.mockResolvedValue(pngCodex());
   await p.runStep(1);
   codex.mockClear();
-  await p.runStep(2, undefined, true);
-  expect(p.stepDone(2)).toBe(true);
+  await p.runStep(4, undefined, true);
+  expect(p.stepDone(4)).toBe(true);
   const mini = codex.mock.calls.map(([cmd]) => cmd).find((cmd) => cmd.prompt.includes('Titre à écrire'));
   expect(mini.files[0].name).toMatch(/^affiche/);
 });
@@ -2182,6 +2191,7 @@ test('après un arrêt immédiat les deux planches se récupèrent par leur iden
 test('un refus avant le second envoi laisse finir la première image sans compter ni relancer le refus', async () => {
   codex.mockResolvedValue(pngCodex());
   await p.runStep(1);
+  scene3Libre();
   const premiere = Promise.withResolvers();
   codex
     .mockClear()
@@ -2191,7 +2201,7 @@ test('un refus avant le second envoi laisse finir la première image sans compte
     })
     .mockResolvedValueOnce({ ok: false, submitted: false, code: 'quota', error: 'Quota faible' });
   const lot = p.runStep(2, undefined, true);
-  await vi.waitFor(() => expect(p.state.jobs.mini?.st).toBe('err'));
+  await vi.waitFor(() => expect(p.state.jobs['img:3']?.st).toBe('err'));
   expect(codex.mock.calls[0][1].aborted).toBe(false);
   premiere.resolve(pngCodex());
   await lot;

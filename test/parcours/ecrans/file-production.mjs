@@ -167,7 +167,7 @@ test('le menu ne peut pas faire perdre la demande en attente sur un clic ou sur 
   await menu.click();
   await action.click();
   await dialog.getByRole('button', { name: 'Confirmer l’abandon' }).click();
-  await page.getByText('Générer 1 image et la miniature', { exact: true }).first().waitFor();
+  await page.getByText('Générer 1 image', { exact: true }).first().waitFor();
 });
 
 test('une vidéo sans copie ne bloque plus les images après abandon explicite, sans achat automatique', async (page) => {
