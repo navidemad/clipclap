@@ -55,7 +55,7 @@ function recreer() {
   </StepHead>
   <MontagePanel {rendu} d3 />
   {#if aRevoir.length && !enCours}
-    <Notice tone="warning">Le fichier est prêt, mais {nomScenes(aRevoir)} {aRevoir.length > 1 ? 'attendent' : 'attend'} encore ton regard.
+    <Notice tone="warning">Le fichier est prêt, mais {aRevoir.length > 3 ? `${aRevoir.length} scènes` : nomScenes(aRevoir)} {aRevoir.length > 1 ? 'attendent' : 'attend'} encore ton regard.
       {#snippet aside()}<Button size="sm" onclick={() => onrevoir(aRevoir[0])}><Eye size={16} aria-hidden="true" />Revoir au montage</Button>{/snippet}
     </Notice>
   {/if}
