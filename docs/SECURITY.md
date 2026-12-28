@@ -60,6 +60,9 @@ Chaque hôte vérifie l’abonnement et l’absence de dépassement payant avant
 restant ou moins, il refuse un deuxième envoi simultané. Après chaque résultat, il signale au Studio le nombre
 d’images permis pour la suite, sans transmettre le compte. Le fichier reçu reste récupérable même à quota épuisé.
 
+L’histoire, les planches, les images et les vidéos partent en relecture chez l’IA déjà choisie sans clic, une fois par version ou par fichier,
+comptées dans l’abonnement. Un compte non relié, un arrêt ou une panne bloque tout nouvel envoi automatique. Une relecture ne refait rien.
+
 Sur accord distinct pour ce lot de deux images à la fois, l’atelier peut envoyer à Claude le texte et les
 références déjà enregistrées **avant** la validation des images. Une seule rédaction à la fois, sur abonnement
 vérifié, sans dépassement payant et avec plus de 10 % sur chaque compteur. Un envoi en attente est marqué
