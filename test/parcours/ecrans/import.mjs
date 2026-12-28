@@ -149,6 +149,8 @@ test('coller une correction au milieu du scénario conserve le reste du texte', 
 test('la touche Entrée ouvre directement l’import et le mouvement réduit conserve seulement le fondu', async (page) => {
   const button = await allerImport(page);
   const modal = page.getByRole('dialog');
+  // Les parcours tournent en mouvement réduit : revenir au réglage courant pour voir que le clavier, lui, n’anime rien.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await button.press('Enter');
   assert.equal(await modal.evaluate((el) => el.getAnimations().length), 0);
   await page.keyboard.press('Escape');
