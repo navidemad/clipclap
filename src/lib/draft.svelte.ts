@@ -10,6 +10,7 @@ import { acp } from './acp';
 import { consigneFin, type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
+import { scenesTropPleines } from './chargeScenes';
 import { chronoEcriture, type MesureEcriture } from './chronoEcriture';
 import { compteTikTok } from './compteTikTokEtat.svelte';
 import { type Depart, detailStyle, type Ecran, type Retrait } from './creation';
@@ -1057,7 +1058,9 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       const demander = chronoEcriture('Relecture', last);
       const consigne = await fetch('/prompt-relecture-histoire.txt', { signal });
       if (!consigne.ok) throw new Error('Consigne de relecture introuvable. Redémarre ClipClap.');
-      const text = demandeRelectureHistoire(await consigne.text(), this.d.turns, this.d.transcript, this.d.changes);
+      // L’idée du créateur en fait partie : sans elle, la relecture changeait la dernière réplique qu’il avait imposée.
+      const reglages = [this.d.idea, this.d.changes].filter(Boolean).join('\n');
+      const text = demandeRelectureHistoire(await consigne.text(), this.d.turns, this.d.transcript, reglages);
       const { data, cut, terminer } = await demander(task, text, [], signal);
       this.checkStop();
       const relecture = cut ? undefined : lireRelectureHistoire(data);
@@ -1074,6 +1077,10 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     // Sans étape, la mesure vient d’un ancien brouillon, qui ne mesurait que le scénario.
     const { ecriture } = last;
     return ecriture && ['Scénario', 'Suite', 'Réécriture'].includes(ecriture.etape ?? 'Scénario') ? undefined : last;
+  }
+  /** Scènes de la proposition dont les répliques ne laissent pas le temps des gestes. Se recompte à chaque version, même corrigée à la main. */
+  get tropPleines() {
+    return this.corrigeable ? scenesTropPleines(this.d.turns) : [];
   }
   /** Remplace la proposition par le texte du créateur, sans IA. L’historique envoyé reprend `text` : c’est cette version qui part. */
   async corriger(texte: string) {

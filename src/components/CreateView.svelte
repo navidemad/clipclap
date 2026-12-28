@@ -40,7 +40,7 @@ import Recapitulatif from './create/Recapitulatif.svelte';
 import SuiteEcrans from './create/SuiteEcrans.svelte';
 import Preparation from './Preparation.svelte';
 import StepHead from './StepHead.svelte';
-import { card } from './ui';
+import { card, lienIcone } from './ui';
 import Button from './ui/Button.svelte';
 import WritingProgress from './WritingProgress.svelte';
 
@@ -106,6 +106,7 @@ let fin = $state('');
 const choisi = $derived(!!(accroche || fin));
 // Tant qu’une retouche de la relecture reste cochée, l’appliquer est l’action principale ; valider reste possible.
 const aRetoucher = $derived(!!draft.retenues().length);
+const tropPleines = $derived(validating ? draft.tropPleines : []);
 const depart = $derived(departDe(D));
 const head = $derived(
   ecran === 'proposition'
@@ -191,7 +192,13 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   </section>
 {:else}
 <div class="grid gap-cartes">
-  <StepHead id="tEcran" path={head.path} title={head.title} sub={head.sub}>
+  {#snippet rappel()}
+    {#if tropPleines.length}
+      <span class="font-semibold text-warning">{tropPleines.length > 1 ? `${tropPleines.length} scènes trop pleines` : `Scène ${tropPleines[0].scene} trop pleine`}</span>
+      <a href="#tropPleines" class="{lienIcone} text-link underline">Voir quoi faire</a>
+    {/if}
+  {/snippet}
+  <StepHead id="tEcran" {rappel} path={head.path} title={head.title} sub={head.sub}>
     {#if ecran !== 'proposition'}
       {#if avant}<Button onclick={() => aller(avant)}><ArrowLeft size={16} aria-hidden="true" />Retour</Button>{/if}
       {#if raccourci}<Button disabled={!!attente} title={attente} onclick={toutGarder}><ListChecks size={18} aria-hidden="true" />Garder les réglages conseillés</Button>{/if}

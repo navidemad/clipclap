@@ -50,6 +50,68 @@ test('la relecture regarde aussi le milieu : c’est là que le spectateur du «
   expect(points[0]).toMatch(/réglé/);
 });
 
+// « La Consigne » (28 décembre 2026) : la relecture a ouvert le casier interdit entre deux scènes pour alléger la dernière, et laissé
+// « T’as perdu ta place » juste avant « Lui aussi, il a ouvert », quand le héros risquait déjà de disparaître.
+test('la relecture garde à l’écran le geste interdit et refuse une menace qui redescend avant la fin', () => {
+  const lignes = read('src/public/prompt-relecture-histoire.txt').split('\n');
+  const point = (debut) => lignes.filter((l) => l.startsWith(`- ${debut}`));
+  expect(point('le geste que le film interdit')).toEqual([expect.stringMatching(/entre deux scènes.*retire un autre geste/)]);
+  expect(point('les menaces')).toEqual([expect.stringMatching(/ce que le héros va perdre.*autant que la précédente.*dernière réplique/)]);
+  // Une retouche qui ajoute des mots dit où prendre le temps.
+  expect(point('demande')).toEqual([expect.stringMatching(/ajoutes des mots.*recompte.*85 %/)]);
+});
+
+test('l’idée du créateur part avec ses réglages : sans elle, la relecture réécrivait la dernière réplique qu’il avait imposée', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('Consigne'));
+  draft.reset();
+  Object.assign(draft.d, { phase: 'chat', idea: 'Octave dit « Lui aussi, il a ouvert. »', changes: 'Sans violence' });
+  draft.d.turns = [{ who: 'claude', text: 'Version 1' }];
+  acp.mockClear();
+  acp.mockResolvedValueOnce({ data: JSON.stringify({ verdict: 'prete', avis: 'Tout tient.', points: [] }), cut: false });
+  await draft.relire();
+  expect(JSON.stringify(acp.mock.calls[0])).toMatch(/Lui aussi, il a ouvert.*Sans violence/);
+  draft.reset();
+});
+
+// Une scène trop pleine ne se découvrait qu’une fois le scénario écrit, parfois la vidéo payée.
+test('une scène trop pleine se voit à côté de la validation, et s’allège en un clic ou avec les retouches', async () => {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('Consigne'));
+  const askChange = vi.spyOn(draft, 'askChange').mockResolvedValue(false);
+  draft.reset();
+  draft.d.phase = 'chat';
+  draft.d.turns = [{ who: 'claude', text: read('test/fixtures/scene-trop-pleine.md') }];
+  const target = document.body.appendChild(document.createElement('div'));
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  const bouton = (nom) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(nom));
+  try {
+    await tick();
+    const lien = target.querySelector('a[href="#tropPleines"]');
+    expect(lien.parentElement.textContent).toContain('Scène 2 trop pleine');
+    expect(target.querySelector('#tropPleines').textContent).toMatch(/9.s de paroles sur 10.s/);
+    // Le créateur reste libre de valider.
+    expect(target.querySelector('#writeFilm').disabled).toBe(false);
+    bouton('Faire alléger la scène').click();
+    expect(askChange).toHaveBeenLastCalledWith(expect.stringMatching(/Scène 2.*Vise 8,5.s/));
+    const points = [retouche('Scène 3')];
+    acp.mockResolvedValueOnce({ data: JSON.stringify({ verdict: 'a_retoucher', avis: 'Presque.', points }), cut: false });
+    await draft.relire();
+    await tick();
+    expect(bouton('Faire alléger')).toBeUndefined();
+    bouton('Appliquer cette retouche').click();
+    expect(askChange).toHaveBeenLastCalledWith(expect.stringMatching(/Allège : Scène 3[\s\S]*Scène 2.*Vise 8,5.s/));
+    // Corrigée à la main, la scène ne se signale plus.
+    draft.d.turns[0].text = draft.d.turns[0].text.replace('(10 s, 23 h 50', '(15 s, 23 h 50');
+    await tick();
+    expect(target.querySelector('#tropPleines')).toBeNull();
+    expect(target.querySelector('a[href="#tropPleines"]')).toBeNull();
+  } finally {
+    await unmount(app);
+    target.remove();
+    askChange.mockRestore();
+    draft.reset();
+  }
+});
+
 test('une retouche décochée ne part pas à l’auteur', async () => {
   const target = document.body.appendChild(document.createElement('div'));
   const onappliquer = vi.fn();
