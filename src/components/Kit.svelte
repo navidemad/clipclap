@@ -913,7 +913,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Storyboard scene={{n:1,title:'La robe disparue',change:'Maëlle découvre le cintre vide.'}} />
       </PhonePreview>
       <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
-        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes au montage, toujours dans l’habillage de TikTok. Un clic sur l’image, Espace ou Entrée lit ou arrête ({@render name('BoutonLecture.svelte')}). Après l’export, {@render name('FilmExporte.svelte')} lit le vrai MP4 au même endroit.</p>
+        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes au montage, toujours dans l’habillage de TikTok. Un clic sur l’image, Espace ou Entrée lit ou arrête ({@render name('BoutonLecture.svelte')}). Après l’export, {@render name('FilmExporte.svelte')} lit le vrai MP4 à l’export et à la publication.</p>
         <p>{@render name('PhonePreview.svelte')} : le film dans un téléphone, avec les onglets, la colonne d'actions, la légende, la barre de recherche et la barre de navigation, placés d’après des captures de TikTok. Les sous-titres reprennent la police, la taille, la marge et le mot coloré du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
         <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène. La miniature a sa page, « Studio de miniatures ».</p>
         <p>Icônes et boîtier génériques, ni logo ni nom de marque. Sans l’interface, la vidéo entière apparaît, bords compris. Les zones rouges sont approximatives : ce que l’application recouvre, et les bords qu’un téléphone allongé rogne.</p>

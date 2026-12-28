@@ -98,10 +98,16 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await bouton('Passer à l’export').waitFor({ timeout: 60000 });
 
   await photo('M01', 'Montage', 'MontageView');
+  // Tant qu’un problème attend, les sous-titres se rouvrent à la demande.
+  const reglerSousTitres = async () => {
+    if (await bouton('Régler les sous-titres').isVisible()) await clic('Régler les sous-titres');
+  };
+  await reglerSousTitres();
   await volet('Sous-titres ·', 'M02', 'Calage des sous-titres', 'SubtitleEditor');
   const verifier = page.getByRole('region', { name: 'À vérifier' });
   await verifier.getByText('Vérification en cours').waitFor({ state: 'hidden', timeout: 60000 });
   await photo('M11', 'Vérification par l’IA', 'Verifications', { cible: verifier });
+  await reglerSousTitres();
   await clic('Modifier les sous-titres et la coupe');
   await photo('M07', 'Style des sous-titres et coupe', 'MixEditor');
   await clic('Annuler');
@@ -121,10 +127,11 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   if (montage) {
     await clic('Créer le MP4');
     // Le rendu prend une dizaine de secondes, mais plus d’une minute quand la machine travaille déjà.
-    await bouton('Recréer le MP4').waitFor({ timeout: 240000 });
+    await bouton('Retour à l’export').waitFor({ timeout: 240000 });
+    await photo('E05', 'Publication sur TikTok', 'produce/PublicationFilm');
+    await clic('Retour à l’export');
     await photo('E04', 'Film exporté', 'produce/ExportFilm');
     await clic('Passer à la publication');
-    await photo('E05', 'Publication sur TikTok', 'produce/PublicationFilm');
     await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
     await clic('Choisir cette musique');
     await clic('Envoyer vers mon téléphone');

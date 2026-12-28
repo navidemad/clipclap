@@ -52,6 +52,8 @@ async function exportFilm(dir, ancien = false) {
     const box = await video.boundingBox();
     assert.ok(Math.abs(box.width / box.height - 9 / 16) < 0.001);
     assert.equal(await video.evaluate((el) => getComputedStyle(el).objectPosition), '50% 0%');
+    // Les défauts de ces clips prennent la place des sous-titres : le créateur peut les rouvrir à côté.
+    await page.getByRole('button', { name: 'Régler les sous-titres' }).click();
     await strip.locator('button').first().focus();
     await page.keyboard.press('ArrowRight');
     assert.match(await page.locator('#tScene').innerText(), /Scène 2/);
@@ -127,6 +129,7 @@ async function exportFilm(dir, ancien = false) {
       await page.reload();
       await ouvrirProjets(page);
       await page.locator('nav[aria-label=Projets] [data-project]').click();
+      await page.getByRole('button', { name: 'Régler les sous-titres' }).click();
       await page.getByRole('button', { name: 'Modifier les sous-titres et la coupe' }).click();
       const editor = page.getByRole('region', { name: 'Sous-titres et coupe', exact: true }).filter({ has: page.locator('form') });
       const choix = (groupe, nom) => editor.getByRole('group', { name: groupe }).getByRole('radio', { name: nom });
@@ -145,9 +148,10 @@ async function exportFilm(dir, ancien = false) {
     }
     await action.click();
     assert.equal((await action.innerText()).trim(), 'Créer le MP4');
-    // La vidéo 2 n’a pas de voix : c’est la seule scène à nommer.
-    const alerte = page.getByRole('group', { name: 'À corriger au montage' });
-    assert.match(await alerte.innerText(), /voix non repérée dans la scène 2$/m);
+    // Avant de créer le MP4, chaque scène dit ce qui la gêne. La vidéo 2 n’a aucun son.
+    const alertes = page.getByRole('list', { name: 'Scènes à revoir' }).getByRole('listitem');
+    await alertes.filter({ hasText: 'Aucune piste sonore' }).waitFor();
+    assert.match(await alertes.filter({ hasText: 'Aucune piste sonore' }).innerText(), /Scène 2/);
     assert.equal(await page.getByText(/montage manuel/).count(), 0, 'le film se monte dans ClipClap');
     // Le vrai rendu a son propre essai (`film.mjs`). Ici, son annonce suffit à ouvrir la publication.
     const projet = await page.evaluate(async () => (await window.studio.projets.cles('pkgs'))[0]);

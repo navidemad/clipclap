@@ -1168,6 +1168,7 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   assert.ok(await h1.evaluate((el) => el.clientHeight < 2 * parseFloat(getComputedStyle(el).lineHeight)), 'le titre tient sur une ligne');
   // Atteindre le bas du calage ne doit pas faire perdre la scène de vue.
   await strip.getByRole('button', { name: /^Scène 1,/ }).press('Enter');
+  await page.getByRole('button', { name: 'Régler les sous-titres' }).click();
   const inspector = page.locator('#detail');
   await inspector.evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
   await inspector.getByText('Sous-titres · temps estimés').click();
