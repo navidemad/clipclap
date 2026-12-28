@@ -28,7 +28,7 @@ const exemples = [
     <textarea id="sourcePanel" class={field} rows="6" readonly={verrou} bind:value={draft.d.idea}
       placeholder="Une patineuse cache à sa sœur qu’elle a vendu leurs patins pour payer le loyer." onchange={save}></textarea>
   </section>
-  {#if D.bible}<NouveauxPersonnages locked={verrou} onchange={() => void save()} />{/if}
+  {#if D.bible}<NouveauxPersonnages bind:personnages={draft.d.nouveaux} double={draft.nomEnDouble} locked={verrou} onchange={() => void save()} />{/if}
   </div>
   {#if D.bible}
     <section class="{card} grid gap-bloc" aria-label="Suite de la série">

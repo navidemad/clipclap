@@ -2,26 +2,33 @@
 import UserPlus from '@lucide/svelte/icons/user-plus';
 import X from '@lucide/svelte/icons/x';
 import { tick } from 'svelte';
-import { draft } from '@/lib/draft.svelte';
 import type { NouveauPersonnage } from '@/lib/serie';
 import { card, field, hint, label } from '../ui';
 import Button from '../ui/Button.svelte';
 
 // Les personnages que cet épisode ajoute à la série. Facultatif : un champ vide laisse l’IA décider.
-let { locked, onchange }: { locked: boolean; onchange: () => void } = $props();
-const nouveaux = $derived(draft.d.nouveaux ?? []);
-const double = $derived(draft.nomEnDouble);
+let {
+  personnages = $bindable(),
+  double,
+  locked,
+  onchange,
+}: {
+  personnages?: NouveauPersonnage[];
+  /** Nom déjà porté dans la série (`draft.nomEnDouble`). */ double?: string;
+  locked: boolean;
+  onchange: () => void;
+} = $props();
+const nouveaux = $derived(personnages ?? []);
 let bouton = $state<HTMLElement>();
 async function ajouter() {
-  draft.d.nouveaux = [...nouveaux, { nom: '', role: '', type: '' }];
+  personnages = [...nouveaux, { nom: '', role: '', type: '' }];
   onchange();
   await tick();
   document.getElementById(`nouveau-${nouveaux.length - 1}`)?.focus();
 }
 async function retirer(n: NouveauPersonnage) {
   const reste = nouveaux.filter((x) => x !== n);
-  if (reste.length) draft.d.nouveaux = reste;
-  else delete draft.d.nouveaux;
+  personnages = reste.length ? reste : undefined;
   onchange();
   await tick();
   bouton?.querySelector('button')?.focus();

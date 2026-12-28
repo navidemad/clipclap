@@ -3,6 +3,7 @@ import { conceptsConseilles } from '@/lib/conseilConcept';
 import { type Ecran, ongletsCreation, stadeDe } from '@/lib/creation';
 import { stepOf } from '@/lib/filmSteps';
 import { conseiller } from '@/lib/recommandation';
+import { type NouveauPersonnage, nomEnDouble } from '@/lib/serie';
 import Adaptation from '../Adaptation.svelte';
 import ChoixDuree from '../create/ChoixDuree.svelte';
 import ChoixTon from '../create/ChoixTon.svelte';
@@ -10,6 +11,7 @@ import CorrigerTexte from '../create/CorrigerTexte.svelte';
 import EtapeDemande from '../create/EtapeDemande.svelte';
 import FaconDeFaire from '../create/FaconDeFaire.svelte';
 import ListeConcepts from '../create/ListeConcepts.svelte';
+import NouveauxPersonnages from '../create/NouveauxPersonnages.svelte';
 import TexteCourt from '../create/TexteCourt.svelte';
 import TypesImport from '../create/TypesImport.svelte';
 import Onglets from '../Onglets.svelte';
@@ -17,6 +19,8 @@ import { card } from '../ui';
 import { sections } from './exemples';
 import { motif } from './Legendes.svelte';
 
+let demoNouveaux = $state<NouveauPersonnage[] | undefined>([{ nom: 'Maëlle', role: '', type: 'Humain' }]);
+const demoSerie = { personnages: 'Maëlle · voix grave' };
 let demoEcran = $state<Ecran>('ambiance');
 const demoBrouillon = {
   turns: [],
@@ -58,6 +62,8 @@ const demoPistes = conceptsConseilles(
   <ChoixTon libre="Selon ton idée" conseils={demoConseil.tons} />
   {@render motif('Demande')}
   <EtapeDemande chat={false} writer="Claude" writingStatus="" onmodifier={() => {}} />
+  {@render motif('Suite d’une série')}
+  <div class="max-w-[1040px]"><NouveauxPersonnages bind:personnages={demoNouveaux} double={nomEnDouble({ bible: demoSerie, nouveaux: demoNouveaux })} locked={false} onchange={() => {}} /></div>
   {@render motif('Concept conseillé')}
   {#if demoPistes}<div><ListeConcepts pistes={demoPistes} auteur="Claude" busy={false} onchoisir={() => {}} /></div>{/if}
   {@render motif('Modifier moi-même')}
