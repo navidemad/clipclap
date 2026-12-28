@@ -154,7 +154,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const montage = page.getByRole('region', { name: 'Dernier montage' });
     await montage.getByRole('heading', { name: 'Dernier MP4 vérifié' }).waitFor({ timeout: 60000 });
     // Durée lue dans le fichier rendu : 60 + 60 images, puis 2,5 s.
-    await montage.getByText(/^6,5\d? s · 720 × 1 280/).waitFor();
+    await montage.getByText(/^6,5\d? s · 1\s080 × 1\s920/).waitFor();
     await verifierDiscretion(app, 1);
     await capture('resultat');
     // Le MP4 attend un clic sur l’image, puis se lit à sa place, sans fenêtre.
@@ -166,7 +166,8 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     assert.equal(await page.locator('dialog[open]').count(), 0);
     // 60 + 60 images, puis 2 s de voix précédées de 0,15 s et suivies de 0,35 s : 2,5 s à une ou deux images près.
     const [largeur, hauteur, duree] = await video.evaluate((v) => [v.videoWidth, v.videoHeight, v.duration]);
-    assert.deepEqual([largeur, hauteur], [720, 1280]);
+    // TikTok demande au moins 1080p pour sa récompense additionnelle.
+    assert.deepEqual([largeur, hauteur], [1080, 1920]);
     assert.ok(Math.abs(duree - 6.5) < 0.1, `Le film dure ${duree} s`);
     await app.evaluate(({ shell }) => {
       globalThis.selection = new Promise((ok) => {
@@ -183,7 +184,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await etapes.getByRole('button', { name: /4 Animation/ }).click();
     await etapes.getByRole('button', { name: /terminée 5 Montage/ }).waitFor();
     await montage.getByRole('button', { name: 'Regarder le film' }).waitFor();
-    await montage.getByText(/^6,5\d? s · 720 × 1 280/).waitFor();
+    await montage.getByText(/^6,5\d? s · 1\s080 × 1\s920/).waitFor();
     await capture('animation');
     await etapes.getByRole('button', { name: /5 Montage/ }).click();
     await page.getByText('Recréer le MP4', { exact: true }).click();
