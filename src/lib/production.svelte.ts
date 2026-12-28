@@ -40,7 +40,7 @@ import { couleurSerie, reprendreVisuels } from './visuelsSerie';
 
 import { type Conn, type Raison, verdict } from './accounts';
 import { buildAss } from './ass';
-import { acousticTiming, dansPlans, envelope, passagesParles } from './audioCues';
+import { acousticTiming, calerVoix, dansPlans, envelope, passagesParles } from './audioCues';
 import { etatGarde, type FilmFiles, filmGarde, packFilm } from './backup';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import { copyFailure } from './delivery';
@@ -2521,8 +2521,12 @@ class Production {
   }
   private calerSur(scene: Scene, ecoute: Recognition, accepte: boolean) {
     const phrases = splitCues(subtitleCues([{ ...scene, timing: undefined }])).map((c) => c.text);
+    const plans = this.plansParles(scene.n);
+    // Les repères de Whisper sont ronds : ils ne servent seuls que si le son ne sépare pas les voix.
+    const cale = calerVoix(phrases, ecoute, scene.dur, plans);
+    if (cale) return cale;
     const entendu = alignSpeech(phrases, ecoute, scene.dur);
-    const pauses = acousticTiming(phrases, ecoute, scene.dur, accepte, this.plansParles(scene.n));
+    const pauses = acousticTiming(phrases, ecoute, scene.dur, accepte, plans);
     return entendu && !entendu.approximate && (phrases.length > 1 || !pauses)
       ? entendu
       : (pauses ?? alignSpeech(repliques(scene.vid), ecoute, scene.dur) ?? entendu);
