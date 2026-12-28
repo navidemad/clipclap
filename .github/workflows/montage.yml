@@ -44,8 +44,11 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg
       # Compilation de Gyan, la source que conseille montage.bat. Son dossier de commandes est déjà dans le PATH.
       - if: runner.os == 'Windows'
-        run: choco install ffmpeg --yes --no-progress
+        # L’essai copie FFmpeg dans l’app. Le lanceur de Chocolatey ne marche que dans son dossier : le vrai programme passe devant.
+        run: |
+          choco install ffmpeg --yes --no-progress
+          (Get-ChildItem "$env:ChocolateyInstall\lib\ffmpeg\tools" -Recurse -Filter ffmpeg.exe | Select-Object -First 1).DirectoryName >> $env:GITHUB_PATH
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: bun run --cwd=desktop build
-      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}bun run test:montage
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a -s "-screen 0 1920x1080x24" ' || '' }}bun run test:montage

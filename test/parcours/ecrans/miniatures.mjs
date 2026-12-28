@@ -113,7 +113,7 @@ test('au premier épisode, trois affiches se génèrent et celle qu’on choisit
     for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3']) await window.seed('media', id + ':' + key, blob);
     window.demandes = [];
     window.relues = [];
-    window.simuler = (question, reply) => {
+    window.relireImages = window.simuler = (question, reply) => {
       // Les images complètes se relisent sans clic : cette demande cite les idées, mais n’est pas une génération.
       if (question.text.includes('"a_relire"')) {
         const { a_relire, a_departager } = JSON.parse(question.text.slice(question.text.lastIndexOf('\n{') + 1));

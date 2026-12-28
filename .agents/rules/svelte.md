@@ -27,4 +27,7 @@ paths:
 - Vérifié le 28 décembre 2026, l’événement `scroll` n’arrive qu’à l’image suivante : un texte reçu entre-temps passe avant lui.
   Pour savoir si l’utilisateur a fait défiler une zone, lire sa position dans un `$effect.pre`, avant que le nouveau contenu ne la remplace.
   Dans un essai, retenir l’événement sur `window` en phase de capture (voir `test/parcours/ecrans/histoire.mjs`).
+- Vérifié le 28 décembre 2026, `dialog.close()` n’envoie `close` qu’après coup. Un `$effect` qui appelle `showModal()` et lit aussi l’état du
+  film rouvre la fenêtre entre les deux : après « Payer », elle restait vide et bloquait l’écran (vu sous Windows). Ouvrir dans un effet
+  qui ne lit que la demande, et dans `onclose` ne rien effacer si la fenêtre est ouverte (`ConfirmationMagi.svelte`).
 - Si le MCP Svelte est disponible, passe `svelte-autofixer` sur le code Svelte écrit.

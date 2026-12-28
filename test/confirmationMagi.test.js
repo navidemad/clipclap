@@ -136,3 +136,40 @@ test('après retouche le devis précédent ne peut pas contourner le nouvel aver
   expect(bouton('Payer').disabled).toBe(true);
   expect(lancer).not.toHaveBeenCalled();
 });
+
+// Chromium annonce la fermeture d’une fenêtre après coup, parfois bien après sur un ordinateur lent.
+function retarderFermeture() {
+  const dialog = target.querySelector('dialog');
+  vi.spyOn(dialog, 'close').mockImplementation(() => dialog.removeAttribute('open'));
+  return { dialog, annoncer: () => dialog.dispatchEvent(new Event('close')) };
+}
+
+// Vu sous Windows : la vidéo payée arrivait avant l’annonce, la fenêtre se rouvrait vide et bloquait tout l’écran.
+test('une fois le prix accepté, un changement du film ne rouvre pas la fenêtre', async () => {
+  const { lancer } = await demander(1);
+  const { dialog, annoncer } = retarderFermeture();
+  bouton('Payer').click();
+  expect(lancer).toHaveBeenCalledOnce();
+  production.state.magi = { 1: { texte: 'écrit entre-temps', source: 'après' } };
+  await tick();
+  expect(dialog.open).toBe(false);
+  annoncer();
+  await tick();
+  expect(dialog.open).toBe(false);
+  expect(production.aConfirmer).toBeUndefined();
+});
+
+test('annuler puis redemander aussitôt un prix garde la nouvelle demande', async () => {
+  const { taches } = await demander(1);
+  const { dialog, annoncer } = retarderFermeture();
+  bouton('Annuler').click();
+  const lancer = vi.fn();
+  production.aConfirmer = { titre: 'Nouvel essai', moteur: 'wan', definition: '720p', taches, lancer };
+  await tick();
+  annoncer();
+  await vi.waitFor(() => expect(bouton('Payer')?.disabled).toBe(false));
+  expect(dialog.open).toBe(true);
+  expect(target.textContent).toContain('Nouvel essai');
+  bouton('Payer').click();
+  expect(lancer).toHaveBeenCalledOnce();
+});

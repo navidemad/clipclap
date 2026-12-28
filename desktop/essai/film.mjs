@@ -91,7 +91,7 @@ try {
   for (let i = 0; i < 200 && !existsSync(ici('premiere')); i++) await attendre(100);
   const premier = readFileSync(ici('premiere'), 'utf8');
   await ouvrirFilm(page, 'La clé oubliée');
-  await page.locator('nav [data-film][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
+  await page.locator('h1').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
   const ferme = page.waitForEvent('close');
   writeFileSync(ici('couper'), '1');
   await ferme;
