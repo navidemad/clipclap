@@ -178,7 +178,8 @@ Décris chaque motif dans la fiche de son écran. Les fiches regroupent aussi le
   Les badges de la frise et les libellés lus par un lecteur d'écran en sortent aussi.
 
 Chaque motif en gras dans cette liste et dans les sections « Motifs du Kit UI » des fiches se retrouve sous le même nom
-dans `src/components/Kit.svelte`. Ouvre `/kit.html` avec `bun run preview`. Le test `test/design.test.js` vérifie la correspondance.
+dans la rubrique correspondante de `src/components/kit/`. `Kit.svelte` assemble la page et son sommaire.
+Ouvre `/kit.html` avec `bun run preview`. Le test `test/design.test.js` vérifie la correspondance.
 
 Le menu système permet de revenir au travail actif même si les notifications sont refusées.
 
@@ -294,7 +295,7 @@ une primitive (`src/components/ui/`), un état (`src/lib/states.ts`) ou un point
 | Un espacement vient de l’échelle ou d’un rôle, une colonne à largeur propre porte un nom (section 5) | des 6, 10 et 14 px et huit largeurs de colonne cohabitaient |
 | Champ, bouton et sélecteur segmenté ont la même hauteur (40 px) | un champ de 44 px à côté d'un bouton de 40 px met la rangée en escalier |
 | Un écran ne passe à une primitive que du placement (`ml-auto`, `shrink-0`, `justify-self-start`…) | un `class` libre recrée des variantes cachées |
-| Aucun composant au-delà de 260 lignes, hors Kit UI | un écran assemble des blocs (`produce/`, `create/`) ; il ne les contient pas |
+| Aucun composant au-delà de 260 lignes, Kit UI compris | un écran assemble des blocs (`produce/`, `create/`) ; il ne les contient pas |
 
 Une exception se décide ici d'abord, puis dans le test, avec sa raison.
 

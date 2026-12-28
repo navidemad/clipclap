@@ -4,6 +4,7 @@
 import { readdirSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { read } from './load.js';
+import { motifsKit } from './motifs-kit.mjs';
 
 const DIR = 'src/components';
 const walk = (dir) =>
@@ -162,7 +163,7 @@ describe('espacements et largeurs (DESIGN.md, section 5)', () => {
     const section = read('DESIGN.md')
       .split(/^## /m)
       .find((s) => s.startsWith('5. Mise en page'));
-    const kit = read(`${DIR}/Kit.svelte`);
+    const kit = read(`${DIR}/kit/Theme.svelte`);
     const roles = [...css.matchAll(/--spacing-([\w-]+): \d+px/g)].map((m) => m[1]);
     expect(roles).toEqual(ROLES);
     const largeurs = [...css.matchAll(/--((?:panneau|colonne)-[\w-]+):/g)].map((m) => m[1]);
@@ -239,10 +240,10 @@ describe('un sens, une primitive (DESIGN.md, section 4)', () => {
 });
 
 describe('un écran assemble des blocs (DESIGN.md, section 4)', () => {
-  test('aucun composant ne dépasse 260 lignes, hors la page Kit UI qui les montre tous', () => {
+  test('aucun composant ne dépasse 260 lignes, Kit UI compris', () => {
     // Produire a atteint 547 lignes et Créer 462 : mise en page, états et détails mêlés, chaque retouche
     // relisait tout l'écran. Au-delà du seuil, on extrait un bloc dans produce/, create/ ou un dossier voisin.
-    const long = files.filter((f) => f.name.endsWith('.svelte') && f.name !== 'Kit.svelte' && f.lines.length > 260);
+    const long = files.filter((f) => f.name.endsWith('.svelte') && f.lines.length > 260);
     expect(long.map((f) => `${f.name}  ${f.lines.length} lignes`)).toEqual([]);
   });
 });
@@ -289,7 +290,7 @@ describe('typographie (DESIGN.md, section 3)', () => {
       (/<h2[\s>]/.test(line) && /<[dD]ialog\s/.test(read(`${DIR}/${name}`))) ||
       name === 'Brand.svelte' ||
       // Le kit montre la police elle-même
-      (name === 'Kit.svelte' && /Unbounded, nom de ClipClap/.test(line));
+      (name === 'kit/Theme.svelte' && /Unbounded, nom de ClipClap/.test(line));
     expect(hits(/font-display/g, (name, line) => !allowed(name, line))).toEqual([]);
   });
   test('le nom du film garde une ligne dans le bandeau, la page Kit garde son grand titre', () => {
@@ -309,7 +310,6 @@ describe('profondeur (DESIGN.md, section 6)', () => {
   const FLOATING = {
     'Button.svelte': 'shadow-halo',
     'Toast.svelte': 'shadow-lg',
-    'Kit.svelte': 'shadow-2xl|shadow-lg',
   };
   test('une ombre seulement sur les dialogues, le menu flottant et le message éphémère', () => {
     const SHADOW = /(?<![\w-])(?:[\w-]+:)*(?:drop-)?shadow(?:-[\w/[\].-]+)?(?![\w-])/g;
@@ -449,26 +449,13 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
 });
 
 describe('Kit UI (DESIGN.md, section 4)', () => {
-  const kit = read(`${DIR}/Kit.svelte`);
+  const kit = files
+    .filter(({ name }) => name === 'Kit.svelte' || name.startsWith('kit/'))
+    .map(({ lines }) => lines.join('\n'))
+    .join('\n');
   test('chaque motif du guide et des fiches d’écran est rendu sur la page Kit UI, sous le même nom', () => {
     // Le kit est ce qu'un agent ou un humain regarde avant d'écrire un écran : un motif absent sera réinventé
-    const section = read('DESIGN.md')
-      .split(/^## /m)
-      .find((s) => s.startsWith('4. Composants'));
-    const dir = 'docs/design/ecrans';
-    const fiches = readdirSync(dir).filter((nom) => nom.endsWith('.md'));
-    // Une fiche oubliée dans le sommaire ou un titre renommé laisserait ses motifs hors du contrôle.
-    const liens = [...section.matchAll(/\((docs\/design\/ecrans\/[^)]+\.md)\)/g)].map((m) => m[1]);
-    expect(liens.sort()).toEqual(fiches.map((nom) => `${dir}/${nom}`).sort());
-    const sections = liens.map((chemin) => {
-      const liste = read(chemin)
-        .split(/^## /m)
-        .find((s) => /^Motifs du Kit UI\s*$/m.test(s));
-      expect(liste, chemin).toMatch(/^- \*\*/m);
-      return liste;
-    });
-    sections.push(section);
-    const motifs = [...sections.join('\n').matchAll(/^- \*\*([^*]+)\*\*/gm)].map((m) => m[1]);
+    const motifs = motifsKit();
     expect(motifs.length).toBeGreaterThan(15);
     // Le composant intégré porte déjà son propre titre. Le parcours D04 en vérifie l’unicité.
     const library = 'Bibliothèque de personnages';

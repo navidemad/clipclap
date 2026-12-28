@@ -7,7 +7,15 @@ import { read } from './load.js';
 
 /** Fichiers qui portent des classes : composants, primitives, états et points d'entrée */
 const sources = () =>
-  ['src/components', 'src/components/ui', 'src/lib', 'src/entrypoints', 'src/entrypoints/studio', 'src/entrypoints/kit'].flatMap((d) =>
+  [
+    'src/components',
+    'src/components/kit',
+    'src/components/ui',
+    'src/lib',
+    'src/entrypoints',
+    'src/entrypoints/studio',
+    'src/entrypoints/kit',
+  ].flatMap((d) =>
     readdirSync(d)
       .filter((f) => /\.(svelte|ts)$/.test(f))
       .map((f) => `${d}/${f}`),
@@ -82,7 +90,7 @@ test('chaque jeton de couleur a son rôle dans DESIGN.md et sa pastille sur la p
   const table = read('DESIGN.md')
     .split(/^## /m)
     .find((s) => s.startsWith('2. Couleurs'));
-  const kit = read('src/components/Kit.svelte');
+  const kit = read('src/components/kit/Theme.svelte');
   expect(names.filter((n) => !table.includes(`| \`${n}\` |`))).toEqual([]);
   expect(names.filter((n) => !kit.includes(`['${n}',`))).toEqual([]);
 });
