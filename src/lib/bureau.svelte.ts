@@ -1,5 +1,6 @@
 // État propre à l'application de bureau : installation des outils IA et connexion des comptes.
 // Hors de l'app (aperçu, tests Chromium), `disponible` reste faux et rien n'est appelé.
+import { garderMiniatures } from './atelier.svelte';
 import { attendreEcritures } from './db';
 import { flushActivity, reportIssue } from './feedback.svelte';
 import { type AgentCompte, bureau, type EtatOutils } from './platform/electron';
@@ -8,7 +9,6 @@ import { flushSettings } from './settings.svelte';
 class Bureau {
   readonly disponible = !!bureau;
   outils = $state<EtatOutils | undefined>();
-  private saisies: (() => Promise<unknown>)[] = [];
 
   constructor() {
     if (!bureau) return;
@@ -22,16 +22,11 @@ class Bureau {
     bureau.fermeture?.preparer(async () => {
       // Les champs s'enregistrent quand on les quitte : fermer pendant la frappe perdait le texte.
       (document.activeElement as HTMLElement | null)?.blur();
-      await Promise.allSettled(this.saisies.map((f) => f()));
+      await garderMiniatures();
       await flushActivity().catch(() => {});
       await flushSettings().catch(() => {});
       await attendreEcritures();
     });
-  }
-
-  /** Une saisie qui attend la fin de la frappe s’enregistre ici avant que l’app ne ferme. */
-  avantFermeture(enregistrer: () => Promise<unknown>) {
-    this.saisies.push(enregistrer);
   }
 
   get prets() {

@@ -1,7 +1,6 @@
 /* Le studio de miniatures : le titre posé sur une image (libre ou dans un film) et les réglages de l’affiche d’un film.
    Le travail vit ici, pas dans l’écran : quitter la page n’arrête ni une création ni une saisie. */
 import { acp } from './acp';
-import { desktop } from './bureau.svelte';
 import { commit, get, put } from './db';
 import type { MediaProgress } from './mediaProgress';
 import { parseOverlay, validOverlay } from './overlay';
@@ -51,13 +50,8 @@ export class Atelier {
     clearTimeout(this.minuterie);
     this.minuterie = setTimeout(() => void this.garder(), DELAI);
   }
-  /** Un réglage attend encore son écriture. */
-  get enAttente() {
-    return this.minuterie !== undefined;
-  }
   async garder() {
     clearTimeout(this.minuterie);
-    this.minuterie = undefined;
     return true;
   }
   /** L’ambiance d’un calque n’est pas un réglage du film : seul le studio libre la retient. */
@@ -277,10 +271,6 @@ export class AtelierFilm extends Atelier {
     this.refs = [...reglages.refs];
     this.reprendre = !reglages.neuve;
   }
-  /** Une écriture refusée pendant une production se retente à la fermeture. */
-  override get enAttente() {
-    return this.modifie;
-  }
   override changer() {
     this.modifie = true;
     this.revision++;
@@ -333,9 +323,5 @@ export function atelierDuFilm(id: string) {
   films.set(id, connu);
   return connu;
 }
-
-/** Fermer l’app juste après une frappe ne doit pas perdre le dernier réglage. */
-export async function garderAteliers() {
-  await Promise.all([atelierLibre, ...films.values()].filter((a) => a.enAttente).map((a) => a.garder()));
-}
-desktop.avantFermeture(garderAteliers);
+/** Avant de fermer l’app : un changement attend la fin de la frappe, puis parfois une autre écriture du film. */
+export const garderMiniatures = () => Promise.allSettled([atelierLibre, ...films.values()].map((atelier) => atelier.garder()));

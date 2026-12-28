@@ -50,6 +50,9 @@ const pairs = [
   ['danger-fg', 'danger-soft'],
   // Corps d'un encart (Notice) : le titre porte le ton, le message reste en `fg`
   ...['info-soft', 'warning-soft', 'danger-soft'].map((bg) => ['fg', bg]),
+  // Initiales des services d'IA (MarqueIA) : la couleur vient de la marque, le texte s'y adapte
+  ...['claude', 'gpt', 'grok'].map((s) => ['on-accent', `marque-${s}`]),
+  ...['wan', 'magi'].map((s) => ['fg', `marque-${s}`]),
   // Message éphémère, seul élément clair
   ['app', 'fg'],
 ];

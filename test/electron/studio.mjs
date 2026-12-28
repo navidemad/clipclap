@@ -179,26 +179,25 @@ test('quitter pendant la frappe garde l’idée écrite, même sans sortir du ch
   }
 });
 
-// Le studio de miniatures attend la fin de la frappe avant d’écrire : quitter pendant cette attente perdait le dernier titre.
-test('quitter pendant la frappe garde le titre du studio de miniatures', async () => {
-  const titre = (page) => page.locator('#main').getByLabel('Titre sur l’image');
-  const ouvrir = (page) => page.getByRole('button', { name: 'Studio de miniatures' }).click();
+// Un réglage de miniature attend 500 ms avant d’être enregistré : fermer aussitôt perdait le dernier.
+test('quitter juste après un réglage de miniature garde ce réglage', async () => {
   let { app, page } = await lancer({ profil: 'miniature' });
   try {
-    // Sans comptes vérifiés, le studio de miniatures mène à la préparation.
     await page.evaluate(() => window.studio.stockage.ecrire({ comptes: { verifies: ['claude', 'gpt', 'grok'] } }));
     await page.reload();
-    await ouvrir(page);
-    await titre(page).fill('La clé');
+    await page.getByRole('button', { name: 'Studio de miniatures' }).click();
+    await page.getByLabel('Titre sur l’image').fill('La clé');
+    await page.getByRole('button', { name: /Braise/ }).click();
   } finally {
     await app.close();
   }
   ({ app, page } = await lancer({ profil: 'miniature' }));
   try {
-    await ouvrir(page);
-    // Les réglages restent inertes jusqu’à la relecture du brouillon.
+    await page.getByRole('button', { name: 'Studio de miniatures' }).click();
+    // La page est inerte tant que le travail précédent n’est pas relu.
     await page.locator('#main [inert]').waitFor({ state: 'detached' });
-    assert.equal(await titre(page).inputValue(), 'La clé');
+    assert.equal(await page.getByLabel('Titre sur l’image').inputValue(), 'La clé');
+    assert.equal(await page.getByRole('button', { name: /Braise/ }).getAttribute('aria-pressed'), 'true');
   } finally {
     await app.close();
   }

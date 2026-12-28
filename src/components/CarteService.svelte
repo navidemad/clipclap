@@ -9,7 +9,7 @@ import { type Snippet, tick } from 'svelte';
 import { type Conn, type Etape, etatCompte, type Raison } from '@/lib/accounts';
 import type { Mesure } from '@/lib/quota';
 import { estHiggsfield, type Site, siteName } from '@/lib/tabs';
-import MarqueService from './MarqueService.svelte';
+import MarqueIA from './MarqueIA.svelte';
 import QuotaCompte from './QuotaCompte.svelte';
 import { segment, segmentGroup } from './ui';
 import ActionMenu from './ui/ActionMenu.svelte';
@@ -97,7 +97,7 @@ async function deplier() {
     {/if}
   {/if}
   <div class="flex items-center gap-3">
-    <MarqueService {site} />
+    <MarqueIA {site} grande />
     <div class="grid min-w-0 grow gap-1">
       <h4 {id} tabindex="-1" class="font-semibold">{nom}</h4>
       <StatusBadge status={vu.status} label={vu.label} />
