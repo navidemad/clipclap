@@ -79,7 +79,7 @@ async function capturer() {
     const aria = `${id}.aria.yml`;
     const modal = page.locator('dialog[open]');
     const ouvert = await modal.count();
-    if (['I01', 'I02'].includes(id)) assert.equal(await page.getByRole('textbox', { name: 'Scénario IA', exact: true }).count(), 1, id);
+    if (['I01', 'I02'].includes(id)) assert.equal(await page.getByRole('textbox', { name: 'Colle un scénario, ou dépose un fichier', exact: true }).count(), 1, id);
     if (['S01', 'S02', 'A03', 'A04', 'I04', 'P01', 'M01', 'D04'].includes(id))
       // Le Kit montre deux exemples de la barre d’étapes : film en cours et film terminé.
       assert.equal(await page.locator('li[aria-current=step]').count(), id === 'D04' ? 2 : 1, id);
