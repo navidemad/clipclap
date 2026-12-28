@@ -4,6 +4,7 @@
 *.zip
 node_modules
 test-results/
+.vitest/
 desktop/out/
 desktop/out-essai/
 desktop/paquets/

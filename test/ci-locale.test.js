@@ -11,6 +11,16 @@ test('un fichier Whisper modifié dans le paquet bloque la CI même si les sourc
   expect(() => verifyBuild('.', read)).toThrow(/\.wasm/);
 });
 
+// La liste écrite à la main avait oublié trois prompts : l’app aurait pu partir avec des consignes tronquées sans que rien ne le dise.
+test('chaque texte envoyé aux IA est contrôlé dans le build, même ajouté plus tard', () => {
+  const textes = readdirSync('src/public').filter((nom) => nom.endsWith('.txt'));
+  expect(textes).toContain('prompt-calque.txt');
+  for (const nom of textes) {
+    const read = (file) => Buffer.from(file.startsWith('.output') && basename(file) === nom ? 'tronqué' : 'original');
+    expect(() => verifyBuild('.', read), nom).toThrow(nom);
+  }
+});
+
 test('la réussite du dernier groupe ne masque pas un échec et les autres profils terminent avant le prochain build', async () => {
   const finished = [];
   const all = scenarios(
