@@ -15,6 +15,11 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   `'wasm-unsafe-eval'` (Whisper). `test:electron` échoue si l'un manque.
 - Hors paquet, `bun run app` utilise le profil « ClipClap (développement) », distinct de l’app installée :
   les deux s’ouvrent en même temps sans partager verrou ni projets. `STUDIO_DONNEES` choisit un autre dossier.
+- `bun run app:dev` (vérifié le 28 décembre 2026 sur Mac) : `STUDIO_VITE` ne porte qu’un port, lu par `portVite`, jamais dans un paquet.
+  `relayerVite` (`main.ts`) relaie environ 520 modules par chargement, en 0,6 à 6 s selon la charge de la machine.
+  `cspVite` n’ouvre la WebSocket qu’au studio et au Kit. La donner à `atelier.html` rechargerait une production en cours.
+  Garder le plugin `apercu-studio` dans la liste même coupé : son nom entre dans l’empreinte du cache de Vite, partagé avec `bun run dev`.
+  `performance.getEntriesByType('resource')` reste vide sous `studio://` : compter les modules avec `requestfinished` de Playwright.
 - Le choix du dossier de sortie reste dans `sortie.json` côté bureau. La page conserve un identifiant révocable.
   Un ancien `__outDir` demande une nouvelle sélection. Les archives n’exportent aucune autorisation.
   Vérifié en décembre 2026, une écriture partielle exige de reprendre au nombre d’octets réellement écrits.

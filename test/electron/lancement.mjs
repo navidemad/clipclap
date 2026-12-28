@@ -46,13 +46,13 @@ export async function lancerElectron({ env, reouverture = false, ...options }) {
 }
 
 // Si le lancement échoue avant de rendre l’app au test, son bloc finally ne peut pas libérer le profil Windows.
-export async function attendreStudio(app, profil) {
+export async function attendreStudio(app, profil, delai = 30000) {
   let page;
   const erreurs = [];
   try {
     page = await app.firstWindow();
     page.on('pageerror', (e) => erreurs.push(String(e)));
-    await page.getByRole('heading', { name: /^(Nouveau projet|Préparation)$/ }).waitFor({ timeout: 30000 });
+    await page.getByRole('heading', { name: /^(Nouveau projet|Préparation)$/ }).waitFor({ timeout: delai });
     return { app, page, erreurs };
   } catch (e) {
     const texte = await page
