@@ -72,6 +72,9 @@ bun run release status   # état de la release et du canal signé
 bun run release preview  # notes proposées sans pousser
 bun run release patch    # sur demande, préparer la PR de release (minor pour une nouveauté)
 bun run release publish  # sur demande, lancer la publication Windows dans GitHub Actions
+bun run fusionner 12 13  # sur demande, fusionner une pile de PR dans l’ordre (--plan pour voir sans agir)
+bun run maj          # depuis le dossier principal, prendre main après une fusion
+bun run ranger       # worktrees déjà sur main ; --retirer seulement avec l’accord de l’utilisateur
 bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
 bun run app:simulee  # l’app sur un vrai film avec un faux Happy Wan : chaque étape payante se clique sans dépense, profil jetable
 bun run visite       # la même app, visitée toute seule : chaque écran et ses sous-réglages capturés dans .output/visite/Studio.html

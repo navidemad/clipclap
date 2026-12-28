@@ -26,7 +26,10 @@
     "test:parcours": "node --test test/parcours/import.mjs",
     "test:film": "node scripts/ci/film.mjs",
     "test:electron": "node --test --test-concurrency=1 --test-timeout=120000 test/electron/studio.mjs test/electron/liaison.mjs test/electron/moteur.mjs test/electron/transcription.mjs",
-    "app": "bun scripts/release/mac.mjs",
+    "fusionner": "bun scripts/pr/fusionner.mjs",
+    "ranger": "bun scripts/pr/ranger.mjs",
+    "maj": "bun scripts/pr/maj.mjs",
+    "app": "bun scripts/pr/maj.mjs --signaler && bun scripts/release/mac.mjs",
     "app:simulee": "node scripts/essai/app-simulee.mjs",
     "visite": "node scripts/essai/visite.mjs"
   },

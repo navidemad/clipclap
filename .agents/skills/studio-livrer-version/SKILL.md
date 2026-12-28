@@ -95,7 +95,20 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
    Le job Ubuntu réutilise le lot Windows ou, à défaut, la compilation FFmpeg de la recette.
    La publication ne lit aucun de ces caches d’essai.
    Pour mesurer le gain, comparer les durées totales et les étapes de restauration sur deux essais du même commit.
-4. Fusion seulement sur demande.
+4. Fusion seulement sur demande : « fusionne quand la suite est verte » vaut pour les PR nommées, une fois leur suite réussie
+   sur leur dernier commit. Une ou plusieurs PR : `bun run fusionner <n>…` (`--plan` montre l’ordre sans rien faire).
+   La commande recible chaque PR de la pile sur `main` avant la fusion précédente, refuse un commit poussé après la lecture
+   et s’arrête au premier conflit ou contrôle en échec. Elle dit enfin si `main` contient exactement le commit vérifié :
+   sinon, regarde les fichiers cités avant d’annoncer que tout est testé.
+
+### Après la fusion
+
+1. **Dossier principal.** Depuis une session ouverte dessus, `bun run maj` avance `main` et installe les dépendances
+   si le verrou a changé. Une session isolée dans son worktree ne peut pas y toucher : donne la commande à l’utilisateur.
+   `bun run app` lui signale aussi son retard. L’utilisateur teste depuis ce dossier, donc fais-le ou dis-le à chaque fusion.
+2. **Worktrees.** `bun run ranger` liste ceux dont tout est sur `main`, et dit pourquoi il garde les autres. Montre la liste
+   et attends un accord avant `bun run ranger --retirer`, à lancer depuis le dossier principal : le retrait efface aussi `.output`,
+   et une session liée à ce dossier ne pourra plus y reprendre. Il ne force jamais.
 
 ### Après un conflit ou un changement de base
 
