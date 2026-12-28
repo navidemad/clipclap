@@ -33,6 +33,72 @@ test('un drame entre proches oriente vers des portraits expressifs, mais jamais 
   );
 });
 
+/* « La Consigne » (28 décembre 2026) : un téléphone sonne dans un casier et le créateur demande des jeux de mots sur les fruits.
+   Deux « téléphone » contre un « fruits » : le conseil, pris en un clic, a changé tous les personnages en smartphones. */
+const CONSIGNE = `Personnages : Sacha, jeune veilleur de nuit, sincère et inquiet. Octave, son patron. Madame Rose, vieille dame pressée.
+Histoire : il est 23 h 40. Sacha garde la photo de son frère, veilleur ici avant lui et jamais rentré.
+Madame Rose lui confie une boîte pour le casier 13 et demande qu’Octave ne la voie pas. À 23 h 55, un téléphone sonne dans la boîte, derrière la porte.
+Sacha ouvre. Dans la boîte, il y a le téléphone et le badge de son frère.
+Ton : suspense, langage propre, sans violence.`;
+const style = (idee) => conseiller({ idee }).personnage?.styleId;
+
+test('un objet de l’intrigue ne décide pas de l’univers des personnages', () => {
+  expect(style(CONSIGNE)).toBeUndefined();
+  // Un détail de plus sur l’objet n’en fait toujours pas le sujet d’une longue histoire.
+  expect(style(CONSIGNE.replace('Sacha ouvre.', 'L’écran s’allume. Sacha ouvre.'))).toBeUndefined();
+  for (const objet of [
+    'Elle trouve un message sur le téléphone de son mari. L’écran affiche un texto de sa sœur.',
+    'Sa voiture refuse de démarrer. La voiture reste au bord de la route, il abandonne la voiture.',
+    'Elle attend au café. Le café refroidit, puis elle renverse son café sur la robe.',
+    'Une machine à laver tourne dans la cave. La machine s’arrête, quelqu’un a coupé la machine.',
+    'Il cache la bague dans le gâteau. Le gâteau disparaît.',
+    'Elle trouve un téléphone dans le taxi. Un message s’affiche : « Fuis. »',
+    'Elle renverse une tasse de café sur la nappe.',
+    'Son chien a disparu. Elle cherche son chien partout.',
+  ])
+    expect(style(objet), objet).toBeUndefined();
+  // La vidéo d’origine parle aussi de téléphones sans en montrer un seul personnage.
+  expect(conseiller({ dialogues: 'Ma fraise, tu m’as menti. Tu me quittes pour une banane !' }).personnage.styleId).toBe(
+    'fruits-humanoides',
+  );
+  expect(conseiller({ dialogues: 'Rends-moi mon téléphone ! J’ai lu tes messages sur ton téléphone.' }).personnage).toBeUndefined();
+});
+
+test('une histoire dont les objets sont les personnages garde son univers', () => {
+  for (const [idee, attendu] of [
+    ['Deux smartphones se disputent la dernière batterie.', 'smartphones'],
+    ['Un vieux téléphone jaloux d’un smartphone neuf lui vole son chargeur.', 'smartphones'],
+    ['Un smartphone trompe sa femme avec une tablette.', 'smartphones'],
+    ['Une tasse prétentieuse humilie un vieil expresso.', 'tasses-cafe'],
+    ['Un gâteau prétentieux humilie un petit bonbon.', 'chocolats'],
+    ['Une voiture de course se moque d’une vieille machine.', 'robots'],
+    ['Le robot du garage appelle un autre robot.', 'robots'],
+    ['Un renard vole les œufs du village. Le renard accuse son voisin.', 'animaux'],
+  ])
+    expect(style(idee), idee).toBe(attendu);
+});
+
+test('ce que le créateur demande en toutes lettres passe avant les mots comptés', () => {
+  const demande = conseiller({ idee: `${CONSIGNE} Je veux un ou deux jeux de mots sur les fruits dans les répliques.` });
+  expect(demande.personnage.styleId).toBe('fruits-humanoides');
+  expect(demande.personnage.pourquoi).toMatch(/demandes.*fruits/);
+  for (const [phrase, attendu] of [
+    ['Des fruits.', 'fruits-humanoides'],
+    ['Une histoire avec des fruits.', 'fruits-humanoides'],
+    ['Sans insulte et avec des jeux de mots sur les fruits.', 'fruits-humanoides'],
+    ['Personnages de type : animaux.', 'animaux'],
+    ['Les personnages sont tous des téléphones.', 'smartphones'],
+    ['Des voitures humanoïdes.', 'robots'],
+  ])
+    expect(style(`${CONSIGNE} ${phrase}`), phrase).toBe(attendu);
+  // Refuser un univers, ou en demander deux, n’en désigne aucun.
+  for (const phrase of ['Pas de jeux de mots sur les fruits.', 'Les personnages ne sont pas des téléphones.'])
+    expect(style(`${CONSIGNE} ${phrase}`), phrase).toBeUndefined();
+  expect(style('Un univers de fruits. Des jeux de mots sur les téléphones.')).toBeUndefined();
+  // Seul le créateur demande : la vidéo d’origine peut citer n’importe quoi.
+  expect(conseiller({ dialogues: 'Tu fais encore des jeux de mots sur les fruits ?' }).personnage).toBeUndefined();
+});
+
 // Les insultes peuvent faire retirer la vidéo de TikTok : ce ton reste une décision du créateur.
 test('le ton trash n’est jamais conseillé', () => {
   expect(tons(conseiller({ dialogues: 'Espèce de sale menteur ! Voleur ! Pourri ! Traître ! Je te déteste !' }))).not.toContain('trash');
@@ -60,7 +126,7 @@ test('chaque conseil mène à un style et à un ton qui existent', () => {
     'fraise banane',
     'café tasse',
     'chocolat gâteau',
-    'téléphone écran',
+    'téléphone tablette',
     'chien lapin',
     'robot moteur',
     'sœur mari trahison',

@@ -1,7 +1,7 @@
 import type { Turn } from './draft.svelte';
 
-// La rubrique finale est la seule liste destinée à la relecture. Le récit peut citer les mêmes scènes.
-function dialogues(tour: Turn) {
+/** Répliques de chaque scène, dans l’ordre. La rubrique finale est la seule liste destinée à la relecture : le récit peut citer les mêmes scènes. */
+export function dialogues(tour: Pick<Turn, 'who' | 'text' | 'cut'>) {
   if (tour.cut || tour.who === 'me') return;
   const sections = tour.text.replace(/\r\n?/g, '\n').split(/^##[ \t]+Répliques[ \t]*$/im);
   if (sections.length !== 2) return;
@@ -14,8 +14,8 @@ function dialogues(tour: Turn) {
       if (Number(scene[2]) !== blocs.length + 1) return;
       blocs.push([]);
     } else {
-      // Ne pas rattacher une scène mal formée ou une autre rubrique à la dernière réplique.
-      if (!blocs.length || /^(?:#|```|[-*\s_>]*sc[eè]ne\b)/i.test(texte)) return;
+      // Ne pas rattacher une scène mal formée ou une autre rubrique à la dernière réplique. « Scène muette. » est une réponse attendue.
+      if (!blocs.length || /^(?:#|```|[-*\s_>]*sc[eè]ne\b(?!\s+muette))/i.test(texte)) return;
       blocs[blocs.length - 1].push(texte);
     }
   }

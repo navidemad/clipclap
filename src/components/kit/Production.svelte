@@ -6,6 +6,7 @@ import type { Verification } from '@/lib/verification.svelte';
 import AvisImage from '../AvisImage.svelte';
 import ConfirmationMagi from '../ConfirmationMagi.svelte';
 import RelectureHistoire from '../create/RelectureHistoire.svelte';
+import ScenesTropPleines from '../create/ScenesTropPleines.svelte';
 import AlerteScene from '../produce/AlerteScene.svelte';
 import AttenteIA from '../produce/AttenteIA.svelte';
 import ComparerTexte from '../produce/ComparerTexte.svelte';
@@ -69,6 +70,8 @@ const videoExemple: Job = {
     { titre: 'Scène 8 : Tino parle en dormant', pourquoi: 'L’image contredit la voix.', demande: 'Scène 8, 6 s. Tino murmure, puis s’endort.' },
   ],
 }} />
+{@render motif('Scène trop pleine')}
+<ScenesTropPleines auteur="Claude" disabled={false} onalleger={() => toast('Exemple du kit, aucune demande envoyée.')} scenes={[{ scene: 3, duree: 10, paroles: 9 }]} />
 {@render motif('Prix Higgsfield')}
 <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Trois vidéos', moteur: 'wan', definition: '720p', taches: [1, 2, 3].map(n => ({ id: 'vid:'+n, group: 'scene', n, lane: 'grok', kind: 'video', label: 'Vidéo, scène '+n, prompt: '', refs: [], duration: 6, out: 'video:'+n, file: '' })), lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
 <ConfirmationMagi />

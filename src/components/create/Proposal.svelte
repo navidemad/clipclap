@@ -13,7 +13,7 @@ import { conceptsConseilles } from '@/lib/conseilConcept';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
 import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
-import { demandeRetouches, type Retouche } from '@/lib/relectureHistoire';
+import { demandeRetouches } from '@/lib/relectureHistoire';
 import { writerName } from '@/lib/settings.svelte';
 import { elapsed, renderMd } from '@/lib/text';
 import { choixNarratif, type Variantes } from '@/lib/variantes';
@@ -26,6 +26,7 @@ import CorrigerTexte from './CorrigerTexte.svelte';
 import ListeConcepts from './ListeConcepts.svelte';
 import RelectureHistoire from './RelectureHistoire.svelte';
 import RepliquesModifiees from './RepliquesModifiees.svelte';
+import ScenesTropPleines from './ScenesTropPleines.svelte';
 
 // La proposition de l'IA et les demandes de modification. La validation est dans l’en-tête d’étape :
 // elle lit l’accroche et la fin choisies, qu’une modification envoyée ou « Fermer sans modifier » efface.
@@ -86,8 +87,8 @@ function echanger() {
   corrigee = undefined;
   void draft.echangerVersion().catch(rate);
 }
-async function appliquer(retouches: Retouche[]) {
-  if (await draft.askChange(demandeRetouches(retouches))) await voirDerniere();
+async function demander(texte: string) {
+  if (await draft.askChange(texte)) await voirDerniere();
 }
 async function sendAsk() {
   if (await draft.askChange(choisi ? choixNarratif(accroche, fin, ask) : ask)) {
@@ -174,11 +175,12 @@ async function sendAsk() {
       {/if}
     {:else}
       {#if D.phase==='chat'}
+        {#if !options}<ScenesTropPleines auteur={writer} disabled={dis} onalleger={demander} />{/if}
         {#if options}
           <ChoixVariantes {options} auteur={conseiller} bind:accroche bind:fin disabled={dis} onfermer={fermer} />
         {:else}
           {#if draft.relecture}
-            {#key draft.relecture}<RelectureHistoire relecture={draft.relecture} auteur={writer} disabled={dis} onappliquer={appliquer} />{/key}
+            {#key draft.relecture}<RelectureHistoire relecture={draft.relecture} auteur={writer} disabled={dis} onappliquer={(r) => demander(demandeRetouches(r, draft.tropPleines))} />{/key}
           {/if}
           <div class="flex flex-wrap gap-2">
             {#if draft.corrigeable}
@@ -200,11 +202,7 @@ async function sendAsk() {
       <div class="flex flex-wrap items-center justify-end gap-3">
         {#if !dis}
           <p class="mr-auto text-xs text-fg-muted">
-            {#if D.phase === 'import'}
-              Modifications avec {writer}
-            {:else}
-              Modifications et scénario avec {writer}
-            {/if}
+            {D.phase === 'import' ? 'Modifications' : 'Modifications et scénario'} avec {writer}
           </p>
         {/if}
       </div>
