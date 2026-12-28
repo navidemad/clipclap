@@ -665,6 +665,9 @@ test('une vidéo signalée se revoit au bon moment, puis se garde ou se refait',
 test('le prix de chaque essai s’affiche à l’ouverture, sans rien commander', async () => {
   filmAnime();
   settings.moteurVideo = 'wan';
+  // Deux durées à chiffrer : la scène difficile est indépendante et les prompts sont déjà écrits.
+  production.pkg.scenes[2].cont = 'NOUVEAU DÉCOR';
+  vi.spyOn(production, 'magiAJour').mockReturnValue(true);
   const ancien = window.studio.higgsfield;
   window.studio.higgsfield = { estimer: vi.fn(async (duree) => ({ usd: duree / 10 })) };
   const one = vi.spyOn(production, 'runOne').mockResolvedValue();
