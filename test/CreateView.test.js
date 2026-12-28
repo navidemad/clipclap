@@ -576,3 +576,42 @@ test('coller des dialogues ne parle de vidéo que si le créateur en a une', asy
     draft.reset();
   }
 });
+
+test('la comparaison aide à relire sans masquer les réserves, interpréter le texte ou valider à la place du créateur', async () => {
+  draft.reset();
+  draft.d.phase = 'chat';
+  const avant = '## Répliques\n**Scène 1**\nTino : Je reste.\n**Scène 2**\nMuette.';
+  const apres = 'Attention au raccord.\n' + avant.replace('reste.', 'pars. <img src=x>');
+  draft.d.turns = [
+    { who: 'claude', text: avant },
+    { who: 'me', text: 'Modifie' },
+    { who: 'chatgpt', text: apres, ecriture: { dureeMs: 61000, etape: 'Modification' } },
+  ];
+  const generate = vi.spyOn(draft, 'generate').mockResolvedValue(false);
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  try {
+    const dernier = target.querySelector('#turns li:last-child');
+    expect(dernier.querySelector('#derniereReponse').textContent).toContain('1 min 01 s');
+    const comparaison = dernier.querySelector('details');
+    expect(comparaison.open).toBe(true);
+    expect(comparaison.textContent).toContain('Je reste.');
+    expect(comparaison.textContent).not.toContain('Muette.');
+    expect(comparaison.querySelector('mark').textContent).toContain('reste.');
+    expect(comparaison.textContent).toContain('Je pars. <img src=x>');
+    expect(dernier.querySelector('img')).toBeNull();
+    comparaison.open = false;
+    expect(dernier.textContent).toContain('Attention au raccord.');
+    expect(dernier.textContent).toContain('Muette.');
+    expect(draft.d.turns.at(-1).text).toBe(apres);
+    expect(generate).not.toHaveBeenCalled();
+    draft.d.turns.at(-1).cut = true;
+    await tick();
+    expect(dernier.querySelector('details')).toBeNull();
+    expect(dernier.textContent).toContain('Attention au raccord.');
+  } finally {
+    await unmount(app);
+    generate.mockRestore();
+    draft.reset();
+  }
+});
