@@ -31,6 +31,6 @@ async function montrer() {
     {@render children?.()}
     <Button size="sm" onclick={montrer}><FolderOpen size={16} aria-hidden="true" />Montrer le fichier</Button>
   </div>
-  {#if introuvable}<p role="alert" class="text-sm text-danger">Film introuvable. Relance le montage.</p>{/if}
+  {#if introuvable}<p role="alert" class="text-sm text-danger">Film introuvable. Recrée le MP4 dans l’onglet Export.</p>{/if}
   {#if film.mode === 'separes'}<p class="text-sm text-warning">Les sous-titres sont sur une piste séparée. TikTok ne les affichera pas.</p>{/if}
 </div>

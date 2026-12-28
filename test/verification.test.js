@@ -117,6 +117,17 @@ test('arriver au montage suffit : l’IA contrôle tout, l’écoute locale d’
   expect(appels).toHaveLength(3);
 });
 
+test('une scène choisie à l’export montre sa carte, même au-delà des trois premières', async () => {
+  const { visual, verification } = controles();
+  verification.couper();
+  const clips = [1, 2, 3, 4, 5].map((n) => clip(n, { report: { warnings: ['Durée trop courte.'] } }));
+  p.state.essai = { videos: [], images: [], clips };
+  const props = { verification, visual, dialogues: p.dialogues, clips, onscene: vi.fn(), auto: false };
+  expect(ouvrir(Verifications, props).querySelectorAll('li')).toHaveLength(3);
+  await unmount(app);
+  expect(ouvrir(Verifications, { ...props, scene: 5 }).querySelectorAll('li')).toHaveLength(5);
+});
+
 test('une vidéo gênante passe avant une image contrôlée plus tôt, et une carte affichée ne bouge plus', async () => {
   const { visual, ouvrirMontage } = controles();
   vi.spyOn(p, 'avisDe').mockImplementation((j) => (j.out === 'scene:1' ? { verdict: 'refaire', raison: 'Un bras en trop.' } : undefined));

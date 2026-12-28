@@ -2,11 +2,12 @@ import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import BilanFilm from '../src/components/BilanFilm.svelte';
 import Correction from '../src/components/Correction.svelte';
-import FilmSummary from '../src/components/FilmSummary.svelte';
 import MontageView from '../src/components/MontageView.svelte';
+import ExportFilm from '../src/components/produce/ExportFilm.svelte';
 import SceneInspector from '../src/components/produce/SceneInspector.svelte';
 import { production } from '../src/lib/production.svelte';
 import { videoBatchLabel } from '../src/lib/refs';
+import { Verification } from '../src/lib/verification.svelte';
 import { fixture, parse } from './load';
 
 let app;
@@ -33,12 +34,22 @@ function film() {
   }
 }
 
+/** Export du film chargé, avec les vérifications déjà faites. */
+function exporter() {
+  const verification = new Verification({ restantes: [] }, () => []);
+  const clips = production.pkg.scenes.map(({ n, title }) => {
+    const url = `/media/${n}`;
+    return { n, title, line: 'Reviens !', url, report: { warnings: [] }, dialogue: production.dialogues.results[url] };
+  });
+  return ouvrir(ExportFilm, { rendu: { projet: 'p' }, clips, verification, selected: 1, onmontage() {}, onscene() {}, onpublier() {} });
+}
+
 test('l’export ne dit rien des sous-titres quand le calage automatique a réussi ou tourne encore', async () => {
   film();
-  expect(ouvrir(FilmSummary).textContent.trim()).toBe('');
+  expect(exporter().querySelector('[aria-label="Scènes à revoir"]')).toBeNull();
   await unmount(app);
   delete production.voix['/media/2'];
-  expect(ouvrir(FilmSummary).textContent.trim()).toBe('');
+  expect(exporter().querySelector('[aria-label="Scènes à revoir"]')).toBeNull();
 });
 
 test('avant de créer le MP4, la scène sans voix repérée et le dialogue à réécouter restent signalés', () => {
@@ -46,9 +57,10 @@ test('avant de créer le MP4, la scène sans voix repérée et le dialogue à r�
   production.voix['/media/2'] = [];
   production.dialogues.results['/media/1'] = { heard: 'Autre chose', warning: 'Dialogue différent.' };
   try {
-    const alerte = ouvrir(FilmSummary).querySelector('[aria-label="À corriger au montage"]');
-    expect(alerte.textContent).toMatch(/voix non repérée dans la scène 2/);
-    expect(alerte.textContent).toContain('1 dialogue à réécouter');
+    const scenes = [...exporter().querySelectorAll('[aria-label="Scènes à revoir"] li')].map((li) => li.textContent);
+    expect(scenes).toHaveLength(2);
+    expect(scenes[0]).toMatch(/Scène 1.*Dialogue différent\./s);
+    expect(scenes[1]).toMatch(/Scène 2.*Voix non repérée/s);
   } finally {
     delete production.dialogues.results['/media/1'];
   }
@@ -60,7 +72,7 @@ test('les temps se règlent sur toute la vidéo reçue, même quand le film en c
   production.voix['/media/1'] = [{ start: 1.5, end: 4 }];
   try {
     const verifier = createRawSnippet(() => ({ render: () => '<i></i>' }));
-    const props = { verifier, shots: [], selected: 1, onexport() {}, onpreview() {} };
+    const props = { verifier, verification: { propositions: () => [] }, shots: [], selected: 1, onexport() {} };
     // Un maximum à 3 s refuserait un repère que le créateur entend à 4 s dans la prise.
     expect(ouvrir(MontageView, props).querySelector('[name=end0]').max).toBe('6');
     expect(production.timeline[0].dur).toBeLessThan(4);

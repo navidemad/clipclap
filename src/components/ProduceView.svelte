@@ -3,9 +3,11 @@ import { clipReview } from '@/lib/clipReview.svelte';
 import { allerEnTete, allerScene } from '@/lib/enTete';
 import { approvalTitle, etapeAtteinte, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
+import { publierALaFin } from '@/lib/finRendu.svelte';
 import { repliques } from '@/lib/parse';
 import { type Job, production } from '@/lib/production.svelte';
 import { renderStatus } from '@/lib/renderStatus.svelte';
+import { allerProbleme, allerTache } from '@/lib/reperes';
 import { settings } from '@/lib/settings.svelte';
 import { stateOf } from '@/lib/states';
 import { sceneCount } from '@/lib/text';
@@ -134,10 +136,20 @@ export const onglets = () => (studio ? stage <= miniature : !lecture && !visuels
 export function goToStep(index: number) {
   // Images validées : l’onglet n’existe plus, la page Visuels montre la miniature et ouvre le studio.
   studio = index === miniature && stage <= miniature;
+  aRevoir = undefined;
   selected = index;
   visuel = '';
   allerEnTete('#tHistoire, #tChars, #nextStep');
 }
+// Scène choisie à l’export pour être revue au montage.
+let aRevoir = $state<number>();
+function revoir(n: number) {
+  goToStep(montage);
+  requestedScene = sel = aRevoir = n;
+  allerProbleme(n);
+}
+const surExport = () => selected === output && !studio;
+publierALaFin(statusOfFilm, surExport, () => goToStep(publication));
 const review = clipReview(statusOfFilm);
 const reviewed = $derived(review.clips);
 const alerts = $derived(reviewed.find((c) => c.n === sel)?.report?.warnings ?? []);
@@ -171,13 +183,7 @@ function show(j: Job) {
   }
   if (j.group === 'char') sheetsOpen = true;
   if (j.group === 'scene' && j.n) requestedScene = sel = j.n;
-  requestAnimationFrame(() => {
-    const target = document.getElementById(j.group === 'scene' ? 'detail' : `job-${j.id}`);
-    target?.scrollIntoView({ block: 'center' });
-    const action = document.getElementById(`action-${j.id}`) ?? document.getElementById(`thumb-${j.id}`);
-    action?.scrollIntoView({ block: 'nearest' });
-    (action ?? target)?.focus({ preventScroll: true });
-  });
+  allerTache(j);
 }
 </script>
 {#if P}
@@ -186,7 +192,7 @@ function show(j: Job) {
     {#key P?.id}<MontagePanel {rendu} {d3} {onview} />{/key}
   {/snippet}
   {#snippet verifier()}
-    {#key P?.id}<Verifications verification={review.verification} visual={review.visual} dialogues={review.dialogues} clips={reviewed} onretry={refaire} {onscene} />{/key}
+    {#key P?.id}<Verifications verification={review.verification} visual={review.visual} dialogues={review.dialogues} clips={reviewed} onretry={refaire} {onscene} scene={aRevoir} />{/key}
     <ConfirmationMagi /><!-- Le montage n’a pas d’en-tête d’étape : le prix d’une vidéo à refaire se confirme ici. -->
   {/snippet}
   {#if studio}
@@ -202,11 +208,11 @@ function show(j: Job) {
   {:else if selected < stage && selected < stepOf('Vidéos')}
     <OngletPlanches {chars} late={!!late} {onview} onretour={()=>goToStep(stage)} />
   {:else if selected === montage}
-    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} />
+    <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} verification={review.verification} {aRevoir} />
   {:else if selected === publication && rendu?.film}
     {#key P.id}<PublicationFilm {rendu} {outLabel} onexport={()=>goToStep(output)} onminiature={()=>miniatures()} />{/key}
   {:else if selected >= output}
-    {#key P.id}<ExportFilm {rendu} clips={reviewed} bind:selected={sel} onmontage={()=>goToStep(montage)} onpublier={()=>goToStep(publication)} />{/key}
+    {#key P.id}<ExportFilm {rendu} clips={reviewed} verification={review.verification} bind:selected={sel} onmontage={()=>goToStep(montage)} onscene={revoir} onpublier={()=>goToStep(publication)} />{/key}
   {:else if selected === stepOf('Vidéos')}
     {@render status()}
     {#key P.id}<EcranAnimation {absent} {shots} clips={reviewed} bind:selected={sel} rythme={animation && d1} {outLabel} filmReady={!!rendu?.film}
@@ -248,11 +254,4 @@ function show(j: Job) {
   <FileProduction bind:this={file} {title} {rendu} {late} {problems} suite={statut?.suite()} {onview} onshow={show} />
 {/if}
 
-<TikTokPreview
-  bind:open={tiktok}
-  onthumbnail={() => miniatures()}
-  onscene={(n) => {
-    sel = n;
-    allerScene();
-  }}
-/>
+<TikTokPreview bind:open={tiktok} onthumbnail={() => miniatures()} onscene={(n) => { sel = n; allerScene(); }} />

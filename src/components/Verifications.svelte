@@ -2,21 +2,10 @@
 import CircleStop from '@lucide/svelte/icons/circle-stop';
 import RotateCw from '@lucide/svelte/icons/rotate-cw';
 import { untrack } from 'svelte';
-import {
-  annonceVerification,
-  bilanVerification,
-  parUrgence,
-  propositionCalage,
-  propositionImage,
-  propositionsVideos,
-  resumeVerification,
-  scenesDecalees,
-} from '@/lib/controles';
+import { annonceVerification, bilanVerification, resumeVerification } from '@/lib/controles';
 import type { Dialogues } from '@/lib/dialogues.svelte';
-import { repliques } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import type { Reviewed } from '@/lib/quality';
-import { estGardee } from '@/lib/relecture';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
 import type { Verification } from '@/lib/verification.svelte';
@@ -35,6 +24,7 @@ let {
   onscene,
   onretry,
   auto = true,
+  scene,
 }: {
   clips: Reviewed[];
   verification: Verification;
@@ -44,45 +34,24 @@ let {
   onretry?: (n: number) => void;
   /** Faux avant le montage : seulement ce qui est déjà signalé, sans rien envoyer. */
   auto?: boolean;
+  /** Scène choisie à l’export pour être revue ici. */
+  scene?: number;
 } = $props();
 const id = $props.id();
 const PREMIERES = 3;
-let toutes = $state(false);
-const avis = $derived(production.state.avis);
-const parlantes = $derived(production.timeline.filter((s) => repliques(s.vid).length));
-const calages = $derived(
-  scenesDecalees(
-    parlantes.flatMap(({ n }) => {
-      if (estGardee(avis, `calage:${n}`, production.urls[`video:${n}`])) return [];
-      const temps = production.calagePropose(n);
-      return temps ? [{ n, ...temps }] : [];
-    }),
-  ),
-);
+const calages = $derived(verification.calages);
 const images = $derived(production.jobs.filter((j) => j.kind === 'image' && j.group !== 'char'));
-// L’analyse locale répond avant l’IA : une vidéo encore à contrôler attend, pour ne pas montrer une proposition qui changerait.
 const analyse = $derived(clips.some((c) => c.url && !c.report));
-const pretes = $derived.by(() => {
-  if (!auto) return clips;
-  if (analyse || verification.attendue) return [];
-  const attendues = new Set(verification.attendues);
-  return clips.filter((c) => !c.url || !attendues.has(c.url));
-});
 const enCours = $derived(!!verification.etape);
-// Une vidéo gênante passe avant une image, contrôlée plus tôt : les images attendent la fin, sinon elles occuperaient les trois premières places.
-// Une carte garde ensuite sa place : les suivantes s’ajoutent en dessous, jamais au-dessus d’un bouton visé.
+// Une carte garde sa place : les suivantes s’ajoutent en dessous, jamais au-dessus d’un bouton visé.
 const rangs = new Map<string, number>();
 const propositions = $derived.by(() => {
-  const trouvees = parUrgence(
-    [
-      ...propositionsVideos(pretes),
-      ...(auto && (enCours || analyse || verification.attendue) ? [] : images.map((j) => propositionImage(j, production.avisDe(j)))),
-      production.pkg && verification.etape !== 'dialogues' ? propositionCalage(calages) : undefined,
-    ].filter((p) => !!p),
-  );
+  const trouvees = verification.propositions(auto);
   for (const { cle } of trouvees) if (!rangs.has(cle)) rangs.set(cle, rangs.size);
   return trouvees.toSorted((a, b) => (rangs.get(a.cle) ?? 0) - (rangs.get(b.cle) ?? 0));
 });
+// Arrivé de l’export sur une scène précise, le créateur doit voir sa carte, même au-delà des premières.
+let toutes = $state(untrack(() => scene !== undefined && propositions.findIndex((p) => p.n === scene) >= PREMIERES));
 const visibles = $derived(toutes ? propositions : propositions.slice(0, PREMIERES));
 const reste = $derived(verification.reste);
 const soucis = $derived(auto && !enCours ? (verification.erreurs.length ? verification.erreurs : verification.comptes) : []);
