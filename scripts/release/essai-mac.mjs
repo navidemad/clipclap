@@ -1,5 +1,6 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { garderSeul } from '../ci/jetable.mjs';
 import { prepareMacSources, prepareMacTools } from './cache-essai.mjs';
 import { git, isolated } from './depot.mjs';
 import { macNames, qualify } from './qualifier.mjs';
@@ -32,5 +33,6 @@ isolated(sha, (dir) => {
   }
   mkdirSync(destination, { recursive: true });
   for (const name of macNames(version)) copyFileSync(join(output, name), join(destination, name));
+  garderSeul(dirname(destination), sha);
 });
 console.log(`Paquets vérifiés dans ${destination}`);
