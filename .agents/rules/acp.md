@@ -125,6 +125,10 @@ paths:
   l’adresse du fichier : une autre prise n’en a pas. Essayé sur l’épisode 1 de Tino avec Claude Opus, effort bas (décembre 2026) :
   il retrouve la scène 1 au mauvais format et la première planche ratée, garde les autres images, mais hésite d’un essai à l’autre
   sur une planche limite. D’où `essais_precedents` et le rappel affiché sur une image déjà refaite.
+  L’âge compte aussi (28 décembre 2026) : une correction « front lisse » avait donné 40 ans à une vieille dame de 75 ans, et l’ancienne
+  consigne gardait cette planche (deux essais sur deux). La nouvelle la refait et redemande des rides douces, quatre sur quatre, sans
+  déjuger les autres planches de « La Consigne » ni du « Garage de Tino » (Claude Opus, effort bas). Ne pas retirer « rides creusées » de la
+  liste des défauts : sans ces mots, un visage momifié passait trois fois sur trois.
 - **Prompt des moteurs payants**, commun à Happy Wan, Magi 2 et Seedance : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
   écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques et voix mot pour mot,
   durée, images citées). Une rubrique renommée se change des deux côtés. La scène qui ouvre le film parle dès son premier plan :
