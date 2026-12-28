@@ -87,7 +87,8 @@ $effect(() => {
 let picker: HTMLInputElement;
 let confirmation = $state<GenerationDialog>();
 let correction = $state<Correction>();
-const corrigeable = $derived(ready && job.group === 'scene' && !!job.prompt && !busy && !awaitingResult && !late);
+// La miniature se corrige dans son studio.
+const corrigeable = $derived(ready && job.group !== 'mini' && !!job.prompt && !busy && !awaitingResult && !late);
 // Une vignette de galerie n’a pas de bouton visible : sa relance est la dernière ligne du menu.
 const relance = $derived(relancer && forme !== 'menu' && !collect && !blocked && !late);
 const copy = async () => {

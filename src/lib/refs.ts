@@ -11,6 +11,34 @@ export function refLabel(r: string, jobs: { out: string; name?: string }[]) {
   return jobs.find((j) => j.out === r)?.name || cap(r.slice(5));
 }
 
+/** Type de fichier produit : il choisit l’icône d’un groupe dans la file de production. */
+export type TypeFichier = 'planche' | 'image' | 'video' | 'miniature';
+type Fichier = {
+  group: 'char' | 'scene' | 'mini';
+  kind: 'image' | 'video';
+  n?: number;
+  name?: string;
+  proposition?: number;
+  label: string;
+};
+const GROUPES: { type: TypeFichier; nom: string }[] = [
+  { type: 'planche', nom: 'Planches' },
+  { type: 'image', nom: 'Images de départ' },
+  { type: 'video', nom: 'Vidéos' },
+  { type: 'miniature', nom: 'Miniatures' },
+];
+const typeFichier = (j: Fichier): TypeFichier =>
+  j.group === 'char' ? 'planche' : j.group === 'mini' ? 'miniature' : j.kind === 'video' ? 'video' : 'image';
+/** Nom court d’un fichier sous l’icône de son type : « S3 » pour la scène 3, « M2 » pour la proposition 2, le prénom pour une planche. */
+export function sigleFichier(j: Fichier) {
+  if (j.group === 'char') return j.name || j.label;
+  if (j.group === 'mini') return j.proposition ? `M${j.proposition}` : 'Miniature';
+  return `S${j.n}`;
+}
+/** Fichiers d’un lot rangés par type. Sans ce rangement, « S1 » désignerait à la fois une image et une vidéo. */
+export const fichiersParType = <T extends Fichier>(taches: T[]) =>
+  GROUPES.map((g) => ({ ...g, taches: taches.filter((j) => typeFichier(j) === g.type) })).filter((g) => g.taches.length);
+
 /** `short` : le même geste en quelques mots, pour une ligne de « À régler » */
 export type Remedy = { label: string; short?: string } & (
   | { action: 'help'; target: 'limites' | 'account' | 'tGrok' | 'tHiggsfield' }

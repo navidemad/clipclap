@@ -66,16 +66,22 @@ export async function ouvrirMiniature(page) {
   await page.locator('#job-mini').waitFor();
 }
 
-export async function seedImages(page) {
-  await page.evaluate(async () => {
+/** `validees` : sans elle, l’app relit aussitôt les images qui attendent la validation, avec la réponse simulée à ce moment-là. */
+export async function seedImages(page, { validees = false } = {}) {
+  await page.evaluate(async (validees) => {
     const [id] = await window.studio.projets.cles('pkgs');
+    if (validees) await window.seed('state', id, { imagesApproved: true, jobs: {} });
     const blob = await new Promise((resolve) => document.createElement('canvas').toBlob(resolve));
     for (const key of ['char:MAELLE', 'char:INES', 'scene:1', 'scene:2', 'scene:3', 'mini'])
       await window.seed('media', id + ':' + key, blob);
-  });
+  }, validees);
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   // L’ancien écran reste cliquable pendant la relecture du film, qui choisit ensuite l’onglet. Sur une machine lente,
   // un clic donné avant serait annulé : attendre que l’onglet Images compte les trois scènes ajoutées.
-  await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByText('3/3', { exact: true }).waitFor();
+  // Images validées, le film s’ouvre sur Animation, sans ces onglets.
+  const ouvert = validees
+    ? page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').filter({ hasText: 'Animation' })
+    : page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByText('3/3', { exact: true });
+  await ouvert.waitFor();
 }

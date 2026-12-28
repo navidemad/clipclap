@@ -2,6 +2,7 @@ import { createRawSnippet, mount, tick, unmount } from 'svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import BilanFilm from '../src/components/BilanFilm.svelte';
 import Correction from '../src/components/Correction.svelte';
+import JobActions from '../src/components/JobActions.svelte';
 import MontageView from '../src/components/MontageView.svelte';
 import ExportFilm from '../src/components/produce/ExportFilm.svelte';
 import SceneInspector from '../src/components/produce/SceneInspector.svelte';
@@ -136,6 +137,35 @@ test('une consigne corrigée propose de refaire l’image, sans rien envoyer d�
   } finally {
     conseil.mockRestore();
     appliquer.mockRestore();
+  }
+});
+
+// Sans ce bouton, il fallait refaire une planche au hasard ou attendre que la relecture trouve le même défaut que le créateur.
+test('sous une planche, le créateur dit avec ses mots ce qui ne va pas, sans les défauts d’une scène', async () => {
+  film();
+  const planche = production.jobs.find((j) => j.group === 'char');
+  production.ready = { [planche.out]: true };
+  production.urls = { [planche.out]: '/media/planche' };
+  const conseil = vi.spyOn(production, 'conseiller').mockResolvedValue('Rides douces et visibles.');
+  HTMLDialogElement.prototype.showModal ??= () => {};
+  const carte = ouvrir(JobActions, { job: planche, awaitingResult: false, forme: 'carte' });
+  const bouton = (texte) => [...carte.querySelectorAll('button')].find((b) => b.textContent.trim() === texte);
+  try {
+    bouton('Corriger avec l’IA').click();
+    await tick();
+    // Un personnage seul sur fond neutre n’est ni absent, ni en train d’agir : ces choix enverraient l’IA sur une fausse piste.
+    expect(carte.querySelectorAll('button[aria-pressed]')).toHaveLength(0);
+    expect(carte.querySelector('dialog').textContent).not.toContain('références de la scène');
+    expect(bouton('Demander une correction').disabled).toBe(true);
+    const champ = carte.querySelector('dialog textarea');
+    champ.value = 'Elle doit paraître 75 ans.';
+    champ.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+    bouton('Demander une correction').click();
+    await vi.waitFor(() => expect(carte.textContent).toContain('Rides douces et visibles.'));
+    expect(conseil.mock.calls[0][2]).toBe('Elle doit paraître 75 ans.');
+  } finally {
+    conseil.mockRestore();
   }
 });
 

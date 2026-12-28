@@ -7,12 +7,16 @@ import { elapsed } from '@/lib/text';
 import { lesImages, nombreImages } from '@/lib/visuels';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
-import Notice from '../ui/Notice.svelte';
 
 // Relecture des planches ou des images par l’IA, avant de payer les vidéos. Elle conseille : rien n’est bloqué ni refait.
+// Elle part seule une fois par fichier (App.svelte). Le bouton reste pour une panne, un arrêt ou un groupe incomplet.
+// Les deux lignes gardent leur hauteur : l’avis arrive sans déplacer les images sous la souris.
 let { planches = false }: { planches?: boolean } = $props();
 const projet = $derived(production.pkg?.id);
-const enCours = $derived(production.relectureImages?.projet === projet ? production.relectureImages : undefined);
+const enCours = $derived.by(() => {
+  const lecture = production.relectureImages;
+  return lecture?.projet === projet && lecture?.cles.some((c) => c.startsWith('char:')) === planches ? lecture : undefined;
+});
 const erreur = $derived(production.erreurRelecture?.projet === projet ? production.erreurRelecture?.texte : '');
 const ia = $derived(writerName(storyWriter()));
 const restantes = $derived(production.imagesARelire(planches));
@@ -44,6 +48,15 @@ const occupe = $derived(
       ? 'Attends la fin de la relecture en cours.'
       : undefined,
 );
+const explication = $derived(
+  enCours
+    ? production.running
+      ? 'Les avis s’afficheront à la fin de la production en cours.'
+      : `Tu peux continuer à les regarder. La demande compte dans ton abonnement ${ia} et ne refait rien.`
+    : relues.length
+      ? `L’avis est sous chaque ${nom}. Rien n’est refait sans ton clic.`
+      : `${ia} te répond sous chaque ${nom} : à garder ou à refaire, et pourquoi. La demande compte dans ton abonnement ${ia} et ne refait rien.`,
+);
 let now = $state(Date.now());
 $effect(() => {
   if (!enCours) return;
@@ -52,23 +65,21 @@ $effect(() => {
 });
 </script>
 
-{#if enCours}
-  <Notice tone="info" title="{ia} relit les images">
-    <p>{enCours.fait} sur {enCours.total} relues{!planches && miniature ? ', miniature comprise' : ''}. Tu peux continuer à les regarder.</p>
-    {#snippet aside()}<Button size="sm" onclick={() => production.arreterRelecture()}><Square size={16} aria-hidden="true" />Arrêter</Button>{/snippet}
-    {#snippet extra()}<p class="text-xs tabular-nums">{elapsed(enCours.depuis, now)}</p>{/snippet}
-  </Notice>
-{:else if nombre || relues.length}
+{#if enCours || nombre || relues.length}
   <div class="grid gap-1">
-    <div class="flex flex-wrap items-center gap-3">
-      {#if nombre}
-        <Button size="sm" disabled={!!occupe} title={occupe} onclick={() => production.relireImages(planches)}><Sparkles size={16} aria-hidden="true" />{bouton}</Button>
+    <div class="flex min-h-8 flex-wrap items-center gap-3">
+      {#if enCours}
+        <Button size="sm" onclick={() => production.arreterRelecture()}><Square size={16} aria-hidden="true" />Arrêter</Button>
+        <p role="status" class="text-sm font-semibold text-info">{ia} relit les {nom}s{!planches && miniature ? ' et la miniature' : ''} · {enCours.fait} sur {enCours.total}</p>
+        <span class="text-xs text-fg-muted tabular-nums">{elapsed(enCours.depuis, now)}</span>
+      {:else}
+        {#if nombre}
+          <Button size="sm" disabled={!!occupe} title={occupe} onclick={() => production.relireImages(planches)}><Sparkles size={16} aria-hidden="true" />{bouton}</Button>
+        {/if}
+        {#if relues.length}<p role="status" class="text-sm">{bilan}</p>{/if}
       {/if}
-      {#if relues.length}<p role="status" class="text-sm">{bilan}</p>{/if}
     </div>
-    {#if erreur}<p role="alert" class="text-sm text-danger">{erreur}</p>{/if}
-    {#if nombre && !relues.length}
-      <p class={hint}>{ia} te répond sous chaque {nom} : à garder ou à refaire, et pourquoi. La demande compte dans ton abonnement {ia} et ne refait rien.</p>
-    {/if}
+    {#if erreur}<p role="alert" class="text-sm text-danger">{erreur}</p>
+    {:else}<p class={hint}>{explication}</p>{/if}
   </div>
 {/if}

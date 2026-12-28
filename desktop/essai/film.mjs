@@ -132,8 +132,10 @@ try {
   await bouton('Créer le MP4').click();
   const film = page.getByRole('region', { name: 'Dernier montage' });
   await film.waitFor({ timeout: 90000 });
+  // Les relectures partent sans clic : elles n’ajoutent ni écriture ni génération.
   assert.deepEqual(
     commandes()
+      .filter((c) => c.phase !== 'relecture')
       .slice(0, 2)
       .map((c) => c.phase),
     ['adaptation', 'package'],

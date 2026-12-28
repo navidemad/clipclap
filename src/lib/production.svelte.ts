@@ -191,6 +191,8 @@ export interface StoredPkg {
 
 const horsFilm = { duFilm: false };
 
+const COUPURE = Symbol('relecture coupée');
+
 class Production {
   private logFilm(text: string, error = false) {
     log(text, error, this.pkg?.id);
@@ -1177,7 +1179,7 @@ class Production {
     }
   }
   private priseDisponible(j: Job) {
-    return j.group === 'scene' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);
+    return j.group !== 'mini' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);
   }
   /** Le début, le milieu et la fin d’une vidéo reçue. */
   private async vuesDe(url: string, signal: AbortSignal) {
@@ -1235,17 +1237,12 @@ class Production {
     }
     signal.throwIfAborted();
     if (!prises.length || !this.priseDisponible(j) || url !== this.urls[j.out])
-      throw new Error('Impossible de relire la prise. Rouvre la scène.');
+      throw new Error('Impossible de relire la prise. Rouvre le film.');
     const action = j.kind === 'video' && this.pkg && j.n != null ? raccordPrincipal(this.pkg, j.n) : undefined;
-    return proposerCorrection(
-      this.messageFor(j, names),
-      defaut,
-      precision,
-      names,
-      [...files.map((f) => f.data), ...prises],
-      signal,
+    return proposerCorrection(this.messageFor(j, names), defaut, precision, names, [...files.map((f) => f.data), ...prises], signal, {
       action,
-    );
+      planche: j.group === 'char',
+    });
   }
   async appliquerCorrection(j: Job, before: string, url: string, ajout: string) {
     return this.exclusive(async () => {
@@ -1304,6 +1301,11 @@ class Production {
         !this.avisDe(j),
     );
   }
+  /** Images déjà parties en relecture, par film et par fichier, jusqu’à la fermeture de l’app. Après une panne ou un arrêt, seul un clic les renvoie. */
+  private envoyees = $state.raw<string[]>([]);
+  imagesJamaisEnvoyees(planches: boolean) {
+    return this.imagesARelire(planches).filter((j) => !this.envoyees.includes(`${this.pkg?.id} ${this.urls[j.out]}`));
+  }
   /** Quitter la page n’arrête pas la relecture. Les avis reçus restent si l’on arrête ou si un envoi échoue. */
   async relireImages(planches: boolean, seulement?: string[]) {
     const pkg = this.pkg;
@@ -1315,6 +1317,7 @@ class Production {
     this.arretRelecture = arret;
     this.erreurRelecture = undefined;
     this.relectureImages = { projet: pkg.id, cles, fait: 0, total: cles.length, depuis: Date.now() };
+    const envoi = cles.map((cle) => `${pkg.id} ${this.urls[cle]}`);
     try {
       const images = this.jobs.filter((j) => j.kind === 'image');
       const presentes = images.filter((j) => this.ready[j.out]).map((j) => j.out);
@@ -1331,6 +1334,8 @@ class Production {
           arret.signal,
         );
         const sources = Object.fromEntries(pieces.map((p) => [p.piece.cle, p.source]));
+        // Une production lancée entre-temps tient le film : l’avis, déjà compté dans l’abonnement, attend sa fin.
+        while (this.running && this.pkg?.id === pkg.id && !arret.signal.aborted) await new Promise((ok) => setTimeout(ok, 500));
         await this.garderAvis(pkg.id, avis, sources, arret.signal);
         fait += lot.relire.length;
       }
@@ -1340,11 +1345,13 @@ class Production {
       this.erreurRelecture = { projet: pkg.id, texte: errText(e) };
       log(`Relecture des images : ${errText(e)}`, true, pkg.id);
     } finally {
+      if (arret.signal.reason !== COUPURE) this.envoyees = [...this.envoyees, ...envoi];
       this.relectureImages = undefined;
     }
   }
-  arreterRelecture() {
-    this.arretRelecture?.abort();
+  /** `coupee` : une production prend la place. Ces images repartiront seules, alors qu’un arrêt du créateur attend son clic. */
+  arreterRelecture(coupee = false) {
+    this.arretRelecture?.abort(coupee ? COUPURE : undefined);
   }
   private async pieceARelire(cle: string) {
     const j = this.producer(cle);

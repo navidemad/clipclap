@@ -10,6 +10,7 @@ import {
 } from './controles';
 import { corrigerPrompt } from './correction';
 import { prixEnviron } from './estimation';
+import { imagesCommencees } from './filmSteps';
 import { repliques } from './parse';
 import { preparation } from './preparation.svelte';
 import { production } from './production.svelte';
@@ -32,6 +33,18 @@ function relie(site?: Site) {
   // Au lancement, un compte vérifié la dernière fois n’est pas encore recontrôlé.
   return etat === 'ok' || (etat === 'unknown' && preparation.pret(site));
 }
+
+/**
+ * Planches ou images que l’IA doit relire sans clic, chaque fichier une seule fois : les planches avant la première image, les images avant
+ * leur validation. Le groupe part complet, en une fois. Au montage, `Verification` relit celles qui n’ont jamais été envoyées.
+ */
+export function relectureAttendue(planches: boolean) {
+  const p = production;
+  if (!p.pkg || p.running || p.relectureImages || p.ecritureMagi || p.aConfirmer || filmArrete()) return false;
+  const aVoir = planches ? p.stepDone(1) && !imagesCommencees(p.jobs, p.ready, p.state.jobs) : p.imagesReady && !p.state.imagesApproved;
+  return aVoir && relie(compteDe('images')) && !!p.imagesJamaisEnvoyees(planches).length;
+}
+const filmArrete = () => estGardee(production.state.avis, avisArret.cle, avisArret.source);
 
 /** Par film, jusqu’à la fermeture de l’app : ce qui a déjà été tenté et ce qui a échoué. Rouvrir le film ne relance pas une panne. */
 const sessions = $state<Record<string, { tentes: string[]; erreurs: Partial<Record<Etape, string>> }>>({});
@@ -75,7 +88,7 @@ export class Verification {
   /** Le créateur a arrêté la vérification de ce film. */
   get arretee() {
     if (this.choix && this.choix.film === production.pkg?.id) return this.choix.arretee;
-    return estGardee(production.state.avis, avisArret.cle, avisArret.source);
+    return filmArrete();
   }
   /** Rien ne part pendant une génération, un montage ou une nouvelle vidéo en préparation. */
   get bloquee() {
@@ -96,7 +109,8 @@ export class Verification {
   /** Ce qui peut partir sans clic : un compte relié, un fichier jamais tenté. */
   private nouveaux(etape: Etape) {
     if (!relie(compteDe(etape))) return [];
-    return this.manque(etape).filter((url) => !this.session.tentes.includes(`${etape} ${url}`));
+    const manque = etape === 'images' ? production.imagesJamaisEnvoyees(false).map((j) => production.urls[j.out]) : this.manque(etape);
+    return manque.filter((url) => !this.session.tentes.includes(`${etape} ${url}`));
   }
   get reste(): Reste {
     return { videos: this.manque('videos').length, images: this.manque('images').length, dialogues: this.manque('dialogues').length };
@@ -198,7 +212,7 @@ export class Verification {
     this.arret?.abort();
     this.etape = undefined;
     if (etape === 'dialogues') production.dialogues.stop();
-    if (etape === 'images') production.arreterRelecture();
+    if (etape === 'images') production.arreterRelecture(true);
     if (etape === 'videos') this.visual.stop();
   }
   /** Tient pour ce film, même après un redémarrage, jusqu’au clic qui reprend. */

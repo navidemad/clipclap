@@ -259,6 +259,8 @@ class DraftStore {
       if (!saved) throw new Error('Brouillon introuvable. Redémarre ClipClap.');
       const video = await videoDuBrouillon(id);
       this.checkStop();
+      // Revenir au même brouillon garde la relecture en cours.
+      if (this.d.id !== id) this.oublierRelecture();
       this.d = Object.assign(EMPTY(), saved, { id });
       this.amorce = null;
       this.lien = undefined;
@@ -270,6 +272,7 @@ class DraftStore {
   }
   reset() {
     if (this.busy) return;
+    this.oublierRelecture();
     this.d = EMPTY();
     this.amorce = null;
     this.lien = undefined;
@@ -518,6 +521,7 @@ class DraftStore {
       if (name) throw new Error('Projet non enregistré. Vérifie l’espace libre et réessaie.', { cause: error });
       throw error;
     }
+    this.oublierRelecture();
     this.d = d;
     this.lien = undefined;
     if (!memeVideo(d.url, this.amorce?.url)) this.amorce = null;
@@ -928,6 +932,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     } = {},
   ) {
     this.checkStop();
+    this.oublierRelecture();
     const { writer } = task;
     const etape = profil === 'concepts' ? 'Pistes' : fresh || this.d.phase === 'concepts' ? 'Adaptation' : 'Modification';
     const demander = chrono ?? chronoEcriture(etape, fresh ? undefined : this.d.turns.at(-1));
@@ -991,7 +996,8 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     await this.job(`${writerName(writer)} prépare ${concepts ? 'trois concepts' : 'l’adaptation'}…`, async () => {
       const longues = scenesLongues();
       await this.chargerRetours();
-      await this.send(task, this.firstMessage(longues), concepts ? 'concepts' : 'scenario', { fresh: true, longues });
+      const res = await this.send(task, this.firstMessage(longues), concepts ? 'concepts' : 'scenario', { fresh: true, longues });
+      if (!concepts && !res.cut) this.aRelire = res.text;
     });
   }
   get concepts() {
@@ -1014,11 +1020,12 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     if (!choice) return;
     const task = writingTask('adaptationWriter');
     await this.job(`${writerName(task.writer)} développe le concept ${n}…`, async () => {
-      await this.send(
+      const res = await this.send(
         task,
         `Je choisis le concept ${n} de la dernière liste (« ${choice.title} »). Développe seulement cette histoire avec personnages, décors, hook, déroulé scène par scène, durées et fin. Attends ma validation avant le package.`,
         'scenario',
       );
+      if (!res.cut) this.aRelire = res.text;
     });
   }
   async variantes() {
@@ -1050,24 +1057,59 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
   /** Avis de l’IA sur la proposition, sur demande. La proposition ne change pas. */
   async relire() {
     const last = this.d.turns.at(-1);
-    if (this.d.phase !== 'chat' || !last || last.who === 'me') return;
+    if (this.d.phase !== 'chat' || !last || last.who === 'me' || this.relectureSeule) return;
     const task = writingTask('changeWriter');
     await this.job(`${writerName(task.writer)} relit ton histoire…`, async () => {
       this.writingRequest = new AbortController();
-      const { signal } = this.writingRequest;
-      const demander = chronoEcriture('Relecture', last);
-      const consigne = await fetch('/prompt-relecture-histoire.txt', { signal });
-      if (!consigne.ok) throw new Error('Consigne de relecture introuvable. Redémarre ClipClap.');
-      // L’idée du créateur en fait partie : sans elle, la relecture changeait la dernière réplique qu’il avait imposée.
-      const reglages = [this.d.idea, this.d.changes].filter(Boolean).join('\n');
-      const text = demandeRelectureHistoire(await consigne.text(), this.d.turns, this.d.transcript, reglages);
-      const { data, cut, terminer } = await demander(task, text, [], signal);
-      this.checkStop();
-      const relecture = cut ? undefined : lireRelectureHistoire(data);
-      if (!relecture) throw new Error('Relecture incomplète. Relance-la.');
-      this.relue = { texte: last.text, relecture };
-      terminer(last);
+      await this.demanderRelecture(task, last, this.writingRequest.signal);
     });
+  }
+  private async demanderRelecture(task: WritingTask, last: Turn, signal: AbortSignal) {
+    const texte = last.text;
+    const demander = chronoEcriture('Relecture', last);
+    const consigne = await fetch('/prompt-relecture-histoire.txt', { signal });
+    if (!consigne.ok) throw new Error('Consigne de relecture introuvable. Redémarre ClipClap.');
+    // L’idée du créateur en fait partie : sans elle, la relecture changeait la dernière réplique qu’il avait imposée.
+    const reglages = [this.d.idea, this.d.changes].filter(Boolean).join('\n');
+    const text = demandeRelectureHistoire(await consigne.text(), this.d.turns, this.d.transcript, reglages);
+    const { data, cut, terminer } = await demander(task, text, [], signal);
+    signal.throwIfAborted();
+    const relecture = cut ? undefined : lireRelectureHistoire(data);
+    if (!relecture) throw new Error('Relecture incomplète. Relance-la.');
+    this.relue = { texte, relecture };
+    terminer(last);
+  }
+  /**
+   * Première version d’une histoire, que l’IA relit sans clic. Une seule fois : une relecture trouve toujours quelque chose
+   * à redire, et relire chaque modification pousserait à retoucher sans fin.
+   */
+  private aRelire = $state.raw<string>();
+  /** Relecture lancée par l’app. Elle n’occupe pas le brouillon : le créateur lit, modifie ou valide sans l’attendre. */
+  relectureSeule = $state(false);
+  private arretRelecture?: AbortController;
+  get relectureAttendue() {
+    return !this.busy && this.d.phase === 'chat' && this.aRelire !== undefined && this.aRelire === this.d.turns.at(-1)?.text;
+  }
+  async relireSeule() {
+    const last = this.d.turns.at(-1);
+    if (!this.relectureAttendue || !last) return;
+    const arret = new AbortController();
+    this.aRelire = undefined;
+    this.arretRelecture = arret;
+    this.relectureSeule = true;
+    try {
+      await this.demanderRelecture(writingTask('changeWriter'), last, arret.signal);
+    } catch (e) {
+      if (!arret.signal.aborted) reportIssue(`Relecture de l’histoire : ${errText(e)}`);
+    } finally {
+      if (this.arretRelecture === arret) this.relectureSeule = false;
+    }
+  }
+  /** La proposition change ou le créateur n’en veut pas : l’avis attendu ne servirait plus. */
+  oublierRelecture() {
+    this.aRelire = undefined;
+    this.arretRelecture?.abort();
+    this.relectureSeule = false;
   }
   /** Proposition que le créateur peut corriger lui-même : la dernière réponse, avant l’écriture du scénario. */
   get corrigeable() {
@@ -1086,6 +1128,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
   async corriger(texte: string) {
     const tour = this.corrigeable;
     if (!tour || this.busy || !texte.trim() || texte === tour.text) return;
+    this.oublierRelecture();
     tour.origine ??= tour.text;
     tour.corrige = undefined;
     tour.text = texte;
@@ -1097,6 +1140,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     const tour = this.corrigeable;
     const autre = tour?.origine ?? tour?.corrige;
     if (!tour || this.busy || autre === undefined) return;
+    this.oublierRelecture();
     if (tour.origine !== undefined) Object.assign(tour, { corrige: tour.text, origine: undefined });
     else Object.assign(tour, { origine: tour.text, corrige: undefined });
     tour.text = autre;

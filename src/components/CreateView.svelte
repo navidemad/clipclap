@@ -99,6 +99,12 @@ const choisi = $derived(!!(accroche || fin));
 // Tant qu’une retouche de la relecture reste cochée, l’appliquer est l’action principale ; valider reste possible.
 const aRetoucher = $derived(!!draft.retenues().length);
 const tropPleines = $derived(validating ? draft.tropPleines : []);
+const avisRelecture = $derived.by(() => {
+  if (draft.relectureSeule) return `${writer} relit ton histoire…`;
+  const n = draft.relecture?.retouches.length;
+  if (n === undefined) return '';
+  return n ? `${writer} propose ${n > 1 ? `${n} retouches` : 'une retouche'}` : 'Histoire relue, rien à retoucher';
+});
 const depart = $derived(departDe(D));
 const head = $derived(
   ecran === 'proposition'
@@ -184,6 +190,8 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       <span class="font-semibold text-warning">{tropPleines.length > 1 ? `${tropPleines.length} scènes trop pleines` : `Scène ${tropPleines[0].scene} trop pleine`}</span>
       <a href="#tropPleines" class="{lienIcone} text-link underline">Voir quoi faire</a>
     {/if}
+    <span role="status">{validating ? avisRelecture : ''}</span>
+    {#if validating && draft.relecture?.retouches.length}<a href="#relectureHistoire" class="{lienIcone} text-link underline">Voir la relecture</a>{/if}
   {/snippet}
   <StepHead id="tEcran" {rappel} title={head.title} sub={head.sub}>
     {#if ecran !== 'proposition'}
