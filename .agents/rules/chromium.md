@@ -95,9 +95,10 @@ Garde les aides propres à un écran dans son fichier et les gestes partagés da
 - Tiroir d’activité (vérifié le 16 décembre 2026) : attendre le déplacement à l’écran et la fin du retour.
   Si le tiroir reste ouvert sous Linux, comparer les instantanés de `trace.zip` avant et après `mouseUp`.
   Un geste de 200 px a été interrompu avant le relâchement, avec le style de glissement déjà effacé.
-- Menu ancré (vérifié le 28 décembre 2026) : sous Xvfb, Playwright a terminé un clic sur « Voir les prises » avec
-  le menu encore ouvert après un déplacement. Pour vérifier le contenu des prises, attendre la commande visible puis
-  l’activer avec `press('Enter')`. Garder les clics dans les parcours qui vérifient le placement du menu.
+- Menu ancré (vérifié le 28 décembre 2026) : un clic Playwright pouvait se terminer avec le menu « ⋯ » encore ouvert. Le menu
+  s’agrandit en s’ouvrant ; jugé trois fois instable, il pousse Playwright à faire défiler la page de force. Le menu garde alors son
+  ancienne position une ou deux images, et le clic part à côté. L’app n’est pas en cause. `testStudio` tourne donc en mouvement réduit,
+  où seul le fondu reste. Un essai qui vérifie une animation rétablit `reducedMotion: 'no-preference'`.
 - Vérifié le 16 décembre 2026, Whisper lit quatre JSON en parallèle. Dans le parcours hors ligne sans
   taille annoncée, alimente les quatre entrées du cache. Un refus réseau peut masquer l’erreur JSON attendue.
 
