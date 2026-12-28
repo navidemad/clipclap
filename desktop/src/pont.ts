@@ -116,6 +116,26 @@ export function brancherPont({
       const interne = atelier.autorise(event);
       if (interne ? !commandes.has(canal) && !canal.startsWith('atelier:') : canal.startsWith('atelier:') || !appelValide(event, fenetre()))
         throw new Error('Appel refusé');
+      const reprises = interne && atelier.reprises;
+      if (reprises) {
+        // Aucune consigne, référence, estimation, création ou copie externe pendant une reprise.
+        if (canal.startsWith('telechargements:') || canal === 'higgsfield:creer') throw new Error('Appel refusé');
+        if (canal === 'liaison:poster') {
+          const m = args[1] as { agent?: string; collect?: string };
+          if (
+            !m ||
+            Object.keys(m).length !== 2 ||
+            !reprises.some(
+              (r) => r.revision.startsWith('acp:') && r.id === m.collect && m.agent === (r.tache.startsWith('vid:') ? 'grok' : 'codex'),
+            )
+          )
+            throw new Error('Appel refusé');
+        }
+        if (canal === 'higgsfield:suivre' || canal === 'higgsfield:lacher') {
+          if (!reprises.some((r) => r.revision.startsWith('magi:') && r.id === args[0])) throw new Error('Appel refusé');
+          if (canal === 'higgsfield:suivre') args[1] = 0;
+        }
+      }
       // Une vidéo payante ne part que d'une production confirmée, jamais d'un appel de la fenêtre.
       if (!interne && /^higgsfield:(creer|suivre|lacher)$/.test(canal)) throw new Error('Appel refusé');
       if (canal === 'projets:supprimer' && atelier.occupe(String(args[0]).replace(/^pkg:/, '')))
@@ -347,4 +367,5 @@ export function brancherPont({
       icon: icone,
     }).show();
   });
+  void atelier.reprendre();
 }
