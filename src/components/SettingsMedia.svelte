@@ -2,6 +2,7 @@
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import MonitorPlay from '@lucide/svelte/icons/monitor-play';
+import { donneesGrok } from '@/lib/accounts';
 import { prixDollars } from '@/lib/bilan';
 import type { DefinitionWan } from '@/lib/platform/contrat';
 import { cleHiggsfield } from '@/lib/remedy';
@@ -25,7 +26,7 @@ const { wan } = tarifsSeconde;
 const cartes: Record<MoteurVideo, { conseil: string; resume: string; lignes: [string, string][] }> = {
   grok: {
     conseil: 'Sans frais en plus',
-    resume: 'Anime l’image de chaque scène, avec les voix en français.',
+    resume: `Anime l’image de chaque scène, avec les voix en français. ${donneesGrok}`,
     lignes: [
       ['Compte nécessaire', 'Un abonnement Grok'],
       ['Coût', 'Compris dans ton abonnement, dans la limite de son quota'],
@@ -38,23 +39,27 @@ const cartes: Record<MoteurVideo, { conseil: string; resume: string; lignes: [st
       ['Compte nécessaire', 'Higgsfield, avec du crédit'],
       [
         'Coût',
-        `Environ ${prixDollars(wan['720p'])} la seconde, ou ${prixDollars(wan['480p'])} pour un essai. Le prix s’affiche avant chaque lancement`,
+        `Environ ${prixDollars(wan['720p'])} la seconde en 720p, soit ${prixDollars(wan['720p'] * 10)} pour une scène de 10 s. En 480p, ${prixDollars(wan['480p'])} la seconde. Le prix s’affiche avant chaque lancement`,
       ],
     ],
   },
 };
-const minute = (p: DefinitionWan) => `Environ ${prixDollars(wan[p] * 60)} pour une minute de vidéo`;
+// Un prix seul se lit comme celui d’une vidéo entière : l’exemple d’une scène lève le doute.
+const cout = (p: DefinitionWan): [string, string] => [
+  'Coût',
+  `Environ ${prixDollars(wan[p])} la seconde : ${prixDollars(wan[p] * 10)} pour une scène de 10 s, ${prixDollars(wan[p] * 60)} pour une minute de vidéo`,
+];
 const definitions: Record<DefinitionWan, { conseil: string; recommande?: boolean; resume: string; lignes: [string, string][] }> = {
   '720p': {
     conseil: 'Pour publier',
     recommande: true,
     resume: 'Image nette, une fois agrandie dans ton film.',
-    lignes: [['Coût', minute('720p')]],
+    lignes: [cout('720p')],
   },
   '480p': {
     conseil: 'Pour les essais',
     resume: 'Image moins nette. Repasse en 720p pour la vidéo à publier.',
-    lignes: [['Coût', `${minute('480p')}, deux fois moins cher`]],
+    lignes: [cout('480p')],
   },
 };
 </script>
@@ -78,7 +83,7 @@ const definitions: Record<DefinitionWan, { conseil: string; recommande?: boolean
   <div class="flex items-center gap-cartes">
     <p class="{hint} max-w-[70ch]" aria-live="polite">Ce choix vaut pour les prochaines vidéos. Une vidéo déjà demandée garde son moteur.
       {#if scenesLongues()}Tes prochains scénarios auront moins de scènes, plus longues. Ceux déjà commencés ne changent pas.{/if}</p>
-    {#if estHiggsfield(settings.moteurVideo)}<Button size="sm" onclick={() => cleHiggsfield()}><KeyRound size={16} aria-hidden="true" />Voir ma clé Higgsfield</Button>{/if}
+    {#if estHiggsfield(settings.moteurVideo)}<Button size="sm" onclick={() => cleHiggsfield()}><KeyRound size={16} aria-hidden="true" />Gérer ma clé Higgsfield</Button>{/if}
   </div>
 </section>
 

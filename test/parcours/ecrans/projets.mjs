@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { ouvrirProjets } from '../../electron/lancement.mjs';
 import { testStudio as test } from '../app.mjs';
 import { film, importFilm } from '../commun.mjs';
@@ -97,6 +97,35 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   await page.locator('#tFilm').waitFor();
   const media = await page.evaluate(() => window.studio.projets.cles('media'));
   assert.equal(media.length, 1);
+});
+
+// La suppression n’a pas de retour : la copie proposée juste avant doit exister vraiment, et lui survivre.
+test('avant de supprimer un film, sa sauvegarde s’écrit dans son dossier et reste après la suppression', async (page, downloads) => {
+  await importFilm(page, film);
+  await importFilm(page, film.replace('La Robe Volée', 'Un autre film'));
+  await page.evaluate(async () => {
+    for (const id of await window.studio.projets.cles('pkgs')) {
+      const { title } = JSON.parse(await window.studio.projets.lire('pkgs', id));
+      if (title === 'La Robe Volée') await window.seed('state', id, { jobs: {}, exportFolder: 'Téléchargements/Studio/La Robe Volée' });
+    }
+  });
+  await page.reload();
+  const projets = await ouvrirProjets(page);
+  await projets.getByRole('button', { name: 'Supprimer · La Robe Volée' }).click();
+  const fenetre = page.getByRole('dialog', { name: 'Supprimer ce projet ?' });
+  // Le dossier est celui de la dernière copie, pas une supposition.
+  await fenetre.getByText('Téléchargements/Studio/La Robe Volée', { exact: true }).waitFor();
+  await fenetre.getByRole('button', { name: 'Sauvegarder le projet' }).click();
+  await fenetre.getByText('Projet sauvegardé dans le dossier du film', { exact: false }).waitFor();
+  const copies = async () => (await readdir(downloads, { recursive: true })).filter((f) => f.endsWith('.studio'));
+  assert.match((await copies()).join('|'), /^[^|]*Film - La Robe Volée[^|]*$/);
+  await fenetre.getByRole('button', { name: 'Supprimer', exact: true }).click();
+  await fenetre.waitFor({ state: 'hidden' });
+  assert.match((await projets.locator('[data-project]').allInnerTexts()).join('|'), /^[^|]*Un autre film[^|]*$/);
+  assert.equal((await copies()).length, 1);
+  // Le bouton mène au même endroit que l’image.
+  await projets.getByRole('button', { name: 'Continuer · Un autre film' }).click();
+  await page.getByRole('heading', { level: 1, name: 'Un autre film', exact: true }).waitFor();
 });
 
 test('créer la suite conserve les secrets après fermeture sans écraser le film précédent', async (page) => {

@@ -214,7 +214,7 @@ test('migration entre deux profils distincts avec interruption de la copie puis 
     await fresh.reload();
     await fresh.getByRole('button', { name: 'Réglages', exact: true }).click();
     await fresh.getByRole('button', { name: 'Dossier des films' }).click();
-    await fresh.getByText('Téléchargements/Travail', { exact: true }).waitFor();
+    await fresh.getByRole('definition').getByText('Téléchargements/Travail', { exact: true }).waitFor();
     assert.equal(await fresh.getByText(/Sauvegarde restaurée/).count(), 0);
   } finally {
     await app.close();

@@ -1,9 +1,11 @@
 <script lang="ts">
 import ExternalLink from '@lucide/svelte/icons/external-link';
+import Search from '@lucide/svelte/icons/search';
 import { etiquetteLangue, vuesCourtes, vuesEn } from '@/lib/radar';
 import { radar } from '@/lib/radarEtat.svelte';
 import { nomEpisode, partiesTexte, pisteSerie, type Serie, tenueTexte } from '@/lib/radarSeries';
 import { card, hint, lienIcone } from '../ui';
+import Button from '../ui/Button.svelte';
 import Accroche from './Accroche.svelte';
 import Adapter from './Adapter.svelte';
 import Avertissements from './Avertissements.svelte';
@@ -22,6 +24,9 @@ const visibles = $derived(s.episodes.length > VISIBLES ? [depart, ...s.episodes.
 const maximum = $derived(Math.max(1, ...visibles.map((e) => e.ligne.vues)));
 const pepite = $derived(s.episodes.find((e) => radar.pepites.some((p) => p.ligne.video === e.ligne.video)));
 const nouvelle = $derived(s.episodes.find((e) => radar.nouvelles.has(e.ligne.video)));
+const chaine = $derived(`https://www.tiktok.com/@${s.auteur}`);
+/** Le début de l’histoire existe sur TikTok sans être dans le Radar : le chercher passe avant d’adapter une suite. */
+const debutManque = $derived(depart.numero !== null && depart.numero > 1);
 const adapter = $derived({
   ...actions,
   onadapter: (url: string) => actions.onadapter(url, { actions: [pisteSerie(s, depart)] }),
@@ -53,11 +58,12 @@ const adapter = $derived({
     {/each}
   </ul>
   {#if s.episodes.length > visibles.length}<p class={hint}>Et {s.episodes.length - visibles.length} autres parties entre les deux.</p>{/if}
-  {#if depart.numero !== null && depart.numero > 1}<p class={hint}>Le Radar n’a pas vu la partie 1. Cherche-la sur la chaîne pour partir du début.</p>{/if}
+  {#if debutManque}<p class={hint}>Le Radar n’a pas vu la partie 1. Cherche-la sur la chaîne pour partir du début.</p>{/if}
   <!-- Les actions restent alignées en bas, quelle que soit la longueur de l'histoire. -->
   <div class="mt-auto flex flex-wrap items-center gap-2 pt-1">
-    <Adapter ligne={depart.ligne} actions={adapter} libelle={depart.numero === null ? 'Adapter la première vidéo' : `Adapter la partie ${depart.numero}`} />
-    <a class="{lienIcone} text-xs text-link" target="_blank" rel="noopener noreferrer" href="https://www.tiktok.com/@{s.auteur}">Voir la chaîne<ExternalLink size={14} aria-hidden="true" /></a>
+    {#if debutManque}<Button size="sm" variant="primary" title="La chaîne @{s.auteur} s’ouvre dans ton navigateur" onclick={() => window.open(chaine, '_blank', 'noopener,noreferrer')}><Search size={16} aria-hidden="true" />Chercher le début sur TikTok</Button>{/if}
+    <Adapter ligne={depart.ligne} actions={adapter} variant={debutManque ? 'secondary' : 'primary'} libelle={depart.numero === null ? 'Adapter la première vidéo' : `Adapter la partie ${depart.numero}`} />
+    {#if !debutManque}<a class="{lienIcone} text-xs text-link" target="_blank" rel="noopener noreferrer" href={chaine}>Voir la chaîne<ExternalLink size={14} aria-hidden="true" /></a>{/if}
     <Suivre ligne={depart.ligne} seule />
   </div>
 </article>

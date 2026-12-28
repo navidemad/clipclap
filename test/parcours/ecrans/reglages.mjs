@@ -99,7 +99,7 @@ test('les anciens réglages retirés s’effacent au premier choix et le moteur 
   await page.reload();
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
   await page.getByRole('button', { name: 'Dossier des films', exact: true }).click();
-  await page.getByText('Téléchargements/Travail', { exact: true }).waitFor();
+  await page.getByRole('definition').getByText('Téléchargements/Travail', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Vidéos', exact: true }).click();
   await page.getByRole('button', { name: 'Happy Wan' }).click();
   await attendre(page, async () => (await window.studio.stockage.lire('settings')).settings?.moteurVideo === 'wan');

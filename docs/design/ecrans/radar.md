@@ -16,7 +16,7 @@
 - **Pépite du Radar** — `Pepite` écrit « Pépite » avec l’icône `Gem` sur fond `success-soft`, ses preuves en infobulle, dans le classement et les choix du moment.
   `Preuves` les liste sur sa carte et dans sa fiche, chacune avec son icône : `Gauge` pour l’écart à l’habitude, `Share2` pour les partages, `Users` pour un thème qui marche ailleurs.
 - **Série du Radar** — `CarteSerie` donne le nom français de la série, l’histoire de sa première partie vue, les vues typiques par partie, une phrase sur leur tenue au même âge (un âge que chaque partie a vraiment atteint, sinon « Trop tôt pour comparer les parties »),
-  puis une barre par partie (cinq au plus, la première et les dernières). Un trou reste visible (« Parties 122, 123, 127 et 128 ») et une partie 1 jamais vue est dite. Le bouton adapte la première partie vue
+  puis une barre par partie (cinq au plus, la première et les dernières). Un trou reste visible (« Parties 122, 123, 127 et 128 ») et une partie 1 jamais vue est dite : l’action principale devient alors « Chercher le début sur TikTok », qui ouvre la chaîne, et « Adapter la partie 3 » passe en secondaire. Le bouton adapte la première partie vue
   et passe au projet une piste « série », que le créateur peut retirer. Les parties 1 sans suite ont leur propre section, « Une seule partie pour l’instant ».
 - **Bouton Adapter du Radar** — `Adapter` est le seul bouton qui lance une vidéo, partout. Il devient « Reprendre » si un brouillon existe, « Ouvrir le projet »
   si le scénario existe. Seules les vidéos avec un scénario comptent comme adaptées et se masquent. Son nom accessible ajoute la chaîne et les vues.
@@ -48,4 +48,4 @@
   Le tableau nomme le film de ClipClap reconnu (« ! À confirmer » dans le doute) et un verdict : « ↑ Au-dessus », « ↓ En dessous », « ↕ Contrastée », « = Habituelle », ou « Pas encore ».
   « Détail » ouvre la fiche (dialogue `wide`) : le film, à confirmer ou à changer, chaque mesure face à l’habitude, puis « À garder » et « À essayer ». On écrit « pistes », jamais « défauts » ni « causes ».
   Un total que les relevés ne couvrent pas encore s’écrit « Au moins 41 250 », et ce qui manque « au plus ». Une barre `info` suit chaque seuil, `success` avec « ✓ Atteint » ensuite.
-  Sans clé, la page montre les étapes à gauche et le formulaire à droite. Un accès retiré garde les relevés à l’écran, avec « Reconnecter mon compte » en action principale.
+  Sans clé, la page dit d’abord que c’est facultatif et ce qu’il faut avoir (un compte développeur TikTok, l’adresse d’un site à soi), puis montre les étapes à gauche et le formulaire à droite. Un accès retiré garde les relevés à l’écran, avec « Reconnecter mon compte » en action principale.

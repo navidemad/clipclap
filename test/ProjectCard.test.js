@@ -34,9 +34,36 @@ test.each([
 ])('chaque action de la carte d’%s a la bordure d’un bouton', (_cas, props, projet) => {
   carte(props, projet);
   expect(actions().length).toBeGreaterThan(3);
-  for (const b of actions()) expect(b.classList.contains('border'), b.textContent).toBe(true);
+  // L’action principale a son fond plein : elle se voit sans bordure.
+  for (const b of actions().filter((b) => !/\bbg-drama\b/.test(b.className)))
+    expect(b.classList.contains('border'), b.textContent).toBe(true);
   // Supprimer reste reconnaissable parmi des boutons de même forme.
   expect(actions().find((b) => b.textContent.trim() === 'Supprimer').className).toMatch(/\btext-danger\b/);
+});
+
+// Cliquer sur l’image ouvrait le film, mais rien ne le disait : on ne voyait que renommer et supprimer.
+test.each([
+  ['Film prêt', 'Regarder le film'],
+  ['Montage préparé', 'Continuer'],
+  ['Production · 1 vidéo sur 3', 'Continuer'],
+])('un projet « %s » propose d’abord « %s », seule action principale, comme l’image', (status, nom) => {
+  const onopen = vi.fn();
+  carte({ status, onopen });
+  const principales = actions().filter((b) => /\bbg-drama\b/.test(b.className));
+  expect(principales.map((b) => b.textContent.trim())).toEqual([nom]);
+  principales[0].click();
+  target.querySelector('[data-project]').click();
+  expect(onopen).toHaveBeenCalledTimes(2);
+});
+
+// Quinze dégradés côte à côte ne désignent plus rien : seuls les films qui attendent un geste gardent le leur.
+test.each([
+  ['publié', 'Film prêt', { publie: 1 }, 'Regarder le film'],
+  ['en production', 'En production', {}, 'Continuer'],
+])('un film %s garde son bouton, sans le dégradé', (_cas, status, projet, nom) => {
+  carte({ status }, projet);
+  expect(actions()[0].textContent.trim()).toBe(nom);
+  expect(actions().filter((b) => /\bbg-drama\b/.test(b.className))).toEqual([]);
 });
 
 test('la carte ne propose plus de variante : une suite ou un nouveau projet couvrent ce besoin', () => {

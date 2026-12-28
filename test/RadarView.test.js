@@ -320,6 +320,7 @@ test('un clic suffit pour passer de compteurs sans texte à une série à repren
   await poser();
   // Six vidéos par chaîne : la plus ancienne ouvre la série.
   expect(cible.textContent).toContain('Parties 1 à 6');
+  expect(bouton(/^Chercher le début/)).toBeUndefined();
   bouton(/^Adapter la partie 1, @aa/).click();
   const [url, pistes] = actions.onadapter.mock.calls[0];
   expect(url).toContain(rows[30].video);
@@ -327,6 +328,24 @@ test('un clic suffit pour passer de compteurs sans texte à une série à repren
   // Tout est lu : relancer ne rouvrirait que des pages déjà gardées.
   expect(bouton(/^Lire .* autre/)).toBeUndefined();
   expect(api.garderTextes).toHaveBeenCalledTimes(36);
+});
+
+// La carte conseillait de chercher la partie 1 et mettait en avant « Adapter la partie 3 » : le bouton contredisait le conseil.
+test('sans la partie 1, chercher le début sur TikTok passe devant l’adaptation', async () => {
+  const lu = (episode) => ({
+    lecture: { resume: '', concept: '', genre: 'fruits', avertissements: [], accroche: '', episode, serie: 'Le Smoothie' },
+  });
+  api.lectures = async () => ({ [rows[6].video]: lu(3), [rows[0].video]: lu(4) });
+  radar.onglet = 'series';
+  await ouvrir();
+  const ouverture = vi.spyOn(window, 'open').mockReturnValue(null);
+  const principale = (b) => /\bbg-drama\b/.test(b.className);
+  expect(principale(bouton(/^Chercher le début sur TikTok$/))).toBe(true);
+  expect(principale(bouton(/^Adapter la partie 3, @aa/))).toBe(false);
+  bouton(/^Chercher le début sur TikTok$/).click();
+  expect(ouverture.mock.calls[0][0]).toBe('https://www.tiktok.com/@aa');
+  expect(actions.onadapter).not.toHaveBeenCalled();
+  ouverture.mockRestore();
 });
 
 test('TikTok qui bloque en route garde ce qui est lu, et les autres vidéos restent à lire', async () => {

@@ -56,7 +56,9 @@ const serieRadar = {
 {@render motif('Pépite du Radar')}
 <Pepite video="7700000000000000001" toujours />
 {@render motif('Série du Radar')}
-<div class="max-w-md"><CarteSerie serie={serieRadar} actions={{ projets: new Map(), occupe: false, onadapter: () => {}, onouvrir: () => {} }} /></div>
+<div class="grid gap-cartes">
+  {#each [serieRadar, { ...serieRadar, cle: 'suite', episodes: parties.slice(1), tenue: null }] as serie (serie.cle)}<CarteSerie {serie} actions={{ projets: new Map(), occupe: false, onadapter: () => {}, onouvrir: () => {} }} />{/each}
+</div>
 {@render motif('Origine d’une vidéo')}
 <Origine ligne={demoRadar} />
 {@render motif('Bouton Adapter du Radar')}
