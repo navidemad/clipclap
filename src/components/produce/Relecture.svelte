@@ -1,4 +1,6 @@
 <script lang="ts">
+import Sparkles from '@lucide/svelte/icons/sparkles';
+import Square from '@lucide/svelte/icons/square';
 import { production } from '@/lib/production.svelte';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
@@ -47,14 +49,14 @@ $effect(() => {
 {#if enCours}
   <Notice tone="info" title="{ia} relit les images">
     <p>{enCours.fait} sur {enCours.total} relues. Tu peux continuer à les regarder.</p>
-    {#snippet aside()}<Button size="sm" onclick={() => production.arreterRelecture()}>Arrêter</Button>{/snippet}
+    {#snippet aside()}<Button size="sm" onclick={() => production.arreterRelecture()}><Square size={16} aria-hidden="true" />Arrêter</Button>{/snippet}
     {#snippet extra()}<p class="text-xs tabular-nums">{elapsed(enCours.depuis, now)}</p>{/snippet}
   </Notice>
 {:else if nombre || relues.length}
   <div class="grid gap-1">
     <div class="flex flex-wrap items-center gap-3">
       {#if nombre}
-        <Button size="sm" disabled={!!occupe} title={occupe} onclick={() => production.relireImages(planches)}>{bouton}</Button>
+        <Button size="sm" disabled={!!occupe} title={occupe} onclick={() => production.relireImages(planches)}><Sparkles size={16} aria-hidden="true" />{bouton}</Button>
       {/if}
       {#if relues.length}<p role="status" class="text-sm">{bilan}</p>{/if}
     </div>

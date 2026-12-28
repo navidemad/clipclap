@@ -1,4 +1,5 @@
 <script lang="ts">
+import Copy from '@lucide/svelte/icons/copy';
 import type { Snippet } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
 import AvisImage from './AvisImage.svelte';
@@ -44,7 +45,7 @@ const nom = (j: Job) => (j.group === 'mini' ? 'Miniature' : `Scène ${j.n}`);
       {@render children?.()}
       <span class="grow"></span>
       <Storyboard />
-      <Button size="sm" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={() => production.saveAll()}>{production.jobs.some((j) => j.kind === 'video' && production.ready[j.out]) ? 'Copier les images et vidéos' : 'Copier les images'}</Button>
+      <Button size="sm" disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined} onclick={() => production.saveAll()}><Copy size={16} aria-hidden="true" />{production.jobs.some((j) => j.kind === 'video' && production.ready[j.out]) ? 'Copier les images et vidéos' : 'Copier les images'}</Button>
     {/snippet}
     {#each images as j (j.id)}
       <article class="grid w-min content-start gap-2" aria-label={j.label}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+import Pencil from '@lucide/svelte/icons/pencil';
 import { tick } from 'svelte';
 import { dialogueCheck } from '@/lib/dialogueCheck';
 import { revisedPrompt, spoken } from '@/lib/dialogueEdit';
@@ -53,7 +54,7 @@ async function save() {
       <Button size="sm" disabled={invalid||!!lock||saving} title={lock || (invalid?'Complète chaque réplique':saving?'Enregistrement en cours':undefined)} onclick={save}>Enregistrer les répliques</Button>
     </div>
   {:else if !lock}
-    <Button size="sm" onclick={()=>toggle(true)}>Corriger les répliques · Scène {scene.n}</Button>
+    <Button size="sm" onclick={()=>toggle(true)}><Pencil size={16} aria-hidden="true" />Corriger les répliques · Scène {scene.n}</Button>
   {/if}
   {#if lock}<p class="text-xs text-fg-muted">{lock}</p>{/if}
   <p role="status">{message}</p>

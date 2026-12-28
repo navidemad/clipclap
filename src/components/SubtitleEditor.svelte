@@ -1,5 +1,9 @@
 <script lang="ts">
+import AudioLines from '@lucide/svelte/icons/audio-lines';
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
+import Save from '@lucide/svelte/icons/save';
+import Scissors from '@lucide/svelte/icons/scissors';
+import Undo2 from '@lucide/svelte/icons/undo-2';
 import { onDestroy } from 'svelte';
 import { CADENCE } from '@/lib/coupe';
 import { marginVChoices } from '@/lib/mix';
@@ -75,11 +79,11 @@ async function save(form: HTMLFormElement) {
     {#if controller}
       <Button size="sm" onclick={()=>controller?.abort()}>Arrêter l’écoute</Button>
     {:else}
-      <Button size="sm" disabled={production.running} title={reason} aria-describedby={reason ? hint : undefined} onclick={align}>Caler sur la voix</Button>
+      <Button size="sm" disabled={production.running} title={reason} aria-describedby={reason ? hint : undefined} onclick={align}><AudioLines size={16} aria-hidden="true" />Caler sur la voix</Button>
     {/if}
     {#if reason}<p id={hint} class="text-fg-muted">{reason}</p>{/if}
     {#if split.length>original.length}
-      <Button size="sm" disabled={!!reason} title={reason} onclick={()=>{selectedEdge=0;changed();cues=cues===original?split:original}}>{cues!==original?'Annuler la séparation':'Séparer les phrases'}</Button>
+      <Button size="sm" disabled={!!reason} title={reason} onclick={()=>{selectedEdge=0;changed();cues=cues===original?split:original}}>{#if cues!==original}<Undo2 size={16} aria-hidden="true" />Annuler la séparation{:else}<Scissors size={16} aria-hidden="true" />Séparer les phrases{/if}</Button>
     {/if}
     {#key cues}
       {#if open && cues.length}<VoiceTrack url={production.urls['video:'+scene.n]} duration={scene.dur} bind:times bind:edge={selectedEdge} onchange={changed} disabled={!!reason}/>{/if}
@@ -95,7 +99,7 @@ async function save(form: HTMLFormElement) {
           </fieldset>
         {/each}
         <div class="flex flex-wrap gap-2">
-          <Button type="submit" size="sm" disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined}>Enregistrer les temps</Button>
+          <Button type="submit" size="sm" disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined}><Save size={16} aria-hidden="true" />Enregistrer les temps</Button>
           {#if scene.timing}
             <Button variant="ghost" size="sm" disabled={!!controller||production.running} title={reason} aria-describedby={reason ? hint : undefined} onclick={async()=>{message=(await production.setTiming(scene.n,undefined))??''}}>Revenir à l’estimation</Button>
           {/if}
