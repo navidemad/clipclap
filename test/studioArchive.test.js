@@ -125,6 +125,15 @@ test('restaurer une suite garde la bible de son brouillon et refuse des champs i
   await expect(copie()).rejects.toThrow();
 });
 
+test('un brouillon restauré garde ses nouveaux personnages, une forme illisible est refusée', async () => {
+  const nouveaux = [{ nom: 'Bruno', role: 'Le patron', type: '' }];
+  const copie = async () =>
+    unpackStudio(await packStudio({ rows: [['state', 'draft:x', { id: 'x', idea: 'La suite', nouveaux }]], local: {} }));
+  expect((await copie()).rows[0][2].nouveaux).toEqual(nouveaux);
+  nouveaux[0].role = 3;
+  await expect(copie()).rejects.toThrow();
+});
+
 test('une archive ne peut pas rendre le formulaire de direction illisible', async () => {
   const regie = { roles: [{ nom: 'Lina', accent: 'Québécois', debit: 'Posé' }] };
   const copie = async () =>

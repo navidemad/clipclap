@@ -126,9 +126,11 @@ const attente = $derived(
   dis
     ? draft.status || 'Attends la fin de l’opération en cours.'
     : ecran === 'source' && !draft.canAsk()
-      ? original
-        ? 'Écris ton idée pour continuer.'
-        : 'Ajoute les dialogues ou joins les images pour continuer.'
+      ? draft.nomEnDouble
+        ? `Change le nom du nouveau personnage : ${draft.nomEnDouble} est déjà dans la série.`
+        : original
+          ? 'Écris ton idée pour continuer.'
+          : 'Ajoute les dialogues ou joins les images pour continuer.'
       : undefined,
 );
 const occupe = $derived(dis ? draft.status || 'Opération en cours' : undefined);

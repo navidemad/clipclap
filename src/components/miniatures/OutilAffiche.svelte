@@ -24,14 +24,12 @@ let {
   vue = $bindable(),
   late,
   aValider,
-  legende,
   onview,
 }: {
   atelier: AtelierFilm;
   vue: Vue;
   late: boolean;
   aValider: boolean;
-  legende: string;
   onview: (src: string, video: boolean, imageKey?: string) => void;
 } = $props();
 const mini = $derived(production.producer('mini'));
@@ -112,7 +110,7 @@ async function retenir(cle: string) {
   if (!(await production.chooseTake('mini', cle))) return;
   demandee = 'mini';
   // Un affichage choisi pendant l’enregistrement reste celui du créateur.
-  if (vue === 'comparer') vue = 'tiktok';
+  if (vue === 'comparer') vue = 'grande';
 }
 // L’exemple d’un film sans affiche ne se retient pas : il n’est pas dessiné.
 const comparables = $derived(versions.filter((v) => v.cle !== 'affiche' && !v.titre));
@@ -128,14 +126,14 @@ const attendues = $derived.by<Attendue[]>(() => {
   {#if vue === 'comparer' && propositions.length}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
     <div class="grid min-h-0 content-start gap-bloc overflow-y-auto" role="region" aria-label="Propositions" tabindex="0">
-      <ChoixMiniature {late} {onview} onchoisie={() => { demandee = 'mini'; vue = 'tiktok'; }} />
+      <ChoixMiniature {late} {onview} onchoisie={() => { demandee = 'mini'; vue = 'grande'; }} />
     </div>
   {:else if vue === 'comparer'}
     <Comparer versions={comparables} {attendues} choisie={production.ready.mini ? 'mini' : ''} busy={verrou} onchoisir={retenir} />
   {:else}
     <div class="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-bloc">
       <Versions {versions} choisie={version.cle} onchoisir={(cle) => (demandee = cle)} />
-      <Plateau {version} {legende} onfichier={mini && !propositions.length && !verrou ? (f) => production.proposerFichier(mini, f) : undefined}>
+      <Plateau {version} onfichier={mini && !propositions.length && !verrou ? (f) => production.proposerFichier(mini, f) : undefined}>
         {#if propositions.length}
           <Button size="sm" class="justify-self-start" onclick={() => (vue = 'comparer')}><Columns2 size={16} aria-hidden="true" />Comparer les {propositions.length} propositions</Button>
         {:else if prise}

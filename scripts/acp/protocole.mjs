@@ -126,3 +126,12 @@ export function diffusion(envoyer) {
     },
   };
 }
+
+// L’outil image de Codex n’a pas de réglage de taille : seul le texte qu’il reçoit fixe le format. Le scénario ne cite
+// le 9:16 qu’en dernière phrase d’une longue description, et des images sortaient en 2:3.
+const consigneImage =
+  'Utilise exclusivement l’outil natif image_gen de Codex pour générer exactement une image avec les références jointes si présentes. Aucun autre outil, aucun script, aucune commande, aucun accès disque ou web, aucun appel d’API externe. Ne lance aucune seconde génération. Si l’outil est indisponible, signale-le. ' +
+  'Commence le texte transmis à l’outil par cette phrase : « Image verticale au format 9:16, bien plus haute que large, jamais en 2:3. » ' +
+  'Garde ce format même si les images jointes en ont un autre. ' +
+  'Le texte suivant décrit uniquement le rendu visuel.\n';
+export const demandeImage = (description) => consigneImage + description;

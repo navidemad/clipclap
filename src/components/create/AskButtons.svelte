@@ -19,7 +19,15 @@ const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const canAsk = $derived(draft.canAsk());
 const raison = $derived(
-  dis ? draft.status : canAsk ? undefined : D.idea != null ? 'Décris d’abord ton idée.' : 'Ajoute d’abord une transcription ou des images.',
+  dis
+    ? draft.status
+    : canAsk
+      ? undefined
+      : draft.nomEnDouble
+        ? `Change d’abord le nom du nouveau personnage : ${draft.nomEnDouble} est déjà dans la série.`
+        : D.idea != null
+          ? 'Décris d’abord ton idée.'
+          : 'Ajoute d’abord une transcription ou des images.',
 );
 </script>
 

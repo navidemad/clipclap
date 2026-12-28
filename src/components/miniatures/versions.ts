@@ -18,7 +18,7 @@ export interface Attendue {
   active?: boolean;
 }
 export const VUES = [
-  ['tiktok', 'Dans TikTok'],
+  ['grande', 'En grand'],
   ['comparer', 'Comparer'],
 ] as const;
 export type Vue = (typeof VUES)[number][0];

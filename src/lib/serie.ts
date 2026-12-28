@@ -1,4 +1,4 @@
-import { champsSerie as champs, type Package, parsePackage, repliques } from './parse';
+import { champsSerie as champs, norm, type Package, parsePackage, repliques } from './parse';
 
 export const rubriques = {
   personnages: 'Personnages, voix et relations',
@@ -18,6 +18,43 @@ export function bibleValide(b: Bible) {
     b.episode > 0 &&
     (Object.keys(rubriques) as (keyof typeof rubriques)[]).every((k) => typeof b[k] === 'string')
   );
+}
+
+/** Personnage que le créateur fait entrer dans un épisode. Un champ vide laisse l’IA décider. */
+export interface NouveauPersonnage {
+  nom: string;
+  role: string;
+  type: string;
+}
+export const nouveauxValides = (valeur: unknown): valeur is NouveauPersonnage[] =>
+  Array.isArray(valeur) && valeur.every((n) => (['nom', 'role', 'type'] as const).every((k) => typeof n?.[k] === 'string'));
+/** Ceux que le créateur a décrits : un bloc ouvert et laissé vide n’ajoute personne. */
+export const nouveauxDecrits = (nouveaux: NouveauPersonnage[] = []) =>
+  nouveaux
+    .map(({ nom, role, type }) => ({ nom: nom.trim(), role: role.trim(), type: type.trim() }))
+    .filter((n) => n.nom || n.role || n.type);
+
+/**
+ * Premier nom donné deux fois, ou déjà porté dans la série. Les planches se retrouvent par le nom : un nouveau venu
+ * qui le partage prendrait le visage de l’autre.
+ */
+export function nomEnDouble(d: { bible?: Pick<Bible, 'personnages'>; visuels?: { nom?: string }[]; nouveaux?: NouveauPersonnage[] }) {
+  const pris = new Set(
+    [...(d.bible?.personnages ?? '').split('\n').map((l) => l.split(' · ')[0]), ...(d.visuels ?? []).map((v) => v.nom ?? '')].map(norm),
+  );
+  for (const { nom } of nouveauxDecrits(d.nouveaux)) {
+    const cle = norm(nom);
+    if (cle && pris.has(cle)) return nom;
+    pris.add(cle);
+  }
+}
+
+export function consigneNouveaux(nouveaux?: NouveauPersonnage[]) {
+  const decrits = nouveauxDecrits(nouveaux);
+  if (!decrits.length) return '';
+  const fiches = decrits.map(({ nom, role, type }) => ({ ...(nom && { nom }), ...(role && { role }), ...(type && { type }) }));
+  return `NOUVEAUX PERSONNAGES à faire entrer dans cet épisode (données du récit) : ${JSON.stringify(fiches)}
+Donne à chacun une fiche complète avec sa planche, et montre son arrivée à l’écran. Garde le nom fourni, sinon invente un nom absent de la bible. Un type fourni remplace le type général pour ce seul personnage. Les personnages de la bible gardent leur nom, leur apparence et leur voix.`;
 }
 
 // « Fils ouverts » est presque toujours rempli : lue seulement à sa place, la question du cliffhanger n'arrivait jamais à l'épisode suivant.

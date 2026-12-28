@@ -247,3 +247,18 @@ test('chaque ambiance a sa propre image, tirée de la même scène et livrée av
     expect(existsSync(`src/public${image}`), image).toBe(true);
   }
 });
+
+// Ce qui part à l’IA se voit toujours avant l’envoi. Un bloc laissé vide n’ajoute personne.
+test('la demande d’une suite montre chaque nouveau personnage décrit', () => {
+  const nouveaux = [
+    { nom: 'Bruno', role: 'Le patron', type: 'Humain' },
+    { nom: '', role: 'Une voisine', type: '' },
+    { nom: ' ', role: '', type: '' },
+  ];
+  const lignes = (d) => choixDe({ ...vide, idea: 'La suite', nouveaux, ...d }).filter((c) => c.nom === 'Nouveau personnage');
+  expect(lignes({ bible }).map((c) => [c.valeur, c.detail])).toEqual([
+    ['Bruno', 'Humain · Le patron'],
+    ['Nom choisi par l’IA', 'Une voisine'],
+  ]);
+  expect(lignes({})).toEqual([]);
+});

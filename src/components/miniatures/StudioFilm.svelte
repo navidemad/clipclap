@@ -31,7 +31,7 @@ const atelier = $derived(atelierDuFilm(id));
 const choix = $derived(production.propositions.length > 0);
 // On ne choisit pas entre des affiches qui n’existent pas encore.
 const dessinees = $derived(production.propositions.some((j) => production.ready[j.out]));
-let vue = $state<Vue>(untrack(() => (choix ? 'comparer' : 'tiktok')));
+let vue = $state<Vue>(untrack(() => (choix ? 'comparer' : 'grande')));
 // Un réglage pas encore enregistré n’est jamais remplacé par la version du film.
 $effect(() => {
   const reglages = production.thumbnail;
@@ -45,5 +45,5 @@ onDestroy(() => void atelier.garder());
     <ChoixVue bind:vue />
     <Button size="sm" onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>
   </StepHead>
-  <OutilAffiche {atelier} bind:vue {late} {aValider} legende={production.pkg?.title ?? ''} {onview} />
+  <OutilAffiche {atelier} bind:vue {late} {aValider} {onview} />
 </div>
