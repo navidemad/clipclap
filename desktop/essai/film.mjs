@@ -109,6 +109,8 @@ try {
   const verifier = bouton('Vérifier ChatGPT');
   if (await verifier.isVisible()) await verifier.click();
   await bouton('Générer les planches').click();
+  // Les planches reçues restent à l’écran jusqu’à ce clic, qui ne génère rien.
+  await bouton('Passer aux images').click();
   await bouton('Générer 3 images et la miniature').click();
   await bouton('Confirmer les 4 générations').click();
   // L’étape Images s’affiche en galerie tant que les images attendent : trois images et la miniature se valident d’un geste.

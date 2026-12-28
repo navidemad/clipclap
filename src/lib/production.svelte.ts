@@ -93,6 +93,7 @@ import { cleSerie, numeroter, type Place, placerFilm, placeSeule, seriesDuStudio
 import { flushSettings, files as prompts, settings, storyWriter, type WritingTask, writingTask } from './settings.svelte';
 import { brouillonDuFilm } from './sourceFilm';
 import { decodeMono, type Recognition, recognize } from './speech';
+import { cardState } from './states';
 import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, serviceMessage, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
@@ -215,6 +216,11 @@ class Production {
   suivi(j: Job) {
     const suivi = this.progress[j.id];
     return suivi?.id === j.id ? suivi : undefined;
+  }
+  /** État affiché sur la carte d’un visuel. */
+  etat(j: Job) {
+    const s = this.st(j);
+    return cardState(!!this.ready[j.out], this.suivi(j) ? 'run' : s.st, s.pendingResult, s.collectionFailed);
   }
   private stage(j: Job, stage: string) {
     const current = this.suivi(j);
