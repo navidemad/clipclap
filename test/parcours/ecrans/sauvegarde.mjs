@@ -53,7 +53,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
   await mixage.getByRole('radio', { name: 'Maximum' }).press('Space');
   await page.getByText('Enregistrer les réglages').click();
   await mixage.waitFor({ state: 'hidden' });
-  await page.getByText('Sauvegarder le projet (.studio)', { exact: true }).click();
+  await page.getByRole('button', { name: 'Sauvegarder le projet', exact: true }).click();
   await page
     .getByText(/Sauvegarde créée/)
     .first()

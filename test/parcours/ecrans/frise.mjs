@@ -54,7 +54,6 @@ test('la durée et les deux états restent lisibles même pour la scène la plus
   const filmTitle = await page.locator('#tFilm').boundingBox();
   const preview = await page.getByRole('button', { name: 'Aperçu TikTok' }).boundingBox();
   assert.ok(preview.y <= filmTitle.y + filmTitle.height, 'un chemin long ne repousse pas l’aperçu à la ligne');
-  assert.match(await page.locator('section[aria-labelledby=tFiles]').innerText(), /Téléchargements/);
 });
 
 test('sur un film long le choix depuis une tâche rend la scène visible dans la frise sans prendre le focus', async (page) => {

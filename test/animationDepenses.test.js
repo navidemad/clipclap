@@ -132,7 +132,6 @@ test('garder une vidéo signalée mène à la suivante, sans repasser par la fri
     selected: 1,
     rythme: false,
     outLabel: '',
-    filmReady: false,
     late: false,
     verification: new Verification(new VisualReview(), () => clips),
     onretry: vi.fn(),

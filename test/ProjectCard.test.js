@@ -108,3 +108,17 @@ test('le bandeau d’un film montre « Accéder au dossier » comme un bouton', 
   bouton.click();
   expect(ondossier).toHaveBeenCalledOnce();
 });
+
+// Sauvegarder demandait d’atteindre la publication ou de descendre sous la frise : le geste sert à toutes les étapes.
+test('le bandeau d’un film sauvegarde le projet, et dit pourquoi il attend pendant une production', async () => {
+  const onsauver = vi.fn();
+  const bandeau = { title: 'La Robe Volée', film: true, loading: false, onreview: vi.fn(), onsauver };
+  const bouton = () => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Sauvegarder le projet');
+  montrer(Bandeau, bandeau);
+  bouton().click();
+  expect(onsauver).toHaveBeenCalledOnce();
+  await unmount(app);
+  montrer(Bandeau, { ...bandeau, occupe: true });
+  expect(bouton().disabled).toBe(true);
+  expect(bouton().title).toContain('Attends la fin de la production');
+});

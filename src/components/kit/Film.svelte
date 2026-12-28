@@ -63,7 +63,7 @@ let passage = $state(0);
         <span class="block aspect-[9/16] w-(--colonne-vignette) shrink-0 overflow-hidden rounded-md bg-sunk"><img src="/affiche.svg" alt="" class="size-full object-contain" /></span>
         <span class="grid content-start gap-1"><b>Inès</b><span class="text-fg-muted">Citron vert, la témoin jalouse</span></span>
       </article>
-      {@render motif('Fichiers du film')}
+      {@render motif('Copier et sauvegarder')}
       <div class="flex flex-wrap gap-2">
         <Button size="sm" onclick={()=>toast(copyFailure(''))}>{downloadMediaLabel}</Button>
         <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>

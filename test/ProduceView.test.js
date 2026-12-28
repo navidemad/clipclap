@@ -49,9 +49,8 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(target.textContent).not.toContain('Récupère d’abord le résultat de');
     expect(target.querySelector('#detail').textContent).toContain('On découvre que la robe a disparu.');
     expect(production.pkg.scenes[0].change).toBe('on découvre que la robe a disparu.');
-    const files = target.querySelector('[aria-labelledby="tFiles"]');
-    expect(files.textContent).not.toContain('Copier les images et vidéos');
-    expect(files.textContent).toContain('Sauvegarder le projet');
+    // Rien n’est à réparer côté fichiers : la carte ne prend pas la place du film.
+    expect(target.querySelector('#tFiles')).toBeNull();
     expect(target.querySelector('[aria-label="Scènes"]').textContent).toContain('La Robe Disparue');
     const card = target.querySelector('article');
     expect(card.textContent).toContain('Framboise');
@@ -981,6 +980,30 @@ test('un film rouvert s’ouvre sur ses planches tant qu’aucune image n’est 
   expect(imagesCommencees(jobs, { 'char:A': true }, { 'img:1': { st: 'err' } })).toBe(true);
 });
 
+// Répétées sous la frise, les planches et les fichiers éloignaient les images que l’on vient faire ici.
+test('l’onglet Images ne répète ni les planches ni les fichiers', async () => {
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.buildJobs();
+  production.ready = { 'char:MAELLE': true, 'char:INES': true, 'scene:1': true };
+  production.state = { jobs: {} };
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  try {
+    await tick();
+    expect(app.current()).toBe(stepOf('Images'));
+    expect(target.querySelector('#tFilm')).toBeTruthy();
+    expect(target.querySelector('#tChars, #tFiles')).toBeNull();
+  } finally {
+    await unmount(app);
+    target.remove();
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
 // Les planches ne sont plus sous le film : Visuels est le seul endroit où en refaire une.
 test('à partir d’Animation, une planche se refait depuis Visuels, et une planche à récupérer y ramène', async () => {
   filmAnime();
@@ -997,8 +1020,16 @@ test('à partir d’Animation, une planche se refait depuis Visuels, et une plan
     app.goToStep(stepOf('Vidéos'));
     production.state.jobs = { 'char:INES': { st: 'err', pendingResult: true, request: { id: 'demande' } } };
     await tick();
-    // Sans planche sûre, aucune vidéo ne part : l’écran revient aux visuels, où la planche se récupère.
+    // Sans planche sûre, aucune vidéo ne part : l’écran revient aux visuels.
     expect(app.current()).toBe(stepOf('Images'));
+    expect(target.querySelector('#job-char\\:INES')).toBeNull();
+    expect(target.querySelector('[aria-label="Avancement"]').textContent).toContain('Récupérer l’image · Planche d');
+    // La demande à récupérer passe en tête de file ; la suivante garde sa ligne, avec « Voir ».
+    production.state.jobs['char:MAELLE'] = { st: 'err', pendingResult: true, request: { id: 'autre' } };
+    await tick();
+    target.querySelector('button[aria-label^="Voir · Planche"]').click();
+    await tick();
+    expect(app.current()).toBe(stepOf('Planches'));
     expect(target.querySelector('#job-char\\:INES').textContent).toContain('À récupérer');
   } finally {
     await unmount(app);

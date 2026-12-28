@@ -21,7 +21,7 @@ test('ouvrir les comptes depuis le bas du film ramène aux premières consignes'
   // Sur un grand écran le film tient sans défiler, et ce test ne prouverait plus rien.
   await page.setViewportSize({ width: await page.evaluate(() => innerWidth), height: 800 });
   await importFilm(page, film);
-  await page.locator('#tFiles').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   assert.ok(await page.evaluate(() => window.scrollY > 0));
   await page.getByRole('button', { name: 'Réglages' }).click();
   await page.getByRole('button', { name: 'Comptes', exact: true }).click();
