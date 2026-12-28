@@ -24,7 +24,7 @@ export const profiles = {
 /** Moteur des prochaines vidéos. Une demande déjà partie garde le sien. */
 export const moteursVideo = ['grok', 'wan', 'magi'] as const;
 export type MoteurVideo = (typeof moteursVideo)[number];
-/** Le film se monte en 720p. 480p coûte deux fois moins cher et sert aux essais. */
+/** Le montage agrandit ces vidéos en 1080p. 480p coûte deux fois moins cher et sert aux essais. */
 export const definitionsWan = ['720p', '480p'] as const satisfies readonly DefinitionWan[];
 /**
  * Dollars par seconde annoncés par Higgsfield le 23 décembre 2026, comme dans SETUP.md. Un ordre de grandeur pour choisir :
