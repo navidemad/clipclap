@@ -105,24 +105,65 @@ export function seriesDuStudio<T extends Lie>(projets: T[]) {
     .map((g) => ({ ...g, episodes: g.episodes.sort((a, b) => numero(a) - numero(b) || a.at - b.at) }));
 }
 
-/** Écrit le nom de la série sous le titre d'un scénario, avec le numéro d'un premier épisode qui ne le portait pas. */
-export function nommerSerie(html: string, nom: string, episode: number) {
+/**
+ * Numéros des épisodes dans l'ordre choisi. Ceux de la série ne changent que si l'ordre l'impose : ils sont écrits sur les
+ * affiches. Deux versions d'un même épisode gardent le même numéro, un film ajouté prend le suivant.
+ */
+export function numeroter<T extends Lie>(ordre: T[], membres: T[] = []): number[] {
+  const deja = (p?: T) => (p && membres.includes(p) ? (p.serie?.episode ?? 1) : 0);
+  const places = ordre.map(deja).filter(Boolean);
+  // Des épisodes échangés se renumérotent depuis le premier : garder le plus grand en tête ferait commencer la série à 2.
+  const echange = places.some((n, i) => n < (places[i - 1] ?? 0));
+  let dernier = echange ? Math.min(...places) - 1 : 0;
+  return ordre.map((p, i) => {
+    const numero = deja(p);
+    if (!numero || numero !== deja(ordre[i - 1])) dernier = Math.max(echange ? 0 : numero, dernier + 1);
+    return dernier;
+  });
+}
+
+/** Nom proposé pour deux films : ce que leurs titres ont en commun avant « : » ou un tiret, sinon le titre du premier. */
+export function nomDeSerie(premier: string, second: string) {
+  const debut = premier.split(/\s*:\s|\s[·—–|-]\s/)[0].trim();
+  return debut && cleSerie(second).startsWith(cleSerie(debut)) ? debut : premier.trim();
+}
+
+/** Une autre série porte ce nom : relier sous le même les mélangerait. */
+export const nomPris = (nom: string, autres: Lie[]) => autres.some((p) => !!p.serie?.nom && cleSerie(p.serie.nom) === cleSerie(nom));
+
+export type Place = { nom?: string; episode?: number };
+/**
+ * Place d'un film sorti de sa série : aucune, sauf si son titre est aussi le nom d'une série. Il la rejoindrait aussitôt
+ * comme film d'origine, et sa propre suite s'y mêlerait : il reçoit alors un nom à lui.
+ */
+export function placeSeule(film: Lie, projets: Lie[]): Place {
+  const autres = projets.filter((p) => p.key !== film.key);
+  const titre = film.scenario ?? '';
+  if (!nomPris(titre, autres)) return {};
+  let nom = `${titre} · à part`;
+  for (let n = 2; nomPris(nom, autres); n++) nom = `${titre} · à part ${n}`;
+  return { nom, episode: 1 };
+}
+
+/** Écrit sous le titre d'un scénario la série et le numéro d'un film, ou les retire. Le reste du scénario ne change pas. */
+export function placerFilm(html: string, { nom, episode }: Place) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const titre = doc.querySelector('h1') ?? doc.querySelector('h2');
   if (!titre) return html;
-  const ecrire = (label: string, valeur: string, remplacer: boolean) => {
-    let ligne = titre.nextElementSibling;
-    while (ligne?.tagName === 'P' && ligne.textContent.split(':', 1)[0].trim() !== label) ligne = ligne.nextElementSibling;
-    if (ligne?.tagName === 'P') {
-      if (remplacer) ligne.textContent = `${label} : ${valeur}`;
-      return;
-    }
-    const champ = doc.createElement('p');
+  const entete: Element[] = [];
+  for (let ligne = titre.nextElementSibling; ligne?.tagName === 'P'; ligne = ligne.nextElementSibling) entete.push(ligne);
+  const ecrire = (label: string, valeur?: string | number) => {
+    const ligne = entete.find((l) => l.textContent.split(':', 1)[0].trim() === label);
+    if (!valeur) return ligne?.remove();
+    const champ = ligne ?? doc.createElement('p');
     champ.textContent = `${label} : ${valeur}`;
-    titre.after(champ);
+    if (!ligne) titre.after(champ);
   };
-  ecrire(champs.episode, String(episode), false);
-  ecrire(champs.nom, nom, true);
+  // « Partie 2 sur 3 » contredirait le nouveau numéro sur l'affiche, qui garde le plus grand des deux.
+  const partie = entete.find((l) => /^\s*Parties?\s*:\s*(?:Partie\s+)?[1-9]/i.test(l.textContent));
+  if (partie && episode && Number(partie.textContent.match(/\d+/)?.[0]) !== episode) partie.textContent = `Parties : Partie ${episode}`;
+  ecrire(champs.episode, episode);
+  ecrire(champs.nom, nom);
   return doc.body.innerHTML;
 }
 

@@ -212,7 +212,7 @@ import RadarApercu from './radar/RadarApercu.svelte';
 import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
-import SerieCard from './SerieCard.svelte';
+import SerieLigne from './SerieLigne.svelte';
 import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
 import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
@@ -435,16 +435,15 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
   <section class="{card} grid gap-3" aria-labelledby="kProjects">
     <h2 id="kProjects" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kProjects}</h2>
     {@render motif('Projet')}
-    <ul class="grid grid-cols-2 gap-cartes">
+    <ul class="flex gap-cartes">
       <ProjectCard project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Production · 1 vidéo sur 3',cout:'1,20 $US + abonnements',at:0}} status="Production · 1 vidéo sur 3"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
       <ProjectCard project={{key:'draft:kit-publie',title:'Le garage de Tino',origin:'Vidéo',status:'Film prêt',publie:new Date(2026, 11, 27).getTime(),at:0}} status="Film prêt"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     </ul>
     {@render motif('Série')}
-    <ul class="grid grid-cols-2 gap-cartes">
-      <SerieCard serie={serieDemo} onopen={()=>toast('Exemple de série')} />
-    </ul>
+    <p class={hint}>« Relier à une autre vidéo » et « Changer l’ordre » ouvrent {@render name('RelierVideos.svelte')}.</p>
+    <SerieLigne serie={serieDemo} onopen={()=>toast('Exemple de série')} onrename={()=>toast('Exemple du kit, sans modifier tes projets')} onordre={()=>toast('Exemple du kit, sans modifier tes projets')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     {@render motif('Projets à venir')}
     <div class="w-64 bg-surface p-3"><EmptyProjects /></div>
     {@render motif('Nouvelle génération')}
@@ -508,7 +507,6 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         {const taille = $derived(reduit ? 'rail' : 'ligne')}
         {const icone = $derived(reduit ? 22 : 18)}
         <div class="flex flex-col border-r border-border-subtle bg-sunk py-3 {reduit ? 'w-24 items-center gap-2' : 'w-60 gap-1 px-3'}">
-          <Button size={taille} variant={reduit ? 'ghost' : 'secondary'}><Plus size={icone} aria-hidden="true" />{reduit ? 'Nouveau' : 'Nouveau projet'}</Button>
           <Button size={taille} variant="ghost"><FolderOpen size={icone} aria-hidden="true" />Projets</Button>
           {#each [['Productions',[['run','En production','1/3'],['bad','À régler','2/5']]],['Adaptations',[['wait','Adaptation','']]]] as const as [section, films] (section)}
             <div class="w-full">

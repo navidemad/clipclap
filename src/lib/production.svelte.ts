@@ -69,8 +69,9 @@ import { ecrireTextePublication } from './publicationEcriture';
 import type { Mesure } from './quota';
 import { idVideo } from './radar';
 import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
-import { nommerSerie } from './serie';
+import { cleSerie, numeroter, type Place, placerFilm, placeSeule, seriesDuStudio } from './serie';
 import { flushSettings, type MoteurVideo, files as prompts, settings, storyWriter, type WritingTask, writingTask } from './settings.svelte';
+import { brouillonDuFilm } from './sourceFilm';
 import { decodeMono, type Recognition, recognize } from './speech';
 import { dependants, suites } from './suites';
 import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
@@ -2612,28 +2613,71 @@ class Production {
         reportIssue(NOM_FIXE.serie);
         return false;
       }
-      if (episodes.some((p) => this.statutTravail(p.key))) {
-        reportIssue('Attends la fin de la production de cette série pour la renommer.');
+      return this.placer(episodes.map((p) => [p, { nom, episode: p.serie?.episode ?? 1 }]));
+    }, horsFilm);
+  }
+  /** Range ces films dans cet ordre sous un même nom de série. Le lien est écrit dans chaque scénario. */
+  async relier(keys: string[], name: string) {
+    const nom = name.trim();
+    if (!nom || keys.length < 2) return false;
+    return this.exclusive(async () => {
+      const ordre = keys.flatMap((k) => projects.list.find((p) => p.key === k) ?? []);
+      if (ordre.length !== keys.length) return false;
+      const serie = seriesDuStudio(projects.list).find((s) => s.episodes.some((e) => keys.includes(e.key)));
+      if (serie?.episodes.some((e) => e.publie) && cleSerie(nom) !== serie.cle) {
+        reportIssue(NOM_FIXE.serie);
         return false;
       }
-      const lignes: Parameters<typeof commit>[0] = [];
-      for (const { key, title, serie } of episodes) {
-        if (key.startsWith('pkg:')) {
-          const film = await get<StoredPkg>('pkgs', key.slice(4));
-          if (film) lignes.push(['pkgs', film.id, { ...film, html: nommerSerie(film.html, nom, serie?.episode ?? 1) }]);
-          continue;
-        }
-        const brouillon = await get<Draft>('state', key);
-        if (!brouillon?.bible) continue;
-        const { bible } = brouillon;
-        lignes.push(['state', key, { ...brouillon, bible: { ...bible, nom } }]);
-        if (title === `${bible.nom} · Épisode ${bible.episode}`)
-          lignes.push(['state', projectNameKey(key), `${nom} · Épisode ${bible.episode}`]);
-      }
-      await commit(lignes);
-      await loadProjects();
-      return true;
+      const numeros = numeroter(ordre, serie?.episodes);
+      return this.placer(ordre.map((p, i) => [p, { nom, episode: numeros[i] }]));
     }, horsFilm);
+  }
+  /** Sort un film de sa série. Les autres épisodes gardent leur numéro. */
+  async separer(key: string) {
+    return this.exclusive(async () => {
+      const film = projects.list.find((p) => p.key === key);
+      if (!film || !(await this.garderOrigine(key))) return false;
+      return this.placer([[film, placeSeule(film, projects.list)]]);
+    }, horsFilm);
+  }
+  /** Le film d’origine d’une série tient par le numéro du suivant : écrire son lien avant que celui-ci s’en aille. */
+  private async garderOrigine(key: string) {
+    const serie = seriesDuStudio(projects.list).find((s) => s.episodes.some((e) => e.key === key));
+    const origine = serie?.episodes.find((e) => !e.serie?.nom && e.key !== key);
+    return !serie || !origine || this.placer([[origine, { nom: serie.nom, episode: origine.serie?.episode ?? 1 }]]);
+  }
+  /** À appeler sous `exclusive`. Écrit la place de chaque projet dans son scénario ou sa bible, et dans l’adaptation dont il vient. */
+  private async placer(places: [Project, Place][]) {
+    if (places.some(([p]) => this.statutTravail(p.key))) {
+      reportIssue('Attends la fin de la production en cours sur cette série, puis réessaie.');
+      return false;
+    }
+    const lignes: Parameters<typeof commit>[0] = [];
+    const noter = async (key: string, titre: string, { nom = titre, episode = 1 }: Place) => {
+      const brouillon = await get<Draft>('state', key);
+      if (!brouillon?.bible) return;
+      const { bible } = brouillon;
+      lignes.push(['state', key, { ...brouillon, bible: { ...bible, nom, episode } }]);
+      if (projects.list.find((p) => p.key === key)?.title === `${bible.nom} · Épisode ${bible.episode}`)
+        lignes.push(['state', projectNameKey(key), `${nom} · Épisode ${episode}`]);
+    };
+    for (const [p, place] of places) {
+      if (!p.key.startsWith('pkg:')) {
+        await noter(p.key, p.title, place);
+        continue;
+      }
+      const film = await get<StoredPkg>('pkgs', p.key.slice(4));
+      if (!film) continue;
+      // Un ancien film retrouve son adaptation par le texte exact de son scénario : noter le lien avant de le changer.
+      const draftId = film.draftId ?? (await brouillonDuFilm(film))?.id;
+      lignes.push(['pkgs', film.id, { ...film, ...(draftId && { draftId }), html: placerFilm(film.html, place) }]);
+      // Sans cela, une variante de ce film repartirait dans son ancienne série.
+      if (draftId) await noter('draft:' + draftId, film.title, place);
+    }
+    await commit(lignes);
+    if (this.pkg && places.some(([p]) => p.key === `pkg:${this.pkg?.id}`)) await this.loadPackage(this.pkg.id);
+    await loadProjects();
+    return true;
   }
   /** Note que le créateur a publié ce film sur TikTok, ou revient en arrière. */
   async marquerPublie(key: string, publie: boolean) {
@@ -2666,6 +2710,7 @@ class Production {
   }
   async removeProject(key: string) {
     return this.exclusive(async () => {
+      if (!(await this.garderOrigine(key))) return false;
       await deleteProject(key);
       if (key === `pkg:${this.pkg?.id}`) await this.loadPackage(null);
       projects.list = projects.list.filter((p) => p.key !== key);

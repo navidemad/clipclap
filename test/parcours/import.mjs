@@ -412,7 +412,7 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   await importFilm(page, film);
   const nav = page.locator('nav[aria-label=Projets]');
   const rows = nav.locator('[data-project]');
-  const actions = nav.getByRole('button', { name: /^Plus d’actions/ });
+  const supprimer = nav.getByRole('button', { name: /^Supprimer/ });
   await ouvrirProjets(page);
   await nav
     .getByRole('button', { name: /^Renommer/ })
@@ -430,8 +430,7 @@ test('renommer puis supprimer un film préserve son homonyme et les médias de c
   await page.locator('h1', { hasText: 'Ma version courte' }).waitFor();
   for (const choice of ['Annuler', 'Supprimer']) {
     await ouvrirProjets(page);
-    await actions.first().click();
-    await nav.getByRole('menuitem', { name: 'Supprimer', exact: true }).click();
+    await supprimer.first().click();
     await page.locator('dialog[open]').getByRole('button', { name: choice }).click();
     await page.locator('dialog[open]').waitFor({ state: 'hidden' });
     assert.equal(await rows.count(), choice === 'Annuler' ? 2 : 1);
@@ -764,8 +763,11 @@ test('le rail garde les films récents sur toutes les pages et ouvre un nouveau 
   assert.ok(box.y + box.height <= bas.y, 'un film ne recouvre pas les commandes du bas');
   await carte.click();
   await page.locator('h1', { hasText: 'La Robe Volée' }).waitFor();
-  await rail.getByRole('button', { name: 'Nouveau projet', exact: true }).click();
+  // La création n’a qu’une porte, sur la page Projets : le rail y mène d’un clic, puis la garde allumée.
+  assert.equal(await page.getByRole('button', { name: 'Nouveau projet', exact: true }).count(), 0);
+  await nouveauProjet(page);
   await page.locator('h1', { hasText: 'Nouveau projet' }).waitFor();
+  assert.equal(await rail.getByRole('button', { name: 'Projets', exact: true }).getAttribute('aria-current'), 'page');
   assert.equal(await page.evaluate(() => document.activeElement?.parentElement.id), 'departs');
   assert.equal(await films.getByRole('button').count(), 1);
 });
@@ -819,9 +821,7 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
   const header = page.locator('header');
   await largeurRail(page, 'Réduire');
   assert.equal((await rail.boundingBox()).width, 96);
-  assert.equal(await page.getByRole('button', { name: 'Nouveau projet' }).count(), 1);
   for (const [name, label] of [
-    ['Nouveau projet', 'Nouveau'],
     ['Projets', 'Projets'],
     ['Radar TikTok', 'Radar'],
     ['Studio de miniatures', 'Miniatures'],
@@ -2453,8 +2453,7 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await page.getByRole('region', { name: 'Transcription' }).getByText('Qui a caché la robe ?').waitFor();
   assert.match(await page.getByRole('region', { name: 'Ta demande' }).innerText(), /Verre/);
   await ouvrirProjets(page);
-  await button('Plus d’actions · La Robe Volée').click();
-  await page.getByRole('menuitem', { name: 'Créer une variante' }).click();
+  await button('Créer une variante · La Robe Volée').click();
   await page.locator('h1', { hasText: 'Variante · La Robe Volée' }).waitFor();
   // Tout est déjà choisi : la variante s’ouvre sur sa demande.
   assert.equal(await button('Réinventer le concept').getAttribute('aria-pressed'), 'true');
@@ -3308,8 +3307,7 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   });
   const bouton = (name) => page.getByRole('button', { name, exact: true });
   await ouvrirProjets(page);
-  await bouton('Plus d’actions · La dernière place').click();
-  await page.getByRole('menuitem', { name: 'Créer l’épisode suivant' }).click();
+  await bouton('Créer l’épisode suivant · La dernière place').click();
   await page.getByText('Dernier plan', { exact: true }).waitFor();
   await page.getByText('LINA', { exact: true }).first().waitFor();
   await page.getByRole('switch', { name: 'Reprendre les images de l’épisode précédent' }).click();
@@ -3320,11 +3318,9 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   await bouton('Enregistrer la bible').click();
   await dialogue.waitFor({ state: 'hidden' });
   await page.reload();
-  // Les deux épisodes se rangent sous leur série : elle garde l’ordre et mène à chacun.
-  const projets = await ouvrirProjets(page);
-  assert.equal(await projets.locator('[data-project]').count(), 0);
-  await projets.locator('[data-serie]').click();
-  const serie = page.getByRole('navigation', { name: 'Série La dernière place' });
+  // Les deux épisodes se rangent sur la ligne de leur série : elle garde l’ordre et mène à chacun.
+  await ouvrirProjets(page);
+  const serie = page.getByRole('region', { name: 'La dernière place', exact: true });
   assert.match((await serie.locator('[data-project]').allInnerTexts()).join('|'), /Épisode 1.*\|.*Épisode 2/s);
   await bouton('Reprendre l’épisode 2').click();
   await page.getByRole('switch', { name: 'Reprendre les images de l’épisode précédent', checked: false }).waitFor();
@@ -3336,8 +3332,35 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   assert.equal(await dialogue.getByLabel('Secrets').inputValue(), 'Ne pas dévoiler le billet.');
   await bouton('Annuler').click();
   await ouvrirProjets(page);
-  await projets.locator('[data-serie]').click();
   assert.equal(await serie.locator('[data-project]').count(), 2);
+});
+
+test('relier deux films les range dans l’ordre choisi, le garde après réouverture, et l’un d’eux peut en sortir', async (page) => {
+  await importFilm(page, film.replace('La Robe Volée', 'Le garage de Tino : Viré'), false);
+  const bouton = (name) => page.getByRole('button', { name, exact: true });
+  const projets = await ouvrirProjets(page);
+  // Seul, un film n’a personne à qui se relier : la raison se lit au survol.
+  const relier = bouton('Relier à une autre vidéo · Le garage de Tino : Viré');
+  assert.ok(await relier.isDisabled());
+  assert.match(await relier.getAttribute('title'), /deuxième vidéo/);
+  await importFilm(page, film.replace('La Robe Volée', 'Le garage de Tino : Embauché'), false);
+  await ouvrirProjets(page);
+  await relier.click();
+  const fenetre = page.getByRole('dialog', { name: 'Relier à une autre vidéo' });
+  const ordre = fenetre.getByRole('list', { name: 'Ordre des épisodes' }).getByRole('listitem');
+  // Une seule autre vidéo possible : elle est déjà choisie, avec le plus ancien film en premier et leur nom commun.
+  assert.match((await ordre.allInnerTexts()).join('|'), /Épisode 1\s+.*Viré\|Épisode 2\s+.*Embauché/s);
+  assert.equal(await fenetre.getByLabel('Nom de la série').inputValue(), 'Le garage de Tino');
+  await fenetre.getByRole('button', { name: 'Monter · Le garage de Tino : Embauché' }).click();
+  await fenetre.getByRole('button', { name: 'Relier les vidéos' }).click();
+  await fenetre.waitFor({ state: 'hidden' });
+  await page.reload();
+  await ouvrirProjets(page);
+  const serie = page.getByRole('region', { name: 'Le garage de Tino', exact: true });
+  assert.match((await serie.locator('[data-project]').allInnerTexts()).join('|'), /Épisode 1.*Embauché.*\|.*Épisode 2.*Viré/s);
+  await bouton('Retirer de la série · Le garage de Tino : Viré').click();
+  await serie.waitFor({ state: 'detached' });
+  assert.equal(await projets.locator('[data-project]').count(), 2);
 });
 
 test('l’ambiance, la caméra et un rôle à part se retrouvent après réouverture, et annuler ne retire rien', async (page) => {
@@ -3530,7 +3553,7 @@ test(
       window.simuler = ({ agent }, reply) =>
         reply(window.relies.includes(agent) ? { done: true } : { error: 'Connexion requise', code: 'connexion' });
     });
-    await button('Nouveau projet').click();
+    await button('Projets').click();
     const requis = page.getByRole('list', { name: 'Comptes nécessaires' }).getByRole('listitem');
     const etape = (titre) => requis.filter({ has: page.getByRole('heading', { name: titre, exact: true }) });
     await etape('Animer').getByText('À connecter').waitFor();
@@ -3547,7 +3570,7 @@ test(
     // Le rail nomme le même manque, sur toutes les pages.
     await button('Radar TikTok').click();
     assert.equal(await button('Comptes').evaluate((el) => el.ariaDescribedByElements[0].textContent), 'À relier : Grok');
-    await button('Nouveau projet').click();
+    await button('Projets').click();
     // La connexion se finit dans le terminal : revenir dans la fenêtre vérifie le compte sans autre clic.
     await button('Connecter Grok').click();
     await page.getByText(/Termine la connexion dans la fenêtre/).waitFor();
