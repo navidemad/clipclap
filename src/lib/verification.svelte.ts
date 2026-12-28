@@ -10,6 +10,7 @@ import {
 } from './controles';
 import { corrigerPrompt } from './correction';
 import { prixEnviron } from './estimation';
+import { imagesCommencees } from './filmSteps';
 import { repliques } from './parse';
 import { preparation } from './preparation.svelte';
 import { production } from './production.svelte';
@@ -40,9 +41,7 @@ function relie(site?: Site) {
 export function relectureAttendue(planches: boolean) {
   const p = production;
   if (!p.pkg || p.running || p.relectureImages || p.ecritureMagi || p.aConfirmer || filmArrete()) return false;
-  const aVoir = planches
-    ? p.stepDone(1) && !p.jobs.some((j) => j.group !== 'char' && p.ready[j.out])
-    : p.imagesReady && !p.state.imagesApproved;
+  const aVoir = planches ? p.stepDone(1) && !imagesCommencees(p.jobs, p.ready, p.state.jobs) : p.imagesReady && !p.state.imagesApproved;
   return aVoir && relie(compteDe('images')) && !!p.imagesJamaisEnvoyees(planches).length;
 }
 const filmArrete = () => estGardee(production.state.avis, avisArret.cle, avisArret.source);
