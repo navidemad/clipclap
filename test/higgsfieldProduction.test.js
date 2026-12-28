@@ -1,8 +1,9 @@
 // @vitest-environment node
 /* La production Higgsfield côté coquille, avec un faux serveur Higgsfield. Chaque règle évite une vidéo payée pour rien. */
 import { createServer } from 'node:http';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { Higgsfield } from '../desktop/src/higgsfield.ts';
+import { magi } from '../src/lib/magiMedia';
 
 let donnees;
 let appels;
@@ -213,7 +214,7 @@ test('arrêter l’attente rend la main tout de suite et garde la demande récup
   const attente = h.suivre('tentative-1', 60000);
   await new Promise((ok) => setTimeout(ok, 50));
   h.lacher('tentative-1');
-  expect(await attente).toEqual({ etat: 'erreur', message: 'Arrêté', code: 'panne' });
+  expect(await attente).toMatchObject({ etat: 'erreur', message: 'Arrêté', code: 'panne' });
   repondre = {};
   expect((await h.suivre('tentative-1', 0)).etat).toBe('prete');
 });
@@ -232,4 +233,67 @@ test('arrêter pendant la préparation empêche l’envoi payant', async () => {
   };
   expect(await h.creer(demande({ id: 'tentative-3' }), tardif)).toEqual({ etat: 'refusee', message: 'Arrêté', code: 'panne' });
   expect(envois()).toHaveLength(0);
+});
+
+test('les premières observations Happy Wan datent les étapes sans nouvelle lecture ni nouvelle génération', async () => {
+  let ms = 0;
+  const horloge = vi.spyOn(performance, 'now').mockImplementation(() => ms);
+  const etapes = ['queued', 'queued', 'in_progress', 'in_progress', 'completed'];
+  repondre['/alibaba/happy-wan/reference-to-video'] = () => {
+    ms += 450;
+    return [200, generation()];
+  };
+  repondre['/requests/r1/status'] = () => {
+    ms += 3000;
+    const status = etapes.shift();
+    return [200, { status, video: { url: `${base}/video.mp4` } }];
+  };
+  repondre['/video.mp4'] = () => {
+    ms += 250;
+    return [200, 'mp4'];
+  };
+  const h = service();
+  const commande = {
+    cmd: 'run',
+    requestId: 'tentative-1',
+    modele: 'wan',
+    definition: '720p',
+    prix: 0.48,
+    files: [{ data: png }],
+    prompt: 'Scène 9',
+    duration: 6,
+    timeout: 60000,
+  };
+  try {
+    const resultat = await magi(commande, new AbortController().signal, undefined, {
+      creer: (d) => h.creer(d, inscrire),
+      suivre: (id, delai) => h.suivre(id, delai),
+    });
+    expect(resultat.ok).toBe(true);
+    expect(resultat.acceptationMs).toBe(450);
+    expect(resultat.suiviWan).toEqual({
+      lectures: 5,
+      fileObserveeMs: 3000,
+      traitementObserveMs: 9000,
+      finObserveeMs: 15000,
+      telechargementMs: 250,
+    });
+    expect(envois()).toHaveLength(1);
+    expect(appels.filter((a) => a.url === '/requests/r1/status')).toHaveLength(5);
+    expect(appels.filter((a) => a.url === '/video.mp4')).toHaveLength(1);
+  } finally {
+    horloge.mockRestore();
+  }
+});
+
+test('la récupération ne confond pas le temps hors ligne avec le traitement d’une vidéo', async () => {
+  const h = service();
+  await h.creer(demande(), inscrire);
+  repondre['/requests/r1/status'] = () => [200, { status: 'queued' }];
+  const avant = await h.suivre('tentative-1', 0);
+  expect(avant).toMatchObject({ etat: 'attente', suiviWan: { lectures: 1, fileObserveeMs: expect.any(Number) } });
+  repondre = {};
+  const apres = await service().suivre('tentative-1', 0);
+  expect(apres.suiviWan).toEqual({ lectures: 1, finObserveeMs: expect.any(Number), telechargementMs: expect.any(Number) });
+  expect(envois()).toHaveLength(1);
 });

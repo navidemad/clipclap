@@ -89,6 +89,9 @@ paths:
   par identifiant de tâche, sur accord pour le lot. MAGI-2 reste en série. Seul `sent` après acceptation
   libère la main pendant le suivi. `storeMedia` remplace tout l’état après écriture. Sérialiser préparation et réception,
   puis retrouver la dépense par sortie dans le bilan courant. Un refus peut avoir décalé les lignes.
+  Dans `bilan.demandes[].tempsWan`, les états sont datés depuis le début de chaque suivi, à la première observation.
+  Un état absent a pu passer entre deux lectures. Garder la récupération séparée pour exclure le temps hors ligne
+  (vérifié le 28 décembre 2026 avec le faux serveur).
 - **Relecture de l’histoire** (`src/public/prompt-relecture-histoire.txt`, `relectureHistoire.ts`) : l’IA d’écriture reçoit les versions
   de la proposition, la transcription et les réglages, sans le metaprompt. Une histoire déjà retouchée ainsi le dit (`deja_relue`) :
   deux points au plus, pour ne pas tourner en rond. Essayé sur les trois versions de l’épisode 1 de Tino avec Claude Opus (décembre 2026).

@@ -1412,6 +1412,7 @@ class Production {
     return this.ready[j.out] ? { ...(at && { at }), ...(manual && { manual }) } : {};
   }
   private async generateJob(j: Job, previous?: JobState, tour?: TourMedia) {
+    const preparation = performance.now();
     const recu = this.fichierRecu(j);
     // Une relance peut échouer pendant la préparation. Garder la demande précédente jusque-là.
     this.state.jobs[j.id] = { ...recu, ...previous, st: 'run' };
@@ -1472,14 +1473,22 @@ class Production {
       const ligne = bilan.findLastIndex((d) => d.sortie === j.out);
       if (ligne < 0) throw new Error('Demande introuvable dans le bilan. Vérifie le résultat avant de relancer.');
       if (!resp.ok && resp.submitted === false) bilan.splice(ligne, 1);
-      else bilan[ligne].ms = Math.round(performance.now() - debut);
+      else {
+        const d = bilan[ligne];
+        d.ms = Math.round(performance.now() - debut);
+        if (moteur === 'wan') {
+          d.tempsWan = { preparationMs: Math.round(debut - preparation) };
+          if ('acceptationMs' in resp) d.tempsWan.acceptationMs = resp.acceptationMs;
+          if ('suiviWan' in resp) d.tempsWan.suivi = resp.suiviWan;
+        }
+      }
       if (resp.ok && 'usd' in resp && resp.usd) bilan[ligne].usd = resp.usd;
       if (!resp.ok) {
         if (resp.submitted === false) submission = undefined;
         throw new ErreurService(resp.error, resp.code);
       }
       if (this.stopFlag) throw new Error('Arrêté');
-      await this.receive(j, resp.results);
+      await this.receive(j, resp.results, moteur === 'wan' ? { id: request.id, preparation } : undefined);
       return true;
     } catch (e) {
       const code = this.stopFlag ? 'panne' : codeDe(e);
@@ -1554,13 +1563,26 @@ class Production {
       if (tour) await tour.retour(ok);
     }
   }
-  private async receive(j: Job, results: unknown[]) {
+  private async receive(j: Job, results: unknown[], wan?: { id: string; preparation?: number }) {
+    const debut = performance.now();
     const r = results[results.length - 1] as { url?: string; data?: string | null; blob?: Blob } | undefined;
     if (!r?.url && !r?.blob) throw new Error('Résultat média manquant');
     this.stage(j, 'Lecture du fichier reçu');
     const blob = r.blob ?? (await mediaResponse(r.data || (r.url as string)));
     if (this.stopFlag) throw new Error('Arrêté');
     await this.storeMedia(j, blob);
+    // La transaction a remplacé l’état. Le dernier chronométrage ne doit jamais remettre en cause la prise payée.
+    const temps = wan && this.state.bilan?.demandes.find((d) => d.id === wan.id)?.tempsWan;
+    if (wan && temps) {
+      const fin = performance.now();
+      temps.enregistrementMs = Math.round(fin - debut);
+      if (wan.preparation != null) temps.totalMs = Math.round(fin - wan.preparation);
+      try {
+        await this.saveState();
+      } catch {
+        this.logFilm('Vidéo enregistrée, durée de l’enregistrement indisponible.');
+      }
+    }
     this.logFilm(`Terminé : ${j.label}`);
   }
   /** Un délai dépassé ne dit pas que le site a échoué : seulement que le studio n'a rien reçu à temps */
@@ -1587,12 +1609,17 @@ class Production {
       let perdue = false;
       try {
         const resp = await this.requestMedia(j, { cmd: 'collect', requestId: before.request.id });
+        const wan = before.request.moteur === 'wan' ? { id: before.request.id } : undefined;
+        if (wan && 'suiviWan' in resp) {
+          const demande = this.state.bilan?.demandes.find((d) => d.id === wan.id);
+          if (demande) demande.tempsWan = { ...demande.tempsWan, recuperation: resp.suiviWan };
+        }
         if (this.stopFlag) throw new Error('Arrêté');
         if (!resp.ok) {
           perdue = !!before.request.moteur && resp.submitted === false;
           throw new ErreurService(resp.error, resp.code);
         }
-        await this.receive(j, resp.results);
+        await this.receive(j, resp.results, wan);
         toast(`Récupéré : ${j.label}`);
       } catch (e) {
         const err = errText(e);
