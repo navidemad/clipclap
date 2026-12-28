@@ -136,7 +136,13 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
 
 {#if P}
 <section aria-label="Étape en cours" class="grid gap-bloc">
-  <StepHead path={head.path} title={heading} sub={heading === head.title ? head.sub : undefined}>{#if !validation && !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
+  {#snippet rappel()}
+    {#if production.state.copyMissing}
+      <span class="font-semibold text-warning">Copie à terminer</span>
+      <a href="#tFiles" class="{lienIcone} text-link underline">Voir les fichiers du film</a>
+    {/if}
+  {/snippet}
+  <StepHead {rappel} path={head.path} title={heading} sub={heading === head.title ? head.sub : undefined}>{#if !validation && !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
   <p role="status" aria-live="polite" class="sr-only">
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
@@ -206,12 +212,6 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     <Notice tone="danger">{production.operationError}
       {#snippet aside()}<Button size="sm" onclick={()=>production.operationError=''}>Fermer</Button>{/snippet}
     </Notice>
-  {/if}
-  {#if production.state.copyMissing}
-    <p class="flex flex-wrap items-center gap-2 text-sm">
-      <span class="text-warning">Copie à terminer</span>
-      <a href="#tFiles" class="{lienIcone} text-link underline">Voir les fichiers du film</a>
-    </p>
   {/if}
   <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3 && !animation && !validation}/>
 </section>

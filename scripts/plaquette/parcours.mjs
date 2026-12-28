@@ -342,6 +342,14 @@ export async function parcours(page, photo) {
   await clic(/^La Robe Volée en douze scènes/);
   await clic('Voir la scène · Image de départ, scène 9');
   await photo('P11', 'Film long · Scène 9 sur 12', 'FilmStrip', page.locator('#tScene').filter({ hasText: 'Scène 9' }));
+  await accueil();
+  await clic('Importer un film ou un scénario IA');
+  await page.locator('#importText').fill(fixture('pire-cas'));
+  await clic('Analyser le texte');
+  await clic('Importer ce scénario');
+  await clic('Voir tout le film');
+  await page.locator('[aria-label="Scènes"] button').nth(1).click();
+  await photo('P16', 'Pire cas · Noms et titres longs', 'produce/LeFilm', page.locator('#tScene').filter({ hasText: 'Interrogatoire' }));
   await page.goto('http://127.0.0.1/kit.html');
   await page.getByRole('navigation', { name: 'Sommaire du Kit' }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
