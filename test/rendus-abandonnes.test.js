@@ -104,12 +104,12 @@ test('un dossier retenu ou un dossier de données absent n’empêche pas l’ap
 });
 
 test('la place demandée couvre un vrai rendu sans refuser un film qui tient largement', async () => {
-  // Dix scènes de 6 s mesurées en décembre 2026 : 22,6 Mo de sources, 87 Mo de fichiers de travail et 26 Mo de film livré.
-  const mesure = placeRendu(Array.from({ length: 10 }, () => ({ taille: 2_260_000, duree: 6 })));
-  expect(mesure).toBeGreaterThan(113e6);
-  expect(mesure).toBeLessThan(2 * 113e6);
-  // Les mêmes scènes en 4K pèsent vingt fois plus, mais le film sort toujours en 720 × 1280.
-  expect(placeRendu(Array.from({ length: 10 }, () => ({ taille: 45_000_000, duree: 6 })))).toBeLessThan(300e6);
+  // Dix scènes 720p de 6 s montées en 1080p le 28 décembre 2026 : 19,5 Mo de sources, 95 Mo de fichiers de travail et 42 Mo de film livré.
+  const mesure = placeRendu(Array.from({ length: 10 }, () => ({ taille: 1_950_000, duree: 6 })));
+  expect(mesure).toBeGreaterThan(137e6);
+  expect(mesure).toBeLessThan(2 * 137e6);
+  // Les mêmes scènes en 4K pèsent vingt fois plus, mais le film sort toujours en 1080 × 1920.
+  expect(placeRendu(Array.from({ length: 10 }, () => ({ taille: 45_000_000, duree: 6 })))).toBeLessThan(600e6);
 
   disque.libre = mesure;
   await expect(verifierPlace('/', mesure)).resolves.toBeUndefined();
