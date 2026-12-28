@@ -40,8 +40,9 @@ async function copier() {
       <h3 class="font-semibold">Crée ta clé, une seule fois</h3>
       <ol class="grid list-decimal gap-3 pl-5 text-sm">
         <li>Crée un compte sur <a class="text-link underline" href="https://developers.tiktok.com/signup" target="_blank" rel="noopener noreferrer">TikTok for Developers</a>.</li>
-        <li>Dans «&nbsp;Manage apps&nbsp;», clique sur «&nbsp;Connect an app&nbsp;». En haut de la page de l’app, passe sur «&nbsp;Sandbox&nbsp;», puis clique sur «&nbsp;Create Sandbox&nbsp;». Ce mode test évite la validation de TikTok.</li>
-        <li>Dans «&nbsp;Platforms&nbsp;», choisis «&nbsp;Desktop&nbsp;». TikTok demande aussi l’adresse d’un site à toi.</li>
+        <li>Dans «&nbsp;Manage apps&nbsp;», clique sur «&nbsp;Connect an app&nbsp;». Garde le type «&nbsp;Other&nbsp;» et choisis un nom unique, par exemple «&nbsp;ClipClap&nbsp;» suivi du nom de ta chaîne.</li>
+        <li>En haut de la page de l’app, passe sur «&nbsp;Sandbox&nbsp;», puis clique sur «&nbsp;Create Sandbox&nbsp;». Ce mode test évite la validation de TikTok.</li>
+        <li>Remplis la présentation de l’app. TikTok demande l’adresse d’un site à toi&nbsp;: elle convient aussi pour «&nbsp;Terms of Service URL&nbsp;» et «&nbsp;Privacy Policy URL&nbsp;». Dans «&nbsp;Platforms&nbsp;», choisis «&nbsp;Desktop&nbsp;».</li>
         <li>Dans «&nbsp;Products&nbsp;», ajoute «&nbsp;Login Kit&nbsp;» et colle cette adresse dans «&nbsp;Redirect URI&nbsp;»&nbsp;:
           <span class="mt-2 flex items-center gap-2"><code class="min-w-0 rounded-sm bg-sunk px-2 py-1 font-mono text-xs select-all">{REDIRECTION}</code>
           <Button size="sm" class="shrink-0" aria-label="Copier l’adresse de redirection" onclick={copier}><Copy size={14} aria-hidden="true" />Copier</Button></span>
