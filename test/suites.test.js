@@ -42,3 +42,12 @@ test('seul ce qui existe déjà est annoncé, et rien ne s’affiche quand rien 
   // Sans vidéo touchée, le MP4 reste valable : ne pas demander de le recréer.
   expect(suites('char:INES', jobs, { mini: true }).ensuite).not.toContain('MP4');
 });
+
+// « 1 génération de plus » fait croire à un abonnement : avec Happy Wan, refaire la vidéo perdue se paie en dollars.
+test('une vidéo payée à la seconde annonce son prix, une image seule n’en a pas', () => {
+  const prix = (secondes) => (secondes ? `environ ${secondes} $` : '');
+  const avecDurees = jobs.map((j) => (j.kind === 'video' ? { ...j, duration: 6 } : j));
+  expect(suites('scene:3', avecDurees, tout, prix).ensuite).toContain('1 génération de plus, dont environ 6 $ de vidéo.');
+  expect(suites('scene:1', avecDurees, tout, prix).ensuite).toContain('dont environ 12 $ de vidéo');
+  expect(suites('char:INES', avecDurees, { mini: true }, prix).ensuite).not.toContain('$');
+});

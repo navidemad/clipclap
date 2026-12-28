@@ -175,7 +175,7 @@ test('les images à valider défilent sur une ligne, et l’accord reste visible
   await importFilm(page, film);
   await seedImages(page);
   const galerie = page.getByRole('group', { name: 'Images du film' });
-  const accord = page.getByRole('button', { name: 'Valider ces 4 images' });
+  const accord = page.getByRole('button', { name: 'Valider les 3 images et la miniature' });
   // En haut puis en bas de la page : le créateur valide sans chercher le bouton, et lit toujours la file de production.
   for (const y of [0, 1e6]) {
     await page.evaluate((haut) => window.scrollTo(0, haut), y);
@@ -198,6 +198,13 @@ test('les images à valider défilent sur une ligne, et l’accord reste visible
   const suivantes = page.getByRole('button', { name: 'Suivantes' });
   await suivantes.waitFor();
   assert.ok(await page.getByRole('button', { name: 'Précédentes' }).isDisabled());
+  // Le repère suit ce qui est entier à l’écran, et le lecteur d’écran l’entend avec la bande.
+  const repere = page.locator('p', { hasText: /^Images? \d.* sur 4, miniature comprise$/ });
+  assert.match(await repere.innerText(), /^Images? 1 /);
+  assert.equal(await galerie.getAttribute('aria-describedby'), await repere.getAttribute('id'));
+  await galerie.evaluate((el) => (el.scrollLeft = el.scrollWidth));
+  await page.locator('p', { hasText: /^Images? (\d à )?4 sur 4, miniature comprise$/ }).waitFor();
+  await galerie.evaluate((el) => (el.scrollLeft = 0));
   await galerie.hover();
   await page.mouse.wheel(0, 200);
   await defile(100);
@@ -241,10 +248,14 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
     await page.getByRole('menuitem', { name: 'Comparer une variante' }).click();
   };
   await comparer();
-  // La comparaison s’ouvre dans l’inspecteur, sans fenêtre : la frise reste visible pendant le choix.
-  const modal = page.getByRole('region', { name: 'Comparer une variante · image de départ' });
-  assert.equal(await page.locator('dialog[open]').count(), 0);
-  assert.ok(await page.getByRole('group', { name: 'Frise du film' }).isVisible());
+  // Les visages se jugent en grand : une fenêtre, où les deux images et les boutons tiennent sans défiler.
+  const modal = page.getByRole('dialog', { name: 'Comparer une variante · image de départ' });
+  const [actuelle, garder] = [
+    await modal.getByAltText('Scène actuelle').boundingBox(),
+    await modal.getByRole('button', { name: 'Garder l’image actuelle' }).boundingBox(),
+  ];
+  assert.ok(actuelle.height > (await page.evaluate(() => innerHeight)) / 2);
+  assert.ok(garder.y + garder.height <= (await page.evaluate(() => innerHeight)));
   await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');
   await modal.getByText('128 × 128 px', { exact: false }).waitFor();
   await modal.getByText('48 × 48 px', { exact: false }).waitFor();
@@ -258,6 +269,16 @@ test('comparer une variante conserve l’image validée tant que le créateur ne
   await page.keyboard.press('Escape');
   await modal.waitFor({ state: 'detached' });
   assert.equal(await thumb.getAttribute('src'), original);
+  // Depuis l’image ouverte en grand, Échap ne ferme que la comparaison.
+  await thumb.click();
+  const grande = page.getByRole('dialog', { name: 'Image de départ, scène 1', exact: true });
+  await grande.getByRole('button', { name: 'Comparer une variante' }).click();
+  await modal.waitFor();
+  await page.keyboard.press('Escape');
+  await modal.waitFor({ state: 'detached' });
+  assert.ok(await grande.isVisible());
+  await page.keyboard.press('Escape');
+  await grande.waitFor({ state: 'hidden' });
   await comparer();
   await modal.locator('input[type=file]').setInputFiles('src/public/icon48.png');
   await modal.getByText('Utiliser la variante').click();

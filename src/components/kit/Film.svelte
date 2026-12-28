@@ -1,6 +1,8 @@
 <script lang="ts">
+import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import { backupLabel, copyFailure, downloadMediaLabel } from '@/lib/delivery';
 import { toast } from '@/lib/feedback.svelte';
+import { libelleRetour, stepOf } from '@/lib/filmSteps';
 import { filmDuration } from '@/lib/text';
 import type { Verification } from '@/lib/verification.svelte';
 import BandeImages from '../BandeImages.svelte';
@@ -66,20 +68,25 @@ let passage = $state(0);
         <Button size="sm" onclick={()=>toast('Exemple de sauvegarde sans écriture sur le disque')}>{backupLabel}</Button>
       </div>
       {@render motif('Étapes du film')}
-      <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
-      <div class="w-full"><FilmSteps current={5} reached={8} counts={{4:'2/2',5:'3/3',7:'3/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+      <div class="w-full"><FilmSteps current={5} reached={5} counts={{4:'2/2',5:'1/3',6:'0/1',7:'0/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
+      <div class="w-full"><FilmSteps current={5} reached={8} counts={{4:'2/2',5:'3/3',6:'1/1',7:'3/3'}} onreview={(index)=>toast('Étape '+(index+1))} /></div>
       {@render motif('Onglets d’étape')}
-      <Onglets current={5} reached={5} counts={{4:'2/2',5:'1/3'}} onreview={(index)=>toast('Onglet '+(index+1))} />
+      <Onglets current={5} reached={5} counts={{4:'2/2',5:'1/3',6:'0/1'}} onreview={(index)=>toast('Onglet '+(index+1))} />
       <div class="{segmentGroup} justify-self-start"><span class={onglet}>Personnages</span><span class={onglet} aria-current="step">Scénario</span></div>
+      {@render motif('Retour au travail')}
+      <div class="flex flex-wrap gap-controle">
+        {#each [libelleRetour(stepOf('Images'), true), libelleRetour(stepOf('Vidéos')), libelleRetour(stepOf('Montage'))] as retour (retour)}<Button size="sm" onclick={()=>toast('Exemple du kit')}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>{/each}
+      </div>
       {@render motif('Bande d’images')}
-      <BandeImages label="Exemple de bande">
+      <BandeImages label="Exemple de bande" precision="miniature comprise">
         {#snippet entete()}<span class={hint}>Molette, flèches du clavier ou boutons</span>{/snippet}
-        {#each [1, 2, 3, 4, 5, 6] as n (n)}<figure class="grid w-34 gap-1 text-xs"><img src="/affiche.svg" alt="" class="aspect-[9/16] w-full rounded-md bg-sunk object-contain" /><figcaption>Scène {n}</figcaption></figure>{/each}
+        {#each [1, 2, 3, 4, 5, 6, 7, 8, 9] as n (n)}<figure class="grid w-34 gap-1 text-xs"><img src="/affiche.svg" alt="" class="aspect-[9/16] w-full rounded-md bg-sunk object-contain" /><figcaption>Scène {n}</figcaption></figure>{/each}
       </BandeImages>
       {@render motif('Storyboard')}
       <p class={hint}>{@render name('StoryboardDialog.svelte')} : image, répliques et bande des scènes, dans une grande fenêtre.</p>
       {@render motif('Réplique')}
       <Replique nom="Maëlle" texte="Qui a pris ma robe ?" couleur="var(--color-accent)" />
+      <Replique seule nom="Maëlle" texte="La même, une fois son personnage choisi." couleur="var(--color-accent)" />
       <Replique nom="" texte="Une voix que ClipClap n’a pas reconnue." />
       {@render motif('Répliques de la source')}
       <div class="w-full"><SourceParoles brouillon={{transcript:'Qui a pris ma robe ?\nPas moi.',tsource:'Sous-titres TikTok (fr)',sourceCues:[{start:0,end:3,text:'Qui a pris ma robe ?'},{start:65,end:67,text:'Pas moi.'}]}} instant={passage} onaller={(s)=>passage=s} /></div>

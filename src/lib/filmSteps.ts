@@ -58,11 +58,13 @@ export function etapeCounts(counts: Record<number, string>) {
 }
 
 type Counted = { group: string; kind: string; out: string };
-/** Fichiers prêts sur le total, par étape de production. Une étape sans fichier à créer n’a pas de compteur. */
+/** Fichiers prêts sur le total, par étape de production. Une étape sans fichier à créer n’a pas de compteur.
+ * La miniature a le sien : Visuels compte ainsi tout ce que le créateur valide. */
 export function stepCounts(jobs: readonly Counted[], ready: Record<string, unknown>) {
   const rows: [(typeof stages)[number], (j: Counted) => boolean][] = [
     ['Planches', (j) => j.group === 'char'],
     ['Images', (j) => j.group === 'scene' && j.kind === 'image'],
+    ['Miniature', (j) => j.group === 'mini'],
     ['Vidéos', (j) => j.kind === 'video'],
   ];
   const counts: Record<number, string> = {};
@@ -80,6 +82,15 @@ export function productionStage(clips: boolean, sheets: boolean, images: boolean
   if (!sheets) return stepOf('Planches');
   // La validation des images se fait dans l’étape Images, en galerie : elle n’ouvre pas d’étape à part.
   return stepOf(images && approved ? 'Vidéos' : 'Images');
+}
+
+/** Bouton qui ramène au travail en cours. Il ne lance rien, il change d’étape : il nomme donc l’endroit où il mène.
+ * `step` vient de `productionStage` ; `aValider` : les images attendent leur accord. */
+export function libelleRetour(step: number, aValider = false) {
+  if (step >= stepOf('Montage')) return 'Retour au montage';
+  if (step === stepOf('Vidéos')) return 'Retour aux vidéos';
+  if (step === stepOf('Planches')) return 'Retour aux planches';
+  return aValider ? 'Retour aux images à valider' : 'Retour aux images';
 }
 
 /** Repère au-dessus du titre d’étape : l’étape, puis l’onglet quand elle en a plusieurs et qu’il ne répète pas son nom. */

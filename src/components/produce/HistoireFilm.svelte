@@ -1,5 +1,8 @@
 <script lang="ts">
+import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import AudioLines from '@lucide/svelte/icons/audio-lines';
+import ImageIcon from '@lucide/svelte/icons/image';
+import Languages from '@lucide/svelte/icons/languages';
 import MessagesSquare from '@lucide/svelte/icons/messages-square';
 import UserRound from '@lucide/svelte/icons/user-round';
 import { termesDeVoix } from '@/lib/ficheFilm';
@@ -11,9 +14,10 @@ import DialogueEditor from '../DialogueEditor.svelte';
 import Replique from '../Replique.svelte';
 import { carteListe, sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
+import ConsigneDialog from './ConsigneDialog.svelte';
 
 // Page Histoire d’un film en production (DESIGN.md, « Histoire du film ») : les scènes avec leurs dialogues, sans onglets.
-// Un clic sur un personnage ne garde que ce qu’il dit et montre sa voix. Les trois onglets Personnages, Adaptation
+// Un clic sur un personnage montre sa voix et ne garde que ce qu’il dit, en liste compacte. Les trois onglets Personnages, Adaptation
 // et Scénario restent ceux de l’écriture, dans Créer.
 let {
   film,
@@ -26,11 +30,10 @@ const { personnages, scenes } = $derived(histoire(film));
 const durees = $derived(new Map(production.timeline.map((s) => [s.n, s.dur])));
 const verrou = $derived(verrouCommun(scenes.filter((s) => s.lines.length).map((s) => production.dialogueLock(s.scene.n))));
 const total = $derived(scenes.reduce((n, s) => n + s.lines.length, 0));
+let consigne = $state<ConsigneDialog>();
 let choix = $state('');
 const choisi = $derived(personnages.find((p) => p.nom === choix));
-const visibles = $derived(
-  choisi ? scenes.map((s) => ({ ...s, lines: s.lines.filter((l) => l.name === choisi.nom) })).filter((s) => s.lines.length) : scenes,
-);
+const siennes = $derived(scenes.filter((s) => s.lines.some((l) => l.name === choisi?.nom)));
 const compte = (n: number) => `${n || 'Aucune'} réplique${n > 1 ? 's' : ''}`;
 const couleur = (nom: string) => production.couleurs.find((c) => c.nom === nom)?.couleur;
 const image = (out: string) => (production.ready[out] ? production.urls[out] : undefined);
@@ -38,7 +41,7 @@ const filtre =
   'flex items-center gap-bloc rounded-card border border-border-subtle bg-card py-2 pr-4 pl-2 text-left hover:border-border-field aria-pressed:border-accent aria-pressed:bg-accent-soft';
 </script>
 
-{#snippet vignette(out: string, nom: string, forme: string)}
+{#snippet vignette(out: string, nom: string, forme: string, texte = true)}
   {const src = $derived(image(out))}
   {#if src}
     <button type="button" class="{forme} overflow-hidden rounded-md bg-sunk" aria-label="Agrandir : {nom}" onclick={() => onview(src, false, out)}>
@@ -46,7 +49,7 @@ const filtre =
     </button>
   {:else}
     <div class="{forme} grid place-items-center rounded-md border border-dashed border-border-strong bg-sunk p-1 text-center text-xs text-fg-subtle">
-      {#if out.startsWith('char:')}<UserRound size={24} strokeWidth={1.25} aria-hidden="true" /><span class="sr-only">Planche à venir</span>{:else}Image à venir{/if}
+      {#if out.startsWith('char:')}<UserRound size={24} strokeWidth={1.25} aria-hidden="true" /><span class="sr-only">Planche à venir</span>{:else if texte}Image à venir{:else}<ImageIcon size={16} strokeWidth={1.25} aria-hidden="true" /><span class="sr-only">Image à venir</span>{/if}
     </div>
   {/if}
 {/snippet}
@@ -55,7 +58,7 @@ const filtre =
   <div class={sectionHead}>
     <h2 id="tHistoire" tabindex="-1" class="text-lg font-semibold">Histoire</h2>
     <span class="grow text-sm text-fg-muted">{sceneCount(scenes.length)} · {production.durationSummary}</span>
-    <Button size="sm" onclick={onretour}>{retour}</Button>
+    <Button size="sm" onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>
   </div>
   {#if verrou}<p class="text-sm text-fg-muted">{verrou}</p>{/if}
   {#if personnages.length}
@@ -89,32 +92,50 @@ const filtre =
             <p class="max-w-[90ch] text-fg-muted">{#each termesDeVoix(choisi.char.voice) as { texte, fort }, i (i)}{#if fort}<strong class="text-link">{texte}</strong>{:else}{texte}{/if}{/each}</p>
           </div>
         {/if}
-        <p role="status">{choisi.repliques ? `${compte(choisi.repliques)} dans ${sceneCount(visibles.length)}.` : 'Aucune réplique à son nom.'}</p>
+        <p role="status">{choisi.repliques ? `${compte(choisi.repliques)} dans ${sceneCount(siennes.length)}.` : 'Aucune réplique à son nom.'}</p>
       </div>
     </article>
   {/if}
-  <!-- Deux colonnes : l’ordre se lit de gauche à droite, et le numéro de la scène ouvre chaque carte. -->
-  <ol class="grid min-w-0 grid-cols-2 gap-cartes" aria-label="Scènes de l’histoire">
-    {#each visibles as { scene, lines, notes } (scene.n)}
-      <li>
-        <article class="{carteListe} grid h-full grid-cols-[auto_minmax(0,1fr)] items-start gap-cartes text-sm">
-          {@render vignette(`scene:${scene.n}`, `image de départ, scène ${scene.n}`, 'aspect-[9/16] w-45')}
-          <div class="grid content-start gap-bloc">
-            <div class="grid gap-1">
-              <h3 class="text-base font-semibold">Scène {scene.n} · {scene.title} · <span class="font-normal text-fg-muted">{durationLabel(durees.get(scene.n) ?? scene.dur)}</span></h3>
-              {#if scene.change}<p class="text-fg-muted">{sentenceStart(scene.change)}</p>{/if}
+  {#if choisi}
+    <!-- Relire un rôle : une scène par ligne, sans résumé ni consigne. L’image ne sert plus qu’à se repérer. -->
+    {#if siennes.length}
+      <ol class="{carteListe} grid min-w-0 divide-y divide-border-subtle py-0 text-sm" aria-label="Scènes de l’histoire">
+        {#each siennes as { scene, lines } (scene.n)}
+          <li>
+            <article class="grid grid-cols-[auto_var(--panneau-fixe)_minmax(0,1fr)_auto] items-center gap-x-cartes gap-y-bloc py-2" aria-label="Scène {scene.n}">
+              {@render vignette(`scene:${scene.n}`, `image de départ, scène ${scene.n}`, 'aspect-[9/16] w-10', false)}
+              <h3 class="grid"><span class="text-xs text-fg-muted">Scène {scene.n} · {durationLabel(durees.get(scene.n) ?? scene.dur)}</span><span class="font-semibold">{scene.title}</span></h3>
+              <div class="grid min-w-0 gap-1">
+                {#each lines.filter((l) => l.name === choisi.nom) as { name, text }, i (i)}<Replique nom={name} texte={text} seule />{/each}
+              </div>
+              {#if verrou}<span></span>{:else}<DialogueEditor {scene} demo={false} noms={lines.map((l) => l.name)} ligne />{/if}
+            </article>
+          </li>
+        {/each}
+      </ol>
+    {/if}
+  {:else}
+    <!-- Deux colonnes : l’ordre se lit de gauche à droite, et le numéro de la scène ouvre chaque carte. -->
+    <ol class="grid min-w-0 grid-cols-2 gap-cartes" aria-label="Scènes de l’histoire">
+      {#each scenes as { scene, lines, notes } (scene.n)}
+        <li>
+          <article class="{carteListe} grid h-full grid-cols-[auto_minmax(0,1fr)] items-start gap-cartes text-sm">
+            {@render vignette(`scene:${scene.n}`, `image de départ, scène ${scene.n}`, 'aspect-[9/16] w-45')}
+            <div class="grid content-start gap-bloc">
+              <div class="grid gap-1">
+                <h3 class="text-base font-semibold">Scène {scene.n} · {scene.title} · <span class="font-normal text-fg-muted">{durationLabel(durees.get(scene.n) ?? scene.dur)}</span></h3>
+                {#if scene.change}<p class="text-fg-muted">{sentenceStart(scene.change)}</p>{/if}
+              </div>
+              {#each lines as { name, text }, i (i)}<Replique nom={name} texte={text} />{:else}<p class="text-fg-muted">Aucune réplique reconnue.</p>{/each}
+              {#if lines.length && !verrou}<DialogueEditor {scene} demo={false} noms={lines.map((l) => l.name)} />{/if}
+              {#if notes.length}
+                <Button size="sm" variant="ghost" class="justify-self-start" aria-haspopup="dialog" aria-label="Consigne pour l’IA, en anglais · Scène {scene.n}" onclick={() => consigne?.open(scene.n, notes)}><Languages size={16} aria-hidden="true" />Consigne pour l’IA, en anglais</Button>
+              {/if}
             </div>
-            {#each lines as { name, text }, i (i)}<Replique nom={name} texte={text} />{:else}<p class="text-fg-muted">Aucune réplique reconnue.</p>{/each}
-            {#if lines.length && !verrou}<DialogueEditor {scene} demo={false} />{/if}
-            {#if notes.length}
-              <details class="text-fg-muted">
-                <summary class="cursor-pointer text-xs">Consignes pour l’IA, en anglais</summary>
-                {#each notes as note, i (i)}<p class="mt-1 whitespace-pre-wrap">{note}</p>{/each}
-              </details>
-            {/if}
-          </div>
-        </article>
-      </li>
-    {/each}
-  </ol>
+          </article>
+        </li>
+      {/each}
+    </ol>
+  {/if}
 </section>
+<ConsigneDialog bind:this={consigne} />

@@ -48,8 +48,6 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
   </header>
   {#if panneau?.vue === 'prises'}
     <TakeHistory job={panneau.job} onclose={fermer} />
-  {:else if panneau}
-    <CompareImages job={panneau.job} onclose={fermer} />
   {:else}
   {#if alerts.length}
     <Notice tone="warning" title="Qualité à vérifier">
@@ -72,4 +70,6 @@ const vi = $derived(jobOf(`vid:${scene.n}`));
   {/each}
   {#key `${production.pkg?.id}:${scene.n}`}<PromptMagi n={scene.n} />{/key}
   {/if}
+  <!-- La comparaison s’ouvre par-dessus, en grand : la fiche reste en place dessous. -->
+  {#if panneau?.vue === 'variante'}<CompareImages job={panneau.job} onclose={fermer} />{/if}
 </section>

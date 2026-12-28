@@ -30,7 +30,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   assert.equal(await contenu.getByRole('region', { name: 'Scènes' }).count(), 0);
   assert.doesNotMatch(await contenu.innerText(), /Ce brouillon est différent/);
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Source/);
-  await page.getByRole('button', { name: 'Reprendre la production' }).click();
+  await page.getByRole('button', { name: /^Retour aux / }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   // L’histoire est une page : le bandeau la montre comme étape ouverte, et tout s’y lit sans onglet.
   await steps.getByRole('button', { name: /Histoire/ }).click();
@@ -51,7 +51,7 @@ test('consulter les étapes d’un import ne rouvre pas le brouillon en mémoire
   for (const texte of await dites.allInnerTexts()) assert.match(texte, /^\s*Maëlle/);
   await quiParle.getByRole('button', { name: /^Tout le monde/ }).click();
   assert.equal(await dites.count(), toutes);
-  await histoire.getByRole('button', { name: 'Reprendre la production' }).click();
+  await histoire.getByRole('button', { name: /^Retour aux / }).click();
   assert.match(await steps.locator('[aria-current=step]').innerText(), /Visuels/);
   assert.equal(await page.locator('nav [data-film]').count(), 2);
 });

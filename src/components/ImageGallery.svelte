@@ -40,7 +40,7 @@ const nom = (j: Job) => (j.group === 'mini' ? 'Miniature' : `Scène ${j.n}`);
   </div>
 {:else}
   <Relecture />
-  <BandeImages label="Images du film">
+  <BandeImages label="Images du film" precision={images.some((j) => j.group === 'mini') ? 'miniature comprise' : ''}>
     {#snippet entete()}
       {@render children?.()}
       <span class="grow"></span>

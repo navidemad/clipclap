@@ -1,4 +1,5 @@
 <script lang="ts">
+import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import UserRound from '@lucide/svelte/icons/user-round';
 import { onMount } from 'svelte';
@@ -127,7 +128,7 @@ function aller(secondes: number) {
 {/snippet}
 
 <div class="grid gap-cartes">
-  <StepHead path="Source" title={tete.titre} sub={tete.aide}><Button onclick={onretour}>{retour}</Button></StepHead>
+  <StepHead path="Source" title={tete.titre} sub={tete.aide}><Button onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button></StepHead>
   {#if erreur}
     <Notice tone="danger"><p>Source illisible. Redémarre ClipClap, puis rouvre cette page.</p></Notice>
   {:else if !source}

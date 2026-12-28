@@ -139,13 +139,16 @@ export async function parcours(page, photo) {
   await photo('P03', 'Étapes récentes et coût', 'produce/FileProduction', '[aria-label="Coût du film"]');
   await clic(/terminée 1 Source/);
   await photo('P04', 'Origine du film', 'produce/SourceFilm', '#tFiche');
-  await clic('Reprendre la production');
+  await clic(/^Retour aux /);
   await clic(/terminée 2 Histoire/);
   await photo('P05', 'Histoire du film', 'produce/HistoireFilm', '#tHistoire');
-  await clic('Reprendre la production');
+  await clic(/^Retour aux /);
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   // La miniature a son studio dans Visuels, ouvert dès les planches.
-  await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByRole('button', { name: 'Miniature', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Onglets : Visuels' })
+    .getByRole('button', { name: /^Miniature/ })
+    .click();
   await photo('P14', 'Studio de la miniature', 'miniatures/StudioFilm', '#job-mini');
   await clic('Comparer');
   await photo('P07', 'Versions de la miniature', 'miniatures/Comparer', '#job-mini');
@@ -251,9 +254,10 @@ export async function parcours(page, photo) {
   assert.equal(await strip.getByRole('button').count(), 2);
   await clic('Retour à la scène');
   assert.ok(await prises.evaluate((el) => document.activeElement === el));
-  await image.getByRole('button', { name: 'Comparer une variante' }).click();
+  const comparer = image.getByRole('button', { name: 'Comparer une variante' });
+  await comparer.click();
   await page
-    .getByRole('region', { name: 'Comparer une variante · image de départ' })
+    .getByRole('dialog', { name: 'Comparer une variante · image de départ' })
     .locator('input[type=file]')
     .evaluate(async (input) => {
       const data = new DataTransfer();
@@ -263,7 +267,11 @@ export async function parcours(page, photo) {
     });
   await photo('Q01', 'Comparaison des images', 'CompareImages', bouton('Utiliser la variante'));
   await clic('Garder l’image actuelle');
-  assert.ok(await prises.evaluate((el) => document.activeElement === el));
+  // La comparaison est une fenêtre : la fermer rend le focus au bouton qui l’a ouverte.
+  assert.ok(
+    await comparer.evaluate((el) => document.activeElement === el),
+    await page.evaluate(() => document.activeElement.outerHTML.slice(0, 200)),
+  );
   await clic('Retour au montage');
   if (await bouton('Régler les sous-titres').isVisible()) await bouton('Régler les sous-titres').click();
   await page.locator('#detail summary').filter({ hasText: 'Sous-titres' }).click();
@@ -355,6 +363,6 @@ export async function parcours(page, photo) {
   await page.goto('http://127.0.0.1/kit.html');
   await page.getByRole('navigation', { name: 'Sommaire du Kit' }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.getByRole('region', { name: 'Le film', exact: true }).getByRole('button', { name: 'Suivante' }).waitFor();
+  await page.getByRole('region', { name: 'Le film', exact: true }).getByRole('button', { name: 'Suivante' }).first().waitFor();
   await photo('D04', 'Kit de composants', 'Kit', '#kColors');
 }

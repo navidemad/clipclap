@@ -18,7 +18,7 @@ export async function ouvrirTino(page) {
 export async function restaurerTino(app, page) {
   await simulerCoffre(app);
   await page.getByRole('button', { name: 'Restaurer une copie' }).click();
-  await page.getByRole('button', { name: /^Valider ces/ }).waitFor();
+  await page.getByRole('button', { name: /^Valider les/ }).waitFor();
   await page.evaluate(async (cle) => {
     await window.studio.higgsfield.enregistrer(cle);
     await window.studio.stockage.ecrire({ settings: { moteurVideo: 'wan' } });

@@ -58,16 +58,22 @@ export function nextCover(c: Cover, step: 'episode' | 'part'): Cover {
     : { ...c, part: next(c.part), badge: c.badge === 'full' ? 'long' : c.badge };
 }
 
+/** Ce que ChatGPT doit écrire sur l’affiche, au caractère près : l’écran montre le texte de la demande. */
+export function texteEcrit(cover: Cover) {
+  const mention = badgeText(cover);
+  return { titre: `« ${cover.title.trim()} »`, mention: mention && `« ${mention} »` };
+}
+
 /** Le modèle contient deux consignes : une affiche à inventer, puis la même affiche pour l’épisode suivant (`serie`). */
 export function thumbnailPrompt(template: string, options: Thumbnail, serie = false) {
   const [affiche, suite = affiche] = template.split(/\r?\n---\r?\n/);
-  const mention = badgeText(options);
+  const { titre, mention } = texteEcrit(options);
   const moment = options.moment.trim();
   const idee = options.idee?.trim();
   return [
     [
-      `Titre à écrire : « ${options.title.trim()} »`,
-      mention ? `Mention à écrire : « ${mention} »` : 'Aucune mention.',
+      `Titre à écrire : ${titre}`,
+      mention ? `Mention à écrire : ${mention}` : 'Aucune mention.',
       moment && `${serie ? 'Variation' : 'Moment'} : ${moment}`,
       !serie && idee && `Idée d’affiche : ${idee}`,
     ]

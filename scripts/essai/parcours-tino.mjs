@@ -74,16 +74,16 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('S01', 'Origine du film', 'produce/SourceFilm');
   await clic(/2 Histoire/);
   await photo('S02', 'Histoire', 'produce/HistoireFilm');
-  await volet('Consignes pour l’IA', 'S04', 'Consignes d’une scène', 'produce/HistoireFilm');
+  await fenetre(/^Consigne pour l’IA/, 'S04', 'Consigne d’une scène', 'produce/ConsigneDialog');
   await clic(/^Tino/);
   await photo('S03', 'Voix d’un personnage', 'produce/HistoireFilm', { cible: page.getByRole('article', { name: 'Personnage choisi' }) });
   await photo('S05', 'Répliques d’un personnage', 'produce/HistoireFilm');
   await clic(/^Tout le monde/);
   await clic('Corriger les répliques · Scène 1');
   await photo('S06', 'Corriger les répliques', 'DialogueEditor', { cible: page.getByLabel('Réplique 1') });
-  await clic(/^Reprendre/);
+  await clic(/^Retour aux images/);
 
-  await clic(/^Valider ces/);
+  await clic(/^Valider les/);
   await bouton('Voir le prix des 9 vidéos').waitFor();
   await photo('A01', 'Vidéos à générer', 'ProduceView');
   await volet('Essayer une autre scène', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
@@ -131,6 +131,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('V11', 'Visuels du film terminé', 'produce/VisuelsFilm');
   await clic('Comparer une variante');
   await photo('V12', 'Comparer une variante', 'CompareImages');
+  await fermer();
   await clic(/4 Animation/);
   await photo('A10', 'Film animé', 'produce/SceneAnimation');
   await photo('A11', 'Actions d’une vidéo', 'JobActions', { cible: page.getByRole('region', { name: 'Vidéo de la scène 1' }) });
