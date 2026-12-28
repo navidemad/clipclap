@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { Bornes } from '../../../src/lib/coupe.ts';
 import { gainMesure, MESURE_VOIX } from '../../../src/lib/gainVoix.ts';
 import type { Mix } from '../../../src/lib/mix.ts';
-import { entree, filtresCoupe, POLICE, planMontage } from '../../../src/lib/planMontage.ts';
+import { CADRE, entree, filtresCoupe, POLICE, planMontage } from '../../../src/lib/planMontage.ts';
 import { creerTravail, placeRendu, verifierPlace } from './travail.ts';
 
 export interface Sources {
@@ -217,8 +217,8 @@ export async function rendre<T>(
     const a = flux.find((p) => p.codec_type === 'audio');
     if (
       v?.codec_name !== 'h264' ||
-      v.width !== 720 ||
-      v.height !== 1280 ||
+      v.width !== CADRE.largeur ||
+      v.height !== CADRE.hauteur ||
       v.avg_frame_rate !== '30/1' ||
       Number(v.nb_frames) !== images ||
       a?.codec_name !== 'aac' ||

@@ -13,7 +13,7 @@ Vérifier le fichier temporaire avant remplacement. Conserver le dernier film va
 Maintenir les exports `.sh`, `.bat` et SRT autonome, y compris en l’absence de libass.
 
 **Sortie.** Depuis Electron sur Mac et Windows, monter les mêmes clips de test sans FFmpeg système.
-Contrôler le MP4 vertical 720 × 1 280 à 30 i/s, les durées, les raccords, les voix par décodage PCM
+Contrôler le MP4 vertical 1 080 × 1 920 à 30 i/s, les durées, les raccords, les voix par décodage PCM
 et les sous-titres avec et sans libass. Vérifier annulation et disque plein.
 Exécuter aussi `bun run test:montage` pour les scripts de secours.
 
