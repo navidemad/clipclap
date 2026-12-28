@@ -1,5 +1,6 @@
 <script lang="ts">
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
+import ExternalLink from '@lucide/svelte/icons/external-link';
 import Image from '@lucide/svelte/icons/image';
 import KeyRound from '@lucide/svelte/icons/key-round';
 import Pencil from '@lucide/svelte/icons/pencil';
@@ -9,9 +10,8 @@ import { type Snippet, tick } from 'svelte';
 import { type Conn, type Etape, etatCompte, type Raison } from '@/lib/accounts';
 import type { Mesure } from '@/lib/quota';
 import { estHiggsfield, type Site, siteName } from '@/lib/tabs';
-import MarqueIA from './MarqueIA.svelte';
 import QuotaCompte from './QuotaCompte.svelte';
-import { segment, segmentGroup } from './ui';
+import { lienIcone, segment, segmentGroup } from './ui';
 import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
@@ -84,8 +84,27 @@ async function deplier() {
 </script>
 
 <li bind:this={carte} class="flex min-w-0 flex-col gap-bloc rounded-control border border-border-subtle p-4">
+  <div class="flex min-h-8 items-center gap-2">
+    <svelte:element this={etape ? 'h3' : 'h4'} {id} tabindex="-1" class="flex items-center gap-2 text-lg font-semibold">
+      {#if Picto}<Picto size={20} class="shrink-0 text-link" aria-hidden="true" />{/if}{etape?.titre ?? nom}
+    </svelte:element>
+    <StatusBadge status={vu.status} label={vu.label} />
+    {#if !partage && onconnecter && onverifier && etat !== 'checking'}
+      <div class="ml-auto">
+        <ActionMenu label={nom}>
+          {#if vu.geste !== 'reessayer'}
+            <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Vérifier {nom}</button>
+          {/if}
+          {#if estHiggsfield(site)}
+            {#if vu.geste !== 'cle'}<button type="button" role="menuitem" tabindex="-1" class={item} onclick={deplier}><KeyRound size={16} aria-hidden="true" />Gérer ma clé</button>{/if}
+          {:else if vu.geste !== 'connecter'}
+            <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Reconnecter {nom}</button>
+          {/if}
+        </ActionMenu>
+      </div>
+    {/if}
+  </div>
   {#if etape}
-    <h3 class="flex items-center gap-2 text-lg font-semibold"><Picto size={20} class="shrink-0 text-link" aria-hidden="true" />{etape.titre}</h3>
     {#if choix.length > 1}
       <div class="{segmentGroup} self-start" role="group" aria-label="Service pour {etape.titre.toLowerCase()}">
         {#each choix as s (s)}
@@ -96,49 +115,30 @@ async function deplier() {
       <p class="flex min-h-10 items-center text-sm text-fg-muted">Toujours avec {nom}</p>
     {/if}
   {/if}
-  <div class="flex items-center gap-3">
-    <MarqueIA {site} grande />
-    <div class="grid min-w-0 grow gap-1">
-      <h4 {id} tabindex="-1" class="font-semibold">{nom}</h4>
-      <StatusBadge status={vu.status} label={vu.label} />
-    </div>
-    {#if !partage && onconnecter && onverifier && etat !== 'checking'}
-      <ActionMenu label={nom}>
-        {#if vu.geste !== 'reessayer'}
-          <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Vérifier {nom}</button>
-        {/if}
-        {#if estHiggsfield(site)}
-          {#if vu.geste !== 'cle'}<button type="button" role="menuitem" tabindex="-1" class={item} onclick={deplier}><KeyRound size={16} aria-hidden="true" />Gérer ma clé</button>{/if}
-        {:else if vu.geste !== 'connecter'}
-          <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Reconnecter {nom}</button>
-        {/if}
-      </ActionMenu>
-    {/if}
-  </div>
   <p class="text-sm text-fg-muted">{usage}</p>
   {#if partage}
     <p class="text-sm">Le même compte {nom} que pour écrire.</p>
   {:else}
     <p class="text-sm empty:hidden" role="status">{message}</p>
+    <!-- Juste sous son texte : le quota et les réglages repliés viennent après. -->
+    {#if onconnecter && onverifier && etat !== 'checking' && vu.geste && !(ouvert && vu.geste === 'cle')}
+      <div>
+        {#if vu.geste === 'cle'}
+          <Button {variant} onclick={deplier}><KeyRound size={16} aria-hidden="true" />{raison && raison.code !== 'cle_absente' ? 'Corriger ma clé' : 'Ajouter ma clé'}</Button>
+        {:else if vu.geste === 'reessayer'}
+          <Button {variant} disabled={!!bloque} title={bloque} aria-label="Réessayer {nom}" onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Réessayer</Button>
+        {:else}
+          <Button {variant} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Connecter {nom}</Button>
+        {/if}
+      </div>
+    {/if}
     {#if quota}<QuotaCompte {nom} mesures={quota} />
-    {:else if estHiggsfield(site) && etat === 'ok'}<p class="text-sm">Higgsfield ne donne pas ton solde à ClipClap. <a class="text-link underline" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer">Voir mon solde chez Higgsfield</a></p>{/if}
+    {:else if estHiggsfield(site) && etat === 'ok'}<a class="{lienIcone} w-fit text-sm text-link" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer" title="Higgsfield ne donne pas ton solde à ClipClap"><ExternalLink size={16} aria-hidden="true" />Voir mon solde chez Higgsfield</a>{/if}
     {#if repli}
       <details bind:open={ouvert} class="text-sm">
         <summary id={repli.id} class="w-fit cursor-pointer text-link">{repli.titre}</summary>
         <div class="mt-2">{@render repli.contenu()}</div>
       </details>
-    {/if}
-    <!-- En bas de carte : les trois boutons tombent sur la même ligne. -->
-    {#if onconnecter && onverifier && etat !== 'checking' && vu.geste && !(ouvert && vu.geste === 'cle')}
-      <div class="mt-auto">
-        {#if vu.geste === 'cle'}
-          <Button fullWidth {variant} onclick={deplier}><KeyRound size={16} aria-hidden="true" />{raison && raison.code !== 'cle_absente' ? 'Corriger ma clé' : 'Ajouter ma clé'}</Button>
-        {:else if vu.geste === 'reessayer'}
-          <Button fullWidth {variant} disabled={!!bloque} title={bloque} aria-label="Réessayer {nom}" onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Réessayer</Button>
-        {:else}
-          <Button fullWidth {variant} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Connecter {nom}</Button>
-        {/if}
-      </div>
     {/if}
   {/if}
 </li>

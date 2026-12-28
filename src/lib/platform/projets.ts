@@ -13,7 +13,6 @@ export interface Projets {
   valider(lignes: Ligne[], mode: Mode, retraits: string[], prises?: Prise[]): Promise<void>;
   lire(magasin: Magasin, cle: string): Promise<string | Media | undefined>;
   cles(magasin: Magasin): Promise<string[]>;
-  espace(): Promise<{ total: number; horsProjets: number }>;
   instantane(): Promise<Ligne[]>;
   supprimer(cle: string): Promise<void>;
   ouvrir(media: Media): Promise<string | null>;

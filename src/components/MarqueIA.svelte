@@ -9,8 +9,8 @@ const marques: Record<Site, [initiales: string, couleurs: string]> = {
   wan: ['HW', 'bg-marque-wan text-fg'],
   magi: ['M2', 'bg-marque-magi text-fg'],
 };
-let { site, grande = false }: { site: Site; grande?: boolean } = $props();
+let { site }: { site: Site } = $props();
 const [initiales, couleurs] = $derived(marques[site]);
 </script>
 
-<span aria-hidden="true" class="grid shrink-0 place-items-center rounded-control font-bold {couleurs} {grande ? 'size-12' : 'size-10 text-xs'}">{initiales}</span>
+<span aria-hidden="true" class="grid shrink-0 place-items-center rounded-control size-10 text-xs font-bold {couleurs}">{initiales}</span>

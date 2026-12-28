@@ -89,15 +89,13 @@ test('« Voir les nouvelles » ne vide pas les vidéos suivies et rend la pério
   expect(radar.filtres.periode).toBe('3j');
 });
 
-test('sans accès, le Radar dit ce qu’il apporte, montre un exemple annoncé comme tel et garde le bouton sous le texte', async () => {
+test('sans accès, le Radar dit ce qu’il apporte, sans faux relevé, et garde le bouton sous le texte', async () => {
   api.lire.mockResolvedValue(null);
   await ouvrir();
   const accueil = cible.querySelector('section[aria-labelledby=tRadar]');
   expect(accueil.querySelectorAll('h3')).toHaveLength(3);
-  // Un aperçu sans étiquette passerait pour un vrai relevé, et ses lignes vides n’ont rien à dire à un lecteur d’écran.
-  expect(accueil.querySelector('figcaption').textContent).toContain('Exemple');
-  expect(accueil.querySelector('figure > [aria-hidden=true]')).toBeTruthy();
-  expect(accueil.contains(bouton(/^Ouvrir mon accès$/))).toBe(true);
+  expect(accueil.querySelector('figure')).toBeNull();
+  expect(accueil.contains(bouton(/^Importer mon fichier \.radar$/))).toBe(true);
 });
 
 test('un lien récupéré puis abandonné reste proposé, et se reprend au lieu de créer un second projet', async () => {

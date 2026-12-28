@@ -1,6 +1,8 @@
 <script lang="ts">
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import CircleCheck from '@lucide/svelte/icons/circle-check';
+import History from '@lucide/svelte/icons/history';
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import { untrack } from 'svelte';
 import { Catalogs, effortNames } from '@/lib/catalogs.svelte';
@@ -48,13 +50,14 @@ function reprendre() {
     <span class="grow text-fg-muted">{#if custom}<span class="inline-flex items-center gap-1 font-semibold text-success"><CircleCheck size={16} aria-hidden="true" />Choisi</span>{:else}Facultatif{/if}</span>
     <ChevronDown size={18} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
   </summary>
-  <div class="mt-bloc grid gap-bloc">
-    <div class="flex items-center justify-between gap-3">
-      <p class={hint} aria-live="polite">{custom ? 'Tes choix remplacent les trois niveaux. Pour les quitter, choisis un niveau au-dessus.' : 'Dès que tu changes un modèle ou une réflexion, tes choix remplacent les trois niveaux.'} En automatique, la réflexion suit le niveau Équilibré.</p>
+  <!-- Le volet ouvert prend la largeur des niveaux au-dessus, il ne l’étire pas. -->
+  <div class="mt-bloc grid w-0 min-w-full gap-bloc">
+    <div class="flex items-center gap-cartes">
+      <p class="{hint} max-w-[70ch]" aria-live="polite">{custom ? 'Tes choix remplacent les trois niveaux. Pour les quitter, choisis un niveau au-dessus.' : 'Dès que tu changes un modèle ou une réflexion, tes choix remplacent les trois niveaux.'} En automatique, la réflexion suit le niveau Équilibré.</p>
       <div class="flex shrink-0 gap-controle">
-        {#if !custom && gardes}<Button size="sm" onclick={reprendre}>Reprendre mes derniers choix</Button>{/if}
+        {#if !custom && gardes}<Button size="sm" onclick={reprendre}><History size={16} aria-hidden="true" />Reprendre mes derniers choix</Button>{/if}
         {#if !base?.error}
-          <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>{catalogs.loading ? 'Lecture des modèles…' : 'Actualiser les modèles'}</Button>
+          <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>{#if !catalogs.loading}<RefreshCw size={16} aria-hidden="true" />{/if}{catalogs.loading ? 'Lecture des modèles…' : 'Actualiser les modèles'}</Button>
         {/if}
       </div>
     </div>
@@ -63,7 +66,7 @@ function reprendre() {
         <p>{name} · {base.error}</p>
         <p>Tes choix sont conservés.</p>
         {#snippet aside()}
-          <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>Réessayer</Button>
+          <Button size="sm" loading={catalogs.loading} onclick={reloadModels}>{#if !catalogs.loading}<RefreshCw size={16} aria-hidden="true" />{/if}Réessayer</Button>
         {/snippet}
       </Notice>
     {:else}

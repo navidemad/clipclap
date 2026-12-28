@@ -21,8 +21,6 @@ export function traiter(b: Bibliotheque, op: Operation) {
       return b.catalogue(...op.args);
     case 'cles':
       return b.cles(...op.args);
-    case 'espace':
-      return b.espace();
     case 'instantane':
       return b.instantane();
     case 'supprimer':
