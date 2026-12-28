@@ -21,3 +21,8 @@ export function dossierJetable(usage, racine = tmpdir()) {
   }
   return mkdtempSync(join(racine, `${usage}-${process.pid}-`));
 }
+
+// Un paquet qualifié pèse 330 Mo et chaque commit en produit un : seul le dernier sert encore à une installation manuelle.
+export function garderSeul(dossier, nom) {
+  for (const autre of readdirSync(dossier)) if (autre !== nom) rmSync(join(dossier, autre), { recursive: true, force: true });
+}
