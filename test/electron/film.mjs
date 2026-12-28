@@ -152,7 +152,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     assert.ok(await projet.isVisible(), (await page.locator('body').innerText()).slice(0, 200));
     await projet.click();
     const montage = page.getByRole('region', { name: 'Dernier montage' });
-    await montage.getByRole('heading', { name: 'Dernier MP4 vérifié' }).waitFor({ timeout: 60000 });
+    await montage.getByRole('heading', { name: 'Fichier MP4 vérifié' }).waitFor({ timeout: 60000 });
     // Durée lue dans le fichier rendu : 60 + 60 images, puis 2,5 s.
     await montage.getByText(/^6,5\d? s · 1\s080 × 1\s920/).waitFor();
     await verifierDiscretion(app, 1);
