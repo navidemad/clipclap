@@ -1,4 +1,6 @@
+import { createHash } from 'node:crypto';
 import { beforeEach, expect, test, vi } from 'vitest';
+import { validateMedia } from '../src/lib/media';
 import { fixture } from './load';
 
 const records = new Map();
@@ -660,4 +662,95 @@ test('la perte du chronométrage final ne remet jamais la prise payée en attent
   } finally {
     spy.mockRestore();
   }
+});
+
+const empreinte = (message) => createHash('sha256').update(JSON.stringify(message)).digest('hex');
+async function interrompreVideo(moteur = 'wan') {
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai' });
+  await p.runOne('vid:1', { ...prixWan, moteur });
+  const { requestId: id, modele, definition, prompt, duration: duree, files, prix } = magi.mock.calls[0][0];
+  const revision = 'magi:' + empreinte({ id, modele, definition, prompt, duree, images: files.map((f) => f.data), prix });
+  return { projet: p.pkg.id, tache: 'vid:1', id, revision };
+}
+
+test.each(['wan', 'magi'])(
+  'la reprise automatique %s ne repaie pas, ne remplace aucun fichier externe et ne repart pas après réception',
+  async (moteur) => {
+    const r = await interrompreVideo(moteur);
+    settings.moteurVideo = 'grok';
+    p.saveFile = vi.fn();
+    await p.collectOne(r.tache, r);
+    await p.collectOne(r.tache, r);
+    expect(magi.mock.calls.map(([c]) => c.cmd)).toEqual(['run', 'collect']);
+    expect(magi.mock.calls[1][0].requestId).toBe(r.id);
+    expect(p.ready['video:1']).toBe(true);
+    expect(p.state.bilan.demandes).toMatchObject([{ id: r.id, usd: 0.48 }]);
+    expect(p.saveFile).not.toHaveBeenCalled();
+    expect(p.state.copyMissing).toBe(true);
+  },
+);
+
+test('la reprise refuse les demandes périmées, les prises à remplacer et les validations retirées', async () => {
+  const r = await interrompreVideo();
+  for (const delta of [{ id: 'autre' }, { projet: 'autre' }, { revision: r.revision + '0' }])
+    await p.collectOne(r.tache, { ...r, ...delta });
+  p.state.imagesApproved = false;
+  await p.collectOne(r.tache, r);
+  p.state.imagesApproved = true;
+  p.state.bilan.demandes[0].reprise = true;
+  await p.collectOne(r.tache, r);
+  p.state.bilan.demandes[0].reprise = false;
+  records.set('media' + p.full('scene:1'), new Blob(['autre']));
+  await p.collectOne(r.tache, r);
+  expect(magi).toHaveBeenCalledTimes(1);
+  expect(p.state.jobs[r.tache].pendingResult).toBe(true);
+});
+
+test('un fichier endommagé ou un suivi incertain laisse la récupération manuelle et le paiement intacts', async () => {
+  const r = await interrompreVideo();
+  const etat = JSON.parse(JSON.stringify(p.state.jobs[r.tache]));
+  magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'En cours' });
+  await p.collectOne(r.tache, r);
+  expect(p.state.jobs[r.tache]).toEqual(etat);
+  validateMedia.mockRejectedValueOnce(new Error('MP4 illisible'));
+  await p.collectOne(r.tache, r);
+  expect(magi).toHaveBeenCalledTimes(3);
+  expect(p.state.jobs[r.tache]).toEqual(etat);
+  expect(p.state.bilan.demandes[0].usd).toBe(0.48);
+  expect(p.ready['video:1']).toBeFalsy();
+});
+
+test('Codex en duo retrouve la miniature sans approuver les images ni reprendre une ancienne illustration sans titre', async () => {
+  delete p.state.imagesApproved;
+  delete p.ready.mini;
+  records.delete('media' + p.full('mini'));
+  delete p.state.jobs.mini;
+  codex.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai' }).mockResolvedValueOnce(video);
+  await p.runOne('mini');
+  const { requestId: id, prompt: text, files } = codex.mock.calls[0][0];
+  const revision = 'acp:duo:' + empreinte({ agent: 'codex', id, text, images: files.map((f) => f.data) });
+  const r = { projet: p.pkg.id, tache: 'mini', id, revision };
+  p.state.jobs.mini.request.illustration = true;
+  await p.collectOne('mini', r);
+  expect(codex).toHaveBeenCalledTimes(1);
+  delete p.state.jobs.mini.request.illustration;
+  await p.collectOne('mini', r);
+  expect(codex.mock.calls[1][0]).toEqual({ cmd: 'collect', requestId: id });
+  expect(p.ready.mini).toBe(true);
+  expect(p.state.imagesApproved).toBeFalsy();
+});
+
+test('une vidéo Grok garde sa durée et son fournisseur après une interruption', async () => {
+  settings.moteurVideo = 'grok';
+  grok.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai' }).mockResolvedValueOnce(video);
+  await p.runOne('vid:1');
+  const { requestId: id, prompt: text, files, duration } = grok.mock.calls[0][0];
+  const message = { agent: 'grok', id, duration, text, images: files.map((f) => f.data) };
+  const r = { projet: p.pkg.id, tache: 'vid:1', id, revision: 'acp:' + empreinte(message) };
+  settings.moteurVideo = 'magi';
+  await p.collectOne(r.tache, { ...r, revision: 'acp:' + empreinte({ ...message, duration: duration + 1 }) });
+  expect(grok).toHaveBeenCalledTimes(1);
+  await p.collectOne(r.tache, r);
+  expect(grok.mock.calls[1][0]).toEqual({ cmd: 'collect', requestId: id });
+  expect(magi).not.toHaveBeenCalled();
 });
