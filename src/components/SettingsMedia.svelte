@@ -57,7 +57,7 @@ const definitions: Record<DefinitionWan, { conseil: string; recommande?: boolean
   '720p': {
     conseil: 'Pour publier',
     recommande: true,
-    resume: 'Image nette, à la taille de ton film monté.',
+    resume: 'Image nette. ClipClap l’agrandit en 1080p dans ton film.',
     lignes: [['Coût', minute('720p')]],
   },
   '480p': {
