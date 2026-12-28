@@ -8,7 +8,7 @@ import type { Media } from './platform/projets';
 import { publicationValide } from './publication';
 import { regieValide } from './regie';
 import { avisValides } from './relecture';
-import { bibleValide } from './serie';
+import { bibleValide, nouveauxValides } from './serie';
 import { moteurValide } from './tabs';
 import { validCover, validThumbnail } from './thumbnail';
 import { visuelsValides } from './visuelsSerie';
@@ -131,6 +131,7 @@ function portable(store: string, key: string, value: ReturnType<typeof parse>) {
         (value.longues !== undefined && value.longues !== true) ||
         (value.sansRetours !== undefined && value.sansRetours !== true) ||
         (value.visuels !== undefined && !visuelsValides(value.visuels)) ||
+        (value.nouveaux !== undefined && !nouveauxValides(value.nouveaux)) ||
         (value.regie !== undefined && !regieValide(value.regie)) ||
         (value.bible !== undefined && !bibleValide(value.bible)) ||
         (value.chatUrl && !/^https:\/\/claude\.ai\//.test(value.chatUrl)) ||

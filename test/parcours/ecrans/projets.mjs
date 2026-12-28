@@ -143,7 +143,11 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   await bouton('Créer l’épisode suivant · La dernière place').click();
   await page.getByText('Dernier plan', { exact: true }).waitFor();
   await page.getByText('LINA', { exact: true }).first().waitFor();
-  await page.getByRole('switch', { name: 'Reprendre les images de l’épisode précédent' }).click();
+  await page.getByRole('switch', { name: 'Reprendre les images de la série' }).click();
+  await bouton('Ajouter un personnage').click();
+  // Le champ prend le focus : on écrit sans viser.
+  await page.keyboard.type('Bruno');
+  await page.getByLabel('Rôle dans l’épisode').fill('Le nouveau patron');
   await bouton('Bible de série').click();
   const dialogue = page.getByRole('dialog', { name: 'Bible de série' });
   assert.match(await dialogue.getByLabel('Personnages, voix et relations').inputValue(), /timbre grave/);
@@ -156,7 +160,9 @@ test('créer la suite conserve les secrets après fermeture sans écraser le fil
   const serie = page.getByRole('region', { name: 'La dernière place', exact: true });
   assert.match((await serie.locator('[data-project]').allInnerTexts()).join('|'), /Épisode 1.*\|.*Épisode 2/s);
   await bouton('Reprendre l’épisode 2').click();
-  await page.getByRole('switch', { name: 'Reprendre les images de l’épisode précédent', checked: false }).waitFor();
+  await page.getByRole('switch', { name: 'Reprendre les images de la série', checked: false }).waitFor();
+  assert.equal(await page.getByLabel('Nom', { exact: true }).inputValue(), 'Bruno');
+  assert.equal(await page.getByLabel('Rôle dans l’épisode').inputValue(), 'Le nouveau patron');
   await bouton('Bible de série').click();
   assert.equal(await dialogue.getByLabel('Secrets').inputValue(), 'Ne pas dévoiler le billet.');
   await dialogue.getByLabel('Secrets').fill('Autre version');
