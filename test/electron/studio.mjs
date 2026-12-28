@@ -187,7 +187,7 @@ test('quitter juste après un réglage de miniature garde ce réglage', async ()
     await page.reload();
     await page.getByRole('button', { name: 'Studio de miniatures' }).click();
     await page.getByLabel('Titre sur l’image').fill('La clé');
-    await page.getByRole('button', { name: /Braise/ }).click();
+    await page.getByRole('button', { name: 'Épisode complet' }).click();
   } finally {
     await app.close();
   }
@@ -197,7 +197,7 @@ test('quitter juste après un réglage de miniature garde ce réglage', async ()
     // La page est inerte tant que le travail précédent n’est pas relu.
     await page.locator('#main [inert]').waitFor({ state: 'detached' });
     assert.equal(await page.getByLabel('Titre sur l’image').inputValue(), 'La clé');
-    assert.equal(await page.getByRole('button', { name: /Braise/ }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('button', { name: 'Épisode complet' }).getAttribute('aria-pressed'), 'true');
   } finally {
     await app.close();
   }

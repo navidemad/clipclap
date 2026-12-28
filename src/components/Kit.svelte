@@ -314,7 +314,12 @@ demoAtelier.lire({
   idee: 'Cintre géant, lettres en soie déchirée.',
   refs: [],
 });
-const demoVersions = $derived(demoAtelier.versions.map(({ cle, nom, cover }) => ({ cle, nom, titre: cover })));
+const demoVersions = (['classic', 'ice', 'fire'] as const).map((style, i) => ({
+  cle: style,
+  nom: `Version ${i + 1}`,
+  titre: { ...demoAtelier.cover, style },
+}));
+let demoVersion = $state<string>('ice');
 let demoVue = $state<Vue>('tiktok');
 const demoConseil = conseiller({
   idee: 'Le téléphone de ma sœur affiche un message : elle a menti et trahi son mari. Un seul écran suffit.',
@@ -372,17 +377,17 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Choix de la miniature')}
     <div class="grid max-w-xl grid-cols-3 gap-cartes">
       {#each [1, 2, 3] as n (n)}
-        <div class="grid content-start gap-2 text-sm"><b>Proposition {n}</b><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><ExempleMiniature /></span><Button size="sm" onclick={()=>toast('Exemple du kit')}>Choisir celle-ci</Button></div>
+        <div class="grid content-start gap-2 text-sm"><b>Proposition {n}</b><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><ExempleMiniature /></span><Button size="sm" onclick={()=>toast('Exemple du kit')}><Check size={16} aria-hidden="true" />Choisir celle-ci</Button></div>
       {/each}
     </div>
-    <p class={hint}>L’affiche en grand au centre, ses versions à gauche, ses réglages à droite. La coche indique la version affichée.</p>
+    <p class={hint}>L’affiche en grand, ses versions au-dessus, ses réglages à droite. La coche indique la version affichée.</p>
     <div class="justify-self-start"><ChoixVue bind:vue={demoVue} /></div>
     {#if demoVue === 'comparer'}
-      <Comparer versions={demoVersions} choisie={demoAtelier.choisie} action="Retenir" onchoisir={(cle) => demoAtelier.choisir(cle)} />
+      <Comparer versions={demoVersions} attendues={[{ nom: 'Nouvelle version', texte: 'ChatGPT dessine…', active: true }]} choisie={demoVersion} onchoisir={(cle) => (demoVersion = cle)} />
     {:else}
-      <div class="grid h-[560px] grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-cartes">
-        <Versions versions={demoVersions} choisie={demoAtelier.choisie} onchoisir={(cle) => demoAtelier.choisir(cle)} />
-        <Plateau version={demoVersions.find((v) => v.cle === demoAtelier.choisie) ?? demoVersions[0]} vue={demoVue} legende="La robe volée"><p class={hint}>Ici, ce qu’on peut faire de cette version.</p></Plateau>
+      <div class="grid h-[680px] grid-rows-[auto_minmax(0,1fr)] gap-bloc">
+        <Versions versions={demoVersions} choisie={demoVersion} onchoisir={(cle) => (demoVersion = cle)} />
+        <Plateau version={demoVersions.find((v) => v.cle === demoVersion) ?? demoVersions[0]} legende="La robe volée"><p class={hint}>Ici, ce qu’on peut faire de cette version.</p></Plateau>
       </div>
     {/if}
     <div class="grid grid-cols-2 items-start gap-sections"><Numerotation atelier={demoAtelier} suite /><IdeeAffiche atelier={demoAtelier} /></div>

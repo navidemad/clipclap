@@ -1,7 +1,8 @@
 <script lang="ts">
+import Plus from '@lucide/svelte/icons/plus';
+import Sparkles from '@lucide/svelte/icons/sparkles';
 import type { AtelierFilm } from '@/lib/atelier.svelte';
 import { production } from '@/lib/production.svelte';
-import GenerationDialog from '../GenerationDialog.svelte';
 import { card, field, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
@@ -22,11 +23,9 @@ const planches = $derived(
     .map((j) => ({ out: j.out, name: j.name, url: production.ready[j.out] ? production.urls[j.out] : undefined })),
 );
 const bloque = $derived(verrou ?? (mini && production.blockedJob(mini)));
-let confirmation = $state<GenerationDialog>();
+// La version actuelle reste parmi les autres et le bouton dit ce qu’il compte : un seul clic suffit.
 async function dessiner() {
-  if (!(await atelier.garder())) return;
-  if (pret) confirmation?.open();
-  else void production.runOne('mini');
+  if (await atelier.garder()) void production.runOne('mini');
 }
 async function ajouter() {
   if (await atelier.garder(true)) atelier.message = 'Miniature ajoutée au film. Rien n’est encore dessiné.';
@@ -55,14 +54,13 @@ async function ajouter() {
       {:else if atelier.message}<p class="text-sm text-success">{atelier.message}</p>{/if}
     </div>
     {#if !mini}
-      <Button id="action-mini" variant="primary" class="w-full" disabled={!!verrou} title={verrou} onclick={ajouter}>Ajouter la miniature au film</Button>
+      <Button id="action-mini" variant="primary" class="w-full" disabled={!!verrou} title={verrou} onclick={ajouter}><Plus size={16} aria-hidden="true" />Ajouter la miniature au film</Button>
       <p class="text-xs text-fg-muted">Rien ne part chez ChatGPT avant que tu demandes l’affiche.</p>
     {:else if choix}
       <p class="text-xs text-fg-muted">Tes réglages valent pour la prochaine version de chaque proposition.</p>
     {:else}
-      {#if !verrou}<Button id="action-mini" variant="primary" class="w-full" disabled={!!bloque} title={bloque || undefined} onclick={dessiner}>{pret ? 'Dessiner une nouvelle version' : 'Dessiner l’affiche'}</Button>{/if}
-      <p class="text-xs text-fg-muted">{bloque || `1 génération sur ChatGPT, comptée dans ton abonnement.${pret ? ' La version actuelle est gardée.' : ''}`}</p>
-      <GenerationDialog bind:this={confirmation} label={mini.label} video={false} pending={false} ready={pret} suite={production.suites(mini)} onconfirm={() => production.runOne('mini')} />
+      {#if !verrou}<Button id="action-mini" variant="primary" class="w-full" disabled={!!bloque} title={bloque || undefined} onclick={dessiner}><Sparkles size={16} aria-hidden="true" />{pret ? 'Dessiner une nouvelle version' : 'Dessiner l’affiche'}</Button>{/if}
+      <p class="text-xs text-fg-muted">{bloque || `1 demande ChatGPT, comptée dans ton abonnement.${pret ? ' La version actuelle est gardée.' : ''}`}</p>
     {/if}
   </div>
 </form>

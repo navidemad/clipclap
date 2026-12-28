@@ -1,4 +1,7 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
+import Columns2 from '@lucide/svelte/icons/columns-2';
+import Trash2 from '@lucide/svelte/icons/trash-2';
 import { tick } from 'svelte';
 import type { AtelierFilm } from '@/lib/atelier.svelte';
 import { get } from '@/lib/db';
@@ -12,7 +15,7 @@ import Comparer from './Comparer.svelte';
 import Plateau from './Plateau.svelte';
 import ReglagesAffiche from './ReglagesAffiche.svelte';
 import Versions from './Versions.svelte';
-import type { Version, Vue } from './versions';
+import type { Attendue, Version, Vue } from './versions';
 
 // L’affiche dessinée par ChatGPT : ses versions, la version choisie en grand, puis les réglages de la prochaine.
 let {
@@ -20,14 +23,12 @@ let {
   vue = $bindable(),
   late,
   legende,
-  voisins,
   onview,
 }: {
   atelier: AtelierFilm;
   vue: Vue;
   late: boolean;
   legende: string;
-  voisins: string[];
   onview: (src: string, video: boolean, imageKey?: string) => void;
 } = $props();
 const mini = $derived(production.producer('mini'));
@@ -110,48 +111,54 @@ async function retenir(cle: string) {
   // Un affichage choisi pendant l’enregistrement reste celui du créateur.
   if (vue === 'comparer') vue = 'tiktok';
 }
-const comparables = $derived(versions.filter((v) => v.cle !== 'affiche'));
+// L’exemple d’un film sans affiche ne se retient pas : il n’est pas dessiné.
+const comparables = $derived(versions.filter((v) => v.cle !== 'affiche' && !v.titre));
+// La prochaine affiche a sa place à côté des autres, avant et pendant son dessin.
+const attendues = $derived.by<Attendue[]>(() => {
+  if (production.progress.mini) return [{ nom: 'Nouvelle version', texte: 'ChatGPT dessine…', active: true }];
+  if (!comparables.length) return [{ nom: 'Première version', texte: 'ChatGPT la dessinera ici.' }];
+  return comparables.length < 2 ? [{ nom: 'Prochaine version', texte: 'Dessine une autre version pour comparer.' }] : [];
+});
 </script>
 
-<div class="grid h-full min-h-0 {vue === 'comparer' ? 'grid-cols-[minmax(0,1fr)_var(--panneau-etroit)]' : 'grid-cols-[var(--panneau-fixe)_minmax(0,1fr)_var(--panneau-etroit)]'} grid-rows-[minmax(0,1fr)] gap-cartes">
+<div class="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_var(--panneau-etroit)] grid-rows-[minmax(0,1fr)] gap-cartes">
   {#if vue === 'comparer' && propositions.length}
     <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
     <div class="grid min-h-0 content-start gap-bloc overflow-y-auto" role="region" aria-label="Propositions" tabindex="0">
       <ChoixMiniature {late} {onview} onchoisie={() => { demandee = 'mini'; vue = 'tiktok'; }} />
     </div>
   {:else if vue === 'comparer'}
-    <Comparer versions={comparables} choisie={production.ready.mini ? 'mini' : ''} action="Retenir" busy={verrou} onchoisir={retenir} />
+    <Comparer versions={comparables} {attendues} choisie={production.ready.mini ? 'mini' : ''} busy={verrou} onchoisir={retenir} />
   {:else}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
-    <div class="min-h-0 overflow-y-auto p-1" role="region" aria-label="Versions de la miniature" tabindex="0">
+    <div class="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-bloc">
       <Versions {versions} choisie={version.cle} onchoisir={(cle) => (demandee = cle)} />
-    </div>
-    <Plateau {version} {vue} {legende} {voisins} onfichier={mini && !propositions.length && !verrou ? (f) => production.proposerFichier(mini, f) : undefined}>
-      {#if propositions.length}
-        <Button size="sm" class="justify-self-start" onclick={() => (vue = 'comparer')}>Comparer les {propositions.length} propositions</Button>
-      {:else if prise}
-        {#if supprimer === prise}
-          <div bind:this={confirmation} class="grid gap-2" role="alert">
-            <p class="text-sm">Supprimer définitivement cette version ?</p>
-            <div class="flex flex-wrap gap-2">
-              <Button size="sm" onclick={() => (supprimer = '')}>Annuler</Button>
-              <Button size="sm" variant="danger" onclick={async () => { await production.deleteTake(prise); supprimer = ''; }}>Oui, supprimer</Button>
+      <Plateau {version} {legende} onfichier={mini && !propositions.length && !verrou ? (f) => production.proposerFichier(mini, f) : undefined}>
+        {#if propositions.length}
+          <Button size="sm" class="justify-self-start" onclick={() => (vue = 'comparer')}><Columns2 size={16} aria-hidden="true" />Comparer les {propositions.length} propositions</Button>
+        {:else if prise}
+          {#if supprimer === prise}
+            <div bind:this={confirmation} class="grid gap-2" role="alert">
+              <p class="text-sm">Supprimer définitivement cette version ?</p>
+              <div class="flex flex-wrap gap-2">
+                <Button size="sm" onclick={() => (supprimer = '')}>Annuler</Button>
+                <Button size="sm" variant="danger" onclick={async () => { await production.deleteTake(prise); supprimer = ''; }}><Trash2 size={16} aria-hidden="true" />Oui, supprimer</Button>
+              </div>
             </div>
-          </div>
-        {:else}
-          <Button class="justify-self-start" disabled={!!verrou} title={verrou} onclick={() => retenir(prise)}>Retenir cette version</Button>
-          <Button size="sm" variant="danger-ghost" class="justify-self-start" disabled={!!verrou} title={verrou} onclick={() => demander(prise)}>Supprimer cette version</Button>
-          <p class="text-xs text-fg-muted">La version retenue restera dans la liste si tu la remplaces.</p>
+          {:else}
+            <Button class="justify-self-start" disabled={!!verrou} title={verrou} onclick={() => retenir(prise)}><Check size={16} aria-hidden="true" />Retenir cette version</Button>
+            <Button size="sm" variant="danger-ghost" class="justify-self-start" disabled={!!verrou} title={verrou} onclick={() => demander(prise)}><Trash2 size={16} aria-hidden="true" />Supprimer cette version</Button>
+            <p class="text-xs text-fg-muted">La version retenue restera dans la liste si tu la remplaces.</p>
+          {/if}
+        {:else if mini && (version.cle === 'mini' || !production.ready.mini)}
+          <AvisImage job={mini} />
+          <JobActions job={mini} awaitingResult={late} forme="boutons" relancer={false} />
         {/if}
-      {:else if mini && (version.cle === 'mini' || !production.ready.mini)}
-        <AvisImage job={mini} />
-        <JobActions job={mini} awaitingResult={late} forme="boutons" relancer={false} />
-      {/if}
-      {#if production.thumbnail && badgeText(production.thumbnail) && !production.ready.mini && version.cle === 'mini'}
-        <p class="text-sm text-fg-muted">Le titre est posé provisoirement sur une image du film. ChatGPT dessinera une affiche complète.</p>
-      {/if}
-      <p class="text-xs text-fg-muted">Images créées par IA. Dans TikTok, active « Contenu généré par l’IA ».</p>
-    </Plateau>
+        {#if production.thumbnail && badgeText(production.thumbnail) && !production.ready.mini && version.cle === 'mini'}
+          <p class="text-sm text-fg-muted">Le titre est posé provisoirement sur une image du film. ChatGPT dessinera une affiche complète.</p>
+        {/if}
+        <p class="text-xs text-fg-muted">Images créées par IA. Dans TikTok, active « Contenu généré par l’IA ».</p>
+      </Plateau>
+    </div>
   {/if}
   <ReglagesAffiche {atelier} {verrou} />
 </div>
