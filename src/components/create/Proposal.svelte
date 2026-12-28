@@ -5,13 +5,14 @@ import { sanitizeClaudeProposal } from '@/lib/formatters/claudeProposal';
 import { decouperConcepts } from '@/lib/parse';
 import { demandeRetouches, type Retouche } from '@/lib/relectureHistoire';
 import { writerName } from '@/lib/settings.svelte';
-import { renderMd } from '@/lib/text';
+import { elapsed, renderMd } from '@/lib/text';
 import { choixNarratif, type Variantes } from '@/lib/variantes';
 import { field } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import WritingProgress from '../WritingProgress.svelte';
 import RelectureHistoire from './RelectureHistoire.svelte';
+import RepliquesModifiees from './RepliquesModifiees.svelte';
 
 // La proposition de l'IA et les demandes de modification. La validation est dans l’en-tête d’étape :
 // elle lit l’accroche et la fin choisies, qu’une modification envoyée ou « Fermer sans modifier » efface.
@@ -34,23 +35,30 @@ function fermer() {
   options = undefined;
   accroche = fin = '';
 }
+const plusieurs = $derived(D.turns.length >= 3 && D.turns.at(-1)?.who !== 'me');
+async function voirDerniere() {
+  await tick();
+  const cible = document.getElementById('derniereReponse');
+  if (!cible) return;
+  const historique = cible.closest('details');
+  if (historique) historique.open = true;
+  cible.focus({ preventScroll: true });
+  cible.scrollIntoView({ block: 'start' });
+}
 async function concept(n?: number) {
+  const avant = D.turns.length;
   if (n) await draft.chooseConcept(n);
   else await draft.moreConcepts();
-  await tick();
-  document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
+  if (D.turns.length > avant) await voirDerniere();
 }
 async function appliquer(retouches: Retouche[]) {
-  if (!(await draft.askChange(demandeRetouches(retouches)))) return;
-  await tick();
-  document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
+  if (await draft.askChange(demandeRetouches(retouches))) await voirDerniere();
 }
 async function sendAsk() {
   if (await draft.askChange(choisi ? choixNarratif(accroche, fin, ask) : ask)) {
     fermer();
     ask = '';
-    await tick();
-    document.querySelector('#tChat')?.scrollIntoView({ block: 'start' });
+    await voirDerniere();
   }
 }
 </script>
@@ -59,6 +67,9 @@ async function sendAsk() {
 <section class="grid min-w-0 grid-cols-1 gap-bloc rounded-card border border-border-subtle bg-card px-cartes pt-cartes" aria-labelledby="tChat">
   <header class="flex flex-wrap items-center justify-between gap-2">
     <h2 id="tChat" tabindex="-1" class="text-lg font-semibold">{draft.live?.package ? 'Écriture du scénario' : D.phase === 'concepts' ? 'Quel concept veux-tu développer ?' : mixed ? "Les propositions" : `La proposition de ${author}`}</h2>
+    {#if plusieurs && !dis}
+      <Button size="sm" variant="ghost" onclick={voirDerniere}>Aller à la dernière réponse</Button>
+    {/if}
   </header>
   {#if draft.live?.package}
     <footer id="scenarioWriting" tabindex="-1" class="grid gap-2 pb-3">
@@ -73,7 +84,18 @@ async function sendAsk() {
     {#each D.turns as t, i (i)}
       {#if t.who !== 'me'}
         <li class="md min-w-0 scroll-mt-5 [&_h3]:text-lg">
-          {#if mixed}<p class="mb-1 text-xs font-semibold text-fg-muted">{writerName(t.who)}</p>{/if}
+          {const derniere = $derived(plusieurs && i === D.turns.length - 1)}
+          {#if derniere || mixed || t.ecriture}
+            <div id={derniere ? 'derniereReponse' : undefined} tabindex="-1" class={['mb-3 flex scroll-mt-5 items-center justify-between gap-2', derniere && 'border-t border-border-strong pt-4']}>
+              <strong>{derniere ? 'Dernière réponse de ' : ''}{writerName(t.who)}</strong>
+              {#if t.ecriture && Number.isFinite(t.ecriture.dureeMs) && t.ecriture.dureeMs >= 0}
+                <span class="text-xs text-fg-muted tabular-nums">Réponse en {t.ecriture.dureeMs < 1000 ? 'moins d’une seconde' : elapsed(0, t.ecriture.dureeMs)}</span>
+              {/if}
+            </div>
+            {#if derniere && D.phase === 'chat' && !draft.live?.package}
+              <RepliquesModifiees tours={D.turns} />
+            {/if}
+          {/if}
           {const pistes = $derived(i === D.turns.length - 1 && draft.concepts.length ? decouperConcepts(sanitizeClaudeProposal(t.text)) : undefined)}
           {#if pistes}
             {@html renderMd(pistes.avant)}

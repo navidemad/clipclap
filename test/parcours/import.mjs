@@ -3542,3 +3542,37 @@ test(
   },
   { comptes: {} },
 );
+
+test('la modification amène le clavier à la dernière réponse et laisse la validation au créateur', async (page) => {
+  await page.evaluate(() => {
+    window.envois = 0;
+    window.simuler = (_, reply) => {
+      const phrase = ++window.envois === 1 ? 'Ils reviennent plus.' : 'Ils ne reviennent plus.';
+      reply({ started: true, stream: true });
+      reply({
+        part:
+          Array.from({ length: 60 }, (_, i) => 'Plan ' + i + ' sur le quai.').join('\n\n') +
+          '\n\n## Répliques\n**Scène 1**\nTino : ' +
+          phrase,
+      });
+      reply({ done: true });
+    };
+  });
+  await page.getByText('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('Au bord de la mer');
+  await allerEcran(page, 'Demande');
+  await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
+  await page.locator('#cAsk').fill('Lève l’ambiguïté.');
+  await page.getByRole('button', { name: 'Envoyer la modification' }).press('Enter');
+  const cible = page.locator('#derniereReponse');
+  await cible.waitFor();
+  await attendre(page, () => document.activeElement.id === 'derniereReponse');
+  const y = (await cible.boundingBox()).y;
+  assert.ok(y > 0 && y < (await page.evaluate(() => innerHeight)) / 2);
+  assert.equal((await page.locator('#turns mark').innerText()).trim(), 'ne');
+  await page.getByText('Lire la proposition complète et les échanges').click();
+  await page.getByRole('button', { name: 'Aller à la dernière réponse' }).click();
+  await cible.waitFor();
+  assert.ok(await page.locator('#writeFilm').isEnabled());
+  assert.equal(await page.evaluate(() => window.envois), 2);
+});
