@@ -24,7 +24,7 @@ import { draftStatus, loadProjects, type Project, production, projects, type Sto
 import { type ProfilEcriture, profilEcriture } from './profils';
 import { type ContexteRadar, memeVideo } from './radarProjet';
 import { demandeRelectureHistoire, lireRelectureHistoire, type RelectureHistoire } from './relectureHistoire';
-import { type Bible, episodeSuivant, inscrireSerie } from './serie';
+import { type Bible, episodeSuivant, inscrireSerie, seriesDuStudio } from './serie';
 import { chatgptTask, scenesLongues, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
 import { brouillonDuFilm, FILM_SCRIPT, videoDuBrouillon } from './sourceFilm';
 import { BASE_MODEL, recognize } from './speech';
@@ -433,6 +433,15 @@ class DraftStore {
     if (projet && renommer) projet.title = titre;
     d.bible = bible;
   }
+  /** Films de la même série placés avant celui-ci, un par numéro : la dernière version compte. */
+  private async episodesAvant({ key }: Project) {
+    const episodes = seriesDuStudio(projects.list).find((s) => s.episodes.some((e) => e.key === key))?.episodes ?? [];
+    const numero = (p?: Project) => p?.serie?.episode ?? 1;
+    const dernier = numero(episodes.find((e) => e.key === key));
+    const avant = new Map(episodes.filter((e) => e.key.startsWith('pkg:') && numero(e) < dernier).map((e) => [numero(e), e.key]));
+    const films = await Promise.all([...avant.values()].map((k) => get<StoredPkg>('pkgs', k.slice(4))));
+    return films.filter((f) => !!f).map((f) => parsePackage(f.html));
+  }
   async nextEpisode(project: Project) {
     if (!project.key.startsWith('pkg:')) return false;
     let created = false;
@@ -440,7 +449,7 @@ class DraftStore {
       const film = await get<StoredPkg>('pkgs', project.key.slice(4));
       if (!film) throw new Error('Film introuvable. Rouvre la liste des projets.');
       const pkg = parsePackage(film.html);
-      const bible = episodeSuivant(pkg);
+      const bible = episodeSuivant(pkg, await this.episodesAvant(project));
       const source = film.draftId ? await get<Draft>('state', 'draft:' + film.draftId) : null;
       const idea = 'Montre les conséquences de la dernière scène et fais avancer le conflit.';
       const next: Draft = {
