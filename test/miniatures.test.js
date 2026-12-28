@@ -47,6 +47,16 @@ test('le texte annoncé est celui que ChatGPT reçoit, au caractère près', () 
   expect(texteEcrit({ title: 'Seul', part: '' }).mention).toBe('');
 });
 
+// L’habillage couvrait l’affiche et en rognait les bords : il ne sert qu’à juger un film dans un lecteur.
+test('la miniature en grand se montre seule, sans téléphone ni habillage TikTok', () => {
+  const target = monter(StudioLibre);
+  const grande = target.querySelector('[aria-label="Miniature en grand"]');
+  expect(grande.querySelector('img')).toBeTruthy();
+  expect(grande.querySelector('figure')).toBeNull();
+  expect(grande.textContent.trim()).toBe('');
+  expect(target.textContent).not.toContain('zones couvertes par TikTok');
+});
+
 // « Le secret du lycée » passait pour un titre déjà écrit, et le choix de l’image était loin.
 test('le studio libre commence par l’image et le titre, au même endroit, et l’exemple se lit comme un exemple', () => {
   const target = monter(StudioLibre);

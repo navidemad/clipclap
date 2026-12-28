@@ -34,7 +34,7 @@ const demoVersions = (['classic', 'ice', 'fire'] as const).map((style, i) => ({
   titre: { ...demoAtelier.cover, style },
 }));
 let demoVersion = $state<string>('ice');
-let demoVue = $state<Vue>('tiktok');
+let demoVue = $state<Vue>('grande');
 </script>
 
 <section class="{card} grid gap-3" aria-labelledby="kCover">
@@ -54,7 +54,7 @@ let demoVue = $state<Vue>('tiktok');
   {:else}
     <div class="grid h-[680px] grid-rows-[auto_minmax(0,1fr)] gap-bloc">
       <Versions versions={demoVersions} choisie={demoVersion} onchoisir={(cle) => (demoVersion = cle)} />
-      <Plateau version={demoVersions.find((v) => v.cle === demoVersion) ?? demoVersions[0]} legende="La robe volée"><p class={hint}>Ici, ce qu’on peut faire de cette version.</p></Plateau>
+      <Plateau version={demoVersions.find((v) => v.cle === demoVersion) ?? demoVersions[0]}><p class={hint}>Ici, ce qu’on peut faire de cette version.</p></Plateau>
     </div>
   {/if}
   <p class={hint}>Prochaine version : ChatGPT écrira {Object.values(texteEcrit(demoAtelier.cover)).filter(Boolean).join(' et ')}.</p>

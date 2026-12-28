@@ -2,7 +2,7 @@
 import { segment, segmentGroup } from '../ui';
 import { VUES, type Vue } from './versions';
 
-// Une version en grand, comme dans TikTok, ou toutes côte à côte (DESIGN.md, « Studio de miniatures »).
+// Une version en grand, ou toutes côte à côte (DESIGN.md, « Studio de miniatures »).
 let { vue = $bindable() }: { vue: Vue } = $props();
 </script>
 
