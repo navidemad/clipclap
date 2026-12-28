@@ -401,14 +401,29 @@ class DraftStore {
       ...(pistes && { pistesRadar: $state.snapshot(pistes) }),
     };
   }
+  private readonly regiesEnCours = new WeakMap<Draft, { restantes: number; confirmee?: Regie }>();
   async saveRegie(regie: Regie) {
     const d = this.d;
     if (this.busy) throw new Error('Brouillon indisponible.');
     // Avant la première demande, tout remettre en automatique revient à n’avoir rien réglé. Ensuite, l’IA doit l’apprendre.
     const vide = !regie.roles.length && !regie.ambiance && !regie.camera && !d.turns.length;
     const suite = vide ? undefined : $state.snapshot(regie);
-    if (d.id) await put('state', 'draft:' + d.id, { ...$state.snapshot(d), regie: suite });
+    // Changer d’écran enregistre tout le brouillon, même si le disque n’a pas encore répondu au clic.
+    const suivi = this.regiesEnCours.get(d) ?? { restantes: 0, confirmee: d.regie };
     d.regie = suite;
+    if (!d.id) return;
+    this.regiesEnCours.set(d, suivi);
+    suivi.restantes++;
+    try {
+      await put('state', 'draft:' + d.id, $state.snapshot(d));
+      suivi.confirmee = suite;
+    } finally {
+      // Les écritures sont ordonnées. Si plusieurs échouent, revenir au dernier choix enregistré.
+      if (--suivi.restantes === 0) {
+        this.regiesEnCours.delete(d);
+        d.regie = suivi.confirmee;
+      }
+    }
   }
   /** Retire un réglage qui n’a plus d’écran à lui. Il partait encore avec la demande, qui le montre. */
   async retirer(quoi: Retrait) {
