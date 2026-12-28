@@ -138,7 +138,8 @@ function confirmer() {
       {#if alertes.length}
         <div class="grid gap-2 rounded-control bg-input p-3">
           <p class="font-semibold text-warning">À vérifier avant de payer · {alertes.length} {alertes.length > 1 ? 'points' : 'point'}</p>
-          <ul class="grid max-h-60 gap-1 overflow-y-auto text-sm wrap-anywhere">
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier des alertes du lot) -->
+          <ul aria-label="Points à vérifier avant de payer" tabindex="0" class="grid max-h-60 gap-1 overflow-y-auto text-sm wrap-anywhere">
             {#each alertes as alerte (alerte)}<li>{alerte}</li>{/each}
           </ul>
           <p class="text-fg-muted">Pour corriger, annule et ouvre la scène. Ce contrôle est gratuit et ne modifie rien.</p>
