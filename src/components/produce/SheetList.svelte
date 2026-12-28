@@ -1,4 +1,5 @@
 <script lang="ts">
+import Copy from '@lucide/svelte/icons/copy';
 import { tick } from 'svelte';
 import { type Job, production, projects } from '@/lib/production.svelte';
 import AvisImage from '../AvisImage.svelte';
@@ -28,7 +29,7 @@ async function fermer() {
   const job = prises;
   prises = undefined;
   await tick();
-  if (job) document.getElementById(`menu-${job.id}`)?.focus();
+  if (job) (document.getElementById(`prises-${job.out}`) ?? document.getElementById(`action-${job.id}`))?.focus();
 }
 const missing = $derived(new Set(chars.filter((j) => !production.ready[j.out]).map((j) => j.out)));
 const previous = $derived(
@@ -61,7 +62,7 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
             </select>
           </label>
           {#if available && !production.running}
-            <Button size="sm" onclick={() => production.copySheets(source)}>Copier les planches de même nom</Button>
+            <Button size="sm" onclick={() => production.copySheets(source)}><Copy size={16} aria-hidden="true" />Copier les planches de même nom</Button>
           {/if}
         </div>
       </details>
@@ -73,12 +74,13 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
         <article id="job-{j.id}" class="{carteListe} flex max-w-80 min-w-0 grow basis-[230px] flex-col gap-bloc [&>button]:w-full">
           <Thumb job={j} {onview} />
           <div class="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]">
-            <h3 class="font-semibold">{j.name}</h3>
-            {#if !production.ready[j.out] && j.description}
-              <p class="line-clamp-2 text-xs text-fg-muted" title={j.description}>{j.description}</p>
-            {/if}
+            <JobActions awaitingResult={late} job={j} forme="carte" onpanneau={(_, job) => (prises = job)}>
+              <div class="grid min-w-0 flex-1 gap-1">
+                <h3 class="font-semibold">{j.name}</h3>
+                {#if !production.ready[j.out] && j.description}<p class="line-clamp-2 text-xs text-fg-muted" title={j.description}>{j.description}</p>{/if}
+              </div>
+            </JobActions>
             <AvisImage job={j} />
-            <JobActions awaitingResult={late} job={j} onpanneau={(_, job) => (prises = job)} />
           </div>
         </article>
       {/each}

@@ -960,8 +960,12 @@ describe('premier épisode d’une série : la miniature se choisit parmi trois 
     const consignes = p.propositions.map((j) => j.prompt);
     expect(consignes.every((c) => c.includes('« La serrure »'))).toBe(true);
     expect(consignes[2]).toContain('Pluie de clés.');
+    // La couleur choisie est celle de la série : trois affiches de trois couleurs la feraient perdre une fois sur deux.
+    await p.setThumbnail({ ...p.thumbnail, idee: `${p.thumbnail.idee} Couleur dominante : vert (#3f9b2a).` });
+    for (const { prompt } of p.propositions) expect(prompt).toContain('#3f9b2a');
+    expect(p.propositions[2].prompt).toContain('Pluie de clés.');
     await p.choisirMiniature(3);
-    expect(p.thumbnail).toMatchObject({ title: 'La serrure', idee: 'Pluie de clés.' });
+    expect(p.thumbnail).toMatchObject({ title: 'La serrure', idee: 'Pluie de clés. Couleur dominante : vert (#3f9b2a).' });
   });
 
   test('une suite reprend l’affiche de la série : une seule image, même si le scénario propose des idées', async () => {

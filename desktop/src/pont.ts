@@ -8,7 +8,6 @@ import type { Projets } from '../../src/lib/platform/projets.ts';
 import type { Choix } from '../../src/lib/platform/transcription.ts';
 import type { Avancement, OrdreProduction } from '../../src/lib/platform/travaux.ts';
 import type { Bureau } from './bureau.ts';
-import { montageCommand } from './commande.ts';
 import type { CompteTikTok } from './compte-tiktok.ts';
 import type { TentativeVideo } from './couts.ts';
 import type { Dossiers } from './dossiers.ts';
@@ -367,13 +366,6 @@ export function brancherPont({
   gerer('telechargements:bloc', (id, donnees) => telechargements.bloc(id, donnees));
   gerer('telechargements:terminer', (id, empreinte) => telechargements.terminer(id, empreinte));
   gerer('telechargements:annuler', (id) => telechargements.annuler(id));
-  gerer('telechargements:script', (id, relatif, copier) => {
-    if (typeof relatif !== 'string' || !/\/montage\.(sh|bat)$/.test(relatif) || typeof copier !== 'boolean')
-      throw new Error('Script inconnu');
-    const chemin = telechargements.retrouver(id, relatif);
-    if (copier) return montageCommand(chemin);
-    shell.showItemInFolder(chemin);
-  });
   gerer('notifier', (message) => {
     if (typeof message !== 'string' || !message.trim()) throw new Error('Notification invalide');
     if (!Notification.isSupported()) return;

@@ -18,10 +18,10 @@ const exemples = [
 ];
 </script>
 
-<div class="grid items-start gap-cartes {D.bible ? 'grid-cols-[minmax(0,1fr)_var(--panneau-large)]' : 'grid-cols-1'}">
+<div class="grid items-start gap-cartes {D.bible ? 'grid-cols-[minmax(0,1fr)_var(--panneau-large)]' : 'max-w-[1040px] grid-cols-1'}">
   <section class="{card} grid gap-bloc">
-    <label for="sourcePanel" class="text-lg font-semibold">Ton idée de film</label>
-    <textarea id="sourcePanel" class={field} rows="8" readonly={verrou} bind:value={draft.d.idea}
+    <label for="sourcePanel" class="text-lg font-semibold">{D.bible ? 'Ce qui arrive dans cet épisode' : 'Ton idée de film'}</label>
+    <textarea id="sourcePanel" class={field} rows="6" readonly={verrou} bind:value={draft.d.idea}
       placeholder="Une patineuse cache à sa sœur qu’elle a vendu leurs patins pour payer le loyer." onchange={save}></textarea>
   </section>
   {#if D.bible}

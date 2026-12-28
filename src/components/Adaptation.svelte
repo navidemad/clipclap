@@ -2,90 +2,102 @@
 import Check from '@lucide/svelte/icons/check';
 import PencilLine from '@lucide/svelte/icons/pencil-line';
 import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-import Sparkles from '@lucide/svelte/icons/sparkles';
-import type { Snippet } from 'svelte';
-import { characterStyle } from '@/lib/characterStyles';
+import ZoomIn from '@lucide/svelte/icons/zoom-in';
+import { untrack } from 'svelte';
+import { characterStyle, styles } from '@/lib/characterStyles';
 import type { Conseil } from '@/lib/recommandation';
 import CharacterLibrary from './CharacterLibrary.svelte';
 import DecrirePersonnage from './create/DecrirePersonnage.svelte';
-import { card, lienIcone } from './ui';
+import Vignette from './create/Vignette.svelte';
 import Button from './ui/Button.svelte';
 
-// Écran Personnages : la bibliothèque, et à côté ce qui est choisi, ce qui est conseillé et la description libre.
+// Écran Personnages : le style choisi en haut, trois façons d’en choisir un, et la bibliothèque dessous.
 let {
   styleId = $bindable(),
   ctype = $bindable(''),
   conseil,
   busy,
   onchange,
-  roles,
 }: {
   styleId?: string;
   ctype?: string;
   conseil?: Conseil['personnage'];
   busy?: string;
   onchange?: () => void;
-  /** Les personnages qui sortent du style du film */
-  roles?: Snippet;
 } = $props();
 
+const DEFAUT = 'fruits-humanoides';
 const choisi = $derived(characterStyle(styleId));
+const libre = $derived(!choisi && !!ctype.trim());
 const conseille = $derived(characterStyle(conseil?.styleId));
+const image = $derived(choisi?.image ?? (libre ? undefined : characterStyle(DEFAUT)?.image));
 let library: CharacterLibrary;
-let panneau: HTMLDivElement;
 let description = $state<DecrirePersonnage>();
+/** Façon de choisir ouverte. La bibliothèque ne se montre que pour elle. */
+let voie = $state<'bibliotheque' | 'description' | 'direct'>(untrack(() => (libre ? 'description' : 'bibliotheque')));
 function pick(id?: string, type = ctype) {
   styleId = id;
   ctype = type;
   onchange?.();
 }
+/** Un style quitté rend la description écrite avant lui, s’il y en a une. */
+function retablir() {
+  pick(undefined, choisi ? ctype : '');
+  voie = ctype.trim() ? 'description' : 'bibliotheque';
+}
+function direct() {
+  voie = 'direct';
+  if (conseille) pick(conseille.id);
+  else pick(undefined, '');
+}
 </script>
 
-<div id="styleChoices" class="min-w-0">
-  <button type="button" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-raised focus:p-3 focus:text-link" onclick={() => panneau.querySelector<HTMLElement>('button:enabled')?.focus()}>Passer la bibliothèque de personnages</button>
-  <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
-    <CharacterLibrary bind:this={library} value={styleId} conseille={conseille?.id} {busy} onpick={pick} />
-    <div bind:this={panneau} class="sticky top-sous-bandeau grid min-w-0 grid-cols-1 gap-cartes">
-      <section class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-4 rounded-card border border-accent/40 bg-accent-soft/50 p-cartes" aria-label="Personnage choisi" aria-live="polite">
-        {#if choisi}<img src={choisi.image} class="max-h-50 max-w-50 rounded-md object-contain" alt="" />{/if}
-        <div class="grid min-w-0 justify-items-start gap-2 {choisi ? '' : 'col-span-2'}">
-          <p class="flex items-center gap-1 text-xs text-accent-hover">
-            {#if choisi || ctype.trim()}<Check size={15} aria-hidden="true" />{/if}
-            {choisi ? 'Style choisi' : ctype.trim() ? 'Description libre' : 'Personnage par défaut'}
-          </p>
-          <p class="line-clamp-4 text-lg font-semibold wrap-anywhere">{choisi?.label || ctype.trim() || 'Fruit humanoïde'}</p>
-          {#if choisi}
-            {const current = $derived(choisi)}
-            <button type="button" class="{lienIcone} text-sm text-link" aria-haspopup="dialog" onclick={() => library.show(current)}>Voir le détail</button>
-          {/if}
-          {#if choisi || ctype.trim()}
-            <button type="button" class="{lienIcone} text-sm text-link disabled:text-fg-muted" disabled={!!busy} title={busy} onclick={() => pick(undefined, choisi ? ctype : '')}>
-              <RotateCcw size={14} aria-hidden="true" />{choisi && ctype.trim() ? 'Revenir à ma description' : 'Rétablir le personnage par défaut'}
-            </button>
-          {/if}
-        </div>
-      </section>
-
-      {#if conseil && conseille && styleId !== conseille.id}
-        {const style = $derived(conseille)}
-        <section class="{card} grid gap-bloc" aria-label="Personnage conseillé">
-          <h3 class="flex items-center gap-2 font-semibold"><Sparkles size={18} class="text-link" aria-hidden="true" />Conseillé · {style.label}</h3>
-          <img src={style.image} alt="" class="max-h-40 w-full rounded-md object-contain" />
-          <p class="text-sm text-fg-muted">{conseil.pourquoi}</p>
-          <Button class="justify-self-start" disabled={!!busy} title={busy} onclick={() => pick(style.id)}>Prendre ce style</Button>
-        </section>
-      {/if}
-
-      <section class="{card} grid gap-bloc" aria-label="Personnage sur mesure">
-        <h3 class="font-semibold">Tu as un personnage en tête ?</h3>
-        <p class="text-sm text-fg-muted">Décris-le avec tes mots, des exemples t’aident à commencer.</p>
-        <Button class="justify-self-start" aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={() => description?.ouvrir(ctype)}>
-          <PencilLine size={16} aria-hidden="true" />{ctype.trim() ? 'Modifier ma description' : 'Décrire mon personnage'}
-        </Button>
-      </section>
-      {@render roles?.()}
+<div id="styleChoices" class="grid min-w-0 gap-cartes">
+  <section class="flex w-fit max-w-full items-center gap-4 rounded-card border border-accent/40 bg-accent-soft/50 p-bloc" aria-label="Personnage choisi" aria-live="polite">
+    {#if image}<img src={image} class="h-20 max-w-60 rounded-sm object-contain" alt="" />{/if}
+    <div class="grid min-w-0 flex-1 gap-1">
+      <p class="flex items-center gap-1 text-xs text-accent-hover">
+        {#if choisi || libre}<Check size={15} aria-hidden="true" />{/if}
+        {choisi ? 'Style choisi' : libre ? 'Description libre' : 'Personnage par défaut'}
+      </p>
+      <p class="line-clamp-3 text-lg font-semibold wrap-anywhere">{choisi?.label || ctype.trim() || 'Fruits humanoïdes'}</p>
     </div>
+    <div class="flex shrink-0 flex-wrap justify-end gap-2">
+      {#if choisi}
+        {const current = $derived(choisi)}
+        <Button aria-haspopup="dialog" onclick={() => library.show(current)}><ZoomIn size={16} aria-hidden="true" />Voir le détail</Button>
+      {:else if libre}
+        <Button aria-haspopup="dialog" disabled={!!busy} title={busy} onclick={() => description?.ouvrir(ctype)}><PencilLine size={16} aria-hidden="true" />Modifier ma description</Button>
+      {/if}
+      {#if choisi || libre}
+        <Button variant="ghost" disabled={!!busy} title={busy} onclick={retablir}>
+          <RotateCcw size={16} aria-hidden="true" />{choisi && ctype.trim() ? 'Revenir à ma description' : 'Rétablir le personnage par défaut'}
+        </Button>
+      {/if}
+    </div>
+  </section>
+
+  <div class="grid grid-cols-3 gap-bloc" role="group" aria-label="Comment choisir">
+    {#snippet planche(src?: string)}<span class="relative min-h-22 w-36 shrink-0 bg-sunk"><img {src} alt="" class="absolute inset-0 size-full object-cover object-[50%_20%]" /></span>{/snippet}
+    <Vignette enLigne titre="Choisir dans la bibliothèque" detail="{styles.length} styles prêts, du fruit au robot." choisi={voie === 'bibliotheque'} {busy} onclick={() => (voie = 'bibliotheque')}>
+      {#snippet visuel()}{@render planche(characterStyle('animaux')?.image)}{/snippet}
+    </Vignette>
+    <Vignette enLigne titre="Décrire mon personnage" detail="Avec tes mots. Des exemples t’aident à commencer." choisi={voie === 'description'} {busy} onclick={() => description?.ouvrir(ctype)}>
+      {#snippet visuel()}<span class="grid min-h-22 w-36 shrink-0 place-items-center bg-sunk text-link" aria-hidden="true"><PencilLine size={32} /></span>{/snippet}
+    </Vignette>
+    {#if conseille}
+      {const style = $derived(conseille)}
+      <Vignette enLigne titre="Prendre « {style.label} »" choisi={voie === 'direct'} conseil={conseil?.pourquoi} {busy} onclick={direct}>
+        {#snippet visuel()}{@render planche(style.image)}{/snippet}
+      </Vignette>
+    {:else}
+      <Vignette enLigne titre="Garder les fruits humanoïdes" detail="Le choix par défaut. L’IA varie les fruits selon l’histoire." choisi={voie === 'direct'} {busy} onclick={direct}>
+        {#snippet visuel()}{@render planche(characterStyle(DEFAUT)?.image)}{/snippet}
+      </Vignette>
+    {/if}
   </div>
+
+  <CharacterLibrary bind:this={library} ouverte={voie === 'bibliotheque'} value={styleId} conseille={conseille?.id} {busy} onpick={pick} />
 </div>
 
-<DecrirePersonnage bind:this={description} remplace={choisi?.label} {conseil} {busy} onutiliser={(texte) => pick(undefined, texte)} />
+<DecrirePersonnage bind:this={description} remplace={choisi?.label} {conseil} {busy} onutiliser={(texte) => { voie = 'description'; pick(undefined, texte); }} />

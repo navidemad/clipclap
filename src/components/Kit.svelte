@@ -2,8 +2,9 @@
 import Check from '@lucide/svelte/icons/check';
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import BibleSerie from './create/BibleSerie.svelte';
-import DureeTon from './create/DureeTon.svelte';
-import Regie from './create/Regie.svelte';
+import ChoixDuree from './create/ChoixDuree.svelte';
+import ChoixTon from './create/ChoixTon.svelte';
+import EtapeDemande from './create/EtapeDemande.svelte';
 import SuiteEcrans from './create/SuiteEcrans.svelte';
 import VoiceTrack from './VoiceTrack.svelte';
 
@@ -189,6 +190,8 @@ import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectCard from './ProjectCard.svelte';
 import AlerteScene from './produce/AlerteScene.svelte';
+import AttenteIA from './produce/AttenteIA.svelte';
+import ComparerTexte from './produce/ComparerTexte.svelte';
 import EnvoiTelephone from './produce/EnvoiTelephone.svelte';
 import Essai from './produce/Essai.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
@@ -298,7 +301,7 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 ];
 let scene = $state(2);
 let demoTake = $state('b');
-let demoEcran = $state<Ecran>('style');
+let demoEcran = $state<Ecran>('ambiance');
 // Aucun film ne porte cette clé : les réglages d’exemple ne s’enregistrent nulle part.
 const demoAtelier = new AtelierFilm('kit');
 demoAtelier.lire({
@@ -311,7 +314,12 @@ demoAtelier.lire({
   idee: 'Cintre géant, lettres en soie déchirée.',
   refs: [],
 });
-const demoVersions = $derived(demoAtelier.versions.map(({ cle, nom, cover }) => ({ cle, nom, titre: cover })));
+const demoVersions = (['classic', 'ice', 'fire'] as const).map((style, i) => ({
+  cle: style,
+  nom: `Version ${i + 1}`,
+  titre: { ...demoAtelier.cover, style },
+}));
+let demoVersion = $state<string>('ice');
 let demoVue = $state<Vue>('tiktok');
 const demoConseil = conseiller({
   idee: 'Le téléphone de ma sœur affiche un message : elle a menti et trahi son mari. Un seul écran suffit.',
@@ -355,7 +363,11 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Écrans de la création')}
     <SuiteEcrans ecrans={parcoursDe({})} ecran={demoEcran} ouverts onaller={(e) => (demoEcran = e)} />
     {@render motif('Vignette de choix')}
-    <DureeTon conseil={demoConseil} />
+    {@render motif('Durée')}
+    <ChoixDuree conseil={demoConseil.duree} />
+    <ChoixTon libre="Selon ton idée" conseils={demoConseil.tons} />
+    {@render motif('Demande')}
+    <EtapeDemande chat={false} writer="Claude" writingStatus="" onmodifier={() => {}} />
   </section>
 
   <section class="{card} grid gap-3" aria-labelledby="kCover">
@@ -365,17 +377,17 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Choix de la miniature')}
     <div class="grid max-w-xl grid-cols-3 gap-cartes">
       {#each [1, 2, 3] as n (n)}
-        <div class="grid content-start gap-2 text-sm"><b>Proposition {n}</b><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><ExempleMiniature /></span><Button size="sm" onclick={()=>toast('Exemple du kit')}>Choisir celle-ci</Button></div>
+        <div class="grid content-start gap-2 text-sm"><b>Proposition {n}</b><span class="block aspect-[9/16] overflow-hidden rounded-md bg-sunk"><ExempleMiniature /></span><Button size="sm" onclick={()=>toast('Exemple du kit')}><Check size={16} aria-hidden="true" />Choisir celle-ci</Button></div>
       {/each}
     </div>
-    <p class={hint}>L’affiche en grand au centre, ses versions à gauche, ses réglages à droite. La coche indique la version affichée.</p>
+    <p class={hint}>L’affiche en grand, ses versions au-dessus, ses réglages à droite. La coche indique la version affichée.</p>
     <div class="justify-self-start"><ChoixVue bind:vue={demoVue} /></div>
     {#if demoVue === 'comparer'}
-      <Comparer versions={demoVersions} choisie={demoAtelier.choisie} action="Retenir" onchoisir={(cle) => demoAtelier.choisir(cle)} />
+      <Comparer versions={demoVersions} attendues={[{ nom: 'Nouvelle version', texte: 'ChatGPT dessine…', active: true }]} choisie={demoVersion} onchoisir={(cle) => (demoVersion = cle)} />
     {:else}
-      <div class="grid h-[560px] grid-cols-[var(--panneau-fixe)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-cartes">
-        <Versions versions={demoVersions} choisie={demoAtelier.choisie} onchoisir={(cle) => demoAtelier.choisir(cle)} />
-        <Plateau version={demoVersions.find((v) => v.cle === demoAtelier.choisie) ?? demoVersions[0]} vue={demoVue} legende="La robe volée"><p class={hint}>Ici, ce qu’on peut faire de cette version.</p></Plateau>
+      <div class="grid h-[680px] grid-rows-[auto_minmax(0,1fr)] gap-bloc">
+        <Versions versions={demoVersions} choisie={demoVersion} onchoisir={(cle) => (demoVersion = cle)} />
+        <Plateau version={demoVersions.find((v) => v.cle === demoVersion) ?? demoVersions[0]} legende="La robe volée"><p class={hint}>Ici, ce qu’on peut faire de cette version.</p></Plateau>
       </div>
     {/if}
     <div class="grid grid-cols-2 items-start gap-sections"><Numerotation atelier={demoAtelier} suite /><IdeeAffiche atelier={demoAtelier} /></div>
@@ -478,6 +490,11 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
     <AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} onretry={()=>toast('Exemple du kit, sans génération')}
       clip={{n:1,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:['L’image change d’un coup vers 1,6 s et 4,4 s. Vérifie les personnages, les objets et le décor.']}}} />
+    {@render motif('Retouche par l’IA')}
+    <p class={hint}>L’IA ne remplace jamais un texte : le créateur compare, puis accepte ou garde le sien.</p>
+    <AttenteIA titre="Claude prépare une proposition" depuis={Date.now()} onarreter={()=>toast('Exemple du kit, rien à arrêter')} />
+    <ComparerTexte auteur="Claude" changements="Inès pose le marteau avant de parler."
+      avant="CLIP: INÈS raises a hammer above the crate and speaks." apres="CLIP: INÈS puts the hammer down on the crate and speaks." />
     {@render motif('Essai d’une scène')}
     <ul class="grid grid-cols-3 gap-controle">
       <Essai essai={{n:1,titre:'La robe volée',duree:6,apprend:['si les voix te plaisent','si le début donne envie de rester'],conseille:true}} job={{ id: 'vid:1', group: 'scene', n: 1, lane: 'grok', kind: 'video', label: 'Vidéo, scène 1', prompt: '', refs: [], out: 'video:1', file: '' }} prix={0.6} onselect={()=>{}} />
@@ -932,7 +949,6 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="w-[420px]"><MixEditor demo/></div>
       {@render motif('Musique du film')}
       <div class="w-[420px]"><MusicLibrary demo/></div>
-      <Regie demo/>
       <BibleSerie demo locked bible={{nom:'La robe volée',episode:2,personnages:'Maëlle, voix grave',faits:'La robe a disparu.',fin:'La porte se ferme.',secrets:'Inès a la clé.',questions:'Qui a la robe ?',signature:'Lumière du soir'}}/>
       {@render motif('Calage à l’écoute')}
       <VoiceTrack demo duration={6} bind:times={sampleTimes}/>

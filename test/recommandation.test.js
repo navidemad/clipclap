@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { directions } from '../src/lib/adaptation';
 import { characterStyle } from '../src/lib/characterStyles';
-import { conseiller, tempsDeParole } from '../src/lib/recommandation';
+import { conseiller, suivreConseil, tempsDeParole } from '../src/lib/recommandation';
 
 const tons = (c) => c.tons.map((t) => t.id);
 
@@ -40,8 +40,11 @@ test('le ton trash n’est jamais conseillé', () => {
 
 test('la durée conseillée suit la vidéo, sinon le temps de lecture des dialogues', () => {
   const format = (duree, dialogues) => conseiller({ duree, dialogues }).duree?.format;
-  expect([15, 45, 76, 95, 240].map((d) => format(d))).toEqual(['courte', 45, 'auto', 'longue', 'longue']);
-  expect(format(0, 'mot '.repeat(150))).toBe(60);
+  expect([65, 76, 85, 95, 240].map((d) => format(d))).toEqual([65, 'auto', 85, 'longue', 'longue']);
+  // Une source d’une minute ou moins ne se conseille jamais telle quelle : TikTok ne la rémunérerait pas.
+  expect([15, 45, 60].map((d) => format(d))).toEqual(['auto', 'auto', 'auto']);
+  expect(conseiller({ duree: 45 }).duree.pourquoi).toMatch(/45 s.*minute/);
+  expect(format(0, 'mot '.repeat(160))).toBe(64);
   expect(tempsDeParole('mot '.repeat(150))).toBe(60);
   // Quelques répliques accompagnent aussi bien un film court qu’un film presque muet.
   expect(format(0, 'mot '.repeat(20))).toBeUndefined();
@@ -65,4 +68,18 @@ test('chaque conseil mène à un style et à un ton qui existent', () => {
   const c = conseiller({ idee: 'secret caché, menti trahi, blague drôle, partie 2' });
   for (const id of tons(c)) expect(directions.some((d) => d.id === id)).toBe(true);
   expect(tons(c)).toHaveLength(4);
+});
+
+// « Garder le conseil » est l’action principale de l’écran : elle ne doit jamais défaire un choix du créateur.
+test('suivre le conseil ajoute ce qui manque et n’écrase aucun choix déjà fait', () => {
+  const conseil = { tons: [{ id: 'drama' }, { id: 'twist' }], duree: { format: 'longue' } };
+  expect(suivreConseil('duree', conseil, { options: ['drama'] })).toEqual({ options: ['drama', 'longue'] });
+  expect(suivreConseil('duree', { tons: [], duree: { format: 65 } }, { options: [] })).toEqual({ options: [], cible: 65 });
+  expect(suivreConseil('ton', conseil, { options: ['longue'], cible: undefined }).options).toEqual(['longue', 'drama', 'twist']);
+  // Une durée ou un ton déjà choisis, un conseil déjà en place, un autre écran : rien à proposer.
+  for (const reglages of [{ options: [], cible: 45 }, { options: ['courte'] }, { options: ['longue'] }])
+    expect(suivreConseil('duree', conseil, reglages)).toBeUndefined();
+  expect(suivreConseil('ton', conseil, { options: ['humour'] })).toBeUndefined();
+  expect(suivreConseil('duree', { tons: [], duree: { format: 'auto' } }, { options: [] })).toBeUndefined();
+  expect(suivreConseil('ambiance', conseil, { options: [] })).toBeUndefined();
 });

@@ -27,7 +27,22 @@ function questionLaissee(p: Package) {
   return /^(non|aucun)(?![\p{L}])/iu.test(texte) ? '' : texte.replace(/^oui(?![\p{L}])[\s,.:;+—–-]*/iu, '');
 }
 
-export function episodeSuivant(p: Package): Bible {
+const etapesDe = (p: Package) => p.scenes.map((s) => s.change || s.title).join(' → ');
+
+/**
+ * Histoire des épisodes précédents, pour un film relié après coup : il a été écrit sans bible et ne connaît que la sienne.
+ * On remonte jusqu'à l'épisode qui porte déjà l'histoire cumulée. Un film écrit comme une suite la porte lui-même.
+ */
+export function histoireAvant(p: Package, precedents: Package[]) {
+  if (p.serie?.faits) return '';
+  const cumul = precedents.findLastIndex((e) => !!e.serie?.faits);
+  return precedents
+    .slice(Math.max(cumul, 0))
+    .map((e) => `Épisode ${e.serie?.episode ?? 1}, « ${e.title} » : ${e.serie?.faits || etapesDe(e)}`)
+    .join('\n');
+}
+
+export function episodeSuivant(p: Package, precedents: Package[] = []): Bible {
   const precedent = p.serie ?? {};
   const numero = precedent.episode ?? Number(p.meta.join('\n').match(/^Parties?\s*:\s*(?:Partie\s+)?([1-9]\d{0,7})\b/im)?.[1] ?? 1);
   const objets = new Map<string, string>();
@@ -35,7 +50,7 @@ export function episodeSuivant(p: Package): Bible {
   const plan = p.scenes.at(-1);
   const derniere = p.scenes.flatMap((s) => repliques(s.vid)).at(-1);
   const question = questionLaissee(p);
-  const etapes = p.scenes.map((s) => s.change || s.title).join(' → ');
+  const avant = histoireAvant(p, precedents);
   return {
     nom: precedent.nom || p.title || 'Ma série',
     episode: numero + 1,
@@ -49,7 +64,7 @@ export function episodeSuivant(p: Package): Bible {
     ]
       .filter(Boolean)
       .join('\n'),
-    faits: precedent.faits || etapes,
+    faits: precedent.faits || [avant, etapesDe(p)].filter(Boolean).join('\n'),
     secrets: precedent.secrets || '',
     questions: precedent.questions || question,
     signature: precedent.signature || p.meta.find((t) => /^Univers\s*:/i.test(t)) || '',

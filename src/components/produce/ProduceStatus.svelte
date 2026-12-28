@@ -1,10 +1,16 @@
 <script lang="ts">
-import { type ComponentProps, onDestroy } from 'svelte';
+import Check from '@lucide/svelte/icons/check';
+import Clapperboard from '@lucide/svelte/icons/clapperboard';
+import ImageIcon from '@lucide/svelte/icons/image';
+import Play from '@lucide/svelte/icons/play';
+import Scissors from '@lucide/svelte/icons/scissors';
+import Square from '@lucide/svelte/icons/square';
+import { onDestroy } from 'svelte';
 import { nomScenes } from '@/lib/controles';
 import { imagesIndependantes } from '@/lib/jobOrder';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
-import { qualitySummary } from '@/lib/quality';
+import { qualitySummary, type Reviewed } from '@/lib/quality';
 import { discardLabel, imageBatchLabel, type problemGroups, recoveryLabel, remaining, verdict, videoBatchLabel } from '@/lib/refs';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { estHiggsfield, serviceMessage } from '@/lib/tabs';
@@ -13,7 +19,6 @@ import AccountGuide from '../AccountGuide.svelte';
 import ConfirmationMagi from '../ConfirmationMagi.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ImageReview from '../ImageReview.svelte';
-import QualityReview from '../QualityReview.svelte';
 import StepHead from '../StepHead.svelte';
 import { lienIcone } from '../ui';
 import Button from '../ui/Button.svelte';
@@ -48,7 +53,7 @@ let {
   /** Demande partie sans résultat reçu : la retrouver passe avant toute nouvelle génération */
   late?: Job;
   problems: ReturnType<typeof problemGroups<Job>>;
-  reviewed: ComponentProps<typeof QualityReview>['clips'];
+  reviewed: Reviewed[];
   onview: (src: string, video: boolean, imageKey?: string) => void;
   onshow: (job: Job) => void;
   onselect: (scene: number) => void;
@@ -89,31 +94,35 @@ async function preparer() {
 }
 const next = $derived.by(() => {
   // Un film peut déjà avoir tous ses clips sans planches ni miniature (import manuel).
-  if (d3 && onmontage) return { label: 'Retour au montage', run: onmontage, n: 0 };
+  if (d3 && onmontage) return { label: 'Retour au montage', icone: Scissors, run: onmontage, n: 0 };
   const film = rendu?.film;
-  if (d3 && film && !rendu?.erreur) return { label: 'Regarder le film', run: () => onview('/films/' + film.jeton, true), n: 0 };
-  if (d3 && montage) return { label: film ? 'Recréer le MP4' : 'Créer le MP4', run: () => production.creerFilm(), n: 0 };
-  if (d3) return { label: 'Exporter les fichiers pour un montage manuel', run: () => production.exportMontage(), n: 0 };
-  if (has1 && !d1) return { label: 'Générer les planches', run: (duo = false) => production.runStep(1, undefined, duo), n: 1 };
+  if (d3 && film && !rendu?.erreur)
+    return { label: 'Regarder le film', icone: Play, run: () => onview('/films/' + film.jeton, true), n: 0 };
+  if (d3) return { label: film ? 'Recréer le MP4' : 'Créer le MP4', icone: Clapperboard, run: () => production.creerFilm(), n: 0 };
+  if (has1 && !d1)
+    return { label: 'Générer les planches', icone: ImageIcon, run: (duo = false) => production.runStep(1, undefined, duo), n: 1 };
   if (!d2)
     return {
       label: imageBatchLabel(J, production.ready),
+      icone: ImageIcon,
       run: (duo = false, avecClaude = false) =>
         avecClaude ? production.runStep(2, undefined, duo, true) : production.runStep(2, undefined, duo),
       n: 2,
     };
   const [mini] = production.propositions;
-  if (needsApproval && mini) return { label: 'Choisir la miniature', run: () => onshow(mini), n: 2 };
-  if (needsApproval) return { label: 'Valider les images', run: openReview, n: 2 };
+  if (needsApproval && mini) return { label: 'Choisir la miniature', icone: ImageIcon, run: () => onshow(mini), n: 2 };
+  if (needsApproval) return { label: 'Valider les images', icone: Check, run: openReview, n: 2 };
   const count = clips.filter((j) => !production.ready[j.out]).length;
   if (prompts.length)
     return {
       label: count === 1 ? 'Préparer la vidéo' : `Préparer les ${count} vidéos`,
+      icone: Clapperboard,
       run: preparer,
       n: 3,
     };
   return {
     label: videoBatchLabel(count, clips.length),
+    icone: Clapperboard,
     run: () => production.runStep(3),
     n: 3,
   };
@@ -128,6 +137,23 @@ const confirmBatch = $derived(parallele || batch.length >= 3 || (next.n === 3 &&
 const site = $derived(next.n === 3 ? production.prochainMoteur : 'gpt');
 const retries = $derived(batch.filter((j) => production.st(j).st === 'err'));
 let approval = $state<GenerationDialog>();
+const lancer = () => (confirmBatch ? approval?.open() : next.run());
+const detail = $derived(
+  batch.length
+    ? `${batch.length} génération${batch.length > 1 ? 's' : ''} sur ${production.service(batch[0])} · ${estHiggsfield(site) ? 'Payant.' : 'Durée variable selon le service.'}${
+        retries.length === 1
+          ? ` Cette étape relance aussi « ${retries[0].label} ».`
+          : retries.length
+            ? ` Cette étape relance aussi les ${retries.length} tâches en échec, dont « ${retries[0].label} ».`
+            : ''
+      }`
+    : '',
+);
+// Une vidéo refusée se règle d’abord : relancer le lot, elle comprise, se propose sous la cause, dans la file, et pas ici.
+const enBas = $derived(
+  animation && !late && problems.length > 0 && !production.running && next.n === 3 && batch.length > 0 && !needsApproval,
+);
+export const suite = () => (enBas ? { label: next.label, detail, run: lancer } : undefined);
 const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
 const { pending, flagged, total } = $derived(qualitySummary(reviewed));
@@ -142,7 +168,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       <a href="#tFiles" class="{lienIcone} text-link underline">Voir les fichiers du film</a>
     {/if}
   {/snippet}
-  <StepHead {rappel} path={head.path} title={heading} sub={heading === head.title ? head.sub : undefined}>{#if !validation && !rendu?.etape && !production.progress.montage && !production.running && !late}{@render primary()}{/if}</StepHead>
+  <StepHead {rappel} path={head.path} title={heading} sub={heading === head.title ? head.sub : enBas ? 'La cause et les gestes utiles sont en bas, dans « À régler ».' : undefined}>{#if !validation && !rendu?.etape && !production.progress.montage && !production.running && !enBas && !late}{@render primary()}{/if}</StepHead>
   <p role="status" aria-live="polite" class="sr-only">
     {#if !production.progress.montage && (!active.length || problems.length)}
       {#if d3 && !production.running && !problems.length}
@@ -157,9 +183,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <div class="w-full"><AccountGuide {site} target="nextStep" /></div>
       {/if}
       {#if batch.length}
-        <p id="stepRetry" class="text-sm">{batch.length} génération{batch.length>1?'s':''} sur {production.service(batch[0])} · {estHiggsfield(site)?'Payant.':'Durée variable selon le service.'}
-          {#if retries.length}Cette étape relance aussi {#if retries.length === 1}« {retries[0].label} »{:else}les {retries.length} tâches en échec, dont « {retries[0].label} »{/if}.{/if}
-        </p>
+        {#if !enBas}<p id="stepRetry" class="text-sm">{detail}</p>{/if}
         {#if confirmBatch}
           {#key batch.map(j=>j.id).join(',')}
             <GenerationDialog bind:this={approval} {parallele} anticiper={next.n===2 && production.peutAnticiper} kept={next.n===3?J.filter(j=>j.kind==='video'&&production.ready[j.out]).map(j=>j.n).join(', '):''} count={batch.length} label={next.label} video={next.n===3} pending={false} ready={false} onconfirm={next.run}/>
@@ -187,12 +211,12 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         <!-- De retour sur les vidéos finies, le titre le dit déjà. -->
         {#if !onmontage}<span class="font-semibold text-success">Tout est prêt</span>{/if}
         {#if needsApproval}
-          <Button variant="ghost" onclick={openReview}>Valider les images pour refaire des vidéos</Button>
+          <Button variant="ghost" onclick={openReview}><Check size={16} aria-hidden="true" />Valider les images pour refaire des vidéos</Button>
         {/if}
       {/if}
       {#if d3 && montage && !onmontage}
         <span class="grow"></span>
-        {#if rendu?.film && !rendu.erreur}<Button onclick={()=>production.creerFilm()}>Recréer le MP4</Button>{/if}
+        {#if rendu?.film && !rendu.erreur}<Button onclick={()=>production.creerFilm()}><Clapperboard size={16} aria-hidden="true" />Recréer le MP4</Button>{/if}
       {/if}
     {/if}
   </div>
@@ -204,10 +228,10 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
   {#if ecriture}
     <Notice tone="info" title="{writerName(storyWriter())} écrit les prompts Higgsfield">
       <p aria-live="polite">Scène {ecriture.n} · {ecriture.fait + 1} sur {ecriture.total}. Aucune vidéo n’est demandée.</p>
-      {#snippet aside()}<Button size="sm" onclick={() => production.arreterMagi()}>Arrêter</Button>{/snippet}
+      {#snippet aside()}<Button size="sm" onclick={() => production.arreterMagi()}><Square size={14} aria-hidden="true" />Arrêter</Button>{/snippet}
     </Notice>
   {/if}
-  {#snippet primary()}<Button id="nextStep" variant="primary" disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des prompts.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={()=>confirmBatch?approval?.open():next.run()}>{next.label}</Button>{/snippet}
+  {#snippet primary()}<Button id="nextStep" variant="primary" disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des prompts.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={lancer}><next.icone size={16} aria-hidden="true" />{next.label}</Button>{/snippet}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
       {#snippet aside()}<Button size="sm" onclick={()=>production.operationError=''}>Fermer</Button>{/snippet}

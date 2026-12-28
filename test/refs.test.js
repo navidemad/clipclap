@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
-import { montageSteps } from '../src/lib/platform';
 import {
   aRegler,
   filmsDuRail,
@@ -167,24 +166,6 @@ describe('« À régler » compte les causes, pas les conséquences', () => {
   });
 });
 
-describe('après « Préparer le montage »', () => {
-  // Le film ne sort pas du bouton mais du script : la marche à suivre nomme le bon fichier pour le système,
-  // et le fichier final à regarder.
-  test('sur Mac, on lance montage.sh dans le Terminal', () => {
-    const steps = montageSteps('Films/La Robe Volée', 'mac').join(' ');
-    expect(steps).toMatch(/montage\.sh/);
-    expect(steps).not.toMatch(/montage\.bat/);
-    expect(steps).toMatch(/Films\/La Robe Volée/);
-    expect(steps).toMatch(/film\.mp4/);
-    // Sans le filtre subtitles, le script ne produit pas film.mp4.
-    expect(steps).toContain('film-sous-titres-separes.mp4');
-  });
-  test('sous Windows, on double-clique sur montage.bat', () => {
-    const steps = montageSteps('D:\\Video IA', 'windows').join(' ');
-    expect(steps).toMatch(/montage\.bat/);
-    expect(steps).not.toMatch(/Terminal/);
-  });
-});
 test('une chaîne de décors bloqués ne reparcourt pas les scènes précédentes pour chaque carte', () => {
   const jobs = Array.from({ length: 100 }, (_, i) => ({ id: String(i), out: String(i), refs: i ? [String(i - 1)] : [] }));
   let reads = 0;

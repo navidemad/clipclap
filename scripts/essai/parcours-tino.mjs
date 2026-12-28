@@ -47,19 +47,15 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await fenetre('Voir le storyboard', 'V04', 'Storyboard', 'StoryboardDialog');
   await clic(/Planches/);
   await photo('V06', 'Planches des personnages', 'produce/SheetList');
-  await menu(/^Plus d’actions · Planche de Tino/, 'V07', 'Actions d’une planche', 'JobActions');
+  await photo('V07', 'Actions d’une planche', 'JobActions', { cible: page.getByRole('article').filter({ hasText: 'Tino' }).first() });
   await fenetre(/^Agrandir : Planche de Tino/, 'V08', 'Planche en grand', 'Viewer');
   await clic(/^Miniature/);
   await photo('V09', 'Studio de la miniature', 'miniatures/StudioFilm');
-  await clic('Affiche seule');
-  await photo('V10', 'Réglages de la miniature', 'miniatures/ReglagesAffiche');
-  await clic('Sans ChatGPT');
-  await clic('Scène 1');
-  await titreDessine();
-  await photo('V13', 'Miniature sans ChatGPT', 'miniatures/OutilTitre');
+  await photo('V10', 'Réglages de la miniature', 'miniatures/ReglagesAffiche', {
+    cible: page.getByRole('form', { name: 'Réglages de la miniature' }),
+  });
   await clic('Comparer');
-  await titreDessine();
-  await photo('V14', 'Styles côte à côte', 'miniatures/Comparer');
+  await photo('V14', 'Versions côte à côte', 'miniatures/Comparer');
 
   await clic(/1 Source/);
   await photo('S01', 'Origine du film', 'produce/SourceFilm');
@@ -79,8 +75,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('A01', 'Vidéos à générer', 'ProduceView');
   await volet('Essayer une seule scène d’abord', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
   await volet('Prompt Higgsfield', 'A03', 'Prompt Happy Wan', 'produce/PromptMagi');
-  await clic('Corriger la consigne');
-  await photo('A06', 'Corriger une consigne', 'Correction');
+  await clic('Corriger avec l’IA');
+  await photo('A06', 'Corriger avec l’IA', 'Correction');
   await page.keyboard.press('Escape');
   await fenetre('Générer les 9 vidéos', 'A07', 'Confirmer le prix du lot', 'ConfirmationMagi');
 
@@ -123,9 +119,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
   await photo('M09', 'Lecteur sans habillage', 'FilmPlayer');
   await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
-  await clic('Miniature sur ton profil');
-  await photo('M10', 'Miniature dans le profil', 'miniatures/Plateau');
-  await clic('Retour au montage');
   await clic(/3 Visuels/);
   await photo('V11', 'Visuels du film terminé', 'produce/VisuelsFilm');
   await clic('Comparer une variante');
@@ -225,12 +218,14 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('N06', 'Choix du personnage', 'CharacterLibrary');
   await fenetre('Voir le détail', 'N07', 'Planche de référence', 'CharacterLibrary');
   await fenetre('Décrire mon personnage', 'N08', 'Description libre', 'create/DecrirePersonnage');
-  await fenetre('Régler un rôle à part', 'N13', 'Rôles à part', 'create/Regie');
-  await ecran('Style');
-  await photo('N09', 'Ambiance et caméra', 'create/ChoixStyle');
-  await ecran('Durée et ton');
-  await photo('N10', 'Durée et ton', 'create/DureeTon');
+  await ecran('Ambiance');
+  await photo('N09', 'Ambiance', 'create/ChoixAmbiance');
+  await ecran('Caméra');
+  await photo('N15', 'Caméra', 'create/ChoixCamera');
+  await ecran('Durée');
+  await photo('N10', 'Durée', 'create/ChoixDuree');
+  await ecran('Ton');
+  await photo('N16', 'Ton', 'create/ChoixTon');
   await ecran('Demande');
   await photo('N14', 'Vérifier la demande', 'create/EtapeDemande');
-  await volet('Voir ma demande', 'N11', 'Demande envoyée à l’IA', 'create/EtapeDemande');
 }

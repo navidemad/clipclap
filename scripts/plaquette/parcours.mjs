@@ -90,10 +90,15 @@ export async function parcours(page, photo) {
   await clic('Projets');
   await clic(/^Le concert/);
   await photo('A02', 'Vidéo et images clés', 'create/EtapeSource', 'main video');
-  await clic('Continuer');
-  await clic('Continuer');
-  await clic('Continuer');
-  await photo('A05', 'Durée et ton', 'create/DureeTon', '#tDuree');
+  for (const nom of ['Personnages', 'Ambiance', 'Caméra', 'Durée']) {
+    await clic('Continuer');
+    await page
+      .getByRole('list', { name: 'Écrans de la création' })
+      .getByRole('button', { name: nom, exact: true })
+      .and(page.locator('[aria-current=step]'))
+      .waitFor();
+  }
+  await photo('A05', 'Durée', 'create/ChoixDuree', '[aria-label="Durée du film"]');
   await clic('Projets');
   await clic(/^Trois idées/);
   await photo('A03', 'Choix du concept', 'create/Proposal', '#turns');
@@ -142,8 +147,8 @@ export async function parcours(page, photo) {
   // La miniature a son studio dans Visuels, ouvert dès les planches.
   await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByRole('button', { name: 'Miniature', exact: true }).click();
   await photo('P14', 'Studio de la miniature', 'miniatures/StudioFilm', '#job-mini');
-  await clic('Sans ChatGPT');
-  await photo('P07', 'Miniature sans ChatGPT', 'miniatures/OutilTitre', '#job-mini');
+  await clic('Comparer');
+  await photo('P07', 'Versions de la miniature', 'miniatures/Comparer', '#job-mini');
 
   await page.evaluate(
     (id) =>
@@ -278,9 +283,6 @@ export async function parcours(page, photo) {
     () => document.querySelector('[aria-label="Lecture du montage"] video')?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
   );
   await photo('M04', 'Lecture sur TikTok', 'FilmPlayer', '[aria-label="Lecture du montage"]');
-  await clic('Miniature sur ton profil');
-  await photo('M05', 'Grille du profil', 'miniatures/Plateau', '[aria-label="Grille du profil"]');
-  await clic('Retour au montage');
   await clic('Projets');
   await photo('F01', 'Actions du projet', 'ProjectCard', page.getByRole('button', { name: /^Relier à une autre vidéo · La Robe/ }));
   await dialogue(/^Renommer La Robe/, 'F02', 'Renommer le projet', 'ProjectEdit');
@@ -359,6 +361,6 @@ export async function parcours(page, photo) {
   await page.goto('http://127.0.0.1/kit.html');
   await page.getByRole('navigation', { name: 'Sommaire du Kit' }).waitFor();
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.getByRole('region', { name: 'Le film', exact: true }).getByRole('button', { name: 'Suivante →' }).waitFor();
+  await page.getByRole('region', { name: 'Le film', exact: true }).getByRole('button', { name: 'Suivante' }).waitFor();
   await photo('D04', 'Kit de composants', 'Kit', '#kColors');
 }

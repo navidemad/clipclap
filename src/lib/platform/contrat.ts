@@ -183,7 +183,6 @@ export interface Pont {
     bloc(id: string, donnees: Uint8Array): Promise<void>;
     terminer(id: string, empreinte?: Uint8Array): Promise<Recu>;
     annuler(id: string): Promise<void>;
-    script(id: number, relatif: string, copier: boolean): Promise<string | undefined>;
   };
   notifier(message: string): Promise<void>;
 }

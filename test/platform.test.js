@@ -115,13 +115,6 @@ test('la qualité de la seconde compression reste comparable sur Mac et Windows'
   }
 });
 
-test('le Terminal reçoit le chemin exact du script, même si le dossier contient une apostrophe ou des caractères spéciaux', async () => {
-  const { montageCommand } = await import('../desktop/src/commande.ts');
-  expect(montageCommand("/Users/L'été/Films $2026/montage.sh")).toBe("bash '/Users/L'\\''été/Films $2026/montage.sh'");
-  for (const path of ['montage.sh', '/tmp/montage.bat', '/tmp/film\n/montage.sh', '/tmp/film/montage.sh.txt'])
-    expect(montageCommand(path)).toBeUndefined();
-});
-
 test('le terminal numérote les plans dans leur ordre de montage et distingue les trois sorties possibles', () => {
   const files = ['01-scene.mp4', '100-scene.webm'];
   const { SH, BAT } = montage(files);

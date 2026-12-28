@@ -213,4 +213,4 @@ image jointe, seuls le numéro et la variation demandée changent.
 - « Aucun autre texte » dans la consigne de suite effaçait les prix gravés sur les fronts : elle garde les mots courts déjà présents.
 - Le texte peut quand même sortir faux : la relecture compare le titre et le numéro lettre pour lettre.
 - Le titre par défaut est le nom de la série (`Série :` dans l’en-tête), pas le titre de l’histoire : toute la chaîne est faite de séries.
-- `localCover` pose un titre simple sur une image, pour l’export « Sans ChatGPT » et l’atelier seulement.
+- `localCover` pose un titre simple sur une image choisie, pour le studio de miniatures libre seulement.

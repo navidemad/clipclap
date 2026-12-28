@@ -1,11 +1,14 @@
+import { luminance } from './couleurs';
 import { type Overlay, validOverlay } from './overlay';
-export const styles = { classic: 'Classique', ice: 'Glacier', fire: 'Braise' };
+
+/** Lettrages du titre posé par ClipClap. Aucun écran n’en propose plus le choix : un ancien film et une série mémorisée gardent le leur. */
+const STYLES = ['classic', 'ice', 'fire'] as const;
 export type Cover = {
   overlay?: Overlay;
   title: string;
   part: string;
   episode?: string;
-  style?: keyof typeof styles;
+  style?: (typeof STYLES)[number];
   badge?: 'long' | 'short' | 'full';
 };
 /** `idee` : mise en scène et lettrage voulus. `neuve` : ne pas repartir de l’affiche de la série. */
@@ -24,7 +27,7 @@ export function validCover(v: Cover) {
     (v.overlay === undefined || validOverlay(v.overlay, v.title)) &&
     number(v.part) &&
     (v.episode === undefined || number(v.episode)) &&
-    (v.style === undefined || (typeof v.style === 'string' && Object.hasOwn(styles, v.style))) &&
+    (v.style === undefined || STYLES.includes(v.style)) &&
     (v.badge === undefined || v.badge === 'short' || v.badge === 'long' || (v.badge === 'full' && !v.part))
   );
 }
@@ -92,27 +95,23 @@ export function coverSettings({ title, part, episode = '', style = 'classic', ba
   return { title, part, episode, style, badge, overlay };
 }
 
-/** Un même titre sous chacun de ses styles, puis sous chaque calque dessiné par ChatGPT : les versions à comparer. */
+/** Un même titre sous chaque lettrage dessiné par ChatGPT, puis posé simplement par ClipClap : les versions à comparer. */
 export type Calque = { nom: string; overlay: Overlay };
 export const memeCalque = (a?: Overlay, b?: Overlay) => JSON.stringify(a) === JSON.stringify(b);
 export function rendus(cover: Cover, calques: Calque[]) {
   const serie = cover.overlay && !calques.some((c) => memeCalque(c.overlay, cover.overlay)) ? cover.overlay : undefined;
   return [
-    ...(Object.keys(styles) as (keyof typeof styles)[]).map((cle) => ({
-      cle: cle as string,
-      nom: styles[cle],
-      cover: { ...cover, style: cle, overlay: undefined } as Cover,
-    })),
     // Le calque d’une série mémorisée n’a plus ses voisins, et un nouveau lot remplace l’ancien : le dessin choisi reste une version à part entière.
-    ...[...(serie ? [{ nom: 'Calque gardé', overlay: serie }] : []), ...calques].map((c) => ({
+    ...[...(serie ? [{ nom: 'Titre gardé', overlay: serie }] : []), ...calques].map((c) => ({
       cle: `calque:${c.nom}`,
       nom: c.nom,
       cover: { ...cover, overlay: c.overlay } as Cover,
     })),
+    { cle: 'simple', nom: 'Titre simple', cover: { ...cover, overlay: undefined } as Cover },
   ];
 }
 export function renduChoisi(cover: Cover, liste: ReturnType<typeof rendus>) {
-  if (!cover.overlay) return cover.style ?? 'classic';
+  if (!cover.overlay) return 'simple';
   return liste.find((r) => r.cover.overlay && memeCalque(r.cover.overlay, cover.overlay))?.cle ?? '';
 }
 
@@ -135,9 +134,52 @@ const couleurs = [
   ['Or', '#e8b923'],
   ['Vert', '#25b34b'],
 ] as const;
-export const COULEURS_AFFICHE = couleurs.map(([nom, teinte]) => ({ nom, teinte, phrase: `Couleur dominante : ${nom.toLowerCase()}.` }));
+export const COULEURS_AFFICHE = couleurs.map(([nom, teinte]) => ({ nom, teinte }));
 
-/** Pose une phrase dans l’idée, ou la retire. Une seule par famille : deux couleurs dominantes se contrediraient. */
+/** La couleur de la série vit dans l’idée d’affiche : elle suit le film dans ses sauvegardes et le créateur peut la corriger. */
+const PHRASE_COULEUR = /Couleur dominante : ([^.\n]*)\./;
+const TEINTES = [
+  [15, 'rouge'],
+  [40, 'orange'],
+  [70, 'jaune'],
+  [165, 'vert'],
+  [195, 'turquoise'],
+  [250, 'bleu'],
+  [290, 'violet'],
+  [345, 'rose'],
+  [360, 'rouge'],
+] as const;
+export const couleurValide = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
+const rvb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+/** ChatGPT suit mieux un nom, le code donne la nuance exacte. */
+function nomCouleur(hex: string) {
+  const connue = COULEURS_AFFICHE.find((c) => c.teinte === hex.toLowerCase());
+  if (connue) return connue.nom.toLowerCase();
+  const [r, v, b] = rvb(hex);
+  const max = Math.max(r, v, b);
+  const min = Math.min(r, v, b);
+  const ecart = max - min;
+  if (ecart < 24) return max < 60 ? 'noir' : min > 200 ? 'blanc' : 'gris';
+  const teinte = 60 * (max === r ? ((v - b) / ecart + 6) % 6 : max === v ? (b - r) / ecart + 2 : (r - v) / ecart + 4);
+  return `${TEINTES.find(([fin]) => teinte < fin)?.[1]}${max < 120 ? ' sombre' : min > 150 ? ' pâle' : ''}`;
+}
+/** Couleur écrite dans l’idée, en code. Les idées d’avant le choix libre ne portent que son nom. */
+export function couleurDe(idee = '') {
+  const ecrite = idee.match(PHRASE_COULEUR)?.[1];
+  return ecrite?.match(/#[0-9a-f]{6}\b/i)?.[0].toLowerCase() ?? COULEURS_AFFICHE.find((c) => c.nom.toLowerCase() === ecrite)?.teinte;
+}
+/** Remplace la couleur de l’idée, ou la retire. Une seule : deux couleurs dominantes se contrediraient. */
+export function poserCouleur(idee: string, hex?: string) {
+  const reste = idee
+    .replace(PHRASE_COULEUR, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+  return [reste, hex && `Couleur dominante : ${nomCouleur(hex)} (${hex}).`].filter(Boolean).join(' ');
+}
+/** La coche posée sur une pastille se lit sur toutes les couleurs, du blanc au noir. */
+export const cocheClaire = (hex: string) => luminance(rvb(hex).map((c) => c / 255)) < 0.18;
+
+/** Pose une phrase dans l’idée, ou la retire. Une seule par famille : deux mises en scène se contrediraient. */
 export function basculerPhrase(idee: string, phrase: string, famille: readonly { phrase: string }[]) {
   const reste = famille
     .reduce((texte, f) => texte.replace(f.phrase, ''), idee)
@@ -172,8 +214,3 @@ export function lireAtelier(valeur: unknown): { cover?: Cover; ambiance: string;
   };
 }
 export const CALQUES = ['Cinéma', 'Pop', 'Mystère'];
-
-/** Les autres films du studio qui ont une miniature : sur le vrai profil, l’affiche se lit au milieu d’eux. */
-export function voisinsDuProfil(projets: { key: string; mini?: boolean; vignette?: string }[], film?: string) {
-  return projets.filter((p) => p.mini && p.vignette && p.key !== `pkg:${film}`).map((p) => `/media/${p.vignette}`);
-}

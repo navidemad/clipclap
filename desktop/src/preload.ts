@@ -208,7 +208,6 @@ const studio = {
     bloc: appel('telechargements:bloc'),
     terminer: appel('telechargements:terminer'),
     annuler: appel('telechargements:annuler'),
-    script: appel('telechargements:script'),
   },
   notifier: appel('notifier'),
 } satisfies Pont;
@@ -218,12 +217,11 @@ if (process.isMainFrame && location.href.split('#')[0] === 'studio://app/studio.
 
 if (process.isMainFrame && location.href === 'studio://app/atelier.html') {
   const { active, lire, medias, ouvrir, bloc, terminer, valider } = studio.projets;
-  const { script: _, ...telechargements } = studio.telechargements;
   contextBridge.exposeInMainWorld('studio', {
     projets: { active, lire, medias, ouvrir, bloc, terminer, valider },
     liaison: studio.liaison,
     higgsfield: { creer: appel('higgsfield:creer'), suivre: appel('higgsfield:suivre'), lacher: appel('higgsfield:lacher') },
-    telechargements,
+    telechargements: studio.telechargements,
     stockage: { lire: studio.stockage.lire },
     dossier: { actuel: studio.dossier.actuel, verifier: studio.dossier.verifier },
     notifier: () => Promise.resolve(),

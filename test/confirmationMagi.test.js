@@ -69,18 +69,25 @@ test('sans prix, une vidéo ne peut pas être payée', async () => {
   expect(lancer).not.toHaveBeenCalled();
 });
 
-test('un lot garde le prix et ses conditions, et chaque nombre de vidéos dit ce qu’il risque de coûter', async () => {
+// Remarque d’un créateur : le bouton dit déjà le montant, le reste du texte cachait la seule ligne utile.
+test('un lot n’écrit le montant que dans le bouton, et garde ce qui protège dans une aide repliée', async () => {
   const { lancer } = await demander(3);
-  expect(visible()).toMatch(/1,80\s\$US/);
-  expect(visible()).toContain('n’est pas facturée');
-  expect(visible()).toMatch(/plus long.*une seule autre vidéo/);
+  expect(visible()).not.toMatch(/\$US|débitera|promotion/);
+  expect(visible()).toContain('Pour relire les prompts avant de payer');
+  expect(bouton('Payer').textContent).toMatch(/Payer 1,80\s\$US et générer/);
+  const aide = target.querySelector('details');
+  expect(aide.open).toBe(false);
+  expect(aide.textContent).toContain('n’est pas facturée');
+  // Ce qui quitte l’ordinateur se dit toujours avant de payer (docs/SECURITY.md).
+  expect(aide.textContent).toContain('partent chez Higgsfield');
+  expect(visible()).toMatch(/Le plus long.*une seule autre vidéo/);
   const choix = target.querySelector('[aria-label="Vidéos à la fois"]').querySelectorAll('button');
   choix[1].click();
   await tick();
-  expect(visible()).toMatch(/plus rapide.*deux autres vidéos.*payées/);
+  expect(visible()).toMatch(/Plus rapide.*deux autres vidéos.*payées/);
   choix[2].click();
   await tick();
-  expect(visible()).toMatch(/le plus rapide.*trois autres vidéos.*payées/);
+  expect(visible()).toMatch(/Le plus rapide.*trois autres vidéos.*payées/);
   bouton('Payer').click();
   expect(lancer.mock.calls[0][0].simultanees).toBe(3);
 });

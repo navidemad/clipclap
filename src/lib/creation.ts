@@ -1,6 +1,8 @@
 import { directions } from './adaptation';
+import { exemplesCamera } from './camera';
 import { characterStyle } from './characterStyles';
 import type { Draft } from './draft.svelte';
+import { catalogue } from './musiques';
 import { nombreDeMots } from './recommandation';
 import { ambiances } from './regie';
 import { FILM_SCRIPT } from './sourceFilm';
@@ -12,17 +14,22 @@ import { FILM_SCRIPT } from './sourceFilm';
 export const departs = ['lien', 'video', 'idee', 'texte'] as const;
 export type Depart = (typeof departs)[number];
 
-export const ecrans = ['depart', 'source', 'personnages', 'style', 'duree', 'demande', 'proposition'] as const;
+export const ecrans = ['depart', 'source', 'personnages', 'ambiance', 'camera', 'duree', 'ton', 'demande', 'proposition'] as const;
 export type Ecran = (typeof ecrans)[number];
 export const nomsEcrans: Record<Ecran, string> = {
   depart: 'Point de départ',
   source: 'Source',
   personnages: 'Personnages',
-  style: 'Style',
-  duree: 'Durée et ton',
+  ambiance: 'Ambiance',
+  camera: 'Caméra',
+  duree: 'Durée',
+  ton: 'Ton',
   demande: 'Demande',
   proposition: 'Adaptation',
 };
+
+/** Écrans d’avant le découpage, enregistrés dans des brouillons : chacun s’ouvre sur sa première moitié. */
+const anciens: Record<string, Ecran> = { style: 'ambiance' };
 
 type Brouillon = Pick<
   Draft,
@@ -44,8 +51,9 @@ type Brouillon = Pick<
 
 /** Écran où rouvrir un brouillon. Ceux d’avant ce découpage montraient tout sur une page : leurs choix se relisent dans la demande. */
 export function ecranDe(d: Brouillon, enEcriture = false): Ecran {
-  if (d.ecran && ecrans.includes(d.ecran)) {
-    if (d.ecran !== 'proposition' || d.turns.length || enEcriture) return d.ecran;
+  const ecran = d.ecran && (anciens[d.ecran] ?? d.ecran);
+  if (ecran && ecrans.includes(ecran)) {
+    if (ecran !== 'proposition' || d.turns.length || enEcriture) return ecran;
     // La demande a échoué avant la première réponse : on la retrouve prête à repartir.
     return 'demande';
   }
@@ -74,36 +82,49 @@ export function precedent(e: Ecran, d: Pick<Brouillon, 'bible' | 'turns'>): Ecra
   return parcoursDe(d).findLast((x) => ecrans.indexOf(x) < ecrans.indexOf(e));
 }
 
-export function enTete(e: Ecran, s: { depart: Depart; video: boolean; writer: string }): { title: string; sub: string } {
+export function enTete(e: Ecran, s: { depart: Depart; video: boolean; writer: string; serie?: boolean }): { title: string; sub: string } {
   if (e === 'personnages')
     return { title: 'Choisis tes personnages', sub: 'Prends un style ou décris le tien. Sans choix, ce seront des fruits humanoïdes.' };
-  if (e === 'style')
-    return { title: 'Choisis l’ambiance et la caméra', sub: `Sans choix, ${s.writer} les accorde à ton histoire, scène par scène.` };
+  if (e === 'ambiance')
+    return { title: 'Choisis l’ambiance', sub: 'La lumière et les couleurs de toutes les scènes. Tes personnages gardent les leurs.' };
+  if (e === 'camera') return { title: 'Choisis la caméra', sub: 'Chaque exemple montre le même plan, au début, au milieu et à la fin.' };
   if (e === 'duree')
-    return {
-      title: 'Choisis la durée et le ton',
-      sub: 'La durée décide du nombre de vidéos à générer. Le ton change les dialogues et la fin.',
-    };
+    return { title: 'Choisis la durée', sub: 'Toujours plus d’une minute : TikTok ne rémunère pas les vidéos plus courtes.' };
+  if (e === 'ton')
+    return { title: 'Choisis le ton', sub: 'La même histoire, une robe volée, dite dans chaque ton. Tu peux en cocher plusieurs.' };
   if (e === 'demande') return { title: 'Vérifie ta demande', sub: `Rien ne part vers ${s.writer} avant ton clic.` };
+  if (s.serie) return { title: 'Raconte la suite', sub: 'Dis ce qui arrive dans cet épisode. La bible de la série garde le reste.' };
   if (s.depart === 'idee') return { title: 'Décris ton idée', sub: 'Qui veut quoi ? Qu’est-ce qui l’en empêche ? Une phrase suffit.' };
-  if (s.video) return { title: 'Vérifie la source', sub: 'Relis ce qui se dit et regarde les images clés, puis continue.' };
+  if (s.video)
+    return {
+      title: s.depart === 'lien' ? 'Vérifie la vidéo TikTok' : 'Vérifie ta vidéo',
+      sub: 'Relis ce qui se dit et regarde les images clés, puis continue.',
+    };
   if (s.depart === 'lien') return { title: 'Colle le lien TikTok', sub: 'ClipClap récupère la vidéo, six images clés et ce qui se dit.' };
   if (s.depart === 'video') return { title: 'Dépose ta vidéo', sub: 'ClipClap en tire six images clés et ce qui se dit.' };
   return { title: 'Colle les dialogues', sub: 'Une réplique par ligne suffit, dans l’ordre de la vidéo.' };
 }
 
 export interface Choix {
-  ecran: Ecran;
   nom: string;
   valeur: string;
   detail?: string;
   image?: string;
+  /** Écran où changer ce choix. */
+  ecran?: Ecran;
+  /** Réglage d’un ancien brouillon ou piste du Radar, sans écran à lui : il part avec la demande et se retire ici. */
+  retrait?: Retrait;
 }
+export type Retrait = 'roles' | 'precision' | 'radar';
+/** Sans ton coché, l’histoire garde le sien. */
+export const tonLibre = (d: Pick<Draft, 'idea'>) => (d.idea != null ? 'Selon ton idée' : 'Fidèle à la source');
+
 /** Ce que le créateur a décidé, dans l’ordre des écrans. Un choix laissé libre dit ce que l’app fera. */
 export function choixDe(d: Draft, writer: string): Choix[] {
   const style = characterStyle(d.styleId);
   const mots = nombreDeMots(d.transcript);
-  const roles = d.regie?.roles.length ?? 0;
+  const roles = d.regie?.roles ?? [];
+  const son = catalogue.find((s) => s.id === d.pistesRadar?.musique);
   const formats = directions.filter((o) => d.options.includes(o.id));
   const duree = formats.find((o) => o.id === 'courte' || o.id === 'longue');
   const tons = formats.filter((o) => o !== duree);
@@ -142,20 +163,21 @@ export function choixDe(d: Draft, writer: string): Choix[] {
       ecran: 'personnages',
       nom: 'Personnages',
       valeur: style?.label || d.ctype.trim() || 'Fruits humanoïdes',
-      detail: [
-        !style && !d.ctype.trim() && 'Choix par défaut',
-        roles && `${roles} rôle${roles > 1 ? 's' : ''} à part : ${d.regie?.roles.map((r) => r.nom).join(', ')}`,
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      detail: !style && !d.ctype.trim() ? 'Choix par défaut' : undefined,
       image: style?.image,
     },
     {
-      ecran: 'style',
-      nom: 'Style',
-      valeur: d.regie?.ambiance ?? 'Ambiance automatique',
-      detail: d.regie?.camera ? `Caméra · ${d.regie.camera}` : `${writer} choisit la caméra`,
+      ecran: 'ambiance',
+      nom: 'Ambiance',
+      valeur: d.regie?.ambiance ?? 'Automatique',
+      detail: d.regie?.ambiance ? undefined : `${writer} choisit la lumière`,
       image: ambiances.find((a) => a.nom === d.regie?.ambiance)?.image,
+    },
+    {
+      ecran: 'camera',
+      nom: 'Caméra',
+      valeur: d.regie?.camera ?? 'Automatique',
+      detail: d.regie?.camera ? exemplesCamera[d.regie.camera].effet : `${writer} suit le rythme de chaque scène`,
     },
     {
       ecran: 'duree',
@@ -163,9 +185,33 @@ export function choixDe(d: Draft, writer: string): Choix[] {
       valeur: d.cible ? `${d.cible} s` : (duree?.label ?? 'Automatique · 70 à 80 s'),
     },
     {
-      ecran: 'duree',
+      ecran: 'ton',
       nom: 'Ton',
-      valeur: tons.length ? tons.map((o) => o.label).join(' · ') : d.idea != null ? 'Selon ton idée' : 'Fidèle à la source',
+      valeur: tons.length ? tons.map((o) => o.label).join(' · ') : tonLibre(d),
     },
+    ...(roles.length
+      ? [
+          {
+            nom: 'Rôles à part',
+            valeur: roles.map((r) => r.nom).join(', '),
+            detail: roles
+              .flatMap((r) => [characterStyle(r.styleId)?.label, r.accent, r.debit && `débit ${r.debit.toLowerCase()}`])
+              .filter(Boolean)
+              .join(' · '),
+            retrait: 'roles' as const,
+          },
+        ]
+      : []),
+    ...(d.changes.trim() ? [{ nom: 'Précision', valeur: d.changes.trim(), retrait: 'precision' as const }] : []),
+    ...(d.pistesRadar?.actions.length
+      ? [
+          {
+            nom: 'Pistes du Radar',
+            valeur: d.pistesRadar.actions.join(' '),
+            detail: son && `Suggestion pour TikTok · ${son.titre}`,
+            retrait: 'radar' as const,
+          },
+        ]
+      : []),
   ];
 }

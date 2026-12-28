@@ -1,6 +1,9 @@
 import type { Direction } from './adaptation';
 import { decoupage } from './decoupage';
 
+/** TikTok ne rémunère une vidéo qu’au-delà d’une minute : aucun format proposé ne descend plus bas. */
+export const DUREE_MIN = 61;
+
 /** Un format proposé, avec les scènes qu’il donne. `cible` et `option` disent ce qui s’enregistre ; ni l’un ni l’autre : automatique. */
 export interface Format {
   id: string;
@@ -15,25 +18,19 @@ export interface Format {
 /** Total du format par défaut du metaprompt (« Cible par défaut »), selon que le moteur accepte les scènes longues. */
 export const totalAuto = (longues: boolean) => (longues ? 76 : 77);
 
+/** Durée d’un brouillon d’avant le minimum d’une minute. Elle reste choisie tant que le créateur n’en prend pas une autre. */
+function ancienFormat(options: Direction[], cible?: number): Pick<Format, 'id' | 'titre' | 'cible' | 'option'> | undefined {
+  if (cible) return cible < DUREE_MIN ? { id: 'ancienne', titre: `${cible} s`, cible } : undefined;
+  return options.includes('courte') ? { id: 'ancienne', titre: '18 s', option: 'courte' } : undefined;
+}
+
 /** Du plus court au plus long. Le nombre de scènes vient des règles envoyées à l’IA, pour le moteur vidéo choisi. */
-export function formats(longues: boolean, conseil?: number): Format[] {
+export function formats(longues: boolean, conseil?: number, avant: { options?: Direction[]; cible?: number } = {}): Format[] {
   const plan = (total: number) => {
     const { scenes = [], repartition = '' } = decoupage(total, longues) ?? {};
     return { scenes, repartition };
   };
   const liste: (Format & { ordre: number })[] = [
-    // Le metaprompt impose trois scènes de 6 s, quel que soit le moteur.
-    {
-      ordre: 18,
-      id: 'courte',
-      titre: '18 s',
-      detail: 'Une seule situation, une chute.',
-      ...plan(18),
-      scenes: [6, 6, 6],
-      repartition: '3 × 6 s',
-      option: 'courte',
-    },
-    { ordre: 45, id: '45', titre: '45 s', detail: 'Un conflit et son retournement.', ...plan(45), cible: 45 },
     {
       ordre: 77,
       id: 'auto',
@@ -43,8 +40,17 @@ export function formats(longues: boolean, conseil?: number): Format[] {
     },
     { ordre: 100, id: 'longue', titre: '90 à 110 s', detail: 'Plus de personnages et de rebondissements.', ...plan(100), option: 'longue' },
   ];
-  const total = conseil && decoupage(conseil, longues)?.total;
-  if (total && !liste.some((f) => f.cible === total))
+  const ancien = ancienFormat(avant.options ?? [], avant.cible);
+  if (ancien)
+    liste.push({
+      ordre: 0,
+      ...ancien,
+      detail: 'Ton choix d’avant. Trop court pour être rémunéré par TikTok.',
+      // Le metaprompt impose trois scènes de 6 s à la version courte, quel que soit le moteur.
+      ...(ancien.cible ? plan(ancien.cible) : { scenes: [6, 6, 6], repartition: '3 × 6 s' }),
+    });
+  const total = conseil && conseil >= DUREE_MIN && decoupage(conseil, longues)?.total;
+  if (total)
     liste.push({ ordre: total, id: 'conseil', titre: `${total} s`, detail: 'Au plus près de ta source.', ...plan(total), cible: total });
   return liste.sort((a, b) => a.ordre - b.ordre).map(({ ordre, ...format }) => format);
 }
