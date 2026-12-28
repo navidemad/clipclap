@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { ouvrirProjets, verifierDiscretion } from '../../electron/lancement.mjs';
+import { motifsKit } from '../../motifs-kit.mjs';
 import { testStudio as test } from '../app.mjs';
 import { allerEcran, film, importFilm } from '../commun.mjs';
 
@@ -49,6 +50,13 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   const toc = kit.getByRole('navigation', { name: 'Sommaire du Kit' });
   assert.equal(await toc.count(), 1);
   const subtitles = kit.getByRole('heading', { level: 3 });
+  // Un fichier oublié dans l’assemblage contient encore les bons exemples, mais personne ne les voit.
+  const titres = await subtitles.allTextContents();
+  assert.deepEqual(
+    motifsKit().filter((nom) => !titres.includes(nom)),
+    [],
+    'Motifs absents du Kit affiché',
+  );
   assert.equal(await subtitles.filter({ hasText: 'Bibliothèque de personnages' }).count(), 1);
   assert.deepEqual(
     await subtitles.evaluateAll((titles) =>
