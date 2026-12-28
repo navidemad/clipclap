@@ -77,7 +77,7 @@ bun run maj          # depuis le dossier principal, prendre main après une fusi
 bun run ranger       # worktrees déjà sur main ; --retirer seulement avec l’accord de l’utilisateur
 bun run app          # construit le studio et l'ouvre dans la coquille Electron (desktop/)
 bun run app:dev      # la même app, pages servies par Vite : une retouche de src/ s’affiche sans relancer ni perdre l’écran ouvert
-bun run app:simulee  # l’app sur un vrai film avec un faux Happy Wan : chaque étape payante se clique sans dépense, profil jetable
+bun run app:simulee  # l’app sur un vrai film avec un faux Happy Wan et un faux Dreamina : chaque étape payante se clique sans dépense, profil jetable
 bun run visite       # la même app, visitée toute seule : chaque écran et ses sous-réglages capturés dans .output/visite/Studio.html
 bun run atelier <relever|lire|assembler|essayer> --tour N  # page où l’utilisateur note ses remarques écran par écran (skill studio-atelier)
 bun run test:electron  # après build et `bun run --cwd=desktop build` : le studio dans Electron (Playwright)

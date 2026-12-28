@@ -1,11 +1,11 @@
 <script lang="ts">
 import Check from '@lucide/svelte/icons/check';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
-import { prixDollars } from '@/lib/bilan';
+import { prixAffiche } from '@/lib/bilan';
 import type { Essai } from '@/lib/essais';
 import { prixEnviron } from '@/lib/estimation';
 import { type Job, production } from '@/lib/production.svelte';
-import { estHiggsfield } from '@/lib/tabs';
+import { estPayant } from '@/lib/tabs';
 import { durationLabel } from '@/lib/text';
 import GenerationDialog from '../GenerationDialog.svelte';
 import { carteListe, pastille } from '../ui';
@@ -20,21 +20,22 @@ let {
   onselect,
 }: {
   essai: Essai;
-  job: Job /** En dollars, une fois demandé à Higgsfield. */;
+  job: Job /** Dans la monnaie du moteur, une fois demandé à son service. */;
   prix?: number;
   principal?: boolean;
   onselect: (n: number) => void;
 } = $props();
 let dialog = $state<GenerationDialog>();
 const image = $derived(production.ready[`scene:${essai.n}`] ? production.urls[`scene:${essai.n}`] : undefined);
-// Avant la réponse d’Higgsfield, l’ordre de grandeur. Le prix exact se confirme toujours dans sa fenêtre.
-const montant = $derived(prix === undefined ? prixEnviron(essai.duree) : prixDollars(prix));
+// Avant la réponse du service, l’ordre de grandeur. Le prix exact se confirme toujours dans sa fenêtre.
+const site = $derived(production.site(job));
+const montant = $derived(prix === undefined || !estPayant(site) ? prixEnviron(essai.duree) : prixAffiche(site, prix));
 const cout = $derived(
-  !estHiggsfield(production.site(job))
+  !estPayant(site)
     ? `1 génération sur ${production.service(job)}`
     : prix === undefined
       ? `${montant || 'payant'} avec ${production.service(job)}`
-      : `${prixDollars(prix)} avec ${production.service(job)}`,
+      : `${montant} avec ${production.service(job)}`,
 );
 function lancer() {
   if (!job.n || production.running || production.ready[job.out] || production.awaitingResult(job) || !production.jobs.includes(job)) return;

@@ -1,12 +1,12 @@
 <script module lang="ts">
 import { type Essai as Choix, essais, essaisHiggsfield } from '@/lib/essais';
 import { type Job, production } from '@/lib/production.svelte';
-import { estHiggsfield } from '@/lib/tabs';
+import { estPayant } from '@/lib/tabs';
 
 /** Vidéos à essayer avant le lot. `pilot` : la scène qui dit le mieux si les voix conviennent. */
 export function essaisProposes(pilot?: Job) {
   if (!production.pkg || production.running) return [];
-  const choix = estHiggsfield(production.prochainMoteur)
+  const choix = estPayant(production.prochainMoteur)
     ? essaisHiggsfield(production.pkg, production.ready, production.state.stale ?? {}, production.promptsManquants)
     : essais(production.pkg.scenes, production.ready, pilot?.n);
   return choix.flatMap((essai: Choix) => {
@@ -20,6 +20,7 @@ export function essaisProposes(pilot?: Job) {
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import Eye from '@lucide/svelte/icons/eye';
 import Play from '@lucide/svelte/icons/play';
+import { prixExact } from '@/lib/estimation';
 import { settings } from '@/lib/settings.svelte';
 import { durationLabel } from '@/lib/text';
 import { voletTitre } from '../ui';
@@ -55,17 +56,15 @@ const moteur = $derived(production.prochainMoteur);
 const definition = $derived(settings.definitionWan);
 const durees = $derived([...new Set(tests.map(({ essai }) => essai.duree))].join(' '));
 $effect(() => {
-  const service = window.studio?.higgsfield;
-  if (!(ouvert || premier) || !durees || !service || !estHiggsfield(moteur)) return;
+  if (!(ouvert || premier) || !durees || !window.studio || !estPayant(moteur)) return;
   const pour = moteur;
   let actif = true;
   prix = {};
   // Sans réponse, la carte reste juste : « payant », puis le prix dans la confirmation.
   for (const duree of durees.split(' ').map(Number))
-    service
-      .estimer(duree, pour, definition)
-      .then((p) => {
-        if (actif && 'usd' in p) prix = { ...prix, [duree]: p.usd };
+    prixExact(pour, duree, definition)
+      .then((montant) => {
+        if (actif) prix = { ...prix, [duree]: montant };
       })
       .catch(() => {});
   return () => {

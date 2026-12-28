@@ -107,10 +107,9 @@ function refus(statut: number, motif = ''): [string, CodeErreur] {
   return ['Higgsfield a refusé la demande. Mets ClipClap à jour, puis réessaie.', 'panne'];
 }
 
-const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
-function verifier(d: DemandeMagi) {
-  if (!d || typeof d.id !== 'string' || !/^[\w-]{8,64}$/.test(d.id)) throw new Error('Demande Higgsfield invalide.');
-  const { nom } = modeleConnu(d.modele, d.definition);
+export const IMAGE = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/;
+/** Contrôles communs aux moteurs payants : rien de mal formé ne part, même si la page se trompe. */
+export function verifierScene(d: Omit<DemandeMagi, 'modele'>, nom: string) {
   if (typeof d.prompt !== 'string' || !d.prompt.trim() || d.prompt.length > 15000)
     throw new Error('Écris la consigne vidéo de la scène, en 15 000 caractères au maximum.');
   if (!Number.isInteger(d.duree) || d.duree < 4 || d.duree > 30) throw new Error(`Choisis une durée de 4 à 30 secondes pour ${nom}.`);
@@ -118,6 +117,10 @@ function verifier(d: DemandeMagi) {
   for (const image of d.images)
     if (typeof image !== 'string' || image.length > 40_000_000 || !IMAGE.test(image))
       throw new Error(`Une image de la scène n’est pas lisible par ${nom}. Remplace-la par un PNG, un JPEG ou un WebP.`);
+}
+function verifier(d: DemandeMagi) {
+  if (!d || typeof d.id !== 'string' || !/^[\w-]{8,64}$/.test(d.id)) throw new Error('Demande Higgsfield invalide.');
+  verifierScene(d, modeleConnu(d.modele, d.definition).nom);
   if (typeof d.prix !== 'number' || !(d.prix > 0)) throw new Error('Confirme le prix avant de lancer la vidéo.');
 }
 

@@ -72,6 +72,6 @@ const videoExemple: Job = {
 }} />
 {@render motif('Scène trop pleine')}
 <ScenesTropPleines auteur="Claude" disabled={false} onalleger={() => toast('Exemple du kit, aucune demande envoyée.')} scenes={[{ scene: 3, duree: 10, paroles: 9 }]} />
-{@render motif('Prix Higgsfield')}
+{@render motif('Prix d’une vidéo payante')}
 <div class="flex"><Button onclick={() => { production.aConfirmer = { titre: 'Trois vidéos', moteur: 'wan', definition: '720p', taches: [1, 2, 3].map(n => ({ id: 'vid:'+n, group: 'scene', n, lane: 'grok', kind: 'video', label: 'Vidéo, scène '+n, prompt: '', refs: [], duration: 6, out: 'video:'+n, file: '' })), lancer: () => toast('Exemple, aucune demande envoyée.') }; }}>Voir la confirmation du prix</Button></div>
 <ConfirmationMagi />

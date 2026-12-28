@@ -17,7 +17,7 @@ vi.mock('../src/lib/db', () => ({
 }));
 vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
 vi.mock('../src/lib/acpMedia', () => ({ codex: vi.fn(), grok: vi.fn() }));
-vi.mock('../src/lib/magiMedia', () => ({ magi: vi.fn() }));
+vi.mock('../src/lib/magiMedia', () => ({ magi: vi.fn(), seedance: vi.fn() }));
 vi.mock('../src/lib/frames', () => ({ continuityFrame: vi.fn(async () => 'data:image/jpeg;base64,cmFjY29yZA==') }));
 vi.mock('../src/lib/media', () => ({ validateMedia: vi.fn(async () => 6), mediaResponse: vi.fn(async () => new Blob(['grok'])) }));
 

@@ -2,6 +2,7 @@ import type { CodeErreur } from './platform/contrat';
 
 const CODES: Record<CodeErreur, true> = {
   connexion: true,
+  abonnement: true,
   cle: true,
   cle_absente: true,
   quota: true,

@@ -17,7 +17,7 @@ import { production } from './production.svelte';
 import type { Reviewed } from './quality';
 import { avisArret, avisEcoute, estGardee } from './relecture';
 import { storyWriter, writerName, writerSite } from './settings.svelte';
-import { estHiggsfield, type Site, siteName } from './tabs';
+import { estPayant, type Site, siteName } from './tabs';
 import type { VisualReview } from './visual.svelte';
 
 const ETAPES = ['dialogues', 'images', 'videos'] as const;
@@ -245,15 +245,15 @@ export class Verification {
   }
 
   /**
-   * Prépare la nouvelle prise d’une scène : la correction entre dans la consigne, puis le prompt Higgsfield est réécrit.
+   * Prépare la nouvelle prise d’une scène : la correction entre dans la consigne, puis le prompt d’un moteur payant est réécrit.
    * Sans correction, la vidéo refaite sortirait pareille. Rien n’est payé ici. Rend la raison d’un refus, vide si la vidéo peut être demandée.
    */
   async preparer(n: number, correction: string): Promise<string> {
     const job = production.producer(`video:${n}`);
     const url = production.urls[`video:${n}`];
     if (!job || !url) return 'Vidéo introuvable. Rouvre le film.';
-    const higgsfield = estHiggsfield(production.prochainMoteur);
-    if (higgsfield && production.state.magi?.[n]?.modifie)
+    const payant = estPayant(production.prochainMoteur);
+    if (payant && production.state.magi?.[n]?.modifie)
       return 'Tu as retouché la consigne vidéo de cette scène. Pour garder ton texte, ajoute la correction toi-même dans « Consigne vidéo », à l’étape Animation.';
     this.couper();
     this.preparation = n;
@@ -263,7 +263,7 @@ export class Verification {
       if (!dejaFaite && !(await production.appliquerCorrection(job, job.prompt, url, cumuler(job.prompt, correction))))
         return 'Consigne non enregistrée. Attends la fin de l’opération en cours, puis réessaie.';
       appliquees.set(url, `${correction} ${production.producer(`video:${n}`)?.prompt}`);
-      if (!higgsfield || production.magiAJour(n)) return '';
+      if (!payant || production.magiAJour(n)) return '';
       await production.ecrireMagi([n]);
       if (production.magiAJour(n)) return '';
       return production.erreurMagi?.n === n ? production.erreurMagi.texte : 'Consigne non réécrite. Réessaie.';
@@ -289,6 +289,6 @@ export function cumuler(prompt: string, correction: string) {
 export function coutReprise(n: number) {
   const job = production.producer(`video:${n}`);
   if (!job) return '';
-  if (!estHiggsfield(production.prochainMoteur)) return `1 génération sur ${production.service(job)}`;
+  if (!estPayant(production.prochainMoteur)) return `1 génération sur ${production.service(job)}`;
   return `${writerName(storyWriter())} réécrit d’abord la consigne vidéo avec ton abonnement. La vidéo coûte ${prixEnviron(job.duration ?? 0) || 'un montant affiché'} avec ${production.service(job)}, à confirmer ensuite.`;
 }

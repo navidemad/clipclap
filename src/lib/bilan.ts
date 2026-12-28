@@ -1,5 +1,5 @@
-import type { LigneCout, MoteurHiggsfield, SuiviWan } from './platform/contrat.ts';
-import { estHiggsfield, type Site } from './tabs.ts';
+import type { LigneCout, MoteurPayant, SuiviWan } from './platform/contrat.ts';
+import { estHiggsfield, estPayant, type Site } from './tabs.ts';
 
 interface Demande {
   sortie: string;
@@ -15,9 +15,12 @@ interface Demande {
     enregistrementMs?: number;
     totalMs?: number;
   };
-  /** Vidéo payée chez Higgsfield : prix accepté en dollars, hors promotion. */
-  moteur?: MoteurHiggsfield;
+  /** Vidéo payée à l’unité. */
+  moteur?: MoteurPayant;
+  /** Chez Higgsfield : prix accepté en dollars, hors promotion. */
   usd?: number;
+  /** Chez Dreamina : plafond imposé au paiement, en crédits. Le débit réel n’est donné nulle part. */
+  credits?: number;
   /** Coût réel relevé après coup chez Higgsfield, promotion déduite. */
   reel?: number;
   /** Demande envoyée, pour retrouver son coût. Elle ne sort pas de cet ordinateur : une sauvegarde l'oublie. */
@@ -45,8 +48,9 @@ export function lireBilan(value: unknown): Bilan {
         !/^(?:mini(?::[23])?|char:.*|(?:scene|video):\d+)$/.test(d.sortie) ||
         typeof d.reprise !== 'boolean' ||
         (d.ms !== undefined && (!Number.isSafeInteger(d.ms) || d.ms < 0)) ||
-        (d.moteur !== undefined && !estHiggsfield(d.moteur)) ||
+        (d.moteur !== undefined && !estPayant(d.moteur)) ||
         !tarifValide(d.usd) ||
+        !tarifValide(d.credits) ||
         !tarifValide(d.reel)
       )
         throw invalide;
@@ -54,7 +58,9 @@ export function lireBilan(value: unknown): Bilan {
         sortie: d.sortie,
         reprise: d.reprise,
         ms: d.ms,
-        ...(d.moteur && { moteur: d.moteur, usd: d.usd, ...(d.reel !== undefined && { reel: d.reel }) }),
+        ...(d.moteur === 'seedance'
+          ? { moteur: d.moteur, credits: d.credits }
+          : d.moteur && { moteur: d.moteur, usd: d.usd, ...(d.reel !== undefined && { reel: d.reel }) }),
       };
     }),
   };
@@ -92,7 +98,7 @@ export function delaiMinutes(b: Bilan | undefined, service: Site, recu: (sortie:
 }
 
 /** Vidéos Higgsfield dont seul le prix accepté est connu. Une vidéo non facturée vaut déjà zéro. */
-const sansCoutReel = (d: Demande) => !!d.moteur && !!d.usd && d.reel === undefined;
+const sansCoutReel = (d: Demande) => estHiggsfield(d.moteur) && !!d.usd && d.reel === undefined;
 /** Ce qu'il faut demander à Higgsfield, avec la place de chaque ligne dans le bilan. */
 export function coutsAChercher(b?: Bilan) {
   return (b?.demandes ?? []).flatMap((d, place) =>
@@ -100,12 +106,14 @@ export function coutsAChercher(b?: Bilan) {
   );
 }
 
-/** Dépense Higgsfield en dollars. Une image ChatGPT ou une vidéo Grok passe par un abonnement : elle n'a pas de prix. */
+/** Dépense en dollars chez Higgsfield et en crédits chez Dreamina, jamais convertis. Une image ChatGPT ou une vidéo Grok passe par un abonnement : elle n'a pas de prix. */
 export function bilanFilm(b: Bilan = { demandes: [] }) {
-  const payees = b.demandes.filter((d) => d.moteur);
+  const payees = b.demandes.filter((d) => estHiggsfield(d.moteur));
+  const enCredits = b.demandes.filter((d) => d.moteur === 'seedance');
   return {
     usd: payees.length ? payees.reduce((t, d) => t + (d.reel ?? d.usd ?? 0), 0) : undefined,
-    abonnements: payees.length < b.demandes.length,
+    credits: enCredits.length ? enCredits.reduce((t, d) => t + (d.credits ?? 0), 0) : undefined,
+    abonnements: payees.length + enCredits.length < b.demandes.length,
     /** Le total contient un prix hors promotion : la dépense réelle peut être plus basse. */
     auPlus: payees.some(sansCoutReel),
     remise: payees.reduce((t, d) => t + (d.reel === undefined ? 0 : (d.usd ?? 0) - d.reel), 0),
@@ -113,6 +121,10 @@ export function bilanFilm(b: Bilan = { demandes: [] }) {
 }
 const dollars = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'USD' });
 export const prixDollars = (usd: number) => dollars.format(usd);
+const nombre = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+export const prixCredits = (credits: number) => `${nombre.format(credits)} crédit${credits < 2 ? '' : 's'}`;
+/** Un montant dans la monnaie de son moteur. */
+export const prixAffiche = (moteur: MoteurPayant, montant: number) => (moteur === 'seedance' ? prixCredits(montant) : prixDollars(montant));
 
 /**
  * Coût d’un film en quelques mots, pour la liste des projets et la file de production. Une demande passée par un abonnement
@@ -120,7 +132,12 @@ export const prixDollars = (usd: number) => dollars.format(usd);
  */
 export function coutFilm(b?: Bilan) {
   if (!b?.demandes.length) return '';
-  const { usd, abonnements, auPlus } = bilanFilm(b);
-  if (usd === undefined) return 'Abonnements';
-  return prixDollars(usd) + (auPlus ? ' au plus' : '') + (abonnements ? ' + abonnements' : '');
+  const { usd, credits, abonnements, auPlus } = bilanFilm(b);
+  const montants = [
+    usd !== undefined && prixDollars(usd) + (auPlus ? ' au plus' : ''),
+    // Les crédits enregistrés sont le plafond imposé au paiement.
+    credits !== undefined && prixCredits(credits) + (credits ? ' au plus' : ''),
+  ].filter((m) => m !== false);
+  if (!montants.length) return 'Abonnements';
+  return [...montants, ...(abonnements ? ['abonnements'] : [])].join(' + ');
 }

@@ -17,12 +17,13 @@ export const masquer = (texte: string) => MASQUES.reduce((t, [motif, par]) => t.
 
 const date = (at: number) => new Date(at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' });
 
-/** L'installation d'abord, puis le journal complet, du plus récent au plus ancien. */
-export function rapport(infos: Record<string, string>, entries: Entry[], maintenant = Date.now()) {
+/** L'installation d'abord, puis les échanges techniques avec Dreamina, puis le journal complet, du plus récent au plus ancien. */
+export function rapport(infos: Record<string, string>, entries: Entry[], maintenant = Date.now(), dreamina: string[] = []) {
   return masquer(
     [
       `Rapport ClipClap du ${date(maintenant)}`,
       ...Object.entries(infos).map(([nom, valeur]) => `${nom} : ${valeur}`),
+      ...(dreamina.length ? ['', `Dreamina · ${dreamina.length} dernières commandes, la plus récente en bas`, ...dreamina] : []),
       '',
       `Journal · ${entries.length} ligne${entries.length > 1 ? 's' : ''}, dont ${entries.filter((e) => e.error).length} en erreur`,
       ...entries.map((e) => `[${date(e.at)}] [${e.error ? 'ERREUR' : 'INFO'}] ${e.text}`),

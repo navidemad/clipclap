@@ -6,7 +6,7 @@ import { prixEnviron } from '@/lib/estimation';
 import { type Job, production } from '@/lib/production.svelte';
 import type { Reviewed } from '@/lib/quality';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
-import { estHiggsfield } from '@/lib/tabs';
+import { estPayant } from '@/lib/tabs';
 import type { Verification } from '@/lib/verification.svelte';
 import Correction from '../Correction.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
@@ -35,7 +35,7 @@ let identique = $state<GenerationDialog>();
 let erreur = $state('');
 const n = $derived(job.n ?? 0);
 const proposition = $derived(clip && propositionsVideos([clip])[0]);
-const higgsfield = $derived(estHiggsfield(production.prochainMoteur));
+const payant = $derived(estPayant(production.prochainMoteur));
 const auteur = $derived(writerName(storyWriter()));
 const prepare = $derived(verification.preparation === n);
 const bloque = $derived(
@@ -48,7 +48,7 @@ const bloque = $derived(
         : production.blockedReason(3) || 'Attends la fin du montage.',
 );
 const cout = $derived(
-  higgsfield
+  payant
     ? `Une nouvelle vidéo coûte ${prixEnviron(job.duration ?? 0)}. Le prix exact s’affiche avant tout envoi.`
     : `Chaque nouvelle vidéo compte pour 1 génération sur ${production.service(job)}. ClipClap demande ton accord avant.`,
 );
@@ -92,8 +92,8 @@ async function corriger() {
     <ul class="grid gap-controle">
       {#if proposition}
         <li class="{carteListe} grid grid-cols-[minmax(0,1fr)_auto] items-center gap-bloc">
-          {@render choix('Avec la correction conseillée', `« ${proposition.correction} »`, higgsfield ? `${auteur} réécrit d’abord la consigne avec ton abonnement.` : 'La correction s’ajoute à la consigne.')}
-          <Button variant="primary" disabled={!!bloque} title={bloque} onclick={() => (higgsfield ? corriger() : choisir(conseillee))}><RefreshCw size={16} aria-hidden="true" />Refaire avec cette correction</Button>
+          {@render choix('Avec la correction conseillée', `« ${proposition.correction} »`, payant ? `${auteur} réécrit d’abord la consigne avec ton abonnement.` : 'La correction s’ajoute à la consigne.')}
+          <Button variant="primary" disabled={!!bloque} title={bloque} onclick={() => (payant ? corriger() : choisir(conseillee))}><RefreshCw size={16} aria-hidden="true" />Refaire avec cette correction</Button>
         </li>
       {/if}
       <li class="{carteListe} grid grid-cols-[minmax(0,1fr)_auto] items-center gap-bloc">

@@ -8,6 +8,7 @@ const marques: Record<Marque, [initiales: string, couleurs: string]> = {
   gpt: ['GPT', 'bg-marque-gpt text-on-accent'],
   grok: ['Gk', 'bg-marque-grok text-on-accent'],
   wan: ['HW', 'bg-marque-wan text-fg'],
+  seedance: ['Sd', 'bg-marque-seedance text-on-accent'],
 };
 let { site }: { site: Marque } = $props();
 const [initiales, couleurs] = $derived(marques[site]);

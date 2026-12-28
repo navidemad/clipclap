@@ -12,7 +12,7 @@ import { type Job, production } from '@/lib/production.svelte';
 import { applyRemedy } from '@/lib/remedy';
 import { DemandeIA } from '@/lib/retouche.svelte';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
-import { estHiggsfield, serviceMessage } from '@/lib/tabs';
+import { estPayant, serviceMessage } from '@/lib/tabs';
 import Correction from '../Correction.svelte';
 import DialogueEditor from '../DialogueEditor.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
@@ -36,9 +36,9 @@ let depart = $state('');
 let demande = $state('');
 let retouche = $state<string>();
 const n = $derived(job.n ?? 0);
-// Happy Wan reçoit un prompt écrit d’après la scène, pas la consigne du scénario.
-const higgsfield = $derived(job.kind === 'video' && estHiggsfield(production.site(job)));
-const enregistre = $derived(higgsfield ? (production.state.magi?.[n]?.texte ?? '') : job.prompt);
+// Un moteur payant reçoit un prompt écrit d’après la scène, pas la consigne du scénario.
+const payant = $derived(job.kind === 'video' && estPayant(production.site(job)));
+const enregistre = $derived(payant ? (production.state.magi?.[n]?.texte ?? '') : job.prompt);
 const texte = $derived(retouche ?? enregistre);
 const scene = $derived(production.pkg?.scenes.find((s) => s.n === job.n));
 const image = $derived(production.ready[`scene:${n}`] ? production.urls[`scene:${n}`] : undefined);
@@ -46,7 +46,7 @@ const image = $derived(production.ready[`scene:${n}`] ? production.urls[`scene:$
 const depuis = $derived(job.kind === 'video' ? production.producer(`scene:${n}`) : undefined);
 let correction = $state<Correction>();
 let nouvelle = $state<GenerationDialog>();
-const ancien = $derived(higgsfield && !production.magiAJour(n));
+const ancien = $derived(payant && !production.magiAJour(n));
 const auteur = $derived(writerName(storyWriter()));
 const occupe = $derived(
   production.running
@@ -77,7 +77,7 @@ async function enregistrer() {
   }
   if (texte.trim() === enregistre.trim() && !ancien) return true;
   saving = true;
-  if (higgsfield) refus = await production.modifierMagi(n, texte);
+  if (payant) refus = await production.modifierMagi(n, texte);
   else
     refus = (await production.modifierConsigne(job, job.prompt, texte))
       ? ''
@@ -128,14 +128,14 @@ function demander(souhait: string) {
             </Notice>
           {/if}
           <!-- L’anglais ne se relit pas : le créateur dit ce qu’il veut à gauche. Le texte exact reste à un clic. -->
-          <details class="group rounded-md bg-app p-3" open={!higgsfield}>
+          <details class="group rounded-md bg-app p-3" open={!payant}>
             <summary class={voletTitre}>
               <span class="font-semibold">{job.kind === 'video' ? 'Consigne vidéo' : 'Consigne de l’image'}</span>
-              <span class="grow text-xs text-fg-muted">Texte envoyé à {production.service(job)}{higgsfield ? ', en anglais' : ''}</span>
+              <span class="grow text-xs text-fg-muted">Texte envoyé à {production.service(job)}{payant ? ', en anglais' : ''}</span>
               <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
             </summary>
             <textarea aria-label={job.kind === 'video' ? 'Consigne vidéo' : 'Consigne de l’image'} class="{field} mt-2 h-[50vh] font-mono text-xs font-normal" spellcheck="false" readonly={!!occupe} value={texte} oninput={(e) => { retouche = e.currentTarget.value; refus = ''; }}></textarea>
-            {#if higgsfield}<p class="{hint} mt-2">Si tu corriges toi-même, garde les lignes « @Image ».</p>{/if}
+            {#if payant}<p class="{hint} mt-2">Si tu corriges toi-même, garde les lignes « @Image ».</p>{/if}
           </details>
         {/if}
         {#if image}<img src={image} alt="Image de départ de la scène {n}" class="max-h-[34vh] justify-self-start rounded-md bg-sunk" />
@@ -145,7 +145,7 @@ function demander(souhait: string) {
       </div>
     </div>
     <div class={dialogActions}>
-      <p class="{hint} mr-auto">{higgsfield ? `Payant avec ${production.service(job)} : le prix s’affiche avant tout envoi.` : `Réessayer compte pour 1 génération sur ${production.service(job)}.`}</p>
+      <p class="{hint} mr-auto">{payant ? `Payant avec ${production.service(job)} : le prix s’affiche avant tout envoi.` : `Réessayer compte pour 1 génération sur ${production.service(job)}.`}</p>
       {#if ia.proposition}<Button variant="ghost" disabled={!!occupe} title={occupe || undefined} onclick={() => ia.oublier()}><Undo size={16} aria-hidden="true" />Garder mon texte</Button>{/if}
       <Button disabled={!!attente} title={attente || undefined} onclick={async () => { if (await enregistrer()) depart = enregistre; }}><Save size={16} aria-hidden="true" />Enregistrer</Button>
       <Button variant="primary" disabled={!!attente} title={attente || undefined} onclick={reessayer}><RefreshCw size={16} aria-hidden="true" />Enregistrer et réessayer</Button>

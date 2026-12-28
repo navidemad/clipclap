@@ -1,11 +1,13 @@
 <script lang="ts">
 import { untrack } from 'svelte';
-import { type Conn, type Etape, etapesDuFilm, etatCompte, servicesInutiles } from '@/lib/accounts';
+import { type Conn, compteDe, type Etape, etapesDuFilm, etatCompte, servicesInutiles } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
+import { cause } from '@/lib/platform/electron';
 import { preparation } from '@/lib/preparation.svelte';
 import { production } from '@/lib/production.svelte';
+import { connecterCompte } from '@/lib/remedy';
 import { type MoteurVideo, moteursVideo, saveSettings, settings, storyWriter, writerSite, writers } from '@/lib/settings.svelte';
-import { estHiggsfield, type Site } from '@/lib/tabs';
+import { estHiggsfield, estPayant, type Site } from '@/lib/tabs';
 import CarteService from './CarteService.svelte';
 import CleHiggsfield from './CleHiggsfield.svelte';
 import ConfidentialiteGrok from './ConfidentialiteGrok.svelte';
@@ -29,15 +31,18 @@ const resume = $derived.by(() => {
   return besoins.every((s) => etat(s) === 'ok') ? 'Comptes prêts' : 'Comptes reliés';
 });
 const bloque = $derived(desktop.prets ? undefined : 'Disponible une fois les outils IA installés');
-const compte = (site: Site) => (site === 'gpt' ? 'codex' : estHiggsfield(site) ? undefined : site);
+const consigne = (site: Site) => {
+  const compte = compteDe(site);
+  return compte && desktop.instructions[compte];
+};
 // Un seul bouton en dégradé : le premier compte qui attend un geste.
 const suivant = $derived(
   principal ? besoins.find((s) => !preparation.pret(s) && etatCompte(s, etat(s), production.raisons[s]).geste) : undefined,
 );
 
-// Ouvrir l’écran suffit à vérifier. Une clé Higgsfield n’attend pas les outils IA. La liste en texte évite de recommencer
+// Ouvrir l’écran suffit à vérifier. Une clé Higgsfield et le compte Dreamina n’attendent pas les outils IA. La liste en texte évite de recommencer
 // à chaque pour cent de leur installation.
-const verifiables = $derived([...besoins, ...autres.map(({ site }) => site)].filter((s) => estHiggsfield(s) || desktop.prets).join(' '));
+const verifiables = $derived([...besoins, ...autres.map(({ site }) => site)].filter((s) => estPayant(s) || desktop.prets).join(' '));
 $effect(() => {
   if (!desktop.disponible || !verifiables) return;
   const sites = verifiables.split(' ') as Site[];
@@ -59,13 +64,19 @@ function choisir(etape: Etape['cle'], site: Site) {
   }
 }
 function verifier(site: Site) {
-  const agent = compte(site);
-  if (agent) desktop.relie(agent);
+  const compte = compteDe(site);
+  if (compte) desktop.relie(compte);
   void production.checkConnections(site);
 }
-function connecter(site: Site) {
-  const agent = compte(site);
-  if (agent) void desktop.connecter(agent);
+async function deconnecterDreamina() {
+  try {
+    await window.studio?.dreamina?.oublier();
+    preparation.oublier('seedance');
+    await production.checkConnections('seedance', true);
+  } catch (e) {
+    desktop.instructions.seedance = cause(e).message;
+    production.report(e);
+  }
 }
 function cleChangee(site: Site) {
   preparation.oublier('wan');
@@ -78,14 +89,15 @@ function cleChangee(site: Site) {
 {#snippet carte(site: Site, usage: string, etape?: Etape)}
   {#snippet higgsfield()}{#if cle}<CleHiggsfield service={cle} onchange={() => cleChangee(site)} />{/if}{/snippet}
   {const partage = $derived(etape?.cle === 'dessiner' && etapes[0].site === site)}
-  <CarteService {etape} {site} {usage} {partage} etat={etat(site)} raison={production.raisons[site]} id={partage ? undefined : `account-${compte(site) ?? site}`}
-    consigne={compte(site) && desktop.instructions[compte(site)!]} principal={site === suivant}
+  <CarteService {etape} {site} {usage} {partage} etat={etat(site)} raison={production.raisons[site]} id={partage ? undefined : `account-${compteDe(site) ?? site}`}
+    consigne={consigne(site)} principal={site === suivant}
     choix={etape && choix[etape.cle]} onchoisir={(s) => etape && choisir(etape.cle, s)}
-    bloque={estHiggsfield(site) ? undefined : bloque} quota={production.quotas[site]}
+    bloque={estPayant(site) ? undefined : bloque} quota={production.quotas[site]} credits={site === 'seedance' ? production.creditsDreamina : undefined}
+    ondeconnecter={site === 'seedance' ? deconnecterDreamina : undefined}
     deplie={!!etape && site === 'grok' && etat(site) === 'bad' && production.raisons.grok?.code === 'confidentialite'}
     repli={estHiggsfield(site) && cle ? { id: 'tHiggsfield', titre: 'Clé Higgsfield', contenu: higgsfield }
       : site === 'grok' ? { id: 'tGrok', titre: 'Confidentialité de Grok', contenu: grok } : undefined}
-    onconnecter={desktop.disponible ? () => connecter(site) : undefined} onverifier={desktop.disponible ? () => verifier(site) : undefined} />
+    onconnecter={desktop.disponible ? () => void connecterCompte(site) : undefined} onverifier={desktop.disponible ? () => verifier(site) : undefined} />
 {/snippet}
 
 {#if !desktop.disponible}
