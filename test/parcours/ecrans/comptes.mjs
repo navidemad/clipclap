@@ -71,7 +71,7 @@ test('une reconnexion revient à la tâche sans générer avant un clic sur Rée
   await panel.getByText(/Termine la connexion/).waitFor();
   await panel.getByRole('button', { name: 'Vérifier ChatGPT' }).click();
   await panel.getByRole('button', { name: /Réessayer/ }).waitFor();
-  assert.deepEqual(await page.evaluate(() => window.envois), Array(2).fill({ agent: 'codex-text', check: true }));
+  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex-text', check: true }]);
 });
 
 test('vérifier le compte avant l’adaptation conserve le brouillon sans rien envoyer à l’IA', async (page) => {
@@ -91,7 +91,7 @@ test('vérifier le compte avant l’adaptation conserve le brouillon sans rien e
   await guide.getByText(/Termine la connexion/).waitFor();
   await guide.getByRole('button', { name: 'Vérifier ChatGPT' }).press('Enter');
   await guide.waitFor({ state: 'hidden' });
-  assert.deepEqual(await page.evaluate(() => window.envois), [{ agent: 'codex-text', check: true }]);
+  assert.deepEqual(await page.evaluate(() => window.envois), Array(2).fill({ agent: 'codex-text', check: true }));
   assert.equal(await page.locator('#askAdaptation').evaluate((el) => document.activeElement === el), true);
   await allerEcran(page, 'Source');
   assert.equal(await page.locator('#cTr').inputValue(), 'La clé du jardin');
