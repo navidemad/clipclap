@@ -2,6 +2,7 @@
 import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Check from '@lucide/svelte/icons/check';
 import CircleAlert from '@lucide/svelte/icons/circle-alert';
+import FileText from '@lucide/svelte/icons/file-text';
 import Pencil from '@lucide/svelte/icons/pencil';
 import { tick } from 'svelte';
 import type { WritingProgress } from '@/lib/draft.svelte';
@@ -9,6 +10,7 @@ import { packageStep } from '@/lib/packageProgress';
 import { type Partie, partiesScenario } from '@/lib/partiesScenario';
 import { writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
+import TexteDialog from '../TexteDialog.svelte';
 import { onglet, segmentGroup } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -75,6 +77,18 @@ function suivre() {
   pose = { id: '', haut: 0 };
   garde = undefined;
 }
+let fenetre = $state<TexteDialog>();
+// Le texte du moment, figé : une sélection ne saute pas à chaque mot reçu.
+const ouvrirTexte = () =>
+  fenetre?.open({
+    titre: 'Texte complet du scénario',
+    aide: `Tout ce que ${auteur} a écrit jusqu’ici, d’un seul bloc. Rouvre cette fenêtre pour lire la suite.`,
+    nom: 'Texte complet du scénario',
+    texte: [...recu, live.text].filter(Boolean).join('\n\n'),
+    copier: 'Copier le texte',
+    copie: 'Texte copié',
+    long: true,
+  });
 </script>
 
 <!-- « Scène 1 », puis les numéros seuls : douze scènes tiennent sur une ligne. Un lecteur d’écran entend le nom entier et l’état. -->
@@ -84,6 +98,10 @@ function suivre() {
   {:else if partie.etat === 'partielle'}<CircleAlert size={13} class="shrink-0 text-warning" aria-hidden="true" />{/if}
   <span aria-hidden="true">{partie.scene && partie.scene > 1 ? partie.scene : partie.nom}</span>
   <span class="sr-only">{partie.nom}, {etats[partie.etat]}</span>
+{/snippet}
+
+{#snippet texteComplet()}
+  <Button size="sm" variant="ghost" class="shrink-0" aria-haspopup="dialog" onclick={ouvrirTexte}><FileText size={14} aria-hidden="true" />Lire le texte complet</Button>
 {/snippet}
 
 <Notice tone="info" title={etape || label}>
@@ -115,6 +133,7 @@ function suivre() {
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div bind:this={boite} onscroll={defiler} role="region" tabindex="0" aria-label="Réponse en cours de {auteur}"
     class="overflow-y-auto rounded-md bg-input px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] {demo ? 'h-80' : 'h-[calc(100dvh-var(--bandeau,0px)-var(--file,0px)-484px)] min-h-64'}">
-    <PartieScenario partie={ouverte} />
+    <PartieScenario partie={ouverte} action={ouverte.id === 'histoire' ? texteComplet : undefined} />
   </div>
+  <TexteDialog bind:this={fenetre} />
 {/if}

@@ -241,6 +241,20 @@ test('lire une scène déjà écrite ne se fait pas interrompre par la suivante,
     draft.live.text += '## 🖼️ MINIATURE\nMoment : la gare\n';
     await tick();
     expect(texte().textContent).toContain('Moment : la gare');
+    // Le découpage en onglets ne doit pas être la seule lecture : le texte entier reste à un clic, relances comprises.
+    expect(bouton('Lire le texte complet')).toBeUndefined();
+    draft.live.package = { total: 3, recu: ['# HISTOIRE : Le quai\nMoteur : Secret'] };
+    await tick();
+    bouton('Histoire, écrit').click();
+    await tick();
+    bouton('Lire le texte complet').click();
+    await tick();
+    const brut = target.querySelector('dialog[open] textarea').value;
+    expect(brut).toBe(`# HISTOIRE : Le quai\nMoteur : Secret\n\n${draft.live.text}`);
+    // Figé à l’ouverture : une sélection ne doit pas sauter à chaque mot reçu.
+    draft.live.text += 'La suite.\n';
+    await tick();
+    expect(target.querySelector('dialog[open] textarea').value).toBe(brut);
   } finally {
     await unmount(app);
     draft.busy = false;
