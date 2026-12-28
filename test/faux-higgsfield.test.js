@@ -115,12 +115,23 @@ test('une panne du relevé garde le prix accepté, une demande mal formée est r
   await expect(s.couts([{ ...lignes[0], moteur: 'constructor' }])).rejects.toThrow(/invalide/);
 });
 
-test('trois vidéos acceptées ensemble gardent toutes leur adresse de récupération', async () => {
+test('quatre vidéos acceptées ensemble se récupèrent après réouverture sans nouvel achat', async () => {
   // Perdre une adresse, c'est perdre une vidéo payée.
   const s = service();
-  const lent = { ...stockage, ecrire: async (o) => (await new Promise((ok) => setTimeout(ok, 5)), stockage.ecrire(o)) };
-  s.stockage = lent;
-  const ids = ['tentative-1', 'tentative-2', 'tentative-3'];
+  s.stockage = {
+    ...stockage,
+    async ecrire(o) {
+      await new Promise((ok) => setTimeout(ok, 5));
+      await stockage.ecrire(o);
+    },
+  };
+  const ids = ['tentative-1', 'tentative-2', 'tentative-3', 'tentative-4'];
   await Promise.all(ids.map((id) => s.creer(demande({ id }), inscrire)));
   expect(Object.keys(donnees.demandesHiggsfield).sort()).toEqual(ids);
+  const reprise = service();
+  const avant = faux.appels.length;
+  const videos = await Promise.all(ids.map((id) => reprise.suivre(id, 60000)));
+  expect(videos.map((v) => v.etat)).toEqual(ids.map(() => 'prete'));
+  expect(faux.appels.slice(avant).every((a) => a.startsWith('GET '))).toBe(true);
+  expect(faux.facture.videos).toBe(4);
 });

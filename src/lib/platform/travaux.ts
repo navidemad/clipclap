@@ -6,13 +6,17 @@ export type PrixConfirmes = {
   moteur: MoteurHiggsfield;
   definition: DefinitionWan;
   usd: Record<string, number>;
-  simultanees?: 1 | 2 | 3;
+  /** À quatre, la place supplémentaire est réservée au prix le plus bas du devis initial. */
+  simultanees?: 1 | 2 | 3 | 4;
   /** Par tâche destinataire, empreinte du raccord fixe approuvé pour ce lot Happy Wan. */
   decors?: Record<string, string>;
 };
 // L’accord est propre à ce lot Happy Wan. Sans choix explicite, une seule vidéo part à la fois.
 export function limiteVideos(prix?: PrixConfirmes) {
-  return prix?.moteur === 'wan' && (prix.simultanees === 2 || prix.simultanees === 3) ? prix.simultanees : 1;
+  return prix?.moteur === 'wan' && (prix.simultanees === 2 || prix.simultanees === 3 || prix.simultanees === 4) ? prix.simultanees : 1;
+}
+export function prixMinimum(prix: PrixConfirmes) {
+  return Math.min(...Object.values(prix.usd));
 }
 export type Reprise = { projet: string; tache: string; id: string; revision: string };
 export type OrdreProduction = { projet: string; revision: string; action: ActionProduction; prix?: PrixConfirmes };

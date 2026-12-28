@@ -128,7 +128,8 @@ async function canauxDonnes(page) {
 
 test.each([
   ['magi', 2, 0.48],
-  ['wan', 4, 0.48],
+  ['wan', 4, 0.48], // Une seule scène chiffrée.
+  ['wan', 5, 0.48],
   ['wan', '3', 0.48],
   ['wan', 3, Infinity],
 ])('le bureau refuse un accord de paiement invalide avant la mise en file (%s, %s vidéos, %s $)', async (moteur, simultanees, usd) => {
@@ -138,6 +139,23 @@ test.each([
       revision: await atelier.revision('autre'),
       action: { etape: 3 },
       prix: { moteur, definition: '720p', usd: { 'vid:1': usd }, simultanees },
+    }),
+  ).rejects.toThrow('Prix non confirmé');
+  expect(atelier.occupe('autre')).toBe(false);
+});
+
+test.each([
+  ['magi', { etape: 3 }],
+  ['wan', { etape: 2 }],
+  ['wan', { tache: 'vid:1', recuperer: false }],
+])('quatre prix ne permettent jamais quatre envois hors du lot vidéo Happy Wan (%s, %j)', async (moteur, action) => {
+  const usd = { 'vid:1': 0.8, 'vid:2': 0.8, 'vid:3': 0.8, 'vid:4': 0.48 };
+  await expect(
+    atelier.lancer({
+      projet: 'autre',
+      revision: await atelier.revision('autre'),
+      action,
+      prix: { moteur, definition: '720p', usd, simultanees: 4 },
     }),
   ).rejects.toThrow('Prix non confirmé');
   expect(atelier.occupe('autre')).toBe(false);

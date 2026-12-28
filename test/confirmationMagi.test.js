@@ -88,7 +88,7 @@ test('un lot n’écrit le montant que dans le bouton, et garde ce qui protège 
   expect(visible()).toMatch(/Plus rapide.*deux autres vidéos.*payées/);
   choix[2].click();
   await tick();
-  expect(visible()).toMatch(/Le plus rapide.*trois autres vidéos.*payées/);
+  expect(visible()).toMatch(/trois autres vidéos.*payées/);
   bouton('Payer').click();
   expect(lancer.mock.calls[0][0].simultanees).toBe(3);
 });

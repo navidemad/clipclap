@@ -8,14 +8,17 @@ export type TourMedia = {
   annulation: AbortSignal;
 };
 
+export type Places<T> = 2 | 3 | { quatrieme: (scene: T) => boolean };
+
 export async function mediasEnParallele<T>(
-  limite: 2 | 3,
+  limite: Places<T>,
   scenes: T[],
   disponible: (scene: T) => boolean,
   arret: () => boolean,
   lancer: (scene: T, tour: TourMedia) => Promise<boolean>,
 ) {
-  let places: number = limite;
+  const quatrieme = typeof limite === 'number' ? undefined : limite.quatrieme;
+  let places = typeof limite === 'number' ? limite : 4;
   const reste = [...scenes];
   const actives = new Set<Promise<void>>();
   const suspendre = new AbortController();
@@ -70,7 +73,8 @@ export async function mediasEnParallele<T>(
 
   while (!fini() && (reste.length || actives.size)) {
     const i = actives.size < places ? reste.findIndex(disponible) : -1;
-    if (i >= 0) {
+    // Si la première scène prête dépasse le prix autorisé, garder son rang et attendre une place ordinaire.
+    if (i >= 0 && (actives.size < 3 || quatrieme?.(reste[i]))) {
       const tache = produire(reste.splice(i, 1)[0]).finally(() => actives.delete(tache));
       actives.add(tache);
     } else if (actives.size) await Promise.race(actives);

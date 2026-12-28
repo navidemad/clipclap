@@ -346,13 +346,19 @@ test('le choix au paiement dépend des raccords du lot et disparaît pour MAGI-2
   expect(p.maxVideos('magi', lot)).toBe(1);
 });
 
-test('la quatrième vidéo indépendante attend une place puis démarre sans attendre les deux autres', async () => {
+async function independantes(nombre) {
   await troisIndependantes();
-  p.pkg.scenes.push({ ...p.pkg.scenes[2], n: 4 });
-  p.jobs.push({ ...p.producer('video:3'), id: 'vid:4', n: 4, out: 'video:4', refs: ['scene:4'] });
-  records.set('media' + p.full('scene:4'), new Blob(['image 4'], { type: 'image/png' }));
-  p.ready['scene:4'] = true;
-  await p.modifierMagi(4, 'Prompt 4 @Image1');
+  for (let n = 4; n <= nombre; n++) {
+    p.pkg.scenes.push({ ...p.pkg.scenes[2], n });
+    p.jobs.push({ ...p.producer('video:3'), id: `vid:${n}`, n, out: `video:${n}`, refs: [`scene:${n}`] });
+    records.set('media' + p.full(`scene:${n}`), new Blob([`image ${n}`], { type: 'image/png' }));
+    p.ready[`scene:${n}`] = true;
+    await p.modifierMagi(n, `Prompt ${n} @Image1`);
+  }
+}
+
+test('la quatrième vidéo indépendante attend une place puis démarre sans attendre les deux autres', async () => {
+  await independantes(4);
   const attentes = retenirVideos();
   const lot = p.runStep(3, { ...prixTrio, usd: { ...prixTrio.usd, 'vid:4': 0.8 } });
   await vi.waitFor(() => expect(attentes.size).toBe(3));
@@ -367,6 +373,70 @@ test('la quatrième vidéo indépendante attend une place puis démarre sans att
   for (const n of [2, 3, 4]) attentes.get(`Prompt ${n} @Image1`).resolve(video);
   await lot;
   expect(p.stepDone(3)).toBe(true);
+});
+
+test('à quatre, seule une scène au prix minimum du lot peut partir en plus, sans dépasser la prochaine scène prête', async () => {
+  await independantes(7);
+  const attentes = retenirVideos();
+  // 3 à 7 ont la même durée. Le devis fait foi, même quand les scènes les moins chères ont fini.
+  const usd = { ...prixTrio.usd, 'vid:3': 0.3, 'vid:4': 0.8, 'vid:5': 0.8, 'vid:6': 0.8, 'vid:7': 0.3 };
+  expect(
+    p.maxVideos(
+      'wan',
+      p.jobs.filter((j) => j.kind === 'video'),
+    ),
+  ).toBe(4);
+  const lot = p.runStep(3, { ...prixTrio, simultanees: 4, usd });
+  const ordre = () => magi.mock.calls.map(([c]) => c.prompt);
+  await vi.waitFor(() => expect(attentes.size).toBe(3));
+  expect(ordre()).toEqual(['Prompt 3 @Image1', 'Prompt 4 @Image1', 'Prompt 5 @Image1']);
+  attentes.get('Prompt 3 @Image1').resolve({ ...video, usd: 0.25 });
+  await vi.waitFor(() => expect(attentes.size).toBe(5));
+  expect(ordre().slice(3)).toEqual(['Prompt 6 @Image1', 'Prompt 7 @Image1']);
+  expect(magi.mock.calls[4][0].prix).toBe(0.3);
+  attentes.get('Prompt 7 @Image1').resolve({ ...video, usd: 0.3 });
+  await vi.waitFor(() => expect(p.ready['video:7']).toBe(true));
+  expect(attentes.size).toBe(5);
+  attentes.get('Prompt 4 @Image1').resolve(video);
+  await vi.waitFor(() => expect(attentes.size).toBe(6));
+  expect(ordre().at(-1)).toBe('Prompt 1 @Image1');
+  for (const n of [5, 6, 1]) attentes.get(`Prompt ${n} @Image1`).resolve(video);
+  await vi.waitFor(() => expect(attentes.size).toBe(7));
+  attentes.get('Prompt 2 @Image1').resolve(video);
+  await lot;
+  expect(p.stepDone(3)).toBe(true);
+});
+
+test('un devis à quatre ne survit ni à un changement de lot ni à un raccord devenu obligatoire', async () => {
+  await independantes(4);
+  const prix = { ...prixTrio, simultanees: 4, usd: { ...prixTrio.usd, 'vid:4': 0.8 } };
+  await p.runStep(3, { ...prix, usd: { ...prix.usd, 'vid:5': 0.2 } });
+  expect(magi).not.toHaveBeenCalled();
+  p.pkg.scenes[1].cont = 'MÊME DÉCOR QUE SCÈNE 1';
+  await p.modifierMagi(2, 'Prompt 2 @Image1');
+  expect(
+    p.maxVideos(
+      'wan',
+      p.jobs.filter((j) => j.kind === 'video'),
+    ),
+  ).toBe(3);
+  await p.runStep(3, prix);
+  expect(magi).not.toHaveBeenCalled();
+});
+
+test('la quatrième vidéo incertaine suspend les suivantes et conserve les trois autres résultats sans nouvel achat', async () => {
+  await independantes(5);
+  const attentes = retenirVideos();
+  const lot = p.runStep(3, { ...prixTrio, simultanees: 4, usd: { ...prixTrio.usd, 'vid:4': 0.8, 'vid:5': 0.8 } });
+  await vi.waitFor(() => expect(attentes.size).toBe(4));
+  const incertaine = attentes.get('Prompt 1 @Image1');
+  incertaine.resolve({ ok: false, submitted: true, error: 'Réponse perdue' });
+  await vi.waitFor(() => expect(p.state.jobs['vid:1'].pendingResult).toBe(true));
+  for (const n of [5, 3, 4]) attentes.get(`Prompt ${n} @Image1`).resolve(video);
+  await lot;
+  expect(magi).toHaveBeenCalledTimes(4);
+  expect(p.ready).toMatchObject({ 'video:3': true, 'video:4': true, 'video:5': true });
+  expect(records.get('state' + p.pkg.id).jobs['vid:1'].request.id).toBe(incertaine.id);
 });
 
 test('un raccord illisible arrête le lot avant de payer une vidéo avec la mauvaise référence', async () => {
