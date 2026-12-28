@@ -1,5 +1,5 @@
 /* Ce qu’un média remplacé retire du film : calcul et phrases, sans état ni Svelte. */
-type Maillon = { group: string; kind: string; n?: number; out: string; refs: string[]; charRefs?: string[] };
+type Maillon = { group: string; kind: string; n?: number; out: string; refs: string[]; charRefs?: string[]; duration?: number };
 
 /** Tout ce qui a été fait à partir de `out`, un média ou plusieurs, de proche en proche : une planche mène à ses images, puis à leurs vidéos. */
 export function dependants<J extends Maillon>(out: string | string[], jobs: J[]): J[] {
@@ -26,7 +26,7 @@ function media(jobs: Maillon[], un: string, plusieurs: string) {
 }
 
 /** Ce que l’utilisateur perd de vue en remplaçant `out`, et ce qu’il lui restera à faire. Rien si rien n’en dépend. */
-export function suites(out: string | string[], jobs: Maillon[], ready: Record<string, boolean>) {
+export function suites(out: string | string[], jobs: Maillon[], ready: Record<string, boolean>, prixVideos?: (secondes: number) => string) {
   const retires = dependants(out, jobs).filter((job) => ready[job.out]);
   if (!retires.length) return;
   const videos = retires.filter((job) => job.kind === 'video');
@@ -40,6 +40,8 @@ export function suites(out: string | string[], jobs: Maillon[], ready: Record<st
     ...(retires.some((job) => job.group === 'mini') ? ['la miniature'] : []),
   ]);
   const un = retires.length === 1;
+  // Une vidéo payée à la seconde ne se compte pas en générations d’abonnement.
+  const prix = prixVideos?.(videos.reduce((total, job) => total + (job.duration ?? 0), 0));
   const depart = [out].flat();
   // Une planche ajoutée après coup : les images existantes n’ont pas pu la suivre.
   const nouvelle = depart.every((cle) => cle.startsWith('char:') && !ready[cle]);
@@ -50,7 +52,7 @@ export function suites(out: string | string[], jobs: Maillon[], ready: Record<st
   return {
     nombre: retires.length,
     retire: `Le film perdra ${nouvelle ? '' : 'aussi '}${noms}, ${un ? 'faite' : 'faites'} ${origine}.`,
-    ensuite: `${un ? 'Elle restera' : 'Elles resteront'} dans les prises : tu pourras ${un ? 'la' : 'les'} reprendre, ou ${un ? 'la' : 'les'} refaire pour ${retires.length} génération${un ? '' : 's'} de plus.${videos.length ? ' Il faudra ensuite recréer le MP4.' : ''}`,
+    ensuite: `${un ? 'Elle restera' : 'Elles resteront'} dans les prises : tu pourras ${un ? 'la' : 'les'} reprendre, ou ${un ? 'la' : 'les'} refaire pour ${retires.length} génération${un ? '' : 's'} de plus${prix ? `, dont ${prix} de vidéo` : ''}.${videos.length ? ' Il faudra ensuite recréer le MP4.' : ''}`,
   };
 }
 export type Suites = NonNullable<ReturnType<typeof suites>>;
