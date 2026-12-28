@@ -306,3 +306,45 @@ test('les deux résultats reçus sur un disque plein survivent ensemble sans ren
   for (const id of ['a', 'b']) expect(relire(id)).toMatchObject({ etat: 'reussite', resultat: id });
   expect(travaux().filter(([, etat]) => etat === 'envoi')).toHaveLength(2);
 });
+
+test('la reprise exige la tentative courante du film encore en attente, même après redémarrage', () => {
+  const id = 'a';
+  const revision = 'acp:' + 'a'.repeat(64);
+  const sauver = (job = {}) =>
+    projets(
+      'valider',
+      [
+        ['pkgs', 'film', JSON.stringify({ id: 'film' })],
+        ['state', 'film', JSON.stringify({ jobs: { mini: { st: 'run', sent: 42, request: { id }, ...job } } })],
+      ],
+      'save',
+      [],
+    );
+  sauver();
+  demander({ action: { type: 'inscrire', id, agent: 'codex', revision } });
+  service.recevoir({ termine: messages.at(-1).travail, resultat: 'prêt' });
+  expect(projets('reprises').valeur).toEqual([]);
+  service.fermer();
+  ouvrir();
+  const candidat = { id, revision, projet: 'film', tache: 'mini' };
+  expect(projets('reprises').valeur).toEqual([candidat]);
+  service.recevoir({ termine: messages.findLast((m) => m.travail).travail, resultat: id });
+  sauver({ st: 'err', pendingResult: true });
+  expect(projets('reprises', 'film').valeur).toEqual([candidat]);
+  expect(projets('reprises', 'autre').valeur).toEqual([]);
+  for (const delta of [
+    { request: { id: 'b' } },
+    { request: { id, sansReprise: true } },
+    { request: { id, illustration: true } },
+    { at: 1 },
+    { collectionFailed: true },
+    { pendingResult: false },
+    { st: 'done' },
+  ]) {
+    sauver({ st: 'err', pendingResult: true, ...delta });
+    expect(projets('reprises').valeur).toEqual([]);
+  }
+  sauver();
+  dehors('UPDATE tentatives SET courante=0');
+  expect(projets('reprises').valeur).toEqual([]);
+});

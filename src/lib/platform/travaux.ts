@@ -28,7 +28,7 @@ export interface Travaux {
 declare global {
   interface Window {
     readonly atelier?: {
-      debut(): Promise<OrdreProduction>;
+      debut(): Promise<OrdreProduction | { projet: string; reprises: Reprise[] }>;
       progres(p: Avancement): Promise<void>;
       fin(message: string, erreur: boolean): Promise<void>;
       interruption(f: (immediat: boolean) => void): void;
