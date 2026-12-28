@@ -135,6 +135,12 @@ un trousseau de clés ou un marteau se mesure comme une voix. Sur huit vraies pr
 3,3 s au pire à 0,1 s. Si un plan prévu parlé est silencieux, tous les sons restent. Une vidéo Grok ou un fichier importé n'a pas ce repère.
 À distance voisine, `partagerVoix` change de réplique à la pause la plus longue.
 
+Whisper Base arrondit souvent ses repères à la seconde (vérifié le 29 décembre 2026) : sur la scène 3 de « Casier 13 », il donne 0-3, 3-5, 9-11 et
+11-14 s pour des voix à 1,1, 3,7, 9,6 et 11,9 s. Un texte parfaitement reconnu était donc le plus mal calé, et « À vérifier » proposait ces temps à
+la place d’une estimation juste. `calerVoix` (`audioCues.ts`) ne demande à Whisper que l’ordre des phrases et leur segment, le son donne les bornes.
+Ses repères ne servent seuls que si le son ne sépare pas les voix. Le partage au nombre de mots reste prioritaire quand il tombe dans les bons
+segments : refait segment par segment, il prenait un souffle pour « Le 13 ? » (scène 5). Un calage déjà enregistré ne se corrige pas seul.
+
 ## Sous-titres mot par mot (vérifié le 23 décembre 2026)
 
 `groupesMots` (`motsSousTitres.ts`) découpe chaque réplique et place les mots selon leurs syllabes dans les passages parlés, les

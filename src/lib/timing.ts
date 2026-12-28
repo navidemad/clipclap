@@ -57,6 +57,8 @@ export function alignSpeech(lines: string[], result: Recognition, duration: numb
   let cursor = 0;
   let approximate = false;
   const times: Timing[] = [];
+  // Phrases qui ouvrent un segment : leur départ est entendu, celui des autres est estimé.
+  const ouvre: boolean[] = [];
   for (const line of lines) {
     const target = spokenWords(line);
     const first = tokens[cursor];
@@ -69,8 +71,9 @@ export function alignSpeech(lines: string[], result: Recognition, duration: numb
     }
     approximate ||= edits > 0 || !first.first;
     times.push({ start: first.start, end: tokens[cursor - 1].end });
+    ouvre.push(first.first);
   }
-  if (cursor === tokens.length && fits(times, lines.length, duration)) return { times, approximate };
+  if (cursor === tokens.length && fits(times, lines.length, duration)) return { times, approximate, ouvre };
 }
 /** Partage les passages parlés selon des poids, en changeant d'élément dans une pause si l'une est assez proche
     (`tolerance`, en secondes). Rend le début et la fin parlés de chaque élément. */
@@ -118,23 +121,29 @@ export function partagerVoix(poids: number[], sons: Timing[], tolerance: (i: num
     ),
   }));
 }
+/** Partage les passages parlés entre des répliques, au prorata de leurs mots. */
+export const partagerMots = (lines: string[], sons: Timing[]) =>
+  partagerVoix(
+    lines.map((line) => spokenWords(line).length || 1),
+    sons,
+    () => 0.5,
+  );
 /** Répartit les répliques sur les seuls passages parlés, au prorata des mots, en changeant de réplique dans une pause
     si l'une est proche. Sert d'estimation tant qu'aucun temps n'est enregistré : les mots ne sont pas vérifiés. */
 export function repartirVoix(lines: string[], voix: Timing[], duration: number) {
   const sons = voix.filter((p) => p.start < duration);
   if (!sons.length || !lines.length) return;
-  const parts = partagerVoix(
-    lines.map((line) => spokenWords(line).length || 1),
-    sons,
-    () => 0.5,
-  );
+  return avecMarges(partagerMots(lines, sons), duration);
+}
+/** Temps affichés autour de temps parlés. */
+export function avecMarges(parts: Timing[], duration: number) {
   // Mêmes marges de scène que l'estimation sans son, pour ne jamais coller au raccord.
   const starts = parts.map((p) => Math.max(0.2, p.start - 0.08));
   const times = parts.map((p, k) => ({
     start: starts[k],
     end: Math.min(duration - 0.2, p.end + 0.18, starts[k + 1] ?? Infinity),
   }));
-  return fits(times, lines.length, duration) ? times : undefined;
+  return fits(times, parts.length, duration) ? times : undefined;
 }
 export function matchTiming(lines: string[], result: Recognition, duration: number) {
   return alignSpeech(lines, result, duration)?.times;
