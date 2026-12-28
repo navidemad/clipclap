@@ -330,14 +330,24 @@ test('après rupture, le moteur recherche la copie locale sans reposter la consi
   }
 });
 
+// Les tests de production démarrent sur « Nouveau projet ». Sinon l’import peut chercher le menu
+// d’un film alors que la vérification initiale des comptes affiche encore « Préparation ».
+function profilPret(nom, moteurVideo = 'grok') {
+  const profil = join(donnees, nom);
+  mkdirSync(profil, { recursive: true });
+  writeFileSync(
+    join(profil, 'reglages.json'),
+    JSON.stringify({
+      settings: { writer: 'claude', moteurVideo },
+      comptes: { verifies: ['claude', 'gpt', moteurVideo] },
+    }),
+  );
+  return profil;
+}
+
 for (const redemarrer of [false, true])
   test('récupération automatique sans nouvel envoi ' + (redemarrer ? 'au démarrage' : 'après rupture'), async () => {
-    const profil = join(donnees, 'reprise-' + redemarrer);
-    mkdirSync(profil, { recursive: true });
-    writeFileSync(
-      join(profil, 'reglages.json'),
-      JSON.stringify({ settings: { writer: 'claude', moteurVideo: 'wan' }, comptes: { verifies: ['claude', 'gpt', 'wan'] } }),
-    );
+    const profil = profilPret('reprise-' + redemarrer);
     const signal = profil + '-signal';
     writeFileSync(signal + '.coupure', '');
     if (!redemarrer) writeFileSync(signal + '.cache', '');
@@ -391,7 +401,7 @@ for (const redemarrer of [false, true])
   });
 
 test('une planche reste au bon film après destruction de la fenêtre, la pause empêche le second envoi', async () => {
-  const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_DONNEES: join(donnees, 'atelier') });
+  const { app, page } = await lancer({ STUDIO_OUTILS: fauxOutils(), STUDIO_LIAISON: fauxHote(), STUDIO_DONNEES: profilPret('atelier') });
   try {
     page.setDefaultTimeout(7500);
     await ouvrirImport(page);
@@ -463,7 +473,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     {
       STUDIO_OUTILS: fauxOutils(),
       STUDIO_LIAISON: fauxHote(),
-      STUDIO_DONNEES: join(donnees, 'films'),
+      STUDIO_DONNEES: profilPret('films'),
       STUDIO_RETENIR: signal,
     },
     { reouverture: true },
@@ -568,17 +578,10 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
 
 test('le choix de deux images et de Claude vaut pour un seul lot et conserve la validation manuelle', async () => {
   const signal = join(donnees, 'liberer-duo');
-  // Un nouveau film attend des comptes reliés, donnés ici pour vérifiés sans joindre aucun service. Les écrire avant le lancement :
-  // la préparation contrôle les comptes dès l’ouverture et remplacerait cette liste par la sienne.
-  mkdirSync(join(donnees, 'duo'), { recursive: true });
-  writeFileSync(
-    join(donnees, 'duo', 'reglages.json'),
-    JSON.stringify({ settings: { writer: 'claude', moteurVideo: 'wan' }, comptes: { verifies: ['claude', 'gpt', 'wan'] } }),
-  );
   const { app, page } = await lancer({
     STUDIO_OUTILS: fauxOutils(),
     STUDIO_LIAISON: fauxHote(),
-    STUDIO_DONNEES: join(donnees, 'duo'),
+    STUDIO_DONNEES: profilPret('duo', 'wan'),
     STUDIO_RETENIR: signal,
   });
   try {
