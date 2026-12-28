@@ -1,5 +1,5 @@
 import type { Recognition } from './speech';
-import { alignSpeech, avecMarges, fits, partagerMots, partagerVoix, repartirVoix, spokenWords, type Timing } from './timing';
+import { fits, repartirVoix, spokenWords, type Timing } from './timing';
 import { SAMPLE_RATE } from './whisperProgress';
 
 // Enveloppe par fenêtre de 20 ms. Garder les respirations courtes dans la même phrase.
@@ -70,53 +70,4 @@ export function acousticTiming(lines: string[], speech: Recognition, duration: n
     ? (repartirVoix(lines, dansPlans(passagesParles(speech.levels), plans), duration) ?? [])
     : phrasesBySound(speech.levels, duration);
   if (fits(times, lines.length, duration)) return { times, approximate: true };
-}
-/** Erreur d'un repère de Whisper Base, qui arrondit souvent à la seconde. */
-const ARRONDI = 0.5;
-const commun = (a: Timing, b: Timing) => Math.min(a.end, b.end) - Math.max(a.start, b.start);
-/** Temps des phrases reconnues : Whisper dit laquelle est dans quel segment, le son mesuré dit quand elle commence et finit.
-    Rien si les mots ne correspondent pas, ou si le son ne sépare pas les segments. */
-export function calerVoix(lines: string[], speech: Recognition, duration: number, plans: Timing[] = []) {
-  const entendu = alignSpeech(lines, speech, duration);
-  if (!entendu || !speech.levels?.length) return;
-  const segments: (Timing & { lines: string[] })[] = [];
-  lines.forEach((line, i) => {
-    const { start, end } = entendu.times[i];
-    const dernier = segments.at(-1);
-    if (entendu.ouvre[i] || !dernier) segments.push({ start, end, lines: [line] });
-    else {
-      dernier.end = end;
-      dernier.lines.push(line);
-    }
-  });
-  const mesures = passagesParles(speech.levels).filter((p) => p.start < duration);
-  const prevus = dansPlans(mesures, plans);
-  // Sans plan prévu, un bruit loin de tout segment n'est pas une voix.
-  const gardes = plans.length ? prevus : prevus.filter((p) => segments.some((s) => commun(p, s) > -ARRONDI));
-  // Une phrase dite après la fin de son plan manque à l'appel : reprendre les sons qui suivent dans son segment.
-  const retards = segments.flatMap((s) => {
-    const siens = gardes.filter((p) => commun(p, s) > 0);
-    if (!siens.length || siens.length >= s.lines.length) return [];
-    return mesures.filter((p) => p.start > siens[0].start && p.end <= s.end && gardes.every((g) => commun(p, g) <= 0));
-  });
-  const sons = [...gardes, ...retards].sort((a, b) => a.start - b.start);
-  if (sons.length < segments.length) return;
-  // Le changement de segment tombe entre deux repères. `partagerVoix` le place ensuite dans la vraie pause.
-  const limites = [0, ...segments.slice(1).map((s, i) => (segments[i].end + s.start) / 2), Infinity];
-  const parle = segments.map((_, i) => sons.reduce((t, p) => t + Math.max(0, commun(p, { start: limites[i], end: limites[i + 1] })), 0));
-  // Une voix trop faible pour être mesurée ne se place pas sur celle d'un autre.
-  if (parle.some((t) => t < 0.15)) return;
-  // Le partage au nombre de mots suffit si chaque phrase tombe dans le segment où elle a été entendue.
-  const estimes = repartirVoix(lines, sons, duration);
-  const segmentDe = segments.flatMap((s) => s.lines.map(() => s));
-  const dansSegment = (t: Timing, s: Timing) => Math.abs(t.start + t.end - s.start - s.end) / 2 <= (s.end - s.start) / 2 + ARRONDI;
-  if (estimes?.every((t, i) => dansSegment(t, segmentDe[i]))) return { times: estimes, approximate: entendu.approximate };
-  const parts = partagerVoix(parle, sons, () => ARRONDI).flatMap((zone, i) =>
-    partagerMots(
-      segments[i].lines,
-      sons.filter((p) => commun(p, zone) > 1e-9).map((p) => ({ start: Math.max(p.start, zone.start), end: Math.min(p.end, zone.end) })),
-    ),
-  );
-  const times = avecMarges(parts, duration);
-  return times && { times, approximate: entendu.approximate };
 }

@@ -57,8 +57,6 @@ export function alignSpeech(lines: string[], result: Recognition, duration: numb
   let cursor = 0;
   let approximate = false;
   const times: Timing[] = [];
-  // Phrases qui ouvrent un segment : leur départ est entendu, celui des autres est estimé.
-  const ouvre: boolean[] = [];
   for (const line of lines) {
     const target = spokenWords(line);
     const first = tokens[cursor];
@@ -71,9 +69,8 @@ export function alignSpeech(lines: string[], result: Recognition, duration: numb
     }
     approximate ||= edits > 0 || !first.first;
     times.push({ start: first.start, end: tokens[cursor - 1].end });
-    ouvre.push(first.first);
   }
-  if (cursor === tokens.length && fits(times, lines.length, duration)) return { times, approximate, ouvre };
+  if (cursor === tokens.length && fits(times, lines.length, duration)) return { times, approximate };
 }
 /** Partage les passages parlés selon des poids, en changeant d'élément dans une pause si l'une est assez proche
     (`tolerance`, en secondes). Rend le début et la fin parlés de chaque élément. */
