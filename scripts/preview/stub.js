@@ -381,6 +381,7 @@ function historiqueDemo(ids) {
       choisir: async () => null,
       oublier: async () => {},
       verifier: async () => true,
+      ouvrir: async () => {},
       montrer: async () => new URLSearchParams(location.search).get('dossier') !== 'absent',
     },
     telechargements: {

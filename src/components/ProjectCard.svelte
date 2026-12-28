@@ -1,9 +1,11 @@
 <script lang="ts">
+import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Check from '@lucide/svelte/icons/check';
 import FilePen from '@lucide/svelte/icons/file-pen';
 import Link from '@lucide/svelte/icons/link';
 import ListPlus from '@lucide/svelte/icons/list-plus';
 import Pencil from '@lucide/svelte/icons/pencil';
+import Play from '@lucide/svelte/icons/play';
 import Send from '@lucide/svelte/icons/send';
 import Trash from '@lucide/svelte/icons/trash-2';
 import Undo from '@lucide/svelte/icons/undo-2';
@@ -50,6 +52,11 @@ const displayStatus = $derived(status.replace(/^Package /, 'Scénario '));
 const stage = $derived(projectStage(status));
 const suite = $derived(prochaineAction(status, !!project.publie));
 const fini = $derived(status === 'Film prêt' || status === 'Montage préparé');
+/** Même destination que l’image : rien ne disait qu’elle s’ouvre d’un clic. */
+const pret = $derived(status === 'Film prêt');
+const ouvrir = $derived(pret ? 'Regarder le film' : 'Continuer');
+/** Le dégradé désigne les films qui attendent un geste : sur une page pleine, ceux qui tournent ou sont publiés s’effacent. */
+const attendu = $derived(!project.publie && stage.group !== 'run');
 const film = $derived(project.key.startsWith('pkg:'));
 const attente = $derived(busy ? 'Attends la fin de la tâche en cours.' : undefined);
 const [faites, total] = $derived((stage.count ?? '').split('/').map(Number));
@@ -79,6 +86,7 @@ const [faites, total] = $derived((stage.count ?? '').split('/').map(Number));
   </button>
   <!-- Au bas de la carte : dans une rangée, les boutons de deux voisines s’alignent même si leurs textes diffèrent. -->
   <div class="mt-auto grid gap-controle border-t border-border-subtle pt-3">
+    <Button size="sm" variant={attendu ? 'primary' : 'secondary'} fullWidth aria-label="{ouvrir} · {label}" onclick={onopen}>{#if pret}<Play size={16} aria-hidden="true" />{:else}<ArrowRight size={16} aria-hidden="true" />{/if}{ouvrir}</Button>
     {#if project.publie}
       <p class="flex items-center gap-2 text-xs"><Check size={16} class="shrink-0 text-success" aria-hidden="true" />Publié sur TikTok le {new Date(project.publie).toLocaleDateString('fr-FR')}</p>
       <Button size="sm" align="start" fullWidth disabled={busy} title={attente} onclick={() => onaction('depublier')}><Undo size={16} aria-hidden="true" />Ce n’est pas publié</Button>

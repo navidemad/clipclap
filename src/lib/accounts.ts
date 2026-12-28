@@ -12,10 +12,17 @@ export type Conn = 'unknown' | 'checking' | 'ok' | 'bad' | 'limite' | 'panne';
 
 export type Besoin = { site: Site };
 /** Une étape de la préparation, avec le service choisi pour elle. */
-export type Etape = Besoin & { cle: 'ecrire' | 'dessiner' | 'animer'; titre: string; usage: string };
+export type Etape = Besoin & {
+  cle: 'ecrire' | 'dessiner' | 'animer';
+  titre: string;
+  usage: string /** Ce que change le choix du service. Absente quand il n’y a pas de choix. */;
+  portee?: string;
+};
 
+/** À dire avant de choisir Grok, pas après l’avoir réglé : ses vidéos demandent ce droit (`ConfidentialiteGrok`). */
+export const donneesGrok = 'Grok peut garder tes textes et tes images, et s’en servir pour s’entraîner.';
 const animer: Record<MoteurVideo, string> = {
-  grok: 'Anime chaque scène. Compris dans ton abonnement.',
+  grok: `Anime chaque scène. Compris dans ton abonnement. ${donneesGrok}`,
   wan: 'Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield.',
 };
 /** Les trois étapes d’un film, toujours dans cet ordre, selon l'IA d'écriture et le moteur vidéo choisis. */
@@ -26,9 +33,10 @@ export function etapesDuFilm(writer: Writer, moteur: MoteurVideo): Etape[] {
       titre: 'Écrire',
       site: writer === 'claude' ? 'claude' : 'gpt',
       usage: 'Adapte l’histoire, puis rédige les scènes et les répliques.',
+      portee: 'Utilisé pour tes prochains textes',
     },
     { cle: 'dessiner', titre: 'Dessiner', site: 'gpt', usage: 'Dessine les personnages, les images et la miniature.' },
-    { cle: 'animer', titre: 'Animer', site: moteur, usage: animer[moteur] },
+    { cle: 'animer', titre: 'Animer', site: moteur, usage: animer[moteur], portee: 'Utilisé pour tes prochaines vidéos' },
   ];
 }
 /** Ce qu'il faut relier pour aller du premier texte au dernier clip. ChatGPT peut écrire et dessiner avec un seul compte. */
@@ -128,7 +136,11 @@ export function etatCompte(site: Site, conn: Conn, raison?: Raison, facultatif =
     return {
       status: 'to_recover',
       label: 'Vérification impossible',
-      message: higgsfield && err ? err : `ClipClap n’a pas pu vérifier ${nom}. Vérifie ta connexion Internet, puis réessaie.`,
+      message:
+        higgsfield && err
+          ? err
+          : // Les étapes de confidentialité se déplient juste dessous : sans ces mots, une coupure enverrait les suivre pour rien.
+            `ClipClap n’a pas pu vérifier ${nom}. ${site === 'grok' ? 'C’est sans doute ta connexion Internet, pas un réglage de confidentialité. Vérifie-la' : 'Vérifie ta connexion Internet'}, puis réessaie.`,
       geste: 'reessayer',
     };
   if (higgsfield) {

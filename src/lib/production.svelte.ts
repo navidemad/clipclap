@@ -2655,6 +2655,7 @@ class Production {
     });
   }
   backingUp = $state(false);
+  /** Rend le nom du fichier `.studio` écrit, rien si la sauvegarde n’a pas eu lieu. */
   async backup() {
     return this.exclusive(async () => {
       if (!this.pkg) return;
@@ -2702,6 +2703,7 @@ class Production {
         const name = 'Film - ' + safe(this.pkg.title).slice(0, 40) + ' - ' + date + '.studio';
         await this.writeOut(name, packFilm({ html: stored.html, files }), target);
         toast(`Sauvegarde créée dans le dossier du film · ${name}`);
+        return name;
       } finally {
         this.backingUp = false;
       }

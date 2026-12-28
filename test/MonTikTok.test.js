@@ -65,6 +65,14 @@ test('une fois le compte relié, le secret quitte la page et le suivi le remplac
   expect(document.body.innerHTML).not.toContain('LeSecret');
 });
 
+// Le site n’était demandé qu’à la quatrième étape : le créateur sans site découvrait trop tard qu’il s’arrêtait là.
+test('avant les étapes, la page dit que c’est facultatif et ce qu’il faut avoir', async () => {
+  await ouvrir();
+  const [avant] = texte().split('Crée ta clé, une seule fois');
+  expect(avant).toContain('C’est facultatif');
+  expect(avant).toMatch(/compte développeur TikTok.*l’adresse d’un site à toi/);
+});
+
 test('un total incomplet se lit comme un minimum, et le reste comme un maximum', async () => {
   etat = suivi;
   await ouvrir();

@@ -175,6 +175,8 @@ export interface Pont {
     choisir(): Promise<Dossier | null>;
     oublier(): Promise<void>;
     verifier(id: string): Promise<boolean>;
+    /** Ouvre le dossier où ClipClap range les films. */
+    ouvrir(): Promise<void>;
     /** Ouvre le dossier de ce film. Faux tant que rien n'y est écrit. */
     montrer(projet: string): Promise<boolean>;
   };
