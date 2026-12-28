@@ -15,22 +15,21 @@ import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
 import { discardLabel } from '@/lib/refs';
 import { applyRemedy, gestesPour } from '@/lib/remedy';
-import { cardState, STATES, stateWord } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
 import Correction from './Correction.svelte';
 import CoutAction from './CoutAction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
+import EtatVisuel from './EtatVisuel.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
 import { field, lienIcone } from './ui';
 import ActionMenu from './ui/ActionMenu.svelte';
 import Button from './ui/Button.svelte';
-import StatusBadge from './ui/StatusBadge.svelte';
 
 // La règle des écrans (DESIGN.md, « Actions d’un visuel ») : petite vignette, tout dans « … » ; grand visuel, tout en boutons.
 // `fiche` : l’image et la vidéo de l’inspecteur de scène. « Refaire » et « Corriger » restent visibles, le menu regroupe le reste.
 // `menu` : sous une vignette de galerie, « … » porte tout, y compris la correction. `children` est alors sa légende.
 // `boutons` : à côté d’un grand visuel, chaque action est visible et rien n’est caché. `children` est son titre, sur la ligne de l’état.
-// `carte` : la même chose sous une planche, en mots courts pour tenir sur deux colonnes.
+// `carte` : la même chose sous une planche, un bouton par ligne, en mots courts. L’écran pose lui-même l’état (`EtatVisuel`) sur l’image.
 // `relancer` : faux quand l’écran porte lui-même la commande qui lance la génération (studio de miniatures).
 // `onrefaire` : l’écran demande d’abord ce qui doit changer. « Corriger avec l’IA » est alors l’un de ces choix.
 // `onpanneau` ouvre la comparaison et les prises à la place de la fiche. `reperes` : faux quand le même visuel est déjà sur la page.
@@ -58,9 +57,7 @@ const visibles = $derived(forme === 'boutons' || forme === 'carte');
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
-const key = $derived(cardState(ready, production.suivi(job) ? 'run' : s.st, s.pendingResult, s.collectionFailed));
-const position = $derived(production.lot?.ids.indexOf(job.id) ?? -1);
-const generating = $derived(`${production.service(job)} génère`);
+const key = $derived(production.etat(job));
 const item =
   'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hover:bg-card-hover focus-within:bg-card-hover disabled:text-disabled-fg';
 const busy = $derived(
@@ -173,9 +170,6 @@ const inactive = (a: Action) => typeof a.attente === 'string' || (!!a.attente &&
 const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.attente ? busy : undefined);
 </script>
 
-{#snippet etat()}
-  <StatusBadge status={STATES[key].status} label={key === 'run' ? generating : key==='todo' && position>=0 ? 'En attente · '+(position+1) : stateWord(key)} />
-{/snippet}
 {#snippet corps(a: Action)}
   {const Icone = $derived(a.icone)}
   {#if Icone}<Icone size={16} class="shrink-0" aria-hidden="true" />{/if}
@@ -192,14 +186,16 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
   {/if}
 {/snippet}
 
-{#if visibles && children}
-  <div class="flex items-start justify-between gap-2">{@render children()}{@render etat()}</div>
+{#if forme === 'carte'}
+  {@render children?.()}
+{:else if visibles && children}
+  <div class="flex items-start justify-between gap-2">{@render children()}<EtatVisuel {job} /></div>
 {:else if visibles}
-  {@render etat()}
+  <EtatVisuel {job} />
 {:else}
   <div class="flex flex-wrap items-center justify-between gap-1">
     {#if forme === 'menu'}{@render children?.()}{/if}
-    {#if forme !== 'menu' || key !== 'ready'}{@render etat()}{/if}
+    {#if forme !== 'menu' || key !== 'ready'}<EtatVisuel {job} />{/if}
     <ActionMenu label={job.label} triggerId={reperes ? `menu-${job.id}` : undefined}>
       {#each actions as a (a.nom)}
         <button type="button" role="menuitem" tabindex="-1" class="{item} {a.danger ? 'text-danger' : ''}" aria-haspopup={a.dialogue ? 'dialog' : undefined}
@@ -228,12 +224,11 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
   {#if !visibles}<div class="flex">{@render principale()}</div>{/if}
 {/if}
 {#if visibles}
-  <div class="grid {forme === 'carte' ? 'grid-cols-2' : 'grid-cols-[repeat(auto-fit,minmax(200px,1fr))]'} gap-controle [&>button]:w-full">
+  <div class="grid {forme === 'carte' ? '' : 'grid-cols-[repeat(auto-fit,minmax(200px,1fr))]'} gap-controle [&>button]:w-full">
     {#if relance}{@render principale()}{/if}
     {@render corriger()}
     {#each actions as a (a.nom)}
-      <!-- Dans une carte étroite, une action sans mot court prend toute la ligne. -->
-      <div class={forme === 'carte' && !a.court ? 'col-span-2' : 'min-w-0'}>
+      <div class="min-w-0">
         <Button size="sm" align="start" fullWidth id={a.id} variant={a.danger ? 'danger-ghost' : 'secondary'} aria-label={a.nom === 'Télécharger' || forme === 'carte' ? `${a.nom} · ${job.label}` : undefined}
           aria-haspopup={a.dialogue ? 'dialog' : undefined} disabled={inactive(a)} title={raison(a)} onclick={a.run}>{@render corps(a)}</Button>
       </div>

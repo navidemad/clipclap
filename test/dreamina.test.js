@@ -80,6 +80,12 @@ test('une offre sans Seedance se dit avant tout devis', async () => {
   expect(appels('canvas create')).toBe(0);
 });
 
+test('des commandes simultanées gardent chacune leur trace dans le faux outil', async () => {
+  // L'app en lance plusieurs à la fois. Une écriture perdue effacerait un canevas, et l'essai accuserait l'app d'en créer deux.
+  await Promise.all(Array.from({ length: 12 }, () => neuf().compte()));
+  expect(appels('auth account')).toBe(12);
+});
+
 test('un devis ne dépense rien et garde un seul brouillon par durée', async () => {
   expect(await service.prix(6, '720p')).toEqual({ credits: 222 });
   // Sinon le canevas du créateur se remplirait d'un brouillon à chaque ouverture de la confirmation.

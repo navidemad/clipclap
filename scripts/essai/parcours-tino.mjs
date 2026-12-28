@@ -74,7 +74,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('S01', 'Origine du film', 'produce/SourceFilm');
   await clic(/2 Histoire/);
   await photo('S02', 'Histoire', 'produce/HistoireFilm');
-  await fenetre(/^Consigne pour l’IA/, 'S04', 'Consigne d’une scène', 'produce/ConsigneDialog');
+  await fenetre(/^Consigne pour l’IA/, 'S04', 'Consigne d’une scène', 'TexteDialog');
+  await fenetre('Lire le texte complet', 'S07', 'Texte complet du scénario', 'TexteDialog');
   await clic(/^Tino/);
   await photo('S03', 'Voix d’un personnage', 'produce/HistoireFilm', { cible: page.getByRole('article', { name: 'Personnage choisi' }) });
   await photo('S05', 'Répliques d’un personnage', 'produce/HistoireFilm');

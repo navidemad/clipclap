@@ -17,6 +17,11 @@ export interface Avis {
   /** Le créateur garde l’élément tel quel : ne plus rien proposer tant que `source` ne change pas. */
   gardee?: true;
 }
+/** Étiquette d’un avis, sur l’image ou au-dessus de son explication. */
+export const ETIQUETTES = {
+  garder: { status: 'ready', label: 'À garder' },
+  refaire: { status: 'to_recover', label: 'À refaire' },
+} as const;
 type Garde = Record<string, Avis> | undefined;
 /** `source` : ce qui a été jugé, l’adresse d’un fichier ou le texte d’une réplique. */
 export const estGardee = (avis: Garde, cle: string, source?: string) => !!source && !!avis?.[cle]?.gardee && avis[cle].source === source;

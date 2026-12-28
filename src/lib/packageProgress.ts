@@ -22,11 +22,20 @@ export function packageRetry(p: Package, attempt: number, cut: boolean, requeste
   return { total, retry: `Relance automatique ${attempt}/${MAX_RETRIES}${found}. ${reason(p, cut, requested)}` };
 }
 
+/** Nombre de scènes annoncé en tête du scénario, 0 tant qu’il n’est pas écrit. */
+export const scenesAnnoncees = (text: string) =>
+  expectedScenes({
+    meta: text
+      .split(/^##[ \t]/m, 1)[0]
+      .replace(/[*_]/g, '')
+      .split('\n')
+      .slice(1),
+  });
+
 // Repère provisoire uniquement. Les titres dans un prompt et les lignes encore en cours
 // d’écriture ne doivent pas faire avancer le suivi. L’import reste fondé sur parsePackage.
 export function packageStep(text: string, total: number) {
-  const header = text.split(/^##[ \t]/m, 1)[0].replace(/[*_]/g, '');
-  const expected = total || expectedScenes({ meta: header.split('\n').slice(1) });
+  const expected = total || scenesAnnoncees(text);
   let fenced = false;
   let step = '';
   let scene = '';

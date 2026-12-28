@@ -26,3 +26,19 @@ export const FILM: { title: string; n: number; dur: number; img: StateKey; vid: 
   { title: 'Le témoin', n: 2, dur: 6, img: 'ready', vid: 'err', line: "Je n'ai rien vu." },
   { title: 'La vérité', n: 3, dur: 10, img: 'blocked', vid: 'todo', line: "C'était toi. Depuis le début." },
 ];
+
+/** Première réponse d’un scénario, avant une relance. */
+export const scenarioRecu = `# HISTOIRE : La Robe Volée
+Scènes : 3
+## PERSONNAGES DE RÉFÉRENCE
+## MAËLLE — Framboise, la mariée trahie
+## SCÈNE 1 — La robe disparue — 6 secondes
+### PROMPT IMAGE
+\`\`\`
+Maëlle devant un portant vide.
+\`\`\`
+### Version normale : 6 s
+\`\`\`
+RÉPLIQUE 1 — MAËLLE : "Qui a pris ma robe ?"
+\`\`\`
+`;

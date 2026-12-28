@@ -1,7 +1,6 @@
 <script lang="ts">
 import { tick } from 'svelte';
 import type { WritingProgress } from '@/lib/draft.svelte';
-import { packageStep } from '@/lib/packageProgress';
 import { writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
 import Button from './ui/Button.svelte';
@@ -10,7 +9,6 @@ import Notice from './ui/Notice.svelte';
 let { live, label, onstop }: { live: WritingProgress; label: string; onstop: () => void } = $props();
 let now = $state(Date.now());
 let preview = $state<HTMLDivElement>();
-const step = $derived(live.package ? packageStep(live.text, live.package.total) : '');
 const phase = $derived(
   live.text ? 'Réponse en direct' : live.phase === 'connecting' ? `Connexion à ${writerName(live.writer)}` : 'Demande envoyée',
 );
@@ -29,8 +27,7 @@ $effect.pre(() => {
 });
 </script>
 
-<Notice tone="info" title={step || label}>
-  {#if live.package?.retry}<p>{live.package.retry}</p>{/if}
+<Notice tone="info" title={label}>
   <span class="sr-only">{phase}</span>
   {#snippet aside()}<Button size="sm" onclick={onstop}>Arrêter</Button>{/snippet}
   {#snippet extra()}
@@ -39,7 +36,7 @@ $effect.pre(() => {
     <!-- Le clavier doit pouvoir remonter dans le texte sans déplacer la page. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div bind:this={preview} role="region" tabindex="0" aria-label="Réponse en cours de {writerName(live.writer)}"
-      class="max-h-32 overflow-y-auto rounded-md bg-input px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{live.package ? live.text : live.text.replace(/^#{1,6}\s+|\*\*/gm,'')}</div>
+      class="max-h-32 overflow-y-auto rounded-md bg-input px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{live.text.replace(/^#{1,6}\s+|\*\*/gm,'')}</div>
   {:else if live.phase === 'legacy'}
     <p class="text-xs">La réponse s’affichera en une fois.</p>
   {/if}

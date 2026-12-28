@@ -2,7 +2,7 @@
 // ni dépense. Il ne contient aucun appel vers l'extérieur : aucune erreur de réglage ne peut le transformer en vidéo payante.
 // L'app le relance à chaque commande, comme le vrai : son état tient donc dans `faux.json`, que l'essai lit et modifie.
 import { randomUUID } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -30,6 +30,37 @@ export const DEPART = {
   appels: [],
 };
 
+/**
+ * Lit, modifie puis enregistre l'état sans qu'une autre commande passe au milieu : l'app en lance plusieurs à la fois, et la dernière
+ * écriture effacerait un canevas ou une vidéo payée. Un verrou de plus de 2 s vient d'une commande tuée par un essai d'arrêt brutal.
+ */
+function seul(dossier, agir) {
+  mkdirSync(dossier, { recursive: true });
+  const verrou = join(dossier, 'verrou');
+  for (;;) {
+    try {
+      mkdirSync(verrou);
+      break;
+    } catch (e) {
+      if (!['EEXIST', 'EPERM'].includes(e.code)) throw e;
+      if (Date.now() - (statSync(verrou, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > 2000)
+        rmSync(verrou, { recursive: true, force: true });
+      else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+    }
+  }
+  try {
+    return agir();
+  } finally {
+    rmSync(verrou, { recursive: true, force: true });
+  }
+}
+
+/** Un renommage : l'essai peut lire pendant que l'app lance une commande. */
+function enregistrer(fichier, etat) {
+  writeFileSync(`${fichier}.${process.pid}`, JSON.stringify(etat));
+  renameSync(`${fichier}.${process.pid}`, fichier);
+}
+
 /** Lecture et réglage de l'état depuis un essai. `dossier` est celui donné à l'app. */
 export function fauxDreamina(dossier) {
   const fichier = join(dossier, 'etat', 'faux.json');
@@ -37,8 +68,7 @@ export function fauxDreamina(dossier) {
   return {
     lire,
     regler(changements) {
-      mkdirSync(join(dossier, 'etat'), { recursive: true });
-      writeFileSync(fichier, JSON.stringify({ ...lire(), ...changements }));
+      seul(join(dossier, 'etat'), () => enregistrer(fichier, { ...lire(), ...changements }));
     },
     /** Ce que le compte aurait payé. */
     get facture() {
@@ -199,7 +229,7 @@ function executer(etat, nom, o, [place]) {
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+function commander() {
   const fichier = join(process.env.DREAMINA_CANVAS_STATE_DIR, 'faux.json');
   const etat = existsSync(fichier) ? { ...structuredClone(DEPART), ...JSON.parse(readFileSync(fichier, 'utf8')) } : structuredClone(DEPART);
   let sortie = 0;
@@ -230,10 +260,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     if (!(e instanceof Fin)) throw e;
     echouer(e);
   }
-  mkdirSync(process.env.DREAMINA_CANVAS_STATE_DIR, { recursive: true });
-  // Un renommage : l'essai peut lire pendant que l'app lance une commande.
-  writeFileSync(`${fichier}.${process.pid}`, JSON.stringify(etat));
-  renameSync(`${fichier}.${process.pid}`, fichier);
+  enregistrer(fichier, etat);
   (sortie ? process.stderr : process.stdout).write(`${JSON.stringify(reponse)}\n`);
   process.exitCode = sortie;
 }
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) seul(process.env.DREAMINA_CANVAS_STATE_DIR, commander);

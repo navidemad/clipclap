@@ -437,11 +437,11 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
       );
     expect(rewritten).toEqual([]);
     // Une pastille de couleur sans symbole ne dit rien à qui ne distingue pas le vert du rouge
-    expect(read(`${DIR}/JobActions.svelte`)).not.toMatch(/rounded-full \{status\.dot\}/);
-    expect(read(`${DIR}/JobActions.svelte`)).toMatch(/STATES\[/);
+    expect(read(`${DIR}/EtatVisuel.svelte`)).not.toMatch(/rounded-full \{status\.dot\}/);
+    expect(read(`${DIR}/EtatVisuel.svelte`)).toMatch(/STATES\[/);
   });
   test("une erreur du journal porte le symbole d'échec, pas seulement du rouge", () => {
-    expect(read(`${DIR}/produce/FileProduction.svelte`)).toMatch(/enErreur\(e\)\}<StatusBadge status="error"/);
+    expect(read(`${DIR}/produce/JournalFilm.svelte`)).toMatch(/enErreur\(e\)\}<StatusBadge status="error"/);
     const journal = read(`${DIR}/TroubleshootingLog.svelte`);
     expect(journal).toContain('<CircleX');
     expect(journal).toContain('<span class="sr-only">Échec</span>');
@@ -577,6 +577,8 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
             'produce/ProduceStatus.svelte',
             'produce/FileProduction.svelte',
             'produce/BarreValidation.svelte',
+            // Les planches prêtes : pas d’en-tête de production, et l’action s’efface devant une planche à récupérer (`late`).
+            'produce/OngletPlanches.svelte',
             'produce/ProblemList.svelte',
             ...onglets,
           ].includes(f.name)),
