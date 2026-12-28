@@ -169,15 +169,19 @@ async function simulerAgents(app, page) {
       const principale = webContents.fromId(idPage);
       // La relecture de l’histoire part sans clic. Un parcours qui n’en parle pas ne la compte pas parmi ses demandes.
       const prete = `((_, r) => { r({ part: '{"verdict":"prete","avis":"Tout tient.","points":[]}' }); r({ done: true }); })`;
+      // Celle des images aussi, parfois après la mise en place de `simuler` sur une machine lente : elle comptait pour un second envoi.
+      // Un parcours qui la joue remplit `window.relireImages`.
+      const horsSujet = `((_, r) => r({ error: 'Relecture hors de ce parcours.' }))`;
       function brancher(cible) {
         const ipc = cible.ipc;
         ipc.handle('studio:liaison:ouvrir', () => {});
         ipc.handle('studio:liaison:fermer', () => {});
-        ipc.handle('studio:liaison:poster', (_e, id, q) =>
-          principale.executeJavaScript(
-            `(${JSON.stringify(q.text ?? '')}.startsWith('Tu relis une histoire') ? (window.relireHistoire ?? ${prete}) : window.simuler)(${JSON.stringify(q)}, m=>window.repondre(${cible.id},${JSON.stringify(id)},m))`,
-          ),
-        );
+        ipc.handle('studio:liaison:poster', (_e, id, q) => {
+          let agent = 'window.simuler';
+          if (q.text?.startsWith('Tu relis une histoire')) agent = `(window.relireHistoire ?? ${prete})`;
+          else if (q.text?.startsWith('Tu relis les images')) agent = `(window.relireImages ?? ${horsSujet})`;
+          return principale.executeJavaScript(`${agent}(${JSON.stringify(q)}, m=>window.repondre(${cible.id},${JSON.stringify(id)},m))`);
+        });
       }
       brancher(principale);
       app.on('web-contents-created', (_e, cible) => brancher(cible));
