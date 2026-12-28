@@ -84,14 +84,14 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/^Reprendre/);
 
   await clic(/^Valider ces/);
-  await bouton('Générer les 9 vidéos').waitFor();
+  await bouton('Voir le prix des 9 vidéos').waitFor();
   await photo('A01', 'Vidéos à générer', 'ProduceView');
-  await volet('Essayer une seule scène d’abord', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
-  await volet('Prompt Higgsfield', 'A03', 'Prompt Happy Wan', 'produce/PromptMagi');
+  await volet('Essayer une autre scène', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
+  await volet('Consigne vidéo', 'A03', 'Consigne vidéo', 'produce/PromptMagi');
   await clic('Corriger avec l’IA');
   await photo('A06', 'Corriger avec l’IA', 'Correction');
   await page.keyboard.press('Escape');
-  await fenetre('Générer les 9 vidéos', 'A07', 'Confirmer le prix du lot', 'ConfirmationMagi');
+  await fenetre('Voir le prix des 9 vidéos', 'A07', 'Confirmer le prix du lot', 'ConfirmationMagi');
 
   // Une scène en préparation, puis un refus de contenu, puis le reste du film.
   const payer = async (name) => {
@@ -103,13 +103,13 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
     await clic(/^Payer/);
   };
   faux.etapes = ['in_progress'];
-  await payer('Générer les 9 vidéos');
+  await payer('Voir le prix des 9 vidéos');
   await page.getByText('En production').filter({ visible: true }).first().waitFor({ timeout: 20000 });
   await photo('A08', 'Vidéo en préparation', 'produce/FileProduction');
   faux.etapes = ({ id }) => [id === faux.demandes[0].id ? 'completed' : 'nsfw'];
   await bouton('Générer les 8 vidéos restantes').waitFor({ timeout: 30000 });
   await photo('A09', 'Scène refusée', 'produce/ProblemList');
-  await fenetre(/^Modifier la scène · Vidéo/, 'A13', 'Modifier la scène refusée', 'produce/ModifierScene');
+  await fenetre(/^Modifier la scène 2 · Vidéo/, 'A13', 'Modifier la scène refusée', 'produce/ModifierScene');
   faux.etapes = ['completed'];
   await payer('Générer les 8 vidéos restantes');
   await bouton('Passer à l’export').waitFor({ timeout: 60000 });
@@ -134,7 +134,10 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/4 Animation/);
   await photo('A10', 'Film animé', 'produce/SceneAnimation');
   await photo('A11', 'Actions d’une vidéo', 'JobActions', { cible: page.getByRole('region', { name: 'Vidéo de la scène 1' }) });
-  await fenetre(/^Refaire · Vidéo/, 'A12', 'Prix d’une vidéo à refaire', 'ConfirmationMagi');
+  await clic('Refaire la vidéo');
+  await dialogue.waitFor();
+  await photo('A12', 'Refaire une vidéo', 'produce/RefaireVideo');
+  await fenetre('Refaire telle quelle', 'A14', 'Prix d’une vidéo à refaire', 'ConfirmationMagi');
 
   await clic(/5 Montage/);
   await clic('Passer à l’export');

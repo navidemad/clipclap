@@ -7,6 +7,7 @@ import Scissors from '@lucide/svelte/icons/scissors';
 import Square from '@lucide/svelte/icons/square';
 import { onDestroy } from 'svelte';
 import { nomScenes } from '@/lib/controles';
+import { prixEnviron } from '@/lib/estimation';
 import { imagesIndependantes } from '@/lib/jobOrder';
 import type { EtatMontage } from '@/lib/platform/montage';
 import { type Job, production } from '@/lib/production.svelte';
@@ -24,7 +25,7 @@ import { lienIcone } from '../ui';
 import Button from '../ui/Button.svelte';
 import FileButton from '../ui/FileButton.svelte';
 import Notice from '../ui/Notice.svelte';
-import Lot from './Lot.svelte';
+import Lot, { essaisProposes } from './Lot.svelte';
 
 let {
   head,
@@ -138,9 +139,10 @@ const site = $derived(next.n === 3 ? production.prochainMoteur : 'gpt');
 const retries = $derived(batch.filter((j) => production.st(j).st === 'err'));
 let approval = $state<GenerationDialog>();
 const lancer = () => (confirmBatch ? approval?.open() : next.run());
+const estime = $derived(estHiggsfield(site) ? prixEnviron(batch.reduce((t, j) => t + (j.duration ?? 0), 0)) : '');
 const detail = $derived(
   batch.length
-    ? `${batch.length} génération${batch.length > 1 ? 's' : ''} sur ${production.service(batch[0])} · ${estHiggsfield(site) ? 'Payant.' : 'Durée variable selon le service.'}${
+    ? `${batch.length} génération${batch.length > 1 ? 's' : ''} sur ${production.service(batch[0])} · ${estHiggsfield(site) ? `Payant${estime ? `, ${estime}` : ''}.` : 'Durée variable selon le service.'}${
         retries.length === 1
           ? ` Cette étape relance aussi « ${retries[0].label} ».`
           : retries.length
@@ -158,6 +160,19 @@ const jobOf = (id: string) => J.find((j) => j.id === id);
 const sample = $derived(next.n === 3 && P ? voiceSample(P.scenes, production.ready) : undefined);
 const { pending, flagged, total } = $derived(qualitySummary(reviewed));
 const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
+const pilotLibre = $derived(!late && !problems.length && !prompts.includes(pilot?.n ?? 0) ? pilot : undefined);
+// Première dépense du film : une seule vidéo à regarder passe devant tout le lot. Ensuite, le lot reprend sa place.
+const premier = $derived(
+  estHiggsfield(site) &&
+    !aEcrire &&
+    !needsApproval &&
+    !problems.length &&
+    !late &&
+    batch.length > 1 &&
+    batch.length === clips.length &&
+    essaisProposes(pilotLibre).length > 0,
+);
+const action = $derived(premier ? `Voir le prix des ${batch.length} vidéos` : next.label);
 </script>
 
 {#if P}
@@ -191,7 +206,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
         {/if}
       {/if}
       {#if aEcrire && !ecriture}
-        <p class="w-full text-sm">{writerName(storyWriter())} écrit {prompts.length>1?`${prompts.length} prompts`:'le prompt'} d’après tes images, avec ton abonnement. Le prix s’affiche ensuite et rien n’est payé sans ton accord.</p>
+        <p class="w-full text-sm">{writerName(storyWriter())} écrit {prompts.length>1?`${prompts.length} consignes vidéo`:'la consigne vidéo'} d’après tes images, avec ton abonnement. Le prix s’affiche ensuite et rien n’est payé sans ton accord.</p>
       {/if}
       {#if production.erreurMagi?.projet === P.id && !ecriture}
         <p role="alert" class="w-full text-sm text-danger">Scène {production.erreurMagi.n} · {production.erreurMagi.texte}</p>
@@ -201,7 +216,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {:else if d3 && pending}
         <span class="text-sm text-fg-muted">Analyse en cours · {total - pending} sur {total}</span>
       {:else if d3 && flagged}
-        <span class="text-sm">À regarder avant le montage : {nomScenes(reviewed.filter((c) => c.report?.warnings.length).map((c) => c.n))}.</span>
+        <span class="text-sm">À regarder : {nomScenes(reviewed.filter((c) => c.report?.warnings.length).map((c) => c.n))}.</span>
       {:else if d3 && left && !onmontage}
         <span class="text-sm text-fg-muted">Tes vidéos sont prêtes à assembler.</span>
       {:else if left && !d3}
@@ -221,23 +236,23 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
     {/if}
   </div>
   {#if !production.running && !ecriture && production.state.brouillonEnAttente != null}
-    <Notice tone="warning" title="Prompt non enregistré · Scène {production.state.brouillonEnAttente}">
+    <Notice tone="warning" title="Consigne vidéo non enregistrée · Scène {production.state.brouillonEnAttente}">
       Vérifie ton quota Claude avant de reprendre l’écriture après la validation des images. Une demande a pu être envoyée.
     </Notice>
   {/if}
   {#if ecriture}
-    <Notice tone="info" title="{writerName(storyWriter())} écrit les prompts Higgsfield">
+    <Notice tone="info" title="{writerName(storyWriter())} écrit les consignes vidéo">
       <p aria-live="polite">Scène {ecriture.n} · {ecriture.fait + 1} sur {ecriture.total}. Aucune vidéo n’est demandée.</p>
       {#snippet aside()}<Button size="sm" onclick={() => production.arreterMagi()}><Square size={14} aria-hidden="true" />Arrêter</Button>{/snippet}
     </Notice>
   {/if}
-  {#snippet primary()}<Button id="nextStep" variant="primary" disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des prompts.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={lancer}><next.icone size={16} aria-hidden="true" />{next.label}</Button>{/snippet}
+  {#snippet primary()}<Button id="nextStep" variant={premier ? 'secondary' : 'primary'} disabled={!!ecriture && next.n === 3} title={ecriture ? 'Attends la fin de l’écriture des consignes.' : undefined} aria-haspopup={confirmBatch || next.run===openReview?'dialog':undefined} aria-describedby={batch.length ? "stepRetry" : undefined} onclick={lancer}><next.icone size={16} aria-hidden="true" />{action}</Button>{/snippet}
   {#if production.operationError}
     <Notice tone="danger">{production.operationError}
       {#snippet aside()}<Button size="sm" onclick={()=>production.operationError=''}>Fermer</Button>{/snippet}
     </Notice>
   {/if}
-  <Lot proposer={next.n===3 && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3 && !animation && !validation}/>
+  <Lot proposer={next.n===3 && !late && !problems.length} pilot={pilotLibre} {premier} {onview} {onshow} {onselect} counts={!d3 && !animation && !validation}/>
 </section>
 {#if needsApproval && !late}
   <ImageReview bind:this={review} {onview} />

@@ -104,7 +104,8 @@ export function margeBrouillon(bilan) {
 }
 
 export function verifierBrouillon(bilan) {
-  if (!margeBrouillon(bilan)) throw new ErreurSure('Quota Claude faible ou inconnu. Reprends les prompts après les images.', 'quota');
+  if (!margeBrouillon(bilan))
+    throw new ErreurSure('Quota Claude faible ou inconnu. Reprends les consignes vidéo après les images.', 'quota');
 }
 
 // Même marge que l’avertissement du Studio. Le pourcentage ne garantit pas un nombre d’images.

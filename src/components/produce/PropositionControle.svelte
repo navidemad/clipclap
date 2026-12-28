@@ -125,7 +125,7 @@ const garder = () =>
         aria-haspopup={nature === 'calage' ? undefined : 'dialog'} onclick={() => (nature === 'calage' ? caler() : confirmation?.open())}>{#if nature === 'calage'}<AudioLines size={16} aria-hidden="true" />{:else}<RefreshCw size={16} aria-hidden="true" />{/if}{geste}</Button>
       <Button size="sm" variant="ghost" disabled={!!attente} title={attente} aria-label="Garder tel quel · {proposition.titre}" onclick={garder}><Check size={16} aria-hidden="true" />Garder tel quel</Button>
     </div>
-    <p role="status" class={prepare ? 'text-info' : 'sr-only'}>{#if prepare}{production.ecritureMagi ? 'L’IA réécrit le prompt. Le prix s’affichera ensuite.' : 'Préparation…'}{/if}</p>
+    <p role="status" class={prepare ? 'text-info' : 'sr-only'}>{#if prepare}{production.ecritureMagi ? 'L’IA réécrit la consigne vidéo. Le prix s’affichera ensuite.' : 'Préparation…'}{/if}</p>
     {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
   </div>
   {#if image}

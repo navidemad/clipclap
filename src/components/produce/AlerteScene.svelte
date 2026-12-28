@@ -1,4 +1,5 @@
 <script lang="ts">
+import ArrowRight from '@lucide/svelte/icons/arrow-right';
 import Check from '@lucide/svelte/icons/check';
 import Play from '@lucide/svelte/icons/play';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -8,37 +9,33 @@ import { toast } from '@/lib/feedback.svelte';
 import { production } from '@/lib/production.svelte';
 import type { Reviewed } from '@/lib/quality';
 import { avisGarde } from '@/lib/relecture';
-import { estHiggsfield } from '@/lib/tabs';
-import { coutReprise, type Verification } from '@/lib/verification.svelte';
-import GenerationDialog from '../GenerationDialog.svelte';
-import { hint } from '../ui';
+import type { Verification } from '@/lib/verification.svelte';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 
 // Une vidéo signalée, à côté de l’image : quoi regarder, un bouton par passage, puis deux réponses.
-// Même règle qu’au montage (`PropositionControle`) : refaire passe toujours par la confirmation du prix.
+// « Refaire » ouvre les choix de `RefaireVideo`, le seul endroit de l’étape qui demande une nouvelle vidéo.
 let {
   clip,
   verification,
+  suivante,
   onlire,
-  onretry,
+  onrefaire,
   ongarde,
 }: {
   clip: Reviewed;
   verification: Verification;
+  /** Prochaine scène à regarder : la garder y mène, sans repasser par le film. */
+  suivante?: number;
   /** Place la vidéo de la scène un peu avant ce moment et la lance. */
   onlire: (temps: number) => void;
-  /** Absent quand aucune vidéo ne peut être demandée. */
-  onretry?: (n: number) => void;
+  onrefaire: () => void;
   ongarde?: () => void;
 } = $props();
-let confirmation = $state<GenerationDialog>();
 let occupe = $state(false);
 let erreur = $state('');
 const proposition = $derived(propositionsVideos([clip])[0]);
 const moments = $derived(momentsAlerte(proposition?.constats ?? []));
-// Le coût d’une vidéo se lit déjà sous « Refaire ». Ici, seul le passage par l’IA avant elle reste à dire.
-const reecriture = $derived(estHiggsfield(production.prochainMoteur));
 const attente = $derived(
   production.running
     ? 'Attends la fin de la production.'
@@ -46,7 +43,6 @@ const attente = $derived(
       ? 'Attends la fin de l’opération en cours.'
       : undefined,
 );
-const bloque = $derived(attente ?? (onretry ? undefined : (production.blockedReason(3) ?? 'Attends la fin du montage.')));
 async function agir(geste: () => Promise<string | undefined>) {
   occupe = true;
   erreur = '';
@@ -67,18 +63,11 @@ const garder = () =>
     toast('Vidéo gardée');
     ongarde?.();
   });
-const refaire = () =>
-  agir(async () => {
-    const refus = await verification.preparer(clip.n, proposition.correction);
-    if (!refus) onretry?.(clip.n);
-    return refus;
-  });
 </script>
 
 {#if proposition}
   <Notice tone="warning" title="À regarder avant de garder cette vidéo">
     {#each proposition.constats as constat (constat)}<p>{constat}</p>{/each}
-    <p><strong>Ce qui change si tu la refais</strong> · «&nbsp;{proposition.correction}&nbsp;»</p>
     {#snippet extra()}
       <div class="flex flex-wrap items-center gap-controle" role="group" aria-label="Décider pour la scène {clip.n}">
         {#each moments as t (t)}
@@ -86,13 +75,10 @@ const refaire = () =>
         {:else}
           <Button size="sm" onclick={() => onlire(0)}><Play size={16} aria-hidden="true" />Voir la vidéo</Button>
         {/each}
-        <Button size="sm" disabled={!!attente} title={attente} onclick={garder}><Check size={16} aria-hidden="true" />C’est bon, je la garde</Button>
-        <Button size="sm" aria-haspopup="dialog" disabled={!!bloque} title={bloque} onclick={() => confirmation?.open()}><RefreshCw size={16} aria-hidden="true" />Refaire la vidéo</Button>
+        <Button size="sm" disabled={!!attente} title={attente} onclick={garder}>{#if suivante}<ArrowRight size={16} aria-hidden="true" />Garder et passer à la scène {suivante}{:else}<Check size={16} aria-hidden="true" />C’est bon, je la garde{/if}</Button>
+        <Button size="sm" aria-haspopup="dialog" disabled={!!attente} title={attente} onclick={onrefaire}><RefreshCw size={16} aria-hidden="true" />Refaire la vidéo</Button>
       </div>
-      {#if reecriture}<p class={hint}>Refaire : {coutReprise(clip.n)}</p>{/if}
-      <p role="status" class="empty:hidden">{verification.preparation === clip.n ? 'Préparation de la nouvelle vidéo. Le prix s’affichera ensuite.' : ''}</p>
       {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
     {/snippet}
   </Notice>
-  <GenerationDialog bind:this={confirmation} label="Vidéo, scène {clip.n}" video ready pending={false} onconfirm={refaire} />
 {/if}

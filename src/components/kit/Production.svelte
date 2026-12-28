@@ -21,7 +21,7 @@ let { exempleVerification }: { exempleVerification: Verification } = $props();
 
 {@render motif('Scène en animation')}
 <p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
-<AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} onretry={()=>toast('Exemple du kit, sans génération')}
+<AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} suivante={2} onrefaire={()=>toast('Exemple du kit, sans génération')}
   clip={{n:1,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:['L’image change d’un coup vers 1,6 s et 4,4 s. Vérifie les personnages, les objets et le décor.']}}} />
 {@render motif('Retouche par l’IA')}
 <p class={hint}>L’IA ne remplace jamais un texte : le créateur compare, puis accepte ou garde le sien.</p>
@@ -32,7 +32,7 @@ let { exempleVerification }: { exempleVerification: Verification } = $props();
 <ul class="grid grid-cols-3 gap-controle">
   <Essai essai={{n:1,titre:'La robe volée',duree:6,apprend:['si les voix te plaisent','si le début donne envie de rester'],conseille:true}} job={{ id: 'vid:1', group: 'scene', n: 1, lane: 'grok', kind: 'video', label: 'Vidéo, scène 1', prompt: '', refs: [], out: 'video:1', file: '' }} prix={0.6} onselect={()=>{}} />
 </ul>
-{@render motif('Prompt Higgsfield')}
+{@render motif('Consigne vidéo')}
 <PromptMagi n={1} />
 {@render motif('Publier sur TikTok')}
 <PublierTikTok />

@@ -1,5 +1,6 @@
 <script lang="ts">
-import { type ComponentProps, onMount } from 'svelte';
+import { type ComponentProps, onMount, tick } from 'svelte';
+import { propositionsVideos } from '@/lib/controles';
 import { production } from '@/lib/production.svelte';
 import type { Reviewed } from '@/lib/quality';
 import AlerteRythme from './AlerteRythme.svelte';
@@ -20,7 +21,7 @@ let {
   filmReady,
   onpreview,
   ...scene
-}: Omit<ComponentProps<typeof SceneAnimation>, 'scene' | 'clip'> & {
+}: Omit<ComponentProps<typeof SceneAnimation>, 'scene' | 'clip' | 'suivante' | 'onsuivante'> & {
   absent: string[];
   shots: ComponentProps<typeof LeFilm>['shots'];
   clips: Reviewed[];
@@ -34,12 +35,20 @@ let {
 // L’étape s’ouvre d’elle-même après la validation des images : son action principale doit être à l’écran.
 onMount(() => window.scrollTo(0, 0));
 const choisie = $derived(production.timeline.find((s) => s.n === selected));
+// La prochaine scène signalée après celle-ci, puis les premières : on les enchaîne sans revenir à la frise.
+const signalees = $derived(propositionsVideos(clips).flatMap((p) => p.n ?? []));
+const suivante = $derived(signalees.find((n) => n > selected) ?? signalees.find((n) => n !== selected));
+async function passer(n: number) {
+  selected = n;
+  await tick();
+  document.getElementById('tScene')?.focus();
+}
 </script>
 
 <ImagesAbsentes {absent} />
 {#if rythme}<AlerteRythme />{/if}
 {#if choisie}
-  {#key choisie.n}<SceneAnimation {...scene} scene={choisie} clip={clips.find((c) => c.n === selected)} />{/key}
+  {#key choisie.n}<SceneAnimation {...scene} scene={choisie} {suivante} onsuivante={passer} clip={clips.find((c) => c.n === selected)} />{/key}
 {/if}
 <LeFilm {shots} bind:selected {onpreview} />
 {#if production.state.copyMissing}<Deliverables {filmReady} {outLabel} />{/if}

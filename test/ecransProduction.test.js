@@ -143,7 +143,7 @@ test('le prix accepté s’affiche pendant la génération, avant que le film so
   film();
   production.running = true;
   production.lots = { [production.pkg.id]: { ids: ['vid:1'], since: 0, usd: 0.3 } };
-  expect(ouvrir(BilanFilm).textContent).toMatch(/Prix accepté pour l’envoi en cours\s*0,30/);
+  expect(ouvrir(BilanFilm).textContent).toMatch(/Prix accepté pour cette vidéo\s*0,30/);
 });
 
 test('« dernière vidéo » suppose qu’il y en a eu d’autres', () => {

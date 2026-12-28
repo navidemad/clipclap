@@ -26,6 +26,8 @@ const ia = new DemandeIA();
 const magi = $derived(production.suitPromptMagi(job));
 const auteur = $derived(magi ? writerName(storyWriter()) : 'ChatGPT');
 const occupe = $derived(production.ecritureMagi ? 'Attends la fin de l’écriture en cours.' : '');
+// Le défaut se décrit en regardant le résultat, pas les exemples.
+const actuelle = $derived(production.ready[job.out] ? production.urls[job.out] : undefined);
 let defaut = $state('');
 let precision = $state('');
 let proposition = $state('');
@@ -126,11 +128,20 @@ async function appliquer() {
           </button>
         {/each}
       </div>
-      <label class={label}>{defaut?'Précision facultative':'Ou décris le défaut avec tes mots'}
-        <textarea rows="2" maxlength="500" class="{field} text-sm font-normal" bind:value={precision} placeholder="Ex. La clé doit rester dans sa main droite."></textarea>
-      </label>
+      <div class="grid {actuelle?'grid-cols-[auto_minmax(0,1fr)]':''} items-start gap-bloc">
+        {#if actuelle}
+          <figure class="grid gap-1">
+            {#if video}<!-- svelte-ignore a11y_media_has_caption --><video src={actuelle} controls preload="metadata" class="h-[26vh] rounded-md bg-sunk"></video>
+            {:else}<img src={actuelle} alt="" class="h-[26vh] rounded-md bg-sunk" />{/if}
+            <figcaption class={hint}>{video?'Ta vidéo actuelle':'Ton image actuelle'}</figcaption>
+          </figure>
+        {/if}
+        <label class={label}>{defaut?'Précision facultative':'Ou décris le défaut avec tes mots'}
+          <textarea rows="2" maxlength="500" class="{field} text-sm font-normal" bind:value={precision} placeholder="Ex. La clé doit rester dans sa main droite."></textarea>
+        </label>
+      </div>
       <div class={dialogActions}>
-        <p class="{hint} mr-auto max-w-[90ch]">{auteur} recevra {magi?'le prompt':'la consigne'}, les références de la scène et {video?'jusqu’à trois images extraites de la vidéo, sans le son':'l’image à corriger'}, avec ton abonnement. Aucune prise ne sera relancée. Les exemples sont des images créées par IA.</p>
+        <p class="{hint} mr-auto max-w-[90ch]">{auteur} recevra {magi?'la consigne vidéo':'la consigne'}, les références de la scène et {video?'jusqu’à trois images extraites de la vidéo, sans le son':'l’image à corriger'}, avec ton abonnement. Aucune prise ne sera relancée. Les exemples sont des images créées par IA.</p>
         <Button variant="primary" disabled={(!defaut&&!precision.trim())||!!occupe} title={occupe||(defaut||precision.trim()?undefined:'Choisis un défaut ou décris-le.')} onclick={demander}><Sparkles size={16} aria-hidden="true" />Demander une correction</Button></div>
     {/if}
     {#if erreur||ia.erreur}<p role="alert" class="text-danger">{erreur||ia.erreur}</p>{/if}

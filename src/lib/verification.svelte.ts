@@ -239,7 +239,7 @@ export class Verification {
     if (!job || !url) return 'Vidéo introuvable. Rouvre le film.';
     const higgsfield = estHiggsfield(production.prochainMoteur);
     if (higgsfield && production.state.magi?.[n]?.modifie)
-      return 'Tu as retouché le prompt de cette scène. Pour garder ton texte, ajoute la correction toi-même dans « Prompt Higgsfield », à l’étape Animation.';
+      return 'Tu as retouché la consigne vidéo de cette scène. Pour garder ton texte, ajoute la correction toi-même dans « Consigne vidéo », à l’étape Animation.';
     this.couper();
     this.preparation = n;
     try {
@@ -251,7 +251,7 @@ export class Verification {
       if (!higgsfield || production.magiAJour(n)) return '';
       await production.ecrireMagi([n]);
       if (production.magiAJour(n)) return '';
-      return production.erreurMagi?.n === n ? production.erreurMagi.texte : 'Prompt non réécrit. Réessaie.';
+      return production.erreurMagi?.n === n ? production.erreurMagi.texte : 'Consigne non réécrite. Réessaie.';
     } finally {
       this.preparation = undefined;
     }
@@ -275,5 +275,5 @@ export function coutReprise(n: number) {
   const job = production.producer(`video:${n}`);
   if (!job) return '';
   if (!estHiggsfield(production.prochainMoteur)) return `1 génération sur ${production.service(job)}`;
-  return `${writerName(storyWriter())} réécrit d’abord le prompt avec ton abonnement. Payant avec ${production.service(job)}.`;
+  return `${writerName(storyWriter())} réécrit d’abord la consigne vidéo avec ton abonnement. Payant avec ${production.service(job)}.`;
 }

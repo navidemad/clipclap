@@ -74,7 +74,7 @@ test('sans prompt à jour, rien n’est proposé au paiement', async () => {
   await p.runOne('vid:2');
   expect(p.aConfirmer).toBeUndefined();
   expect(p.promptsManquants).toEqual([2]);
-  expect(p.blockedJob(p.producer('video:2'))).toMatch(/écris son prompt/);
+  expect(p.blockedJob(p.producer('video:2'))).toMatch(/écris sa consigne/);
 });
 
 test('une scène déjà tournée renvoie à son propre prompt, que le bouton du haut ne prépare pas', () => {
@@ -83,11 +83,11 @@ test('une scène déjà tournée renvoie à son propre prompt, que le bouton du 
   p.ready[j.out] = true;
   p.state.magi[2].source = 'texte d’avant la correction';
   expect(p.promptsManquants).not.toContain(2);
-  expect(p.blockedJob(j)).toMatch(/« Prompt Higgsfield ».*« Réécrire ».*« Refaire »/);
+  expect(p.blockedJob(j)).toMatch(/« Consigne vidéo ».*« Réécrire ».*« Refaire »/);
   expect(p.blockedJob(j)).not.toMatch(/en haut/);
   // Une vidéo venue de Grok n’a pas encore de prompt : le bouton de sa fiche porte un autre nom.
   delete p.state.magi[2];
-  expect(p.blockedJob(j)).toMatch(/« Écrire le prompt »/);
+  expect(p.blockedJob(j)).toMatch(/« Écrire la consigne »/);
   delete p.ready[j.out];
 });
 

@@ -137,9 +137,24 @@ publierALaFin(statusOfFilm, surExport, () => goToStep(publication));
 const review = clipReview(statusOfFilm);
 const reviewed = $derived(review.clips);
 const alerts = $derived(reviewed.find((c) => c.n === sel)?.report?.warnings ?? []);
+// Une vidéo reçue n’est pas une vidéo validée : le titre dit combien attendent un regard, et que rien n’est obligatoire.
+const signalees = $derived(reviewed.filter((c) => c.report?.warnings.length).length);
+const enTeteVideos = $derived(
+  signalees
+    ? {
+        title: `${reviewed.length} vidéo${reviewed.length > 1 ? 's' : ''} reçue${reviewed.length > 1 ? 's' : ''} · ${signalees} à vérifier`,
+        sub: 'Garde ou refais chaque scène signalée. Tu peux aussi passer au montage et y revenir plus tard.',
+      }
+    : videosPretes,
+);
 const shots = $derived(plansFilm(timeline, reviewed, production));
 // Une ligne par cause, partagée avec le badge du bandeau
 const problems = $derived(production.problemes);
+// Une scène refusée se corrige avant tout : elle s’affiche dès l’arrêt, une seule fois. Un clic ailleurs reste libre.
+const enEchec = $derived(production.running ? undefined : problems.find((p) => p.job.group === 'scene')?.job.n);
+$effect(() => {
+  if (enEchec) requestedScene = enEchec;
+});
 filmTitle(() => ({ title: P?.title ?? '', problem: !!problems.length, running: production.running }));
 let file = $state<FileProduction>();
 let statut = $state<ProduceStatus>();
@@ -160,7 +175,7 @@ function show(j: Job) {
 </script>
 {#if P}
   {#snippet status()}
-    <ProduceStatus bind:this={statut} head={{path:stepPath(selected),...(editing?videosPretes:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
+    <ProduceStatus bind:this={statut} head={{path:stepPath(selected),...(editing?enTeteVideos:{title:selected===images&&approval?approvalTitle:stepTitles[selected]})}} validation={aValider} {animation} {rendu} {d1} {d3} {late} {problems} {reviewed} onmontage={editing ? ()=>goToStep(montage):undefined} {onview} onshow={show} onselect={(n) => (sel = n)} />
     {#key P?.id}<MontagePanel {rendu} {d3} {onview} />{/key}
   {/snippet}
   {#if studio}

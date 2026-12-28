@@ -74,6 +74,8 @@ const suite = $derived.by(() => {
 });
 const running = $derived(production.running || !!rendu?.etape || !!production.progress.montage);
 const groupe = $derived(production.brouillon ? 'ces tâches' : active[0]?.id.startsWith('vid:') ? 'ces vidéos' : 'ces images');
+const video = $derived(!!active[0]?.id.startsWith('vid:'));
+const apres = $derived(active.length + Number(!!production.brouillon) > 1 ? groupe : 'cette tâche');
 const visible = $derived(running || !!late || problems.length > 0 || active.length > 0);
 const entries = $derived(activity.entries.filter((e) => e.filmId === production.pkg?.id));
 // La cause s’annonce avant le geste : « Production à l’arrêt : 1 tâche attend ton intervention. »
@@ -150,14 +152,16 @@ export async function ouvrir() {
       <p class="text-sm text-fg-muted">Garde ClipClap ouvert pendant la préparation des fichiers. Tu lanceras ensuite le montage sur ton ordinateur.</p>
     {:else if production.running}
       <span class="flex items-center gap-2 font-semibold text-info"><span class="size-2.5 rounded-full bg-info"></span>{production.statutTravail('pkg:'+production.pkg?.id) ?? 'Production en cours'}</span>
-      {#if production.brouillon}<span class="text-sm font-semibold" role="status">Claude écrit le prompt de la scène {production.brouillon}</span>{/if}
+      {#if production.brouillon}<span class="text-sm font-semibold" role="status">Claude écrit la consigne vidéo de la scène {production.brouillon}</span>{/if}
       <span class="min-w-36 flex-1 text-sm text-fg-muted">Tu peux ouvrir un autre film ou fermer la fenêtre. Laisse l’ordinateur allumé.</span>
       <Button
         disabled={production.pausing} aria-describedby={production.pausing ? 'pauseHint' : undefined}
         title={production.pausing ? 'Arrêt déjà demandé' : 'Garde les résultats des demandes déjà envoyées et arrête la suite'}
-        onclick={() => production.pauseAfter()}><Pause size={16} aria-hidden="true" />{active.length + Number(!!production.brouillon) > 1 ? (production.pausing ? `Arrêt après ${groupe}…` : `Arrêter après ${groupe}`) : (production.pausing ? 'Arrêt après cette tâche…' : 'Arrêter après cette tâche')}</Button>
+        onclick={() => production.pauseAfter()}><Pause size={16} aria-hidden="true" />{production.pausing ? `Arrêt après ${apres}…` : `Arrêter après ${apres}`}</Button>
       {#if production.pausing}<span id="pauseHint" class="text-sm text-fg-muted">ClipClap attend les résultats des demandes envoyées.</span>{/if}
       <Button title="Interrompt aussi le suivi des demandes en cours" onclick={() => production.stopAll()}><Square size={16} aria-hidden="true" />Arrêter tout de suite</Button>
+      <!-- L’effet de chaque arrêt se lit avant de cliquer : une vidéo déjà envoyée est payée. -->
+      <p class="w-full text-xs text-fg-muted">{#if !production.pausing}<b>Arrêter après {apres}</b> : ce qui est déjà envoyé arrive, la suite ne part pas.{' '}{/if}<b>Arrêter tout de suite</b> : ClipClap n’attend plus. {video ? 'Une vidéo déjà envoyée reste payée' : 'Une demande déjà envoyée reste comptée'}, tu pourras la récupérer ensuite.</p>
     {:else if late}
       {const task = $derived(late)}
       {const state = $derived(production.st(task))}

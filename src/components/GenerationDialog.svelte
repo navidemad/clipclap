@@ -56,12 +56,12 @@ export function open() {
         <Switch label="Générer deux images à la fois" bind:checked={deuxImages} onchange={()=>avecClaude=false}
           description="ClipClap attend les références et repasse à une image si ton quota est faible. Si une image échoue, l’autre peut déjà compter dans ton quota." />
         {#if anticiper && deuxImages}
-          <Switch label="Écrire les prompts avec Claude pendant les images" bind:checked={avecClaude}
-            description="Claude reçoit les images et les planches avant ta validation. Chaque prompt peut compter dans ton quota Claude. Tu valideras les images puis le prix avant toute vidéo." />
+          <Switch label="Écrire les consignes vidéo avec Claude pendant les images" bind:checked={avecClaude}
+            description="Claude reçoit les images et les planches avant ta validation. Chaque consigne peut compter dans ton quota Claude. Tu valideras les images puis le prix avant toute vidéo." />
         {/if}
       {/if}
       {#if pending}<p>Le résultat précédent peut encore arriver. Une nouvelle demande remplacera celle à récupérer.</p>{/if}
-      {#if ready && video}<p>La vidéo actuelle restera dans les prises. Si tu la remplaces, il faudra refaire le montage et recaler les sous-titres de cette scène.</p>
+      {#if ready && video}<p>La vidéo actuelle restera dans les prises. Il faudra recaler les sous-titres de cette scène et recréer le MP4.</p>
       {:else if ready}<p>L’image actuelle restera dans les prises.</p>{/if}
       {#if suite}<SuitesRemplacement {suite} />{/if}
     </div>

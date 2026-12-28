@@ -16,8 +16,8 @@ const destination = '.output/visite';
 // Réglages repérés mais laissés fermés, avec la raison. Tout autre réglage non ouvert est signalé à la fin.
 const ecartes = {
   'Écouter les dialogues': 'télécharge le modèle de transcription',
-  'Refaire la vidéo de la scène': 'même fenêtre de prix que A12',
-  'Refaire la vidéo': 'même fenêtre de prix que A12',
+  'Refaire la vidéo de la scène': 'même fenêtre de prix que A14',
+  'Refaire la vidéo': 'même fenêtre de prix que A14',
 };
 
 if (!process.argv.includes('--no-build')) construire();
