@@ -1,4 +1,4 @@
-import { directions } from './adaptation';
+import { directions, estTon } from './adaptation';
 import { exemplesCamera } from './camera';
 import { characterStyle } from './characterStyles';
 import type { Draft } from './draft.svelte';
@@ -92,7 +92,10 @@ export function enTete(e: Ecran, s: { depart: Depart; video: boolean; writer: st
   if (e === 'duree')
     return { title: 'Choisis la durée', sub: 'Toujours plus d’une minute : TikTok ne rémunère pas les vidéos plus courtes.' };
   if (e === 'ton')
-    return { title: 'Choisis le ton', sub: 'La même histoire, une robe volée, dite dans chaque ton. Tu peux en cocher plusieurs.' };
+    return {
+      title: s.serie ? 'Choisis le ton' : 'Choisis le ton et la fin',
+      sub: 'Chaque exemple raconte la même histoire, une robe volée.',
+    };
   if (e === 'demande') return { title: 'Vérifie ta demande', sub: `Rien ne part vers ${s.writer} avant ton clic.` };
   if (s.serie) return { title: 'Raconte la suite', sub: 'Dis ce qui arrive dans cet épisode. La bible de la série garde le reste.' };
   if (s.depart === 'idee') return { title: 'Décris ton idée', sub: 'Qui veut quoi ? Qu’est-ce qui l’en empêche ? Une phrase suffit.' };
@@ -120,15 +123,19 @@ export type Retrait = 'roles' | 'precision' | 'radar';
 /** Sans ton coché, l’histoire garde le sien. */
 export const tonLibre = (d: Pick<Draft, 'idea'>) => (d.idea != null ? 'Selon ton idée' : 'Fidèle à la source');
 
+/** Le metaprompt impose un cliffhanger dans quelques cas, même sans l’option « À suivre » : l’écran et la demande le disent. */
+export const saufSuspens = (idee: boolean) =>
+  idee ? 'Sauf si ton idée annonce une suite.' : 'Sauf si ta source finit en suspens ou s’annonce en plusieurs parties.';
+
 /** Ce que le créateur a décidé, dans l’ordre des écrans. Un choix laissé libre dit ce que l’app fera. */
-export function choixDe(d: Draft, writer: string, retours: RetourTikTok[] = []): Choix[] {
+export function choixDe(d: Draft, retours: RetourTikTok[] = []): Choix[] {
   const style = characterStyle(d.styleId);
   const mots = nombreDeMots(d.transcript);
   const roles = d.regie?.roles ?? [];
   const son = catalogue.find((s) => s.id === d.pistesRadar?.musique);
   const formats = directions.filter((o) => d.options.includes(o.id));
   const duree = formats.find((o) => o.id === 'courte' || o.id === 'longue');
-  const tons = formats.filter((o) => o !== duree);
+  const tons = formats.filter((o) => estTon(o.id));
   const source =
     d.idea != null
       ? d.bible
@@ -171,14 +178,14 @@ export function choixDe(d: Draft, writer: string, retours: RetourTikTok[] = []):
       ecran: 'ambiance',
       nom: 'Ambiance',
       valeur: d.regie?.ambiance ?? 'Automatique',
-      detail: d.regie?.ambiance ? undefined : `${writer} choisit la lumière`,
+      detail: d.regie?.ambiance ? undefined : 'L’IA choisit la lumière',
       image: ambiances.find((a) => a.nom === d.regie?.ambiance)?.image,
     },
     {
       ecran: 'camera',
       nom: 'Caméra',
       valeur: d.regie?.camera ?? 'Automatique',
-      detail: d.regie?.camera ? exemplesCamera[d.regie.camera].effet : `${writer} suit le rythme de chaque scène`,
+      detail: d.regie?.camera ? exemplesCamera[d.regie.camera].effet : 'L’IA suit le rythme de chaque scène',
     },
     {
       ecran: 'duree',
@@ -190,6 +197,12 @@ export function choixDe(d: Draft, writer: string, retours: RetourTikTok[] = []):
       nom: 'Ton',
       valeur: tons.length ? tons.map((o) => o.label).join(' · ') : tonLibre(d),
     },
+    // Un épisode finit toujours sur une question : rien à choisir, donc rien à modifier.
+    d.bible
+      ? { nom: 'Fin', valeur: 'À suivre', detail: 'Un épisode de série finit sur une question' }
+      : d.options.includes('suite')
+        ? { ecran: 'ton', nom: 'Fin', valeur: 'À suivre' }
+        : { ecran: 'ton', nom: 'Fin', valeur: 'Histoire complète', detail: saufSuspens(d.idea != null) },
     ...(roles.length
       ? [
           {
