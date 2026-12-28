@@ -27,7 +27,7 @@ function enLettres(n: number): string {
   return n % palier ? `${debut} ${enLettres(n % palier)}` : debut;
 }
 
-/** Les mots d’une réplique avec ses nombres en lettres, pour comparer « 200 » et « deux cents ». Ne sert ni au texte affiché ni au calage. */
+/** Les mots d’une réplique avec ses nombres en lettres, pour comparer « 200 » et « deux cents ». Ne sert pas au texte affiché. */
 export function motsDits(text: string) {
   // « 10 000 » est un seul nombre.
   return spokenWords(text.replace(/(?<=\b\d{1,3})[ \u00a0\u202f.](?=\d{3}\b)/g, '')).flatMap((mot) =>

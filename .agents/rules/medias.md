@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/lib/{captions,continuity,correction,coupe,decoupage,delivery,dialogueCheck,gainVoix,mix,montage,planMontage,quality,speech,timing,visual,voice}.ts"
+  - "src/lib/{audioCues,calage,captions,continuity,correction,coupe,decoupage,delivery,dialogueCheck,gainVoix,mix,montage,phrasesEntendues,planMontage,quality,speech,timing,visual,voice}.ts"
   - "src/lib/{production,quality,visual}.svelte.ts"
   - "src/lib/asr.worker.ts"
   - "src/lib/platform/{montage,transcription}.ts"
@@ -137,9 +137,18 @@ un trousseau de clés ou un marteau se mesure comme une voix. Sur huit vraies pr
 
 Whisper Base arrondit souvent ses repères à la seconde (vérifié le 29 décembre 2026) : sur la scène 3 de « Casier 13 », il donne 0-3, 3-5, 9-11 et
 11-14 s pour des voix à 1,1, 3,7, 9,6 et 11,9 s. Un texte parfaitement reconnu était donc le plus mal calé, et « À vérifier » proposait ces temps à
-la place d’une estimation juste. `calerVoix` (`audioCues.ts`) ne demande à Whisper que l’ordre des phrases et leur segment, le son donne les bornes.
-Ses repères ne servent seuls que si le son ne sépare pas les voix. Le partage au nombre de mots reste prioritaire quand il tombe dans les bons
-segments : refait segment par segment, il prenait un souffle pour « Le 13 ? » (scène 5). Un calage déjà enregistré ne se corrige pas seul.
+la place d’une estimation juste. `calerVoix` (`calage.ts`) ne demande à Whisper que l’ordre des phrases et leur segment, le son donne les bornes.
+Un calage déjà enregistré ne se corrige pas seul.
+
+- Whisper comprend souvent mal : dix prises sur seize ne rendent pas le texte exact. `rangerPhrases` (`phrasesEntendues.ts`) aligne les sons au lieu
+  des mots : « Nous vrons pas, si octaventant » retrouve « N’ouvre pas. Si Octave entend ». Deux sons sur trois doivent correspondre.
+- Un souffle vaut en moyenne 0,22 fois le niveau fort de la prise au plus, une voix 0,31 au moins. Whisper écrit un bruit entre astérisques.
+- `placer` compare tous les partages possibles : durée de chaque phrase en syllabes, vraies pauses, distance au segment entendu. Un segment peut se
+  tromper de 0,8 s : une règle « la phrase tombe dans son segment » dégradait une prise déjà juste.
+- Vrais temps établis en passant chaque passage sonore, seul, dans Qwen3-ASR : un souffle rend « Ah » ou « oui », une phrase son texte. Les seize
+  prises sont à moins de 0,2 s, sauf quatre (0,9 s au plus) : un « hum » aussi fort qu’une voix, ou deux phrases dites sans pause. Refaire cette
+  mesure avant de changer un seuil.
+- Sans plan prévu (Grok, fichier importé), un bruit fort dans le segment peut encore décaler une réplique de plus de 3 s.
 
 ## Sous-titres mot par mot (vérifié le 23 décembre 2026)
 

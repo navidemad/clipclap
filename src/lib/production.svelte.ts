@@ -40,8 +40,9 @@ import { couleurSerie, reprendreVisuels } from './visuelsSerie';
 
 import { type Conn, type Raison, verdict } from './accounts';
 import { buildAss } from './ass';
-import { acousticTiming, calerVoix, dansPlans, envelope, passagesParles } from './audioCues';
+import { acousticTiming, dansPlans, envelope, passagesParles } from './audioCues';
 import { etatGarde, type FilmFiles, filmGarde, packFilm } from './backup';
+import { calerVoix } from './calage';
 import { attendreEcritures, commit, deleteProject, get, keys, projectNameKey, put } from './db';
 import { copyFailure } from './delivery';
 import { Dialogues } from './dialogues.svelte';

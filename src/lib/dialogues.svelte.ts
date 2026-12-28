@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import { motsDits, nombres } from './nombres';
+import { sons } from './phrasesEntendues';
 import type { Clip } from './quality';
 import { type Recognition, recognize } from './speech';
 
@@ -22,8 +23,6 @@ function ecart(a: string, b: string) {
   }
   return ligne[b.length];
 }
-/** Ce qui s’entend, à peu près : les finales muettes et « ai » ou « ei » pour « e » ne changent pas la voix. */
-const sons = (mots: string[]) => mots.map((m) => m.replace(/[ae]i/g, 'e').replace(/(?<=.{2})(?:ent|[estdxz])+$/, '')).join('');
 /** Whisper écrit « T’éviraient » pour « T’es viré ». L’écoute part seule : chaque faute d’orthographe proposerait de refaire une vidéo juste.
     Dans une longue réplique, moins d’un son sur douze peut différer. Une réplique courte et les nombres se comparent mot pour mot,
     qu’ils soient écrits en chiffres ou en lettres. */

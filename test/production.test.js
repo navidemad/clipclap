@@ -1829,6 +1829,27 @@ test('caler une scène dont Whisper a tout compris suit le son mesuré, pas ses 
   }
 });
 
+test('caler une scène dont Whisper a mal compris des mots place quand même le texte, et demande une réécoute', async () => {
+  // Sans texte exact, le clic répondait « Repères de voix insuffisants » alors que les phrases se retrouvaient dans l'écoute.
+  const key = 'video:3';
+  p.ready[key] = true;
+  p.urls[key] = 'blob:prise-mal-comprise';
+  const { repliques } = await import('../src/lib/parse');
+  const speech = {
+    text: "C'était toit, de puit le débu.",
+    chunks: ["C'était toit,", 'de puit le débu.'].map((text, i) => ({ text, timestamp: [i * 3, i * 3 + 3] })),
+    levels: Array.from({ length: 300 }, (_, i) => ((i >= 50 && i < 130) || (i >= 190 && i < 270) ? 0.2 : 0)),
+  };
+  p.dialogues.results = { [p.urls[key]]: { expected: repliques(p.timeline.find((s) => s.n === 3).vid).join(' '), speech } };
+  try {
+    expect(await p.setTiming(3, { signal: new AbortController().signal, progress: () => {} })).toMatch(/^Calage approché/);
+    expect(p.state.timings[key].map((t) => +t.start.toFixed(2))).toEqual([0.92, 3.72]);
+  } finally {
+    p.dialogues.results = {};
+    delete p.urls[key];
+  }
+});
+
 test('un objet hors champ conserve son dernier état sans révéler la fin dans l’image de départ', async () => {
   const { raccords } = await import('../src/lib/continuity');
   expect(raccords(p.pkg.scenes)).toEqual([]);
