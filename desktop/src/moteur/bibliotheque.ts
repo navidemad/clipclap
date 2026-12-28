@@ -2,6 +2,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Ligne, Magasin, Media, Mode, Prise } from '../../../src/lib/platform/projets.ts';
 import type { Texte } from '../../../src/lib/platform/transcription.ts';
+import type { Reprise } from '../../../src/lib/platform/travaux.ts';
 import { takeSource } from '../../../src/lib/takes.ts';
 import { ABSENTE, type Base } from './base.ts';
 import { IndexProjets } from './catalogue.ts';
@@ -175,6 +176,32 @@ export class Bibliotheque {
     if (!row) return;
     const m = JSON.parse(String(row.valeur));
     if (this.fichiers.contient(m)) return m;
+  }
+  // Lecture interne uniquement. Une archive ou une tâche isolée ne prouve jamais un envoi sur ce poste.
+  reprises(projet?: string) {
+    if (!this.active()) return [];
+    return this.base.sql
+      .prepare(`
+      SELECT t.projet,t.tache,t.id,t.revision
+        FROM projets s JOIN projets p ON p.magasin='pkgs' AND p.cle=s.cle
+        CROSS JOIN json_each(json_extract(s.valeur,'$'),'$.jobs') j
+        JOIN tentatives t ON t.id=json_extract(j.value,'$.request.id') AND t.projet=s.cle AND t.tache=j.key
+       WHERE s.magasin='state' AND (? IS NULL OR s.cle=?) AND j.type='object'
+         AND t.courante=1 AND t.etat IN ('verification','reussite','incertaine')
+         AND json_extract(j.value,'$.sent')>0 AND json_extract(j.value,'$.request.tab') IS NULL
+         AND (json_extract(j.value,'$.st')='run' OR
+              (json_extract(j.value,'$.st')='err' AND json_extract(j.value,'$.pendingResult')=1))
+         AND NOT coalesce(json_extract(j.value,'$.request.sansReprise'),0)
+         AND NOT coalesce(json_extract(j.value,'$.request.illustration'),0)
+         AND NOT coalesce(json_extract(j.value,'$.collectionFailed'),0)
+         AND NOT coalesce(json_extract(j.value,'$.manual'),0)
+         AND json_extract(j.value,'$.at') IS NULL
+         AND (t.tache NOT LIKE 'vid:%' OR json_extract(json_extract(s.valeur,'$'),'$.imagesApproved')=1)
+         AND NOT EXISTS (SELECT 1 FROM projets m WHERE m.magasin='media' AND m.cle=s.cle||':'||
+            CASE WHEN t.tache LIKE 'vid:%' THEN 'video:'||substr(t.tache,5)
+                 WHEN t.tache LIKE 'img:%' THEN 'scene:'||substr(t.tache,5) ELSE t.tache END)
+       ORDER BY t.rowid`)
+      .all(projet ?? null, projet ?? null) as Reprise[];
   }
   /** Vidéos Higgsfield acceptées pour ce film, dans l'ordre des envois. Les anciens bilans n'ont pas gardé leur identifiant. */
   videosHiggsfield(projet: string) {
