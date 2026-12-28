@@ -129,7 +129,7 @@ function filter(name: string) {
               <img src={style.image} alt="" loading="lazy" class="h-32 w-full {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
               <span class="my-auto flex flex-wrap items-center gap-1 p-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}{#if style.id === conseille}<span class="{pastille} border border-link text-link">Conseillé</span>{/if}</span>
               {#if selected}
-                <span class="absolute top-2 left-2 grid size-6 place-items-center rounded-full bg-drama text-on-accent"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
+                <span class="absolute top-23 left-2 flex h-7 items-center gap-1 rounded-full bg-drama px-3 text-sm font-semibold text-on-accent" aria-hidden="true"><Check size={18} strokeWidth={4} />Choisi</span>
               {/if}
             </button>
             <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} aria-label="Agrandir {style.label}" aria-haspopup="dialog" onclick={() => show(style)}

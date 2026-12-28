@@ -1,5 +1,6 @@
 <script lang="ts">
 import BookCheck from '@lucide/svelte/icons/book-check';
+import Flag from '@lucide/svelte/icons/flag';
 import Flame from '@lucide/svelte/icons/flame';
 import MapPin from '@lucide/svelte/icons/map-pin';
 import MessageSquare from '@lucide/svelte/icons/message-square';
@@ -9,19 +10,16 @@ import Smile from '@lucide/svelte/icons/smile';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import { untrack } from 'svelte';
 import { anciensTons, type Direction, estTon, tons } from '@/lib/adaptation';
-import { saufSuspens } from '@/lib/creation';
 import type { Conseil } from '@/lib/recommandation';
-import { sectionHead } from '../ui';
+import { card, sectionHead } from '../ui';
 import Vignette from './Vignette.svelte';
 
-// Le ton, puis la fin. Les tons se cumulent, la première vignette les retire tous. La fin est un choix à part.
+// Le ton, puis la fin. Les tons se cumulent, la première vignette les retire tous.
+// La fin ne se choisit pas : chaque film est un épisode, dont l’IA invente la question en suspens. Seul le dernier se coche.
 let {
   options = $bindable<Direction[]>([]),
   libre,
   conseils = [],
-  conseilFin,
-  idee = false,
-  serie = false,
   busy,
   onchange,
 }: {
@@ -29,11 +27,6 @@ let {
   /** Nom du choix sans ton */
   libre: string;
   conseils?: Conseil['tons'];
-  conseilFin?: Conseil['fin'];
-  /** Le film part d’une idée, pas d’une vidéo. */
-  idee?: boolean;
-  /** Un épisode de série finit toujours sur une question : sa fin ne se choisit pas. */
-  serie?: boolean;
   busy?: string;
   onchange?: () => void;
 } = $props();
@@ -48,22 +41,16 @@ const icones: Partial<Record<Direction, typeof Flame>> = {
 const avant = untrack(() => [...options]);
 const anciens = $derived(anciensTons.filter((t) => avant.includes(t.id) || options.includes(t.id)));
 const liste = $derived([...tons, ...anciens]);
-const suivre = $derived(options.includes('suite'));
+const dernier = $derived(options.includes('finale'));
 function choisir(suite: Direction[]) {
   options = suite;
   onchange?.();
 }
 const basculer = (id: Direction) => choisir(options.includes(id) ? options.filter((o) => o !== id) : [...options, id]);
-const finir = (ouverte: boolean) => {
-  if (ouverte !== suivre) basculer('suite');
-};
 </script>
 
 {#snippet exemple(Icone: typeof Flame, texte: string)}
   <span class="grid h-40 content-center gap-3 bg-sunk px-4"><Icone size={24} class="text-link" aria-hidden="true" />{texte}</span>
-{/snippet}
-{#snippet scene(Icone: typeof Flame, texte: string)}
-  <span class="grid w-1/2 shrink-0 content-center gap-3 bg-sunk p-4"><Icone size={24} class="text-link" aria-hidden="true" />{texte}</span>
 {/snippet}
 
 <div class="grid gap-sections">
@@ -83,18 +70,20 @@ const finir = (ouverte: boolean) => {
   </section>
 
   <section class="grid gap-bloc" aria-labelledby="tFin">
-    <div class={sectionHead}><h3 id="tFin" class="text-lg font-semibold">La fin</h3>{#if !serie}<p class="text-sm text-fg-muted">Une seule des deux.</p>{/if}</div>
-    {#if serie}
-      <p>Cet épisode finira sur une question, pour donner envie de voir le suivant. Si c’est le dernier de la série, écris-le dans ton idée.</p>
-    {:else}
-      <div class="grid grid-cols-2 gap-bloc" role="group" aria-label="Fin de l’histoire">
-        <Vignette enLigne titre="Histoire complète" detail="Le conflit se règle avant la dernière image. {saufSuspens(idee)}" choisi={!suivre} {busy} onclick={() => finir(false)}>
-          {#snippet visuel()}{@render scene(BookCheck, '« Ma robe était dans ton sac. Maintenant, sors de chez moi. »')}{/snippet}
-        </Vignette>
-        <Vignette enLigne titre="À suivre" detail="Le conflit se règle, puis une question reste en suspens pour une partie 2." choisi={suivre} conseil={conseilFin} {busy} onclick={() => finir(true)}>
-          {#snippet visuel()}{@render scene(SkipForward, '« On frappe. La robe est sur le palier, tachée de rouge… »')}{/snippet}
-        </Vignette>
+    <div class={sectionHead}><h3 id="tFin" class="text-lg font-semibold">La fin</h3><p class="text-sm text-fg-muted">L’IA s’en occupe. Tu la liras dans sa proposition, et tu pourras la changer.</p></div>
+    <div class="grid grid-cols-2 gap-bloc">
+      {const Icone = $derived(dernier ? BookCheck : SkipForward)}
+      <div class="{card} flex items-center gap-4" aria-live="polite">
+        <Icone size={24} class="shrink-0 text-link" aria-hidden="true" />
+        <div class="grid gap-1">
+          <p class="font-semibold">{dernier ? 'L’histoire se termine vraiment' : 'Ton film est un épisode, à suivre'}</p>
+          <p class="text-sm">{dernier ? 'L’IA règle tous les conflits avant la dernière image.' : 'L’IA règle le conflit, puis pose une question qui donne envie de voir l’épisode suivant.'}</p>
+          <p class="text-sm text-fg-muted">{dernier ? '« Ma robe était dans ton sac. Maintenant, sors de chez moi. »' : '« On frappe. La robe est sur le palier, tachée de rouge… »'}</p>
+        </div>
       </div>
-    {/if}
+      <Vignette enLigne cumul titre="C’est le dernier épisode" detail="À cocher seulement pour finir la série, ou pour un film sans suite." choisi={dernier} {busy} onclick={() => basculer('finale')}>
+        {#snippet visuel()}<span class="grid w-24 shrink-0 place-items-center bg-sunk text-link"><Flag size={24} aria-hidden="true" /></span>{/snippet}
+      </Vignette>
+    </div>
   </section>
 </div>

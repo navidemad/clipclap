@@ -42,6 +42,7 @@ type Brouillon = Pick<
   | 'transcript'
   | 'frames'
   | 'styleId'
+  | 'styleDetail'
   | 'ctype'
   | 'options'
   | 'cible'
@@ -60,7 +61,7 @@ export function ecranDe(d: Brouillon, enEcriture = false): Ecran {
   }
   if (d.turns.length || enEcriture) return 'proposition';
   if (d.idea == null && !d.url && !d.transcript && !d.frames.length) return 'depart';
-  return d.styleId || d.ctype || d.options.length || d.cible || d.regie || d.changes ? 'demande' : 'source';
+  return d.styleId || d.styleDetail || d.ctype || d.options.length || d.cible || d.regie || d.changes ? 'demande' : 'source';
 }
 
 /** Point de départ d’un brouillon enregistré avant que l’app ne le retienne. */
@@ -91,11 +92,7 @@ export function enTete(e: Ecran, s: { depart: Depart; video: boolean; writer: st
   if (e === 'camera') return { title: 'Choisis la caméra', sub: 'Chaque exemple montre le même plan, au début, au milieu et à la fin.' };
   if (e === 'duree')
     return { title: 'Choisis la durée', sub: 'Toujours plus d’une minute : TikTok ne rémunère pas les vidéos plus courtes.' };
-  if (e === 'ton')
-    return {
-      title: s.serie ? 'Choisis le ton' : 'Choisis le ton et la fin',
-      sub: 'Chaque exemple raconte la même histoire, une robe volée.',
-    };
+  if (e === 'ton') return { title: 'Choisis le ton', sub: 'Chaque exemple raconte la même histoire, une robe volée.' };
   if (e === 'demande') return { title: 'Vérifie ta demande', sub: `Rien ne part vers ${s.writer} avant ton clic.` };
   if (s.serie) return { title: 'Raconte la suite', sub: 'Dis ce qui arrive dans cet épisode. La bible de la série garde le reste.' };
   if (s.depart === 'idee') return { title: 'Décris ton idée', sub: 'Qui veut quoi ? Qu’est-ce qui l’en empêche ? Une phrase suffit.' };
@@ -123,9 +120,9 @@ export type Retrait = 'roles' | 'precision' | 'radar';
 /** Sans ton coché, l’histoire garde le sien. */
 export const tonLibre = (d: Pick<Draft, 'idea'>) => (d.idea != null ? 'Selon ton idée' : 'Fidèle à la source');
 
-/** Le metaprompt impose un cliffhanger dans quelques cas, même sans l’option « À suivre » : l’écran et la demande le disent. */
-export const saufSuspens = (idee: boolean) =>
-  idee ? 'Sauf si ton idée annonce une suite.' : 'Sauf si ta source finit en suspens ou s’annonce en plusieurs parties.';
+/** Le détail complète un style. Une description libre dit déjà tout : il reste enregistré sans partir. */
+export const detailStyle = (d: Pick<Draft, 'styleId' | 'styleDetail' | 'ctype'>) =>
+  (characterStyle(d.styleId) || !d.ctype.trim() ? d.styleDetail?.trim() : undefined) || undefined;
 
 /** Ce que le créateur a décidé, dans l’ordre des écrans. Un choix laissé libre dit ce que l’app fera. */
 export function choixDe(d: Draft, retours: RetourTikTok[] = []): Choix[] {
@@ -171,7 +168,7 @@ export function choixDe(d: Draft, retours: RetourTikTok[] = []): Choix[] {
       ecran: 'personnages',
       nom: 'Personnages',
       valeur: style?.label || d.ctype.trim() || 'Fruits humanoïdes',
-      detail: !style && !d.ctype.trim() ? 'Choix par défaut' : undefined,
+      detail: detailStyle(d) ?? (!style && !d.ctype.trim() ? 'Choix par défaut' : undefined),
       image: style?.image,
     },
     {
@@ -197,12 +194,9 @@ export function choixDe(d: Draft, retours: RetourTikTok[] = []): Choix[] {
       nom: 'Ton',
       valeur: tons.length ? tons.map((o) => o.label).join(' · ') : tonLibre(d),
     },
-    // Un épisode finit toujours sur une question : rien à choisir, donc rien à modifier.
-    d.bible
-      ? { nom: 'Fin', valeur: 'À suivre', detail: 'Un épisode de série finit sur une question' }
-      : d.options.includes('suite')
-        ? { ecran: 'ton', nom: 'Fin', valeur: 'À suivre' }
-        : { ecran: 'ton', nom: 'Fin', valeur: 'Histoire complète', detail: saufSuspens(d.idea != null) },
+    d.options.includes('finale')
+      ? { ecran: 'ton', nom: 'Fin', valeur: 'Dernier épisode', detail: 'L’histoire se termine vraiment' }
+      : { ecran: 'ton', nom: 'Fin', valeur: 'À suivre', detail: 'L’IA invente la question en suspens' },
     ...(roles.length
       ? [
           {

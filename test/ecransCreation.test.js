@@ -1,7 +1,7 @@
 import { mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import CreateView from '../src/components/CreateView.svelte';
-import { directions } from '../src/lib/adaptation';
+import { consigneFin } from '../src/lib/adaptation';
 import { draft } from '../src/lib/draft.svelte';
 
 let target;
@@ -21,7 +21,9 @@ const cliquer = async (titre) => {
   await tick();
 };
 const styles = () =>
-  [...target.querySelectorAll('[aria-label="Styles de personnages"] button[aria-pressed=true]')].map((b) => b.textContent.trim());
+  [...target.querySelectorAll('[aria-label="Styles de personnages"] button[aria-pressed=true]')].map((b) =>
+    b.querySelector('span').textContent.trim(),
+  );
 
 beforeEach(() => {
   draft.reset();
@@ -66,6 +68,27 @@ test('sans choix, la bibliothèque montre les fruits humanoïdes sans changer la
   expect(styles()).toEqual([]);
 });
 
+// Un style tout prêt donne les mêmes personnages à tout le monde : la phrase le rend unique, sans remplacer sa consigne.
+test('un détail s’ajoute au style choisi et part avec lui, mais pas avec une description libre', async () => {
+  await ouvrir({ ecran: 'personnages', styleId: 'robots' });
+  const champ = target.querySelector('#detailStyle');
+  champ.value = 'antennes tordues';
+  champ.dispatchEvent(new Event('input', { bubbles: true }));
+  champ.dispatchEvent(new Event('change', { bubbles: true }));
+  expect(draft.save).toHaveBeenCalled();
+  expect(draft.firstMessage()).toMatch(/robot[\s\S]*Détail à ajouter .*antennes tordues/i);
+  // Changer de style garde la phrase, même pour les fruits d’office et dans une idée.
+  Object.assign(draft.d, { styleId: undefined, idea: 'Un match' });
+  await tick();
+  expect(target.querySelector('#detailStyle').value).toBe('antennes tordues');
+  expect(draft.firstMessage()).toContain('antennes tordues');
+  // Une phrase cachée qui partirait quand même contredirait la description.
+  draft.d.ctype = 'parfum humanoïde';
+  await tick();
+  expect(target.querySelector('#detailStyle')).toBeNull();
+  expect(draft.firstMessage()).not.toContain('antennes tordues');
+});
+
 test('le style conseillé dit pourquoi dans la bibliothèque, sans être choisi', async () => {
   await ouvrir({ transcript: 'Le robot du garage appelle un autre robot.', ecran: 'personnages' });
   const bibliotheque = target.querySelector('[aria-label="Styles de personnages"]');
@@ -98,35 +121,34 @@ test('les tons sont des cases qui s’additionnent, et « Fidèle à la source �
   expect(carte('Fidèle à la source').getAttribute('aria-pressed')).toBe('true');
   await cliquer('Avec de l’humour');
   await cliquer('Encore plus de drama');
-  await cliquer('À suivre');
+  await cliquer('C’est le dernier épisode');
   expect(cases.filter((c) => c.getAttribute('aria-checked') === 'true')).toHaveLength(2);
   expect(carte('Fidèle à la source').getAttribute('aria-pressed')).toBe('false');
   await cliquer('Fidèle à la source');
-  expect(draft.d.options).toEqual(['longue', 'suite']);
+  expect(draft.d.options).toEqual(['longue', 'finale']);
 });
 
-test('la fin est un choix entre deux, et « Histoire complète » n’envoie aucune consigne', async () => {
-  const consigne = directions.find((d) => d.id === 'suite').text;
+// Choisir entre deux fins demandait au créateur un avis qu’il n’a pas : ses films sont des épisodes, l’IA trouve la question.
+test('un film finit sur une question sans rien choisir, et seul le dernier épisode ferme l’histoire', async () => {
   await ouvrir({ ecran: 'ton' });
-  const avant = draft.firstMessage();
-  expect(carte('Histoire complète').getAttribute('aria-pressed')).toBe('true');
-  // Le metaprompt garde un suspens qui vient de la source : l’écran le dit au lieu de promettre une fin fermée.
-  expect(carte('Histoire complète').textContent).toContain('Sauf si ta source finit en suspens');
-  await cliquer('À suivre');
-  await cliquer('À suivre');
-  expect(carte('Histoire complète').getAttribute('aria-pressed')).toBe('false');
-  expect(draft.firstMessage()).toContain(consigne);
-  await cliquer('Histoire complète');
-  await cliquer('Histoire complète');
+  expect(target.textContent).toContain('à suivre');
+  expect(draft.firstMessage()).toContain(consigneFin([]));
+  // La consigne fidèle ne doit pas réclamer en même temps la fin de la source.
+  expect(draft.firstMessage()).toContain('Seule la fin suit mes réglages');
+  await cliquer('C’est le dernier épisode');
+  expect(target.textContent).toContain('L’histoire se termine vraiment');
+  expect(draft.firstMessage()).toContain('dernier épisode');
+  expect(draft.firstMessage()).not.toContain(consigneFin([]));
+  await cliquer('C’est le dernier épisode');
   expect(draft.d.options).toEqual([]);
-  expect(draft.firstMessage()).toBe(avant);
 });
 
-test('un épisode de série explique sa fin au lieu de proposer un choix sans effet', async () => {
+// Avant, il fallait penser à l’écrire dans son idée. La bible impose un cliffhanger, sauf si le dernier épisode est annoncé.
+test('le dernier épisode d’une série se coche aussi', async () => {
   await ouvrir({ ecran: 'ton', idea: 'La suite', bible: { nom: 'Les Pressés', episode: 2 } });
-  expect(carte('Histoire complète')).toBeUndefined();
-  expect(carte('À suivre')).toBeUndefined();
-  expect(target.textContent).toContain('Cet épisode finira sur une question');
+  expect(draft.firstMessage()).not.toContain('partie 2');
+  await cliquer('C’est le dernier épisode');
+  expect(draft.firstMessage()).toContain('C’est le dernier épisode');
 });
 
 test('le retournement d’un ancien brouillon part encore et se retire, sans être proposé aux autres', async () => {

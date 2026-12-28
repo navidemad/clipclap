@@ -8,8 +8,6 @@ export interface Conseil {
   /** `vue` : le personnage décrit, dans une image du style qui en montre plusieurs (`object-view-box`). */
   personnage?: { styleId: string; description: string; vue?: string; pourquoi: string };
   tons: { id: Direction; pourquoi: string }[];
-  /** Pourquoi finir sur « À suivre ». */
-  fin?: string;
   duree?: { format: 'auto' | 'longue' | number; pourquoi: string };
 }
 
@@ -105,14 +103,11 @@ export function conseiller({
   dialogues = '',
   legende = '',
   duree = 0,
-  serie = false,
 }: {
   idee?: string;
   dialogues?: string;
   legende?: string;
   duree?: number;
-  /** Un épisode de série finit toujours sur une question : sa fin ne se conseille pas. */
-  serie?: boolean;
 }): Conseil {
   const texte = [idee, dialogues, legende].join('\n');
   const mots = texte.match(/[\p{L}]+(?:[’'-][\p{L}]+)*/gu) ?? [];
@@ -139,8 +134,6 @@ export function conseiller({
     };
   if (conflit.total >= 2) conseil.tons.push({ id: 'drama', pourquoi: `Le conflit est déjà là : ${citer(conflit.exemples)}.` });
   if (rire.total >= 2) conseil.tons.push({ id: 'humour', pourquoi: `Ton histoire joue déjà sur le rire : ${citer(rire.exemples)}.` });
-  if (!serie && /\b(?:partie|part|parte|épisode|episode)\s*\d|\bà suivre\b/i.test(texte))
-    conseil.fin = 'Ta source se présente déjà comme une série.';
   return conseil;
 }
 
@@ -152,6 +145,6 @@ export function suivreConseil(ecran: string, conseil: Conseil, { options, cible 
     if (!format || format === 'auto' || cible || options.includes('courte') || options.includes('longue')) return;
     return format === 'longue' ? { options: [...options, 'longue'] } : { options, cible: format };
   }
-  if (ecran === 'ton' && (conseil.tons.length || conseil.fin) && !options.some((id) => id === 'suite' || estTon(id)))
-    return { options: [...options, ...conseil.tons.map((t) => t.id), ...(conseil.fin ? (['suite'] as const) : [])], cible };
+  if (ecran === 'ton' && conseil.tons.length && !options.some(estTon))
+    return { options: [...options, ...conseil.tons.map((t) => t.id)], cible };
 }

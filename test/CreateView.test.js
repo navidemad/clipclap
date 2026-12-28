@@ -246,9 +246,9 @@ test('de bout en bout, chaque écran ajoute son choix au message et revenir en a
     await click('90 à 110 s');
     await click('Continuer');
     await click('Avec de l’humour');
-    await click('À suivre');
+    await click('C’est le dernier épisode');
     // Ni le ton ni la fin ne remettent la durée en automatique.
-    expect(draft.d.options).toEqual(['longue', 'humour', 'suite']);
+    expect(draft.d.options).toEqual(['longue', 'humour', 'finale']);
     await click('Retour');
     await click('Retour');
     await click('Continuer');
@@ -259,7 +259,7 @@ test('de bout en bout, chaque écran ajoute son choix au message et revenir en a
     expect(text).toContain('verre soufflé');
     expect(text).toContain('Suspense');
     expect(text).toContain('répliques drôles');
-    expect(text).toContain('partie 2');
+    expect(text).toContain('aucun cliffhanger');
     expect(text).toContain('90 à 110 secondes');
     expect(text).not.toContain('même cliffhanger');
     expect(text).toContain('Au café');

@@ -2517,7 +2517,7 @@ test('à chaque écran de la création, la suite reste visible sans défilement 
     'Choisis l’ambiance',
     'Choisis la caméra',
     'Choisis la durée',
-    'Choisis le ton et la fin',
+    'Choisis le ton',
     'Vérifie ta demande',
   ]) {
     await page.getByRole('heading', { name: titre, exact: true }).waitFor();

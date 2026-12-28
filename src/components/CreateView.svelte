@@ -125,7 +125,7 @@ const attente = $derived(
 const occupe = $derived(dis ? draft.status || 'Opération en cours' : undefined);
 const conseil = $derived(
   original
-    ? conseiller({ idee: D.idea, serie: !!D.bible })
+    ? conseiller({ idee: D.idea })
     : conseiller({ dialogues: draft.translation?.lines.join('\n') ?? D.transcript, legende: D.desc, duree: D.duration }),
 );
 const enregistrer = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
@@ -188,7 +188,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   {#if ecran === 'source'}
     {#if original}<EtapeIdee {chat} />{:else}<EtapeSource {chat} {writingStatus} {modelSize} />{/if}
   {:else if ecran === 'personnages'}
-    <Adaptation bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} conseil={conseil.personnage} busy={occupe} onchange={enregistrer} />
+    <Adaptation bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} bind:detail={draft.d.styleDetail} conseil={conseil.personnage} busy={occupe} onchange={enregistrer} />
   {:else if ecran === 'ambiance'}
     <ChoixAmbiance value={D.regie?.ambiance} busy={occupe} onchoisir={(ambiance) => saveStyle({ ambiance })} />
   {:else if ecran === 'camera'}
@@ -196,7 +196,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
   {:else if ecran === 'duree'}
     <ChoixDuree bind:options={draft.d.options} bind:cible={draft.d.cible} longues={scenesLongues()} moteur={siteName(settings.moteurVideo)} conseil={conseil.duree} busy={occupe} onchange={changer} />
   {:else if ecran === 'ton'}
-    <ChoixTon bind:options={draft.d.options} libre={tonLibre(D)} conseils={conseil.tons} conseilFin={conseil.fin} idee={original} serie={!!D.bible} busy={occupe} onchange={changer} />
+    <ChoixTon bind:options={draft.d.options} libre={tonLibre(D)} conseils={conseil.tons} busy={occupe} onchange={changer} />
   {:else if ecran === 'demande'}
     <EtapeDemande {chat} {writer} {writingStatus} onmodifier={aller} />
   {:else}
