@@ -5,7 +5,7 @@ import { type Bilan, coutsAChercher, delaiMinutes, dureeHabituelle, tarifValide 
 import { type Catalogue, ficheBrouillon, ficheFilm, type SourceCourte } from './catalogue';
 import { continuitySource, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
 import { ecartCalage } from './controles';
-import { corrigerPrompt, proposerCorrection } from './correction';
+import { corrigerPrompt, proposerCorrection, type Retouche, retoucherConsigne, retoucherPrompt } from './correction';
 import { COULEUR_HORS_CHAMP, couleursDuFilm, teintesImage } from './couleurs';
 import { couper, vueRaccord } from './coupe';
 import { editScript, remplacerPlanche, remplacerPrompt, spoken } from './dialogueEdit';
@@ -73,7 +73,7 @@ import { nommerSerie } from './serie';
 import { flushSettings, type MoteurVideo, files as prompts, settings, storyWriter, type WritingTask, writingTask } from './settings.svelte';
 import { decodeMono, type Recognition, recognize } from './speech';
 import { dependants, suites } from './suites';
-import { estHiggsfield, type MoteursVideo, type Site, siteName } from './tabs';
+import { estHiggsfield, type MoteursVideo, type Site, serviceMessage, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
 import { alignSpeech, fits, type Timing } from './timing';
@@ -1033,18 +1033,57 @@ class Production {
   private priseDisponible(j: Job) {
     return j.group === 'scene' && j.prompt && this.jobs.includes(j) && this.ready[j.out] && !this.running && !this.awaitingResult(j);
   }
+  /** Le début, le milieu et la fin d’une vidéo reçue. */
+  private async vuesDe(url: string, signal: AbortSignal) {
+    const vues: string[] = [];
+    for (const fraction of [0.1, 0.5, 0.9]) {
+      signal.throwIfAborted();
+      const vue = await continuityFrame(url, fraction);
+      if (vue) vues.push(vue);
+    }
+    return vues;
+  }
+  /** Happy Wan et Magi 2 suivent un prompt écrit d’après la scène, pas la consigne du scénario. */
+  suitPromptMagi(j: Job) {
+    return j.kind === 'video' && j.n != null && estHiggsfield(this.site(j)) && !!this.state.magi?.[j.n];
+  }
+  /** Demande une autre version du texte affiché, retouches comprises. N’enregistre rien et ne lance aucune génération. */
+  async proposerRetouche(j: Job, texte: string, demande: string, signal: AbortSignal): Promise<Retouche & { source?: string }> {
+    const { pkg } = this;
+    if (!pkg || !this.jobs.includes(j)) throw new Error('Film fermé.');
+    const refus = this.st(j).st === 'err' ? serviceMessage(this.st(j).err ?? '') : '';
+    if (!this.suitPromptMagi(j) || j.n == null) return retoucherConsigne({ demande, refus, texte }, signal);
+    const attente = this.attenteMagi(j.n);
+    if (attente) throw new Error(attente);
+    const source = this.sourceMagi(j.n);
+    const url = this.ready[j.out] ? this.urls[j.out] : undefined;
+    const vues = url ? await this.vuesDe(url, signal) : [];
+    const images = await this.imagesMagi(j.n);
+    return { ...(await retoucherPrompt(pkg, j.n, this.referencesMagi(j.n), images, vues, { demande, refus, texte }, signal)), source };
+  }
+  /**
+   * Le créateur a comparé et accepté : son choix est protégé comme une retouche à la main. Rend la raison d’un refus.
+   * `avant` : texte enregistré au moment de la demande. S’il a changé depuis, rien n’est écrasé.
+   */
+  async garderRetouche(j: Job, avant: string, { texte, source }: Retouche & { source?: string }) {
+    if (source === undefined)
+      return (await this.modifierConsigne(j, avant, texte)) ? '' : 'Texte non enregistré. La scène a changé : redemande une proposition.';
+    if (!this.pkg || j.n == null || this.state.magi?.[j.n]?.texte !== avant)
+      return 'Le prompt a changé entre-temps. Redemande une proposition.';
+    try {
+      await this.garderMagi(this.pkg.id, j.n, { texte, source, modifie: true });
+      return '';
+    } catch {
+      return 'La scène a changé pendant l’écriture. Redemande une proposition.';
+    }
+  }
   async conseiller(j: Job, defaut: string, precision: string, signal: AbortSignal) {
     const url = this.urls[j.out];
     if (!this.priseDisponible(j) || !url) throw new Error('Retrouve cette prise avant de la corriger.');
     const { files, names } = await this.filesFor(j);
     const prises: string[] = [];
-    if (j.kind === 'video') {
-      for (const fraction of [0.1, 0.5, 0.9]) {
-        signal.throwIfAborted();
-        const frame = await continuityFrame(url, fraction);
-        if (frame) prises.push(frame);
-      }
-    } else {
+    if (j.kind === 'video') prises.push(...(await this.vuesDe(url, signal)));
+    else {
       const image = await this.media(j.out);
       if (image) prises.push(await toData(image));
     }

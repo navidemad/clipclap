@@ -47,7 +47,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await fenetre('Voir le storyboard', 'V04', 'Storyboard', 'StoryboardDialog');
   await clic(/Planches/);
   await photo('V06', 'Planches des personnages', 'produce/SheetList');
-  await menu(/^Plus d’actions · Planche de Tino/, 'V07', 'Actions d’une planche', 'JobActions');
+  await photo('V07', 'Actions d’une planche', 'JobActions', { cible: page.getByRole('article').filter({ hasText: 'Tino' }).first() });
   await fenetre(/^Agrandir : Planche de Tino/, 'V08', 'Planche en grand', 'Viewer');
   await clic(/^Miniature/);
   await photo('V09', 'Studio de la miniature', 'miniatures/StudioFilm');
@@ -79,8 +79,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('A01', 'Vidéos à générer', 'ProduceView');
   await volet('Essayer une seule scène d’abord', 'A02', 'Scènes à tester d’abord', 'produce/Lot');
   await volet('Prompt Higgsfield', 'A03', 'Prompt Happy Wan', 'produce/PromptMagi');
-  await clic('Corriger la consigne');
-  await photo('A06', 'Corriger une consigne', 'Correction');
+  await clic('Corriger avec l’IA');
+  await photo('A06', 'Corriger avec l’IA', 'Correction');
   await page.keyboard.press('Escape');
   await fenetre('Générer les 9 vidéos', 'A07', 'Confirmer le prix du lot', 'ConfirmationMagi');
 

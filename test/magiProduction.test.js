@@ -214,6 +214,55 @@ test('une ancienne empreinte garde les plans du film ouvert, même après une re
   expect(p.magiAJour(2)).toBe(false);
 });
 
+// Une vidéo refusée ou décevante se corrige par une phrase. L’IA rend un texte complet, contrôlé comme à l’écriture.
+test('l’IA modifie le prompt d’une scène à la demande, sans rien enregistrer avant l’accord', async () => {
+  await p.modifierMagi(1, scene1);
+  const job = p.producer('video:1');
+  p.state.jobs['vid:1'] = { st: 'err', err: 'Contenu refusé.' };
+  const nouveau = scene1.replace('Close-up', 'Wide shot');
+  acp.mockResolvedValueOnce({ data: `CHANGEMENTS : Le plan est plus large.\n\n${nouveau}`, cut: false });
+  const signal = new AbortController().signal;
+  const proposition = await p.proposerRetouche(job, scene1, 'Un plan plus large', signal);
+  expect(proposition).toMatchObject({ changements: 'Le plan est plus large.', texte: nouveau });
+  const { text, images } = acp.mock.calls[0][1];
+  expect(JSON.parse(text.slice(text.lastIndexOf('\n{') + 1))).toMatchObject({
+    texte_actuel: scene1,
+    demande: 'Un plan plus large',
+    refus: 'Contenu refusé.',
+  });
+  expect(images).toHaveLength(2);
+  expect(p.state.magi[1].texte).toBe(scene1);
+  // Une retouche faite pendant l’écriture ne doit pas disparaître sous la proposition.
+  await p.modifierMagi(1, scene1.replace('room', 'street'));
+  expect(await p.garderRetouche(job, scene1, proposition)).toMatch(/changé/);
+  expect(p.state.magi[1].texte).toContain('street');
+  expect(await p.garderRetouche(job, p.state.magi[1].texte, proposition)).toBe('');
+  // Le choix accepté est protégé : le lot ne le réécrira pas dans le dos du créateur.
+  expect(p.state.magi[1]).toMatchObject({ texte: nouveau, modifie: true });
+  expect(p.magiAJour(1)).toBe(true);
+});
+
+test('la vidéo reçue part avec la demande, et une proposition qui change une réplique ou ne change rien est refusée', async () => {
+  await p.modifierMagi(1, scene1);
+  recevoir(1, 'a');
+  const job = p.producer('video:1');
+  const demander = () => p.proposerRetouche(job, scene1, 'Il parle plus fort', new AbortController().signal);
+  acp.mockResolvedValueOnce({ data: `CHANGEMENTS : Voix.\n\n${scene1.replace('Ma robe', 'Mon pull')}`, cut: false });
+  await expect(demander()).rejects.toThrow(/répliques/);
+  // Deux références, puis le début, le milieu et la fin de la vidéo à corriger.
+  expect(acp.mock.calls[0][1].images).toHaveLength(5);
+  acp.mockResolvedValueOnce({ data: `CHANGEMENTS : Rien.\n\n${scene1}\n`, cut: false });
+  await expect(demander()).rejects.toThrow(/rien changé/);
+  expect(p.state.magi[1].texte).toBe(scene1);
+  // Une réplique déjà serrée se garde : tout refuser empêcherait de corriger autre chose. Une réplique devenue serrée est écartée.
+  const serre = (texte) => texte.replace('[0-6s]', '[0-0.5s]').replace('\nSOUND', '\n[0.5-6s] Wide.\nSOUND');
+  acp.mockResolvedValueOnce({ data: serre(scene1), cut: false });
+  await expect(demander()).rejects.toThrow(/manque de temps/);
+  acp.mockResolvedValueOnce({ data: serre(scene1).replace('room', 'street'), cut: false });
+  const { texte } = await p.proposerRetouche(job, serre(scene1), 'Un bruit de rue', new AbortController().signal);
+  expect(texte).toContain('street');
+});
+
 vi.mock('../src/lib/media', () => ({
   mediaResponse: async () => new Blob(['image'], { type: 'image/png' }),
   validateMedia: async () => {},

@@ -58,10 +58,9 @@ test('un résultat en attente se récupère sans nouvelle génération ni troisi
     expect(card.textContent).toContain('Framboise');
     expect(card.textContent).toContain('À récupérer');
     expect(card.querySelector('a').getAttribute('href')).toBe('#recover-char:MAELLE');
-    const menu = card.querySelector('[role=menu]');
-    for (const action of ['une génération de plus', 'Demander une nouvelle image']) {
-      expect(menu.textContent).toContain(action);
-    }
+    // Sous une planche, plus de menu : le coût d’une nouvelle demande se lit donc sur la carte, pas dans une infobulle.
+    expect(card.querySelector('[role=menu]')).toBeNull();
+    expect(card.textContent).toContain('Demander une nouvelle image compte pour une génération de plus.');
     const buttons = [...target.querySelectorAll('button')].filter((b) => b.textContent.includes('Récupérer'));
     expect(buttons).toHaveLength(1);
     expect(buttons.filter((b) => b.classList.contains('bg-drama'))).toHaveLength(1);
@@ -434,6 +433,37 @@ test('réparer la scène 9 ne lance pas les douze images et la miniature du lot'
     await tick();
     expect(group.textContent.trim()).toBe('Générer 11 images');
     expect(head.querySelector('#stepRetry').textContent).toContain('11 générations sur ChatGPT');
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
+// Relancer tout le lot en tête de page renvoyait la scène refusée telle quelle, avant que sa cause soit lue.
+test('à l’étape Animation, la suite du lot se propose sous la scène à régler, plus en tête de page', async () => {
+  filmAnime();
+  production.state.jobs = { 'vid:2': { st: 'err', err: 'Contenu refusé.' } };
+  const batch = vi.spyOn(production, 'runStep').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  try {
+    await tick();
+    await tick();
+    expect(target.querySelectorAll('#nextStep')).toHaveLength(1);
+    expect(target.querySelector('[aria-label="Étape en cours"] #nextStep, [aria-label="Étape en cours"] #stepRetry')).toBeNull();
+    const aRegler = target.querySelector('details[aria-label="À régler"]');
+    const suite = aRegler.querySelector('#nextStep');
+    expect(aRegler.querySelector('li').compareDocumentPosition(suite) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(aRegler.querySelector('#stepRetry').textContent).toContain('relance aussi « Vidéo, scène 2 »');
+    // Même confirmation qu’avant : aucun envoi sans second accord.
+    suite.click();
+    expect(batch).not.toHaveBeenCalled();
+    expect(target.querySelector('[aria-label="Étape en cours"] dialog[open]')).toBeTruthy();
+    production.state.jobs = {};
+    await tick();
+    expect(target.querySelector('[aria-label="Étape en cours"] #nextStep')).toBeTruthy();
   } finally {
     await unmount(app);
     vi.restoreAllMocks();

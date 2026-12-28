@@ -5,8 +5,9 @@ import Download from '@lucide/svelte/icons/download';
 import ExternalLink from '@lucide/svelte/icons/external-link';
 import FileUp from '@lucide/svelte/icons/file-up';
 import Images from '@lucide/svelte/icons/images';
-import Pencil from '@lucide/svelte/icons/pencil';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import Sparkles from '@lucide/svelte/icons/sparkles';
+import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 import type { Snippet } from 'svelte';
 import { codeTache } from '@/lib/erreurs';
 import { toast } from '@/lib/feedback.svelte';
@@ -25,9 +26,10 @@ import Button from './ui/Button.svelte';
 import StatusBadge from './ui/StatusBadge.svelte';
 
 // La règle des écrans (DESIGN.md, « Actions d’un visuel ») : petite vignette, tout dans « … » ; grand visuel, tout en boutons.
-// `fiche` : l’image et la vidéo de l’inspecteur de scène, ou une planche. « Refaire » et « Corriger » restent visibles, le menu regroupe le reste.
+// `fiche` : l’image et la vidéo de l’inspecteur de scène. « Refaire » et « Corriger » restent visibles, le menu regroupe le reste.
 // `menu` : sous une vignette de galerie, « … » porte tout, y compris la correction. `children` est alors sa légende.
-// `boutons` : à côté d’un grand visuel, chaque action est visible et rien n’est caché.
+// `boutons` : à côté d’un grand visuel, chaque action est visible et rien n’est caché. `children` est son titre, sur la ligne de l’état.
+// `carte` : la même chose sous une planche, en mots courts pour tenir sur deux colonnes.
 // `relancer` : faux quand l’écran porte lui-même la commande qui lance la génération (studio de miniatures).
 // `onpanneau` ouvre la comparaison et les prises à la place de la fiche. `reperes` : faux quand le même visuel est déjà sur la page.
 let {
@@ -41,13 +43,14 @@ let {
 }: {
   job: Job;
   awaitingResult: boolean;
-  forme?: 'fiche' | 'menu' | 'boutons';
+  forme?: 'fiche' | 'menu' | 'boutons' | 'carte';
   reperes?: boolean;
   relancer?: boolean;
   onpanneau?: (vue: 'prises' | 'variante', job: Job) => void;
   children?: Snippet;
 } = $props();
 const uid = $props.id();
+const visibles = $derived(forme === 'boutons' || forme === 'carte');
 let discard = $state<DiscardDialog>();
 const ready = $derived(!!production.ready[job.out]);
 const s = $derived(production.st(job));
@@ -97,6 +100,8 @@ const copy = async () => {
 };
 interface Action {
   nom: string;
+  /** Libellé d’une carte étroite. Le nom complet reste lu par un lecteur d’écran. */
+  court?: string;
   /** Seconde ligne : ce que le clic coûte. */
   cout?: string;
   icone?: typeof Copy;
@@ -125,28 +130,34 @@ const actions = $derived.by(() => {
   if (late && !s.collectionFailed && (ready || blocked))
     liste.push({ nom: discardLabel(job.kind), danger: true, dialogue: true, attente: true, run: () => discard?.open() });
   if (image && !collect) {
-    liste.push({ nom: 'Télécharger', icone: Download, attente: true, run: () => production.downloadImage(job.id) });
+    liste.push({ nom: 'Télécharger', court: 'Télécharger', icone: Download, attente: true, run: () => production.downloadImage(job.id) });
     if (onpanneau && job.group === 'scene')
       liste.push({ nom: 'Comparer une variante', icone: Columns2, attente: true, run: () => onpanneau('variante', job) });
   }
   if (onpanneau && prises)
     liste.push({
       nom: `Voir les prises (${prises + Number(ready)})`,
+      court: `Prises (${prises + Number(ready)})`,
       icone: Images,
       id: reperes ? `prises-${job.out}` : undefined,
       attente: awaitingResult ? 'Récupère la demande en attente pour voir les prises.' : true,
       run: () => onpanneau('prises', job),
     });
   if (forme === 'menu' && corrigeable)
-    liste.push({ nom: 'Corriger la consigne', icone: Pencil, dialogue: true, run: () => correction?.open() });
-  liste.push(
-    { nom: 'Copier la consigne', icone: Copy, run: copy },
-    { nom: 'Remplacer par un fichier', icone: FileUp, run: () => picker.click() },
-  );
+    liste.push({ nom: 'Corriger avec l’IA', icone: Sparkles, dialogue: true, run: () => correction?.open() });
+  // Une vidéo Happy Wan suit le « Prompt Higgsfield », qui a son propre bouton de copie. La consigne du scénario tromperait.
+  if (!production.suitPromptMagi(job)) liste.push({ nom: 'Copier la consigne', court: 'Copier', icone: Copy, run: copy });
+  liste.push({
+    nom: ready ? 'Remplacer par un fichier' : 'Ajouter un fichier',
+    court: ready ? 'Remplacer' : 'Ajouter',
+    icone: FileUp,
+    run: () => picker.click(),
+  });
   // En dernier : le menu donne le focus à sa première ligne, qui ne doit pas être celle qui consomme une génération.
   if (!blocked && (late || collect || (forme === 'menu' && ready)))
     liste.push({
       nom: `Demander une nouvelle ${what}`,
+      court: `Nouvelle ${what}`,
       cout: 'Compte pour une génération de plus.',
       icone: RefreshCw,
       attente: true,
@@ -164,10 +175,10 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
 {#snippet corps(a: Action)}
   {const Icone = $derived(a.icone)}
   {#if Icone}<Icone size={16} class="shrink-0" aria-hidden="true" />{/if}
-  <span>{a.nom}{#if a.cout && forme !== 'boutons'}<br/>{a.cout}{/if}</span>
+  <span>{(forme === 'carte' && a.court) || a.nom}{#if a.cout && !visibles}<br/>{a.cout}{/if}</span>
 {/snippet}
 {#snippet principale()}
-  <Button size="sm" aria-describedby={production.running?undefined:busy?`busy-${uid}`:`cost-${uid}`} disabled={production.running} id={reperes ? `action-${job.id}` : undefined} aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{actionLabel}</Button>
+  <Button size="sm" align={visibles ? 'start' : 'center'} aria-describedby={production.running?undefined:busy?`busy-${uid}`:`cost-${uid}`} disabled={production.running} id={reperes ? `action-${job.id}` : undefined} aria-label="{actionLabel} · {job.label}" title={busy} onclick={() => ready ? confirmation?.open() : production.runOne(job.id)}>{#if actionLabel === 'Générer'}<WandSparkles size={16} class="shrink-0" aria-hidden="true" />{:else}<RefreshCw size={16} class="shrink-0" aria-hidden="true" />{/if}{actionLabel}</Button>
 {/snippet}
 {#snippet corriger()}
   {#if corrigeable}
@@ -177,7 +188,9 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
   {/if}
 {/snippet}
 
-{#if forme === 'boutons'}
+{#if visibles && children}
+  <div class="flex items-start justify-between gap-2">{@render children()}{@render etat()}</div>
+{:else if visibles}
   {@render etat()}
 {:else}
   <div class="flex flex-wrap items-center justify-between gap-1">
@@ -208,19 +221,23 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
 {/if}
 {#if relance}
   {#if busy && !production.running}<p class="sr-only" id="busy-{uid}">{busy}</p>{/if}
-  {#if forme !== 'boutons'}<div class="flex">{@render principale()}</div>{/if}
+  {#if !visibles}<div class="flex">{@render principale()}</div>{/if}
 {/if}
-{#if forme === 'boutons'}
-  <div class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-controle [&>button]:w-full">
+{#if visibles}
+  <div class="grid {forme === 'carte' ? 'grid-cols-2' : 'grid-cols-[repeat(auto-fit,minmax(200px,1fr))]'} gap-controle [&>button]:w-full">
     {#if relance}{@render principale()}{/if}
     {@render corriger()}
     {#each actions as a (a.nom)}
-      <Button size="sm" id={a.id} variant={a.danger ? 'danger-ghost' : 'secondary'} aria-label={a.nom === 'Télécharger' ? `Télécharger · ${job.label}` : undefined}
-        aria-haspopup={a.dialogue ? 'dialog' : undefined} disabled={inactive(a)} title={raison(a) ?? a.cout} onclick={a.run}>{@render corps(a)}</Button>
+      <!-- Dans une carte étroite, une action sans mot court prend toute la ligne. -->
+      <div class={forme === 'carte' && !a.court ? 'col-span-2' : 'min-w-0'}>
+        <Button size="sm" align="start" fullWidth id={a.id} variant={a.danger ? 'danger-ghost' : 'secondary'} aria-label={a.nom === 'Télécharger' || forme === 'carte' ? `${a.nom} · ${job.label}` : undefined}
+          aria-haspopup={a.dialogue ? 'dialog' : undefined} disabled={inactive(a)} title={raison(a)} onclick={a.run}>{@render corps(a)}</Button>
+      </div>
     {/each}
   </div>
+  {#each actions.filter((a) => a.cout) as a (a.nom)}<p class="text-xs text-fg-muted">{a.nom} compte pour une génération de plus.</p>{/each}
 {/if}
-{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{forme === 'boutons' ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
+{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{visibles ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `Payant avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
 {#key job}
   <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready} suite={production.suites(job)}
     onconfirm={() => production.runOne(job.id)} />
@@ -232,4 +249,4 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
     <Button variant="ghost" size="sm" onclick={() => (manualCopy = false)}>Masquer le texte</Button>
   </div>
 {/if}
-{#if forme !== 'boutons'}{@render corriger()}{/if}
+{#if !visibles}{@render corriger()}{/if}
