@@ -8,6 +8,7 @@ import { empreinteOutils } from '../../desktop/src/outils-recette.ts';
 import { prepareMacTools } from './cache-essai.mjs';
 import { lancer } from './lancer.mjs';
 import { toolName } from './qualifier.mjs';
+import { servirVite } from './vite.mjs';
 
 // Le Mac de développement ne dépend pas des cibles publiées dans outils.json.
 export function devTools(dir, env, platform, arch) {
@@ -41,7 +42,8 @@ if (import.meta.main) {
   const root = resolve(import.meta.dirname, '../..');
   const bureau = join(root, 'desktop');
   const seul = process.argv.includes('--desktop');
-  if (!seul) {
+  const chaud = process.argv.includes('--vite');
+  if (!seul && !chaud) {
     const vite = async () => {
       execFileSync(process.execPath, ['run', 'build'], { cwd: root, stdio: 'inherit' });
       return [];
@@ -66,5 +68,11 @@ if (import.meta.main) {
   const env = seul ? process.env : devTools(root, process.env, process.platform, process.arch);
   execFileSync(process.execPath, ['construire.ts', '--dev'], { cwd: bureau, env, stdio: 'inherit' });
   const electron = createRequire(join(bureau, 'package.json'))('electron');
-  process.exitCode = await lancer(electron, ['.'], { cwd: bureau, env });
+  const vite = chaud ? await servirVite(root) : undefined;
+  if (vite) console.log('Les retouches de src/ s’affichent dans l’app. Après une retouche de desktop/src/, relance la commande.');
+  try {
+    process.exitCode = await lancer(electron, ['.'], { cwd: bureau, env: vite ? { ...env, STUDIO_VITE: String(vite.port) } : env });
+  } finally {
+    await vite?.fermer();
+  }
 }

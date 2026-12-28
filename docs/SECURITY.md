@@ -41,6 +41,7 @@ Affaiblir une de ces lignes demande l’accord explicite de l’utilisateur, pas
 | Du texte extérieur devient du code dans la page | `{@html}` réservé à `renderMd()`, CSP sans script externe | `src/lib/text.ts`, `desktop/src/chemins.ts` | `design`, `text` |
 | Une injection envoie des données ou quitte l’app | `connect-src` limité à Hugging Face, navigation bloquée, liens `https` ouverts dans le navigateur | `desktop/src/chemins.ts`, `main.ts` | `electron/studio.mjs` |
 | Une injection atteint le système | Sandbox, isolation, pas de Node, appels acceptés du seul cadre principal du studio, canaux de la production et vidéos payantes fermés à la fenêtre | `desktop/src/main.ts`, `pont.ts` | `desktop`, `pont-acces` |
+| Une page servie par un autre programme reçoit le pont | `bun run app:dev` relaie Vite hors paquet seulement, depuis `127.0.0.1`, où seul le port se règle. Le paquet ignore la variable et garde sa CSP | `portVite`, `adresseVite`, `cspVite` (`desktop/src/chemins.ts`) | `desktop`, `electron/vite.mjs`, `desktop/essai/mise-a-jour.ts` |
 | La page vise un fichier ou un programme arbitraire | Chemins relatifs contrôlés, dossier désigné par un identifiant révocable, services dans une liste fermée. « Ouvrir le dossier », dans Réglages, n’envoie rien : le bureau ouvre la destination en cours. « Accéder au dossier » ne donne que l’identifiant du film : la coquille calcule le chemin et n’ouvre qu’un dossier situé dans la destination autorisée | `chemins.ts`, `dossiers.ts`, `comptes.ts` | `desktop`, `desktop-liaison` |
 | Une source piégée fait agir l’IA | Claude sans outil, Codex en lecture seule et sans terminal, Grok limité à un appel exact autorisé une fois, aucun serveur MCP | `scripts/acp/agent.mjs`, `grok.mjs` | `acp`, `grok-acp` |
 | Une description TikTok glisse une consigne à l’IA qui écrit l’épisode suivant | La demande ne reprend que des mesures et des phrases de ClipClap, jamais un texte lu sur le compte | `src/lib/retoursTikTok.ts` | `liensTikTok`, `transitions` |
@@ -124,6 +125,8 @@ Ne propose pas de garde pour ces cas sans demande.
   du même Wi-Fi pendant l’envoi peut voir le lien et le film, que le créateur s’apprête à publier.
 - **Une première installation qui repose sur GitHub.** Le script PowerShell vérifie la taille et l’empreinte, pas la signature.
   L’app contrôle ensuite la signature à chaque mise à jour.
+- **Un poste de développement qui sert ses sources.** Pendant `bun run app:dev`, comme avec `bun run dev`, tout programme du poste peut lire
+  les sources sur le port de Vite, et la page peut lire les fichiers du dépôt que Vite sert. Rien n’écoute hors de `127.0.0.1`.
 - **Un usage abusif par le créateur lui-même.** Il est seul sur sa machine : pas de rôles, de limites de débit ni de journal d’audit.
 
 ## Décider vite

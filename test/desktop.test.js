@@ -5,7 +5,7 @@ import { open } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { dans, estStudio, fichierServi, segments, typeMime } from '../desktop/src/chemins.ts';
+import { adresseVite, CSP, cspVite, dans, estStudio, fichierServi, portVite, segments, typeMime } from '../desktop/src/chemins.ts';
 import { Dossiers } from '../desktop/src/dossiers.ts';
 import { appelValide } from '../desktop/src/pont.ts';
 import { Stockage } from '../desktop/src/stockage.ts';
@@ -70,6 +70,45 @@ describe('chemins venus de la page', () => {
     expect(estStudio('studio://pirate@app/studio.html')).toBe(false);
     expect(estStudio('https://app/studio.html')).toBe(false);
     expect(estStudio(undefined)).toBe(false);
+  });
+});
+
+// Une page servie par Vite reçoit le même pont que la page livrée : ce mode ne doit exister ni chez un utilisateur, ni vers une autre machine.
+describe('pages servies par Vite', () => {
+  test('l’app empaquetée ignore le serveur de développement, même si la variable existe sur la machine', () => {
+    expect(portVite(false, '5173')).toBe(5173);
+    expect(portVite(true, '5173')).toBeUndefined();
+    // Un second accès à la variable contournerait ce contrôle.
+    const coquille = readFileSync('desktop/src/main.ts', 'utf8');
+    expect(coquille.match(/STUDIO_VITE/g)).toHaveLength(1);
+    expect(coquille).toContain('portVite(app.isPackaged, process.env.STUDIO_VITE)');
+  });
+
+  test.each([undefined, '', '0', '65536', '5173@exemple.fr', 'http://exemple.fr:5173', '127.0.0.1:5173', '5173/', ' 5173', '1e3'])(
+    'seul un port est accepté, jamais une adresse : %s',
+    (valeur) => {
+      expect(portVite(false, valeur)).toBeUndefined();
+    },
+  );
+
+  test.each(['//exemple.fr/a.js', '/@exemple.fr/a.js', '/..//exemple.fr', '\\\\exemple.fr', 'http://exemple.fr/a.js', ':80/a.js'])(
+    'le chemin demandé par la page ne change pas de machine : %s',
+    (chemin) => {
+      expect(new URL(adresseVite(5173, chemin, '?t=1')).origin).toBe('http://127.0.0.1:5173');
+    },
+  );
+
+  test('les adresses internes de Vite arrivent intactes', () => {
+    expect(adresseVite(5173, '/@id/__x00__plugin', '?v=ab&lang.css')).toBe('http://127.0.0.1:5173/@id/__x00__plugin?v=ab&lang.css');
+    expect(adresseVite(5173, '/src/a%20b.ts', '')).toBe('http://127.0.0.1:5173/src/a%20b.ts');
+  });
+
+  // Une production relancée par une retouche pourrait payer deux fois la même scène.
+  test('une retouche atteint le studio et le Kit, jamais la production ni la transcription', () => {
+    for (const page of ['/studio.html', '/kit.html'])
+      expect(cspVite(5173, page)).toBe(CSP.replace("connect-src 'self'", "connect-src ws://127.0.0.1:5173 'self'"));
+    for (const page of ['/atelier.html', '/transcription.html', '/autre.html']) expect(cspVite(5173, page)).toBe(CSP);
+    expect(CSP).not.toMatch(/ws:|127\.0\.0\.1/);
   });
 });
 
