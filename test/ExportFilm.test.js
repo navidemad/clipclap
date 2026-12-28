@@ -61,6 +61,17 @@ test('le vrai MP4 se lit d’un clic sur l’image et s’arrête d’un autre, 
   expect(video.currentTime).toBe(0.5);
 });
 
+test('retirer le téléphone garde la même vidéo : la lecture ne repart pas du début', async () => {
+  await ouvrir({ projet: 'p', film });
+  const cadre = target.querySelector('figure');
+  const video = cadre.querySelector('video');
+  expect(cadre.textContent).toContain('Accueil');
+  target.querySelector('[role=switch]').click();
+  await tick();
+  expect(cadre.textContent).not.toContain('Accueil');
+  expect(cadre.querySelector('video')).toBe(video);
+});
+
 test('un film déplacé hors de ClipClap dit quoi faire, sans masquer le reste de l’export', async () => {
   await ouvrir({ projet: 'p', film });
   target.querySelector('figure video').dispatchEvent(new Event('error'));
