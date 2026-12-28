@@ -1,7 +1,7 @@
 <script lang="ts">
 import { prixEnviron } from '@/lib/estimation';
 import { type Job, production } from '@/lib/production.svelte';
-import { estHiggsfield } from '@/lib/tabs';
+import { estPayant } from '@/lib/tabs';
 import { sentenceStart } from '@/lib/text';
 
 // Sous les actions d’un visuel, avant tout clic : ce que coûte une nouvelle version, puis ce que changer l’image retire du film.
@@ -19,7 +19,7 @@ let {
   geste: string;
 } = $props();
 const prix = $derived(
-  estHiggsfield(production.site(job))
+  estPayant(production.site(job))
     ? `${sentenceStart(prixEnviron(job.duration ?? 0)) || 'Payant'} avec ${production.service(job)}`
     : `1 génération sur ${production.service(job)}`,
 );

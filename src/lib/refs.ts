@@ -26,14 +26,15 @@ export function discardLabel(kind: 'image' | 'video') {
   return kind === 'video' ? 'Abandonner la demande de vidéo' : 'Abandonner la demande d’image';
 }
 /** La récupération est prioritaire. Une erreur sur une demande envoyée ne justifie jamais un nouvel envoi. */
-export function remedies(code: CodeErreur, site: string, pending = false, verified = false): Remedy[] {
+export function remedies(code: CodeErreur, site: string, pending = false, verified = false, nomDuCompte = site): Remedy[] {
   const recuperer: Remedy[] = pending ? [{ label: `Récupérer le résultat de ${site}`, short: 'Récupérer', action: 'collect' }] : [];
   const relancer: Remedy[] = pending ? [] : [{ label: 'Réessayer', action: 'retry' }];
-  const compte: Remedy = { label: `Voir le compte ${site}`, action: 'help', target: 'account' };
+  const compte: Remedy = { label: `Voir le compte ${nomDuCompte}`, action: 'help', target: 'account' };
   const cle: Remedy = { label: 'Voir la clé Higgsfield', action: 'help', target: 'tHiggsfield' };
   // Un code ajouté au contrat sans geste ici ne compile pas.
   const gestes: Record<CodeErreur, Remedy[]> = {
-    connexion: verified ? relancer : [{ label: `Reconnecter ${site}`, action: 'connect' }],
+    connexion: verified ? relancer : [{ label: `Reconnecter ${nomDuCompte}`, action: 'connect' }],
+    abonnement: [compte],
     cle: [cle, ...relancer],
     cle_absente: [cle, ...relancer],
     quota: [{ label: 'Comprendre la limite', action: 'help', target: 'limites' }],

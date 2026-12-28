@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
 import { ecrireFilmTino, scenes, videoDe } from '../fixtures/garage-de-tino/film-tino.mjs';
+import { fauxDreamina } from './faux-dreamina.mjs';
 import { fauxHiggsfield } from './faux-higgsfield.mjs';
 import { attendreStudio, lancerElectron, ouvrirProjets, verifierDiscretion } from './lancement.mjs';
 import { ouvrirTino, restaurerTino, simulerCoffre } from './tino.mjs';
@@ -492,6 +493,85 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
   } finally {
     await app.close().catch(() => {});
     await faux.fermer();
+  }
+});
+
+// Le compte se relie dans le navigateur, le prix est en crédits et l’outil tourne hors de l’app : trois choses qu’Happy Wan ne montre pas.
+test('une scène de Tino passe par Seedance, de la connexion Dreamina à la vidéo retrouvée après un arrêt brutal', {
+  timeout: 120000,
+}, async () => {
+  const profil = 'seedance';
+  const faux = fauxDreamina(join(donnees, profil, 'dreamina'));
+  const film = join(donnees, 'Seedance.studio');
+  const video = join(donnees, 'scene-1.mp4');
+  const [scene1] = scenes;
+  writeFileSync(video, scene1.video);
+  ecrireFilmTino(film, { 1: { texte: 'Ancien prompt @Image1', source: '' } });
+  const env = { STUDIO_DREAMINA: join(import.meta.dirname, 'faux-dreamina.mjs') };
+  const jusqua = async (quoi, condition) => {
+    for (const fin = Date.now() + 60000; !condition(); await new Promise((ok) => setTimeout(ok, 50)))
+      assert.ok(Date.now() < fin, `Rien après 60 s : ${quoi}. Commandes : ${faux.lire().appels.join(', ')}`);
+  };
+  let { app, page } = await lancer({ profil, env, fichier: film });
+  try {
+    page.setDefaultTimeout(15000);
+    await app.evaluate(({ shell }) => {
+      shell.openExternal = async (url) => {
+        globalThis.ouverte = url;
+      };
+    });
+    await page.getByRole('button', { name: 'Restaurer une copie' }).click();
+    await page.getByRole('button', { name: /^Valider les/ }).click();
+    await page.getByRole('button', { name: 'Réglages', exact: true }).click();
+    await page.getByRole('button', { name: 'Comptes', exact: true }).click();
+    await page.getByRole('group', { name: 'Service pour animer' }).getByRole('button', { name: 'Seedance' }).click();
+    const carte = page.locator('li', { has: page.locator('#account-seedance') });
+    await carte.getByText('À connecter').waitFor();
+    assert.ok(!faux.lire().appels.includes('auth login'), 'ouvrir l’écran ne lance aucune connexion');
+    await carte.getByRole('button', { name: 'Connecter Dreamina' }).click();
+    await carte.getByText(/5\s000 crédits sur ton compte Dreamina/).waitFor();
+    assert.equal(new URL(await app.evaluate(() => globalThis.ouverte)).hostname, 'dreamina.capcut.com');
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: `${process.env.STUDIO_CAPTURES}-dreamina.png`, animations: 'disabled' });
+
+    await ouvrirTino(page);
+    await page.locator('button[aria-label^="Scène 1,"]').click();
+    const fiche = page.locator('#detail');
+    const panneau = fiche.locator('details', { hasText: 'Consigne vidéo' });
+    await panneau.locator('summary').click();
+    await panneau.getByRole('textbox').fill(scene1.prompt);
+    await panneau.getByRole('button', { name: 'Enregistrer mes retouches' }).click();
+    faux.regler({ etapes: ['running'], video });
+    await fiche.getByRole('button', { name: 'Générer · Vidéo, scène 1' }).click();
+    const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
+    await prix.getByText('partent chez Dreamina', { exact: false }).waitFor();
+    const payer = prix.getByRole('button', { name: /^Payer 222\scrédits/ });
+    await payer.waitFor();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: `${process.env.STUDIO_CAPTURES}-credits.png`, animations: 'disabled' });
+    assert.equal(faux.facture.videos, 0, 'le devis ne lance rien');
+    await prix.getByRole('checkbox', { name: /J’ai vérifié/ }).check();
+    await payer.click();
+    await jusqua('la vidéo suivie chez Dreamina', () => faux.lire().appels.includes('operation wait'));
+    assert.equal(await page.evaluate(() => typeof window.studio.dreamina.creer), 'undefined');
+    await arretBrutal(app, join(donnees, profil));
+
+    faux.regler({ etapes: ['succeeded'] });
+    ({ app, page } = await lancer({ profil, env }));
+    page.setDefaultTimeout(15000);
+    await ouvrirTino(page);
+    await page.locator('button[aria-label^="Scène 1,"]').click();
+    await page.locator('#detail').getByRole('heading', { name: 'Vidéo · Seedance' }).waitFor();
+    await page.locator('#detail').locator('video').first().waitFor({ state: 'attached' });
+    assert.deepEqual(faux.facture, { videos: 1, credits: 222 }, 'la vidéo payée avant l’arrêt est retrouvée, pas recommandée');
+    const [noeud] = Object.values(faux.lire().envois).map((e) => faux.lire().noeuds[e.noeud]);
+    assert.deepEqual([noeud.duree, noeud.definition], [scene1.duree, '720p']);
+    assert.match(noeud.prompt, /\{\{res:[\w-]+\}\}/, 'les repères de la consigne désignent les images envoyées');
+    await page.getByRole('button', { name: /^Déplier la file/ }).click();
+    await page
+      .getByRole('region', { name: 'Coût du film' })
+      .getByText(/^222\scrédits au plus/)
+      .waitFor();
+  } finally {
+    await app.close();
   }
 });
 

@@ -1,14 +1,18 @@
 import { type OS, os } from './platform';
-import type { CodeErreur } from './platform/contrat';
+import type { AgentCompte, CodeErreur, MoteurDreamina } from './platform/contrat';
 import type { MoteurVideo, Writer } from './settings.svelte';
 import type { Status } from './states';
-import { estHiggsfield, type Site, siteName } from './tabs';
+import { estHiggsfield, estPayant, nomCompte, type Site, siteName } from './tabs';
 
 /**
  * Verdict d’un contrôle. `bad` : quelque chose est à régler sur le compte. `limite` et `panne` : le compte est peut-être bien
  * relié, le reconnecter ne servirait à rien.
  */
 export type Conn = 'unknown' | 'checking' | 'ok' | 'bad' | 'limite' | 'panne';
+
+/** Compte à connecter derrière un service. Higgsfield n’en a pas, seulement une clé. */
+export type CompteRelie = AgentCompte | MoteurDreamina;
+export const compteDe = (site: Site): CompteRelie | undefined => (site === 'gpt' ? 'codex' : estHiggsfield(site) ? undefined : site);
 
 export type Besoin = { site: Site };
 /** Une étape de la préparation, avec le service choisi pour elle. */
@@ -24,6 +28,7 @@ export const donneesGrok = 'Grok peut garder tes textes et tes images, et s’en
 const animer: Record<MoteurVideo, string> = {
   grok: `Anime chaque scène. Compris dans ton abonnement. ${donneesGrok}`,
   wan: 'Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield.',
+  seedance: 'Anime chaque scène avec le son. Payant avec les crédits de ton compte Dreamina.',
 };
 /** Les trois étapes d’un film, toujours dans cet ordre, selon l'IA d'écriture et le moteur vidéo choisis. */
 export function etapesDuFilm(writer: Writer, moteur: MoteurVideo): Etape[] {
@@ -43,7 +48,7 @@ export function etapesDuFilm(writer: Writer, moteur: MoteurVideo): Etape[] {
 export const besoinsDuFilm = (writer: Writer, moteur: MoteurVideo): Besoin[] =>
   [...new Set(etapesDuFilm(writer, moteur).map(({ site }) => site))].map((site) => ({ site }));
 
-/** Services dont aucun choix actuel n’a besoin, avec le cas où ils serviraient. Grok n’y est pas : il ne se montre que choisi pour animer. */
+/** Services dont aucun choix actuel n’a besoin, avec le cas où ils serviraient. Grok et Seedance n’y sont pas : ils ne se montrent que choisis pour animer. */
 export function servicesInutiles(writer: Writer, moteur: MoteurVideo): (Besoin & { usage: string })[] {
   return [
     ...(writer === 'claude'
@@ -54,12 +59,11 @@ export function servicesInutiles(writer: Writer, moteur: MoteurVideo): (Besoin &
             usage: 'Tu écris avec ChatGPT, donc Claude ne sert pas. Il servirait si tu le choisissais dans «\u00a0Écrire\u00a0».',
           },
         ]),
-    ...(moteur === 'grok'
+    ...(moteur !== 'wan'
       ? [
           {
             site: 'wan' as const,
-            usage:
-              'Tu animes avec Grok, donc ta clé Higgsfield ne sert pas. Elle servirait si tu choisissais Happy Wan dans «\u00a0Animer\u00a0».',
+            usage: `Tu animes avec ${siteName(moteur)}, donc ta clé Higgsfield ne sert pas. Elle servirait si tu choisissais Happy Wan dans «\u00a0Animer\u00a0».`,
           },
         ]
       : []),
@@ -90,6 +94,7 @@ export const commandeGrok = (o: OS = os) =>
 export type Raison = { texte: string; code: CodeErreur };
 const verdicts: Record<CodeErreur, Conn> = {
   connexion: 'bad',
+  abonnement: 'bad',
   cle: 'bad',
   cle_absente: 'bad',
   frais: 'bad',
@@ -100,9 +105,9 @@ const verdicts: Record<CodeErreur, Conn> = {
   panne: 'panne',
 };
 export const verdict = (code: CodeErreur) => verdicts[code];
-/** Un réglage à revoir ne veut pas dire que le compte manque : il ne remet pas en cause une préparation déjà faite. */
+/** Un réglage ou une offre à revoir ne veut pas dire que le compte manque : il ne remet pas en cause une préparation déjà faite. */
 export const compteAbsent = (conn: Conn, raison?: Raison) =>
-  conn === 'bad' && raison?.code !== 'frais' && raison?.code !== 'confidentialite';
+  conn === 'bad' && !['frais', 'confidentialite', 'abonnement'].includes(raison?.code ?? '');
 
 export type EtatCompte = {
   status: Status;
@@ -115,7 +120,7 @@ export type EtatCompte = {
 /** Ce qu’une carte de service affiche. Un service facultatif ne passe jamais pour un problème. */
 export function etatCompte(site: Site, conn: Conn, raison?: Raison, facultatif = false): EtatCompte {
   const { texte: err, code } = raison ?? { texte: '', code: undefined };
-  const nom = siteName(site);
+  const nom = nomCompte(site);
   const higgsfield = estHiggsfield(site);
   if (conn === 'ok') return { status: 'ready', label: 'Prêt', message: '' };
   if (conn === 'checking') return { status: 'running', label: 'Vérification…', message: '' };
@@ -137,7 +142,7 @@ export function etatCompte(site: Site, conn: Conn, raison?: Raison, facultatif =
       status: 'to_recover',
       label: 'Vérification impossible',
       message:
-        higgsfield && err
+        estPayant(site) && err
           ? err
           : // Les étapes de confidentialité se déplient juste dessous : sans ces mots, une coupure enverrait les suivre pour rien.
             `ClipClap n’a pas pu vérifier ${nom}. ${site === 'grok' ? 'C’est sans doute ta connexion Internet, pas un réglage de confidentialité. Vérifie-la' : 'Vérifie ta connexion Internet'}, puis réessaie.`,
@@ -152,6 +157,7 @@ export function etatCompte(site: Site, conn: Conn, raison?: Raison, facultatif =
       geste: 'cle',
     };
   }
+  if (code === 'abonnement') return { status: alerte('blocked'), label: 'Offre à vérifier', message: err, geste: 'reessayer' };
   if (code === 'frais' || code === 'confidentialite')
     return {
       status: alerte('blocked'),

@@ -1,7 +1,7 @@
 import { SvelteSet } from 'svelte/reactivity';
 import { acp } from './acp';
 import { codex, grok } from './acpMedia';
-import { type Bilan, coutsAChercher, delaiMinutes, dureeHabituelle, tarifValide } from './bilan';
+import { type Bilan, coutsAChercher, delaiMinutes, dureeHabituelle, prixAffiche, tarifValide } from './bilan';
 import { type Catalogue, ficheBrouillon, ficheFilm, type SourceCourte } from './catalogue';
 import { continuitySource, decorStable, raccordPrincipal, raccordPrompt, scenesDecor } from './continuity';
 import { ecartCalage } from './controles';
@@ -52,7 +52,7 @@ import {
   voixParlees,
 } from './magi';
 import { ecrirePrompt } from './magiEcriture';
-import { magi } from './magiMedia';
+import { magi, seedance } from './magiMedia';
 import { mediaResponse, validateMedia } from './media';
 import { type MediaProgress, mediaTitle } from './mediaProgress';
 import { montage, POLICE } from './montage';
@@ -75,10 +75,12 @@ import {
   subtitleLines,
   thumbnailFields,
 } from './parse';
-import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/contrat';
+import type { CodeErreur, DefinitionWan, MoteurHiggsfield, MoteurPayant } from './platform/contrat';
 import {
   type ActionProduction,
   limiteVideos,
+  montants,
+  montantValide,
   type PrixConfirmes,
   prixMinimum,
   type Reprise,
@@ -94,7 +96,7 @@ import { flushSettings, files as prompts, settings, storyWriter, type WritingTas
 import { brouillonDuFilm } from './sourceFilm';
 import { decodeMono, type Recognition, recognize } from './speech';
 import { dependants, suites } from './suites';
-import { estHiggsfield, type MoteursVideo, type Site, serviceMessage, siteName } from './tabs';
+import { estHiggsfield, estPayant, fournisseur, type MoteursVideo, type Site, serviceMessage, siteName } from './tabs';
 import { cleanTitle, deNom, filmDuration, sceneCount } from './text';
 import { couleurDe, poserCouleur, type Thumbnail, thumbnailPrompt, validThumbnail } from './thumbnail';
 import { alignSpeech, fits, type Timing } from './timing';
@@ -132,11 +134,13 @@ export interface JobState {
   at?: number;
   /** Heure d'envoi de la demande au site : elle est peut-être encore en cours là-bas */
   sent?: number;
-  request?: { id: string; tab?: number; moteur?: MoteurHiggsfield; illustration?: boolean; decor?: string; sansReprise?: boolean };
+  request?: { id: string; tab?: number; moteur?: MoteurPayant; illustration?: boolean; decor?: string; sansReprise?: boolean };
   pendingResult?: boolean;
   collectionFailed?: boolean;
   lastCollection?: number;
   accountFailureAt?: number;
+  /** Compte refusé, quand la vidéo ne passait pas par Grok. */
+  accountFailureSite?: 'seedance';
 }
 /** Une donnée ajoutée ici se classe dans `REGLES_ETAT` (backup.ts) : gardée dans le fichier .studio, ou exclue avec sa raison. */
 export interface PkgState {
@@ -155,7 +159,7 @@ export interface PkgState {
   timings?: Record<string, Timing[]>;
   /** Service qui a créé chaque vidéo, prises écartées comprises. Absent : ajoutée à la main ou origine inconnue. */
   moteurs?: MoteursVideo;
-  /** Prompts Higgsfield par numéro de scène, écrits d’après les images du film. Communs à Happy Wan et à Magi 2. */
+  /** Consignes vidéo par numéro de scène, écrites d’après les images du film. Communes à tous les moteurs payés à l’unité. */
   magi?: Record<string, PromptMagi>;
   brouillonEnAttente?: number;
   /** Description et hashtags à coller dans TikTok. */
@@ -220,7 +224,14 @@ class Production {
     current.stage = stage;
     this.logFilm(`${j.label} · ${stage}`);
   }
-  conn = $state<Record<Site, Conn>>({ gpt: 'unknown', grok: 'unknown', claude: 'unknown', wan: 'unknown', magi: 'unknown' });
+  conn = $state<Record<Site, Conn>>({
+    gpt: 'unknown',
+    grok: 'unknown',
+    claude: 'unknown',
+    wan: 'unknown',
+    magi: 'unknown',
+    seedance: 'unknown',
+  });
   outDir = $state<Dossier | null>(null);
 
   get folder() {
@@ -471,11 +482,11 @@ class Production {
   }
   /** Plans parlés du prompt qui a donné cette vidéo. Un fichier importé ou une vidéo Grok a son propre découpage. */
   private plansParles(n: number) {
-    return estHiggsfield(this.state.moteurs?.[`video:${n}`]) ? plansParles(this.state.magi?.[n]?.texte) : [];
+    return estPayant(this.state.moteurs?.[`video:${n}`]) ? plansParles(this.state.magi?.[n]?.texte) : [];
   }
   /** Changements de plan demandés pour cette vidéo, quand elle vient de ce prompt. */
   coupesPrevues(n: number) {
-    return estHiggsfield(this.state.moteurs?.[`video:${n}`]) ? coupesPrevues(this.state.magi?.[n]?.texte) : [];
+    return estPayant(this.state.moteurs?.[`video:${n}`]) ? coupesPrevues(this.state.magi?.[n]?.texte) : [];
   }
   private mesurees(seconds: PkgState['clipSeconds']): Scene[] {
     return (this.pkg?.scenes ?? []).map((scene) => {
@@ -693,7 +704,7 @@ class Production {
   /** Vidéos payantes à lancer dès que leur prix est confirmé. */
   aConfirmer = $state<{
     titre: string;
-    moteur: MoteurHiggsfield;
+    moteur: MoteurPayant;
     definition: DefinitionWan;
     taches: Job[];
     lancer: (prix: PrixConfirmes) => unknown;
@@ -773,7 +784,7 @@ class Production {
   // La fenêtre demande toujours un prix. Le contexte de production, lui, exécute l'ordre déjà confirmé.
   private demanderPrix(titre: string, taches: Job[], prix: PrixConfirmes | undefined, lancer: (prix: PrixConfirmes) => unknown) {
     const moteur = settings.moteurVideo;
-    if (window.atelier || prix || !estHiggsfield(moteur)) return false;
+    if (window.atelier || prix || !estPayant(moteur)) return false;
     this.aConfirmer = { titre, moteur, definition: settings.definitionWan, taches, lancer };
     return true;
   }
@@ -818,14 +829,14 @@ class Production {
   }
   // Chaque scène a au plus un parent. Les fins de chaîne donnent le nombre maximal
   // de vidéos indépendantes, même si certaines doivent d’abord attendre un raccord.
-  maxVideos(moteur: MoteurHiggsfield, lot: Job[], decors?: PrixConfirmes['decors']) {
+  maxVideos(moteur: MoteurPayant, lot: Job[], decors?: PrixConfirmes['decors']) {
     if (moteur !== 'wan') return 1;
     const parents = new Set(lot.map((j) => (decors?.[j.id] ? undefined : this.raccordVideo(j))));
     return Math.min(4, lot.filter((j) => !parents.has(j.n)).length);
   }
-  /** Vidéos à créer dont le prompt Higgsfield manque ou ne correspond plus à la scène. */
+  /** Vidéos à créer dont la consigne manque ou ne correspond plus à la scène. */
   get promptsManquants() {
-    if (!estHiggsfield(settings.moteurVideo)) return [];
+    if (!estPayant(settings.moteurVideo)) return [];
     return this.jobs.filter((j) => j.kind === 'video' && !this.ready[j.out] && !this.magiAJour(j.n ?? 0)).map((j) => j.n ?? 0);
   }
 
@@ -836,7 +847,7 @@ class Production {
     return vueRaccord(this.timeline.find((s) => s.n === n)?.coupe, prise?.dur ?? 0);
   }
   async filesFor(j: Job, decor = this.lancement?.prix?.decors?.[j.id]) {
-    if (estHiggsfield(this.site(j)) && j.n != null) {
+    if (estPayant(this.site(j)) && j.n != null) {
       // Le prompt cite les images par leur rang : envoyer exactement la liste qui a servi à l'écrire.
       const images = await this.imagesMagi(j.n, !!decor);
       if (decor && (await this.empreinteDecor(j.n, images)) !== decor)
@@ -886,7 +897,7 @@ class Production {
     return { files, names };
   }
   messageFor(j: Job, names: string[]) {
-    if (estHiggsfield(this.site(j))) return this.state.magi?.[j.n ?? 0]?.texte ?? '';
+    if (estPayant(this.site(j))) return this.state.magi?.[j.n ?? 0]?.texte ?? '';
     // La durée et les références voyagent séparément : Grok reçoit le texte de la scène tel quel.
     if (j.lane === 'grok') return j.prompt;
     const raccord = j.group === 'scene' && this.pkg && j.n != null ? raccordPrompt(this.pkg, j.n) : '';
@@ -908,6 +919,8 @@ class Production {
   raisons = $state<Partial<Record<Site, Raison>>>({});
   /** Quota restant de chaque compte, relevé par son dernier contrôle réussi. */
   quotas = $state<Partial<Record<Site, Mesure[]>>>({});
+  /** Crédits du compte Dreamina, relevés par son dernier contrôle réussi. */
+  creditsDreamina = $state<number>();
   /** Contrôle lancé par un écran, sans clic : il ne refait pas un contrôle réussi depuis moins de dix minutes. */
   async verifierSeul(sites: Site[]) {
     const recent = (s: Site) => this.conn[s] === 'ok' && Date.now() - (this.verifiedAt[s] ?? 0) < 600000;
@@ -930,6 +943,10 @@ class Production {
           if (estHiggsfield(site)) {
             const prix = await window.studio.higgsfield?.estimer(6, site, settings.definitionWan);
             if (prix && 'code' in prix) throw new ErreurService(prix.message, prix.code);
+          } else if (site === 'seedance') {
+            const compte = await window.studio.dreamina?.compte();
+            if (compte && 'code' in compte) throw new ErreurService(compte.message, compte.code);
+            this.creditsDreamina = compte?.credits;
           } else this.quotas[site] = (await acp(site === 'gpt' ? 'codex-text' : site, { check: true }, { timeout: 60000 }))?.quota;
           this.conn[site] = 'ok';
           this.verifiedAt[site] = Date.now();
@@ -937,6 +954,7 @@ class Production {
           const err = cause(e).message;
           const code = codeDe(e);
           delete this.quotas[site];
+          if (site === 'seedance') this.creditsDreamina = undefined;
           this.raisons[site] = { texte: err, code };
           this.conn[site] = verdict(code);
           // Le journal compte comme une donnée : y écrire sans clic empêcherait de restaurer une sauvegarde sur un ordinateur neuf.
@@ -950,7 +968,7 @@ class Production {
     this.raisons[site] = { texte, code: 'connexion' };
     this.conn[site] = 'bad';
   }
-  /* ---------- prompts Higgsfield ---------- */
+  /* ---------- consignes vidéo des moteurs payants ---------- */
   ecritureMagi = $state<{ projet: string; n: number; fait: number; total: number; depuis: number }>();
   erreurMagi = $state<{ projet: string; n: number; texte: string }>();
   private arretMagi?: AbortController;
@@ -959,7 +977,7 @@ class Production {
   get peutAnticiper() {
     return (
       storyWriter() === 'claude' &&
-      estHiggsfield(settings.moteurVideo) &&
+      estPayant(settings.moteurVideo) &&
       !this.ecritureMagi &&
       this.state.brouillonEnAttente == null &&
       !this.jobs.some((j) => j.kind === 'video' && this.ready[j.out]) &&
@@ -1165,9 +1183,9 @@ class Production {
     }
     return vues;
   }
-  /** Happy Wan et Magi 2 suivent un prompt écrit d’après la scène, pas la consigne du scénario. */
+  /** Un moteur payant suit un prompt écrit d’après la scène, pas la consigne du scénario. */
   suitPromptMagi(j: Job) {
-    return j.kind === 'video' && j.n != null && estHiggsfield(this.site(j)) && !!this.state.magi?.[j.n];
+    return j.kind === 'video' && j.n != null && estPayant(this.site(j)) && !!this.state.magi?.[j.n];
   }
   /** Demande une autre version du texte affiché, retouches comprises. N’enregistre rien et ne lance aucune génération. */
   async proposerRetouche(j: Job, texte: string, demande: string, signal: AbortSignal): Promise<Retouche & { source?: string }> {
@@ -1594,9 +1612,10 @@ class Production {
       progress.stage = `Connexion à ${this.service(j)}`;
       // Enregistrer l'identifiant avant l'envoi pour retrouver la copie après une interruption.
       const site = this.site(j);
-      const moteur = estHiggsfield(site) ? site : undefined;
-      const prix = moteur && this.lancement?.prix?.usd[j.id];
-      if (moteur && !prix) throw new Error('Confirme le prix de cette vidéo avant de la lancer.');
+      const moteur = estPayant(site) ? site : undefined;
+      const accord = this.lancement?.prix;
+      const prix = moteur && accord && montants(accord)[j.id];
+      if (moteur && !montantValide(moteur, prix)) throw new Error('Confirme le prix de cette vidéo avant de la lancer.');
       const decor = this.lancement?.prix?.decors?.[j.id];
       const request = { id: crypto.randomUUID(), ...(moteur && { moteur }), ...(decor && { decor }) };
       const sent = Date.now();
@@ -1609,7 +1628,7 @@ class Production {
       demandes.push({
         sortie: j.out,
         reprise: !!this.ready[j.out] || !!this.state.stale?.[j.out] || demandes.some((d) => d.sortie === j.out),
-        ...(moteur && { moteur, usd: prix, id: request.id }),
+        ...(moteur && { moteur, ...(moteur === 'seedance' ? { credits: prix } : { usd: prix }), id: request.id }),
       });
       try {
         await this.saveState();
@@ -1638,7 +1657,8 @@ class Production {
       const bilan = this.state.bilan.demandes;
       const ligne = bilan.findLastIndex((d) => d.sortie === j.out);
       if (ligne < 0) throw new Error('Demande introuvable dans le bilan. Vérifie le résultat avant de relancer.');
-      if (!resp.ok && resp.submitted === false) bilan.splice(ligne, 1);
+      // Une vidéo ratée dont le service ne dit pas s’il a rendu le prix garde sa ligne : la dépense a pu avoir lieu.
+      if (!resp.ok && resp.submitted === false && !('payee' in resp)) bilan.splice(ligne, 1);
       else {
         const d = bilan[ligne];
         d.ms = Math.round(performance.now() - debut);
@@ -1649,6 +1669,7 @@ class Production {
         }
       }
       if (resp.ok && 'usd' in resp && resp.usd) bilan[ligne].usd = resp.usd;
+      if (resp.ok && 'credits' in resp && resp.credits !== undefined) bilan[ligne].credits = resp.credits;
       if (!resp.ok) {
         if (resp.submitted === false) submission = undefined;
         throw new ErreurService(resp.error, resp.code);
@@ -1668,7 +1689,10 @@ class Production {
         code,
         ...submission,
         ...(submission?.request && (this.stopFlag || this.pausing) && { request: { ...submission.request, sansReprise: true } }),
-        ...(code === 'connexion' && { accountFailureAt: Date.now() }),
+        ...(code === 'connexion' && {
+          accountFailureAt: Date.now(),
+          ...(this.site(j) === 'seedance' && { accountFailureSite: 'seedance' as const }),
+        }),
       };
     }
     await this.saveState();
@@ -1690,8 +1714,8 @@ class Production {
     try {
       const video = j.kind === 'video';
       const site = this.site(j);
-      const send = estHiggsfield(site) ? magi : { gpt: codex, grok }[site];
-      if (estHiggsfield(site) && command.cmd === 'run') this.stage(j, 'Envoi des images à Higgsfield');
+      const send = estHiggsfield(site) ? magi : { gpt: codex, grok, seedance }[site];
+      if (estPayant(site) && command.cmd === 'run') this.stage(j, `Envoi des images à ${fournisseur(site)}`);
       const reponse = await send(command, requete.signal, (phase, limiteImages?: number) => {
         const suivi = this.suivi(j);
         if (phase === 'receiving') {
@@ -1779,7 +1803,8 @@ class Production {
     )
       return false;
     const d = this.state.bilan?.demandes.findLast((x) => x.sortie === j.out);
-    if (!d || d.reprise || d.moteur !== request.moteur || (d.moteur && (d.id !== r.id || !d.usd))) return false;
+    if (!d || d.reprise || d.moteur !== request.moteur || (d.moteur && (d.id !== r.id || !montantValide(d.moteur, d.credits ?? d.usd))))
+      return false;
     const acquise = (x: Job) => this.ready[x.out] || this.awaitingResult(x);
     if (j.kind === 'video') {
       if (
@@ -1797,7 +1822,7 @@ class Production {
       requestId: r.id,
       prompt: this.messageFor(j, names),
       files,
-      ...(j.kind === 'video' && { duration: j.duration, modele: request.moteur, prix: d.usd }),
+      ...(j.kind === 'video' && { duration: j.duration, modele: request.moteur, prix: d.credits ?? d.usd }),
     });
   }
   /** Va chercher le résultat d'une demande déjà envoyée (délai dépassé, studio fermé entre-temps), sans la renvoyer */
@@ -1817,8 +1842,9 @@ class Production {
       this.stopFlag = false;
       const progress = this.begin(j, `Recherche du résultat de ${this.service(j)}, sans nouvel envoi`);
       this.logFilm(`${j.label} · ${progress.stage}`);
-      // Higgsfield dit clairement quand une vidéo a échoué. Il n'y a alors plus rien à récupérer ni à payer.
+      // Un service payant dit clairement quand une vidéo a échoué. Il n'y a alors plus rien à récupérer.
       let perdue = false;
+      let rendue = true;
       try {
         const resp = await this.requestMedia(j, { cmd: 'collect', requestId: before.request.id });
         const wan = before.request.moteur === 'wan' ? { id: before.request.id } : undefined;
@@ -1829,6 +1855,7 @@ class Production {
         if (this.stopFlag) throw new Error('Arrêté');
         if (!resp.ok) {
           perdue = !!before.request.moteur && resp.submitted === false;
+          rendue = !('payee' in resp);
           throw new ErreurService(resp.error, resp.code);
         }
         await this.receive(j, resp.results, wan, !!reprise);
@@ -1840,7 +1867,7 @@ class Production {
         // Un contrôle automatique infructueux ne vaut pas une tentative manuelle et ne débloque aucune relance.
         if (reprise && !perdue && !this.stopFlag) return;
         const facture = this.state.bilan?.demandes.findLast((d) => d.sortie === j.out && d.moteur);
-        if (perdue && facture) facture.usd = 0;
+        if (perdue && rendue && facture) facture[facture.moteur === 'seedance' ? 'credits' : 'usd'] = 0;
         this.state.jobs[j.id] = perdue
           ? { ...this.fichierRecu(j), st: 'err', err, code }
           : {
@@ -1853,6 +1880,7 @@ class Production {
               pendingResult: true,
               collectionFailed: !this.stopFlag,
               lastCollection: this.stopFlag ? before.lastCollection : Date.now(),
+              ...(code === 'connexion' && { accountFailureAt: Date.now() }),
             };
         await this.saveState();
       } finally {
@@ -1866,7 +1894,7 @@ class Production {
   async readyState(j: Job) {
     if (!j.prompt && j.kind === 'video') return { blocked: 'Pas de prompt vidéo. Ajoute la vidéo à la main.' };
     if (!j.prompt && j.group === 'scene') return { blocked: 'Pas de prompt image. Ajoute cette image à la main.' };
-    if (estHiggsfield(this.site(j)) && !this.magiAJour(j.n ?? 0)) return { blocked: 'Écris d’abord la consigne vidéo de cette scène.' };
+    if (estPayant(this.site(j)) && !this.magiAJour(j.n ?? 0)) return { blocked: 'Écris d’abord la consigne vidéo de cette scène.' };
     if (!j.prompt) return { blocked: 'Pas de prompt pour cette planche. Copie-la depuis un autre film ou ajoute un fichier.' };
     for (const r of j.refs) {
       if (await this.has(r)) continue;
@@ -1947,7 +1975,7 @@ class Production {
     const { queue, pending } = jobOrder(list, this.ready);
     const prix = queue.every((j) => j.kind === 'video') ? this.lancement?.prix : undefined;
     if (prix) {
-      if (pending.size || queue.some((j) => !Number.isFinite(prix.usd[j.id]) || !(prix.usd[j.id] > 0) || !this.magiAJour(j.n ?? 0)))
+      if (pending.size || queue.some((j) => !montantValide(prix.moteur, montants(prix)[j.id]) || !this.magiAJour(j.n ?? 0)))
         throw new Error('Vérifie les consignes vidéo et confirme le prix de chaque vidéo.');
     }
     if (prix?.decors) {
@@ -1965,11 +1993,11 @@ class Production {
     if (limite !== 1) {
       let places: Places<Job>;
       if (limite === 4) {
-        if (!prix || Object.keys(prix.usd).length !== queue.length || this.maxVideos(prix.moteur, queue, prix.decors) < 4)
+        if (!prix || Object.keys(montants(prix)).length !== queue.length || this.maxVideos(prix.moteur, queue, prix.decors) < 4)
           throw new Error('Le lot a changé. Vérifie les scènes et confirme à nouveau le prix.');
         // Un résultat ou une remise ne doit jamais relever le plafond en cours de lot.
         const minimum = prixMinimum(prix);
-        places = { quatrieme: (j) => prix.usd[j.id] === minimum };
+        places = { quatrieme: (j) => montants(prix)[j.id] === minimum };
       } else places = limite;
       const disponibles = (j: Job) => {
         // Une image venue d’un autre film, comme l’affiche de la série, n’est pas produite ici : `readyState` vérifie sa présence.
@@ -2069,7 +2097,7 @@ class Production {
   }
   blockedJob(j: Job) {
     const raison = this.blockedReason(j.kind === 'video' ? 3 : j.group === 'char' ? 1 : 2, j.id);
-    if (raison || j.kind === 'image' || !estHiggsfield(this.prochainMoteur) || this.magiAJour(j.n ?? 0)) return raison;
+    if (raison || j.kind === 'image' || !estPayant(this.prochainMoteur) || this.magiAJour(j.n ?? 0)) return raison;
     // Le bouton du haut ne prépare que les vidéos manquantes : une scène déjà tournée se réécrit depuis sa fiche.
     if (this.ready[j.out])
       return `Dans la fiche de la scène, ouvre « Consigne vidéo » et clique sur « ${this.state.magi?.[j.n ?? 0] ? 'Réécrire' : 'Écrire la consigne'} ». Le bouton « Refaire » s’affichera ensuite.`;
@@ -2190,7 +2218,7 @@ class Production {
       retirerMp4?.();
     };
   }
-  private lots = $state<Record<string, { ids: string[]; since: number; usd?: number; deuxImages?: boolean }>>({});
+  private lots = $state<Record<string, { ids: string[]; since: number; prix?: string; deuxImages?: boolean }>>({});
   get lot() {
     return this.running && this.pkg ? this.lots[this.pkg.id] : undefined;
   }
@@ -2204,8 +2232,13 @@ class Production {
     const ids =
       'etape' in action ? jobOrder(this.jobs.filter(this.steps[action.etape].f), this.ready).queue.map((j) => j.id) : [action.tache];
     await t.lancer({ projet, revision, action, ...(prix && { prix }) });
-    const usd = prix && Object.values(prix.usd).reduce((t, p) => t + p, 0);
-    this.lots[projet] = { ids, since: Date.now(), usd, deuxImages: 'etape' in action && action.deuxImages };
+    const total =
+      prix &&
+      prixAffiche(
+        prix.moteur,
+        Object.values(montants(prix)).reduce((t, p) => t + p, 0),
+      );
+    this.lots[projet] = { ids, since: Date.now(), prix: total, deuxImages: 'etape' in action && action.deuxImages };
     this.logFilm('Production confiée à ClipClap.');
   }
   occupied = false;
@@ -3014,6 +3047,7 @@ class Production {
             request,
             pendingResult: true,
             code: request && job.st === 'err' ? job.code : 'panne',
+            accountFailureAt: job.accountFailureAt,
             collectionFailed: job.collectionFailed,
             lastCollection: job.lastCollection,
             err: !request
@@ -3049,8 +3083,8 @@ class Production {
     // Le moteur produit sans fenêtre. Ne pas réintroduire une ancienne erreur après vérification.
     for (const j of this.jobs) {
       const s = this.st(j);
-      // Ce code vient toujours d’une IA reliée, jamais d’Higgsfield : le moteur choisi depuis n’y est pour rien.
-      const site = j.kind === 'image' ? 'gpt' : 'grok';
+      // Ce code vient toujours d’un compte relié, jamais d’Higgsfield : le moteur choisi depuis n’y est pour rien.
+      const site = j.kind === 'image' ? 'gpt' : (s.accountFailureSite ?? (s.request?.moteur === 'seedance' ? 'seedance' : 'grok'));
       if (
         s.st === 'err' &&
         codeTache(s) === 'connexion' &&

@@ -3,18 +3,18 @@ import KeyRound from '@lucide/svelte/icons/key-round';
 import LogIn from '@lucide/svelte/icons/log-in';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { tick } from 'svelte';
-import { etatCompte } from '@/lib/accounts';
+import { compteDe, etatCompte } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
 import { production } from '@/lib/production.svelte';
-import { cleHiggsfield } from '@/lib/remedy';
-import { estHiggsfield, type Site, siteName } from '@/lib/tabs';
+import { cleHiggsfield, connecterCompte } from '@/lib/remedy';
+import { estHiggsfield, estPayant, nomCompte, type Site, siteName } from '@/lib/tabs';
 import Button from './ui/Button.svelte';
 
 let { site, writing = false, demo = false, target }: { site: Site; writing?: boolean; demo?: boolean; target?: string } = $props();
 // Les modèles Higgsfield n’ont pas de compte à connecter, seulement une clé.
-const agent = $derived(site === 'gpt' ? 'codex' : estHiggsfield(site) ? undefined : site);
-const name = $derived(siteName(site));
-const title = $derived(`${writing ? 'Écriture' : site === 'grok' || estHiggsfield(site) ? 'Vidéo' : 'Images'} (${name})`);
+const agent = $derived(compteDe(site));
+const name = $derived(nomCompte(site));
+const title = $derived(`${writing ? 'Écriture' : site === 'grok' || estPayant(site) ? 'Vidéo' : 'Images'} (${siteName(site)})`);
 const state = $derived(demo ? 'unknown' : production.conn[site]);
 const conseil = $derived.by(() => {
   if (state === 'unknown')
@@ -26,7 +26,7 @@ const conseil = $derived.by(() => {
 });
 const checking = $derived(Object.values(production.conn).includes('checking'));
 const unavailable = $derived(
-  demo ? 'Exemple du kit' : !estHiggsfield(site) && !desktop.prets ? 'Attends la fin de l’installation des outils IA.' : undefined,
+  demo ? 'Exemple du kit' : !estPayant(site) && !desktop.prets ? 'Attends la fin de l’installation des outils IA.' : undefined,
 );
 async function verify() {
   // L’écran peut retirer ce bloc dès que le compte est prêt : ses props ne se lisent plus après l’attente.
@@ -49,7 +49,7 @@ async function verify() {
     </p>
     {#if desktop.disponible || demo}
       <Button size="sm" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={verify}><RefreshCw size={14} aria-hidden="true" />Vérifier {name}</Button>
-      <Button size="sm" variant="ghost" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={()=>agent?desktop.connecter(agent):cleHiggsfield()}>{#if agent}<LogIn size={14} aria-hidden="true" />Connecter {name}{:else}<KeyRound size={14} aria-hidden="true" />Voir la clé{/if}</Button>
+      <Button size="sm" variant="ghost" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={()=>agent?connecterCompte(site):cleHiggsfield()}>{#if agent}<LogIn size={14} aria-hidden="true" />Connecter {name}{:else}<KeyRound size={14} aria-hidden="true" />Voir la clé{/if}</Button>
     {:else}
       <span>Ouvre ClipClap sur ton ordinateur pour te connecter.</span>
     {/if}

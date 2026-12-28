@@ -43,9 +43,11 @@ export type AgentCompte = 'claude' | 'codex' | 'grok';
  * Cause d'un échec, donnée par le service qui l'a constaté. Elle choisit le geste proposé ; la phrase sert seulement à être lue.
  * `connexion` : compte à relier. `cle` et `cle_absente` : clé Higgsfield. `quota` : limite de l'abonnement atteinte.
  * `frais` : dépassement payant possible. `confidentialite` : réglage de Grok. `delai` : rien reçu à temps.
- * `liaison` : l'outil local ne répond pas. `panne` : tout le reste, à réessayer.
+ * `abonnement` : compte relié, mais son offre n'ouvre pas ce modèle. `liaison` : l'outil local ne répond pas.
+ * `panne` : tout le reste, à réessayer.
  */
-export type CodeErreur = 'connexion' | 'cle' | 'cle_absente' | 'quota' | 'frais' | 'confidentialite' | 'delai' | 'liaison' | 'panne';
+export type CodeErreur =
+  'connexion' | 'abonnement' | 'cle' | 'cle_absente' | 'quota' | 'frais' | 'confidentialite' | 'delai' | 'liaison' | 'panne';
 export type Echec = { message: string; code: CodeErreur };
 /** Electron ne transmet que le texte d'une erreur : un échec revient donc comme une réponse, avec son code. */
 export type PrixMagi = { usd: number } | Echec;
@@ -87,9 +89,20 @@ export type SuiviWan = {
 };
 export type SuiviMagi = (
   | { etat: 'prete'; video: Uint8Array }
-  /** `echec` est définitif et non facturé. `attente` et `erreur` laissent la demande récupérable. */
-  | ({ etat: 'attente' | 'echec' | 'erreur' } & Echec)
+  /** `echec` est définitif et non facturé, sauf `payee` : le service ne dit pas s'il a rendu le prix. `attente` et `erreur` laissent la demande récupérable. */
+  | ({ etat: 'attente' | 'echec' | 'erreur'; payee?: 'inconnu' } & Echec)
 ) & { suiviWan?: SuiviWan };
+
+/** Seedance, par l'outil officiel de Dreamina : un compte au lieu d'une clé, et des crédits au lieu de dollars. */
+export type MoteurDreamina = 'seedance';
+/** Moteurs dont chaque vidéo a un prix à confirmer et sa propre consigne. */
+export type MoteurPayant = MoteurHiggsfield | MoteurDreamina;
+/** Même demande que pour Higgsfield. `prix` est le plafond accepté, en crédits : Dreamina refuse lui-même de le dépasser. */
+export type DemandeSeedance = Omit<DemandeMagi, 'modele'> & { modele: MoteurDreamina };
+export type PrixSeedance = { credits: number } | Echec;
+export type EnvoiSeedance = { etat: 'acceptee'; credits: number } | Exclude<EnvoiMagi, { etat: 'acceptee' }>;
+/** Compte Dreamina relié. `credits` manque quand le service ne le donne pas. */
+export type CompteDreamina = { credits?: number };
 
 export type Dossier = { id: string; name: string };
 export type Recu = { id: number; nom: string; taille: number };
@@ -159,6 +172,19 @@ export interface Pont {
     couts?(projet: string, lignes: LigneCout[]): Promise<(number | null)[]>;
     /** Réservé au contexte de production : la fenêtre ne peut pas lancer une vidéo payante. */
     creer?(demande: DemandeMagi): Promise<EnvoiMagi>;
+    suivre?(id: string, delai: number): Promise<SuiviMagi>;
+    lacher?(id: string): Promise<void>;
+  };
+  dreamina?: {
+    /** Installe l'outil officiel s'il manque, ouvre la page de connexion, puis attend l'accord du créateur (5 minutes au plus). */
+    connecter(): Promise<CompteDreamina | Echec>;
+    oublier(): Promise<void>;
+    /** Lit le compte sans rien installer ni dépenser. */
+    compte(): Promise<CompteDreamina | Echec>;
+    /** Devis en crédits d'une vidéo de cette durée, sans la générer. */
+    estimer(secondes: number, definition: DefinitionWan): Promise<PrixSeedance>;
+    /** Réservé au contexte de production, comme pour Higgsfield. */
+    creer?(demande: DemandeSeedance): Promise<EnvoiSeedance>;
     suivre?(id: string, delai: number): Promise<SuiviMagi>;
     lacher?(id: string): Promise<void>;
   };

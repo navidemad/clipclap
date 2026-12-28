@@ -30,7 +30,7 @@ Au premier lancement, ClipClap télécharge ses outils et te montre les comptes 
 1. Clique sur **Connecter ChatGPT**.
 2. Connecte-toi avec ton compte ChatGPT dans le terminal qui s’ouvre. Tu n’as pas besoin de clé API. Ferme le terminal une fois la connexion terminée, puis reviens dans ClipClap. Il vérifie ton compte tout seul.
 3. Recommence avec **Connecter Grok** pour les vidéos.
-4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou choisis **ChatGPT** dans la carte **Écrire**. Sous Windows, ChatGPT écrit par défaut. Dans la carte **Animer**, tu peux remplacer Grok par Happy Wan.
+4. Sur Mac, l’histoire s’écrit avec Claude par défaut. Clique sur **Connecter Claude**, ou choisis **ChatGPT** dans la carte **Écrire**. Sous Windows, ChatGPT écrit par défaut. Dans la carte **Animer**, tu peux remplacer Grok par Happy Wan ou Seedance.
 5. Chaque compte connecté doit afficher **Prêt**. ClipClap s’en souvient aux prochains lancements. Si la vérification échoue, clique sur **Réessayer**.
 
 Un nouveau projet demande ces trois comptes. Un film déjà commencé s’ouvre toujours, même si un compte se déconnecte. Pour reprendre un film enregistré, double-clique sur son fichier `.studio`.
@@ -119,7 +119,7 @@ Pour faire une pause, choisis **Arrêter après cette tâche**. Pour fermer l’
 </details>
 
 <details>
-<summary>Animer les scènes avec Grok ou Happy Wan, ou importer tes vidéos</summary>
+<summary>Animer les scènes avec Grok, Happy Wan ou Seedance, ou importer tes vidéos</summary>
 
 ### Choisir le moteur vidéo
 
@@ -148,6 +148,23 @@ Les images de la scène, les planches des personnages et la consigne vidéo sont
 Le prix affiché avant l’envoi est un maximum : il ne déduit pas les promotions d’Higgsfield. Dans **Activité**, le coût du film est noté « au plus » jusqu’à ce que ClipClap relève le montant réellement débité. Si tu fais aussi des vidéos avec ce compte en dehors de ClipClap, ce relevé peut rester impossible.
 
 Une vidéo refusée ou en échec n’est pas facturée. Si la vidéo tarde ou si l’app se ferme, clique sur **Récupérer la vidéo** : ClipClap la retrouve sans la repayer. Higgsfield la garde 7 jours. ClipClap ne change jamais de moteur sans que tu changes ce réglage.
+
+### Utiliser Seedance
+
+Ce modèle passe par **Dreamina**, le service de ByteDance. Il se paie avec les **crédits** de ton compte Dreamina, en plus de tes autres abonnements.
+
+Prix annoncé par Dreamina le 19/12/2026, hors promotion : 37 crédits par seconde en 720p, 17 crédits en 480p. Dreamina réserve cet accès à certains abonnements et ne dit pas dans quels pays il est ouvert. **Avant de t’abonner pour ClipClap, vérifie que ton offre donne accès à Seedance 2.5 et à l’outil Dreamina CLI.**
+
+Seedance est nouveau dans ClipClap et n’a pas encore été essayé avec un vrai compte. Commence par une seule scène en 480p.
+
+1. Dans **Comptes**, choisis **Seedance** dans la carte **Animer**, puis clique sur **Connecter Dreamina**. La première fois, ClipClap télécharge l’outil officiel de Dreamina (36 Mo).
+2. Connecte-toi sur la page qui s’ouvre dans ton navigateur et accepte la demande. ClipClap vérifie ton compte tout seul et affiche tes crédits.
+3. Dans **Réglages → Vidéos**, choisis **480p** pour tes essais ou **720p** pour les vidéos à publier. Comme avec Happy Wan, choisis ton moteur avant d’adapter ta vidéo : le scénario aura moins de scènes, plus longues.
+4. Dans ton film, valide les images, puis clique sur **Préparer les vidéos**. ClipClap affiche le prix en crédits et attend ton accord. Les vidéos partent une par une.
+
+Les images de la scène, les planches des personnages et la consigne vidéo sont envoyées à Dreamina, dans un projet « ClipClap » de ton compte. Lis les conditions de Dreamina pour savoir ce qu’il en garde.
+
+Le prix affiché est un maximum : Dreamina refuse de le dépasser. Il ne dit pas s’il rend les crédits d’une vidéo en échec, alors ClipClap garde cette dépense dans le coût du film. Si la vidéo tarde ou si l’app se ferme, clique sur **Récupérer la vidéo** : ClipClap la retrouve sans la repayer.
 
 </details>
 

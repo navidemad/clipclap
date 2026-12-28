@@ -40,7 +40,11 @@ beforeEach(async () => {
   const { Atelier } = await import('../desktop/src/moteur/atelier.ts');
   const { brancherPont } = await import('../desktop/src/pont.ts');
   // Le film et son état : assez pour que la production ouvre sa page.
-  const moteur = service({ projets: async ({ nom }) => (nom === 'lire' ? '{}' : undefined) });
+  const payees = [
+    { id: 'wan', tache: 'vid:1' },
+    { id: 'seedance', tache: 'vid:1' },
+  ];
+  const moteur = service({ projets: async ({ nom }) => (nom === 'lire' ? '{}' : nom === 'videosPayantes' ? payees : undefined) });
   atelier = new Atelier(moteur, 'preload.cjs', () => {});
   await atelier.lancer({ projet: 'film', revision: await atelier.revision('film'), action: { etape: 1 } });
   production = await vi.waitFor(() => {
@@ -51,7 +55,9 @@ beforeEach(async () => {
   studio = contenu('studio.html');
   const noms = ['generations', 'montages', 'bureau', 'ouvertures', 'transcription', 'stockage', 'telechargements', 'dossiers', 'partage'];
   brancherPont({
-    ...Object.fromEntries([...noms, 'liaisons', 'outils', 'miseAJour', 'higgsfield', 'compteTikTok'].map((nom) => [nom, service()])),
+    ...Object.fromEntries([...noms, 'liaisons', 'outils', 'miseAJour', 'compteTikTok'].map((nom) => [nom, service()])),
+    higgsfield: service({ couts: async (_lignes, payees) => payees() }),
+    dreamina: service({ connait: (id) => id === 'seedance' }),
     moteur,
     atelier,
     fenetre: () => ({ webContents: studio, isDestroyed: () => false }),
@@ -182,7 +188,8 @@ test('la fenêtre atteint tout ce que son preload expose, et rien d’autre : ni
   const acceptes = await canauxAcceptes(venuDe(studio));
   expect(acceptes).toEqual(await canauxDonnes('studio.html'));
   // Une injection dans la page ne doit pas pouvoir payer une vidéo sans l'accord affiché par l'app.
-  for (const canal of ['higgsfield:creer', 'higgsfield:suivre', 'higgsfield:lacher', 'atelier:debut']) {
+  const payants = ['higgsfield', 'dreamina'].flatMap((s) => [`${s}:creer`, `${s}:suivre`, `${s}:lacher`]);
+  for (const canal of [...payants, 'atelier:debut']) {
     expect(acceptes).not.toContain(canal);
   }
 });
@@ -192,25 +199,35 @@ test('la page de production n’obtient que les canaux de son travail, pas les r
   vi.spyOn(atelier, 'fin').mockReturnValue();
   const acceptes = await canauxAcceptes(venuDe(production));
   expect(acceptes).toEqual(await canauxDonnes('atelier.html'));
-  for (const canal of ['stockage:ecrire', 'comptes:connecter', 'projets:supprimer', 'higgsfield:enregistrer', 'maj:installer']) {
+  for (const canal of [
+    'stockage:ecrire',
+    'comptes:connecter',
+    'projets:supprimer',
+    'higgsfield:enregistrer',
+    'dreamina:connecter',
+    'dreamina:oublier',
+    'maj:installer',
+  ]) {
     expect(acceptes).not.toContain(canal);
   }
 });
 
-test('seule la page de production ouverte par l’app peut payer une vidéo, pas un cadre, une autre page ni une vue fermée', async () => {
-  // Cette identité donne le droit de dépenser : chacune de ses conditions compte.
-  const canal = 'higgsfield:creer';
-  const cadre = production.mainFrame;
-  expect(await refuse(canal, venuDe(production))).toBe(false);
-  expect(await refuse(canal, venuDe(contenu('atelier.html')))).toBe(true);
-  expect(await refuse(canal, { sender: studio, senderFrame: cadre })).toBe(true);
-  expect(await refuse(canal, { sender: production, senderFrame: { ...cadre } })).toBe(true);
-  production.mainFrame = { url: 'studio://app/studio.html' };
-  expect(await refuse(canal, venuDe(production))).toBe(true);
-  production.mainFrame = cadre;
-  production.detruit = true;
-  expect(await refuse(canal, venuDe(production))).toBe(true);
-});
+test.each(['higgsfield:creer', 'dreamina:creer'])(
+  'seule la page de production ouverte par l’app peut payer une vidéo, pas un cadre, une autre page ni une vue fermée (%s)',
+  async (canal) => {
+    // Cette identité donne le droit de dépenser : chacune de ses conditions compte.
+    const cadre = production.mainFrame;
+    expect(await refuse(canal, venuDe(production))).toBe(false);
+    expect(await refuse(canal, venuDe(contenu('atelier.html')))).toBe(true);
+    expect(await refuse(canal, { sender: studio, senderFrame: cadre })).toBe(true);
+    expect(await refuse(canal, { sender: production, senderFrame: { ...cadre } })).toBe(true);
+    production.mainFrame = { url: 'studio://app/studio.html' };
+    expect(await refuse(canal, venuDe(production))).toBe(true);
+    production.mainFrame = cadre;
+    production.detruit = true;
+    expect(await refuse(canal, venuDe(production))).toBe(true);
+  },
+);
 
 test.each(['studio.html', 'atelier.html'])('dans %s, chaque fonction appelle le canal de son nom avec ses arguments', async (page) => {
   // Deux canaux échangés gardent la même liste : une lecture des réglages pourrait alors les effacer.
@@ -251,6 +268,33 @@ test('un lot d’images, même avec Claude, ne peut jamais passer une commande p
   expect(() => poster(studio)).toThrow('Appel refusé');
   expect(() => poster(production)).not.toThrow();
   expect(() => gestionnaires.get('studio:higgsfield:creer')(venuDe(production))).toThrow('Prix non confirmé');
+  expect(() => gestionnaires.get('studio:dreamina:creer')(venuDe(production))).toThrow('Prix non confirmé');
+});
+
+test('un accord en crédits ne paie rien chez Higgsfield, et un accord en dollars rien chez Dreamina', async () => {
+  const appeler = (canal) => gestionnaires.get(`studio:${canal}:creer`)(venuDe(production), {});
+  atelier.debut();
+  for (const [prix, permis, interdit] of [
+    [{ moteur: 'seedance', definition: '720p', credits: { 'vid:1': 222 } }, 'dreamina', 'higgsfield'],
+    [{ moteur: 'wan', definition: '720p', usd: { 'vid:1': 0.6 } }, 'higgsfield', 'dreamina'],
+  ]) {
+    Object.assign(atelier.file[0].ordre, { action: { tache: 'vid:1', recuperer: false }, prix });
+    expect(() => appeler(interdit)).toThrow('Prix non confirmé');
+    expect(() => appeler(permis)).not.toThrow();
+  }
+});
+
+test.each([
+  [{ usd: { 'vid:1': 0.6 } }],
+  [{ credits: { 'vid:1': 22.5 } }],
+  [{ credits: { 'vid:1': -1 } }],
+  [{ credits: { 'vid:1': 222 }, simultanees: 2 }],
+  [{ credits: { 'vid:1': 222 }, decors: { 'vid:1': 'a'.repeat(64) } }],
+])('un accord Seedance porte des crédits entiers, une vidéo à la fois (%j)', async (accord) => {
+  const prix = { moteur: 'seedance', definition: '720p', ...accord };
+  await expect(atelier.lancer({ projet: 'autre', revision: await atelier.revision('autre'), action: { etape: 3 }, prix })).rejects.toThrow(
+    'Prix non confirmé',
+  );
 });
 
 test('l’atelier de reprise ne peut ni générer, ni exporter, ni lire un autre résultat', async () => {
@@ -298,4 +342,10 @@ test('un arrêt volontaire ou une collecte manuelle ne déclenche pas de recherc
   atelier.debut();
   atelier.fin('Introuvable', true);
   expect(reprendre).not.toHaveBeenCalled();
+});
+
+test('le relevé d’Higgsfield ignore les vidéos payées chez Dreamina', async () => {
+  // Une scène refaite avec Seedance compterait une vidéo de trop, et le coût réel de la première ne se retrouverait plus.
+  const rendu = await gestionnaires.get('studio:higgsfield:couts')(venuDe(studio), ['film', []]);
+  expect(rendu).toEqual([{ id: 'wan', tache: 'vid:1' }]);
 });

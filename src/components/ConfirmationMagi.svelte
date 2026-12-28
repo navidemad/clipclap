@@ -4,18 +4,20 @@ import Pencil from '@lucide/svelte/icons/pencil';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import { untrack } from 'svelte';
-import { prixDollars, tarifValide } from '@/lib/bilan';
+import { prixAffiche, prixDollars } from '@/lib/bilan';
+import { prixExact } from '@/lib/estimation';
 import { cause } from '@/lib/platform/electron';
-import { type PrixConfirmes, prixMinimum } from '@/lib/platform/travaux';
+import { montants, type PrixConfirmes, prixMinimum } from '@/lib/platform/travaux';
 import { production } from '@/lib/production.svelte';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
-import { siteName } from '@/lib/tabs';
+import { fournisseur, siteName } from '@/lib/tabs';
+import CeQuiEstFacture from './CeQuiEstFacture.svelte';
 import DialogueEditor from './DialogueEditor.svelte';
 import { dialogActions, segment, segmentGroup } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
-// Dernier écran avant de payer : le prix vient d'Higgsfield au moment du clic, jamais d'un tarif recopié ici.
+// Dernier écran avant de payer : le prix vient d'Higgsfield ou de Dreamina au moment du clic, jamais d'un tarif recopié ici.
 const demande = $derived(production.aConfirmer);
 const secondes = $derived(demande?.taches.reduce((t, j) => t + (j.duration ?? 0), 0) ?? 0);
 const enAttente = $derived(demande?.taches.some((j) => production.st(j).pendingResult));
@@ -52,7 +54,12 @@ function replique(alerte: string) {
 }
 let controle = 0;
 const autorise = $derived(!!prix && (!alertes.length || relu));
-const total = $derived(prix ? Object.values(prix.usd).reduce((t, usd) => t + usd, 0) : 0);
+const total = $derived(prix ? Object.values(montants(prix)).reduce((t, p) => t + p, 0) : 0);
+const montant = $derived(prix ? prixAffiche(prix.moteur, total) : '');
+const chez = $derived(demande ? fournisseur(demande.moteur) : '');
+const enCredits = $derived(demande?.moteur === 'seedance');
+// Solde relevé avec le prix : un lot qui le dépasse s’arrêterait en route.
+const solde = $derived(enCredits ? production.creditsDreamina : undefined);
 
 // Un prompt corrigé pendant le contrôle annule le devis et toute case déjà cochée.
 const version = $derived(
@@ -92,24 +99,21 @@ async function chiffrer() {
       if (!actuel()) return;
       decors = options;
     }
-    const service = window.studio?.higgsfield;
-    if (!service) throw new Error('Les vidéos Higgsfield sont disponibles dans l’application de bureau ClipClap.');
     // Une estimation par durée suffit : le prix ne dépend que des secondes.
     const parDuree = new Map<number, number>();
     for (const { duration = 0 } of pour.taches)
       if (!parDuree.has(duration)) {
-        const p = await service.estimer(duration, pour.moteur, pour.definition);
+        const p = await prixExact(pour.moteur, duration, pour.definition);
         if (!actuel()) return;
-        if ('code' in p) throw new Error(p.message);
-        if (!tarifValide(p.usd) || !(p.usd > 0)) throw new Error('Prix illisible. Redemande le prix.');
-        parDuree.set(duration, p.usd);
+        parDuree.set(duration, p);
       }
-    if (actuel())
-      prix = {
-        moteur: pour.moteur,
-        definition: pour.definition,
-        usd: Object.fromEntries(pour.taches.map((j) => [j.id, parDuree.get(j.duration ?? 0) ?? 0])),
-      };
+    const parTache = Object.fromEntries(pour.taches.map((j) => [j.id, parDuree.get(j.duration ?? 0) ?? 0]));
+    if (pour.moteur === 'seedance') {
+      const compte = await window.studio?.dreamina?.compte();
+      if (!actuel()) return;
+      production.creditsDreamina = compte && !('code' in compte) ? compte.credits : undefined;
+      prix = { moteur: pour.moteur, definition: pour.definition, credits: parTache };
+    } else if (actuel()) prix = { moteur: pour.moteur, definition: pour.definition, usd: parTache };
   } catch (e) {
     if (actuel()) erreur = cause(e).message;
   }
@@ -146,23 +150,16 @@ function confirmer() {
   <div class="grid gap-4 text-sm">
     <div class="grid gap-2">
       <p class="font-semibold">{demande?.titre}</p>
-      <p>{nombre} vidéo{nombre > 1 ? 's' : ''} {demande && siteName(demande.moteur)} · {secondes} s{demande?.moteur === 'wan' ? ` · ${demande.definition}` : ''}</p>
+      <p>{nombre} vidéo{nombre > 1 ? 's' : ''} {demande && siteName(demande.moteur)} · {secondes} s{demande && demande.moteur !== 'magi' ? ` · ${demande.definition}` : ''}</p>
       <!-- Le bouton porte déjà le montant : seul un lecteur d’écran a besoin de l’entendre arriver. -->
-      <p aria-live="polite" class="sr-only">{prix ? prixDollars(total) : erreur ? '' : 'Calcul du prix…'}</p>
+      <p aria-live="polite" class="sr-only">{prix ? montant : erreur ? '' : 'Calcul du prix…'}</p>
       {#if nombre > 1}
         {#if !refaites}<p>Pour relire les consignes avant de payer, annule, puis ouvre « Consigne vidéo » dans la fiche de chaque scène.</p>{/if}
-        <details class="text-xs text-fg-muted">
-          <summary class="w-fit cursor-pointer text-link">Ce qui est facturé et envoyé</summary>
-          <ul class="mt-1 grid list-disc gap-1 pl-5">
-            <li>Le montant est un maximum : une promotion en cours n’est pas déduite.</li>
-            <li>Une vidéo en échec ou refusée n’est pas facturée.</li>
-            <li>Si le prix augmente avant l’envoi, ClipClap s’arrête.</li>
-            <li>Les images de ces scènes, les planches et les consignes partent chez Higgsfield.</li>
-          </ul>
-        </details>
+        {#if demande}<CeQuiEstFacture moteur={demande.moteur} />{/if}
       {:else}
-        <p class="text-fg-muted">L’image, les planches et la consigne partent chez Higgsfield.</p>
+        <p class="text-fg-muted">L’image, les planches et la consigne partent chez {chez}.{#if enCredits}{' '}Dreamina ne dit pas s’il rend les crédits d’une vidéo en échec.{/if}</p>
       {/if}
+      {#if prix && solde !== undefined && solde < total}<p class="text-warning">! Il te reste {prixAffiche('seedance', solde)} sur Dreamina. {nombre > 1 ? 'Le lot s’arrêtera avant la fin.' : 'Recharge ton compte avant de lancer cette vidéo.'}</p>{/if}
       {#if enAttente}<p class="text-warning">! Une demande précédente n’a pas rendu son résultat. Elle peut déjà être facturée, et cette nouvelle vidéo la remplacera.</p>{/if}
       {#if refaites}<p>{nombre > 1 ? 'Les vidéos actuelles restent' : 'La vidéo actuelle reste'} dans les prises. Il faudra recaler {nombre > 1 ? 'ces scènes' : 'cette scène'} et recréer le MP4.</p>{/if}
       {#if prix && decors.length}
@@ -245,7 +242,7 @@ function confirmer() {
     <div class={dialogActions}>
       <Button onclick={() => dialog?.close()}>Annuler</Button>
       {#if erreur}<Button variant="primary" onclick={chiffrer}><RefreshCw size={16} aria-hidden="true" />Redemander le prix</Button>
-      {:else}<Button variant="primary" disabled={!autorise} title={aReecrire ? 'Réécris d’abord la consigne de la scène corrigée' : !prix ? 'Attends le prix' : !autorise ? 'Vérifie les points signalés' : undefined} onclick={confirmer}>{#if prix}<CreditCard size={16} aria-hidden="true" />{/if}{prix ? `Payer ${prixDollars(total)} et générer` : 'Calcul du prix…'}</Button>{/if}
+      {:else}<Button variant="primary" disabled={!autorise} title={aReecrire ? 'Réécris d’abord la consigne de la scène corrigée' : !prix ? 'Attends le prix' : !autorise ? 'Vérifie les points signalés' : undefined} onclick={confirmer}>{#if prix}<CreditCard size={16} aria-hidden="true" />{/if}{prix ? `Payer ${montant} et générer` : 'Calcul du prix…'}</Button>{/if}
     </div>
   </div>
 </Dialog>

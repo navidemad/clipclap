@@ -6,6 +6,7 @@ import { decoupage } from '@/lib/decoupage';
 import { DUREE_MIN, formatChoisi, formats, insecable } from '@/lib/durees';
 import { prixEnviron } from '@/lib/estimation';
 import type { Conseil } from '@/lib/recommandation';
+import { settings } from '@/lib/settings.svelte';
 import { sceneCount } from '@/lib/text';
 import { field, label } from '../ui';
 import TexteCourt from './TexteCourt.svelte';
@@ -100,7 +101,7 @@ function mesurer() {
   <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg-muted">
     {#each [['bg-link', 'Scène de 6 s'], ['bg-accent', '10 s'], ['bg-spark', '15 s']] as [couleur, nom] (nom)}<span class="flex items-center gap-1"><span class="size-3 rounded-xs {couleur}" aria-hidden="true"></span>{nom}</span>{/each}
     <p>{longues ? `Avec ${moteur}, une scène peut enchaîner plusieurs plans : moins de vidéos, plus longues.` : `Avec ${moteur}, chaque scène est une vidéo.`}</p>
-    <p>{prixEnviron(1) ? 'Prix en dollars pour une seule prise par scène. Le montant exact s’affiche avant chaque paiement.' : 'Compris dans ton abonnement.'}</p>
+    <p>{prixEnviron(1) ? `Prix en ${settings.moteurVideo === 'seedance' ? 'crédits Dreamina' : 'dollars'} pour une seule prise par scène. Le montant exact s’affiche avant chaque paiement.` : 'Compris dans ton abonnement.'}</p>
   </div>
   {#if court}<TexteCourt ecart={court} />{/if}
 </div>

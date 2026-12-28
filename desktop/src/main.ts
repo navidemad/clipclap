@@ -33,6 +33,7 @@ import { CompteTikTok } from './compte-tiktok.ts';
 import { estAgent, scriptConnexion } from './comptes.ts';
 import { dossierLancement } from './donnees.ts';
 import { Dossiers } from './dossiers.ts';
+import { Dreamina } from './dreamina.ts';
 import { occuperEcran } from './ecran.ts';
 import { type Occupation, peutFermer, enCours as raisonOccupee, Veille } from './fermeture.ts';
 import { Generations } from './generations.ts';
@@ -583,6 +584,14 @@ void app.whenReady().then(() => {
   const stockage = new Stockage(join(donnees, 'reglages.json'));
   // Hors paquet, les essais remplacent Higgsfield par un serveur local : aucun ne doit pouvoir payer une vidéo.
   const higgsfield = new Higgsfield(stockage, safeStorage, (!app.isPackaged && process.env.STUDIO_HIGGSFIELD) || undefined);
+  // Même règle pour Dreamina : hors paquet, STUDIO_DREAMINA désigne un faux outil lancé avec le Node d'Electron.
+  const essaiDreamina = !app.isPackaged && process.env.STUDIO_DREAMINA;
+  const dreamina = new Dreamina(stockage, {
+    dossier: join(donnees, 'dreamina'),
+    cible: `${process.platform}-${process.arch}`,
+    ouvrir: (url) => shell.openExternal(url),
+    ...(essaiDreamina && { essai: [process.execPath, resolve(essaiDreamina)] }),
+  });
   const compteTikTok = new CompteTikTok(
     new Stockage(join(donnees, 'compte-tiktok.json')),
     safeStorage,
@@ -599,6 +608,7 @@ void app.whenReady().then(() => {
   setInterval(releverTikTok, 6 * 3600_000);
   brancherPont({
     higgsfield,
+    dreamina,
     compteTikTok,
     partage,
     miseAJour,
@@ -696,6 +706,7 @@ void app.whenReady().then(() => {
     actualiser = () => {};
     veille.liberer();
     partage.fermer();
+    dreamina.fermer();
     atelier.fermer();
     transcription.annuler(transcription.etat()?.projet ?? '');
     icone?.destroy();

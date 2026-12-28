@@ -6,10 +6,12 @@ import KeyRound from '@lucide/svelte/icons/key-round';
 import Pencil from '@lucide/svelte/icons/pencil';
 import Plug from '@lucide/svelte/icons/plug';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import Unplug from '@lucide/svelte/icons/unplug';
 import { type Snippet, tick } from 'svelte';
 import { type Conn, type Etape, etatCompte, type Raison } from '@/lib/accounts';
+import { prixCredits } from '@/lib/bilan';
 import type { Mesure } from '@/lib/quota';
-import { estHiggsfield, type Site, siteName } from '@/lib/tabs';
+import { estHiggsfield, nomCompte, type Site, siteName } from '@/lib/tabs';
 import QuotaCompte from './QuotaCompte.svelte';
 import { lienIcone, segment, segmentGroup } from './ui';
 import ActionMenu from './ui/ActionMenu.svelte';
@@ -32,7 +34,9 @@ let {
   bloque,
   onconnecter,
   onverifier,
+  ondeconnecter,
   quota,
+  credits,
   repli,
   deplie = false,
 }: {
@@ -58,14 +62,20 @@ let {
   bloque?: string;
   onconnecter?: () => void;
   onverifier?: () => void;
+  /** Seulement pour un compte que ClipClap peut oublier lui-même. */
+  ondeconnecter?: () => void;
   /** Quota restant, relevé par le dernier contrôle réussi. */
   quota?: Mesure[];
+  /** Crédits restants d’un compte payé à l’unité. */
+  credits?: number;
   /** Réglage propre à ce service, replié sous la carte. */
   repli?: { id: string; titre: string; contenu: Snippet };
   /** Le réglage replié est justement ce qui bloque : l’ouvrir d’office. */
   deplie?: boolean;
 } = $props();
 const nom = $derived(siteName(site));
+// Seedance se relie avec un compte Dreamina : les commandes portent le nom du compte.
+const compte = $derived(nomCompte(site));
 const pictos = { ecrire: Pencil, dessiner: Image, animer: Clapperboard };
 const Picto = $derived(etape && pictos[etape.cle]);
 const vu = $derived(etatCompte(site, etat, raison, !etape));
@@ -75,6 +85,8 @@ const item = 'flex items-center gap-2 rounded-sm px-3 py-2 text-left text-xs hov
 // Deux étages : un contrôle du compte qui laisse `deplie` inchangé ne referme pas ce que l’utilisateur a ouvert.
 const office = $derived(deplie);
 let ouvert = $derived(office);
+// Un compte relié mais sans la bonne offre se quitte aussi : se reconnecter rendrait le même, sans rien demander.
+const quittable = $derived(!!ondeconnecter && (etat === 'ok' || (etat === 'bad' && raison?.code === 'abonnement')));
 let carte: HTMLLIElement;
 async function deplier() {
   ouvert = true;
@@ -91,15 +103,16 @@ async function deplier() {
     <StatusBadge status={vu.status} label={vu.label} />
     {#if !partage && onconnecter && onverifier && etat !== 'checking'}
       <div class="ml-auto">
-        <ActionMenu label={nom}>
+        <ActionMenu label={compte}>
           {#if vu.geste !== 'reessayer'}
-            <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Vérifier {nom}</button>
+            <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Vérifier {compte}</button>
           {/if}
           {#if estHiggsfield(site)}
             {#if vu.geste !== 'cle'}<button type="button" role="menuitem" tabindex="-1" class={item} onclick={deplier}><KeyRound size={16} aria-hidden="true" />Gérer ma clé Higgsfield</button>{/if}
-          {:else if vu.geste !== 'connecter'}
-            <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Reconnecter {nom}</button>
+          {:else if vu.geste !== 'connecter' && !quittable}
+            <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Reconnecter {compte}</button>
           {/if}
+          {#if quittable}<button type="button" role="menuitem" tabindex="-1" class={item} onclick={ondeconnecter}><Unplug size={16} aria-hidden="true" />Déconnecter {compte}</button>{/if}
         </ActionMenu>
       </div>
     {/if}
@@ -129,13 +142,14 @@ async function deplier() {
         {#if vu.geste === 'cle'}
           <Button {variant} onclick={deplier}><KeyRound size={16} aria-hidden="true" />{raison && raison.code !== 'cle_absente' ? 'Corriger ma clé' : 'Ajouter ma clé'}</Button>
         {:else if vu.geste === 'reessayer'}
-          <Button {variant} disabled={!!bloque} title={bloque} aria-label="Réessayer {nom}" onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Réessayer</Button>
+          <Button {variant} disabled={!!bloque} title={bloque} aria-label="Réessayer {compte}" onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Réessayer</Button>
         {:else}
-          <Button {variant} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Connecter {nom}</Button>
+          <Button {variant} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Connecter {compte}</Button>
         {/if}
       </div>
     {/if}
     {#if quota}<QuotaCompte {nom} mesures={quota} />
+    {:else if credits !== undefined && etat === 'ok'}<p class="text-sm tabular-nums">{prixCredits(credits)} sur ton compte Dreamina</p>
     {:else if estHiggsfield(site) && etat === 'ok'}<a class="{lienIcone} w-fit text-sm text-link" href="https://console.higgsfield.ai" target="_blank" rel="noopener noreferrer" title="Higgsfield ne donne pas ton solde à ClipClap"><ExternalLink size={16} aria-hidden="true" />Voir mon solde chez Higgsfield</a>{/if}
     {#if repli}
       <details bind:open={ouvert} class="text-sm">

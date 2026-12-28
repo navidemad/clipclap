@@ -203,8 +203,8 @@ export class Bibliotheque {
        ORDER BY t.rowid`)
       .all(projet ?? null, projet ?? null) as Reprise[];
   }
-  /** Vidéos Higgsfield acceptées pour ce film, dans l'ordre des envois. Les anciens bilans n'ont pas gardé leur identifiant. */
-  videosHiggsfield(projet: string) {
+  /** Vidéos payées à l'unité, chez Higgsfield ou Dreamina, reçues pour ce film, dans l'ordre des envois. Les anciens bilans n'ont pas gardé leur identifiant. */
+  videosPayantes(projet: string) {
     return this.base.sql
       .prepare("SELECT id,tache FROM tentatives WHERE projet=? AND revision LIKE 'magi:%' AND etat='reussite' ORDER BY rowid")
       .all(projet) as { id: string; tache: string }[];

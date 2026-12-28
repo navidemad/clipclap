@@ -2,7 +2,7 @@ import type { Media, Projets } from '../../../src/lib/platform/projets.ts';
 import type { Bibliotheque } from './bibliotheque.ts';
 
 type Operations = Projets &
-  Pick<Bibliotheque, 'transcrire' | 'videosHiggsfield' | 'reprises'> & {
+  Pick<Bibliotheque, 'transcrire' | 'videosPayantes' | 'reprises'> & {
     apercu(id: string): Promise<Media | undefined>;
     abandonner(): Promise<void>;
   };
@@ -38,8 +38,8 @@ export function traiter(b: Bibliotheque, op: Operation) {
       return b.transcrire(...op.args);
     case 'reprises':
       return b.reprises(...op.args);
-    case 'videosHiggsfield':
-      return b.videosHiggsfield(...op.args);
+    case 'videosPayantes':
+      return b.videosPayantes(...op.args);
     case 'apercu':
       return b.apercu(...op.args);
     case 'abandonner':

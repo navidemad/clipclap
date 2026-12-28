@@ -13,8 +13,8 @@ import { codeTache } from '@/lib/erreurs';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
-import { discardLabel, remedies } from '@/lib/refs';
-import { applyRemedy } from '@/lib/remedy';
+import { discardLabel } from '@/lib/refs';
+import { applyRemedy, gestesPour } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { serviceMessage } from '@/lib/tabs';
 import Correction from './Correction.svelte';
@@ -71,9 +71,7 @@ const busy = $derived(
       : undefined,
 );
 const blocked = $derived(production.blockedJob(job));
-const fixes = $derived(
-  s.st === 'err' ? remedies(codeTache(s), production.service(job), s.pendingResult, production.conn[production.site(job)] === 'ok') : [],
-);
+const fixes = $derived(gestesPour(job));
 const prises = $derived(production.takesFor(job.out).length);
 const actionLabel = $derived(
   ready ? (onrefaire ? `Refaire la ${job.kind === 'video' ? 'vidéo' : 'image'}` : 'Refaire') : s.st === 'err' ? 'Réessayer' : 'Générer',

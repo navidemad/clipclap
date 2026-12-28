@@ -162,6 +162,12 @@ const studio = {
     estimer: appel('higgsfield:estimer'),
     couts: appel('higgsfield:couts'),
   },
+  dreamina: {
+    connecter: appel('dreamina:connecter'),
+    oublier: appel('dreamina:oublier'),
+    compte: appel('dreamina:compte'),
+    estimer: appel('dreamina:estimer'),
+  },
   compteTikTok: {
     etat: appel('compteTikTok:etat'),
     connecter: appel('compteTikTok:connecter'),
@@ -222,6 +228,7 @@ if (process.isMainFrame && location.href === 'studio://app/atelier.html') {
     projets: { active, lire, medias, ouvrir, bloc, terminer, valider },
     liaison: studio.liaison,
     higgsfield: { creer: appel('higgsfield:creer'), suivre: appel('higgsfield:suivre'), lacher: appel('higgsfield:lacher') },
+    dreamina: { creer: appel('dreamina:creer'), suivre: appel('dreamina:suivre'), lacher: appel('dreamina:lacher') },
     telechargements: studio.telechargements,
     stockage: { lire: studio.stockage.lire },
     dossier: { actuel: studio.dossier.actuel, verifier: studio.dossier.verifier },

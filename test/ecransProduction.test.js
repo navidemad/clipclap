@@ -142,8 +142,8 @@ test('une consigne corrigée propose de refaire l’image, sans rien envoyer d�
 test('le prix accepté s’affiche pendant la génération, avant que le film soit relu', () => {
   film();
   production.running = true;
-  production.lots = { [production.pkg.id]: { ids: ['vid:1'], since: 0, usd: 0.3 } };
-  expect(ouvrir(BilanFilm).textContent).toMatch(/Prix accepté pour cette vidéo\s*0,30/);
+  production.lots = { [production.pkg.id]: { ids: ['vid:1'], since: 0, prix: '222 crédits' } };
+  expect(ouvrir(BilanFilm).textContent).toMatch(/Prix accepté pour cette vidéo\s*222 crédits/);
 });
 
 test('« dernière vidéo » suppose qu’il y en a eu d’autres', () => {

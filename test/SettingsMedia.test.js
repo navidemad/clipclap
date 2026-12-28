@@ -32,10 +32,13 @@ const carte = (target, texte) => [...target.querySelectorAll('button[aria-presse
 test('chaque moteur annonce son compte et son coût, et Magi 2, réservé aux offres Enterprise, n’est plus proposé', async () => {
   const target = await ouvrir(SettingsMedia, { moteurVideo: 'grok' });
   const cartes = [...groupe(target, 'Moteur des prochaines vidéos').querySelectorAll('button')].map((b) => b.textContent);
-  expect(cartes).toHaveLength(2);
+  expect(cartes).toHaveLength(3);
   for (const texte of cartes) expect(texte).toMatch(/Compte nécessaire[\s\S]*Coût/);
   expect(cartes[0]).toContain('Compris dans ton abonnement');
-  expect(cartes[1]).toMatch(/Le prix s’affiche avant chaque lancement/);
+  for (const payante of cartes.slice(1)) expect(payante).toMatch(/Le prix s’affiche avant chaque lancement/);
+  // Dreamina ne facture pas en dollars : un montant converti serait inventé.
+  expect(cartes[2]).toMatch(/37 crédits la seconde en 720p, soit 370 crédits pour une scène de 10 s/);
+  expect(cartes[2]).not.toContain('$');
   expect(target.textContent).not.toMatch(/Magi 2|Enterprise/);
 });
 

@@ -2,9 +2,9 @@
 paths:
   - "scripts/acp/**"
   - "src/lib/{acp,acpMedia,accounts,erreurs,tiktok}.ts"
-  - "desktop/src/{liaison,comptes,generations,higgsfield,outils,services}.ts"
-  - "test/{accounts,acp,acp-port,desktop-liaison,grok-acp,tiktok-acp}.test.js"
-  - "test/electron/{liaison,faux-higgsfield,tino}.mjs"
+  - "desktop/src/{liaison,comptes,generations,higgsfield,dreamina,outils,services}.ts"
+  - "test/{accounts,acp,acp-port,desktop-liaison,dreamina,grok-acp,seedance,tiktok-acp}.test.js"
+  - "test/electron/{liaison,faux-dreamina,faux-higgsfield,tino}.mjs"
 ---
 
 # Liaison locale et agents IA
@@ -84,6 +84,18 @@ paths:
   la dire refusée ferait payer deux fois. Seuls `failed`, `nsfw` et `canceled` libèrent la scène.
   Le dépôt d’une image reprend `upload_headers` sans doubler `Content-Type`, qui est signé (doc relue le 23 décembre 2026).
   Dans un essai, servir un vrai MP4 : Chromium refuse un WebM annoncé `video/mp4` (vérifié le 23 décembre 2026).
+- **Dreamina** (contrat lu le 28 décembre 2026 dans `dreamina-canvas` 1.6.0, `schema` et notice officielle ; **jamais essayé avec un vrai compte**) : Seedance passe
+  par l’outil officiel en ligne de commande, pas par ACP ni HTTP (`desktop/src/dreamina.ts`). Il se télécharge au clic sur « Connecter Dreamina », avec une empreinte
+  épinglée : Dreamina n’en publie pas. Pour changer de version, relever les deux empreintes, la signature ByteDance et la notarisation, puis relire `schema`.
+  Réponse sur stdout, erreur sur **stderr**. Les codes de sortie 2, 10, 11 et 13 disent que rien n’est parti, le code 1 ne le dit pas : relire `operation status`, sans renvoyer.
+  Le jeton reste dans le trousseau du système. Le prix est en crédits, plafonné par le service (`node confirm --credit-ceiling`), et un devis de zéro crédit est valide.
+  Un devis exige une image : une image grise garde le même mode que le vrai envoi (`m2v`). `--submit-id` est l’identifiant de la tentative : le rejouer ne paie pas deux fois.
+  Un échec ne dit pas si les crédits sont rendus (`payee: 'inconnu'`) : la ligne reste au bilan. La révision SQLite garde le préfixe `magi:`, commun aux vidéos payées à l’unité.
+  Une connexion déjà ouverte rend `reused` sans page : changer de compte passe par `auth logout`. Le compte est noté avec chaque demande, et le catalogue se relit à chaque contrôle.
+  À confirmer avec un vrai compte : l’identifiant `seedance_2.5` (lu dans deux dépôts tiers), l’offre exigée (bêta de l’outil annoncée pour « Advanced »),
+  l’ouverture en France, le son sans option et la durée d’une vidéo. Le catalogue du compte (`model ls`) tranche avant tout devis.
+- **Faux Dreamina** (28 décembre 2026) : `test/electron/faux-dreamina.mjs` rejoue ces commandes, refuse toute option inconnue et compte ce qui serait payé. Hors paquet,
+  `STUDIO_DREAMINA` le désigne et rien n’est téléchargé. Il ne contient aucun appel extérieur : ne jamais lui en ajouter. Aucun test ne doit lancer le vrai outil.
 - **Images Codex** (vérifié le 27 décembre 2026 avec des doubles) : le port ACP reste occupé jusqu’au PNG.
   Seul l’atelier peut autoriser deux tentatives `acp:duo:` du même film. Garder les annulations et les reprises
   d’écriture par identifiant. Le quota avant envoi ne réserve rien. Relire le quota après et garder le PNG même si la suite est bloquée.
@@ -105,7 +117,7 @@ paths:
   l’adresse du fichier : une autre prise n’en a pas. Essayé sur l’épisode 1 de Tino avec Claude Opus, effort bas (décembre 2026) :
   il retrouve la scène 1 au mauvais format et la première planche ratée, garde les autres images, mais hésite d’un essai à l’autre
   sur une planche limite. D’où `essais_precedents` et le rappel affiché sur une image déjà refaite.
-- **Prompt Higgsfield**, commun aux deux modèles : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
+- **Prompt des moteurs payants**, commun à Happy Wan, Magi 2 et Seedance : `src/public/prompt-magi.txt` est la seule consigne. Claude ou ChatGPT, selon le réglage de rédaction,
   écrit le prompt d’après les images de la scène. `src/lib/magi.ts` contrôle la réponse (rubriques, répliques et voix mot pour mot,
   durée, images citées). Une rubrique renommée se change des deux côtés. La scène qui ouvre le film parle dès son premier plan :
   sans règle dédiée, l’IA pose d’abord le cadre large de @Image1 en silence (1,5 s sur Tino). Avec elle, la voix part à 0,2 s,

@@ -24,18 +24,18 @@ export const profiles = {
  * Moteur des prochaines vidéos. Une demande déjà partie garde le sien. Magi 2 n’est plus proposé : il demande une offre Enterprise.
  * Ses anciennes vidéos gardent leur nom, leur coût et leur reprise (`Site`, tabs.ts).
  */
-export const moteursVideo = ['grok', 'wan'] as const;
+export const moteursVideo = ['grok', 'wan', 'seedance'] as const;
 export type MoteurVideo = (typeof moteursVideo)[number];
-/** Le montage agrandit ces vidéos en 1080p. 480p coûte deux fois moins cher et sert aux essais. */
+/** Commune à Happy Wan et à Seedance. Le montage agrandit ces vidéos en 1080p. 480p coûte environ deux fois moins cher et sert aux essais. */
 export const definitionsWan = ['720p', '480p'] as const satisfies readonly DefinitionWan[];
 /**
- * Dollars par seconde annoncés par Higgsfield le 23 décembre 2026, comme dans SETUP.md. Un ordre de grandeur pour choisir :
- * le vrai prix est demandé à Higgsfield avant chaque lancement.
+ * Dollars par seconde annoncés par Higgsfield le 23 décembre 2026, et crédits par seconde de Seedance 2.5 annoncés par Dreamina le
+ * 19 décembre 2026 hors promotion, comme dans SETUP.md. Un ordre de grandeur pour choisir : le vrai prix est demandé avant chaque lancement.
  */
-export const tarifsSeconde = { wan: { '720p': 0.1, '480p': 0.05 } };
+export const tarifsSeconde = { wan: { '720p': 0.1, '480p': 0.05 }, seedance: { '720p': 37, '480p': 17 } };
 type Choice = { model: string; effort: string };
-/** Happy Wan enchaîne plusieurs plans dans une même vidéo : ses prochains scénarios ont moins de scènes, plus longues. */
-export const scenesLongues = () => settings.moteurVideo === 'wan';
+/** Happy Wan et Seedance enchaînent plusieurs plans dans une même vidéo : leurs prochains scénarios ont moins de scènes, plus longues. */
+export const scenesLongues = () => settings.moteurVideo !== 'grok';
 export interface Settings {
   pausedFilms: string[];
   /** Absent tant que rien n’est choisi : une sauvegarde relue sur l’autre système y garde le choix par défaut. */
