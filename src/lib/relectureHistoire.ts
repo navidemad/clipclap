@@ -1,3 +1,4 @@
+import { type ChargeScene, chargeScenes, demandeAlleger } from './chargeScenes';
 import type { Turn } from './draft.svelte';
 
 /** Une retouche conseillée. Le créateur coche celles qu’il veut. */
@@ -15,8 +16,13 @@ export interface RelectureHistoire {
 const ENTETE = 'Retouches choisies après relecture. Garde tout le reste :';
 const RETOUCHES_MAX = 5;
 
-export const demandeRetouches = (retouches: Retouche[]) =>
-  [ENTETE, ...retouches.map(({ titre, demande }, i) => `${i + 1}. ${titre}\n${demande}`)].join('\n\n');
+/** L’avis se limite à quelques points : une scène trop pleine n’y est pas toujours. Elle part dans la même demande, pour une seule réécriture. */
+export const demandeRetouches = (retouches: Retouche[], tropPleines: ChargeScene[] = []) =>
+  [
+    ENTETE,
+    ...retouches.map(({ titre, demande }, i) => `${i + 1}. ${titre}\n${demande}`),
+    ...(tropPleines.length ? [demandeAlleger(tropPleines)] : []),
+  ].join('\n\n');
 
 export function demandeRelectureHistoire(consigne: string, turns: Turn[], source: string, reglages: string) {
   // La première demande porte tout le metaprompt de la source : seuls les réglages et les versions servent ici.
@@ -24,7 +30,9 @@ export function demandeRelectureHistoire(consigne: string, turns: Turn[], source
     .slice(turns[0]?.who === 'me' ? 1 : 0)
     .map(({ who, text }) => ({ de: who === 'me' ? 'créateur' : 'IA', texte: text }));
   const deja_relue = turns.some((t) => t.who === 'me' && t.text.startsWith(ENTETE));
-  return `${consigne}\n${JSON.stringify({ reglages, source, ...(deja_relue && { deja_relue }), echanges })}`;
+  // Sans ce compte, l’IA ajoutait des mots à une scène déjà pleine.
+  const temps = chargeScenes(turns);
+  return `${consigne}\n${JSON.stringify({ reglages, source, ...(deja_relue && { deja_relue }), ...(temps.length && { temps }), echanges })}`;
 }
 
 export function lireRelectureHistoire(reponse: string): RelectureHistoire | undefined {

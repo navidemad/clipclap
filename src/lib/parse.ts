@@ -512,7 +512,7 @@ export function direction(
    sans les indications de jeu entre parenthèses : le SRT est incrusté dans le film. */
 export const dialoguePattern = /R[ÉE]PLIQUE\s+\d+\s*[—–-][^:]*:\s*["“«]\s*([\s\S]+?)\s*["”»]\s*$/gm;
 /** Répliques avec l'étiquette de celui qui parle, telle qu'écrite dans le prompt */
-function repliquesDites(vid: string) {
+export function repliquesDites(vid: string) {
   return [...String(vid || '').matchAll(dialoguePattern)]
     .map((m) => ({
       qui: etiquette(m[0]),

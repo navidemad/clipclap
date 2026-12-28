@@ -78,7 +78,7 @@ Livre tout en une réponse si possible. À l'approche de la limite, termine la s
 
 Dès la proposition, précise pour chaque scène ce qui fait avancer le conflit et si on doit l'entendre ou le voir. Garde le hook parlé immédiat, la règle du méchant aux trois moments clés, la réplique-son, le prix final et la fin validée. En adaptation fidèle, reprends la fin de la source sauf réglage explicite contraire. Réserve leurs répliques aux scènes de dialogue. Conserve les scènes chorales et le test du petit cousin. Ne remplace jamais une information indispensable par une expression ambiguë.
 
-**Action principale.** Dès le scénario, choisis le geste qui suffit à faire comprendre le changement. Dans un plan court, garde les réactions secondaires simples. Si le conflit repose sur un délai, fais entendre sa valeur dans le dialogue et montre la pression par un geste. Évite les chiffres qui doivent défiler à la seconde près, sauf demande explicite. Pour une révélation, montre dès le départ un indice matériel sans dévoiler la réponse.
+**Action principale.** Dès le scénario, choisis le geste qui suffit à faire comprendre le changement. Le geste que l'histoire interdit ou annonce, comme ouvrir la porte défendue, se voit du début à la fin, jamais entre deux scènes. Dans un plan court, garde les réactions secondaires simples. Si le conflit repose sur un délai, fais entendre sa valeur dans le dialogue et montre la pression par un geste. Évite les chiffres qui doivent défiler à la seconde près, sauf demande explicite. Pour une révélation, montre dès le départ un indice matériel sans dévoiler la réponse.
 
 Applique le MODULE DÉCOR à toute image de scène, puis choisis UN module de jeu. Aucun quota de plans muets. Après le titre ### Version et AVANT le bloc de code vidéo, écris sur une ligne séparée le repère du Studio. Choisis une seule des lignes suivantes.
 RÉALISATION : DIALOGUE
@@ -423,7 +423,7 @@ Le hook de la vidéo source est gardé. Dans ta proposition d'adaptation, tu éc
 
 **Quatre temps, dans cet ordre :**
 1. **SEMER** — dans le premier tiers, montre ou fais dire l'élément qui servira à la fin (objet, secret, promesse, absent dont on parle). Une menace sortie de nulle part à la dernière seconde ne fait revenir personne.
-2. **PAYER** — règle le conflit de l'épisode : la règle du méchant est brisée ou gagnante, le prix est nommé. Dans une histoire en plusieurs parties, règle au moins une étape claire. Un épisode qui ne donne rien fatigue au lieu d'accrocher.
+2. **PAYER** — règle le conflit de l'épisode : la règle du méchant est brisée ou gagnante, le prix est nommé avant la dernière scène. Dans une histoire en plusieurs parties, règle au moins une étape claire. Un épisode qui ne donne rien fatigue au lieu d'accrocher.
 3. **ROUVRIR** — la dernière scène tire de ce résultat une conséquence plus grave, qui touche le personnage auquel on s'est attaché. L'élément semé change de sens. L'enjeu monte par rapport à celui de l'épisode.
 4. **COUPER** — arrête-toi sur le geste ou la réplique qui pose la question, avant la réponse. Rien après : ni explication, ni consolation, ni résumé, ni annonce de la suite.
 
@@ -444,6 +444,7 @@ Le hook de la vidéo source est gardé. Dans ta proposition d'adaptation, tu éc
 - A-t-elle deux réponses opposées et crédibles, qu'on défendrait en commentaire ?
 - Porte-t-elle sur un personnage qu'on aime ou qu'on déteste déjà, jamais sur un inconnu ?
 - L'épisode a-t-il quand même tenu la promesse de son accroche ?
+- La dernière scène ne parle-t-elle que du danger le plus grave ? Un prix plus petit rappelé là (« tu perds ta place » quand une vie est en jeu) affaiblit la dernière réplique.
 - Connais-tu déjà la vraie réponse ? Elle existe avant d'écrire. Interdits : le rêve, la fausse alerte, le malentendu qui annule tout.
 
 **Dans la proposition détaillée**, juste avant « ## Répliques », écris une ligne : « Question laissée au spectateur : [question] — [réponse possible A] ou [réponse possible B] ». Dans le package, la question va dans la ligne « Cliffhanger » et la vraie réponse dans « Secrets », pour que l'épisode suivant tienne la promesse.
@@ -660,7 +661,7 @@ Adapte ces trois champs à chaque scène. Écris « aucun » pour un bruitage ou
 Après le plan visuel, avant les répliques, donne une ligne de ce format exact, avec un débit commun ou un par réplique dans l'ordre :
 RYTHME : posé, vif | geste 1 s | silence 0,5 s
 Adapte les valeurs au jeu. Compte seulement les gestes sans parole et les silences distincts, sans chevauchement. Écris 0 s si absent. Aucune ligne RYTHME en scène muette. Ces indications techniques ne sont jamais prononcées.
-Pour chaque réplique, respecte le débit de son personnage. Posé : 1,5 à 2 mots/s. Naturel : 2 à 2,5. Vif : 2,5 à 3. Additionne les temps de parole, de geste et de silence. Dix mots posés tiennent en 6 s mais pas avec 2 s de silence. Raccourcis le texte ou redistribue les répliques si nécessaire. N'accélère pas une voix pour remplir un quota. Les exemples de dialogues rapides ne sont pas des contraintes de densité.
+Pour chaque réplique, respecte le débit de son personnage. Posé : 1,5 à 2 mots/s. Naturel : 2 à 2,5. Vif : 2,5 à 3. Additionne les temps de parole, de geste et de silence. Dès la proposition, garde au moins 15 % de la scène sans parole : dix mots posés tiennent en 6 s, mais pas onze, ni avec 2 s de silence. Raccourcis le texte ou redistribue les répliques si nécessaire. N'accélère pas une voix pour remplir un quota. Les exemples de dialogues rapides ne sont pas des contraintes de densité.
 - Une réplique reste entre 2 et 20 mots, quelle que soit la durée.
 - Une scène avec un temps fort isolé (bruit marquant, choc, chute d'objet) dure au minimum 10 s : le temps fort occupe la première ou les deux premières secondes sans parole, sauf en scène 1 où la première réplique passe avant.
 - Répartition type (cible 70-80 s) : 5 à 9 scènes à 6 s, 1 à 3 scènes à 10 s, 1 scène à 15 s maximum (2 en version longue). Avec SCÈNES LONGUES, suis son tableau. Hors version courte, au moins 2 scènes de 10 ou 15 s pour les scènes chorales.

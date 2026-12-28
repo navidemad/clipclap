@@ -34,6 +34,47 @@ test('l’aperçu suit la fin de la réponse, sauf quand on remonte pour relire'
   assert.match(await page.locator('#turns').innerText(), /Le bateau approche\.\s*La sirène retentit\./);
 });
 
+test('remonter dans une scène la garde ouverte quand l’IA passe à la suivante, sans faire défiler la page', async (page) => {
+  await page.evaluate(() => {
+    window.simuler = ({ check }, reply) => {
+      if (check) return reply({ done: true });
+      window.reply = reply;
+      reply({ started: true, stream: true });
+    };
+  });
+  const recevoir = (part) => page.evaluate((part) => window.reply({ part }), part);
+  await page.getByText('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('Au bord de la mer');
+  await allerEcran(page, 'Demande');
+  await page.getByRole('button', { name: /Demander l.adaptation/ }).click();
+  await attendre(page, () => !!window.reply);
+  await recevoir('Un quai désert.');
+  await page.evaluate(() => {
+    window.reply({ done: true });
+    window.reply = undefined;
+  });
+  await page.locator('#writeFilm').click();
+  await attendre(page, () => !!window.reply);
+  const image = '### PROMPT IMAGE\n```\n' + 'Un quai désert.\n'.repeat(80);
+  await recevoir('# HISTOIRE : Le quai\nScènes : 3\n## SCÈNE 1 — Le quai — 6 secondes\n' + image);
+  const texte = page.getByRole('region', { name: /^Réponse en cours/ });
+  const suit = () => texte.evaluate((el) => el.scrollTop > 0 && el.scrollHeight - el.clientHeight - el.scrollTop < 5);
+  assert.ok(await suit());
+  await recevoir('Le bateau approche.\n');
+  assert.ok(await suit());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'Le panneau tient dans la fenêtre');
+  // Sans attendre l’événement de défilement : le texte arrive souvent avant lui.
+  await texte.evaluate((el) => (el.scrollTop = 0));
+  await recevoir('```\n### Version normale : 6 s\n```\nIl attend.\n```\n## SCÈNE 2 — Le train — 6 secondes\n' + image);
+  await texte.getByRole('heading', { name: /^Le quai/ }).waitFor();
+  assert.equal(await texte.evaluate((el) => el.scrollTop), 0);
+  await page.getByRole('button', { name: 'Revenir au passage en cours' }).click();
+  await texte.getByRole('heading', { name: /^Le train/ }).waitFor();
+  assert.ok(await suit());
+  await page.getByRole('button', { name: 'Arrêter', exact: true }).click();
+  await texte.waitFor({ state: 'detached' });
+});
+
 test('traduire et exporter les répliques sans devoir produire un film ni écraser la source', async (page, downloads) => {
   await page.getByText('Partir d’une transcription').click();
   await page.evaluate(() => {

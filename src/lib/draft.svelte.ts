@@ -10,6 +10,7 @@ import { acp } from './acp';
 import { consigneFin, type Direction, instructions } from './adaptation';
 import { readCaptions, type SourceCue } from './captions';
 import { characterStyle } from './characterStyles';
+import { scenesTropPleines } from './chargeScenes';
 import { chronoEcriture, type MesureEcriture } from './chronoEcriture';
 import { compteTikTok } from './compteTikTokEtat.svelte';
 import { type Depart, detailStyle, type Ecran, type Retrait } from './creation';
@@ -145,7 +146,8 @@ const progressKey = (p: ReturnType<typeof parsePackage>) =>
 
 export interface WritingProgress {
   writer: Writer;
-  package?: { total: number; retry?: string };
+  /** `recu` : les réponses précédentes du même scénario. Une relance continue après elles, sans les effacer de l’écran. */
+  package?: { total: number; retry?: string; recu?: string[] };
   since: number;
   phase: 'connecting' | 'waiting' | 'legacy';
   text: string;
@@ -1056,7 +1058,9 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       const demander = chronoEcriture('Relecture', last);
       const consigne = await fetch('/prompt-relecture-histoire.txt', { signal });
       if (!consigne.ok) throw new Error('Consigne de relecture introuvable. Redémarre ClipClap.');
-      const text = demandeRelectureHistoire(await consigne.text(), this.d.turns, this.d.transcript, this.d.changes);
+      // L’idée du créateur en fait partie : sans elle, la relecture changeait la dernière réplique qu’il avait imposée.
+      const reglages = [this.d.idea, this.d.changes].filter(Boolean).join('\n');
+      const text = demandeRelectureHistoire(await consigne.text(), this.d.turns, this.d.transcript, reglages);
       const { data, cut, terminer } = await demander(task, text, [], signal);
       this.checkStop();
       const relecture = cut ? undefined : lireRelectureHistoire(data);
@@ -1073,6 +1077,10 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     // Sans étape, la mesure vient d’un ancien brouillon, qui ne mesurait que le scénario.
     const { ecriture } = last;
     return ecriture && ['Scénario', 'Suite', 'Réécriture'].includes(ecriture.etape ?? 'Scénario') ? undefined : last;
+  }
+  /** Scènes de la proposition dont les répliques ne laissent pas le temps des gestes. Se recompte à chaque version, même corrigée à la main. */
+  get tropPleines() {
+    return this.corrigeable ? scenesTropPleines(this.d.turns) : [];
   }
   /** Remplace la proposition par le texte du créateur, sans IA. L’historique envoyé reprend `text` : c’est cette version qui part. */
   async corriger(texte: string) {
@@ -1153,6 +1161,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     let html = res.html;
     let retried = false;
     let last: string | null = null;
+    let recu: string[] = [];
     for (let i = 0; i < MAX_RETRIES && !this.stop; i++) {
       const p = parsePackage(html);
       const requested = /\[SUITE\]/i.test(res.text);
@@ -1163,6 +1172,8 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       if (!restart && !more && last === progressKey(p)) break;
       const progress = packageRetry(p, i + 1, res.cut, requested);
       log(`Package · ${progress.retry}`);
+      // Le texte tel qu’il s’est affiché : la réponse développée y ajouterait des passages que personne n’a vus.
+      recu = restart ? [] : [...recu, this.live?.text || res.text];
       if (restart) {
         retried = true;
         redaction.compact = false;
@@ -1173,7 +1184,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       }
       last = progressKey(p);
       this.status = `${writerName(writer)} poursuit le scénario…`;
-      res = await this.send(task, SUITE_MSG, 'package', { chrono: chronoEcriture('Suite'), redaction, progress });
+      res = await this.send(task, SUITE_MSG, 'package', { chrono: chronoEcriture('Suite'), redaction, progress: { ...progress, recu } });
       html += `\n${res.html}`;
     }
     // Compter aussi la réponse remplacée par une relance. La relecture et la reprise d’import sont hors de cette boucle.

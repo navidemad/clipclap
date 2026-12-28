@@ -3,6 +3,7 @@ import { type Entry, toast } from '@/lib/feedback.svelte';
 import { STATES } from '@/lib/states';
 import { deNom } from '@/lib/text';
 import AppVersion from '../AppVersion.svelte';
+import EcritureScenario from '../create/EcritureScenario.svelte';
 import LoadingSkeleton from '../LoadingSkeleton.svelte';
 import OuvertureImpossible from '../OuvertureImpossible.svelte';
 import ExempleMiniature from '../produce/ExempleMiniature.svelte';
@@ -13,7 +14,7 @@ import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
 import StatusBadge from '../ui/StatusBadge.svelte';
 import WritingProgress from '../WritingProgress.svelte';
-import { sections } from './exemples';
+import { scenarioRecu, sections } from './exemples';
 import { motif, name } from './Legendes.svelte';
 import Radar from './Radar.svelte';
 
@@ -48,10 +49,14 @@ let exampleLog = $state<Entry[]>([
   <div class="grid grid-cols-3 gap-4">
     <div class="grid content-start gap-2">
       {@render motif("Bloc d'avancement")}
-      <WritingProgress label="ChatGPT poursuit le scénario…" live={{
+      <WritingProgress label="ChatGPT prépare l’adaptation…" live={{
+        writer: 'chatgpt', since: demoStart, phase: 'waiting', text: 'Maëlle cherche sa robe avant la cérémonie.'
+      }} onstop={() => toast('Exemple de suivi')} />
+      {@render motif('Écriture du scénario')}
+      <EcritureScenario demo label="ChatGPT poursuit le scénario…" live={{
         writer: 'chatgpt', since: demoStart, phase: 'waiting',
-        package: { total: 3, retry: 'Relance automatique 1/6 après 1 scène repérée sur 3. La réponse indique « SUITE ».' },
-        text: '## SCÈNE 2 — La boutique — 6 secondes\n### PROMPT IMAGE\nMaëlle entre dans la boutique.'
+        package: { total: 3, retry: 'Relance automatique 1/6 après 1 scène repérée sur 3. La réponse indique « SUITE ».', recu: [scenarioRecu] },
+        text: '## SCÈNE 2 — La boutique — 6 secondes\n### PROMPT IMAGE\n```\nMaëlle entre dans la boutique.'
       }} onstop={() => toast('Exemple de suivi')} />
     </div>
     <div class="grid content-start gap-2">
