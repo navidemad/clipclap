@@ -22,7 +22,7 @@ const cliquer = async (titre) => {
 };
 const styles = () =>
   [...target.querySelectorAll('[aria-label="Styles de personnages"] button[aria-pressed=true]')].map((b) =>
-    b.querySelector('span').textContent.trim(),
+    b.querySelector('img').parentElement.nextElementSibling.textContent.trim(),
   );
 
 beforeEach(() => {

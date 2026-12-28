@@ -126,11 +126,10 @@ function filter(name: string) {
             <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} onkeydown={navigate}
               class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-spark aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-spark"
               aria-pressed={selected} title={busy || style.text} disabled={!!busy} onclick={() => onpick(style.id)}>
-              <img src={style.image} alt="" loading="lazy" class="h-32 w-full {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
+              <span class="relative block w-full"><img src={style.image} alt="" loading="lazy" class="h-32 w-full {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
+                {#if selected}<span class="absolute bottom-2 left-2 flex h-7 items-center gap-1 rounded-full bg-drama px-3 text-sm font-semibold text-on-accent" aria-hidden="true"><Check size={18} strokeWidth={4} />Choisi</span>{/if}
+              </span>
               <span class="my-auto flex flex-wrap items-center gap-1 p-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}{#if style.id === conseille}<span class="{pastille} border border-link text-link">Conseillé</span>{/if}</span>
-              {#if selected}
-                <span class="absolute top-23 left-2 flex h-7 items-center gap-1 rounded-full bg-drama px-3 text-sm font-semibold text-on-accent" aria-hidden="true"><Check size={18} strokeWidth={4} />Choisi</span>
-              {/if}
             </button>
             <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} aria-label="Agrandir {style.label}" aria-haspopup="dialog" onclick={() => show(style)}
               class="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-sunk/85 text-fg opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:text-link">
