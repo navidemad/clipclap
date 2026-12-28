@@ -22,17 +22,21 @@ test('un brouillon rouvert revient à l’écran quitté, et revenir en arrière
   await page.locator('nav [data-project]').click();
   await page.getByRole('heading', { name: 'Choisis la durée' }).waitFor();
   assert.equal(await bouton('90 à 110 s').getAttribute('aria-pressed'), 'true');
-  await bouton('Retour').click();
+  await allerEcran(page, 'Caméra');
   assert.equal(await bouton('Stable').getAttribute('aria-pressed'), 'true');
-  await bouton('Retour').click();
+  await allerEcran(page, 'Ambiance');
   assert.equal(await bouton('Suspense').getAttribute('aria-pressed'), 'true');
-  await bouton('Retour').click();
+  await allerEcran(page, 'Personnages');
   assert.match(await page.getByRole('region', { name: 'Personnage choisi' }).innerText(), /Verre/);
-  await bouton('Retour').click();
-  await bouton('Retour').click();
+  await page
+    .getByRole('list', { name: 'Étapes du film' })
+    .getByRole('button', { name: /1 Source/ })
+    .click();
+  const depart = page.getByRole('navigation', { name: 'Onglets : Source' }).getByRole('button', { name: /Point de départ/ });
+  await depart.click();
   // Regarder un autre point de départ n’efface pas l’idée.
   await bouton('Partir d’une transcription').click();
-  await bouton('Retour').click();
+  await depart.click();
   await bouton('Partir d’une idée').click();
   assert.equal(await page.getByLabel('Ton idée de film').inputValue(), 'Une patineuse vend ses patins');
 });
@@ -282,7 +286,8 @@ test('le raccourci mène à la demande sans défaire un choix, et la façon choi
     .locator('nav')
     .getByRole('button', { name: /^Ouvrir .* · Histoire · Demande$/ })
     .waitFor();
-  await page.locator('main').getByText('Histoire · Demande').waitFor();
+  assert.match(await page.getByRole('list', { name: 'Étapes du film' }).locator('[aria-current=step]').innerText(), /Histoire/);
+  assert.match(await page.getByRole('navigation', { name: 'Onglets : Histoire' }).locator('[aria-current=step]').innerText(), /Demande/);
 });
 
 test('valider juste après une correction à la main envoie bien ce texte, et la version de l’IA reste après réouverture', async (page) => {

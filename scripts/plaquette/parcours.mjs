@@ -92,11 +92,7 @@ export async function parcours(page, photo) {
   await photo('A02', 'Vidéo et images clés', 'create/EtapeSource', 'main video');
   for (const nom of ['Personnages', 'Ambiance', 'Caméra', 'Durée']) {
     await clic('Continuer');
-    await page
-      .getByRole('list', { name: 'Écrans de la création' })
-      .getByRole('button', { name: nom, exact: true })
-      .and(page.locator('[aria-current=step]'))
-      .waitFor();
+    await page.getByRole('navigation', { name: 'Onglets : Histoire' }).locator('[aria-current=step]').filter({ hasText: nom }).waitFor();
   }
   await photo('A05', 'Durée', 'create/ChoixDuree', '[aria-label="Durée du film"]');
   await clic('Projets');

@@ -75,7 +75,7 @@ function lire(temps: number) {
   </section>
 {/snippet}
 
-<section id="detail" aria-label="Inspecteur de la scène {scene.n}" class="{card} grid min-w-0 gap-bloc wrap-anywhere [--visuel:clamp(150px,calc((100dvh-750px)*9/16),320px)]">
+<section id="detail" aria-label="Inspecteur de la scène {scene.n}" class="{card} grid min-w-0 gap-bloc wrap-anywhere [--visuel:clamp(150px,calc((100dvh-774px)*9/16),320px)]">
   <header class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
     <h2 bind:this={titre} id="tScene" tabindex="-1" class="text-lg font-semibold">Scène {scene.n} : {scene.title}</h2>
     <span class="{pastille} bg-sunk tabular-nums">{durationLabel(scene.dur)}</span>

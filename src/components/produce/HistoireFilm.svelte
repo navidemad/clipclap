@@ -15,8 +15,9 @@ import { durationLabel, sceneCount, sentenceStart } from '@/lib/text';
 import { texteDuFilm } from '@/lib/texteBrut';
 import DialogueEditor from '../DialogueEditor.svelte';
 import Replique from '../Replique.svelte';
+import StepHead from '../StepHead.svelte';
 import TexteDialog from '../TexteDialog.svelte';
-import { carteListe, sectionHead } from '../ui';
+import { carteListe } from '../ui';
 import Button from '../ui/Button.svelte';
 
 // Page Histoire d’un film en production (DESIGN.md, « Histoire du film ») : les scènes avec leurs dialogues, sans onglets.
@@ -85,12 +86,10 @@ const filtre =
 {/snippet}
 
 <section aria-labelledby="tHistoire" class="grid gap-cartes [overflow-wrap:anywhere]">
-  <div class={sectionHead}>
-    <h2 id="tHistoire" tabindex="-1" class="text-lg font-semibold">Histoire</h2>
-    <span class="grow text-sm text-fg-muted">{sceneCount(scenes.length)} · {production.durationSummary}</span>
-    <Button size="sm" variant="ghost" aria-haspopup="dialog" onclick={ouvrirTexte}><FileText size={16} aria-hidden="true" />Lire le texte complet</Button>
+  <StepHead id="tHistoire" title="Ton histoire, scène par scène" sub="{sceneCount(scenes.length)} · {production.durationSummary}">
+    <Button size="sm" aria-haspopup="dialog" onclick={ouvrirTexte}><FileText size={16} aria-hidden="true" />Lire le texte complet</Button>
     <Button size="sm" onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>
-  </div>
+  </StepHead>
   {#if verrou}<p class="text-sm text-fg-muted">{verrou}</p>{/if}
   {#if personnages.length}
     <div class="grid gap-2">

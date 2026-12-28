@@ -1,7 +1,7 @@
 <script lang="ts">
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import ArrowRight from '@lucide/svelte/icons/arrow-right';
-import { libelleRetour, stepOf, stepPath } from '@/lib/filmSteps';
+import { libelleRetour, stepOf } from '@/lib/filmSteps';
 import { type Job, production } from '@/lib/production.svelte';
 import StepHead from '../StepHead.svelte';
 import Button from '../ui/Button.svelte';
@@ -31,9 +31,9 @@ const prises = $derived(chars.some((j) => production.takesFor(j.out).length));
 const retour = $derived(libelleRetour(stepOf('Images'), production.imagesReady && !production.state.imagesApproved));
 </script>
 
-<StepHead path={stepPath(stepOf('Planches'))} title={chars.length ? 'Tes planches sont prêtes' : 'Tes personnages'}
+<StepHead title={chars.length ? 'Tes planches sont prêtes' : 'Tes personnages'}
   sub={chars.length ? (prises ? 'Refais une planche ou reprends une ancienne prise.' : 'Refais une planche si elle ne te plaît pas.') : undefined}>
-  {#if !suivante}<Button onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>{/if}
+  {#if !suivante}<Button size="sm" onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>{/if}
 </StepHead>
 {#if production.operationError}
   <Notice tone="danger">{production.operationError}
