@@ -3,32 +3,35 @@ import Check from '@lucide/svelte/icons/check';
 import Library from '@lucide/svelte/icons/library';
 import Search from '@lucide/svelte/icons/search';
 import ZoomIn from '@lucide/svelte/icons/zoom-in';
-import { type CharacterStyle, families, matchingStyles, styles } from '@/lib/characterStyles';
+import { type CharacterStyle, families, rangerStyles, styles } from '@/lib/characterStyles';
 import { field, pastille, puce } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
 let {
+  ouverte = true,
   value,
   conseille,
   onpick,
   busy,
 }: {
+  /** Fermée, elle garde sa recherche et sa fiche reste ouvrable. */
+  ouverte?: boolean;
   value?: string;
-  /** Style conseillé pour cette histoire : une étiquette, jamais un choix fait à sa place. */
+  /** Style conseillé pour cette histoire : il passe devant avec sa famille, sans être choisi. */
   conseille?: string;
   onpick: (id: string) => void;
   busy?: string;
 } = $props();
 
 let query = $state('');
-let family = $state('popular');
+let family = $state('');
 let preview = $state.raw<CharacterStyle>();
 let dialog = $state<HTMLDialogElement>();
 let grid: HTMLDivElement;
 let cursor = $state<string>();
-const results = $derived(matchingStyles(query, family));
-const boardsOnly = $derived(results.every((style) => !style.portrait));
+const sections = $derived(rangerStyles(query, family, conseille));
+const results = $derived(sections.flatMap((s) => s.styles));
 
 // Les flèches déplacent le focus sans remplacer le style utilisé par le brouillon.
 const active = $derived(results.find((style) => style.id === (cursor ?? value)) ?? results[0]);
@@ -83,52 +86,53 @@ export function show(style: CharacterStyle) {
 }
 function filter(name: string) {
   cursor = undefined;
-  if (name === 'popular' || name === 'selection') query = '';
   family = name;
   grid.scrollTop = 0;
 }
 </script>
 
-<section class="@container grid min-w-0 content-start gap-bloc" aria-label="Bibliothèque de personnages">
-  <div class="flex flex-wrap items-center justify-between gap-2">
+<section class="@container grid min-w-0 content-start gap-bloc" aria-label="Bibliothèque de personnages" hidden={!ouverte}>
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
     <h3 class="flex items-center gap-2 text-lg font-semibold"><Library size={21} class="text-accent" aria-hidden="true" />Bibliothèque de personnages</h3>
-    <label class="relative min-w-44 flex-1 max-w-64">
+    <div class="flex flex-1 flex-wrap gap-controle" role="group" aria-label="Filtrer par famille">
+      {#each [{ name: '', label: 'Tous' }, ...families] as group (group.name)}
+        <button type="button" class="{puce} aria-pressed:text-accent-hover"
+          aria-pressed={family === group.name} onclick={() => filter(group.name)}>
+          {#if family === group.name}<Check size={14} aria-hidden="true" />{/if}{group.label}
+        </button>
+      {/each}
+    </div>
+    <label class="relative w-64">
       <Search size={16} aria-hidden="true" class="absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" />
-      <input type="search" bind:value={query} oninput={() => {if(family==='popular'||family==='selection')family='';cursor=undefined;grid.scrollTop = 0}} class="{field} pl-10 text-xs" aria-label="Rechercher un style" placeholder="Rechercher un style…" />
+      <input type="search" bind:value={query} oninput={() => { cursor = undefined; grid.scrollTop = 0; }} class="{field} pl-10 text-xs" aria-label="Rechercher un style" placeholder="Rechercher un style…" />
     </label>
   </div>
-  <div class="flex flex-wrap gap-controle" role="group" aria-label="Filtrer par famille">
-    {#each [{name:'popular', label:'Populaires'},{name:'selection',label:'Sélection'},{name: '', label: 'Tous'}, ...families] as group (group.name)}
-      <button type="button" class="{puce} aria-pressed:text-accent-hover"
-        aria-pressed={family === group.name} onclick={() => filter(group.name)}>
-        {#if family === group.name}<Check size={14} aria-hidden="true" />{/if}{group.label}
-      </button>
-    {/each}
-  </div>
-  <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-strong pt-3 text-xs">
-    <p class="text-fg-muted" aria-live="polite">{results.length} style{results.length > 1 ? 's' : ''}{results.length < styles.length ? ` sur ${styles.length}` : ''}{results.length ? ' · Flèches pour parcourir, Entrée pour choisir' : ''}</p>
-  </div>
-  <div bind:this={grid} class="-m-1 grid max-h-[max(300px,calc(100vh-410px))] grid-flow-row-dense content-start gap-2 overflow-y-auto p-1 [scrollbar-width:thin]
-    {boardsOnly ? 'grid-cols-4' : 'grid-cols-4 @min-[460px]:grid-cols-6 @min-[1040px]:grid-cols-8'}" role="group" aria-label="Styles de personnages">
-    {#each results as style (style.id)}
-      {const selected = $derived(value === style.id)}
-      <div class="group/tile relative min-w-0 {style.portrait ? '' : 'col-span-2'}">
-        <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} onkeydown={navigate}
-          class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-spark aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-spark"
-          aria-pressed={selected} title={busy || style.text} disabled={!!busy} onclick={() => onpick(style.id)}>
-          <img src={style.image} alt="" loading="lazy" class="w-full {boardsOnly ? 'h-[min(27cqw,20vh)]' : 'h-[26cqw] @min-[460px]:h-[min(19cqw,18vh)]'} {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
-          <span class="my-auto grid justify-items-start gap-1 px-2 py-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}{#if style.id === conseille}<span class="{pastille} border border-link text-link">Conseillé</span>{/if}</span>
-          {#if selected}
-            <span class="absolute top-2 left-2 grid size-6 place-items-center rounded-full bg-drama text-on-accent"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
-          {/if}
-        </button>
-        <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} aria-label="Agrandir {style.label}" aria-haspopup="dialog" onclick={() => show(style)}
-          class="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-sunk/85 text-fg opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:text-link">
-          <ZoomIn size={17} aria-hidden="true" />
-        </button>
+  <p class="sr-only" aria-live="polite">{results.length} style{results.length > 1 ? 's' : ''}{results.length < styles.length ? ` sur ${styles.length}` : ''}{results.length ? ' · Flèches pour parcourir, Entrée pour choisir' : ''}</p>
+  <div bind:this={grid} class="-m-1 grid max-h-[max(360px,calc(100vh-530px))] content-start gap-bloc overflow-y-auto p-1 [scrollbar-width:thin]" role="group" aria-label="Styles de personnages">
+    {#each sections as { nom, styles } (nom)}
+      <div class="grid grid-flow-row-dense grid-cols-4 gap-2 @min-[460px]:grid-cols-6 @min-[1040px]:grid-cols-10 @min-[1240px]:grid-cols-12">
+        {#if nom}<h4 class="col-span-full text-sm font-semibold text-fg-muted">{nom}</h4>{/if}
+        {#each styles as style (style.id)}
+          {const selected = $derived(value === style.id)}
+          <div class="group/tile relative min-w-0 {style.portrait ? '' : 'col-span-2'}">
+            <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} onkeydown={navigate}
+              class="flex size-full min-w-0 flex-col overflow-hidden rounded-control border border-border-strong bg-raised text-left hover:border-accent aria-pressed:border-spark aria-pressed:bg-accent-soft aria-pressed:ring-2 aria-pressed:ring-spark"
+              aria-pressed={selected} title={busy || style.text} disabled={!!busy} onclick={() => onpick(style.id)}>
+              <img src={style.image} alt="" loading="lazy" class="h-32 w-full {style.portrait ? 'object-cover object-[50%_27%]' : 'object-contain'}" />
+              <span class="my-auto flex flex-wrap items-center gap-1 p-2 text-xs leading-tight font-semibold wrap-anywhere">{style.label}{#if style.id === conseille}<span class="{pastille} border border-link text-link">Conseillé</span>{/if}</span>
+              {#if selected}
+                <span class="absolute top-2 left-2 grid size-6 place-items-center rounded-full bg-drama text-on-accent"><Check size={16} strokeWidth={3} aria-hidden="true" /></span>
+              {/if}
+            </button>
+            <button type="button" tabindex={active===style?0:-1} onfocus={()=>cursor=style.id} aria-label="Agrandir {style.label}" aria-haspopup="dialog" onclick={() => show(style)}
+              class="absolute top-2 right-2 grid size-7 place-items-center rounded-full bg-sunk/85 text-fg opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 hover:text-link">
+              <ZoomIn size={17} aria-hidden="true" />
+            </button>
+          </div>
+        {/each}
       </div>
     {:else}
-      <div class="col-span-full grid justify-items-center gap-3 py-12">
+      <div class="grid justify-items-center gap-3 py-12">
         <p>Aucun style trouvé.</p>
         <Button onclick={() => { query = ''; filter(''); }}>Voir les {styles.length} styles</Button>
       </div>

@@ -33,26 +33,25 @@ export const characterStyle = (id?: string) => styles.find((style) => style.id =
 
 const fold = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('œ', 'oe');
 
-// Présenter les six familles dès les sept premières vignettes, puis alterner les
-// planches et les portraits pour ne pas reléguer une famille en fin de liste.
-const featured = ['drama-classique', 'fruits-humanoides', 'drama-verre', 'smartphones', 'tasses-cafe', 'humains-comedie', 'animaux'];
-const gallery = featured.map(characterStyle).filter((style) => style !== undefined);
-const others = styles.filter((style) => !featured.includes(style.id));
-const portraits = others.filter((style) => style.portrait);
-const boards = others.filter((style) => !style.portrait);
-for (let i = 0; i < Math.max(boards.length, portraits.length); i += 2) {
-  gallery.push(...portraits.slice(i, i + 2), ...boards.slice(i, i + 2));
-}
+// Un exemple de chaque famille, pour découvrir la bibliothèque sans la parcourir.
+const populaires = ['drama-classique', 'fruits-humanoides', 'drama-verre', 'smartphones', 'tasses-cafe', 'humains-comedie', 'animaux'];
 
-export function matchingStyles(query: string, family = '') {
-  if (family === 'popular' || family === 'selection') {
-    if (!query.trim()) return gallery.slice(0, family === 'popular' ? featured.length : 20);
-    family = '';
-  }
+/** La bibliothèque rangée : d’abord ce qui se rapproche de l’histoire, sinon les styles populaires, puis famille par famille. Aucun style n’y est deux fois. */
+export function rangerStyles(query: string, family = '', conseille?: string): { nom: string; styles: CharacterStyle[] }[] {
   const words = fold(query).trim().split(/\s+/);
-  return gallery.filter((style) => {
+  const trouves = styles.filter((style) => {
     if (family && style.group !== family) return false;
     const label = fold(`${style.group} ${style.name}`);
     return words.every((word) => label.includes(word));
   });
+  const premier = trouves.find((style) => style.id === conseille);
+  const proches = premier
+    ? [premier, ...trouves.filter((style) => style !== premier && style.group === premier.group)]
+    : populaires.flatMap((id) => trouves.find((style) => style.id === id) ?? []);
+  // Une recherche ou une famille se lit d’un bloc : la découper ferait chercher deux fois.
+  if (query.trim() || family) return [{ nom: '', styles: [...new Set([...proches, ...trouves])] }].filter((s) => s.styles.length);
+  return [
+    { nom: premier ? 'Proches de ton histoire' : 'Populaires', styles: proches },
+    ...families.map(({ name, label }) => ({ nom: label, styles: trouves.filter((s) => s.group === name && !proches.includes(s)) })),
+  ].filter((s) => s.styles.length);
 }

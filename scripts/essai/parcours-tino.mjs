@@ -221,12 +221,14 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('N06', 'Choix du personnage', 'CharacterLibrary');
   await fenetre('Voir le détail', 'N07', 'Planche de référence', 'CharacterLibrary');
   await fenetre('Décrire mon personnage', 'N08', 'Description libre', 'create/DecrirePersonnage');
-  await fenetre('Régler un rôle à part', 'N13', 'Rôles à part', 'create/Regie');
-  await ecran('Style');
-  await photo('N09', 'Ambiance et caméra', 'create/ChoixStyle');
-  await ecran('Durée et ton');
-  await photo('N10', 'Durée et ton', 'create/DureeTon');
+  await ecran('Ambiance');
+  await photo('N09', 'Ambiance', 'create/ChoixAmbiance');
+  await ecran('Caméra');
+  await photo('N15', 'Caméra', 'create/ChoixCamera');
+  await ecran('Durée');
+  await photo('N10', 'Durée', 'create/ChoixDuree');
+  await ecran('Ton');
+  await photo('N16', 'Ton', 'create/ChoixTon');
   await ecran('Demande');
   await photo('N14', 'Vérifier la demande', 'create/EtapeDemande');
-  await volet('Voir ma demande', 'N11', 'Demande envoyée à l’IA', 'create/EtapeDemande');
 }

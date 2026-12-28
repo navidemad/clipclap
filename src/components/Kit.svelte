@@ -2,8 +2,9 @@
 import Check from '@lucide/svelte/icons/check';
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import BibleSerie from './create/BibleSerie.svelte';
-import DureeTon from './create/DureeTon.svelte';
-import Regie from './create/Regie.svelte';
+import ChoixDuree from './create/ChoixDuree.svelte';
+import ChoixTon from './create/ChoixTon.svelte';
+import EtapeDemande from './create/EtapeDemande.svelte';
 import SuiteEcrans from './create/SuiteEcrans.svelte';
 import VoiceTrack from './VoiceTrack.svelte';
 
@@ -298,7 +299,7 @@ const FILM: { title: string; n: number; dur: number; img: StateKey; vid: StateKe
 ];
 let scene = $state(2);
 let demoTake = $state('b');
-let demoEcran = $state<Ecran>('style');
+let demoEcran = $state<Ecran>('ambiance');
 // Aucun film ne porte cette clé : les réglages d’exemple ne s’enregistrent nulle part.
 const demoAtelier = new AtelierFilm('kit');
 demoAtelier.lire({
@@ -355,7 +356,11 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Écrans de la création')}
     <SuiteEcrans ecrans={parcoursDe({})} ecran={demoEcran} ouverts onaller={(e) => (demoEcran = e)} />
     {@render motif('Vignette de choix')}
-    <DureeTon conseil={demoConseil} />
+    {@render motif('Durée')}
+    <ChoixDuree conseil={demoConseil.duree} />
+    <ChoixTon libre="Selon ton idée" conseils={demoConseil.tons} />
+    {@render motif('Demande')}
+    <EtapeDemande chat={false} writer="Claude" writingStatus="" onmodifier={() => {}} />
   </section>
 
   <section class="{card} grid gap-3" aria-labelledby="kCover">
@@ -932,7 +937,6 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <div class="w-[420px]"><MixEditor demo/></div>
       {@render motif('Musique du film')}
       <div class="w-[420px]"><MusicLibrary demo/></div>
-      <Regie demo/>
       <BibleSerie demo locked bible={{nom:'La robe volée',episode:2,personnages:'Maëlle, voix grave',faits:'La robe a disparu.',fin:'La porte se ferme.',secrets:'Inès a la clé.',questions:'Qui a la robe ?',signature:'Lumière du soir'}}/>
       {@render motif('Calage à l’écoute')}
       <VoiceTrack demo duration={6} bind:times={sampleTimes}/>

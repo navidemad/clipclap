@@ -2,6 +2,7 @@ import { mount, tick, unmount } from 'svelte';
 import { expect, test, vi } from 'vitest';
 import CreateView from '../src/components/CreateView.svelte';
 import { draft } from '../src/lib/draft.svelte';
+import { FILM_SCRIPT } from '../src/lib/sourceFilm';
 
 test('la relecture garde le texte original et ouvre la production seulement après un import réussi', async () => {
   const raw = 'Claude responded: 🎬 Résumé de la vidéo source\n≡\n**Hook :** <img src=x>\nFin : **surprise**\nTon : léger';
@@ -50,16 +51,14 @@ test('la relecture garde le texte original et ouvre la production seulement apr�
   }
 });
 
-test('la copie pour ChatGPT se confirme pendant deux secondes uniquement si le navigateur accepte le message', async () => {
+test('une description libre ne remplace le personnage qu’une fois validée', async () => {
   draft.reset();
   Object.assign(draft.d, { transcript: 'Une clé', ecran: 'personnages' });
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
-  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce().mockRejectedValueOnce(new Error('refus'));
-  vi.useFakeTimers();
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
-    const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === text);
+    const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text));
     await tick();
     button('Décrire mon personnage').click();
     await tick();
@@ -74,24 +73,15 @@ test('la copie pour ChatGPT se confirme pendant deux secondes uniquement si le n
     await tick();
     expect(save).toHaveBeenCalledOnce();
     expect(draft.d.ctype).toBe('parfum humanoïde');
-    draft.d.ecran = 'demande';
+    // La bibliothèque laisse la place, et un clic la rouvre sans toucher à la description.
+    const library = target.querySelector('[aria-label="Bibliothèque de personnages"]');
+    expect(library.hidden).toBe(true);
+    button('Choisir dans la bibliothèque').click();
     await tick();
-    const copy = [...target.querySelectorAll('button')].find((b) => b.textContent.includes('Copier le message pour ChatGPT'));
-    copy.click();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(write).toHaveBeenCalledWith(expect.stringContaining('Une clé'));
-    expect(copy.textContent).toContain('Copié');
-    await vi.advanceTimersByTimeAsync(1999);
-    expect(copy.textContent).toContain('Copié');
-    await vi.advanceTimersByTimeAsync(1);
-    expect(copy.textContent).toContain('Copier');
-    copy.click();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(write).toHaveBeenCalledTimes(2);
-    expect(copy.textContent).not.toContain('Copié');
+    expect(library.hidden).toBe(false);
+    expect(draft.d.ctype).toBe('parfum humanoïde');
   } finally {
     await unmount(app);
-    vi.useRealTimers();
     vi.restoreAllMocks();
     draft.reset();
   }
@@ -122,11 +112,10 @@ test('le suivi montre le texte en direct sans interpréter ses balises ni annonc
   }
 });
 
-test('la bibliothèque permet de comparer les styles avant de remplacer le type libre dans le message copié', async () => {
+test('la bibliothèque permet de comparer les styles avant de remplacer le type libre dans la demande', async () => {
   draft.reset();
   Object.assign(draft.d, { transcript: 'Une clé', ctype: 'parfum', changes: 'Au café', ecran: 'personnages' });
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
-  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   const click = async (label) => {
@@ -141,7 +130,7 @@ test('la bibliothèque permet de comparer les styles avant de remplacer le type 
       search.dispatchEvent(new Event('input'));
       await tick();
     };
-    expect(grid.querySelectorAll('[aria-pressed]')).toHaveLength(7);
+    expect(grid.querySelectorAll('[aria-pressed]')).toHaveLength(48);
     // La sélection et sa loupe restent accessibles, même si le filtre masque la vignette précédente.
     const stops = () => [...grid.querySelectorAll('button')].filter((b) => b.tabIndex === 0);
     expect(stops()).toHaveLength(2);
@@ -157,14 +146,9 @@ test('la bibliothèque permet de comparer les styles avant de remplacer le type 
     expect(save).not.toHaveBeenCalled();
     await click('Choisir ce style');
     expect(save).toHaveBeenCalledOnce();
-    draft.d.ecran = 'demande';
-    await tick();
-    await click('Copier le message');
-    expect(copy.mock.calls[0][0]).toContain(prompt);
-    expect(copy.mock.calls[0][0]).toContain('Au café');
-    expect(copy.mock.calls[0][0]).not.toContain('parfum');
-    draft.d.ecran = 'personnages';
-    await tick();
+    expect(draft.firstMessage()).toContain(prompt);
+    expect(draft.firstMessage()).toContain('Au café');
+    expect(draft.firstMessage()).not.toContain('parfum');
     await click('Revenir à ma description');
     expect(save).toHaveBeenCalledTimes(2);
     expect(draft.firstMessage()).toContain('parfum');
@@ -240,7 +224,6 @@ test('de bout en bout, chaque écran ajoute son choix au message et revenir en a
   draft.reset();
   Object.assign(draft.d, { transcript: 'Une clé', changes: 'Au café', ecran: 'source' });
   const save = vi.spyOn(draft, 'save').mockResolvedValue();
-  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   const click = async (label) => {
@@ -256,22 +239,22 @@ test('de bout en bout, chaque écran ajoute son choix au message et revenir en a
     await click('Continuer');
     // Le second choix s’ajoute au premier : la caméra ne remet pas l’ambiance en automatique.
     await click('Suspense');
+    await click('Continuer');
     await click('Stable');
     expect(draft.d.regie).toMatchObject({ ambiance: 'Suspense', camera: 'Stable' });
     await click('Continuer');
-    await click('Gros retournement final');
-    await click('18 s');
-    expect(draft.d.options).toContain('courte');
     await click('90 à 110 s');
-    expect(draft.d.options).toEqual(['twist', 'longue']);
+    await click('Continuer');
+    await click('Gros retournement final');
+    // Le ton ne remet pas la durée en automatique.
+    expect(draft.d.options).toEqual(['longue', 'twist']);
     await click('Retour');
     await click('Retour');
     await click('Continuer');
     await click('Continuer');
     await click('Continuer');
     expect(target.querySelectorAll('#askAdaptation')).toHaveLength(1);
-    await click('Copier le message pour ChatGPT');
-    const text = copy.mock.calls[0][0];
+    const text = draft.firstMessage();
     expect(text).toContain('verre soufflé');
     expect(text).toContain('Suspense');
     expect(text).toContain('révélation finale');
@@ -287,7 +270,7 @@ test('de bout en bout, chaque écran ajoute son choix au message et revenir en a
 });
 
 // Un créateur pressé ne règle rien : les choix par défaut doivent suffire à demander l’adaptation.
-test('sans aucun réglage, quatre clics mènent de la source à la demande', async () => {
+test('sans aucun réglage, six clics mènent de la source à la demande', async () => {
   draft.reset();
   Object.assign(draft.d, { transcript: 'Une clé', ecran: 'source' });
   vi.spyOn(draft, 'save').mockResolvedValue();
@@ -295,7 +278,7 @@ test('sans aucun réglage, quatre clics mènent de la source à la demande', asy
   const target = document.createElement('div');
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 6; i++) {
       [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Continuer').click();
       await tick();
     }
@@ -399,7 +382,6 @@ test('avant envoi la demande rappelle chaque choix et ramène à son écran', as
   const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
     expect(target.querySelector('dl').textContent).toContain('90 à 110 s');
-    expect(target.querySelector('textarea').value).toBe('Au café');
     target.querySelector('[aria-label="Modifier · Durée"]').click();
     await tick();
     expect(target.querySelector('[aria-label="Durée du film"] [aria-pressed=true]').textContent).toContain('90 à 110 s');
@@ -501,6 +483,96 @@ test('pendant une transcription, joindre les images attend : l’enregistrer fer
     await unmount(app);
     vi.restoreAllMocks();
     draft.busy = false;
+    draft.reset();
+  }
+});
+
+// Une minute ou moins ne rapporte rien sur TikTok, mais l’ancien brouillon reste celui du créateur.
+test('un ancien brouillon à 45 s garde sa durée, ses rôles et sa précision tant qu’il n’y touche pas', async () => {
+  draft.reset();
+  const role = { nom: 'Le juge', accent: 'Québécois', debit: 'Posé' };
+  Object.assign(draft.d, {
+    transcript: 'Une clé',
+    cible: 45,
+    changes: 'Au café',
+    regie: { roles: [role], ambiance: 'Suspense' },
+    ecran: 'duree',
+  });
+  vi.spyOn(draft, 'save').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+  try {
+    await tick();
+    expect(button('45 s').getAttribute('aria-pressed')).toBe('true');
+    button('Continuer').click();
+    await tick();
+    expect(draft.d.cible).toBe(45);
+    draft.d.ecran = 'demande';
+    await tick();
+    // Rien ne part sans se voir : la demande montre ces réglages, et les retirer les retire vraiment.
+    for (const texte of ['Le juge', 'Au café', '45 s']) expect(target.querySelector('dl').textContent).toContain(texte);
+    for (const texte of ['Québécois', 'Au café', 'DURÉE CIBLE : 45 s']) expect(draft.firstMessage()).toContain(texte);
+    target.querySelector('[aria-label="Retirer · Rôles à part"]').click();
+    target.querySelector('[aria-label="Retirer · Précision"]').click();
+    await tick();
+    expect(draft.firstMessage()).not.toMatch(/Québécois|Au café/);
+    expect(draft.d.regie.ambiance).toBe('Suspense');
+    expect(target.querySelector('[aria-label^="Retirer"]')).toBeNull();
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    draft.reset();
+  }
+});
+
+test('un clic garde la durée conseillée et passe à la suite, sauf si le créateur a répondu autrement', async () => {
+  draft.reset();
+  Object.assign(draft.d, { transcript: 'Une clé', duration: 95, ecran: 'duree' });
+  vi.spyOn(draft, 'save').mockResolvedValue();
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text));
+  try {
+    await tick();
+    button('Garder le conseil et continuer').click();
+    await tick();
+    expect(draft.d.options).toEqual(['longue']);
+    expect(draft.d.ecran).toBe('ton');
+    draft.d.ecran = 'duree';
+    await tick();
+    // Choisir l’automatique est une réponse : le conseil n’est plus l’action principale.
+    button('Automatique').click();
+    await tick();
+    expect(button('Garder le conseil')).toBeUndefined();
+    button('Continuer').click();
+    await tick();
+    expect(draft.d.options).toEqual([]);
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
+    draft.reset();
+  }
+});
+
+test('coller des dialogues ne parle de vidéo que si le créateur en a une', async () => {
+  draft.reset();
+  vi.spyOn(draft, 'save').mockResolvedValue();
+  draft.partirDe('texte');
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  try {
+    await tick();
+    expect(target.querySelector('#cTr')).toBeTruthy();
+    const complement = target.querySelector('#cUrl').closest('details');
+    expect(complement.open).toBe(false);
+    // Une variante dont la vidéo manque doit le dire sans qu’on cherche.
+    Object.assign(draft.d, { transcript: 'Scène 1', tsource: FILM_SCRIPT });
+    await tick();
+    expect(complement.open).toBe(true);
+  } finally {
+    await unmount(app);
+    vi.restoreAllMocks();
     draft.reset();
   }
 });

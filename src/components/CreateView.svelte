@@ -1,26 +1,28 @@
 <script lang="ts">
+import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import ArrowRight from '@lucide/svelte/icons/arrow-right';
+import Sparkles from '@lucide/svelte/icons/sparkles';
 import { onMount, tick } from 'svelte';
-import { departDe, type Ecran, ecranDe, enTete, nomsEcrans, parcoursDe, precedent, stadeDe, suivant } from '@/lib/creation';
+import { departDe, type Ecran, ecranDe, enTete, nomsEcrans, parcoursDe, precedent, stadeDe, suivant, tonLibre } from '@/lib/creation';
 import { draft } from '@/lib/draft.svelte';
 import { reportIssue } from '@/lib/feedback.svelte';
 import { createHead, etapeOf, etapes, stepPath } from '@/lib/filmSteps';
 import { preparation } from '@/lib/preparation.svelte';
-import { conseiller } from '@/lib/recommandation';
-import { scenesLongues, settings, storyWriter, writerName, writerSite } from '@/lib/settings.svelte';
+import { conseiller, suivreConseil } from '@/lib/recommandation';
+import type { Regie } from '@/lib/regie';
+import { scenesLongues, settings, storyWriter, writerName } from '@/lib/settings.svelte';
 import { siteName } from '@/lib/tabs';
-import AccountGuide from './AccountGuide.svelte';
 import Adaptation from './Adaptation.svelte';
-import AskButtons from './create/AskButtons.svelte';
-import ChoixStyle from './create/ChoixStyle.svelte';
-import DureeTon from './create/DureeTon.svelte';
+import ChoixAmbiance from './create/ChoixAmbiance.svelte';
+import ChoixCamera from './create/ChoixCamera.svelte';
+import ChoixDuree from './create/ChoixDuree.svelte';
+import ChoixTon from './create/ChoixTon.svelte';
 import EtapeDemande from './create/EtapeDemande.svelte';
 import EtapeIdee from './create/EtapeIdee.svelte';
 import EtapeSource from './create/EtapeSource.svelte';
 import PointDepart from './create/PointDepart.svelte';
 import Proposal from './create/Proposal.svelte';
 import Recapitulatif from './create/Recapitulatif.svelte';
-import Regie from './create/Regie.svelte';
 import SuiteEcrans from './create/SuiteEcrans.svelte';
 import Preparation from './Preparation.svelte';
 import StepHead from './StepHead.svelte';
@@ -103,7 +105,7 @@ const head = $derived(
       }
     : {
         path: stadeDe(ecran) ? `${etapes[etapeOf(1)].name} · ${nomsEcrans[ecran]}` : etapes[0].name,
-        ...enTete(ecran, { depart, video: !!draft.videoUrl, writer }),
+        ...enTete(ecran, { depart, video: !!draft.videoUrl, writer, serie: !!D.bible }),
       },
 );
 const avant = $derived(precedent(ecran, D));
@@ -126,6 +128,22 @@ const conseil = $derived(
     : conseiller({ dialogues: draft.translation?.lines.join('\n') ?? D.transcript, legende: D.desc, duree: D.duration }),
 );
 const enregistrer = () => draft.save().catch(() => reportIssue('Brouillon non enregistré. Vérifie l’espace libre et réessaie.'));
+// Un choix conseillé et pas encore pris se garde en un clic, sans passer par sa vignette.
+// Un geste sur l’écran, même pour revenir à l’automatique, vaut réponse : le conseil n’insiste pas.
+let regle = $state<Ecran>();
+const conseilSuivi = $derived(chat || regle === ecran ? undefined : suivreConseil(ecran, conseil, D));
+function changer() {
+  regle = ecran;
+  void enregistrer();
+}
+function garderConseil(e: Ecran) {
+  if (conseilSuivi) Object.assign(draft.d, conseilSuivi);
+  void aller(e);
+}
+const saveStyle = (choix: Partial<Regie>) =>
+  void draft
+    .saveRegie({ ...$state.snapshot(D.regie), roles: $state.snapshot(D.regie?.roles) ?? [], ...choix })
+    .catch(() => reportIssue('Choix non enregistré. Vérifie l’espace libre et réessaie.'));
 async function generate() {
   if (await draft.generate()) ondone();
 }
@@ -149,37 +167,37 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
 <div class="grid gap-cartes">
   <StepHead id="tEcran" path={head.path} title={head.title} sub={head.sub}>
     {#if ecran !== 'proposition'}
-      {#if avant}<Button onclick={() => aller(avant)}>Retour</Button>{/if}
+      {#if avant}<Button onclick={() => aller(avant)}><ArrowLeft size={16} aria-hidden="true" />Retour</Button>{/if}
       {#if apres && !sansSource}
-        <Button variant={chat ? 'secondary' : 'primary'} disabled={!!attente} title={attente} onclick={() => aller(apres)}>Continuer<ArrowRight size={18} aria-hidden="true" /></Button>
+        <Button variant={chat || conseilSuivi ? 'secondary' : 'primary'} disabled={!!attente} title={attente} onclick={() => aller(apres)}><ArrowRight size={18} aria-hidden="true" />{conseilSuivi ? 'Continuer sans le conseil' : 'Continuer'}</Button>
+        {#if conseilSuivi}<Button variant="primary" disabled={!!attente} title={attente} onclick={() => garderConseil(apres)}><Sparkles size={18} aria-hidden="true" />Garder le conseil et continuer</Button>{/if}
       {/if}
-      {#if ecran === 'demande'}<AskButtons {chat} {writer} {writingStatus} />{/if}
       {#if chat}<Button variant="primary" onclick={() => aller('proposition')}>Revenir à la proposition</Button>{/if}
     {:else if validating}
       <Button id="writeFilm" variant="primary" disabled={dis || choisi} title={dis ? draft.status : choisi ? 'Envoie ta modification ou ferme les choix.' : undefined} onclick={generate}>
-        {D.phase === 'import' ? 'Reprendre l’import du scénario' : original ? 'Valider l’histoire et écrire le scénario' : 'Valider l’adaptation et écrire le scénario'}
         <ArrowRight size={18} aria-hidden="true" />
+        {D.phase === 'import' ? 'Reprendre l’import du scénario' : original ? 'Valider l’histoire et écrire le scénario' : 'Valider l’adaptation et écrire le scénario'}
       </Button>
     {/if}
     {#snippet extra()}
       {#if ecran !== 'proposition'}<SuiteEcrans ecrans={parcoursDe(D)} {ecran} ouverts={draft.canAsk()} onaller={aller} />{/if}
-      {#if ecran === 'demande' && !chat && draft.canAsk() && !dis}<AccountGuide writing site={writerSite(storyWriter())} target="askAdaptation" />{/if}
     {/snippet}
   </StepHead>
 
   {#if ecran === 'source'}
     {#if original}<EtapeIdee {chat} {writer} />{:else}<EtapeSource {chat} {writingStatus} {modelSize} />{/if}
   {:else if ecran === 'personnages'}
-    <Adaptation bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} conseil={conseil.personnage} busy={occupe} onchange={enregistrer}>
-      {#snippet roles()}<Regie />{/snippet}
-    </Adaptation>
-  {:else if ecran === 'style'}
-    <ChoixStyle regie={D.regie} {writer} busy={occupe}
-      onchoisir={(choix) => void draft.saveRegie({ roles: D.regie?.roles ?? [], ...choix }).catch(() => reportIssue('Style non enregistré. Vérifie l’espace libre et réessaie.'))} />
+    <Adaptation bind:styleId={draft.d.styleId} bind:ctype={draft.d.ctype} conseil={conseil.personnage} busy={occupe} onchange={enregistrer} />
+  {:else if ecran === 'ambiance'}
+    <ChoixAmbiance value={D.regie?.ambiance} {writer} busy={occupe} onchoisir={(ambiance) => saveStyle({ ambiance })} />
+  {:else if ecran === 'camera'}
+    <ChoixCamera value={D.regie?.camera} {writer} busy={occupe} onchoisir={(camera) => saveStyle({ camera })} />
   {:else if ecran === 'duree'}
-    <DureeTon bind:options={draft.d.options} bind:cible={draft.d.cible} longues={scenesLongues()} moteur={siteName(settings.moteurVideo)} {conseil} busy={occupe} onchange={enregistrer} />
+    <ChoixDuree bind:options={draft.d.options} bind:cible={draft.d.cible} longues={scenesLongues()} moteur={siteName(settings.moteurVideo)} conseil={conseil.duree} busy={occupe} onchange={changer} />
+  {:else if ecran === 'ton'}
+    <ChoixTon bind:options={draft.d.options} libre={tonLibre(D)} conseils={conseil.tons} busy={occupe} onchange={changer} />
   {:else if ecran === 'demande'}
-    <EtapeDemande {chat} {writer} onmodifier={aller} />
+    <EtapeDemande {chat} {writer} {writingStatus} onmodifier={aller} />
   {:else}
     <div class="grid items-start gap-cartes grid-cols-[minmax(0,1fr)_var(--panneau-etroit)]">
       {#if draft.live && !chat}
