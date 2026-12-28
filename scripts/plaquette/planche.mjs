@@ -7,7 +7,7 @@ const plaquette = [
   { codes: 'A', nom: 'Adaptation', question: 'Que reçoit l’IA et que peut-on encore modifier ?' },
   { codes: 'I', nom: 'Import', question: 'Comment vérifier les scènes avant de lancer la production ?' },
   { codes: 'P', nom: 'Production', question: 'Où en est le film et comment reprendre après un échec ?' },
-  { codes: 'Q', nom: 'Contrôle qualité', question: 'Comment décider si une prise est utilisable ?' },
+  { codes: 'Q', nom: 'Contrôle par l’IA', question: 'Comment décider si une prise est utilisable ?' },
   { codes: 'MF', nom: 'Montage et projets', question: 'Que verra le public et que peut-on encore corriger ?' },
   { codes: 'R', nom: 'Réglages', question: 'Quels choix ont un effet sur le prochain film ?' },
   { codes: 'D', nom: 'Dépannage et kit UI', question: 'Les états sont-ils cohérents et les erreurs compréhensibles ?' },

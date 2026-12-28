@@ -71,12 +71,12 @@ test('l’aperçu montre le film coupé : il part de la première image gardée 
     expect(target.textContent).toMatch(/Scène 2 sur 3 .*0:03/s);
     expect(video()).not.toBe(premiere);
     expect(video().currentTime).toBeCloseTo(25 / 30);
-    bouton('Scène précédente').click();
+    // Les scènes se choisissent dans la liste, à côté de l’image.
+    const scene = (i) => target.querySelectorAll('[aria-label="Scènes du film"] button')[i];
+    scene(0).click();
     await tick();
     expect(video().currentTime).toBeCloseTo(25 / 30);
-    bouton('Scène suivante').click();
-    await tick();
-    bouton('Scène suivante').click();
+    scene(2).click();
     await tick();
     expect(video().currentTime).toBeCloseTo(55 / 30);
     // Dernière scène : la lecture s’arrête à la fin gardée et le film revient au début.
@@ -103,7 +103,7 @@ test('la frise vise un instant du film : la bonne scène s’ouvre à cet endroi
   production.ready = { 'video:1': true, 'video:2': true, 'video:3': true };
   production.state = { jobs: {}, clipSeconds: { 'video:1': 6, 'video:2': 6, 'video:3': 6 } };
   production.voix = { 'blob:a': [{ start: 1, end: 4 }], 'blob:c': [{ start: 2, end: 5 }] };
-  const app = mount(FilmPlayer, { target, props: { inline: true, selected: 1 } });
+  const app = mount(FilmPlayer, { target, props: { selected: 1 } });
   const video = () => target.querySelector('video');
   try {
     await tick();
@@ -121,7 +121,7 @@ test('la frise vise un instant du film : la bonne scène s’ouvre à cet endroi
     // L’instant demandé ne sert qu’une fois : revenir à la scène la reprend au début.
     app.aller(0);
     await tick();
-    [...target.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Scène suivante').click();
+    target.querySelectorAll('[aria-label="Scènes du film"] button')[1].click();
     await tick();
     expect(app.instant()).toBeCloseTo(premiere);
   } finally {
@@ -161,8 +161,8 @@ test('le lecteur montre le film dans l’habillage de TikTok, avec la descriptio
     return { target, app, fermer: () => unmount(app) };
   };
   try {
-    const mix = { ...production.mix, yellow: true, mots: false };
-    const avec = await monter({ habillage: true, mix });
+    const mix = { ...production.mix, outline: 0.5 };
+    const avec = await monter({ frise: true, mix });
     const cadre = avec.target.querySelector('figure');
     expect(cadre.textContent).toContain('Pour toi');
     expect(cadre.textContent).toContain('Qui a pris la robe ?');
@@ -171,15 +171,23 @@ test('le lecteur montre le film dans l’habillage de TikTok, avec la descriptio
     expect(cadre.textContent).toContain('Rechercher');
     avec.app.aller(production.timeline[0].dur / 2);
     await tick();
-    expect(cadre.querySelector('.text-center').style.color).toBe('yellow');
-    // Un clic sur l’image lit le film. Rien ne démarre avant.
-    expect(avec.target.textContent).toContain('Lire le film');
-    cadre.querySelector('button').click();
+    expect(cadre.querySelector('.text-center').style.textShadow).toContain(`${((0.5 * 100) / 288).toFixed(3)}cqh`);
+    // Un seul bouton : l’image. Rien ne démarre avant, et le clavier y accède aussi.
+    const [lire, ...autres] = avec.target.querySelectorAll('button');
+    expect(autres).toEqual([]);
+    expect(lire.getAttribute('aria-label')).toBe('Lire le film');
+    expect(lire.tabIndex).toBe(0);
+    lire.click();
     await tick();
-    expect(avec.target.textContent).toContain('Pause');
+    expect(lire.getAttribute('aria-label')).toBe('Pause');
     await avec.fermer();
-    const sans = await monter({ habillage: false });
-    expect(sans.target.querySelector('figure').textContent).not.toContain('Pour toi');
+    // Sans frise, le film se parcourt quand même, à la souris comme au clavier.
+    const sans = await monter();
+    const curseur = sans.target.querySelector('input[aria-label="Instant du film"]');
+    curseur.value = String(production.timeline[0].dur + 1);
+    curseur.dispatchEvent(new Event('input', { bubbles: true }));
+    await tick();
+    expect(sans.target.textContent).toContain('Scène 2 sur 3');
     await sans.fermer();
   } finally {
     jouer.mockRestore();

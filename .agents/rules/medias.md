@@ -124,7 +124,7 @@ La source dans Electron utilise Qwen3-ASR via `desktop/src/moteur/qwen.ts`. Vér
 Sur la première prise Happy Wan, le partage au nombre de mots affichait la première réplique 0,6 s trop tôt et
 la laissait sous le second personnage. `passagesParles` mesure le son de chaque vidéo reçue, sans modèle, et
 `repartirVoix` n’étale les répliques que sur ces passages. C’est une estimation : elle ne vérifie pas les mots,
-n’est pas enregistrée et cède la place à `timings` (correction manuelle ou « Caler les sous-titres du film »).
+n’est pas enregistrée et cède la place à `timings` (correction manuelle, ou « Caler les sous-titres » dans « À vérifier »).
 Un son continu, comme une musique, ramène au partage de toute la scène.
 
 Une vidéo Higgsfield n'est écoutée que dans les plans parlés de son prompt (`plansParles`, `dansPlans`, vérifié le 27 décembre 2026) :
@@ -140,10 +140,12 @@ estimation : elle suppose que la voix dit bien le texte. `buildAss` (`ass.ts`) �
 
 - Incruster avec le filtre `ass`, jamais `subtitles` : le FFmpeg livré n’a ni démultiplexeur ni décodeur ASS et répond
   « Unable to open ». `ass` passe directement par libass.
-- `sous-titres.srt` reste écrit pour la piste séparée et pour l’affichage en phrases entières (`mix.mots` à `false`).
-- Une scène peut avoir sa position (`mix.positions`, par numéro de scène, vérifié le 27 décembre 2026). Un SRT n’en a qu’une pour tout le film :
-  dès qu’une scène est à part, `enAss` fait aussi passer les phrases entières par `sous-titres.ass`. `buildAssPhrases` reprend le cadre
-  384 × 288 que FFmpeg donne au SRT : place et retours à la ligne des autres scènes ne changent pas (`test/electron/rendu.mjs`).
+- Vérifié le 28 décembre 2026 : l’incrustation passe toujours par ce fichier, en blanc et mot par mot. `sous-titres.srt` reste livré et sert à la
+  piste séparée. Une réplique sans mot prononçable (« … ») ou sans voix repérée garde sa place dans l’ASS, avec un temps estimé. Si le moteur
+  reçoit un SRT sans ASS (demande d’une ancienne version), il livre une piste séparée, que l’écran annonce, au lieu d’un film sans texte.
+- `checkedMix` ignore `yellow` et `mots` et ramène la taille 9 à 10. Un ancien film s’ouvre, prend cette présentation à son prochain export et garde
+  son réglage enregistré tel quel jusqu’au prochain enregistrement. Son MP4 déjà fait ne change pas.
+- Une scène peut avoir sa position (`mix.positions`, par numéro de scène, vérifié le 27 décembre 2026) : l’ASS la porte, un SRT n’en a qu’une pour tout le film.
 - `ass.ts` et `planMontage.ts` sont chargés par Node dans `test/electron/rendu.mjs` : importer avec l’extension `.ts` et sans `parse.ts`.
 
 ## Couleur du mot prononcé (vérifié le 27 décembre 2026)
@@ -193,7 +195,22 @@ Pour le décompte de six secondes, le premier essai a manqué le défaut. Avec l
 vues et la consigne de vérifier le décompte, Codex a signalé le zéro vers 2,8 s. Ces alertes restent
 des indications pour la relecture. Ne pas déclencher de génération à partir d’une alerte.
 Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un bandeau sous l’image, au lieu d’une numérotation « mentale ».
-« Regarder de plus près » envoie 16 vues serrées autour de l’alerte : une demande de quota de plus, donc seulement sur clic.
+« Regarder de plus près » a disparu le 28 décembre 2026. Les réponses déjà enregistrées (`avis: 'confirmee' | 'ecartee'`) se lisent toujours.
+
+## Vérification automatique au montage (vérifié le 28 décembre 2026)
+
+`Verification` part sans clic : le créateur a donné son accord pour ces contrôles comptés dans l’abonnement, jamais pour refaire une image ou une vidéo.
+
+- L’analyse locale finit d’abord : elle dit quelles vidéos ont du son. Rien ne part pendant une production, une confirmation de prix, un montage,
+  ni chez un compte non relié. L’écoute locale n’a besoin d’aucun compte.
+- Une seule tentative automatique par fichier et par étape, gardée en mémoire par film (`sessions`). Une panne ou une limite attend « Réessayer ».
+- Whisper Base écrit « T’éviraient » pour « T’es viré » sur une vraie prise Happy Wan juste. `compareDialogue` compare donc les longues répliques
+  par leurs sons, à moins d’un sur douze, et garde l’égalité stricte pour une réplique courte ou un nombre. Réglé sur cette seule prise : à revoir
+  si de vraies erreurs passent. Dans le film de Tino, les scènes 2 à 9 ne disent pas leur texte : leur alerte est juste.
+- Tout résultat s’enregistre dans `state.avis` (`video:N`, `dialogue:N`, l’image). `verification` porte « Arrêter », qui tient pour le film.
+  Un avis écrit pendant le rendu ferait refuser le MP4 (« Les scènes ont changé ») : la passe se coupe avant.
+- `correctionVideo` donne toujours un texte : celui de l’IA, puis celui de chaque mesure locale (`Report.corrections`), sinon une consigne générale.
+  `cumuler` garde la correction de la prise précédente, que `corrigerPrompt` effacerait.
 
 ## Affiche de la miniature (vérifié le 27 décembre 2026)
 

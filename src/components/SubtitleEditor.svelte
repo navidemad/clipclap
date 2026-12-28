@@ -56,7 +56,7 @@ async function save(form: HTMLFormElement) {
 <details bind:open class="group rounded-md bg-app p-2 text-sm">
   <summary class={voletTitre}>
     <span class="grow font-semibold">Sous-titres · {scene.timing?'temps enregistrés':scene.voix?.length?'calés sur la voix':'temps estimés'}</span>
-    <span class="text-xs text-fg-muted">Régler moi-même</span>
+    <span class="text-xs text-fg-muted">Corriger</span>
     <ChevronDown size={16} aria-hidden="true" class="text-fg-muted move group-open:rotate-180" />
   </summary>
   <div class="mt-2 grid gap-3">

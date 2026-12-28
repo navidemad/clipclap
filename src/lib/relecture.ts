@@ -1,4 +1,5 @@
 import { corrigerPrompt } from './correction';
+import type { Recognition } from './speech';
 import { type Alerte, texteAlerte } from './visual';
 
 /** Avis de l’IA sur une image reçue. Il conseille, le créateur décide. */
@@ -11,6 +12,8 @@ export interface Avis {
   correction?: string;
   /** Vidéo seulement : moments signalés par le contrôle visuel. Une liste vide veut dire « vérifiée ». */
   alertes?: Alerte[];
+  /** Dialogue seulement : ce que l’ordinateur a entendu, pour ne pas réécouter la vidéo à chaque ouverture. */
+  ecoute?: Recognition;
   /** Le créateur garde l’élément tel quel : ne plus rien proposer tant que `source` ne change pas. */
   gardee?: true;
 }
@@ -33,6 +36,28 @@ export function avisVideo(source: string, alertes: Alerte[]): Avis & { source: s
     source,
     alertes,
   };
+}
+/** Un dialogue déjà écouté. Le niveau sonore sert au calage : quatre décimales suffisent. */
+export const avisEcoute = (source: string, { text, chunks, levels }: Recognition): Avis & { source: string } => ({
+  verdict: 'garder',
+  raison: 'Dialogue écouté sur l’ordinateur.',
+  source,
+  ecoute: { text, ...(chunks && { chunks }), ...(levels && { levels: levels.map((v) => Math.round(v * 1e4) / 1e4) }) },
+});
+/** « Arrêter » tient pour ce film, même après un redémarrage. La source ne change jamais : ce choix ne dépend d’aucun fichier. */
+export const avisArret = {
+  cle: 'verification',
+  source: 'film',
+  note: (arretee: boolean): Avis & { source: string } => ({
+    verdict: 'garder',
+    raison: arretee ? 'Vérification arrêtée.' : 'Vérification reprise.',
+    source: 'film',
+    ...(arretee && { gardee: true }),
+  }),
+};
+/** Refaire part toujours avec une consigne : sans correction écrite par l’IA, le défaut est présenté comme à éviter. */
+export function correctionImage({ correction, raison }: Avis) {
+  return [correction, `Éviter ce défaut de l’image précédente : ${raison.replace(/\s+/g, ' ')}`].find((t) => t && corrigerPrompt('', t));
 }
 export interface Piece {
   cle: string;
@@ -107,6 +132,20 @@ const alertesValides = (value: unknown) =>
   // Le texte sert de clé à l’affichage : deux alertes égales arrêteraient le rendu.
   new Set(value.map(texteAlerte)).size === value.length;
 
+const ecouteValide = (value: unknown) => {
+  const { text, chunks, levels } = (value ?? {}) as Partial<Recognition>;
+  const temps = (t: unknown) => t === null || Number.isFinite(t);
+  return (
+    typeof text === 'string' &&
+    text.length <= 10_000 &&
+    (levels === undefined || (Array.isArray(levels) && levels.length <= 10_000 && levels.every(Number.isFinite))) &&
+    (chunks === undefined ||
+      (Array.isArray(chunks) &&
+        chunks.length <= 2_000 &&
+        chunks.every((c) => typeof c?.text === 'string' && Number.isFinite(c.timestamp?.[0]) && temps(c.timestamp[1]))))
+  );
+};
+
 export function avisValides(value: unknown): value is Record<string, Avis> {
   const texte = (v: unknown, max: number) => typeof v === 'string' && !!v.trim() && v.length <= max;
   return (
@@ -120,6 +159,7 @@ export function avisValides(value: unknown): value is Record<string, Avis> {
         texte(a.source, 500) &&
         (a.gardee === undefined || a.gardee === true) &&
         (a.alertes === undefined || alertesValides(a.alertes)) &&
+        (a.ecoute === undefined || ecouteValide(a.ecoute)) &&
         (a.correction === undefined || !!corrigerPrompt('', a.correction)),
     )
   );

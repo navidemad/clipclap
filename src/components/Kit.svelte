@@ -31,7 +31,6 @@ let batch: GenerationDialog;
 
 import BandeImages from './BandeImages.svelte';
 import DialogueCheck from './DialogueCheck.svelte';
-import LigneControle from './LigneControle.svelte';
 import MarqueIA from './MarqueIA.svelte';
 import MixEditor from './MixEditor.svelte';
 import MusicLibrary from './MusicLibrary.svelte';
@@ -169,6 +168,7 @@ import ConfidentialiteGrok from './ConfidentialiteGrok.svelte';
 import ConfirmationMagi from './ConfirmationMagi.svelte';
 import RelectureHistoire from './create/RelectureHistoire.svelte';
 import EmptyProjects from './EmptyProjects.svelte';
+import EtatControle from './EtatControle.svelte';
 /* Kit UI du studio : chaque composant et motif de DESIGN.md, rendu avec les vraies classes (ui.ts),
    les vrais jetons (theme.css) et les vrais composants. Sert à vérifier un changement de thème et à
    montrer aux agents ce qu'il faut réutiliser. */
@@ -201,7 +201,6 @@ import PublierTikTok from './produce/PublierTikTok.svelte';
 import SourceParoles from './produce/SourceParoles.svelte';
 import TempsRestant from './produce/TempsRestant.svelte';
 import VueImages from './produce/VueImages.svelte';
-import QualityReview from './QualityReview.svelte';
 import RailFilm from './RailFilm.svelte';
 import RailIntitule from './RailIntitule.svelte';
 import Accroche from './radar/Accroche.svelte';
@@ -750,16 +749,14 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <FriseTemps demo shots={FILM.map((shot,i)=>({...shot,vid:'ready' as const,image:'/affiche.svg',warning:i===1}))} cues={[{start:0.5,end:4,text:FILM[0].line}]} bind:selected={scene} temps={instant} onaller={t=>instant=t}/>
       </div>
       <div class="grid w-full min-w-0 grid-cols-1 content-start gap-2">
-        {@render motif('Contrôle qualité')}
-        <QualityReview clips={FILM.map(s=>({...s, title:'La robe volée',expected:s.dur,url:'/affiche.svg#'+s.n, dialogue:{heard:s.n===2?'Je n’ai rien entendu.':s.line,warning:s.n===2?'Dialogue différent du texte prévu. Réécoute la scène.':undefined}, report:{first:'/affiche.svg',last:'/affiche.svg',warnings:s.n===2?['Écran noir pendant au moins 1 s.']:[]}}))} onscene={n=>scene=n}/>
         {@render motif('À vérifier')}
         <div>
-          {#each [{ton:'attention',texte:'1 dialogue à écouter'},{ton:'cours',texte:'Vidéos et raccords · analyse en cours'},{ton:'ok',texte:'Sous-titres calés sur les voix'}] as const as controle (controle.ton)}
-            <LigneControle {controle}>{#snippet action(description)}<Button size="sm" aria-describedby={description} onclick={()=>toast('Exemple du kit')}>Voir</Button>{/snippet}</LigneControle>
+          {#each [{ton:'attention',texte:'2 points à voir'},{ton:'cours',texte:'Vérification en cours'},{ton:'ok',texte:'Rien à vérifier'}] as const as controle (controle.ton)}
+            <EtatControle {controle} />
           {/each}
           <ul aria-label="Exemple de proposition">
             <PropositionControle verification={exempleVerification} calages={[]} onscene={n=>scene=n} clip={{n:2,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:[],first:'/affiche.svg'}}}
-              proposition={{cle:'video:2',nature:'video',n:2,titre:'Scène 2 · La robe volée',constats:['Vers 2,0 s · Deux badges apparaissent.'],conseil:'Refaire la vidéo en ajoutant à la consigne : « Un seul badge sur la veste. »',correction:'Un seul badge sur la veste.',sure:true}}/>
+              proposition={{cle:'video:2',nature:'video',n:2,titre:'Scène 2 · La robe volée',constats:['Vers 2,0 s · Deux badges apparaissent.'],correction:'Un seul badge sur la veste.',sure:true}}/>
           </ul>
         </div>
         {@render motif('Section')}
@@ -917,7 +914,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Storyboard scene={{n:1,title:'La robe disparue',change:'Maëlle découvre le cintre vide.'}} />
       </PhonePreview>
       <div class="grid max-w-[60ch] gap-2 text-sm text-fg-muted">
-        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes au montage, dans l’habillage de TikTok, qu’un interrupteur masque. Un clic sur l’image lit ou arrête ({@render name('BoutonLecture.svelte')}). Après l’export, {@render name('FilmExporte.svelte')} lit le vrai MP4 au même endroit.</p>
+        <p>{@render name('FilmPlayer.svelte')} enchaîne les scènes au montage, toujours dans l’habillage de TikTok. Un clic sur l’image, Espace ou Entrée lit ou arrête ({@render name('BoutonLecture.svelte')}). Après l’export, {@render name('FilmExporte.svelte')} lit le vrai MP4 au même endroit.</p>
         <p>{@render name('PhonePreview.svelte')} : le film dans un téléphone, avec les onglets, la colonne d'actions, la légende, la barre de recherche et la barre de navigation, placés d’après des captures de TikTok. Les sous-titres reprennent la police, la taille, la marge et le mot coloré du montage ({@render name('SUB_STYLE')} dans montage.ts).</p>
         <p>{@render name('TikTokPreview.svelte')} : le dialogue de Produire qui lit le film scène après scène. La miniature a sa page, « Studio de miniatures ».</p>
         <p>Icônes et boîtier génériques, ni logo ni nom de marque. Sans l’interface, la vidéo entière apparaît, bords compris. Les zones rouges sont approximatives : ce que l’application recouvre, et les bords qu’un téléphone allongé rogne.</p>
@@ -944,7 +941,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <details class="text-fg-muted"><summary>Consignes pour l’IA</summary>Maëlle · question choquée</details>
     </div>
     <div class="grid justify-items-start gap-3">
-      {@render motif('Musique et sous-titres')}
+      {@render motif('Sous-titres et coupe')}
       <p class={hint}>Sans dialogue, le téléphone affiche un exemple de sous-titres. Chaque réglage montre le vrai rendu ({@render name('VignetteSousTitre.svelte')}).</p>
       <div class="w-[420px]"><MixEditor demo/></div>
       {@render motif('Musique du film')}

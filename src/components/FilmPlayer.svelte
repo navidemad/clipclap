@@ -18,7 +18,6 @@ let {
   inline = false,
   frise = false,
   duree = !frise,
-  habillage = !inline,
   mix = production.mix,
   selected = $bindable(),
   safe = $bindable(false),
@@ -29,8 +28,6 @@ let {
   frise?: boolean;
   /** Durées du film, sauf si l’écran les donne à côté */
   duree?: boolean;
-  /** Montre l’interface de TikTok par-dessus le film */
-  habillage?: boolean;
   /** Style des sous-titres à montrer, pendant qu’il se règle */
   mix?: Mix;
   selected?: number;
@@ -64,7 +61,7 @@ const debut = $derived((scene?.coupe?.debut ?? 0) / CADENCE);
 const fin = $derived(scene?.coupe ? scene.coupe.fin / CADENCE : Infinity);
 const t = $derived((starts[idx] ?? 0) + local);
 const subtitle = $derived(cueAt(cues, t));
-const groupes = $derived(mix.mots ? production.groupes(scenes, mix) : []);
+const groupes = $derived(production.groupes(scenes, mix));
 const groupe = $derived(groupeA(groupes, t));
 const media = (key: string) => (production.ready[key] ? production.urls[key] : '');
 const jobOut = (id: string) => production.jobs.find((j) => j.id === id)?.out ?? '';
@@ -185,7 +182,7 @@ $effect(() => {
 <svelte:window onfocusin={e=>{if(inline && e.target instanceof Element && e.target.closest('dialog, #detail details')) playing=false}}/>
 {#if P}
 <div class={inline?'grid gap-bloc':'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-sections'}>
-  <PhonePreview mix={{...mix, marginV: margeScene(mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre} chrome={habillage} width={inline?'100%':365}>
+  <PhonePreview mix={{...mix, marginV: margeScene(mix, scene?.n)}} {subtitle} {groupe} temps={t} {safe} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre} width={inline?'100%':365}>
     {#if vid}
       <!-- Deux scènes peuvent partager le même fichier, sans garder les mêmes images. -->
       {#key `${scene?.n} ${vid}`}
@@ -211,15 +208,16 @@ $effect(() => {
     {:else}
       {#if scene}<Storyboard {scene} />{/if}
     {/if}
-    <!-- « Lire le film », juste dessous, porte déjà le nom et le clavier. -->
-    {#if inline}<BoutonLecture doublon {playing} onclick={() => (playing = !playing)} />{/if}
+    <BoutonLecture {playing} onclick={() => (playing = !playing)} />
   </PhonePreview>
+  {#if !frise || (scene && !vid)}
   <div class="grid grid-cols-1 content-start gap-4">
     <div class="grid gap-1 empty:hidden">
       {#if duree}<!-- Dans la colonne étroite, une durée par ligne : un point médian y resterait seul en bout de ligne. -->
       <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as morceau, i (morceau)}{#if i}<span class={inline ? 'sr-only' : ''}>{' · '}</span>{/if}<span class={inline ? 'block' : 'whitespace-nowrap'}>{morceau}</span>{/each}</p>
       {/if}
       {#if inline && !frise}
+        <input type="range" class="w-full accent-link" aria-label="Instant du film" aria-valuetext="{fmt(t)} sur {fmt(total)}, scène {idx+1}" min="0" max={total || 1} step="0.1" value={t} oninput={(e) => aller(e.currentTarget.valueAsNumber)} />
         <p class="text-sm text-fg-muted tabular-nums">Scène {idx+1} sur {scenes.length} · {fmt(t)} / {fmt(total)}</p>
       {:else if !inline}
       <p class="text-lg font-semibold wrap-anywhere">Scène {scene?.n} sur {scenes.length} : {scene?.title}</p>
@@ -228,11 +226,6 @@ $effect(() => {
       {#if scene && !vid}
         <p class="text-sm text-warning">{img ? "Pas encore de vidéo : l'image de départ s'affiche pendant la durée de la scène." : 'Storyboard provisoire · Les répliques suivent la durée prévue.'}</p>
       {/if}
-    </div>
-    <div class="flex items-center gap-2 {inline?'order-first':''}">
-      <Button disabled={idx === 0} title={idx === 0 ? "C'est la première scène" : undefined} onclick={() => go(idx - 1)} aria-label="Scène précédente">{inline?'←':'Scène précédente'}</Button>
-      <Button variant={inline?"secondary":"primary"} onclick={() => (playing = !playing)}>{playing ? 'Pause' : 'Lire le film'}</Button>
-      <Button disabled={idx >= scenes.length - 1} title={idx >= scenes.length - 1 ? "C'est la dernière scène" : undefined} onclick={() => go(idx + 1)} aria-label="Scène suivante">{inline?'→':'Scène suivante'}</Button>
     </div>
     {#if onscene && scene}
       <!-- Un défaut repéré ici se corrige dans Produire : on y arrive sur la bonne scène, l'aperçu reprendra au même endroit -->
@@ -253,5 +246,6 @@ $effect(() => {
     </p>
     {/if}
   </div>
+  {/if}
   </div>
 {/if}

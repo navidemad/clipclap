@@ -28,7 +28,7 @@ test('la taille se juge sur la réplique la plus longue, même après un changem
 test('la coupe des blancs est cochée pour un ancien film, et la décocher s’enregistre avec les autres réglages', async () => {
   const target = document.body.appendChild(document.createElement('div'));
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
-  production.state.mix = { font: 12, marginV: 85, outline: 1, yellow: true };
+  production.state.mix = { font: 12, marginV: 85, outline: 1, yellow: true, mots: false };
   const setMix = vi.spyOn(production, 'setMix').mockResolvedValue(true);
   const app = mount(MixEditor, { target });
   try {
@@ -41,7 +41,7 @@ test('la coupe des blancs est cochée pour un ancien film, et la décocher s’e
     cases.click();
     target.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await tick();
-    expect(setMix.mock.calls[0][0]).toMatchObject({ font: 12, yellow: true, couper: false });
+    expect(setMix.mock.calls[0][0]).toMatchObject({ font: 12, couper: false });
   } finally {
     setMix.mockRestore();
     production.state.mix = undefined;
@@ -54,7 +54,7 @@ test('une vignette montre le vrai rendu de chaque choix, et un ancien réglage r
   const target = document.body.appendChild(document.createElement('div'));
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   // « Moyen » n’a plus de vignette pour les autres films : celui-ci la garde.
-  production.state.mix = { font: 11, marginV: 70, outline: 2, yellow: false, mots: true };
+  production.state.mix = { font: 11, marginV: 70, outline: 2, yellow: true, mots: false };
   const setMix = vi.spyOn(production, 'setMix').mockResolvedValue(true);
   const app = mount(MixEditor, { target });
   try {
@@ -64,15 +64,17 @@ test('une vignette montre le vrai rendu de chaque choix, et un ancien réglage r
     expect(choix('Taille', 'Moyen').querySelector('input').checked).toBe(true);
     expect(choix('Contour', 'Très fin')).toBeUndefined();
     // La vignette passe par le même rendu que le film, pas par une image d’illustration.
-    const couleur = (valeur) => choix('Couleur', valeur).querySelector('figure .text-center').style.color;
-    expect([couleur('Blanc'), couleur('Jaune')]).toEqual(['white', 'yellow']);
-    expect(choix('Affichage', 'Mot par mot').querySelectorAll('figure span')).not.toHaveLength(0);
-    expect(choix('Affichage', 'Phrase entière').querySelectorAll('figure span')).toHaveLength(0);
-    choix('Couleur', 'Jaune').querySelector('input').click();
+    const rendu = choix('Contour', 'Épais').querySelector('figure .text-center');
+    expect(rendu.querySelectorAll('span')).not.toHaveLength(0);
+    // Toujours blanc, mot par mot, jamais petit, même pour un film réglé autrement.
+    expect(rendu.style.color).toBe('');
+    expect(groupe('Couleur') ?? groupe('Affichage') ?? choix('Taille', 'Petit')).toBeUndefined();
+    expect(target.textContent).not.toMatch(/musique/i);
+    choix('Contour', 'Fin').querySelector('input').click();
     await tick();
     target.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await tick();
-    expect(setMix.mock.calls[0][0]).toMatchObject({ font: 11, outline: 2, yellow: true });
+    expect(setMix.mock.calls[0][0]).toMatchObject({ font: 11, outline: 1 });
   } finally {
     setMix.mockRestore();
     production.state.mix = undefined;

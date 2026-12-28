@@ -1,5 +1,8 @@
 <script lang="ts">
+import AudioLines from '@lucide/svelte/icons/audio-lines';
 import Captions from '@lucide/svelte/icons/captions';
+import Check from '@lucide/svelte/icons/check';
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import type { Proposition } from '@/lib/controles';
 import { differences } from '@/lib/dialogues.svelte';
 import { type Job, production } from '@/lib/production.svelte';
@@ -11,7 +14,7 @@ import GenerationDialog from '../GenerationDialog.svelte';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 
-// Un problème et sa proposition : « Appliquer » ou « Garder tel quel ». Refaire une prise passe toujours par sa confirmation.
+// Un problème, ce qui changerait, et deux réponses : refaire ou garder tel quel. Refaire une prise passe toujours par sa confirmation.
 let {
   proposition,
   clip,
@@ -38,11 +41,9 @@ const prepare = $derived(n !== undefined && verification.preparation === n);
 const attente = $derived(
   production.running
     ? 'Attends la fin de la production.'
-    : verification.etape
-      ? 'Attends la fin de la vérification, ou arrête-la.'
-      : occupe || verification.preparation !== undefined
-        ? 'Attends la fin de l’opération en cours.'
-        : undefined,
+    : occupe || verification.preparation !== undefined
+      ? 'Attends la fin de l’opération en cours.'
+      : undefined,
 );
 const bloque = $derived(
   attente ??
@@ -52,18 +53,15 @@ const bloque = $derived(
         ? (production.blockedReason(3) ?? 'Attends la fin du montage.')
         : undefined),
 );
+const geste = $derived({ video: 'Refaire la vidéo', image: 'Refaire l’image', calage: 'Caler les sous-titres' }[nature]);
 const cout = $derived(
-  image
-    ? `1 génération sur ${production.service(image)}`
-    : nature === 'video' && n !== undefined
-      ? coutReprise(n, proposition.correction)
-      : '',
+  image ? `1 génération sur ${production.service(image)}` : nature === 'video' && n !== undefined ? coutReprise(n) : '',
 );
-async function agir(geste: () => Promise<string | undefined>) {
+async function agir(faire: () => Promise<string | undefined>) {
   occupe = true;
   erreur = '';
   try {
-    erreur = (await geste()) ?? '';
+    erreur = (await faire()) ?? '';
   } catch {
     erreur = 'Non enregistré. Attends la fin de l’opération en cours, puis réessaie.';
   } finally {
@@ -118,13 +116,14 @@ const garder = () =>
       {/if}
       <audio class="h-10 w-full" aria-label="Écouter la scène {n}" controls preload="none" src={clip.url}></audio>
     {/if}
-    <p><strong>Proposition</strong> · {proposition.conseil}</p>
+    {#if nature === 'calage'}<p>Le texte se cale sur la voix, sans changer un mot.</p>
+    {:else if proposition.correction}<p><strong>Ce qui change</strong> · «&nbsp;{proposition.correction}&nbsp;»</p>{/if}
     {#if image && production.takesFor(cle).length}<p class={hint}>Tu l’as déjà refaite. Si elle te plaît, garde-la.</p>{/if}
     {#if cout}<p class={hint}>{cout}</p>{/if}
     <div class="flex flex-wrap items-center gap-controle">
-      <Button size="sm" disabled={!!bloque} title={bloque || undefined} aria-label="{proposition.sure ? 'Appliquer' : 'Refaire la vidéo'} · {proposition.titre}"
-        aria-haspopup={nature === 'calage' ? undefined : 'dialog'} onclick={() => (nature === 'calage' ? caler() : confirmation?.open())}>{proposition.sure ? 'Appliquer' : 'Refaire la vidéo'}</Button>
-      <Button size="sm" variant="ghost" disabled={!!attente} title={attente} aria-label="Garder tel quel · {proposition.titre}" onclick={garder}>Garder tel quel</Button>
+      <Button size="sm" disabled={!!bloque} title={bloque || undefined} aria-label="{geste} · {proposition.titre}"
+        aria-haspopup={nature === 'calage' ? undefined : 'dialog'} onclick={() => (nature === 'calage' ? caler() : confirmation?.open())}>{#if nature === 'calage'}<AudioLines size={16} aria-hidden="true" />{:else}<RefreshCw size={16} aria-hidden="true" />{/if}{geste}</Button>
+      <Button size="sm" variant="ghost" disabled={!!attente} title={attente} aria-label="Garder tel quel · {proposition.titre}" onclick={garder}><Check size={16} aria-hidden="true" />Garder tel quel</Button>
     </div>
     <p role="status" class={prepare ? 'text-info' : 'sr-only'}>{#if prepare}{production.ecritureMagi ? 'L’IA réécrit le prompt. Le prix s’affichera ensuite.' : 'Préparation…'}{/if}</p>
     {#if erreur}<p role="alert" class="text-danger">{erreur}</p>{/if}
