@@ -214,7 +214,7 @@ $effect(() => {
     <!-- « Lire le film », juste dessous, porte déjà le nom et le clavier. -->
     {#if inline}<BoutonLecture doublon {playing} onclick={() => (playing = !playing)} />{/if}
   </PhonePreview>
-  <div class="grid content-start gap-4">
+  <div class="grid grid-cols-1 content-start gap-4">
     <div class="grid gap-1 empty:hidden">
       {#if duree}<!-- Dans la colonne étroite, une durée par ligne : un point médian y resterait seul en bout de ligne. -->
       <p class="text-sm text-fg-muted">{#each production.durationSummary.split(' · ') as morceau, i (morceau)}{#if i}<span class={inline ? 'sr-only' : ''}>{' · '}</span>{/if}<span class={inline ? 'block' : 'whitespace-nowrap'}>{morceau}</span>{/each}</p>
