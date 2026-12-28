@@ -11,6 +11,19 @@ const film = await readFile('test/fixtures/conforme.md', 'utf8');
 const allerEcran = (page, nom) =>
   page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();
 
+/** Recharge la page comme au lancement suivant : l’app la laisse d’abord finir ses écritures, un rechargement seul les coupe. */
+async function relancer(page, app) {
+  const win = await app.browserWindow(page);
+  await win.evaluate(
+    (w) =>
+      new Promise((ok) => {
+        w.webContents.ipc.handleOnce('studio:fermeture:prete', () => ok());
+        w.webContents.send('studio:fermeture');
+      }),
+  );
+  await page.reload();
+}
+
 test('Whisper lit un fichier sans taille annoncée sans polluer les erreurs de l’application', async (page) => {
   const script = (await readdir('.output/studio/assets')).find((file) => file.startsWith('asr.worker-'));
   assert.ok(script);
@@ -2779,7 +2792,7 @@ test('avant de payer les vidéos, l’IA propose des répliques à la bonne long
   await page.getByRole('group', { name: 'Frise du film' }).getByText('Jamais !').waitFor();
 });
 
-test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads) => {
+test('une série reprend son style après redémarrage et exporte deux parties sans génération ni écrasement', async (page, downloads, app) => {
   const open = page.getByRole('button', { name: 'Studio de miniatures' });
   const studio = page.locator('#main');
   const braise = versions(page).getByRole('button', { name: /Braise/ });
@@ -2796,13 +2809,7 @@ test('une série reprend son style après redémarrage et exporte deux parties s
   await studio.locator('input[type=file]').setInputFiles(resolve('src/public/icon128.png'));
   await studio.getByText('PNG · 1 080 × 1 920').waitFor();
   await page.getByRole('button', { name: 'Réglages', exact: true }).click();
-  // Recharger coupe la page sans attendre, au contraire d’une vraie fermeture : laisser l’enregistrement finir.
-  await page.waitForFunction(async () => {
-    const { lire } = window.studio.projets;
-    const [fond, travail] = await Promise.all([lire('media', '__atelier:fond'), lire('state', '__atelier')]);
-    return fond && travail && JSON.parse(travail).cover.style === 'ice';
-  });
-  await page.reload();
+  await relancer(page, app);
   await open.click();
   // Le brouillon et son image sont retrouvés : quitter la page puis l’app n’a rien perdu.
   await studio.getByText('PNG · 1 080 × 1 920').waitFor();
