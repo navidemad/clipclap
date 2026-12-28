@@ -665,30 +665,33 @@ test('la perte du chronométrage final ne remet jamais la prise payée en attent
 });
 
 const empreinte = (message) => createHash('sha256').update(JSON.stringify(message)).digest('hex');
-async function interrompreWan() {
+async function interrompreVideo(moteur = 'wan') {
   magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'Délai' });
-  await p.runOne('vid:1', prixWan);
+  await p.runOne('vid:1', { ...prixWan, moteur });
   const { requestId: id, modele, definition, prompt, duration: duree, files, prix } = magi.mock.calls[0][0];
   const revision = 'magi:' + empreinte({ id, modele, definition, prompt, duree, images: files.map((f) => f.data), prix });
   return { projet: p.pkg.id, tache: 'vid:1', id, revision };
 }
 
-test('la reprise automatique ne repaie pas, ne remplace aucun fichier externe et ne repart pas après réception', async () => {
-  const r = await interrompreWan();
-  settings.moteurVideo = 'grok';
-  p.saveFile = vi.fn();
-  await p.collectOne(r.tache, r);
-  await p.collectOne(r.tache, r);
-  expect(magi.mock.calls.map(([c]) => c.cmd)).toEqual(['run', 'collect']);
-  expect(magi.mock.calls[1][0].requestId).toBe(r.id);
-  expect(p.ready['video:1']).toBe(true);
-  expect(p.state.bilan.demandes).toMatchObject([{ id: r.id, usd: 0.48 }]);
-  expect(p.saveFile).not.toHaveBeenCalled();
-  expect(p.state.copyMissing).toBe(true);
-});
+test.each(['wan', 'magi'])(
+  'la reprise automatique %s ne repaie pas, ne remplace aucun fichier externe et ne repart pas après réception',
+  async (moteur) => {
+    const r = await interrompreVideo(moteur);
+    settings.moteurVideo = 'grok';
+    p.saveFile = vi.fn();
+    await p.collectOne(r.tache, r);
+    await p.collectOne(r.tache, r);
+    expect(magi.mock.calls.map(([c]) => c.cmd)).toEqual(['run', 'collect']);
+    expect(magi.mock.calls[1][0].requestId).toBe(r.id);
+    expect(p.ready['video:1']).toBe(true);
+    expect(p.state.bilan.demandes).toMatchObject([{ id: r.id, usd: 0.48 }]);
+    expect(p.saveFile).not.toHaveBeenCalled();
+    expect(p.state.copyMissing).toBe(true);
+  },
+);
 
 test('la reprise refuse les demandes périmées, les prises à remplacer et les validations retirées', async () => {
-  const r = await interrompreWan();
+  const r = await interrompreVideo();
   for (const delta of [{ id: 'autre' }, { projet: 'autre' }, { revision: r.revision + '0' }])
     await p.collectOne(r.tache, { ...r, ...delta });
   p.state.imagesApproved = false;
@@ -704,7 +707,7 @@ test('la reprise refuse les demandes périmées, les prises à remplacer et les 
 });
 
 test('un fichier endommagé ou un suivi incertain laisse la récupération manuelle et le paiement intacts', async () => {
-  const r = await interrompreWan();
+  const r = await interrompreVideo();
   const etat = JSON.parse(JSON.stringify(p.state.jobs[r.tache]));
   magi.mockResolvedValueOnce({ ok: false, submitted: true, error: 'En cours' });
   await p.collectOne(r.tache, r);
