@@ -19,7 +19,7 @@ appels des processus Node. Garder les contrôles sur les appels reçus et les fi
 Une fenêtre masquée peut encore ouvrir un terminal. Garder le double de `shell.openPath`
 dans `lancerElectron`. Pour tester le vrai pont de connexion, vérifier avant l’appel que
 `shell.openPath.ouvertures` est vide, puis contrôler le script demandé pour chaque agent
-(voir `test/parcours/import.mjs`). Pour isoler le seul écran de reconnexion, intercepter
+(voir `test/parcours/ecrans/comptes.mjs`). Pour isoler le seul écran de reconnexion, intercepter
 `studio:comptes:connecter` sur la fenêtre concernée. Simuler aussi toute autre interaction
 native qui sortirait du profil de test. Vérifier les fichiers produits dans le dossier jetable.
 
@@ -61,9 +61,9 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
 - Vérifié le 28 décembre 2026, une saisie enregistrée après un délai se perd si l’app ferme avant. L’enregistrer dans
   `bureau.fermeture.preparer` (`src/lib/bureau.svelte.ts`), comme `garderMiniatures` : quitter le champ ne suffit pas toujours.
 - Vérifié le 28 décembre 2026, `page.reload()` coupe les écritures en cours, alors que la fermeture de l’app les attend.
-  Pour relire un travail juste après l’avoir modifié, utiliser `relancer` (`test/parcours/import.mjs`), jamais un délai.
+  Pour relire un travail juste après l’avoir modifié, utiliser `relancer` (`test/parcours/commun.mjs`), jamais un délai.
 - Vérifié le 28 décembre 2026, `page.waitForFunction` ignore la valeur d’une condition `async` : elle rend la main même sur `false`.
-  Utiliser `attendre` (`test/parcours/import.mjs`).
+  Utiliser `attendre` (`test/parcours/commun.mjs`).
 - Vérifié le 28 décembre 2026, la page de préparation contrôle les comptes dès l’ouverture et réécrit `comptes`. Avec un faux hôte, donner
   les comptes dans `reglages.json` avant le lancement : écrits depuis la page, ils se perdaient 1 fois sur 96 en charge.
 - Le redémarrage proposé par la notification de mise à jour attend que plus rien ne soit en cours.
@@ -74,6 +74,10 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
   `app.exit()` court-circuite `will-quit` et laisse le faux hôte et son agent détachés en vie.
 
 ## Parcours et captures
+
+Ajoute chaque parcours dans `test/parcours/ecrans/<écran>.mjs`. Pour le jouer seul, passe ce fichier à `node --test`.
+`test/parcours/import.mjs` charge tous les écrans dans le même ordre pour les trois parties de la CI.
+Garde les aides propres à un écran dans son fichier et les gestes partagés dans `test/parcours/commun.mjs`.
 
 - Ouverture d’un film (vérifié le 24 décembre 2026) : l’ancien écran reste cliquable pendant la relecture, et un clic donné trop
   tôt est perdu sur une machine lente. Après un clic sur un projet, attendre ce que seul le film relu affiche : son titre, un compteur,

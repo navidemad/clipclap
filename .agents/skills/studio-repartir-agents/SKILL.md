@@ -23,7 +23,7 @@ Ces fichiers attirent presque tous les lots. Donne chacun à un seul lot, ou gar
 
 | Fichier | Pourquoi il est disputé |
 |---|---|
-| `test/parcours/import.mjs` | Presque tous les parcours Electron |
+| `test/parcours/commun.mjs` | Gestes partagés. Chaque lot écrit ses parcours dans `test/parcours/ecrans/<écran>.mjs` |
 | `src/components/Kit.svelte`, `DESIGN.md` | Mis à jour avec chaque composant |
 | `src/lib/production.svelte.ts`, `src/components/App.svelte` | État et navigation partagés |
 | `src/lib/platform/contrat.ts`, `desktop/src/pont.ts`, `scripts/preview/stub.js` | Un même contrat en trois endroits, à donner ensemble |
