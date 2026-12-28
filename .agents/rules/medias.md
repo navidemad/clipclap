@@ -207,6 +207,9 @@ Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un
 - Whisper Base écrit « T’éviraient » pour « T’es viré » sur une vraie prise Happy Wan juste. `compareDialogue` compare donc les longues répliques
   par leurs sons, à moins d’un sur douze, et garde l’égalité stricte pour une réplique courte ou un nombre. Réglé sur cette seule prise : à revoir
   si de vraies erreurs passent. Dans le film de Tino, les scènes 2 à 9 ne disent pas leur texte : leur alerte est juste.
+- La transcription écrit « 4 ans » pour « Quatre ans » : trois scènes justes du « Garage de Tino » proposaient d’être refaites (28 décembre 2026).
+  `motsDits` (`src/lib/nombres.ts`) met les nombres en lettres des deux côtés, pour la comparaison et les mots soulignés seulement.
+  Le calage des sous-titres garde `spokenWords`. Un chiffre collé à des lettres (« 8h », « 2e ») reste comparé tel quel.
 - Tout résultat s’enregistre dans `state.avis` (`video:N`, `dialogue:N`, l’image). `verification` porte « Arrêter », qui tient pour le film.
   Un avis écrit pendant le rendu ferait refuser le MP4 (« Les scènes ont changé ») : la passe se coupe avant.
 - `correctionVideo` donne toujours un texte : celui de l’IA, puis celui de chaque mesure locale (`Report.corrections`), sinon une consigne générale.
