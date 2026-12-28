@@ -5,10 +5,9 @@ import type { Film } from '@/lib/platform/montage';
 import { production } from '@/lib/production.svelte';
 import BoutonLecture from '../BoutonLecture.svelte';
 import PhonePreview from '../PhonePreview.svelte';
-import DernierMP4 from './DernierMP4.svelte';
 
 // Le vrai MP4, dans l’habillage de TikTok : un clic sur l’image le lit. Il ne démarre jamais seul.
-let { film, habillage }: { film: Film; habillage: boolean } = $props();
+let { film }: { film: Film } = $props();
 const P = $derived(production.pkg);
 let video = $state<HTMLVideoElement>();
 let playing = $state(false);
@@ -24,7 +23,7 @@ function basculer() {
 
 {#if P}
   <div class="grid gap-2">
-    <PhonePreview width="100%" chrome={habillage} barre={false} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre}>
+    <PhonePreview width="100%" barre={false} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre}>
       <!-- svelte-ignore a11y_media_has_caption (les sous-titres sont dans l’image) -->
       <video bind:this={video} src={'/films/' + film.jeton} preload="auto" playsinline
         onplay={() => (playing = true)} onpause={() => (playing = false)} onerror={() => (illisible = true)}
@@ -37,6 +36,5 @@ function basculer() {
         oninput={(e) => { if (video) video.currentTime = temps = e.currentTarget.valueAsNumber; }} />
       <span>{horloge(temps)} / {horloge(duree)}</span>
     </div>
-    <DernierMP4 {film} projet={P.id} />
   </div>
 {/if}

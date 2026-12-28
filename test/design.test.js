@@ -563,11 +563,15 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     // Pendant la validation des images, l’action descend dans la barre du bas : l’en-tête la lui laisse.
     expect(head).toMatch(/\{#if !validation && /);
     expect(read('src/components/ProduceView.svelte')).toMatch(/validation=\{aValider\}[\s\S]*\{#if aValider\}<BarreValidation /);
+    // L’export et la publication sont des onglets à part, sans en-tête de production : chacun a la sienne.
+    const onglets = ['produce/ExportFilm.svelte', 'produce/EnvoiTelephone.svelte'];
     const others = files.filter(
       (f) =>
         f.name === 'ProduceView.svelte' ||
         (f.name.startsWith('produce/') &&
-          !['produce/ProduceStatus.svelte', 'produce/FileProduction.svelte', 'produce/BarreValidation.svelte'].includes(f.name)),
+          !['produce/ProduceStatus.svelte', 'produce/FileProduction.svelte', 'produce/BarreValidation.svelte', ...onglets].includes(
+            f.name,
+          )),
     );
     expect(others.filter((f) => horsFenetre(f).includes('variant="primary"')).map((f) => f.name)).toEqual([]);
   });

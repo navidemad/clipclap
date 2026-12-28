@@ -4,7 +4,6 @@ import JobActions from '../src/components/JobActions.svelte';
 import ProduceView from '../src/components/ProduceView.svelte';
 import AlertesFilm from '../src/components/produce/AlertesFilm.svelte';
 import Lot from '../src/components/produce/Lot.svelte';
-import MontageManuel from '../src/components/produce/MontageManuel.svelte';
 import ProduceStatus from '../src/components/produce/ProduceStatus.svelte';
 import SceneAnimation from '../src/components/produce/SceneAnimation.svelte';
 import QualityReview from '../src/components/QualityReview.svelte';
@@ -113,7 +112,7 @@ test('les vidéos suffisent au montage même si les planches et la miniature son
   production.ready = { 'video:1': true, 'video:2': true, 'video:3': true, 'scene:1': true };
   production.urls = { 'scene:1': 'blob:portrait', 'video:2': 'blob:clip' };
   vi.spyOn(production, 'absent').mockResolvedValue([]);
-  const prepare = vi.spyOn(production, 'exportMontage').mockResolvedValue();
+  const prepare = vi.spyOn(production, 'creerFilm').mockResolvedValue();
   const target = document.createElement('div');
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
@@ -208,37 +207,49 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
   }
 });
 
-test('pendant une nouvelle préparation, les anciens scripts et les boutons de génération restent masqués', async () => {
+test('le film monté ouvre la publication, qui dit pourquoi une copie s’est arrêtée ; sans MP4, l’onglet reste fermé', async () => {
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
   production.buildJobs();
-  production.state = { jobs: {}, exported: 1 };
+  // Un ancien film dont les scripts avaient été exportés s’ouvre au montage, sans écran de montage manuel.
+  production.state = { jobs: {}, exported: 1, exportFolder: 'Films', script: { id: 1, relative: 'Studio/montage.sh' } };
   production.ready = { 'video:1': true, 'video:2': true, 'video:3': true };
-  production.running = true;
-  production.progress.montage = { id: 'montage', title: 'Préparation du montage', stage: 'Copie du fichier 2 sur 6', since: Date.now() };
   vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const ancien = window.studio.montage;
+  let suivre;
+  const ecouter = (f) => {
+    suivre = f;
+    return () => {};
+  };
+  const montage = { ecouter, etat: async () => ({ projet: production.pkg.id }), gains: async () => [0] };
+  window.studio.montage = montage;
   const target = document.createElement('div');
   const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
   try {
-    const progress = target.querySelector('[aria-label="Avancement"]');
     await tick();
-    expect(progress.textContent).toContain('Copie du fichier 2 sur 6');
-    expect(progress.textContent).not.toMatch(/Arrêter|Prêt à lancer/);
-    expect(target.querySelector('#tMontage')).toBeNull();
-    delete production.progress.montage;
-    production.running = false;
-    production.montageError = 'Copie interrompue';
+    expect(app.current()).toBe(stepOf('Montage'));
+    expect(app.reached()).toBe(stepOf('Export'));
+    expect(target.textContent).not.toMatch(/montage manuel|montage\.sh/);
+    const film = { jeton: 'j', relatif: 'Studio/film.mp4', id: 1, taille: 1, mode: 'incrustes' };
+    suivre({ projet: production.pkg.id, film });
     await tick();
-    expect(target.querySelector('[role=alert]').textContent).toContain('Copie interrompue');
+    // La fin du rendu montre le film : passer à la publication reste un geste.
+    expect(app.current()).toBe(stepOf('Export'));
+    expect(app.reached()).toBe(stepOf('Publication sur TikTok'));
+    target.querySelector('#nextStep').click();
+    await tick();
+    expect(app.current()).toBe(stepOf('Publication sur TikTok'));
+    production.montageError = 'Copie du fichier 2 sur 6 · Disque plein';
+    await tick();
+    expect(target.querySelector('[role=alert]').textContent).toContain('Disque plein');
     expect(production.currentStatus()).toMatch(/^À régler.*montage/i);
-    expect(target.querySelector('#tMontage')).toBeNull();
-    production.montageError = '';
+    // Un nouveau rendu raté ne ferme pas l’onglet ouvert : le dernier MP4 reste bon à envoyer.
+    suivre({ projet: production.pkg.id, film, erreur: 'FFmpeg s’est arrêté.' });
     await tick();
-    expect(target.querySelector('#tMontage').textContent).toContain('Assemble ton film');
+    expect(app.current()).toBe(stepOf('Publication sur TikTok'));
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
-    delete production.progress.montage;
-    production.running = false;
+    window.studio.montage = ancien;
     production.montageError = '';
     production.ready = {};
     production.state = { jobs: {} };
@@ -721,41 +732,5 @@ test('à partir d’Animation, une planche se refait depuis Visuels, et une plan
     vi.restoreAllMocks();
     production.ready = {};
     production.state = { jobs: {} };
-  }
-});
-
-// La sortie de secours reste possible, mais elle ne doit concurrencer « Créer le MP4 » que lorsqu’il a échoué.
-test('le montage manuel attend derrière une ligne et ne s’ouvre seul qu’après un échec', async () => {
-  const ancien = window.studio.montage;
-  window.studio.montage = {};
-  production.montageError = '';
-  production.state = { jobs: {} };
-  const exporter = vi.spyOn(production, 'exportMontage').mockResolvedValue();
-  const props = {
-    outLabel: 'Studio/Film',
-    get rendu() {
-      return production.state.essai;
-    },
-  };
-  const target = document.createElement('div');
-  const app = mount(MontageManuel, { target, props });
-  try {
-    await tick();
-    const volet = target.querySelector('details');
-    expect(volet.open).toBe(false);
-    expect(volet.querySelector('summary').textContent).toBe('Une autre façon de monter le film');
-    production.state.essai = { projet: 'p', progression: 0, erreur: 'FFmpeg s’est arrêté.' };
-    await tick();
-    expect(volet.open).toBe(true);
-    [...volet.querySelectorAll('button')].find((b) => b.textContent.includes('montage manuel')).click();
-    expect(exporter).toHaveBeenCalledOnce();
-    // Relancer le rendu efface l’erreur, sans refermer les étapes en cours de lecture.
-    production.state.essai = { projet: 'p', progression: 0 };
-    await tick();
-    expect(volet.open).toBe(true);
-  } finally {
-    await unmount(app);
-    vi.restoreAllMocks();
-    window.studio.montage = ancien;
   }
 });

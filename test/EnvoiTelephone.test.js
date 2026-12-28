@@ -28,13 +28,16 @@ const reponse = async () => {
   await tick();
 };
 
-test('le code n’ouvre l’accès qu’au clic et le coupe à la fermeture', async () => {
+test('avant le clic, le bloc dit à quoi s’attendre ; le code s’affiche sur place et « Arrêter l’envoi » coupe l’accès', async () => {
   expect(telephone.ouvrir).not.toHaveBeenCalled();
+  expect(target.textContent).toMatch(/QR code s’affiche ici, valable 30\s?minutes[\s\S]*même Wi-Fi/);
   bouton('Envoyer vers mon téléphone').click();
   await reponse();
   expect(telephone.ouvrir).toHaveBeenCalledWith('film');
   expect(target.querySelector('svg[role=img] path').getAttribute('d')).toMatch(/^M4 4h1v1h-1z/);
-  bouton('Fermer').click();
+  // Une fenêtre cacherait la description et la musique que l’on veut encore corriger.
+  expect(target.querySelector('dialog')).toBeNull();
+  bouton('Arrêter l’envoi').click();
   await reponse();
   expect(telephone.fermer).toHaveBeenCalledOnce();
   expect(target.querySelector('svg[role=img]')).toBeNull();
@@ -43,9 +46,17 @@ test('le code n’ouvre l’accès qu’au clic et le coupe à la fermeture', as
 test('un code expiré disparaît : scanné, il ne mènerait nulle part', async () => {
   bouton('Envoyer vers mon téléphone').click();
   await reponse();
-  await vi.advanceTimersByTimeAsync(60_000);
+  // Le compte à rebours se lit, sans être annoncé chaque seconde par un lecteur d’écran.
+  const chrono = target.querySelector('[role=timer]');
+  expect(chrono.textContent).toContain('1:00');
+  expect([chrono.getAttribute('aria-live'), chrono.closest('[aria-live=polite]')]).toEqual(['off', null]);
+  await vi.advanceTimersByTimeAsync(15_000);
+  await tick();
+  expect(chrono.textContent).toContain('0:45');
+  await vi.advanceTimersByTimeAsync(45_000);
   await tick();
   expect(target.querySelector('svg[role=img]')).toBeNull();
+  expect(telephone.fermer).toHaveBeenCalled();
   bouton('Créer un nouveau code').click();
   await reponse();
   expect(telephone.ouvrir).toHaveBeenCalledTimes(2);
@@ -71,13 +82,13 @@ test('quitter l’écran pendant l’envoi ferme aussi l’accès', async () => 
   expect(telephone.fermer).toHaveBeenCalled();
 });
 
-test('fermer puis rouvrir vite garde le nouveau code, même si l’ancienne réponse arrive après', async () => {
+test('cliquer deux fois garde le nouveau code, même si l’ancienne réponse arrive après', async () => {
   let ancienne;
   telephone.ouvrir.mockReturnValueOnce(new Promise((ok) => (ancienne = ok)));
   bouton('Envoyer vers mon téléphone').click();
   await reponse();
   expect(telephone.ouvrir).toHaveBeenCalledOnce();
-  bouton('Fermer').click();
+  // Pendant la préparation, un second clic remplace la demande.
   bouton('Envoyer vers mon téléphone').click();
   await reponse();
   ancienne({ erreur: 'Envoi fermé.' });
@@ -91,8 +102,9 @@ test('une description oubliée se voit avant de scanner, et seul ce qui part vra
     telephone.ouvrir.mockResolvedValueOnce({ adresse: 'http://192.168.1.5:5000/secret/', expire: Date.now() + 60_000, ...contenu });
     bouton('Envoyer vers mon téléphone').click();
     await reponse();
-    const texte = target.querySelector('dialog').textContent;
-    bouton('Fermer').click();
+    const texte = target.textContent;
+    bouton('Arrêter l’envoi').click();
+    await tick();
     return texte;
   };
   const complet = await ouvrirAvec({ miniature: true, texte: true });
@@ -104,7 +116,7 @@ test('une description oubliée se voit avant de scanner, et seul ce qui part vra
   expect(await ouvrirAvec({ miniature: false, texte: false })).toContain('Le film t’attend sur');
 });
 
-test('la musique choisie se lit à côté du code, avec son lien : c’est là qu’on publie', async () => {
+test('la musique choisie est annoncée avec le film : la carte Musique, juste à côté, la montre déjà', async () => {
   const musique = { titre: 'GLORY — Ogryzek', lien: 'https://www.tiktok.com/search?q=GLORY' };
   telephone.ouvrir.mockResolvedValueOnce({
     adresse: 'http://192.168.1.5:5000/s/',
@@ -115,11 +127,8 @@ test('la musique choisie se lit à côté du code, avec son lien : c’est là q
   });
   bouton('Envoyer vers mon téléphone').click();
   await reponse();
-  const lien = target.querySelector('dialog a');
-  expect([lien.textContent, lien.getAttribute('href')]).toEqual([musique.titre, musique.lien]);
-  expect(target.querySelector('dialog').textContent).toContain('Le film, le nom de la musique et la description');
-  // ClipClap ne sait pas si le compte y a droit : il ne la présente jamais comme sûre.
-  expect(target.querySelector('dialog').textContent).toContain('Vérifie qu’elle est disponible');
+  expect(target.textContent).toContain('Le film, le nom de la musique et la description');
+  expect(target.textContent).not.toContain(musique.titre);
 });
 
 test('un clic juste après la saisie attend l’enregistrement : les hashtags partent aussi sur le téléphone', async () => {
@@ -150,15 +159,35 @@ test('un clic juste après la saisie attend l’enregistrement : les hashtags pa
   await vi.advanceTimersByTimeAsync(500);
   expect(envoyee).toEqual({ description: 'Viré !', hashtags: ['garage'] });
   // Un texte refusé ne part pas dans son ancienne version sans le dire.
-  bouton('Fermer').click();
   garder.mockResolvedValue('Texte non enregistré.');
   telephone.ouvrir.mockClear();
   saisir(target.querySelector('input[placeholder^="#"]'), '#autre');
-  bouton('Envoyer vers mon téléphone').click();
+  bouton('Réessayer').click();
   await reponse();
-  expect(target.querySelector('dialog [role=alert]').textContent).toContain('Texte non enregistré.');
+  expect(target.querySelector('[role=alert]').textContent).toContain('Texte non enregistré.');
   expect(telephone.ouvrir).not.toHaveBeenCalled();
   garder.mockRestore();
   production.pkg = null;
   production.state = { jobs: {} };
+});
+
+test('un texte corrigé après l’affichage du code propose un nouveau code : le téléphone a encore l’ancien', async () => {
+  await unmount(app);
+  production.state = { jobs: {}, essai: 'ancien texte' };
+  const props = {
+    projet: 'film',
+    get contenu() {
+      return production.state.essai;
+    },
+  };
+  app = mount(EnvoiTelephone, { target, props });
+  bouton('Envoyer vers mon téléphone').click();
+  await reponse();
+  expect(bouton('Créer un nouveau code')).toBeUndefined();
+  production.state.essai = 'nouveau texte';
+  await tick();
+  bouton('Créer un nouveau code').click();
+  await reponse();
+  expect(telephone.ouvrir).toHaveBeenCalledTimes(2);
+  expect(bouton('Créer un nouveau code')).toBeUndefined();
 });

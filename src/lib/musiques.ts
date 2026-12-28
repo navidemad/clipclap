@@ -6,41 +6,57 @@ export interface Son {
   id: string;
   titre: string;
   ambiance: string;
+  /** Genre et ressenti. Absent pour un son repris d’une vidéo importée : ClipClap ne sait rien de lui. */
+  style?: string;
 }
-const selection: Record<string, string[]> = {
-  Drame: [
-    'КАМИН (Kamin) — EMIN feat. JONY',
-    'Another Love — Tom Odell',
-    'Je te laisserai des mots — Patrick Watson',
-    'Lovely — Billie Eilish & Khalid',
-    'Daylight — David Kushner',
-  ],
-  Chaos: ['BATIDA FUNK MEDLEY', 'MONTAGEM TOMADA', 'MONTAGEM CORAL', 'METAMORPHOSIS — INTERWORLD', 'Murder In My Mind — Kordhell'],
-  Revanche: ['GLORY — Ogryzek', 'Murder Plot — Kordhell', 'NEON BLADE — MoonDeity', 'RAVE — Dxrk', 'Override — KSLV Noh'],
-  Suspense: [
-    'The Perfect Girl — Mareux',
-    'After Dark — Mr.Kitty',
-    'Gallowdance — Lebanon Hanover',
-    'Little Dark Age — MGMT',
-    'The Alien — Ben Salisbury & Geoff Barrow',
-  ],
-  Nostalgie: [
-    'Memory Reboot — VØJ & Narvent',
-    'Snowfall — Øneheart & reidenshi',
-    'Resonance — HOME',
-    'Space Song — Beach House',
-    'Past Lives — BØRNS',
-  ],
-  Amour: [
-    'Until I Found You — Stephen Sanchez',
-    'Here With Me — d4vd',
-    'Those Eyes — New West',
-    'Dandelions — Ruth B.',
-    'Apocalypse — Cigarettes After Sex',
-  ],
+// Le style est écrit à la main, en mots simples : le genre du morceau, puis ce qu’on ressent. Aucune base de données ne le confirme.
+// Pour les trois titres sans artiste, le genre se déduit du nom (« funk », « montagem ») : plusieurs versions circulent.
+const selection: Record<string, Record<string, string>> = {
+  Drame: {
+    'КАМИН (Kamin) — EMIN feat. JONY': 'Pop russe, lente et mélancolique',
+    'Another Love — Tom Odell': 'Ballade au piano, triste puis intense',
+    'Je te laisserai des mots — Patrick Watson': 'Piano et cordes, doux et intime',
+    'Lovely — Billie Eilish & Khalid': 'Pop sombre au piano, lente et triste',
+    'Daylight — David Kushner': 'Folk sombre, voix grave',
+  },
+  Chaos: {
+    'BATIDA FUNK MEDLEY': 'Funk brésilien, percussions rapides',
+    'MONTAGEM TOMADA': 'Phonk brésilien, rapide et agressif',
+    'MONTAGEM CORAL': 'Phonk brésilien, chœurs et basses lourdes',
+    'METAMORPHOSIS — INTERWORLD': 'Phonk, sombre, basses saturées',
+    'Murder In My Mind — Kordhell': 'Phonk, menaçant, basses lourdes',
+  },
+  Revanche: {
+    'GLORY — Ogryzek': 'Phonk brésilien, puissant et triomphant',
+    'Murder Plot — Kordhell': 'Phonk, sombre et menaçant',
+    'NEON BLADE — MoonDeity': 'Phonk, rapide et nerveux',
+    'RAVE — Dxrk': 'Phonk de club, répétitif et entraînant',
+    'Override — KSLV Noh': 'Phonk, agressif, basses saturées',
+  },
+  Suspense: {
+    'The Perfect Girl — Mareux': 'Électro sombre façon années 80, hypnotique',
+    'After Dark — Mr.Kitty': 'Électro sombre, nocturne et mélancolique',
+    'Gallowdance — Lebanon Hanover': 'New wave froide, sombre et dansante',
+    'Little Dark Age — MGMT': 'Pop électronique, sombre et rétro',
+    'The Alien — Ben Salisbury & Geoff Barrow': 'Musique de film, synthés inquiétants',
+  },
+  Nostalgie: {
+    'Memory Reboot — VØJ & Narvent': 'Électro rétro, planante et nostalgique',
+    'Snowfall — Øneheart & reidenshi': 'Musique d’ambiance, froide et apaisée',
+    'Resonance — HOME': 'Électro rétro, calme et rêveuse',
+    'Space Song — Beach House': 'Pop rêveuse, lente et flottante',
+    'Past Lives — BØRNS': 'Pop électronique, romantique',
+  },
+  Amour: {
+    'Until I Found You — Stephen Sanchez': 'Slow façon années 50, tendre',
+    'Here With Me — d4vd': 'Pop douce, tendre et nostalgique',
+    'Those Eyes — New West': 'Ballade pop, douce et romantique',
+    'Dandelions — Ruth B.': 'Ballade pop, tendre et pleine d’espoir',
+    'Apocalypse — Cigarettes After Sex': 'Pop rêveuse, lente et romantique',
+  },
 };
 export const catalogue: Son[] = Object.entries(selection).flatMap(([ambiance, titres]) =>
-  titres.map((titre) => ({ id: titre, titre, ambiance })),
+  Object.entries(titres).map(([titre, style]) => ({ id: titre, titre, ambiance, style })),
 );
 const IMPORTS = 'Imports TikTok';
 export function sonImporte(son: SonTikTok): Son {
@@ -49,6 +65,8 @@ export function sonImporte(son: SonTikTok): Son {
 }
 /** Un son venu d’une vidéo importée n’est pas dans le catalogue de ClipClap : il a pu être retiré ou réservé à son auteur. */
 export const horsCatalogue = (son: Son) => son.ambiance === IMPORTS;
+/** Le genre et le ressenti d’un titre, affichés avec lui. */
+export const styleDe = (son: Son) => son.style ?? 'Style inconnu, écoute-la dans TikTok';
 export function retenirSon(liste: Bibliotheque, son: SonTikTok) {
   const cle = sonImporte(son).id;
   liste.imports = [son, ...liste.imports.filter((s) => sonImporte(s).id !== cle)];

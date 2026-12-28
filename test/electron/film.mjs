@@ -177,7 +177,22 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const fichier = await app.evaluate(() => globalThis.selection);
     assert.ok((await realpath(fichier)).startsWith(await realpath(downloads)) && fichier.endsWith('film.mp4'));
     const original = await readFile(fichier);
-    assert.equal(await page.locator('#nextStep').innerText(), 'Envoyer vers mon téléphone');
+    // La publication est un onglet à part : le code s’y affiche sur place, et quitter l’onglet coupe l’accès au film.
+    assert.equal(await page.locator('#nextStep').innerText(), 'Passer à la publication');
+    await page.locator('#nextStep').click();
+    const telephone = page.getByRole('region', { name: 'Publie depuis ton téléphone' });
+    await telephone.getByText(/un QR code s’affiche ici, valable 30\s?minutes/).waitFor();
+    await capture('publication');
+    await telephone.getByRole('button', { name: 'Envoyer vers mon téléphone' }).click();
+    const code = telephone.getByRole('img', { name: 'QR code vers ton film' });
+    const refus = telephone.getByRole('alert');
+    await code.or(refus).first().waitFor();
+    // Une machine sans réseau local, comme la CI, reçoit la phrase qui dit quoi faire.
+    if (await code.count()) {
+      assert.match(await telephone.getByRole('timer').innerText(), /(30:00|29:\d\d)/);
+      assert.equal(await page.locator('dialog[open]').count(), 0);
+      await capture('telephone');
+    } else assert.match(await refus.innerText(), /réseau local/);
     // Revenir sur les vidéos d’un film exporté : le montage est coché et le MP4 se regarde sans repasser par l’export.
     const etapes = page.getByRole('list', { name: 'Étapes du film' });
     await etapes.getByRole('button', { name: /4 Animation/ }).click();
