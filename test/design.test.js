@@ -441,7 +441,7 @@ describe('états et accessibilité (DESIGN.md, section 7)', () => {
     expect(read(`${DIR}/JobActions.svelte`)).toMatch(/STATES\[/);
   });
   test("une erreur du journal porte le symbole d'échec, pas seulement du rouge", () => {
-    expect(read(`${DIR}/produce/FileProduction.svelte`)).toMatch(/e\.error[^\n]*<StatusBadge status="error"/);
+    expect(read(`${DIR}/produce/FileProduction.svelte`)).toMatch(/enErreur\(e\)\}<StatusBadge status="error"/);
     const journal = read(`${DIR}/TroubleshootingLog.svelte`);
     expect(journal).toContain('<CircleX');
     expect(journal).toContain('<span class="sr-only">Échec</span>');
