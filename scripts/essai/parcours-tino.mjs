@@ -208,7 +208,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await ecran('Durée');
   await photo('N10', 'Durée', 'create/ChoixDuree');
   await ecran('Ton');
-  await photo('N16', 'Ton', 'create/ChoixTon');
+  await photo('N16', 'Ton et fin', 'create/ChoixTon');
   await ecran('Demande');
   await photo('N14', 'Vérifier la demande', 'create/EtapeDemande');
 }

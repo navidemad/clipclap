@@ -363,7 +363,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     {@render motif('Vignette de choix')}
     {@render motif('Durée')}
     <ChoixDuree conseil={demoConseil.duree} />
-    <ChoixTon libre="Selon ton idée" conseils={demoConseil.tons} />
+    <ChoixTon libre="Selon ton idée" conseils={demoConseil.tons} conseilFin={demoConseil.fin} idee />
     {@render motif('Demande')}
     <EtapeDemande chat={false} writer="Claude" writingStatus="" onmodifier={() => {}} />
   </section>

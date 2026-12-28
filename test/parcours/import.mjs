@@ -2073,7 +2073,7 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await library.getByRole('button', { name: 'Drama', exact: true }).click();
   assert.equal(await library.locator('button[aria-pressed] img').count(), 18);
   await library.getByRole('button', { name: 'Holographique', exact: true }).click();
-  await examples.getByRole('button', { name: 'Avec de l’humour' }).click();
+  await examples.getByRole('checkbox', { name: 'Avec de l’humour' }).click();
   await library.getByRole('button', { name: 'Objets', exact: true }).click();
   assert.match(await selected.innerText(), /Holographique/);
   assert.equal(await library.locator('button[aria-pressed] img').count(), 4);
@@ -2081,7 +2081,7 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   assert.equal(await library.locator('button[aria-pressed] img').count(), 1);
   await library.getByRole('button', { name: 'Robots de récupération', exact: true }).click();
   assert.match(await selected.locator('img').getAttribute('src'), /22-robots-recuperation\.jpg$/);
-  assert.equal(await examples.getByRole('button', { name: 'Avec de l’humour' }).getAttribute('aria-pressed'), 'true');
+  assert.equal(await examples.getByRole('checkbox', { name: 'Avec de l’humour' }).getAttribute('aria-checked'), 'true');
   await library.getByRole('searchbox').fill('café');
   await library.getByRole('button', { name: 'Voir les 48 styles' }).click();
   assert.equal(await library.locator('button[aria-pressed] img').count(), 48);
@@ -2093,9 +2093,13 @@ test('essayer les personnages du Kit UI dans une autre fenêtre préserve le bro
   await page.locator('[data-project]').first().click();
   assert.equal(await page.locator('#cTr').inputValue(), 'Un train entre en gare.');
   await allerEcran(page, 'Personnages');
-  assert.equal(await page.locator('[aria-label="Styles de personnages"] button[aria-pressed=true]').count(), 0);
+  assert.equal(
+    await page.locator('[aria-label="Styles de personnages"] button[aria-pressed=true]').innerText(),
+    'Fruits humanoïdes',
+    'sans choix du créateur, la bibliothèque montre le style qui servira',
+  );
   await allerEcran(page, 'Ton');
-  assert.equal(await page.getByRole('button', { name: 'Avec de l’humour' }).getAttribute('aria-pressed'), 'false');
+  assert.equal(await page.getByRole('checkbox', { name: 'Avec de l’humour' }).getAttribute('aria-checked'), 'false');
 });
 
 test('avant toute génération, le storyboard suit les scènes et le titre provisoire reste modifiable sans créer de média', async (page) => {
@@ -2471,7 +2475,7 @@ test('un film garde sa source et sa demande, et un nouveau projet attend le choi
   await allerEcran(page, 'Personnages');
   await button(/^Verre$/).click();
   await allerEcran(page, 'Ton');
-  await button('Avec de l’humour').click();
+  await page.getByRole('checkbox', { name: 'Avec de l’humour' }).click();
   await allerEcran(page, 'Demande');
   await button(/Réinventer le concept/).click();
   await button(/Demander trois concepts à/).click();
@@ -2506,7 +2510,7 @@ test('à chaque écran de la création, la suite reste visible sans défilement 
     'Choisis l’ambiance',
     'Choisis la caméra',
     'Choisis la durée',
-    'Choisis le ton',
+    'Choisis le ton et la fin',
     'Vérifie ta demande',
   ]) {
     await page.getByRole('heading', { name: titre, exact: true }).waitFor();
@@ -2531,10 +2535,11 @@ test('au clavier, la description vient avant la bibliothèque et ses styles rest
   assert.ok(await describe.evaluate((b) => b.matches(':focus')));
   const grid = page.getByRole('group', { name: 'Styles de personnages' });
   const choices = grid.locator('button[aria-pressed]');
-  await choices.first().focus();
+  // La première vignette libre : les fruits, déjà choisis, sont juste avant.
+  await choices.nth(1).focus();
   await page.keyboard.press('ArrowRight');
-  assert.ok(await choices.nth(1).evaluate((b) => b.matches(':focus')));
-  assert.equal(await choices.nth(1).getAttribute('aria-pressed'), 'false');
+  assert.ok(await choices.nth(2).evaluate((b) => b.matches(':focus')));
+  assert.equal(await choices.nth(2).getAttribute('aria-pressed'), 'false');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   await page.locator('dialog[open]').waitFor();
@@ -2542,7 +2547,7 @@ test('au clavier, la description vient avant la bibliothèque et ses styles rest
   assert.ok(await current().evaluate((b) => b.getAttribute('aria-label')?.startsWith('Agrandir')));
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
-  assert.equal(await choices.nth(1).getAttribute('aria-pressed'), 'true');
+  assert.equal(await choices.nth(2).getAttribute('aria-pressed'), 'true');
 });
 
 test('une copie vidéo absente laisse la relance payante au second plan sans renvoyer de demande', async (page) => {
