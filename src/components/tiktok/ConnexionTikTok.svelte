@@ -36,6 +36,15 @@ async function copier() {
       <h2 id="tTikTok" class="text-xl font-semibold">Suis ton compte TikTok</h2>
       <p class="text-fg-muted">ClipClap relève tes abonnés et les vues de tes vidéos publiques, puis te dit où tu en es des 10&nbsp;000&nbsp;abonnés et des 100&nbsp;000&nbsp;vues sur 30&nbsp;jours. Il lit ton compte, il n’y publie rien.</p>
     </div>
+    <div class="grid gap-controle rounded-control bg-input p-3 text-sm">
+      <h3 class="font-semibold">C’est facultatif</h3>
+      <p>Tu peux créer tes films et les publier sans relier ton compte. Pour le relier, il te faut&nbsp;:</p>
+      <ul class="grid list-disc gap-1 pl-5">
+        <li>un compte développeur TikTok, à créer à l’étape&nbsp;1&nbsp;;</li>
+        <li>l’adresse d’un site à toi, demandée à l’étape&nbsp;4.</li>
+      </ul>
+      <p>Sans site, laisse cette page de côté&nbsp;: tes chiffres restent visibles dans TikTok.</p>
+    </div>
     <div class="grid gap-bloc">
       <h3 class="font-semibold">Crée ta clé, une seule fois</h3>
       <ol class="grid list-decimal gap-3 pl-5 text-sm">

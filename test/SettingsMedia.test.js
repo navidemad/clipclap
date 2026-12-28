@@ -4,8 +4,9 @@ import SettingsFiles from '../src/components/SettingsFiles.svelte';
 import SettingsLevel from '../src/components/SettingsLevel.svelte';
 import SettingsMedia from '../src/components/SettingsMedia.svelte';
 import SettingsPage from '../src/components/SettingsPage.svelte';
+import { prixDollars } from '../src/lib/bilan';
 import { production } from '../src/lib/production.svelte';
-import { settings } from '../src/lib/settings.svelte';
+import { settings, tarifsSeconde } from '../src/lib/settings.svelte';
 
 const avant = { ...settings };
 let app;
@@ -38,6 +39,36 @@ test('chaque moteur annonce son compte et son coût, et Magi 2, réservé aux of
   expect(target.textContent).not.toMatch(/Magi 2|Enterprise/);
 });
 
+// « 0,05 $ pour un essai » se lisait comme le prix d’un essai entier : c’est celui d’une seconde.
+test('chaque définition dit son prix à la seconde et celui d’une scène de 10 s', async () => {
+  const target = await ouvrir(SettingsMedia, { moteurVideo: 'wan' });
+  const moteur = carte(target, 'Payant à la seconde').textContent;
+  for (const [definition, prix] of Object.entries(tarifsSeconde.wan)) {
+    const texte = carte(target, definition === '720p' ? 'Pour publier' : 'Pour les essais').textContent;
+    expect(texte).toContain(`${prixDollars(prix)} la seconde`);
+    expect(texte).toContain(`${prixDollars(prix * 10)} pour une scène de 10 s`);
+    expect(moteur).toContain(`${prixDollars(prix)} la seconde`);
+  }
+  expect(moteur).toContain(`${prixDollars(tarifsSeconde.wan['720p'] * 10)} pour une scène de 10 s`);
+  expect(target.textContent).not.toMatch(/\$US pour un essai/);
+});
+
+// L’apprendre après les réglages de Grok, c’est l’apprendre trop tard pour choisir Happy Wan.
+test('la carte de Grok dit avant le choix que Grok peut garder les textes et les images', async () => {
+  const target = await ouvrir(SettingsMedia, { moteurVideo: 'wan' });
+  expect(carte(target, 'Sans frais en plus').textContent).toMatch(
+    /Grok peut garder tes textes et tes images, et s’en servir pour s’entraîner/,
+  );
+});
+
+// La clé ne s’affiche plus jamais une fois enregistrée : « Voir ma clé » promettait le contraire.
+test('le bouton de la clé Higgsfield ne promet pas de la montrer', async () => {
+  const target = await ouvrir(SettingsMedia, { moteurVideo: 'wan' });
+  const noms = [...target.querySelectorAll('button')].map((b) => b.textContent.trim());
+  expect(noms).toContain('Gérer ma clé Higgsfield');
+  expect(noms.join('|')).not.toMatch(/Voir ma clé/);
+});
+
 // 720p et 480p laissent croire que le film sera moins net que ce que TikTok demande.
 test.each(['grok', 'wan'])('avec %s, le réglage dit que le film sort en 1080p', async (moteurVideo) => {
   const target = await ouvrir(SettingsMedia, { moteurVideo });
@@ -51,8 +82,9 @@ test.each(['grok', 'wan'])('avec %s, ni raccord, ni planches, ni message, ni dé
 
 test('Happy Wan conseille 720p pour publier et garde 480p pour les essais', async () => {
   const target = await ouvrir(SettingsMedia, { moteurVideo: 'wan', definitionWan: '720p' });
-  expect(carte(target, '720p').textContent).toMatch(/Recommandé\s*Pour publier/);
-  expect(carte(target, '720p').getAttribute('aria-pressed')).toBe('true');
+  const publier = carte(target, 'Pour publier');
+  expect(publier.textContent).toMatch(/720p[\s\S]*Recommandé\s*Pour publier/);
+  expect(publier.getAttribute('aria-pressed')).toBe('true');
   expect(carte(target, 'Pour les essais').textContent).toContain('480p');
 });
 
@@ -78,6 +110,28 @@ test('un sous-dossier personnalisé avant sa disparition de l’écran reste cel
   production.outDir = { id: 'x', name: 'Vidéos' };
   await tick();
   expect(target.textContent).not.toContain('Mes fruits');
+});
+
+// Le menu disait « Téléchargements », la page « Téléchargements/Studio » : deux dossiers pour qui cherche ses films.
+test.each([
+  ['Téléchargements/Mes fruits', null],
+  ['Vidéos', { id: 'x', name: 'Vidéos' }],
+])('le menu et la page écrivent le même dossier, « %s »', async (attendu, outDir) => {
+  production.outDir = outDir;
+  const children = createRawSnippet(() => ({ render: () => '<p></p>' }));
+  const target = await ouvrir(SettingsPage, { folder: 'Mes fruits' }, { view: 'folder', onselect: vi.fn(), children });
+  expect(target.querySelector('#choix-folder').textContent).toBe(attendu);
+  expect(target.querySelector('dd').textContent).toBe(attendu);
+});
+
+test('changer de dossier : les anciens films restent où ils sont, et un MP4 d’un dossier choisi quitte ClipClap', async () => {
+  const target = await ouvrir(SettingsFiles);
+  expect(target.textContent).toContain('les anciens films restent où ils sont');
+  // Depuis Téléchargements, toujours lisible, la mise en garde serait fausse.
+  expect(target.textContent).not.toContain('plus depuis ClipClap');
+  production.outDir = { id: 'x', name: 'Vidéos' };
+  await tick();
+  expect(target.textContent).toContain('plus depuis ClipClap');
 });
 
 // Deux conseils dans un groupe n’aident plus à choisir, et l’app ne pousse ni un moteur payant ni un abonnement.

@@ -3,6 +3,7 @@ import { toast } from '@/lib/feedback.svelte';
 import { type SerieStudio } from '@/lib/lignesProjets.svelte';
 import { type Suites, suites } from '@/lib/suites';
 import ARegler from '../ARegler.svelte';
+import AvantSuppression from '../AvantSuppression.svelte';
 import EmptyProjects from '../EmptyProjects.svelte';
 import GenerationDialog from '../GenerationDialog.svelte';
 import ProjectCard from '../ProjectCard.svelte';
@@ -51,6 +52,13 @@ const serieDemo: SerieStudio = {
 {@render motif('Série')}
 <p class={hint}>« Relier à une autre vidéo » et « Changer l’ordre » ouvrent {@render name('RelierVideos.svelte')}.</p>
 <SerieLigne serie={serieDemo} onopen={()=>toast('Exemple de série')} onrename={()=>toast('Exemple du kit, sans modifier tes projets')} onordre={()=>toast('Exemple du kit, sans modifier tes projets')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
+{@render motif('Avant une suppression')}
+<div class="max-w-lg"><AvantSuppression nom="Le garage de Tino" detail={{
+  supprime: ['Le projet : son scénario, ses réglages et son avancement.', 'Les images et les vidéos gardées dans ClipClap.'],
+  reste: ['Le MP4 du film et les fichiers déjà copiés.'],
+  dossier: 'Téléchargements/Studio/Le garage de Tino',
+  film: 'kit',
+}} /></div>
 {@render motif('Projets à venir')}
 <div class="w-64 bg-surface p-3"><EmptyProjects /></div>
 {@render motif('Nouvelle génération')}

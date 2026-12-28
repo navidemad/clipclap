@@ -1,18 +1,34 @@
 <script lang="ts">
 import Archive from '@lucide/svelte/icons/archive';
+import Check from '@lucide/svelte/icons/check';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import FileUp from '@lucide/svelte/icons/file-up';
+import HardDrive from '@lucide/svelte/icons/hard-drive';
 import Save from '@lucide/svelte/icons/save';
 import Upload from '@lucide/svelte/icons/upload';
 import { backupLabel } from '@/lib/delivery';
+import { dossierFilms } from '@/lib/dossierFilms';
 import { BACKUP_ACCEPT, type StudioCopy, unpackStudio } from '@/lib/studioArchive';
 import { canRestore, exportStudio, inventory, restoreStudio } from '@/lib/studioTransfer';
+import ListeCourte from './ListeCourte.svelte';
 import { card, dialogActions, hint } from './ui';
 import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 import Notice from './ui/Notice.svelte';
 
 let { onfilm, onimport }: { onfilm: (file: File) => void; onimport: () => void } = $props();
+// Ce que prennent `snapshotStudio` et `preferences`, puis ce qu’ils laissent (studioTransfer.ts, studioArchive.ts).
+const INCLUS = [
+  'Tes films : scénarios, images, vidéos et prises',
+  'Tes adaptations, avec leur vidéo de départ',
+  'Tes réglages et tes musiques favorites',
+];
+const aPart = $derived([
+  `Le dossier « ${dossierFilms()} », avec tes MP4 déjà exportés`,
+  'Tes clés Higgsfield et TikTok, à recoller',
+  'Ton fichier .radar, à importer de nouveau',
+  'Tes comptes IA, à reconnecter',
+]);
 let dialog = $state<HTMLDialogElement>();
 let picker: HTMLInputElement;
 let copy = $state.raw<StudioCopy>();
@@ -103,7 +119,11 @@ async function restore() {
 <svelte:window onbeforeunload={(e) => { if (progress) e.preventDefault(); }} />
 <section class="{card} grid gap-bloc" aria-labelledby="tStudioCopy">
   <h2 class="flex items-center gap-2 text-lg font-semibold" id="tStudioCopy"><Archive size={20} class="shrink-0 text-link" aria-hidden="true" />Sauvegarde complète</h2>
-  <p class="text-sm text-fg-muted">Pour changer d’ordinateur, garde tes films, brouillons, médias et réglages dans un fichier privé. Tu peux le vérifier ici. La restauration complète demande que ClipClap soit encore vide, sans projets ni réglages.</p>
+  <p class="text-sm text-fg-muted">Un seul fichier pour changer d’ordinateur. Tu peux le vérifier ici. La restauration complète demande que ClipClap soit encore vide, sans projets ni réglages.</p>
+  <div class="grid grid-cols-2 gap-cartes rounded-control bg-input p-3">
+    <ListeCourte titre="Inclus" Icone={Check} lignes={INCLUS} />
+    <ListeCourte titre="À garder à part" Icone={HardDrive} lignes={aPart} />
+  </div>
   <div class="flex flex-wrap gap-controle">
     <Button onclick={() => start()}><Save size={16} aria-hidden="true" />Tout sauvegarder</Button>
     <Button onclick={() => picker.click()}><FileUp size={16} aria-hidden="true" />Vérifier ou restaurer une sauvegarde</Button>
@@ -113,7 +133,7 @@ async function restore() {
       if (file) void start(file);
     }} />
   </div>
-  <p class={hint}>Ce fichier n’est pas chiffré. Garde-le en lieu sûr et conserve à part tes fichiers de montage déjà exportés.</p>
+  <p class={hint}>Ce fichier n’est pas chiffré. Garde-le en lieu sûr. Les relevés de Mon TikTok et les vidéos suivies du Radar n’y sont pas : leur suivi repart de zéro sur l’autre ordinateur.</p>
 </section>
 <section class="{card} grid gap-bloc" aria-labelledby="tImportFilm">
   <h2 class="flex items-center gap-2 text-lg font-semibold" id="tImportFilm"><Clapperboard size={20} class="shrink-0 text-link" aria-hidden="true" />Un seul film</h2>

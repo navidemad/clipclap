@@ -17,8 +17,8 @@ export type SettingsSection = (typeof sections)[number][0];
 </script>
 
 <script lang="ts">
+import { dossierFilms } from '@/lib/dossierFilms';
 import { preparation } from '@/lib/preparation.svelte';
-import { production } from '@/lib/production.svelte';
 import { profiles, settings, storyWriter, writerName } from '@/lib/settings.svelte';
 import { siteName } from '@/lib/tabs';
 import Button from './ui/Button.svelte';
@@ -29,7 +29,7 @@ const choix = $derived<Record<SettingsSection, string>>({
   writing: writerName(storyWriter()),
   level: profiles[settings.profile],
   media: settings.moteurVideo === 'wan' ? `${siteName('wan')} · ${settings.definitionWan}` : siteName(settings.moteurVideo),
-  folder: preparation.dossier ? '! Dossier à choisir' : (production.outDir?.name ?? 'Téléchargements'),
+  folder: preparation.dossier ? '! Dossier à choisir' : dossierFilms(),
   files: 'Projets, médias et réglages',
 });
 </script>

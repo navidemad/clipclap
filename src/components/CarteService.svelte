@@ -37,7 +37,7 @@ let {
   deplie = false,
 }: {
   /** Absente : le service ne sert à aucune étape avec les choix actuels, et ne s’affiche jamais comme un problème. */
-  etape?: Pick<Etape, 'cle' | 'titre'>;
+  etape?: Pick<Etape, 'cle' | 'titre' | 'portee'>;
   site: Site;
   usage: string;
   etat: Conn;
@@ -96,7 +96,7 @@ async function deplier() {
             <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onverifier}><RefreshCw size={16} aria-hidden="true" />Vérifier {nom}</button>
           {/if}
           {#if estHiggsfield(site)}
-            {#if vu.geste !== 'cle'}<button type="button" role="menuitem" tabindex="-1" class={item} onclick={deplier}><KeyRound size={16} aria-hidden="true" />Gérer ma clé</button>{/if}
+            {#if vu.geste !== 'cle'}<button type="button" role="menuitem" tabindex="-1" class={item} onclick={deplier}><KeyRound size={16} aria-hidden="true" />Gérer ma clé Higgsfield</button>{/if}
           {:else if vu.geste !== 'connecter'}
             <button type="button" role="menuitem" tabindex="-1" class={item} disabled={!!bloque} title={bloque} onclick={onconnecter}><Plug size={16} aria-hidden="true" />Reconnecter {nom}</button>
           {/if}
@@ -106,10 +106,13 @@ async function deplier() {
   </div>
   {#if etape}
     {#if choix.length > 1}
-      <div class="{segmentGroup} self-start" role="group" aria-label="Service pour {etape.titre.toLowerCase()}">
-        {#each choix as s (s)}
-          <button type="button" class={segment} aria-pressed={s === site} onclick={() => onchoisir?.(s)}>{siteName(s)}</button>
-        {/each}
+      <div class="flex flex-wrap items-center gap-x-bloc gap-y-1">
+        <div class={segmentGroup} role="group" aria-label="Service pour {etape.titre.toLowerCase()}">
+          {#each choix as s (s)}
+            <button type="button" class={segment} aria-pressed={s === site} onclick={() => onchoisir?.(s)}>{siteName(s)}</button>
+          {/each}
+        </div>
+        {#if etape.portee}<p class="text-xs">{etape.portee}</p>{/if}
       </div>
     {:else}
       <p class="flex min-h-10 items-center text-sm text-fg-muted">Toujours avec {nom}</p>

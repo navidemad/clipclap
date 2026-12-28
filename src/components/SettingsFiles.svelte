@@ -2,16 +2,15 @@
 import FolderOpen from '@lucide/svelte/icons/folder-open';
 import FolderPen from '@lucide/svelte/icons/folder-pen';
 import Undo2 from '@lucide/svelte/icons/undo-2';
+import { dossierFilms } from '@/lib/dossierFilms';
 import { exampleDir } from '@/lib/platform';
 import { preparation } from '@/lib/preparation.svelte';
 import { production } from '@/lib/production.svelte';
-import { settings } from '@/lib/settings.svelte';
-import { safe } from '@/lib/util';
 import { card, hint } from './ui';
 import Button from './ui/Button.svelte';
 import Notice from './ui/Notice.svelte';
 
-const dossier = $derived(production.outDir?.name ?? `Téléchargements/${safe(settings.folder)}`);
+const dossier = $derived(dossierFilms());
 </script>
 
 <section class="{card} grid gap-bloc" aria-labelledby="tOut">
@@ -33,5 +32,9 @@ const dossier = $derived(production.outDir?.name ?? `Téléchargements/${safe(se
       {/if}
     </div>
   </div>
-  <p class={hint}>ClipClap y crée un dossier par film, avec ses images, ses vidéos et le MP4 monté.</p>
+  <div class="grid max-w-[70ch] gap-1 {hint}">
+    <p>ClipClap y crée un dossier par film, avec ses images, ses vidéos et le MP4 monté.</p>
+    <p>Si tu changes de dossier, les anciens films restent où ils sont. Seuls les prochains fichiers vont dans le nouveau.</p>
+    {#if production.outDir}<p>Un MP4 déjà créé dans « {dossier} » se regardera alors depuis ce dossier, plus depuis ClipClap.</p>{/if}
+  </div>
 </section>

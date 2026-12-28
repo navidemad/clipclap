@@ -1,4 +1,4 @@
-import { mount, tick, unmount } from 'svelte';
+import { flushSync, mount, tick, unmount } from 'svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 const bureau = vi.hoisted(() => ({
@@ -172,6 +172,33 @@ test('une limite atteinte dit quand revenir, et un compte prêt ne demande aucun
   // Grok inutile avec Happy Wan : son absence n’est pas un problème à signaler en rouge.
   expect(etatCompte('grok', 'bad', undefined, true)).toMatchObject({ status: 'pending', label: 'Non connecté' });
   expect(etatCompte('grok', 'panne', undefined, true)).toMatchObject({ status: 'pending', label: 'Non vérifié', message: '' });
+});
+
+// Les étapes de confidentialité sont repliées sous ce message : une coupure ne doit pas y envoyer le créateur.
+test('une vérification impossible de Grok écarte la confidentialité, sans en parler aux autres services', () => {
+  expect(etatCompte('grok', 'panne').message).toMatch(/connexion Internet, pas un réglage de confidentialité/);
+  expect(etatCompte('claude', 'panne').message).toMatch(/connexion Internet/);
+  expect(etatCompte('claude', 'panne').message).not.toMatch(/confidentialité/);
+});
+
+// Rien ne disait que ce choix, fait dans Comptes, change aussi les prochains films.
+test('un choix de service dit ce qu’il change, une étape sans choix ne dit rien', () => {
+  expect(etapesDuFilm('claude', 'wan').map(({ portee }) => portee)).toEqual([
+    'Utilisé pour tes prochains textes',
+    undefined,
+    'Utilisé pour tes prochaines vidéos',
+  ]);
+});
+
+test('Grok annonce qu’il peut garder les textes et les images avant la première étape', () => {
+  expect(etapesDuFilm('claude', 'grok')[2].usage).toMatch(/s’en servir pour s’entraîner/);
+  expect(etapesDuFilm('claude', 'wan')[2].usage).not.toMatch(/s’entraîner/);
+  const target = document.createElement('div');
+  const app = mount(ConfidentialiteGrok, { target });
+  flushSync();
+  expect(target.textContent.indexOf('s’en servir pour s’entraîner')).toBeGreaterThan(-1);
+  expect(target.textContent.indexOf('s’en servir pour s’entraîner')).toBeLessThan(target.textContent.indexOf('Ouvre '));
+  unmount(app);
 });
 
 test('une coupure Internet ne fait pas repasser par la préparation un compte déjà vérifié', async () => {
