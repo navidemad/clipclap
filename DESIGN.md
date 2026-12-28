@@ -146,8 +146,8 @@ Décris chaque motif dans la fiche de son écran. Les fiches regroupent aussi le
 - **Lien avec icône** : `lienIcone`, icône de 14 ou 16 px à 4 px du texte.
 - **Bloc d'avancement** — `<Notice tone="info">` : le titre et l’étape sont annoncés avec `role="status" aria-live="polite"`.
   Dans `WritingProgress`, le temps écoulé et le texte provisoire restent hors des annonces. Le bouton « Arrêter » reste visible.
-  Pendant le package, le titre suit la section en cours. Chaque relance rappelle le nombre de scènes
-  déjà repérées et son motif. Le total n’apparaît que si l’IA l’a annoncé.
+  Pendant le scénario, `EcritureScenario` garde ce bloc pour l’étape seule et montre le texte dessous, par partie
+  (fiche Création).
   Dans Source, `MediaProgress` suit la transcription locale, du chargement à l’enregistrement.
   Les Mo lus et le temps écoulé restent hors des annonces. Chaque passage suit le découpage de Whisper.
   Dans Produire, `MediaProgress` indique la planche ou la scène, le nombre de références et la dernière
