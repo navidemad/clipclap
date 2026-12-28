@@ -65,6 +65,11 @@ vérifié, sans dépassement payant et avec plus de 10 % sur chaque compteur. Un
 dans le film avant la demande pour éviter toute reprise automatique. La validation des images et la confirmation
 du prix restent séparées. Le bureau refuse une création Higgsfield depuis un lot d’images.
 
+Avant de chiffrer une scène ou un lot Higgsfield, le Studio relit localement les prompts enregistrés et décode
+les références disponibles. Un fichier nécessaire illisible ou un prompt périmé bloque le devis. Un risque de
+cadrage, de texte, de voix, de rythme ou de raccord demande une relecture explicite. Cet accord ne remplace
+pas le clic de paiement. Le contrôle ne réécrit rien et ne lance aucune génération.
+
 La confirmation du prix propose une vidéo à la fois par défaut. Pour Happy Wan, le créateur peut autoriser
 deux ou trois vidéos indépendantes en parallèle pour ce lot seul. MAGI-2 reste en série. Le bureau refuse
 tout nombre incompatible avec le moteur confirmé. Chaque envoi attend l’acceptation du précédent et conserve

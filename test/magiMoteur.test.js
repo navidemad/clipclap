@@ -754,3 +754,45 @@ test('une vidéo Grok garde sa durée et son fournisseur après une interruption
   expect(grok.mock.calls[1][0]).toEqual({ cmd: 'collect', requestId: id });
   expect(magi).not.toHaveBeenCalled();
 });
+
+test('la relecture gratuite contrôle les prises et le texte réellement enregistrés sans réécrire ni commander', async () => {
+  const close = vi.fn();
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => ({ width: 1065, height: 1477, close })),
+  );
+  try {
+    const avant = JSON.stringify(p.state);
+    const alertes = await p.verifierAvantPrix([p.producer('video:1')]);
+    expect(alertes.join(' ')).toMatch(/rubrique/);
+    expect(alertes.join(' ')).toMatch(/9:16/);
+    expect(close).toHaveBeenCalled();
+    expect(JSON.stringify(p.state)).toBe(avant);
+    expect(magi).not.toHaveBeenCalled();
+    expect(codex).not.toHaveBeenCalled();
+    records.delete(`media${p.full('scene:1')}`);
+    await expect(p.verifierAvantPrix([p.producer('video:1')])).rejects.toThrow(/Scène 1/);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test('le raccord est attendu dans le lot, annoncé sur image fixe en solo et vérifié si la vidéo existe', async () => {
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn(async () => ({ width: 941, height: 1672, close: vi.fn() })),
+  );
+  try {
+    const un = p.producer('video:1'),
+      deux = p.producer('video:2');
+    expect((await p.verifierAvantPrix([deux])).join(' ')).toContain('image de départ de la scène 1');
+    expect((await p.verifierAvantPrix([un, deux])).join(' ')).not.toMatch(/raccord|9:16/);
+    p.ready['video:1'] = true;
+    records.set(`media${p.full('video:1')}`, new Blob(['prise']));
+    continuityFrame.mockResolvedValueOnce(undefined);
+    await expect(p.verifierAvantPrix([deux])).rejects.toThrow(/raccord.*scène 1/);
+    expect(magi).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -2,7 +2,7 @@
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import Eye from '@lucide/svelte/icons/eye';
 import Play from '@lucide/svelte/icons/play';
-import { type Essai as Choix, essais } from '@/lib/essais';
+import { type Essai as Choix, essais, essaisHiggsfield } from '@/lib/essais';
 import { type Job, production } from '@/lib/production.svelte';
 import { settings } from '@/lib/settings.svelte';
 import { estHiggsfield } from '@/lib/tabs';
@@ -31,9 +31,11 @@ let {
 const essaiVoix = $derived(production.running ? undefined : pilot);
 const clip = $derived(essaiVoix && production.urls[essaiVoix.out]);
 const tests = $derived.by(() => {
-  if (!production.pkg || production.running) return [];
-  const choix = essais(production.pkg.scenes, production.ready, essaiVoix?.n);
-  return (proposer ? choix : choix.filter((e) => e.n === essaiVoix?.n)).flatMap((essai: Choix) => {
+  if (!production.pkg || production.running || !proposer) return [];
+  const choix = estHiggsfield(production.prochainMoteur)
+    ? essaisHiggsfield(production.pkg, production.ready, production.state.stale ?? {}, production.promptsManquants)
+    : essais(production.pkg.scenes, production.ready, essaiVoix?.n);
+  return choix.flatMap((essai: Choix) => {
     const job = production.producer(`video:${essai.n}`);
     return job ? [{ essai, job }] : [];
   });

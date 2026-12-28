@@ -237,7 +237,7 @@ const pilot = $derived(sample ? jobOf(`vid:${sample}`) : undefined);
       {#snippet aside()}<Button size="sm" onclick={()=>production.operationError=''}>Fermer</Button>{/snippet}
     </Notice>
   {/if}
-  <Lot proposer={next.n===3 && !aEcrire && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3 && !animation && !validation}/>
+  <Lot proposer={next.n===3 && !late && !problems.length} pilot={!late&&!problems.length&&!prompts.includes(pilot?.n??0)?pilot:undefined} {onview} {onshow} {onselect} counts={!d3 && !animation && !validation}/>
 </section>
 {#if needsApproval && !late}
   <ImageReview bind:this={review} {onview} />
