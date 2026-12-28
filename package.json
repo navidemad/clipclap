@@ -22,7 +22,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "vitest run",
+    "test": "node scripts/ci/vitest.mjs",
     "test:montage": "node --test test/parcours/montage.mjs",
     "test:parcours": "node --test test/parcours/import.mjs",
     "test:film": "node scripts/ci/film.mjs",

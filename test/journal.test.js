@@ -69,7 +69,7 @@ function lancer(code, env = {}) {
   const r = spawnSync('node', [resolve('scripts/ci/tour.mjs'), '--journal', 'node', '-e', code], {
     cwd: dossier,
     encoding: 'utf8',
-    env: { ...reste, STUDIO_TOUR_PORT: port, ...env },
+    env: { ...reste, STUDIO_BATTERIE: '1', STUDIO_TOUR_PORT: port, ...env },
   });
   const journaux = () => readdirSync(join(dossier, '.output/ci')).map((f) => readFileSync(join(dossier, '.output/ci', f), 'utf8'));
   return { ...r, journaux };

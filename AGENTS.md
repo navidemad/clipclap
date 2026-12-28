@@ -94,6 +94,9 @@ Une seule suite tourne à la fois sur la machine : `ci` et `ci:mac` disent laque
 Lance-les en arrière-plan, telles quelles : elles gardent leur journal dans `.output/ci`, affichent un bilan avec les tests en échec
 et rendent le bon code de sortie. Une redirection, un `tail` ou un `echo` ajouté derrière a déjà fait passer des échecs pour des réussites.
 Ne modifie pas le worktree pendant l’attente et n’arrête pas la suite d’une autre session.
+Sur un Mac débranché, `ci` et `ci:mac` attendent le secteur et le disent : préviens l’utilisateur. `STUDIO_BATTERIE=1` devant la commande
+la lance quand même, avec son accord. `bun run test` tourne alors en priorité basse, deux à trois fois plus lentement.
+Une boucle qui rejoue un test pour trouver une instabilité attend aussi le secteur : vérifie avec `pmset -g batt`.
 Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
 Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
 Sur Mac, `bun run ci` joue aussi le film complet avec les libellés que suit l’app installée. Elle dit elle-même,

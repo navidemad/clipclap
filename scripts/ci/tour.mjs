@@ -11,6 +11,7 @@ import { constants, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as patienter } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
+import { attendreSecteur, batterie } from './batterie.mjs';
 import { vivant } from './jetable.mjs';
 import { ouvrirJournal } from './journal.mjs';
 
@@ -197,7 +198,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const libre = env.CI || env.STUDIO_TOUR;
   const port = Number(env.STUDIO_TOUR_PORT) || PORT;
   const suite = { commande: [exe, ...args].join(' '), dossier: process.cwd(), pid: process.pid, depuis: Date.now() };
-  const liberer = libre ? () => {} : await prendreTour({ port, suite });
+  let liberer = () => {};
+  // Attendre le secteur sans tenir la place : une suite lancée avec STUDIO_BATTERIE passe devant.
+  // Le Mac peut être débranché pendant l’attente du tour, d’où le second contrôle.
+  for (let pret = Boolean(libre); !pret; ) {
+    if (!env.STUDIO_BATTERIE) await attendreSecteur();
+    liberer = await prendreTour({ port, suite });
+    pret = env.STUDIO_BATTERIE || !batterie();
+    if (!pret) liberer();
+  }
   // Windows n’a ni ps ni signaux : seule la commande y est arrêtée.
   const suivi = !libre && process.platform !== 'win32' ? trace(port) : undefined;
   await suivi?.attendre(console.log);
