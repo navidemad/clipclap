@@ -145,7 +145,8 @@ const progressKey = (p: ReturnType<typeof parsePackage>) =>
 
 export interface WritingProgress {
   writer: Writer;
-  package?: { total: number; retry?: string };
+  /** `recu` : les réponses précédentes du même scénario. Une relance continue après elles, sans les effacer de l’écran. */
+  package?: { total: number; retry?: string; recu?: string[] };
   since: number;
   phase: 'connecting' | 'waiting' | 'legacy';
   text: string;
@@ -1153,6 +1154,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
     let html = res.html;
     let retried = false;
     let last: string | null = null;
+    let recu: string[] = [];
     for (let i = 0; i < MAX_RETRIES && !this.stop; i++) {
       const p = parsePackage(html);
       const requested = /\[SUITE\]/i.test(res.text);
@@ -1163,6 +1165,8 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       if (!restart && !more && last === progressKey(p)) break;
       const progress = packageRetry(p, i + 1, res.cut, requested);
       log(`Package · ${progress.retry}`);
+      // Le texte tel qu’il s’est affiché : la réponse développée y ajouterait des passages que personne n’a vus.
+      recu = restart ? [] : [...recu, this.live?.text || res.text];
       if (restart) {
         retried = true;
         redaction.compact = false;
@@ -1173,7 +1177,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       }
       last = progressKey(p);
       this.status = `${writerName(writer)} poursuit le scénario…`;
-      res = await this.send(task, SUITE_MSG, 'package', { chrono: chronoEcriture('Suite'), redaction, progress });
+      res = await this.send(task, SUITE_MSG, 'package', { chrono: chronoEcriture('Suite'), redaction, progress: { ...progress, recu } });
       html += `\n${res.html}`;
     }
     // Compter aussi la réponse remplacée par une relance. La relecture et la reprise d’import sont hors de cette boucle.

@@ -201,6 +201,55 @@ test('pendant une suite, le repère suit la scène en cours et garde le motif de
   }
 });
 
+test('lire une scène déjà écrite ne se fait pas interrompre par la suivante, et un bouton ramène à l’écriture', async () => {
+  draft.reset();
+  draft.d.turns = [{ who: 'claude', text: 'Proposition' }];
+  draft.busy = true;
+  draft.status = 'Claude écrit le scénario…';
+  const scene = (n, texte) =>
+    `## SCÈNE ${n} — Titre ${n} — 6 secondes\n### PROMPT IMAGE\n\`\`\`\n${texte}\n\`\`\`\n### Version normale : 6 s\n\`\`\`\nRÉPLIQUE 1 — LULU : "Réplique ${n}"\n\`\`\`\n`;
+  draft.live = {
+    writer: 'claude',
+    since: Date.now(),
+    phase: 'waiting',
+    text: scene(1, 'Le quai <img src=x>') + scene(2, 'Le train'),
+    package: { total: 3 },
+  };
+  const target = document.createElement('div');
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
+  const texte = () => target.querySelector('[aria-label="Réponse en cours de Claude"]');
+  const onglets = () => target.querySelector('[aria-label="Parties du scénario"]');
+  const bouton = (nom) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(nom));
+  try {
+    await tick();
+    expect(texte().textContent).toContain('Titre 2');
+    expect(bouton('Revenir au passage en cours')).toBeUndefined();
+    // La scène 3 est annoncée : on la voit venir, sans pouvoir ouvrir un écran vide.
+    expect([...onglets().querySelectorAll('button')].some((b) => /3/.test(b.textContent))).toBe(false);
+    expect(onglets().textContent).toContain('Scène 3, à venir');
+    bouton('Scène 1').click();
+    await tick();
+    expect(texte().textContent).toContain('Réplique 1');
+    expect(texte().textContent).toContain('<img src=x>');
+    expect(texte().querySelector('img')).toBeNull();
+    draft.live.text += scene(3, 'La gare');
+    await tick();
+    expect(texte().textContent).toContain('Titre 1');
+    bouton('Revenir au passage en cours').click();
+    await tick();
+    expect(texte().textContent).toContain('Titre 3');
+    draft.live.text += '## 🖼️ MINIATURE\nMoment : la gare\n';
+    await tick();
+    expect(texte().textContent).toContain('Moment : la gare');
+  } finally {
+    await unmount(app);
+    draft.busy = false;
+    draft.status = '';
+    draft.live = null;
+    draft.reset();
+  }
+});
+
 test('reprendre un ancien brouillon ne réattribue pas les propositions déjà reçues', async () => {
   draft.reset();
   draft.d.phase = 'chat';
