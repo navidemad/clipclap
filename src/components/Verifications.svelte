@@ -109,7 +109,8 @@ $effect(() => {
 });
 </script>
 
-<section class="grid min-w-0 gap-bloc" aria-labelledby={id}>
+<!-- Colonnes bornées : une ligne longue se coupe au lieu de passer sous les sous-titres, à côté. -->
+<section class="grid min-w-0 grid-cols-1 gap-bloc" aria-labelledby={id}>
   <div class="grid gap-2">
     <div class={sectionHead}>
       <h2 {id} class="grow text-lg font-semibold">À vérifier</h2>
@@ -131,7 +132,7 @@ $effect(() => {
     {/if}
   </div>
   {#if propositions.length}
-    <ul aria-label="Propositions" class="grid">
+    <ul aria-label="Propositions" class="grid min-w-0 grid-cols-1">
       {#each propositions as proposition (proposition.cle)}
         <PropositionControle {proposition} {calages} {verification} clip={clips.find((c) => proposition.nature === 'video' && c.n === proposition.n)} {onscene} {onretry}
           {onmoment} ouverte={proposition.cle === ouverte} onouvrir={() => basculer(proposition)} />
