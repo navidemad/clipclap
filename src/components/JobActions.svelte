@@ -10,16 +10,15 @@ import Sparkles from '@lucide/svelte/icons/sparkles';
 import WandSparkles from '@lucide/svelte/icons/wand-sparkles';
 import type { Snippet } from 'svelte';
 import { codeTache } from '@/lib/erreurs';
-import { prixEnviron } from '@/lib/estimation';
 import { toast } from '@/lib/feedback.svelte';
 import { modKey } from '@/lib/platform';
 import { type Job, production } from '@/lib/production.svelte';
 import { discardLabel, remedies } from '@/lib/refs';
 import { applyRemedy } from '@/lib/remedy';
 import { cardState, STATES, stateWord } from '@/lib/states';
-import { estHiggsfield, serviceMessage } from '@/lib/tabs';
-import { sentenceStart } from '@/lib/text';
+import { serviceMessage } from '@/lib/tabs';
 import Correction from './Correction.svelte';
+import CoutAction from './CoutAction.svelte';
 import DiscardDialog from './DiscardDialog.svelte';
 import GenerationDialog from './GenerationDialog.svelte';
 import { field, lienIcone } from './ui';
@@ -153,7 +152,7 @@ const actions = $derived.by(() => {
   if (forme === 'menu' && corrigeable)
     liste.push({ nom: 'Corriger avec l’IA', icone: Sparkles, dialogue: true, run: () => correction?.open() });
   // Une vidéo Happy Wan suit sa « Consigne vidéo », qui a son propre bouton de copie. La consigne du scénario tromperait.
-  if (!production.suitPromptMagi(job)) liste.push({ nom: 'Copier la consigne', court: 'Copier', icone: Copy, run: copy });
+  if (!production.suitPromptMagi(job)) liste.push({ nom: 'Copier la consigne', icone: Copy, run: copy });
   liste.push({
     nom: ready ? 'Remplacer par un fichier' : 'Ajouter un fichier',
     court: ready ? 'Remplacer' : 'Ajouter',
@@ -244,7 +243,7 @@ const raison = (a: Action) => (typeof a.attente === 'string' ? a.attente : a.att
   </div>
   {#each actions.filter((a) => a.cout) as a (a.nom)}<p class="text-xs text-fg-muted">{a.nom} compte pour une génération de plus.</p>{/each}
 {/if}
-{#if relance && !production.running}<p class="text-xs text-fg-muted" id="cost-{uid}">{visibles ? `${actionLabel} · ` : ''}{estHiggsfield(production.site(job)) ? `${sentenceStart(prixEnviron(job.duration ?? 0)) || 'Payant'} avec ${production.service(job)}` : `1 génération sur ${production.service(job)}`}</p>{/if}
+<CoutAction {job} id="cost-{uid}" cout={relance && !production.running} geste={visibles ? `${actionLabel}${job.kind === 'image' && corrigeable ? ' ou Corriger avec l’IA' : ''}` : ''} />
 {#key job}
   <GenerationDialog bind:this={confirmation} label={job.label} video={job.kind === 'video'} pending={!!late} {ready} suite={production.suites(job)}
     onconfirm={() => production.runOne(job.id)} />

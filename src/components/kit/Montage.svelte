@@ -36,7 +36,7 @@ let demoTake = $state('b');
   <div class="grid gap-2">{@render motif('Histoire du film')}
     <p class="text-fg-muted">{sentenceStart('on découvre que la robe a disparu.')}</p>
     <p class="border-l-2 border-accent bg-card-hover pl-2"><strong>Maëlle</strong> · {FILM[0].line}</p>
-    <details class="text-fg-muted"><summary>Consignes pour l’IA</summary>Maëlle · question choquée</details>
+    <Button size="sm" class="justify-self-start" aria-haspopup="dialog" onclick={()=>toast('Exemple du kit : la consigne s’ouvre dans une fenêtre')}>Consigne pour l’IA, en anglais</Button>
   </div>
   <div class="grid justify-items-start gap-3">
     {@render motif('Sous-titres et coupe')}

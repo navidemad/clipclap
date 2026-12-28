@@ -1,7 +1,7 @@
 <script lang="ts">
 import { clipReview } from '@/lib/clipReview.svelte';
 import { allerEnTete, allerScene } from '@/lib/enTete';
-import { approvalTitle, etapeAtteinte, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
+import { approvalTitle, etapeAtteinte, libelleRetour, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { arriveeFilm, publierALaFin } from '@/lib/finRendu.svelte';
 import { plansFilm } from '@/lib/plansFilm';
@@ -183,9 +183,9 @@ function show(j: Job) {
   {/snippet}
   {#if studio}
     <StudioFilm id={P.id} late={!!late} onglets={onglets()} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = false))}
-      retour={selected === publication ? 'Retour à la publication' : selected === output ? 'Retour à l’export' : selected === montage ? 'Retour au montage' : visuels ? 'Retour aux visuels' : 'Reprendre la production'} />
+      retour={selected === publication ? 'Retour à la publication' : selected === output ? 'Retour à l’export' : selected === montage ? 'Retour au montage' : visuels ? 'Retour aux visuels' : libelleRetour(stage, approval)} />
   {:else if lecture}
-    <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
+    <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3 ? 'Retour au montage' : libelleRetour(stage, approval)} onretour={()=>goToStep(stage)} />
   {:else if visuels}
     <VisuelsFilm bind:choisi={visuel} fini={d3} late={!!late} {onview} onretour={()=>goToStep(stage)} onstudio={() => miniatures()}/>
   {:else if selected === images && galerie && production.imagesReady && !late}

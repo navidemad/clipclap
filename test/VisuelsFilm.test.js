@@ -82,6 +82,19 @@ test('refaire une planche nomme les vidéos perdues avant d’envoyer quoi que c
   expect(envoi).not.toHaveBeenCalled();
 });
 
+// Sans le savoir avant de cliquer, on craint de perdre une vidéo déjà payée ou de consommer une génération.
+test('avant tout clic, une image dit ce que coûte une nouvelle version et ce que devient sa vidéo', async () => {
+  film();
+  await ouvrir(5);
+  const texte = () => fiche().textContent.replace(/\s+/g, ' ');
+  expect(texte()).toMatch(/Refaire ou Corriger avec l’IA · 1 génération sur ChatGPT/);
+  expect(texte()).toMatch(/Si tu changes cette image · Le film perdra aussi .*vidéo.*dans les prises/);
+  production.ready = Object.fromEntries(Object.entries(production.ready).filter(([k]) => !k.startsWith('video:')));
+  await tick();
+  // Rien n’en dépend encore : l’avertissement n’a plus lieu d’être.
+  expect(texte()).not.toContain('Si tu changes cette image');
+});
+
 // Remarque d’un créateur : avec de la place, un menu « … » coûte un clic pour rien.
 test('à côté d’un grand visuel, chaque action est un bouton visible et aucun menu ne la cache', async () => {
   film();

@@ -49,7 +49,10 @@ export async function importFilm(page, text, expand = true) {
 
 // La miniature se règle dans son studio, onglet de Visuels ouvert dès les planches.
 export async function ouvrirMiniature(page) {
-  await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByRole('button', { name: 'Miniature', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Onglets : Visuels' })
+    .getByRole('button', { name: /^Miniature/ })
+    .click();
   await page.locator('#job-mini').waitFor();
 }
 
@@ -63,6 +66,6 @@ export async function seedImages(page) {
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
   // L’ancien écran reste cliquable pendant la relecture du film, qui choisit ensuite l’onglet. Sur une machine lente,
-  // un clic donné avant serait annulé : attendre que l’étape Visuels compte les cinq images ajoutées.
-  await page.getByRole('list', { name: 'Étapes du film' }).getByText('5/5', { exact: true }).waitFor();
+  // un clic donné avant serait annulé : attendre que l’étape Visuels compte les six images ajoutées, miniature comprise.
+  await page.getByRole('list', { name: 'Étapes du film' }).getByText('6/6', { exact: true }).waitFor();
 }

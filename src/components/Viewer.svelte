@@ -74,8 +74,8 @@ $effect(() => {
           {/if}
           {#key job.id}
             {#if panneau === 'prises'}<TakeHistory {job} onclose={fermer} />
-            {:else if panneau}<CompareImages {job} onclose={fermer} />
             {:else}<div class="grid gap-bloc"><JobActions {job} awaitingResult={late} forme="boutons" reperes={false} onpanneau={(vue) => (panneau = vue)} /></div>{/if}
+            {#if panneau === 'variante'}<CompareImages {job} onclose={fermer} />{/if}
           {/key}
         </div>
       {/if}

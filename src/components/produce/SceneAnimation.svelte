@@ -83,8 +83,6 @@ function lire(temps: number) {
   </header>
   {#if panneau?.vue === 'prises'}
     <TakeHistory job={panneau.job} onclose={fermer} />
-  {:else if panneau}
-    <CompareImages job={panneau.job} onclose={fermer} />
   {:else}
     <div class="grid grid-cols-[var(--visuel)_var(--visuel)_minmax(0,1fr)] items-start gap-cartes">
       {#if im}
@@ -118,4 +116,6 @@ function lire(temps: number) {
     </div>
   {/if}
   {#if vi && video}<RefaireVideo bind:this={refaire} job={vi} {clip} {verification} {onretry} />{/if}
+  <!-- La comparaison s’ouvre par-dessus, en grand : la fiche reste en place dessous. -->
+  {#if panneau?.vue === 'variante'}<CompareImages job={panneau.job} onclose={fermer} />{/if}
 </section>

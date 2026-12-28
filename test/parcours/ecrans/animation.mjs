@@ -38,7 +38,7 @@ test('les vidéos Grok attendent la validation des images et la voix reste testa
   const individual = page.locator('#detail').getByText('Générer', { exact: true });
   assert.equal(await individual.count(), 0);
   await seedImages(page);
-  const validate = page.getByText('Valider ces 4 images', { exact: true });
+  const validate = page.getByRole('button', { name: 'Valider les 3 images et la miniature' });
   await validate.waitFor();
   await page.getByText('Voir le storyboard').click();
   const board = page.getByRole('dialog', { name: 'Storyboard' });
@@ -175,7 +175,7 @@ test('avec Happy Wan, le lot écrit les prompts, puis affiche un prix total avan
       reply({ done: true });
     };
   });
-  await page.getByText('Valider ces 4 images', { exact: true }).click();
+  await page.getByRole('button', { name: 'Valider les 3 images et la miniature' }).click();
   // Sans prompt, l’essai d’une scène ne pourrait pas partir : il n’est pas proposé.
   const preparer = page.getByRole('button', { name: 'Préparer les 3 vidéos' });
   await preparer.waitFor();
@@ -250,7 +250,7 @@ test('avant de payer les vidéos, l’IA propose des répliques à la bonne long
   await dialog.getByRole('button', { name: 'Corriger les répliques · Scène 2' }).press('Enter');
   const input = dialog.getByRole('textbox', { name: 'Réplique 1', exact: true });
   await input.fill('Jamais !');
-  await dialog.getByText('1 mot · 0,2 mot/s', { exact: true }).waitFor();
+  await dialog.getByText('1 mot à dire en 6 s environ', { exact: true }).waitFor();
   await dialog.getByRole('button', { name: 'Enregistrer les répliques' }).press('Enter');
   await input.waitFor({ state: 'hidden' });
   await page.keyboard.press('Escape');

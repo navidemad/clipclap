@@ -133,7 +133,7 @@ test('une vidéo qui arrive sans pouvoir être copiée ne déplace ni la frise n
   });
   await ouvrirProjets(page);
   await page.locator('nav[aria-label=Projets] [data-project]').click();
-  await page.getByRole('list', { name: 'Étapes du film' }).getByText('4/5', { exact: true }).waitFor();
+  await page.getByRole('list', { name: 'Étapes du film' }).getByText('4/6', { exact: true }).waitFor();
   await page.getByRole('button', { name: /^Scène 1,/ }).click();
   const video = page.locator('#detail').getByRole('button', { name: /^Ajouter la vidéo, scène 1/ });
   await video.waitFor();

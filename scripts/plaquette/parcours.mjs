@@ -139,13 +139,16 @@ export async function parcours(page, photo) {
   await photo('P03', 'Étapes récentes et coût', 'produce/FileProduction', '[aria-label="Coût du film"]');
   await clic(/terminée 1 Source/);
   await photo('P04', 'Origine du film', 'produce/SourceFilm', '#tFiche');
-  await clic('Reprendre la production');
+  await clic(/^Retour aux /);
   await clic(/terminée 2 Histoire/);
   await photo('P05', 'Histoire du film', 'produce/HistoireFilm', '#tHistoire');
-  await clic('Reprendre la production');
+  await clic(/^Retour aux /);
   await dialogue(/^Agrandir : Image de départ/, 'P06', 'Image en grand', 'Viewer');
   // La miniature a son studio dans Visuels, ouvert dès les planches.
-  await page.getByRole('navigation', { name: 'Onglets : Visuels' }).getByRole('button', { name: 'Miniature', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Onglets : Visuels' })
+    .getByRole('button', { name: /^Miniature/ })
+    .click();
   await photo('P14', 'Studio de la miniature', 'miniatures/StudioFilm', '#job-mini');
   await clic('Comparer');
   await photo('P07', 'Versions de la miniature', 'miniatures/Comparer', '#job-mini');
@@ -248,7 +251,7 @@ export async function parcours(page, photo) {
   assert.ok(await prises.evaluate((el) => document.activeElement === el));
   await image.getByRole('button', { name: 'Comparer une variante' }).click();
   await page
-    .getByRole('region', { name: 'Comparer une variante · image de départ' })
+    .getByRole('dialog', { name: 'Comparer une variante · image de départ' })
     .locator('input[type=file]')
     .evaluate(async (input) => {
       const data = new DataTransfer();

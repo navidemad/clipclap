@@ -347,7 +347,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
   try {
     page.setDefaultTimeout(15000);
     await restaurerTino(app, page);
-    await page.getByRole('button', { name: /^Valider ces/ }).click();
+    await page.getByRole('button', { name: /^Valider les/ }).click();
 
     await page.locator('button[aria-label^="Scène 1,"]').click();
     const fiche = page.locator('#detail');
