@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { cap, mdToHtml, norm, parsePackage } from '../src/lib/parse';
 import {
   aRegler,
+  bilanEtape,
   filmsDuRail,
   groupProjects,
   imageBatchLabel,
@@ -397,4 +398,12 @@ describe('badge « à régler » du bandeau', () => {
   test('son nom ne se confond pas avec le filtre « À régler (n) » de la frise', () => {
     expect(aRegler(2)?.aria).not.toMatch(/^À régler/);
   });
+});
+
+test('une vidéo refusée et sept jamais parties ne font pas « 8 à refaire » : on croirait devoir tout repayer', () => {
+  const video = (n, echec = false) => ({ label: `Vidéo, scène ${n}`, kind: 'video', echec });
+  const attente = [3, 4, 5, 6, 7, 8, 9].map((n) => video(n));
+  expect(bilanEtape([video(2, true), ...attente])).toBe('Vidéo, scène 2 : à corriger, 7 vidéos en attente');
+  expect(bilanEtape([video(1, true), video(2, true)])).toBe('2 vidéos à corriger');
+  expect(bilanEtape([{ label: 'Image', kind: 'image', echec: false }])).toBe('1 image en attente');
 });

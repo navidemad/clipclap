@@ -34,7 +34,11 @@ const JALONS = [48, 24, 12, 6];
 function tenueDe(episodes: Episode[], points: Series): Tenue | null {
   for (const age of JALONS) {
     const mesures = episodes.flatMap((e) => {
-      const vues = vuesA(pointsDe(e.ligne, points), Date.parse(e.ligne.publication), age);
+      const releves = pointsDe(e.ligne, points);
+      const publication = Date.parse(e.ligne.publication);
+      // `vuesA` prend un relevé voisin : à 8 h, elle donnerait déjà des vues « 12 h après la sortie ».
+      const atteint = releves.some(([t]) => t - publication >= age * HEURE);
+      const vues = atteint && vuesA(releves, publication, age);
       return vues ? [{ e, vues }] : [];
     });
     const [de, a] = [mesures[0], mesures.at(-1)];

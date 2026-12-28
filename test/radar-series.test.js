@@ -93,6 +93,27 @@ test('la tenue compare deux parties au même âge, sinon la plus ancienne gagner
   expect(trouver(cas)[0].tenue).toBeNull();
 });
 
+test('une partie sortie il y a 8 h n’est jamais comparée « 12 h après sa sortie »', () => {
+  // Le relevé de 8 h est assez proche de 12 h pour servir d’estimation, mais la phrase annoncerait un âge que la vidéo n’a pas.
+  const [a, b] = [video('mx', 283_000, 22), video('mx', 205_000, 8)];
+  const points = {
+    [a.video]: [
+      [fin - 15 * H, 90_000],
+      [fin - 9 * H, 110_000],
+      [fin, 283_000],
+    ],
+  };
+  const [s] = trouver(
+    [
+      [a, lu('S', 1)],
+      [b, lu('S', 2)],
+    ],
+    points,
+  );
+  expect(s.tenue.age).toBe(6);
+  expect(tenueTexte(s.tenue)).toContain('6 h après leur sortie');
+});
+
 test('les parties manquantes ne sont pas comblées', () => {
   const parties = (...numeros) => partiesTexte({ episodes: numeros.map((numero) => ({ numero })) });
   expect(parties(1, 2, 3, 4)).toBe('Parties 1 à 4');

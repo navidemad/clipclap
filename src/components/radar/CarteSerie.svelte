@@ -40,7 +40,8 @@ const adapter = $derived({
   {#if lecture}<Avertissements liste={lecture.avertissements} />{/if}
   <div class="grid gap-1">
     <p class="text-xl font-semibold tabular-nums">{vuesCourtes(s.vues)} vues{s.episodes.length > 1 ? ' par partie' : ''}</p>
-    {#if s.tenue}<p class="text-sm text-fg-muted tabular-nums">{tenueTexte(s.tenue)}</p>{/if}
+    {#if s.tenue}<p class="text-sm text-fg-muted tabular-nums">{tenueTexte(s.tenue)}</p>
+    {:else if s.episodes.some((e) => e.ligne.heures < 6)}<p class="text-sm text-fg-muted">Trop tôt pour comparer les parties.</p>{/if}
   </div>
   <ul class="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2 gap-y-1 text-xs tabular-nums" aria-label="Parties vues de « {s.nom} »">
     {#each visibles as e (e.ligne.video)}

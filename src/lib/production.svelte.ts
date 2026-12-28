@@ -86,7 +86,7 @@ import { type Publication, publicationValide } from './publication';
 import { ecrireTextePublication } from './publicationEcriture';
 import type { Mesure } from './quota';
 import { idVideo } from './radar';
-import { imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
+import { bilanEtape, imageDuFilm, problemGroups, projectStatus, refLabel, videoBatchLabel } from './refs';
 import { cleSerie, numeroter, type Place, placerFilm, placeSeule, seriesDuStudio } from './serie';
 import { flushSettings, files as prompts, settings, storyWriter, type WritingTask, writingTask } from './settings.svelte';
 import { brouillonDuFilm } from './sourceFilm';
@@ -2148,7 +2148,7 @@ class Production {
         delete this.lots[cle];
         const titre = projects.list.find((p) => p.key === 'pkg:' + cle)?.title;
         const message = s.message || 'Production terminée.';
-        log(message, s.erreur, cle);
+        log(message, s.erreur, cle, true);
         toast(titre ? titre + ' · ' + message : message);
         this.aRelire.add(cle);
         this.relire();
@@ -2286,7 +2286,9 @@ class Production {
           toast(message);
           return;
         }
-        const left = list.filter((j) => !this.ready[j.out]).length;
+        const restantes = list.filter((j) => !this.ready[j.out]);
+        const left = restantes.length;
+        const reste = bilanEtape(restantes.map((j) => ({ label: j.label, kind: j.kind, echec: this.st(j).st === 'err' })));
         if (left && this.lancement.quotaBloque && !this.stopFlag) {
           return reportIssue(
             'Quota ChatGPT épuisé ou impossible à vérifier. Les images reçues sont conservées. Vérifie ton compte avant de reprendre.',
@@ -2298,22 +2300,18 @@ class Production {
           : paused && left
             ? 'Production arrêtée. Relance-la pour terminer les tâches restantes.'
             : '';
-        this.logFilm(halted || (left ? `Étape ${n} terminée, ${left} fichier(s) manquant(s)` : `Étape ${n} terminée`));
+        this.logFilm(halted || (left ? `Étape ${n} interrompue. ${reste}` : `Étape ${n} terminée`));
         if (!halted)
           notify(
             `${this.pkg?.title || 'Film'} : ${
-              left
-                ? `${left} fichier(s) à régler avant de continuer`
-                : n === 3
-                  ? 'vidéos prêtes, tu peux préparer le montage'
-                  : `étape ${n} terminée, vérifie le résultat`
+              left ? reste : n === 3 ? 'vidéos prêtes, tu peux préparer le montage' : `étape ${n} terminée, vérifie le résultat`
             }`,
           );
         toast(
           halted
             ? halted
             : left
-              ? `${left} à refaire avant de continuer`
+              ? reste
               : n === 3
                 ? 'Vidéos prêtes ! Tu peux préparer le montage.'
                 : "Vérifie le résultat, puis passe à l'étape suivante.",

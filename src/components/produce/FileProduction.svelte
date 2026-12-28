@@ -81,7 +81,10 @@ const bilan = $derived(problems.length > 0 || (production.running && !active.len
 // Sans choix, elle s’ouvre dès qu’il y a quelque chose à suivre. Un clic décide, et le badge du bandeau la rouvre.
 let choix = $state<boolean>();
 const ouverte = $derived(choix ?? visible);
-const nonLues = $derived(entries.filter((e) => e.error && !e.seen));
+// Une scène corrigée depuis ne reste pas en rouge : le bilan qui la signalait n’a plus rien à dire.
+const toutRegle = $derived(!problems.length && !late && !production.running);
+const enErreur = (e: Entry) => !!e.error && !(e.bilan && toutRegle);
+const nonLues = $derived(entries.filter((e) => enErreur(e) && !e.seen));
 const RECENTES = 8;
 /** Erreurs encore non lues à l’ouverture : même anciennes, elles restent dans la liste tant que la file est ouverte. */
 let signalees = $state.raw<Entry[]>([]);
@@ -237,8 +240,8 @@ export async function ouvrir() {
         {#each etapes as e (e)}
           <li class="flex items-center gap-3">
             <span class="shrink-0 text-xs text-fg-muted tabular-nums">{clock(e.at)}</span>
-            {#if e.error}<StatusBadge status="error" />{/if}
-            <span class="min-w-0 [overflow-wrap:anywhere] {e.error ? 'text-danger' : ''}">{e.text}</span>
+            {#if enErreur(e)}<StatusBadge status="error" />{:else if e.error}<StatusBadge status="ready" label="Réglé" />{/if}
+            <span class="min-w-0 [overflow-wrap:anywhere] {enErreur(e) ? 'text-danger' : ''}">{e.text}</span>
           </li>
         {:else}
           <li class="flex items-center gap-2 text-fg-muted"><History size={16} aria-hidden="true" />Les générations, les modifications et les erreurs de ce film s’afficheront ici.</li>

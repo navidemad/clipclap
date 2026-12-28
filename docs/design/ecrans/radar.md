@@ -15,7 +15,7 @@
   Le bandeau « Depuis ta visite de … » résume les nouvelles vidéos, suites et idées, et propose « Voir les N nouvelles » ; rien à la toute première visite.
 - **Pépite du Radar** — `Pepite` écrit « Pépite » avec l’icône `Gem` sur fond `success-soft`, ses preuves en infobulle, dans le classement et les choix du moment.
   `Preuves` les liste sur sa carte et dans sa fiche, chacune avec son icône : `Gauge` pour l’écart à l’habitude, `Share2` pour les partages, `Users` pour un thème qui marche ailleurs.
-- **Série du Radar** — `CarteSerie` donne le nom français de la série, l’histoire de sa première partie vue, les vues typiques par partie, une phrase sur leur tenue au même âge,
+- **Série du Radar** — `CarteSerie` donne le nom français de la série, l’histoire de sa première partie vue, les vues typiques par partie, une phrase sur leur tenue au même âge (un âge que chaque partie a vraiment atteint, sinon « Trop tôt pour comparer les parties »),
   puis une barre par partie (cinq au plus, la première et les dernières). Un trou reste visible (« Parties 122, 123, 127 et 128 ») et une partie 1 jamais vue est dite. Le bouton adapte la première partie vue
   et passe au projet une piste « série », que le créateur peut retirer. Les parties 1 sans suite ont leur propre section, « Une seule partie pour l’instant ».
 - **Bouton Adapter du Radar** — `Adapter` est le seul bouton qui lance une vidéo, partout. Il devient « Reprendre » si un brouillon existe, « Ouvrir le projet »

@@ -159,6 +159,20 @@ export function matchesProject(title: string, query: string): boolean {
   return plain(title).includes(plain(query.trim()));
 }
 
+/** Ce qui reste à la fin d’une étape. Une tâche en échec se corrige, une tâche jamais partie attend seulement :
+    les compter ensemble ferait croire que tout est à refaire, et à repayer. */
+export function bilanEtape(restantes: { label: string; kind: 'image' | 'video'; echec: boolean }[]) {
+  const nom = (n: number) => `${n} ${restantes[0]?.kind === 'video' ? 'vidéo' : 'image'}${n > 1 ? 's' : ''}`;
+  const echecs = restantes.filter((r) => r.echec);
+  const attente = restantes.length - echecs.length;
+  return [
+    echecs.length === 1 ? `${echecs[0].label} : à corriger` : echecs.length ? `${nom(echecs.length)} à corriger` : '',
+    attente ? `${nom(attente)} en attente` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
 /** Peut-on laisser tourner ? Une phrase qui répond avant le détail : ce qui avance seul, ce qui attend l'utilisateur. */
 export function verdict(running: boolean, current: string[], problems: number): string {
   const n = `${problems} ${problems > 1 ? 'tâches attendent' : 'tâche attend'} ton intervention`;
