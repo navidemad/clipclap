@@ -37,7 +37,7 @@ const videoExemple: Job = {
 </script>
 
 {@render motif('Scène en animation')}
-<p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
+<p class={hint}>{@render name('SceneAnimation.svelte')} montre la scène choisie à l’étape Animation : la vidéo en grand, puis sa fiche. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
 <AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} suivante={2} onrefaire={()=>toast('Exemple du kit, sans génération')}
   clip={{n:1,title:'La robe volée',expected:6,line:'',url:'/affiche.svg',report:{warnings:['L’image change d’un coup vers 1,6 s et 4,4 s. Vérifie les personnages, les objets et le décor.']}}} />
 {@render motif('Refaire une vidéo')}

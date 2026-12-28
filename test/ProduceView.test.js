@@ -196,8 +196,8 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
     expect(target.querySelector('[role=progressbar]')).toBeNull();
     [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Regarder le film').click();
     expect(onview).toHaveBeenCalledWith('/films/j', true);
-    // La vidéo de la scène choisie dans la frise se lit sur place.
-    target.querySelectorAll('[aria-label="Scènes"] button')[1].click();
+    // La vidéo de la scène choisie dans la liste se lit sur place.
+    target.querySelectorAll('[aria-label="Liste des scènes"] button')[1].click();
     await tick();
     expect(target.querySelector('#detail video').getAttribute('src')).toBe('blob:deux');
     // Les sous-titres et la musique ne se règlent qu’à un endroit, sur la même scène.
@@ -761,12 +761,15 @@ test('l’étape Animation ne montre que les vidéos, sauf une copie de fichiers
     await tick();
     expect(app.current()).toBe(stepOf('Vidéos'));
     expect(target.querySelector('#nextStep').textContent).toMatch(/vidéos/);
-    // La scène choisie passe avant la frise, et ses actions sont des boutons : aucun menu à ouvrir pour les trouver.
+    // On vient juger des vidéos : leurs actions sont des boutons. L’image, déjà validée, garde les siennes dans son menu.
     const detail = target.querySelector('#detail');
-    expect(detail.compareDocumentPosition(target.querySelector('#tFilm')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(detail.querySelector('[role=menu]')).toBeNull();
-    const actions = [...detail.querySelectorAll('button')].map((b) => b.textContent.trim());
-    for (const action of ['Comparer une variante', 'Copier la consigne', 'Remplacer par un fichier']) expect(actions).toContain(action);
+    const actions = (nom, quoi) =>
+      [...detail.querySelectorAll(`[aria-label="${nom} de la scène 1"] ${quoi}`)].map((b) => b.textContent.trim());
+    expect(detail.querySelector('[aria-label="Vidéo de la scène 1"] [role=menu]')).toBeNull();
+    expect(actions('Vidéo', 'button')).toEqual(expect.arrayContaining(['Générer', 'Ajouter un fichier']));
+    const image = actions('Image', '[role=menuitem]');
+    for (const action of ['Comparer une variante', 'Copier la consigne', 'Remplacer par un fichier', 'Corriger avec l’IA'])
+      expect(image).toContain(action);
     expect(target.textContent).not.toMatch(/Raccords du scénario|Rythme des dialogues|Sous-titres et coupe|Planches des personnages/);
     expect(target.querySelector('#tFiles, #tChars, [aria-label="Vidéos signalées"]')).toBeNull();
     production.state.copyMissing = true;
@@ -781,6 +784,88 @@ test('l’étape Animation ne montre que les vidéos, sauf une copie de fichiers
   } finally {
     await unmount(app);
     vi.restoreAllMocks();
+    production.ready = {};
+    production.state = { jobs: {} };
+  }
+});
+
+// La vidéo occupe la hauteur de l’écran : l’image de départ se compare à la même place, sans jouer dessous.
+test('l’image de départ se montre à la place de la vidéo, et chaque scène dit où en est la sienne', async () => {
+  filmAnime();
+  production.ready['video:1'] = true;
+  production.urls = { 'video:1': 'blob:un', 'scene:1': 'blob:image', 'scene:2': 'blob:deux' };
+  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  const segment = (nom) => [...target.querySelectorAll('#detail button[aria-pressed]')].find((b) => b.textContent.trim() === nom);
+  const liste = () => [...target.querySelectorAll('[aria-label="Liste des scènes"] button')];
+  try {
+    await tick();
+    expect(target.querySelector('#detail video').closest('[hidden]')).toBeNull();
+    segment('Image de départ').click();
+    await tick();
+    expect(pause).toHaveBeenCalled();
+    expect(target.querySelector('#detail video').closest('[hidden]')).toBeTruthy();
+    expect(target.querySelector('#detail img[alt="Image de départ de la scène 1"]').getAttribute('src')).toBe('blob:image');
+    expect(liste().map((b) => b.querySelector('.badge').textContent.trim())).toEqual(['Prête', 'À faire', 'À faire']);
+    // La liste est verticale : la flèche du bas mène à la scène suivante, et le lecteur revient sur la vidéo.
+    liste()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    await tick();
+    expect(target.querySelector('#tScene').textContent).toContain('Scène 2');
+    expect(document.activeElement).toBe(liste()[1]);
+    expect(segment('Vidéo').getAttribute('aria-pressed')).toBe('true');
+    expect(target.querySelector('#detail').textContent).toContain('Vidéo à faire');
+  } finally {
+    await unmount(app);
+    target.remove();
+    vi.restoreAllMocks();
+    production.ready = {};
+    production.urls = {};
+    production.state = { jobs: {} };
+  }
+});
+
+// La file dépliée prenait un tiers de l’écran pendant toute une production, alors que rien n’attendait le créateur.
+test('une production sans accroc tient sur une ligne ; une tâche à régler rouvre la file', async () => {
+  filmAnime();
+  production.running = true;
+  production.progress = { 'vid:1': { id: 'vid:1', title: 'Scène 1 sur 3 · Vidéo', stage: 'Demande envoyée', since: Date.now() - 65000 } };
+  const pause = vi.spyOn(production, 'pauseAfter').mockImplementation(() => {});
+  const arret = vi.spyOn(production, 'stopAll').mockImplementation(() => {});
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(ProduceView, { target, props: { onview: vi.fn() } });
+  const file = target.querySelector('[aria-label="Avancement"]');
+  const bouton = (nom) => [...file.querySelectorAll('button')].find((b) => b.textContent.trim().startsWith(nom));
+  try {
+    await tick();
+    const corps = file.querySelector('#fileCorps');
+    expect(corps.hidden).toBe(true);
+    expect(file.textContent).toMatch(/Scène 1 sur 3 · Vidéo.*1 min 0\d s/s);
+    // Avant de cliquer, le créateur lit ce que chaque arrêt lui coûte.
+    expect(bouton('Arrêter après cette tâche').textContent).toContain('la suite ne part pas');
+    expect(bouton('Arrêter tout de suite').textContent).toContain('Une vidéo déjà envoyée reste payée');
+    bouton('Arrêter après cette tâche').click();
+    expect(pause).toHaveBeenCalledOnce();
+    expect(arret).not.toHaveBeenCalled();
+    bouton('Détails').click();
+    await tick();
+    expect(corps.hidden).toBe(false);
+    bouton('Masquer les détails').click();
+    await tick();
+    expect(corps.hidden).toBe(true);
+    // Une scène refusée pendant que les autres continuent ne doit pas attendre qu’on rouvre les détails.
+    production.state.jobs['vid:2'] = { st: 'err', err: 'Refus' };
+    await tick();
+    expect(corps.hidden).toBe(false);
+    expect(file.querySelector('[aria-label="À régler"]').textContent).toContain('scène 2');
+  } finally {
+    await unmount(app);
+    target.remove();
+    vi.restoreAllMocks();
+    production.running = false;
+    production.progress = {};
     production.ready = {};
     production.state = { jobs: {} };
   }

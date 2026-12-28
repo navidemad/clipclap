@@ -11,6 +11,7 @@ import FilmSteps from '../FilmSteps.svelte';
 import FilmStrip from '../FilmStrip.svelte';
 import FriseTemps from '../FriseTemps.svelte';
 import Onglets from '../Onglets.svelte';
+import ListeScenes from '../produce/ListeScenes.svelte';
 import PropositionControle from '../produce/PropositionControle.svelte';
 import SourceParoles from '../produce/SourceParoles.svelte';
 import Replique from '../Replique.svelte';
@@ -38,6 +39,9 @@ let passage = $state(0);
       {@render motif('Frise du film')}
       <!-- Une frise assez longue pour montrer la navigation. -->
       <FilmStrip shots={[...FILM,...Array.from({length:6},(_,i)=>({...FILM[0],n:i+4,img:i===0?'run' as const:FILM[0].img}))]} bind:selected={longScene} />
+      {@render motif('Liste des scènes')}
+      <p class={hint}>{@render name('ListeScenes.svelte')} remplace la frise à l’étape Animation : l’état de chaque vidéo s’y lit en toutes lettres.</p>
+      <div class="w-(--panneau-etroit)"><ListeScenes shots={FILM.map((shot,i)=>({...shot,image:'/affiche.svg',warning:i===1}))} bind:selected={scene} onpreview={()=>toast('Aperçu TikTok')} /></div>
       {@render motif('Frise du montage')}
       <p class={hint}>Au montage, les scènes sont à l’échelle de leur durée. Clique ou glisse pour déplacer la lecture.</p>
       <FriseTemps demo shots={FILM.map((shot,i)=>({...shot,vid:'ready' as const,image:'/affiche.svg',warning:i===1}))} cues={[{start:0.5,end:4,text:FILM[0].line}]} bind:selected={scene} temps={instant} onaller={t=>instant=t}/>

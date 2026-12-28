@@ -6,7 +6,9 @@ import AppVersion from '../AppVersion.svelte';
 import EcritureScenario from '../create/EcritureScenario.svelte';
 import LoadingSkeleton from '../LoadingSkeleton.svelte';
 import OuvertureImpossible from '../OuvertureImpossible.svelte';
+import ArretProduction from '../produce/ArretProduction.svelte';
 import ExempleMiniature from '../produce/ExempleMiniature.svelte';
+import LigneProduction from '../produce/LigneProduction.svelte';
 import VueImages from '../produce/VueImages.svelte';
 import TroubleshootingLog from '../TroubleshootingLog.svelte';
 import { card, hint } from '../ui';
@@ -78,8 +80,15 @@ let exampleLog = $state<Entry[]>([
           <Button size="sm" variant="secondary">Activité</Button>
           <Button variant="ghost" size="sm" aria-expanded="true">Replier la file</Button>
         </div>
-        <Button size="sm" class="justify-self-start">Arrêter après cette tâche</Button>
       </section>
+      {@render motif('Production sur une ligne')}
+      <p class={hint}>{@render name('LigneProduction.svelte')} : une production sans accroc tient sur une ligne. « Arrêter… » écrit l’effet de chaque arrêt, « Détails » s’ouvre par-dessus l’écran.</p>
+      <div class="flex flex-wrap items-center gap-3 border-t border-border-strong bg-surface px-5 py-2">
+        <LigneProduction active={[{ id: 'vid:2', title: 'Scène 2 sur 3 · Vidéo', stage: 'Demande envoyée', since: demoStart }]} video apres="cette tâche"
+          suite={{ recus: 1, departs: [demoStart], aVenir: 1, mesure: 240000, video: true }} />
+        <ArretProduction apres="cette tâche" video />
+        <Button size="sm">Détails</Button>
+      </div>
       {@render motif('Panneau à régler')}
       <Notice tone="warning" title="Vidéo, scène 2 · Résultat en attente">Recherche le résultat sans nouvelle génération.</Notice>
       <Button size="sm" variant="primary">Récupérer la vidéo de la scène 2</Button>

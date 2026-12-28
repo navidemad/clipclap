@@ -519,6 +519,7 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
     page.on('pageerror', (e) => erreurs.push(e.message));
     await generer.click();
     await page.getByRole('button', { name: 'Confirmer les 2 générations' }).click();
+    await page.getByRole('button', { name: 'Détails', exact: true }).click();
     await page
       .locator('[role=status]')
       .getByText(/Demande envoyée/)
@@ -537,13 +538,16 @@ test('ouvrir un autre film pendant les planches, reprendre le premier sans modif
       await ouvrirProjets(page);
       await a.click();
     }
-    const pause = page.getByRole('button', { name: 'Arrêter après cette tâche' });
-    await pause.waitFor();
+    const arreter = page.getByRole('button', { name: 'Arrêter…' });
+    await arreter.waitFor();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-production.png' });
     if (natif) {
       await app.evaluate(() => globalThis.dernierMenu.getMenuItemById('pause').click());
       await page.getByText('Arrêt après cette tâche…', { exact: true }).waitFor();
-    } else await pause.click();
+    } else {
+      await arreter.click();
+      await page.getByRole('menuitem', { name: /^Arrêter après cette tâche/ }).click();
+    }
     await ouvrirProjets(page);
     await b.click();
     await generer.waitFor();
@@ -602,13 +606,15 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-duo.png' });
     await bouton('Confirmer les 2 générations').click();
     const file = page.getByRole('region', { name: 'Détail de la file de production' });
+    await bouton('Détails').click();
     await file
       .getByText(/Demande envoyée à ChatGPT/)
       .nth(1)
       .waitFor();
     if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-suivi.png' });
     assert.ok(existsSync(signal + '.deuxieme'), 'le deuxième hôte doit recontrôler le quota en sachant que le premier travaille encore');
-    await bouton('Arrêter après ces images').click();
+    await bouton('Arrêter…').click();
+    await page.getByRole('menuitem', { name: /^Arrêter après ces images/ }).click();
     await page.getByText('Arrêt après ces images…', { exact: true }).waitFor();
     writeFileSync(signal, 'ok');
     // Les planches reçues restent à l’écran : le créateur ouvre lui-même l’étape suivante.
@@ -628,7 +634,12 @@ test('le choix de deux images et de Claude vaut pour un seul lot et conserve la 
     rmSync(signal);
     writeFileSync(signal + '.scenes', 'ok');
     await bouton('Confirmer les 3 générations').click();
-    await file.getByText('Claude écrit la consigne vidéo de la scène 1').waitFor();
+    // La ligne de la file dit tout ce qui tourne, sans ouvrir les détails.
+    await page
+      .getByRole('region', { name: 'Avancement' })
+      .getByText(/Claude écrit la consigne vidéo de la scène 1/)
+      .waitFor();
+    await page.getByRole('button', { name: /^Détails/ }).click();
     await file
       .getByText(/Demande envoyée à ChatGPT/)
       .nth(1)

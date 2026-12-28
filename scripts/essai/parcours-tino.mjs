@@ -107,8 +107,12 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   };
   faux.etapes = ['in_progress'];
   await payer('Voir le prix des 9 vidéos');
-  await page.getByText('En production').filter({ visible: true }).first().waitFor({ timeout: 20000 });
-  await photo('A08', 'Vidéo en préparation', 'produce/FileProduction');
+  await bouton('Arrêter…').waitFor({ timeout: 20000 });
+  await photo('A08', 'Vidéo en préparation', 'produce/LecteurScene');
+  await menu('Arrêter…', 'A15', 'Arrêter la production', 'produce/ArretProduction');
+  await clic('Détails');
+  await photo('A16', 'Détails de la production', 'produce/FileProduction');
+  await clic('Masquer les détails');
   faux.etapes = ({ id }) => [id === faux.demandes[0].id ? 'completed' : 'nsfw'];
   await bouton('Générer les 8 vidéos restantes').waitFor({ timeout: 30000 });
   await photo('A09', 'Scène refusée', 'produce/ProblemList');
@@ -138,6 +142,10 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/4 Animation/);
   await photo('A10', 'Film animé', 'produce/SceneAnimation');
   await photo('A11', 'Actions d’une vidéo', 'JobActions', { cible: page.getByRole('region', { name: 'Vidéo de la scène 1' }) });
+  await menu('Plus d’actions · Image de départ, scène 1', 'A17', 'Actions de l’image de départ', 'produce/SceneAnimation');
+  await clic('Image de départ');
+  await photo('A18', 'Image de départ en grand', 'produce/LecteurScene');
+  await clic('Vidéo');
   await clic('Refaire la vidéo');
   await dialogue.waitFor();
   await photo('A12', 'Refaire une vidéo', 'produce/RefaireVideo');

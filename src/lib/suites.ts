@@ -51,6 +51,8 @@ export function suites(out: string | string[], jobs: Maillon[], ready: Record<st
     : `à partir de ${plusieurs ? 'ces images' : 'cette image'}`;
   return {
     nombre: retires.length,
+    /** Une ligne sous l’image, avant tout geste. Le détail attend la confirmation. */
+    resume: `${noms.replace(/^./, (c) => c.toUpperCase())} en ${un ? 'dépend' : 'dépendent'}.`,
     retire: `Le film perdra ${nouvelle ? '' : 'aussi '}${noms}, ${un ? 'faite' : 'faites'} ${origine}.`,
     ensuite: `${un ? 'Elle restera' : 'Elles resteront'} dans les prises : tu pourras ${un ? 'la' : 'les'} reprendre, ou ${un ? 'la' : 'les'} refaire pour ${retires.length} génération${un ? '' : 's'} de plus${prix ? `, dont ${prix} de vidéo` : ''}.${videos.length ? ' Il faudra ensuite recréer le MP4.' : ''}`,
   };

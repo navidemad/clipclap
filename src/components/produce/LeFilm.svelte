@@ -7,7 +7,7 @@ import FilmStrip from '../FilmStrip.svelte';
 import { sectionHead } from '../ui';
 import Button from '../ui/Button.svelte';
 
-// Le film scène par scène : à gauche de l’inspecteur pendant les visuels, sous la scène choisie pendant l’animation.
+// Le film scène par scène, à gauche de l’inspecteur pendant les visuels. L’animation a sa propre liste (`ListeScenes`).
 let {
   shots,
   selected = $bindable(),

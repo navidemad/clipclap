@@ -3,7 +3,16 @@ import UserRound from '@lucide/svelte/icons/user-round';
 import { type Job, production } from '@/lib/production.svelte';
 import { pastille } from './ui';
 
-let { job, onview }: { job: Job; onview: (src: string, video: boolean, imageKey?: string) => void } = $props();
+let {
+  job,
+  fond,
+  onview,
+}: {
+  job: Job;
+  /** Image de départ d’une vidéo encore absente : elle reste visible, assombrie, derrière l’invitation. */
+  fond?: string;
+  onview: (src: string, video: boolean, imageKey?: string) => void;
+} = $props();
 let over = $state(false);
 const src = $derived(production.urls[job.out]);
 const ready = $derived(!!production.ready[job.out]);
@@ -52,6 +61,9 @@ function ondrop(e: DragEvent) {
   {:else}
     {#if job.group === 'char'}
       <span class="grid justify-items-center gap-2 px-2"><UserRound size={32} strokeWidth={1.25} aria-hidden="true" />Ajouter l’image</span>
+    {:else if fond}
+      <img src={fond} alt="" class="absolute inset-0 size-full object-cover opacity-40" />
+      <span class="relative grid justify-items-center gap-1 rounded-md bg-sunk/85 px-4 py-3 text-sm"><b class="text-fg">{production.etat(job) === 'todo' ? 'Vidéo à faire' : 'Vidéo pas encore reçue'}</b>Ajouter un fichier vidéo</span>
     {:else}
     Ajouter<br />{job.kind === 'video' ? 'la vidéo' : 'l’image'}
     {/if}
