@@ -72,7 +72,7 @@ La préparation, la fusion et la publication sont des décisions distinctes, sur
    La suite Linux se rejoue sur les releases, les modifications de la CI et les PR externes. Pour la demander
    explicitement, lance `gh workflow run ci.yml --ref <branche>`. Ne lance pas de code externe non relu sur le Mac.
 2. Pour la qualification Mac du § 1, la copie isolée teste le rendu et la mise à jour entre deux versions
-   du Studio avec le même Electron et les vrais outils. Le ZIP et le DMG restent dans `.output/ci-mac/<commit>`.
+   du Studio avec le même Electron et les vrais outils. Seuls le ZIP et le DMG du dernier commit restent, dans `.output/ci-mac/<commit>`.
    Prévois Python 3, les outils de développement Apple, `pkg-config` et une connexion. Meson et Ninja
    sont installés dans un environnement temporaire. `STUDIO_VIDEO` peut fournir le dossier `darwin-arm64`
    sous sa racine et court-circuite les deux caches. Aucune clé et aucun lancement Actions pour cet essai.

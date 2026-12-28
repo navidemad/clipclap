@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
-import { dossierJetable } from '../scripts/ci/jetable.mjs';
+import { dossierJetable, garderSeul } from '../scripts/ci/jetable.mjs';
 import { prendreTour } from '../scripts/ci/tour.mjs';
 
 const fermer = [];
@@ -180,3 +180,18 @@ test('la suite lancée par ci:mac dans sa copie n’attend pas ci:mac, et GitHub
   expect((await github.fin)[0]).toBe(0);
   expect(github.lire()).toBe('direct\n');
 }, 15_000);
+
+test('la dernière qualification remplace les paquets des commits précédents, qui remplissaient le disque', () => {
+  const dossier = mkdtempSync(join(tmpdir(), 'paquets-'));
+  try {
+    for (const sha of ['ancien', 'plus-ancien', 'dernier']) {
+      mkdirSync(join(dossier, sha));
+      writeFileSync(join(dossier, sha, 'ClipClap.dmg'), sha);
+    }
+    garderSeul(dossier, 'dernier');
+    expect(readdirSync(dossier)).toEqual(['dernier']);
+    expect(readdirSync(join(dossier, 'dernier'))).toEqual(['ClipClap.dmg']);
+  } finally {
+    rmSync(dossier, { recursive: true, force: true });
+  }
+});
