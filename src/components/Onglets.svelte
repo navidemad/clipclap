@@ -6,7 +6,7 @@ import type { Onglet } from '@/lib/filmSteps';
 // Parties de l’étape ouverte, troisième ligne du bandeau (DESIGN.md, « Onglets d’étape »).
 // La ligne reste affichée même avec une seule partie : la page garde sa place d’une étape à l’autre.
 let { etape, onglets, onaller }: { etape: string; onglets: Onglet[]; onaller: (cle: Onglet['cle']) => void } = $props();
-const onglet =
+const partie =
   'inline-flex h-11 items-center gap-1 border-y-2 border-transparent px-2 font-semibold whitespace-nowrap text-fg-muted hover:text-fg onglet-ouvert:border-b-accent onglet-ouvert:text-fg';
 </script>
 
@@ -25,9 +25,9 @@ const onglet =
   {#each onglets as o (o.cle)}
     {#if o.separe}<span class="mx-2 h-4 w-px bg-border-strong" aria-hidden="true"></span>{/if}
     {#if o.ici || !o.ouvert}
-      <span class="{onglet} {o.ouvert ? '' : 'cursor-default text-fg-subtle'}" aria-current={o.ici ? 'step' : undefined} title={o.raison}>{@render contenu(o)}</span>
+      <span class="{partie} {o.ouvert ? '' : 'cursor-default text-fg-subtle'}" aria-current={o.ici ? 'step' : undefined} title={o.raison}>{@render contenu(o)}</span>
     {:else}
-      <button type="button" class={onglet} onclick={() => onaller(o.cle)}>{@render contenu(o)}</button>
+      <button type="button" class={partie} onclick={() => onaller(o.cle)}>{@render contenu(o)}</button>
     {/if}
   {/each}
 </nav>

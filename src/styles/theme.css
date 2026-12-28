@@ -23,7 +23,7 @@
 @custom-variant current (&[aria-current="page"]);
 /* Zone de texte sur plusieurs lignes : même classe `field` qu’un champ, avec plus d’air au-dessus de la première ligne. */
 @custom-variant zone (&:is(textarea));
-/* Partie ouverte d’une étape du film (Onglets.svelte). */
+/* Onglet ouvert : partie d’une étape du film (Onglets.svelte) ou du scénario en cours d’écriture (`onglet`, ui.ts). */
 @custom-variant onglet-ouvert (&[aria-current="step"]);
 
 @layer base {

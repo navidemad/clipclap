@@ -23,6 +23,7 @@ import Notice from '../ui/Notice.svelte';
 import WritingProgress from '../WritingProgress.svelte';
 import ChoixVariantes from './ChoixVariantes.svelte';
 import CorrigerTexte from './CorrigerTexte.svelte';
+import EcritureScenario from './EcritureScenario.svelte';
 import ListeConcepts from './ListeConcepts.svelte';
 import RelectureHistoire from './RelectureHistoire.svelte';
 import RepliquesModifiees from './RepliquesModifiees.svelte';
@@ -110,8 +111,7 @@ async function sendAsk() {
   </header>
   {#if draft.live?.package}
     <footer id="scenarioWriting" tabindex="-1" class="grid gap-2 pb-3">
-      <p class="text-sm text-success">Adaptation validée · Écriture du scénario, sans génération d’images</p>
-      <WritingProgress live={draft.live} label={draft.status} onstop={() => draft.abort()} />
+      <EcritureScenario live={draft.live} label={draft.status} onstop={() => draft.abort()} />
     </footer>
   {/if}
   {#key D.turns.length + ':' + !!draft.live?.package}

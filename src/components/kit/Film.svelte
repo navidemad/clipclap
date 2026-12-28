@@ -15,7 +15,7 @@ import PropositionControle from '../produce/PropositionControle.svelte';
 import SourceParoles from '../produce/SourceParoles.svelte';
 import Replique from '../Replique.svelte';
 import StepHead from '../StepHead.svelte';
-import { card, carteListe, hint, pastille, sectionHead, segment, segmentGroup } from '../ui';
+import { card, carteListe, hint, onglet, pastille, sectionHead, segment, segmentGroup } from '../ui';
 import ActionMenu from '../ui/ActionMenu.svelte';
 import Button from '../ui/Button.svelte';
 import VideoDrop from '../VideoDrop.svelte';
@@ -73,6 +73,8 @@ let passage = $state(0);
       {@render motif('Onglets d’étape')}
       <div class="w-full bg-partie px-cartes"><Onglets etape="Visuels" onglets={ongletsDuFilm(5, 5, { counts: {4:'2/2',5:'1/3',6:'0/1'} })} onaller={(cle)=>toast('Onglet '+cle)} /></div>
       <div class="w-full bg-partie px-cartes"><Onglets etape="Montage" onglets={ongletsDuFilm(9, 9, { aVerifier: 8 })} onaller={(cle)=>toast('Onglet '+cle)} /></div>
+      {@render motif('Onglets dans une carte')}
+      <div class="{segmentGroup} justify-self-start"><span class={onglet}>Histoire</span><span class={onglet} aria-current="step">Scène 1</span></div>
       {@render motif('Retour au travail')}
       <div class="flex flex-wrap gap-controle">
         {#each [libelleRetour(stepOf('Images'), true), libelleRetour(stepOf('Vidéos')), libelleRetour(stepOf('Montage'))] as retour (retour)}<Button size="sm" onclick={()=>toast('Exemple du kit')}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>{/each}

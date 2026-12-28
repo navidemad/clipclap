@@ -1,21 +1,24 @@
 <script lang="ts">
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import AudioLines from '@lucide/svelte/icons/audio-lines';
+import FileText from '@lucide/svelte/icons/file-text';
 import ImageIcon from '@lucide/svelte/icons/image';
 import Languages from '@lucide/svelte/icons/languages';
 import MessagesSquare from '@lucide/svelte/icons/messages-square';
 import UserRound from '@lucide/svelte/icons/user-round';
+import { reportIssue } from '@/lib/feedback.svelte';
 import { termesDeVoix } from '@/lib/ficheFilm';
 import { histoire, verrouCommun } from '@/lib/histoire';
 import type { Package } from '@/lib/parse';
 import { production } from '@/lib/production.svelte';
 import { durationLabel, sceneCount, sentenceStart } from '@/lib/text';
+import { texteDuFilm } from '@/lib/texteBrut';
 import DialogueEditor from '../DialogueEditor.svelte';
 import Replique from '../Replique.svelte';
 import StepHead from '../StepHead.svelte';
+import TexteDialog from '../TexteDialog.svelte';
 import { carteListe } from '../ui';
 import Button from '../ui/Button.svelte';
-import ConsigneDialog from './ConsigneDialog.svelte';
 
 // Page Histoire d’un film en production (DESIGN.md, « Histoire du film ») : les scènes avec leurs dialogues, sans onglets.
 // Un clic sur un personnage montre sa voix et ne garde que ce qu’il dit, en liste compacte. Les trois onglets Personnages, Adaptation
@@ -31,10 +34,37 @@ const { personnages, scenes } = $derived(histoire(film));
 const durees = $derived(new Map(production.timeline.map((s) => [s.n, s.dur])));
 const verrou = $derived(verrouCommun(scenes.filter((s) => s.lines.length).map((s) => production.dialogueLock(s.scene.n))));
 const total = $derived(scenes.reduce((n, s) => n + s.lines.length, 0));
-let consigne = $state<ConsigneDialog>();
+let fenetre = $state<TexteDialog>();
 let choix = $state('');
 const choisi = $derived(personnages.find((p) => p.nom === choix));
 const siennes = $derived(scenes.filter((s) => s.lines.some((l) => l.name === choisi?.nom)));
+const ouvrirConsigne = (n: number, notes: string[]) =>
+  fenetre?.open({
+    titre: `Consigne pour l’IA · Scène ${n}`,
+    aide: 'Ce texte s’adresse aux IA d’images et de vidéos, surtout en anglais. Les répliques se lisent et se corrigent dans l’histoire.',
+    nom: `Consigne de la scène ${n}, en anglais`,
+    texte: notes.join('\n\n'),
+    copier: 'Copier la consigne',
+    copie: 'Consigne copiée',
+  });
+async function ouvrirTexte() {
+  try {
+    const { texte, original } = await texteDuFilm(film.id);
+    fenetre?.open({
+      titre: 'Texte complet du scénario',
+      aide: original
+        ? 'Le scénario tel que l’IA l’a écrit, d’un seul bloc. Tes corrections faites ensuite n’y sont pas.'
+        : 'Le scénario enregistré dans ce film, d’un seul bloc, avec tes corrections. La réponse d’origine de l’IA n’a pas été gardée.',
+      nom: 'Texte complet du scénario',
+      texte,
+      copier: 'Copier le texte',
+      copie: 'Texte copié',
+      long: true,
+    });
+  } catch {
+    reportIssue('Texte du scénario illisible. Redémarre ClipClap, puis réessaie.');
+  }
+}
 const compte = (n: number) => `${n || 'Aucune'} réplique${n > 1 ? 's' : ''}`;
 const couleur = (nom: string) => production.couleurs.find((c) => c.nom === nom)?.couleur;
 const image = (out: string) => (production.ready[out] ? production.urls[out] : undefined);
@@ -57,6 +87,7 @@ const filtre =
 
 <section aria-labelledby="tHistoire" class="grid gap-cartes [overflow-wrap:anywhere]">
   <StepHead id="tHistoire" title="Ton histoire, scène par scène" sub="{sceneCount(scenes.length)} · {production.durationSummary}">
+    <Button size="sm" aria-haspopup="dialog" onclick={ouvrirTexte}><FileText size={16} aria-hidden="true" />Lire le texte complet</Button>
     <Button size="sm" onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{retour}</Button>
   </StepHead>
   {#if verrou}<p class="text-sm text-fg-muted">{verrou}</p>{/if}
@@ -128,7 +159,7 @@ const filtre =
               {#each lines as { name, text }, i (i)}<Replique nom={name} texte={text} />{:else}<p class="text-fg-muted">Aucune réplique reconnue.</p>{/each}
               {#if lines.length && !verrou}<DialogueEditor {scene} demo={false} noms={lines.map((l) => l.name)} />{/if}
               {#if notes.length}
-                <Button size="sm" variant="ghost" class="justify-self-start" aria-haspopup="dialog" aria-label="Consigne pour l’IA, en anglais · Scène {scene.n}" onclick={() => consigne?.open(scene.n, notes)}><Languages size={16} aria-hidden="true" />Consigne pour l’IA, en anglais</Button>
+                <Button size="sm" variant="ghost" class="justify-self-start" aria-haspopup="dialog" aria-label="Consigne pour l’IA, en anglais · Scène {scene.n}" onclick={() => ouvrirConsigne(scene.n, notes)}><Languages size={16} aria-hidden="true" />Consigne pour l’IA, en anglais</Button>
               {/if}
             </div>
           </article>
@@ -137,4 +168,4 @@ const filtre =
     </ol>
   {/if}
 </section>
-<ConsigneDialog bind:this={consigne} />
+<TexteDialog bind:this={fenetre} />
