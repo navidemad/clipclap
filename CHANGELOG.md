@@ -43,10 +43,6 @@
 - Les comptes à relier, leur quota restant et le geste à faire sont réunis dans **Comptes**.
 - Dans **Debug**, clique sur **Copier le rapport** et envoie-le au développeur. Tes clés, tes adresses et tes noms de compte y sont masqués.
 
-### Améliorations
-
-- Fenêtre du prix qui se rouvrait vide, et essais de release sous Linux et Windows (#444)
-
 ## 0.12.0
 
 <!-- base 7fc5dfdc8d295e406a706b0ae38aa8a82e52b4909bf570b344e3d7f171a5012e canal 0.11.1 -->
