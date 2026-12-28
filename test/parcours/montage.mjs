@@ -93,7 +93,7 @@ async function exportFilm(dir, ancien = false) {
       assert.match(rows[0], /4 s au lieu de 6 s/);
       assert.match(rows[1], /Aucune piste sonore/);
       assert.doesNotMatch(rows[2], /sonore|Son /);
-      for (const row of rows) assert.match(row, /immobile[^]*Ce qui change · «/);
+      for (const row of rows) assert.match(row, /immobile[\s\S]*Ce qui change · «/);
       assert.match(rows[2], /change d’un coup vers 5,0 s\./);
       for (const row of rows.slice(0, 2)) assert.doesNotMatch(row, /d’un coup/);
     }
@@ -389,7 +389,7 @@ test('le montage téléchargé conserve les clips, cale les répliques et produi
   }
 });
 
-test('le son du MP4 vient des prises seules, même pour un ancien film avec musique, et le texte choisi est jaune', async () => {
+test('le son du MP4 vient des prises seules, même pour un ancien film avec musique, et son ancien texte jaune sort en blanc', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'studio-musique-'));
   try {
     makeClips(dir);

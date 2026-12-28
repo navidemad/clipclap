@@ -191,6 +191,9 @@ Depuis le 27 décembre 2026, chaque vue porte son numéro et son instant dans un
 - L’analyse locale finit d’abord : elle dit quelles vidéos ont du son. Rien ne part pendant une production, une confirmation de prix, un montage,
   ni chez un compte non relié. L’écoute locale n’a besoin d’aucun compte.
 - Une seule tentative automatique par fichier et par étape, gardée en mémoire par film (`sessions`). Une panne ou une limite attend « Réessayer ».
+- Whisper Base écrit « T’éviraient » pour « T’es viré » sur une vraie prise Happy Wan juste. `compareDialogue` compare donc les longues répliques
+  par leurs sons, à moins d’un sur douze, et garde l’égalité stricte pour une réplique courte ou un nombre. Réglé sur cette seule prise : à revoir
+  si de vraies erreurs passent. Dans le film de Tino, les scènes 2 à 9 ne disent pas leur texte : leur alerte est juste.
 - Tout résultat s’enregistre dans `state.avis` (`video:N`, `dialogue:N`, l’image). `verification` porte « Arrêter », qui tient pour le film.
   Un avis écrit pendant le rendu ferait refuser le MP4 (« Les scènes ont changé ») : la passe se coupe avant.
 - `correctionVideo` donne toujours un texte : celui de l’IA, puis celui de chaque mesure locale (`Report.corrections`), sinon une consigne générale.

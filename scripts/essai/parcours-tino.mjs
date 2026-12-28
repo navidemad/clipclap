@@ -105,7 +105,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await volet('Sous-titres ·', 'M02', 'Calage des sous-titres', 'SubtitleEditor');
   const verifier = page.getByRole('region', { name: 'À vérifier' });
   await verifier.getByText('Vérification en cours').waitFor({ state: 'hidden', timeout: 60000 });
-  await photo('M11', 'Vérifié par l’IA', 'Verifications', { cible: verifier });
+  await photo('M11', 'Vérification par l’IA', 'Verifications', { cible: verifier });
   await clic('Modifier les sous-titres et la coupe');
   await photo('M07', 'Style des sous-titres et coupe', 'MixEditor');
   await clic('Annuler');

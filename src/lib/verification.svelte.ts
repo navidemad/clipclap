@@ -58,7 +58,9 @@ export class Verification {
     if (production.pkg) sessions[production.pkg.id] = { ...this.session, ...session };
   }
   get erreurs() {
-    return [...new Set(ETAPES.flatMap((e) => (this.reste[e] && this.session.erreurs[e]) || []))];
+    const textes = [...new Set(ETAPES.flatMap((e) => (this.reste[e] && this.session.erreurs[e]) || []))];
+    // La même panne revient parfois avec le numéro de la scène devant : une fois suffit.
+    return textes.filter((texte) => !textes.some((autre) => texte.endsWith(` · ${autre}`)));
   }
   /** Le créateur a arrêté la vérification de ce film. */
   get arretee() {
@@ -200,8 +202,11 @@ export class Verification {
     this.couper();
     this.preparation = n;
     try {
-      if (!(await production.appliquerCorrection(job, job.prompt, url, cumuler(job.prompt, correction))))
+      // Prompt refusé puis nouvel essai : la correction est déjà dans la consigne, sans nouvelle vidéo depuis.
+      const dejaFaite = appliquees.get(url) === `${correction} ${job.prompt}`;
+      if (!dejaFaite && !(await production.appliquerCorrection(job, job.prompt, url, cumuler(job.prompt, correction))))
         return 'Consigne non enregistrée. Attends la fin de l’opération en cours, puis réessaie.';
+      appliquees.set(url, `${correction} ${production.producer(`video:${n}`)?.prompt}`);
       if (!higgsfield || production.magiAJour(n)) return '';
       await production.ecrireMagi([n]);
       if (production.magiAJour(n)) return '';
@@ -212,6 +217,8 @@ export class Verification {
   }
 }
 
+/** Correction déjà écrite pour une vidéo, avec la consigne obtenue. */
+const appliquees = new Map<string, string>();
 const REPERE = corrigerPrompt('', 'x')?.slice(0, -1) ?? '';
 /** `appliquerCorrection` remplace la correction précédente : la garder, sinon le premier défaut reviendrait avec la vidéo suivante. */
 export function cumuler(prompt: string, correction: string) {

@@ -11,11 +11,35 @@ export interface Dialogue {
   warning?: string;
 }
 
+/** Lettres à changer pour passer d’un texte à l’autre. */
+function ecart(a: string, b: string) {
+  let ligne = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const suivante = [i];
+    for (let j = 1; j <= b.length; j++)
+      suivante[j] = Math.min(ligne[j] + 1, suivante[j - 1] + 1, ligne[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    ligne = suivante;
+  }
+  return ligne[b.length];
+}
+const NOMBRE =
+  /^(\d+|zero|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|cents?|mille)$/;
+const nombres = (mots: string[]) => mots.filter((m) => NOMBRE.test(m)).join(' ');
+/** Ce qui s’entend, à peu près : les finales muettes et « ai » ou « ei » pour « e » ne changent pas la voix. */
+const sons = (mots: string[]) => mots.map((m) => m.replace(/[ae]i/g, 'e').replace(/(?<=.{2})(?:ent|[estdxz])+$/, '')).join('');
+/** Whisper écrit « T’éviraient » pour « T’es viré ». L’écoute part seule : chaque faute d’orthographe proposerait de refaire une vidéo juste.
+    Dans une longue réplique, moins d’un son sur douze peut différer. Une réplique courte et les nombres se comparent mot pour mot. */
+function memesMots(prevu: string[], dit: string[]) {
+  if (prevu.join(' ') === dit.join(' ')) return true;
+  const attendu = sons(prevu);
+  if (attendu.length < 30 || nombres(prevu) !== nombres(dit)) return false;
+  return ecart(attendu, sons(dit)) < attendu.length / 12;
+}
+
 export function compareDialogue(expected: string, heard: string): Dialogue {
   const actual = spokenWords(heard);
   if (!actual.length) return { warning: 'Aucune parole reconnue. Écoute la scène.' };
-  const match = spokenWords(expected).join(' ') === actual.join(' ');
-  return { heard, warning: match ? undefined : 'Dialogue différent du texte prévu. Réécoute la scène.' };
+  return { heard, warning: memesMots(spokenWords(expected), actual) ? undefined : 'Dialogue différent du texte prévu. Réécoute la scène.' };
 }
 
 function entendu(expected: string, speech: Recognition, accepted?: boolean): Dialogue {

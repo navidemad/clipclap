@@ -68,13 +68,15 @@ const pretes = $derived.by(() => {
   const attendues = new Set(verification.attendues);
   return clips.filter((c) => !c.url || !attendues.has(c.url));
 });
-// Une carte garde sa place : les suivantes s’ajoutent en dessous, jamais au-dessus d’un bouton visé.
+const enCours = $derived(!!verification.etape);
+// Une vidéo gênante passe avant une image, contrôlée plus tôt : les images attendent la fin, sinon elles occuperaient les trois premières places.
+// Une carte garde ensuite sa place : les suivantes s’ajoutent en dessous, jamais au-dessus d’un bouton visé.
 const rangs = new Map<string, number>();
 const propositions = $derived.by(() => {
   const trouvees = parUrgence(
     [
       ...propositionsVideos(pretes),
-      ...images.map((j) => propositionImage(j, production.avisDe(j))),
+      ...(auto && (enCours || analyse || verification.attendue) ? [] : images.map((j) => propositionImage(j, production.avisDe(j)))),
       production.pkg && verification.etape !== 'dialogues' ? propositionCalage(calages) : undefined,
     ].filter((p) => !!p),
   );
@@ -83,7 +85,6 @@ const propositions = $derived.by(() => {
 });
 const visibles = $derived(toutes ? propositions : propositions.slice(0, PREMIERES));
 const reste = $derived(verification.reste);
-const enCours = $derived(!!verification.etape);
 const soucis = $derived(auto && !enCours ? (verification.erreurs.length ? verification.erreurs : verification.comptes) : []);
 const aFaire = $derived(reste.videos + reste.images + reste.dialogues > 0);
 // Tout a été tenté et il manque encore un résultat : seul un clic redemande.

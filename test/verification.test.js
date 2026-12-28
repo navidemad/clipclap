@@ -117,6 +117,24 @@ test('arriver au montage suffit : l’IA contrôle tout, l’écoute locale d’
   expect(appels).toHaveLength(3);
 });
 
+test('une vidéo gênante passe avant une image contrôlée plus tôt, et une carte affichée ne bouge plus', async () => {
+  const { visual, ouvrirMontage } = controles();
+  vi.spyOn(p, 'avisDe').mockImplementation((j) => (j.out === 'scene:1' ? { verdict: 'refaire', raison: 'Un bras en trop.' } : undefined));
+  let finir;
+  visual.passe.mockImplementation(async () => {
+    await new Promise((ok) => (finir = ok));
+    p.state.essai.clips = [clip(1, { dialogue: { heard: 'Reviens !' }, report: { warnings: ['Durée trop courte.'] } })];
+    p.state.essai.videos = [];
+  });
+  const cible = ouvrirMontage();
+  await vi.waitFor(() => expect(finir).toBeTruthy());
+  const cartes = () => [...cible.querySelectorAll('li h3')].map((h) => h.textContent);
+  // Trois propositions se voient d’abord : une image arrivée la première en prendrait la place.
+  expect(cartes()).toEqual([]);
+  finir();
+  await vi.waitFor(() => expect(cartes()).toEqual(['Scène 1 · Essai', 'Image de départ, scène 1']));
+});
+
 test('rien ne part pendant une production, avant l’analyse locale ou chez un compte non relié', async () => {
   const { appels, ouvrirMontage } = controles();
   p.running = true;
@@ -153,8 +171,15 @@ test('une limite d’abonnement n’est jamais réessayée sans clic, même en r
   cible = ouvrirMontage();
   await laisser();
   expect(visual.passe).toHaveBeenCalledOnce();
+  // La même panne sur deux étapes ne s’écrit qu’une fois.
+  p.state.essai.images = [{ out: 'scene:1' }];
+  p.relireImages.mockImplementation(async () => {
+    p.erreurRelecture = { projet: p.pkg.id, texte: 'Limite atteinte.' };
+  });
   bouton(cible, 'Réessayer').click();
   await vi.waitFor(() => expect(visual.passe).toHaveBeenCalledTimes(2));
+  await vi.waitFor(() => expect(cible.querySelectorAll('[role=alert]')).toHaveLength(1));
+  expect(cible.querySelector('[role=alert]').textContent).toBe('! Limite atteinte.');
   // Une nouvelle vidéo reçue a droit à son contrôle, sans renvoyer celle qui a échoué.
   p.state.essai.videos = [...p.state.essai.videos, { n: 2, url: '/media/2' }];
   await vi.waitFor(() => expect(visual.passe).toHaveBeenLastCalledWith(['/media/2']));
@@ -269,6 +294,13 @@ test('refaire une vidéo demande d’abord un accord, et un prompt retouché à 
   expect(await verification.preparer(1, 'Un seul badge.')).toContain('Tu as retouché le prompt');
   expect(appliquer).not.toHaveBeenCalled();
   p.state.magi = undefined;
+  // Réponse incomplète de l’IA : réessayer réécrit le prompt sans empiler deux fois la même correction.
+  const ecrire = vi.spyOn(p, 'ecrireMagi').mockResolvedValue();
+  vi.spyOn(p, 'magiAJour').mockReturnValue(false);
+  expect(await verification.preparer(1, 'Un seul badge.')).toContain('Réessaie');
+  expect(await verification.preparer(1, 'Un seul badge.')).toContain('Réessaie');
+  expect(ecrire).toHaveBeenCalledTimes(2);
+  expect(appliquer).toHaveBeenCalledOnce();
 });
 
 test('après un refus, la scène se corrige avant de réessayer : renvoyer le même texte redonnerait la même erreur', async () => {

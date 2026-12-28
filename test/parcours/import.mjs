@@ -1085,6 +1085,16 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   const title = 'La robe volée et le mystère des trois témoins qui avaient tout vu depuis leur fenêtre';
   await importFilm(page, film.replace('La Robe Volée', title));
   await seedImages(page);
+  // Les deux IA ne trouvent rien : seules les mesures de l’app signalent des vidéos trop courtes et sans son.
+  await page.evaluate(() => {
+    window.simuler = ({ text }, reply) => {
+      const json = text.slice(text.lastIndexOf('\n{') + 1);
+      const relus = json.includes('"a_relire"') ? JSON.parse(json).a_relire : undefined;
+      const avis = relus?.map(({ cle }) => ({ cle, verdict: 'garder', raison: 'Fidèle.' }));
+      reply({ part: JSON.stringify(avis ? { avis } : { alertes: [] }) });
+      reply({ done: true });
+    };
+  });
   await page.evaluate(await readFile('scripts/preview/demo.js', 'utf8'));
   await page.evaluate(async () => {
     const [id] = await window.studio.projets.cles('pkgs');
@@ -1097,7 +1107,7 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await page.getByRole('region', { name: 'Lecture du montage' }).waitFor();
   const finish = page.getByRole('region', { name: 'À vérifier' });
   // L’IA contrôle seule : aucun bouton pour la lancer, aucune fenêtre pour contrôler à sa place.
-  await finish.getByText('3 points à voir', { exact: true }).waitFor();
+  await finish.getByText('6 points à voir', { exact: true }).waitFor();
   assert.equal(await finish.getByText(/Contrôle qualité|Régler moi-même|Demander à l’IA/).count(), 0);
   assert.equal(await page.getByRole('switch', { name: 'Habillage TikTok' }).count(), 0);
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
@@ -1142,7 +1152,7 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   // La miniature se règle dans Visuels : l’export ne garde pas une carte qui renvoie ailleurs.
   assert.equal(await page.locator('#job-mini').count(), 0);
   await onglets.getByRole('button', { name: /Montage/ }).click();
-  await finish.getByText('3 points à voir', { exact: true }).waitFor();
+  await finish.getByText('6 points à voir', { exact: true }).waitFor();
   const strip = page.getByRole('group', { name: 'Frise du film' });
   assert.ok(await strip.evaluate((el) => el.clientWidth >= el.scrollWidth), 'les trois vidéos tiennent sans défilement');
   const h1 = page.locator('h1');
@@ -1644,7 +1654,12 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     const [media, pkgs] = await Promise.all([all('media'), all('pkgs')]);
     return pkgs.map((id) => media.includes(id + ':scene:1'));
   });
-  await page.getByText('Texte jaune', { exact: true }).waitFor();
+  // La copie rouverte retrouve le style choisi avant la sauvegarde.
+  await attendre(page, async () => {
+    const ids = await window.studio.projets.cles('pkgs');
+    const etats = await Promise.all(ids.map((id) => window.studio.projets.lire('state', id)));
+    return ids.length === 2 && etats.every((etat) => JSON.parse(etat).mix?.font === 14);
+  });
   await menuImage.click();
   await voirPrises.click();
   // Les prises s’ouvrent dans l’inspecteur : la frise reste visible, aucune fenêtre ne recouvre le film.
@@ -3430,7 +3445,7 @@ test('au montage, l’IA vérifie seule, une fois par fichier, et ne refait rien
   await ouvrir();
   const zone = page.getByRole('region', { name: 'À vérifier' });
   const liste = zone.getByRole('list', { name: 'Propositions' });
-  await liste.getByText(/Un seul badge sur la veste\.\s»/).waitFor();
+  await liste.getByText(/Un seul badge sur la veste\./).waitFor();
   await zone.getByText('Vérification en cours').waitFor({ state: 'hidden' });
   const { length: demandes } = await page.evaluate(() => window.demandes);
   // Les clips d’essai n’ont pas de son : rien à écouter. Trois vidéos, puis les images en un seul groupe.

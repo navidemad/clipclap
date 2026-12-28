@@ -203,8 +203,8 @@ export async function parcours(page, photo) {
   await accueil();
   await clic('Projets');
   await clic(/^La Robe Volée/);
-  // Les trois clips muets déclenchent chacun une alerte. Attendre le bilan final avant le PNG et l’arbre.
-  await page.getByText('3 points à voir', { exact: true }).waitFor();
+  // Les trois clips muets déclenchent chacun une alerte. Sans agent IA ici, le bilan final dit « Vérification incomplète ».
+  await page.getByText('Vérification incomplète', { exact: true }).waitFor();
   assert.match(await page.locator('[aria-label="Séquence du film"]').innerText(), /Durée prévue : 22 s · Reçue : 6 s/);
   await photo('M01', 'Montage du film', 'MontageView', page.locator('li[aria-current=step]').filter({ hasText: 'Montage' }));
   assert.equal(await page.locator('#tChars,[role=progressbar]').count(), 0);
