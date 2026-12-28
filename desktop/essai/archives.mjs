@@ -36,8 +36,8 @@ try {
   );
   const boite = page.locator('dialog[open]');
   await boite.getByText('Restaurer une copie', { exact: true }).click();
-  // La barre latérale marque le film restauré comme ouvert.
-  await page.locator('nav [data-film][aria-current=page]').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
+  // Le film restauré est ouvert. Lire le bandeau : sur le petit écran du poste Windows, la barre latérale n’a pas la place d’un film.
+  await page.locator('h1').filter({ hasText: 'La clé oubliée' }).waitFor({ state: 'attached' });
   await boite.waitFor({ state: 'hidden' });
   // L’import écrit son journal en différé. Attendre cette écriture pour isoler l’effet du fichier refusé.
   await page.evaluate(async () => {

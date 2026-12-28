@@ -25,3 +25,12 @@ export async function prixExact(moteur: MoteurPayant, secondes: number, definiti
   if (!tarifValide(montant) || !montantValide(moteur, montant)) throw new Error('Prix illisible. Redemande le prix.');
   return montant;
 }
+
+// Ce qu’on risque, en une ligne. La vidéo suivante part dès qu’une place se libère : quand le créateur voit la scène
+// qui déçoit, autant de vidéos que le nombre choisi sont déjà parties.
+export const RISQUES_LOT = {
+  1: 'Le plus long. Si une scène te déçoit, une seule autre vidéo est déjà payée.',
+  2: 'Plus rapide. Si une scène te déçoit, deux autres vidéos peuvent déjà être payées.',
+  3: 'Si une scène te déçoit, trois autres vidéos peuvent déjà être payées.',
+  4: 'Si une scène te déçoit, quatre autres vidéos peuvent déjà être payées.',
+} as const;

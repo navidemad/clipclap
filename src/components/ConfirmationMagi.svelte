@@ -5,7 +5,7 @@ import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import { untrack } from 'svelte';
 import { prixAffiche, prixDollars } from '@/lib/bilan';
-import { prixExact } from '@/lib/estimation';
+import { prixExact, RISQUES_LOT } from '@/lib/estimation';
 import { log } from '@/lib/feedback.svelte';
 import { cause } from '@/lib/platform/electron';
 import { montants, type PrixConfirmes, prixMinimum } from '@/lib/platform/travaux';
@@ -25,14 +25,6 @@ const enAttente = $derived(demande?.taches.some((j) => production.st(j).pendingR
 const refaites = $derived(demande?.taches.some((j) => production.ready[j.out]));
 const nombre = $derived(demande?.taches.length ?? 0);
 const choix = [1, 2, 3, 4] as const;
-// Ce qu’on risque, en une ligne. La vidéo suivante part dès qu’une place se libère : quand le créateur voit la scène
-// qui déçoit, autant de vidéos que le nombre choisi sont déjà parties.
-const risques = {
-  1: 'Le plus long. Si une scène te déçoit, une seule autre vidéo est déjà payée.',
-  2: 'Plus rapide. Si une scène te déçoit, deux autres vidéos peuvent déjà être payées.',
-  3: 'Si une scène te déçoit, trois autres vidéos peuvent déjà être payées.',
-  4: 'Si une scène te déçoit, quatre autres vidéos peuvent déjà être payées.',
-} as const;
 let dialog = $state<HTMLDialogElement>();
 let prix = $state<PrixConfirmes>();
 const maximum = $derived(demande ? production.maxVideos(demande.moteur, demande.taches, prix?.decors) : 1);
@@ -215,7 +207,7 @@ function confirmer() {
             {#if prix.simultanees === 4}
               La quatrième place est réservée aux scènes les moins chères du lot ({prixDollars(prixMinimum(prix))} par scène).
             {/if}
-            {risques[prix.simultanees ?? 1]}
+            {RISQUES_LOT[prix.simultanees ?? 1]}
           </p>
         </div>
       {/if}
