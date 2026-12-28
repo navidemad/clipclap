@@ -23,7 +23,7 @@ function basculer() {
 
 {#if P}
   <div class="grid gap-2">
-    <PhonePreview width="100%" barre={false} caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre}>
+    <PhonePreview width="100%" caption={production.state.publication?.description || P.title} sound={musiques.choisie(P.id)?.titre}>
       <!-- svelte-ignore a11y_media_has_caption (les sous-titres sont dans l’image) -->
       <video bind:this={video} src={'/films/' + film.jeton} preload="auto" playsinline
         onplay={() => (playing = true)} onpause={() => (playing = false)} onerror={() => (illisible = true)}
