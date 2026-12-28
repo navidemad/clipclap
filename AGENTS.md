@@ -86,7 +86,9 @@ N’enchaîne pas les deux. La suite installe les dépendances avec le verrou ra
 et Vitest, construit et vérifie le contenu et la coquille,
 puis exécute les tests Electron et tous les parcours. En cas d’échec, corrige puis rejoue la suite.
 Une seule suite tourne à la fois sur la machine : `ci` et `ci:mac` disent laquelle elles attendent, puis partent seules.
-Lance-les en arrière-plan. Ne modifie pas le worktree pendant l’attente et n’arrête pas la suite d’une autre session.
+Lance-les en arrière-plan, telles quelles : elles gardent leur journal dans `.output/ci`, affichent un bilan avec les tests en échec
+et rendent le bon code de sortie. Une redirection, un `tail` ou un `echo` ajouté derrière a déjà fait passer des échecs pour des réussites.
+Ne modifie pas le worktree pendant l’attente et n’arrête pas la suite d’une autre session.
 Pour une PR ordinaire du dépôt, GitHub peut ne vérifier que les versions. Un voyant vert ne remplace pas cet essai local.
 Une interface modifiée se vérifie aussi à l'œil (skill `studio-verifier-interface`).
 Sur Mac, `bun run ci` joue aussi le film complet avec les libellés que suit l’app installée. Elle dit elle-même,
