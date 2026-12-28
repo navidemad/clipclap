@@ -39,6 +39,54 @@ export function ongletOuvert(i: number, reached: number) {
   return i <= reached || (stages[i] === 'Miniature' && reached >= etapes[etapeOf(i)].from);
 }
 
+/** Partie d’une étape, sur la troisième ligne du bandeau. */
+export interface Onglet {
+  /** Ce que l’écran ouvre : un onglet de `stages`, ou un écran de la création. */
+  cle: number | string;
+  nom: string;
+  ici: boolean;
+  ouvert: boolean;
+  /** Pourquoi elle ne s’ouvre pas encore. */
+  raison?: string;
+  fait?: boolean;
+  /** Partie dépassée où il reste quelque chose à regarder : « ! » à la place de la coche. */
+  verifier?: boolean;
+  compte?: string;
+  /** Un trait la sépare de la précédente. */
+  separe?: boolean;
+}
+
+/** Nom de l’étape lue d’une seule page : Source, Histoire, ou les visuels une fois validés. Sans nom, elle garde ses onglets. */
+export function pageDuFilm(selected: number, { studio, validees }: { studio: boolean; validees: boolean }) {
+  if (studio) return validees ? 'Miniature' : undefined;
+  if (selected < stepOf('Planches')) return selected === stepOf('Source') ? 'Source du film' : 'Histoire du film';
+  return validees && selected <= stepOf('Miniature') ? 'Tous les visuels' : undefined;
+}
+
+/** Parties de l’étape ouverte dans un film. `page` : l’étape se relit sur une seule page, qui porte ce nom. */
+export function ongletsDuFilm(
+  current: number,
+  reached: number,
+  { counts = {}, aVerifier, page }: { counts?: Record<number, string>; aVerifier?: number; page?: string } = {},
+): Onglet[] {
+  if (page) return [{ cle: current, nom: page, ici: true, ouvert: true }];
+  const { from, to } = etapes[etapeOf(current)];
+  return stages.slice(from, to + 1).map((nom, k) => {
+    const i = from + k;
+    // La coche dit ce qui est fait, pas ce qui est ouvert. La miniature n’est jamais un travail en cours : elle n’en a pas.
+    const fait = i < reached && nom !== 'Miniature';
+    return {
+      cle: i,
+      nom,
+      ici: i === current,
+      ouvert: ongletOuvert(i, reached),
+      fait,
+      verifier: fait && i === aVerifier,
+      compte: counts[i],
+    };
+  });
+}
+
 /** Compteur d’une étape : la somme de ses onglets (Visuels = planches et images). */
 export function etapeCounts(counts: Record<number, string>) {
   const out: Record<number, string> = {};
@@ -98,12 +146,6 @@ export function libelleRetour(step: number, aValider = false) {
   if (step === stepOf('Vidéos')) return 'Retour aux vidéos';
   if (step === stepOf('Planches')) return 'Retour aux planches';
   return aValider ? 'Retour aux images à valider' : 'Retour aux images';
-}
-
-/** Repère au-dessus du titre d’étape : l’étape, puis l’onglet quand elle en a plusieurs et qu’il ne répète pas son nom. */
-export function stepPath(step: number) {
-  const { name, from, to } = etapes[etapeOf(step)];
-  return from === to || name === stages[step] ? name : `${name} · ${stages[step]}`;
 }
 
 /** Titre de l’étape Images tant que ses images attendent la validation. */

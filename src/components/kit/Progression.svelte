@@ -36,11 +36,6 @@ let pick = $state('parfum humanoïde');
         <button type="button" class="{lienIcone} text-xs text-link" onclick={()=>toast('Exemple du kit')}><ChevronDown size={14} aria-hidden="true" />Voir la suite</button>
       </div>
     </div>
-    {@render motif("Compteur d'avancement")}
-    <div class="flex gap-cartes text-xs text-fg-muted">
-      <span class="inline-flex items-center gap-1" role="progressbar" aria-label="Planches" aria-valuemin={0} aria-valuemax={2} aria-valuenow={2} aria-valuetext="2 sur 2"><Check size={14} class="text-success" aria-hidden="true" />Planches<b class="tabular-nums text-fg">2/2</b></span>
-      <span class="inline-flex items-center gap-1" role="progressbar" aria-label="Vidéos" aria-valuemin={0} aria-valuemax={3} aria-valuenow={1} aria-valuetext="1 sur 3">Vidéos<b class="tabular-nums text-fg">1/3</b></span>
-    </div>
     <div class="flex items-center gap-3">
       <Notice tone="info" title="Montage · 70 %" class="grow"><p>Assemblage des images et du son</p></Notice>
       <Button>Arrêter le montage</Button>

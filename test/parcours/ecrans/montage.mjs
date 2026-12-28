@@ -49,11 +49,11 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   await play.waitFor();
   const progress = page.getByRole('list', { name: 'Étapes du film' });
   const onglets = page.getByRole('navigation', { name: /^Onglets/ });
-  // Images validées : Visuels montre tout sur une page, ouverte sur la première image, sans onglets à parcourir.
+  // Images validées : Visuels montre tout sur une page, ouverte sur la première image, sans autre onglet à parcourir.
   await progress.getByRole('button', { name: /3 Visuels/ }).click();
   const fiche = page.getByRole('region', { name: 'Visuel choisi' });
   assert.match(await fiche.innerText(), /Scène 1/);
-  assert.equal(await onglets.count(), 0);
+  assert.equal(await onglets.getByRole('button').count(), 0);
   await page.getByRole('button', { name: /^Maëlle/ }).click();
   assert.match(await fiche.innerText(), /Maëlle/);
   await progress.getByRole('button', { name: /5 Montage/ }).click();

@@ -23,7 +23,7 @@
 @custom-variant current (&[aria-current="page"]);
 /* Zone de texte sur plusieurs lignes : même classe `field` qu’un champ, avec plus d’air au-dessus de la première ligne. */
 @custom-variant zone (&:is(textarea));
-/* Onglet ouvert d’une étape du film (`onglet`, ui.ts). */
+/* Onglet ouvert : partie d’une étape du film (Onglets.svelte) ou du scénario en cours d’écriture (`onglet`, ui.ts). */
 @custom-variant onglet-ouvert (&[aria-current="step"]);
 
 @layer base {
@@ -63,6 +63,8 @@
   --color-card: #15121f;
   --color-card-hover: #1f1b2e;
   --color-raised: #1b1728;
+  /* Troisième ligne du bandeau, la plus claire des trois : les parties de l’étape ouverte. */
+  --color-partie: #282340;
 
   /* Bordures */
   --color-border-subtle: rgba(255, 255, 255, 0.08);
@@ -93,6 +95,7 @@
      « En cours » est bleu partout, étiquette comme bloc d'avancement : l'ambre reste à ce qui demande un regard. */
   --color-success: #22c55e;
   --color-success-soft: #123528;
+  --color-success-strong: #15803d;
   --color-info: #38bdf8;
   --color-info-soft: #0f2a3d;
   --color-warning: #ffb547;
@@ -145,7 +148,8 @@
   /* Bloc collant : 12 px sous le bandeau, là où commence la page (`mt-3`, App.svelte). */
   --spacing-sous-bandeau: calc(var(--bandeau, 0px) + 12px);
   /* Hauteur qu’un bloc collant peut prendre sans passer sous la file de production, repliée ou non (`--file`, FileProduction). */
-  --spacing-fenetre-libre: calc(100dvh - var(--bandeau, 0px) - var(--file, 0px) - 24px);
+  /* 32 px : les 12 px sous le bandeau et les 20 px au-dessus de la file. */
+  --spacing-fenetre-libre: calc(100dvh - var(--bandeau, 0px) - var(--file, 0px) - 32px);
 }
 
 :root {

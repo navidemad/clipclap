@@ -102,7 +102,8 @@ async function sendAsk() {
 
 <!-- Étape Adaptation : la proposition d'abord, le reste replié -->
 <section class="grid min-w-0 grid-cols-1 gap-bloc rounded-card border border-border-subtle bg-card px-cartes pt-cartes" aria-labelledby="tChat">
-  <header class="flex flex-wrap items-center justify-between gap-2">
+  <!-- Pendant l’écriture, l’en-tête d’étape dit déjà ce qui se passe : le titre reste pour un lecteur d’écran. -->
+  <header class={draft.live?.package ? 'sr-only' : 'flex flex-wrap items-center justify-between gap-2'}>
     <h2 id="tChat" tabindex="-1" class="text-lg font-semibold">{draft.live?.package ? 'Écriture du scénario' : D.phase === 'concepts' ? 'Quel concept veux-tu développer ?' : mixed ? "Les propositions" : `La proposition de ${author}`}</h2>
     {#if plusieurs && !dis}
       <Button size="sm" variant="ghost" onclick={voirDerniere}><ArrowDown size={14} aria-hidden="true" />Aller à la dernière réponse</Button>

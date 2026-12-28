@@ -67,7 +67,7 @@ function retenir(cle: string) {
 </script>
 
 <div class="grid h-fenetre-libre min-h-[640px] grid-rows-[auto_minmax(0,1fr)] gap-cartes">
-  <StepHead id="tStudio" path="Miniatures" title="Studio de miniatures" sub="Pour une vidéo montée ailleurs. Ton travail reste ici quand tu quittes la page."><ChoixVue bind:vue /></StepHead>
+  <StepHead id="tStudio" title="Studio de miniatures" sub="Pour une vidéo montée ailleurs. Ton travail reste ici quand tu quittes la page."><ChoixVue bind:vue /></StepHead>
   <div inert={!atelier.pret} class="grid min-h-0 grid-cols-[minmax(0,1fr)_var(--panneau-etroit)] grid-rows-[minmax(0,1fr)] gap-cartes">
     {#if vue === 'comparer'}
       <Comparer versions={comparables} {attendues} choisie={atelier.choisie} onchoisir={retenir} />

@@ -134,7 +134,7 @@ const ouvrirTexte = () =>
   <!-- Le clavier doit pouvoir remonter dans le texte sans déplacer la page. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div bind:this={boite} onscroll={defiler} role="region" tabindex="0" aria-label="Réponse en cours de {auteur}"
-    class="overflow-y-auto rounded-md bg-input px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] {demo ? 'h-80' : 'h-[calc(100dvh-var(--bandeau,0px)-var(--file,0px)-484px)] min-h-64'}">
+    class="overflow-y-auto rounded-md bg-input px-4 py-3 text-sm leading-relaxed [overflow-wrap:anywhere] {demo ? 'h-80' : 'h-[calc(100dvh-var(--bandeau,0px)-var(--file,0px)-406px)] min-h-64'}">
     <PartieScenario partie={ouverte} action={ouverte.id === 'histoire' ? texteComplet : undefined} />
   </div>
   <TexteDialog bind:this={fenetre} />

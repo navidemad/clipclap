@@ -558,14 +558,15 @@ describe('Produire : le bouton principal suit la décision à prendre', () => {
     expect(head.match(/<Button[^>]*variant=\{premier \? 'secondary' : 'primary'\}/g)).toHaveLength(1);
     expect(head).not.toContain('variant="primary"');
     expect(head).toMatch(/<Lot [^>]*\{premier\}/);
-    expect(head).toMatch(/\{#if [^}]*!late\}\{@render primary\(\)\}/);
+    expect(head).toMatch(/const libre = \$derived\([^;]*!late\);/);
+    expect(head).toMatch(/\{#if libre && [^}]*\}\{@render primary\(\)\}/);
     expect(file.match(/<Button[^>]*variant="primary"/g)).toHaveLength(1);
     expect(file.indexOf('{:else if late}')).toBeGreaterThan(-1);
     expect(file.indexOf('{:else if late}')).toBeLessThan(file.indexOf('variant="primary"'));
     // Les autres blocs de l'écran n'ajoutent pas une seconde action principale. Une fenêtre ouverte a la sienne.
     const horsFenetre = (f) => f.lines.join('\n').replace(/<Dialog[\s\S]*?<\/Dialog>/g, '');
     // Pendant la validation des images, l’action descend dans la barre du bas : l’en-tête la lui laisse.
-    expect(head).toMatch(/\{#if !validation && /);
+    expect(head).toMatch(/\{#if [^}]*!validation[^}]*\}\{@render primary\(\)\}/);
     expect(read('src/components/ProduceView.svelte')).toMatch(/validation=\{aValider\}[\s\S]*\{#if aValider\}<BarreValidation /);
     // L’export et la publication sont des onglets à part, sans en-tête de production : chacun a la sienne.
     const onglets = ['produce/ExportFilm.svelte', 'produce/EnvoiTelephone.svelte'];

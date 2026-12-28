@@ -47,7 +47,8 @@ test('images validées : les trois anciens onglets mènent à la même page, ave
   // Planches, Images, Miniature : l’index vient encore du bandeau, de la file et de l’aperçu TikTok.
   for (const onglet of [4, 5, 6]) {
     await ouvrir(onglet);
-    expect(app.onglets()).toBe(false);
+    // Une seule partie, nommée : trois onglets vers la même page feraient croire à trois écrans.
+    expect(app.onglets().map((o) => [o.nom, o.ici])).toEqual([['Tous les visuels', true]]);
     for (const titre of ['Personnages', 'Images de départ', 'Miniature TikTok']) expect(target.textContent).toContain(titre);
   }
   expect(bouton('Voir le storyboard')).toBeUndefined();
