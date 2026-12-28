@@ -277,8 +277,11 @@ test('le raccourci mène à la demande sans défaire un choix, et la façon choi
   await page.getByRole('heading', { name: 'Vérifie ta demande' }).waitFor();
   assert.match(await page.locator('main dl').innerText(), /Verre[\s\S]*l’IA inventera le reste/);
   assert.equal(await bouton('Réinventer le concept').getAttribute('aria-pressed'), 'true');
-  // La barre latérale et l’en-tête nomment la même étape.
-  await page.locator('nav [data-film]').getByText('Histoire · Demande').waitFor();
+  // La barre latérale et l’en-tête nomment la même étape. Réduite sous 1 440 px, comme sur la CI, la barre ne l’a plus que dans son nom lu.
+  await page
+    .locator('nav')
+    .getByRole('button', { name: /^Ouvrir .* · Histoire · Demande$/ })
+    .waitFor();
   await page.locator('main').getByText('Histoire · Demande').waitFor();
 });
 
