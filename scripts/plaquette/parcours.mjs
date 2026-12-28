@@ -227,7 +227,12 @@ export async function parcours(page, photo) {
   await clic(/terminée 3 Visuels/);
   await photo('P15', 'Page Visuels', 'produce/VisuelsFilm', '[aria-label="Visuel choisi"]');
   await clic(/terminée 4 Animation/);
-  await dialogue(/^Refaire · Vidéo/, 'M06', 'Confirmation de génération', 'GenerationDialog');
+  // Les clips muets sont signalés : « Refaire » est dans leur alerte.
+  await clic('Refaire la vidéo');
+  await photo('M08', 'Refaire une vidéo', 'produce/RefaireVideo', 'dialog[open]');
+  await clic('Refaire telle quelle');
+  await photo('M06', 'Confirmation de génération', 'GenerationDialog', 'dialog[open]');
+  await fermer();
   const image = page.getByRole('region', { name: 'Image de la scène 1' });
   const prises = image.getByRole('button', { name: /^Voir les prises/ });
   await prises.click();
