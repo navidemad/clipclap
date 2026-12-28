@@ -24,15 +24,15 @@ export const etapes = [
 export const etapeOf = (step: number) => etapes.findIndex((e) => step <= e.to);
 
 /** Onglet ouvert par un clic sur une étape : son dernier onglet atteint, là où le travail s’est arrêté.
- * La miniature n’est jamais le travail en cours : Visuels rouvre les images. Montage rouvre l’export, où le film se regarde avant de partir. */
+ * La miniature n’est jamais le travail en cours : Visuels rouvre les images. Une fois le MP4 créé, Montage rouvre la publication, où il se regarde. */
 export function ongletOf(etape: number, reached: number) {
   const { from, to } = etapes[etape];
   const i = Math.max(from, Math.min(reached, to));
-  return stages[i] === 'Miniature' || stages[i] === 'Publication sur TikTok' ? i - 1 : i;
+  return stages[i] === 'Miniature' ? i - 1 : i;
 }
 
 /** Étape atteinte affichée par le bandeau : un MP4 vérifié termine le montage, la dernière étape. */
-export const etapeAtteinte = (onglet: number, filmPret: boolean) => (filmPret && onglet === stepOf('Export') ? stages.length : onglet);
+export const etapeAtteinte = (onglet: number, filmPret: boolean) => (filmPret && onglet >= stepOf('Export') ? stages.length : onglet);
 
 /** Un onglet s’ouvre une fois atteint. La miniature se règle dès que les visuels commencent, avant ses images. */
 export function ongletOuvert(i: number, reached: number) {
@@ -95,12 +95,6 @@ export const approvalTitle = 'Valide les images';
 export const videosPretes = {
   title: 'Tes vidéos sont prêtes',
   sub: 'Choisis une scène pour la retoucher. Les sous-titres se règlent au montage, la musique à la publication.',
-};
-
-/** Onglet Export une fois le MP4 créé : il ne reste qu’à le regarder, la publication a son onglet. */
-export const filmPret = {
-  title: 'Ton film est prêt',
-  sub: 'Regarde-le en entier, puis passe à la publication.',
 };
 
 /** Ce que l’étape demande, à l’impératif : le titre de l’en-tête d’étape. */

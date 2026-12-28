@@ -153,13 +153,13 @@ async function exportFilm(dir, ancien = false) {
     await alertes.filter({ hasText: 'Aucune piste sonore' }).waitFor();
     assert.match(await alertes.filter({ hasText: 'Aucune piste sonore' }).innerText(), /Scène 2/);
     assert.equal(await page.getByText(/montage manuel/).count(), 0, 'le film se monte dans ClipClap');
-    // Le vrai rendu a son propre essai (`film.mjs`). Ici, son annonce suffit à ouvrir la publication.
+    // Le vrai rendu a son propre essai (`film.mjs`). Ici, l’annonce d’un MP4 déjà créé suffit.
     const projet = await page.evaluate(async () => (await window.studio.projets.cles('pkgs'))[0]);
     await app.evaluate(({ BrowserWindow }, projet) => {
       const film = { jeton: 'essai', relatif: 'Studio/film.mp4', id: 1, taille: 1, mode: 'incrustes' };
       for (const w of BrowserWindow.getAllWindows()) w.webContents.send('studio:montage', { projet, film });
     }, projet);
-    await page.getByRole('button', { name: 'Passer à la publication' }).click();
+    await page.getByRole('region', { name: 'Publication du film' }).waitFor();
     if (!ancien) {
       // La musique se choisit après l’export, avec son style, sans devenir un fichier du montage.
       const musique = page.getByRole('region', { name: 'Musique', exact: true });

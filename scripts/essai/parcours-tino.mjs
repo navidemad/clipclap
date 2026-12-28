@@ -132,9 +132,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
     // Le rendu prend une dizaine de secondes, mais plus d’une minute quand la machine travaille déjà.
     await bouton('Retour à l’export').waitFor({ timeout: 240000 });
     await photo('E05', 'Publication sur TikTok', 'produce/PublicationFilm');
-    await clic('Retour à l’export');
-    await photo('E04', 'Film exporté', 'produce/ExportFilm');
-    await clic('Passer à la publication');
     await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
     await clic('Choisir cette musique');
     await clic('Envoyer vers mon téléphone');

@@ -3,7 +3,7 @@ import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import Send from '@lucide/svelte/icons/send';
 import { scenesARevoir } from '@/lib/avantExport';
-import { filmPret, stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
+import { stepOf, stepPath, stepTitles } from '@/lib/filmSteps';
 import { styleSousTitres } from '@/lib/mix';
 import { repliques } from '@/lib/parse';
 import type { EtatMontage } from '@/lib/platform/montage';
@@ -17,12 +17,10 @@ import StepHead from '../StepHead.svelte';
 import { card, hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
-import DernierMP4 from './DernierMP4.svelte';
-import FilmExporte from './FilmExporte.svelte';
 import MontagePanel from './MontagePanel.svelte';
 
-// Export : un bloc centré, le film dans l’habillage de TikTok et les scènes à revoir juste à côté. Une seule action principale :
-// créer le MP4, puis passer à la publication. La fin d’un rendu suivi ici ouvre la publication (`mp4Cree`, ProduceView).
+// Export : le montage dans l’habillage de TikTok à gauche, les scènes à revoir juste à côté. Le MP4 créé se regarde dans Publication.
+// Une seule action principale : créer le MP4, puis passer à la publication. La fin d’un rendu suivi ici l’ouvre (`mp4Cree`, ProduceView).
 let {
   rendu,
   clips,
@@ -58,7 +56,7 @@ const aRevoir = $derived(enCours ? [] : scenes);
 </script>
 
 <section class="grid min-w-0 grid-cols-1 gap-cartes [--lecteur:clamp(260px,calc((100dvh-390px)*9/16),520px)]" aria-label="Export du film">
-  <StepHead path={stepPath(etape)} title={enCours ? 'Suivi du montage' : pret ? filmPret.title : stepTitles[etape]} sub={pret ? filmPret.sub : rendu?.etape ? 'La publication s’ouvre dès que le MP4 est prêt. Le rendu continue même si tu quittes cet écran.' : undefined}>
+  <StepHead path={stepPath(etape)} title={enCours ? 'Suivi du montage' : stepTitles[etape]} sub={enCours ? (rendu?.etape ? 'La publication s’ouvre dès que le MP4 est prêt. Le rendu continue même si tu quittes cet écran.' : undefined) : film ? 'Ton MP4 existe déjà. Recrée-le si tu as changé le montage.' : undefined}>
     <Button onclick={onmontage}><ArrowLeft size={16} aria-hidden="true" />Retour au montage</Button>
     {#if !enCours}
       <Button id={pret ? undefined : 'nextStep'} variant={pret ? 'secondary' : 'primary'} disabled={production.running} title={production.running ? 'Attends la fin de la production.' : undefined}
@@ -72,16 +70,10 @@ const aRevoir = $derived(enCours ? [] : scenes);
     </Notice>
   {/if}
   <MontagePanel {rendu} d3 />
-  <section class="grid justify-center gap-sections {aRevoir.length && !film ? 'grid-cols-[var(--lecteur)_minmax(0,var(--panneau-large))] items-start' : 'grid-cols-[var(--lecteur)_minmax(0,var(--panneau-etroit))] items-center'}" aria-label={film ? 'Dernier montage' : 'Lecture du film'}>
-    <div class="sticky top-sous-bandeau">
-      {#if film}{#key film.jeton}<FilmExporte {film} />{/key}
-      {:else}<FilmPlayer inline duree={false} bind:selected />{/if}
-    </div>
-    {#if film && rendu}
-      <div class={card}>{#key film.jeton}<DernierMP4 {film} projet={rendu.projet} />{/key}</div>
-    {:else}
+  <section class="grid items-start gap-sections {aRevoir.length > 4 ? 'grid-cols-[var(--lecteur)_minmax(0,1fr)]' : 'grid-cols-[var(--lecteur)_minmax(0,var(--panneau-large))]'}" aria-label="Lecture du film">
+    <div class="sticky top-sous-bandeau"><FilmPlayer inline duree={false} bind:selected /></div>
       <section class="{card} grid gap-bloc" aria-labelledby="tAvant">
-        <h2 id="tAvant" class="text-lg font-semibold">{enCours ? 'Dans ton film' : aRevoir.length ? `${aRevoir.length} scène${aRevoir.length > 1 ? 's' : ''} à revoir` : 'Ton film est prêt à créer'}</h2>
+        <h2 id="tAvant" class="text-lg font-semibold">{enCours ? 'Dans ton film' : aRevoir.length ? `${aRevoir.length} scène${aRevoir.length > 1 ? 's' : ''} à revoir` : film ? 'Rien à revoir' : 'Ton film est prêt à créer'}</h2>
         {#if aRevoir.length}
           <p class="text-sm">Clique sur une scène pour la revoir au montage, ou crée le MP4 tel quel.</p>
           <FilmSummary scenes={aRevoir} {clips} {onscene} />
@@ -94,6 +86,5 @@ const aRevoir = $derived(enCours ? [] : scenes);
           <p class={hint}>{styleSousTitres(production.mix)}</p>
         </div>
       </section>
-    {/if}
   </section>
 </section>

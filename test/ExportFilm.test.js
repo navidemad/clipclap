@@ -35,6 +35,15 @@ async function ouvrir(rendu, reste = {}) {
 }
 const principales = () => [...target.querySelectorAll('button.bg-drama')].map((b) => b.textContent.trim());
 
+/** La publication d’un film dont le MP4 existe. */
+async function publier(rendu = {}, reste = {}) {
+  if (app) await unmount(app);
+  target = document.createElement('div');
+  app = mount(PublicationFilm, { target, props: { rendu: { projet: 'p', film, ...rendu }, onexport() {}, onminiature() {}, ...reste } });
+  await tick();
+}
+const bouton = (texte) => [...target.querySelectorAll('button')].find((b) => b.textContent.trim() === texte);
+
 test('une seule action principale par état : créer le MP4, puis passer à la publication, et le recréer d’abord après un échec', async () => {
   await ouvrir({ projet: 'p' });
   expect(principales()).toEqual(['Créer le MP4']);
@@ -44,16 +53,26 @@ test('une seule action principale par état : créer le MP4, puis passer à la p
   expect(onpublier).toHaveBeenCalledOnce();
   await ouvrir({ projet: 'p', film, erreur: 'Montage arrêté.' });
   expect(principales()).toEqual(['Recréer le MP4']);
-  // L’ancien film n’est pas perdu : il se lit toujours.
-  expect(target.querySelector('figure video').getAttribute('src')).toBe('/films/j');
   await ouvrir({ projet: 'p', etape: 'Assemblage', progression: 0.5 });
   expect(principales()).toEqual([]);
+});
+
+// Deux écrans montraient le même film. L’export ne sert plus qu’à le préparer : même avec un MP4, il dit ce qui reste à revoir.
+test('l’export garde ses scènes à revoir une fois le MP4 créé, et laisse le film à la publication', async () => {
+  production.buildJobs();
+  vi.spyOn(production, 'calage').mockReturnValue('cale');
+  const clips = [{ n: 1, title: 'Titre 1', line: '', url: '/m/1', report: { warnings: [], first: 'data:1' } }];
+  const proposition = { cle: 'video:1', nature: 'video', n: 1, constats: ['Un bras en trop.'], correction: '', sure: true };
+  await ouvrir({ projet: 'p', film }, { clips, verification: verif([proposition]) });
+  expect(target.querySelectorAll('[aria-label="Scènes à revoir"] button')).toHaveLength(1);
+  expect(target.textContent).toContain('Ton MP4 existe déjà');
+  expect(target.innerHTML).not.toContain('/films/j');
 });
 
 test('le vrai MP4 se lit d’un clic sur l’image et s’arrête d’un autre, avec l’instant sous le film', async () => {
   const lire = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
   const arreter = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-  await ouvrir({ projet: 'p', film });
+  await publier();
   expect(lire).not.toHaveBeenCalled();
   const image = target.querySelector('figure button');
   const video = target.querySelector('figure video');
@@ -71,17 +90,29 @@ test('le vrai MP4 se lit d’un clic sur l’image et s’arrête d’un autre, 
 });
 
 test('le film exporté se regarde toujours dans l’habillage de TikTok, sans interrupteur', async () => {
-  await ouvrir({ projet: 'p', film });
+  await publier();
   expect(target.querySelector('figure').textContent).toContain('Accueil');
   expect(target.querySelector('[role=switch]')).toBeNull();
 });
 
-test('un film déplacé hors de ClipClap dit quoi faire, sans masquer le reste de l’export', async () => {
-  await ouvrir({ projet: 'p', film });
+test('un film déplacé hors de ClipClap dit quoi faire, et le bouton est sur la même page', async () => {
+  await publier();
   target.querySelector('figure video').dispatchEvent(new Event('error'));
   await tick();
   expect(target.querySelector('[role=alert]').textContent).toContain('Recréer le MP4');
-  expect([...target.querySelectorAll('button')].some((b) => b.textContent.includes('Montrer le fichier'))).toBe(true);
+  expect(bouton('Recréer le MP4')).toBeTruthy();
+  expect(bouton('Montrer le fichier')).toBeTruthy();
+});
+
+// Sans passer par l’export, le rendu se suivrait nulle part et sa fin ne ramènerait pas à la publication.
+test('recréer le MP4 depuis la publication ouvre l’export puis lance le rendu, et ne se propose plus pendant ce temps', async () => {
+  const ordre = [];
+  vi.spyOn(production, 'creerFilm').mockImplementation(async () => void ordre.push('rendu'));
+  await publier({}, { onexport: () => ordre.push('export') });
+  bouton('Recréer le MP4').click();
+  expect(ordre).toEqual(['export', 'rendu']);
+  await publier({ etape: 'Assemblage' });
+  expect(bouton('Recréer le MP4')).toBeUndefined();
 });
 
 test('l’export ne montre que l’export : la musique et les fichiers attendent la publication', async () => {
@@ -91,22 +122,24 @@ test('l’export ne montre que l’export : la musique et les fichiers attendent
   }
 });
 
-test('la publication réunit le texte, la musique et son style, l’envoi et les fichiers, sans fenêtre', async () => {
-  if (app) await unmount(app);
-  target = document.createElement('div');
+test('la publication réunit le texte, la musique et son style, l’envoi et la sauvegarde, sans fenêtre', async () => {
   production.pkg.meta = ['Musique : Revanche, scène 2 — il prouve qu’il avait raison.'];
-  const props = { rendu: { projet: 'p', film }, outLabel: 'Studio/Film', onexport: vi.fn(), onminiature: vi.fn() };
-  app = mount(PublicationFilm, { target, props });
-  await tick();
+  production.buildJobs();
+  production.ready = { 'video:1': true };
+  await publier();
   expect(principales()).toEqual(['Envoyer vers mon téléphone']);
   expect(target.querySelector('[aria-label="Musique proposée"]').textContent).toContain('Phonk brésilien');
-  expect(target.querySelector('#tFiles')).toBeTruthy();
+  // Les compteurs de fichiers n’aidaient à rien décider ici. Les deux gestes, eux, n’ont pas d’autre place.
+  const fichiers = target.querySelector('[aria-label="Fichiers du film"]');
+  expect([...fichiers.querySelectorAll('button')].map((b) => b.textContent.trim())).toEqual([
+    'Sauvegarder le projet (.studio)',
+    'Copier les images et vidéos',
+  ]);
+  expect(fichiers.querySelector('dl')).toBeNull();
   // Le film se regarde à côté de ce qu’on écrit pour lui : un seul lecteur, qui attend un clic.
   const lecteurs = [...target.querySelectorAll('video:not([hidden])')];
   expect(lecteurs.map((v) => v.getAttribute('src'))).toEqual(['/films/j']);
   expect(lecteurs[0].autoplay).toBe(false);
-  expect(target.textContent).toContain('Montrer le fichier');
-  expect(target.textContent).not.toContain('Recréer le MP4');
 });
 
 test('copier les fichiers d’un film monté ajoute les scripts de secours, sauf si la copie a échoué', async () => {
@@ -118,11 +151,11 @@ test('copier les fichiers d’un film monté ajoute les scripts de secours, sauf
   const scripts = vi.spyOn(production, 'exportMontage').mockResolvedValue();
   app = mount(Deliverables, { target, props: { filmReady: true, outLabel: 'Studio/Film', montage: true } });
   await tick();
-  const bouton = [...target.querySelectorAll('button')].find((b) => b.textContent.includes('Copier les images et vidéos'));
-  bouton.click();
+  const copie = bouton('Copier les images et vidéos');
+  copie.click();
   await vi.waitFor(() => expect(scripts).toHaveBeenCalledOnce());
   production.state.copyMissing = true;
-  bouton.click();
+  copie.click();
   await vi.waitFor(() => expect(copier).toHaveBeenCalledTimes(2));
   await tick();
   expect(scripts).toHaveBeenCalledOnce();
@@ -155,19 +188,19 @@ test('avant l’export, une scène signalée se voit et un clic y ramène ; sans
 
 test('changer le dossier de tous les films ne se propose qu’après une copie ratée : au milieu d’un projet, on ne sait pas ce que ça ferait', async () => {
   const choisir = vi.spyOn(production, 'chooseOutDir').mockResolvedValue();
-  const bouton = () => [...target.querySelectorAll('button')].find((b) => /dossier/i.test(b.textContent));
+  const dossier = () => [...target.querySelectorAll('button')].find((b) => /dossier/i.test(b.textContent));
   for (const montage of [false, true]) {
     if (app) await unmount(app);
     production.state = { jobs: {} };
     target = document.createElement('div');
     app = mount(Deliverables, { target, props: { filmReady: true, outLabel: 'Studio/Film', montage } });
     await tick();
-    expect(bouton()).toBeUndefined();
+    expect(dossier()).toBeUndefined();
     production.state.copyMissing = true;
     await tick();
     expect(target.textContent).toContain('range tous tes films');
-    expect(bouton().textContent.trim()).toBe('Changer le dossier des films');
-    bouton().click();
+    expect(dossier().textContent.trim()).toBe('Changer le dossier des films');
+    dossier().click();
   }
   expect(choisir).toHaveBeenCalledTimes(2);
 });
