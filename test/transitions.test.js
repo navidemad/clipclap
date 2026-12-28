@@ -1419,14 +1419,69 @@ test('le temps d’écriture cumule seulement les demandes du scénario, même a
     maintenant += 120000;
     expect(await draft.generate()).toBe(true);
     const mesures = records.get('statedraft:a').turns.flatMap((t) => (t.ecriture ? [t.ecriture] : []));
-    expect(mesures.map((m) => m.dureeMs)).toEqual([1000, 2000, 60000]);
-    expect(mesures[1]).toMatchObject({ premierFragmentMs: 250, caracteresRecus: [...texte].length, compact: true });
-    expect(mesures[2]).not.toHaveProperty('premierFragmentMs');
+    expect(mesures.map((m) => m.dureeMs)).toEqual([9000, 1000, 2000, 60000]);
+    expect(mesures.map((m) => m.etape)).toEqual(['Modification', 'Scénario', 'Réécriture', 'Suite']);
+    expect(mesures[1]).toMatchObject({ intervalleMs: 120000, preparationMs: 3000 });
+    for (const automatique of mesures.slice(2)) expect(automatique).not.toHaveProperty('intervalleMs');
+    expect(mesures[2]).toMatchObject({ premierFragmentMs: 250, caracteresRecus: [...texte].length, compact: true });
+    expect(mesures[3]).not.toHaveProperty('premierFragmentMs');
     expect(activity.entries.some((e) => e.text === 'Écriture du scénario · 1 min 03 s · 3 demandes')).toBe(true);
     expect(acp.mock.calls.at(-1)[1].text).not.toContain('dureeMs');
     expect(records.get(`pkgs${p.pkg.id}`).html).not.toContain('dureeMs');
   } finally {
     horloge.mockRestore();
     sauvegarde.mockRestore();
+  }
+});
+
+test('les pauses et la sauvegarde restent hors du temps de réponse et les mesures hors du brief', async () => {
+  const { activity } = await import('../src/lib/feedback.svelte');
+  let ms = 0;
+  const horloge = vi.spyOn(performance, 'now').mockImplementation(() => ms);
+  const enregistrer = draft.save.bind(draft);
+  const sauvegarde = vi.spyOn(draft, 'save').mockImplementation(async () => {
+    ms += 750;
+    await enregistrer();
+  });
+  const texte = '⚓ Le quai secret';
+  acp.mockImplementationOnce(async (_, action, options) => {
+    ms += 600;
+    options.started(true);
+    options.part('');
+    ms += 800;
+    options.part('⚓');
+    ms += 2500;
+    options.part(texte.slice(2));
+    ms += 100;
+    return { data: texte, cut: false };
+  });
+  try {
+    draft.d.transcript = 'Un bateau';
+    await draft.startAdaptation();
+    ms += 47000;
+    await draft.askChange('Une arrivée');
+    const tours = records.get('statedraft:' + draft.d.id).turns;
+    expect(tours[1].ecriture).toEqual({
+      etape: 'Adaptation',
+      preparationMs: 0,
+      envoiMs: 600,
+      premierFragmentMs: 1400,
+      dernierFragmentMs: 3900,
+      dureeMs: 4000,
+      caracteresRecus: [...texte].length,
+      compact: false,
+    });
+    expect(tours[3].ecriture.intervalleMs).toBe(47000);
+    expect(acp.mock.calls[1][1].text).toContain(JSON.stringify(tours.slice(0, 2).map(({ who, text }) => ({ who, text }))));
+    expect(activity.entries[1].text).toContain('attente 800 ms · texte 2500 ms · fin 100 ms · traitement local 750 ms');
+    expect(activity.entries[1].text).not.toContain(texte);
+    await draft.open(draft.d.id);
+    ms += 300000;
+    await draft.askChange('Une autre arrivée');
+    expect(draft.d.turns.at(-1).ecriture).not.toHaveProperty('intervalleMs');
+    expect(acp).toHaveBeenCalledTimes(3);
+  } finally {
+    sauvegarde.mockRestore();
+    horloge.mockRestore();
   }
 });
