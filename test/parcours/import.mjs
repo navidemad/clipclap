@@ -928,7 +928,7 @@ test('un film publié garde son nom et le bandeau ouvre son dossier, sans chemin
   await importFilm(page, film);
   const ouvertures = () => app.evaluate(({ shell }) => shell.openPath.ouvertures);
   const bouton = (name) => page.getByRole('button', { name, exact: true });
-  await page.getByRole('button', { name: /^Ouvrir le dossier du film/ }).click();
+  await page.getByRole('button', { name: /^Accéder au dossier/ }).click();
   await page
     .getByText(/pas encore de dossier/)
     .first()
@@ -941,7 +941,7 @@ test('un film publié garde son nom et le bandeau ouvre son dossier, sans chemin
     return `La Robe Volée - ${id.slice(2, 14)}`;
   });
   await mkdir(resolve(sortie, 'Studio', nom), { recursive: true });
-  await page.getByRole('button', { name: /^Ouvrir le dossier du film/ }).click();
+  await page.getByRole('button', { name: /^Accéder au dossier/ }).click();
   await page.waitForTimeout(300);
   assert.deepEqual(
     (await ouvertures()).map((o) => o.split(/[\\/]/).slice(-2)),
@@ -2437,7 +2437,7 @@ test('TikTok garde les répliques françaises et demande la version suivante si 
   assert.equal(await page.getByLabel('Personnage choisi', { exact: true }).count(), 0);
 });
 
-test('une variante reprend la source du film et attend le choix du concept après rechargement', async (page) => {
+test('un film garde sa source et sa demande, et un nouveau projet attend le choix du concept après rechargement', async (page) => {
   const button = (name) => page.getByRole('button', { name });
   const concepts = await readFile('test/fixtures/concepts.md', 'utf8');
   const simulate = async (responses) =>
@@ -2465,23 +2465,22 @@ test('une variante reprend la source du film et attend le choix du concept aprè
   await page.getByRole('region', { name: 'Transcription' }).getByText('Qui a caché la robe ?').waitFor();
   assert.match(await page.getByRole('region', { name: 'Ta demande' }).innerText(), /Verre/);
   await ouvrirProjets(page);
-  await button('Créer une variante · La Robe Volée').click();
-  await page.locator('h1', { hasText: 'Variante · La Robe Volée' }).waitFor();
-  // Tout est déjà choisi : la variante s’ouvre sur sa demande.
-  assert.equal(await button('Réinventer le concept').getAttribute('aria-pressed'), 'true');
-  assert.match(await page.locator('main dl').innerText(), /Verre/);
-  await allerEcran(page, 'Source');
-  assert.equal(await page.locator('#cTr').inputValue(), 'Qui a caché la robe ?');
+  await page.getByRole('button', { name: 'Nouveau projet' }).first().click();
+  await button('Partir d’une transcription').click();
+  await page.locator('#cTr').fill('Qui joue du piano la nuit ?');
+  await allerEcran(page, 'Personnages');
+  await button(/^Verre$/).click();
   await allerEcran(page, 'Ton');
   await button('Avec de l’humour').click();
   await allerEcran(page, 'Demande');
+  await button(/Réinventer le concept/).click();
   await button(/Demander trois concepts à/).click();
   await button(/Développer ce concept · 2/).waitFor();
   assert.doesNotMatch(await page.evaluate(() => window.lastRequest), /Le secret est révélé/);
   await page.reload();
   await simulate(['Le piano continue de jouer tout seul.']);
   await ouvrirProjets(page);
-  await page.locator('nav [data-project]', { hasText: 'Variante · La Robe Volée' }).click();
+  await page.locator('nav [data-project]', { hasText: 'Choisis un concept' }).click();
   await button(/Développer ce concept · 2/).waitFor();
   assert.equal(await button(/Valider l.adaptation/).count(), 0);
   await button(/Développer ce concept · 2/).click();
