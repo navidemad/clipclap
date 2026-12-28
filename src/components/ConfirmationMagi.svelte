@@ -122,9 +122,12 @@ async function chiffrer() {
     log(`Prix ${siteName(pour.moteur)} : ${erreur}`, true);
   }
 }
+// À part du calcul : il repart à chaque changement du film, et rouvrait la fenêtre qui venait d’être fermée par « Payer ».
+$effect(() => {
+  if (demande) dialog?.showModal();
+});
 $effect(() => {
   if (!demande) return;
-  dialog?.showModal();
   void chiffrer();
   return () => {
     controle++;
@@ -140,6 +143,13 @@ function choisirDecor(id: string, accord: string, actif: boolean) {
   }
   relu = false;
 }
+// Le navigateur annonce la fermeture après coup : une autre demande a pu ouvrir la fenêtre entre-temps.
+function fermee() {
+  if (dialog?.open) return;
+  if (ecriture) production.arreterMagi();
+  corrigee = undefined;
+  production.aConfirmer = undefined;
+}
 function confirmer() {
   if (!autorise) return;
   const lancer = demande?.lancer;
@@ -150,7 +160,7 @@ function confirmer() {
 }
 </script>
 
-<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width={decors.length ? 'review' : 'short'} bind:element={dialog} onclose={() => { if (ecriture) production.arreterMagi(); corrigee = undefined; production.aConfirmer = undefined; }}>
+<Dialog heading="Confirmer le prix" aria-label="Confirmer le prix" width={decors.length ? 'review' : 'short'} bind:element={dialog} onclose={fermee}>
   <div class="grid gap-4 text-sm">
     <div class="grid gap-2">
       <p class="font-semibold">{demande?.titre}</p>
