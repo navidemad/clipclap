@@ -80,10 +80,7 @@ test('restaurer une sauvegarde recrée les médias dans un nouveau film sans rel
     return ids.length === 2 && etats.every((etat) => JSON.parse(etat).mix?.font === 14);
   });
   await menuImage.click();
-  // Sous Xvfb, le menu ancré se déplace encore pendant le clic. Activer au clavier la commande du menu ouvert.
-  const voirPrises = page.getByRole('menuitem', { name: 'Voir les prises (2)' });
-  await voirPrises.waitFor();
-  await voirPrises.press('Enter');
+  await page.getByRole('menuitem', { name: 'Voir les prises (2)' }).click();
   // Les prises s’ouvrent dans l’inspecteur : la frise reste visible, aucune fenêtre ne recouvre le film.
   const prises = page.getByRole('region', { name: 'Prises · image de départ' });
   const images = prises.locator('img');

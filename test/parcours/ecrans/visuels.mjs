@@ -225,6 +225,8 @@ test('Le Studio ne copie que l’image de la scène demandée, après le clic su
   await page.getByText('Fichier ajouté à la main : Image de départ, scène 2', { exact: true }).waitFor({ state: 'attached' });
   assert.deepEqual(await readdir(downloads), []);
   await page.getByRole('button', { name: 'Plus d’actions · Image de départ, scène 2' }).click();
+  // Un menu encore en mouvement a déjà fait perdre ce clic sur GitHub (testStudio, app.mjs) : seul le fondu doit rester.
+  assert.equal(await page.locator('[role=menu]:popover-open').evaluate((el) => getComputedStyle(el).transitionProperty), 'opacity');
   await page.getByRole('menuitem', { name: 'Télécharger' }).click();
   await page.getByText(/Image téléchargée.*02-scene-image.png/).waitFor();
   const images = (await readdir(downloads, { recursive: true })).filter((name) => name.endsWith('.png'));

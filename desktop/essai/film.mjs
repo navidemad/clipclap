@@ -112,11 +112,11 @@ try {
   await bouton('Générer 3 images et la miniature').click();
   await bouton('Confirmer les 4 générations').click();
   // L’étape Images s’affiche en galerie tant que les images attendent : trois images et la miniature se valident d’un geste.
-  await bouton('Valider ces 4 images').waitFor({ timeout: 60000 });
+  await bouton('Valider les 3 images et la miniature').waitFor({ timeout: 60000 });
   assert.ok(commandes().some((c) => c.id === premier && c.phase === 'lecture'));
   assert.ok(!commandes().some((c) => c.agent === 'grok'));
   assert.equal(await bouton('Générer les 3 vidéos').count(), 0);
-  await bouton('Valider ces 4 images').click();
+  await bouton('Valider les 3 images et la miniature').click();
   await bouton('Générer les 3 vidéos').click();
   await bouton('Confirmer les 3 générations').click();
   // Les vidéos reçues, le Studio ouvre le Montage ; le MP4 se crée à l’étape Export.
