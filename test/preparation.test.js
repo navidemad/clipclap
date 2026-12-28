@@ -25,6 +25,8 @@ const { DEF, settings } = await import('../src/lib/settings.svelte');
 const { dossierDonnees } = await import('../desktop/src/donnees.ts');
 const { cheminsOutils } = await import('../desktop/src/outils-recette.ts');
 const { preferences } = await import('../src/lib/studioArchive');
+const { default: SettingsAccounts } = await import('../src/components/SettingsAccounts.svelte');
+const { default: ConfidentialiteGrok } = await import('../src/components/ConfidentialiteGrok.svelte');
 const { default: CreateView } = await import('../src/components/CreateView.svelte');
 
 let disque;
@@ -69,10 +71,11 @@ test('trois étapes restent affichées même avec un seul compte, et un service 
     ['animer', 'wan'],
   ]);
   const inutiles = (...choix) => servicesInutiles(...choix).map(({ site }) => site);
-  expect(inutiles('claude', 'wan')).toEqual(['grok']);
+  // Grok ne se montre que choisi pour animer : sa carte n’apprenait rien à qui paie Happy Wan.
+  expect(inutiles('claude', 'wan')).toEqual([]);
   expect(inutiles('chatgpt', 'grok')).toEqual(['claude', 'wan']);
   // « Facultatif » ne disait pas pourquoi : la phrase nomme le moteur choisi.
-  expect(servicesInutiles('claude', 'wan')[0].usage).toMatch(/avec Happy Wan, donc Grok ne sert pas/);
+  expect(servicesInutiles('chatgpt', 'wan')[0].usage).toMatch(/avec ChatGPT, donc Claude ne sert pas/);
 });
 
 test('la commande qui ouvre Grok suit le dossier où l’app installe ses outils', () => {
@@ -343,5 +346,57 @@ test('Grok bloqué par sa confidentialité ouvre d’office les étapes à suivr
     expect(target.querySelector('#tGrok').closest('details').textContent).toContain('/privacy');
   } finally {
     await fermer();
+  }
+});
+
+test('dans Comptes, Grok n’apparaît que choisi pour animer, et son compte déjà relié est gardé entre-temps', async () => {
+  settings.moteurVideo = 'grok';
+  acp.mockResolvedValue({});
+  const target = document.createElement('div');
+  document.body.append(target);
+  const app = mount(SettingsAccounts, { target });
+  const carteGrok = () => target.querySelector('#account-grok');
+  const choisir = (nom) => [...target.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent === nom).click();
+  try {
+    await vi.waitFor(() => expect(production.conn.grok).toBe('ok'));
+    preparation.retenir(production.conn);
+    choisir('Happy Wan');
+    await vi.waitFor(() => expect(carteGrok()).toBeNull());
+    preparation.retenir(production.conn);
+    // Une ancienne vidéo Grok peut renvoyer ici : l’écran dit comment retrouver sa carte.
+    expect(target.textContent).toContain('Pour relier ou régler Grok, choisis-le dans « Animer »');
+    expect(disque.comptes.verifies).toContain('grok');
+    await redemarrer();
+    choisir('Grok');
+    await vi.waitFor(() => expect(carteGrok()).toBeTruthy());
+    expect(preparation.pret('grok')).toBe(true);
+    // Un compte perdu se relie à nouveau depuis la même carte.
+    delete production.raisons.grok;
+    production.conn.grok = 'bad';
+    const boutons = () => [...carteGrok().closest('li').querySelectorAll('button')].map((b) => b.textContent.trim());
+    await vi.waitFor(() => expect(boutons()).toContain('Connecter Grok'));
+  } finally {
+    await unmount(app);
+    target.remove();
+  }
+});
+
+test('les étapes de confidentialité suivent l’ordinateur choisi, et Windows dit qu’elles n’y ont pas été essayées', async () => {
+  const target = document.createElement('div');
+  const app = mount(ConfidentialiteGrok, { target });
+  const onglet = (nom) => [...target.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent === nom);
+  try {
+    onglet('Windows').click();
+    await tick();
+    expect(target.textContent).toContain('Windows PowerShell');
+    expect(target.querySelector('code').textContent).toBe(commandeGrok('windows'));
+    expect(target.textContent).toContain('pas encore été essayées sur un PC Windows');
+    onglet('Mac').click();
+    await tick();
+    expect(target.textContent).toContain('Spotlight (⌘ + Espace)');
+    expect(target.querySelector('code').textContent).toBe(commandeGrok('mac'));
+    expect(target.textContent).not.toContain('pas encore été essayées');
+  } finally {
+    await unmount(app);
   }
 });

@@ -174,8 +174,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Happy Wan');
   await clic('Dossier des films');
   await photo('R07', 'Dossier des films', 'SettingsFiles');
-  await clic('Espace disque');
-  await photo('R06', 'Espace disque', 'SettingsSpace');
   await clic('Sauvegarde');
   // Le bouton ouvrirait le sélecteur de fichiers du système : déposer directement un fichier abîmé.
   await page
@@ -188,7 +186,9 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/^Comptes/);
   await photo('C01', 'Comptes', 'SettingsAccounts');
   await volet('Clé Higgsfield', 'C02', 'Clé Higgsfield', 'CleHiggsfield');
+  await clic('Grok');
   await volet('Confidentialité de Grok', 'C03', 'Confidentialité de Grok', 'ConfidentialiteGrok');
+  await clic('Happy Wan');
   await clic(/^Radar/);
   await photo('C04', 'Radar sans accès', 'radar/RadarView');
   await clic('Debug');

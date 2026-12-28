@@ -863,7 +863,6 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
   assert.equal(await rail.getByRole('button', { name: 'Réglages', exact: true }).getAttribute('aria-current'), 'page');
   const sections = page.getByRole('navigation', { name: 'Rubriques des réglages' });
   for (const [name, id] of [
-    ['Espace disque', 'tSpace'],
     ['Sauvegarde', 'tStudioCopy'],
     ['Dossier des films', 'tOut'],
     ['Vidéos', 'tRun'],
@@ -883,13 +882,16 @@ test('le rail nomme les commandes et laisse une ligne au film', async (page) => 
     // Seul un débordement en largeur est un défaut. Sans barre visible, le contenu est plus étroit de la place qu’elle réserve.
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(debord <= 0, `${name} déborde de ${debord} px`);
-    // Une page étroite et centrée laissait deux bandes vides : chacune part de la marge gauche et va jusqu’à la droite.
+    // Une page étroite et centrée laissait deux bandes vides : chacune part de la marge gauche.
     const marges = await page.locator('#main').evaluate((main) => {
       const zone = main.getBoundingClientRect();
       const blocs = [...main.querySelectorAll('section, nav')].map((el) => el.getBoundingClientRect()).filter((b) => b.width);
       return [Math.min(...blocs.map((b) => b.left)) - zone.left, zone.right - Math.max(...blocs.map((b) => b.right))].map(Math.round);
     });
-    assert.deepEqual(marges, [20, 20], `${name} prend toute la largeur`);
+    assert.equal(marges[0], 20, `${name} part de la marge gauche`);
+    // Dans Réglages, un bloc suit son contenu : à pleine largeur, le bouton partait loin de son texte.
+    if (menu === rail) assert.equal(marges[1], 20, `${name} prend toute la largeur`);
+    else assert.ok(marges[1] >= 20, `${name} dépasse la marge droite`);
   }
   await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).click();
   assert.equal(await rail.getByRole('button', { name: 'Radar TikTok', exact: true }).getAttribute('aria-current'), 'page');
@@ -2280,7 +2282,7 @@ test('l’IA choisie dans les réglages écrit l’adaptation et le scénario, a
   assert.ok(!('adaptationWriter' in saved));
   assert.deepEqual(saved.writingChoices, { 'changeWriter:chatgpt': { model: 'rapide', effort: 'low' } });
   await page.getByRole('button', { name: 'Comptes', exact: true }).click();
-  await comptes.getByRole('heading', { name: 'Claude' }).waitFor();
+  await comptes.getByRole('group', { name: 'Service pour écrire' }).getByRole('button', { name: 'Claude', pressed: true }).waitFor();
   await page.reload();
   await page.getByText('Partir d’une transcription').click();
   await page.evaluate((pkg) => {
@@ -3004,7 +3006,7 @@ test('trois calques en parallèle, seule la proposition manquante est relancée 
 test('le Radar refuse une clé de compte et isole son accès des préférences du Studio', async (page) => {
   await page.getByRole('button', { name: 'Radar TikTok' }).click();
   const ecran = page.locator('#main');
-  await ecran.getByText('Ouvrir mon accès').waitFor();
+  await ecran.getByText('Importer mon fichier .radar').waitFor();
   await ecran.locator('input[type=file][accept=".radar"]').setInputFiles({
     name: 'invalide.radar',
     mimeType: 'text/plain',
@@ -3016,7 +3018,7 @@ test('le Radar refuse une clé de compte et isole son accès des préférences d
     /inconnue/,
   );
   // Un mauvais fichier se remplace sans chercher : le bouton reste à sa place.
-  await ecran.getByText('Ouvrir mon accès').waitFor();
+  await ecran.getByText('Importer mon fichier .radar').waitFor();
   await ecran.getByRole('button', { name: 'Plus d’actions · accès au Radar' }).click();
   await repondreConfirmation(page, true, /^Oublier l’accès au Radar/, () =>
     ecran.getByRole('menuitem', { name: 'Oublier l’accès' }).click(),
@@ -3207,7 +3209,7 @@ test('le Radar retrouve les relevés après rechargement et permet de retirer ce
   await oublier(false);
   assert.ok(await page.evaluate(() => window.studio.radar.lire()));
   await oublier(true);
-  await radar.getByText('Ouvrir mon accès').waitFor();
+  await radar.getByText('Importer mon fichier .radar').waitFor();
   assert.equal(await page.evaluate(() => window.studio.radar.lire()), null);
 });
 

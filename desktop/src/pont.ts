@@ -216,7 +216,6 @@ export function brancherPont({
     'medias',
     'catalogue',
     'cles',
-    'espace',
     'instantane',
     'supprimer',
     'ouvrir',

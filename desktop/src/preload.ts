@@ -130,7 +130,6 @@ const studio = {
     medias: appel('projets:medias'),
     catalogue: appel('projets:catalogue'),
     cles: appel('projets:cles'),
-    espace: appel('projets:espace'),
     instantane: appel('projets:instantane'),
     supprimer: appel('projets:supprimer'),
     ouvrir: appel('projets:ouvrir'),

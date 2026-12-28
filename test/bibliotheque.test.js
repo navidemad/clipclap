@@ -259,19 +259,13 @@ test('la migration vérifie chaque fichier une fois par phase, hors verrou, mêm
   expect(lectures).toBe(2);
 });
 
-test('le bilan compte un original partagé une fois et conserve les fichiers dont une copie de secours peut dépendre', () => {
+test('supprimer un projet conserve ses originaux : une copie de secours peut encore en dépendre', () => {
   b.preparer(lignes);
   copier();
-  expect(() => b.espace()).toThrow(/Migration/);
   b.valider(lignes, 'migration');
-  const autres = join(dossier, 'originaux');
-  writeFileSync(join(autres, 'inconnu'), 'x');
-  writeFileSync(join(autres, 'copie.part'), 'partiel');
   b.supprimer('pkg:a');
-  expect(b.espace()).toEqual({ total: media.taille, horsProjets: 0 });
   b.supprimer('pkg:ab');
-  expect(b.espace()).toEqual({ total: media.taille, horsProjets: media.taille });
-  expect(readFileSync(join(autres, media.id)).equals(contenu)).toBe(true);
+  expect(readFileSync(join(dossier, 'originaux', media.id)).equals(contenu)).toBe(true);
 });
 
 test('les vidéos Higgsfield d’un ancien film se retrouvent dans l’ordre des envois, sans celles d’un autre film ni de Grok', () => {
