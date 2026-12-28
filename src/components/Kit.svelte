@@ -189,6 +189,7 @@ import OuvertureImpossible from './OuvertureImpossible.svelte';
 import PhonePreview from './PhonePreview.svelte';
 import ProjectCard from './ProjectCard.svelte';
 import AlerteScene from './produce/AlerteScene.svelte';
+import EnvoiTelephone from './produce/EnvoiTelephone.svelte';
 import Essai from './produce/Essai.svelte';
 import ExempleMiniature from './produce/ExempleMiniature.svelte';
 import PromptMagi from './produce/PromptMagi.svelte';
@@ -208,11 +209,10 @@ import Jauge from './radar/Jauge.svelte';
 import Nouvelle from './radar/Nouvelle.svelte';
 import Origine from './radar/Origine.svelte';
 import Pepite from './radar/Pepite.svelte';
-import RadarApercu from './radar/RadarApercu.svelte';
 import Sortie from './radar/Sortie.svelte';
 import Sparkline from './radar/Sparkline.svelte';
 import TendanceBadge from './radar/TendanceBadge.svelte';
-import SerieCard from './SerieCard.svelte';
+import SerieLigne from './SerieLigne.svelte';
 import SettingsNav, { type SettingsSection } from './SettingsNav.svelte';
 import StepHead from './StepHead.svelte';
 import Storyboard from './Storyboard.svelte';
@@ -435,16 +435,15 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
   <section class="{card} grid gap-3" aria-labelledby="kProjects">
     <h2 id="kProjects" tabindex="-1" class="scroll-mt-6 text-lg font-semibold">{sections.kProjects}</h2>
     {@render motif('Projet')}
-    <ul class="grid grid-cols-2 gap-cartes">
+    <ul class="flex gap-cartes">
       <ProjectCard project={{key:'draft:kit',title:'La Robe Volée',origin:'Vidéo',status:'Production · 1 vidéo sur 3',cout:'1,20 $US + abonnements',at:0}} status="Production · 1 vidéo sur 3"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
       <ProjectCard project={{key:'draft:kit-publie',title:'Le garage de Tino',origin:'Vidéo',status:'Film prêt',publie:new Date(2026, 11, 27).getTime(),at:0}} status="Film prêt"
         onopen={()=>toast('Exemple de projet')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     </ul>
     {@render motif('Série')}
-    <ul class="grid grid-cols-2 gap-cartes">
-      <SerieCard serie={serieDemo} onopen={()=>toast('Exemple de série')} />
-    </ul>
+    <p class={hint}>« Relier à une autre vidéo » et « Changer l’ordre » ouvrent {@render name('RelierVideos.svelte')}.</p>
+    <SerieLigne serie={serieDemo} onopen={()=>toast('Exemple de série')} onrename={()=>toast('Exemple du kit, sans modifier tes projets')} onordre={()=>toast('Exemple du kit, sans modifier tes projets')} onaction={()=>toast('Exemple du kit, sans modifier tes projets')} />
     {@render motif('Projets à venir')}
     <div class="w-64 bg-surface p-3"><EmptyProjects /></div>
     {@render motif('Nouvelle génération')}
@@ -467,14 +466,14 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
       <CarteService etape={{ cle: 'ecrire', titre: 'Écrire' }} site="claude" choix={['claude', 'gpt']} usage="Adapte l’histoire, puis rédige les scènes et les répliques." etat="ok" quota={[{ reste: 43, heures: 168, fin: Date.now() + 144e6 }, { reste: 6, heures: 5, fin: Date.now() + 72e5 }]} onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
       <CarteService etape={{ cle: 'dessiner', titre: 'Dessiner' }} site="gpt" usage="Dessine les personnages, les images et la miniature." etat="checking" />
       <CarteService etape={{ cle: 'animer', titre: 'Animer' }} site="magi" choix={['grok', 'wan', 'magi']} usage="Anime chaque scène avec le son. Payant à la seconde avec ta clé Higgsfield." etat="panne" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
-      <CarteService site="grok" usage="Tu animes avec Magi 2, donc Grok ne sert pas. Il servirait si tu le choisissais dans « Animer »." etat="bad" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
+      <CarteService site="claude" usage="Tu écris avec ChatGPT, donc Claude ne sert pas. Il servirait si tu le choisissais dans « Écrire »." etat="bad" onconnecter={()=>toast('Exemple du kit, sans ouvrir de connexion')} onverifier={()=>toast('Exemple du kit, sans ouvrir de connexion')} />
     </ul>
     {@render motif('Confidentialité de Grok')}
     <div class="max-w-md text-sm"><ConfidentialiteGrok /></div>
     {@render motif('Clé Higgsfield')}
     <CleHiggsfield service={cleDemo} />
     {@render motif('Radar sans accès')}
-    <RadarApercu />
+    <p class={hint}>{@render name('RadarAcces.svelte')} dit sur toute la largeur ce qu’apporte le Radar, puis demande le fichier .radar.</p>
     {@render motif('Scène en animation')}
     <p class={hint}>{@render name('SceneAnimation.svelte')} prend toute la largeur à l’étape Animation. Une vidéo signalée y montre son alerte, avec le passage à regarder et deux réponses.</p>
     <AlerteScene verification={exempleVerification} onlire={(t)=>toast(`Exemple du kit, lecture à ${t} s`)} onretry={()=>toast('Exemple du kit, sans génération')}
@@ -487,6 +486,8 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     <PromptMagi n={1} />
     {@render motif('Publier sur TikTok')}
     <PublierTikTok />
+    {@render motif('Envoi vers le téléphone')}
+    <div class="w-[420px]"><EnvoiTelephone projet="kit" /></div>
     {@render motif('Relecture des images')}
     <AvisImage job={{ id: 'img:1', group: 'scene', n: 1, lane: 'gpt', kind: 'image', label: 'Image de départ, scène 1', prompt: '', refs: [], out: 'scene:1', file: '' }}
       demo={{ verdict: 'refaire', raison: 'La plaque est foncée, alors qu’elle est claire dans la scène suivante.', correction: 'La plaque est en bois clair, avec des lettres noires. Garde les poses.' }} />
@@ -508,7 +509,6 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         {const taille = $derived(reduit ? 'rail' : 'ligne')}
         {const icone = $derived(reduit ? 22 : 18)}
         <div class="flex flex-col border-r border-border-subtle bg-sunk py-3 {reduit ? 'w-24 items-center gap-2' : 'w-60 gap-1 px-3'}">
-          <Button size={taille} variant={reduit ? 'ghost' : 'secondary'}><Plus size={icone} aria-hidden="true" />{reduit ? 'Nouveau' : 'Nouveau projet'}</Button>
           <Button size={taille} variant="ghost"><FolderOpen size={icone} aria-hidden="true" />Projets</Button>
           {#each [['Productions',[['run','En production','1/3'],['bad','À régler','2/5']]],['Adaptations',[['wait','Adaptation','']]]] as const as [section, films] (section)}
             <div class="w-full">
@@ -546,9 +546,9 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
     </div>
     <div class="grid gap-3 border-t border-border-subtle pt-3">
       {@render motif('Carte de choix')}
-      <div class="grid grid-cols-3 gap-4" role="group" aria-label="Exemple de cartes de choix">
+      <div class="grid w-fit grid-cols-3 gap-4" role="group" aria-label="Exemple de cartes de choix">
         {#each ['grok', 'wan', 'magi'] as const as site (site)}
-          <CarteChoix titre={siteName(site)} conseil="Quand la prendre" resume="Ce que ce choix apporte au film." lignes={[['Compte nécessaire', 'Un abonnement'], ['Coût', 'Compris']]} choisi={moteurChoisi === site} onclick={() => (moteurChoisi = site)}>
+          <CarteChoix titre={siteName(site)} conseil="Quand la prendre" recommande={site === 'grok'} resume="Ce que ce choix apporte au film." lignes={[['Compte nécessaire', 'Un abonnement'], ['Coût', 'Compris']]} choisi={moteurChoisi === site} onclick={() => (moteurChoisi = site)}>
             {#snippet marque()}<MarqueIA {site} />{/snippet}
           </CarteChoix>
         {/each}
@@ -569,7 +569,7 @@ const exempleMots = groupesMots([{ vid: 'RÉPLIQUE 1 — MAËLLE : "Qui a fait �
         <Button variant="ghost" size="sm">Copier le diagnostic</Button>
         <Button variant="halo" size="sm"><Plus size={16} aria-hidden="true" />Nouveau projet</Button>
         <Button variant="ghost" size="sm" disabled title="Attends la fin de la production">Refaire la miniature</Button>
-        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Exporter les fichiers pour un montage manuel</Button>
+        <Button disabled title="Possible quand toutes les vidéos sont prêtes">Passer à l’export</Button>
       </div>
       <p class={hint}>{@render name('primary')} une seule par écran · {@render name('secondary')} {@render name('ghost')} {@render name('danger')} {@render name('size="sm"')} ; désactivé = dire pourquoi.</p>
     </section>

@@ -28,13 +28,13 @@ export function retirerAbandons(dossier: string) {
 
 /**
  * Place prise par un rendu, en octets. Les vidéos y passent quatre fois : scènes préparées, film assemblé, film avec
- * sous-titres, copie livrée. Mesuré en décembre 2026 : une source très compressée double en étant préparée, mais une
- * scène préparée pèse 0,3 à 0,7 Mo par seconde. Le plafond de 1 Mo évite qu'une source en 4K fasse refuser un film
- * qui tiendrait. S'y ajoute le son des scènes : 48 kHz, stéréo, 16 bits.
+ * sous-titres, copie livrée. Mesuré le 28 décembre 2026 : une prise 720p double en étant agrandie en 1080p, et une scène
+ * préparée pèse 0,6 à 0,9 Mo par seconde. Compter le triple garde une marge pour une source très compressée. Le plafond
+ * de 2 Mo évite qu'une source en 4K fasse refuser un film qui tiendrait. S'y ajoute le son des scènes : 48 kHz, stéréo, 16 bits.
  */
 export function placeRendu(clips: { taille: number; duree: number }[]) {
   let octets = 0;
-  for (const { taille, duree } of clips) octets += 4 * Math.min(2 * taille, 1_000_000 * duree) + 192_000 * duree;
+  for (const { taille, duree } of clips) octets += 4 * Math.min(3 * taille, 2_000_000 * duree) + 192_000 * duree;
   return octets;
 }
 

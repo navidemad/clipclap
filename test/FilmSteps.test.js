@@ -136,6 +136,9 @@ test('un MP4 vérifié coche le montage, un film pas encore exporté non', async
   };
   expect(await coche(false)).toBe(false);
   expect(await coche(true)).toBe(true);
+  // Un clic sur Montage rouvre l’export : le film se regarde avant de partir, la publication est à un onglet.
+  expect(ongletOf(4, etapeAtteinte(stepOf('Export'), true))).toBe(stepOf('Export'));
+  expect(ongletOf(4, stepOf('Montage'))).toBe(stepOf('Montage'));
   // Une vidéo à refaire ramène le film à l’animation, même si l’ancien MP4 existe encore.
   expect(etapeAtteinte(stepOf('Vidéos'), true)).toBe(stepOf('Vidéos'));
 });

@@ -24,7 +24,8 @@ const niveaux = [
   {
     key: 'balanced',
     Picto: Scale,
-    conseil: 'Conseillé pour la plupart des films',
+    conseil: 'Pour la plupart des films',
+    recommande: true,
     resume: 'L’IA prend le temps pour l’histoire et le scénario, et va vite pour tes modifications.',
     lignes: [
       ['Qualité', 'Une histoire travaillée, des retouches simples'],
@@ -52,7 +53,7 @@ const niveaux = [
     <Enregistre section="level" />
   </div>
   <p class="text-sm text-fg-muted">Plus l’IA réfléchit, plus elle soigne ton histoire, mais plus tu attends. Le prix de ton abonnement ne change pas.</p>
-  <div class="grid grid-cols-3 gap-4" role="group" aria-label="Niveau d’écriture">
+  <div class="grid w-fit grid-cols-3 gap-4" role="group" aria-label="Niveau d’écriture">
     {#each niveaux as { key, Picto, ...carte } (key)}
       <CarteChoix titre={profiles[key]} {...carte} choisi={settings.profile === key} onclick={() => {
         settings.profile = key;

@@ -122,7 +122,7 @@ bun desktop/outils/assembler.ts assembler "$(node -p 'process.platform + "-" + p
    Passer sur un autre film après l’envoi de la première planche. Détruire la fenêtre, tuer le processus utilitaire,
    rouvrir le film, retrouver la réponse en cache. Les lectures du cache ne comptent pas comme des générations.
    Vérifier six envois d’images et trois de vidéos, un par tentative, aucune vidéo avant confirmation.
-5. Créer et ouvrir un MP4 vertical de 720 × 1 280, durée 6 s.
+5. Créer et ouvrir un MP4 vertical de 1 080 × 1 920, durée 6 s.
    [Restaurer dans un autre profil](../../desktop/essai/restaurer.mjs), comparer les deux scénarios et les empreintes
    des dix médias et vérifier les durées des trois clips.
    Le rendu final est un export externe. La sauvegarde contient ce qui permet de le reconstruire.

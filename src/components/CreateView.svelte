@@ -30,7 +30,7 @@ import WritingProgress from './WritingProgress.svelte';
 
 // Écran Créer : une suite d’écrans courts, une décision par écran (src/lib/creation.ts), puis la proposition de l’IA.
 // L’écran ouvert vit dans le brouillon : le rouvrir ramène au même endroit.
-let { ondone, onimport }: { ondone: () => void; onimport: () => void } = $props();
+let { ondone }: { ondone: () => void } = $props();
 const D = $derived(draft.d);
 const dis = $derived(draft.busy);
 const chat = $derived(D.turns.length > 0);
@@ -141,7 +141,7 @@ const modelSize = window.studio?.transcription ? 'environ 2,55 Go' : 'environ 80
       <p class="text-fg-muted">Choisis ce que tu as sous la main. {writer} imagine ensuite les personnages et l’histoire avec toi.</p>
     </div>
     {#if dis}<p role="status" class="font-semibold text-info">{draft.status}</p>{/if}
-    <PointDepart busy={occupe} {onimport} onchoisir={(d) => { draft.partirDe(d); void placer(); }}
+    <PointDepart busy={occupe} onchoisir={(d) => { draft.partirDe(d); void placer(); }}
       onvideo={(file) => { draft.partirDe('video'); void draft.dropVideo(file); }} />
     {#if draft.hasContent()}<Button class="justify-self-start" onclick={() => aller('source')}>Revenir à ma source</Button>{/if}
   </section>

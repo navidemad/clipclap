@@ -1074,8 +1074,7 @@ Croise les indices visibles et la transcription avec ces instants pour respecter
       this.status = 'Enregistrement du scénario…';
       this.checkStop();
       const p = parsePackage(html);
-      if (!p.scenes.length)
-        throw new Error('Aucune scène trouvée. Copie la réponse complète, puis clique sur « Importer un film ou un scénario IA ».');
+      if (!p.scenes.length) throw new Error('Aucune scène trouvée. Copie la réponse complète, puis importe-la dans Réglages → Sauvegarde.');
       this.d.pkgHtml = html;
       this.d.phase = 'import';
       await this.save();

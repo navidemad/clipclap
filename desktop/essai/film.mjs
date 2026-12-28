@@ -63,6 +63,8 @@ let page = contexte.pages().find((p) => p.url().startsWith('studio://app/studio.
 // Le détail d’une étape peut reprendre mot pour mot le libellé de son bouton.
 const bouton = (name) => page.getByRole('button', { name, exact: true });
 try {
+  // « Nouveau projet » n’existe que dans la page Projets.
+  await bouton('Projets').click();
   await bouton('Nouveau projet').click();
   // Un profil neuf commence par la préparation : elle vérifie les comptes seule, puis laisse la place au point de départ.
   await page.getByRole('button', { name: /^Adapter une vidéo MP4/ }).click();
@@ -139,7 +141,7 @@ try {
   await page.waitForFunction(() => document.querySelector('[aria-label="Dernier montage"] figure video')?.currentTime > 0);
   assert.deepEqual(
     await film.locator('figure video').evaluate((v) => [v.videoWidth, v.videoHeight, Math.round(v.duration)]),
-    [720, 1280, 6],
+    [1080, 1920, 6],
   );
   await page.getByRole('button', { name: 'Réglages' }).click();
   await bouton('Sauvegarde').click();

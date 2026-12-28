@@ -119,7 +119,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Modifier les sous-titres et la coupe');
   await photo('M07', 'Style des sous-titres et coupe', 'MixEditor');
   await clic('Annuler');
-  await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
   // Le film se lit déjà dans l’habillage de TikTok (M01) : ici, le cadre seul.
   await page.getByRole('switch', { name: 'Habillage TikTok' }).click();
   await photo('M09', 'Lecteur sans habillage', 'FilmPlayer');
@@ -139,15 +138,19 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/5 Montage/);
   await clic('Passer à l’export');
   await photo('E01', 'Avant l’export', 'produce/ExportFilm');
-  await volet('Une autre façon de monter le film', 'E02', 'Montage manuel', 'produce/MontageManuel');
   // Le vrai FFmpeg de l’app n’est assemblé que sur un Mac Apple Silicon.
   if (montage) {
     await clic('Créer le MP4');
     // Le rendu prend une dizaine de secondes, mais plus d’une minute quand la machine travaille déjà.
     await bouton('Recréer le MP4').waitFor({ timeout: 240000 });
     await photo('E04', 'Film exporté', 'produce/ExportFilm');
+    await clic('Passer à la publication');
+    await photo('E05', 'Publication sur TikTok', 'produce/PublicationFilm');
+    await fenetre('Explorer les musiques TikTok', 'M08', 'Musiques TikTok', 'MusicLibrary');
     await clic('Choisir cette musique');
-    await fenetre('Envoyer vers mon téléphone', 'E05', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
+    await clic('Envoyer vers mon téléphone');
+    await page.getByRole('timer').waitFor();
+    await photo('E06', 'Envoi vers le téléphone', 'produce/EnvoiTelephone');
   }
 
   // La file s’ouvre seule quand quelque chose attend, et son bouton peut porter le nombre d’erreurs non lues.
@@ -155,10 +158,9 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await photo('P01', 'File de production dépliée', 'produce/FileProduction');
   await clic(/^Projets/);
   await photo('P03', 'Projets', 'ProjectsView');
-  await menu(/^Plus d’actions · /, 'P04', 'Actions d’un projet', 'ProjectCard');
+  await photo('P04', 'Actions d’un projet', 'ProjectCard', { cible: bouton(/^Relier à une autre vidéo · /) });
   await fenetre(/^Renommer /, 'P05', 'Renommer', 'ProjectEdit');
-  await clic(/^Plus d’actions · /);
-  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await clic(/^Supprimer · /);
   await photo('P06', 'Confirmer la suppression', 'ProjectEdit');
   await fermer();
 
@@ -174,8 +176,6 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Happy Wan');
   await clic('Dossier des films');
   await photo('R07', 'Dossier des films', 'SettingsFiles');
-  await clic('Espace disque');
-  await photo('R06', 'Espace disque', 'SettingsSpace');
   await clic('Sauvegarde');
   // Le bouton ouvrirait le sélecteur de fichiers du système : déposer directement un fichier abîmé.
   await page
@@ -188,12 +188,15 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic(/^Comptes/);
   await photo('C01', 'Comptes', 'SettingsAccounts');
   await volet('Clé Higgsfield', 'C02', 'Clé Higgsfield', 'CleHiggsfield');
+  await clic('Grok');
   await volet('Confidentialité de Grok', 'C03', 'Confidentialité de Grok', 'ConfidentialiteGrok');
+  await clic('Happy Wan');
   await clic(/^Radar/);
   await photo('C04', 'Radar sans accès', 'radar/RadarView');
   await clic('Debug');
   await photo('C05', 'Debug', 'HelpView');
 
+  await clic(/^Projets/);
   await clic('Nouveau projet');
   await photo('N01', 'Comptes à préparer', 'Preparation');
   // Les agents IA sont absents : noter les comptes comme déjà vérifiés ouvre la suite, sans rien demander à un service.
@@ -201,6 +204,8 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await page.reload();
   await bouton('Partir d’une transcription').waitFor();
   await photo('N04', 'Choisir le point de départ', 'create/PointDepart');
+  await clic('Réglages');
+  await clic('Sauvegarde');
   await clic('Importer un film ou un scénario IA');
   await photo('N02', 'Importer', 'ImportDialog');
   await volet('Voir un exemple de structure', 'N03', 'Exemple de scénario', 'ImportExample', dialogue);
@@ -208,6 +213,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
   await clic('Studio de miniatures');
   await titreDessine();
   await photo('N12', 'Studio de miniatures', 'miniatures/StudioLibre');
+  await clic(/^Projets/);
   await clic('Nouveau projet');
 
   const ecran = (nom) => page.getByRole('list', { name: 'Écrans de la création' }).getByRole('button', { name: nom, exact: true }).click();

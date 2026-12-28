@@ -32,7 +32,7 @@ const cartes: Record<Writer, { resume: string; lignes: [string, string][] }> = {
     <Enregistre section="writers" />
   </div>
   <p class="text-sm text-fg-muted">Prends celle dont tu as déjà l’abonnement.</p>
-  <div class="grid grid-cols-2 gap-4" role="group" aria-label="IA qui écrit l’histoire">
+  <div class="grid w-fit grid-cols-2 gap-4" role="group" aria-label="IA qui écrit l’histoire">
     {#each writers as key (key)}
       <CarteChoix titre={writerName(key)} {...cartes[key]} choisi={writer === key} onclick={() => {
         settings.writer = key;
@@ -42,5 +42,5 @@ const cartes: Record<Writer, { resume: string; lignes: [string, string][] }> = {
       </CarteChoix>
     {/each}
   </div>
-  <p class={hint} aria-live="polite">{name} adapte la vidéo, retravaille ta proposition et rédige le scénario. Il reçoit la transcription, les images cochées et les échanges précédents.</p>
+  <p class="{hint} max-w-[70ch]" aria-live="polite">{name} adapte la vidéo, retravaille ta proposition et rédige le scénario. Il reçoit la transcription, les images cochées et les échanges précédents.</p>
 </section>

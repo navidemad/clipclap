@@ -3,7 +3,6 @@ import Archive from '@lucide/svelte/icons/archive';
 import Brain from '@lucide/svelte/icons/brain';
 import Clapperboard from '@lucide/svelte/icons/clapperboard';
 import Folder from '@lucide/svelte/icons/folder';
-import HardDrive from '@lucide/svelte/icons/hard-drive';
 import Pencil from '@lucide/svelte/icons/pencil';
 
 // Un sujet par rubrique. `files` garde la sauvegarde complète : l’app y ouvre un fichier .clipclap.
@@ -13,7 +12,6 @@ const sections = [
   ['media', 'Vidéos', Clapperboard],
   ['folder', 'Dossier des films', Folder],
   ['files', 'Sauvegarde', Archive],
-  ['space', 'Espace disque', HardDrive],
 ] as const;
 export type SettingsSection = (typeof sections)[number][0];
 </script>
@@ -33,7 +31,6 @@ const choix = $derived<Record<SettingsSection, string>>({
   media: settings.moteurVideo === 'wan' ? `${siteName('wan')} · ${settings.definitionWan}` : siteName(settings.moteurVideo),
   folder: preparation.dossier ? '! Dossier à choisir' : (production.outDir?.name ?? 'Téléchargements'),
   files: 'Projets, médias et réglages',
-  space: 'Place prise par tes médias',
 });
 </script>
 

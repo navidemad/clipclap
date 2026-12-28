@@ -39,6 +39,9 @@ test('une musique est proposée avec la raison du scénario, deux autres dessous
   await ouvrir();
   const principale = target.querySelector('[role=group]');
   expect(principale.textContent).toContain('L’aveu brise l’amitié.');
+  // Choisir sans tout écouter : chaque titre proposé dit son style.
+  expect(principale.textContent).toContain('Pop russe, lente et mélancolique');
+  expect(target.querySelector('[aria-label="Autres musiques proposées"] li').textContent).toContain('Ballade au piano');
   expect(target.querySelectorAll('[aria-label="Autres musiques proposées"] li')).toHaveLength(2);
   expect(acp).not.toHaveBeenCalled();
 });
@@ -74,10 +77,10 @@ test('une réponse hors du catalogue est refusée, avec de quoi continuer sans C
   expect(garde.musiques).toBeUndefined();
 });
 
-test('à l’export, un son importé choisi rappelle de vérifier qu’il est disponible', async () => {
+test('un son importé choisi rappelle de vérifier qu’il est disponible', async () => {
   const film = production.pkg.id;
   garde = { musiques: { imports: [{ id: '12', titre: 'Son original', artiste: 'Jean' }], films: { [film]: 'tt:12' } } };
-  await ouvrir({ compact: true });
+  await ouvrir();
   await vi.waitFor(() => expect(target.querySelector('[role=group]')?.textContent).toContain('Son original — Jean'));
   expect(target.querySelector('[role=group]').textContent).toContain('Vérifie qu’il est disponible');
 });

@@ -10,7 +10,7 @@ import type { ReadableStream as FluxWeb } from 'node:stream/web';
 import type { LienTelephone, MusiqueEnvoyee } from '../../src/lib/platform/telephone.ts';
 import { lireVideo } from './apercu.ts';
 
-export const DUREE = 15 * 60_000;
+export const DUREE = 30 * 60_000;
 type Fichier = { fichier: string; taille: number; type: string };
 export type Envoi = { titre: string; texte: string; film: Fichier; miniature?: Fichier; musique?: MusiqueEnvoyee };
 
@@ -151,7 +151,7 @@ export class Partage {
     } catch {
       return { erreur: 'Connexion au réseau local impossible. Vérifie ton Wi-Fi, puis réessaie.' };
     }
-    // Fenêtre fermée ou nouvelle demande pendant l'ouverture : ne laisser aucun serveur derrière soi.
+    // Onglet quitté ou nouvelle demande pendant l'ouverture : ne laisser aucun serveur derrière soi.
     if (demande !== this.demande) {
       serveur.close();
       return { erreur: 'Envoi fermé.' };

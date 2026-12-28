@@ -457,7 +457,7 @@ test('partir d’une idée permet de demander une histoire sans passer par le le
   draft.reset();
   vi.spyOn(draft, 'save').mockResolvedValue();
   const target = document.createElement('div');
-  const app = mount(CreateView, { target, props: { ondone: vi.fn(), onimport: vi.fn() } });
+  const app = mount(CreateView, { target, props: { ondone: vi.fn() } });
   try {
     const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text));
     button('Partir d’une idée').click();

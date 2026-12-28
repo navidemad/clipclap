@@ -5,12 +5,11 @@ import { openDB } from '@/lib/db';
 import { draft } from '@/lib/draft.svelte';
 import { loadActivity, reportIssue, toast } from '@/lib/feedback.svelte';
 import { stepCounts } from '@/lib/filmSteps';
-import { lignes, type SerieStudio } from '@/lib/lignesProjets.svelte';
+import { lignes } from '@/lib/lignesProjets.svelte';
 import { suivreBureau, suivreNavigation } from '@/lib/ouvertureBureau';
 import { preparation } from '@/lib/preparation.svelte';
 import { loadProjects, NOM_FIXE, type Project, production, projects } from '@/lib/production.svelte';
 import { rail } from '@/lib/rail.svelte';
-import { cleSerie } from '@/lib/serie';
 import { loadSettings } from '@/lib/settings.svelte';
 import { finishRestore } from '@/lib/studioTransfer';
 import { cleanTitle } from '@/lib/text';
@@ -27,8 +26,8 @@ import ProjectEdit from './ProjectEdit.svelte';
 import ProjectStatus from './ProjectStatus.svelte';
 import ProjectsView from './ProjectsView.svelte';
 import Rail, { type View } from './Rail.svelte';
+import RelierVideos from './RelierVideos.svelte';
 import RadarView from './radar/RadarView.svelte';
-import SerieView from './SerieView.svelte';
 import SettingsPage, { titreDePage } from './SettingsPage.svelte';
 import StudioTransfer from './StudioTransfer.svelte';
 import Toast from './Toast.svelte';
@@ -39,9 +38,8 @@ let view = $state<View>('create');
 let ready = $state(false);
 let restored = $state('');
 let failure = $state('');
-/** Série affichée, par sa clé */
-let cle = $state('');
 let edition = $state<ProjectEdit>();
+let liens = $state<RelierVideos>();
 let importFilm = $state<ImportDialog>();
 let transfert = $state<StudioTransfer>();
 let importOpen = $state(false);
@@ -86,15 +84,8 @@ function reviewStep(index: number) {
   // Un film importé n’a aucun lien garanti avec le brouillon ouvert en mémoire.
   produceView?.goToStep(index);
 }
-const serie = $derived(lignes.series.find((s) => s.cle === cle));
 const pageTitle = $derived(
-  view === 'create' && createView?.prepare()
-    ? 'Préparation'
-    : view === 'create' || view === 'prod'
-      ? projectTitle
-      : view === 'serie'
-        ? `Série ${serie?.nom ?? ''}`
-        : titreDePage(view),
+  view === 'create' && createView?.prepare() ? 'Préparation' : view === 'create' || view === 'prod' ? projectTitle : titreDePage(view),
 );
 
 const title = $derived(
@@ -153,6 +144,12 @@ async function removeProject(key: string) {
 async function agir(p: Project, action: ActionProjet) {
   if (action === 'rename') return edition?.renommer(p);
   if (action === 'delete') return edition?.supprimer(p);
+  if (action === 'relier') return liens?.relier(p);
+  if (action === 'separer') {
+    if (!(await production.separer(p.key))) return;
+    lignes.suivreSerie();
+    return toast(`« ${p.title} » ne fait plus partie de la série.`);
+  }
   if (action === 'publier' || action === 'depublier') {
     await production.marquerPublie(p.key, action === 'publier');
     return;
@@ -219,7 +216,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       {:else if ready}
         {#if view === 'create'}
           {#key draft.d}
-            <CreateView bind:this={createView} ondone={() => (view = 'prod')} onimport={() => (importOpen = true)} />
+            <CreateView bind:this={createView} ondone={() => (view = 'prod')} />
           {/key}
         {:else if view === 'prod'}
           {#key production.pkg?.id}
@@ -232,9 +229,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
           />
           {/key}
         {:else if view === 'projects'}
-          <ProjectsView onnew={newProject} onopen={openProject} onserie={(nom) => { cle = cleSerie(nom); view = 'serie'; }} onaction={agir} />
-        {:else if view === 'serie'}
-          <SerieView {serie} onback={() => (view = 'projects')} onopen={openProject} onrename={(s: SerieStudio) => edition?.renommerSerie(s)} onaction={agir} />
+          <ProjectsView onnew={newProject} onopen={openProject} onrename={(s) => edition?.renommerSerie(s)} onordre={(s) => liens?.ranger(s)} onaction={agir} />
         {:else if view === 'radar'}
           <RadarView onadapter={adapter} onouvrir={openProject} />
         {:else if view === 'miniatures'}
@@ -242,7 +237,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
         {:else if view === 'tiktok'}<MonTikTok />
         {:else}
           <SettingsPage {view} onselect={v => view = v}>
-            <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} />
+            <StudioTransfer bind:this={transfert} onfilm={file => importFilm?.readFile(file)} onimport={() => (importOpen = true)} />
           </SettingsPage>
         {/if}
       {:else}
@@ -252,7 +247,8 @@ function onbeforeunload(e: BeforeUnloadEvent) {
   </main>
 </div>
 {#if ready}
-  <ProjectEdit bind:this={edition} onremove={removeProject} onserie={(nom) => (cle = cleSerie(nom))} />
+  <ProjectEdit bind:this={edition} onremove={removeProject} />
+  <RelierVideos bind:this={liens} />
   <ImportDialog bind:this={importFilm} bind:open={importOpen} onimport={importText} onstudio={openStudio} />
 {/if}
 <Viewer {imageKey} bind:src={viewSrc} video={viewVideo} />

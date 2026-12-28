@@ -142,12 +142,12 @@ test('déplacer les sous-titres d’une scène les monte dans cette scène, sans
       return [0.5, 1.5].map((t) => ff('-ss', String(t), '-i', film, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-'));
     };
     // Première et dernière ligne claires de l’image
-    const lignes = (gris) => [gris.findIndex((v) => v > 180), gris.findLastIndex((v) => v > 180)].map((i) => Math.floor(i / 720));
+    const lignes = (gris) => [gris.findIndex((v) => v > 180), gris.findLastIndex((v) => v > 180)].map((i) => Math.floor(i / 1080));
     const avant = (await image(phrase)).map(lignes);
-    assert.ok(avant[0][1] - avant[0][0] > 70, 'la phrase doit tenir sur plusieurs lignes pour comparer aussi les retours');
+    assert.ok(avant[0][1] - avant[0][0] > 105, 'la phrase doit tenir sur plusieurs lignes pour comparer aussi les retours');
     const apres = (await image(haute, buildAssPhrases(cues, haute, [2, 5]))).map(lignes);
     assert.deepEqual(apres[0], avant[0], 'la scène 2 garde sa place et ses lignes');
-    const ecart = ((120 - 70) * 1280) / 288;
+    const ecart = ((120 - 70) * 1920) / 288;
     for (const bord of [0, 1]) assert.ok(Math.abs(avant[1][bord] - apres[1][bord] - ecart) <= 2, `${avant[1]} puis ${apres[1]}`);
     const mots = [0, 1].map((scene) => ({
       start: scene + 0.1,
@@ -187,12 +187,12 @@ test('une prise Grok remplit tout le cadre du film, une vidéo d’un autre form
     );
     const clair = (t) => {
       const gris = ff('-ss', String(t), '-i', film, '-frames:v', '1', '-pix_fmt', 'gray', '-f', 'rawvideo', '-');
-      const lignes = Array.from({ length: 1280 }, (_, y) => gris[y * 720 + 360] > 200).filter(Boolean).length;
-      const colonnes = Array.from({ length: 720 }, (_, x) => gris[640 * 720 + x] > 200).filter(Boolean).length;
+      const lignes = Array.from({ length: 1920 }, (_, y) => gris[y * 1080 + 540] > 200).filter(Boolean).length;
+      const colonnes = Array.from({ length: 1080 }, (_, x) => gris[960 * 1080 + x] > 200).filter(Boolean).length;
       return [colonnes, lignes];
     };
-    assert.deepEqual(clair(0.5), [720, 1280]);
-    assert.deepEqual(clair(1.5), [720, 540]);
+    assert.deepEqual(clair(0.5), [1080, 1920]);
+    assert.deepEqual(clair(1.5), [1080, 810]);
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }

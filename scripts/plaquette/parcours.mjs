@@ -8,6 +8,10 @@ const fixture = (nom) => readFileSync(`test/fixtures/${nom}.md`, 'utf8');
 export async function parcours(page, photo) {
   const bouton = (name) => page.getByRole('button', { name, exact: typeof name === 'string' });
   const clic = (name) => bouton(name).click();
+  const nouveauProjet = async () => {
+    await clic('Projets');
+    await clic('Nouveau projet');
+  };
   const fermer = async (trigger) => {
     const modal = page.locator('dialog[open]');
     const close = modal.getByRole('button', { name: /^Fermer/ });
@@ -97,7 +101,9 @@ export async function parcours(page, photo) {
   await clic(/^Le piano fantôme/);
   await photo('A04', 'Échange avec l’IA', 'create/Proposal', page.getByText(/^La proposition de/));
 
-  await clic('Nouveau projet');
+  await nouveauProjet();
+  await clic('Réglages');
+  await clic('Sauvegarde');
   await clic('Importer un film ou un scénario IA');
   await photo('I01', 'Import du texte', 'ImportDialog', '#importText');
   await page.locator('#importText').fill('La robe volée');
@@ -275,14 +281,10 @@ export async function parcours(page, photo) {
   await clic('Miniature sur ton profil');
   await photo('M05', 'Grille du profil', 'miniatures/Plateau', '[aria-label="Grille du profil"]');
   await clic('Retour au montage');
-  const actions = /^Plus d’actions · La Robe/;
   await clic('Projets');
-  await clic(actions);
-  await photo('F01', 'Actions du projet', 'ProjectCard', 'nav[aria-label=Projets] :popover-open');
-  await page.keyboard.press('Escape');
+  await photo('F01', 'Actions du projet', 'ProjectCard', page.getByRole('button', { name: /^Relier à une autre vidéo · La Robe/ }));
   await dialogue(/^Renommer La Robe/, 'F02', 'Renommer le projet', 'ProjectEdit');
-  await clic(actions);
-  await page.getByRole('menuitem', { name: 'Supprimer' }).click();
+  await clic(/^Supprimer · La Robe/);
   await photo('F03', 'Confirmation de suppression', 'ProjectEdit', 'dialog[open]');
   await fermer();
   await clic('Réglages');
@@ -311,7 +313,9 @@ export async function parcours(page, photo) {
   await clic('Debug');
   await clic(/^Erreurs /);
   await photo('D03', 'Erreurs du journal', 'TroubleshootingLog', '#tLog', 'section');
-  await clic('Nouveau projet');
+  await nouveauProjet();
+  await clic('Réglages');
+  await clic('Sauvegarde');
   await clic('Importer un film ou un scénario IA');
   await page.locator('#importText').fill(filmLong(fixture('conforme')));
   await clic('Analyser le texte');
@@ -343,6 +347,8 @@ export async function parcours(page, photo) {
   await clic('Voir la scène · Image de départ, scène 9');
   await photo('P11', 'Film long · Scène 9 sur 12', 'FilmStrip', page.locator('#tScene').filter({ hasText: 'Scène 9' }));
   await accueil();
+  await clic('Réglages');
+  await clic('Sauvegarde');
   await clic('Importer un film ou un scénario IA');
   await page.locator('#importText').fill(fixture('pire-cas'));
   await clic('Analyser le texte');

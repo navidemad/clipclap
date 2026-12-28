@@ -154,7 +154,7 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const montage = page.getByRole('region', { name: 'Dernier montage' });
     await montage.getByRole('heading', { name: 'Dernier MP4 vérifié' }).waitFor({ timeout: 60000 });
     // Durée lue dans le fichier rendu : 60 + 60 images, puis 2,5 s.
-    await montage.getByText(/^6,5\d? s · 720 × 1 280/).waitFor();
+    await montage.getByText(/^6,5\d? s · 1\s080 × 1\s920/).waitFor();
     await verifierDiscretion(app, 1);
     await capture('resultat');
     // Le MP4 attend un clic sur l’image, puis se lit à sa place, sans fenêtre.
@@ -166,7 +166,8 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     assert.equal(await page.locator('dialog[open]').count(), 0);
     // 60 + 60 images, puis 2 s de voix précédées de 0,15 s et suivies de 0,35 s : 2,5 s à une ou deux images près.
     const [largeur, hauteur, duree] = await video.evaluate((v) => [v.videoWidth, v.videoHeight, v.duration]);
-    assert.deepEqual([largeur, hauteur], [720, 1280]);
+    // TikTok demande au moins 1080p pour sa récompense additionnelle.
+    assert.deepEqual([largeur, hauteur], [1080, 1920]);
     assert.ok(Math.abs(duree - 6.5) < 0.1, `Le film dure ${duree} s`);
     await app.evaluate(({ shell }) => {
       globalThis.selection = new Promise((ok) => {
@@ -177,13 +178,28 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     const fichier = await app.evaluate(() => globalThis.selection);
     assert.ok((await realpath(fichier)).startsWith(await realpath(downloads)) && fichier.endsWith('film.mp4'));
     const original = await readFile(fichier);
-    assert.equal(await page.locator('#nextStep').innerText(), 'Envoyer vers mon téléphone');
+    // La publication est un onglet à part : le code s’y affiche sur place, et quitter l’onglet coupe l’accès au film.
+    assert.equal(await page.locator('#nextStep').innerText(), 'Passer à la publication');
+    await page.locator('#nextStep').click();
+    const telephone = page.getByRole('region', { name: 'Publie depuis ton téléphone' });
+    await telephone.getByText(/un QR code s’affiche ici, valable 30\s?minutes/).waitFor();
+    await capture('publication');
+    await telephone.getByRole('button', { name: 'Envoyer vers mon téléphone' }).click();
+    const code = telephone.getByRole('img', { name: 'QR code vers ton film' });
+    const refus = telephone.getByRole('alert');
+    await code.or(refus).first().waitFor();
+    // Une machine sans réseau local, comme la CI, reçoit la phrase qui dit quoi faire.
+    if (await code.count()) {
+      assert.match(await telephone.getByRole('timer').innerText(), /(30:00|29:\d\d)/);
+      assert.equal(await page.locator('dialog[open]').count(), 0);
+      await capture('telephone');
+    } else assert.match(await refus.innerText(), /réseau local/);
     // Revenir sur les vidéos d’un film exporté : le montage est coché et le MP4 se regarde sans repasser par l’export.
     const etapes = page.getByRole('list', { name: 'Étapes du film' });
     await etapes.getByRole('button', { name: /4 Animation/ }).click();
     await etapes.getByRole('button', { name: /terminée 5 Montage/ }).waitFor();
     await montage.getByRole('button', { name: 'Regarder le film' }).waitFor();
-    await montage.getByText(/^6,5\d? s · 720 × 1 280/).waitFor();
+    await montage.getByText(/^6,5\d? s · 1\s080 × 1\s920/).waitFor();
     await capture('animation');
     await etapes.getByRole('button', { name: /5 Montage/ }).click();
     await page.getByText('Recréer le MP4', { exact: true }).click();

@@ -1,4 +1,8 @@
 <script lang="ts">
+import Check from '@lucide/svelte/icons/check';
+import Search from '@lucide/svelte/icons/search';
+import Sparkles from '@lucide/svelte/icons/sparkles';
+import X from '@lucide/svelte/icons/x';
 import { onMount } from 'svelte';
 import {
   bibliotheque,
@@ -10,6 +14,7 @@ import {
   repere,
   type Son,
   sonsDe,
+  styleDe,
   suggestions,
 } from '@/lib/musiques';
 import { musiques } from '@/lib/musiques.svelte';
@@ -20,8 +25,8 @@ import Button from './ui/Button.svelte';
 import Dialog from './ui/Dialog.svelte';
 
 // La musique du film : une proposition et sa raison, les autres dessous, puis tout le catalogue dans une fenêtre.
-// `compact`, à l’export : seulement la musique retenue ou proposée.
-let { demo = false, compact = false }: { demo?: boolean; compact?: boolean } = $props();
+// Chaque titre dit son style : on choisit sans tout écouter.
+let { demo = false }: { demo?: boolean } = $props();
 let dialog = $state<HTMLDialogElement>();
 // Page Kit : trois idées déjà reçues.
 let exemple = $state(
@@ -70,7 +75,7 @@ const origine = ({ son }: Conseil) =>
     : !demo && son.id === production.musiqueRadar
       ? 'Gardée depuis le Radar'
       : 'Proposée avec ton scénario';
-const demande = $derived(!demo && musiques.demande?.film === film);
+const demande = $derived(!demo && !!film && musiques.demande?.film === film);
 const refus = $derived(erreur || (musiques.erreur?.film === film ? musiques.erreur?.texte : ''));
 const visibles = $derived(
   filtre === 'Conseils'
@@ -78,7 +83,7 @@ const visibles = $derived(
     : sons.filter(
         (s) =>
           (!filtre || (filtre === 'Favoris' ? liste.favoris.includes(s.id) : s.ambiance === filtre)) &&
-          s.titre.toLowerCase().includes(recherche.trim().toLowerCase()),
+          `${s.titre} ${s.style ?? ''}`.toLowerCase().includes(recherche.trim().toLowerCase()),
       ),
 );
 async function ouvrir() {
@@ -120,45 +125,45 @@ async function enregistrer(son: Son, favori: boolean) {
 
 {#snippet lien(son: Son, gras = false)}<a class="text-link underline {gras ? 'text-base font-semibold' : ''}" target="_blank" rel="noopener noreferrer" href={lienSon(son)}>{son.titre}</a>{/snippet}
 {#snippet prudence(son: Son)}{#if horsCatalogue(son)}<p class="text-xs text-warning">! Son repris d’une vidéo importée. Vérifie qu’il est disponible pour ton compte.</p>{/if}{/snippet}
-{#snippet retenir(son: Son)}<Button size="sm" disabled={attente} onclick={() => enregistrer(son, false)}>{choix ? 'Retirer cette musique' : 'Choisir cette musique'}</Button>{/snippet}
+{#snippet retenir(son: Son)}<Button size="sm" disabled={attente} onclick={() => enregistrer(son, false)}>{#if choix}<X size={16} aria-hidden="true" />Retirer cette musique{:else}<Check size={16} aria-hidden="true" />Choisir cette musique{/if}</Button>{/snippet}
 
 <div class="grid min-w-0 gap-bloc text-sm wrap-anywhere">
   {#if principale}
     {const moment = $derived(repere(production.timeline, principale.scene))}
-    <div class="grid justify-items-start gap-2 {compact ? '' : 'rounded-control bg-input p-3'}" role="group" aria-label={choix ? 'Musique du film' : 'Musique proposée'}>
+    <div class="grid justify-items-start gap-2 rounded-control bg-input p-3" role="group" aria-label={choix ? 'Musique du film' : 'Musique proposée'}>
       <p class={hint} aria-live="polite">{choix ? 'Choisie pour ce film' : origine(principale)}</p>
-      <p>{@render lien(principale.son, true)}</p>
+      <div><p>{@render lien(principale.son, true)}</p><p>{styleDe(principale.son)}</p></div>
       {#if principale.raison}<p class="max-w-[70ch]">{sentenceStart(principale.raison)}</p>{/if}
       {#if moment}<p class={hint}>Temps fort · {moment}</p>{/if}
       {@render prudence(principale.son)}
-      {#if !compact}{@render retenir(principale.son)}{/if}
+      {@render retenir(principale.son)}
     </div>
   {/if}
-  {#if autres.length && !compact}
+  {#if autres.length}
     <ul class="grid" aria-label="Autres musiques proposées">
       {#each autres as idee (idee.son.id)}
         <li class="flex items-center gap-3 border-b border-border-subtle py-2">
           <div class="min-w-0 flex-1">
             <p>{@render lien(idee.son)}</p>
+            <p class={hint}>{styleDe(idee.son)}</p>
             {#if idee.raison !== principale?.raison}<p class={hint}>{sentenceStart(idee.raison) || origine(idee)}</p>{/if}
             {@render prudence(idee.son)}
           </div>
-          <Button size="sm" disabled={attente} aria-label={'Choisir · ' + idee.son.titre} onclick={() => enregistrer(idee.son, false)}>Choisir</Button>
+          <Button size="sm" disabled={attente} aria-label={'Choisir · ' + idee.son.titre} onclick={() => enregistrer(idee.son, false)}><Check size={16} aria-hidden="true" />Choisir</Button>
         </li>
       {/each}
     </ul>
   {/if}
   {#if refus}<p role="alert" class="text-danger">{refus}</p>{/if}
   <div class="flex flex-wrap items-center gap-2">
-    {#if compact && principale}{@render retenir(principale.son)}{/if}
-    {#if !demo && (!compact || !principale)}
+    {#if !demo}
       {#if demande}<Button size="sm" onclick={() => musiques.arreter()}>Arrêter</Button><span role="status">ChatGPT choisit trois titres…</span>
       {:else}<Button size="sm" disabled={!!musiques.demande} title={musiques.demande ? 'Attends la réponse demandée pour un autre film.' : undefined}
-        onclick={() => { erreur = ''; if (film) void musiques.demander(film, production.timeline); }}>{recues.length ? 'Demander 3 autres idées à ChatGPT' : 'Demander 3 idées à ChatGPT'}</Button>{/if}
+        onclick={() => { erreur = ''; if (film) void musiques.demander(film, production.timeline); }}><Sparkles size={16} aria-hidden="true" />{recues.length ? 'Demander 3 autres idées à ChatGPT' : 'Demander 3 idées à ChatGPT'}</Button>{/if}
     {/if}
-    <Button size="sm" variant={compact ? 'secondary' : 'ghost'} aria-haspopup="dialog" onclick={ouvrir}>Explorer les musiques TikTok</Button>
+    <Button size="sm" variant="ghost" aria-haspopup="dialog" onclick={ouvrir}><Search size={16} aria-hidden="true" />Explorer les musiques TikTok</Button>
   </div>
-  {#if !compact}<p class={hint}>{demo ? '' : 'ChatGPT reçoit les scènes, les répliques et les titres du catalogue et de tes imports. Compte dans ton abonnement. '}La musique s’ajoute dans TikTok : le MP4 garde le son des scènes.</p>{/if}
+  <p class={hint}>{demo ? '' : 'ChatGPT reçoit les scènes, les répliques et les titres du catalogue et de tes imports. Compte dans ton abonnement. '}La musique s’ajoute dans TikTok, très basse sous les voix : le MP4 garde le son des scènes.</p>
 </div>
 
 <Dialog heading="Musiques TikTok" width="archive" bind:element={dialog} aria-label="Musiques TikTok">
@@ -166,7 +171,7 @@ async function enregistrer(son: Son, favori: boolean) {
     <p class={hint}>Choisis un titre pour ce film. Le choix est enregistré tout de suite, sans modifier le MP4. Vérifie sa disponibilité dans TikTok avant de publier.</p>
     {#if choix}<p class="break-words">Pour ce film · {@render lien(choix)}</p>{/if}
     <div class="flex items-center gap-2">
-      <input type="search" class={field} placeholder="Titre ou artiste" aria-label="Titre ou artiste" bind:value={recherche} oninput={()=>{if(filtre==='Conseils')filtre=''}}/>
+      <input type="search" class={field} placeholder="Titre, artiste ou style" aria-label="Titre, artiste ou style" bind:value={recherche} oninput={()=>{if(filtre==='Conseils')filtre=''}}/>
       <select class={fieldInline} aria-label="Filtrer les musiques" bind:value={filtre}>
         <option value="">Tous les titres</option>
         <option>Favoris</option>
@@ -182,7 +187,7 @@ async function enregistrer(son: Son, favori: boolean) {
         <div class="flex items-center gap-2 border-b border-border-subtle py-3">
           <div class="min-w-0 flex-1 break-words">
             {@render lien(son)}
-            <p class={hint}>{son.ambiance}</p>
+            <p class={hint}>{styleDe(son)} · {son.ambiance}</p>
           </div>
           <Button variant="ghost" size="sm" disabled={attente} aria-label={'Favori · '+son.titre} aria-pressed={favori} onclick={()=>enregistrer(son,true)}>{favori?'★ Favori':'☆ Favori'}</Button>
           <Button size="sm" disabled={attente} aria-pressed={choix?.id===son.id} onclick={()=>enregistrer(son,false)}>{choix?.id===son.id?'Retirer':'Choisir'}</Button>

@@ -1,8 +1,8 @@
 <script module lang="ts">
 import type { SettingsSection } from './SettingsNav.svelte';
 
-/** Page affichée. `serie` montre les épisodes d’une série, ouverte depuis Projets. */
-export type View = 'create' | 'prod' | 'projects' | 'serie' | 'radar' | 'miniatures' | 'tiktok' | 'accounts' | 'help' | SettingsSection;
+/** Page affichée */
+export type View = 'create' | 'prod' | 'projects' | 'radar' | 'miniatures' | 'tiktok' | 'accounts' | 'help' | SettingsSection;
 </script>
 
 <script lang="ts">
@@ -13,7 +13,6 @@ import FolderOpen from '@lucide/svelte/icons/folder-open';
 import ImageIcon from '@lucide/svelte/icons/image';
 import PanelLeftClose from '@lucide/svelte/icons/panel-left-close';
 import PanelLeftOpen from '@lucide/svelte/icons/panel-left-open';
-import Plus from '@lucide/svelte/icons/plus';
 import RadarIcon from '@lucide/svelte/icons/radar';
 import Settings from '@lucide/svelte/icons/settings';
 import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -58,8 +57,9 @@ const etatComptes = $derived(
       ? `À vérifier : ${liste(preparation.comptes)}`
       : 'Comptes prêts',
 );
-const reglages = $derived(!['create', 'prod', 'projects', 'serie', 'radar', 'miniatures', 'tiktok', 'accounts', 'help'].includes(view));
-const projets = $derived(view === 'projects' || view === 'serie');
+const reglages = $derived(!['create', 'prod', 'projects', 'radar', 'miniatures', 'tiktok', 'accounts', 'help'].includes(view));
+/** Un nouveau projet part de la page Projets et n’a pas encore de ligne dans le rail. */
+const projets = $derived(view === 'projects' || (view === 'create' && !current));
 const todo = $derived(lignes.visibles.filter((r) => projectStage(r.status).group === 'todo').length);
 const taille = $derived(rail.reduit ? 'rail' : 'ligne');
 const icone = $derived(rail.reduit ? 22 : 18);
@@ -71,12 +71,6 @@ const bascule = $derived(rail.reduit ? 'Agrandir la barre latérale' : 'Réduire
   <div class="flex items-center {rail.reduit ? 'flex-col gap-2' : 'mb-3 justify-between pl-2'}">
     <Brand size={rail.reduit ? 32 : 28} stacked={rail.reduit} />
     <Button variant="ghost" size="sm" aria-label={bascule} title={bascule} onclick={() => rail.basculer()}><Bascule size={18} aria-hidden="true" /></Button>
-  </div>
-  <div class={rail.reduit ? '' : 'mb-2'}>
-    <Button variant={rail.reduit ? 'ghost' : 'secondary'} size={taille} disabled={draft.busy} title={draft.busy ? 'Attends la fin de la tâche en cours pour créer un projet.' : 'Nouveau projet'}
-      aria-label="Nouveau projet" aria-current={view === 'create' && !current ? 'page' : undefined} onclick={onnew}>
-      <Plus size={icone} aria-hidden="true" />{rail.reduit ? 'Nouveau' : 'Nouveau projet'}
-    </Button>
   </div>
   <div class="relative">
     <Button size={taille} variant="ghost" aria-current={projets ? 'page' : undefined} aria-describedby={todo ? 'aFaire' : undefined}

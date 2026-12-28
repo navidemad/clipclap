@@ -8,7 +8,7 @@ import { FILM_SCRIPT } from './sourceFilm';
 /* La création est une suite d’écrans courts, une décision par écran. Le bandeau garde ses étapes :
    ces écrans sont des moments de Source (0), puis de Personnages (1), avant la proposition de l’IA (2 et 3). */
 
-/** Ce que le créateur a sous la main. « Importer un film ou un scénario » ouvre l’import et ne crée pas de brouillon. */
+/** Ce que le créateur a sous la main. L’import d’un film ou d’un scénario est dans Réglages → Sauvegarde. */
 export const departs = ['lien', 'video', 'idee', 'texte'] as const;
 export type Depart = (typeof departs)[number];
 

@@ -29,6 +29,7 @@ import LeFilm from './produce/LeFilm.svelte';
 import MontagePanel from './produce/MontagePanel.svelte';
 import OngletPlanches from './produce/OngletPlanches.svelte';
 import ProduceStatus from './produce/ProduceStatus.svelte';
+import PublicationFilm from './produce/PublicationFilm.svelte';
 import ReglageMixage from './produce/ReglageMixage.svelte';
 import SceneInspector from './produce/SceneInspector.svelte';
 import SheetList from './produce/SheetList.svelte';
@@ -101,13 +102,12 @@ const approval = $derived(production.imagesReady && !production.state.imagesAppr
 // Galerie ouverte d’office tant que les images attendent leur validation ; un clic garde le choix.
 let galerie = $derived(approval);
 const output = stepOf('Export');
-export const reached = () => (stage === montage ? output : stage);
+const publication = stepOf('Publication sur TikTok');
+// La publication s’ouvre dès qu’un MP4 existe, même si le suivant se prépare ou a échoué.
+export const reached = () => (stage !== montage ? stage : rendu?.film ? publication : output);
 // Onglet où le travail en est : l’export dès qu’un MP4 existe ou se crée, sinon l’étape de production.
 const arrivee = $derived(
-  stage === montage &&
-    (rendu?.film || rendu?.etape || rendu?.erreur || production.progress.montage || production.montageError || production.state.exported)
-    ? output
-    : stage,
+  stage === montage && (rendu?.film || rendu?.etape || rendu?.erreur || production.progress.montage) ? output : stage,
 );
 const mp4 = $derived(!!rendu?.film && !rendu.erreur && !rendu.etape);
 export const travail = () => etapeAtteinte(arrivee, mp4);
@@ -191,7 +191,7 @@ function show(j: Job) {
   {/snippet}
   {#if studio}
     <StudioFilm id={P.id} late={!!late} vue={studio.vue} onglets={onglets()} {onview} onretour={() => (selected === miniature && !visuels ? goToStep(stage) : (studio = undefined))}
-      retour={selected === output ? 'Retour à l’export' : selected === montage ? 'Retour au montage' : visuels ? 'Retour aux visuels' : 'Reprendre la production'} />
+      retour={selected === publication ? 'Retour à la publication' : selected === output ? 'Retour à l’export' : selected === montage ? 'Retour au montage' : visuels ? 'Retour aux visuels' : 'Reprendre la production'} />
   {:else if lecture}
     <LectureFilm source={selected === stepOf('Source')} film={P} {onview} retour={d3?'Retour au montage':'Reprendre la production'} onretour={()=>goToStep(stage)} />
   {:else if visuels}
@@ -203,8 +203,10 @@ function show(j: Job) {
     <OngletPlanches {chars} late={!!late} {onview} onretour={()=>goToStep(stage)} />
   {:else if selected === montage}
     <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} onpreview={()=>miniatures('profil')}/>
-  {:else if selected === output}
-    {#key P.id}<ExportFilm {rendu} clips={reviewed} {outLabel} bind:selected={sel} onmontage={()=>goToStep(montage)} onprofil={()=>miniatures('profil')} />{/key}
+  {:else if selected === publication && rendu?.film}
+    {#key P.id}<PublicationFilm {rendu} {outLabel} onexport={()=>goToStep(output)} onminiature={()=>miniatures()} />{/key}
+  {:else if selected >= output}
+    {#key P.id}<ExportFilm {rendu} clips={reviewed} bind:selected={sel} onmontage={()=>goToStep(montage)} onpublier={()=>goToStep(publication)} />{/key}
   {:else if selected === stepOf('Vidéos')}
     {@render status()}
     {#key P.id}<EcranAnimation {absent} {shots} clips={reviewed} bind:selected={sel} rythme={animation && d1} {outLabel} filmReady={!!rendu?.film}
