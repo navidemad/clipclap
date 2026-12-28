@@ -87,8 +87,9 @@ paths:
 - **Images Codex** (vérifié le 27 décembre 2026 avec des doubles) : le port ACP reste occupé jusqu’au PNG.
   Seul l’atelier peut autoriser deux tentatives `acp:duo:` du même film. Garder les annulations et les reprises
   d’écriture par identifiant. Le quota avant envoi ne réserve rien. Relire le quota après et garder le PNG même si la suite est bloquée.
-- **Vidéos Higgsfield** (vérifié le 27 décembre 2026 avec le faux serveur) : jusqu’à trois suivis Happy Wan
-  par identifiant de tâche, sur accord pour le lot. MAGI-2 reste en série. Seul `sent` après acceptation
+- **Vidéos Higgsfield** (vérifié le 28 décembre 2026 avec le faux serveur) : jusqu’à quatre suivis Happy Wan
+  sur accord pour le lot, chacun avec son identifiant. La quatrième place exige le minimum du devis initial,
+  sans sauter la première scène prête. MAGI-2 reste en série. Seul `sent` après acceptation
   libère la main pendant le suivi. `storeMedia` remplace tout l’état après écriture. Sérialiser préparation et réception,
   puis retrouver la dépense par sortie dans le bilan courant. Un refus peut avoir décalé les lignes.
   Dans `bilan.demandes[].tempsWan`, les états sont datés depuis le début de chaque suivi, à la première observation.

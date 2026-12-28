@@ -95,6 +95,7 @@ export class Atelier {
         !['480p', '720p'].includes(prix.definition) ||
         (prix.simultanees !== undefined && prix.simultanees !== limiteVideos(prix)) ||
         !prix.usd ||
+        (prix.simultanees === 4 && (!('etape' in action) || action.etape !== 3 || Object.keys(prix.usd).length < 4)) ||
         (prix.decors !== undefined &&
           (prix.moteur !== 'wan' ||
             !('etape' in action) ||

@@ -71,9 +71,11 @@ cadrage, de texte, de voix, de rythme ou de raccord demande une relecture explic
 pas le clic de paiement. Le contrôle ne réécrit rien et ne lance aucune génération.
 
 La confirmation du prix propose une vidéo à la fois par défaut. Pour Happy Wan, le créateur peut autoriser
-deux ou trois vidéos indépendantes en parallèle pour ce lot seul. MAGI-2 reste en série. Le bureau refuse
+jusqu’à quatre vidéos indépendantes en parallèle pour ce lot seul. La quatrième place exige que la prochaine
+scène prête soit au prix le plus bas du devis confirmé, même si les scènes les moins chères sont déjà terminées.
+Une scène plus chère attend une des trois premières places. MAGI-2 reste en série. Le bureau refuse
 tout nombre incompatible avec le moteur confirmé. Chaque envoi attend l’acceptation du précédent et conserve
-son propre prix plafond et son identifiant de reprise. Un échec arrête les nouveaux envois. Jusqu’à deux autres
+son propre prix plafond et son identifiant de reprise. Un échec arrête les nouveaux envois. Jusqu’à trois autres
 demandes peuvent déjà être facturées, donc le Studio continue à les suivre. Un arrêt immédiat conserve les
 identifiants pour la récupération.
 

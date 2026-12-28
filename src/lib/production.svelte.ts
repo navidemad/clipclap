@@ -14,7 +14,7 @@ import { continuityFrame } from './frames';
 import { TEXTE_FIGE } from './histoire';
 import { imageReduite } from './imageReduite';
 import { imagesIndependantes, jobOrder, prioriserImages, prioriserWan } from './jobOrder';
-import { mediasEnParallele, type TourMedia } from './mediasEnParallele';
+import { mediasEnParallele, type Places, type TourMedia } from './mediasEnParallele';
 import { checkedMix, defaultMix, type Mix, styleRepris, tailleRetenue } from './mix';
 import type { Dossier } from './platform/contrat';
 import { cause } from './platform/electron';
@@ -74,7 +74,14 @@ import {
   thumbnailFields,
 } from './parse';
 import type { CodeErreur, DefinitionWan, MoteurHiggsfield } from './platform/contrat';
-import { type ActionProduction, limiteVideos, type PrixConfirmes, type Reprise, type TravailProduction } from './platform/travaux';
+import {
+  type ActionProduction,
+  limiteVideos,
+  type PrixConfirmes,
+  prixMinimum,
+  type Reprise,
+  type TravailProduction,
+} from './platform/travaux';
 import { type Publication, publicationValide } from './publication';
 import { ecrireTextePublication } from './publicationEcriture';
 import type { Mesure } from './quota';
@@ -808,7 +815,7 @@ class Production {
   maxVideos(moteur: MoteurHiggsfield, lot: Job[], decors?: PrixConfirmes['decors']) {
     if (moteur !== 'wan') return 1;
     const parents = new Set(lot.map((j) => (decors?.[j.id] ? undefined : this.raccordVideo(j))));
-    return Math.min(3, lot.filter((j) => !parents.has(j.n)).length);
+    return Math.min(4, lot.filter((j) => !parents.has(j.n)).length);
   }
   /** Vidéos à créer dont le prompt Higgsfield manque ou ne correspond plus à la scène. */
   get promptsManquants() {
@@ -1950,6 +1957,14 @@ class Production {
     if (images && pending.size) throw new Error('Des images dépendent les unes des autres. Ajoute une image avant de relancer.');
     const limite = images ? 2 : limiteVideos(prix);
     if (limite !== 1) {
+      let places: Places<Job>;
+      if (limite === 4) {
+        if (!prix || Object.keys(prix.usd).length !== queue.length || this.maxVideos(prix.moteur, queue, prix.decors) < 4)
+          throw new Error('Le lot a changé. Vérifie les scènes et confirme à nouveau le prix.');
+        // Un résultat ou une remise ne doit jamais relever le plafond en cours de lot.
+        const minimum = prixMinimum(prix);
+        places = { quatrieme: (j) => prix.usd[j.id] === minimum };
+      } else places = limite;
       const disponibles = (j: Job) => {
         // Une image venue d’un autre film, comme l’affiche de la série, n’est pas produite ici : `readyState` vérifie sa présence.
         if (images) return j.refs.every((ref) => !this.producer(ref) || (this.ready[ref] && !this.state.stale?.[ref]));
@@ -1961,7 +1976,7 @@ class Production {
       let redaction = Promise.resolve();
       try {
         await mediasEnParallele(
-          limite,
+          places,
           images ? prioriserImages(queue, !!writing) : prioriserWan(queue, parent),
           disponibles,
           () => this.stopFlag || this.pausing,

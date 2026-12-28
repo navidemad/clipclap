@@ -221,9 +221,11 @@ export async function ouvrir() {
       </div>
     {/if}
   </div>
-  {#each active as live (live.id)}
-    <MediaProgress {live} start={lot && lot.ids.length > 1 ? lot.since : undefined}/>
-  {/each}
+  <div class={active.length === 4 ? 'grid grid-cols-2 gap-3' : 'contents'}>
+    {#each active as live (live.id)}
+      <MediaProgress {live} start={lot && lot.ids.length > 1 ? lot.since : undefined}/>
+    {/each}
+  </div>
   {#if suite}<TempsRestant {...suite} />{/if}
   {#if lot}<FichiersLot ids={lot.ids} />{/if}
   <ProblemList {problems} suite={reprise} late={production.running ? undefined : late} {onshow} />

@@ -413,14 +413,24 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
       const prix = page.getByRole('dialog', { name: 'Confirmer le prix' });
       const choix = prix.getByRole('group', { name: 'Vidéos à la fois' });
       await choix.getByRole('button', { name: '1', pressed: true }).waitFor();
-      if (simultanees === 3) {
+      if (simultanees === 4) {
         await prix.locator('summary').filter({ hasText: 'Raccords de décor' }).click();
         const decor = prix.getByRole('checkbox', { name: /Pour la scène 9, .*scène 7/ });
         assert.equal(await decor.isChecked(), false, 'le choix annulé ne vaut pas pour le prochain lot');
+        const quatre = choix.getByRole('button', { name: '4' });
+        assert.equal(await quatre.count(), 0, 'la scène 9 attend encore la vidéo 7');
+        await decor.check();
+        await quatre.click();
+        await decor.uncheck();
+        await choix.getByRole('button', { name: '1', pressed: true }).waitFor();
+        assert.equal(await quatre.count(), 0, 'retirer le raccord fixe retire aussi la quatrième place');
         await decor.check();
         assert.ok(await prix.getByRole('button', { name: montant }).isDisabled(), 'choisir le décor ne vaut pas relecture');
-        await choix.getByRole('button', { name: '3' }).click();
-        await prix.getByText(/trois autres vidéos peuvent déjà être payées/).waitFor();
+        await quatre.click();
+        await prix.getByText(/moins chères du lot .*0,60.*quatre autres vidéos peuvent déjà être payées/).waitFor();
+        assert.ok(await prix.getByRole('button', { name: montant }).isDisabled(), 'quatre places ne valent pas relecture');
+        if (process.env.STUDIO_CAPTURES)
+          await page.screenshot({ path: `${process.env.STUDIO_CAPTURES}-quatre.png`, animations: 'disabled' });
       }
       await prix.getByRole('checkbox', { name: /J’ai vérifié/ }).check();
       await prix.getByRole('button', { name: montant }).click();
@@ -430,7 +440,7 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     const accord = page.getByRole('dialog', { name: 'Confirmer le prix' });
     await accord.locator('summary').filter({ hasText: 'Raccords de décor' }).click();
     await accord.getByRole('checkbox', { name: /Pour la scène 9/ }).check();
-    await accord.getByRole('button', { name: '3', exact: true }).click();
+    await accord.getByRole('button', { name: '4', exact: true }).click();
     await accord.getByRole('button', { name: 'Annuler' }).click();
     assert.equal(faux.demandes.length, 1);
     await payer('Générer les 8 vidéos restantes', /^Payer 6,90/);
@@ -439,16 +449,17 @@ test('le film de Tino passe toutes les étapes d’Happy Wan sans jamais payer u
     await page.getByRole('button', { name: 'Générer les 6 vidéos restantes', exact: true }).first().waitFor();
     assert.deepEqual(faux.facture, { videos: 3, usd: 1.8 });
 
-    // 5 attend la vidéo de 4. 6 reprend la scène 3 et 8 est indépendante.
+    // Sans le décor approuvé pour 9, seules 6, 4 et 8 peuvent avancer ensemble.
     faux.etapes = ['queued'];
-    await payer('Générer les 6 vidéos restantes', /^Payer 5,70/, 3);
-    await jusqua('trois vidéos acceptées ensemble', () => faux.demandes.filter((d) => !d.fin && d.suivis).length === 3);
+    await payer('Générer les 6 vidéos restantes', /^Payer 5,70/, 4);
+    await jusqua('quatre vidéos acceptées ensemble', () => faux.demandes.filter((d) => !d.fin && d.suivis).length === 4);
     const numero = (d) => scenes.find((s) => s.prompt === d.prompt)?.n;
     // La branche 6 → 7 reste plus longue que 4 → 5. Les deux gardent le raccord de 3.
-    assert.deepEqual(faux.demandes.filter((d) => !d.fin).map(numero), [6, 4, 8]);
+    assert.deepEqual(faux.demandes.filter((d) => !d.fin).map(numero), [6, 4, 8, 9]);
     const file = page.getByRole('region', { name: 'Détail de la file de production' });
-    for (const n of [4, 6, 8]) await file.getByText(`Scène ${n} sur 9 · Vidéo`, { exact: true }).waitFor();
+    for (const n of [4, 6, 8, 9]) await file.getByText(`Scène ${n} sur 9 · Vidéo`, { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Arrêter après ces vidéos' }).waitFor();
+    if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: `${process.env.STUDIO_CAPTURES}-suivis.png`, animations: 'disabled' });
     faux.etapes = ['completed'];
     await page.getByRole('button', { name: 'Passer à l’export' }).waitFor({ timeout: 90000 });
     assert.deepEqual(faux.facture, { videos: 9, usd: 7.5 }, 'neuf scènes, neuf vidéos payées');
