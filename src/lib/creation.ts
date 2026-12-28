@@ -2,8 +2,10 @@ import { directions, estTon } from './adaptation';
 import { exemplesCamera } from './camera';
 import { characterStyle } from './characterStyles';
 import type { Draft } from './draft.svelte';
+import { dureeVisee } from './durees';
+import { etapeOf, etapes } from './filmSteps';
 import { catalogue } from './musiques';
-import { nombreDeMots } from './recommandation';
+import { nombreDeMots, tempsDeParole } from './recommandation';
 import { ambiances } from './regie';
 import { ENTETE_RETOURS, type RetourTikTok } from './retoursTikTok';
 import { FILM_SCRIPT } from './sourceFilm';
@@ -71,6 +73,22 @@ export const departDe = (d: Brouillon): Depart =>
 /** Étape du bandeau (`stages`, filmSteps.ts) à laquelle un écran appartient. */
 export const stadeDe = (e: Ecran) => (e === 'depart' || e === 'source' ? 0 : e === 'proposition' ? 2 : 1);
 
+/** Où l’on est : l’étape du bandeau, puis l’écran. L’en-tête et la barre latérale le disent avec les mêmes mots. */
+export function repere(e: Ecran) {
+  const { name } = etapes[etapeOf(stadeDe(e))];
+  return stadeDe(e) ? `${name} · ${nomsEcrans[e]}` : name;
+}
+/**
+ * État d’une adaptation dans la barre latérale. La liste des projets ne connaît que la phase du brouillon : elle dit
+ * « Source » jusqu’à la première réponse. Le brouillon ouvert (`ecran`) donne donc son écran, un autre ce qu’il attend.
+ * Rien pour un état qui dit déjà quoi faire (« Concept à choisir ») ou un travail en cours.
+ */
+export function etatAdaptation(status: string, ecran?: Ecran) {
+  const [etape] = status.split(' · ');
+  if (etape !== 'Source' && etape !== 'Adaptation') return;
+  return ecran ? repere(ecran) : etape === 'Source' ? 'Demande à envoyer' : repere('proposition');
+}
+
 /** Les écrans à parcourir. Un épisode de série a déjà ses personnages : ils restent modifiables depuis la demande. */
 export const parcoursDe = (d: Pick<Brouillon, 'bible'>): Ecran[] =>
   ecrans.filter((e) => e !== 'depart' && e !== 'proposition' && !(d.bible && e === 'personnages'));
@@ -106,6 +124,61 @@ export function enTete(e: Ecran, s: { depart: Depart; video: boolean; writer: st
   return { title: 'Colle les dialogues', sub: 'Une réplique par ligne suffit, dans l’ordre de la vidéo.' };
 }
 
+export interface Facon {
+  /** Valeur de `Draft.reinvent`. */
+  libre: boolean;
+  titre: string;
+  detail: string;
+  /** Ce que le choix donne, sur une histoire connue. */
+  exemple: string;
+}
+/** Façons de traiter la source ou l’idée. Aucune ne promet la fin de la source : celle du film a sa ligne dans la demande. */
+export function facons({ idea }: Pick<Draft, 'idea'>): Facon[] {
+  if (idea != null)
+    return [
+      {
+        libre: false,
+        titre: 'Développer mon idée',
+        detail: 'L’IA propose directement les personnages et le déroulé.',
+        exemple: '« Elle a vendu les patins de sa sœur » donne une histoire complète, scène par scène.',
+      },
+      {
+        libre: true,
+        titre: 'Explorer trois pistes',
+        detail: 'Choisis une piste avant de détailler les scènes.',
+        exemple:
+          '« Elle a vendu les patins de sa sœur » donne trois suites : un rival les rachète, la sœur a tout vu, les patins étaient faux.',
+      },
+    ];
+  return [
+    {
+      libre: false,
+      titre: 'Adaptation fidèle',
+      detail: 'Garde l’histoire et l’accroche, avec de nouveaux personnages.',
+      exemple: '« Une mariée cherche sa robe volée » devient « Une fraise cherche sa robe de mariée volée ».',
+    },
+    {
+      libre: true,
+      titre: 'Réinventer le concept',
+      detail: 'Garde la trame et change le sujet. Tu choisis entre trois idées inédites.',
+      exemple: '« Une mariée cherche sa robe volée » devient « Un boulanger cherche sa recette volée ».',
+    },
+  ];
+}
+
+/**
+ * Un texte bien plus court que le film : l’IA écrit seule tout ce qui manque. Une vidéo muette n’est pas concernée,
+ * ses images racontent le reste, ni une idée, qui tient toujours en une phrase.
+ */
+export function texteCourt(d: Pick<Draft, 'idea' | 'transcript' | 'frames' | 'useFrames' | 'options' | 'cible'>) {
+  if (d.idea != null || (d.useFrames && d.frames.length) || !nombreDeMots(d.transcript)) return;
+  const parole = Math.max(1, tempsDeParole(d.transcript));
+  const { nom, secondes } = dureeVisee(d);
+  // Un film respire entre les répliques : seulement en dessous de la moitié, il manque vraiment une partie de l’histoire.
+  if (parole * 2 >= secondes) return;
+  return { parole, film: nom };
+}
+
 export interface Choix {
   nom: string;
   valeur: string;
@@ -132,6 +205,7 @@ export function choixDe(d: Draft, retours: RetourTikTok[] = []): Choix[] {
   const son = catalogue.find((s) => s.id === d.pistesRadar?.musique);
   const formats = directions.filter((o) => d.options.includes(o.id));
   const duree = formats.find((o) => o.id === 'courte' || o.id === 'longue');
+  const court = texteCourt(d);
   const tons = formats.filter((o) => estTon(o.id));
   const source =
     d.idea != null
@@ -188,6 +262,7 @@ export function choixDe(d: Draft, retours: RetourTikTok[] = []): Choix[] {
       ecran: 'duree',
       nom: 'Durée',
       valeur: d.cible ? `${d.cible} s` : (duree?.label ?? 'Automatique · 70 à 80 s'),
+      detail: court && `Ton texte dure environ ${court.parole} s, l’IA inventera le reste`,
     },
     {
       ecran: 'ton',

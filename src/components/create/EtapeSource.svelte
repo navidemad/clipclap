@@ -2,12 +2,14 @@
 import ChevronDown from '@lucide/svelte/icons/chevron-down';
 import Film from '@lucide/svelte/icons/film';
 import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+import Square from '@lucide/svelte/icons/square';
 import { departDe } from '@/lib/creation';
 import { draft } from '@/lib/draft.svelte';
 import { FILM_SCRIPT } from '@/lib/sourceFilm';
 import { card, voletTitre } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
+import FaconDeFaire from './FaconDeFaire.svelte';
 import ImagesCles from './ImagesCles.svelte';
 import SourceAcquire from './SourceAcquire.svelte';
 import Transcript from './Transcript.svelte';
@@ -27,7 +29,7 @@ let changer = $state(false);
 
 {#snippet avancement()}
   {#if dis && writingStatus}
-    <Notice tone="info" title={writingStatus}>{#snippet aside()}<Button size="sm" onclick={() => draft.abort()}>Arrêter</Button>{/snippet}</Notice>
+    <Notice tone="info" title={writingStatus}>{#snippet aside()}<Button size="sm" onclick={() => draft.abort()}><Square size={14} aria-hidden="true" />Arrêter</Button>{/snippet}</Notice>
   {/if}
 {/snippet}
 
@@ -57,6 +59,8 @@ let changer = $state(false);
 {#snippet dialogues()}
   <div class="grid min-w-0 gap-cartes">
     <section class="{card} grid gap-bloc"><Transcript {video} {modelSize} seul={texteSeul} /></section>
+    <!-- Présent dès que la vidéo l’est, texte et images cochés ou non : rien ne bouge sous la souris. -->
+    {#if !texteSeul && !chat}<FaconDeFaire />{/if}
     {#if D.frames.length}<ImagesCles {chat} {video} />{/if}
   </div>
 {/snippet}
@@ -73,6 +77,7 @@ let changer = $state(false);
         <summary class={voletTitre}><Film size={16} class="text-link" aria-hidden="true" /><span class="font-semibold">J’ai aussi la vidéo</span><span class="text-fg-muted">Facultatif</span><ChevronDown size={16} class="ml-auto group-open:rotate-180" aria-hidden="true" /></summary>
         <div class="pt-bloc">{@render apport()}</div>
       </details>
+      {#if !chat && draft.canAsk()}<FaconDeFaire />{/if}
     </div>
   {:else}
     <div class="grid grid-cols-[var(--panneau-etroit)_minmax(0,1fr)] items-start gap-cartes">{@render apport()}{@render dialogues()}</div>

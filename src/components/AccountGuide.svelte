@@ -1,4 +1,7 @@
 <script lang="ts">
+import KeyRound from '@lucide/svelte/icons/key-round';
+import LogIn from '@lucide/svelte/icons/log-in';
+import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 import { tick } from 'svelte';
 import { etatCompte } from '@/lib/accounts';
 import { desktop } from '@/lib/bureau.svelte';
@@ -26,13 +29,15 @@ const unavailable = $derived(
   demo ? 'Exemple du kit' : !estHiggsfield(site) && !desktop.prets ? 'Attends la fin de l’installation des outils IA.' : undefined,
 );
 async function verify() {
+  // L’écran peut retirer ce bloc dès que le compte est prêt : ses props ne se lisent plus après l’attente.
   const checked = site;
+  const cible = target;
   const previous = document.activeElement;
   if (agent) delete desktop.instructions[agent];
   await production.checkConnections(checked);
   await tick();
-  if (site === checked && state === 'ok' && target && !previous?.isConnected && document.activeElement === document.body)
-    document.getElementById(target)?.focus();
+  if (production.conn[checked] === 'ok' && cible && !previous?.isConnected && document.activeElement === document.body)
+    document.getElementById(cible)?.focus();
 }
 </script>
 
@@ -43,8 +48,8 @@ async function verify() {
       {state === 'checking' ? 'Vérification en cours…' : unavailable || (agent && desktop.instructions[agent]) || conseil}
     </p>
     {#if desktop.disponible || demo}
-      <Button size="sm" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={verify}>Vérifier {name}</Button>
-      <Button size="sm" variant="ghost" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={()=>agent?desktop.connecter(agent):cleHiggsfield()}>{agent?`Connecter ${name}`:'Voir la clé'}</Button>
+      <Button size="sm" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={verify}><RefreshCw size={14} aria-hidden="true" />Vérifier {name}</Button>
+      <Button size="sm" variant="ghost" disabled={!!unavailable || checking} title={unavailable ?? (checking?'Vérification en cours':undefined)} onclick={()=>agent?desktop.connecter(agent):cleHiggsfield()}>{#if agent}<LogIn size={14} aria-hidden="true" />Connecter {name}{:else}<KeyRound size={14} aria-hidden="true" />Voir la clé{/if}</Button>
     {:else}
       <span>Ouvre ClipClap sur ton ordinateur pour te connecter.</span>
     {/if}

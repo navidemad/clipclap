@@ -60,7 +60,7 @@ test('une description libre ne remplace le personnage qu’une fois validée', a
   try {
     const button = (text) => [...target.querySelectorAll('button')].find((b) => b.textContent.includes(text));
     await tick();
-    button('Décrire mon personnage').click();
+    button('Décrire mon style').click();
     await tick();
     const choices = target.querySelectorAll('[aria-label="Idées de personnages"] button');
     expect(choices).toHaveLength(4);

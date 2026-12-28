@@ -89,7 +89,7 @@ function retablir() {
     <Vignette enLigne titre="Choisir dans la bibliothèque" detail="{styles.length} styles prêts, du fruit au robot." choisi={voie === 'bibliotheque'} {busy} onclick={() => (voie = 'bibliotheque')}>
       {#snippet visuel()}<span class="relative min-h-22 w-36 shrink-0 bg-sunk"><img src={characterStyle('animaux')?.image} alt="" class="absolute inset-0 size-full object-cover object-[50%_20%]" /></span>{/snippet}
     </Vignette>
-    <Vignette enLigne titre="Décrire mon personnage" detail="Avec tes mots. Des exemples t’aident à commencer." choisi={voie === 'description'} {busy} onclick={() => description?.ouvrir(ctype)}>
+    <Vignette enLigne titre="Décrire mon style" detail="Avec tes mots, pour tous tes personnages à la fois." choisi={voie === 'description'} {busy} onclick={() => description?.ouvrir(ctype)}>
       {#snippet visuel()}<span class="grid min-h-22 w-36 shrink-0 place-items-center bg-sunk text-link" aria-hidden="true"><PencilLine size={32} /></span>{/snippet}
     </Vignette>
   </div>

@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { tons as proposes } from '../src/lib/adaptation';
 import { characterStyle } from '../src/lib/characterStyles';
-import { conseiller, suivreConseil, tempsDeParole } from '../src/lib/recommandation';
+import { conseiller, garderConseils, suivreConseil, tempsDeParole } from '../src/lib/recommandation';
 
 const tons = (c) => c.tons.map((t) => t.id);
 
@@ -85,4 +85,18 @@ test('suivre le conseil ajoute ce qui manque et n’écrase aucun choix déjà f
   for (const option of ['humour', 'twist']) expect(suivreConseil('ton', conseil, { options: [option] })).toBeUndefined();
   expect(suivreConseil('duree', { tons: [], duree: { format: 'auto' } }, { options: [] })).toBeUndefined();
   expect(suivreConseil('ambiance', conseil, { options: [] })).toBeUndefined();
+});
+
+// Le raccourci saute des écrans que le créateur n’a pas vus : il ne doit rien y défaire, ni revenir sur un refus.
+test('garder tous les conseils remplit ce qui n’est pas réglé et laisse chaque réponse déjà donnée', () => {
+  const conseil = { tons: [{ id: 'humour' }], duree: { format: 'longue' }, personnage: { styleId: 'robots' } };
+  const vide = { options: [], ctype: '' };
+  expect(garderConseils(conseil, vide)).toMatchObject({ options: ['longue', 'humour'], styleId: 'robots' });
+  expect(garderConseils({ tons: [], duree: { format: 65 } }, vide)).toEqual({ options: [], cible: 65 });
+  const regle = garderConseils(conseil, { options: ['drama'], cible: 72, ctype: '', styleId: 'verre' });
+  expect(regle).toEqual({ options: ['drama'], cible: 72 });
+  for (const perso of [{ ctype: 'parfum' }, { ctype: '', styleDetail: 'cheveux longs' }, { ctype: '', bible: {} }])
+    expect(garderConseils(conseil, { options: [], ...perso }).styleId).toBeUndefined();
+  // « Automatique » choisi exprès ne laisse aucune trace dans les réglages : seule la liste des écrans tranchés le dit.
+  expect(garderConseils(conseil, { ...vide, regles: ['personnages', 'duree', 'ton'] })).toEqual({ options: [], cible: undefined });
 });

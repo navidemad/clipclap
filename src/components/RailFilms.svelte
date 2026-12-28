@@ -1,4 +1,6 @@
 <script lang="ts">
+import { ecranDe, etatAdaptation } from '@/lib/creation';
+import { draft } from '@/lib/draft.svelte';
 import { lignes } from '@/lib/lignesProjets.svelte';
 import { production } from '@/lib/production.svelte';
 import { placesDuRail, rail } from '@/lib/rail.svelte';
@@ -19,12 +21,16 @@ const sections = $derived(
         /^Package /,
         'Scénario ',
       );
+      // Une adaptation nomme la même étape que son en-tête (`repere`).
+      const etape = r.p.key.startsWith('draft:')
+        ? etatAdaptation(complet, r.p.key === `draft:${draft.d.id}` ? ecranDe(draft.d, !!draft.live) : undefined)
+        : undefined;
       return {
         ...r,
         tone: projectStage(r.status).tone,
         count: projectStage(r.avancement).count,
-        etat: complet.split(' · ')[0],
-        detail: `${r.p.title}${number ? ` · ${number}` : ''} · ${complet.replace(/ · $/, '')}`,
+        etat: etape ?? complet.split(' · ')[0],
+        detail: `${r.p.title}${number ? ` · ${number}` : ''} · ${etape ?? complet.replace(/ · $/, '')}`,
       };
     }),
   })),

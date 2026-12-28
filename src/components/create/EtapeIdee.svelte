@@ -4,6 +4,7 @@ import { reportIssue } from '@/lib/feedback.svelte';
 import { card, field, sectionHead } from '../ui';
 import Switch from '../ui/Switch.svelte';
 import BibleSerie from './BibleSerie.svelte';
+import FaconDeFaire from './FaconDeFaire.svelte';
 import RetoursTikTok from './RetoursTikTok.svelte';
 
 // L’idée de départ, ou la suite d’une série avec sa bible et ses références.
@@ -51,4 +52,5 @@ const exemples = [
       </div>
     </section>
   {/if}
+  {#if !chat && D.idea?.trim()}<div class="col-span-full"><FaconDeFaire /></div>{/if}
 </div>
