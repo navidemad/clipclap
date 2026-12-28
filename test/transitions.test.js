@@ -616,6 +616,9 @@ test.each([
   expect(progress.retry).toContain('Relance automatique 1/6');
   expect(progress.retry).toContain('2 scènes repérées sur 3');
   expect(progress.retry).toContain(reason);
+  // La relance repart d’un texte vide : sans ce qui précède, les scènes déjà lues disparaîtraient de l’écran.
+  expect(progress.recu).toHaveLength(1);
+  expect(progress.recu[0]).toContain('SCÈNE 1');
   expect(acp).toHaveBeenCalledTimes(2);
   expect(draft.live).toBeNull();
 });
@@ -628,6 +631,8 @@ test('une réécriture sans scène reconnue compte dans les six relances et rest
     .mockResolvedValueOnce({ data: 'Voici un fichier.', cut: false })
     .mockImplementationOnce(async () => {
       retries.push(draft.live.package.retry);
+      // Le scénario entier est redemandé : l’ancienne réponse ne compte plus.
+      expect(draft.live.package.recu).toBeUndefined();
       return { data: fixture('coupe-partie1'), cut: false };
     })
     .mockImplementationOnce(async () => {
