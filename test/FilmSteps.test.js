@@ -8,6 +8,7 @@ import {
   etapeCounts,
   etapeOf,
   etapes,
+  libelleRetour,
   ongletOf,
   ongletOuvert,
   productionStage,
@@ -16,6 +17,7 @@ import {
   stepOf,
   stepPath,
 } from '../src/lib/filmSteps';
+import { lesImages } from '../src/lib/visuels';
 
 // Cinq étapes dans le bandeau : seules les étapes terminées permettent d’y revenir, et le clic ouvre
 // leur dernier onglet. Une étape à venir cliquable ouvrirait un écran sans rien à y faire.
@@ -121,7 +123,35 @@ test('les compteurs suivent les fichiers prêts et ignorent une étape sans fich
     { group: 'scene', kind: 'video', out: 'video:1' },
     { group: 'mini', kind: 'image', out: 'mini' },
   ];
-  expect(stepCounts(jobs, { 'scene:1': true, mini: true })).toEqual({ [stepOf('Images')]: '1/2', [stepOf('Vidéos')]: '0/1' });
+  expect(stepCounts(jobs, { 'scene:1': true, mini: true })).toEqual({
+    [stepOf('Images')]: '1/2',
+    [stepOf('Miniature')]: '1/1',
+    [stepOf('Vidéos')]: '0/1',
+  });
+});
+
+// « Visuels 13/13 » face à « Valider ces 10 images » : la miniature comptait dans le bouton et pas dans la frise.
+test('la frise compte ce que le bouton valide, miniature comprise', () => {
+  const jobs = [
+    { group: 'char', kind: 'image', out: 'char:A' },
+    { group: 'scene', kind: 'image', out: 'scene:1' },
+    { group: 'scene', kind: 'image', out: 'scene:2' },
+    { group: 'mini', kind: 'image', out: 'mini' },
+  ];
+  const prets = Object.fromEntries(jobs.map((j) => [j.out, true]));
+  expect(etapeCounts(stepCounts(jobs, prets))[2]).toBe('4/4');
+  expect(etapeCounts(stepCounts(jobs, { ...prets, mini: false }))[2]).toBe('3/4');
+  expect(lesImages(jobs)).toBe('les 2 images et la miniature');
+});
+
+// « Reprendre la production » laissait craindre un lancement payant : le bouton change seulement d’étape.
+test('le bouton de retour nomme l’étape où il mène, pour chaque étape de production', () => {
+  const vers = (planches, images, accord, videos) => libelleRetour(productionStage(videos, planches, images, accord), images && !accord);
+  expect(vers(false, false, false, false)).toBe('Retour aux planches');
+  expect(vers(true, false, false, false)).toBe('Retour aux images');
+  expect(vers(true, true, false, false)).toBe('Retour aux images à valider');
+  expect(vers(true, true, true, false)).toBe('Retour aux vidéos');
+  expect(vers(true, true, true, true)).toBe('Retour au montage');
 });
 
 // Le dernier onglet du film ne peut être dépassé par aucun autre : sans règle à part, le montage ne serait jamais fini.

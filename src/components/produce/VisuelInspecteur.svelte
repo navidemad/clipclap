@@ -4,7 +4,7 @@ import ChevronRight from '@lucide/svelte/icons/chevron-right';
 import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 import { tick } from 'svelte';
 import { type Job, production } from '@/lib/production.svelte';
-import { badgeText } from '@/lib/thumbnail';
+import { texteEcrit } from '@/lib/thumbnail';
 import AvisImage from '../AvisImage.svelte';
 import CompareImages from '../CompareImages.svelte';
 import JobActions from '../JobActions.svelte';
@@ -14,7 +14,7 @@ import Button from '../ui/Button.svelte';
 import ExempleMiniature from './ExempleMiniature.svelte';
 
 // Le visuel choisi en grand, à droite des vignettes, avec tout ce qu’on peut en faire. Comme l’inspecteur de scène,
-// les prises et la comparaison prennent la place de la fiche : la page reste visible.
+// les prises prennent la place de la fiche : la page reste visible.
 let {
   cle,
   ordre,
@@ -45,6 +45,7 @@ const nom = $derived(
   cle === 'mini' ? 'Miniature TikTok' : job?.group === 'char' ? (job.name ?? job.label) : `Scène ${job?.n}${titre ? ` : ${titre}` : ''}`,
 );
 const reglages = $derived(cle === 'mini' ? production.thumbnail : undefined);
+const ecrit = $derived(reglages && Object.values(texteEcrit(reglages)).filter(Boolean).join(' et '));
 let actions = $state<HTMLElement>();
 async function fermer() {
   panneau = undefined;
@@ -72,8 +73,6 @@ async function aller(sens: -1 | 1) {
   </header>
   {#if job && panneau === 'prises'}
     <TakeHistory {job} onclose={fermer} />
-  {:else if job && panneau === 'variante'}
-    <CompareImages {job} onclose={fermer} />
   {:else}
     {#if src}
       <button type="button" id="thumb-{job?.id}" class="mx-auto block max-w-full overflow-hidden rounded-md bg-sunk" aria-label="Agrandir : {job?.label}" onclick={() => onview(src, false, cle)}>
@@ -88,7 +87,7 @@ async function aller(sens: -1 | 1) {
       <p class="text-sm">C’est l’image que l’on voit sur ton profil avant de lancer la vidéo. ChatGPT dessine une affiche complète, avec un titre au style unique. Ici, le titre est posé provisoirement sur la première image du film.</p>
     {/if}
     {#if reglages}
-      <p class="text-sm text-fg-muted">{src ? 'Réglages de la prochaine prise' : 'Titre prévu'} · {reglages.title}{badgeText(reglages) ? ` · ${badgeText(reglages)}` : ''}</p>
+      <p class="text-sm text-fg-muted">{src ? 'Prochaine version' : 'Texte prévu'} : {ecrit}</p>
       <Button class="justify-self-start" onclick={onstudio}><SlidersHorizontal size={16} aria-hidden="true" />{job ? 'Régler la miniature' : 'Ajouter une miniature TikTok'}</Button>
     {/if}
     {#if job}
@@ -100,4 +99,6 @@ async function aller(sens: -1 | 1) {
       {#if job.refs.length}<p class="text-xs text-fg-muted">Avec : {job.refs.map(production.refLabel).join(', ')}</p>{/if}
     {/if}
   {/if}
+  <!-- La comparaison s’ouvre par-dessus, en grand : la fiche reste en place dessous. -->
+  {#if job && panneau === 'variante'}<CompareImages {job} onclose={fermer} />{/if}
 </section>

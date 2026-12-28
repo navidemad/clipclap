@@ -75,9 +75,8 @@ function retenir(cle: string) {
       <div class="grid min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-bloc">
         <Versions {versions} choisie={atelier.choisie} onchoisir={(cle) => atelier.choisir(cle)} />
         <Plateau {version} legende={atelier.cover.title} onfichier={(f) => atelier.choisirImage(f)} onerreur={(t) => (probleme = t)}>
-          <p class="text-sm text-fg-muted">{atelier.image ? 'PNG · 1 080 × 1 920' : 'Fond d’exemple. Choisis ton image, ou dépose-la ici.'}</p>
+          <p class="text-sm text-fg-muted">{atelier.image ? 'PNG · 1 080 × 1 920' : 'Fond d’exemple. Choisis ton image à droite, ou dépose-la ici.'}</p>
           <div class="flex flex-wrap gap-controle">
-            <FileButton size="sm" accept="image/png,image/jpeg,image/webp" onpick={(f) => atelier.choisirImage(f)}><ImagePlus size={16} aria-hidden="true" />{atelier.image ? 'Changer l’image' : 'Choisir une image'}</FileButton>
             {#if atelier.cover.overlay}
               <Button size="sm" disabled={!!atelier.invalide || atelier.occupe} title={atelier.invalide || 'PNG transparent · 1 080 × 1 920'} onclick={() => atelier.exporter(true)}><Download size={16} aria-hidden="true" />Exporter le titre seul</Button>
             {/if}
@@ -91,7 +90,14 @@ function retenir(cle: string) {
     <form class="{card} grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-bloc" aria-label="Réglages de la miniature" oninput={() => atelier.changer()} onsubmit={(e) => e.preventDefault()}>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
       <div class="-mx-2 grid min-h-0 content-start gap-sections overflow-y-auto px-2 pb-1" role="region" aria-label="Réglages" tabindex="0">
-        <Numerotation {atelier} suite />
+        <!-- L’image puis le titre : tout ce qu’il faut pour commencer est au même endroit. -->
+        <div class="grid gap-bloc">
+          <div class="grid gap-2">
+            <span class="text-xs font-semibold">Image</span>
+            <FileButton fullWidth accept="image/png,image/jpeg,image/webp" onpick={(f) => atelier.choisirImage(f)}><ImagePlus size={16} aria-hidden="true" />{atelier.image ? 'Changer l’image' : 'Choisir une image'}</FileButton>
+          </div>
+          <Numerotation {atelier} suite />
+        </div>
         <label class={label}>Ambiance du titre
           <input class="{field} text-sm" bind:value={atelier.ambiance} placeholder="Ex. Thriller, métal et éclairs" maxlength="400" oninput={(e) => { e.stopPropagation(); atelier.noter(); }} />
         </label>

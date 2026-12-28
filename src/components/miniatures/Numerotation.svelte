@@ -23,7 +23,7 @@ const exemple = (badge: Cover['badge']) =>
 
 <section class="grid gap-bloc">
   <label class={label}>Titre sur l’image
-    <input class="{field} text-sm read-only:text-fg-muted" placeholder="Le secret du lycée" readonly={fige} title={fige ? 'Le titre vient de l’affiche de la série.' : undefined} bind:value={() => cover.title, (titre) => { cover.title = titre; atelier.titrer(); }} />
+    <input class="{field} text-sm read-only:text-fg-muted" placeholder="Ex. Le secret du lycée" readonly={fige} title={fige ? 'Le titre vient de l’affiche de la série.' : undefined} bind:value={() => cover.title, (titre) => { cover.title = titre; atelier.titrer(); }} />
   </label>
   <div class="grid grid-cols-3 gap-controle" role="group" aria-label="Mention">
     {#each mentions as [cle, nom] (cle)}

@@ -2,6 +2,7 @@
 import Check from '@lucide/svelte/icons/check';
 import { AtelierFilm } from '@/lib/atelier.svelte';
 import { toast } from '@/lib/feedback.svelte';
+import { texteEcrit } from '@/lib/thumbnail';
 import ChoixVue from '../miniatures/ChoixVue.svelte';
 import Comparer from '../miniatures/Comparer.svelte';
 import IdeeAffiche from '../miniatures/IdeeAffiche.svelte';
@@ -56,5 +57,6 @@ let demoVue = $state<Vue>('tiktok');
       <Plateau version={demoVersions.find((v) => v.cle === demoVersion) ?? demoVersions[0]} legende="La robe volée"><p class={hint}>Ici, ce qu’on peut faire de cette version.</p></Plateau>
     </div>
   {/if}
+  <p class={hint}>Prochaine version : ChatGPT écrira {Object.values(texteEcrit(demoAtelier.cover)).filter(Boolean).join(' et ')}.</p>
   <div class="grid grid-cols-2 items-start gap-sections"><Numerotation atelier={demoAtelier} suite /><IdeeAffiche atelier={demoAtelier} /></div>
 </section>

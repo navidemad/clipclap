@@ -8,7 +8,13 @@ let {
   nom,
   texte,
   couleur,
-}: { nom: string; texte: string /** Pour le Kit ; sinon la couleur du personnage dans le film. */; couleur?: string } = $props();
+  seule = false,
+}: {
+  nom: string;
+  texte: string /** Pour le Kit ; sinon la couleur du personnage dans le film. */;
+  couleur?: string /** Le personnage est déjà choisi : son nom n’est plus que lu, sa couleur reste. */;
+  seule?: boolean;
+} = $props();
 // L’IA met une espace ordinaire avant « ! » : le signe partirait seul à la ligne.
 const propos = $derived(texte.replace(/ (?=[!?;:])/g, '\u00a0'));
 const teinte = $derived(couleur ?? (nom ? production.couleurs.find((c) => c.nom === nom)?.couleur : undefined));
@@ -16,6 +22,6 @@ const teinte = $derived(couleur ?? (nom ? production.couleurs.find((c) => c.nom 
 
 <blockquote class="relative grid gap-1 overflow-hidden rounded-md bg-sunk py-2 pr-3 pl-4 [overflow-wrap:anywhere]">
   <span class="absolute inset-y-0 left-0 w-1 bg-border-field" style:background={teinte}></span>
-  {#if nom}<strong class="flex items-center gap-1 text-xs" style:color={teinte}><MessageCircle size={14} aria-hidden="true" />{nom}</strong>{/if}
+  {#if nom}<strong class={seule ? 'sr-only' : 'flex items-center gap-1 text-xs'} style:color={teinte}><MessageCircle size={14} aria-hidden="true" />{nom}</strong>{/if}
   <p class="text-base">«&nbsp;{propos}&nbsp;»</p>
 </blockquote>

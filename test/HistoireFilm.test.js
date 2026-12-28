@@ -34,17 +34,40 @@ test('l’histoire distingue les mots prononcés des indications et ne devine pa
   // Nom, puis texte entre guillemets : une réplique se reconnaît sans lire le reste de la carte.
   expect(first.querySelector('blockquote').textContent.replace(/\s+/g, ' ').trim()).toBe('Maëlle « Ma robe ?! Qui a fait ça ? »');
   expect(first.querySelector('blockquote strong').getAttribute('style')).toContain('color');
-  // Le prompt envoyé à l’IA reste replié : ce n’est pas le texte à relire.
-  expect(first.querySelector('details').open).toBe(false);
-  expect(first.querySelector('summary').textContent).toBe('Consignes pour l’IA, en anglais');
-  expect(first.querySelector('details').textContent).toContain('question choquée');
+  // Le prompt envoyé à l’IA n’est pas le texte à relire : la carte ne porte qu’un bouton.
+  expect(first.textContent).not.toContain('question choquée');
   // Ce qui se dit, en français, passe avant ce qui s’adresse à l’IA.
   expect(
-    first.querySelector('blockquote').compareDocumentPosition(first.querySelector('details')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    first.querySelector('blockquote').compareDocumentPosition(bouton(first, 'Consigne pour l’IA')) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(second.querySelector('strong')).toBeNull();
   expect(second.textContent).toContain("Je n'ai rien vu.");
   expect(second.textContent).not.toContain('RÉPLIQUE 1');
+});
+
+// Dépliée dans la carte, la consigne anglaise étirait toute la page et laissait un grand vide à côté.
+test('la consigne anglaise s’ouvre dans une fenêtre, et se copie même sans presse-papiers', async () => {
+  const target = ouvrir(lire());
+  document.body.append(target);
+  await tick();
+  const [first] = target.querySelectorAll('ol article');
+  const hauteur = first.textContent;
+  bouton(first, 'Consigne pour l’IA').click();
+  await tick();
+  const fenetre = target.querySelector('dialog[open]');
+  expect(fenetre.textContent).toContain('Scène 1');
+  expect(fenetre.querySelector('textarea').value).toContain('question choquée');
+  expect(first.textContent).toBe(hauteur);
+  const ecrire = vi.fn().mockResolvedValueOnce().mockRejectedValueOnce(new Error());
+  vi.stubGlobal('navigator', { ...navigator, platform: 'MacIntel', clipboard: { writeText: ecrire } });
+  bouton(fenetre, 'Copier la consigne').click();
+  await tick();
+  expect(ecrire).toHaveBeenCalledExactlyOnceWith(fenetre.querySelector('textarea').value);
+  expect(fenetre.querySelector('[role=alert]')).toBeNull();
+  bouton(fenetre, 'Copier la consigne').click();
+  await vi.waitFor(() => expect(fenetre.querySelector('[role=alert]').textContent).toContain('Copie le texte sélectionné'));
+  vi.unstubAllGlobals();
+  target.remove();
 });
 
 test('résumé, répliques et personnages se lisent ensemble, sans onglet à ouvrir', () => {
@@ -76,6 +99,11 @@ test('choisir un personnage ne laisse que ses répliques et montre sa voix, « T
   // Une scène où il se tait n’aide pas à relire son rôle.
   expect(scenes()).toBeLessThan(film.scenes.length);
   expect(fiche().textContent).toContain(char.voice);
+  // Relire un rôle : une ligne par scène, sans le résumé ni la consigne qui remplissaient de grandes cartes.
+  const ligne = target.querySelector('ol article');
+  expect(bouton(ligne, 'Corriger').textContent.trim()).toBe('Corriger');
+  expect(bouton(ligne, 'Consigne pour l’IA')).toBeUndefined();
+  expect(ligne.textContent).not.toContain('On découvre que la robe a disparu.');
   bouton(target, 'Tout le monde').click();
   await tick();
   expect(dites()).toHaveLength(total);
@@ -97,6 +125,24 @@ test('une réplique se corrige depuis l’histoire tant que sa scène n’a pas 
   await tick();
   // Le même refus sur dix cartes noierait le texte : il se dit une fois.
   expect(target.textContent.split('figé')).toHaveLength(2);
+});
+
+test('l’éditeur dit de qui est chaque réplique et prévient dès l’écriture si le texte ne tient pas', async () => {
+  const film = lire();
+  const target = ouvrir(film);
+  document.body.append(target);
+  const [first] = target.querySelectorAll('ol article');
+  bouton(first, 'Corriger les répliques').click();
+  await vi.waitFor(() => expect(first.querySelector('input')).toBeTruthy());
+  const champ = first.querySelector('input');
+  expect(champ.closest('label').textContent).toContain('Réplique 1 · Maëlle');
+  expect(first.textContent).toMatch(/\d+ mots à dire en [\d,]+ s environ/);
+  expect(first.textContent).not.toContain('parle trop vite');
+  champ.value = 'mot '.repeat(60);
+  champ.dispatchEvent(new Event('input', { bubbles: true }));
+  await tick();
+  expect(first.textContent).toContain('La scène 1 parle trop vite.');
+  target.remove();
 });
 
 test('le verrou commun ne s’annonce que s’il touche toutes les scènes parlées', () => {
