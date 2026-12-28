@@ -2,7 +2,17 @@
 import { clipReview } from '@/lib/clipReview.svelte';
 import { dossierFilms } from '@/lib/dossierFilms';
 import { allerEnTete, allerScene } from '@/lib/enTete';
-import { approvalTitle, etapeAtteinte, libelleRetour, productionStage, stepOf, stepPath, stepTitles, videosPretes } from '@/lib/filmSteps';
+import {
+  approvalTitle,
+  etapeAtteinte,
+  imagesCommencees,
+  libelleRetour,
+  productionStage,
+  stepOf,
+  stepPath,
+  stepTitles,
+  videosPretes,
+} from '@/lib/filmSteps';
 import { filmTitle } from '@/lib/filmTitle.svelte';
 import { arriveeFilm, publierALaFin } from '@/lib/finRendu.svelte';
 import { plansFilm } from '@/lib/plansFilm';
@@ -90,7 +100,12 @@ const output = stepOf('Export');
 const publication = stepOf('Publication sur TikTok');
 // La publication s’ouvre dès qu’un MP4 existe, même si le suivant se prépare ou a échoué.
 export const reached = () => (stage !== montage ? stage : rendu?.film ? publication : output);
-const arrivee = $derived.by(arriveeFilm(() => stage, statusOfFilm));
+// Planches prêtes : le créateur les regarde et passe lui-même aux images. Un film rouvert avant ce clic y revient aussi.
+let planchesVues = $state(false);
+const attendPassage = $derived(
+  stage === images && !planchesVues && !!chars.length && !imagesCommencees(J, production.ready, production.state.jobs),
+);
+const arrivee = $derived.by(arriveeFilm(() => (attendPassage ? stepOf('Planches') : stage), statusOfFilm));
 const mp4 = $derived(!!rendu?.film && !rendu.erreur && !rendu.etape);
 /** Le montage n’est pas fini tant que l’IA vérifie ou qu’une scène signalée attend. */
 export const aVerifier = () =>
@@ -121,6 +136,7 @@ export function goToStep(index: number) {
   // Images validées : l’onglet n’existe plus, la page Visuels montre la miniature et ouvre le studio.
   studio = index === miniature && stage <= miniature;
   aRevoir = undefined;
+  if (index >= images) planchesVues = true;
   selected = index;
   visuel = '';
   allerEnTete('#tHistoire, #tChars, #nextStep');
@@ -189,7 +205,7 @@ function show(j: Job) {
     {@render status()}
     <ImageGallery {onview}><VueImages bind:galerie attente={approval}/></ImageGallery>
   {:else if selected < stage && selected < stepOf('Vidéos')}
-    <OngletPlanches {chars} late={!!late} {onview} onretour={()=>goToStep(stage)} />
+    <OngletPlanches {chars} late={!!late} suivante={attendPassage} {onview} onretour={()=>goToStep(stage)} />
   {:else if selected >= montage}
     <EcranMontage id={P.id} onglet={selected} {rendu} {shots} {review} bind:selected={sel} {aRevoir}
       onstep={goToStep} {onscene} onretry={refaire} onrevoir={revoir} onminiature={miniatures} />

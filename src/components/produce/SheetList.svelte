@@ -3,6 +3,7 @@ import Copy from '@lucide/svelte/icons/copy';
 import { tick } from 'svelte';
 import { type Job, production, projects } from '@/lib/production.svelte';
 import AvisImage from '../AvisImage.svelte';
+import EtatVisuel from '../EtatVisuel.svelte';
 import JobActions from '../JobActions.svelte';
 import TakeHistory from '../TakeHistory.svelte';
 import Thumb from '../Thumb.svelte';
@@ -71,13 +72,17 @@ const available = $derived(source === 'legacy' ? legacy : previous.some((item) =
     <!-- La planche d’abord, en grand : trois à six personnages tiennent sur une ligne. -->
     <div class="flex flex-wrap gap-cartes">
       {#each chars as j (j.id)}
-        <article id="job-{j.id}" class="{carteListe} flex max-w-80 min-w-0 grow basis-[230px] flex-col gap-bloc [&>button]:w-full">
-          <Thumb job={j} {onview} />
+        <article id="job-{j.id}" class="{carteListe} flex max-w-80 min-w-0 grow basis-[230px] flex-col gap-bloc">
+          <!-- L’état est posé à cheval sur le bord haut de l’image. Le fond de la carte cache le trait sous l’étiquette, dont la couleur est translucide. -->
+          <div class="relative mt-bloc [&>button]:w-full">
+            <Thumb job={j} {onview} />
+            <div class="pointer-events-none absolute inset-x-0 top-0 flex -translate-y-1/2 justify-center"><span class="flex rounded-full bg-card"><EtatVisuel job={j} /></span></div>
+          </div>
           <div class="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]">
             <JobActions awaitingResult={late} job={j} forme="carte" onpanneau={(_, job) => (prises = job)}>
               <div class="grid min-w-0 flex-1 gap-1">
                 <h3 class="font-semibold">{j.name}</h3>
-                {#if !production.ready[j.out] && j.description}<p class="line-clamp-2 text-xs text-fg-muted" title={j.description}>{j.description}</p>{/if}
+                {#if j.description}<p class="line-clamp-4 min-h-[2lh] text-xs text-fg-muted" title={j.description}>{j.description}</p>{/if}
               </div>
             </JobActions>
             <AvisImage job={j} />

@@ -18,6 +18,7 @@ import StepHead from '../StepHead.svelte';
 import { card, carteListe, hint, onglet, pastille, sectionHead, segment, segmentGroup } from '../ui';
 import ActionMenu from '../ui/ActionMenu.svelte';
 import Button from '../ui/Button.svelte';
+import StatusBadge from '../ui/StatusBadge.svelte';
 import VideoDrop from '../VideoDrop.svelte';
 import { FILM, sections } from './exemples';
 import { motif, name } from './Legendes.svelte';
@@ -133,6 +134,20 @@ let passage = $state(0);
         {#each ['Refaire','Télécharger'] as action (action)}<Button size="sm" onclick={()=>toast('Exemple du kit')}>{action}</Button>{/each}
       </div>
       <p class={hint}>{@render name('JobActions.svelte')} : le menu sous une vignette, des boutons à côté d’un grand visuel.</p>
+    </div>
+    <div class="grid content-start gap-2">
+      {@render motif('Carte d’une planche')}
+      <div class="{carteListe} grid w-64 gap-bloc">
+        <div class="relative mt-bloc">
+          <img src="/affiche.svg" alt="" class="aspect-[9/16] w-full rounded-lg border border-dashed border-border-strong bg-input object-contain" />
+          <div class="absolute inset-x-0 top-0 flex -translate-y-1/2 justify-center"><span class="flex rounded-full bg-card"><StatusBadge status="ready" /></span></div>
+        </div>
+        <div class="grid gap-1"><b class="font-semibold">Maëlle</b><p class="text-xs text-fg-muted">Framboise, la mariée trahie, adulte, femme</p></div>
+        <div class="grid gap-controle">
+          {#each ['Refaire','Télécharger'] as action (action)}<Button size="sm" align="start" fullWidth onclick={()=>toast('Exemple du kit')}>{action}</Button>{/each}
+        </div>
+      </div>
+      <p class={hint}>{@render name('SheetList.svelte')} : l’état sur le bord de l’image, la description toujours là, un bouton par ligne.</p>
     </div>
     <div class="grid content-start gap-2">
       {@render motif('Zone de dépôt')}
