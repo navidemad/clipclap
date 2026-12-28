@@ -1,5 +1,18 @@
 // Ordre de la visite. Chaque vue garde sa référence, pour comparer deux visites. Rien ici ne demande un agent IA.
 
+// La première lettre d’une référence dit son groupe.
+export const groupes = [
+  { codes: 'N', nom: 'Nouveau projet', question: 'Par où commencer, avec ou sans compte relié ?' },
+  { codes: 'S', nom: 'Source et histoire', question: 'Retrouve-t-on le scénario, les voix et les consignes ?' },
+  { codes: 'V', nom: 'Visuels', question: 'Peut-on juger les images avant de payer les vidéos ?' },
+  { codes: 'A', nom: 'Animation', question: 'Sait-on ce qui part, à quel prix, et où en est chaque scène ?' },
+  { codes: 'M', nom: 'Montage', question: 'Que peut-on encore corriger sans refaire de vidéo ?' },
+  { codes: 'E', nom: 'Export', question: 'Où est le film et que contient-il ?' },
+  { codes: 'P', nom: 'Projets et activité', question: 'Comment retrouver un film et ce qui s’est passé ?' },
+  { codes: 'R', nom: 'Réglages', question: 'Quels choix ont un effet sur le prochain film ?' },
+  { codes: 'C', nom: 'Comptes, Radar et aide', question: 'Sait-on quoi relier et où chercher de l’aide ?' },
+];
+
 export async function parcourir({ page, faux, montage, photo, ouvert }) {
   const bouton = (name, dans = page) => dans.getByRole('button', { name, exact: typeof name === 'string' }).first();
   const clic = async (name) => {

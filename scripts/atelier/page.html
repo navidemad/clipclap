@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier ClipClap</title>
+<meta name="claude:search" content="Atelier de relecture d’interface : les écrans de la nouvelle version de l’app ClipClap, capturés pendant un parcours complet, avec un champ de remarques par écran, des cadres sur ce qui a changé et l’ancien écran avec la remarque du tour précédent. On passe d’un écran à l’autre, on note ce qui est à améliorer, tout s’enregistre et se copie en une fois. Page sombre, liste à gauche, capture au centre. Autres noms : revue UX, relecture de maquettes, design review.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Unbounded:wght@700&display=swap">
+<style>
+:root{color-scheme:dark;--app:#0A0911;--sunk:#06050B;--input:#0D0B15;--surface:#110F1B;--card:#15121F;--hover:#1F1B2E;--trait:rgb(255 255 255/.08);--fort:rgb(255 255 255/.14);--champ:#756D90;--fg:#F4F1FF;--muted:#AEA8C7;--link:#B8A4FF;--accent:#9B82FF;--soft:#251E3E;--spark:#FF9E6B;--ok:#22C55E;--warn:#FFB547;--info:#38BDF8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--app);color:var(--fg);font:15px/1.5 Onest,system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/264px minmax(0,1fr) 360px;grid-template-areas:"tete tete tete" "liste scene note"}
+button,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;padding:0 14px;border:1px solid var(--fort);border-radius:8px;background:var(--card);cursor:pointer;font-weight:500}
+button:hover{background:var(--hover)}
+button[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+header{grid-area:tete;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--trait)}
+h1{margin:0;font:700 18px/1.2 Unbounded,Onest,sans-serif}
+header p{margin:0;color:var(--muted);font-variant-numeric:tabular-nums;flex:1 1 220px}
+nav{grid-area:liste;overflow-y:auto;background:var(--sunk);border-right:1px solid var(--trait);padding:12px}
+.filtres{display:flex;gap:4px;margin:0 0 8px;padding:0;border:0}
+.filtres button{flex:1 1 auto;min-height:34px;padding:0 6px;font-size:13px}
+nav h2{margin:16px 8px 4px;font-size:13px;font-weight:600;color:var(--muted)}
+nav a{display:flex;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;color:var(--fg);text-decoration:none;line-height:1.3}
+nav a:hover{background:var(--card)}
+nav a[aria-current]{background:var(--soft)}
+nav a b{font-weight:500;color:var(--muted);font-size:13px;width:30px;flex:none}
+nav a span{flex:1}
+nav a i{font-style:normal;font-size:13px;flex:none;color:var(--ok)}
+nav a i.note{color:var(--spark)}
+#vide{color:var(--muted);padding:8px}
+main{grid-area:scene;display:flex;flex-direction:column}
+.barre{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px}
+.barre h2{margin:0;font-size:18px;font-weight:600;line-height:1.25;flex:1 1 200px}
+.barre small{display:block;font-size:13px;font-weight:400;color:var(--muted)}
+#cadre{flex:1;overflow:auto;padding:0 20px 20px;display:grid;align-content:start}
+#cadre img{display:block;width:100%;height:auto;border:1px solid var(--fort);border-radius:8px;cursor:zoom-in;background:var(--sunk)}
+#cadre.reel img{width:auto;max-width:none;cursor:zoom-out}
+#plan{position:relative;width:100%}
+#cadre.reel #plan{width:max-content}
+#plan.trace{cursor:crosshair;touch-action:none;user-select:none}
+#plan.trace img{pointer-events:none}
+.zone{position:absolute;border:3px solid var(--info);border-radius:8px;box-shadow:0 0 0 1px var(--sunk),inset 0 0 0 1px var(--sunk);pointer-events:none}
+.zone.pale{opacity:.35}
+.zone button,#zones b{min-height:0;width:28px;height:28px;padding:0;border:0;border-radius:14px;background:var(--info);color:var(--app);font-weight:600;font-size:15px;line-height:28px;text-align:center;flex:none}
+.zone button{position:absolute;z-index:1;top:-3px;right:calc(100% + 5px);pointer-events:auto;box-shadow:0 0 0 2px var(--sunk)}
+.zone.bord button{top:auto;bottom:-3px;right:auto;left:calc(100% + 5px)}
+#plan.trace .zone button{pointer-events:none}
+.zone.guide{border:3px dashed var(--warn);z-index:0}
+.zone.guide button,#guides b{background:var(--warn)}
+.zone.coin button{top:-14px;right:auto;left:-14px}
+.zone.bas button{top:auto;bottom:-3px}
+#bloc-guides{display:grid;gap:10px}#bloc-guides[hidden]{display:none}
+#consigne:empty,#etat:empty{display:none}
+#plan.sans .guide{display:none}
+#guides{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+#guides li{display:flex;align-items:flex-start;gap:8px;line-height:1.4}
+#guides span{flex:1}
+#guides button{min-height:32px;padding:0 10px;font-size:13px}
+#guides b{min-height:0;width:28px;height:28px;border-radius:14px;color:var(--app);font-weight:600;line-height:28px;text-align:center;flex:none}
+#precedent{display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid var(--trait)}#precedent[hidden]{display:none}
+#fait{margin:0;line-height:1.45}#fait strong{font-weight:600;color:var(--ok)}
+#precedent article{display:grid;gap:8px}
+#precedent blockquote{margin:0;padding:8px 12px;background:var(--sunk);border-radius:8px;white-space:pre-line;line-height:1.45}
+#precedent button{justify-self:start;min-height:36px;font-size:13px}
+#ancien-mot{margin:0 0 10px;color:var(--info);font-size:15px}
+aside h3{margin:0;font-size:18px;font-weight:600}
+.haut{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.haut button{min-height:32px;padding:0 10px;font-size:13px}
+#zones{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#zones li{display:flex;align-items:center;gap:8px;font-size:13px}
+#zones span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+#zones button{min-height:32px;padding:0 10px;font-size:13px}
+#longue{margin:0 0 10px;color:var(--muted);font-size:13px}
+#choix{display:none}
+aside{grid-area:note;display:flex;flex-direction:column;gap:10px;padding:16px 20px;background:var(--surface);border-left:1px solid var(--trait);overflow-y:auto}
+/* Un message long passait sous le bouton suivant : la colonne défile, ses blocs ne se tassent pas. */
+aside>*{flex-shrink:0}
+aside label{font-weight:600;font-size:18px}
+aside p{margin:0;color:var(--muted);font-size:13px}
+textarea,select{width:100%;background:var(--input);border:1px solid var(--champ);border-radius:8px;padding:10px 12px;font-size:16px}
+textarea{flex:1 0 180px;min-height:180px;resize:vertical;line-height:1.5}
+.suite{display:flex;gap:8px;flex-wrap:wrap}
+.suite button{flex:1 1 auto}
+#suivant{background:linear-gradient(90deg,var(--accent),var(--spark));color:var(--app);border:0;font-weight:600}
+#etat{min-height:20px}
+#etat.alerte{color:var(--warn)}
+#fichier{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,monospace}
+@media(max-width:1180px){
+ html,body{height:auto}
+ body{display:block}
+ header{position:sticky;top:0;z-index:1;padding:10px 16px}
+ nav{display:none}
+ #choix{display:block;margin:12px 16px 0;width:calc(100% - 32px);min-height:44px}
+ .barre{padding:12px 16px}#cadre{padding:0 16px 16px}
+ aside{border-left:0;border-top:1px solid var(--trait);padding:16px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Atelier ClipClap</h1>
+  <p id="avance">Chargement des remarques…</p>
+  <button id="copier" type="button">Copier toutes les remarques</button>
+</header>
+<nav aria-label="Écrans">
+  <fieldset class="filtres" aria-label="Filtrer les écrans">
+    <button type="button" data-filtre="tous" aria-pressed="true">Tous</button>
+    <button type="button" data-filtre="reste" aria-pressed="false">À voir</button>
+    <button type="button" data-filtre="notes" aria-pressed="false">Remarques</button>
+  </fieldset>
+  <div id="liste"></div>
+</nav>
+<main>
+  <select id="choix" aria-label="Choisir un écran"></select>
+  <div class="barre">
+    <h2><span id="titre">Écran</span><small id="question"></small></h2>
+    <button id="zoom" type="button" aria-pressed="false">Taille réelle</button>
+    <button id="avant" type="button">Précédent</button>
+    <button id="apres" type="button">Suivant</button>
+  </div>
+  <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: la capture défile, le clavier doit pouvoir y entrer -->
+  <section id="cadre" tabindex="0" aria-label="Capture de l’écran">
+    <p id="longue">Page longue, capturée en entier. La barre « File de production » reste collée en bas de la fenêtre dans l’app.</p>
+    <p id="ancien-mot" role="status" hidden></p>
+    <div id="plan"><img id="image" alt="" draggable="false"></div>
+  </section>
+</main>
+<aside>
+  <section id="precedent" aria-label="Tour précédent"></section>
+  <div id="bloc-guides">
+    <div class="haut"><h3>À regarder</h3><button id="masquer" type="button" aria-pressed="false">Masquer les cadres</button></div>
+    <p>En pointillés jaunes, ce qui mérite ton avis.</p>
+    <ul id="guides"></ul>
+  </div>
+  <label for="remarque">Ce que tu améliorerais</label>
+  <textarea id="remarque" placeholder="Une idée par ligne : ce qui gêne, ce que tu attendais à la place."></textarea>
+  <p id="etat" role="status"></p>
+  <button id="encadrer" type="button" aria-pressed="false">Encadrer une partie de l’écran</button>
+  <p id="consigne" role="status"></p>
+  <ul id="zones" aria-label="Parties encadrées"></ul>
+  <div class="suite">
+    <button id="rien" type="button" aria-pressed="false">Rien à changer</button>
+    <button id="suivant" type="button">Écran suivant</button>
+  </div>
+  <p>« Répondre » ajoute une ligne reliée à ce cadre, qui passe en bleu. Un cadre se rattache à la ligne où se trouve ton curseur. Flèches ← → pour changer d’écran. Dans le champ, ⌘ ou Ctrl + Entrée passe au suivant.</p>
+  <p id="fichier"></p>
+  <p id="mention"></p>
+</aside>
+<script type="application/json" id="donnees">"__DONNEES__"</script>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const { tour, version, revision, mention, groupes, vues, guides, anciens, faits } = JSON.parse($('donnees').textContent);
+const parId = new Map(vues.map((v, i) => [v.id, { ...v, i, groupe: groupes.find((g) => g.codes === v.id[0]) }]));
+// Chaque tour garde ses documents, avec son préfixe : les remarques des tours passés restent lisibles dans la base.
+const TOUR = `v${tour}-`;
+const rangs = ['', 'premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième', 'neuvième', 'dixième'];
+const nomTour = (n) => (rangs[n] ? `${rangs[n]} tour` : `tour ${n}`);
+const capture = (id, n = tour) => `img${n}/${id}.jpeg`;
+let ancien = null;
+let db = null, panne = '', courant = vues[0].id, filtre = 'tous';
+
+/** Une collection de la base, un document par écran. Les brouillons non confirmés survivent à un rechargement. */
+function magasin(nom, cle, { vide, lire, ecrire, change }) {
+  const valeurs = new Map(), enCours = new Set(), minuteries = new Map();
+  let brouillons = {}, lu = false;
+  try { brouillons = JSON.parse(localStorage.getItem(cle)) || {}; } catch {}
+  const garder = () => { try { localStorage.setItem(cle, JSON.stringify(brouillons)); } catch {} };
+  for (const [id, b] of Object.entries(brouillons)) if (parId.has(id)) valeurs.set(id, b);
+  // Une écriture à la fois par écran, et jamais avant d’avoir lu ce qui est déjà enregistré.
+  async function envoyer(id) {
+    const b = brouillons[id];
+    if (!b || !db || !lu || enCours.has(id)) return;
+    enCours.add(id);
+    try {
+      await db.doc(nom + '/' + TOUR + id).set({ ...ecrire(b), maj: b.maj, ecran: parId.get(id).titre, source: parId.get(id).source, revision });
+      if (brouillons[id] === b) { delete brouillons[id]; garder(); }
+      panne = '';
+    } catch (e) {
+      panne = 'Pas enregistré en ligne. Ta remarque reste dans ce navigateur, copie-la avant de fermer.';
+      if (e?.code === 'unavailable') setTimeout(() => envoyer(id), 4000);
+    }
+    enCours.delete(id);
+    if (brouillons[id] && brouillons[id] !== b) envoyer(id);
+    peindreEtat();
+  }
+  return {
+    get lu() { return lu; },
+    voir: (id) => valeurs.get(id) || vide,
+    attend: (id) => !!brouillons[id],
+    changer(id, patch) {
+      const suite = { ...(valeurs.get(id) || vide), ...patch, maj: new Date().toISOString() };
+      valeurs.set(id, suite); brouillons[id] = suite; garder();
+      clearTimeout(minuteries.get(id));
+      minuteries.set(id, setTimeout(() => envoyer(id), 600));
+    },
+    recevoir(snap) {
+      const sur = !snap.metadata.fromCache;
+      const docs = snap.docs.filter((d) => d.id.startsWith(TOUR)).map((d) => ({ id: d.id.slice(TOUR.length), data: () => d.data() }));
+      for (const d of docs) {
+        if (!parId.has(d.id)) continue;
+        const x = d.data(), b = brouillons[d.id], recu = { ...lire(x), maj: String(x.maj ?? '') };
+        if (b && b.maj >= recu.maj) continue;
+        if (b && sur) { delete brouillons[d.id]; garder(); }
+        valeurs.set(d.id, recu);
+      }
+      if (sur) {
+        const presents = new Set(docs.map((d) => d.id));
+        for (const id of [...valeurs.keys()]) if (!presents.has(id) && !brouillons[id]) valeurs.delete(id);
+        panne = '';
+        if (!lu) { lu = true; for (const id of Object.keys(brouillons)) envoyer(id); }
+      }
+      change();
+    },
+  };
+}
+const remarques = magasin('remarques', `atelier-clipclap-brouillons-v${tour}`, {
+  vide: { texte: '', vu: false, maj: '' },
+  lire: (x) => ({ texte: String(x.texte ?? ''), vu: !!x.vu }),
+  ecrire: ({ texte, vu }) => ({ texte, vu }),
+  change() {
+    if ($('remarque').value !== note(courant).texte) $('remarque').value = note(courant).texte;
+    peindreListe(); peindreEtat(); peindreZones();
+  },
+});
+// Un cadre suit la ligne de la remarque qu’il illustre. x, y, l, h sont en pixels de la capture.
+const cadres = magasin('zones', `atelier-clipclap-cadres-v${tour}`, {
+  vide: { zones: [], maj: '' },
+  lire: (x) => ({ zones: (Array.isArray(x.zones) ? x.zones : []).map((z) => ({ ...(z.guide ? { guide: String(z.guide) } : {}), repere: String(z.repere ?? ''), ligne: +z.ligne || 0, x: +z.x || 0, y: +z.y || 0, l: +z.l || 0, h: +z.h || 0 })) }),
+  ecrire: ({ zones }) => ({ zones }),
+  change: () => peindreZones(),
+});
+const note = (id) => remarques.voir(id);
+const statut = (id) => (note(id).texte.trim() ? 'note' : note(id).vu ? 'vu' : '');
+
+// La liste est construite une fois, puis seulement mise à jour.
+const liens = new Map(), options = new Map();
+for (const g of groupes) {
+  const bloc = document.createElement('section'), h = document.createElement('h2'), og = document.createElement('optgroup');
+  h.textContent = og.label = g.nom;
+  bloc.append(h);
+  for (const v of vues.filter((v) => v.id[0] === g.codes)) {
+    const a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span'), i = document.createElement('i');
+    a.href = '#' + v.id; b.textContent = v.id; s.textContent = v.titre;
+    a.append(b, s, i); bloc.append(a); liens.set(v.id, a);
+    const o = document.createElement('option');
+    o.value = v.id; og.append(o); options.set(v.id, o);
+  }
+  $('liste').append(bloc); $('choix').append(og);
+}
+const rien = document.createElement('p');
+rien.id = 'vide'; $('liste').append(rien);
+
+function peindreListe() {
+  let n = 0, vus = 0, visibles = 0;
+  for (const v of vues) {
+    const s = statut(v.id), a = liens.get(v.id), i = a.lastChild;
+    if (s === 'note') n++;
+    if (s) vus++;
+    i.textContent = s === 'note' ? 'Noté' : s ? 'Vu' : '';
+    i.className = s;
+    a.hidden = !(filtre === 'tous' || (filtre === 'reste' ? !s : s === 'note') || v.id === courant);
+    a.style.display = a.hidden ? 'none' : '';
+    if (!a.hidden) visibles++;
+    options.get(v.id).textContent = `${v.id} · ${v.titre}${s ? (s === 'note' ? ' · noté' : ' · vu') : ''}`;
+  }
+  for (const s of $('liste').querySelectorAll('section')) s.hidden = ![...s.querySelectorAll('a')].some((a) => !a.hidden);
+  rien.textContent = visibles <= 1 && filtre === 'notes' && !n ? 'Aucune remarque pour l’instant.' : '';
+  if (remarques.lu || panne || vus) $('avance').textContent = `${nomTour(tour).replace(/^./, (c) => c.toUpperCase())} : ${vus} écran${vus > 1 ? 's' : ''} sur ${vues.length} passé${vus > 1 ? 's' : ''} en revue, ${n} avec remarque`;
+}
+function peindreEtat() {
+  const e = $('etat'), attente = remarques.attend(courant) || cadres.attend(courant);
+  e.className = panne && attente ? 'alerte' : '';
+  e.textContent = attente ? panne || 'Enregistrement…' : note(courant).maj ? 'Enregistré' : panne;
+  if (panne && !attente) e.className = 'alerte';
+  $('rien').setAttribute('aria-pressed', String(note(courant).vu && !note(courant).texte.trim()));
+  $('rien').disabled = !!note(courant).texte.trim();
+}
+/** L’écran affiché : le nouveau, ou celui du tour précédent. */
+const affiche = () => (ancien ? anciens[ancien] : parId.get(courant));
+function peindreImage() {
+  const v = affiche(), img = $('image');
+  img.width = v.w; img.height = v.h; img.src = ancien ? capture(ancien, tour - 1) : capture(courant);
+  img.alt = ancien ? `Ancien écran ${ancien}, ${v.titre}` : `Écran ${courant}, ${v.titre}`;
+  $('longue').hidden = !!ancien || !v.longue;
+  $('ancien-mot').hidden = !ancien;
+  $('ancien-mot').textContent = ancien ? `Ancien écran ${ancien} · ${v.titre}, avant les changements.` : '';
+  $('encadrer').disabled = !!ancien;
+}
+function peindrePrecedent() {
+  const liste = parId.get(courant).avant;
+  $('precedent').hidden = !liste.length && !faits[courant];
+  const h = document.createElement('h3');
+  h.textContent = tour > 1 ? `Au ${nomTour(tour - 1)}` : 'Avant';
+  const fait = faits[courant] ? document.createElement('p') : null;
+  if (fait) { const b = document.createElement('strong'); b.textContent = 'Ce qui a changé : '; fait.id = 'fait'; fait.append(b, faits[courant]); }
+  $('precedent').replaceChildren(h, ...(fait ? [fait] : []), ...liste.map((id) => {
+    const a = anciens[id], bloc = document.createElement('article'), nom = document.createElement('p'), b = document.createElement('button');
+    nom.textContent = `${id} · ${a.titre}${a.texte ? '' : ', sans remarque'}`;
+    bloc.append(nom);
+    if (a.texte) { const q = document.createElement('blockquote'); q.textContent = a.texte; bloc.append(q); }
+    b.type = 'button'; b.textContent = ancien === id ? 'Revenir au nouvel écran' : 'Voir l’ancien écran';
+    b.setAttribute('aria-pressed', String(ancien === id));
+    b.setAttribute('aria-label', `${b.textContent}${ancien === id ? '' : ' ' + id}`);
+    b.addEventListener('click', () => {
+      tracer(false);
+      ancien = ancien === id ? null : id;
+      $('cadre').scrollTo(0, 0);
+      peindreImage(); peindrePrecedent(); peindreZones();
+      $('precedent').querySelectorAll('button')[liste.indexOf(id)].focus();
+    });
+    bloc.append(b);
+    return bloc;
+  }));
+}
+/** Les cadres du tour précédent, en lecture seule. */
+function peindreAnciens() {
+  for (const e of $('plan').querySelectorAll('.zone')) e.remove();
+  const a = anciens[ancien], ls = a.texte.split('\n');
+  for (const z of a.zones) {
+    const cadre = document.createElement('div'), n = document.createElement('button');
+    cadre.className = 'zone' + (z.x / a.w < 0.05 ? ' bord' : '');
+    n.type = 'button'; n.tabIndex = -1; n.textContent = numero(ls, z.ligne); n.title = extrait(ls[z.ligne]);
+    poser(cadre, z); cadre.append(n); $('plan').append(cadre);
+  }
+}
+function montrer(id) {
+  if (!parId.has(id)) id = vues[0].id;
+  if (id !== courant) nettoyer(courant);
+  courant = id;
+  const v = parId.get(id);
+  $('titre').textContent = `${v.id} · ${v.titre}`;
+  $('question').textContent = `${v.groupe.nom}. ${v.groupe.question}`;
+  ancien = null; peindreImage(); peindrePrecedent();
+  $('cadre').scrollTo(0, 0);
+  $('remarque').value = note(id).texte;
+  $('fichier').textContent = v.source;
+  tracer(false); peindreZones();
+  $('choix').value = id;
+  $('avant').disabled = v.i === 0;
+  $('apres').disabled = $('suivant').disabled = v.i === vues.length - 1;
+  for (const [k, a] of liens) k === id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+  peindreListe(); peindreEtat();
+  liens.get(id).scrollIntoView({ block: 'nearest' });
+  for (const voisin of [vues[v.i + 1], vues[v.i - 1]]) if (voisin) new Image().src = capture(voisin.id);
+}
+const aller = (pas) => { const v = vues[parId.get(courant).i + pas]; if (v) location.hash = v.id; };
+function changer(patch) { remarques.changer(courant, patch); peindreListe(); peindreEtat(); }
+
+// --- Cadres
+const lignes = () => $('remarque').value.split('\n');
+const numero = (ls, n) => Math.max(1, ls.slice(0, n + 1).filter((l) => l.trim()).length);
+const extrait = (l = '') => l.replace(/^\s*[-•*]\s*/, '').trim();
+/** Ligne sous le curseur, ou la dernière ligne écrite juste avant. -1 sans remarque. */
+function ligneVisee() {
+  const ls = lignes();
+  let n = $('remarque').value.slice(0, $('remarque').selectionStart).split('\n').length - 1;
+  while (n > 0 && !ls[n].trim()) n--;
+  return ls[n]?.trim() ? n : ls.findIndex((l) => l.trim());
+}
+/** Longueur du début ou de la fin en commun. */
+function commun(a, b) {
+  let d = 0, f = 0;
+  while (d < a.length && a[d] === b[d]) d++;
+  while (f < a.length && f < b.length && a[a.length - 1 - f] === b[b.length - 1 - f]) f++;
+  return Math.max(d, f);
+}
+/** Garde chaque cadre sur sa remarque quand des lignes sont ajoutées ou retirées. */
+function suivre(zones, avant, apres) {
+  const a = avant.split('\n'), b = apres.split('\n');
+  let d = 0, f = 0;
+  while (d < a.length && d < b.length && a[d] === b[d]) d++;
+  while (f < a.length - d && f < b.length - d && a[a.length - 1 - f] === b[b.length - 1 - f]) f++;
+  const ajoutees = b.length - d - f;
+  return zones.flatMap((z) => {
+    if (z.ligne < d) return [z];
+    if (z.ligne >= a.length - f) return [{ ...z, ligne: z.ligne + b.length - a.length }];
+    if (!ajoutees) return [];
+    // Une ligne coupée en deux : le cadre va au morceau qui ressemble le plus à la remarque d’origine.
+    let ligne = Math.min(z.ligne, d + ajoutees - 1), mieux = 0;
+    for (let i = d; i < d + ajoutees; i++) { const p = commun(extrait(b[i]), z.repere); if (p > mieux) { mieux = p; ligne = i; } }
+    return [{ ...z, ligne }];
+  });
+}
+function poser(e, z) {
+  const v = affiche();
+  Object.assign(e.style, { left: (z.x / v.w) * 100 + '%', top: (z.y / v.h) * 100 + '%', width: (z.l / v.w) * 100 + '%', height: (z.h / v.h) * 100 + '%' });
+}
+/** Ce qui reste à commenter : les repères de l’écran sans cadre bleu qui y réponde. */
+const restants = (id) => (guides[id] ?? []).map((g, i) => ({ ...g, lettre: 'ABCDEF'[i] })).filter((g) => !cadres.voir(id).zones.some((z) => z.guide === g.lettre));
+function repondre(g) {
+  if (ancien) { ancien = null; peindreImage(); peindrePrecedent(); }
+  const t = $('remarque').value.replace(/\s+$/, ''), suite = (t ? t + '\n' : '') + '- ', ligne = suite.split('\n').length - 1;
+  tracer(false);
+  $('remarque').value = suite;
+  cadres.changer(courant, { zones: [...cadres.voir(courant).zones, { guide: g.lettre, ligne, repere: '', x: g.x, y: g.y, l: g.l, h: g.h }] });
+  changer({ texte: suite, vu: true });
+  $('remarque').focus(); $('remarque').setSelectionRange(suite.length, suite.length);
+  peindreZones();
+}
+/** Une réponse commencée puis laissée vide redevient un repère. */
+function nettoyer(id) {
+  const avant = note(id).texte, ls = avant.split('\n'), vides = new Set(ls.flatMap((l, i) => (/^\s*-\s*$/.test(l) ? [i] : [])));
+  const sans = (z) => vides.has(z.ligne) || (z.guide && !ls[z.ligne]?.trim());
+  if (!vides.size && !cadres.voir(id).zones.some(sans)) return;
+  const texte = ls.filter((_, i) => !vides.has(i)).join('\n');
+  const zones = cadres.voir(id).zones.filter((z) => !sans(z)).map((z) => ({ ...z, ligne: z.ligne - [...vides].filter((v) => v < z.ligne).length }));
+  cadres.changer(id, { zones });
+  if (texte !== avant) remarques.changer(id, { texte, vu: !!texte.trim() });
+}
+function peindreGuides() {
+  const liste = restants(courant);
+  $('bloc-guides').hidden = !liste.length;
+  $('guides').replaceChildren(...liste.map((g) => {
+    const cadre = document.createElement('div'), pastille = document.createElement('button');
+    cadre.className = 'zone guide' + (g.x / parId.get(courant).w < 0.05 ? ' bord' : '') + (g.pastille ? ' ' + g.pastille : '');
+    pastille.type = 'button'; pastille.textContent = g.lettre; pastille.title = g.q;
+    pastille.setAttribute('aria-label', `Répondre au repère ${g.lettre} : ${g.q}`);
+    pastille.addEventListener('click', () => repondre(g));
+    poser(cadre, g); cadre.append(pastille); if (!ancien) $('plan').append(cadre);
+    const li = document.createElement('li'), b = document.createElement('b'), t = document.createElement('span'), x = document.createElement('button');
+    b.textContent = g.lettre; t.textContent = g.q; x.type = 'button'; x.textContent = 'Répondre';
+    x.setAttribute('aria-label', `Répondre au repère ${g.lettre}`);
+    x.addEventListener('click', () => repondre(g));
+    li.append(b, t, x);
+    return li;
+  }));
+}
+function peindreZones() {
+  const { zones } = cadres.voir(courant), ls = lignes();
+  const active = document.activeElement === $('remarque') ? ligneVisee() : -1;
+  const vise = zones.some((z) => z.ligne === active);
+  for (const e of $('plan').querySelectorAll('.zone:not(.neuve)')) e.remove();
+  peindreGuides();
+  $('zones').replaceChildren(...zones.map((z, i) => {
+    const n = numero(ls, z.ligne), texte = extrait(ls[z.ligne]) || 'Écris ta remarque';
+    const cadre = document.createElement('div'), pastille = document.createElement('button');
+    cadre.className = 'zone' + (vise && z.ligne !== active ? ' pale' : '') + (z.x / parId.get(courant).w < 0.05 ? ' bord' : '');
+    pastille.type = 'button'; pastille.textContent = n; pastille.title = texte;
+    pastille.setAttribute('aria-label', `Remarque ${n} : ${texte}`);
+    pastille.addEventListener('click', () => {
+      const debut = ls.slice(0, z.ligne).join('\n').length + (z.ligne ? 1 : 0);
+      $('remarque').focus(); $('remarque').setSelectionRange(debut, debut + (ls[z.ligne] ?? '').length);
+    });
+    poser(cadre, z); cadre.append(pastille); if (!ancien) $('plan').append(cadre);
+    const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'), x = document.createElement('button');
+    b.textContent = n; s.textContent = texte; s.title = texte; x.type = 'button'; x.textContent = 'Retirer';
+    x.setAttribute('aria-label', `Retirer le cadre de la remarque ${n}`);
+    x.addEventListener('click', () => { cadres.changer(courant, { zones: zones.filter((_, j) => j !== i) }); peindreZones(); peindreEtat(); });
+    li.append(b, s, x);
+    return li;
+  }));
+  if (ancien) peindreAnciens();
+}
+let trace = false, depart = null, neuve = null, cible = -1;
+function tracer(oui) {
+  trace = oui; depart = null; neuve?.remove(); neuve = null;
+  $('plan').classList.toggle('trace', oui);
+  $('encadrer').setAttribute('aria-pressed', String(oui));
+  $('encadrer').textContent = oui ? 'Annuler le cadre' : 'Encadrer une partie de l’écran';
+  $('consigne').textContent = oui ? `Trace un cadre sur la capture pour la remarque ${numero(lignes(), cible)} : « ${extrait(lignes()[cible])} »` : '';
+}
+$('encadrer').addEventListener('click', () => {
+  if (trace) return tracer(false);
+  cible = ligneVisee();
+  if (cible < 0) { $('consigne').textContent = 'Écris d’abord ta remarque, puis encadre la partie dont tu parles.'; $('remarque').focus(); return; }
+  tracer(true);
+});
+const point = (e) => {
+  const r = $('image').getBoundingClientRect(), v = parId.get(courant);
+  const borne = (n, max) => Math.round(Math.min(Math.max(n, 0), max));
+  return { x: borne(((e.clientX - r.left) / r.width) * v.w, v.w), y: borne(((e.clientY - r.top) / r.height) * v.h, v.h) };
+};
+const entre = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), l: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+$('plan').addEventListener('pointerdown', (e) => {
+  if (!trace || e.button) return;
+  e.preventDefault(); $('plan').setPointerCapture(e.pointerId);
+  depart = point(e); neuve = document.createElement('div'); neuve.className = 'zone neuve';
+  poser(neuve, entre(depart, depart)); $('plan').append(neuve);
+});
+$('plan').addEventListener('pointermove', (e) => { if (depart) poser(neuve, entre(depart, point(e))); });
+$('plan').addEventListener('pointercancel', () => tracer(false));
+$('plan').addEventListener('pointerup', (e) => {
+  if (!depart) return;
+  const z = entre(depart, point(e));
+  // Un simple clic ne fait pas un cadre : on attend un vrai tracé.
+  if (z.l < 12 || z.h < 12) { depart = null; neuve.remove(); neuve = null; return; }
+  tracer(false);
+  cadres.changer(courant, { zones: [...cadres.voir(courant).zones, { ligne: cible, repere: extrait(lignes()[cible]), ...z }] });
+  peindreZones(); peindreEtat();
+});
+for (const t of ['focus', 'blur', 'keyup', 'click']) $('remarque').addEventListener(t, () => peindreZones());
+
+async function relier() {
+  const secours = 'L’enregistrement en ligne ne répond pas. Tes remarques restent dans ce navigateur, copie-les avant de fermer.';
+  const alerte = setTimeout(() => { if (!remarques.lu) { panne = secours; peindreListe(); peindreEtat(); } }, 10000);
+  const echec = () => { clearTimeout(alerte); panne = secours; peindreListe(); peindreEtat(); };
+  try {
+    db = (await window.claude?.use?.('db')) ?? null;
+    if (!db) return echec();
+    db.collection('remarques').onSnapshot((s) => { if (!s.metadata.fromCache) clearTimeout(alerte); remarques.recevoir(s); }, echec);
+    db.collection('zones').onSnapshot((s) => cadres.recevoir(s), echec);
+  } catch { echec(); }
+}
+
+$('remarque').addEventListener('input', (e) => {
+  const avant = note(courant).texte, { zones } = cadres.voir(courant), suite = suivre(zones, avant, e.target.value);
+  if (suite.length !== zones.length || suite.some((z, i) => z.ligne !== zones[i].ligne)) cadres.changer(courant, { zones: suite });
+  if (trace) tracer(false);
+  changer({ texte: e.target.value, vu: !!e.target.value.trim() });
+  peindreZones();
+});
+$('remarque').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); aller(1); } });
+$('rien').addEventListener('click', () => changer({ vu: !note(courant).vu }));
+$('avant').addEventListener('click', () => aller(-1));
+$('apres').addEventListener('click', () => aller(1));
+$('suivant').addEventListener('click', () => { aller(1); $('remarque').focus({ preventScroll: innerWidth > 1180 }); });
+$('choix').addEventListener('change', (e) => { location.hash = e.target.value; });
+const zoomer = () => { const r = $('cadre').classList.toggle('reel'); $('zoom').setAttribute('aria-pressed', String(r)); };
+$('zoom').addEventListener('click', zoomer);
+$('masquer').addEventListener('click', () => {
+  const m = $('plan').classList.toggle('sans');
+  $('masquer').setAttribute('aria-pressed', String(m)); $('masquer').textContent = m ? 'Montrer les cadres' : 'Masquer les cadres';
+});
+$('image').addEventListener('click', () => { if (!trace) zoomer(); });
+for (const b of document.querySelectorAll('[data-filtre]')) b.addEventListener('click', () => {
+  filtre = b.dataset.filtre;
+  for (const c of document.querySelectorAll('[data-filtre]')) c.setAttribute('aria-pressed', String(c === b));
+  peindreListe();
+});
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('textarea,select') || (e.target === $('cadre') && $('cadre').classList.contains('reel'))) return;
+  if (e.key === 'Escape' && trace) tracer(false);
+  if (e.key === 'ArrowRight') aller(1);
+  if (e.key === 'ArrowLeft') aller(-1);
+});
+let retour;
+$('copier').addEventListener('click', async () => {
+  const blocs = vues.filter((v) => note(v.id).texte.trim()).map((v) => `## ${v.id} · ${v.titre}\n${v.source}\n\n${note(v.id).texte.trim()}`);
+  let mot = 'Aucune remarque à copier';
+  if (blocs.length) try {
+    await navigator.clipboard.writeText(`# Remarques sur ClipClap ${version} (${revision})\n\n${blocs.join('\n\n')}\n`);
+    mot = blocs.length > 1 ? `${blocs.length} remarques copiées` : '1 remarque copiée';
+  } catch { mot = 'Copie refusée par le navigateur'; }
+  $('copier').textContent = mot;
+  clearTimeout(retour);
+  retour = setTimeout(() => { $('copier').textContent = 'Copier toutes les remarques'; }, 2500);
+});
+addEventListener('hashchange', () => montrer(location.hash.slice(1)));
+
+$('mention').textContent = `ClipClap ${version}, révision ${revision}. ${mention}.`;
+montrer(location.hash.slice(1));
+relier();
+})();
+</script>
+</body>
+</html>

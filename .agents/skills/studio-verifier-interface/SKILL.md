@@ -109,6 +109,8 @@ Pour un nouveau préfixe, complète l’ordre du catalogue et les groupes dans `
 
 ## Visiter la vraie app avec un vrai film
 
+Pour recueillir les remarques de l’utilisateur écran par écran, utilise plutôt la skill [studio-atelier](../studio-atelier/SKILL.md).
+
 `bun run visite` (environ 1 min, `--no-build` pour garder le dernier build) ouvre l’app Electron masquée sur « Le garage de Tino »,
 avec un faux Happy Wan. Elle suit le film jusqu’au MP4 et ouvre les volets, menus, onglets et fenêtres de chaque écran.
 Résultat dans `.output/visite/` : `Studio.html`, `Studio.png` et `manifest.json`.
