@@ -640,6 +640,38 @@ test('un essai attend les images validées et sa confirmation ne commande que la
   }
 });
 
+test('le bilan d’une production passée est réglé une fois la scène corrigée, une autre erreur reste à lire', async () => {
+  // Sans cela, « Vidéo, scène 2 : à corriger » reste en rouge sur un film fini.
+  production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));
+  production.state = { jobs: { 'vid:2': { st: 'err', err: 'Refus' } } };
+  production.buildJobs();
+  production.ready = {};
+  vi.spyOn(production, 'absent').mockResolvedValue([]);
+  const filmId = production.pkg.id;
+  activity.entries = [
+    { at: 2, text: 'Vidéo, scène 2 : à corriger', error: true, bilan: true, filmId },
+    { at: 1, text: 'Copie impossible', error: true, filmId },
+  ];
+  const target = document.createElement('div');
+  const app = mount(ProduceView, { target, props: { onview: vi.fn(), title: 'La Robe Volée' } });
+  try {
+    await tick();
+    const file = target.querySelector('[aria-label="Avancement"]');
+    expect(file.textContent).toContain('2 erreurs non lues');
+    production.state.jobs['vid:2'] = { st: 'done' };
+    production.ready = { 'video:2': true };
+    await tick();
+    expect(file.textContent).toContain('1 erreur non lue');
+    const lignes = [...file.querySelectorAll('#fileCorps li')].map((l) => l.textContent.replace(/\s+/g, ' '));
+    expect(lignes[0]).toContain('Réglé');
+    expect(lignes[1]).toContain('Échec');
+  } finally {
+    await unmount(app);
+    activity.entries = [];
+    vi.restoreAllMocks();
+  }
+});
+
 test('au repos, la file tient sur une ligne et s’ouvre sur place : les erreurs non lues restent visibles même anciennes', async () => {
   // Une erreur poussée hors des étapes récentes par une longue production passerait inaperçue.
   production.pkg = parse.parsePackage(parse.mdToHtml(fixture('conforme')));

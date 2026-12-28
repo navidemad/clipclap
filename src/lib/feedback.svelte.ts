@@ -10,6 +10,8 @@ export interface Entry {
   seen?: boolean;
   /** Absent pour les événements généraux et les historiques les plus anciens. */
   filmId?: string;
+  /** Bilan d’une production : son erreur est réglée quand plus aucune tâche du film n’est en échec. */
+  bilan?: true;
 }
 export const activity = $state<{ entries: Entry[] }>({ entries: [] });
 export const toastState = $state<{ text: string; on: boolean }>({ text: '', on: false });
@@ -24,8 +26,8 @@ export function reportIssue(text: string, filmId?: string) {
 }
 let clearing = false;
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
-export function log(text: string, error = false, filmId?: string) {
-  activity.entries.unshift({ at: Date.now(), text, error, filmId });
+export function log(text: string, error = false, filmId?: string, bilan = false) {
+  activity.entries.unshift({ at: Date.now(), text, error, filmId, ...(bilan && { bilan }) });
   if (activity.entries.length > 400) activity.entries.length = 400;
   if (globalThis.window?.atelier) return; // La fenêtre garde la main sur le journal partagé.
   // Gardé entre deux ouvertures du studio : une production dure souvent plus longtemps que l'onglet
