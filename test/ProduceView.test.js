@@ -178,9 +178,8 @@ test('de retour sur l’animation d’un film fini, l’écran montre le film au
     };
     expect(await annoncer(720, 1280)).toContain('720 × 1 280 · 30 images/s');
     expect(await annoncer(1080, 1920)).toContain('1 080 × 1 920 · 30 images/s');
-    // L’export ne demande plus d’exporter un film déjà créé.
-    const ecran = target.querySelector('[aria-label="Export du film"]');
-    expect(ecran.querySelector('h2').textContent).toBe('Ton film est prêt');
+    // Un film déjà créé s’ouvre là où il se regarde et se publie.
+    const ecran = target.querySelector('[aria-label="Publication du film"]');
     // Le MP4 se lit sur place, sans fenêtre, et jamais tout seul.
     const film = ecran.querySelector('figure video');
     expect(film.getAttribute('src')).toBe('/films/j');
@@ -242,11 +241,7 @@ test('le film monté ouvre la publication, qui dit pourquoi une copie s’est ar
     const film = { jeton: 'j', relatif: 'Studio/film.mp4', id: 1, taille: 1, mode: 'incrustes' };
     suivre({ projet: production.pkg.id, film });
     await tick();
-    // Le MP4 existait avant que l’écran suive son rendu : passer à la publication reste un geste.
-    expect(app.current()).toBe(stepOf('Export'));
     expect(app.reached()).toBe(stepOf('Publication sur TikTok'));
-    target.querySelector('#nextStep').click();
-    await tick();
     expect(app.current()).toBe(stepOf('Publication sur TikTok'));
     production.montageError = 'Copie du fichier 2 sur 6 · Disque plein';
     await tick();
@@ -348,11 +343,11 @@ test('la fin d’un rendu suivi sur Export ouvre la publication, annoncée et sa
   }
 });
 
-test('un film exporté plus tôt s’ouvre sur Export et y reste', async () => {
+test('un film exporté plus tôt s’ouvre sur la publication, sans rien annoncer', async () => {
   const { app, fin } = await suivreRendu({ film: mp4('un') });
   try {
     await vi.waitFor(() => expect(app.reached()).toBe(stepOf('Publication sur TikTok')));
-    expect(app.current()).toBe(stepOf('Export'));
+    expect(app.current()).toBe(stepOf('Publication sur TikTok'));
     expect(toastState.text).toBe('');
   } finally {
     await fin();

@@ -179,9 +179,6 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     assert.ok((await realpath(fichier)).startsWith(await realpath(downloads)) && fichier.endsWith('film.mp4'));
     const original = await readFile(fichier);
     // La publication est un onglet à part : le code s’y affiche sur place, et quitter l’onglet coupe l’accès au film.
-    // Un rendu suivi à l’écran ouvre la publication tout seul. Fini pendant la fermeture, il laisse l’onglet Export.
-    const versPublication = page.getByRole('button', { name: 'Passer à la publication' });
-    if (await versPublication.isVisible()) await versPublication.click();
     const telephone = page.getByRole('region', { name: 'Publie depuis ton téléphone' });
     await telephone.getByText(/un QR code s’affiche ici, valable 30\s?minutes/).waitFor();
     await capture('publication');

@@ -7,7 +7,7 @@ export function copyFailure(reason: string) {
     detail && !/^Ouvre (?:ClipClap|le Studio) pour enregistrer ce fichier$/.test(detail)
       ? detail + (/[!?…]$/.test(detail) ? ' ' : '. ')
       : '';
-  return `Fichier gardé dans ClipClap. ${cause}Vérifie le dossier, puis clique sur « ${downloadMediaLabel} » dans « Fichiers du film ».`;
+  return `Fichier gardé dans ClipClap. ${cause}Vérifie le dossier, puis clique sur « ${downloadMediaLabel} ».`;
 }
 
 export function restoreCopyMessage(text: string) {

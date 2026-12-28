@@ -106,9 +106,15 @@ const output = stepOf('Export');
 const publication = stepOf('Publication sur TikTok');
 // La publication s’ouvre dès qu’un MP4 existe, même si le suivant se prépare ou a échoué.
 export const reached = () => (stage !== montage ? stage : rendu?.film ? publication : output);
-// Onglet où le travail en est : l’export dès qu’un MP4 existe ou se crée, sinon l’étape de production.
+const enRendu = $derived(!!rendu?.etape || !!production.progress.montage);
+// Un rendu vu ici garde l’export comme arrivée : sa fin ne déplace pas un créateur parti ailleurs (`publierALaFin` s’en charge).
+let suivi = $state(false);
+$effect(() => {
+  if (enRendu) suivi = true;
+});
+// Onglet où le travail en est : l’export pendant un rendu, la publication d’un film déjà créé, sinon l’étape de production.
 const arrivee = $derived(
-  stage === montage && (rendu?.film || rendu?.etape || rendu?.erreur || production.progress.montage) ? output : stage,
+  stage !== montage ? stage : enRendu ? output : rendu?.film && !suivi ? publication : rendu?.film || rendu?.erreur ? output : stage,
 );
 const mp4 = $derived(!!rendu?.film && !rendu.erreur && !rendu.etape);
 export const travail = () => etapeAtteinte(arrivee, mp4);
@@ -210,7 +216,7 @@ function show(j: Job) {
   {:else if selected === montage}
     <MontageView onexport={()=>goToStep(output)} {verifier} {shots} bind:selected={sel} verification={review.verification} {aRevoir} />
   {:else if selected === publication && rendu?.film}
-    {#key P.id}<PublicationFilm {rendu} {outLabel} onexport={()=>goToStep(output)} onminiature={()=>miniatures()} />{/key}
+    {#key P.id}<PublicationFilm {rendu} onexport={()=>goToStep(output)} onminiature={()=>miniatures()} />{/key}
   {:else if selected >= output}
     {#key P.id}<ExportFilm {rendu} clips={reviewed} verification={review.verification} bind:selected={sel} onmontage={()=>goToStep(montage)} onscene={revoir} onpublier={()=>goToStep(publication)} />{/key}
   {:else if selected === stepOf('Vidéos')}
