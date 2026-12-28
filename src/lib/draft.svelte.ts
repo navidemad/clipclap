@@ -19,7 +19,7 @@ import { capture, type Frame, keyFrames } from './frames';
 import type { MediaProgress } from './mediaProgress';
 import { modifierMusiques, retenirSon } from './musiques';
 import { MAX_RETRIES, packageRetry } from './packageProgress';
-import { developperPackage, ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage, repliques } from './parse';
+import { developperPackage, ecartDuree, mdToHtml, packageComplete, parseConcepts, parsePackage } from './parse';
 import { cause } from './platform/electron';
 import { langueConnue, langues, QWEN, type SuiviVoix, type Transcription } from './platform/transcription';
 import { draftStatus, loadProjects, type Project, production, projects, type StoredPkg } from './production.svelte';
@@ -29,7 +29,7 @@ import { demandeRelectureHistoire, lireRelectureHistoire, type RelectureHistoire
 import { consigneRetours } from './retoursTikTok';
 import { type Bible, episodeSuivant, inscrireSerie, seriesDuStudio } from './serie';
 import { chatgptTask, scenesLongues, type Writer, type WritingTask, writerName, writingTask } from './settings.svelte';
-import { brouillonDuFilm, FILM_SCRIPT, videoDuBrouillon } from './sourceFilm';
+import { videoDuBrouillon } from './sourceFilm';
 import { BASE_MODEL, recognize } from './speech';
 import { elapsed } from './text';
 import { pickCaptions, readTikTok } from './tiktok';
@@ -397,18 +397,6 @@ class DraftStore {
       ...(pistes && { pistesRadar: $state.snapshot(pistes) }),
     };
   }
-  private async sourceForVariant(key: string) {
-    if (key.startsWith('draft:')) return get<Draft>('state', key);
-    const film = await get<StoredPkg>('pkgs', key.slice(4));
-    if (!film) return;
-    const source = await brouillonDuFilm(film);
-    if (source) return source;
-    const pkg = parsePackage(film.html);
-    const transcript = pkg.scenes
-      .map((s) => [`Scène ${s.n} — ${s.title}`, s.change, ...repliques(s.vid)].filter(Boolean).join('\n'))
-      .join('\n\n');
-    return { ...EMPTY(), transcript, tsource: FILM_SCRIPT };
-  }
   async saveRegie(regie: Regie) {
     const d = this.d;
     if (this.busy) throw new Error('Brouillon indisponible.');
@@ -470,51 +458,6 @@ class DraftStore {
         styleId: source?.styleId,
       };
       await this.publishSource(next, null, `${bible.nom} · Épisode ${bible.episode}`);
-      created = true;
-    });
-    return created;
-  }
-  async variant(project: Project) {
-    let created = false;
-    await this.job('Création de la variante…', async () => {
-      const source = await this.sourceForVariant(project.key);
-      if (!source) throw new Error('Projet introuvable. Redémarre ClipClap.');
-      const video = source.id ? await get<Blob>('media', `draft:${source.id}:video`) : null;
-      const { url, desc, author, duration, idea, bible, regie, transcript, sourceCues, tsource, frames, useFrames, ctype, styleId, lang } =
-        {
-          ...EMPTY(),
-          ...source,
-        };
-      if (!idea?.trim() && !video && !url && !transcript && !frames.length)
-        throw new Error('Source introuvable. Ajoute la vidéo dans un nouveau projet.');
-      const next: Draft = {
-        ...EMPTY(),
-        // Tout est déjà choisi : la variante s’ouvre sur sa demande, sauf s’il lui manque la vidéo d’origine.
-        ecran: tsource === FILM_SCRIPT ? 'source' : 'demande',
-        depart: source.depart,
-        url,
-        desc,
-        author,
-        duration,
-        idea,
-        bible,
-        regie,
-        transcript,
-        sourceCues,
-        tsource,
-        frames,
-        useFrames,
-        ctype,
-        styleId,
-        lang,
-        cible: source.cible,
-        visuels: source.visuels,
-        pistesRadar: source.pistesRadar,
-        sansRetours: source.sansRetours,
-        reinvent: true,
-      };
-      const name = `Variante · ${project.title.replace(/^Variante · /, '')}`;
-      await this.publishSource(next, video ?? null, name);
       created = true;
     });
     return created;

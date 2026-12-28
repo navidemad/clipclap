@@ -164,9 +164,6 @@ test('une langue que la transcription locale ignore se dit à l’écran et rien
     expect(target.querySelector('select').selectedOptions[0].textContent).toBe('roumain, non prise en charge');
     expect(target.querySelector('#langueInconnue').textContent).toContain('Vidéo en roumain');
     expect(bouton().disabled).toBe(true);
-    // Une variante garde l'avertissement, pas un français inventé.
-    await draft.variant(projects.list[0]);
-    expect(draft.d.lang).toBe('roumain');
     // Le créateur garde la main si la chaîne s'est trompée de langue.
     draft.d.lang = 'french';
     await tick();

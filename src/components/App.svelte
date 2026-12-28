@@ -155,7 +155,7 @@ async function agir(p: Project, action: ActionProjet) {
     return;
   }
   if (action === 'draft') return p.brouillon && openProject(p.brouillon);
-  if (action === 'episode' ? await draft.nextEpisode(p) : !production.running && (await draft.variant(p))) view = 'create';
+  if (await draft.nextEpisode(p)) view = 'create';
 }
 async function openProject(key: string) {
   if (key.startsWith('pkg:')) {
