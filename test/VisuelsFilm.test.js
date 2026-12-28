@@ -4,7 +4,8 @@ import CompareImages from '../src/components/CompareImages.svelte';
 import ProduceView from '../src/components/ProduceView.svelte';
 import Viewer from '../src/components/Viewer.svelte';
 import { production } from '../src/lib/production.svelte';
-import { visuelOuvert } from '../src/lib/visuels';
+import { takeKey } from '../src/lib/takes';
+import { lesImages, nombreImages, repereBande, visuelOuvert } from '../src/lib/visuels';
 import { fixture, parse } from './load';
 
 let app;
@@ -109,7 +110,7 @@ test('images à valider : l’accord est en bas, une seule fois, et le menu d’
   expect(target.querySelectorAll('#nextStep')).toHaveLength(1);
   expect(barre.textContent).toContain('ne lance aucune vidéo');
   // « Relire les 4 images » laissait croire que c’était au créateur de relire.
-  expect(target.textContent).toMatch(/Demander à (?:Claude|ChatGPT) de relire les 4 images/);
+  expect(target.textContent).toMatch(/Demander à (?:Claude|ChatGPT) de relire les 3 images et la miniature/);
   expect(target.textContent).toContain('compte dans ton abonnement');
   const premiere = galerie.querySelector('article');
   const visibles = [...premiere.querySelectorAll('button')]
@@ -120,7 +121,7 @@ test('images à valider : l’accord est en bas, une seule fois, et le menu d’
   for (const action of ['Télécharger', 'Corriger avec l’IA', 'Remplacer par un fichier', 'Compte pour une génération de plus'])
     expect(menu).toContain(action);
   const accord = vi.spyOn(production, 'approveImages').mockResolvedValue();
-  bouton('Valider ces 4 images').click();
+  bouton('Valider les 3 images et la miniature').click();
   expect(accord).toHaveBeenCalledOnce();
 });
 
@@ -154,7 +155,47 @@ test('une image retirée du film laisse la place à la première qui existe', ()
   expect(visuelOuvert('mini', jobs)).toBe('mini');
 });
 
-test('avant une variante, aucune conséquence n’est annoncée ; avec elle, le choix passe avant les planches', async () => {
+test('la miniature se compte à part des images, au singulier comme au pluriel', () => {
+  const lot = (scenes, minis) => [...Array(scenes).fill({ group: 'scene' }), ...Array(minis).fill({ group: 'mini' }), { group: 'char' }];
+  expect(lesImages(lot(9, 1))).toBe('les 9 images et la miniature');
+  expect(lesImages(lot(1, 1))).toBe('l’image et la miniature');
+  expect(lesImages(lot(0, 1))).toBe('la miniature');
+  expect(lesImages(lot(2, 3))).toBe('les 2 images et les 3 miniatures');
+  expect(lesImages(lot(0, 0))).toBe('');
+  expect(nombreImages(lot(1, 0))).toBe('1 image');
+});
+
+// Quatre images et demie visibles : dire « 1 à 5 » ferait croire la cinquième vue.
+test('le repère de la bande ne compte que les images entières et suit le défilement', () => {
+  const images = Array.from({ length: 10 }, (_, i) => ({ debut: i * 327, fin: i * 327 + 315 }));
+  expect(repereBande(0, 1513, images)).toBe('Images 1 à 4 sur 10');
+  expect(repereBande(1286, 1513, images)).toBe('Images 5 à 8 sur 10');
+  expect(repereBande(10 * 327 - 12 - 1505, 1513, images)).toBe('Images 7 à 10 sur 10');
+  expect(repereBande(400, 200, images)).toBe('Image 2 sur 10');
+});
+
+// La page promettait une ancienne prise alors qu’aucun bouton ne l’ouvrait.
+test('reprendre une ancienne prise n’est promis que s’il en existe une', async () => {
+  film();
+  await ouvrir(5);
+  expect(target.textContent).not.toContain('ancienne prise');
+  production.state.takes = [takeKey('char:INES')];
+  await tick();
+  expect(production.takesFor('char:INES')).toHaveLength(1);
+  expect(target.textContent).toContain('reprendre une ancienne prise');
+});
+
+test('la fiche de la miniature annonce le texte de la prochaine version, tel que ChatGPT le recevra', async () => {
+  film();
+  production.state.thumbnail = { title: 'La robe volée ', part: '2', moment: '', refs: ['char:INES'] };
+  production.buildJobs();
+  await ouvrir(6);
+  bouton('Miniature').click();
+  await tick();
+  expect(fiche().textContent).toContain('Prochaine version : « La robe volée » et « PARTIE 2 »');
+});
+
+test('avant une variante, aucune conséquence n’est annoncée ; avec elle, le choix se fait à côté des planches', async () => {
   film();
   const boite = document.createElement('div');
   document.body.append(boite);
@@ -177,10 +218,10 @@ test('avant une variante, aucune conséquence n’est annoncée ; avec elle, le 
     image.dispatchEvent(new Event('load'));
     await tick();
     expect(boite.textContent).toContain('Si tu prends la variante');
-    // Sous les planches, ce bouton sortait de l’écran.
-    expect(
-      bouton('Utiliser la variante').compareDocumentPosition(boite.querySelector('ul')) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    // Une colonne étroite ne laissait pas juger les visages : tout est dans une fenêtre, planches comprises.
+    const fenetre = boite.querySelector('dialog[open]');
+    expect(fenetre.querySelectorAll('[aria-label="Planches à comparer"] img').length).toBeGreaterThan(0);
+    expect(fenetre.contains(bouton('Utiliser la variante'))).toBe(true);
   } finally {
     await unmount(comparer);
     boite.remove();

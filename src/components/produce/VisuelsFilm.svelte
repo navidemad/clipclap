@@ -1,5 +1,6 @@
 <script lang="ts">
 import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+import { libelleRetour, stepOf } from '@/lib/filmSteps';
 import { type Job, production } from '@/lib/production.svelte';
 import { cardState, STATES, stateWord } from '@/lib/states';
 import { rangees, visuelOuvert } from '@/lib/visuels';
@@ -37,6 +38,8 @@ const ordre = $derived([
   ...(visuels.miniature.length || production.thumbnail ? ['mini'] : []),
   ...visuels.images.map((j) => j.out),
 ]);
+// « Reprendre une ancienne prise » ne se promet que s’il en existe une.
+const prises = $derived(ordre.some((cle) => production.takesFor(cle).length));
 const titres = $derived(new Map(production.pkg?.scenes.map((s) => [s.n, s.title])));
 const etat = (job: Job) => {
   const s = production.st(job);
@@ -66,9 +69,9 @@ const choix = 'ring-2 ring-link ring-offset-2 ring-offset-app';
 
 <div class="grid grid-cols-[minmax(0,1fr)_var(--panneau-large)] items-start gap-cartes">
   <div class="grid min-w-0 gap-cartes">
-    <StepHead path="Visuels" title={production.imagesReady ? 'Tes visuels sont prêts' : 'Tes visuels'} sub="Choisis une image pour la refaire, la corriger ou reprendre une ancienne prise.">
+    <StepHead path="Visuels" title={production.imagesReady ? 'Tes visuels sont prêts' : 'Tes visuels'} sub="Choisis une image pour la refaire{prises ? ', la corriger ou reprendre une ancienne prise' : ' ou la corriger'}.">
       {#if !fini}<StoryboardDialog size="md" />{/if}
-      <Button onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{fini ? 'Retour au montage' : 'Retour aux vidéos'}</Button>
+      <Button onclick={onretour}><ArrowLeft size={16} aria-hidden="true" />{libelleRetour(stepOf(fini ? 'Montage' : 'Vidéos'))}</Button>
     </StepHead>
     <!-- Côte à côte : la miniature reste visible sans défiler, même sous une longue liste d’images. -->
     <div class="flex items-start gap-sections">

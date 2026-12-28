@@ -4,6 +4,7 @@ import Square from '@lucide/svelte/icons/square';
 import { production } from '@/lib/production.svelte';
 import { storyWriter, writerName } from '@/lib/settings.svelte';
 import { elapsed } from '@/lib/text';
+import { lesImages, nombreImages } from '@/lib/visuels';
 import { hint } from '../ui';
 import Button from '../ui/Button.svelte';
 import Notice from '../ui/Notice.svelte';
@@ -19,16 +20,21 @@ const relues = $derived(production.jobs.filter((j) => j.kind === 'image' && (j.g
 const aRefaire = $derived(relues.filter((j) => production.avisDe(j)?.verdict === 'refaire'));
 const nom = $derived(planches ? 'planche' : 'image');
 const nombre = $derived(restantes.length);
+const miniature = $derived(restantes.some((j) => j.group === 'mini'));
 const bouton = $derived(
-  nombre === 1
-    ? relues.length
-      ? `Demander à ${ia} de relire la nouvelle ${nom}`
-      : `Demander à ${ia} de relire la ${nom}`.replace('la image', 'l’image')
-    : `Demander à ${ia} de relire les ${nombre} ${nom}s`,
+  `Demander à ${ia} de relire ${
+    nombre === 1 && relues.length
+      ? `la nouvelle ${restantes[0].group === 'mini' ? 'miniature' : nom}`
+      : planches
+        ? nombre === 1
+          ? 'la planche'
+          : `les ${nombre} planches`
+        : lesImages(restantes)
+  }`,
 );
 const bilan = $derived(
   aRefaire.length
-    ? `${ia} conseille de refaire ${aRefaire.length} ${nom}${aRefaire.length > 1 ? 's' : ''} sur ${relues.length}.`
+    ? `${ia} conseille de refaire ${planches ? `${aRefaire.length} planche${aRefaire.length > 1 ? 's' : ''}` : nombreImages(aRefaire)}${aRefaire.length < relues.length ? ' et de garder le reste' : ''}.`
     : `${ia} conseille de tout garder.`,
 );
 const occupe = $derived(
@@ -48,7 +54,7 @@ $effect(() => {
 
 {#if enCours}
   <Notice tone="info" title="{ia} relit les images">
-    <p>{enCours.fait} sur {enCours.total} relues. Tu peux continuer à les regarder.</p>
+    <p>{enCours.fait} sur {enCours.total} relues{!planches && miniature ? ', miniature comprise' : ''}. Tu peux continuer à les regarder.</p>
     {#snippet aside()}<Button size="sm" onclick={() => production.arreterRelecture()}><Square size={16} aria-hidden="true" />Arrêter</Button>{/snippet}
     {#snippet extra()}<p class="text-xs tabular-nums">{elapsed(enCours.depuis, now)}</p>{/snippet}
   </Notice>

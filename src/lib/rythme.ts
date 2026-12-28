@@ -2,7 +2,7 @@ import { acp } from './acp';
 import { nomScenes } from './controles';
 import { dialogueCheck } from './dialogueCheck';
 import { revisedPrompt, spoken } from './dialogueEdit';
-import type { Scene } from './parse';
+import { rythmeParle, type Scene } from './parse';
 import { writingTask } from './settings.svelte';
 
 type Parlee = Pick<Scene, 'n' | 'vid' | 'dur' | 'realisation'>;
@@ -27,6 +27,16 @@ export function phraseRythme(ecarts: Pick<EcartRythme, 'scene' | 'allure'>[]) {
     return ns.length ? [`${nom[0].toUpperCase()}${nom.slice(1)} ${ns.length > 1 ? 'parlent' : 'parle'} trop ${adverbe}.`] : [];
   };
   return [...phrase('vite', 'vite'), ...phrase('lent', 'lentement')].join(' ');
+}
+
+/** Sous l’éditeur de répliques : les mots, le temps qui reste une fois gestes et silences ôtés, et l’alerte d’avant paiement. */
+export function paroleScene(scene: Parlee) {
+  const { count, lines, allure } = dialogueCheck(scene);
+  const temps = Math.max(0, scene.dur - (rythmeParle(scene.vid, lines.length)?.reserve ?? 0));
+  return {
+    resume: `${count} mot${count > 1 ? 's' : ''} à dire en ${temps.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} s environ`,
+    alerte: allure === 'vite' ? phraseRythme([{ scene, allure }]) : '',
+  };
 }
 
 export function demandeRythme(consigne: string, ecarts: EcartRythme[], scenes: Parlee[]) {

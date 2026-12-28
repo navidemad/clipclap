@@ -4,7 +4,7 @@ vi.mock('../src/lib/acp', () => ({ acp: vi.fn() }));
 
 import { acp } from '../src/lib/acp';
 import { dialogueCheck } from '../src/lib/dialogueCheck';
-import { ecartsRythme, lireRythme, phraseRythme, proposerRythme } from '../src/lib/rythme';
+import { ecartsRythme, lireRythme, paroleScene, phraseRythme, proposerRythme } from '../src/lib/rythme';
 import { read } from './load';
 
 const mots = (n) => `${'mot '.repeat(n - 1)}fin.`;
@@ -37,6 +37,16 @@ test('seules les scènes qui changeraient la vidéo sont signalées, en une phra
     const moitie = Math.floor(cible.max / 2);
     expect(dialogueCheck(scene(s.n, s.dur, mots(moitie), mots(cible.max - moitie))).allure).toBeUndefined();
   }
+});
+
+// « 2 mots par seconde » ne parlait à personne, et le calcul oubliait le temps du geste.
+test('l’éditeur donne le temps qui reste pour parler, et la même alerte qu’avant de payer', () => {
+  const posee = { n: 2, dur: 6, vid: `RYTHME : vif | geste 1 s | silence 0,5 s\nRÉPLIQUE 1 — LINA : "${mots(12)}"` };
+  expect(paroleScene(posee)).toEqual({ resume: '12 mots à dire en 4,5 s environ', alerte: '' });
+  expect(paroleScene(scene(1, 6, 'Non.')).resume).toBe('1 mot à dire en 6 s environ');
+  expect(paroleScene(rapide).alerte).toBe(phraseRythme([ecarts[0]]));
+  // Un silence n’est pas un texte trop long : il ne se signale pas pendant qu’on écrit.
+  expect(paroleScene(lente).alerte).toBe('');
 });
 
 test('une proposition ne s’affiche que si l’app vérifie elle-même qu’elle règle l’écart', () => {

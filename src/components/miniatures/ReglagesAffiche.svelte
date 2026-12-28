@@ -3,6 +3,7 @@ import Plus from '@lucide/svelte/icons/plus';
 import Sparkles from '@lucide/svelte/icons/sparkles';
 import type { AtelierFilm } from '@/lib/atelier.svelte';
 import { production } from '@/lib/production.svelte';
+import { texteEcrit } from '@/lib/thumbnail';
 import { card, field, label } from '../ui';
 import Button from '../ui/Button.svelte';
 import Switch from '../ui/Switch.svelte';
@@ -17,6 +18,9 @@ const choix = $derived(production.propositions.length > 0);
 const serie = $derived(production.state.affiche);
 const suite = $derived(!!serie && atelier.reprendre);
 const pret = $derived(!!production.ready.mini);
+// Une affiche existe déjà : ces réglages ne la décrivent pas, ils préparent la suivante.
+const prochaine = $derived(production.jobs.some((j) => j.group === 'mini' && production.ready[j.out]));
+const ecrit = $derived(texteEcrit(atelier.cover));
 const planches = $derived(
   production.jobs
     .filter((j) => j.group === 'char')
@@ -32,9 +36,15 @@ async function ajouter() {
 }
 </script>
 
-<form class="{card} grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-bloc" aria-label="Réglages de la miniature" oninput={() => atelier.changer()} onsubmit={(e) => e.preventDefault()}>
+<form class="{card} flex min-h-0 flex-col gap-bloc" aria-label="Réglages de la miniature" oninput={() => atelier.changer()} onsubmit={(e) => e.preventDefault()}>
+  {#if prochaine}
+    <header class="grid gap-1 border-b border-border-subtle pb-bloc [overflow-wrap:anywhere]">
+      <h3 class="text-base font-semibold">Prochaine version</h3>
+      <p class="text-sm text-fg-muted">{#if atelier.cover.title.trim()}ChatGPT écrira <b class="font-semibold text-fg">{ecrit.titre}</b>{#if ecrit.mention}{' et '}<b class="font-semibold text-fg">{ecrit.mention}</b>{/if}.{:else}Écris le titre à mettre dessus.{/if}</p>
+    </header>
+  {/if}
   <!-- svelte-ignore a11y_no_noninteractive_tabindex (défilement clavier) -->
-  <div class="-mx-2 min-h-0 overflow-y-auto px-2 pb-1" role="region" aria-label="Réglages" tabindex="0">
+  <div class="-mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-1" role="region" aria-label="Réglages" tabindex="0">
     <fieldset disabled={!!verrou} title={verrou} class="grid min-w-0 gap-sections">
       {#if serie}
         <Switch label="Garder l’affiche de la série" description="Même image et même titre, avec le nouveau numéro. Désactive pour inventer une autre affiche." bind:checked={atelier.reprendre}
