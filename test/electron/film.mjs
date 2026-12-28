@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -21,6 +21,13 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
       await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-' + nom + '.png', scale: 'css' });
     };
     page.setDefaultTimeout(16000);
+    const choisi = join(downloads, 'Mes films');
+    await mkdir(choisi, { recursive: true });
+    await app.evaluate(({ dialog }, chemin) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [chemin] });
+    }, choisi);
+    await page.evaluate(() => window.studio.dossier.choisir());
+    await page.reload();
     await ouvrirImport(page);
     await page.locator('dialog input[type=file]').setInputFiles('test/fixtures/conforme.md');
     await page.getByText('Importer ce scénario').click();
@@ -208,6 +215,18 @@ test('créer, regarder puis interrompre un nouveau MP4 conserve le dernier film 
     await page.getByText(/Montage arrêté/).waitFor();
     await capture('arret');
     assert.deepEqual(await readFile(fichier), original);
+    // Changer de dossier laisse le MP4 où il est : il se lit encore dans ClipClap, jusqu’à la prochaine création.
+    assert.ok((await realpath(fichier)).startsWith(await realpath(choisi)));
+    await page.evaluate(() => window.studio.dossier.oublier());
+    // Sans `no-store`, Chromium rend le film déjà lu depuis son cache et l’essai ne prouve rien.
+    const relu = await page.evaluate(async () => {
+      const { projets, montage } = window.studio;
+      const [id] = await projets.cles('pkgs');
+      const { film } = await montage.etat(id);
+      const reponse = await fetch(`/films/${film.jeton}`, { cache: 'no-store' });
+      return { statut: reponse.status, octets: (await reponse.arrayBuffer()).byteLength };
+    });
+    assert.deepEqual(relu, { statut: 200, octets: original.byteLength }, 'le film reste lisible après un changement de dossier');
   } finally {
     await app.close();
     await rm(dir, { recursive: true, force: true, maxRetries: 5 });

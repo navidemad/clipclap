@@ -62,6 +62,8 @@ Sinon macOS peut ouvrir une alerte bloquante à chaque essai.
   `bureau.fermeture.preparer` (`src/lib/bureau.svelte.ts`), comme `garderMiniatures` : quitter le champ ne suffit pas toujours.
 - Vérifié le 28 décembre 2026, `page.reload()` coupe les écritures en cours, alors que la fermeture de l’app les attend.
   Pour relire un travail juste après l’avoir modifié, utiliser `relancer` (`test/parcours/commun.mjs`), jamais un délai.
+- La CI Linux joue sur un petit écran : la barre latérale y est réduite et n’écrit plus l’étape des films. Chercher le nom du bouton, pas ce
+  texte. `page.setViewportSize({ width: 1280, height: 1024 })` reproduit cet échec sur un Mac (vérifié le 28 décembre 2026).
 - Au redémarrage avec une vidéo payée en attente, l’app ouvre l’atelier caché en même temps que le studio et lit aussitôt la clé.
   Choisir la fenêtre par son adresse (`attendreStudio`), jamais par `firstWindow()` seul, et poser le faux coffre avant l’app avec
   `-r test/electron/coffre.cjs`. Sans cela, 3 relances sur 45 échouaient sur une machine chargée (vérifié le 28 décembre 2026).

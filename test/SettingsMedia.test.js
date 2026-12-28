@@ -139,14 +139,14 @@ test.each([
   expect(target.querySelector('dd').textContent).toBe(attendu);
 });
 
-test('changer de dossier : les anciens films restent où ils sont, et un MP4 d’un dossier choisi quitte ClipClap', async () => {
+test('changer de dossier : les anciens films restent où ils sont et se regardent toujours dans ClipClap', async () => {
   const target = await ouvrir(SettingsFiles);
-  expect(target.textContent).toContain('les anciens films restent où ils sont');
-  // Depuis Téléchargements, toujours lisible, la mise en garde serait fausse.
-  expect(target.textContent).not.toContain('plus depuis ClipClap');
+  const promesse = 'les anciens films restent où ils sont et se regardent toujours dans ClipClap';
+  expect(target.textContent).toContain(promesse);
   production.outDir = { id: 'x', name: 'Vidéos' };
   await tick();
-  expect(target.textContent).toContain('plus depuis ClipClap');
+  expect(target.textContent).toContain(promesse);
+  expect(target.textContent).not.toContain('plus depuis ClipClap');
 });
 
 // Deux conseils dans un groupe n’aident plus à choisir, et l’app ne pousse ni un moteur payant ni un abonnement.

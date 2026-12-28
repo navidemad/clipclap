@@ -42,6 +42,8 @@ export class Telechargements {
   constructor(
     private readonly racine: (id?: string) => string,
     private readonly fichierRegistre: string,
+    /** Dossiers où relire un fichier déjà confirmé. Écrire reste réservé à `racine`. */
+    private readonly lisibles: () => string[] = () => [racine()],
   ) {
     try {
       this.registre = JSON.parse(readFileSync(fichierRegistre, 'utf8'));
@@ -154,14 +156,18 @@ export class Telechargements {
     rmSync(t.temporaire, { force: true });
   }
 
-  // Un ancien registre sans identifiant de dossier correspond à Téléchargements.
+  // Le fichier doit être celui du registre, au même endroit et de même taille, dans un dossier que l'utilisateur a choisi.
   retrouver(id: unknown, relatif: unknown) {
     const e = typeof id === 'number' && Number.isSafeInteger(id) ? this.registre.elements[id] : undefined;
     if (!e) throw new Error('Fichier inconnu');
-    const racine = realpathSync(this.racine(e.dossier));
-    const attendu = resolve(racine, ...segments(relatif));
+    const parts = segments(relatif);
+    const racine = this.lisibles()
+      .filter((r) => existsSync(r))
+      .map((r) => realpathSync(r))
+      .find((r) => resolve(r, ...parts).normalize() === e.filename.normalize());
+    const attendu = racine && resolve(racine, ...parts);
     if (
-      attendu.normalize() !== e.filename.normalize() ||
+      !attendu ||
       !dans(racine, attendu) ||
       !existsSync(attendu) ||
       realpathSync(attendu).normalize() !== attendu.normalize() ||

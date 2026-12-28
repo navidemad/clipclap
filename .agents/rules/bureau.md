@@ -21,6 +21,8 @@ par défaut : IndexedDB, réglages et verrou survivent à un changement du dossi
   Garder le plugin `apercu-studio` dans la liste même coupé : son nom entre dans l’empreinte du cache de Vite, partagé avec `bun run dev`.
   `performance.getEntriesByType('resource')` reste vide sous `studio://` : compter les modules avec `requestfinished` de Playwright.
 - Le choix du dossier de sortie reste dans `sortie.json` côté bureau. La page conserve un identifiant révocable.
+  Seul le dossier en cours s’écrit. Depuis le 28 décembre 2026, les précédents restent dans `anciens` et servent à relire les fichiers du registre
+  (`Dossiers.lisibles`, `Telechargements.retrouver`) : avant, changer de dossier rendait leurs MP4 illisibles pour toujours.
   Un ancien `__outDir` demande une nouvelle sélection. Les archives n’exportent aucune autorisation.
   Vérifié en décembre 2026, une écriture partielle exige de reprendre au nombre d’octets réellement écrits.
 - La page ne transmet jamais un chemin absolu ni un programme : la coquille choisit les dossiers et refuse les appels
