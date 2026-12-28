@@ -93,7 +93,7 @@ test('une scène part avec ses images dans l’ordre, en vertical, et la vidéo 
 
 test('chaque modèle part à sa propre adresse, dans la définition la moins chère utile au montage', async () => {
   for (const [modele, chemin, resolution, definition = '720p'] of [
-    // Le film sort en 720p : demander le 1080p d’Happy Wan doublerait la facture sans rien changer.
+    // Le montage agrandit le 720p : demander le 1080p d’Happy Wan doublerait la facture sans l’accord de l’utilisateur.
     ['wan', '/alibaba/happy-wan/reference-to-video', '720p'],
     // Un essai choisi et confirmé en 480p ne doit pas partir en 720p, deux fois plus cher.
     ['wan', '/alibaba/happy-wan/reference-to-video', '480p', '480p'],
