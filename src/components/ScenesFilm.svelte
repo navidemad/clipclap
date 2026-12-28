@@ -14,7 +14,8 @@ let {
 } = $props();
 </script>
 
-<ol class="grid gap-1" aria-label="Scènes du film">
+<!-- `grid-cols-1` : sans lui, un titre long élargit la liste au lieu d’être coupé. -->
+<ol class="grid grid-cols-1 gap-1" aria-label="Scènes du film">
   {#each scenes as s, i (s.n)}
     <li>
       <button
@@ -25,7 +26,7 @@ let {
       >
         <span class="w-16 shrink-0 text-fg-muted tabular-nums">{horloge(s.debut)}</span>
         <span class="min-w-0 grow truncate">Scène {s.n} : {s.title}</span>
-        <span class="text-xs text-fg-muted">{#if s.video}vidéo <Check size={14} class="inline" aria-hidden="true" />{:else}{s.image ? 'image seule' : 'storyboard'}{/if}</span>
+        <span class="shrink-0 text-xs text-fg-muted">{#if s.video}vidéo <Check size={14} class="inline" aria-hidden="true" />{:else}{s.image ? 'image seule' : 'storyboard'}{/if}</span>
       </button>
     </li>
   {/each}
