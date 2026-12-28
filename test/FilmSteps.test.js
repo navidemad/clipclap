@@ -197,3 +197,17 @@ test('parti d’une idée, l’en-tête parle de l’histoire et jamais de la so
   expect(createHead(2, { ...s, chat: true }).title).toBe('Relis ton histoire');
   for (const step of [2, 3]) expect(JSON.stringify(createHead(step, s))).not.toMatch(/source|adaptation|transcription/);
 });
+
+// Le film passe à l’export sans attendre la fin du contrôle : une coche ferait croire que tout a été regardé.
+test('un onglet dépassé où il reste des scènes à vérifier montre « ! », pas une coche', () => {
+  const target = document.createElement('div');
+  const props = { current: stepOf('Export'), reached: stepOf('Export'), onreview: vi.fn() };
+  let component = mount(Onglets, { target, props });
+  const premier = () => target.querySelector('nav > *').textContent;
+  expect(premier()).toContain('terminé');
+  unmount(component);
+  component = mount(Onglets, { target, props: { ...props, aVerifier: stepOf('Montage') } });
+  expect(premier()).toContain('À vérifier');
+  expect(premier()).not.toContain('terminé');
+  unmount(component);
+});

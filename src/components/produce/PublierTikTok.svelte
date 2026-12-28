@@ -140,14 +140,13 @@ async function copier() {
       </div>
     </section>
     <section aria-labelledby="tMusique" class="{card} grid gap-bloc">
-      <h3 id="tMusique" class="text-lg font-semibold">Musique</h3>
-      <MusicLibrary />
-      <div class="grid gap-1 border-t border-border-subtle pt-3 text-sm">
-        <h4 class="font-semibold">Contenu généré par l’IA : à activer</h4>
-        <p class={hint}>Dans « Plus d’options », avant de publier. TikTok indique que ce réglage ne réduit pas la diffusion.</p>
+      <div class="grid gap-1">
+        <h3 id="tMusique" class="text-lg font-semibold">Musique</h3>
+        <p class="text-sm">À ajouter dans TikTok : elle n’est pas dans le MP4.</p>
       </div>
+      <MusicLibrary />
     </section>
     {#if children}<div class="col-span-2 min-w-0">{@render children()}</div>{/if}
   </div>
-  {#if projet}<EnvoiTelephone {projet} avant={enregistrer} {contenu} />{/if}
+  {#if projet}<EnvoiTelephone {projet} avant={enregistrer} {contenu} description={!!texte} />{/if}
 </div>

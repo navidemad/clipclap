@@ -85,6 +85,7 @@ ${
 <button type="button">Copier le texte</button></section><script nonce="${nonce}">${SCRIPT}</script>`
     : ''
 }
+<section><h2>${n++}. Avant de publier</h2><p>Dans TikTok, ouvre « Plus d’options » et active « Contenu généré par l’IA ».</p></section>
 </main></body></html>`;
 }
 

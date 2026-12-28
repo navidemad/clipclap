@@ -117,10 +117,13 @@ test('au montage le titre se retrouve en entier et refaire une vidéo exige un a
   assert.ok(scene.y >= 0 && scene.y + scene.height <= (await page.evaluate(() => innerHeight)), 'la scène reste visible');
   const frise = await page.getByRole('region', { name: 'Séquence du film' }).boundingBox();
   assert.ok(button.y >= 0 && button.y + button.height <= frise.y, 'le calage reste accessible au-dessus de la frise');
+  // Une ligne par problème : celle de la scène 2 s’ouvre, si elle ne l’est pas déjà.
   const proposition = finish.getByRole('listitem').filter({ hasText: /Scène 2/ });
+  const ligne = proposition.getByRole('heading').getByRole('button');
+  if ((await ligne.getAttribute('aria-expanded')) === 'false') await ligne.click();
   // « Si je la refais, elle sera pareille ? » Ce qui change se lit avant le clic, même quand seule une mesure locale a parlé.
   assert.match(await proposition.innerText(), /Ce qui change · «/);
-  await proposition.getByRole('button', { name: /^Refaire la vidéo/ }).click();
+  await proposition.getByRole('button', { name: /^Refaire la scène 2/ }).click();
   const confirm = page.getByRole('dialog', { name: 'Nouvelle génération' });
   assert.match(await confirm.innerText(), /Vidéo, scène 2/);
   assert.match(await confirm.innerText(), /une génération de plus/);
@@ -206,7 +209,7 @@ test('au montage, l’IA vérifie seule, une fois par fichier, et ne refait rien
   // Les clips d’essai n’ont pas de son : rien à écouter. Trois vidéos, puis les images en un seul groupe.
   assert.equal(demandes, 4);
   if (process.env.STUDIO_CAPTURES) await page.screenshot({ path: process.env.STUDIO_CAPTURES + '-propositions.png' });
-  await zone.getByRole('button', { name: /^Refaire la vidéo · Scène 1/ }).click();
+  await zone.getByRole('button', { name: /^Refaire la scène 1/ }).click();
   const accord = page.getByRole('dialog', { name: 'Nouvelle génération' });
   await accord.getByText(/Vidéo, scène 1/).waitFor();
   await page.keyboard.press('Escape');
@@ -222,10 +225,12 @@ test('au montage, l’IA vérifie seule, une fois par fichier, et ne refait rien
     .first()
     .waitFor();
   assert.equal(await zone.getByText(/Vérification/).count(), 0, 'tout est déjà vérifié : rien ne repart');
-  // Trois propositions d’abord : la liste reste courte, le reste attend un clic.
-  assert.equal(await liste.getByRole('listitem').count(), 3);
-  await zone.getByRole('button', { name: /^Voir les? .*autres?/ }).click();
+  // Une ligne par problème, une seule ouverte : la liste reste courte sans rien cacher.
+  assert.equal(await liste.locator('h3 button[aria-expanded=true]').count(), 1);
+  assert.ok((await liste.getByRole('listitem').count()) > 3);
   // Les images d’essai sont horizontales : l’app le mesure elle-même, sans l’avis de l’IA.
+  // La scène 1 est à l’écran : la ligne de son image est déjà ouverte.
+  await liste.getByRole('button', { name: /^Image de départ, scène 1/, expanded: true }).waitFor();
   await liste
     .getByText(/Image verticale 9:16/)
     .first()

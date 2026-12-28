@@ -95,6 +95,9 @@ const publication = stepOf('Publication sur TikTok');
 export const reached = () => (stage !== montage ? stage : rendu?.film ? publication : output);
 const arrivee = $derived.by(arriveeFilm(() => stage, statusOfFilm));
 const mp4 = $derived(!!rendu?.film && !rendu.erreur && !rendu.etape);
+/** Le montage n’est pas fini tant que l’IA vérifie ou qu’une scène signalée attend. */
+export const aVerifier = () =>
+  review.verification.etape || review.verification.propositions(false).length ? stepOf('Montage') : undefined;
 export const travail = () => etapeAtteinte(arrivee, mp4);
 let selected = $derived(arrivee);
 export const current = () => (studio ? miniature : selected);

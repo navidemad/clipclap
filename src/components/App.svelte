@@ -210,7 +210,7 @@ function onbeforeunload(e: BeforeUnloadEvent) {
       ondossier={ready && view === 'prod' && production.pkg ? () => production.ouvrirDossier() : undefined} reached={travail} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} step={steps ? step : undefined} onreview={reviewStep} bind:height={bandeau} aRegler={ready && view === 'prod' && production.pkg ? production.problemes.length : 0} onaregler={() => produceView?.showProblems()} loading={!ready && !failure} />
     <div class="mt-3 w-full gap-cartes px-page {view === 'prod' ? 'flex grow flex-col' : 'grid grid-cols-1'}">
       <ProjectStatus {ready} {failure} bind:restored />
-      {#if steps && (view === 'prod' ? produceView?.onglets() !== false : reached >= 2)}<Onglets current={step} {reached} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
+      {#if steps && (view === 'prod' ? produceView?.onglets() !== false : reached >= 2)}<Onglets current={step} {reached} aVerifier={view === 'prod' ? produceView?.aVerifier() : undefined} counts={view === 'prod' && production.pkg ? stepCounts(production.jobs, production.ready) : undefined} onreview={reviewStep} />{/if}
       {#if failure}
         <OuvertureImpossible {failure} onrestore={demarrer} />
       {:else if ready}

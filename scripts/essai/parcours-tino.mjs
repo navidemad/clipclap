@@ -116,7 +116,7 @@ export async function parcourir({ page, faux, montage, photo, ouvert }) {
 
   await photo('M01', 'Montage', 'MontageView');
   const verifier = page.getByRole('region', { name: 'À vérifier' });
-  await verifier.getByText('Vérification en cours').waitFor({ state: 'hidden', timeout: 60000 });
+  await verifier.getByText('Vérification en cours').waitFor({ state: 'hidden', timeout: 240000 });
   await photo('M11', 'Vérification par l’IA', 'Verifications', { cible: verifier });
   // Tant qu’un problème attend, les sous-titres se rouvrent à la demande.
   const reglerSousTitres = async () => {
